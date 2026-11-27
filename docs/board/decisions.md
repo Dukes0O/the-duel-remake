@@ -141,6 +141,13 @@ it out for good reason." On Claude's design page: "I won't have time to read it 
   library may be named on a card by Claude (`docs/MACHINES.md` section 12).
 - **6 November.** Art generally needs more than three rounds; six rounds per art card (SPEC
   0.11). The factory learns: what we learn goes where the next job will read it (rule 21).
+- **26 and 27 November 2026.** "These rules are getting out of hand." `AGENTS.md` is rewritten around three
+  lines: if it works and makes the game better, it merges; if it is broken, it does not merge until it is fixed;
+  whatever is left becomes the next card. The how-to is `docs/HOW_WE_WORK.md`, which keeps the cited rule
+  numbers. A merge runs the guards, the card's own suites, the laptop-only suites in its area and the build, never
+  the whole lane tier. Kyle, 27 November: Claude and Codex passing work back and forth "isn't working nearly as
+  well in the cloud as working locally"; Claude's own cloud sessions are fine. Card AGENTS-REWRITE; the new
+  pages govern once Kyle approves them.
 - **Undated.** Stop rule: if a card cannot meet its acceptance with the tools we have, stop
   and ask; never ship a placeholder or stub as the finished thing.
 
@@ -1716,7 +1723,7 @@ things manually, or automate something that could bring ROI without constant man
 
 Kyle is setting Codex up in its cloud to build from Claude's cards. The cards live in this repository, and a cloud reads
 it from GitHub. Asked "May integration be pushed to GitHub after each merge, so Codex's cloud can read the cards?", Kyle
-answered "Yes, push". Until then integration was pushed only after a release. The rule is in AGENTS.md, "Gates". The
+answered "Yes, push". Until then integration was pushed only after a release. The rule is in `docs/HOW_WE_WORK.md`, "The merge". The
 repository on GitHub is public, so the rule also says what may never go up. To reverse: remove that bullet; the release
 gate's own push stays.
 

@@ -1154,7 +1154,8 @@ tasks:
     owner: "claude"
     lane: "DOCS"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "kyle"
     claimed_by: "Claude Opus session (local), 27 November 2026"
     needs: []
     locks: []
