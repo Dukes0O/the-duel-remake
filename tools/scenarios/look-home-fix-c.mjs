@@ -6,13 +6,14 @@ import {pageSource} from './open-home-ground.mjs';
 import {HOME_CROPS} from '../../src/world/open/content/home-ground.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 export async function run(context) {
+  await context.command('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
   if (!process.env.HOME_FIX_C_HOME_ONLY) await sawpit(context);
   const home = {...newHome('Look inspection'), builds: [
     {kind:'coop', i:2, j:3, turn:0, stage:0},
     {kind:'shed', i:2, j:9, turn:0, stage:2},
     {kind:'greenhouse', i:13, j:10, turn:0, stage:4},
     {kind:'shed', i:2, j:14, turn:0, stage:4},
-  ], well:{i:14,j:4,depth:15,water:15,pump:true}, ditch:[{i:-1,j:7},{i:-1,j:8},{i:-1,j:9}]};
+  ], boxes:[{i:1,j:1,eggs:0}], well:{i:14,j:4,depth:15,water:15,pump:true}, ditch:[{i:-1,j:7},{i:-1,j:8},{i:-1,j:9}]};
   home.loads = {...home.loads, coop:'bed', shed:{i:2,j:9}};
   home.crew = {job:{kind:'shed',i:2,j:9},began:0,done:1900};
   home.pots = Array.from({length:6}, (_,slot) => ({i:13,j:10,slot,crop:'firePeppers',grown:HOME_CROPS.firePeppers.seconds * (slot % 2 ? 1 : .5)}));
@@ -35,31 +36,31 @@ export async function run(context) {
   await context.waitFor('!!window.__qaApp.duel.state.arena?.worldJob?.open?.parts.home?.on','home outing',90000);
   await context.evaluate(source((record, truck) => {
     const app=window.__qaApp, state=app.duel.state, world=state.arena.worldJob;
-    world.open.parts.home.crewWalk=1000;
+    world.open.parts.home.crewWalk=998.2;
     world.open.parts.home.crewKey=JSON.stringify(record.crew.job);
     const near=app.duel.course.nearest(truck.x,truck.z);
     Object.assign(state,{s:near.s,prevS:near.s,lateral:near.lateral,prevLateral:near.lateral,speedMph:0,headingError:-app.duel.course.at(near.s).heading,onFoot:false});
     app.advance(.05);
-    state.paused=true;
+    state.paused=false;
     const style=document.createElement('style');
     style.textContent='.rear-view-frame,.modal-layer{display:none!important}.world-hud-home,.race-callout,.world-hud-board{visibility:hidden!important}';
     document.head.appendChild(style);window.dispatchEvent(new Event('resize'));
     return true;
   },delivered,truck));
-  console.log('HOME LOOK STATE',await context.evaluate(source(()=>{
-    const s=window.__qaApp.duel.state,w=s.arena.worldJob,g=window.__render.scene.getObjectByName('home-ground');
-    return {status:s.status,onFoot:s.onFoot,car:window.__qaApp.duel.course.worldAt(s.s,s.lateral),fighter:s.fighter&&{x:s.fighter.x,z:s.fighter.z},crew:w.open.world.open.home.crew,people:w.open.parts.home.crewPeople,
-      timber:w.open.parts.home.timberRun,children:g?.children.filter(n=>n.name.includes('people')).map(n=>({name:n.name,children:n.children.map(c=>c.name),error:n.userData.loadError}))};
-  })));
   await context.waitFor(source(()=>{
     window.__render.renderFrame();
     const groups=[];window.__render.scene.traverse(n=>{if(n.name==='home-ground')groups.push(n);});
     for (const group of groups) for (const child of group.children) if(child.userData.loadError) throw Error(child.userData.loadError);
     if(groups.some(group=>group.getObjectByName('home-person-rook')?.visible && group.getObjectByName('home-person-wren')?.visible))return true;
-    window.__homeWait=(window.__homeWait??0)+1;
-    if(window.__homeWait>20)throw Error(JSON.stringify({groups:groups.map(g=>({visible:g.visible,parent:g.parent.name,children:g.children.filter(c=>c.name.includes('people')).map(c=>({visible:c.visible,ready:!!c.userData.ready,children:c.children.map(n=>({name:n.name,visible:n.visible}))}))})),renderer:document.querySelector('#view3d')?.dataset}));
     return false;
   }),'both builders loaded',90000);
+  // Let the existing drilling spray settle before freezing the fitted pump.
+  await new Promise(done=>setTimeout(done,10000));
+  await context.evaluate(source(()=>{
+    const app=window.__qaApp;
+    app.duel.state.arena.worldJob.open.parts.home.crewWalk=998.2;
+    app.advance(.05);app.duel.state.paused=true;window.__render.renderFrame();return true;
+  }));
   const point=(i,j)=>groundPoint(i,j);
   const shots=[
     ['delivery',site,{x:site.x+11,z:site.z+12},7],

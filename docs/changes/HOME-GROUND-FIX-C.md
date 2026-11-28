@@ -2,7 +2,11 @@
 - Edge deliveries, home-only crawl steering/braking, working builders, ripe-pot glow/fruit, earth ditch, iron pump, and the Sawpit's forest/name/map.
 - Existing save fields retained; edge coordinates added. Old save fixtures, backup, progression and storage-budget checks passed in the independent save review; invalid wells and spent-load reuse were found and fixed.
 - Same seed, 30% throttle for 1.6 s: 0.79 m / 3.5 km/h; turn 6.21° -> 7.22°; brake distance 0.060 m -> 0.033 m. Repeated simulation matches.
-- Validation: lane tier, build and matched browser pictures pending. The lane tier applies because saved delivery values change.
-- Changed assertions: teaching now leaves 2.5–3.5 m space; Rook travels while Wren stays at the frame; Sawpit signature includes the inspected forest/rising-ground horizon. Claude's written review is owed.
+- Lane at `f59784d63`: 169/171 passed; fixed missing scenario mapping and restored the pinned steering function without changing its assertion. Focused final checks are recorded below.
+- Matched headless browser captures passed, private ports and memory-only saves; `fix-c.jpg` is 443,444 bytes. Claude's look verdict and hand drive remain due.
+- Changed assertions: teaching now leaves 2.5–3.5 m space; Rook travels while Wren stays at the frame; only the Sawpit signature changes for its pictured horizon. Hygiene permits only the card's exact sheet path. Claude's written review is owed.
+- Independent code/save review approved the fixes, including the final shared crawl helper for input limiting and driving. No real player saves were accessed.
+- Final delta from `f59784d63`: home 2,656; core 804; tyre-slip, town vehicles and browser-selector suites; 306 race and 12 combat replay checks all pass. World composition: 65 checks pass; fingerprints unchanged.
+- Final build passes (existing chunk/import warnings); board 605 checks and repository hygiene pass. No frame timing applies to this hidden art round. Cockpit sync is left to integration under this session's lane-only instruction.
 - Cues reused: `home.load.off`, `home.crew.hammer`, `home.pot.glow`; no new sound assets.
 - Removed: centre-only unload check, stationary crew poses, flat ditch patch, block pump and Scablands minimap during the Sawpit visit.

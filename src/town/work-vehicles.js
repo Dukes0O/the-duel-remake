@@ -3,7 +3,7 @@
 // keeps the running vehicle at `state.arena.worldJob.vehicle`, and the arena's player setup reads the two
 // prepared objects on it: `car` (what driving reads, in the units of `CARS`) and `body` (what contacts read).
 // Nothing here is added to `CARS`, so no menu, medal, computer field or existing replay sees these vehicles.
-import {DRIVE, steeringYawAuthority} from '../config.js';
+import {DRIVE, steeringYawAuthority, homeFlatbedYawAuthority} from '../config.js';
 import {defineMachine} from '../machines/content/machines.js';
 import {WORK_VEHICLES} from './content/work-vehicles.js';
 
@@ -138,7 +138,8 @@ export function workVehicleSteer(vehicle, steer, speedMph, course = null) {
   const speed = Math.abs(finite(speedMph) ? speedMph : 0);
   if (value === 0 || speed === 0) return value;
   const radius = workVehicleTurnRadiusM(workVehicleDefinition(vehicle.id));
-  const authority = steeringYawAuthority(speed, vehicle.car.grip, 1, vehicle.car, course);
+  const normal = steeringYawAuthority(speed, vehicle.car.grip, 1, vehicle.car, course);
+  const authority = homeFlatbedYawAuthority(speed, normal, vehicle.car);
   const wanted = speed * DRIVE.mphToWorld / radius;
   return authority > wanted ? value * wanted / authority : value;
 }

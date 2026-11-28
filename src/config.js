@@ -297,12 +297,15 @@ export function steeringYawAuthority(speedMph, grip = 1, traction = 1, car = nul
   const steeringLimit = DRIVE.yawRate * rolling * highSpeed * steeringGrip * traction * factor;
   const tireLimit = (DRIVE.maxLateralAccel * steeringGrip * traction / Math.max(8, speedMph * DRIVE.mphToWorld)) * factor;
   const authority = Math.min(steeringLimit, tireLimit);
-  const normal = arena ? Math.min(authority, DRIVE.arenaMaxYawRate) : authority;
+  return arena ? Math.min(authority, DRIVE.arenaMaxYawRate) : authority;
+}
+
+// Home flatbeds use the same crawl circle when limiting input and when driving.
+export function homeFlatbedYawAuthority(speedMph, normal, car) {
   const crawl = car?.homeFlatbedCrawl;
   if (!crawl || speedMph >= crawl.untilMph) return normal;
   const share = Math.min(1, (crawl.untilMph - speedMph) / (crawl.untilMph - crawl.fullMph));
-  // At a walk the tyres roll round the truck's actual full-lock circle. There is no yaw while stationary.
-  return normal + (Math.max(0,speedMph) * DRIVE.mphToWorld / crawl.radiusM - normal) * share;
+  return normal + (Math.max(0, speedMph) * DRIVE.mphToWorld / crawl.radiusM - normal) * share;
 }
 
 // TYRE-SLIP's reviewed road-tyre model. These pure helpers are wired only by

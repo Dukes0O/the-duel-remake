@@ -1,6 +1,7 @@
 // RFX-02: extracted from Duel without changing fixed-step race rules.
 import { DRIVE, BOOST, launchScale, boostLaunch, steeringYawAuthority, TYRE_SLIP, tyreSlipSteering, stepTyreSlip, tyreSlipGrip, tyreSlipScrub, tyreSlipAngle } from './config.js';
 import { stepDrift, breakDrift } from './drift-scoring.js';
+import {homeFlatbedYawAuthority} from './config.js';
 import { enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
 import { offroadCapability, QUARRY_ROAD_CAR, wrapHeading, limitClimb, slopeSpeedDelta, terrainAttitude } from './offroad-physics.js';
 import { sampleMountainSupport } from './mountain-support.js';
@@ -271,7 +272,9 @@ export function _drive(dt) {
   s.steerVisual += (steer - s.steerVisual) * (1 - Math.exp(-steerResponse * dt));
   const fan = car.fanGrip && this.featureFlags?.enabled('lab') === true;
   const gripNow = car.tune || fan ? tunedGrip(car, s.speedMph, brake, {fan: !!fan}) : car.grip;
-  let targetYaw = -s.steerVisual * steeringYawAuthority(Math.abs(s.speedMph), gripNow * (hazardsActive(this) ? carGrip(s) : 1), traction, car, this.course) * (s.speedMph < 0 ? -1 : 1);
+  const normalYaw = steeringYawAuthority(Math.abs(s.speedMph), gripNow * (hazardsActive(this) ? carGrip(s) : 1), traction, car, this.course);
+  const yawAuthority = homeFlatbedYawAuthority(Math.abs(s.speedMph), normalYaw, car);
+  let targetYaw = -s.steerVisual * yawAuthority * (s.speedMph < 0 ? -1 : 1);
   const tyreRules = s.tyreSlipRules === true && this.course.def.arena !== true && !s.onFoot;
   if (tyreRules) {
     const {peakYaw, steerGain} = tyreSlipSteering({speedMph: Math.abs(s.speedMph),
