@@ -1118,10 +1118,12 @@ tasks:
 
   - id: OPEN-SOUND
     title: "Open Scablands: every new cue chosen, registered and listened to"
-    owner: "claude"
+    owner: "codex"
+    model: "sol"
     lane: "AUDIO"
     size: "M"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 28 November 2026 (registering; Claude listens)"
     needs: []
     locks: [sound-bank]
     flag: "story-choices"

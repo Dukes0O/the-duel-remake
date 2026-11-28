@@ -24,3 +24,7 @@ The cues named so far, by card:
 
 Checks: the suite that names the sound bank, and each cue heard in Claude's batch drive. Voice lines ship without Kyle
 listening first (`memory/voice-ships-without-listening`).
+
+**28 November 2026:** the registering goes to Codex Sol, as HOME-SOUND did for Home Ground (`e7e20f02f`): every `open.*` cue the open
+Scablands plays, found by searching `src/world/open` and `src/world/jobs`, registered in `src/sound-bank.js` behind `story-choices`,
+reuse first, library recipes with credits, tones only where they suit, one voice per cue. Claude listens in a batch drive after the merge.
