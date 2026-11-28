@@ -91,3 +91,7 @@ output limiter as destination and the .42 scale), so nothing is loosened.
 **Changed assertion (Claude's review, 21 November 2026):** `tools/test-p4-audio.mjs` pins every cue made before P4 by a
 hash, leaving out the cues made since. Its Bowl exclusion covered only `bowl.crush.*`; it now covers every `bowl.*` cue,
 all of which were made after P4. The hash and its expected value are unchanged, so every older cue is still pinned.
+
+**28 November 2026:** set back to ready (it was idle, holding the `sound-bank` lock). Still owed: BOWL-REX-3's eleven cues when it
+merges, the `bowl.trick.go` hook and the by-ear lines in the final drive (95 cues merged 21 November). HOME-SOUND takes
+the lock meanwhile.

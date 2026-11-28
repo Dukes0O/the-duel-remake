@@ -511,8 +511,8 @@ tasks:
     owner: "claude"
     lane: "AUDIO"
     size: "M"
-    status: "building"
-    claimed_by: "Claude: 95 cues merged 21 November 2026; owed: BOWL-REX-3's eleven when it merges, the bowl.trick.go hook, and the by-ear lines during the final drive"
+    status: "ready"
+    waiting_on: "claude"
     needs: [BOWL-WALLS, BOWL-TRICKS, BOWL-OUT-SIM, BOWL-WEAPONS, BOWL-REX-2, BOWL-JUMP-EVENTS, BOWL-NIGHTS, BOWL-SOUND-CRUSH, BOWL-NIGHT-4, BOWL-FREESTYLE-NIGHTS]
     locks: [sound-bank]
     flag: "titan-bowl"
@@ -1117,6 +1117,19 @@ tasks:
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-10.md"
+
+  - id: HOME-SOUND
+    title: "Home Ground's seventy cues registered with chosen sounds, so the ground is no longer silent"
+    owner: "codex"
+    model: "sol"
+    lane: "AUDIO"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 28 November 2026"
+    needs: []
+    locks: [sound-bank]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-SOUND.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
