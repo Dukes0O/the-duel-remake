@@ -106,7 +106,8 @@ export async function run(context) {
       await evaluate('advance', .05);
       await wait('talkReady');
     }
-    throw Error('The conversation never offered ' + words);
+    const heard = await context.evaluate(`document.querySelector('.story-talk:not([hidden])')?.innerText ?? null`).catch(() => null);
+    throw Error('The conversation never offered ' + words + '. On screen: ' + JSON.stringify(heard));
   };
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=' + world.seed + '&harness=open-runaway');
   await wait('memoryMenu');
