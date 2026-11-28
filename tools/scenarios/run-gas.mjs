@@ -3,7 +3,7 @@
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-const click=(c,selector)=>c.evaluate(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b||b.hidden||b.disabled)throw Error('Missing '+${JSON.stringify(selector)});b.click();return true})()`);
+const click=(c,selector)=>c.evaluate(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b||b.hidden||b.disabled)throw Error('Missing '+${JSON.stringify(selector)}+' '+JSON.stringify({found:!!b,hidden:b?.hidden,disabled:b?.disabled,status:window.__qaApp.duel.state.status,discovery:window.__qaApp.getHiddenRoadDiscovery?.(),wasteland:window.__qaApp.profile.wasteland,player:window.__qaApp.player?.id}));b.click();return true})()`);
 const SIX=`['hot-delivery','get-out-and-walk','run-him-down','slow-ride','key-under-the-mall','the-everburn']`;
 
 export async function run(c) {
