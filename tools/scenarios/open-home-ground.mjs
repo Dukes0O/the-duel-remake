@@ -437,7 +437,12 @@ export async function run(context) {
   await click('arena-yard');
   await wait('yardHome');
   const saved = await evaluate('savedHome');
-  const differs = Object.keys({...saved, ...left}).filter(key => key !== 'lastSeen' && JSON.stringify(saved?.[key]) !== JSON.stringify(left?.[key]));
+  // The play-time raid clock (`raids.played`) keeps counting for the few frames between his last reading and the save, so it may be
+  // a tick or two ahead; every other field of the raids and of the ground is the same.
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const ticked = key => key === 'raids' && saved?.raids && left?.raids && same({...saved.raids, played: 0}, {...left.raids, played: 0}) &&
+    Math.abs(saved.raids.played - left.raids.played) < 1;
+  const differs = Object.keys({...saved, ...left}).filter(key => key !== 'lastSeen' && !same(saved?.[key], left?.[key]) && !ticked(key));
   if (differs.length) fail('The ground was not saved as he left it.', {differs, saved: Object.fromEntries(differs.map(key => [key, saved?.[key]])),
     left: Object.fromEntries(differs.map(key => [key, left?.[key]]))});
   if (!(await evaluate('clockOn', 2 * DAY) > 2 * DAY * 1000 - 5000)) fail('The page clock could not be put on two days.');
