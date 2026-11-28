@@ -551,6 +551,24 @@ go into the real game after step 4.
 - Named cues: `home.folk.arrive`, `home.folk.greet`, `home.hut.stage`, `home.mast.call`, `home.pump.motor`,
   `home.crossbow`. Automatic eggs and crops reuse `home.egg.gather` and `home.bed.harvest`. No shared core hook was needed.
 
+### Step 7B as built (HOME-GROUND-7B, behind the switch `home-ground`)
+
+- The order board stands beside the news board and uses its six-metre reach. The closer board takes F; naming,
+  hens and beds retain their own interactions. Three named people ask in their own whole sentences. F hands over
+  the first affordable pending request, pays its scrap and, on a seeded one-in-five draw, raises the existing
+  people's ledger word. News-board invitations, builders and carters stay at the news board.
+- `home-order-rule.js` uses the world seed, slot and saved fill time. Produce is weighted above scrap once hens or
+  watered beds can make it; quantities fit within two days of output. The Marans unlock dark eggs. Step 7's good
+  storyline endings and marks admit its people; a person with a bad ending cannot ask. Each person holds one slot.
+- Version 12 adds `orders: [{from, wants, count, pays, word}]` and three matching `filled` timestamps (null while
+  pending). Empty orders mean the enabled outing has not posted them yet. Filled requests wait 3,600 real seconds,
+  including time away; pending requests never expire. Backward clocks and reloading cannot pay or roll them again.
+- `darkEggs` is a subset of the existing store's egg total, and an optional subset in nests. Marans laying,
+  gathering, eating, raids and tearing down a coop keep both counts consistent. Old egg totals stay exactly as saved;
+  no colour is inferred. Versions 1 to 11 read unchanged; the verified career backup gates their enabled upgrade.
+- Cues: `home.order.new`, `home.order.filled`. No shared core hook was needed. The independent save review found
+  no changes needed; Claude's hand drive and written migration-fixture assertion review remain with the handoff.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

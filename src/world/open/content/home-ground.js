@@ -127,8 +127,22 @@ export const HEN_LOOK = 4.5;
 // fast and lasts three seconds, then refills in six.
 export const FOOT_BURST = Object.freeze({seconds: 3, refillSeconds: 6});
 
+// Named voices on the order board, using the same ledger words as their ordinary greetings.
+export const HOME_ORDERS = Object.freeze({
+  moss: {people: 'tin-town', request: 'Moss says, "Could you bring me {goods} for the little ones at home?"', thanks: 'Moss has taken his load home, and a new request will come after an hour.'},
+  dot: {people: 'dot', request: 'Dot says, "I need {goods} to keep this diner going when the drivers come in."', thanks: 'Dot has her load for the diner, and a new request will come after an hour.'},
+  'auntie-solder': {people: 'auntie-solder', request: 'Auntie Solder says, "Bring me {goods}, and I can get on with looking after this town."', thanks: 'Auntie Solder has her load, and a new request will come after an hour.'},
+  marigold: {people: 'glasshouse', request: 'Marigold says, "We could use {goods} while we get the next beds ready."', thanks: 'Marigold has her load for the growers, and a new request will come after an hour.'},
+  hetty: {people: 'radio-hill', request: 'Hetty says, "Bring {goods} up to the mast, driver, and I can keep listening."', thanks: 'Hetty has her load at the mast, and a new request will come after an hour.'},
+  dace: {people: 'walkers', request: 'Dace says, "I could use {goods}, if you have some to spare."', thanks: 'Dace has his load, and a new request will come after an hour.'},
+  slack: {people: 'slack', request: 'Slack says, "Could you leave me {goods} by the coop when you come past?"', thanks: 'Slack has his load by the coop, and a new request will come after an hour.'},
+  finch: {people: 'finch', request: 'Finch says, "I need {goods}, and I would rather ask you than go near the pen again."', thanks: 'Finch has his load, and a new request will come after an hour.'},
+  'mr-penny': {people: 'seaview', request: 'Mr Penny says, "I have put {goods} in the book as supplies required."', thanks: 'Mr Penny has his supplies in the book, and a new request will come after an hour.'},
+});
+
 // Every event's sound cue. OPEN-SOUND chooses and registers the sounds; until then these are names only.
 export const HOME_CUES = Object.freeze({
+  orderNew: 'home.order.new', orderFilled: 'home.order.filled',
   folkArrive: 'home.folk.arrive', folkGreet: 'home.folk.greet', hutStage: 'home.hut.stage',
   mastCall: 'home.mast.call', pumpMotor: 'home.pump.motor', crossbow: 'home.crossbow',
   digBite: 'home.dig.bite', digDump: 'home.dig.dump', digTear: 'home.dig.tear', digDitch: 'home.dig.ditch', pondFill: 'home.pond.fill',
@@ -363,7 +377,7 @@ validateTalkScene(HOME_CREW_TALK);
 // The same test as checkSentence (src/world/open/check-tables.js), written here so that this table imports no rules.
 const checkSentence = text => [...(text.includes('—') ? ['"' + text + '" has an em dash.'] : []),
   ...(/[.!?]["')\]*]*$/.test(text.trim()) ? [] : ['"' + text + '" does not end as a sentence.'])];
-const wrongWords = [...Object.values(HOME_WORDS), ...Object.values(BOARD_WORDS),
+const wrongWords = [...Object.values(HOME_WORDS), ...Object.values(BOARD_WORDS), ...Object.values(HOME_ORDERS).flatMap(row => [row.request, row.thanks]),
   ...[HOME_OFFER, MOSS_TALK, HOME_CREW_TALK].flatMap(scene => [...scene.lines.map(line => line.words), ...scene.choices.map(choice => choice.words)])]
   .flatMap(checkSentence);
 if (wrongWords.length) throw new Error('Home ground words:\n  ' + wrongWords.join('\n  '));

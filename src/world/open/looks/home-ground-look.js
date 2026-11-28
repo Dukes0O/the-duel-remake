@@ -4,6 +4,7 @@
 // sheet that Tin Town's own fence is made of (src/world/tin-town-gate.js), and a gate of two tin leaves in angle-iron
 // frames. The hens, the nest boxes and the eggs are HOME-GROUND-LOOK-1's parts (src/world/open/looks/home-hens-look.js);
 // Moss's travelling crate and the spare crates are plain slatted crates drawn here.
+import {orderBoardSpot} from '../home-rule.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scrapBuilder, yardSurface} from '../../scablands-yard-look.js';
@@ -109,7 +110,7 @@ function nameTexture() {
 }
 
 // The board of news at the gate: a heading and his store of eggs, painted on the tin. The full sentences are the HUD's.
-function newsTexture() {
+function newsTexture(orders = false) {
   if (typeof document === 'undefined') return {texture: null, write() {}};
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
   const draw = canvas.getContext('2d');
@@ -118,9 +119,9 @@ function newsTexture() {
     draw.fillStyle = '#2b2f28'; draw.fillRect(0, 0, 512, 256);
     draw.strokeStyle = '#6b4a30'; draw.lineWidth = 12; draw.strokeRect(6, 6, 500, 244);
     draw.fillStyle = '#e8e2d0'; draw.textAlign = 'center'; draw.textBaseline = 'middle';
-    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText('WHILE YOU WERE AWAY', 256, 70);
+    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
     draw.font = 'bold 60px Impact, "Arial Black", sans-serif';
-    draw.fillText(hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
+    draw.fillText(orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
     texture.needsUpdate = true;
   }};
 }
@@ -409,6 +410,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const newsFace = new THREE.Mesh(keep(new THREE.BoxGeometry(2, 1, .06)), [materials.post, materials.post, materials.post, materials.post, materials.news, materials.news]);
   newsFace.position.y = 1.55; newsFace.castShadow = true; newsBoard.add(newsFace);
   let newsKey = null;
+  const orderBoard = newsBoard.clone(); orderBoard.name = 'home-order-board'; group.add(orderBoard);
+  const orderPlate = newsTexture(true); orderPlate.write();
+  materials.orders = materials.news.clone(); materials.orders.map = orderPlate.texture;
+  orderBoard.children.at(-1).material = [materials.post, materials.post, materials.post, materials.post, materials.orders, materials.orders];
 
   // ---- Nest boxes, Moss's crate of hens and the spare crates (HOME-GROUND-2). -----------------------------------
   // One unit box, scaled into every slat of every crate.
@@ -717,7 +722,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         }
         stack.count = left; stack.instanceMatrix.needsUpdate = true; stack.computeBoundingSphere();
         const standing = gateOf(record);
-        gate.visible = board.visible = newsBoard.visible = !!standing;
+        gate.visible = board.visible = newsBoard.visible = orderBoard.visible = !!standing;
         if (standing) {
           const {x, z, heading} = pieceInLand(standing);
           gate.position.set(x, ground(x, z, drawnShift), z); gate.rotation.y = yawOf(heading);
@@ -725,6 +730,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           board.position.set(spot.x, ground(spot.x, spot.z, drawnShift), spot.z); board.rotation.y = spot.yaw;
           const news = newsBoardSpot(standing);
           newsBoard.position.set(news.x, ground(news.x, news.z, drawnShift), news.z); newsBoard.rotation.y = news.yaw;
+          const orders = orderBoardSpot(standing);
+          orderBoard.position.set(orders.x, ground(orders.x, orders.z, drawnShift), orders.z); orderBoard.rotation.y = orders.yaw;
         }
         // From above, every built piece is a dark strip along its run, as long as it is and easily seen.
         let topCount = 0;

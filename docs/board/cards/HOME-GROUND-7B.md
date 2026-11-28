@@ -34,3 +34,9 @@ versions load unchanged after the verified backup.
 - The lane tier, the rule 23 guards and `npm run build`. One independent review of the save. Claude drives it by hand.
 
 ## Claude answers
+
+## Assertion review for Claude
+
+The version 6 and 7 migration fixtures were made from a played current home. They now remove version 12's `orders`, `filled` and `darkEggs`; the version 6 comparison removes those same new fields. Every field the older versions could save is still compared exactly. No tolerance or old-progress assertion was loosened. New tests cover a genuine version 11 record, verified backup, mixed egg stores and order behaviour. Written assertion review is requested with the handoff.
+
+The hens migration check now expects `HOME_RECORD_VERSION` rather than the former version 11. Its exact piece, name, store and time assertions stay. This follows the deliberate format bump to version 12.

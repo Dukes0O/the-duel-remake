@@ -16,7 +16,7 @@ import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, DAY_SECONDS, HEN_SETTLE_SECONDS, H
   MOSS_HENS, MOSS_HENS_ID, MOSS_TALK} from '../src/world/open/content/home-ground.js';
 import {awayFor, boardLines, boxInLand, boxRefusal, boxSlotInFront, build, refusal, buildBox, crateSpot, cratesLeft, facedThing, fenceClosed,
   gatherBox, giveHens, groundPoint, hensWaiting, homeSolids, liftBox, nameHen, newHome, newsBoardSpot, readableHome, ripen,
-  upgradeHome, markBuild, raiseBuild, buildInLand, coopBoxes, gatherCoop, roostAt} from '../src/world/open/home-rule.js';
+  HOME_RECORD_VERSION, upgradeHome, markBuild, raiseBuild, buildInLand, coopBoxes, gatherCoop, roostAt} from '../src/world/open/home-rule.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {hammerSwing} from '../src/first-person-gear.js';
 import {footActionPresentation} from '../src/combat-hud.js';
@@ -393,7 +393,7 @@ const memory = values => {
   const on = run(beginOpenLand({id: 'roam-on', steps: [{kind: 'roam'}], open: {world}}), viewOf({...groundPoint(10, 10), yaw: 0}, {}, {homeClock: 1_800_000_000}), DT);
   const upgraded = homeOf(on.open);
   equal({version: upgraded.version, pieces: upgraded.pieces, marks: upgraded.marks, name: upgraded.name},
-    {version: 11, pieces: stepOne.pieces, marks: [], name: 'G-Town'}, 'with the switch on the step 1 ground keeps every piece');
+    {version: HOME_RECORD_VERSION, pieces: stepOne.pieces, marks: [], name: 'G-Town'}, 'with the switch on the step 1 ground keeps every piece');
   equal([upgraded.hens, upgraded.boxes, upgraded.eggs, upgraded.lastSeen], [[], [], 0, 1_800_000_000 + DT], 'and gains no hens yet, and the last visit');
   equal(upgradeHome(stepOne), {...newHome('G-Town'), pieces: stepOne.pieces}, 'the upgrade adds the step 2 and 3 fields and keeps every old field');
 

@@ -66,6 +66,9 @@ import {HOME_FOLK, HOME_MARANS, homeFolkOffer} from '../src/world/open/content/h
 import {inviteHomeFolk, arriveHomeFolk, homeFolkRows, slackSawEggs, homeFolkTalk, homeFolkWork} from '../src/world/open/home-folk-rule.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {validateTalkScene} from '../src/story/talk.js';
+import {ORDER_WAIT, postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines, orderCapacity} from '../src/world/open/home-order-rule.js';
+import {orderBoardSpot, ripen, gatherBox} from '../src/world/open/home-rule.js';
+import {HOME_ORDERS} from '../src/world/open/content/home-ground.js';
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -1184,10 +1187,12 @@ const memory = values => {
   // Version 6 is read unchanged, including loot and a carter contract, then gains only the two new fields.
   const legacy = {...home, version: 6, builds: home.builds.filter(row => row.kind !== 'tank'),
     loot: [{kind: 'crate', position: 'bed', worth: 4}], scrap: 123, carters: {began: home.lastSeen - 10}, loads: {...home.loads}};
+  delete legacy.orders; delete legacy.filled; delete legacy.darkEggs;
   delete legacy.well; delete legacy.loads.tank; delete legacy.loads.greenhouse; delete legacy.loads.hut;
   const bytes = JSON.stringify(legacy);
   check(readableHome(legacy), 'a real version 6 home remains readable');
   const upgraded = upgradeHome(legacy), {well: freshWell, ...old} = upgraded;
+  delete old.orders; delete old.filled; delete old.darkEggs;
   old.loads = {...old.loads}; delete old.loads.tank; delete old.loads.greenhouse; delete old.loads.hut;
   equal({...old, version: 6}, legacy, 'version 7 preserves every version 6 value, including the active carters and cargo');
   equal(freshWell, null, 'old homes gain no automatic well');
@@ -1289,6 +1294,7 @@ const memory = values => {
   equal(savedOpenRecord(settled.profile).home, lunch, 'the saved beds, pots, seeds, stores and tin round-trip exactly');
   const legacy = {...home, version: 7, builds: home.builds.filter(row => row.kind !== 'greenhouse'), loads: {...home.loads},
     well: {i: 10, j: 10, depth: 7, water: 12, pump: false}, scrap: 87, carters: {began: 950}, loot: [{kind: 'crate', position: 'bed', worth: 4}]};
+  delete legacy.orders; delete legacy.filled; delete legacy.darkEggs;
   delete legacy.loads.greenhouse; delete legacy.loads.hut;
   for (const key of Object.keys(newGarden())) delete legacy[key];
   const bytes = JSON.stringify(legacy);
@@ -1832,6 +1838,107 @@ const memory = values => {
   for (const bad of [{...upgraded, folk: [{id: 'stranger', hut: {i: 1, j: 2}, arrived: true}]},
     {...upgraded, shown: 1}, {...here, folk: [here.folk[0], here.folk[0]]}, {...here, builds: []}])
     check(!readableHome(bad), 'damaged resident fields refuse without dropping an earlier field');
+}
+
+// Step 7B: requests are seeded, use the actual store, wait without expiring and survive a reload.
+{
+  const world = newWorld({seed: 42, night: 2});
+  const bare = {...newHome('Orders', 1000), scrap: 100};
+  const home = postHomeOrders(world, bare, 1000);
+  check(readableHome(home), 'three posted requests form a valid save');
+  equal(home.orders.length, 3, 'the board posts three requests');
+  equal(new Set(home.orders.map(row => row.from)).size, 3, 'each request has a different named person');
+  equal(postHomeOrders(world, bare, 99999), home, 'the same seed posts the same initial requests at any opening time');
+  equal(postHomeOrders(world, home, 999999), home, 'unfilled requests never expire');
+  check(homeOrderLines(home).every(line => !line.includes('\u2014') && /[.!?]["']?$/.test(line)), 'each request is a whole sentence without an em dash');
+  const slot = 0, order = home.orders[slot];
+  const short = {...home, scrap: order.count - 1};
+  equal(fillHomeOrder(short, slot, 1000), short, 'the store must hold enough before anything is spent or paid');
+  const filled = fillHomeOrder(home, slot, 1000);
+  equal(filled.scrap, home.scrap - order.count + order.pays, 'handing over scrap pays the offered scrap');
+  equal(fillHomeOrder(filled, slot, 1001), filled, 'a filled request cannot pay twice');
+  equal(postHomeOrders(world, filled, 1000 + ORDER_WAIT - .01), filled, 'a new request waits the full real hour');
+  equal(postHomeOrders(world, filled, 900), filled, 'a backward clock cannot replace a request');
+  const after = postHomeOrders(world, JSON.parse(JSON.stringify(filled)), 1000 + ORDER_WAIT);
+  equal(after.filled[0], null, 'the filled slot is ready after one real hour');
+  equal(after.orders.slice(1), home.orders.slice(1), 'refilling leaves the unfilled requests alone');
+  equal(postHomeOrders(world, filled, 1000 + ORDER_WAIT), after, 'a reload preserves the seeded refill');
+  check(readableHome(after), 'the replacement request saves');
+  for (const wants of ['eggs', 'darkEggs', 'spinach', 'carrots', 'beans']) {
+    const pending = {...home, eggs: 7, darkEggs: 3, vegetables: {spinach: 4, carrots: 4, beans: 4},
+      orders: [{...order, wants, count: 4}, ...home.orders.slice(1)]};
+    equal(canFillHomeOrder(pending, 0), wants !== 'darkEggs', 'the request reads the correct store for ' + wants);
+    if (wants === 'darkEggs') continue;
+    const done = fillHomeOrder(pending, 0, 1000);
+    equal(done.scrap, pending.scrap + order.pays, 'produce pays scrap for ' + wants);
+    equal(wants === 'eggs' ? done.eggs : done.vegetables[wants], wants === 'eggs' ? 3 : 0, 'only the requested goods leave the store');
+    equal(done.darkEggs, 3, 'ordinary produce never spends the dark eggs');
+  }
+  const dark = {...home, eggs: 7, darkEggs: 3, orders: [{...order, wants: 'darkEggs', count: 3}, ...home.orders.slice(1)]};
+  const sent = fillHomeOrder(dark, 0, 1000);
+  equal([sent.eggs, sent.darkEggs], [4, 0], 'sending dark eggs reduces both the subset and total');
+  const old = {...newHome('Step seven', 1000), version: 11, eggs: 43, scrap: 27};
+  delete old.orders; delete old.filled; delete old.darkEggs;
+  const bytes = JSON.stringify(old);
+  check(readableHome(old), 'a genuine step 7 save is still readable');
+  const upgraded = upgradeHome(old);
+  equal(JSON.stringify(old), bytes, 'upgrading never changes the old record');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'step 7B preserves ' + key);
+  equal(upgraded.darkEggs, 0, 'old egg totals are retained without inventing a colour');
+  equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: old}}}).home, old, 'loading leaves a step 7 save unchanged');
+  for (const bad of [{...home, filled: [null]}, {...home, filled: [-1, null, null]}, {...home, darkEggs: 1},
+    {...home, orders: [order, order, order]}, {...home, orders: [{...order, count: 0}, ...home.orders.slice(1)]},
+    {...home, orders: [{...order, word: 'yes'}, ...home.orders.slice(1)]}]) check(!readableHome(bad), 'damaged order fields refuse without dropping progress');
+
+  let laid = {...bare, hens: [{name: 'Brown', breed: 'tin-town-brown', due: 1}, {name: 'Cocoa', breed: 'marans', due: 1}],
+    boxes: [{i: 1, j: 1, eggs: 0}]};
+  laid = ripen(laid, 1).home;
+  equal([laid.boxes[0].eggs, laid.boxes[0].darkEggs], [2, 1], 'Marans lay dark eggs within the existing nest total');
+  const gathered = gatherBox(laid, 0);
+  equal([gathered.eggs, gathered.darkEggs, gathered.boxes[0].darkEggs], [2, 1, 0], 'gathering moves both egg kinds without duplication');
+  check(readableHome(gathered), 'mixed egg counts save and reload');
+  const eaten = proteinHomePower({...gathered, eggs: 1, darkEggs: 1}, {firePeppers: 80}, {firePeppers: {at: 100}}, 101);
+  equal([eaten.home.eggs, eaten.home.darkEggs], [0, 0], 'eating the last dark egg keeps the total consistent');
+
+  let goodWords = 0, total = 0, produce = 0, scraps = 0;
+  const capable = {...gathered, seeds: {...gathered.seeds}, beds: [{i: 4, j: 4, turn: 0, crop: null, grown: 0}],
+    builds: [{kind: 'tank', i: 6, j: 4, turn: 0, stage: 4, litres: 100, filled: 1000}]};
+  const capacity = orderCapacity(capable);
+  for (let seed = 1; seed <= 200; seed++) {
+    const drawn = postHomeOrders({...world, seed}, {...capable, orders: []}, 1000);
+    check(new Set(drawn.orders.map(row => row.from)).size === 3, 'seeded requests never repeat a person');
+    for (const row of drawn.orders) {
+      check(row.count <= capacity[row.wants], 'a request fits within two days of this ground');
+      total++; goodWords += Number(row.word); row.wants === 'scrap' ? scraps++ : produce++;
+    }
+  }
+  check(goodWords / total > .15 && goodWords / total < .25, 'seeded good words occur about once in five requests');
+  check(produce > scraps, 'available produce is weighted above scrap');
+  equal(orderCapacity(bare).darkEggs, 0, 'no dark eggs are requested without Marans');
+  equal(orderCapacity({...capable, builds: []}).carrots, 0, 'unwatered beds do not promise vegetables');
+  for (const row of HOME_FOLK) {
+    const from = row.id === 'growers' ? 'marigold' : row.id;
+    const forced = {...home, orders: [{...order, from}, ...home.orders.slice(1)]};
+    const badWorld = {...world, open: {...world.open, threads: {[row.thread]: {end: 'bad'}}}};
+    check(!postHomeOrders(badWorld, forced, 1000).orders.some(order => order.from === from), 'a bad storyline ending cannot ask for ' + from);
+  }
+
+  const gate = {kind: 'gate', i: 8, j: 0, axis: 'x'}, at = orderBoardSpot(gate);
+  const ready = {...home, pieces: [gate], orders: home.orders.map(row => ({...row, word: true}))};
+  const land = openLand({...world, open: {...world.open, home: ready}});
+  const view = viewOf({...at, yaw: 0}, {}, {homeClock: 1000});
+  const first = stepOpenLand(land, view, 0, parts);
+  check(first.open.parts.home.board.lines.length === 3, 'walking to the order board shows all three requests');
+  const handed = stepOpenLand(first.open, {...view, interact: true}, 0, parts);
+  check(cues(handed.events).includes(HOME_CUES.orderFilled), 'F at the order board hands over one affordable request and sounds its cue');
+  equal(homeOf(handed.open).filled.filter(at => at !== null).length, 1, 'one press fills just one request');
+  equal(handed.open.world.ledger.words[HOME_ORDERS[ready.orders[0].from].people], 'Friendly', 'the good word goes to the existing greeting ledger');
+  const held = stepOpenLand(handed.open, {...view, interact: true}, 0, parts);
+  equal(homeOf(held.open).filled, homeOf(handed.open).filled, 'holding F cannot fill another request');
+  const off = stepOpenLand(openLand({...world, open: {...world.open, home: old}}), {...view, homeGround: false}, 10, parts);
+  equal(homeOf(off.open), old, 'the disabled switch preserves the step 7 save');
+  const withNew = stepOpenLand(openLand({...world, open: {...world.open, home: bare}}), view, 0, parts);
+  check(cues(withNew.events).includes(HOME_CUES.orderNew), 'posting requests names the new-request cue');
 }
 
 console.log(`Home ground: ${checks} checks passed.`);
