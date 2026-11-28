@@ -45,3 +45,32 @@ Older versions load unchanged after the verified backup.
   independent review of the save. Claude judges the look and drives it.
 
 ## Claude answers
+
+## Builder handoff, 28 November 2026
+
+Step 10 is recorded in `docs/HOME_GROUND.md` section 16. The comparison sheet and builder's review are
+`docs/board/looks/home-ground/level-2.jpg` and `level-2-review.md`. Claude's look verdict and hand drive remain due.
+The independent save/code review approved the implementation after verifying three fixes: delivery no longer
+counts idle time as work, the timber offer no longer blocks lifting a panel, and the tower's collision cache
+tracks its level. It also checked historical saves, failed backups and damaged records using memory-only data.
+Easy paired seeds 1–20: tin 13/20 wins, timber 14/20; the controlled method and its limits are in section 16.
+
+Rule 18 review requested: the hygiene check now permits this card's exact `level-2.jpg` filename beside the
+existing `fix-c.jpg` exception. Raw captures and size rules stay unchanged. No existing gameplay assertion changed;
+new bracing tests were added, then their hammer fixture was initialized before setting its local building mode.
+Tool hooks added: the existing browser-area table registers `look-home-level-2`; the hygiene allowance above.
+Sound-bank and audio-catalog files are untouched. Named cues: `home.level.brace`, `home.level.done`, `home.fence.hold`.
+
+Checks: lane on `6737eb725` passed 101/104; its three fixture/registration/placement failures passed in the
+seven-suite focused run on `d88c3b04f` (Home Ground: 2,758 checks). That run also covered the three remaining
+career-backup references: feature flags, Wasteland beta and Wasteland easter egg. All other suites mentioning
+career-backup were in the lane run. Replay fingerprints: 306 checks across 34 cases; combat: 12 across four
+encounters; world composition unchanged. The runner left arena-shove, convoy-tanker-art, first-person-cloth
+and first-person-polish to the night under rule 11. No shared core file changed.
+
+Final look capture on `d88c3b04f`: private port 27165, memory-only saves, four pictures, no warnings or errors.
+The 291,449-byte sheet contains those captures. Production build passed on the same code (771,079,385 bytes;
+existing chunk-size and dynamic-import warnings). No frame check is required for this hidden art round.
+`node tools/combat-balance.mjs --check` passed on the same code. Final board check: 604 passed; repository placement passed.
+This lane is not merged or pushed. Cockpit sync is deferred to integration because this session is restricted
+to lane writes. Claude's written placement review, look verdict and drive are the remaining handoff actions.

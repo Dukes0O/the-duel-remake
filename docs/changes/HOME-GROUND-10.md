@@ -1,0 +1,15 @@
+# HOME-GROUND-10 — timber bracing
+- Panels cost 1 bundle; tower 6 with flatbed delivery; eight real hours or one/four six-second hammer stages.
+- Fence falls on the third separate buggy ram; tower rises 1 m, launcher reaches 4/3 ground range, Finch 30 m.
+- Save v15 preserves old fields after verified backup; lifted panels and salvaged buildings retain their level.
+- Code-drawn timber, bolts, grain, cut ends, deck and rail; comparison sheet 291,449 bytes; no runtime assets added.
+- Cues: `home.level.brace`, `home.level.done`, `home.fence.hold`; HOME-SOUND files untouched.
+- Easy paired seeds 1–20: tin 13/20 (65%), timber 14/20 (70%); controlled ground defence, no incoming fire.
+- Independent review passed after delivery-clock, panel-lift and tower-collision-cache fixes; historical/damaged saves passed.
+- Lane on `6737eb725`: 101/104 passed; three check faults fixed, then 7/7 focused suites passed on `d88c3b04f`; Home Ground 2,758 checks.
+- All suites mentioning career-backup passed; replay fingerprints 306 checks/34 cases, combat 12/four encounters; world signatures unchanged.
+- Production build and `combat-balance.mjs --check` passed on `d88c3b04f`; final board/hygiene passed. Four long suites deferred by lane rules are on the card.
+- Browser `look-home-level-2` passed on `d88c3b04f`, private port 27165, memory-only saves, four pictures, zero warnings/errors; no frame check due.
+- Changed acceptance: exact `level-2.jpg` placement allowance only; Claude's written review due. Existing gameplay assertions unchanged.
+- Awaiting Claude's look and drive; board review/waiting_on claude. No merge/push; external Cockpit sync deferred by lane-only scope.
+- **Removed:** superseded fixed one-hit/one-height rules now derive from level; level-1 behaviour remains. No old asset or signature replaced.
