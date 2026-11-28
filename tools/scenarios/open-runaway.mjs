@@ -79,6 +79,13 @@ export const pageFunctions = {
     if (next && usable(next)) { next.click(); return 'continued'; }
     return null;
   },
+  framesDrawn: () => {
+    const frames = window.__qaFrames ??= (() => { const count = {drawn: 0, seen: 0}; const tick = () => { count.drawn++; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); return count; })();
+    if (frames.drawn < frames.seen + 2) return false;
+    frames.seen = frames.drawn;
+    return true;
+  },
   talkPhase: () => { const talk = document.querySelector('.story-talk:not([hidden])'); if (!talk) return 'none';
     const who = talk.querySelector('.story-speaker')?.textContent ?? '', words = talk.querySelector('.story-words')?.textContent ?? '';
     return talk.dataset.phase + '/' + who + ':' + words.slice(0, 24).replace(/\s+/g, '_'); },
@@ -109,6 +116,9 @@ export async function run(context) {
       trail.push(done + ':' + await evaluate('talkPhase'));
       if (done === 'chose') return evaluate('advance', .15);
       await evaluate('advance', .05);
+      // The conversation's window is drawn on the page's own frames, and a click on a bubble that is out of date is refused. So the
+      // next click waits for two frames after the rules moved (on a loaded laptop a click went to the same line thirty times).
+      await wait('framesDrawn');
       await wait('talkReady');
     }
     const heard = await context.evaluate(`document.querySelector('.story-talk:not([hidden])')?.innerText ?? null`).catch(() => null);
