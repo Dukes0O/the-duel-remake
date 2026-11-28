@@ -542,14 +542,15 @@ export async function run(context) {
   // The truck turns in a circle about 7 m across, so he takes the gate in one long left-hand sweep: along the lane from the east,
   // round to face south in front of the gate, and in. Just inside, he is far enough from the coop's mark to swing round to it.
   // The coop's mark is only a mark (nothing is solid until its second stage), but the fence panel he built from above stands just
-  // east of it (cell 5, 11), so the truck stops north-east of the mark's middle, 1.8 m east and 3 m north, which is inside the
-  // 4 m that one press unloads from, and with its right-hand side 0.85 m clear of that panel.
+  // east of it (cell 5, 11), so the truck stops north-east of the mark's middle, 1.2 m east and 2.2 m north, which is inside the
+  // 4 m that one press unloads from, and with its right-hand side about 1.4 m clear of that panel.
   const coopAt = buildInLand(coop);
   const vias = [{x: 5940, z: 80}, {x: 5920, z: 94}, {x: 5920, z: 103}, {x: coopAt.x + 10, z: coopAt.z - 14}, {x: coopAt.x + 4, z: coopAt.z - 8}];
   for (const via of vias) await driveTo(via, true);
-  await driveTo({x: coopAt.x + 1.8, z: coopAt.z - 3}, false, 1.5);
+  await driveTo({x: coopAt.x + 1.2, z: coopAt.z - 2.2}, false, 1);
   await tap('KeyF');
-  if (typeof (await home()).record.loads.coop !== 'object') fail('One press did not unload the coop at its mark.');
+  if (typeof (await home()).record.loads.coop !== 'object')
+    fail('One press did not unload the coop at its mark.', {mark: coopAt, ...(await evaluate('whereIs')), record: (await home()).record.flatbed});
   await hold('KeyF', .45);
   if (!(await evaluate('driving', coopAt)).onFoot) fail('F while stopped did not let him out.');
   await walk({x: coopAt.x, z: coopAt.z + 3}, .3);
