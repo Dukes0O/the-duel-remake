@@ -56,3 +56,9 @@ load unchanged after the verified backup.
   review of the save and the fight numbers. Claude drives it by hand.
 
 ## Claude answers
+
+**28 November 2026, the five decisions** (the questions file, commit `d02133926`): all approved. `lastLoud` is the raid number of
+the last qualifying loud win; version 13 adds `rats: {raids, eggs, darkEggs}` beside `raidsOut`, eggs counted only from losses
+recorded from now on; an added-raider turn is used when a real home raid starts, a new loud win resets it to two and never
+stacks; `done` and `quiet` count returns with cargo, and an abandoned or lost raid drops only that outing's unbanked take;
+the plan panel keeps the news board's other work reachable.
