@@ -1874,3 +1874,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-8 (Codex Astra, laptop lane): a raid of his own on the Rats' Nest, loud or at night with Finch, crates home and a chase
 - Janitor HOME-GROUND-9, 28 November 2026: lane audit, 5,865 tracked files / 901.7 MiB; no proven-unused removal. The 191 KB Sawpit sheet is the only new binary. Build 771,050,883 bytes against the advisory 250 MB target; targets unchanged. Scratch evidence and builds recycled after the verdict; idle branches listed in STATUS, no other lane touched.
 - Merge HOME-GROUND-9 (Codex Astra, laptop lane): the Timber Road to the Sawpit, food for timber, with the crew as escort
+- Merge HOME-GROUND-FIX-A (Codex Sol, laptop lane): seven of the drive's blockers cured; the digger's exception stays open for the next drive's stack

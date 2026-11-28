@@ -77,6 +77,13 @@ try{
   app.requestNavigation('menu');app.startCampaign({startStage:0});update(app.duel.state);same(ui['race-time-label'].textContent,'RACE TIME','ordinary race clock label returns after practice');check(!ui.stage.classList.values.get('is-practice'),'ordinary HUD restores race-specific layout');check(!ui['style-score-panel'].hidden,'ordinary race style display returns');app.returnToMenu();
   // Raw Duel selects this presentation fixture without granting account access.
   app.duel.startCampaign({startStage:COURSE.find(course=>course.id==='titan-arena').stage});update(app.duel.state);same(ui['arena-crush'].textContent,'CRUSHED 0 / 6','competitive Titan Arena keeps its six-car target');update({...app.duel.state,crushCount:12});same(ui['arena-crush'].textContent,'CRUSHED 6 / 6','competitive target remains capped at six');app.returnToMenu();
+  app.duel.startCampaign({startStage: 0});
+  const countdown = {...app.duel.state, status: 'countdown', countdown: 3, onFoot: true};
+  update(countdown);
+  check(ui['countdown-help'].hidden, 'a foot start hides the acceleration instruction');
+  update({...countdown, onFoot: false});
+  check(!ui['countdown-help'].hidden, 'the next car start restores the acceleration instruction');
+  app.returnToMenu();
   check(updates===3,'only successful or duplicate menu purchases and selection refresh the menu');
 }finally{if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;}
 console.log(`Course/practice UI: ${checks} production action, purchase separation, race guards and actual-state HUD checks passed.`);

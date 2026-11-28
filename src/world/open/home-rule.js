@@ -954,6 +954,12 @@ export function pieceInLand(piece) {
 // The solid rows for the pieces that stand (the 'solids' request of src/world/open/open-land.js). A panel is a thin
 // sheet; the gate is its two posts, and its two leaves while it is shut. `heightAt` is the ground's height.
 export const GATE_POST = .3;
+// Only these borrowed machines own F near home. Stories keep their usual controls everywhere else.
+export function homeMachineOwnsUse(view, home) {
+  const at = view.carPosition;
+  return view.homeGround === true && !!home && !view.onFoot &&
+    ['flatbed', 'drill', 'excavator'].includes(view.homeVehicle) && !!at && outsideBy(at.x, at.z) < 14;
+}
 export function homeSolids(home, {gateOpen = false, heightAt}) {
   const rows = [];
   for (const cell of home?.ditch ?? []) {

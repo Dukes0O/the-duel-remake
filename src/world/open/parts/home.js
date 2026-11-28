@@ -58,6 +58,9 @@ import {RAIDOUT_PLAN, RAIDOUT} from '../content/home-raidout.js';
 import {selectPartyHelpers} from '../burned-rescue-rule.js';
 import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint} from '../home-timber-rule.js';
 import {TIMBER} from '../content/home-timber.js';
+import {homeMachineOwnsUse} from '../home-rule.js';
+import {brandAshAim} from '../../jobs/brand-sites.js';
+import {createJobSolidGrid} from '../../scablands-solids.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
 const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE_REACH = 3;
@@ -454,6 +457,7 @@ export const homePart = {
     next.flatbedOuting = view.homeVehicle === 'flatbed';
 
     let drillPrompt = '';
+    next.machineOwnsUse = homeMachineOwnsUse(view, record);
     if (view.homeVehicle === 'drill' && view.carPosition) {
       const result = stepHomeRig(state, next, record, view, context.seed, now, dt, events);
       record = result.record; drillPrompt = result.prompt;
@@ -493,9 +497,9 @@ export const homePart = {
       // A quit cannot restore an overdue deadline and demand the same raid on reopening.
       if (due === 'real') record = {...record, raids: {...record.raids,
         nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
-      const crewHere = record.builds.some(row => row.stage === 4);
+      const towerHere = record.builds.some(row => row.kind === 'tower' && row.stage === 4);
       if (next.mastNight !== world.ledger.night) {
-        requests.push(say('raid-call', crewHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall));
+        requests.push(say('raid-call', towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall));
         events.push(cue(HOME_CUES.raidCall));
       }
       events.push(cue(HOME_CUES.raidBike));
@@ -726,7 +730,11 @@ export const homePart = {
       if (next.kind === 'box' && cratesLeft(record) <= 0) next.kind = 'panel';
       const kind = next.kind;
       const atWell = !next.above && record.well && distance(fighter.position, wellInLand(record.well)) <= 2.5;
-      if (kind === 'bed') {
+      if (atWell && record.well.depth >= record.well.water && !record.well.pump) {
+        const changed = stepWell({state, next, record, fighter, keys, pressed, dt, events, seed: context.seed, catchUp,
+          getRecord: () => record});
+        if (changed !== record) { record = changed; choices.push(choice('well', record)); }
+      } else if (kind === 'bed') {
         const changed = stepBed({state, next, record, fighter, keys, pressed, dt, events, catchUp, getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('bed', record)); }
       } else if (kind === 'well' || (atWell && !pressed('piece') && !HOME_BUILDS[kind])) {
@@ -894,7 +902,9 @@ export const homePart = {
     const crewKey = JSON.stringify(record.crew.job);
     next.crewWalk = crewKey === state.crewKey ? state.crewWalk + dt : next.opened.away > 0 && record.crew.done > 0 ? 1000 : 0;
     next.crewKey = crewKey;
-    next.crewPeople = crewPlaces(record, next.crewWalk, next.crewLesson);
+    const crewPathKey = JSON.stringify([record.crew.job, record.builds, record.pieces, record.boxes]);
+    next.crewPath = state.crewPath?.key === crewPathKey ? state.crewPath : {key: crewPathKey, path: crewPath(record)};
+    next.crewPeople = crewPlaces(record, next.crewWalk, next.crewLesson, next.crewPath.path);
     if (canUsePower && next.powers.stinkGarlic > 0) next.crewPeople = next.crewPeople.map(person => {
       const from = state.crewPeople.find(old => old.id === person.id) ?? person;
       const at = outsideGarlic(from, person, fighter.position, powerStrength(next.powers.stinkGarlic), 3, dt);
@@ -920,6 +930,8 @@ export const homePart = {
       next.board = {lines: [], until: now + BOARD_SECONDS, orders: atOrders};
       events.push(cue(HOME_CUES.boardRead));
     }
+    if (canReadBoard && atOrders && !next.naming && !next.above)
+      next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
       ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : [...boardLines(next.opened, record), ...folkLines]} : null;
 
@@ -1070,9 +1082,9 @@ function nearBuild(record, position, yaw) {
 }
 
 // Their walk belongs to the outing, not the drawing. They enter by the gate and keep the machine lane clear.
-function crewPlaces(record, walked, teaching) {
+function crewPath(record) {
   const job = record.crew.job;
-  const row = teaching?.row ?? (job ? record.builds.find(item => matchesBuild(item, job)) : null);
+  const row = job && record.builds.find(item => matchesBuild(item, job));
   if (!row) return [];
   const gate = gateOf(record), at = gate ? pieceInLand(gate) : groundCentre(), centre = groundCentre();
   // Cross perpendicular to the fence, along the middle of its lane, even for an off-centre gate.
@@ -1085,6 +1097,18 @@ function crewPlaces(record, walked, teaching) {
     dx > 0 ? [{x: corner.x - 4, z: corner.z - 4}] : [];
   const path = [HOME_LOAD_STACK, ...around, {x: at.x - dx * 4, z: at.z - dz * 4},
     {x: at.x + dx * 4, z: at.z + dz * 4}, door];
+  const from = path.at(-2), actor = {...from};
+  const solids = homeSolids(record, {gateOpen: true, heightAt: scablandsSurfaceHeightAt});
+  const grid = createJobSolidGrid();
+  grid.setOpenSolids('home-ground', solids);
+  brandAshAim(actor, door, [], grid, {exact: true});
+  return [...path.slice(0, -1), ...actor.brandAlley.route];
+}
+
+function crewPlaces(record, walked, teaching, path) {
+  const row = teaching?.row ?? (record.crew.job && record.builds.find(item => matchesBuild(item, record.crew.job)));
+  if (!row) return [];
+  const door = buildingDoor(row);
   return ['rook', 'wren'].map((id, index) => {
     if (teaching) return {id, x: teaching.position.x + (index ? 0 : Math.cos(teaching.yaw) * 1.2),
       z: teaching.position.z - (index ? 0 : Math.sin(teaching.yaw) * 1.2), yaw: teaching.yaw, working: false, walked: 0};
@@ -1095,8 +1119,11 @@ function crewPlaces(record, walked, teaching) {
       if (left < far) { position = {x: position.x + x / far * left, z: position.z + z / far * left}; break; }
       left -= far; position = target;
     }
-    const working = position === door;
-    return {id, x: position.x + (working ? (index ? .8 : -.8) : 0), z: position.z,
+    const working = distance(position, door) < .05;
+    // Stand outside the door apron, including when the building has been turned.
+    const side = working ? (index ? .65 : -.65) : 0, front = working ? .55 : 0, heading = row.turn * Math.PI / 2;
+    return {id, x: position.x + Math.cos(heading) * side + Math.sin(heading) * front,
+      z: position.z - Math.sin(heading) * side + Math.cos(heading) * front,
       yaw: working ? row.turn * Math.PI / 2 + Math.PI : yaw, working, walked: walked * 2};
   });
 }

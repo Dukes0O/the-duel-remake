@@ -326,6 +326,8 @@ go into the real game after step 4.
   `src/world/open/parts/home.js`; the look: `src/world/open/looks/home-ground-look.js`.
 - Keys on foot: B held hammers (a press picks a piece up), R turns the piece a quarter, G changes panel and gate, V
   looks straight down and back, X is the burst, F at the board renames. Shift is the sprint.
+- A foot outing hides the countdown's acceleration sentence and the car-aim hint. A car start keeps its driving
+  sentence.
 - A panel takes 3 seconds and the gate 4. The lane runs from the gate to the far fence, 8 m wide; panels may line it
   and close its far end. 80 panels are stacked by the north-east corner. The gate opens within 7 m of him.
 - The record is `world.open.home` = `{version: 1, name, pieces, marks}`, written by the counting effect `home`. Later
@@ -367,6 +369,8 @@ go into the real game after step 4.
 - On an enabled open outing, the mode passes the work vehicle id and car heading to the home part. A fresh F press
   loads or sets down one bundle while the flatbed is stopped within 4 m. Holding F keeps the existing foot entry
   and exit controls. An ordinary car gets the sentence explaining that it needs Tin Town's flatbed.
+  In a borrowed flatbed, drill or digger within 14 m of home, story talk and radio wait until he steps out. Their
+  captions wait too, leaving the machine's prompt clear. Story controls away from home keep working as before.
 - The home part supplies `loadKg` to the existing haul weight calculation, so loading changes the truck's mass and
   driving response and unloading restores its empty weight. Its pose is saved with the home. The home look reads
   that pose to draw tin, posts and wire or a door on the bed; it never writes game state.
@@ -381,6 +385,7 @@ go into the real game after step 4.
 - After the first coop or shed is raised by hand, Wren explains the handoff. Mark the next and deliver its tin,
   then press F at the news board. Rook carries sheets and Wren hammers, using existing people figures. Their walk
   belongs to the outing's rules; the drawing counts no work. One crew job runs at a time, with no scrap shortcut.
+  Their approach goes through the open gate, then around standing home walls to the building's door.
 - A coop takes 1,800 seconds and a shed 3,600, in four stages. Each stage hammered by hand saves a full stage's wait.
   The supplied clock plus outing seconds counts time once; a backward clock preserves the last counted moment.
   When a coop finishes offline, hens use its new nests for the remaining time away. The board reports completion.
@@ -402,6 +407,8 @@ go into the real game after step 4.
 - Real raids use two bikes and one buggy. Bikes head for the coop; a buggy above 25 km/h knocks down tin panels.
   B repairs one fallen panel. All wrecked or fled beyond 60 m wins; after four minutes, a surviving raider inside
   loses at most `floor(stored eggs / 10)` eggs. Leaving costs nothing and grants no win. Loot belongs to HOME-GROUND-4B.
+  The call sends him up a finished tower if one stands; otherwise it sends him to the fence. Entering the car
+  keeps the existing crew-gear refill rule. When it adds rockets, the HUD names the car's supplies as their source.
 - G offers the 2×2 tower. Deliver its load on the flatbed, then hammer legs, platform, ladder, rail and roof. F at
   the ladder climbs in two seconds; F on top descends. The platform is 4.4 m high, putting the eye about 6 m up.
   The tower holds the launcher ready and gives its rockets 25% more reach. The builders can raise a second tower
@@ -447,7 +454,8 @@ go into the real game after step 4.
   drill view are reused. B lowers its mast within 1.5 m of the mark; Space feeds, W with Space feeds hard, and S
   clears a rock jam. Water and layers come from `drillSite` at whole metres. Cutting uses one third of the shared
   drill's time for a roughly three-minute well. Leaving saves depth; the real clock never drills for him.
-- At water, he steps out and holds B for six seconds to fit the pump himself. The tank reuses flatbed delivery and
+- At water, he steps out and holds B for six seconds to fit the pump himself, with any build tool selected. The
+  well shows this instruction before he presses B. The tank reuses flatbed delivery and
   four hand-built stages: stand, legs, drum, lid. Later tanks may use the builders, taking one real hour.
 - A finished 1,000-litre tank within 8 m of the pump fills in 12 real hours, including time away. Its pipe and
   gauge show the connection and water; F reads the amount. Construction and disconnected time do not fill it.
@@ -538,6 +546,7 @@ go into the real game after step 4.
 - The existing people mover brings residents from their posts, through the home gate, to their huts. Arrival is
   saved on reaching the hut. Their old posts stand empty. They keep their work places by day and go inside at dark.
   F opens their own short talk. Marigold and seven growers share their hut; Finch has his own invitation and hut.
+  Home routes include its current walls and reach the door itself, including a door facing away from the gate.
 - After watching one box or coop gathering within six metres, Slack gathers the boxes at each real midnight.
   Supplied time, including the existing three-day away cap, counts a day only once. Before the lesson he leaves them.
 - Finch uses the first finished tower in real raids, firing a 12-damage crossbow every four play seconds within
@@ -557,6 +566,7 @@ go into the real game after step 4.
   hens and beds retain their own interactions. Three named people ask in their own whole sentences. F hands over
   the first affordable pending request, pays its scrap and, on a seeded one-in-five draw, raises the existing
   people's ledger word. News-board invitations, builders and carters stay at the news board.
+  All three requests stay on screen while he stands at the order board, even with no eggs or affordable request.
 - `home-order-rule.js` uses the world seed, slot and saved fill time. Produce is weighted above scrap once hens or
   watered beds can make it; quantities fit within two days of output. The Marans unlock dark eggs. Step 7's good
   storyline endings and marks admit its people; a person with a bad ending cannot ask. Each person holds one slot.

@@ -50,7 +50,7 @@ export function brandSites(land = LAND) {
 
 // Choose alley waypoints only. The existing foot mover owns every actual step.
 // Cache a route on the actor so a moving player does not rebuild it each frame.
-export function brandAshAim(actor, goal, entries, grid) {
+export function brandAshAim(actor, goal, entries, grid, {exact = false} = {}) {
   const r=BRAND_RULE, gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const clear=(a,b)=>{
     const parts=Math.max(1,Math.ceil(gap(a,b)/r.alleySampleMetres));
@@ -86,7 +86,7 @@ export function brandAshAim(actor, goal, entries, grid) {
         const node=queue[index],here=point(node);
         // A lamp is itself solid. A clear nearby stop is enough to smother it.
         const distance=gap(here,goal);
-        if(distance<cell*2) {
+        if(distance<cell*2 && (!exact || clear(here,goal))) {
           const reach=r.smotherRadius-r.ashRadiusMetres;
           const stop=clear(here,goal)?{...goal}:{x:goal.x+(here.x-goal.x)*Math.min(1,reach/(distance||1)),
             z:goal.z+(here.z-goal.z)*Math.min(1,reach/(distance||1))};

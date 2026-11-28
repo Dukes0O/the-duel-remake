@@ -1,4 +1,5 @@
 import {checkThread, requireSound} from '../check-tables.js';
+import {homeMachineOwnsUse} from '../home-rule.js';
 import {applyEffects} from '../open-effects.js';
 import {isHeld, USUAL_HOLDS} from '../holds.js';
 import {resolveRoles} from '../roles.js';
@@ -857,6 +858,8 @@ export function createThreadsPart(threads) {
     step(previous, input, dt) {
       // The player's home raid uses this site without advancing a rescue or another story through it.
       if (input.view.homeGround && input.view.homeRaidOut) return {state: previous};
+      if (homeMachineOwnsUse(input.view, input.world.open.home))
+        return {state: {...previous, interact: !!input.view.interact}};
       const context = withPlaces(input);
       const {world, view, holds} = context, night = world.ledger.night;
       const state = {interact: !!view.interact, regions: previous.night === night ? [...(previous.regions ?? [])] : [],

@@ -14,6 +14,7 @@ import {startBoarding, stepBoarding, releaseBoardingGrapple, climbAboard}
   from './crew-gear/boarding.js';
 
 const T = COMBAT_TUNING.foot;
+export const HOME_ROCKET_REFILL_WORDS = "You refilled your rockets from the car's supplies.";
 
 export function canLeaveCar(duel) {
   const state = duel.state, stage = duel.stageDef;
@@ -197,6 +198,7 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds += dt;
     if (transition.heldSeconds + 1e-9 < T.reentryHoldSeconds) return true;
     const departing = state.fighter;
+    const rockets = state.footWeapons?.ammo ?? 0;
     refillCrewGear(duel);
     state.footPresentation = {fighter: {crewId: departing.crewId,
       x: departing.x, y: departing.y, z: departing.z, yaw: departing.yaw},
@@ -208,7 +210,8 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds = 0;
     transition.needsRelease = true;
     duel.emit({fighterEntered: true});
-    duel._callout('BACK IN THE CAR', 1.2);
+    const refilled = home?.on && state.footWeapons?.ammo > rockets;
+    duel._callout(refilled ? HOME_ROCKET_REFILL_WORDS : 'BACK IN THE CAR', refilled ? 4 : 1.2);
     return false;
   }
 

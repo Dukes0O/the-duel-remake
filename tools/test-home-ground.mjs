@@ -26,7 +26,7 @@ import {savedOpenRecord, settleOpenWorld} from '../src/world/open/open-save.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {homePart} from '../src/world/open/parts/home.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
-import {createJobSolidGrid, SOLID_GRID, SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, SOLID_GRID, SCABLANDS_SOLIDS, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {distanceToNet} from '../src/world/scablands-road.js';
 import {scablandsSurfaceHeightAt, scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {tinTownGateFor} from '../src/world/tin-town-gate.js';
@@ -240,6 +240,70 @@ const given = () => {
   open = run(open, viewOf({x: 5980, z: 11, yaw: 0}, {}, {interact: true}), DT).open;
   return run(open, viewOf({x: 5980, z: 11, yaw: 0}, {}, {jobEvents: [{type: 'talkChoice', id: 'take', scene: HOME_OFFER_ID}]}), DT).open;
 };
+
+// HOME-GROUND-FIX-A: the conditions found during the drive, with real solids and held keys.
+{
+  const seed = 42, world = newWorld({seed, night: 4});
+  const gate = {kind: 'gate', i: 8, j: 0, axis: 'x'};
+  const hut = {kind: 'hut', i: 1, j: 2, turn: 0, stage: 4};
+  const home = {...newHome('Regression', 1000), pieces: [gate], builds: [hut],
+    folk: [{id: 'slack', hut: {i: 1, j: 2}, arrived: false}]};
+  const homeWorld = {...world, open: {...world.open, home}};
+  const grid = createJobSolidGrid();
+  grid.setOpenSolids('home-ground', homeSolids(home, {gateOpen: true, heightAt: scablandsSurfaceHeightAt}));
+  const start = groundPoint(3, 1);
+  let people = {...peoplePart.begin(), cast: [{id: 'slack', figure: 'tin-child',
+    position: {...start, y: scablandsSurfaceHeightAt(start.x, start.z)}, yaw: 0, task: 'stand', distance: 0, radius: .2, height: 1.2,
+    homeLeg: 2}]};
+  let arrived = false;
+  for (let tick = 0; tick < 1200 && !arrived; tick++) {
+    grid.setPeople(people.cast.filter(person => person.id === 'slack'));
+    const out = peoplePart.step(people, {world: homeWorld, seed, seconds: tick / 10,
+      view: {openRoam: true, homeGround: true, partOfDay: 'day', peopleGrid: grid}}, .1);
+    people = out.state;
+    arrived = out.events.some(event => event.type === 'homeFolkArrived' && event.id === 'slack');
+  }
+  check(arrived, 'Slack routes around the solid back and sides to the far-facing hut door');
+  check(Math.hypot(people.cast.find(row => row.id === 'slack').position.x - buildingDoor(hut).x,
+    people.cast.find(row => row.id === 'slack').position.z - buildingDoor(hut).z) < 1, 'arrival is at the door');
+
+  const crewHome = {...home, folk: [], builds: [{...hut, stage: 3}], loads: {...home.loads, hut: {i: 1, j: 2}},
+    crew: {job: {kind: 'hut', i: 1, j: 2}, began: 1000, done: 1350}};
+  let builders = stepOpenLand(openLand({...world, open: {...world.open, home: crewHome}}), viewOf(groundPoint(18, 18)), 0, parts).open;
+  const crewGrid = createJobSolidGrid();
+  crewGrid.setOpenSolids('home-ground', homeSolids(crewHome, {gateOpen: true, heightAt: scablandsSurfaceHeightAt}));
+  for (let tick = 0; tick < 600; tick++) {
+    builders = stepOpenLand(builders, viewOf(groundPoint(18, 18)), .1, parts).open;
+    for (const person of builders.parts.home.crewPeople)
+      check(!pushOutOfSolids(person.x, person.z, .25, crewGrid, scablandsSurfaceHeightAt(person.x, person.z)).hit,
+        'the crew walks around the hut walls to its far-facing door');
+  }
+  check(builders.parts.home.crewPeople.every(person => person.working), 'both builders reach the far-facing hut door');
+
+  const well = {i: 12, j: 12, depth: 10, water: 10, pump: false};
+  for (const kind of ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'tank', 'bed', 'greenhouse', 'hut']) {
+    const record = {...home, folk: [], well};
+    const at = wellInLand(well), foot = {...at, z: at.z - 1.6, yaw: 0};
+    let open = stepOpenLand(openLand({...world, open: {...world.open, home: record}}), viewOf(foot), 0, parts).open;
+    open.parts.home.kind = kind;
+    const prompt = stepOpenLand(open, viewOf(foot), 0, parts);
+    check(prompt.open.parts.home.prompt.includes('Hold B'), kind + ' shows the pump hint before pressing B');
+    const pumped = run(prompt.open, viewOf(foot, {build: true}), 6.2);
+    check(homeOf(pumped.open).well.pump, 'B fits the pump while holding ' + kind);
+  }
+  const ordersAt = orderBoardSpot(gate);
+  const view = viewOf({...ordersAt, yaw: 0});
+  let out = stepOpenLand(openLand(homeWorld), view, 0, parts);
+  out = stepOpenLand(out.open, view, 30, parts);
+  equal(out.open.parts.home.board?.lines.length, 3, 'all three orders stay visible at zero eggs after the news timeout');
+  const due = {...home, folk: [], builds: [{kind: 'coop', i: 3, j: 7, turn: 0, stage: 4}],
+    boxes: coopBoxes({builds: [{kind: 'coop', i: 3, j: 7, turn: 0, stage: 4}]}).map(cell => ({...cell, eggs: 0})),
+    raids: {...home.raids, sittings: 4, testDone: true, nextDue: 0}};
+  out = stepOpenLand(openLand({...world, open: {...world.open, home: due}}), viewOf(groundPoint(10, 10), {}, {partOfDay: 'day'}), 0, parts);
+  out = stepOpenLand(out.open, viewOf(groundPoint(10, 10), {}, {partOfDay: 'dusk'}), .1, parts);
+  check(out.requests.some(row => row.text === 'The Rats are coming. Meet them at the fence.'), 'a coop without a tower calls him to the fence');
+}
+
 
 // The name form gives each kind of name its own instruction, and marks the HUD only while a build tool is held.
 {
@@ -2331,5 +2395,6 @@ const memory = values => {
     'Sawpit geometry, kit instances, materials and placement match the first step-9 picture');
   scene.userData.dispose();
 }
+
 
 console.log(`Home ground: ${checks} checks passed.`);
