@@ -303,9 +303,11 @@ const partOf = open => open.parts.home;
   // The board shows itself as he comes to the gate, in three or four plain sentences.
   out = run(out.open, viewOf({x: news.x, z: news.z + 6, yaw: 0}, {}, {homeClock: seen + 1.5 * DAY_SECONDS}), DT);
   const lines = partOf(out.open).board?.lines;
-  equal(lines, ['You were away for 1 day and 12 hours.', 'Your hens laid 18 eggs while you were gone.', BOARD_WORDS.full, BOARD_WORDS.storeNone, BOARD_WORDS.firstBuildings],
-    'the board says how long he was away, what was laid, that the boxes are full and what is in his store');
-  check(lines.every(line => /^[A-Z].*\.$/.test(line) && !line.includes('—')), 'every line is a plain sentence');
+  equal(lines[0], 'Your hens laid 18 eggs while you were gone.', 'arrival news starts with what happened');
+  check(lines.includes('You were away for 1 day and 12 hours.') && lines.includes(BOARD_WORDS.full),
+    'the board keeps the time away and explains why full boxes stopped laying');
+  check(lines.length <= 5 && !lines.includes(BOARD_WORDS.storeNone), 'the board stays short and leaves empty stores out');
+  check(lines.every(line => /^[A-Z].*\.$/.test(line)), 'each news line is a whole sentence');
   check(cues(out.events).includes(HOME_CUES.boardRead), 'the board has its cue');
   out = run(out.open, viewOf({x: news.x, z: news.z + 30, yaw: 0}), DT);
   equal(partOf(out.open).board, null, 'walking away puts the board away');
@@ -323,7 +325,7 @@ const partOf = open => open.parts.home;
   out = run(landWith(empty), viewOf(far, {}, {homeClock: seen + 400 * DAY_SECONDS}), DT);
   equal(homeOf(out.open).boxes.map(box => box.eggs), [18, 18], 'a clock a year ahead counts as three days');
   check(partOf(out.open).opened.long, 'and the board says he was away more than three days');
-  equal(boardLines(partOf(out.open).opened, homeOf(out.open))[0], BOARD_WORDS.awayLong, 'in a plain sentence');
+  check(boardLines(partOf(out.open).opened, homeOf(out.open)).includes(BOARD_WORDS.awayLong), 'the long absence is reported in a plain sentence');
   // Before the hens.
   equal(boardLines({away: 7200, laid: 0}, build(newHome('x'), {kind: 'gate', i: 8, j: 0, axis: 'x'})),
     ['You were away for 2 hours.', BOARD_WORDS.fenceFirst], 'before the fence is closed the board says how to get the hens');
@@ -358,7 +360,7 @@ const partOf = open => open.parts.home;
   const at = boxInLand(record.boxes[0]);
   const gatherAt = {x: at.x, z: at.z - 1.5, yaw: 0};
   out = run(landWith(record), viewOf(gatherAt), DT);
-  check(partOf(out.open).board?.lines.includes(BOARD_WORDS.storeNone), 'the board starts with the empty store');
+  check(!partOf(out.open).board?.lines.includes(BOARD_WORDS.storeNone), 'the board omits the empty store');
   out = run(out.open, viewOf(gatherAt, {}, {interact: true}), DT);
   check(partOf(out.open).board?.lines.includes('You have 3 eggs in your store.') && homeOf(out.open).eggs === 3,
     'gathering refreshes the board with the new store count');

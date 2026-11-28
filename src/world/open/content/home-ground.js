@@ -175,6 +175,9 @@ export const HOME_WORDS = Object.freeze({
   digDrive: 'Drive with W, A, S and D. Press B to stop and work the bucket.',
   digWork: 'Press B to drive again. Press G to choose tearing down, a ditch, a cellar or a pond.',
   digLocked: 'Finish your water tank first, and Auntie Solder will lend you her digger.',
+  digLower: 'Lower the boom with S to reach it.',
+  buildFind: 'Go to your {piece} mark to build it. Press G to choose something else.',
+  buildClear: 'Move to a clear spot. Press G to choose what to build.',
   digAim: 'Move the bucket over the place you want to dig.',
   digTear: 'Hold Space with the bucket against your building to take off its next stage. Press E to empty the bucket.',
   digBusy: 'Finish moving or building the other one of this kind first.',
@@ -217,8 +220,9 @@ export const HOME_WORDS = Object.freeze({
   noSeeds: 'You have no seeds left for this space.',
   cropPlanted: 'You planted {crop}.',
   cropGathered: 'You put {crop} in your store and kept its seed for planting again.',
-  tinPacked: 'Your lunch tin holds {foods}. Press 4, 5 or 6 on foot to eat from that slot. Press T within five seconds to eat an egg and make it last half as long again.',
-  tinEmpty: 'Your lunch tin is empty. Harvest power food and press F at the shed to pack it.',
+  tinPacked: 'Your lunch tin holds {foods}.',
+  eatingKeys: 'Press 4, 5 or 6 on foot to eat from that slot. Press T within five seconds to add an egg.',
+  tinEmpty: 'Your lunch tin is empty.',
   tinEat: 'You ate {crop}.',
   tinSlotEmpty: 'That slot in your lunch tin is empty.',
   powerEnded: 'The effect of your {crop} has worn off.',
@@ -324,6 +328,8 @@ export const HOME_WORDS = Object.freeze({
 
 // What the board at the gate says (src/world/open/home-rule.js, boardLines). Every line is a whole sentence.
 export const BOARD_WORDS = Object.freeze({
+  tankFull: 'Your water tank filled while you were gone.',
+  cropRipe: 'Your {crop} ripened while you were gone.',
   away: 'You were away for {time}.',
   awayLong: 'You were away for more than three days, and the board counts only the last three.',
   laidMany: 'Your hens laid {count} eggs while you were gone.',

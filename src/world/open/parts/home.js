@@ -29,11 +29,11 @@ import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST,
   HOME_CELLS, HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_SIZE, HOME_STEP,
   HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
   HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND} from '../content/home-ground.js';
-import {awayFor, boardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
+import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
   groundPoint, hensWaiting, homeSolids, lift, liftBox, markAt, nameHen, newHome, newsBoardSpot, outlineFor, outsideBy,
   panelsLeft, pieceInLand, readableHome, ripen, slotAt, slotInFront, toGrid, toggleMark, upgradeHome,
-  buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, gatherCoop, shedWords, roostAt,
+  crewFinishedWords, buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, gatherCoop, shedWords, roostAt,
   homeLoadKg, transferHomeLoad, matchesBuild, crewOffer, handToCrew, ripenHome, standPanel,
   lootOnBed, cartersBusy, cartersOffer, sendCarters, finishCarters,
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
@@ -221,7 +221,7 @@ export const homePart = {
     const fighter = view.onFoot ? view.fighter : null;
     const where = fighter?.position ?? view.carPosition ?? null;
     const now = context.seconds ?? 0;
-    let next = {...state, held, on: true};
+    let next = {...state, held, on: true, refusal: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
     const home = readableHome(world.open.home) ? world.open.home : null;
 
     // On foot, anywhere in the open land: the sprint is the game's own; its cue is named here. The burst is this card's.
@@ -276,7 +276,12 @@ export const homePart = {
       next.clockBase = opened.lastSeen;
       next.openedAt = now;
       next.opened = {away: counted, long: Number.isFinite(kept.lastSeen) && moment !== null && moment - kept.lastSeen > AWAY_LONGEST,
-        finished: ripe.finished, laid: ripe.laid.length, hadHens: kept.hens.length > 0, carters: returned.receipt};
+        finished: ripe.finished, laid: ripe.laid.length, hadHens: kept.hens.length > 0, carters: returned.receipt,
+        tankFull: returned.home.builds.some(row => row.kind === 'tank' && row.litres === HOME_TANK.litres &&
+          kept.builds.some(old => matchesBuild(old, row) && old.litres < HOME_TANK.litres)),
+        ripeCrops: [...new Set(['beds', 'pots'].flatMap(key => returned.home[key].filter((row, n) => row.crop &&
+          row.grown >= HOME_CROPS[row.crop].seconds && kept[key][n]?.grown < HOME_CROPS[row.crop].seconds).map(row => row.crop)).concat(
+          ['vegetables', 'foods'].flatMap(key => Object.keys(kept[key]).filter(id => returned.home[key][id] > kept[key][id]))))]};
       next.ripenedAt = now;
       if (JSON.stringify(opened) !== JSON.stringify(record)) { record = opened; choices.push(choice('opened', record)); }
     }
@@ -290,7 +295,7 @@ export const homePart = {
       if (['foods', 'vegetables'].some(key => Object.keys(record[key]).some(id => ripe.home[key][id] > record[key][id]))) events.push(cue(HOME_CUES.harvest));
       if (record.pots.some((pot, n) => pot.crop && pot.grown < HOME_CROPS[pot.crop].seconds && ripe.home.pots[n].grown === HOME_CROPS[pot.crop].seconds)) events.push(cue(HOME_CUES.potGlow));
       if (before && ripe.home.builds.find(row => matchesBuild(row, job)).stage > before.stage) events.push(cue(HOME_CUES.crewHammer));
-      if (ripe.finished) { next.opened = {...next.opened, finished: ripe.finished}; events.push(cue(HOME_CUES.crewDone)); }
+      if (ripe.finished) { next.opened = {...next.opened, finished: ripe.finished, news: shortBoardLines([crewFinishedWords(ripe.home, ripe.finished), ...(next.opened.news ?? [])])}; events.push(cue(HOME_CUES.crewDone)); }
       next.ripenedAt = now;
       record = {...ripe.home, lastSeen: next.clockBase === null ? ripe.home.lastSeen : next.clockBase + now - next.openedAt};
       const filled = record.builds.some(row => row.kind === 'tank' && row.litres === HOME_TANK.litres &&
@@ -300,7 +305,7 @@ export const homePart = {
       const returned = finishCarters(record, record.lastSeen);
       record = returned.home;
       if (returned.receipt) {
-        next.opened = {...next.opened, carters: returned.receipt};
+        next.opened = {...next.opened, carters: returned.receipt, news: shortBoardLines([words('cartersBack', returned.receipt), ...(next.opened.news ?? [])])};
         events.push(cue(HOME_CUES.cartersBack));
         requests.push(say('carters-back', words('cartersBack', returned.receipt)));
       }
@@ -509,7 +514,7 @@ export const homePart = {
       record = stepped.home; next.raid = stepped.raid;
       events.push(...stepped.events);
       if (stepped.news) {
-        next.opened = {...next.opened, raid: stepped.news};
+        next.opened = {...next.opened, raid: stepped.news, news: shortBoardLines([stepped.news, ...(next.opened.news ?? [])])};
         requests.push(say('raid-result', stepped.news));
         next.raid = null;
       }
@@ -646,7 +651,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: [...boardLines(next.opened, record), ...folkLines], until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -679,7 +684,12 @@ export const homePart = {
         } else if (buildingAt.kind === 'tank') {
           note = tankWords(record, record.builds.find(row => matchesBuild(row, buildingAt)));
           choices.push(choice('tank-read', record));
-        } else if (buildingAt.kind === 'shed') { record = packTin(record); note = shedWords(record) + ' ' + tinWords(record); events.push(cue(HOME_CUES.shedDoor)); choices.push(choice('shed-read', record)); }
+        } else if (buildingAt.kind === 'shed') {
+          record = packTin(record);
+          note = shedWords(record) + ' ' + tinWords(record, !state.eatingKeysShown);
+          if (record.tin.some(Boolean)) next.eatingKeysShown = true;
+          events.push(cue(HOME_CUES.shedDoor)); choices.push(choice('shed-read', record));
+        }
         requests.push(say('building', note));
       } else if (facedBox && facedBox.box.eggs > 0) {
         catchUp();
@@ -933,7 +943,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : [...boardLines(next.opened, record), ...folkLines]} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : shortBoardLines([...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -944,7 +954,7 @@ export const homePart = {
       const party = new Set(stepped.raid.friends.map(row => row.id));
       next.crewPeople = next.crewPeople.filter(row => !party.has(row.id));
       if (stepped.news) {
-        next.opened = {...next.opened, raid: stepped.news}; requests.push(say('raidout-return', stepped.news));
+        next.opened = {...next.opened, raid: stepped.news, news: shortBoardLines([stepped.news, ...(next.opened.news ?? [])])}; requests.push(say('raidout-return', stepped.news));
         next.raidReturn = {id: stepped.raid.id, lost: stepped.raid.outcome === 'lost', at: stepped.raid.from};
         next.raidOut = null; requests.push({type: 'marker', place: null});
       }
@@ -971,6 +981,20 @@ export const homePart = {
         requests.push({type: 'marker', place: {...target, y: scablandsSurfaceHeightAt(target.x, target.z), radius: 6}});
       }
     }
+
+    const built = record.pieces.length > home.pieces.length || record.beds.length > (home.beds?.length ?? 0) ||
+      record.builds.some(row => row.stage > (home.builds?.find(old => matchesBuild(old, row))?.stage ?? 0)) ||
+      record.well?.pump && !home.well?.pump;
+    if (built) next.builtAt = now;
+    const mayRefuse = pressed('build') && now - (next.builtAt ?? -Infinity) >= 1;
+    const refusedReason = next.refusal ?? next.outline?.reason;
+    if (refusedReason && !mayRefuse) {
+      if (next.prompt.startsWith(HOME_WORDS[refusedReason])) next.prompt = ['buildExists', 'wellExists'].includes(refusedReason)
+        ? words('buildFind', {piece: refusedReason === 'wellExists' ? 'well' : next.kind}) : HOME_WORDS.buildClear;
+      if (next.outline) next.outline = {...next.outline, shake: false};
+    }
+    if (!mayRefuse) for (let n = events.length - 1; n >= 0; n--)
+      if (events[n].type === 'homeCue' && events[n].cue === HOME_CUES.refused) events.splice(n, 1);
 
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
@@ -1023,6 +1047,7 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
     // A lift outline names its target, as every other lift does (the drawing reads it).
     next.outline = {piece: bedPiece, mode: reason ? 'refused' : held ? 'build' : 'lift', reason, ...(held ? {} : {target: bedPiece})};
     next.hammer = null;
+    next.refusal = reason;
     next.prompt = reason ? HOME_WORDS[reason] : held ? HOME_WORDS.bedCarry : HOME_WORDS.bedLift;
     if (pressed('build') && !next.above) {
       if (reason) events.push(cue(HOME_CUES.refused));
@@ -1048,13 +1073,18 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
   next.hammer = hammer;
   next.outline = next.building ? {piece: slot, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_BED.hammer : 0, shake: !!reason && pressed('build')} : null;
+  next.refusal = reason;
   next.prompt = reason ? HOME_WORDS[reason] : HOME_WORDS.bedHold;
   return record;
 }
 function nextKind(kind, record) {
   const order = ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'well', 'tank', 'bed', 'greenhouse', 'hut'];
+  const done = kind => record.builds.some(row => row.kind === kind && row.stage === 4) ||
+    record.piles.some(pile => pile.building.kind === kind);
   const has = row => row === 'panel' || (row === 'gate' && gatesLeft(record) > 0) || (row === 'box' && cratesLeft(record) > 0) ||
-    (['well', 'tank', 'bed', 'greenhouse'].includes(row) ? canBorrowDrill(record) : !!HOME_BUILDS[row] && record.hens.length > 0 && record.boxes.length > 0);
+    (['coop', 'shed'].includes(row) && record.hens.length > 0 && record.boxes.length > 0) ||
+    row === 'tower' && done('coop') || row === 'well' && done('tower') || row === 'tank' && record.well?.pump ||
+    row === 'bed' && done('tank') || row === 'greenhouse' && record.beds.length > 0 || row === 'hut' && done('greenhouse');
   for (let n = 1; n <= order.length; n++) {
     const row = order[(order.indexOf(kind) + n) % order.length];
     if (has(row)) return row;
@@ -1154,22 +1184,20 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
     if (keys.build) {
       const seconds = (hammer?.seconds ?? 0) + dt, strikes = Math.floor(seconds / HAMMER_STRIKE_SECONDS);
       if (!hammer || strikes > hammer.strikes) events.push(cue(HOME_CUES.hammer));
-      hammer = {slotKey: JSON.stringify(row), seconds, strikes};
+      hammer = {slotKey: JSON.stringify(row), seconds, strikes, released: 0};
       if (seconds >= HOME_BUILDS[kind].hammer) {
         catchUp(); record = raiseBuild(getRecord(), row); changed = true;
         row = record.builds.find(item => matchesBuild(item, row)); hammer = null; events.push(cue(HOME_BUILDS[kind].cue));
       }
     } else {
-      if (row.stage === 0 && hammer && hammer.seconds < .3) {
-        record = liftBuild(record, row); row = null; changed = true; events.push(cue(HOME_CUES.unmark));
-      }
-      hammer = null;
+      hammer = row && hammer && (hammer.released ?? 0) + dt < 2 ? {...hammer, released: (hammer.released ?? 0) + dt} : null;
     }
   } else hammer = null;
   if (changed) { setRecord(record); choices.push(choice('building', record)); }
   next.hammer = hammer;
   next.outline = next.building || next.above ? {piece: row ?? slot, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_BUILDS[kind].hammer : 0, marked: !!row, shake: !!reason && pressed('build')} : null;
+  next.refusal = reason;
   next.prompt = note || (row && tearingBuild(record, row) ? HOME_WORDS.digUnfinished : reason ? HOME_WORDS[reason] : row?.stage === 4 ?
     (kind === 'tower' ? HOME_WORDS.towerUp : kind === 'tank' ? HOME_WORDS.tankRead : kind === 'greenhouse' ? HOME_WORDS.glassReady : kind === 'coop' ? HOME_WORDS.gatherCoop : distance(fighter.position, buildingDoor(row)) <= BOARD_REACH ? HOME_WORDS.shedDoor : words('buildDone', {piece: kind})) :
     row ? next.above ? HOME_WORDS.buildLift : buildHasLoad(record, row) ? words('buildStage', {piece: kind, stage: (kind === 'tower' ? HOME_TOWER_STAGES : kind === 'tank' ? HOME_TANK_STAGES : kind === 'greenhouse' ? HOME_GLASS_STAGES : HOME_STAGES)[row.stage]}) :
@@ -1206,6 +1234,7 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
   const piece = {kind: 'well', ...(atWell ? record.well ?? cell : cell)};
   next.outline = next.building || next.above ? {piece, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_WELL.pumpSeconds : 0, marked: !!record.well, shake: !!reason && pressed('build')} : null;
+  next.refusal = reason;
   next.prompt = reason ? HOME_WORDS[reason] : !well ? HOME_WORDS.wellMark : record.well?.pump ? HOME_WORDS.pumpReady :
     well.depth >= well.water ? words('pumpFit', {depth: Math.round(well.water)}) :
     well.depth > 0 ? words('wellDepth', {depth: Math.floor(well.depth)}) : HOME_WORDS.wellBring + ' ' + HOME_WORDS.wellLift;

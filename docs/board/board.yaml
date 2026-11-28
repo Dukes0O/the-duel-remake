@@ -1099,8 +1099,9 @@ tasks:
     model: "sol"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex Sol, laptop lane, 28 November 2026"
+    waiting_on: "claude"
     needs: []
     locks: ["home-ground"]
     flag: "home-ground"

@@ -1,3 +1,4 @@
+import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {arenaMarker} from './screen-arena.js';
@@ -11,6 +12,7 @@ import {arsenalEnabled} from './combat-weapons.js';
 import {carEffect} from './arsenal/car-effects.js';
 import {convoyValveArmor} from './arena/modes/convoy-raid.js';
 import {convoyPrompt} from './convoy-prompt.js';
+import {TIN_TOWN_GATE} from './world/tin-town-gate.js';
 import {brandHudStep} from './world/world-hud.js';
 import {BRAND_RULE} from './world/jobs/brand-rule.js';
 import {brandWaysFor, prepareBrandWays, townCarWay} from './world/jobs/brand-ways.js';
@@ -152,10 +154,14 @@ export function footCarDirection(course, state) {
   const world = state.arena?.mode === 'world-job' ? state.arena.worldJob : null, step = world?.job?.steps?.[world.job.stepIndex];
   const grid = world?.solidGrid?.movers ?? world?.solidGrid;
   const way = step?.bellows && grid ? townCarWay(step, grid, car, townEntries())?.aim(fighter, 'car') : null;
-  const toward = way ?? car;
+  const homeMachine = world?.open?.parts.home?.on && ['flatbed', 'drill', 'excavator'].includes(world.definition?.vehicle);
+  const gate = TIN_TOWN_GATE, centre = NIGHT_2_SITES.hearthFront.position;
+  const inTown = fighter.z < gate.z && fighter.z >= centre.z - 100 && Math.abs(fighter.x - centre.x) < 100;
+  const throughGate = homeMachine && inTown && car.z >= gate.z;
+  const toward = throughGate ? gate : way ?? car;
   const dx = toward.x - fighter.x, dz = toward.z - fighter.z;
   const bearing = Math.atan2(dx, dz) - (fighter.yaw || 0);
-  return {distance: Math.round(way ? way.metres : Math.hypot(dx, dz)),
+  return {distance: Math.round(throughGate ? Math.hypot(dx, dz) + Math.hypot(car.x - gate.x, car.z - gate.z) : way ? way.metres : Math.hypot(dx, dz)),
     angle: Math.round(Math.atan2(Math.sin(bearing), Math.cos(bearing)) * 180 / Math.PI)};
 }
 

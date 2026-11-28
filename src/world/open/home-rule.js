@@ -216,9 +216,8 @@ export function homeFootPlatforms(home, heightAt) {
   }
   return platforms;
 }
-export function tinWords(home) {
-  return home.tin.some(Boolean) ? HOME_WORDS.tinPacked.replace('{foods}', home.tin.map((id, n) =>
-    `slot ${n + 1}: ${id ? HOME_CROPS[id].name : 'empty'}`).join(', ')) : HOME_WORDS.tinEmpty;
+export function tinWords(home, teach = true) {
+  return home.tin.some(Boolean) ? HOME_WORDS.tinPacked.replace('{foods}', home.tin.map((id, n) => id ? `${HOME_CROPS[id].name} in slot ${n + 1}` : null).filter(Boolean).join(', ')) + (teach ? ' ' + HOME_WORDS.eatingKeys : '') : HOME_WORDS.tinEmpty;
 }
 function firstFlatbed() { return {...groundPoint(15, -3), yaw: 0}; }
 // Reading an older record does not upgrade it. Only the enabled part calls this.
@@ -678,9 +677,16 @@ export function coopBoxes(home) {
 export function gatherCoop(home) {
   return home.boxes.reduce((kept, box, index) => coopBoxes(home).some(cell => sameCell(box, cell)) ? gatherBox(kept, index) : kept, home);
 }
-export const shedWords = home => (home.eggs === 1 ? HOME_WORDS.shedStoreOne : HOME_WORDS.shedStore.replace('{count}', home.eggs))
-  .replace('{scrap}', home.scrap ?? 0) + (home.version >= 12 ? ` Your eggs include ${home.darkEggs} dark brown eggs.` : '') + (home.vegetables ? ' ' + HOME_WORDS.foodStore.replace('{foods}',
-    Object.entries({...home.vegetables, ...home.foods}).map(([id, count]) => `${count} ${count === 1 ? 'portion' : 'portions'} of ${HOME_CROPS[id].name}`).join(', ')) : '');
+export function shedWords(home) {
+  const stored = [];
+  if (home.eggs) stored.push(`${home.eggs === 1 ? 'one egg' : home.eggs + ' eggs'}${home.darkEggs ? ` (${home.darkEggs} dark brown)` : ''}`);
+  if (home.scrap) stored.push(`${home.scrap} scrap`);
+  if (home.timber) stored.push(`${home.timber} ${home.timber === 1 ? 'bundle' : 'bundles'} of timber`);
+  for (const [id, count] of Object.entries({...home.vegetables, ...home.foods})) {
+    if (count > 0) stored.push(`${count} ${count === 1 ? 'portion' : 'portions'} of ${HOME_CROPS[id].name}`);
+  }
+  return stored.length ? `Your shed holds ${stored.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Your shed is empty.';
+}
 export function roostAt(home, index, partOfDay) {
   const row = home.builds?.find(item => item.kind === 'coop' && item.stage === 4);
   if (!row || index >= HOME_BUILDS.coop.hens || !['dusk', 'dark'].includes(partOfDay)) return null;
@@ -1196,42 +1202,33 @@ export function awayWords(seconds) {
 }
 // Three or four plain sentences: how long he was away, what the hens laid, the boxes, and his store. `opened` is what
 // the outing found when it opened: {away (seconds counted), long (the clock said more than AWAY_LONGEST), laid}.
+export function shortBoardLines(lines) {
+  return [...new Set(lines.filter(Boolean).flatMap(line => line.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [line]).map(line => line.trim()))].slice(0, 5);
+}
 export function boardLines(opened, home) {
-  const lines = [];
-  if (home.version >= 14 && canBorrowDrill(home)) lines.push(TIMBER_WORDS.offer, `Your store holds ${home.timber} ${home.timber === 1 ? 'bundle' : 'bundles'} of timber.`);
-  if (canBorrowDigger(home)) lines.push(HOME_WORDS.digger);
-  if (home.cellar?.dug === HOME_DIG.scoops) lines.push(HOME_WORDS.cellarDone);
-  if (home.pond?.scoops === HOME_DIG.scoops) lines.push(home.pond.litres > 0 ?
-    HOME_WORDS.pondWater.replace('{litres}', Math.floor(home.pond.litres)) : HOME_WORDS.pondDone);
-  if (home.version >= 8 && canBorrowDrill(home)) lines.push(HOME_WORDS.bedTimber, HOME_WORDS.seedsGift, HOME_WORDS.glassLoad);
-  if (home.moreSeeds) lines.push(HOME_WORDS.moreSeeds);
-  if (canBorrowDrill(home) && !home.well?.pump) {
-    lines.push(BOARD_WORDS.drillRig);
-    if (!home.well) lines.push(BOARD_WORDS.wellHint);
-  }
+  const lines = [...(opened?.news ?? [])];
+  if (opened?.raid) lines.push(opened.raid);
   if (opened?.carters) lines.push(fill(HOME_WORDS.cartersBack, opened.carters));
+  if (opened?.finished) lines.push(crewFinishedWords(home, opened.finished));
+  if (opened?.tankFull) lines.push(BOARD_WORDS.tankFull);
+  for (const id of opened?.ripeCrops ?? []) lines.push(fill(BOARD_WORDS.cropRipe, {crop: HOME_CROPS[id].name}));
+  if (opened?.laid > 0) lines.push(opened.laid === 1 ? BOARD_WORDS.laidOne : fill(BOARD_WORDS.laidMany, {count: opened.laid}));
+  if (opened?.long) lines.push(BOARD_WORDS.awayLong);
+  else if (opened?.away >= 3600) lines.push(fill(BOARD_WORDS.away, {time: awayWords(opened.away)}));
+  const down = home.pieces.filter(piece => piece.down).length;
+  if (down) lines.push(down === 1 ? HOME_WORDS.panelDown : fill(HOME_WORDS.panelsDown, {count: down === 2 ? 'Two' : down}));
   if (cartersBusy(home)) lines.push(HOME_WORDS.cartersBusy);
   else if (cartersOffer(home)) lines.push(HOME_WORDS.cartersOffer);
-  if (opened?.raid) lines.push(opened.raid);
-  const down = home?.pieces.filter(piece => piece.down).length ?? 0;
-  if (down) lines.push(down === 1 ? HOME_WORDS.panelDown : fill(HOME_WORDS.panelsDown, {count: down === 2 ? 'Two' : down}));
-  if (opened?.finished) lines.push(crewFinishedWords(home, opened.finished));
-  const away = opened?.away ?? 0;
-  if (opened?.long) lines.push(BOARD_WORDS.awayLong);
-  else if (away >= 3600) lines.push(fill(BOARD_WORDS.away, {time: awayWords(away)}));
-  if (!home?.hens?.length) {
-    lines.push(hensWaiting(home) ? BOARD_WORDS.crate : BOARD_WORDS.fenceFirst);
-    return lines;
-  }
-  const laid = opened?.laid ?? 0;
-  lines.push(laid === 0 ? BOARD_WORDS.laidNone : laid === 1 ? BOARD_WORDS.laidOne : fill(BOARD_WORDS.laidMany, {count: laid}));
-  const waiting = eggsInBoxes(home);
-  lines.push(!home.boxes.length ? BOARD_WORDS.noBox : boxesFull(home) ? BOARD_WORDS.full : waiting === 0 ? BOARD_WORDS.emptyBoxes :
-    waiting === 1 ? BOARD_WORDS.waitingOne : fill(BOARD_WORDS.waiting, {count: waiting}));
-  lines.push(home.builds?.some(row => row.kind === 'shed' && row.stage === 4) ? shedWords(home) :
-    home.eggs === 0 ? BOARD_WORDS.storeNone : home.eggs === 1 ? BOARD_WORDS.storeOne : fill(BOARD_WORDS.store, {count: home.eggs}));
-  if (home.boxes.length && !home.builds?.some(row => row.kind === 'coop' && row.stage === 4)) lines.push(BOARD_WORDS.firstBuildings);
-  return lines;
+  if (eggsInBoxes(home) > 0) lines.push(boxesFull(home) ? BOARD_WORDS.full : eggsInBoxes(home) === 1 ? BOARD_WORDS.waitingOne : fill(BOARD_WORDS.waiting, {count: eggsInBoxes(home)}));
+  if (home.builds.some(row => row.kind === 'shed' && row.stage === 4)) {
+    if (shedWords(home) !== 'Your shed is empty.') lines.push(shedWords(home));
+  } else if (home.eggs > 0) lines.push(home.eggs === 1 ? BOARD_WORDS.storeOne : fill(BOARD_WORDS.store, {count: home.eggs}));
+  if (!home.hens.length) lines.push(hensWaiting(home) ? BOARD_WORDS.crate : BOARD_WORDS.fenceFirst);
+  else if (home.boxes.length && !canBorrowDrill(home)) lines.push(BOARD_WORDS.firstBuildings);
+  if (canBorrowDrill(home) && !home.well?.pump) lines.push(BOARD_WORDS.drillRig);
+  if (canBorrowDigger(home)) lines.push(HOME_WORDS.digger);
+  if (home.moreSeeds) lines.push(HOME_WORDS.moreSeeds);
+  return shortBoardLines(lines);
 }
 
 // ---- HOME-GROUND-2: what he faces, within reach ----------------------------------------------------------------------
@@ -1250,10 +1247,11 @@ export function facedThing(home, position, yaw) {
     if (along >= .3 && Math.hypot(dx, dz) <= HOME_BOX_REACH + HOME_STEP && Math.abs(across) <= along * Math.tan(BOX_AIM))
       offer({kind: 'box', index, box}, along);
   });
-  for (let step = 3; step <= 20; step++) {
+  for (let step = 3; step <= (HOME_REACH + HOME_STEP * 2) * 10; step++) {
     const along = step / 10, px = position.x + ahead.x * along, pz = position.z + ahead.z * along;
     if (best && along > best.along) break;
     for (const piece of home?.pieces ?? []) {
+      if (along > 2 && !piece.down) continue;
       const {x, z, length, heading} = pieceInLand(piece);
       const run = {x: Math.cos(heading), z: -Math.sin(heading)};
       const dx = px - x, dz = pz - z, t = Math.max(-length / 2, Math.min(length / 2, dx * run.x + dz * run.z));
