@@ -56,7 +56,7 @@ export function workVehicleTurnRadiusM(definition) {
  * Weight is real: a heavier truck pulls away more slowly, tops out a little lower, stops in a longer distance
  * and corners on less grip. The numbers stay where a child can still drive it.
  */
-export function workVehicleCar(definition, massKg) {
+export function workVehicleCar(definition, massKg, homeGround = false) {
   const empty = definition.emptyMassKg, full = workVehicleFullMassKg(definition);
   const loadShare = full > empty ? clamp((massKg - empty) / (full - empty), 0, 1) : 0;
   const topSpeed = definition.topSpeedKmh * KMH_TO_MPH * (1 - 0.12 * loadShare);
@@ -69,12 +69,15 @@ export function workVehicleCar(definition, massKg) {
     offRoadGrip:0.7, offRoadSpeed:topSpeed * 0.7, offRoadScrub:0.3, roughnessScale:1, boostCapacity:1,
     mass:massKg, collision:Object.freeze({halfWidth:definition.halfWidthM, halfLength:definition.halfLengthM}),
     height:definition.heightM,
+    ...(homeGround && definition.id === 'flatbed' ? {homeFlatbedCrawl:Object.freeze({
+      radiusM:workVehicleTurnRadiusM(definition), fullMph:3, untilMph:6, steerResponse:22, yawResponse:18, brakeScale:1.8,
+    })} : {}),
   });
 }
 
 function prepared(vehicle) {
   const definition = workVehicleDefinition(vehicle.id), massKg = workVehicleMassKg(vehicle);
-  const car = workVehicleCar(definition, massKg);
+  const car = workVehicleCar(definition, massKg, vehicle.homeGround === true);
   return {...vehicle, massKg, car,
     body:Object.freeze({halfWidth:car.collision.halfWidth, halfLength:car.collision.halfLength, mass:massKg, height:car.height})};
 }
@@ -83,13 +86,14 @@ function prepared(vehicle) {
  * The running vehicle a job starts with, or null when the job names none (the garage car is driven) or the
  * town's switch is off. `spec` is an id, or {id, loadKg, tankL} to start part full.
  */
-export function startWorkVehicle(spec, {enabled = false} = {}) {
+export function startWorkVehicle(spec, {enabled = false, homeGround = false} = {}) {
   const id = typeof spec === 'string' ? spec : spec?.id;
   if (!enabled || !isWorkVehicle(id)) return null;
   const definition = workVehicleDefinition(id);
   const loadKg = clamp(finite(spec?.loadKg) ? spec.loadKg : definition.startLoadKg ?? 0, 0, definition.maxLoadKg);
   const tankL = definition.tank ? clamp(finite(spec?.tankL) ? spec.tankL : definition.tank.startL, 0, definition.tank.capacityL) : 0;
-  return prepared({id, loadKg, tankL, steering:null, bell:definition.bell ? {rings:0} : null});
+  return prepared({id, loadKg, tankL, steering:null, bell:definition.bell ? {rings:0} : null,
+    ...(homeGround && id === 'flatbed' ? {homeGround:true} : {})});
 }
 
 /** Put kilograms on the bed or the hook. What will not fit is refused with a sentence. */

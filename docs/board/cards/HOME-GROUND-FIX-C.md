@@ -28,3 +28,11 @@ after; `tools/test-home-ground.mjs` for 1 and 2 by behaviour; the rule 23 guards
 7. **The Sawpit feels far away** (`docs/board/looks/home-ground/step-9.jpg`): from the clearing the Scablands and Tin Town's
    yard show on the skyline through the trees, the minimap still shows Tin Town and the title reads THE SCABLANDS. Close the
    clearing's horizon with forest and rising ground, give it its own place name (THE SAWPIT) and a minimap of its own.
+
+## Implementation decisions
+
+- Keep the existing integer `loads[kind] = {i,j}` record. Drops use the nearest footprint edge, including the outer grid boundary. Old corner drops still work; wells keep their old cell limits. Because saved values change, run the lane tier and a save review under rule 23's exclusion.
+- Give only the home outing's flatbed full-lock steering and faster braking below walking speed; town jobs and racing keep their old handling. Compare the same seed and inputs before and after.
+- Rook carries from the delivered stack to the frame. Wren uses the existing `home.crew.hammer` cue on each 1.4-second strike. The lesson stands 2.8 m away and closes beyond 3.5 m; other talks keep 2.5 m.
+- Keep the earth cut in the existing home ground adapter. Its drawn walls, floor and spoil replace the flat ditch patch. The Sawpit reuses the current forest kit with a closed horizon and its own map.
+- Checks added to `test-home-ground`: all footprint sides and turns, outer-edge reload, a fresh load for the next build, seeded crawl/turn/brake, and moving crew. Existing teaching and stationary-crew assertions now check the card's new behaviour. Sawpit signature changes only for the inspected forest/rising-ground difference. Claude's written assertion review is owed before merge.

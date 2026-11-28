@@ -9,7 +9,7 @@ export function groundColour(x, z, turned = 0) {
   return new THREE.Color(0xbcb5a6).multiplyScalar((.9 + patch * .12) * (1 - turned * .42));
 }
 
-function makeChunk(row, heightAt) {
+function makeChunk(row, heightAt, holes = []) {
   // `made` is how far each corner stands above (filled) or below (cut) the ground as it was, in metres, smoothed over its
   // neighbours. The land's drawing uses it to draw spoil and fresh cuts (src/world/scablands-ground-look.js, GROUND_MADE).
   // `moved` is how much ground was moved there at all, in metres, smoothed the same way. It tells the drawing that ground was
@@ -42,9 +42,13 @@ function makeChunk(row, heightAt) {
     soils.push(soil);
     if (x < SIDE && z < SIDE) {
       const a = z * (SIDE + 1) + x, b = a + 1, c = a + SIDE + 1, d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      // Home's two-metre cells have their own steep earth walls and floor. Keep the coarse triangles out
+      // of that opening; all other edited ground, including the pond and the Rats' Nest, keeps its mesh.
+      if (!holes.some(hole => wx+.5 > hole.x && wx+.5 < hole.x+hole.size && wz+.5 > hole.z && wz+.5 < hole.z+hole.size))
+        indices.push(a, c, b, b, c, d);
     }
   }
+  const topIndexCount = indices.length;
   // A shallow skirt hides the join between a cut chunk and the coarse terrain.
   for (let x = 0; x < SIDE; x++) {
     for (const [a, b] of [[x, x + 1], [SIDE * (SIDE + 1) + x + 1, SIDE * (SIDE + 1) + x],
@@ -71,7 +75,7 @@ function makeChunk(row, heightAt) {
   geometry.setAttribute('aSoil', new THREE.Float32BufferAttribute(soils, 1));
   // The ground's directions come from its top faces alone. Worked out with the skirt's upright faces too, every corner along a
   // chunk's edge leaned half over (a slope of .55), and the land's drawing drew a pale band of rock and scree round the square.
-  geometry.setIndex(indices.slice(0, SIDE * SIDE * 6));
+  geometry.setIndex(indices.slice(0, topIndexCount));
   geometry.computeVertexNormals();
   geometry.setIndex(indices);
   // The skirt is lit and coloured as the ground at its top edge, not as a wall: where a chunk's edge shows as a lip above the
@@ -126,11 +130,11 @@ export function createGroundView({group, groundEdit, material = null} = {}) {
       else if (maxX >= 0) changedBounds.push({minX: row.x * SIDE + minX - 1, maxX: row.x * SIDE + maxX + 1,
         minZ: row.z * SIDE + minZ - 1, maxZ: row.z * SIDE + maxZ + 1});
       if (!mesh) {
-        mesh = new THREE.Mesh(makeChunk(row, groundEdit.heightAt), ownedMaterial);
+        mesh = new THREE.Mesh(makeChunk(row, groundEdit.heightAt, groundEdit.siteGround?.homeDitches), ownedMaterial);
         mesh.name = `Scablands edited ground ${key}`; mesh.receiveShadow = true; mesh.userData.chunk = {x: row.x, z: row.z};
         meshes.set(key, mesh); group.add(mesh); changed++;
       } else if (refresh.has(key) || !same(row, snapshots.get(key))) {
-        const geometry = makeChunk(row, groundEdit.heightAt), old = mesh.geometry;
+        const geometry = makeChunk(row, groundEdit.heightAt, groundEdit.siteGround?.homeDitches), old = mesh.geometry;
         mesh.geometry = geometry; old.dispose(); changed++;
       }
       snapshots.set(key, {delta: new Float32Array(row.delta), material: new Uint8Array(row.material)});

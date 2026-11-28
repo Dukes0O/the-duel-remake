@@ -11,7 +11,7 @@ import {scrapBuilder, yardSurface} from '../../scablands-yard-look.js';
 import {createHaulLoadLook} from '../../../town/view/haul-load-look.js';
 import {createStoryPeople} from '../../jobs/story-people.js';
 import {createStoryPeopleView} from '../../story-people-view.js';
-import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_LOAD_STACK, HOME_CELLS, HOME_CORNER, HOME_PANELS, HOME_PIECES, HOME_SIZE, HOME_STEP, HOME_TANK} from '../content/home-ground.js';
+import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_CREW_STROKE_SECONDS, HOME_LOAD_STACK, HOME_CELLS, HOME_CORNER, HOME_PANELS, HOME_PIECES, HOME_SIZE, HOME_STEP, HOME_TANK} from '../content/home-ground.js';
 import {GATE_POST, boardSpot, boxInLand, crateSpot, cratesLeft, gateOf, hensWaiting, newsBoardSpot, panelsLeft,
   pieceInLand, buildInLand, groundPoint, wellInLand, tankConnected, homeDrillHole} from '../home-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
@@ -23,6 +23,7 @@ import {createHomeTimberLook} from './home-timber-look.js';
 import {createDrillCuttingsView} from '../../../machines/drill-view.js';
 import {createHomeFolkLook} from './home-folk-look.js';
 import {createHomeDigLook} from './home-dig-look.js';
+import {createHomePump} from './home-pump-look.js';
 
 const MOST_MARKS = 96;
 // The eggs drawn in one nest box: a clutch of up to this many shows how full it is.
@@ -197,21 +198,14 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const wellMark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(HOME_STEP, .03, HOME_STEP))), materials.chalk);
   wellMark.name = 'home-well-mark'; wellMark.position.y = .04; well.add(wellMark);
   const hole = cylinder(.17, .025, materials.post); hole.name = 'home-well-hole'; hole.position.y = .03; well.add(hole);
-  const pump = new THREE.Group(); pump.name = 'home-hand-pump'; well.add(pump);
-  const foot = cylinder(.25, .08, materials.post); foot.position.y = .04; pump.add(foot);
-  const barrel = cylinder(.12, .85, materials.tin); barrel.position.y = .5; pump.add(barrel);
-  const cap = cylinder(.17, .07, materials.post); cap.position.y = .96; pump.add(cap);
-  const spout = cylinder(.045, .38, materials.tin); spout.rotation.z = Math.PI / 2; spout.position.set(-.22, .72, 0); pump.add(spout);
-  const tip = cylinder(.045, .12, materials.tin); tip.position.set(-.4, .67, 0); pump.add(tip);
-  const handle = new THREE.Mesh(keep(new THREE.BoxGeometry(.055, .055, .65)), materials.post);
-  handle.name = 'home-pump-handle'; handle.position.set(0, 1.06, .22); handle.rotation.x = -.22; pump.add(handle);
+  const pumpLook = createHomePump(), pump = pumpLook.group; well.add(pump);
   materials.building = yardSurface();
   const crewProps = ['rook', 'wren'].map(id => {
     const prop = new THREE.Group(); prop.name = 'home-tool-' + id;
     if (id === 'rook') {
       for (let n = 0; n < 3; n++) {
         const sheet = new THREE.Mesh(keep(buildingTin(.8, 1.2, {seed: n + 90})), materials.tin);
-        sheet.position.z = n * .03; prop.add(sheet);
+        sheet.position.set(0,-.6,n*.03); prop.add(sheet);
       }
     } else {
       const handle = new THREE.Mesh(keep(new THREE.BoxGeometry(.035, .32, .035)), materials.post);
@@ -522,6 +516,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         wellMark.visible = record.well.depth === 0;
         hole.visible = record.well.depth > 0;
         pump.visible = record.well.pump;
+        if (pump.visible) pumpLook.update();
       }
       cuttings.update(state.drillRig?.hole ?? (record?.well ? homeDrillHole(record, worldJob.open.world.seed) : null), waterDt,
         state.drillRig?.machine.heading ?? 0);
@@ -555,7 +550,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         const pile = record?.piles?.find(pile => pile.building.kind === kind);
         const location = pile?.position ?? record?.loads?.[kind];
         const onBed = location === 'bed' && state.flatbedOuting;
-        const show = location && (location !== 'bed' || onBed) && (pile || !!record?.boxes?.length && !(row?.stage > 0));
+        const building = row?.stage > 0 && row.stage < 4 && record.crew?.job?.kind === kind;
+        const show = location && (location !== 'bed' || onBed) && (pile || building || !!record?.boxes?.length && !(row?.stage > 0));
         let load = loadDraws.get(kind);
         if (show && !load) {
           load = new THREE.Group(); load.name = 'home-load-' + kind;
@@ -593,7 +589,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
             load.position.set(at.x + Math.sin(yaw) * behind, ground(at.x, at.z, drawnShift) + (onBed ? 1.5125 : 0),
               at.z + Math.cos(yaw) * behind);
             load.rotation.y = yaw;
-            load.scale.y = pile && row?.stage > 0 && row.stage < 4 ? (4 - row.stage) / 4 : 1;
+            load.scale.y = (pile || building) && row?.stage > 0 && row.stage < 4 ? (4 - row.stage) / 4 : 1;
             for (const pot of pile?.pots ?? []) {
               const x = (pot.slot % 2 ? .55 : -.55), z = Math.floor(pot.slot / 2) * .75 - .75;
               keptPots.push({row: pot, pot: true, key: `kept-pot/${kind}/${pot.slot}`, at: {
@@ -639,12 +635,14 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         const at = people[index];
         person.position = {x: at.x, y: ground(at.x, at.z), z: at.z};
         person.yaw = at.yaw; person.distance = at.walked;
-        person.action = at.working || state.crewTalk ? 'stand' : 'walk';
+        person.action = state.crewTalk ? 'stand' : at.working ? index ? 'home-hammer' : 'home-carry-sheet' : 'walk';
+        person.carrying = at.carrying;
+        person.workPhase = (at.workSeconds ?? 0) % HOME_CREW_STROKE_SECONDS / HOME_CREW_STROKE_SECONDS;
       });
       crew.update({open: worldJob.open, storyPeople: crewCast, storySpeaker: state.crewTalk ? 'wren' : null}, here, seconds, drawnShift);
       crewProps.forEach((prop, index) => {
         const person = crewCast[index], at = people[index];
-        prop.visible = !!person && !state.crewTalk;
+        prop.visible = !!person && !state.crewTalk && (index === 1 || at.carrying);
         if (!person) return;
         // The figures and their implements are presentation only. No work is counted by this stroke.
         const root = crew.group.getObjectByName('home-person-' + person.id) ??
@@ -653,14 +651,22 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           root.name = 'home-person-' + person.id;
           root.scale.set(person.id === 'rook' ? 1.08 : 1, person.id === 'rook' ? 1.05 : 1, 1);
         }
-        const yaw = person.yaw, swing = at.working && index === 1 ? Math.sin(seconds * Math.PI * 2 / .6) : 0;
-        prop.position.set(person.position.x + Math.sin(yaw) * .5 + Math.cos(yaw) * .3,
-          person.position.y + (index ? 1.05 + swing * .12 : .65) + (drawnShift?.(at.x, at.z) ?? 0),
-          person.position.z + Math.cos(yaw) * .5 - Math.sin(yaw) * .3);
-        prop.rotation.set(swing * .7, yaw, 0);
-        if (root && at.working && index === 1 && !state.crewTalk) {
-          root.traverse(node => { if (node.isBone && node.name.replace(/_\d+$/, '').replace(/\./g, '') === 'upper_armR') node.rotateX(-.8 + swing * .35); });
+        if (root) {
+          root.updateMatrixWorld(true);
+          const hands = {};
+          root.traverse(node => {
+            if (node.isBone) hands[node.name.replace(/_\d+$/, '').replace(/\./g, '')] = node;
+          });
+          if (hands.handR) {
+            hands.handR.getWorldPosition(prop.position);
+            if (!index && hands.handL) {
+              const left = new THREE.Vector3(); hands.handL.getWorldPosition(left); prop.position.add(left).multiplyScalar(.5);
+            }
+            group.worldToLocal(prop.position);
+          }
         }
+        const lift = Math.sin(person.workPhase * Math.PI);
+        prop.rotation.set(index ? .5 - lift * 1.8 : 0, person.yaw, 0);
       });
       // The bounds and the stack: drawn once, again when the drawn ground moves.
       const shiftKey = String(drawnShift?.(HOME_CORNER.x, HOME_CORNER.z) ?? 0);
@@ -874,6 +880,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       digging.dispose();
       garden.dispose();
       cuttings.dispose();
+      pumpLook.dispose();
       towers.dispose();
       raiders.dispose();
       timber.dispose();

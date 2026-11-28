@@ -77,6 +77,7 @@ export const HAMMER_STRIKE_SECONDS = .6;
 export const HOME_REACH = 1.6;
 export const HOME_BOX_REACH = 3;
 export const HOME_CREW_SECONDS = Object.freeze({hut: 30 * 60, coop: 30 * 60, shed: 60 * 60, tower: 45 * 60, tank: 60 * 60, greenhouse: 60 * 60});
+export const HOME_CREW_STROKE_SECONDS = 1.4;
 export const HOME_LOOT = Object.freeze({
   bike: Object.freeze({worth: 6, kg: 110}),
   buggy: Object.freeze({worth: 15, kg: 480}),

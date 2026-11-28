@@ -388,7 +388,7 @@ export function initializeWorldJob(duel, definition) {
   // TOWN-VEHICLES: a job may name a work vehicle; it is driven instead of the garage car while the town's switch is on.
   const homeVehicle = definition.id === 'open-roam' && ['flatbed', 'drill', 'excavator'].includes(definition.vehicle) &&
     duel.featureFlags?.enabled?.('home-ground') === true;
-  worldJob.vehicle = startWorkVehicle(definition.vehicle, {enabled: ['drill', 'excavator'].includes(definition.vehicle) ? homeVehicle :
+  worldJob.vehicle = startWorkVehicle(definition.vehicle, {homeGround:homeVehicle, enabled: ['drill', 'excavator'].includes(definition.vehicle) ? homeVehicle :
     duel.featureFlags?.enabled?.('wasteland-town') === true || homeVehicle});
   // SHIPS-DECKS: a car lent for this run (src/world/jobs/job-vehicle.js) is said as the job starts, and is never saved.
   if (definition.vehicleLent?.lineId) sayLine(duel, worldJob, definition.vehicleLent.lineId);
@@ -1906,7 +1906,8 @@ export function stepWorldJob(duel, dt) {
       const person = talkStep.openTalkAt ? {position: {...talkStep.openTalkAt, y: state.fighter?.y}} :
         (!talkStep.anchorPosition && worldJob.storyPeople?.find(item => item.id === talkStep.openPerson)) ||
         (talkStep.openPosition && {position: talkStep.openPosition});
-      if (!state.onFoot || !person || distanceToPerson(person, state.fighter) > TALK_RANGE) {
+      const reach = talkStep.id === 'home-ground/builders' ? 3.5 : TALK_RANGE;
+      if (!state.onFoot || !person || distanceToPerson(person, state.fighter) > reach) {
         worldJob.talkAction = null;
         closeOpenTalk(duel, worldJob, talkStep, true);
         return null;

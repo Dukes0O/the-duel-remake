@@ -25,7 +25,7 @@
 //   on                      true once the part has run with its switch on; the drawing draws nothing before
 // Its choices write the record with the effect {type: 'home', record}; nothing else of the world is changed.
 import {TALK_RANGE, distanceToPerson} from './people.js';
-import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HEN_LOOK, HOME_BOX,
+import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HOME_CREW_STROKE_SECONDS, HEN_LOOK, HOME_BOX,
   HOME_CELLS, HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_SIZE, HOME_STEP,
   HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
   HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND} from '../content/home-ground.js';
@@ -288,13 +288,10 @@ export const homePart = {
     // The hens lay over the outing's own seconds. The record is brought up to the moment before any change he makes to
     // the hens or boxes, and whenever an egg is due; `lastSeen` is then the clock's reading plus those seconds.
     const catchUp = () => {
-      const job = record.crew.job;
-      const before = job && record.builds.find(row => matchesBuild(row, job));
       const ripe = ripenHome(record, now - next.ripenedAt);
       if (ripe.home.eggs > record.eggs) events.push(cue(HOME_CUES.gather));
       if (['foods', 'vegetables'].some(key => Object.keys(record[key]).some(id => ripe.home[key][id] > record[key][id]))) events.push(cue(HOME_CUES.harvest));
       if (record.pots.some((pot, n) => pot.crop && pot.grown < HOME_CROPS[pot.crop].seconds && ripe.home.pots[n].grown === HOME_CROPS[pot.crop].seconds)) events.push(cue(HOME_CUES.potGlow));
-      if (before && ripe.home.builds.find(row => matchesBuild(row, job)).stage > before.stage) events.push(cue(HOME_CUES.crewHammer));
       if (ripe.finished) { next.opened = {...next.opened, finished: ripe.finished, news: shortBoardLines([crewFinishedWords(ripe.home, ripe.finished), ...(next.opened.news ?? [])])}; events.push(cue(HOME_CUES.crewDone)); }
       next.ripenedAt = now;
       record = {...ripe.home, lastSeen: next.clockBase === null ? ripe.home.lastSeen : next.clockBase + now - next.openedAt};
@@ -899,11 +896,10 @@ export const homePart = {
       !home.builds.some(old => old.kind === row.kind && old.stage === 4));
     if (taught && fighter) {
       next.crewTalk = true;
-      // He can finish from anywhere along the front. Wren stands beside him, within talk range,
-      // rather than at a distant door that would close the talk as soon as it opens.
+      // Leave space for both people and their tools while staying within the talk's reach.
       const at = buildInLand(taught), dx = at.x - fighter.position.x, dz = at.z - fighter.position.z;
       const far = Math.hypot(dx, dz) || 1;
-      const position = {x: fighter.position.x + dx / far * 1.2, z: fighter.position.z + dz / far * 1.2};
+      const position = {x: fighter.position.x + dx / far * 2.8, z: fighter.position.z + dz / far * 2.8};
       next.crewLesson = {row: taught, position, yaw: Math.atan2(-dx, -dz)};
       requests.push({type: 'talk', id: HOME_CREW_TALK.id, scene: HOME_CREW_TALK, person: 'wren', speaker: 'wren',
         asked: [], threadPriority: true, anchorPosition: true,
@@ -921,6 +917,10 @@ export const homePart = {
       return at === person ? person : {...person, ...at, working: false,
         yaw: Math.atan2(at.x - fighter.position.x, at.z - fighter.position.z)};
     });
+    const wren = next.crewPeople.find(person => person.id === 'wren' && person.working);
+    const oldWren = state.crewPeople.find(person => person.id === 'wren' && person.working);
+    if (wren && !next.crewTalk && (!oldWren || Math.floor(wren.workSeconds / HOME_CREW_STROKE_SECONDS) >
+        Math.floor(oldWren.workSeconds / HOME_CREW_STROKE_SECONDS))) events.push(cue(HOME_CUES.crewHammer));
     next.gateOpen ||= !!gateMiddle && next.crewPeople.some(person => distance(person, gateMiddle) < GATE_OPENS);
     // He holds a hammer while he builds, a wrench for the gate's hinges; the strike is how far through a blow he is.
     const building = near && next.building && !next.above && !next.naming;
@@ -1156,10 +1156,21 @@ function crewPlaces(record, walked, teaching, path) {
     }
     const working = distance(position, door) < .05;
     // Stand outside the door apron, including when the building has been turned.
-    const side = working ? (index ? .65 : -.65) : 0, front = working ? .55 : 0, heading = row.turn * Math.PI / 2;
-    return {id, x: position.x + Math.cos(heading) * side + Math.sin(heading) * front,
-      z: position.z - Math.sin(heading) * side + Math.cos(heading) * front,
-      yaw: working ? row.turn * Math.PI / 2 + Math.PI : yaw, working, walked: walked * 2};
+    const workSeconds = working ? left / 2 : 0, phase = workSeconds % 6 / 6;
+    const trip = phase < .5 ? phase * 2 : (1 - phase) * 2;
+    const side = working ? (index ? .65 : -.65) : 0;
+    const front = working ? .55 : 0, heading = row.turn * Math.PI / 2;
+    let x = position.x + Math.cos(heading) * side + Math.sin(heading) * front;
+    let z = position.z - Math.sin(heading) * side + Math.cos(heading) * front;
+    let workYaw = heading + Math.PI;
+    const load = record.loads[row.kind];
+    if (working && !index && Number.isFinite(load?.i)) {
+      const stack = groundPoint(load.i,load.j), dx = x-stack.x, dz = z-stack.z;
+      x = stack.x + dx * trip; z = stack.z + dz * trip;
+      workYaw = Math.atan2(dx,dz) + (phase < .5 ? 0 : Math.PI);
+    }
+    return {id, x, z, yaw: working ? workYaw : yaw,
+      working, carrying: working && !index && phase < .5, workSeconds, walked: walked * 2};
   });
 }
 
