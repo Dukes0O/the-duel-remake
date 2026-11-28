@@ -1106,6 +1106,42 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-9.md"
 
+  - id: HOME-GROUND-FIX-A
+    title: "Home Ground: the blockers from the drive of steps 3 to 7B"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-FIX-A.md"
+
+  - id: HOME-GROUND-FIX-B
+    title: "Home Ground: words and prompts a pre-teen reads, from the drive of steps 3 to 7B"
+    owner: "codex"
+    model: "sol"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: ["HOME-GROUND-FIX-A"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-FIX-B.md"
+
+  - id: HOME-GROUND-FIX-C
+    title: "Home Ground: look and handling from the drive of steps 3 to 7B"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: ["HOME-GROUND-FIX-B"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-FIX-C.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
