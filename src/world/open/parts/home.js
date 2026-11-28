@@ -972,7 +972,9 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
     const held = next.carriedBed;
     const row = held ? record.beds.find(row => row.i === held.i && row.j === held.j) : record.beds[nearby.index];
     const reason = held ? bedRefusal({...record, beds: record.beds.filter(item => item !== row)}, slot) : null;
-    next.outline = {piece: held ? slot : {...row, kind: 'bed'}, mode: reason ? 'refused' : held ? 'build' : 'lift', reason};
+    const bedPiece = held ? slot : {...row, kind: 'bed'};
+    // A lift outline names its target, as every other lift does (the drawing reads it).
+    next.outline = {piece: bedPiece, mode: reason ? 'refused' : held ? 'build' : 'lift', reason, ...(held ? {} : {target: bedPiece})};
     next.hammer = null;
     next.prompt = reason ? HOME_WORDS[reason] : held ? HOME_WORDS.bedCarry : HOME_WORDS.bedLift;
     if (pressed('build') && !next.above) {
