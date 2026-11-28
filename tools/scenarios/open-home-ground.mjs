@@ -511,18 +511,24 @@ export async function run(context) {
       if (down) held.add(code); else held.delete(code);
     };
     const trail = [];
+    // The flatbed turns in a circle about 7 m across at best. A stop that lies inside that circle (close, and well to one side or
+    // behind) cannot be reached by steering at it: the truck would go round it for ever. So he drives straight on into open ground
+    // until the stop is well clear, then turns toward it again, which is what a driver does.
+    let clearing = false;
     try {
-      for (let n = 0; n < 900; n++) {
+      for (let n = 0; n < 1800; n++) {
         const at = await evaluate('driving', target);
-        if (n % 60 === 0) trail.push({n, speed: Math.round(at.speed * 10) / 10, distance: Math.round(at.distance * 10) / 10,
+        if (n % 100 === 0) trail.push({n, speed: Math.round(at.speed * 10) / 10, distance: Math.round(at.distance * 10) / 10,
           error: Math.round(at.error * 100) / 100, ...(await evaluate('whereIs')).truck});
         if (at.onFoot) fail('He left the flatbed during the delivery.');
         if (at.distance <= 3 && at.speed < .3) return;
-        const braking = at.distance < Math.max(3, at.speed * .7) || (Math.abs(at.error) > .8 && at.speed > 7);
+        if (!clearing && at.distance < 16 && Math.abs(at.error) > 1) clearing = true;
+        if (clearing && (at.distance > 26 || Math.abs(at.error) < .5)) clearing = false;
+        const braking = at.distance < Math.max(3, at.speed * .7) || (!clearing && Math.abs(at.error) > .8 && at.speed > 7);
         await setKey('KeyW', !braking && at.speed < 10);
         await setKey('KeyS', braking);
-        await setKey('ArrowLeft', !braking && at.error > .08);
-        await setKey('ArrowRight', !braking && at.error < -.08);
+        await setKey('ArrowLeft', !braking && !clearing && at.error > .08);
+        await setKey('ArrowRight', !braking && !clearing && at.error < -.08);
         await evaluate('advance', .1);
       }
       fail('The flatbed did not reach its delivery stop.', {target, trail});
