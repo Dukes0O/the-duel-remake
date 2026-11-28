@@ -14,7 +14,7 @@ const HOOK = `(() => {
       const set = compile(...args);
       const mine = new Set(set);
       pending.add(mine);
-      const stack = new Error().stack.split('\n').slice(2, 7).join(' | ');
+      const stack = new Error().stack.split(String.fromCharCode(10)).slice(2, 7).join(' | ');
       mine.__stack = stack;
       const watch = () => { for (const item of [...mine]) if (renderer.properties?.get?.(item)?.currentProgram?.isReady?.()) mine.delete(item); if (!mine.size) pending.delete(mine); else setTimeout(watch, 50); };
       setTimeout(watch, 50);
@@ -26,7 +26,7 @@ const HOOK = `(() => {
     const dispose = proto.dispose;
     proto.dispose = function () {
       for (const set of pending) if (set.has(this)) {
-        const text = 'PROBE disposed while compiling: ' + this.type + ' name=' + this.name + ' compileFrom=' + set.__stack + ' disposeFrom=' + new Error().stack.split('\n').slice(2, 9).join(' | ');
+        const text = 'PROBE disposed while compiling: ' + this.type + ' name=' + this.name + ' compileFrom=' + set.__stack + ' disposeFrom=' + new Error().stack.split(String.fromCharCode(10)).slice(2, 9).join(' | ');
         setTimeout(() => { throw new Error(text); });
         break;
       }
