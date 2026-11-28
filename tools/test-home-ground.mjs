@@ -2689,6 +2689,7 @@ const memory = values => {
   const panelHome = {...build(newHome('Hand brace', 1000), panel), timber: 1};
   const p = pieceInLand(panelHome.pieces[0]), me = {x: p.x, z: p.z - 2, yaw: 0};
   let open = openLand({...base, open: {...base.open, home: panelHome}});
+  open = stepOpenLand(open, viewOf(me), 0, parts).open;
   open.parts.home.building = true;
   const offered = stepOpenLand(open, viewOf(me), DT, parts);
   check(offered.open.parts.home.prompt.includes('1 bundle'), 'the hammer offers the panel price in play');

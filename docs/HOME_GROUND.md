@@ -671,7 +671,8 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
   Old versions remain readable; existing fields and the original backup bytes are preserved.
 - `home-bracing-look.js` draws weathered timber grain, dark cut ends, posts, diagonals, iron bolts, deck and rails.
   Panels use three instanced draws. The tower reuses its tin structure one metre higher and adds timber by stage.
-  [The comparison sheet](board/looks/home-ground/level-2.jpg) and its review note await Claude's look and hand drive.
+  [The comparison sheet](board/looks/home-ground/level-2.jpg) and [review note](board/looks/home-ground/level-2-review.md)
+  await Claude's look and hand drive.
 - Cues: `home.level.brace`, `home.level.done`, `home.fence.hold`; delivery reuses `home.load.on`. HOME-SOUND owns
   the recordings and sound registry; this card does not change them.
 - Easy paired sample, seeds 1–20: tin won 13/20 (65%), timber won 14/20 (70%). Timber held 38 impacts and lost nine

@@ -30,7 +30,7 @@ export async function run(context) {
     fighter.x = at.x; fighter.z = at.z; fighter.yaw = 0;
     app.advance(.05); app.duel.state.paused = true;
     const style = document.createElement('style');
-    style.textContent = 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}canvas{visibility:visible!important}';
+    style.textContent = 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}canvas{visibility:visible!important}.world-hud-minimap,.world-hud-minimap canvas,#route-map{visibility:hidden!important}';
     document.head.appendChild(style); window.dispatchEvent(new Event('resize')); return true;
   }, groundPoint(10, 10)));
   await context.waitFor(source(() => {

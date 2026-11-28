@@ -58,6 +58,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
   // HOME-GROUND-LOOK-1: the hens, the crate nest box, the tin coop and the egg, stood on his fenced ground.
   {prefixes:['look-home-hens'], paths:['src/world/open/looks/home-hens-look.js','src/world/open/looks/home-ground-look.js','tools/open-look-stand.js']},
+  {prefixes:['look-home-level-2'], paths:['src/world/open/looks/home-bracing-look.js','src/world/open/looks/home-ground-look.js',
+    'src/world/open/looks/home-tower-look.js','src/world/open/content/home-ground.js','src/world/open/home-rule.js','src/world/open/parts/home.js']},
   {prefixes:['look-home-fix-c'], paths:['src/world/open/looks/','src/world/open/content/home-timber.js',
     'src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/site-ground.js','src/world/ground-view.js',
     'src/world/open/sawpit-map.js','src/world/world-hud.js','src/screen-hud.js','src/world/story-people-view.js']},
