@@ -36,20 +36,87 @@ import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HO
   HOME_LANE_CELLS, HOME_NAME_LONGEST, HOME_PANELS, HOME_PIECES, HOME_REACH, HOME_STEP, HOME_SIZE, MOSS_HENS, layInterval,
   HOME_BUILDS, HOME_LOAD_STACK, HOME_WORDS, HOME_BOX_REACH, HOME_CREW_SECONDS, HOME_TOWER,
   HOME_LOOT, HOME_LOOT_CAPACITY, HOME_CARTER_SECONDS, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_EXTRA_FOODS, HOME_PAIRS,
-  HOME_DIG, HOME_POND} from './content/home-ground.js';
+  HOME_DIG, HOME_POND, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
 import {drillSite, stepDrill} from '../../machines/drill.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 
 import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 14;
+export const HOME_RECORD_VERSION = 15;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
+const readableLevel = row => row.level === undefined || row.level === 1 || row.level === 2 && ['panel', 'tower'].includes(row.kind);
+export const sameBraceTarget = (row, target) => !!row && !!target && row.kind === target.kind && row.i === target.i && row.j === target.j &&
+  (row.kind !== 'panel' || row.axis === target.axis);
+export const braceTarget = home => home.bracing ? [...home.pieces, ...home.builds].find(row => sameBraceTarget(row, home.bracing.target)) : null;
+export const braceStages = row => row.kind === 'panel' ? HOME_BRACING.panelStages : HOME_BRACING.towerStages;
+export function braceOffer(home, row) {
+  return !!row && !home.bracing && !home.crew.job && row.level !== 2 && !row.down &&
+    (row.kind === 'panel' && home.pieces.includes(row) || row.kind === 'tower' && row.stage === 4 && home.builds.includes(row) && !tearingBuild(home, row)) &&
+    home.timber >= HOME_BRACING[row.kind];
+}
+export function braceWorkPlace(row) {
+  if (row.kind !== 'panel') return buildingDoor(row);
+  const at = pieceInLand(row), centre = groundCentre();
+  return {x: at.x + (row.axis === 'z' ? Math.sign(centre.x - at.x) * 1.2 : 0),
+    z: at.z + (row.axis === 'x' ? Math.sign(centre.z - at.z) * 1.2 : 0)};
+}
+export function braceStore(home) {
+  const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
+  return shed ? buildingDoor(shed) : homeFenceStack();
+}
+function crewForBrace(home) {
+  return {...home, crew: {job: {kind: 'bracing', i: home.bracing.target.i, j: home.bracing.target.j}, began: home.lastSeen, done: 0}};
+}
+export function startBracing(home, row) {
+  if (!braceOffer(home, row)) return home;
+  const target = {kind: row.kind, i: row.i, j: row.j, ...(row.kind === 'panel' ? {axis: row.axis} : {})};
+  const at = row.kind === 'panel' ? braceWorkPlace(row) : null;
+  const grid = at && toGrid(at.x, at.z);
+  const next = {...home, timber: home.timber - HOME_BRACING[row.kind], bracing: {target, stage: 0,
+    load: grid ? {i: Math.round(grid.a), j: Math.round(grid.b)} : 'stack'}};
+  return row.kind === 'panel' ? crewForBrace(next) : next;
+}
+export function transferBraceLoad(home, {vehicle, position, speedKmh = 0}) {
+  const job = home.bracing;
+  if (!job || job.target.kind !== 'tower' || vehicle !== 'flatbed' || !position || Math.abs(speedKmh) > 2) return home;
+  if (job.load === 'stack' && Math.hypot(position.x - braceStore(home).x, position.z - braceStore(home).z) <= 4 && homeLoadKg(home) + 240 <= 9000)
+    return {...home, bracing: {...job, load: 'bed'}};
+  const row = braceTarget(home);
+  if (job.load !== 'bed' || !row || home.crew.job) return home;
+  const b = buildBounds(row), p = toGrid(position.x, position.z);
+  if (Math.hypot(Math.max(b.i0 - p.a, 0, p.a - b.i1), Math.max(b.j0 - p.b, 0, p.b - b.j1)) * HOME_STEP > 3) return home;
+  return crewForBrace({...home, bracing: {...job, load: homeDeliveryPoint(row, position)}});
+}
+function readableBracing(home) {
+  if (!whole(home.bracedPanels) || home.bracedPanels < 0 || home.bracedPanels > panelsLeft(home)) return false;
+  const job = home.bracing;
+  if (job === null) return true;
+  if (!job || Object.keys(job).length !== 3 || !job.target || !['panel', 'tower'].includes(job.target.kind) ||
+      Object.keys(job.target).length !== (job.target.kind === 'panel' ? 4 : 3) || !whole(job.stage) || job.stage < 0 || job.stage >= braceStages(job.target)) return false;
+  const row = braceTarget(home);
+  if (!row || row.level === 2 || row.kind === 'tower' && (row.stage !== 4 || tearingBuild(home, row))) return false;
+  if (loadPoint(job.load)) return home.crew?.job?.kind === 'bracing' &&
+    (row.kind === 'panel' || loadBesideBuild(job.load, row));
+  return row.kind === 'tower' && ['stack', 'bed'].includes(job.load) && job.stage === 0 && home.crew?.job === null;
+}
+function advanceBracing(home, seconds) {
+  const row = braceTarget(home), done = Math.min(HOME_BRACING.seconds, home.crew.done + seconds);
+  const stage = Math.min(braceStages(row), Math.floor(done / (HOME_BRACING.seconds / braceStages(row))));
+  if (done < HOME_BRACING.seconds) return {home: {...home, bracing: {...home.bracing, stage}, crew: {...home.crew, done}}, finished: null};
+  const finished = {...row, level: 2}, key = row.kind === 'panel' ? 'pieces' : 'builds';
+  return {home: {...home, [key]: home[key].map(item => item === row ? finished : item), bracing: null,
+    crew: {job: null, began: null, done: 0}}, finished};
+}
+export function hammerBracing(home) {
+  return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
+}
+
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
-  crew: {job: null, began: null, done: 0}, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
+  crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, ...newTimberStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
 export const newHomeRaidsOut = () => ({raidsOut: {done: 0, quiet: 0, lastLoud: null}, rats: {raids: 0, eggs: 0, darkEggs: 0}});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
@@ -207,7 +274,7 @@ export function homeFootPlatforms(home, heightAt) {
   const platforms = home.builds.filter(row => row.stage === 4 && ['coop', 'shed', 'hut', 'greenhouse', 'tower'].includes(row.kind)).map(row => {
     const at = buildInLand(row);
     return {x: at.x, z: at.z, halfX: at.width / 2, halfZ: at.depth / 2, heading: 0,
-      y: heightAt(at.x, at.z) + (row.kind === 'tower' ? HOME_TOWER.platform : row.kind === 'greenhouse' ? 3.1 : 2.5)};
+      y: heightAt(at.x, at.z) + (row.kind === 'tower' ? homeTowerHeight(row) : row.kind === 'greenhouse' ? 3.1 : 2.5)};
   });
   for (const piece of home.pieces) if (piece.kind === 'panel' && !piece.down) {
     const at = pieceInLand(piece);
@@ -237,6 +304,7 @@ export function upgradeHome(home) {
   if (home.version < 12) kept = {...kept, ...newHomeOrders()};
   if (home.version < 13) kept = {...kept, ...newHomeRaidsOut()};
   if (home.version < 14) kept = {...kept, ...newTimberStore()};
+  if (home.version < 15) kept = {...kept, bracing: null, bracedPanels: 0};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -261,7 +329,7 @@ function pieceThroughBuild(piece, row) {
     : piece.i >= b.i0 && piece.i <= b.i1 && piece.j < b.j1 && piece.j + span > b.j0;
 }
 function readableBuild(row) {
-  if (!row || typeof row.kind !== 'string' || Object.keys(row).length !== (row.kind === 'tank' ? 7 : 5) || !Object.hasOwn(HOME_BUILDS, row.kind) ||
+  if (!row || typeof row.kind !== 'string' || !readableLevel(row) || Object.keys(row).length !== (row.kind === 'tank' ? 7 : 5) + (row.level === undefined ? 0 : 1) || !Object.hasOwn(HOME_BUILDS, row.kind) ||
       !whole(row.i) || !whole(row.j) || !whole(row.turn) || row.turn < 0 || row.turn > 3 ||
       !whole(row.stage) || row.stage < 0 || row.stage > 4) return false;
   if (row.kind === 'tank' && (!Number.isFinite(row.litres) || row.litres < 0 || row.litres > HOME_TANK.litres ||
@@ -364,6 +432,7 @@ export function raiseBuild(home, target, byCrew = false, moment = home.lastSeen)
   if (!row || tearingBuild(home, row) || !buildHasLoad(home, row)) return home;
   const pile = rebuildingPile(home, row);
   const next = {...home, builds: home.builds.map(item => item === row ? {...row, stage: row.stage + 1,
+    ...(pile?.building.level ? {level: pile.building.level} : {}),
     ...(kind === 'tank' && row.stage === 3 ? {filled: moment, litres: pile?.building.litres ?? 0} : {})} : item)};
   if (kind === 'coop' && row.stage === 3) next.boxes = [...home.boxes, ...coopBoxes(next).filter(cell =>
     !home.boxes.some(box => sameCell(cell, box))).map(cell => ({...cell, eggs: 0}))];
@@ -379,7 +448,7 @@ export function raiseBuild(home, target, byCrew = false, moment = home.lastSeen)
 
 // A salvaged building has already been taught, even when its original was the only one of its kind.
 export function crewOffer(home) {
-  if (home.crew?.job) return null;
+  if (home.crew?.job || home.bracing) return null;
   return home.builds.find(row => row.stage < 4 && !tearingBuild(home, row) && buildHasLoad(home, row) &&
     (rebuildingPile(home, row) || home.builds.some(other => other.kind === row.kind && other.stage === 4))) ?? null;
 }
@@ -395,6 +464,10 @@ function readableCrew(home) {
       !(crew.began === null || Number.isFinite(crew.began) && crew.began >= 0)) return false;
   if (crew.job === null) return crew.began === null && crew.done === 0;
   const job = crew.job;
+  if (job?.kind === 'bracing') return home.version >= 15 && !!home.bracing && loadPoint(home.bracing.load) &&
+    Object.keys(job).length === 3 && job.i === home.bracing.target.i && job.j === home.bracing.target.j &&
+    crew.done >= home.bracing.stage * HOME_BRACING.seconds / braceStages(home.bracing.target) &&
+    crew.done < (home.bracing.stage + 1) * HOME_BRACING.seconds / braceStages(home.bracing.target);
   if (!job || Object.keys(job).length !== 3 || !Object.hasOwn(HOME_BUILDS, job.kind) || !whole(job.i) || !whole(job.j)) return false;
   const row = home.builds.find(item => matchesBuild(item, job));
   const stageSeconds = HOME_CREW_SECONDS[job.kind] / 4;
@@ -405,6 +478,7 @@ function readableCrew(home) {
 // `seconds` is supplied by the outing. Never read the real clock here or charge for time twice.
 export function advanceCrew(home, seconds, moment = home.lastSeen) {
   if (!home.crew?.job || !Number.isFinite(seconds) || seconds <= 0) return {home, finished: null};
+  if (home.crew.job.kind === 'bracing') return advanceBracing(home, seconds);
   const job = home.crew.job, duration = HOME_CREW_SECONDS[job.kind];
   const done = Math.min(duration, home.crew.done + seconds);
   let next = {...home, crew: {...home.crew, done}};
@@ -419,6 +493,7 @@ export function advanceCrew(home, seconds, moment = home.lastSeen) {
   return {home: next, finished};
 }
 export function crewFinishedWords(home, row) {
+  if (row.level === 2) return 'Rook and Wren finished the timber bracing on your ' + (row.kind === 'panel' ? 'fence panel.' : 'watchtower.');
   const number = home.builds.filter(item => item.kind === row.kind).findIndex(item => matchesBuild(item, row)) + 1;
   const ordinal = ['first', 'second', 'third', 'fourth', 'fifth'][number - 1] ?? `number ${number}`;
   return `Rook and Wren finished your ${ordinal} ${row.kind}.`;
@@ -429,7 +504,7 @@ function ripenHomeInterval(home, seconds) {
   // An older tank may have been built before a clock was supplied. Anchor it at the first known interval start.
   home = fillHomeTanks(home, home.lastSeen);
   const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const untilRoof = home.crew?.job ? HOME_CREW_SECONDS[home.crew.job.kind] - home.crew.done : elapsed;
+  const untilRoof = home.crew?.job ? (home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
   const first = Math.min(elapsed, untilRoof), ripe = ripen(home, first);
   const moment = offset => home.lastSeen === null ? null : home.lastSeen + offset;
   const worked = advanceCrew(fillHomeTanks(ripe.home, moment(first)), first, moment(first));
@@ -620,6 +695,7 @@ export function tearRefusal(home, row) {
   if (!row || !home.builds.includes(row) || row.stage === 0) return 'digAim';
   if (row.kind === 'hut' && home.folk?.some(person => sameCell(person.hut, row))) return 'hutOccupied';
   if (tearingBuild(home, row)) return null;
+  if (home.bracing && matchesBuild(row, home.bracing.target)) return 'digBusy';
   if (row.stage !== 4 || home.crew.job?.kind === row.kind ||
       home.builds.some(other => other !== row && other.kind === row.kind && other.stage < 4) ||
       home.piles.some(pile => pile.building.kind === row.kind)) return 'digBusy';
@@ -712,7 +788,7 @@ export function roostAt(home, index, partOfDay) {
 }
 export const lootOnBed = home => (home.loot ?? []).filter(row => row?.position === 'bed');
 export const homeLoadKg = home => Object.keys(HOME_BUILDS).reduce((kg, kind) => kg + (home.loads[kind] === 'bed' ? HOME_BUILDS[kind].kg : 0),
-  lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, 0));
+  lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, home.bracing?.load === 'bed' ? HOME_BRACING.tower * 40 : 0));
 export const cartersBusy = home => home.carters?.began !== null && Number.isFinite(home.carters?.began);
 export const cartersOffer = home => !cartersBusy(home) && home.loot?.length > 0 && Number.isFinite(home.lastSeen);
 export function sendCarters(home, now) {
@@ -796,7 +872,9 @@ const onEdge = ({i, j, axis}) => axis === 'x' ? j === 0 || j === HOME_CELLS : i 
 
 export function readablePiece(piece) {
   return piece !== null && typeof piece === 'object' &&
-    (Object.keys(piece).length === 4 || Object.keys(piece).length === 5 && piece.kind === 'panel' && typeof piece.down === 'boolean') &&
+    readableLevel(piece) && Object.keys(piece).every(key => ['kind', 'i', 'j', 'axis', 'down', 'level', 'rams'].includes(key)) &&
+    (piece.down === undefined || piece.kind === 'panel' && typeof piece.down === 'boolean') &&
+    (piece.rams === undefined || piece.kind === 'panel' && piece.level === 2 && whole(piece.rams) && piece.rams >= 0 && piece.rams <= 3) &&
     Object.hasOwn(HOME_PIECES, piece.kind) && inBounds(piece) && (piece.kind !== 'gate' || onEdge(piece));
 }
 
@@ -810,7 +888,7 @@ function readableBox(box) {
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -823,6 +901,7 @@ export function readableHome(home) {
   if (home.version >= 12 && !readableOrders(home)) return false;
   if (home.version >= 13 && !readableRaidsOut(home)) return false;
   if (home.version >= 14 && !readableTimber(home)) return false;
+  if (home.version >= 15 && !readableBracing(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
@@ -851,7 +930,7 @@ function readableRaids(raids) {
 
 export function standPanel(home, piece) {
   if (piece.kind !== 'panel' || !piece.down) return home;
-  return {...home, pieces: home.pieces.map(row => row === piece ? {...row, down: false} : row)};
+  return {...home, pieces: home.pieces.map(row => row === piece ? {...row, down: false, ...(row.level === 2 ? {rams: 0} : {})} : row)};
 }
 
 // The one-step lines a piece covers, as keys: 'x:3:0' is the step east from node (3, 0).
@@ -928,11 +1007,16 @@ export function outlineFor(home, piece) {
 
 export function build(home, piece) {
   if (refusal(home, piece)) return home;
+  if (piece.kind === 'panel' && home.bracedPanels > 0) return {...home, bracedPanels: home.bracedPanels - 1,
+    pieces: [...home.pieces, {...piece, level: 2}], marks: home.marks.filter(mark => !samePiece(mark, piece))};
   return {...home, pieces: [...home.pieces, {...piece}], marks: home.marks.filter(mark => !samePiece(mark, piece))};
 }
 export function lift(home, piece) {
+  if (home.bracing && sameBraceTarget(piece, home.bracing.target)) return home;
   const pieces = home.pieces.filter(other => !samePiece(other, piece));
-  return pieces.length === home.pieces.length ? home : {...home, pieces};
+  const removed = home.pieces.find(other => samePiece(other, piece));
+  return pieces.length === home.pieces.length ? home : {...home, pieces,
+    ...(removed.level === 2 ? {bracedPanels: home.bracedPanels + 1} : {})};
 }
 // A mark is made from above. It stays until he builds that piece or clears the mark.
 export function toggleMark(home, piece) {
@@ -1008,7 +1092,7 @@ export function homeSolids(home, {gateOpen = false, heightAt}) {
         height, base: heightAt(at.x, at.z)});
     };
     if (row.kind === 'tower') {
-      for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) add(`post/${x}/${z}`, x, z, .16, .16, HOME_TOWER.platform);
+      for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) add(`post/${x}/${z}`, x, z, .16, .16, homeTowerHeight(row));
       continue;
     }
     if (row.kind === 'tank') {

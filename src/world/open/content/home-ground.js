@@ -57,6 +57,9 @@ export const HOME_DIG = Object.freeze({depth: 1.5, scoops: 4, seconds: 1.8, widt
 export const HOME_POND = Object.freeze({width: 2, depth: 2, litres: 24000, seconds: HOME_TANK.seconds, reach: HOME_TANK.reach});
 export const HOME_WELL = Object.freeze({width: 1, depth: 1, reach: 1.5, pumpSeconds: 6, cuttingTime: 1 / 3});
 export const HOME_TOWER = Object.freeze({platform: 4.4, climbSeconds: 2, reach: 2.5, rocketReach: 1.25});
+export const HOME_BRACING = Object.freeze({seconds: 8 * 3600, hammer: 6, panel: 1, tower: 6,
+  panelStages: 1, towerStages: 4, platform: 5.4, rocketReach: 4 / 3, crossbowReach: 30});
+export const homeTowerHeight = row => row?.level === 2 ? HOME_BRACING.platform : HOME_TOWER.platform;
 // HOME-GROUND-4: demands count supplied play seconds only. No value here is a wall-clock deadline.
 export const HOME_RAID = Object.freeze({
   firstSitting: 4, earliest: 75 * 60, latest: 105 * 60, seconds: 4 * 60,
@@ -143,6 +146,7 @@ export const HOME_ORDERS = Object.freeze({
 
 // Every event's sound cue. OPEN-SOUND chooses and registers the sounds; until then these are names only.
 export const HOME_CUES = Object.freeze({
+  levelBrace: 'home.level.brace', levelDone: 'home.level.done', fenceHold: 'home.fence.hold',
   raidoutPlan: 'home.raidout.plan', raidoutGo: 'home.raidout.go', raidoutSeen: 'home.raidout.seen',
   raidoutCrate: 'home.raidout.crate', raidoutChase: 'home.raidout.chase', raidoutHome: 'home.raidout.home',
   orderNew: 'home.order.new', orderFilled: 'home.order.filled',
@@ -171,6 +175,14 @@ export const HOME_CUES = Object.freeze({
 
 // What he reads. Every line is a whole sentence.
 export const HOME_WORDS = Object.freeze({
+  bracePanel: 'Press F to brace this with timber. It needs 1 bundle.',
+  braceTower: 'Press F to brace this with timber. It needs 6 bundles.',
+  braceBusy: 'The builders have work waiting. Finish it before starting another brace.',
+  braceHammer: 'Hold B to hammer this timber brace. The builders will finish it within eight hours.',
+  braceLoad: 'Press F to load the six timber bundles onto the flatbed.',
+  braceDeliver: 'Press F to set the timber beside your watchtower.',
+  braceBring: 'Bring the timber from your store on the flatbed.',
+  braceDone: 'Your timber bracing is finished.',
   hutOccupied: 'Somebody lives in this hut. Leave their home standing.',
   digger: "Auntie Solder has a digger doing nothing in her yard. It's yours to borrow.",
   digDrive: 'Drive with W, A, S and D. Press B to stop and work the bucket.',

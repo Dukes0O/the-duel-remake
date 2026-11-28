@@ -2,7 +2,7 @@ import {arsenalEnabled} from './combat-weapons.js';
 import {targetFor,targetIdentity} from './arsenal/targeting.js';
 import {combatArmorEnabled} from './combat-armor.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
-import {HOME_TOWER} from './world/open/content/home-ground.js';
+import {HOME_TOWER, HOME_BRACING} from './world/open/content/home-ground.js';
 import {crewPerks} from './crew.js';
 import {brandSwingReady} from './world/jobs/brand-rule.js';
 import {wrenchLimit} from './world/open/service-rule.js';
@@ -20,7 +20,10 @@ const T = COMBAT_TUNING.foot;
 const EPSILON = 1e-8;
 const GEAR = Object.freeze({1: 'rpg', 2: 'wrench'});
 const length = (x, y, z) => Math.hypot(x, y, z);
-export const homeRocketReach = duel => duel.state.arena?.worldJob?.open?.parts.home?.tower?.progress === 1 ? HOME_TOWER.rocketReach : 1;
+export function homeRocketReach(duel) {
+  const tower = duel.state.arena?.worldJob?.open?.parts.home?.tower;
+  return tower?.progress === 1 ? tower.row?.level === 2 ? HOME_BRACING.rocketReach : HOME_TOWER.rocketReach : 1;
+}
 
 function showGear(duel) {
   const state = duel.state, weapons = state.footWeapons;

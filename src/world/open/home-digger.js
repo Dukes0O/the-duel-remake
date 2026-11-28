@@ -7,7 +7,7 @@ import {machineMoveContact} from '../../machines/yard-solids.js';
 import {machineControlInput} from '../../input-contexts.js';
 import {stepMover} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
-import {HOME_CUES, HOME_DIG, HOME_WORDS} from './content/home-ground.js';
+import {HOME_CUES, HOME_DIG, HOME_WORDS, homeTowerHeight} from './content/home-ground.js';
 import {buildBounds, canBorrowDigger, digCellar, digDitch, digPond, ditchRefusal, homeSolids,
   pondRefusal, tearHomeBuild, tearRefusal, toGrid} from './home-rule.js';
 
@@ -33,7 +33,7 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
   if (!reason && kind === 'pond') reason = pondRefusal(home, cell);
   const ground = heightAt(tip.x, tip.z);
   // The bucket must meet the building or ground, rather than work from high in the air.
-  const top = kind === 'tear' && row ? ground + (row.kind === 'tower' ? row.stage >= 2 ? 4.4 : 2 :
+  const top = kind === 'tear' && row ? ground + (row.kind === 'tower' ? row.stage >= 2 ? homeTowerHeight(row) : 2 :
     row.stage >= 2 ? row.kind === 'greenhouse' ? 3.1 : 2.5 : .25) : ground;
   const touches = tip.y <= top + definition.tools.bucket.radiusM && tip.y >= ground - HOME_DIG.depth - .8;
   if (!reason && !touches) reason = tip.y > top + definition.tools.bucket.radiusM ? 'digLower' : 'digAim';
