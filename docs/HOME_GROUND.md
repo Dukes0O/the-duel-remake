@@ -595,6 +595,33 @@ go into the real game after step 4.
 - Cues: `home.raidout.plan`, `.go`, `.seen`, `.crate`, `.chase`, `.home`; firing reuses `home.crossbow`.
   OPEN-SOUND still chooses and registers the home cue sounds. No release or hand-drive verdict is claimed.
 
+### Step 9 as built (HOME-GROUND-9, behind the switch `home-ground`)
+
+- A finished first coop opens the Timber Road yard choice and Auntie Solder's news. The borrowed flatbed starts at
+  home. At a finished shed, short F taps pack up to ten food crates: 12 eggs, 6 of one vegetable or 3 of one power
+  food per crate, 80 kg each. Existing salvage and building loads still count toward the bed's 9,000 kg limit.
+- Timber food stays reserved in the store during the outing. At Agnes, F changes one crate into one timber bundle,
+  or two for power food; each bundle weighs 40 kg. Food is spent and timber stored together on getting home.
+  A toll, a fast ford or a defeat spends only the affected crates. Leaving releases unbanked trades and food.
+- The signed Scablands road is about 2.4 km on gentle ground. At its edge a 1.5-second fade takes the truck to the
+  Sawpit, with the same fade back. The clearing reuses the Far Side's trees, grass and wet stone, with Agnes, Bram,
+  Tolly, a saw bench, logs and a smoking stove. Its solids belong to the rules; the view only draws them.
+- Each stretch draws one seeded event: clear road, two to four raiders, a ford crossed below 12 km/h, a trader
+  paying ten scrap for an 80-metre tow, or a food toll. Rook and Wren ride escort, with Finch or Dace if resident.
+  Warnings leave the driver in control. Turning home ends the outbound trip with its load; retreating on the
+  return road reaches the Sawpit. Defeat takes a third, rounded up to crates, and brings surviving timber home.
+- Fights reuse the raid-out chase, actual shots, health and companions. A won fight leaves its wrecks to collect
+  if the bed has room. Timber's Easy tuning is local to this outing; the raid-out and racing tunes stay unchanged.
+- The rule sample, seeds 1 to 100, brought timber home 69 times: 33 intact returns and 36 with the surviving load
+  after defeat. Four-raider fights were won 26 times. Rook/Wren, three egg crates, 100 armour, no player shots or
+  power food; supplied positions, slow fords, tows and outbound toll payments. This measures rules, not human
+  steering or aim. Claude's hand drive must judge the full journey and the pre-teen fairness target.
+- Version 14 adds `timber` and `timberRuns: {done, lost, turned}`. Versions 1 to 13 remain readable; the existing
+  verified backup gates an enabled upgrade. Every v13 field survives, and a failed backup leaves its bytes alone.
+  Outing cargo is temporary. Neither real player saves nor the live game were used for the checks.
+- Cues: `home.timber.setout`, `.crew`, `.ford`, `.toll`, `.trade`, `.home`, `.sawpit` (birds, a saw and leaves).
+  OPEN-SOUND selects their recordings. The first Sawpit picture and signature are in the step-9 look note.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.
