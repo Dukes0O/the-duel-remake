@@ -59,6 +59,8 @@ unchanged after the verified backup.
   signature reviewed (rule: never regenerate world signatures without a reviewed visual difference; the Sawpit is a new
   place, so its first signature is recorded with one picture), and `npm run build`. One independent review of the save.
   Claude drives it by hand.
+- `look-home-timber` captures the first Sawpit picture on a memory-only player and checks its yard hook, loaded
+  woodcutters and collision solids. It places the truck at the clearing; it does not claim a hand drive.
 
 ## Claude answers
 

@@ -2,6 +2,10 @@
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {Texture} from 'three';
+import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.js';
 import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
   stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
 import {TIMBER, TIMBER_CUES, sawpitSolids} from '../src/world/open/content/home-timber.js';
@@ -2136,6 +2140,9 @@ const memory = values => {
   for (let n = 0; n < 120; n++) heavy = packTimberFood(rich, heavy, 0);
   equal(heavy.cargo.length, 10, 'Claude approved a ten-crate rack to keep timber scarce');
   equal(timberLoadKg(heavy), 800, 'the ten food crates retain their actual weight');
+  const full = {...rich, loot: Array.from({length: 149}, () => ({kind: 'crate', position: 'bed', worth: 4}))};
+  const blocked = startTimberRun(full, 7);
+  equal(packTimberFood(full, blocked), blocked, 'existing salvage still uses the flatbed weight before a food crate can load');
   const returned = finishTimberRun(home, run, 'turned');
   equal([returned.home.eggs, returned.home.vegetables, returned.home.foods], [home.eggs, home.vegetables, home.foods], 'turning back keeps every packed food');
   equal(returned.home.timberRuns.turned, 1, 'turning back is counted once');
@@ -2157,6 +2164,24 @@ const memory = values => {
   equal([banked.home.timber, banked.home.eggs, banked.home.vegetables.carrots, banked.home.foods.firePeppers], [6, 0, 0, 0], 'home arrival spends the tender and stores timber together');
   equal(finishTimberRun(banked.home, banked.run, 'home').home, banked.home, 'settlement never pays twice');
   equal(finishTimberRun(home, traded, 'turned').home.eggs, home.eggs, 'leaving after a trade releases its food without banking timber');
+  for (const speedKmh of [8, 25]) {
+    const ford = {...run, stage: 'outbound', event: {...run.event, kind: 'ford'}};
+    const crossed = stepTimberRun(home, ford, {onFoot: false, carPosition: timberEventPoint(ford), car: {armour: 100}, speedKmh}, .05);
+    equal(crossed.run.cargo.length, speedKmh === 8 ? 5 : 4, 'a slow ford keeps the load; a fast ford loses one crate');
+    check(crossed.run.event.resolved, 'the ford happens once on its stretch');
+  }
+  const toll = {...run, stage: 'outbound', event: {...run.event, kind: 'toll'}};
+  const tollAt = timberEventPoint(toll), tollView = {onFoot: false, carPosition: {...tollAt, z: tollAt.z + 18}, car: {armour: 100}, speedKmh: 0};
+  const paid = stepTimberRun(home, toll, tollView, .05, {loadTap: true});
+  equal([paid.home.eggs, paid.run.cargo.length, paid.run.event.resolved], [24, 4, true], 'a toll spends one food crate and opens the road');
+  check(!!stepTimberRun(home, toll, {...tollView, carPosition: tollAt}, .05).run.battle, 'driving past an unpaid toll starts a real fight');
+  const trader = {...run, stage: 'outbound', event: {...run.event, kind: 'trader'}};
+  const traderAt = timberEventPoint(trader), traderView = {...tollView, carPosition: traderAt};
+  const hitched = stepTimberRun(home, trader, traderView, .05, {loadTap: true});
+  const towView = {...traderView, carPosition: {...traderAt, z: traderAt.z - 90}, speedKmh: 20};
+  const towed = stepTimberRun(home, hitched.run, towView, .05);
+  equal(towed.home.scrap, home.scrap + 10, 'towing the stranded trader to the next post pays ten scrap');
+  equal(stepTimberRun(towed.home, towed.run, towView, .05).home.scrap, towed.home.scrap, 'a tow cannot pay twice');
   for (let seed = 1; seed <= 40; seed++) equal(timberRoadEvent(seed, 3, 1), timberRoadEvent(seed, 3, 1), 'each road event repeats from seed, run and stretch');
   const old = {...home, boxes: coopBoxes(home).map(row => ({...row, eggs: 0})), version: 13}; delete old.timber; delete old.timberRuns;
   check(readableHome(old), 'a genuine step 8 home reads with no timber fields');
@@ -2286,6 +2311,25 @@ const memory = values => {
   check(timberHome >= 60 && timberHome <= 80, 'Easy returns with timber stay near seven in ten');
   check(manyWins >= 20 && manyWins <= 40, 'Easy fights against too many raiders stay near three in ten');
   console.log(`Easy Timber Road: ${timberHome}/100 brought timber home (${intact} intact returns); ${manyWins}/100 four-raider fights won.`);
+}
+
+// First Sawpit composition, paired with the step-9 picture. Existing world signatures never move.
+{
+  const loader = new GLTFLoader();
+  loader.register(() => ({name: 'SAWPIT_HEADLESS_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
+  const bytes = readFileSync(new URL('../public' + SAWPIT_KIT, import.meta.url));
+  const asset = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  const scene = buildSawpit(asset), rows = [];
+  scene.traverse(node => rows.push({name: node.name, type: node.type, at: node.position.toArray(), turn: node.quaternion.toArray(),
+    scale: node.scale.toArray(), instances: node.instanceMatrix ? Array.from(node.instanceMatrix.array) : null,
+    attributes: node.geometry ? Object.fromEntries(Object.entries(node.geometry.attributes).map(([key, value]) => [key, Array.from(value.array)])) : null,
+    index: node.geometry?.index ? Array.from(node.geometry.index.array) : null,
+    materials: [node.material].flat().filter(Boolean).map(material => ({name: material.name, colour: material.color?.getHex(),
+      roughness: material.roughness, metalness: material.metalness, transparent: material.transparent}))}));
+  const signature = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  equal(signature, '93513038db02bba94a1eb10fcf441332a854f0b009a3590d1a0f823b0462afae',
+    'Sawpit geometry, kit instances, materials and placement match the first step-9 picture');
+  scene.userData.dispose();
 }
 
 console.log(`Home ground: ${checks} checks passed.`);
