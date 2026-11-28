@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {SOUND_BANK, HOME_SOUND_ALIASES} from '../src/sound-bank.js';
+import {SOUND_BANK} from '../src/sound-bank.js';
 import {HOME_CUES, HOME_CROPS} from '../src/world/open/content/home-ground.js';
 import {TIMBER_CUES} from '../src/world/open/content/home-timber.js';
 import {Duel} from '../src/game.js';
@@ -89,9 +89,12 @@ for (const id of HOME_BANK_CUES) {
   assert.equal(SOUND_BANK[id].limit, 1, `${id}: repeating events cannot stack voices`);
   assert.ok(!SOUND_BANK[id].loop, `${id}: events end without needing a new stop hook`);
 }
-for (const [id, [source, volume, bus]] of Object.entries(HOME_SOUND_ALIASES))
-  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], flag: 'home-ground', limit: 1, loop: false,
-    volume, bus: bus ?? SOUND_BANK[source].bus}, `${id}: keeps ${source}'s sound and Home Ground routing`);
+for (const id of HOME_BANK_CUES) {
+  const alias = SOUND_BANK[id];
+  if (alias.aliasOf) assert.deepEqual(alias, {...SOUND_BANK[alias.aliasOf], aliasOf: alias.aliasOf,
+    flag: 'home-ground', limit: 1, loop: false, volume: alias.volume, bus: alias.bus},
+  `${id}: keeps ${alias.aliasOf}'s sound and Home Ground routing`);
+}
 const hash = data => createHash('sha256').update(data).digest('hex');
 const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));

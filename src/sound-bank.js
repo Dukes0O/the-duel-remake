@@ -974,7 +974,7 @@ SOUND_BANK['home.power.pair'] = cue('interface', {flag: 'home-ground', volume: .
   layers: [tone(440, .25, .2), tone(660, .25, .16, 'sine', .08)]});
 // Source cue, Home Ground gain, optional bus. Keep sources intact and replace their
 // owning switch and repeat limit. A motor or water loop becomes one bounded event.
-export const HOME_SOUND_ALIASES = Object.freeze({
+const HOME_SOUND_ALIASES = Object.freeze({
   'home.raidout.plan': ['story.ledger.open', .18],
   'home.raidout.go': ['machine.engine', .3],
   'home.raidout.seen': ['night.whistle', .33],
@@ -1044,7 +1044,7 @@ export const HOME_SOUND_ALIASES = Object.freeze({
 });
 for (const [id, [source, volume, bus]] of Object.entries(HOME_SOUND_ALIASES)) {
   const original = SOUND_BANK[source];
-  SOUND_BANK[id] = {...original, flag: 'home-ground', volume, bus: bus ?? original.bus, limit: 1, loop: false};
+  SOUND_BANK[id] = {...original, aliasOf: source, flag: 'home-ground', volume, bus: bus ?? original.bus, limit: 1, loop: false};
 }
 export const ENGINE_BANDS = Object.values(SOUND_BANK)
   .filter((c) => c.rpm != null)
