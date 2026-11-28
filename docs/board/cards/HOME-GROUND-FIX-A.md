@@ -30,3 +30,8 @@ Checks: `tools/test-home-ground.mjs` for items 3, 4, 5, 8 by behaviour; the suit
 people's paths; the rule 23 guards and `npm run build`. Claude drives it by hand after the merge.
 
 ## Claude answers
+
+**28 November 2026, item 1** (the questions file): option 1 approved. No guards on a guess; item 1 stays open until its cause is shown.
+A clue for the next drive: the drive's error window (about 11:23 to 11:29) covered the jumping-beans test of standing and
+walking on the coop roof as well as the digger, so the new roof floors (`homeFootPlatforms`, `homeFloorAt` in
+`src/onfoot.js`) are a candidate. The next drive by hand records the first full exception stack and the home layout.
