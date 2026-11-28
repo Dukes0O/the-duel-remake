@@ -504,7 +504,7 @@ export async function run(context) {
   const driving = await evaluate('driving', HOME_LOAD_STACK);
   if (driving.onFoot || driving.vehicle !== 'flatbed') fail('He did not enter the outing\'s flatbed.', driving);
   // `through`: a point on the way, passed at a steady pace (no stop), so the truck keeps rolling into the next turn.
-  const driveTo = async (target, through = false) => {
+  const driveTo = async (target, through = false, within = 3) => {
     const held = new Set();
     const setKey = async (code, down) => {
       if (held.has(code) === down) return;
@@ -522,10 +522,10 @@ export async function run(context) {
         if (n % 100 === 0) trail.push({n, speed: Math.round(at.speed * 10) / 10, distance: Math.round(at.distance * 10) / 10,
           error: Math.round(at.error * 100) / 100, ...(await evaluate('whereIs')).truck});
         if (at.onFoot) fail('He left the flatbed during the delivery.');
-        if (through ? at.distance <= 4 : at.distance <= 3 && at.speed < .3) return;
+        if (through ? at.distance <= 4 : at.distance <= within && at.speed < .3) return;
         if (!through && !clearing && at.distance < 16 && Math.abs(at.error) > 1) clearing = true;
         if (clearing && (at.distance > 26 || Math.abs(at.error) < .5)) clearing = false;
-        const braking = !through && at.distance < Math.max(3, at.speed * .7) || (!clearing && Math.abs(at.error) > .8 && at.speed > 7);
+        const braking = !through && at.distance < Math.max(within, at.speed * .7) || (!clearing && Math.abs(at.error) > .8 && at.speed > 7);
         await setKey('KeyW', !braking && at.speed < (through ? 8 : 10));
         await setKey('KeyS', braking);
         await setKey('ArrowLeft', !braking && !clearing && at.error > .08);
@@ -540,9 +540,12 @@ export async function run(context) {
   if ((await home()).record.loads.coop !== 'bed') fail('One press did not load the coop.');
   // The truck turns in a circle about 7 m across, so he takes the gate in one long left-hand sweep: along the lane from the east,
   // round to face south in front of the gate, and in. Just inside, he is far enough from the coop's mark to swing round to it.
-  for (const via of [{x: 5940, z: 80}, {x: 5920, z: 94}, point(10, 4)]) await driveTo(via, true);
+  // The coop's mark is solid to the truck (4 m square), so it stops beside it with its flank clear of the mark's edge, and comes
+  // down the yard on a slant so that it is nearly straight on the mark's side when it stops.
   const coopAt = buildInLand(coop);
-  await driveTo({x: coopAt.x + 3.5, z: coopAt.z});
+  const vias = [{x: 5940, z: 80}, {x: 5920, z: 94}, {x: 5920, z: 103}, {x: coopAt.x + 11, z: coopAt.z - 14}, {x: coopAt.x + 5, z: coopAt.z - 8}];
+  for (const via of vias) await driveTo(via, true);
+  await driveTo({x: coopAt.x + 3.8, z: coopAt.z}, false, 1.2);
   await tap('KeyF');
   if (typeof (await home()).record.loads.coop !== 'object') fail('One press did not unload the coop at its mark.');
   await hold('KeyF', .45);
