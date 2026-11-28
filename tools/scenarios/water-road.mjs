@@ -117,7 +117,7 @@ export async function run(context) {
     if (attempt > 1) {
       await toMenu(); await app(`app.waterStep('sal')`); await wait(300);
       fact(await app(`app.setRouteVariant(${JSON.stringify(routes[attempt - 1])})`), 'the next route can be chosen for the retry');
-      await wait(300);
+      await context.waitFor(`!!document.querySelector('#start-engine') && !document.querySelector('#start-engine').disabled && !document.querySelector('#start-engine').hidden`, 'START on the next route', 60_000);
     }
     await app(`app.stop()`);
     await click('#start-engine');
