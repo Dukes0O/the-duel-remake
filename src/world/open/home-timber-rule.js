@@ -7,7 +7,6 @@ import {TIMBER, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE} from './content/home-t
 import {homeLoadKg, buildingDoor, transferHomeLoad} from './home-rule.js';
 import {homeRaidFriends, stepHomeRaidOut} from './home-raidout-rule.js';
 import {RAIDOUT} from './content/home-raidout.js';
-import {HELI_SESSION} from '../../heli/heli-session.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cue = name => ({type: 'homeCue', cue: name});
@@ -33,12 +32,6 @@ export function timberRoadProgress(at, stretch = 0) {
 export const timberEventPoint = run => timberRoadPoint(run.stretch ? 1 - run.event.at : run.event.at);
 
 export const canRunTimber = home => !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
-export const newTimberStore = () => ({timber: 0, timberRuns: {done: 0, lost: 0, turned: 0}});
-export function readableTimber(home) {
-  const count = n => Number.isSafeInteger(n) && n >= 0;
-  return count(home.timber) && !!home.timberRuns && Object.keys(home.timberRuns).length === 3 &&
-    ['done', 'lost', 'turned'].every(key => count(home.timberRuns[key]));
-}
 export const timberLoadKg = run => run.cargo.reduce((sum, row) => sum + (row.kind === 'timber' ? row.bundles * TIMBER.bundleKg : TIMBER.crateKg), 0);
 const tenderOf = crate => crate.tender ?? crate;
 const foodCount = (home, row) => row.store === 'eggs' ? home.eggs : home[row.store][row.food];
@@ -139,7 +132,7 @@ function travel(run, to) {
 }
 export function timberFade(run) {
   if (!run?.fade) return 0;
-  const age = run.fade.age, span = HELI_SESSION.fadeSeconds;
+  const age = run.fade.age, span = TIMBER.fadeSeconds;
   return Math.max(0, Math.min(1, age < span ? age / span : 2 - age / span));
 }
 
@@ -159,7 +152,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
   const stopped = !view.onFoot && Math.abs(view.speedKmh ?? 0) < 2;
   if (next.stage === 'travel') {
     const fade = {...next.fade, age: next.fade.age + dt}; next.fade = fade;
-    if (fade.age >= HELI_SESSION.fadeSeconds && !fade.moved) {
+    if (fade.age >= TIMBER.fadeSeconds && !fade.moved) {
       fade.moved = true;
       const toSawpit = fade.to === 'sawpit';
       next.atSawpit = toSawpit;
@@ -167,7 +160,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
         yaw: toSawpit ? Math.PI : Math.atan2(TIMBER.home.x - TIMBER.edge.x, TIMBER.home.z - TIMBER.edge.z)};
       if (toSawpit) { events.push(cue(TIMBER_CUES.ambience)); say(TIMBER_WORDS.sawpit); }
     }
-    if (fade.age >= HELI_SESSION.fadeSeconds * 2) {
+    if (fade.age >= TIMBER.fadeSeconds * 2) {
       next.stage = fade.to === 'sawpit' ? 'sawpit' : 'homeward'; next.fade = null;
     }
     return {home, run: next, events, lines};

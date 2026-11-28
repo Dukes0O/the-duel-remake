@@ -4,6 +4,7 @@ import {makeRng} from '../../../rng.js';
 
 export const TIMBER = Object.freeze({
   maxCrates: 10, crateKg: 80, bundleKg: 40, eggs: 12, vegetables: 6, foods: 3,
+  fadeSeconds: 1.5, // The helicopter's fade timing, without importing its mode controller into home saves.
   fordKmh: 12, towPay: 10, warningMetres: 150, fightMetres: 65,
   // About 2.4 km on the ground, roughly two minutes in the loaded flatbed.
   edge: Object.freeze({x: 5870, z: -2300}),
@@ -22,6 +23,14 @@ export const TIMBER = Object.freeze({
   medium: Object.freeze({hit: .55, damage: 16}),
   hard: Object.freeze({hit: .7, damage: 20}),
 });
+
+// Save shape stays in this leaf module; loading a home must not register an outing or story.
+export const newTimberStore = () => ({timber: 0, timberRuns: {done: 0, lost: 0, turned: 0}});
+export function readableTimber(home) {
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  return count(home.timber) && !!home.timberRuns && Object.keys(home.timberRuns).length === 3 &&
+    ['done', 'lost', 'turned'].every(key => count(home.timberRuns[key]));
+}
 
 export const TIMBER_CUES = Object.freeze({
   setout: 'home.timber.setout', crew: 'home.timber.crew', ford: 'home.timber.ford',

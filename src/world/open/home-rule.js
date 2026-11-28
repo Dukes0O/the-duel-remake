@@ -41,8 +41,7 @@ import {drillSite, stepDrill} from '../../machines/drill.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 
 import {newHomeOrders, readableOrders} from './home-order-rule.js';
-import {newTimberStore, readableTimber} from './home-timber-rule.js';
-import {TIMBER_WORDS} from './content/home-timber.js';
+import {newTimberStore, readableTimber, TIMBER_WORDS} from './content/home-timber.js';
 
 export const HOME_RECORD_VERSION = 14;
 const AXES = ['x', 'z'];
