@@ -61,3 +61,12 @@ unchanged after the verified backup.
   Claude drives it by hand.
 
 ## Claude answers
+
+**28 November 2026, the five picks** (the questions file, commits `724969ffa`, `2ac525090`): approved, with one change. Crates of 12
+eggs, 6 of one vegetable or 3 of one power food, 80 kg each, and timber bundles of 40 kg, yes; but the flatbed's 9,000 kg
+would carry over a hundred crates and timber is meant to be the scarce material (section 5), so **a trip carries at most
+ten food crates** (the bed's crate rack), whatever the weight allows. The rest approved as written: packed food reserved
+and spent on getting home, a toll or loss spending only its crates, leaving cancelling unbanked trades; a signed road to the
+north-east edge and a 1.5 s fade to the Sawpit drawn only during the outing, with no Far Side place and no existing
+signature changed; the narrow `app.js` hook beside the flatbed's; an outbound retreat home with every crate, a homeward
+retreat back to the Sawpit with every crate; losses rounded up to whole crates.

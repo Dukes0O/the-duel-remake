@@ -46,3 +46,6 @@ that getting out of the truck reloads the tin and that Rook and Wren stop outsid
 
 **27 November 2026, step 4 cut ahead of the try (Kyle):** HOME-GROUND-4 (the watchtower, the raid clock, the test raid
 and raids on his fence, Codex Astra), then HOME-GROUND-4B (the loot, Codex Sol).
+
+**28 November 2026, the drive of steps 3 to 7B** (`docs/board/looks/home-ground/drive-5.md`): most of it works in play; Claude
+fixed a freeze at once; the rest is HOME-GROUND-FIX-A (blockers), FIX-B (words and prompts) and FIX-C (look and handling).

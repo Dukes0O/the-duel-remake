@@ -836,7 +836,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         ground(HOME_CORNER.x + x, HOME_CORNER.z + z, drawnShift))) + .12, HOME_CORNER.z);
       rising.visible = !!shape && !HOME_BUILDS[shape.piece?.kind] && !['well', 'bed'].includes(shape.piece?.kind) && shape.mode === 'build' && shape.progress > 0 && !state.above;
       if (shape) {
-        const piece = shape.mode === 'lift' ? shape.target : shape.piece;
+        // A lift outline without a target draws its own piece: a missing target must never stop the drawing.
+        const piece = shape.mode === 'lift' ? shape.target ?? shape.piece : shape.piece;
         const {x, z, length, heading, height: tall, depth: buildingDepth} = shapeOf(piece);
         const height = state.above ? .12 : Math.min(.18, tall * .1);
         const colour = OUTLINE[shape.mode] ?? OUTLINE.build;
