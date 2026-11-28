@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {SOUND_BANK} from '../src/sound-bank.js';
+import {HOME_CUES, HOME_CROPS, HOME_BUILDS, HOME_PIECES, HOME_BOX} from '../src/world/open/content/home-ground.js';
+import {TIMBER_CUES} from '../src/world/open/content/home-timber.js';
 import {Duel} from '../src/game.js';
 import {stepField, finishGrandPrix} from '../src/race-field.js';
 import {EngineAudio} from '../src/audio.js';
@@ -72,22 +74,37 @@ const WATER_CANNON_CUES = new Set(['weapon.water.spray', 'weapon.water.douse']);
 const BOWL_CRUSH_CUE = id => id.startsWith('bowl.');
 // WILDLIFE-HITS-2: the animal-hit splat and its heavy thump, behind wildlife-hits. The historical projection keeps all earlier cues.
 const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
-// HOME-GROUND-5 adds five switched aliases of the existing drill recipes. Keep the historical bank hash exact.
+// HOME-SOUND adds only these declared event names to the old bank and catalog projection.
+const HOME_BANK_CUES = new Set([...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES),
+  ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
+    .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
 const HOME_DRILL_CUES = {
   'home.drill.lower': 'drill-feed', 'home.drill.grind': 'drill-gravel', 'home.drill.rock': 'drill-rock',
   'home.drill.jam': 'drill-jam', 'home.drill.water': 'drill-water',
 };
 for (const [id, source] of Object.entries(HOME_DRILL_CUES))
-  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], flag: 'home-ground'}, `${id} keeps the drill recipe behind Home Ground`);
+  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], flag: 'home-ground', limit: 1}, `${id} keeps the drill recipe with one voice behind Home Ground`);
+for (const id of HOME_BANK_CUES) {
+  assert.ok(SOUND_BANK[id], `${id}: every declared Home Ground event has a sound`);
+  assert.equal(SOUND_BANK[id].flag, 'home-ground', `${id}: only Home Ground admits it`);
+  assert.equal(SOUND_BANK[id].limit, 1, `${id}: repeating events cannot stack voices`);
+  assert.ok(!SOUND_BANK[id].loop, `${id}: events end without needing a new stop hook`);
+}
+for (const id of HOME_BANK_CUES) {
+  const alias = SOUND_BANK[id];
+  if (alias.aliasOf) assert.deepEqual(alias, {...SOUND_BANK[alias.aliasOf], aliasOf: alias.aliasOf,
+    flag: 'home-ground', limit: 1, loop: false, volume: alias.volume, bus: alias.bus},
+  `${id}: keeps ${alias.aliasOf}'s sound and Home Ground routing`);
+}
 const hash = data => createHash('sha256').update(data).digest('hex');
 const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
 assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !Object.hasOwn(HOME_DRILL_CUES, id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
+  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
-assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)))}),
+assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
   '772989c2d66e55d6c7c6f795b85cbf3395c30abe4edc8a6cc3a526421a06e8f0', 'pre-P4 catalog changed');
 
 // Real FIELD emits feed the production event handler. Only the audio sink is
@@ -487,4 +504,49 @@ for (const id of CUES) {
   assert.equal(ctx.sources.length, 1, 'new events play after recording decode completes');
   assert.equal(ctx.sources[0].buffer, decodedBuffers.get('race.position.gain'));
 }
-console.log('P4 audio: native FIELD cues/lifecycle, all 20 recorded assets, source credits and pre-P4 pins pass.');
+// HOME-SOUND: real PCM, credits and the existing native scheduling path for every event.
+{
+  const homeRecords = catalog.sounds.filter(row => HOME_BANK_CUES.has(row.cue));
+  const runtimeRows = homeRecords.filter(row => row.runtime);
+  assert.equal(runtimeRows.length, 8, 'eight reusable recorded Home Ground recipes');
+  const buffers = new Map();
+  for (const row of homeRecords) {
+    assert.equal(row.license, 'CC0 1.0');
+    for (const key of ['author', 'page', 'licenseUrl', 'download', 'sha256']) assert.ok(row[key], `${row.cue}: ${key}`);
+    assert.equal(row.processing.renderer, 'tools/audio/build-bowl-crush.mjs#renderTake');
+    assert.ok(row.processing.recipe.layers.some(layer => layer.source === row.key), 'recipe credits each recording');
+  }
+  for (const row of runtimeRows) {
+    assert.equal(row.runtime.file, 'public/assets/audio/' + SOUND_BANK[row.cue].file);
+    const bytes = readFileSync(new URL('../' + row.runtime.file, import.meta.url));
+    assert.equal(hash(bytes), row.runtime.sha256, `${row.cue}: recipe checksum`);
+    assert.equal(bytes.length, row.runtime.bytes);
+    const pcm = ffmpeg(['-threads', '1', '-i', 'pipe:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', 'pipe:1'], {input: bytes});
+    const samples = Array.from({length: pcm.length / 4}, (_, n) => pcm.readFloatLE(n * 4));
+    const peak = samples.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+    assert.ok(peak <= .99 && rms > .0001, `${row.cue}: audible, finite, unclipped PCM`);
+    assert.ok(samples.length / 48000 <= 10 && samples.length / 48000 >= .4, 'bounded event duration');
+    buffers.set(SOUND_BANK[row.cue].file, {duration: samples.length / 48000, pcm});
+  }
+  const audio = new EngineAudio({flags: {enabled: () => false}});
+  audio.context = new CueContext(); audio.master = audio.context.createGain();
+  audio.noiseBuffer = {duration: 2}; audio.muted = false;
+  for (const id of HOME_BANK_CUES) assert.equal(audio._playCue(id), null, `${id}: silent with switch off`);
+  assert.equal(audio.context.sources.length, 0, 'disabled Home Ground schedules nothing');
+  audio.flags = {enabled: name => name === 'home-ground'};
+  for (const id of HOME_BANK_CUES) {
+    const def = SOUND_BANK[id];
+    const files = def.files ?? (def.file ? [def.file] : []);
+    if (files.length) {
+      const loaded = files.map(file => buffers.get(file) ?? {duration: 1});
+      audio.cueBuffers[def.buffersFrom ?? id] = def.files ? loaded : loaded[0];
+    }
+    const before = audio.context.sources.length;
+    assert.ok(audio._playCue(id), `${id}: schedules an audible native voice with Home Ground alone`);
+    assert.ok(audio.context.sources.length > before);
+  }
+  for (const source of audio.context.sources) source.onended?.();
+  assert.equal(audio.activeShots.size, 0, 'all Home Ground event sources release on end');
+}
+console.log('P4 and Home Ground audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');

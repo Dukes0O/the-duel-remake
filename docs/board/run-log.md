@@ -1879,3 +1879,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-FIX-B (Codex Sol, laptop lane): words and prompts a pre-teen reads; Claude let the hut appear once anyone is ready to move in
 - Janitor HOME-GROUND-FIX-C, 28 November 2026: lane audit, 5,867 tracked files / 901.8 MiB; no proven-unused removal. Kept one 443,444-byte comparison sheet. Final build 771,066,019 bytes against the advisory 250 MB target; targets unchanged. This lane's temporary builds, baseline copy and captures recycled; idle branches listed in STATUS; other lanes left alone.
 - Merge HOME-GROUND-FIX-C (Codex Astra, laptop lane): the look and handling of steps 3 to 9 (fix-c.jpg passes)
+- Merge HOME-SOUND (Codex Sol, laptop lane): Home Ground's 85 cues registered (67 aliases, eight CC0 recordings, five tones); open-home-ground brought up to date by a helper (passes 3 of 3)

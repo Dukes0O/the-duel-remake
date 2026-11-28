@@ -16636,6 +16636,535 @@
         ]
       },
       "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "668805",
+      "title": "Chicken clucking 1",
+      "author": "MBPL",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/MBPL/sounds/668805/",
+      "download": "https://cdn.freesound.org/previews/668/668805_14585550-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.999021,
+      "file": "freesound/668805-chicken-clucking-1.ogg",
+      "sha256": "b057c21298e88d966a0774fc6b0daa91da70a2f972c05124c6599593a2986fd3",
+      "bytes": 29506,
+      "fetched": "2026-11-28",
+      "cue": "home.hen.cluck",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/hen-cluck.ogg",
+          "loudness": -23,
+          "layers": [
+            {
+              "source": "668805",
+              "start": 0,
+              "duration": 0.99,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/hen-cluck.ogg",
+        "sha256": "54747428cbc78e5d6476b35a8c426828e34152399cd1946e751eefc31e5d8578",
+        "bytes": 13670,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.99,
+        "integratedLufs": -23.05,
+        "truePeakDbtp": -8.74
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "668804",
+      "title": "Chicken clucking 2",
+      "author": "MBPL",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/MBPL/sounds/668804/",
+      "download": "https://cdn.freesound.org/previews/668/668804_14585550-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.717708,
+      "file": "freesound/668804-chicken-clucking-2.ogg",
+      "sha256": "8aec559193822f928b9c7b1c39ca38d7e6ba1a7429c8445161b66da022dc8a59",
+      "bytes": 19780,
+      "fetched": "2026-11-28",
+      "cue": "home.hen.lay",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/hen-lay.ogg",
+          "loudness": -23,
+          "layers": [
+            {
+              "source": "668804",
+              "start": 0,
+              "duration": 0.7,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/hen-lay.ogg",
+        "sha256": "ecb61e04fec187e562716ce7a227856928564311dd97dcb0a537dfd7c537eed2",
+        "bytes": 10625,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.7,
+        "integratedLufs": -22.96,
+        "truePeakDbtp": -10.24
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "500283",
+      "title": "Box Falling Down",
+      "author": "danlucaz",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/danlucaz/sounds/500283/",
+      "download": "https://cdn.freesound.org/previews/500/500283_9996727-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.04751,
+      "file": "freesound/500283-box-falling-down.ogg",
+      "sha256": "9ead7ca1efb620045552cd32b9dc22a5987332043c4f8ac8020b9c932b1adf29",
+      "bytes": 14002,
+      "fetched": "2026-11-28",
+      "cue": "home.box.up",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/box-up.ogg",
+          "loudness": -24,
+          "layers": [
+            {
+              "source": "500283",
+              "start": 0,
+              "duration": 1,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/box-up.ogg",
+        "sha256": "4ba90a382efb592c41e2fdf8fb960687c9c94926be7d1c85e7fbb34065b10c6b",
+        "bytes": 10957,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 1,
+        "integratedLufs": -24.02,
+        "truePeakDbtp": -5.27
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "452600",
+      "title": "door wood kick open rattle creak.wav",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/452600/",
+      "download": "https://cdn.freesound.org/previews/452/452600_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.96029,
+      "file": "freesound/452600-door-wood-kick-open-rattle-creak-wav.ogg",
+      "sha256": "029a86378f4fa0fe542bec265061a701e7519e008a91c356cb474c6fa7a553d7",
+      "bytes": 26766,
+      "fetched": "2026-11-28",
+      "cue": "home.shed.door",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/shed-door.ogg",
+          "loudness": -25,
+          "layers": [
+            {
+              "source": "452600",
+              "start": 0,
+              "duration": 2,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/shed-door.ogg",
+        "sha256": "1d3668806a3b4a4751cc3f6f05dfd10f54f2dcb41678c239c6d7be6ef1e29b82",
+        "bytes": 20981,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 1.96,
+        "integratedLufs": -24.8,
+        "truePeakDbtp": -5.58
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "816237",
+      "title": "Crunch",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/qubodup/sounds/816237/",
+      "download": "https://cdn.freesound.org/previews/816/816237_71257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.39875,
+      "file": "freesound/816237-crunch.ogg",
+      "sha256": "922977ec647b09a2eae454f1975693137188cd519528bd40f19eb00d786371e7",
+      "bytes": 12344,
+      "fetched": "2026-11-28",
+      "cue": "home.eat",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/eat.ogg",
+          "loudness": -28,
+          "layers": [
+            {
+              "source": "816237",
+              "start": 0,
+              "duration": 0.4,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            },
+            {
+              "source": "816237",
+              "start": 0,
+              "duration": 0.4,
+              "rate": 1,
+              "gain": 0.5,
+              "at": 0.25,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/eat.ogg",
+        "sha256": "60dd8ccabd04cabb0ad448d831756290bb0e4321324c9049f865c103368ad702",
+        "bytes": 12005,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.649,
+        "integratedLufs": -27.9,
+        "truePeakDbtp": -9.84
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "384887",
+      "title": "Knight Right Footstep on Gravel 1 (With Chainmail)",
+      "author": "Ali_6868",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Ali_6868/sounds/384887/",
+      "download": "https://cdn.freesound.org/previews/384/384887_984733-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.5,
+      "file": "freesound/384887-knight-right-footstep-on-gravel-1-with-chainmail.ogg",
+      "sha256": "cc4a1a6569333d5e986dca424d4a9ae4191b93b667af41954c2018aa199eb3cd",
+      "bytes": 14668,
+      "fetched": "2026-11-28",
+      "cue": "foot.sprint",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sprint.ogg",
+          "loudness": -26,
+          "layers": [
+            {
+              "source": "384887",
+              "start": 0,
+              "duration": 0.49,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/sprint.ogg",
+        "sha256": "8ff70af166527c754d376a0ac2b334faa051b0744d1d872d8a6d3eae35b7dfcb",
+        "bytes": 8581,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.49,
+        "integratedLufs": -25.85,
+        "truePeakDbtp": -5.85
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "270588",
+      "title": "Anvil Hit 2",
+      "author": "michorvath",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/michorvath/sounds/270588/",
+      "download": "https://cdn.freesound.org/previews/270/270588_3094998-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.37143,
+      "file": "freesound/270588-anvil-hit-2.ogg",
+      "sha256": "36b923bd287417542786662c004dba79c79a3c19dba5d538702f740df151d18a",
+      "bytes": 18248,
+      "fetched": "2026-11-21",
+      "cue": "home.fence.hammer",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/fence-hammer.ogg",
+          "loudness": -26,
+          "layers": [
+            {
+              "source": "270588",
+              "start": 0.35,
+              "duration": 0.55,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 7500
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/fence-hammer.ogg",
+        "sha256": "310503270d95d7a82a8bb97b150e17aaf936fd11d624304fc6002d04d0612ef2",
+        "bytes": 8467,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.55,
+        "integratedLufs": -26.07,
+        "truePeakDbtp": -13.15
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "707527",
+      "title": "Hand Saw.wav",
+      "author": "LiezelDippenaar",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/LiezelDippenaar/sounds/707527/",
+      "download": "https://cdn.freesound.org/previews/707/707527_14747739-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 9.97956,
+      "file": "freesound/707527-hand-saw-wav.ogg",
+      "sha256": "7a54ec6019f69048014ce457dd5b3dfeb495d15c8cbd5629c7ff11a2454ec448",
+      "bytes": 178669,
+      "fetched": "2026-11-28",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/sawpit.ogg",
+        "sha256": "dd25fec40c664c7b351077911432b58d7f3937fea34ea11da23f0c8de0002edf",
+        "bytes": 98064,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 10,
+        "integratedLufs": -29.02,
+        "truePeakDbtp": -6.91
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "853112",
+      "title": "Birdsong with Blackcap, Nightingale, Robin, Chaffinch and Woodland Birds Ambience",
+      "author": "hoshisato",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/hoshisato/sounds/853112/",
+      "download": "https://cdn.freesound.org/previews/853/853112_17756109-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 98.748,
+      "file": "freesound/853112-birdsong-with-blackcap-nightingale-robin-chaffinch-and-woodl.ogg",
+      "sha256": "433ce02dd0e697dc2c85408c6f8af094232db09a674908e78a6c6767148afbd2",
+      "bytes": 1085611,
+      "fetched": "2026-10-29",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "454072",
+      "title": "loop smooth muffled rushing air tone skyline traffic distant wind trees forest.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/454072/",
+      "download": "https://cdn.freesound.org/previews/454/454072_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 175.008,
+      "file": "freesound/454072-loop-smooth-muffled-rushing-air-tone-skyline-traffic-distant.ogg",
+      "sha256": "b4b8d800e2d9232b442027c612c5db8ecd012caa373c260fef0a66c321162071",
+      "bytes": 3485183,
+      "fetched": "2026-10-14",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      }
     }
   ]
 }
