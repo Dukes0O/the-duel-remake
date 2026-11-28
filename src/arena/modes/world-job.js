@@ -2283,7 +2283,8 @@ export function stepWorldJob(duel, dt) {
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
       ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeKeys: homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
-        homeRaidOut: !!worldJob.open.parts.home?.raidOut, homeRaidParty: worldJob.open.parts.home?.raidOut?.friends.map(row => row.id) ?? [],
+        homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
+        homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers,

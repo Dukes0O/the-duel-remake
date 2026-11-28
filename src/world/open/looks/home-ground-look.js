@@ -19,6 +19,7 @@ import {HOME_HEN_MODEL, createEgg, createHen, createNestBox, corrugated as build
 import {createHomeGardenLook} from './home-garden-look.js';
 import {createHomeTowerLook} from './home-tower-look.js';
 import {createHomeRaidersLook} from './home-raiders-look.js';
+import {createHomeTimberLook} from './home-timber-look.js';
 import {createDrillCuttingsView} from '../../../machines/drill-view.js';
 import {createHomeFolkLook} from './home-folk-look.js';
 import {createHomeDigLook} from './home-dig-look.js';
@@ -185,6 +186,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const buildings = new Map(), haul = createHaulLoadLook(), loadDraws = new Map();
   const towers = createHomeTowerLook(loadAsset);
   const raiders = createHomeRaidersLook(loadAsset); group.add(raiders.group);
+  const timber = createHomeTimberLook(loadAsset); group.add(timber.group);
   const cuttings = createDrillCuttingsView(group, scablandsSurfaceHeightAt);
   let waterClock = null;
   materials.chalk = new THREE.LineBasicMaterial({color: 0xe8e2cf});
@@ -507,6 +509,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       group.visible = state?.on === true;
       if (!group.visible) return;
       raiders.update(worldJob, here, seconds, drawnShift);
+      timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
       digging.update(record, state, drawnShift);
       const keptPots = [];
@@ -872,6 +875,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       cuttings.dispose();
       towers.dispose();
       raiders.dispose();
+      timber.dispose();
       moss.dispose();
       crew.dispose();
       for (const load of loadDraws.values()) for (const mesh of [...load.children]) if (mesh.name.startsWith('haul-piece:')) haul.release(mesh);

@@ -900,6 +900,12 @@ export class App {
   _startOpenRoam(vehicle) {
     this._refreshPlayer();
     const home = savedOpenRecord(this.profile)?.home;
+    // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
+    const timberOuting = vehicle === 'timber';
+    if (timberOuting) {
+      if (!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4)) return false;
+      vehicle = 'flatbed';
+    }
     if (vehicle !== undefined && (!['flatbed', 'drill', 'excavator'].includes(vehicle) || this._switches().enabled('home-ground') !== true ||
         !home || vehicle === 'drill' && !home.builds?.some(row => row.kind === 'coop' && row.stage === 4) ||
         vehicle === 'excavator' && !home.builds?.some(row => row.kind === 'tank' && row.stage === 4) &&
@@ -910,6 +916,7 @@ export class App {
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
     const job = openRoamJob(this.profile, this.seed, {
       playerName: this.player.name, legacyHandRuns: emberRuns(this.profile), routineRoads, homeClock, vehicle,
+      ...(timberOuting ? {timberOuting: true} : {}),
     });
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job});
   }

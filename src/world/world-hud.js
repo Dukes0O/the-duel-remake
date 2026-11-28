@@ -20,6 +20,7 @@ import {passengerLine} from '../story/scenes/routine-offer.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {FURNACE_PATIENCE_SECONDS, pathShare} from './jobs/furnace-sightings.js';
 import {HOME_NAME_LONGEST, HOME_WORDS} from './open/content/home-ground.js';
+import {timberFade} from './open/home-timber-rule.js';
 
 const pointOf = value => value?.position ?? value;
 const finitePoint = value => Number.isFinite(pointOf(value)?.x) && Number.isFinite(pointOf(value)?.z);
@@ -168,7 +169,7 @@ export const TOWN_GATE_ARROW = Object.freeze({pastMetres: 2});
 function homeHudOf(worldJob) {
   const home = worldJob.open.parts.home, record = worldJob.open.world.open.home;
   const hen = Number.isSafeInteger(home.namingHen) ? record?.hens?.[home.namingHen] : null;
-  return {prompt: home.prompt || '', burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
+  return {prompt: home.prompt || '', travelFade: timberFade(home.timberRun), burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
     naming: home.naming === true, namingKey: home.naming === true ? home.namingKey || 'ground' : '',
     ask: hen ? HOME_WORDS.henAsk : HOME_WORDS.nameAsk, name: hen ? hen.name : record?.name ?? '',
     nameHint: hen ? HOME_WORDS.henNameHint : HOME_WORDS.nameHint, building: home.tool === 'hammer' || home.tool === 'wrench',
@@ -558,6 +559,8 @@ export function createWorldHud({host, app = null, picture = null}) {
   host.append(root);
   // HOME-GROUND-1: the ground's sentence, the burst bar and the box in which he names his ground.
   const homeLine = doc.createElement('div'); homeLine.className = 'world-hud-home'; homeLine.setAttribute('role', 'status'); homeLine.hidden = true;
+  const travelFade = doc.createElement('div'); travelFade.className = 'world-hud-travel-fade'; travelFade.hidden = true;
+  travelFade.setAttribute('aria-hidden', 'true'); root.append(travelFade);
   const burstGauge = doc.createElement('div'); burstGauge.className = 'world-hud-burst'; burstGauge.hidden = true;
   burstGauge.innerHTML = '<b>BURST</b><span><i></i></span>';
   const nameBox = doc.createElement('form'); nameBox.className = 'world-hud-name'; nameBox.hidden = true;
@@ -702,6 +705,8 @@ export function createWorldHud({host, app = null, picture = null}) {
       }
       compass.style.transform = model.arrow === null ? 'rotate(0deg)' : `rotate(${model.arrow}deg)`;
       const home = model.home;
+      travelFade.hidden = !(home?.travelFade > 0);
+      travelFade.style.opacity = String(home?.travelFade ?? 0);
       root.classList.toggle('is-home-building', home?.building === true);
       homeLine.textContent = home && !home.naming ? home.prompt : '';
       homeLine.hidden = !homeLine.textContent;

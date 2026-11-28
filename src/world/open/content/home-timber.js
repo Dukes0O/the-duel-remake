@@ -1,0 +1,97 @@
+// HOME-GROUND-9. Only the player's Timber Road outing uses these places and numbers.
+import {HOME_CORNER} from './home-ground.js';
+import {makeRng} from '../../../rng.js';
+
+export const TIMBER = Object.freeze({
+  maxCrates: 10, crateKg: 80, bundleKg: 40, eggs: 12, vegetables: 6, foods: 3,
+  fordKmh: 12, towPay: 10, warningMetres: 150, fightMetres: 65,
+  // About 2.4 km on the ground, roughly two minutes in the loaded flatbed.
+  edge: Object.freeze({x: 5870, z: -2300}),
+  // The long road folds into this otherwise unused, gently sloped scene pocket.
+  // It exists only during the visit; none of the Scablands' places move or change.
+  sawpit: Object.freeze({x: 6500, z: 200}),
+  arrival: Object.freeze({x: 6500, z: 222}),
+  exit: Object.freeze({x: 6500, z: 245}),
+  agnes: Object.freeze({x: 6496, z: 202}),
+  home: Object.freeze({x: HOME_CORNER.x + 20, z: HOME_CORNER.z - 8}),
+  bend: Object.freeze({x: 5870, z: HOME_CORNER.z - 8}),
+  events: Object.freeze(['clear', 'ambush', 'ford', 'trader', 'toll']),
+  // Probability weights are drawn once per stretch. Combat still uses real shots and health.
+  weights: Object.freeze([.15, .55, .12, .08, .10]),
+  easy: Object.freeze({hit: .38, damage: 8.5, footDamage: 12}),
+  medium: Object.freeze({hit: .55, damage: 16}),
+  hard: Object.freeze({hit: .7, damage: 20}),
+});
+
+export const TIMBER_CUES = Object.freeze({
+  setout: 'home.timber.setout', crew: 'home.timber.crew', ford: 'home.timber.ford',
+  toll: 'home.timber.toll', trade: 'home.timber.trade', home: 'home.timber.home',
+  ambience: 'home.timber.sawpit', // Birds, a hand saw and wind in the leaves. OPEN-SOUND selects the recordings.
+});
+
+export const TIMBER_WORDS = Object.freeze({
+  offer: "Auntie Solder says, \"Timber's what you want next, and nothing grows out here. There's a forest down the Timber Road. Take them food, not scrap.\"",
+  load: 'Drive to your shed and tap F to pack food. Follow the timber posts when you are ready.',
+  needShed: 'Build a shed to pack food for the woodcutters. You can leave this outing and come back later.',
+  many: "Wren says, \"That's too many for us. We could turn round while we still have the load.\"",
+  few: "Rook says, \"We've come this far. Let's clear them out and keep going.\"",
+  won: "Rook says, \"Timber first, then see what room's left on the truck for their scrap.\"",
+  clear: 'Wren says, "The road is clear. Keep going."',
+  ford: 'Wren says, "The ford has washed out. Keep below 12 kilometres an hour or we will lose a crate."',
+  fordSafe: 'Wren says, "That was steady. The load is still with us."',
+  fordLost: 'Rook says, "We lost a crate in the water. The rest is safe."',
+  trader: 'The trader says, "My engine has stopped. Stop beside me and tap F to hitch the tow. I will pay you ten scrap at the next post."',
+  tow: 'The trader says, "Thank you. Keep it slow until the next post."',
+  towed: 'The trader says, "That is far enough. Here is your ten scrap. Thank you."',
+  toll: 'The Rat says, "One food crate gets you through. Stop and tap F to pay, or drive on and fight."',
+  paid: 'Wren says, "They have their food. We can go through."',
+  sawpit: 'Agnes says, "You found us. Bring the truck beside my bench, then come and see me. We have timber to spare."',
+  empty: 'Agnes says, "Bring us eggs or vegetables next time. We will keep some timber for you."',
+  traded: 'Agnes says, "Thank you for the {food}. That buys {bundles} for your home."',
+  bram: 'Bram says, "I cut these straight. Keep the straps tight on the way home."',
+  tolly: 'Tolly says, "I will put the dry wood on top. It is easier to lift."',
+  return: 'Your timber is tied down. Drive past the south post to take the long road home.',
+  lost: 'Wren says, "They took a third of the load. We can still get the rest home."',
+  turned: 'Rook says, "We kept the load. We can try another day."',
+  home: 'Wren says, "We are home. The timber is in your store."',
+});
+
+export const SAWPIT_PEOPLE = Object.freeze([
+  {id: 'agnes', figure: 'auntie-solder', name: 'Agnes', x: -4, z: 2, yaw: Math.PI, words: TIMBER_WORDS.empty},
+  {id: 'bram', figure: 'dace', name: 'Bram', x: 5, z: -4, yaw: .4, words: TIMBER_WORDS.bram},
+  {id: 'tolly', figure: 'finch', name: 'Tolly', x: 8, z: 4, yaw: -1.2, words: TIMBER_WORDS.tolly},
+]);
+
+// A fixed clearing, independent of both the Scablands world seed and the Far Side's places.
+const forestRng = makeRng(90317);
+const forest = [];
+for (let n = 0; n < 84; n++) {
+  const angle = n * 2.3999632297, radius = 22 + Math.sqrt(n / 83) * 68;
+  const x = Math.sin(angle) * radius, z = Math.cos(angle) * radius;
+  if (z > 0 && Math.abs(x) < 7) continue;
+  forest.push({kind: n % 3 ? 'conifer-tall' : 'conifer-small', x, z, yaw: forestRng.float() * Math.PI * 2,
+    scale: .8 + forestRng.float() * .45});
+}
+for (let n = 0; n < 240; n++) {
+  const x = forestRng.range(-85, 85), z = forestRng.range(-85, 85);
+  if (Math.hypot(x, z) < 16 || z > 0 && Math.abs(x) < 5) continue;
+  forest.push({kind: 'grass-clump', x, z, yaw: forestRng.float() * Math.PI * 2, scale: .8 + forestRng.float() * .6});
+}
+for (let n = 0; n < 15; n++) {
+  const angle = n * 2.3999632297, radius = 18 + forestRng.float() * 54;
+  forest.push({kind: 'wet-rock', x: Math.sin(angle) * radius, z: Math.cos(angle) * radius,
+    yaw: forestRng.float() * Math.PI * 2, scale: .45 + forestRng.float() * .5});
+}
+export const SAWPIT_LAYOUT = Object.freeze({radius: 100, forest: Object.freeze(forest.map(Object.freeze)),
+  spots: Object.freeze({bench: {x: -4, z: 0}, logs: {x: 7, z: -6}, stove: {x: -9, z: -6},
+    arrival: {x: 0, z: 22}, exit: {x: 0, z: 45}})});
+
+export function sawpitSolids(heightAt) {
+  const at = TIMBER.sawpit;
+  const solid = (id, x, z, halfX, halfZ, height) => ({id: 'sawpit/' + id, kind: 'building', shape: 'box',
+    x: at.x + x, z: at.z + z, halfX, halfZ, height, heading: 0, base: heightAt(at.x + x, at.z + z)});
+  return [solid('bench', -4, 0, 2.1, .6, 1), solid('logs', 7, -6, 2.5, 1.5, 1.6), solid('stove', -9, -6, .5, .5, 1.3),
+    ...forest.filter(row => row.kind !== 'grass-clump').map((row, n) => solid('forest/' + n, row.x, row.z,
+      row.kind === 'wet-rock' ? row.scale : .25 * row.scale,
+      row.kind === 'wet-rock' ? row.scale : .25 * row.scale, row.kind === 'wet-rock' ? 1.5 * row.scale : 8))];
+}

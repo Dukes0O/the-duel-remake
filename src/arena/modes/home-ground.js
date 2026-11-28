@@ -14,9 +14,15 @@ import {wrapHeading} from '../../offroad-physics.js';
 import {startWorkVehicle} from '../../town/work-vehicles.js';
 import {damageFighter} from '../../onfoot.js';
 import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
+import {sawpitSolids} from '../../world/open/content/home-timber.js';
 
 // Borrowed rig only: the machine solver owns its tracks. The car keeps contacts, entry and exit, and its HUD.
 export function prepareHomeDrillControls(duel, world, input) {
+  if (world.open?.parts.home?.timberRun?.stage === 'travel') {
+    Object.assign(input, {throttle: 0, brake: 1, steer: 0, boost: false});
+    Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, reverseHoldSec: 0});
+    return true;
+  }
   if (world.definition.id !== 'open-roam' || !['drill', 'excavator'].includes(world.vehicle?.id) ||
       duel.featureFlags?.enabled?.('home-ground') !== true || duel.state.onFoot) return false;
   world.homeDrillKeys = {...(world.vehicle.id === 'excavator' ? input.homeDiggerKeys : {}), KeyW: input.throttle > 0, KeyS: input.brake > 0,
@@ -38,6 +44,20 @@ export function syncHomeGround(duel, world, dt = 0) {
     world.homeRaidVehicle = home.raidVehicle.id;
     world.vehicle = home.raidVehicle.vehicle === 'flatbed' ? startWorkVehicle('flatbed', {enabled: true}) : null;
     placeRaidCar(duel, home.raidVehicle.from);
+    if (home.raidVehicle.enter) state.onFoot = false;
+  }
+  const timber = home.timberRun;
+  if (timber?.stage === 'travel') {
+    state.onFoot = false;
+    if (state.footTransition) { state.footTransition.heldSeconds = 0; state.footTransition.needsRelease = true; }
+  }
+  if (!!timber?.atSawpit !== !!world.homeSawpitSolids) {
+    world.homeSawpitSolids = !!timber?.atSawpit;
+    world.solidGrid?.setOpenSolids('home-sawpit', timber?.atSawpit ? sawpitSolids(scablandsSurfaceHeightAt) : []);
+  }
+  if (timber?.transfer && world.homeTimberTransfer !== timber.transfer.id) {
+    world.homeTimberTransfer = timber.transfer.id;
+    placeRaidCar(duel, timber.transfer.at, timber.transfer.yaw);
   }
   if (home.raidReturn && world.homeRaidReturned !== home.raidReturn.id) {
     world.homeRaidReturned = home.raidReturn.id;
@@ -51,14 +71,15 @@ export function syncHomeGround(duel, world, dt = 0) {
       }
     }
   }
-  if (home.raidOut && world.homeRaidDamageTick !== home.raidOut.seconds) {
-    world.homeRaidDamageTick = home.raidOut.seconds;
-    if (home.raidOut.damage > 0) {
-      if (state.onFoot && state.fighter) damageFighter(state.fighter, home.raidOut.damage);
-      else state.armor = Math.max(0, state.armor - home.raidOut.damage);
+  const outing = timber ?? home.raidOut;
+  if (outing && world.homeRaidDamageTick !== outing.id + '/' + outing.seconds) {
+    world.homeRaidDamageTick = outing.id + '/' + outing.seconds;
+    if (outing.damage > 0) {
+      if (state.onFoot && state.fighter) damageFighter(state.fighter, outing.damage);
+      else state.armor = Math.max(0, state.armor - outing.damage);
     }
   }
-  const party = new Set(home.raidOut?.friends.map(row => row.id) ?? []);
+  const party = new Set(outing?.friends.map(row => row.id) ?? []);
   if (party.size) world.storyPeople = (world.storyPeople ?? []).filter(row => !party.has(row.id));
   if (world.homeRaidNest !== (home.raidOut?.id ?? '')) {
     world.homeRaidNest = home.raidOut?.id ?? '';
@@ -105,7 +126,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       headingError: wrapHeading(pose.heading - duel.course.at(near.s).heading), speedMph: pose.speedMps / DRIVE.mphToWorld,
       groundHeight: scablandsSurfaceHeightAt(pose.x, pose.z)});
   }
-  const raid = home.raidOut ?? home.raid;
+  const raid = timber?.battle ?? timber?.roadRaid ?? home.raidOut ?? home.raid;
   if (world.homeRaidZone && world.homeRaidZone.id !== raid?.id) {
     const old = world.homeRaidZone;
     state.raids.zones = state.raids.zones.filter(zone => zone !== old);
@@ -149,11 +170,11 @@ export function syncHomeGround(duel, world, dt = 0) {
   world.homeTower = home.tower;
 }
 
-function placeRaidCar(duel, at) {
+function placeRaidCar(duel, at, yaw = 0) {
   const state = duel.state, near = duel.course.nearest(at.x, at.z, state.s);
   const ground = scablandsSurfaceHeightAt(at.x, at.z);
   Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral,
-    headingError: wrapHeading(-duel.course.at(near.s).heading), speedMph: 0, pushVelocity: 0, reverseHoldSec: 0,
+    headingError: wrapHeading(yaw - duel.course.at(near.s).heading), speedMph: 0, pushVelocity: 0, reverseHoldSec: 0,
     groundHeight: ground, prevGroundHeight: ground, airborne: false, airHeight: 0, verticalSpeed: 0,
     _jumpY: null, _verticalSpeed: 0, _scablandsLanding: 0, tumble: null, knock: null});
 }

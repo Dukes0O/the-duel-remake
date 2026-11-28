@@ -85,6 +85,26 @@ for (const version of [1, 2, 3, 4, 5, 6, 7]) {
   source.setItem(PLAYERS_KEY, JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]}));
   assert.equal(needsCareerMigration(source), false, 'a current home alone asks for no repeat migration backup');
 }
+// HOME-GROUND-9: the actual preceding record has no timber fields and keeps every byte in its verified backup.
+{
+  const home = {...newHome('Step eight', 1000), version: 13, eggs: 37, darkEggs: 9, scrap: 123,
+    raidsOut: {done: 5, quiet: 2, lastLoud: 4}, rats: {raids: 1, eggs: 6, darkEggs: 2}};
+  delete home.timber; delete home.timberRuns;
+  const profile = {...createProfile(), raceSettings: {footCamera: 'first-person'}, story: {version: 1, open: {home}}};
+  const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home',
+    players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(source), store = memoryBackups();
+  assert.equal(needsCareerMigration(source), true, 'step 8 requires a verified backup before its timber upgrade');
+  await assert.rejects(backupBeforeMigration(source, {save: async () => {}, load: async () => null}), /could not be verified/);
+  assert.deepEqual(captureCareer(source), before, 'unverified backup preserves the complete step 8 career');
+  const saved = await backupBeforeMigration(source, store);
+  assert.deepEqual((await store.load(saved.id)).entries, before, 'the verified backup keeps every step 8 field');
+  const upgraded = upgradeHome(home);
+  for (const [key, value] of Object.entries(home)) if (key !== 'version') assert.deepEqual(upgraded[key], value);
+  assert.equal(upgraded.timber, 0);
+  assert.deepEqual(upgraded.timberRuns, {done: 0, lost: 0, turned: 0});
+  assert.deepEqual(captureCareer(source), before, 'building an upgraded record never writes the source career');
+}
 for (const home of [undefined, newHome('Current'), {...newHome('Future'), version: HOME_RECORD_VERSION + 1}]) {
   const profile = {...createProfile(), raceSettings: {footCamera: 'first-person'}, story: {version: 1, open: {home}}};
   const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home',
