@@ -20,7 +20,7 @@ import {homePart} from '../src/world/open/parts/home.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {createJobSolidGrid, SOLID_GRID, SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {distanceToNet} from '../src/world/scablands-road.js';
-import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {scablandsSurfaceHeightAt, scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {tinTownGateFor} from '../src/world/tin-town-gate.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {FOOT_BURST, HOME_CELLS, HOME_CORNER, HOME_CUES, HOME_OFFER_ID, HOME_PANELS, HOME_SIZE, HOME_WORDS,
@@ -69,6 +69,9 @@ import {validateTalkScene} from '../src/story/talk.js';
 import {ORDER_WAIT, postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines, orderCapacity} from '../src/world/open/home-order-rule.js';
 import {orderBoardSpot, ripen, gatherBox} from '../src/world/open/home-rule.js';
 import {HOME_ORDERS} from '../src/world/open/content/home-ground.js';
+import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHomeRaidOut, finishHomeRaidOut,
+  raidNestPlaces, homeRaidNestSolids} from '../src/world/open/home-raidout-rule.js';
+import {RAIDOUT_PLAN, RAIDOUT} from '../src/world/open/content/home-raidout.js';
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -1939,6 +1942,177 @@ const memory = values => {
   equal(homeOf(off.open), old, 'the disabled switch preserves the step 7 save');
   const withNew = stepOpenLand(openLand({...world, open: {...world.open, home: bare}}), view, 0, parts);
   check(cues(withNew.events).includes(HOME_CUES.orderNew), 'posting requests names the new-request cue');
+}
+
+// Step 8: a voluntary raid, its party, physical cargo and the saved consequences.
+{
+  const seed = 42, gate = {kind: 'gate', i: 8, j: 0, axis: 'x'};
+  let home = {...newHome('Raiders home', 1000), eggs: 47, darkEggs: 45, scrap: 93, pieces: [gate],
+    builds: [{kind: 'shed', i: 2, j: 8, turn: 0, stage: 4}]};
+  check(!canPlanHomeRaid(home), 'building a home alone does not offer an outgoing raid');
+  check(!canPlanHomeRaid({...home, raids: {...home.raids, testDone: true}}), 'the harmless lesson does not unlock a raid');
+  home = finishHomeRaid(home, startHomeRaid(home, seed, false, 'easy'), 'lost', seed).home;
+  equal([home.rats.eggs, home.rats.darkEggs], [4, 2], 'a home loss remembers the stolen eggs and their dark subset');
+  check(canPlanHomeRaid(home), 'a lost real raid offers the plan at once');
+  check(canPlanHomeRaid({...newHome('Winner'), raids: {...newHome('Winner').raids, won: 1}}), 'a won real raid also offers the plan');
+  equal(homeRaidFriends(home).map(row => row.id), ['rook', 'wren'], 'the crew may go after coming to the ground');
+  const folk = ['finch', 'dace', 'slack'].map((id, n) => ({id, hut: {i: 10 + n * 3, j: 8}, arrived: true}));
+  home = {...home, folk, builds: [...home.builds, ...folk.map(row => ({kind: 'hut', ...row.hut, turn: 0, stage: 4}))]};
+  equal(homeRaidFriends(home).length, 5, 'only the three named residents join the two crew friends');
+  equal(homeRaidFriends({...home, folk: folk.map(row => ({...row, arrived: false}))}).length, 2, 'invited residents must arrive before riding out');
+  const plan = {friends: ['rook', 'wren'], vehicle: 'flatbed'};
+  validateTalkScene(homeRaidPlan(home, plan));
+  check(homeRaidPlan(home, plan).lines[0].words.includes('They took 4 eggs.'), 'the plan speaks the recorded loss plainly');
+  for (const friends of [['rook', 'rook'], ['rook', 'wren', 'finch', 'dace'], ['hetty']])
+    equal(startHomeRaidOut(home, {...plan, friends}, seed, seed), null, 'repeated, fourth or unavailable helpers cannot join');
+  const raid = startHomeRaidOut(home, plan, seed, seed, 'easy');
+  equal(raid, startHomeRaidOut(home, plan, seed, seed, 'easy'), 'the raid and guard patrols repeat from the seed');
+  equal(raid.riders.slice(0, 4).map(row => row.kind), ['bike', 'bike', 'bike', 'buggy'], 'the gate has the named three bikes and buggy');
+  const loud = stepHomeRaidOut(home, raid, {onFoot: false, carPosition: raid.nest.gate, partOfDay: 'day', difficulty: 'easy'}, 0);
+  check(loud.raid.loud && loud.raid.seen && cues(loud.events).includes(HOME_CUES.raidoutSeen), 'driving at the gate chooses the loud entry');
+  const quiet = startHomeRaidOut(home, {friends: ['finch'], vehicle: 'car'}, seed, seed, 'easy');
+  const back = stepHomeRaidOut(home, quiet, {onFoot: true, fighter: {position: quiet.nest.back, yaw: 0}, partOfDay: 'dark'}, 0);
+  check(!back.raid.seen && back.raid.friends[0].id === 'finch', 'Finch can reach the back way unseen at night');
+  const isolated = {...quiet, riders: quiet.riders.map(row => ({...row, position: {...quiet.nest.centre, z: quiet.nest.centre.z - 300}}))};
+  const crate = isolated.crates[0], foot = {onFoot: true, fighter: {position: crate.position, yaw: 0}, partOfDay: 'dark',
+    carPosition: {x: crate.position.x + 3, z: crate.position.z}};
+  const taken = stepHomeRaidOut(home, isolated, foot, 0, {tap: true});
+  equal(taken.raid.heldCrate, crate.id, 'one F tap lifts a crate by hand');
+  equal(taken.raid.crates.filter(row => row.carried).length, 1, 'one tap never lifts two crates');
+  const stowed = stepHomeRaidOut(home, taken.raid, foot, 0, {tap: true});
+  equal([stowed.raid.heldCrate, stowed.raid.crates.filter(row => row.loaded).length], [null, 1], 'a second tap at the car loads the carried crate');
+  const full = stepHomeRaidOut(home, stowed.raid, {...foot, fighter: {position: stowed.raid.crates[1].position}}, 0, {tap: true});
+  equal(full.raid.heldCrate, null, 'a car cannot carry a second crate');
+  const flat = {...isolated, vehicle: 'flatbed'};
+  const drive = {onFoot: false, carPosition: flat.crates[0].position, partOfDay: 'dark', speedKmh: 0};
+  equal(stepHomeRaidOut(home, flat, drive, 0, {tap: true}).raid.crates.filter(row => row.loaded).length, 0, 'a held flatbed F does not load before release');
+  const one = stepHomeRaidOut(home, flat, drive, 0, {loadTap: true});
+  equal(one.raid.crates.filter(row => row.loaded).length, 1, 'one short flatbed F release loads one crate');
+  equal(stepHomeRaidOut(home, flat, {...drive, speedKmh: 10}, 0, {loadTap: true}).raid.crates.filter(row => row.loaded).length, 0, 'a moving flatbed cannot load');
+  const bundled = {...home, loads: {...home.loads, tower: 'bed'}};
+  equal(stepHomeRaidOut(bundled, flat, drive, 0, {loadTap: true}).raid.crates.filter(row => row.loaded).length, 0, 'building cargo reserves the flatbed bed');
+  const exitAt = {x: quiet.nest.centre.x + 50, z: quiet.nest.centre.z + 20};
+  const exit = {...foot, fighter: {position: exitAt, yaw: 0}, carPosition: exitAt};
+  const chased = stepHomeRaidOut(home, stowed.raid, exit, .1);
+  check(chased.raid.chase && cues(chased.events).includes(HOME_CUES.raidoutChase), 'leaving the fence with cargo starts the road chase');
+  equal(chased.raid.riders.filter(row => row.chaser).length, 2, 'exactly two bikes give chase');
+  equal(stepHomeRaidOut(home, chased.raid, exit, .1).raid.riders.filter(row => row.chaser).length, 2, 'the chase starts once');
+  equal(stepHomeRaidOut(home, isolated, exit, .1).raid.chase, false, 'leaving with nothing brings no cargo chase');
+  const leftTruck = stepHomeRaidOut(home, chased.raid, {...foot, fighter: {position: quiet.from}}, .1);
+  check(!leftTruck.raid.outcome && leftTruck.home === home, 'walking home cannot bank a loaded truck left at the Nest');
+  const returned = stepHomeRaidOut(home, chased.raid, {...foot, fighter: {position: quiet.from}, carPosition: quiet.from}, .1);
+  equal([returned.home.eggs, returned.home.darkEggs, returned.home.raidsOut.done, returned.home.raidsOut.quiet], [47, 45, 1, 1],
+    'a quiet home return recovers exactly the stolen eggs and preserves their subset');
+  equal(returned.home.rats, {raids: 0, eggs: 0, darkEggs: 0}, 'a quiet raid leaves the Rats no harder');
+  let carrying = stepHomeRaidOut(home, flat, {...foot, fighter: {position: flat.crates[0].position}}, 0, {tap: true}).raid;
+  carrying = stepHomeRaidOut(home, carrying, drive, 0).raid;
+  for (const crate of carrying.crates.slice(1)) carrying = stepHomeRaidOut(home, carrying, {...drive, carPosition: crate.position}, 0, {loadTap: true}).raid;
+  equal(carrying.crates.filter(row => row.loaded || row.carried).length, 3, 'a carried crate shares the three flatbed slots');
+  equal(finishHomeRaidOut(returned.home, returned.raid, true).home, returned.home, 'a completed return cannot pay twice');
+  const lost = stepHomeRaidOut(home, chased.raid, {...foot, fighter: {...foot.fighter, knockedDown: true}}, .1);
+  equal(lost.home, home, 'being knocked out loses none of the home record');
+  equal(lost.raid.outcome, 'lost', 'being knocked out ends the raid');
+  equal(stepHomeRaidOut(home, {...chased.raid, friends: chased.raid.friends.map(row => ({...row, health: 0}))}, foot, 0).home,
+    home, 'losing every friend takes nothing from the store');
+  const loadedLoud = {...loud.raid, crates: loud.raid.crates.map((row, n) => ({...row, loaded: n === 0}))};
+  const wrecked = n => ({...loadedLoud, riders: loadedLoud.riders.map((row, index) => ({...row, health: index < n ? 0 : row.health}))});
+  equal(finishHomeRaidOut(home, wrecked(3), true).home.rats.raids, 0, 'exactly half the guards does not cause a reprisal');
+  const hard = finishHomeRaidOut(home, wrecked(4), true).home;
+  equal([hard.rats.raids, hard.raidsOut.lastLoud, hard.raidsOut.quiet], [2, 1, 0], 'more than half the guards wrecked on a loud win gives two added-raider turns');
+  let penalty = hard;
+  const world = newWorld({seed, night: 2}), at = {...newsBoardSpot(gate), yaw: 0};
+  for (const expected of [4, 4, 3]) {
+    penalty = {...penalty, raids: {...penalty.raids, sittings: 5, testDone: true, nextDue: 0}};
+    const land = openLand({...world, open: {...world.open, home: penalty}});
+    const day = stepOpenLand(land, viewOf(at, {}, {partOfDay: 'day'}), 0, parts);
+    const dusk = stepOpenLand(day.open, viewOf(at, {}, {partOfDay: 'dusk'}), .01, parts);
+    equal(dusk.open.parts.home.raid.riders.length, expected, 'only the next two actual home raids have an extra bike');
+    penalty = homeOf(dusk.open);
+  }
+  equal(startHomeRaid(hard, seed, true, 'easy').riders.length, 1, 'the harmless lesson never gains an extra rider');
+  check(readableHome(hard) && readableHome(returned.home), 'both raid outcomes form readable records');
+  const old = {...home, version: 12}; delete old.rats; delete old.raidsOut;
+  check(readableHome(old), 'the actual step 7B record reads without step 8 fields');
+  equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: old}}}).home, old, 'loading step 7B preserves all fields');
+  const upgraded = upgradeHome(old);
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'step 8 preserves old ' + key);
+  equal(upgraded.rats, {raids: 0, eggs: 0, darkEggs: 0}, 'old losses never invent stolen eggs or reprisals');
+  for (const bad of [{...hard, rats: {...hard.rats, raids: 3}}, {...hard, rats: {...hard.rats, darkEggs: 99}},
+    {...hard, raidsOut: {...hard.raidsOut, quiet: 99}}, {...hard, raidsOut: {...hard.raidsOut, lastLoud: -1}}])
+    check(!readableHome(bad), 'invalid new record fields refuse without dropping earlier progress');
+  let out = stepOpenLand(openLand({...world, open: {...world.open, home}}), viewOf(at), 0, parts);
+  out = stepOpenLand(out.open, viewOf(at, {}, {interact: true}), 0, parts);
+  check(out.requests.some(row => row.id === RAIDOUT_PLAN), 'F at the news board opens the real party panel');
+  const choose = id => { out = stepOpenLand(out.open, viewOf(at, {}, {jobEvents: [{type: 'talkChoice', scene: RAIDOUT_PLAN, id}]}), 0, parts); };
+  choose('rook'); choose('wren'); choose('finch'); choose('dace');
+  equal(out.open.parts.home.raidPlan.friends, ['rook', 'wren', 'finch'], 'the real panel cannot select a fourth friend');
+  choose('vehicle'); choose('go');
+  check(out.open.parts.home.raidOut?.vehicle === 'flatbed', 'the real panel starts the selected vehicle and party');
+  check(out.open.holds.some(row => row.holder === 'home-ground/raidout'), 'the raid holds roadside interruptions');
+  equal(homeOf(stepOpenLand(openLand({...world, open: {...world.open, home: old}}), viewOf(at, {}, {homeGround: false}), 1, parts).open), old,
+    'the off switch keeps step 7B byte for byte');
+}
+
+// The return adapter discards the old flight instead of continuing it above the home gate.
+{
+  const at = groundPoint(8, 0), state = {s: 9, lateral: 8, airborne: true, _jumpY: 500, _verticalSpeed: -20,
+    airHeight: 10, tumble: {}, knock: {}, armor: 0, maxArmor: 100, arena: {markers: []}};
+  const duel = {state, course: {nearest: () => ({s: 2, lateral: 3}), at: () => ({heading: 0})}};
+  const world = {open: {parts: {home: {on: true, raidReturn: {id: 'lost-in-flight', lost: true, at}}},
+    world: {open: {home: newHome('Return')}}}};
+  syncHomeGround(duel, world);
+  equal([state.airborne, state._jumpY, state._verticalSpeed, state.airHeight, state.tumble, state.knock],
+    [false, null, 0, 0, null, null], 'a loss in flight returns a grounded, stationary car');
+  equal([state.prevS, state.prevLateral, state.prevGroundHeight], [state.s, state.lateral, state.groundHeight],
+    'the return resets the previous pose as well as the current pose');
+  equal(state.armor, 100, 'the losing car returns repaired');
+}
+
+// Controlled rule-level encounters, seeds 1..100, same land and supplied positions each time.
+// These measure incoming fire, party fire, detection, cargo and return; Claude's drive checks driving and human aim.
+// No food or player shots: loud drives to one crate with Rook/Wren; night walks the drain with Finch, then returns by car.
+{
+  const home = {...newHome('Balance', 0), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}],
+    raids: {...newHome().raids, won: 1}, builds: [{kind: 'shed', i: 2, j: 8, stage: 4}, {kind: 'hut', i: 10, j: 8, stage: 4}],
+    folk: [{id: 'finch', hut: {i: 10, j: 8}, arrived: true}]};
+  const release = installSiteGround(42), lerp = (a, b, t) => ({x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t});
+  try {
+    for (const way of ['loud', 'night']) {
+      let wins = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        let raid = startHomeRaidOut(home, {friends: way === 'loud' ? ['rook', 'wren'] : ['finch'],
+          vehicle: way === 'loud' ? 'flatbed' : 'car'}, seed, 42, 'easy');
+        const grid = createJobSolidGrid({near: () => []}); grid.setOpenSolids('yard', homeRaidNestSolids(raid));
+        const crate = raid.crates[0].position, back = raid.nest.back, gate = raid.nest.gate;
+        raid = stepHomeRaidOut(home, raid, {onFoot: false, carPosition: way === 'loud' ? gate : back,
+          partOfDay: way === 'night' ? 'dark' : 'day', difficulty: 'easy'}, 0).raid;
+        let health = 100, armour = 100, car = {...back};
+        for (let tick = 0; tick < 1800 && !raid.outcome; tick++) {
+          const t = tick / 30; let onFoot = way === 'night', tap = false, loadTap = false, position;
+          if (way === 'loud') {
+            car = t < 6 ? lerp(gate, crate, t / 6) : t < 12 ? crate : t < 18 ? lerp(crate, gate, (t - 12) / 6)
+              : lerp(gate, raid.from, Math.min(1, (t - 18) / 20));
+            position = car; loadTap = tick === 270;
+          } else {
+            position = t < 8 ? lerp(back, raid.nest.insideBack, t / 8) : t < 13 ? lerp(raid.nest.insideBack, crate, (t - 8) / 5)
+              : t < 17 ? crate : t < 22 ? lerp(crate, raid.nest.insideBack, (t - 17) / 5)
+              : t < 30 ? lerp(raid.nest.insideBack, back, (t - 22) / 8) : back;
+            tap = tick === 450 || tick === 930;
+            if (t >= 32) { onFoot = false; car = lerp(back, raid.from, Math.min(1, (t - 32) / 20)); position = car; }
+          }
+          position = {...position, y: scablandsActorHeightAt(position.x, position.z, -100)};
+          raid = stepHomeRaidOut(home, raid, {peopleGrid: grid, onFoot, fighter: {position, yaw: 0, health, knockedDown: health <= 0},
+            carPosition: car, car: {armour}, speedKmh: 0, partOfDay: way === 'night' ? 'dark' : 'day', difficulty: 'easy'},
+          1 / 30, {tap, loadTap}).raid;
+          if (onFoot) health -= raid.damage; else armour -= raid.damage;
+        }
+        wins += Number(raid.outcome === 'won');
+      }
+      check(way === 'loud' ? wins >= 50 && wins <= 70 : wins >= 70 && wins <= 90,
+        'Easy ' + way + ' encounter stays near the settled win-rate target');
+      console.log(`Easy raid-out ${way}: ${wins}/100 controlled encounters won.`);
+    }
+  } finally { release(); }
 }
 
 console.log(`Home ground: ${checks} checks passed.`);

@@ -855,6 +855,8 @@ export function createThreadsPart(threads) {
   return {
     id: 'threads',
     step(previous, input, dt) {
+      // The player's home raid uses this site without advancing a rescue or another story through it.
+      if (input.view.homeGround && input.view.homeRaidOut) return {state: previous};
       const context = withPlaces(input);
       const {world, view, holds} = context, night = world.ledger.night;
       const state = {interact: !!view.interact, regions: previous.night === night ? [...(previous.regions ?? [])] : [],

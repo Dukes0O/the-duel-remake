@@ -53,6 +53,9 @@ import {postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines} from '.
 import {HOME_ORDERS} from '../content/home-ground.js';
 import {orderBoardSpot} from '../home-rule.js';
 import {daySecondsOf, DUSK_START} from '../day-rule.js';
+import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHomeRaidOut} from '../home-raidout-rule.js';
+import {RAIDOUT_PLAN, RAIDOUT} from '../content/home-raidout.js';
+import {selectPartyHelpers} from '../burned-rescue-rule.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
 const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE_REACH = 3;
@@ -77,7 +80,7 @@ function begin() {
     namingHen: null, namingKey: '', namingChain: false, offerOpen: false, given: false, opened: null, ripenedAt: 0,
     building: false, idle: 0, tool: null, strike: null, armed: false, onGround: false, flock: [], flockSeed: 1,
     board: null, boardShown: false, crateTalk: false, crewTalk: false, crewLesson: null, crewWalk: 0, crewKey: '', crewPeople: [],
-    loadHeld: null, raid: null, lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null};
+    loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null};
 }
 
 // The third speed. It empties in FOOT_BURST.seconds of use; once spent it refills fully before it can be used again.
@@ -356,10 +359,11 @@ export const homePart = {
       record = ram.home;
       for (const panel of ram.fallen) events.push(cue(HOME_CUES.fenceFall));
     }
-    if (canUsePower && next.raid) {
-      const used = useHomeFightPowers(next.raid, fighter, next.powers, next.pairs,
+    if (canUsePower && (next.raid || next.raidOut)) {
+      const key = next.raidOut ? 'raidOut' : 'raid';
+      const used = useHomeFightPowers(next[key], fighter, next.powers, next.pairs,
         {shove: pressed('interact'), landed, now});
-      next.raid = used.raid; powerUsed = used.used;
+      next[key] = used.raid; powerUsed = used.used;
       if (used.used) events.push(cue(landed ? HOME_CUES.pair : HOME_CROPS.superSpinach.cue));
     }
     if (next.fenceBundle && (!canUsePower || next.powers.superSpinach <= 0)) {
@@ -405,7 +409,7 @@ export const homePart = {
         choices.push(choice('flatbed', record));
       }
     }
-    if ((record.boxes.length || record.loot.length) && !view.onFoot) {
+    if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut) {
       const moved = transferHomeLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
       if (moved !== record) {
         const kind = Object.keys(HOME_BUILDS).find(key => moved.loads[key] !== record.loads[key]);
@@ -460,7 +464,7 @@ export const homePart = {
     const dusk = state.lastDay !== null && state.lastDay !== 'dusk' && view.partOfDay === 'dusk';
     next.lastDay = view.partOfDay ?? state.lastDay;
     const daySeconds = daySecondsOf(world) + now;
-    const early = hasHomeFolk(record, 'hetty') && !next.raid && next.mastNight !== world.ledger.night &&
+    const early = hasHomeFolk(record, 'hetty') && !next.raid && !next.raidOut && next.mastNight !== world.ledger.night &&
       daySeconds >= DUSK_START - 60 && daySeconds < DUSK_START &&
       homeRaidDue({...record, raids: {...record.raids, played: record.raids.played + 60}}) &&
       where && outsideBy(where.x, where.z) <= HOME_RAID.near;
@@ -469,9 +473,10 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const due = dusk && !next.raid && homeRaidDue(record);
+    const due = dusk && !next.raid && !next.raidOut && homeRaidDue(record);
     if (due && where && outsideBy(where.x, where.z) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
+      if (due === 'real' && record.rats.raids > 0) record = {...record, rats: {...record.rats, raids: record.rats.raids - 1}};
       // A quit cannot restore an overdue deadline and demand the same raid on reopening.
       if (due === 'real') record = {...record, raids: {...record.raids,
         nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
@@ -557,10 +562,47 @@ export const homePart = {
     const invitation = folkInvitation(world, record), hut = spareHomeHut(record);
     const folkLines = invitation ? [invitation.name + ': ' + invitation.offer, hut ?
       'Press F to mark the empty hut for ' + invitation.name + '.' : 'Build a hut, then press F here to mark it for ' + invitation.name + '.'] : [];
-    const newsPrompt = invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
+    const workPrompt = invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
+    const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !view.missionActive;
+    const newsPrompt = mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const showPlan = () => {
+      const scene = homeRaidPlan(record, next.raidPlan);
+      scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
+      requests.push({type: 'talk', id: RAIDOUT_PLAN, scene, speaker: 'auntie-solder', threadPriority: true, radio: true});
+    };
+    let raidBoardWork = false;
+    for (const event of view.jobEvents ?? []) {
+      if (event.scene !== RAIDOUT_PLAN || event.type !== 'talkChoice' || !next.raidPlan || !atNews || !mayPlan) continue;
+      const id = event.id, plan = next.raidPlan;
+      if (id === 'go') {
+        const raid = startHomeRaidOut(record, plan, context.seed, world.open.landSeed, view.difficulty, next.raidAttempt);
+        if (raid) {
+          next.raidOut = raid; next.raidAttempt++; next.raidPlan = null;
+          next.raidVehicle = {id: raid.id, vehicle: raid.vehicle, from: raid.from};
+          Object.assign(next, {building: false, armed: true, above: false});
+          events.push(cue(HOME_CUES.raidoutGo));
+          requests.push({type: 'marker', place: {...raid.nest.road, y: scablandsSurfaceHeightAt(raid.nest.road.x, raid.nest.road.z), radius: 6}});
+        }
+      } else if (id === 'back' || id === 'work') { next.raidPlan = null; raidBoardWork = id === 'work'; }
+      else {
+        if (id === 'vehicle') next.raidPlan = {...plan, vehicle: plan.vehicle === 'car' ? 'flatbed' : 'car'};
+        else if (id.startsWith('food/')) {
+          const food = id.slice(5), slot = record.tin.indexOf(null);
+          if (HOME_CROPS[food]?.power && record.foods[food] > 0 && slot >= 0)
+            record = {...record, foods: {...record.foods, [food]: record.foods[food] - 1}, tin: record.tin.map((old, n) => n === slot ? food : old)};
+        } else if (id.startsWith('unpack/')) {
+          const slot = Number(id.slice(7)), food = record.tin[slot];
+          if (food) record = {...record, foods: {...record.foods, [food]: record.foods[food] + 1}, tin: record.tin.map((old, n) => n === slot ? null : old)};
+        } else {
+          const selected = plan.friends.includes(id) ? plan.friends.filter(friend => friend !== id) : [...plan.friends, id];
+          if (selectPartyHelpers(homeRaidFriends(record), selected)) next.raidPlan = {...plan, friends: selected};
+        }
+        showPlan();
+      }
+    }
     let note = '';
-    if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && !ladder && pressed('interact')) {
+    if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && !ladder && (pressed('interact') || raidBoardWork)) {
       if (atOrders && !next.above && !view.homeTalking && !fighter.knockedDown) {
         catchUp();
         const slot = record.orders.findIndex((_, n) => canFillHomeOrder(record, n));
@@ -574,7 +616,10 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (invitation && hut) {
+        if (mayPlan && !raidBoardWork && !view.homeTalking) {
+          next.raidPlan = {friends: [], vehicle: view.homeVehicle === 'flatbed' ? 'flatbed' : 'car'};
+          showPlan(); events.push(cue(HOME_CUES.raidoutPlan));
+        } else if (invitation && hut) {
           catchUp(); record = inviteHomeFolk(world, record, invitation.id, hut);
           choices.push(choice('folk-invite', record));
         } else if (collect) {
@@ -848,7 +893,7 @@ export const homePart = {
     const building = near && next.building && !next.above && !next.naming;
     next.tool = building ? (next.kind === 'gate' ? 'wrench' : 'hammer') : null;
     // Where he stands and faces, for his mark in the view from above.
-    next.standing = fighter ? {x: fighter.position.x, z: fighter.position.z, yaw: fighter.yaw} : null;
+    next.standing = fighter ? {...fighter.position, yaw: fighter.yaw} : null;
     next.strike = building && next.hammer ? (next.hammer.seconds % HAMMER_STRIKE_SECONDS) / HAMMER_STRIKE_SECONDS : null;
     if (next.tower) {
       Object.assign(next, {tool: null, strike: null, building: false, armed: true, above: false, outline: null,
@@ -865,6 +910,21 @@ export const homePart = {
     if (next.board) next.board = canReadBoard && now <= next.board.until
       ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : [...boardLines(next.opened, record), ...folkLines]} : null;
 
+    if (next.raidOut) {
+      const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
+        {tap: pressed('interact') && !powerUsed && !view.homeTalking && !next.above, loadTap});
+      record = stepped.home; next.raidOut = stepped.raid; events.push(...stepped.events);
+      next.prompt = stepped.raid.prompt;
+      next.loadKg += stepped.raid.crates.filter(row => row.loaded).length * RAIDOUT.crateKg;
+      const party = new Set(stepped.raid.friends.map(row => row.id));
+      next.crewPeople = next.crewPeople.filter(row => !party.has(row.id));
+      if (stepped.news) {
+        next.opened = {...next.opened, raid: stepped.news}; requests.push(say('raidout-return', stepped.news));
+        next.raidReturn = {id: stepped.raid.id, lost: stepped.raid.outcome === 'lost', at: stepped.raid.from};
+        next.raidOut = null; requests.push({type: 'marker', place: null});
+      }
+    }
+
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage]), record.well?.pump, record.ditch,
@@ -875,7 +935,8 @@ export const homePart = {
     }
     // Keep all play seconds, even if this is the last tick before leaving. No wall time enters this counter.
     choices.push(choice('play-clock', record));
-    return {state: next, events, requests, choices};
+    return {state: next, events, requests, choices,
+      ...(next.raidOut ? {hold: {holder: 'home-ground/raidout', systems: ['checkpoints', 'signs']}} : {release: 'home-ground/raidout'})};
   },
 };
 

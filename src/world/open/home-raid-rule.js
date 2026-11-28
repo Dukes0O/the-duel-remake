@@ -33,9 +33,10 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
     side === 0 ? 0 : side === 2 ? HOME_CELLS : along + .5);
   const centre = groundCentre(), tune = tuning(difficulty);
   const kinds = test ? ['bike'] : ['bike', 'bike', 'buggy'];
+  if (!test && home.rats?.raids > 0) kinds.push('bike');
   const id = `home-raid/${home.raids.sittings}/${home.raids.won + home.raids.lost}/${test ? 'test' : 'real'}`;
   const riders = kinds.map((kind, index) => {
-    const offset = test ? 0 : index === 0 ? -3.5 : index === 1 ? 3.5 : 0;
+    const offset = test ? 0 : index === 0 ? -3.5 : index === 1 ? 3.5 : index === 3 ? 7.5 : 0;
     const position = {x: entry.x + normal.x * R.startMetres + normal.z * offset,
       z: entry.z + normal.z * R.startMetres - normal.x * offset};
     const health = kind === 'bike' ? tune.bikeHealth : tune.buggyHealth;
@@ -211,7 +212,10 @@ export function finishHomeRaid(home, raid, outcome, seed) {
         z: raid.entry.z + raid.normal.z * 3 - raid.normal.x * (index * 2 - 1)}, rng.range(-Math.PI, Math.PI)));
     loot = [...(home.loot ?? []), ...wrecks, ...crates];
   }
-  return {home: {...home, eggs: home.eggs - eggs, ...(home.version >= 12 ? {darkEggs: Math.min(home.darkEggs, home.eggs - eggs)} : {}), scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome}, news,
+  const darkLost = home.version >= 12 ? Math.max(0, home.darkEggs - (home.eggs - eggs)) : 0;
+  return {home: {...home, eggs: home.eggs - eggs, ...(home.version >= 12 ? {darkEggs: home.darkEggs - darkLost} : {}),
+    ...(home.version >= 13 ? {rats: {...home.rats, eggs: home.rats.eggs + eggs, darkEggs: home.rats.darkEggs + darkLost}} : {}),
+    scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome}, news,
     events: outcome === 'left' ? [] : [cue(outcome === 'lost' ? HOME_CUES.raidLost : HOME_CUES.raidWon)]};
 }
 

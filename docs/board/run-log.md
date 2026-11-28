@@ -1,5 +1,7 @@
 # Wasteland run log
 
+28 November (HOME-GROUND-8 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's generated build and QA output recycled after checks.
+
 28 November (HOME-GROUND-7 lane sweep): repo audit reviewed; candidates remain advisory; no assets or branches removed; sizes and idle branches in STATUS; generated build and QA scratch recycled after checks.
 
 28 November (HOME-GROUND-6 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and branch activity recorded in STATUS; generated QA scratch and build output recycled after checks.
@@ -1869,3 +1871,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-7 (Codex Sol, laptop lane): Slack, Finch, Dace, Hetty, Mr Penny and Marigold's growers move in when their storylines end well
 - Janitor HOME-GROUND-7B, 28 November 2026: read-only lane audit, 5,852 files / 901.4 MiB; no proven-unused removal, new work is text only, build 771,008,111 bytes against the advisory 250 MB target; no binary growth, targets unchanged and idle branches in STATUS.
 - Night 28 November (full) failed on 2 suites and 16 browser scenarios; Claude cured both suites (the Water Road's chapters in a module that registers no story), 10 scenarios passed alone (load), and a helper cured 5 (stale open-home-ground, water-road, run-gas and open-runaway scenarios; a real armour-kit material freed while the renderer still prepared it). Then merged HOME-GROUND-7B (Codex Sol, laptop lane): the order board at the gate
+- Merge HOME-GROUND-8 (Codex Astra, laptop lane): a raid of his own on the Rats' Nest, loud or at night with Finch, crates home and a chase

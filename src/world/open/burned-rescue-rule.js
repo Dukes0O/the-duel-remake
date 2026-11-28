@@ -63,11 +63,15 @@ export function availableRescueHelpers(world, cast, ask) {
   });
 }
 
-export function commitParty(world, available, selected) {
-  const attempt = partyAttempt(world) + 1;
+export function selectPartyHelpers(available, selected) {
   if (new Set(selected).size !== selected.length || selected.length > 3) return null;
   const helpers = selected.map(id => available.find(helper => helper.id === id));
-  if (helpers.some(helper => !helper)) return null;
+  return helpers.some(helper => !helper) ? null : helpers;
+}
+export function commitParty(world, available, selected) {
+  const attempt = partyAttempt(world) + 1;
+  const helpers = selectPartyHelpers(available, selected);
+  if (!helpers) return null;
   const effects = [mark('party/' + attempt)];
   const debts = new Set(), spentFavours = {};
   // Give each debt or shared favour to at most one helper.
