@@ -541,12 +541,13 @@ export async function run(context) {
   if ((await home()).record.loads.coop !== 'bed') fail('One press did not load the coop.');
   // The truck turns in a circle about 7 m across, so he takes the gate in one long left-hand sweep: along the lane from the east,
   // round to face south in front of the gate, and in. Just inside, he is far enough from the coop's mark to swing round to it.
-  // The coop's mark is solid to the truck (4 m square), so it stops beside it with its flank clear of the mark's edge, and comes
-  // down the yard on a slant so that it is nearly straight on the mark's side when it stops.
+  // The coop's mark is only a mark (nothing is solid until its second stage), but the fence panel he built from above stands just
+  // east of it (cell 5, 11), so the truck stops north-east of the mark's middle, 1.8 m east and 3 m north, which is inside the
+  // 4 m that one press unloads from, and with its right-hand side 0.85 m clear of that panel.
   const coopAt = buildInLand(coop);
-  const vias = [{x: 5940, z: 80}, {x: 5920, z: 94}, {x: 5920, z: 103}, {x: coopAt.x + 11, z: coopAt.z - 14}, {x: coopAt.x + 5, z: coopAt.z - 8}];
+  const vias = [{x: 5940, z: 80}, {x: 5920, z: 94}, {x: 5920, z: 103}, {x: coopAt.x + 10, z: coopAt.z - 14}, {x: coopAt.x + 4, z: coopAt.z - 8}];
   for (const via of vias) await driveTo(via, true);
-  await driveTo({x: coopAt.x + 3.8, z: coopAt.z}, false, 1.2);
+  await driveTo({x: coopAt.x + 1.8, z: coopAt.z - 3}, false, 1.5);
   await tap('KeyF');
   if (typeof (await home()).record.loads.coop !== 'object') fail('One press did not unload the coop at its mark.');
   await hold('KeyF', .45);
