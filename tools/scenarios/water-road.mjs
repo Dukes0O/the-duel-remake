@@ -1,7 +1,7 @@
 // WATER-SCREENS and WATER-FINISH: the Water Road in the real game, one picture at each moment. Memory-only saves,
 // private port, 1280x720, no frame timing. A new player who has found the Rustwall gate: the menu's Story button and
 // Hollis's note, "Race on Sal's road" filling the setup, the real START, the race driven by the game's own autopilot on
-// Easy (retried up to six times), the results tick; then the yard, its Next up and Story Wall at chapters 1, 2, 5 and
+// Easy (retried on the other two routes), the results tick; then the yard, its Next up and Story Wall at chapters 1, 2, 5 and
 // 8 (the career is moved on by hand between them), a fight button that really starts the fight, the water works at
 // stages 0, 4 and 8, a finished player's yard visit with Hollis's end lines, then chapter 9 (WARLORD-NINE): the Story
 // Wall's button starts Magnus the Magnet's fight, and beating him ends the road. Run:
@@ -100,7 +100,7 @@ export async function run(context) {
   await wait(300);
   fact(await app(`app._water?.pending?.mark === 'sal'`), 'choosing automatic gears keeps the story job');
 
-  // 3. START and the race, driven by the game's autopilot on Easy. Up to six tries.
+  // 3. START and the race, driven by the game's autopilot on Easy. Up to three tries, one on each route.
   // The game's own loop is stopped before START, and the countdown and the race are stepped by hand, 1/60 s at a step, the
   // way the rules run without a screen. So the autopilot takes the wheel at the first moment of the race on every run, and
   // the race is the same whether the laptop is idle or busy (QA-WATER-ROAD-AUTOPILOT). Before this, the loop ran the race
@@ -110,8 +110,15 @@ export async function run(context) {
     for (let i = 0; i < ${Math.round(seconds * 60)} && a.visualReady && !final(); i++) a.advance(1 / 60, 1 / 60);
     return {status: a.duel.state.status, ready: a.visualReady, final: final()}; })()`;
   let won = false;
-  for (let attempt = 1; attempt <= 6 && !won; attempt++) {
-    if (attempt > 1) { await toMenu(); await app(`app.waterStep('sal')`); await wait(300); }
+  // Easy gives the story race a rival pace from the race's seed (0.65 to 1.6, src/story/water-easy.js), so it is harder on some
+  // routes than on others, and a retry on the same route is the same race. Each try takes the next route (a different seed).
+  const routes = ['route_a', 'route_b', 'route_c'];
+  for (let attempt = 1; attempt <= routes.length && !won; attempt++) {
+    if (attempt > 1) {
+      await toMenu(); await app(`app.waterStep('sal')`); await wait(300);
+      fact(await app(`app.setRouteVariant(${JSON.stringify(routes[attempt - 1])})`), 'the next route can be chosen for the retry');
+      await wait(300);
+    }
     await app(`app.stop()`);
     await click('#start-engine');
     await context.waitFor(`window.__qaApp.duel.state.status === 'countdown' && window.__qaApp.visualReady`, 'the countdown', 90_000);
@@ -132,8 +139,8 @@ export async function run(context) {
       fact(await app(`app.storyCaption?.id === 'story.water.job.sal'`), "Hollis's radio line shows at GO");
       await shot('04-race-start-caption', 'the race starts with Hollis on the radio');
     }
-    // The game's own autopilot drives (Easy is meant to be winnable often, not always, since EASY-YOUNG-DRIVER on 28 November 2026: the assisted player of
-    // tools/water-easy-driver.mjs wins this race about 7 in 10, so six tries win with near certainty).
+    // The game's own autopilot drives. Easy is meant to be winnable often, not always (EASY-YOUNG-DRIVER, 28 November 2026), so
+    // the autopilot may lose on a route whose rival is quick, and wins on another.
     // It runs in stretches of twenty seconds, so a screen that is not presenting a frame yet is waited for, never skipped.
     let state = null;
     for (let chunk = 0; chunk < 60 && !state?.final; chunk++) {
@@ -145,7 +152,7 @@ export async function run(context) {
     report.races.push(result);
     won = result.won;
   }
-  fact(won, 'the autopilot wins Sal\'s road on Easy within six tries');
+  fact(won, 'the autopilot wins Sal\'s road on Easy on one of the three routes');
   await context.waitFor(`!!document.querySelector('.result-panel')`, 'the results', 30_000);
   await hidePanels();
   if (won) {
