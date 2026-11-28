@@ -148,6 +148,7 @@ export const peoplePart = {
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let cast = rows.flatMap(row => {
+      if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
       if (row.absent || !Object.hasOwn(STORY_FIGURES, row.figure)) return [];
       if (row.position) {
         const at = row.position;

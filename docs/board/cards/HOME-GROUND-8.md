@@ -56,3 +56,13 @@ load unchanged after the verified backup.
   review of the save and the fight numbers. Claude drives it by hand.
 
 ## Claude answers
+
+## Builder handoff, 28 November
+
+Built behind `home-ground`; all lane checks, named checks, combat balance and build passed. Independent save/fight
+review is clear after the fixes in `docs/changes/HOME-GROUND-8.md`. No old assertion was changed. The durable record,
+raid rules and six sound cues are in `docs/HOME_GROUND.md` section 16.
+
+Claude's hand drive and fairness verdict remain due. The fixed-position rules sample won 56/100 loud encounters and
+76/100 at night; it supplies 100 armour and a compressed return without player collision. It is a balance baseline,
+not measured player win rates. Review the whole journey before treating the pre-teen fairness target as proved.

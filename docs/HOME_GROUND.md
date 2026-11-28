@@ -569,6 +569,32 @@ go into the real game after step 4.
 - Cues: `home.order.new`, `home.order.filled`. No shared core hook was needed. The independent save review found
   no changes needed; Claude's hand drive and written migration-fixture assertion review remain with the handoff.
 
+### Step 8 as built (HOME-GROUND-8, behind the switch `home-ground`)
+
+- After a real home raid won or lost, F at the news board opens the raid plan. It keeps the board's existing work
+  available. Pick up to three eligible friends, the racing car or borrowed flatbed, and pack or unpack the lunch tin.
+  Rook and Wren join after the crew comes; Finch, Dace and Slack must have arrived at their finished huts.
+- Drive at the Rats' Nest gate to fight six guards, or enter on foot after dark. Night sight is 15 metres, with the
+  existing night-carrot marks. Finch opens the drain's wire. The party rides together, follows his path on foot and
+  fires the existing crossbow cue. The raid owns its yard collision solids; drawing never changes the fight.
+- The car takes one hand-carried crate; the flatbed takes up to three with one short F tap each. Existing building
+  bundles and salvage share its capacity. Recovered eggs retain their dark subset. Two bikes chase cargo outside
+  the fence. Loaded cargo must reach the home gate in its vehicle to pay; a carried crate counts toward capacity.
+- A loud win wrecking more than half the six guards adds one bike to each of the next two real home raids. A quiet
+  return adds no reprisal. Defeat brings the party and repaired car home with no cargo and no charge to the store.
+  Food deliberately eaten retains its normal cost. Leaving discards only the outing's unbanked cargo.
+- Version 13 adds `raidsOut: {done, quiet, lastLoud}` and `rats: {raids, eggs, darkEggs}`. `done` and `quiet` count
+  successful returns; `lastLoud` is null or that successful raid number. New reprisal turns replace, rather than add
+  to, old ones and are consumed at the start of a real home raid. Earlier losses invent no stolen eggs. Versions
+  1 to 12 read unchanged; the verified career backup gates the enabled upgrade, preserving all earlier fields.
+- The seeded rule sample won 56/100 loud encounters with Rook/Wren and 76/100 at night with Finch. Seeds 1 to 100,
+  land 42, no food or player shots, 100 starting armour, real terrain and raid solids, supplied position timelines.
+  It measures fight and cargo rules, not player driving: the return is compressed into 20 seconds and player
+  collision is not simulated. The recipe is in `tools/test-home-ground.mjs`. Claude's hand drive must assess the
+  full journey and the pre-teen fairness target before these are treated as player win rates.
+- Cues: `home.raidout.plan`, `.go`, `.seen`, `.crate`, `.chase`, `.home`; firing reuses `home.crossbow`.
+  OPEN-SOUND still chooses and registers the home cue sounds. No release or hand-drive verdict is claimed.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

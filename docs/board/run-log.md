@@ -1,5 +1,7 @@
 # Wasteland run log
 
+28 November (HOME-GROUND-8 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's generated build and QA output recycled after checks.
+
 28 November (HOME-GROUND-7 lane sweep): repo audit reviewed; candidates remain advisory; no assets or branches removed; sizes and idle branches in STATUS; generated build and QA scratch recycled after checks.
 
 28 November (HOME-GROUND-6 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and branch activity recorded in STATUS; generated QA scratch and build output recycled after checks.

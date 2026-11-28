@@ -7,6 +7,7 @@
 // A panel covers one step; the gate covers four, and must stand in the outside fence.
 //
 // THE RECORD kept in the save (world.open.home):
+//   version 13 adds completed raids out and the Rats' remaining reprisals and stolen eggs.
 //   version 12 adds orders, matching filled times, and darkEggs subsets in the store and nests.
 //   version 11 adds folk, shown and a hut load.
 //   version 10 adds ditch cells, cellar scoop count, pond and building piles, including plants in transit.
@@ -40,14 +41,15 @@ import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 
 import {newHomeOrders, readableOrders} from './home-order-rule.js';
 
-export const HOME_RECORD_VERSION = 12;
+export const HOME_RECORD_VERSION = 13;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
-  folk: [], shown: false, ...newHomeOrders(), ...newGarden(), ...newDig()});
+  folk: [], shown: false, ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
+export const newHomeRaidsOut = () => ({raidsOut: {done: 0, quiet: 0, lastLoud: null}, rats: {raids: 0, eggs: 0, darkEggs: 0}});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
 export const newRaids = () => ({played: 0, sittings: 0, nextDue: null, testDone: false, won: 0, lost: 0});
 export function newGarden() {
@@ -232,6 +234,7 @@ export function upgradeHome(home) {
   if (home.version < 10) kept = {...kept, ...newDig()};
   if (home.version < 11) kept = {...kept, folk: [], shown: false, loads: {...kept.loads, hut: 'stack'}};
   if (home.version < 12) kept = {...kept, ...newHomeOrders()};
+  if (home.version < 13) kept = {...kept, ...newHomeRaidsOut()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -777,7 +780,7 @@ function readableBox(box) {
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -788,6 +791,7 @@ export function readableHome(home) {
   if (home.version >= 10 && !readableDig(home)) return false;
   if (home.version >= 11 && !readableFolk(home)) return false;
   if (home.version >= 12 && !readableOrders(home)) return false;
+  if (home.version >= 13 && !readableRaidsOut(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
@@ -802,6 +806,12 @@ export function readableHome(home) {
     count(home.eggs) && (home.lastSeen === null || (Number.isFinite(home.lastSeen) && home.lastSeen >= 0));
 }
 
+function readableRaidsOut({raidsOut: out, rats}) {
+  return !!out && Object.keys(out).length === 3 && count(out.done) && count(out.quiet) && out.quiet <= out.done &&
+    (out.lastLoud === null || count(out.lastLoud) && out.lastLoud > 0 && out.lastLoud <= out.done) &&
+    !!rats && Object.keys(rats).length === 3 && count(rats.raids) && rats.raids <= 2 &&
+    count(rats.eggs) && count(rats.darkEggs) && rats.darkEggs <= rats.eggs;
+}
 function readableRaids(raids) {
   return !!raids && Object.keys(raids).length === 6 && Number.isFinite(raids.played) && raids.played >= 0 &&
     count(raids.sittings) && (raids.nextDue === null || Number.isFinite(raids.nextDue) && raids.nextDue >= 0) &&

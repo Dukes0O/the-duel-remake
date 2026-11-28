@@ -142,6 +142,8 @@ export const HOME_ORDERS = Object.freeze({
 
 // Every event's sound cue. OPEN-SOUND chooses and registers the sounds; until then these are names only.
 export const HOME_CUES = Object.freeze({
+  raidoutPlan: 'home.raidout.plan', raidoutGo: 'home.raidout.go', raidoutSeen: 'home.raidout.seen',
+  raidoutCrate: 'home.raidout.crate', raidoutChase: 'home.raidout.chase', raidoutHome: 'home.raidout.home',
   orderNew: 'home.order.new', orderFilled: 'home.order.filled',
   folkArrive: 'home.folk.arrive', folkGreet: 'home.folk.greet', hutStage: 'home.hut.stage',
   mastCall: 'home.mast.call', pumpMotor: 'home.pump.motor', crossbow: 'home.crossbow',

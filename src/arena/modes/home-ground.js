@@ -11,6 +11,9 @@ import {stepMover, FOOT_GRADE} from '../../world/scablands-movers.js';
 import {selectFootGear} from '../../onfoot-weapons.js';
 import {DRIVE} from '../../config.js';
 import {wrapHeading} from '../../offroad-physics.js';
+import {startWorkVehicle} from '../../town/work-vehicles.js';
+import {damageFighter} from '../../onfoot.js';
+import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
 
 // Borrowed rig only: the machine solver owns its tracks. The car keeps contacts, entry and exit, and its HUD.
 export function prepareHomeDrillControls(duel, world, input) {
@@ -31,6 +34,43 @@ export function syncHomeGround(duel, world, dt = 0) {
     return;
   }
   world.updateHomeGround?.(world.open.world.open.home);
+  if (home.raidVehicle && world.homeRaidVehicle !== home.raidVehicle.id) {
+    world.homeRaidVehicle = home.raidVehicle.id;
+    world.vehicle = home.raidVehicle.vehicle === 'flatbed' ? startWorkVehicle('flatbed', {enabled: true}) : null;
+    placeRaidCar(duel, home.raidVehicle.from);
+  }
+  if (home.raidReturn && world.homeRaidReturned !== home.raidReturn.id) {
+    world.homeRaidReturned = home.raidReturn.id;
+    if (home.raidReturn.lost) {
+      placeRaidCar(duel, home.raidReturn.at);
+      state.armor = state.maxArmor; state.combatWrecking = false; state.combatWreckTimer = 0;
+      if (state.fighter) {
+        const at = home.raidReturn.at, y = scablandsSurfaceHeightAt(at.x, at.z), near = duel.course.nearest(at.x, at.z);
+        Object.assign(state.fighter, {x: at.x, y, z: at.z, groundY: y, s: near.s, lateral: near.lateral,
+          health: state.fighter.maxHealth, knockedDown: false, knockdownRemaining: 0, airHeight: 0, verticalSpeed: 0, speed: 0});
+      }
+    }
+  }
+  if (home.raidOut && world.homeRaidDamageTick !== home.raidOut.seconds) {
+    world.homeRaidDamageTick = home.raidOut.seconds;
+    if (home.raidOut.damage > 0) {
+      if (state.onFoot && state.fighter) damageFighter(state.fighter, home.raidOut.damage);
+      else state.armor = Math.max(0, state.armor - home.raidOut.damage);
+    }
+  }
+  const party = new Set(home.raidOut?.friends.map(row => row.id) ?? []);
+  if (party.size) world.storyPeople = (world.storyPeople ?? []).filter(row => !party.has(row.id));
+  if (world.homeRaidNest !== (home.raidOut?.id ?? '')) {
+    world.homeRaidNest = home.raidOut?.id ?? '';
+    world.solidGrid?.setOpenSolids('home-raidout-yard', homeRaidNestSolids(home.raidOut));
+  }
+  const wireKey = home.raidOut && !party.has('finch') ? home.raidOut.id : '';
+  if (world.homeRaidWire !== wireKey) {
+    world.homeRaidWire = wireKey;
+    const at = home.raidOut?.nest.insideBack;
+    world.solidGrid?.setOpenSolids('home-raidout-wire', wireKey ? [{id: 'home-raidout-wire', kind: 'fence', shape: 'box',
+      x: at.x, z: at.z, halfX: .15, halfZ: 1.1, heading: 0, height: 2.2, base: scablandsSurfaceHeightAt(at.x, at.z)}] : []);
+  }
   if (home.mended) {
     state.armor = state.maxArmor;
     world.fieldPatched = false;
@@ -65,7 +105,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       headingError: wrapHeading(pose.heading - duel.course.at(near.s).heading), speedMph: pose.speedMps / DRIVE.mphToWorld,
       groundHeight: scablandsSurfaceHeightAt(pose.x, pose.z)});
   }
-  const raid = home.raid;
+  const raid = home.raidOut ?? home.raid;
   if (world.homeRaidZone && world.homeRaidZone.id !== raid?.id) {
     const old = world.homeRaidZone;
     state.raids.zones = state.raids.zones.filter(zone => zone !== old);
@@ -85,6 +125,11 @@ export function syncHomeGround(duel, world, dt = 0) {
     world.actors.push(...zone.raiders);
     world.homeRaidZone = zone;
   }
+  if (raid && world.homeRaidZone) for (const row of raid.riders) {
+    if (world.homeRaidZone.raiders.some(body => body.id === row.id)) continue;
+    const actor = {...world.homeRaidZone.raiders[0], id: row.id, health: row.health, knockedDown: false, knockdownRemaining: 0};
+    world.homeRaidZone.raiders.push(actor); world.actors.push(actor);
+  }
   if (raid) for (const row of raid.riders) {
     const actor = world.homeRaidZone.raiders.find(body => body.id === row.id);
     const {x, z} = row.position, y = scablandsSurfaceHeightAt(x, z), near = duel.course.nearest(x, z);
@@ -102,4 +147,13 @@ export function syncHomeGround(duel, world, dt = 0) {
     if (home.tower && !world.homeTower) selectFootGear(duel, 1);
   }
   world.homeTower = home.tower;
+}
+
+function placeRaidCar(duel, at) {
+  const state = duel.state, near = duel.course.nearest(at.x, at.z, state.s);
+  const ground = scablandsSurfaceHeightAt(at.x, at.z);
+  Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral,
+    headingError: wrapHeading(-duel.course.at(near.s).heading), speedMph: 0, pushVelocity: 0, reverseHoldSec: 0,
+    groundHeight: ground, prevGroundHeight: ground, airborne: false, airHeight: 0, verticalSpeed: 0,
+    _jumpY: null, _verticalSpeed: 0, _scablandsLanding: 0, tumble: null, knock: null});
 }

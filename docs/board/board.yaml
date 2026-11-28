@@ -1099,8 +1099,9 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 28 November 2026"
+    status: "review"
+    claimed_by: "Codex Astra, laptop lane, 28 November 2026: built and checked; independent save/fight review clear; Claude's hand drive and fairness verdict due"
+    waiting_on: "claude"
     needs: []
     locks: ["home-ground"]
     flag: "home-ground"

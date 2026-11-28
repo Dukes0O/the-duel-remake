@@ -243,6 +243,7 @@ function fitBikeRider(root, bike) {
 export function createHomeRaidersLook(loadAsset) {
   const group = new THREE.Group(); group.name = 'home-road-rats';
   const figures = createStoryPeopleView(loadAsset); group.add(figures.group);
+  const friendsView = createStoryPeopleView(loadAsset); group.add(friendsView.group);
   const steel = yardSurface(), rubber = new THREE.MeshStandardMaterial({color: 0x24221f, roughness: .96});
   const rim = new THREE.MeshStandardMaterial({color: 0x76634e, roughness: .65, metalness: .7});
   const bikeRim = new THREE.MeshStandardMaterial({color: 0x96978b, roughness: .72, metalness: .22});
@@ -252,6 +253,15 @@ export function createHomeRaidersLook(loadAsset) {
   const darkRim = rim.clone(); darkRim.color.setHex(0x37342f);
   const geometry = [], models = new Map(), riderIds = new WeakMap();
   const keep = value => { geometry.push(value); return value; };
+  const wire = new THREE.Group(); wire.name = 'home-raidout-wire'; group.add(wire);
+  for (let n = 0; n < 6; n++) {
+    const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(.025, .025, 2.2)), rim);
+    rail.position.y = .25 + n * .35; wire.add(rail);
+  }
+  for (const z of [-1.05, 1.05]) {
+    const post = new THREE.Mesh(keep(new THREE.BoxGeometry(.06, 2.2, .06)), rim);
+    post.position.set(0, 1.1, z); wire.add(post);
+  }
   let cast = [], castKey = '';
   function model(kind, id) {
     if (models.has(id)) return models.get(id);
@@ -314,8 +324,17 @@ export function createHomeRaidersLook(loadAsset) {
   return {
     group,
     update(world, here, seconds, shift) {
-      const rows = world.open?.parts.home?.raid?.riders ?? [];
+      const home = world.open?.parts.home, out = home?.raidOut;
+      const rows = (out ?? home?.raid)?.riders ?? [];
       const record = world.open?.world?.open?.home;
+      const friendRows = out?.friends ?? [];
+      wire.visible = !!out && !friendRows.some(row => row.id === 'finch');
+      if (wire.visible) { const p = out.nest.insideBack; wire.position.set(p.x, scablandsSurfaceHeightAt(p.x, p.z) + (shift?.(p.x, p.z) ?? 0), p.z); }
+      const friends = createStoryPeople(friendRows.filter(row => !row.riding).map(row => ({id: 'raidout-friend/' + row.id,
+        figure: row.figure, position: {...row.position, y: row.position.y ?? scablandsSurfaceHeightAt(row.position.x, row.position.z)},
+        yaw: row.yaw, action: row.health <= 0 ? 'sit' : 'walk'})));
+      friends.forEach(person => { person.distance = friendRows.find(row => 'raidout-friend/' + row.id === person.id).walked; });
+      friendsView.update({open: world.open, storyPeople: friends}, here, seconds, shift);
       const alive = rows.filter(row => row.health > 0 && !row.fled);
       for (const value of models.values()) value.root.visible = false;
       let bedIndex = 0;
@@ -329,12 +348,21 @@ export function createHomeRaidersLook(loadAsset) {
         const position = bed ? {x: truck.x + Math.sin(truck.yaw) * behind, z: truck.z + Math.cos(truck.yaw) * behind} : piece.position;
         return [{id: `home-loot/${piece.kind}/${index}`, kind: piece.kind, position, yaw, health: 0, travel: 0, bed}];
       });
-      for (const row of [...rows, ...loot]) {
+      const crates = (out?.crates ?? []).flatMap((row, n) => {
+        if (row.loaded && out.vehicle === 'car') return [];
+        if (row.carried) return home.standing ? [{...row, position: {x: home.standing.x + Math.sin(home.standing.yaw) * .8,
+          y: home.standing.y, z: home.standing.z + Math.cos(home.standing.yaw) * .8}, lift: .8}] : [];
+        if (!row.loaded) return [row];
+        const truck = record.flatbed, behind = -.1 - out.crates.filter((item, index) => index < n && item.loaded).length * 1.3;
+        return [{...row, position: {x: truck.x + Math.sin(truck.yaw) * behind, z: truck.z + Math.cos(truck.yaw) * behind}, bed: true}];
+      });
+      for (const row of [...rows, ...loot, ...crates]) {
         const {root, wheels, body} = model(row.kind, row.id), {x, z} = row.position;
         const wreck = row.health <= 0 && row.kind !== 'crate';
         root.visible = !row.fled;
         const groundX = row.bed ? record.flatbed.x : x, groundZ = row.bed ? record.flatbed.z : z;
-        root.position.set(x, scablandsSurfaceHeightAt(groundX, groundZ) + (shift?.(groundX, groundZ) ?? 0) + (row.bed ? 1.5125 : 0), z);
+        root.position.set(x, (row.carried ? row.position.y ?? scablandsSurfaceHeightAt(x, z) : scablandsSurfaceHeightAt(groundX, groundZ)) +
+          (shift?.(groundX, groundZ) ?? 0) + (row.bed ? 1.5125 : row.lift ?? 0), z);
         root.rotation.set(0, row.yaw, wreck ? row.kind === 'bike' ? 1.2 : .18 : 0);
         if (row.toppled) {
           const t = Math.max(0, Math.min(1, seconds - row.toppled.at));
@@ -392,6 +420,6 @@ export function createHomeRaidersLook(loadAsset) {
         }
       });
     },
-    dispose() { figures.dispose(); geometry.forEach(part => part.dispose()); steel.dispose(); bikeSteel.dispose(); wreckBikeSteel.dispose(); bikeRim.dispose(); wreckBikeRim.dispose(); darkSteel.dispose(); darkRim.dispose(); rubber.dispose(); rim.dispose(); group.clear(); },
+    dispose() { figures.dispose(); friendsView.dispose(); geometry.forEach(part => part.dispose()); steel.dispose(); bikeSteel.dispose(); wreckBikeSteel.dispose(); bikeRim.dispose(); wreckBikeRim.dispose(); darkSteel.dispose(); darkRim.dispose(); rubber.dispose(); rim.dispose(); group.clear(); },
   };
 }
