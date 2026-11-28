@@ -30,3 +30,10 @@ Checks: `tools/test-home-ground.mjs` for items 3, 4, 5, 8 by behaviour; the suit
 people's paths; the rule 23 guards and `npm run build`. Claude drives it by hand after the merge.
 
 ## Claude answers
+
+## Codex review notes
+
+Item 1 remains untraced; the focused browser outing passes. See `docs/board/questions/HOME-GROUND-FIX-A.md`.
+Assertion review owed: `test-open-roam.mjs` now requires an empty car-aim hint on an open foot outing even with
+crew gear disabled. A new assertion keeps the original racing hint outside that outing. No tolerance was loosened.
+The people's existing alley router gained an opt-in exact destination for home doors; its lamp routing is unchanged.

@@ -65,7 +65,7 @@ export function routinePose(routine, seconds, seed, partOfDay = 'day') {
   return elapsed < travel ? pose(mix(from, to, elapsed / travel), yaw, 'walk') : pose(to, yaw, plan.task ?? 'stand');
 }
 
-export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds}) {
+export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds, routeGrid = SOLID_GRID, routeExact = false}) {
   const from = person.position;
   const walk = (goal, amount) => {
     const distance = separation(from, goal);
@@ -87,7 +87,10 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
     const kept = person.returnRoute;
     const actor = {...from, brandAlley: kept && separation(target, kept.goal) < .01
       ? {...kept, route: [...kept.route]} : null};
-    const waypoint = brandAshAim(actor, target, returnBounds, SOLID_GRID);
+    // Route around fixed walls. The live mover handles people (including this actor) and parked cars each step.
+    const walls = routeExact ? {near: (...args) => routeGrid.near(...args)
+      .filter(solid => !['person', 'vehicle'].includes(solid.kind))} : routeGrid;
+    const waypoint = brandAshAim(actor, target, returnBounds, walls, {exact: routeExact});
     next = walk(waypoint, amount);
     if (separation(from, waypoint) - separation(next, waypoint) >= Math.min(amount, separation(from, waypoint)) * .5)
       returnRoute = actor.brandAlley.route.length ? actor.brandAlley : null;

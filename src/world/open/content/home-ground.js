@@ -295,7 +295,7 @@ export const HOME_WORDS = Object.freeze({
   towerDown: 'Press F to climb down from your watchtower.',
   towerClimbing: 'You are climbing the ladder.',
   fenceUp: 'Tap B with the hammer to stand this panel up.',
-  raidCall: 'The Rats are coming. Get up a tower or meet them at the fence.',
+  raidCall: 'The Rats are coming. Meet them at the fence.',
   raidWren: 'Rats on the road! Get up the tower!',
   raidTest: 'One Rat tested your fence and rode away. Nothing was taken.',
   raidWon: 'The Rats came at dusk. You drove them off.',

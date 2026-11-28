@@ -6,11 +6,34 @@ import {applyArmorDamage} from '../src/combat-armor.js';
 import {COMBAT_TUNING} from '../src/wasteland-tuning.js';
 import {COURSE} from '../src/config.js';
 import {CREW} from '../src/crew.js';
+import {stepFootTransition} from '../src/onfoot-transition.js';
 
 const STEP = 1 / 120;
 // Rook is the free default crew member; his perk adds 10% on-foot health.
 const BASE_HEALTH = 100;
 const ROOK_HEALTH = Math.round(BASE_HEALTH * CREW.rook.perks.healthMultiplier);
+test('entering the home outing car names the source of refilled rockets', () => {
+  const duel = new LegacyRoadsideDuel({seed: 1989, featureFlags: {'crew-gear': true}});
+  duel.startCampaign({mode: 'wasteland', car: 'falcone_f42', discoveredGate: true, seed: 1989});
+  const state = duel.state;
+  Object.assign(state, {status: 'racing', countdown: 0, speedMph: 0});
+  state.input.interact = true;
+  for (let n = 0; n < 50; n++) stepFootTransition(duel, STEP);
+  assert.equal(state.onFoot, true);
+  state.input.interact = false; stepFootTransition(duel, STEP);
+  const at = duel.course.groundAt(state.s, state.lateral);
+  Object.assign(state.fighter, {x: at.x, y: at.y, z: at.z});
+  state.footWeapons.ammo = 0;
+  state.arena = {mode: 'world-job', worldJob: {job: {steps: [{kind: 'roam'}], stepIndex: 0},
+    open: {parts: {home: {on: true}}, world: {open: {}}}}};
+  const messages = [];
+  duel._callout = words => messages.push(words);
+  state.input.interact = true;
+  for (let n = 0; n < 74; n++) stepFootTransition(duel, STEP);
+  assert.equal(state.onFoot, false);
+  assert.equal(state.footWeapons.ammo, COMBAT_TUNING.foot.rpgAmmo);
+  assert.ok(messages.includes("You refilled your rockets from the car's supplies."));
+});
 function ticks(duel, count) {
   for (let index = 0; index < count; index++) duel.step(STEP);
 }

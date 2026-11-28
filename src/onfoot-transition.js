@@ -197,6 +197,7 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds += dt;
     if (transition.heldSeconds + 1e-9 < T.reentryHoldSeconds) return true;
     const departing = state.fighter;
+    const rockets = state.footWeapons?.ammo ?? 0;
     refillCrewGear(duel);
     state.footPresentation = {fighter: {crewId: departing.crewId,
       x: departing.x, y: departing.y, z: departing.z, yaw: departing.yaw},
@@ -208,7 +209,8 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds = 0;
     transition.needsRelease = true;
     duel.emit({fighterEntered: true});
-    duel._callout('BACK IN THE CAR', 1.2);
+    duel._callout(home?.on && state.footWeapons?.ammo > rockets
+      ? "You refilled your rockets from the car's supplies." : 'BACK IN THE CAR', home?.on ? 4 : 1.2);
     return false;
   }
 

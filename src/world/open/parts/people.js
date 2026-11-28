@@ -173,7 +173,8 @@ export const peoplePart = {
         if (leg === 3 && !row.homeArrived && (row.id === row.homeFolk || row.id === 'marigold'))
           events.push({type: 'homeFolkArrived', id: row.homeFolk});
         const moved = active?.person === row.id ? faceDriver(person, driver, dt) : followRoutine(person, target, dt,
-          {pace: STORY_FIGURES[row.figure].pace * 1.15, radius: person.radius, car: carPosition, grid: peopleGrid, returnBounds: leg === 0 ? townEdges : null});
+          {pace: STORY_FIGURES[row.figure].pace * 1.15, radius: person.radius, car: carPosition, grid: peopleGrid,
+            returnBounds: leg === 0 ? townEdges : row.homeRoute, routeGrid: peopleGrid, routeExact: true});
         if (row.homeFolk === 'finch' && row.homeArrived && partOfDay !== 'dark') {
           const tower = world.open.home.builds.find(row => row.kind === 'tower' && row.stage === 4);
           if (tower) {

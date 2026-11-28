@@ -101,7 +101,7 @@ export function hudMarkup() {
     </div><p id="checkpoint-next">NEXT GATE 1 / 12</p><p id="checkpoint-notice" aria-live="polite">Each gate adds time.</p>
     </section>
   ${fieldHudMarkup.board}
-  <div id="countdown" class="countdown" hidden><span id="countdown-word">GET READY</span>${fieldHudMarkup.lights}<b id="countdown-number">3</b><p>HOLD W OR ↑ TO ACCELERATE</p>
+  <div id="countdown" class="countdown" hidden><span id="countdown-word">GET READY</span>${fieldHudMarkup.lights}<b id="countdown-number">3</b><p id="countdown-help">HOLD W OR ↑ TO ACCELERATE</p>
     </div>
     <div id="race-callout" class="race-callout" aria-live="polite" hidden><span id="callout-kicker"></span><b id="callout-text"></b>
     </div>
@@ -155,7 +155,9 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const jobRoad=worldJob ? worldJobMapRoad(s) : null;
     if (!worldJob || s.arena.worldJob.job?.done || !['countdown', 'racing'].includes(s.status)) { captions.clear(s.stageTimeSec); captionJob = null; }
     const returnNotice = worldReturnNotice(s);
-    const storyCaption = worldJob ? captions.advance(s.stageTimeSec, jobCrashShown(s) || !!returnNotice) : '';
+    const machineOwnsUse = worldJob && s.arena.worldJob.open?.parts.home?.machineOwnsUse;
+    const queuedCaption = worldJob ? captions.advance(s.stageTimeSec, jobCrashShown(s) || !!returnNotice || machineOwnsUse) : '';
+    const storyCaption = machineOwnsUse ? '' : queuedCaption;
     if(worldJob!==lastWorldJob) {
       if(positionPanel && positionPanel.hidden!==worldJob) positionPanel.hidden=worldJob;
       lastWorldJob=worldJob;
@@ -280,6 +282,7 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     ui['radar-label'].classList.toggle('warning',p.beep>.2||!!p.pursuit?.active);
     ui['radar-fill'].style.transform=`scaleX(${p.pursuit?.active?1:clamp(p.beep)})`;
     if(s.status==='countdown'&&!s.field){
+      ui['countdown-help'].hidden = s.onFoot === true;
       text('countdown-number',Math.max(1,Math.ceil(s.countdown)));
       text('countdown-word',s.countdown>1?'GET READY':'MAKE IT COUNT');
     }

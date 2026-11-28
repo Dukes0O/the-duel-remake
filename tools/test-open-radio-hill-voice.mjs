@@ -19,6 +19,7 @@ import {ROAD_NET} from '../src/world/scablands-road.js';
 import {stepMover} from '../src/world/scablands-movers.js';
 import {walkThread} from './thread-crossings.mjs';
 import {pageFunctions, pageSource, start} from './scenarios/open-radio-hill-voice.mjs';
+import {newHome, groundPoint} from '../src/world/open/home-rule.js';
 
 const seed = 4;
 const world = newWorld({seed, night: 2, embers: 4, scrap: 90});
@@ -292,5 +293,24 @@ for (const seed of [1, 3, 4]) {
       previous = point;
     }
   }
+}
+// A work machine owns F near home. The same radio talk still opens on foot and in a car elsewhere.
+{
+  const home = newHome('Radio check'), point = groundPoint(10, 10);
+  const firstCall = snap(startAt('first-call'), start);
+  const stopped = snap(firstCall.open, start, 3);
+  let open = snap(stopped.open, start, 17).open;
+  open = {...open, world: {...open.world, open: {...open.world.open, home}}};
+  const view = {homeGround: true, homeVehicle: 'excavator', onFoot: false};
+  const driving = snap(open, point, .1, view);
+  const use = snap(driving.open, point, .1, {...view, interact: true});
+  assert.ok(!use.requests.some(row => ['talk', 'say'].includes(row.type)), 'the machine has no story talk or radio caption');
+  assert.deepEqual(use.open.world.open.threads, open.world.open.threads, 'the waiting radio does not consume its beat');
+  const released = snap(use.open, point, .1, {homeGround: true, onFoot: true, interact: false});
+  const onFoot = snap(released.open, point, .1, {homeGround: true, onFoot: true, interact: true});
+  assert.ok(onFoot.requests.some(row => row.type === 'talk'), 'the radio opens after stepping out and pressing F');
+  const away = snap(open, start, .1, view);
+  assert.ok(snap(away.open, start, .1, {...view, interact: true}).requests.some(row => row.type === 'talk'),
+    'the borrowed machine keeps story radio away from home');
 }
 console.log('test-open-radio-hill-voice: passed');
