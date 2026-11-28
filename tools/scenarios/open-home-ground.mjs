@@ -490,6 +490,9 @@ export async function run(context) {
   await click('story-open-flatbed');
   await wait('ready');
   // The flatbed's body is solid on foot (6.5 m by 2.7 m), so he walks to the side of its cab, inside the 3.5 m of re-entry.
+  // He starts at the hearth, so he goes out through Tin Town's gate first, the way he did on his first outing.
+  if (await walk({x: 5975, z: 48}, 1.5, true) > 2) fail('He could not reach the inside of the Tin Town gate to the flatbed.');
+  if (await walk({x: 5975, z: 80}, 1.5, true) > 2) fail('He could not walk out through the gate to the flatbed.');
   const beside = await evaluate('besideTruck', 2.3);
   if (await walk(beside, .3) > .7) fail('He could not walk beside the flatbed.', {beside, ...await evaluate('whereIs')});
   await hold('KeyF', .65);
