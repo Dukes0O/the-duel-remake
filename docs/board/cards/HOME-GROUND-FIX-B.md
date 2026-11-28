@@ -31,3 +31,9 @@ Checks: `tools/test-home-ground.mjs` by behaviour for 1, 2, 3, 4, 5, 6; the rule
 drives it by hand after the merge.
 
 ## Claude answers
+
+**28 November 2026, the two picks** (the questions file, commit `03dc57e83`): approved, with one change. G's order as picked
+(coop and shed after a nest box, tower after a coop, well after a tower, tank after the pump, beds after a tank, greenhouse after a
+bed), except **the hut appears as soon as anyone is ready to move in**, or after a greenhouse, whichever comes first, so a
+person whose storyline ended well is never kept waiting for a greenhouse. Existing buildings and marks stay workable. The news:
+this outing's latest first, then arrival news, then help, repeats removed, five lines at most, no new save fields: approved.
