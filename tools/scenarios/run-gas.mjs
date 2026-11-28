@@ -34,7 +34,8 @@ export async function run(c) {
 
   // A Boneyard road run: wait until it is racing, then drive ahead of Big Bess to its first ambush.
   await click(c,'[data-ember-run="boneyard"]');
-  await c.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job"&&window.__qaApp.duel.state.status==="racing"','the Boneyard road run racing',90000);
+  // Big Bess joins the run on its first moment of play, a moment after the race is racing (a loaded laptop showed the gap).
+  await c.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job"&&window.__qaApp.duel.state.status==="racing"&&window.__qaApp.duel.state.arena.worldJob.actors.some(x=>x.id==="big-bess")','the Boneyard road run racing, with Big Bess on her road',90000);
   out.boneyard=await c.evaluate(`(()=>{const a=window.__qaApp,s=a.duel.state,j=s.arena.worldJob,d=j.definition;
     if(d.id!=='gas-run-boneyard'||d.run!==true)throw Error('Wrong job: '+d.id);
     const ambush=d.steps[0].ambushes[0].place.position;

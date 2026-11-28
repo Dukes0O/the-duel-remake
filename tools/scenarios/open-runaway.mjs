@@ -79,7 +79,9 @@ export const pageFunctions = {
     if (next && usable(next)) { next.click(); return 'continued'; }
     return null;
   },
-  talkPhase: () => document.querySelector('.story-talk:not([hidden])')?.dataset.phase ?? 'none',
+  talkPhase: () => { const talk = document.querySelector('.story-talk:not([hidden])'); if (!talk) return 'none';
+    const who = talk.querySelector('.story-speaker')?.textContent ?? '', words = talk.querySelector('.story-words')?.textContent ?? '';
+    return talk.dataset.phase + '/' + who + ':' + words.slice(0, 24).replace(/\s+/g, '_'); },
   outcome: end => {
     const {open} = window.__qaApp.duel.state.arena.worldJob;
     return open.world.open.threads.runaway.end === end &&
