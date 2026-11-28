@@ -21,7 +21,9 @@ export function armorCondition(actor) {
     ? clamp(actor.armor / actor.maxArmor) : 1;
 }
 
-export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKitAsset} = {}) {
+// `retire` lets the renderer free a kit's materials once its shader preparation is idle: Three's compileAsync polls every
+// material it collected, and a disposed one has no program (the same rule as src/render3d.js retireObject).
+export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKitAsset, retire = release => release()} = {}) {
   const group = new THREE.Group();
   group.name = 'Wasteland armor kits and loose plates';
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -136,13 +138,15 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
   function removeMagnet(rig) {
     attachments.detach(`magnus-magnet-${rig.index}`);
     rig.magnet?.removeFromParent();
-    for (const material of rig.magnetMaterials || []) material.dispose();
+    const materials = rig.magnetMaterials || [];
+    retire(() => { for (const material of materials) material.dispose(); });
     rig.magnet = null; rig.magnetMaterials = null; rig.magnetDisc = null; rig.magnetPending = false;
   }
   function removeTurret(rig) {
     attachments.detach(`gunn-turret-${rig.index}`);
     rig.turret?.removeFromParent();
-    for (const material of rig.turretMaterials || []) material.dispose();
+    const materials = rig.turretMaterials || [];
+    retire(() => { for (const material of materials) material.dispose(); });
     rig.turret = null; rig.turretMaterials = null; rig.turretPending = false;
   }
   function removeAuthored(rig) {
@@ -150,9 +154,9 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     removeMagnet(rig);
     attachments.detach(`armor-kit-authored-${rig.index}`);
     rig.authored?.removeFromParent();
-    for (const material of rig.authoredMaterials || []) material.dispose();
+    const materials = rig.authoredMaterials || [], geometries = rig.crownGeometries || [];
+    retire(() => { for (const material of materials) material.dispose(); for (const geometry of geometries) geometry.dispose(); });
     rig.authoredMaterials = null;
-    for (const geometry of rig.crownGeometries || []) geometry.dispose();
     rig.crownGeometries = null;
     rig.authored = null;
   }

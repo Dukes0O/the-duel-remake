@@ -41,7 +41,7 @@ import {
 } from './wasteland-tuning.js';
 // Reusable effects geometry; the flagged fighter pool is prepared on asset load.
 export function createCombatScene(attachments = createVehicleAttachmentRegistry(), {
-  loadFighterAsset, loadFlameTexture = () => new THREE.Texture()
+  loadFighterAsset, loadFlameTexture = () => new THREE.Texture(), retire
 } = {
 }){
   const group=new THREE.Group();
@@ -514,7 +514,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     };
   });
   const bindings = [null, null, null, null];
-  const armorKits = createArmorKitMeshes(attachments);
+  const armorKits = createArmorKitMeshes(attachments, retire ? {retire} : {});
   group.add(armorKits.group);
   function rigMounts(index, rig) {
     return [

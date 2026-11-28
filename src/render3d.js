@@ -520,6 +520,8 @@ export function attachRenderer(host, app) {
   const roadRoof=createRoadRoofOwner(vehicleAttachments,{yetiAssets});
   const combatScene=createCombatScene(vehicleAttachments, {
     loadFlameTexture: path => new THREE.TextureLoader().load(path),
+    // An armour kit that leaves a car frees its materials once the shader warmup is idle (an open poll still holds them).
+    retire: release => { if (warmup) warmup.releaseWhenIdle(release); else release(); },
   });scene.add(combatScene.group);
   // Scene preparation precedes instanced-buffer uploads for main and rear views.
   scene.onBeforeRender = (_renderer, _scene, viewCamera) => combatScene.prepareSmokeCamera(viewCamera);

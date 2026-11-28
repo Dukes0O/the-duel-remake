@@ -41,3 +41,34 @@ test('cached authored resources release once, including textures and late loads'
       `${late?'late':'loaded'} cached asset releases every owned identity once`);
   }
 });
+
+// Three's compileAsync polls every material it collected, and a disposed one has no program, so an armour kit that leaves a
+// car hands its materials to the renderer's `retire` and they are freed only when it runs (the night check, 28 November 2026).
+test('a kit that leaves a car frees its materials only when the renderer retires them', async () => {
+  const geometry = new THREE.BoxGeometry(1, 1, 1), material = new THREE.MeshStandardMaterial();
+  const scene = new THREE.Group(); scene.name = 'authored-kit';
+  const scrapper = new THREE.Group(); scrapper.name = 'kit-scrapper'; scene.add(scrapper);
+  scrapper.add(new THREE.Mesh(geometry, material));
+  const held = [], registry = createVehicleAttachmentRegistry();
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: () => Promise.resolve({scene}), retire: release => held.push(release)});
+  const car = new THREE.Group(); car.userData.vehicleKey = 'falcone_f42'; car.userData.size = {width: 2.6, length: 4.8, height: 1.55};
+  const state = {s: 100, lateral: 0, armor: 100, maxArmor: 100, combatArmorKit: 'scrapper', mode: 'wasteland', wastelandGateDiscovered: true,
+    status: 'racing', stageTimeSec: 1, combat: {}, opponents: []};
+  const duel = {state, featureFlags: {enabled: () => true}, course: {groundAt: () => ({x: 0, y: 0, z: 0})}};
+  const meshes = {player: car, rival: null, extraOpponents: []};
+  kits.update(duel, meshes, true); await tick(); await tick(); kits.update(duel, meshes, true);
+  const authored = car.getObjectByName('authored-kit');
+  assert.ok(authored, 'the authored kit is on the car');
+  const owned = new Set();
+  authored.traverse(node => { if (node.isMesh) owned.add(node.material); });
+  let freed = 0;
+  for (const own of owned) own.addEventListener('dispose', () => freed++);
+  assert.ok(owned.size > 0 && !owned.has(material), 'the car carries its own copies of the materials');
+  // The race ends: the kit leaves the car at once, and its materials wait for the renderer.
+  state.mode = 'duel'; kits.update(duel, meshes, true);
+  assert.equal(car.getObjectByName('authored-kit'), undefined, 'the kit leaves the car at once');
+  assert.equal(freed, 0, 'no material is freed while the renderer may still be preparing it');
+  for (const release of held.splice(0)) release();
+  assert.equal(freed, owned.size, 'every owned material is freed once the renderer is idle');
+  kits.dispose();
+});
