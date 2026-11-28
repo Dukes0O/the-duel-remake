@@ -2,6 +2,14 @@
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {Texture} from 'three';
+import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.js';
+import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
+  stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
+import {TIMBER, TIMBER_CUES, sawpitSolids} from '../src/world/open/content/home-timber.js';
+import {coopBoxes} from '../src/world/open/home-rule.js';
 import {HOME_CROPS, HOME_EXTRA_FOODS} from '../src/world/open/content/home-ground.js';
 import {buildBed, bedRefusal, cropInLand, plantCrop, harvestCrop, packTin, eatFromTin, stepHomePowers, powerStrength,
   homeFootPlatforms, newGarden, tinWords, pairHomePowers, proteinHomePower} from '../src/world/open/home-rule.js';
@@ -2113,6 +2121,215 @@ const memory = values => {
       console.log(`Easy raid-out ${way}: ${wins}/100 controlled encounters won.`);
     }
   } finally { release(); }
+}
+
+// Step 9: cargo reservations, whole trades, one-third loss and the actual step 8 record.
+{
+  const bare = newHome('Timber home', 1000);
+  check(!canRunTimber(bare), 'the Timber Road waits for a finished first coop');
+  check(!canRunTimber({...bare, builds: [{kind: 'coop', i: 2, j: 3, turn: 0, stage: 3}]}), 'an unfinished coop does not offer timber');
+  const home = {...bare, eggs: 36, darkEggs: 35, foods: {...bare.foods, firePeppers: 3},
+    vegetables: {...bare.vegetables, carrots: 6}, builds: [{kind: 'coop', i: 2, j: 3, turn: 0, stage: 4}]};
+  let run = startTimberRun(home, 42);
+  for (let n = 0; n < 5; n++) run = packTimberFood(home, run, 0);
+  equal(run.cargo.length, 5, 'all available eggs, vegetables and power food can be packed once');
+  equal(timberLoadKg(run), 400, 'packed food uses the flatbed load weight');
+  equal(packTimberFood(home, run, 0), run, 'reserved food cannot be packed twice');
+  equal(home.eggs, 36, 'loading reserves rather than spends food');
+  const rich = {...home, eggs: 10000}; let heavy = startTimberRun(rich, 7);
+  for (let n = 0; n < 120; n++) heavy = packTimberFood(rich, heavy, 0);
+  equal(heavy.cargo.length, 10, 'Claude approved a ten-crate rack to keep timber scarce');
+  equal(timberLoadKg(heavy), 800, 'the ten food crates retain their actual weight');
+  const full = {...rich, loot: Array.from({length: 149}, () => ({kind: 'crate', position: 'bed', worth: 4}))};
+  const blocked = startTimberRun(full, 7);
+  equal(packTimberFood(full, blocked), blocked, 'existing salvage still uses the flatbed weight before a food crate can load');
+  const returned = finishTimberRun(home, run, 'turned');
+  equal([returned.home.eggs, returned.home.vegetables, returned.home.foods], [home.eggs, home.vegetables, home.foods], 'turning back keeps every packed food');
+  equal(returned.home.timberRuns.turned, 1, 'turning back is counted once');
+  for (const event of [{...run.event, warned: false}, {...run.event, kind: 'clear', warned: true, resolved: true}]) {
+    const retreat = stepTimberRun(home, {...run, stage: 'outbound', event},
+      {onFoot: false, carPosition: TIMBER.home, car: {armour: 100}}, 1 / 30);
+    equal(retreat.run.outcome, 'turned', 'driving home ends a retreat before a warning or after a clear road');
+    equal([retreat.home.eggs, retreat.home.vegetables, retreat.home.foods], [home.eggs, home.vegetables, home.foods],
+      'driving home keeps the entire reserved load');
+  }
+  const lost = finishTimberRun(home, run, 'lost');
+  equal(lost.home.eggs, 12, 'losing five crates takes two whole crates, a third rounded up');
+  equal(lost.home.darkEggs, 12, 'a loss keeps dark eggs within the remaining egg total');
+  let traded = run;
+  for (let n = 0; n < 5; n++) traded = tradeTimber(home, traded).run;
+  equal(traded.cargo.map(row => row.bundles), [1, 1, 1, 1, 2], 'plain food buys one bundle and power food buys two');
+  equal(home.timber, 0, 'unreturned timber is cargo, not banked progress');
+  const banked = finishTimberRun(home, traded, 'home');
+  equal([banked.home.timber, banked.home.eggs, banked.home.vegetables.carrots, banked.home.foods.firePeppers], [6, 0, 0, 0], 'home arrival spends the tender and stores timber together');
+  equal(finishTimberRun(banked.home, banked.run, 'home').home, banked.home, 'settlement never pays twice');
+  equal(finishTimberRun(home, traded, 'turned').home.eggs, home.eggs, 'leaving after a trade releases its food without banking timber');
+  for (const speedKmh of [8, 25]) {
+    const ford = {...run, stage: 'outbound', event: {...run.event, kind: 'ford'}};
+    const crossed = stepTimberRun(home, ford, {onFoot: false, carPosition: timberEventPoint(ford), car: {armour: 100}, speedKmh}, .05);
+    equal(crossed.run.cargo.length, speedKmh === 8 ? 5 : 4, 'a slow ford keeps the load; a fast ford loses one crate');
+    check(crossed.run.event.resolved, 'the ford happens once on its stretch');
+  }
+  const toll = {...run, stage: 'outbound', event: {...run.event, kind: 'toll'}};
+  const tollAt = timberEventPoint(toll), tollView = {onFoot: false, carPosition: {...tollAt, z: tollAt.z + 18}, car: {armour: 100}, speedKmh: 0};
+  const paid = stepTimberRun(home, toll, tollView, .05, {loadTap: true});
+  equal([paid.home.eggs, paid.run.cargo.length, paid.run.event.resolved], [24, 4, true], 'a toll spends one food crate and opens the road');
+  check(!!stepTimberRun(home, toll, {...tollView, carPosition: tollAt}, .05).run.battle, 'driving past an unpaid toll starts a real fight');
+  const trader = {...run, stage: 'outbound', event: {...run.event, kind: 'trader'}};
+  const traderAt = timberEventPoint(trader), traderView = {...tollView, carPosition: traderAt};
+  const hitched = stepTimberRun(home, trader, traderView, .05, {loadTap: true});
+  const towView = {...traderView, carPosition: {...traderAt, z: traderAt.z - 90}, speedKmh: 20};
+  const towed = stepTimberRun(home, hitched.run, towView, .05);
+  equal(towed.home.scrap, home.scrap + 10, 'towing the stranded trader to the next post pays ten scrap');
+  equal(stepTimberRun(towed.home, towed.run, towView, .05).home.scrap, towed.home.scrap, 'a tow cannot pay twice');
+  for (let seed = 1; seed <= 40; seed++) equal(timberRoadEvent(seed, 3, 1), timberRoadEvent(seed, 3, 1), 'each road event repeats from seed, run and stretch');
+  const old = {...home, boxes: coopBoxes(home).map(row => ({...row, eggs: 0})), version: 13}; delete old.timber; delete old.timberRuns;
+  check(readableHome(old), 'a genuine step 8 home reads with no timber fields');
+  const saved = savedOpenRecord({story: {version: 1, open: {...newWorld({seed: 42}).open, home: old}}});
+  equal(saved.home, old, 'loading step 8 leaves every field unchanged');
+  const upgraded = upgradeHome(old);
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'step 9 preserves old ' + key);
+  equal(upgraded.timberRuns, {done: 0, lost: 0, turned: 0}, 'older homes invent no timber runs');
+  for (const bad of [{...upgraded, timber: -1}, {...upgraded, timber: .5}, {...upgraded, timberRuns: {done: 1, lost: 0}},
+    {...upgraded, timberRuns: {done: 0, lost: -1, turned: 0}}]) check(!readableHome(bad), 'invalid timber fields are rejected without discarding old progress');
+}
+
+{
+  let home = {...newHome('Timber road'), eggs: 36, builds: [{kind: 'coop', i: 2, j: 3, turn: 0, stage: 4},
+    {kind: 'shed', i: 2, j: 8, turn: 0, stage: 4}]};
+  home = {...home, boxes: coopBoxes(home).map(row => ({...row, eggs: 0}))};
+  const world = {...newWorld({seed: 22}), timberOuting: true}; world.open = {...world.open, home};
+  const shed = buildingDoor(home.builds[1]);
+  const view = {...viewOf(null), onFoot: false, fighter: null, carPosition: shed, homeVehicle: 'flatbed',
+    homeCarHeading: 0, speedKmh: 0, car: {armour: 100}, difficulty: 'easy'};
+  let out = stepOpenLand(openLand(world), view, 0, parts);
+  check(out.open.parts.home.timberRun?.stage === 'packing', 'the yard outing starts the home timber part');
+  equal(out.open.parts.home.raidVehicle.vehicle, 'flatbed', 'the Timber Road borrows the existing flatbed');
+  out = stepOpenLand(out.open, {...view, interact: true}, .1, parts);
+  equal(out.open.parts.home.timberRun.cargo.length, 0, 'holding F does not pack food before release');
+  out = stepOpenLand(out.open, view, .01, parts);
+  equal(out.open.parts.home.timberRun.cargo.length, 1, 'one short F release at the shed packs one food crate');
+  equal(out.open.parts.home.loadKg, homeLoadKg(homeOf(out.open)) + TIMBER.crateKg, 'the real part adds cargo to the existing vehicle load');
+  out = stepOpenLand(out.open, {...view, interact: true}, .5, parts);
+  out = stepOpenLand(out.open, view, .01, parts);
+  equal(out.open.parts.home.timberRun.cargo.length, 1, 'a long exit press does not load a second crate');
+  const off = stepOpenLand(openLand(world), {...view, homeGround: false}, 0, parts);
+  equal(homeOf(off.open), home, 'the off switch never starts or settles a timber run');
+  const start = () => ({...packTimberFood(home, startTimberRun(home, 22), 0), stage: 'outbound'});
+  const atView = (carPosition, extra = {}) => ({...view, carPosition, ...extra});
+  for (const speedKmh of [10, 30]) {
+    let run = {...start(), event: {...start().event, kind: 'ford'}};
+    const stepped = stepTimberRun(home, run, atView(timberEventPoint(run), {speedKmh}), .1);
+    equal(stepped.run.cargo.length, speedKmh === 10 ? 1 : 0, 'the ford loses a crate only when crossed too fast');
+    equal(stepped.home.eggs, speedKmh === 10 ? 36 : 24, 'a washed-away crate spends only its reserved food');
+    const again = stepTimberRun(stepped.home, stepped.run, atView(timberEventPoint(run), {speedKmh}), .1);
+    equal(again.home.eggs, stepped.home.eggs, 'a ford cannot charge twice while the truck stays in it');
+  }
+  let toll = {...start(), event: {...start().event, kind: 'toll'}};
+  const tollAt = timberEventPoint(toll);
+  const paid = stepTimberRun(home, toll, atView({...tollAt, z: tollAt.z + 18}), .1, {loadTap: true});
+  check(paid.run.event.resolved && !paid.run.battle && paid.home.eggs === 24, 'a stopped F tap pays one food crate and clears the toll');
+  const refused = stepTimberRun(home, toll, atView(tollAt), .1);
+  check(!!refused.run.battle && refused.home.eggs === home.eggs, 'driving through the toll refuses it and starts a real fight');
+  const ambush = {...start(), event: {...start().event, kind: 'ambush', count: 4}};
+  const warned = stepTimberRun(home, ambush, atView({...timberEventPoint(ambush), z: timberEventPoint(ambush).z + 100}), .1);
+  check(!warned.run.battle && warned.lines.some(line => line.includes('too many')), 'the crew warns before a large ambush begins');
+  const turned = stepTimberRun(home, warned.run, atView(TIMBER.home), .1);
+  equal([turned.home.eggs, turned.run.outcome, turned.home.timberRuns.turned], [36, 'turned', 1], 'turning the truck home keeps the load and counts the retreat');
+  let trader = {...start(), event: {...start().event, kind: 'trader'}};
+  const traderAt = timberEventPoint(trader);
+  trader = stepTimberRun(home, trader, atView(traderAt), .1, {loadTap: true}).run;
+  check(trader.towing, 'a stopped tap hitches the stranded trader');
+  const towBack = stepTimberRun(home, trader, atView({...traderAt, z: traderAt.z - 90}, {speedKmh: 20}), .1);
+  equal(towBack.home.scrap, 10, 'a slow tow to the next post pays ten scrap');
+  equal(stepTimberRun(towBack.home, towBack.run, atView(traderAt), .1).home.scrap, 10, 'the trader cannot pay twice');
+  let travel = stepTimberRun(home, {...start(), event: {...start().event, resolved: true}}, atView(TIMBER.edge), 0).run;
+  equal(travel.stage, 'travel', 'reaching the edge starts the long-road fade');
+  travel = stepTimberRun(home, travel, atView(TIMBER.edge), 1.5).run;
+  equal([timberFade(travel), travel.atSawpit, travel.transfer.at], [1, true, TIMBER.arrival], 'the transfer happens at full black, once');
+  travel = stepTimberRun(home, travel, atView(TIMBER.arrival), 1.5).run;
+  equal([travel.stage, timberFade(travel)], ['sawpit', 0], 'the Sawpit fades into view');
+  const trade = stepTimberRun(home, travel, atView({...TIMBER.agnes, x: TIMBER.agnes.x + 5},
+    {onFoot: true, fighter: {position: TIMBER.agnes, health: 100}}), .1, {tap: true});
+  equal(trade.run.cargo[0].kind, 'timber', 'F beside Agnes swaps one nearby truck crate for timber');
+  check(trade.events.some(row => row.cue === TIMBER_CUES.trade), 'the trade names its sound cue');
+  const solids = sawpitSolids(scablandsSurfaceHeightAt);
+  check(solids.some(row => row.id === 'sawpit/bench') && solids.some(row => row.id.startsWith('sawpit/forest/')), 'the rules, not the drawing, give the saw bench and trees solid bodies');
+  let maxGrade = 0;
+  for (let n = 0; n < 300; n++) {
+    const a = timberRoadPoint(n / 300), b = timberRoadPoint((n + 1) / 300);
+    maxGrade = Math.max(maxGrade, Math.abs(scablandsSurfaceHeightAt(b.x, b.z) - scablandsSurfaceHeightAt(a.x, a.z)) / Math.hypot(b.x - a.x, b.z - a.z));
+  }
+  check(maxGrade < .15 && TIMBER_ROAD_LENGTH > 2200 && TIMBER_ROAD_LENGTH < 2700, 'the signed road stays on gentle, drivable ground for about two minutes');
+}
+
+// Easy Timber Road sample: seeds 1..100, three egg crates, Rook/Wren, 100 armour, no food or player shots.
+// Supplied positions cover both stretches, every real event, trades and settlement. Stop and fight ambushes;
+// cross fords slowly, tow traders and pay outbound tolls. Return tolls are refused because the food is traded.
+// This measures the rules on real terrain, not steering or human aim. A return loss still brings its surviving timber home.
+{
+  let timberHome = 0, intact = 0, manyWins = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    let home = {...newHome('Timber sample'), eggs: 36, builds: [{kind: 'coop', i: 2, j: 3, turn: 0, stage: 4}]};
+    let run = startTimberRun(home, seed), armour = 100;
+    for (let n = 0; n < 3; n++) run = packTimberFood(home, run, 0);
+    run = {...run, stage: 'outbound'};
+    const tick = (carPosition, dt = 1 / 30, extra = {}) => {
+      const step = stepTimberRun(home, run, {onFoot: false, carPosition, car: {armour}, difficulty: 'easy', speedKmh: 0, ...extra}, dt,
+        {loadTap: extra.loadTap, tap: extra.tap});
+      home = step.home; run = step.run; armour -= run.damage;
+    };
+    for (let stretch = 0; stretch < 2 && !run.outcome; stretch++) {
+      const at = timberEventPoint(run);
+      tick({...at, z: at.z + (stretch ? -100 : 100)});
+      if (run.event.kind === 'toll') tick({...at, z: at.z + (stretch ? -18 : 18)}, 1 / 30, {loadTap: stretch === 0});
+      tick(at);
+      if (run.event.kind === 'trader') { tick(at, 1 / 30, {loadTap: true}); tick({...at, z: at.z + (stretch ? 90 : -90)}); }
+      for (let n = 0; n < 3600 && run.battle && !run.outcome; n++) tick(at);
+      if (run.outcome) break;
+      tick(stretch ? TIMBER.home : TIMBER.edge);
+      if (!stretch) {
+        tick(TIMBER.edge, 1.5); tick(TIMBER.arrival, 1.5);
+        for (let n = 0; n < 3; n++) tick({...TIMBER.agnes, x: TIMBER.agnes.x + 4}, 0,
+          {onFoot: true, fighter: {position: TIMBER.agnes, health: 100}, tap: true});
+        tick(TIMBER.exit); tick(TIMBER.exit, 1.5); tick(TIMBER.edge, 1.5);
+      }
+    }
+    check(!!run.outcome, 'the controlled timber journey reaches an outcome');
+    timberHome += Number(home.timber > 0); intact += Number(run.outcome === 'home');
+    const large = {...startTimberRun(home, seed), event: {...timberRoadEvent(seed, 0, 0), count: 4}};
+    // Keep the same first-run seed for every independent four-raider encounter.
+    large.number = 0; large.id = 'home-timber/0';
+    let raid = timberBattle(large, 'easy'); armour = 100;
+    for (let n = 0; n < 3600 && !raid.outcome && !raid.riders.every(row => row.health <= 0); n++) {
+      raid = stepHomeRaidOut(home, raid, {onFoot: false, carPosition: timberEventPoint(large), car: {armour}, difficulty: 'easy'},
+        1 / 30, {fightTune: TIMBER.easy}).raid;
+      armour -= raid.damage;
+    }
+    manyWins += Number(armour > 0 && raid.riders.every(row => row.health <= 0));
+  }
+  check(timberHome >= 60 && timberHome <= 80, 'Easy returns with timber stay near seven in ten');
+  check(manyWins >= 20 && manyWins <= 40, 'Easy fights against too many raiders stay near three in ten');
+  console.log(`Easy Timber Road: ${timberHome}/100 brought timber home (${intact} intact returns); ${manyWins}/100 four-raider fights won.`);
+}
+
+// First Sawpit composition, paired with the step-9 picture. Existing world signatures never move.
+{
+  const loader = new GLTFLoader();
+  loader.register(() => ({name: 'SAWPIT_HEADLESS_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
+  const bytes = readFileSync(new URL('../public' + SAWPIT_KIT, import.meta.url));
+  const asset = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  const scene = buildSawpit(asset), rows = [];
+  scene.traverse(node => rows.push({name: node.name, type: node.type, at: node.position.toArray(), turn: node.quaternion.toArray(),
+    scale: node.scale.toArray(), instances: node.instanceMatrix ? Array.from(node.instanceMatrix.array) : null,
+    attributes: node.geometry ? Object.fromEntries(Object.entries(node.geometry.attributes).map(([key, value]) => [key, Array.from(value.array)])) : null,
+    index: node.geometry?.index ? Array.from(node.geometry.index.array) : null,
+    materials: [node.material].flat().filter(Boolean).map(material => ({name: material.name, colour: material.color?.getHex(),
+      roughness: material.roughness, metalness: material.metalness, transparent: material.transparent}))}));
+  const signature = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  equal(signature, '93513038db02bba94a1eb10fcf441332a854f0b009a3590d1a0f823b0462afae',
+    'Sawpit geometry, kit instances, materials and placement match the first step-9 picture');
+  scene.userData.dispose();
 }
 
 console.log(`Home ground: ${checks} checks passed.`);

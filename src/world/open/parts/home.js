@@ -56,6 +56,8 @@ import {daySecondsOf, DUSK_START} from '../day-rule.js';
 import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHomeRaidOut} from '../home-raidout-rule.js';
 import {RAIDOUT_PLAN, RAIDOUT} from '../content/home-raidout.js';
 import {selectPartyHelpers} from '../burned-rescue-rule.js';
+import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint} from '../home-timber-rule.js';
+import {TIMBER} from '../content/home-timber.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
 const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE_REACH = 3;
@@ -80,7 +82,8 @@ function begin() {
     namingHen: null, namingKey: '', namingChain: false, offerOpen: false, given: false, opened: null, ripenedAt: 0,
     building: false, idle: 0, tool: null, strike: null, armed: false, onGround: false, flock: [], flockSeed: 1,
     board: null, boardShown: false, crateTalk: false, crewTalk: false, crewLesson: null, crewWalk: 0, crewKey: '', crewPeople: [],
-    loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null};
+    loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
+    lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null};
 }
 
 // The third speed. It empties in FOOT_BURST.seconds of use; once spent it refills fully before it can be used again.
@@ -315,7 +318,11 @@ export const homePart = {
           namingKey: 'hen-' + (record.hens.length - 2), namingChain: true});
       }
     }
-    next.mended = hasHomeFolk(record, 'dace') && record.builds.some(row => row.kind === 'shed' && row.stage === 4) &&
+    if (world.timberOuting && !next.timberStarted) {
+      next.timberStarted = true; next.timberRun = startTimberRun(record, context.seed);
+      if (next.timberRun) next.raidVehicle = {id: next.timberRun.id, vehicle: 'flatbed', from: TIMBER.home, enter: true};
+    }
+    next.mended = !next.timberRun && hasHomeFolk(record, 'dace') && record.builds.some(row => row.kind === 'shed' && row.stage === 4) &&
       ((!state.opened && next.opened.away > 0) || fighter && view.carPosition &&
         distance(view.carPosition, homeFolkWork(record, 'dace')) <= 4 && distance(fighter.position, view.carPosition) > 6);
     if (next.mended && !state.mended) events.push(cue('repair.complete'));
@@ -358,6 +365,12 @@ export const homePart = {
         {x: p.x + Math.sin(fighter.yaw) * step, z: p.z + Math.cos(fighter.yaw) * step}, 31, 'buggy');
       record = ram.home;
       for (const panel of ram.fallen) events.push(cue(HOME_CUES.fenceFall));
+    }
+    if (canUsePower && next.timberRun?.battle) {
+      const used = useHomeFightPowers(next.timberRun.battle, fighter, next.powers, next.pairs,
+        {shove: pressed('interact'), landed, now});
+      next.timberRun = {...next.timberRun, battle: used.raid}; powerUsed = used.used;
+      if (used.used) events.push(cue(landed ? HOME_CUES.pair : HOME_CROPS.superSpinach.cue));
     }
     if (canUsePower && (next.raid || next.raidOut)) {
       const key = next.raidOut ? 'raidOut' : 'raid';
@@ -409,7 +422,7 @@ export const homePart = {
         choices.push(choice('flatbed', record));
       }
     }
-    if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut) {
+    if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut && !next.timberRun) {
       const moved = transferHomeLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
       if (moved !== record) {
         const kind = Object.keys(HOME_BUILDS).find(key => moved.loads[key] !== record.loads[key]);
@@ -473,7 +486,7 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const due = dusk && !next.raid && !next.raidOut && homeRaidDue(record);
+    const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record);
     if (due && where && outsideBy(where.x, where.z) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
       if (due === 'real' && record.rats.raids > 0) record = {...record, rats: {...record.rats, raids: record.rats.raids - 1}};
@@ -564,7 +577,7 @@ export const homePart = {
       'Press F to mark the empty hut for ' + invitation.name + '.' : 'Build a hut, then press F here to mark it for ' + invitation.name + '.'] : [];
     const workPrompt = invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
-    const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !view.missionActive;
+    const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
     const newsPrompt = mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
@@ -925,6 +938,28 @@ export const homePart = {
       }
     }
 
+    if (next.timberRun) {
+      const stepped = stepTimberRun(record, next.timberRun, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
+        {tap: pressed('interact') && !powerUsed && !view.homeTalking && !next.above, loadTap});
+      record = stepped.home; next.timberRun = stepped.run; events.push(...stepped.events);
+      next.prompt = stepped.run.prompt;
+      next.loadKg = homeLoadKg(record) + timberLoadKg(stepped.run);
+      for (const [n, line] of (stepped.lines ?? []).entries()) requests.push(say('timber/' + now + '/' + n, line));
+      const party = new Set(stepped.run.friends.map(row => row.id));
+      next.crewPeople = next.crewPeople.filter(row => !party.has(row.id));
+      if (stepped.run.outcome) {
+        next.prompt = stepped.lines?.at(-1) ?? '';
+        if (stepped.returnHome) next.raidReturn = {id: stepped.run.id, lost: true, at: TIMBER.home};
+        next.timberRun = null; requests.push({type: 'marker', place: null});
+      } else {
+        const run = stepped.run, shed = record.builds.find(row => row.kind === 'shed' && row.stage === 4);
+        const target = run.stage === 'packing' ? shed ? buildingDoor(shed) : TIMBER.home
+          : run.atSawpit ? run.cargo.some(row => row.kind === 'food') ? TIMBER.agnes : TIMBER.exit
+            : run.event.resolved ? run.stretch ? TIMBER.home : TIMBER.edge : timberEventPoint(run);
+        requests.push({type: 'marker', place: {...target, y: scablandsSurfaceHeightAt(target.x, target.z), radius: 6}});
+      }
+    }
+
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage]), record.well?.pump, record.ditch,
@@ -936,7 +971,7 @@ export const homePart = {
     // Keep all play seconds, even if this is the last tick before leaving. No wall time enters this counter.
     choices.push(choice('play-clock', record));
     return {state: next, events, requests, choices,
-      ...(next.raidOut ? {hold: {holder: 'home-ground/raidout', systems: ['checkpoints', 'signs']}} : {release: 'home-ground/raidout'})};
+      ...(next.raidOut || next.timberRun ? {hold: {holder: 'home-ground/raidout', systems: ['checkpoints', 'signs']}} : {release: 'home-ground/raidout'})};
   },
 };
 

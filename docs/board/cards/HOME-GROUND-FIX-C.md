@@ -24,3 +24,7 @@ after; `tools/test-home-ground.mjs` for 1 and 2 by behaviour; the rule 23 guards
 `npm run build`. Claude judges the sheet and drives it.
 
 ## Claude answers
+
+7. **The Sawpit feels far away** (`docs/board/looks/home-ground/step-9.jpg`): from the clearing the Scablands and Tin Town's
+   yard show on the skyline through the trees, the minimap still shows Tin Town and the title reads THE SCABLANDS. Close the
+   clearing's horizon with forest and rising ground, give it its own place name (THE SAWPIT) and a minimap of its own.

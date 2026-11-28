@@ -673,3 +673,6 @@ the game.
   cross-sections separately, keep the bracing and ladder, and inspect the actual loaded asset beside a person.
 - A model sheet must wait for the figure loader before capture. An empty vehicle can look complete while its
   rider is still loading; inspect the loader's error and readiness state before judging the mounted pose.
+- Keep a story-people view's cast array stable between frames. It reloads the models when the array changes;
+  rebuilding that array every frame can keep every figure invisible. Update poses in the existing array and
+  replace it only when the cast changes (HOME-GROUND-9, 28 November 2026).

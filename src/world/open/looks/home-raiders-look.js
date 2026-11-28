@@ -262,7 +262,7 @@ export function createHomeRaidersLook(loadAsset) {
     const post = new THREE.Mesh(keep(new THREE.BoxGeometry(.06, 2.2, .06)), rim);
     post.position.set(0, 1.1, z); wire.add(post);
   }
-  let cast = [], castKey = '';
+  let cast = [], castKey = '', friends = [], friendsKey = '';
   function model(kind, id) {
     if (models.has(id)) return models.get(id);
     const root = new THREE.Group(); root.name = 'home-raid-' + kind;
@@ -324,15 +324,18 @@ export function createHomeRaidersLook(loadAsset) {
   return {
     group,
     update(world, here, seconds, shift) {
-      const home = world.open?.parts.home, out = home?.raidOut;
-      const rows = (out ?? home?.raid)?.riders ?? [];
+      const home = world.open?.parts.home, out = home?.raidOut, timber = home?.timberRun;
+      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.raid)?.riders ?? [];
       const record = world.open?.world?.open?.home;
-      const friendRows = out?.friends ?? [];
+      const friendRows = timber?.battle?.friends ?? out?.friends ?? [];
       wire.visible = !!out && !friendRows.some(row => row.id === 'finch');
       if (wire.visible) { const p = out.nest.insideBack; wire.position.set(p.x, scablandsSurfaceHeightAt(p.x, p.z) + (shift?.(p.x, p.z) ?? 0), p.z); }
-      const friends = createStoryPeople(friendRows.filter(row => !row.riding).map(row => ({id: 'raidout-friend/' + row.id,
+      const placements = friendRows.filter(row => !row.riding).map(row => ({id: 'raidout-friend/' + row.id,
         figure: row.figure, position: {...row.position, y: row.position.y ?? scablandsSurfaceHeightAt(row.position.x, row.position.z)},
-        yaw: row.yaw, action: row.health <= 0 ? 'sit' : 'walk'})));
+        yaw: row.yaw, action: row.health <= 0 ? 'sit' : 'walk'}));
+      const nextFriendsKey = placements.map(row => row.id + '/' + row.figure).join(',');
+      if (nextFriendsKey !== friendsKey) { friendsKey = nextFriendsKey; friends = createStoryPeople(placements); }
+      placements.forEach((row, n) => Object.assign(friends[n], {position: row.position, yaw: row.yaw, action: row.action}));
       friends.forEach(person => { person.distance = friendRows.find(row => 'raidout-friend/' + row.id === person.id).walked; });
       friendsView.update({open: world.open, storyPeople: friends}, here, seconds, shift);
       const alive = rows.filter(row => row.health > 0 && !row.fled);

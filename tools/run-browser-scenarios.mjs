@@ -98,6 +98,9 @@ export const SCENARIO_AREAS = [
     'src/world/story-people-view.js','src/world/jobs/steps/talk.js','src/screen-arena.js','src/screen-results.js','src/screen-router.js',
     'src/world/world-hud.js','src/combat-hud.js','src/onfoot-weapons.js','src/first-person-gear.js','src/world/open/sign-view.js']},
   // HOME-GROUND-1: the player's own ground, its keys, its view from above and its HUD.
+  {prefixes:['look-home-timber'], paths:['src/world/open/home-timber-rule.js','src/world/open/content/home-timber.js',
+    'src/world/open/looks/home-timber-look.js','src/world/open/looks/home-raiders-look.js','src/arena/modes/home-ground.js',
+    'src/world/open/parts/home.js','src/world/open/home-rule.js','src/app.js']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',

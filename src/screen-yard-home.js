@@ -13,6 +13,7 @@ import {ledgerPageMarkup} from './story/ledger-ui.js';
 import {yardThingsToTry} from './yard-things-to-try.js';
 import {savedOpenRecord} from './world/open/open-save.js';
 import {canBorrowDrill, canBorrowDigger} from './world/open/home-rule.js';
+import {canRunTimber} from './world/open/home-timber-rule.js';
 
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
@@ -81,6 +82,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +
+      (featureFlags?.enabled('home-ground') === true && canRunTimber(savedOpenRecord(profile)?.home) ?
+        button('Take the flatbed down the Timber Road', 'story-open-timber') : '') +
       (featureFlags?.enabled('home-ground') === true && canBorrowDrill(savedOpenRecord(profile)?.home) ?
         button("Go out in Tin Town's drill rig", 'story-open-drill') : '') +
       (featureFlags?.enabled('home-ground') === true && canBorrowDigger(savedOpenRecord(profile)?.home) ?

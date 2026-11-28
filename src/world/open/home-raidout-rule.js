@@ -118,12 +118,12 @@ export function finishHomeRaidOut(home, raid, won, returnedCrates = null) {
       : 'You and your friends came home without the crates. Nothing was taken from your store.'};
 }
 
-export function stepHomeRaidOut(home, raid, view, dt, {tap = false, loadTap = false} = {}) {
+export function stepHomeRaidOut(home, raid, view, dt, {tap = false, loadTap = false, fightTune = null} = {}) {
   if (!raid || raid.outcome) return {home, raid, events: []};
   const where = view.onFoot ? view.fighter?.position : view.carPosition;
   if (!where || view.leaving || view.fighter?.knockedDown || view.onFoot && view.fighter?.health <= 0 ||
       !view.onFoot && view.car?.armour <= 0) return finishHomeRaidOut(home, raid, false);
-  const events = [], seconds = raid.seconds + Math.max(0, dt), tune = RAIDOUT[view.difficulty] ?? RAIDOUT.medium;
+  const events = [], seconds = raid.seconds + Math.max(0, dt), tune = fightTune ?? RAIDOUT[view.difficulty] ?? RAIDOUT.medium;
   let next = {...raid, seconds, damage: 0, crates: raid.crates.map(row => ({...row})),
     friends: raid.friends.map(row => ({...row})), riders: raid.riders.map(row => {
       const actor = view.actors?.find(actor => actor.id === row.id);
