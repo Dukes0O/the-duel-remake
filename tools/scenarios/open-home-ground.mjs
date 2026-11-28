@@ -167,7 +167,16 @@ export const pageSource = (name, ...args) =>
 
 export async function run(context) {
   const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
-  const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name, 90000);
+  const wait = async (name, ...args) => {
+    try { return await context.waitFor(pageSource(name, ...args), name, 90000); }
+    catch (error) {
+      // A timed-out wait names what the page showed instead, so the next reader sees which sentence or state was in the way.
+      if (name !== 'promptStarts') throw error;
+      const shown = await evaluate('home');
+      throw Error(error.message + ' Wanted ' + JSON.stringify(args[0]) + '; the page showed ' + JSON.stringify(shown.prompt) +
+        ' (outline ' + JSON.stringify(shown.outline) + ', fighter ' + JSON.stringify(shown.fighter) + ').');
+    }
+  };
   const key = (type, code) => context.command('Input.dispatchKeyEvent', {type, code, key: KEYS[code][0],
     windowsVirtualKeyCode: KEYS[code][1], ...(type === 'keyDown' && KEYS[code][0].length === 1 ? {text: KEYS[code][0]} : {}),
     ...(type === 'keyDown' && code === 'Enter' ? {text: String.fromCharCode(13)} : {})});
