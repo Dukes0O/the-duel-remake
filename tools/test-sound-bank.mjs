@@ -126,6 +126,14 @@ for (const [id, cue] of Object.entries(SOUND_BANK).filter(([, row]) => row.flag 
   assert.equal(mixer.voices.get(id).size, 1, `${id}: one repeating voice remains`);
   assert.equal(retired, 11, `${id}: earlier repeats retire through the existing mixer`);
 }
+// OPEN-SOUND: the same production limit retires earlier open-world repeats.
+for (const id of Object.keys(SOUND_BANK).filter(id => id.startsWith('open.'))) {
+  let retired = 0;
+  for (let n = 0; n < 12; n++) mixer.track(id, {stop: () => retired++});
+  assert.equal(SOUND_BANK[id].limit, 1, id);
+  assert.equal(mixer.voices.get(id).size, 1, `${id}: one repeating voice remains`);
+  assert.equal(retired, 11, `${id}: earlier repeats retire through the existing mixer`);
+}
 mixer.stopAll();
 assert.equal(
   [...mixer.voices.values()].reduce((n, set) => n + set.size, 0),
