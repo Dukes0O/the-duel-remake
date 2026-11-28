@@ -434,7 +434,9 @@ export const homePart = {
     if (braceLoad !== record) {
       loadPrompt = braceLoad.bracing.load === 'bed' ? HOME_WORDS.braceLoad : HOME_WORDS.braceDeliver;
       if (loadTap) {
-        record = braceLoad; choices.push(choice('brace-load', record));
+        catchUp();
+        record = transferBraceLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
+        choices.push(choice('brace-load', record));
         events.push(cue(record.bracing.load === 'bed' ? HOME_CUES.loadOn : HOME_CUES.levelBrace));
       }
     } else if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut && !next.timberRun) {
@@ -758,7 +760,7 @@ export const homePart = {
       if (next.kind === 'box' && cratesLeft(record) <= 0) next.kind = 'panel';
       const kind = next.kind;
       const atWell = !next.above && record.well && distance(fighter.position, wellInLand(record.well)) <= 2.5;
-      if (levelAt && !next.above) {
+      if (levelAt && !next.above && (!pressed('build') || sameBraceTarget(levelAt, record.bracing?.target))) {
         record = stepBracing({state, next, record, row: levelAt, keys, dt, events});
         choices.push(choice('bracing', record));
       } else if (atWell && record.well.depth >= record.well.water && !record.well.pump) {
@@ -1026,7 +1028,7 @@ export const homePart = {
 
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
-      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage]), record.well?.pump, record.ditch,
+      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, record.ditch,
       record.pond && [record.pond.i, record.pond.j, record.pond.scoops], next.gateOpen]);
     if (solidsKey !== state.solidsKey) {
       next.solidsKey = solidsKey;

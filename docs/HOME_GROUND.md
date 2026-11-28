@@ -652,6 +652,36 @@ Ripe pots show fruit and a harvest glow. Ditches cut the ground mesh with walls,
 the iron hand pump stands on a concrete pad. The Sawpit has an enclosing forest, rising ground, its own title
 and a local map. Claude's look verdict and hand drive remain due before calling these corrections accepted.
 
+### Step 10 as built (HOME-GROUND-10, behind the switch `home-ground`)
+
+- With the hammer out, face finished tin and press F: a panel reserves one stored timber bundle; a tower reserves
+  six. A panel's timber lands beside it. Tower timber waits at the shed (or fence stack), loads onto the stopped
+  flatbed with F, and unloads within 3 m of any tower edge. Reserved timber cannot be spent twice.
+- One crew job runs at a time. Delivered bracing finishes after eight real hours, including time away. Waiting for
+  delivery earns no work. Hold B for one six-second panel stage or four tower stages; the existing progress bar
+  and short-release allowance apply. Lifting a panel remains B; the upgrade offer does not take that action away.
+- A level-2 panel holds two buggy impacts and falls on the third. The buggy backs away before making another run;
+  contact over several ticks counts once. Bikes cannot break it. Standing it up restores three impacts and keeps
+  its timber. Lifting saves it in `bracedPanels`; placing from that stack keeps level 2.
+- The tower platform rises from 4.4 to 5.4 m, with matching ladder, collision posts and fighter pose. Its launcher
+  reaches a third farther than the ground launcher. Finch reaches 30 m instead of 25 m and still yields the tower
+  to the player. The digger keeps the building's level in its salvage pile.
+- Home record version 15 adds optional piece/build `level` (absent means 1), `bracedPanels`, and nullable `bracing`
+  with target, stage and load. The enabled home part upgrades only after the existing verified career backup.
+  Old versions remain readable; existing fields and the original backup bytes are preserved.
+- `home-bracing-look.js` draws weathered timber grain, dark cut ends, posts, diagonals, iron bolts, deck and rails.
+  Panels use three instanced draws. The tower reuses its tin structure one metre higher and adds timber by stage.
+  [The comparison sheet](board/looks/home-ground/level-2.jpg) and its review note await Claude's look and hand drive.
+- Cues: `home.level.brace`, `home.level.done`, `home.fence.hold`; delivery reuses `home.load.on`. HOME-SOUND owns
+  the recordings and sound registry; this card does not change them.
+- Easy paired sample, seeds 1–20: tin won 13/20 (65%), timber won 14/20 (70%). Timber held 38 impacts and lost nine
+  panels; tin lost 19. Both variants used the same closed perimeter with north gate, coop at (3,7), no tower,
+  stationary ground defender at (10,10), three real normal RPG shots at 8, 11 and 14 seconds, nearest active
+  raider aim updated every 0.25 s without leading, aim height 0.9 m from a 1.4 m eye offset, seeded yaw error
+  ±0.08 and pitch error ±0.025 (`makeRng(seed + 175)`), real Scablands terrain, weapon/projectile and raid rules
+  at 30 Hz, and memory-only state. This is a controlled comparison without incoming raider fire, not a measured
+  child win rate; the earlier Step 4 sample above remains its own historical result.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

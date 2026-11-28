@@ -4,7 +4,7 @@
 // sheet that Tin Town's own fence is made of (src/world/tin-town-gate.js), and a gate of two tin leaves in angle-iron
 // frames. The hens, the nest boxes and the eggs are HOME-GROUND-LOOK-1's parts (src/world/open/looks/home-hens-look.js);
 // Moss's travelling crate and the spare crates are plain slatted crates drawn here.
-import {orderBoardSpot} from '../home-rule.js';
+import {orderBoardSpot, sameBraceTarget, braceStore} from '../home-rule.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scrapBuilder, yardSurface} from '../../scablands-yard-look.js';
@@ -24,13 +24,14 @@ import {createDrillCuttingsView} from '../../../machines/drill-view.js';
 import {createHomeFolkLook} from './home-folk-look.js';
 import {createHomeDigLook} from './home-dig-look.js';
 import {createHomePump} from './home-pump-look.js';
+import {createHomeBracingLook} from './home-bracing-look.js';
 
 const MOST_MARKS = 96;
 // The eggs drawn in one nest box: a clutch of up to this many shows how full it is.
 const EGGS_DRAWN = 6;
 // Where the eggs of a clutch lie round the first, in the box's own metres.
 const CLUTCH = [[0, 0], [.045, .012], [-.043, .016], [.018, -.04], [-.02, -.036], [.004, .046]];
-const OUTLINE = Object.freeze({build: 0xe8f0c8, lift: 0xf2c14a, refused: 0xe0442c});
+const OUTLINE = Object.freeze({build: 0xe8f0c8, brace: 0xe8f0c8, lift: 0xf2c14a, refused: 0xe0442c});
 
 // A zig-zag sheet `width` wide and `height` tall, its foot at y 0, running along x and centred on it.
 function corrugated(width, height) {
@@ -186,6 +187,15 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const digging = createHomeDigLook(group, ground);
   const buildings = new Map(), haul = createHaulLoadLook(), loadDraws = new Map();
   const towers = createHomeTowerLook(loadAsset);
+  const bracingLook = createHomeBracingLook(), braceDraws = new Map();
+  const bracedPanels = bracingLook.recipe('panel')[0].map(({geometry, material}) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, HOME_PANELS); mesh.name = 'home-braced-panels';
+    mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; group.add(mesh); return mesh;
+  });
+  const braceLoad = new THREE.Group(); braceLoad.name = 'home-bracing-load'; group.add(braceLoad);
+  for (let n = 0; n < 6; n++) {
+    const bundle = bracingLook.make('bundle'); bundle.position.set(0, Math.floor(n / 2) * .35, (n % 2 - .5) * .55); braceLoad.add(bundle);
+  }
   const raiders = createHomeRaidersLook(loadAsset); group.add(raiders.group);
   const timber = createHomeTimberLook(loadAsset); group.add(timber.group);
   const cuttings = createDrillCuttingsView(group, scablandsSurfaceHeightAt);
@@ -215,7 +225,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     }
     group.add(prop); return prop;
   });
-  function buildingDraw(kind, key) {
+  function buildingDraw(kind, key, level = 1) {
     if (buildings.has(key)) return buildings.get(key);
     const drawn = new THREE.Group(); drawn.name = 'home-' + kind; group.add(drawn);
     const w = HOME_BUILDS[kind].width * HOME_STEP, d = HOME_BUILDS[kind].depth * HOME_STEP;
@@ -262,7 +272,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       const result = {drawn, stages, mark, water, pipe}; buildings.set(key, result); return result;
     }
     if (kind === 'tower') {
-      towers.add(stages);
+      towers.add(stages, level);
       const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
       mark.name = 'tower-footprint'; mark.position.y = .07; drawn.add(mark);
       const result = {drawn, stages, mark}; buildings.set(key, result); return result;
@@ -522,7 +532,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         state.drillRig?.machine.heading ?? 0);
       for (const drawing of buildings.values()) { drawing.drawn.visible = false; if (drawing.pipe) drawing.pipe.visible = false; }
       for (const row of record?.builds ?? []) {
-        const key = `${row.kind}/${row.i}/${row.j}`, drawing = buildingDraw(row.kind, key);
+        const key = `${row.kind}/${row.i}/${row.j}/${row.level ?? 1}`, drawing = buildingDraw(row.kind, key, row.level);
         const at = buildInLand(row), shape = state.outline;
         const progress = shape?.piece?.kind === row.kind && shape.piece.i === row.i && shape.piece.j === row.j ? shape.progress : 0;
         drawing.drawn.visible = true;
@@ -544,6 +554,37 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           stage.visible = index < row.stage || (index === row.stage && progress > 0);
           stage.scale.y = index === row.stage ? Math.max(.01, progress) : 1;
         });
+      }
+      for (const drawing of braceDraws.values()) drawing.visible = false;
+      let bracePanelCount = 0;
+      for (const row of [...record?.pieces ?? [], ...record?.builds ?? []]) {
+        const job = sameBraceTarget(row, record.bracing?.target) ? record.bracing : null;
+        if (row.level !== 2 && !job?.stage) continue;
+        const key = `${row.kind}/${row.i}/${row.j}/${row.axis ?? ''}`;
+        if (row.kind === 'panel') {
+          const at = pieceInLand(row), pose = new THREE.Object3D();
+          pose.position.set(at.x, ground(at.x, at.z, drawnShift) + (row.down ? .06 : 0), at.z);
+          pose.rotation.set(0, at.heading, 0); if (row.down) pose.rotateX(Math.PI / 2); pose.updateMatrix();
+          bracedPanels.forEach(mesh => mesh.setMatrixAt(bracePanelCount, pose.matrix)); bracePanelCount++;
+          continue;
+        }
+        let drawing = braceDraws.get(key);
+        if (!drawing) { drawing = bracingLook.make(row.kind); braceDraws.set(key, drawing); group.add(drawing); }
+        const at = row.kind === 'panel' ? pieceInLand(row) : buildInLand(row);
+        drawing.visible = true; drawing.position.set(at.x, ground(at.x, at.z, drawnShift), at.z);
+        drawing.rotation.set(0, at.heading, 0);
+        if (row.down) { drawing.position.y += .06; drawing.rotateX(Math.PI / 2); }
+        drawing.children.forEach((stage, n) => { stage.visible = row.level === 2 ? row.kind === 'panel' || n < row.stage : n < job.stage; });
+      }
+      bracedPanels.forEach(mesh => { mesh.count = bracePanelCount; mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
+      braceLoad.visible = !!record?.bracing;
+      if (braceLoad.visible) {
+        const load = record.bracing.load, onBed = load === 'bed';
+        const at = onBed ? record.flatbed : load === 'stack' ? braceStore(record) : groundPoint(load.i, load.j);
+        const yaw = onBed ? record.flatbed.yaw : 0;
+        braceLoad.position.set(at.x - Math.sin(yaw), ground(at.x, at.z, drawnShift) + (onBed ? 1.5125 : 0), at.z - Math.cos(yaw));
+        braceLoad.rotation.y = yaw;
+        braceLoad.children.forEach((bundle, n) => { bundle.visible = n < (record.bracing.target.kind === 'panel' ? 1 : 6); });
       }
       for (const kind of Object.keys(HOME_BUILDS)) {
         const row = record?.builds?.find(item => item.kind === kind && item.stage < 4) ?? record?.builds?.find(item => item.kind === kind);
@@ -882,6 +923,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       cuttings.dispose();
       pumpLook.dispose();
       towers.dispose();
+      bracingLook.dispose();
+      bracedPanels.forEach(mesh => mesh.dispose());
       raiders.dispose();
       timber.dispose();
       moss.dispose();

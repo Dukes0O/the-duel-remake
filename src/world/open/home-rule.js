@@ -7,6 +7,7 @@
 // A panel covers one step; the gate covers four, and must stand in the outside fence.
 //
 // THE RECORD kept in the save (world.open.home):
+//   version 15 adds level 2, bracedPanels in the stack, and one delivered or reserved bracing job.
 //   version 14 adds timber and timberRuns: {done, lost, turned}. Outing cargo is never a saved record.
 //   version 13 adds completed raids out and the Rats' remaining reprisals and stolen eggs.
 //   version 12 adds orders, matching filled times, and darkEggs subsets in the store and nests.

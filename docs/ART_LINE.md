@@ -669,6 +669,10 @@ the game.
 
 ### Reusing a tall building at a smaller height (HOME-GROUND-4)
 
+- Timber grain follows each member's length, but cut faces need their own dark end-grain material. Split those
+  faces before merging geometry, then share the merged parts across panels. Multiplying a yellow-grey texture
+  by another warm tint made Home Ground's braces olive; a neutral material tint retained the weathered grey.
+
 - Scaling a tower's footprint and shortening its height makes its legs read as thick masonry. Scale the support
   cross-sections separately, keep the bracing and ladder, and inspect the actual loaded asset beside a person.
 - A model sheet must wait for the figure loader before capture. An empty vehicle can look complete while its
