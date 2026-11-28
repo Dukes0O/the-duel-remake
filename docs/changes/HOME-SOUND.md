@@ -1,0 +1,15 @@
+# HOME-SOUND
+- Added 80 names: 67 aliases, eight CC0 recipes, five tone gestures; 85 total including the five existing drill aliases; none omitted.
+- Full cue/sound table: docs/HOME_GROUND.md section 16; credits, cuts and reproducible renderTake recipes: tools/audio/catalog.json.
+- Playback is behind home-ground; one voice per cue retires repeats; recordings end without new gameplay hooks.
+- Eight runtime Ogg files total 183,350 bytes; no Home Ground gameplay file changed.
+- Lane on 8848f4df5: 135/136 passed, zero unrun; Deep loader guard failed. Runner left audio-crash-peak, convoy-tanker-art and first-person-polish to night.
+- Fixed the real Deep failure by using the existing ford splash instead of a Deep asset; added the missing tower-stage alias and building-metadata coverage.
+- Final-tree follow-up (this commit): eight focused core/replay/world/Home Ground/audio suites passed, including unchanged Deep guard; production rebuild passed (existing chunk warnings); no second lane tier.
+- Old Smoke (explicit bank reader outside lane): 4,402 checks passed on 8848f4df5.
+- Board and repository-placement suites passed; audit found no proven-unused removal. Generated output is recycled at handoff.
+- Browser on 9c1a10e59: memory-only open-home-ground, private port 25658; zero errors/warnings, but promptStarts timed out. Question filed; Claude's completed drive/listening/code review remains due.
+- Assertions: only 85 declared Home Ground names leave the historical P4 projections; both old hashes unchanged. Drill aliases require limit 1 with unchanged tones; Claude's written review owed.
+- An initial public alias-map export broke the export pin; making the map private fixed it, and the unchanged Arsenal wave-one guard passed.
+- P4 race fingerprint unchanged: 797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038.
+- **Removed:** no event or older check; replaced silent missing registrations and superseded OPEN-SOUND handoff wording for Home Ground. Board: review / waiting_on claude.

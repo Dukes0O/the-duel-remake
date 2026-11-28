@@ -327,7 +327,7 @@ news includes tanks that filled and crops that ripened. The digger's cab has its
 
 ### Home Ground sound register (HOME-SOUND)
 
-All 84 declared cues are registered behind `home-ground`: 71 aliases (five existing drill aliases), eight recorded
+All 85 declared cues are registered behind `home-ground`: 72 aliases (five existing drill aliases), eight recorded
 recipes and five new tone gestures. Each cue has one voice at most. Repeats retire the earlier voice through the
 existing mixer. Water, engines and Sawpit ambience are bounded events; no new loop or stop hook is needed.
 The eight runtime Ogg files are the only new audio files the game loads. The catalog holds each source credit,
@@ -336,88 +336,89 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 
 | Cue | Sound |
 | --- | --- |
-| `foot.burst` | Alias of `foot.sprint` |
-| `foot.burst.spent` | Alias of `home.power.end` |
+| `foot.burst` | Alias of `foot.sprint`: gravel step and clothing rattle |
+| `foot.burst.spent` | Alias of `home.power.end`: falling power tone |
 | `foot.sprint` | CC0 gravel footstep with gear (Ali_6868, 384887) |
-| `home.bed.harvest` | Alias of `home.eat` |
-| `home.bed.plant` | Alias of `world.muddy-hollow-mud` |
-| `home.board.read` | Alias of `bowl.card.open` |
-| `home.box.full` | Alias of `town.bell` |
+| `home.bed.harvest` | Alias of `home.eat`: small dry crunch |
+| `home.bed.plant` | Alias of `world.muddy-hollow-mud`: damp earth movement |
+| `home.board.read` | Alias of `bowl.card.open`: paper page turn |
+| `home.box.full` | Alias of `town.bell`: bright brass bell |
 | `home.box.up` | CC0 wooden box landing (danlucaz, 500283) |
-| `home.carters.back` | Alias of `town.gate.bell` |
-| `home.carters.go` | Alias of `machine.engine` |
-| `home.coop.stage` | Alias of `home.box.up` |
-| `home.crate.open` | Alias of `bowl.weapon.pick` |
-| `home.crew.arrive` | Alias of `foot.sprint` |
-| `home.crew.done` | Alias of `town.gate.bell` |
-| `home.crew.hammer` | Alias of `home.fence.hammer` |
-| `home.crossbow` | Alias of `weapon.crossbow.fire` |
-| `home.dig.bite` | Alias of `machine.dig` |
-| `home.dig.ditch` | Alias of `machine.dig` |
-| `home.dig.dump` | Alias of `machine.tip` |
-| `home.dig.tear` | Alias of `bowl.wall.scrape` |
-| `home.drill.grind` | Alias of `drill-gravel` |
-| `home.drill.jam` | Alias of `drill-jam` |
-| `home.drill.lower` | Alias of `drill-feed` |
-| `home.drill.rock` | Alias of `drill-rock` |
-| `home.drill.water` | Alias of `drill-water` |
+| `home.carters.back` | Alias of `town.gate.bell`: small metal bell |
+| `home.carters.go` | Alias of `machine.engine`: low machine engine |
+| `home.coop.stage` | Alias of `home.box.up`: wooden box thud |
+| `home.crate.open` | Alias of `bowl.weapon.pick`: metal latch and small clank |
+| `home.crew.arrive` | Alias of `foot.sprint`: gravel step and clothing rattle |
+| `home.crew.done` | Alias of `town.gate.bell`: small metal bell |
+| `home.crew.hammer` | Alias of `home.fence.hammer`: short hammer strike |
+| `home.crossbow` | Alias of `weapon.crossbow.fire`: recorded crossbow release |
+| `home.dig.bite` | Alias of `machine.dig`: earth bite and thud |
+| `home.dig.ditch` | Alias of `machine.dig`: earth bite and thud |
+| `home.dig.dump` | Alias of `machine.tip`: earth sliding out |
+| `home.dig.tear` | Alias of `bowl.wall.scrape`: metal scrape |
+| `home.drill.grind` | Alias of `drill-gravel`: short drill grind |
+| `home.drill.jam` | Alias of `drill-jam`: low drill jam |
+| `home.drill.lower` | Alias of `drill-feed`: drill lowering tone |
+| `home.drill.rock` | Alias of `drill-rock`: hard drill chatter |
+| `home.drill.water` | Alias of `drill-water`: clear water-strike tone |
 | `home.eat` | CC0 two small crunches (qubodup, 816237) |
-| `home.egg.gather` | Alias of `home.box.up` |
-| `home.fence.fall` | Alias of `world.fence.snap` |
+| `home.egg.gather` | Alias of `home.box.up`: wooden box thud |
+| `home.fence.fall` | Alias of `world.fence.snap`: metal panel falling |
 | `home.fence.hammer` | CC0 short anvil strike (michorvath, 270588) |
-| `home.fence.up` | Alias of `heli.bucket.dent` |
-| `home.folk.arrive` | Alias of `foot.sprint` |
-| `home.folk.greet` | Alias of `story.talk.line` |
-| `home.gate.hang` | Alias of `bowl.hook.clang` |
-| `home.glass.stage` | Alias of `home.box.up` |
+| `home.fence.up` | Alias of `heli.bucket.dent`: tin clang |
+| `home.folk.arrive` | Alias of `foot.sprint`: gravel step and clothing rattle |
+| `home.folk.greet` | Alias of `story.talk.line`: quiet conversation gesture |
+| `home.gate.hang` | Alias of `bowl.hook.clang`: metal hook clang |
+| `home.glass.stage` | Alias of `home.box.up`: wooden box thud |
 | `home.hen.cluck` | CC0 hen cluck (MBPL, 668805) |
 | `home.hen.lay` | CC0 second hen cluck (MBPL, 668804) |
-| `home.hens.roost` | Alias of `home.hen.cluck` |
-| `home.hut.stage` | Alias of `home.box.up` |
-| `home.load.off` | Alias of `heli.setdown.thud` |
-| `home.load.on` | Alias of `home.box.up` |
-| `home.loot.off` | Alias of `heli.setdown.thud` |
-| `home.loot.on` | Alias of `bowl.weapon.pick` |
-| `home.mark.clear` | Alias of `heli.radio.click` |
-| `home.mark.set` | Alias of `map.pin` |
-| `home.mast.call` | Alias of `night.whistle` |
-| `home.order.filled` | Alias of `bowl.crush.chain` |
-| `home.order.new` | Alias of `town.bell` |
-| `home.piece.lift` | Alias of `heli.cable.creak` |
-| `home.place.refused` | Alias of `heli.fuel.low` |
-| `home.pond.fill` | Alias of `town.fill` |
+| `home.hens.roost` | Alias of `home.hen.cluck`: recorded hen cluck |
+| `home.hut.stage` | Alias of `home.box.up`: wooden box thud |
+| `home.load.off` | Alias of `heli.setdown.thud`: load landing with a thud |
+| `home.load.on` | Alias of `home.box.up`: wooden box thud |
+| `home.loot.off` | Alias of `heli.setdown.thud`: load landing with a thud |
+| `home.loot.on` | Alias of `bowl.weapon.pick`: metal latch and small clank |
+| `home.mark.clear` | Alias of `heli.radio.click`: switch click |
+| `home.mark.set` | Alias of `map.pin`: small placement tick |
+| `home.mast.call` | Alias of `night.whistle`: short warning whistle |
+| `home.order.filled` | Alias of `bowl.crush.chain`: single thin bell |
+| `home.order.new` | Alias of `town.bell`: bright brass bell |
+| `home.piece.lift` | Alias of `heli.cable.creak`: rope creak |
+| `home.place.refused` | Alias of `heli.fuel.low`: quiet low warning tone |
+| `home.pond.fill` | Alias of `town.fill`: rushing water |
 | `home.pot.glow` | Soft rising sine pop |
 | `home.power.end` | Soft falling sine tone |
-| `home.power.iron` | Alias of `heli.bucket.dent` |
+| `home.power.iron` | Alias of `heli.bucket.dent`: tin clang |
 | `home.power.pair` | Two soft sine notes |
-| `home.power.protein` | Alias of `home.pot.glow` |
-| `home.power.sight` | Alias of `deep.sonar` |
-| `home.power.spinach` | Alias of `crew.grapple.launch` |
-| `home.power.stink` | Alias of `deep.lift-cancel` |
-| `home.pump.fit` | Alias of `bowl.weapon.pick` |
-| `home.pump.motor` | Alias of `machine.engine` |
-| `home.raid.bike` | Alias of `rider.breaks-off` |
-| `home.raid.call` | Alias of `night.whistle` |
-| `home.raid.lost` | Alias of `rider.surrounded` |
-| `home.raid.ram` | Alias of `vehicle.crash.recorded` |
-| `home.raid.won` | Alias of `rider.won` |
-| `home.raidout.chase` | Alias of `rider.breaks-off` |
-| `home.raidout.crate` | Alias of `bowl.weapon.pick` |
-| `home.raidout.go` | Alias of `machine.engine` |
-| `home.raidout.home` | Alias of `town.gate.bell` |
-| `home.raidout.plan` | Alias of `story.ledger.open` |
-| `home.raidout.seen` | Alias of `night.whistle` |
+| `home.power.protein` | Alias of `home.pot.glow`: soft ripe-pot pop |
+| `home.power.sight` | Alias of `deep.sonar`: soft clear ping |
+| `home.power.spinach` | Alias of `crew.grapple.launch`: upward spring-like gesture |
+| `home.power.stink` | Alias of `deep.lift-cancel`: brief hiss |
+| `home.pump.fit` | Alias of `bowl.weapon.pick`: metal latch and small clank |
+| `home.pump.motor` | Alias of `machine.engine`: low machine engine |
+| `home.raid.bike` | Alias of `rider.breaks-off`: falling engine rev |
+| `home.raid.call` | Alias of `night.whistle`: short warning whistle |
+| `home.raid.lost` | Alias of `rider.surrounded`: short warning gesture |
+| `home.raid.ram` | Alias of `vehicle.crash.recorded`: recorded car impact |
+| `home.raid.won` | Alias of `rider.won`: short settled success gesture |
+| `home.raidout.chase` | Alias of `rider.breaks-off`: falling engine rev |
+| `home.raidout.crate` | Alias of `bowl.weapon.pick`: metal latch and small clank |
+| `home.raidout.go` | Alias of `machine.engine`: low machine engine |
+| `home.raidout.home` | Alias of `town.gate.bell`: small metal bell |
+| `home.raidout.plan` | Alias of `story.ledger.open`: paper rustle |
+| `home.raidout.seen` | Alias of `night.whistle`: short warning whistle |
 | `home.shed.door` | CC0 wooden door creak and rattle (kyles, 452600) |
-| `home.shed.stage` | Alias of `home.box.up` |
-| `home.tank.fill` | Alias of `town.fill` |
-| `home.timber.crew` | Alias of `foot.sprint` |
-| `home.timber.ford` | Alias of `deep.splash` |
-| `home.timber.home` | Alias of `town.gate.bell` |
+| `home.shed.stage` | Alias of `home.box.up`: wooden box thud |
+| `home.tank.fill` | Alias of `town.fill`: rushing water |
+| `home.timber.crew` | Alias of `foot.sprint`: gravel step and clothing rattle |
+| `home.timber.ford` | Alias of `world.muddy-hollow-splash`: recorded ford splash |
+| `home.timber.home` | Alias of `town.gate.bell`: small metal bell |
 | `home.timber.sawpit` | CC0 hand saw, woodland birds and wind; ten-second visit (707527, 853112, 454072) |
-| `home.timber.setout` | Alias of `machine.engine` |
-| `home.timber.toll` | Alias of `night.whistle` |
-| `home.timber.trade` | Alias of `home.box.up` |
-| `home.tower.climb` | Alias of `heli.cable.creak` |
+| `home.timber.setout` | Alias of `machine.engine`: low machine engine |
+| `home.timber.toll` | Alias of `night.whistle`: short warning whistle |
+| `home.timber.trade` | Alias of `home.box.up`: wooden box thud |
+| `home.tower.climb` | Alias of `heli.cable.creak`: rope creak |
+| `home.tower.stage` | Alias of `home.box.up`: wooden construction thud |
 | `home.view.down` | Quiet falling sine gesture |
 | `home.view.up` | Quiet rising sine gesture |
 
@@ -518,7 +519,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 - The old town tower is adapted in `home-tower-look.js`; `home-raiders-look.js` draws scrap bikes and the buggy
   with the existing Road Rat figures. The mode adapter connects their hit bodies to existing combat, and removes
   them when a raid ends. Named cues: `home.raid.call`, `.bike`, `.ram`, `.won`, `.lost`, `home.fence.fall`,
-  `home.fence.up`, `home.tower.climb`, `home.tower.stage`. Sound selection remains with OPEN-SOUND.
+  `home.fence.up`, `home.tower.climb`, `home.tower.stage`. Sounds are registered in the Home Ground sound table above.
 - Look comparison: `docs/board/looks/home-ground/round-1.jpg` (206 KB), beside the
   [1972 Suzuki TC90 photograph](https://www.justbikes.com.au/motorcycles-for-sale/1972-suzuki-tc90-road/JBW5193623).
   The exposed frame, high forks, narrow tank, worn seat and knobby wheels read at raid distance. The bike is simpler
@@ -545,7 +546,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 - F at the news board sends the carters. They reserve all loot, including cargo and later drops, for one real hour.
   The builders' supplied clock and monotonic last-seen moment count time online and away without paying twice.
   The store receives the total less `floor(total / 5)`; this outing's board reports what arrived and their pay.
-- Cues: `home.loot.on`, `home.loot.off`, `home.carters.go`, `home.carters.back`. OPEN-SOUND chooses their sounds.
+- Cues: `home.loot.on`, `home.loot.off`, `home.carters.go`, `home.carters.back`. Sounds are registered in the table above.
 
 ### Step 5 as built (HOME-GROUND-5, behind the switch `home-ground`)
 
@@ -564,7 +565,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   Backward clocks preserve water and counted time; empty tanks wait without loss.
 - Cues: `home.drill.lower`, `home.drill.grind`, `home.drill.rock`, `home.drill.jam`, `home.drill.water`,
   `home.pump.fit`, `home.tank.fill`; tank stages reuse `home.fence.hammer`. The drill cues play the rig's existing
-  tones. The other home cues await OPEN-SOUND registration, as in earlier steps. Claude's hand drive remains due.
+  tones. HOME-SOUND registers the other home cues in the table above. Claude's hand drive remains due.
 
 ### Step 5B as built (HOME-GROUND-5B, behind the switch `home-ground`)
 
@@ -584,7 +585,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   120 seconds. Both ease down over the last 20 seconds; leaves beside health empty. Eaten powers end with the outing.
   The walker can land on home walls, roofs and tower platforms and step off again. The tin survives saving.
 - Cues: `home.bed.plant`, `home.bed.harvest`, `home.glass.stage`, `home.pot.glow`, `home.eat`, `home.power.end`.
-  Bed hammering reuses `home.fence.hammer` and `home.box.up`. Sound selection remains with OPEN-SOUND.
+  Bed hammering reuses `home.fence.hammer` and `home.box.up`. Sounds are registered in the Home Ground sound table above.
 
 ### Step 5C as built (HOME-GROUND-5C, behind the switch `home-ground`)
 
@@ -633,8 +634,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 - Version 10 adds `ditch`, `cellar: {dug}`, `pond: {i,j,scoops,litres,filled}` or null, and `piles` holding
   `{building,position,pots,torn}`. Versions 1 to 9 are read unchanged; the verified backup precedes the enabled
   upgrade. Partial digging, plants, water, cargo and crew rebuilding all survive leaving. Bucket poses are not saved.
-- Cues: `home.dig.bite`, `home.dig.dump`, `home.dig.tear`, `home.dig.ditch`, `home.pond.fill`. OPEN-SOUND chooses
-  their sounds. No release or hand-drive verdict is claimed by this implementation.
+- Cues: `home.dig.bite`, `home.dig.dump`, `home.dig.tear`, `home.dig.ditch`, `home.pond.fill`. HOME-SOUND registers their sounds in the table above. No release or hand-drive verdict is claimed by this implementation.
 
 ### Step 7 as built (HOME-GROUND-7, behind the switch `home-ground`)
 
@@ -705,7 +705,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   collision is not simulated. The recipe is in `tools/test-home-ground.mjs`. Claude's hand drive must assess the
   full journey and the pre-teen fairness target before these are treated as player win rates.
 - Cues: `home.raidout.plan`, `.go`, `.seen`, `.crate`, `.chase`, `.home`; firing reuses `home.crossbow`.
-  OPEN-SOUND still chooses and registers the home cue sounds. No release or hand-drive verdict is claimed.
+  HOME-SOUND registers these sounds in the table above. No release or hand-drive verdict is claimed.
 
 ### Step 9 as built (HOME-GROUND-9, behind the switch `home-ground`)
 
@@ -735,7 +735,7 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   Loading a home record must not start the world-job registry. The outing uses the same 1.5-second fade timing
   without importing the helicopter controller, so the independent story and helicopter entry points still load.
 - Cues: `home.timber.setout`, `.crew`, `.ford`, `.toll`, `.trade`, `.home`, `.sawpit` (birds, a saw and leaves).
-  OPEN-SOUND selects their recordings. The first Sawpit picture and signature are in the step-9 look note.
+  HOME-SOUND registers these recordings in the table above. The first Sawpit picture and signature are in the step-9 look note.
 
 ## 17. Settled with Kyle, 27 November 2026
 

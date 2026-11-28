@@ -32,3 +32,13 @@ earlier feature, and each new alias is checked against its source), `tools/test-
 `npm run build`. A memory-only browser run of `open-home-ground` with no audio error.
 
 ## Claude answers
+
+## Implementation handoff
+
+- 85 names registered; full sound table in `docs/HOME_GROUND.md` section 16 and checks in `docs/changes/HOME-SOUND.md`.
+- Written assertion review requested: P4's historical projection excludes only these declared Home Ground names,
+  including building/crop metadata and the three foot cues; both historical hashes stay unchanged. The five drill
+  aliases keep their recipes and now require one voice. New checks cover native playback, PCM, credits and repeat limits.
+- The lane's Deep-loader failure was fixed by reusing the existing ford splash; its assertion stays unchanged.
+- The browser route timed out at `promptStarts` with zero browser/audio errors; see `docs/board/questions/HOME-SOUND.md`.
+  Claude's completed route, listening drive and independent code/assertion review remain due.

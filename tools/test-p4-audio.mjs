@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {SOUND_BANK} from '../src/sound-bank.js';
-import {HOME_CUES, HOME_CROPS} from '../src/world/open/content/home-ground.js';
+import {HOME_CUES, HOME_CROPS, HOME_BUILDS, HOME_PIECES, HOME_BOX} from '../src/world/open/content/home-ground.js';
 import {TIMBER_CUES} from '../src/world/open/content/home-timber.js';
 import {Duel} from '../src/game.js';
 import {stepField, finishGrandPrix} from '../src/race-field.js';
@@ -76,7 +76,8 @@ const BOWL_CRUSH_CUE = id => id.startsWith('bowl.');
 const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
 // HOME-SOUND adds only these declared event names to the old bank and catalog projection.
 const HOME_BANK_CUES = new Set([...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES),
-  ...Object.values(HOME_CROPS).map(row => row.cue).filter(Boolean)]);
+  ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
+    .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
 const HOME_DRILL_CUES = {
   'home.drill.lower': 'drill-feed', 'home.drill.grind': 'drill-gravel', 'home.drill.rock': 'drill-rock',
   'home.drill.jam': 'drill-jam', 'home.drill.water': 'drill-water',
