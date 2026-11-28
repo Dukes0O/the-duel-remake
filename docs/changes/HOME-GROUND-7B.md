@@ -1,0 +1,13 @@
+# HOME-GROUND-7B
+- Gate order board: three named voices, unique people, seeded produce weights and two-day quantity caps; F fills one affordable request.
+- Scrap payout, seeded one-in-five existing ledger word, 3,600-second refill including away time; pending requests never expire.
+- Save v12 adds orders, three filled times and dark-egg subsets; older fields and totals stay; existing verified backup gates migration.
+- Reused news-board drawing/reach, stores, RNG and step 7 endings; no shared core hook. Cues: home.order.new, home.order.filled.
+- Independent save review: no findings; 1,145 historical/forged-fixture checks and 66 damaged-field probes passed; repeat payout and reload timing checked.
+- Checks on f02c3b608 (same code as guard worktree): Home Ground 2,165; core 804; replay 306; combat replay 12; world 65; roam start and hens look passed.
+- Lane on f02c3b608: 104/106 passed; full-check (PowerShell EACCES) and Tollkeeper (FFmpeg hidden) passed on the one permission retry, unchanged code.
+- All 21 career-backup-naming suites passed across lane/extra checks; board and hygiene passed; npm run build passed (2.01 s, 771,008,111 bytes).
+- Storage budget passed: 3.76/4.00 MB model, no career trimmed. Picker deferred convoy-tanker-art and first-person-polish to the night.
+- Changed assertions: old v6/v7 fixtures exclude v12-only fields; hens expects current save version. Exact old-field comparisons remain; Claude review requested on card.
+- Browser/frame: none, as requested; Claude drives by hand. Real player storage never read or written; generated dist/.qa-dist recycled and no .evidence left.
+- **Removed:** nothing; existing news-board jobs and stores retained. Question file records additive save/board choices for Claude.

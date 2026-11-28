@@ -1867,3 +1867,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-5C (Codex Sol, laptop lane): super spinach, night carrots, iron beets, stink garlic, the three pairs and an egg for protein
 - Merge HOME-GROUND-6 (Codex Astra, laptop lane): Tin Town's digger tears down, digs the ditch, the cellar and the pond
 - Merge HOME-GROUND-7 (Codex Sol, laptop lane): Slack, Finch, Dace, Hetty, Mr Penny and Marigold's growers move in when their storylines end well
+- Janitor HOME-GROUND-7B, 28 November 2026: read-only lane audit, 5,852 files / 901.4 MiB; no proven-unused removal, new work is text only, build 771,008,111 bytes against the advisory 250 MB target; no binary growth, targets unchanged and idle branches in STATUS.
