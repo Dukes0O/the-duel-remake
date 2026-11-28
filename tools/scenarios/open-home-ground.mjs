@@ -9,7 +9,6 @@
 // window.__qaApp.advance, and the walker is turned to face where he is going (the mouse's job in play).
 import {HOME_CORNER, HOME_STEP, HOME_WORDS, HOME_LOAD_STACK} from '../../src/world/open/content/home-ground.js';
 import {boxInLand, buildInLand, crateSpot, newsBoardSpot} from '../../src/world/open/home-rule.js';
-import {NIGHT_2_SITES} from '../../src/world/jobs/night-2-sites.js';
 
 const FLAGS = 'hidden-road,story-choices,crew-gear,warlord-cards,home-ground';
 const KEYS = {KeyW: ['w', 87], KeyB: ['b', 66], KeyR: ['r', 82], KeyG: ['g', 71], KeyV: ['v', 86], KeyX: ['x', 88],
@@ -63,6 +62,17 @@ export const pageFunctions = {
     const error = Math.atan2(target.x - at.x, target.z - at.z) - duel.course.at(state.s).heading - state.headingError;
     return {onFoot: state.onFoot, vehicle: state.arena?.worldJob?.vehicle?.id, speed: Math.abs(state.speedMph),
       distance: Math.hypot(target.x - at.x, target.z - at.z), error: Math.atan2(Math.sin(error), Math.cos(error))};
+  },
+  // A point beside the outing's truck, `metres` out from its middle on its right-hand side (the truck's body is solid on foot).
+  besideTruck: metres => {
+    const {duel} = window.__qaApp, state = duel.state, at = duel.course.worldAt(state.s, state.lateral);
+    const heading = duel.course.at(state.s).heading + state.headingError;
+    return {x: at.x + Math.cos(heading) * metres, z: at.z - Math.sin(heading) * metres};
+  },
+  whereIs: () => {
+    const {duel} = window.__qaApp, state = duel.state, at = duel.course.worldAt(state.s, state.lateral);
+    return {truck: {x: at.x, z: at.z, heading: duel.course.at(state.s).heading + state.headingError}, onFoot: state.onFoot,
+      walker: state.fighter && {x: state.fighter.x, z: state.fighter.z}};
   },
   face: yaw => { window.__qaApp.duel.state.fighter.yaw = yaw; window.__qaApp.advance(.05); return true; },
   // He tips his head up or down (the mouse's job in play); negative looks down.
@@ -479,7 +489,9 @@ export async function run(context) {
   await click('yard-cards');
   await click('story-open-flatbed');
   await wait('ready');
-  if (await walk({x: NIGHT_2_SITES.car.x + 2, z: NIGHT_2_SITES.car.z}, .3) > .7) fail('He could not walk beside the flatbed.');
+  // The flatbed's body is solid on foot (6.5 m by 2.7 m), so he walks to the side of its cab, inside the 3.5 m of re-entry.
+  const beside = await evaluate('besideTruck', 2.3);
+  if (await walk(beside, .3) > .7) fail('He could not walk beside the flatbed.', {beside, ...await evaluate('whereIs')});
   await hold('KeyF', .65);
   const driving = await evaluate('driving', HOME_LOAD_STACK);
   if (driving.onFoot || driving.vehicle !== 'flatbed') fail('He did not enter the outing\'s flatbed.', driving);
