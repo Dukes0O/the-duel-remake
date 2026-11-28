@@ -240,6 +240,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const sideRest = openResident ? sleep : 0;
   const campSleep = openResident ? 0 : sleep;
   const moving = person.action === 'walk' || person.action === 'run' || person.action === 'push-cart' ||
+    person.action === 'home-carry-sheet' ||
     person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||
     carrying.has(person.action);
   const running = person.action === 'run';
@@ -271,6 +272,20 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     poseTinTask(figure, person, clock);
   if (figure.routineProp) figure.routineProp.visible = carrying.has(person.action);
   if (figure.work) poseWork(figure, person, clock, stride);
+  // Home builders use the same rig-space posing as every other person. Their work clock belongs to the rule.
+  if (person.action === 'home-carry-sheet' && person.carrying) {
+    for (const [side,sign] of SIDES) {
+      poseBone(joints['upper_arm'+side],-.60,0,-sign*.18);
+      poseBone(joints['forearm'+side],-.95);
+    }
+  } else if (person.action === 'home-hammer') {
+    const lift = Math.sin((person.workPhase ?? 0) * Math.PI);
+    poseBone(joints.chest,.10+.08*(1-lift));
+    poseBone(joints.upper_armR,-.65-lift*1.1,0,-.12);
+    poseBone(joints.forearmR,-.55-lift*.55);
+    poseBone(joints.upper_armL,-.5,0,.22);
+    poseBone(joints.forearmL,-.8);
+  }
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);

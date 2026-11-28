@@ -300,6 +300,14 @@ export function steeringYawAuthority(speedMph, grip = 1, traction = 1, car = nul
   return arena ? Math.min(authority, DRIVE.arenaMaxYawRate) : authority;
 }
 
+// Home flatbeds use the same crawl circle when limiting input and when driving.
+export function homeFlatbedYawAuthority(speedMph, normal, car) {
+  const crawl = car?.homeFlatbedCrawl;
+  if (!crawl || speedMph >= crawl.untilMph) return normal;
+  const share = Math.min(1, (crawl.untilMph - speedMph) / (crawl.untilMph - crawl.fullMph));
+  return normal + (Math.max(0, speedMph) * DRIVE.mphToWorld / crawl.radiusM - normal) * share;
+}
+
 // TYRE-SLIP's reviewed road-tyre model. These pure helpers are wired only by
 // the race-latched dev rules; the released authority function above stays exact.
 export const TYRE_SLIP = Object.freeze({

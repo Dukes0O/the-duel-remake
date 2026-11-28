@@ -1,6 +1,7 @@
 // RFX-02: extracted from Duel without changing fixed-step race rules.
 import { DRIVE, BOOST, launchScale, boostLaunch, steeringYawAuthority, TYRE_SLIP, tyreSlipSteering, stepTyreSlip, tyreSlipGrip, tyreSlipScrub, tyreSlipAngle } from './config.js';
 import { stepDrift, breakDrift } from './drift-scoring.js';
+import {homeFlatbedYawAuthority} from './config.js';
 import { enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
 import { offroadCapability, QUARRY_ROAD_CAR, wrapHeading, limitClimb, slopeSpeedDelta, terrainAttitude } from './offroad-physics.js';
 import { sampleMountainSupport } from './mountain-support.js';
@@ -101,6 +102,9 @@ export function _tickDrift(dt) {
 
 export function _drive(dt) {
   const s = this.state, car = this.car, d = this.diff;
+  const crawl = car.homeFlatbedCrawl;
+  const crawlShare = crawl ? Math.max(0,Math.min(1,(crawl.untilMph-Math.abs(s.speedMph))/(crawl.untilMph-crawl.fullMph))) : 0;
+  const braking = crawlShare ? car.braking * (1+(crawl.brakeScale-1)*crawlShare) : car.braking;
   if(stepPitService(this,s,dt)){if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;return;}
   // A Grand Prix slipstream lifts top speed and push; it is exactly 1 elsewhere.
   const towTop = s.field ? 1 + FIELD.towTopSpeed * s.field.tow : 1, towPush = s.field ? 1 + FIELD.towAccel * s.field.tow : 1;
@@ -173,7 +177,7 @@ export function _drive(dt) {
   const accelFactor = Math.max(0.15, 1 - Math.max(0, s.revs - 0.5)); // falls off near redline
   if (reversing) {
     if (throttle > 0) {
-      s.speedMph = Math.min(0, s.speedMph + DRIVE.brakeAccel * car.braking * throttle * road.grip * dt);
+      s.speedMph = Math.min(0, s.speedMph + DRIVE.brakeAccel * braking * throttle * road.grip * dt);
       if (s.speedMph === 0) { s.gear = 0; s.reverseHoldSec = 0; }
     } else if (brake > 0) s.speedMph -= seaFloor
       ? DRIVE.reverseAccel * brake * dt * road.accelerationShare
@@ -189,7 +193,7 @@ export function _drive(dt) {
         else s.speedMph += car.accel * accelFactor * throttle * dt * launch * accelerationShare;
       }
     }
-    if (brake > 0) s.speedMph -= DRIVE.brakeAccel * car.braking * brake * road.grip * dt;
+    if (brake > 0) s.speedMph -= DRIVE.brakeAccel * braking * brake * road.grip * dt;
     s.speedMph = Math.max(0, s.speedMph - DRIVE.dragCoeff * dt * (throttle > 0 ? 0.2 : 1));
   }
   if (seaFloor) {
@@ -264,10 +268,13 @@ export function _drive(dt) {
   const roughTarget = surface.preparedGravel ? surface.roughness : s.offRoad ? Math.min(1, .32 + shoulderDepth * .12 + s.offRoadTime * .2) * car.roughnessScale : 0;
   s.roughness += (roughTarget - s.roughness) * (1 - Math.exp(-8 * dt));
   const traction = surface.traction;
-  s.steerVisual += (steer - s.steerVisual) * (1 - Math.exp(-DRIVE.steerResponse * dt));
+  const steerResponse = crawlShare ? DRIVE.steerResponse + (crawl.steerResponse-DRIVE.steerResponse)*crawlShare : DRIVE.steerResponse;
+  s.steerVisual += (steer - s.steerVisual) * (1 - Math.exp(-steerResponse * dt));
   const fan = car.fanGrip && this.featureFlags?.enabled('lab') === true;
   const gripNow = car.tune || fan ? tunedGrip(car, s.speedMph, brake, {fan: !!fan}) : car.grip;
-  let targetYaw = -s.steerVisual * steeringYawAuthority(Math.abs(s.speedMph), gripNow * (hazardsActive(this) ? carGrip(s) : 1), traction, car, this.course) * (s.speedMph < 0 ? -1 : 1);
+  const normalYaw = steeringYawAuthority(Math.abs(s.speedMph), gripNow * (hazardsActive(this) ? carGrip(s) : 1), traction, car, this.course);
+  const yawAuthority = homeFlatbedYawAuthority(Math.abs(s.speedMph), normalYaw, car);
+  let targetYaw = -s.steerVisual * yawAuthority * (s.speedMph < 0 ? -1 : 1);
   const tyreRules = s.tyreSlipRules === true && this.course.def.arena !== true && !s.onFoot;
   if (tyreRules) {
     const {peakYaw, steerGain} = tyreSlipSteering({speedMph: Math.abs(s.speedMph),
@@ -278,7 +285,8 @@ export function _drive(dt) {
     if (!reversing && !s.airborne)
       targetYaw = -Math.sign(s.steerVisual) * Math.min(demand, tyreSlipGrip(s.tyreSlip, s.difficulty) * peakYaw);
   } else if (s.tyreSlip) s.tyreSlip = 0;
-  s.yawVelocity += (targetYaw - s.yawVelocity) * (1 - Math.exp(-DRIVE.yawResponse * dt));
+  const yawResponse = crawlShare ? DRIVE.yawResponse + (crawl.yawResponse-DRIVE.yawResponse)*crawlShare : DRIVE.yawResponse;
+  s.yawVelocity += (targetYaw - s.yawVelocity) * (1 - Math.exp(-yawResponse * dt));
   // The nose turns first while momentum carries the rear outward. A short
   // release or counter-steer settles the slide without steering toward the road.
   const driftSpeed=Math.max(0,Math.min(1,(s.speedMph-38)/85));

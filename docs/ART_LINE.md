@@ -676,3 +676,8 @@ the game.
 - Keep a story-people view's cast array stable between frames. It reloads the models when the array changes;
   rebuilding that array every frame can keep every figure invisible. Update poses in the existing array and
   replace it only when the cast changes (HOME-GROUND-9, 28 November 2026).
+- A camera move does not move the player used for distance culling. In a vehicle inspection, set the player in the
+  vehicle as well as moving it; otherwise a walker left in town keeps nearby builders hidden (HOME-GROUND-FIX-C).
+- A narrow ditch needs an opening in the terrain mesh, with its own walls and floor. A dark plane over metre-spaced
+  height samples reads as a stain. Exclude the opening before computing the top-face normals; do not count the skirt
+  triangles as top faces after removing cells (HOME-GROUND-FIX-C).

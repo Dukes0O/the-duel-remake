@@ -42,7 +42,7 @@ export function syncHomeGround(duel, world, dt = 0) {
   world.updateHomeGround?.(world.open.world.open.home);
   if (home.raidVehicle && world.homeRaidVehicle !== home.raidVehicle.id) {
     world.homeRaidVehicle = home.raidVehicle.id;
-    world.vehicle = home.raidVehicle.vehicle === 'flatbed' ? startWorkVehicle('flatbed', {enabled: true}) : null;
+    world.vehicle = home.raidVehicle.vehicle === 'flatbed' ? startWorkVehicle('flatbed', {enabled: true, homeGround:true}) : null;
     placeRaidCar(duel, home.raidVehicle.from);
     if (home.raidVehicle.enter) state.onFoot = false;
   }

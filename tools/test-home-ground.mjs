@@ -71,6 +71,10 @@ import {homeDigTarget, stepHomeDigger} from '../src/world/open/home-digger.js';
 import {machineDefinition} from '../src/machines/content/machines.js';
 import {createMachineState, machineToolPosition} from '../src/machines/machine.js';
 import {sweepObstacle} from '../src/collision.js';
+import {Duel} from '../src/game.js';
+import {startWorkVehicle} from '../src/town/work-vehicles.js';
+import {cleanupWorldJobLoan} from '../src/arena/modes/world-job.js';
+import {buildHasLoad} from '../src/world/open/home-rule.js';
 
 import {HOME_FOLK, HOME_MARANS, homeFolkOffer} from '../src/world/open/content/home-folk.js';
 import {inviteHomeFolk, arriveHomeFolk, homeFolkRows, slackSawEggs, homeFolkTalk, homeFolkWork} from '../src/world/open/home-folk-rule.js';
@@ -87,6 +91,69 @@ const check = (condition, message) => { assert.ok(condition, message); checks++;
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
 const DT = 1 / 60;
 const parts = [homePart];
+
+// FIX-C: deliver from every outside edge, including rotated and boundary footprints.
+{
+  for (const turn of [0,1,2,3]) {
+    const row={kind:'shed',i:10,j:8,turn,stage:0};
+    const home={...newHome('Edge delivery'),builds:[row],loads:{...newHome().loads,shed:'bed'}};
+    const at=buildInLand(row), bounds=buildBounds(row);
+    for (const [dx,dz] of [[at.width/2+2.9,0],[-at.width/2-2.9,0],[0,at.depth/2+2.9],[0,-at.depth/2-2.9]]) {
+      const position={x:at.x+dx,z:at.z+dz};
+      const delivered=transferHomeLoad(home,{vehicle:'flatbed',position,speedKmh:0});
+      check(buildHasLoad(delivered,row)&&readableHome(JSON.parse(JSON.stringify(delivered))),
+        'a stopped truck within three metres of any edge supplies a readable build');
+      const drop=delivered.loads.shed;
+      check(dx>0?drop.i===bounds.i1:dx<0?drop.i===bounds.i0:dz>0?drop.j===bounds.j1:drop.j===bounds.j0,
+        'the tin sits on the edge nearest the truck');
+      equal(transferHomeLoad(home,{vehicle:'flatbed',position,speedKmh:8}),home,'a moving truck cannot unload');
+    }
+    equal(transferHomeLoad(home,{vehicle:'flatbed',position:{x:at.x+at.width/2+3.1,z:at.z},speedKmh:0}),home,
+      'outside three metres still refuses the tap');
+  }
+  let home=markBuild(newHome('Next load'),{kind:'coop',i:2,j:8,turn:0,stage:0});
+  home={...home,loads:{...home.loads,coop:'bed'}};
+  const row=home.builds[0],at=buildInLand(row);
+  home=transferHomeLoad(home,{vehicle:'flatbed',position:{x:at.x+at.width/2+2,z:at.z},speedKmh:0});
+  for(let n=0;n<4;n++)home=raiseBuild(home,row);
+  home=markBuild(home,{kind:'coop',i:5,j:8,turn:0,stage:0});
+  equal(home.loads.coop,'stack','a finished edge delivery cannot supply the next building for free');
+  check(!buildHasLoad(home,home.builds[1]),'the next footprint waits for its own tin');
+  const edge={kind:'coop',i:18,j:8,turn:0,stage:0};
+  const beside=buildInLand(edge);
+  const boundary=transferHomeLoad({...newHome('Boundary'),builds:[edge],loads:{...newHome().loads,coop:'bed'}},
+    {vehicle:'flatbed',position:{x:beside.x+beside.width/2+2,z:beside.z},speedKmh:0});
+  check(boundary.loads.coop.i===HOME_CELLS&&readableHome(boundary),'the outer edge delivery survives a save round trip');
+}
+
+// FIX-C: real simulation, same seed and inputs, with only the home truck option changed.
+{
+  const sample=homeGround=>{
+    const duel=new Duel({seed:1989,featureFlags:{'wasteland-town':true}});
+    duel.state.wastelandGateDiscovered=true;
+    duel.startArenaEvent({venueId:'scablands',mode:'world-job',job:{id:'town-drive',kind:'town-drive',steps:[],seed:1989,vehicle:'flatbed'}});
+    while(duel.state.status==='countdown')duel.step(1/120);
+    duel.state.arena.worldJob.vehicle=startWorkVehicle('flatbed',{enabled:true,homeGround});
+    const s=duel.state,pose=duel.course.nearest(HOME_CORNER.x+20,HOME_CORNER.z-8);
+    Object.assign(s,{s:pose.s,lateral:pose.lateral,speedMph:0,headingError:-duel.course.at(pose.s).heading,yawVelocity:0,steerVisual:0});
+    const from=duel.course.worldAt(s.s,s.lateral);
+    duel.setInput({throttle:.3,steer:1,brake:0});
+    for(let n=0;n<192;n++)duel.step(1/120);
+    const at=duel.course.worldAt(s.s,s.lateral),yaw=duel.course.at(s.s).heading+s.headingError;
+    const travel=Math.hypot(at.x-from.x,at.z-from.z),speed=s.speedMph*1.609344;
+    duel.setInput({throttle:0,steer:0,brake:1});
+    for(let n=0;n<240&&s.speedMph>0;n++)duel.step(1/120);
+    const stopped=duel.course.worldAt(s.s,s.lateral),stop=Math.hypot(stopped.x-at.x,stopped.z-at.z);
+    cleanupWorldJobLoan(duel);
+    return {travel,speed,turn:Math.abs(Math.atan2(Math.sin(yaw),Math.cos(yaw))*180/Math.PI),stop};
+  };
+  const before=sample(false),after=sample(true);
+  check(after.travel>.2&&after.travel<2&&after.speed<6,'a feathered throttle creeps at walking pace');
+  check(after.turn>before.turn&&after.turn>5,'the truck reaches full lock while crawling');
+  check(after.stop<before.stop&&after.stop<.5,'a crawling truck stops within half a metre');
+  equal(sample(true),after,'crawl, turn and brake repeat from the same seed and inputs');
+  console.log('Flatbed crawl before/after:',JSON.stringify({before,after}));
+}
 
 // Step 5: the real drill, saved depth and water that waits without taking anything away.
 {
@@ -561,7 +628,7 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal(refusal(gated, {kind: 'gate', i: 0, j: 4, axis: 'z'}), 'noGate', 'he has one gate');
   equal(refusal(gated, {kind: 'panel', i: 9, j: 0, axis: 'x'}), 'onTop', 'nothing stands on the gate');
   for (const reason of ['offGround', 'gateEdge', 'onTop', 'lane', 'gateLane', 'noPanels', 'noGate'])
-    check(/^[A-Z].*\.$/.test(HOME_WORDS[reason]) && !HOME_WORDS[reason].includes('—'), 'the refusal "' + reason + '" is a plain sentence');
+    check(/^[A-Z].*\.$/.test(HOME_WORDS[reason]) && !HOME_WORDS[reason].includes('â€”'), 'the refusal "' + reason + '" is a plain sentence');
   let full = newHome('Full');
   for (let n = 0; n < HOME_PANELS; n++) full = build(full, {kind: 'panel', i: n % 20, j: 1 + Math.floor(n / 20) * 2, axis: 'x'});
   equal(refusal(full, {kind: 'panel', i: 0, j: 10, axis: 'x'}), 'noPanels', 'with no panels left another is refused');
@@ -598,7 +665,7 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal([cleanHomeName(''), cleanHomeName('x'.repeat(25)), cleanHomeName('<b>')], [null, null, null], 'an empty, long or odd name is refused');
   // Every player name the game allows (progression.js: up to 24 characters that are not control characters) gives a
   // starting name the record can hold.
-  for (const player of ['Gratian', 'Abcdefghijklmnop', 'Kyle_B', 'Dad (Kyle)', 'x'.repeat(24), '   ', '***', 'Zoë 2', 'abcdefghijklmn' + String.fromCodePoint(0x1D400) + 'x',
+  for (const player of ['Gratian', 'Abcdefghijklmnop', 'Kyle_B', 'Dad (Kyle)', 'x'.repeat(24), '   ', '***', 'ZoÃ« 2', 'abcdefghijklmn' + String.fromCodePoint(0x1D400) + 'x',
     String.fromCodePoint(0x1D400).repeat(12), '', null])
     check(readableHome(newHome(defaultHomeName(player))), 'the player name ' + JSON.stringify(player) + ' gives a name the ground can keep');
   equal([defaultHomeName('Kyle_B'), defaultHomeName('***')], ["KyleB's Ground", 'My Ground'], 'odd marks are left out of the starting name');
@@ -875,8 +942,9 @@ const memory = values => {
   check(readableHome(homeOf(out.open)), 'the part writes a valid version 4 record');
   const talk = out.requests.find(request => request.id === 'home-ground/builders');
   check(talk?.anchorPosition && talk.scene.lines[0].speaker === 'wren', 'the first hand-built coop opens Wren teaching');
-  check(Math.hypot(talk.position.x - me.x - .2, talk.position.z - me.z) < 2.5,
-    'the teaching anchor is within talk range, so the job cannot close it as a distant talk');
+  const teachingDistance = Math.hypot(talk.position.x - me.x - .2, talk.position.z - me.z);
+  check(teachingDistance >= 2.5 && teachingDistance < 3.5,
+    'the builders leave room for the player and stay inside their lesson talk range');
   const wren = out.open.parts.home.crewPeople.find(person => person.id === 'wren');
   equal({x: wren.x, z: wren.z}, {x: talk.position.x, z: talk.position.z}, 'Wren stands at her teaching anchor');
   const toPlayer = Math.atan2(me.x + .2 - wren.x, me.z - wren.z);
@@ -1041,8 +1109,12 @@ const memory = values => {
   }
   check(openedForCrew && crossed.size === 2, 'both builders open and walk through the gate while the player is away');
   check(out.open.parts.home.crewPeople.every(person => person.working), 'both reach the site and start working within a minute');
-  check(out.open.parts.home.crewPeople.every(person => Math.hypot(person.x - buildingDoor(second).x,
-    person.z - buildingDoor(second).z) < 1), 'both work beside the assigned building');
+  const workers = out.open.parts.home.crewPeople;
+  check(Math.hypot(workers[1].x - buildingDoor(second).x, workers[1].z - buildingDoor(second).z) < 1,
+    'Wren works beside the assigned frame');
+  const then = run(out.open, viewOf(away, {}, {homeClock:1000}), .6).open.parts.home.crewPeople;
+  check(Math.hypot(then[0].x-workers[0].x,then[0].z-workers[0].z) > .1,
+    'Rook carries sheets between the actual load and the frame');
   out = run(out.open, viewOf(at, {}, {homeClock: 1000}), 540);
   const active = homeOf(out.open);
   const offline = run(land(saved), viewOf(at, {}, {homeClock: saved.lastSeen + 600 - DT}), DT);
@@ -2537,8 +2609,8 @@ const memory = values => {
     materials: [node.material].flat().filter(Boolean).map(material => ({name: material.name, colour: material.color?.getHex(),
       roughness: material.roughness, metalness: material.metalness, transparent: material.transparent}))}));
   const signature = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
-  equal(signature, '93513038db02bba94a1eb10fcf441332a854f0b009a3590d1a0f823b0462afae',
-    'Sawpit geometry, kit instances, materials and placement match the first step-9 picture');
+  equal(signature, 'b3a1271b65aa8697830bd3a0b3c146d2772135d51b6803bca08370a94e7ca9c2',
+    'Sawpit geometry matches FIX-C: forest and rising ground close the clearing horizon');
   scene.userData.dispose();
 }
 

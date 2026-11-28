@@ -641,6 +641,17 @@ news includes tanks that filled and crops that ripened. The digger's cab has its
 - Cues: `home.timber.setout`, `.crew`, `.ford`, `.toll`, `.trade`, `.home`, `.sawpit` (birds, a saw and leaves).
   OPEN-SOUND selects their recordings. The first Sawpit picture and signature are in the step-9 look note.
 
+### Drive corrections (HOME-GROUND-FIX-C)
+
+Building tin unloads within 3 m of the footprint's edge and lands on the nearest edge. Integer load coordinates
+now include the outer grid boundary; earlier corner deliveries still work, and wells retain their inner limits.
+Finishing a building consumes its delivery before another footprint can use that kind of tin. Only the home
+flatbed gets full-lock crawl steering and stronger low-speed braking. Rook carries from the delivered stack;
+Wren's 1.4-second hammer stroke uses `home.crew.hammer`. The lesson leaves 2.8 m of talking space.
+Ripe pots show fruit and a harvest glow. Ditches cut the ground mesh with walls, a 1.5 m floor and spoil;
+the iron hand pump stands on a concrete pad. The Sawpit has an enclosing forest, rising ground, its own title
+and a local map. Claude's look verdict and hand drive remain due before calling these corrections accepted.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

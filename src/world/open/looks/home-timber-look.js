@@ -2,7 +2,7 @@
 // Poses, trades, road events and collisions belong to the rule. This view only draws them.
 import * as THREE from 'three';
 import {makeRng} from '../../../rng.js';
-import {TIMBER, SAWPIT_LAYOUT, SAWPIT_PEOPLE} from '../content/home-timber.js';
+import {TIMBER, SAWPIT_LAYOUT, SAWPIT_PEOPLE, sawpitRiseAt} from '../content/home-timber.js';
 import {timberRoadPoint, timberEventPoint} from '../home-timber-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {createStoryPeople} from '../../jobs/story-people.js';
@@ -37,23 +37,23 @@ export function buildSawpit(asset, {heightAt = () => 0} = {}) {
       mesh.name = 'sawpit-' + kind + '-' + node.name; mesh.castShadow = mesh.receiveShadow = true;
       const local = inverse.clone().multiply(node.matrixWorld), pose = new THREE.Object3D(), matrix = new THREE.Matrix4();
       rows.forEach((row, n) => {
-        pose.position.set(row.x, heightAt(row.x, row.z), row.z); pose.rotation.y = row.yaw; pose.scale.setScalar(row.scale); pose.updateMatrix();
+        pose.position.set(row.x, heightAt(row.x, row.z)+sawpitRiseAt(row.x,row.z), row.z); pose.rotation.y = row.yaw; pose.scale.setScalar(row.scale); pose.updateMatrix();
         mesh.setMatrixAt(n, matrix.multiplyMatrices(pose.matrix, local));
       });
       mesh.instanceMatrix.needsUpdate = true; group.add(mesh);
     });
   }
   // The ground follows the same height sampler as the truck, with a worn clearing and a narrow entrance.
-  const floor = new THREE.PlaneGeometry(190, 190, 64, 64).rotateX(-Math.PI / 2);
+  const floor = new THREE.PlaneGeometry(360, 360, 120, 120).rotateX(-Math.PI / 2);
   const p = floor.attributes.position, colours = [];
   for (let n = 0; n < p.count; n++) {
     const x = p.getX(n), z = p.getZ(n), worn = Math.hypot(x, z) < 17 || z > 0 && Math.abs(x) < 4;
-    p.setY(n, heightAt(x, z) + .035);
+    p.setY(n, heightAt(x, z) + sawpitRiseAt(x,z) + .035);
     colours.push(...(worn ? [.48, .36, .22] : [.50, .57, .40]));
   }
   floor.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3)); floor.computeVertexNormals();
   const earth = surface('grass').clone(); earth.vertexColors = true;
-  if (earth.map) { earth.map = earth.map.clone(); earth.map.wrapS = earth.map.wrapT = THREE.RepeatWrapping; earth.map.repeat.set(24, 24); ownedTextures.push(earth.map); }
+  if (earth.map) { earth.map = earth.map.clone(); earth.map.wrapS = earth.map.wrapT = THREE.RepeatWrapping; earth.map.repeat.set(45, 45); ownedTextures.push(earth.map); }
   ownedMaterials.push(earth); add('sawpit-forest-floor', floor, earth, 0, -heightAt(0, 0), 0);
   for (const side of [-1, 1]) for (const z of [-.42, .42]) plank('saw-bench-splayed-leg', -4 + side * 1.5, .45, z, .15, .9, .15, side * .08);
   for (let n = 0; n < 5; n++) plank('worn-saw-bench-board', -4, .93, -.5 + n * .24, 4.3, .12, .22, n * .002);

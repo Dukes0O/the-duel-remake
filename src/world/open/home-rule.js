@@ -271,7 +271,8 @@ function readableBuild(row) {
   return b.i0 >= 0 && b.j0 >= 0 && b.i1 <= HOME_CELLS && b.j1 <= HOME_CELLS;
 }
 const loadPoint = row => row && Object.keys(row).length === 2 && whole(row.i) && whole(row.j) &&
-  row.i >= 0 && row.j >= 0 && row.i < HOME_CELLS && row.j < HOME_CELLS;
+  row.i >= 0 && row.j >= 0 && row.i <= HOME_CELLS && row.j <= HOME_CELLS;
+const homeCell = row => loadPoint(row) && row.i < HOME_CELLS && row.j < HOME_CELLS;
 function readableBuildings(home) {
   const kinds = home.version >= 11 ? Object.keys(HOME_BUILDS) : home.version >= 8 ? ['coop', 'shed', 'tower', 'tank', 'greenhouse'] : home.version >= 7 ? ['coop', 'shed', 'tower', 'tank'] : home.version >= 5 ? ['coop', 'shed', 'tower'] : ['coop', 'shed'];
   if (!Array.isArray(home.builds) || home.builds.length > (home.version === 3 ? 2 : HOME_CELLS * HOME_CELLS) || !home.builds.every(readableBuild) ||
@@ -325,7 +326,8 @@ export function buildRefusal(home, row) {
 }
 export function markBuild(home, row) {
   if (row.stage !== 0 || buildRefusal(home, row)) return home;
-  const fresh = home.builds.some(other => other.kind === row.kind && other.stage === 4 && sameCell(other, home.loads[row.kind] ?? {}));
+  const fresh = loadPoint(home.loads[row.kind]) && home.builds.some(other =>
+    other.kind === row.kind && other.stage === 4 && loadBesideBuild(home.loads[row.kind], other));
   return {...home, builds: [...home.builds, {...row}], loads: fresh ? {...home.loads, [row.kind]: 'stack'} : home.loads};
 }
 export function liftBuild(home, target) {
@@ -338,7 +340,21 @@ export function liftBuild(home, target) {
 export function buildHasLoad(home, row) {
   if (home.version >= 10 && home.piles.some(pile => pile.building.kind === row.kind) && !rebuildingPile(home, row)) return false;
   const at = home.loads[row.kind];
-  return loadPoint(at) && Math.hypot(at.i - row.i, at.j - row.j) * HOME_STEP <= 4;
+  return loadPoint(at) && loadBesideBuild(at, row);
+}
+function loadBesideBuild(at, row) {
+  const b = buildBounds(row);
+  return Math.hypot(Math.max(b.i0 - at.i, 0, at.i - b.i1), Math.max(b.j0 - at.j, 0, at.j - b.j1)) * HOME_STEP <= 4;
+}
+
+// Keep the existing two-integer load position. A delivery goes to the nearest edge grid point;
+// older loads at the mark's north-west corner remain readable and usable.
+export function homeDeliveryPoint(row, position) {
+  const b = buildBounds(row), p = toGrid(position.x, position.z);
+  const i = Math.max(b.i0, Math.min(b.i1, Math.round(p.a)));
+  const j = Math.max(b.j0, Math.min(b.j1, Math.round(p.b)));
+  if (p.a >= b.i0 && p.a <= b.i1 && p.b >= b.j0 && p.b <= b.j1) return {i: row.i, j: row.j};
+  return {i, j};
 }
 export const matchesBuild = (row, target) => !!target && (typeof target === 'string' ? row.kind === target :
   row.kind === target.kind && sameCell(row, target));
@@ -465,7 +481,7 @@ const wellBounds = well => ({i0: well.i, i1: well.i + 1, j0: well.j, j1: well.j 
 export function wellRefusal(home, cell) {
   if (!canBorrowDrill(home)) return 'wellLocked';
   if (home.well) return 'wellExists';
-  if (!loadPoint({i: cell.i, j: cell.j})) return 'offGround';
+  if (!homeCell({i: cell.i, j: cell.j})) return 'offGround';
   const bounds = wellBounds(cell);
   if (home.pond && rectanglesOverlap(bounds, pondBounds(home.pond))) return 'onTop';
   if (blocksHomeDoors(home, bounds)) return 'doorLane';
@@ -502,7 +518,7 @@ export function fitHomePump(home) {
     ? {...home, well: {...home.well, pump: true}} : home;
 }
 function readableWell(well) {
-  return well === null || !!well && Object.keys(well).length === 5 && loadPoint({i: well.i, j: well.j}) &&
+  return well === null || !!well && Object.keys(well).length === 5 && homeCell({i: well.i, j: well.j}) &&
     Number.isFinite(well.water) && well.water > 0 && Number.isFinite(well.depth) && well.depth >= 0 && well.depth <= well.water &&
     typeof well.pump === 'boolean' && (!well.pump || well.depth === well.water);
 }
@@ -536,7 +552,7 @@ export const canBorrowDigger = home => !!home?.builds?.some(row => row.kind === 
   !!home?.piles?.some(pile => pile.building.kind === 'tank');
 export const tearingBuild = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile && !pile.torn && matchesBuild(pile.building ?? {}, row)) ?? null;
 export const rebuildingPile = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile?.torn && pile.position !== 'bed' &&
-  loadPoint(pile.position) && pile.building?.kind === row.kind && sameCell(pile.position, row)) ?? null;
+  loadPoint(pile.position) && pile.building?.kind === row.kind && loadBesideBuild(pile.position, row)) ?? null;
 export const pondInLand = pond => groundPoint(pond.i + 1, pond.j + 1);
 const pondBounds = pond => ({i0: pond.i, j0: pond.j, i1: pond.i + 2, j1: pond.j + 2});
 const cellBounds = cell => ({i0: cell.i, j0: cell.j, i1: cell.i + 1, j1: cell.j + 1});
@@ -650,7 +666,7 @@ function readableDig(home) {
     if (!pile.torn) return position && Object.keys(position).length === 3 && ['x', 'z', 'yaw'].every(key => Number.isFinite(position[key])) &&
       home.builds.some(row => matchesBuild(row, building) && row.stage > 0 && row.stage < 4);
     if (position === 'bed') return home.loads[building.kind] === 'bed';
-    if (loadPoint(position)) return home.builds.some(row => row.kind === building.kind && sameCell(row, position) && row.stage < 4) &&
+    if (loadPoint(position)) return home.builds.some(row => row.kind === building.kind && loadBesideBuild(position, row) && row.stage < 4) &&
       loadPoint(home.loads[building.kind]) && sameCell(home.loads[building.kind], position);
     return position && Object.keys(position).length === 3 && ['x', 'z', 'yaw'].every(key => Number.isFinite(position[key]));
   });
@@ -725,10 +741,15 @@ export function transferHomeLoad(home, {vehicle, position, speedKmh}) {
   const bed = Object.keys(HOME_BUILDS).find(kind => home.loads[kind] === 'bed');
   if (bed) {
     const mark = home.builds.find(row => row.kind === bed && row.stage === 0);
-    if (!mark || Math.hypot(position.x - buildInLand(mark).x, position.z - buildInLand(mark).z) > 4) return home;
+    if (!mark) return home;
+    const at = buildInLand(mark);
+    const edgeDistance = Math.hypot(Math.max(0, Math.abs(position.x - at.x) - at.width / 2),
+      Math.max(0, Math.abs(position.z - at.z) - at.depth / 2));
+    if (edgeDistance > 3) return home;
+    const drop = homeDeliveryPoint(mark, position);
     const pile = home.piles?.find(row => row.position === 'bed' && row.building.kind === bed);
-    return {...home, loads: {...home.loads, [bed]: {i: mark.i, j: mark.j}}, ...(pile ? {
-      piles: home.piles.map(row => row === pile ? {...row, position: {i: mark.i, j: mark.j}} : row)} : {})};
+    return {...home, loads: {...home.loads, [bed]: drop}, ...(pile ? {
+      piles: home.piles.map(row => row === pile ? {...row, position: drop} : row)} : {})};
   }
   const cargo = lootOnBed(home);
   if (!cartersBusy(home)) {

@@ -72,6 +72,13 @@ export const SAWPIT_PEOPLE = Object.freeze([
 ]);
 
 // A fixed clearing, independent of both the Scablands world seed and the Far Side's places.
+// This distant bowl is scenery beyond the clearing and the south departure post.
+export function sawpitRiseAt(x,z) {
+  const radius=Math.hypot(x,z), angle=Math.atan2(x,z);
+  const shoulder=Math.max(0,Math.min(1,(radius-48)/55));
+  const rise=shoulder*shoulder*(3-2*shoulder);
+  return rise*(26+5*Math.sin(angle*3+.8)+3*Math.cos(angle*7));
+}
 const forestRng = makeRng(90317);
 const forest = [];
 for (let n = 0; n < 84; n++) {
@@ -90,6 +97,12 @@ for (let n = 0; n < 15; n++) {
   const angle = n * 2.3999632297, radius = 18 + forestRng.float() * 54;
   forest.push({kind: 'wet-rock', x: Math.sin(angle) * radius, z: Math.cos(angle) * radius,
     yaw: forestRng.float() * Math.PI * 2, scale: .45 + forestRng.float() * .5});
+}
+// Staggered outer rows close every sight line, including beyond the south post where the trip fades out.
+for(let ring=0;ring<4;ring++)for(let n=0;n<72;n++){
+  const angle=(n+ring*.43)*Math.PI*2/72, radius=58+ring*23+forestRng.range(-4,4);
+  forest.push({kind:n%4?'conifer-tall':'conifer-small',x:Math.sin(angle)*radius,z:Math.cos(angle)*radius,
+    yaw:forestRng.float()*Math.PI*2,scale:1.05+forestRng.float()*.6});
 }
 export const SAWPIT_LAYOUT = Object.freeze({radius: 100, forest: Object.freeze(forest.map(Object.freeze)),
   spots: Object.freeze({bench: {x: -4, z: 0}, logs: {x: 7, z: -6}, stove: {x: -9, z: -6},

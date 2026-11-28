@@ -91,7 +91,14 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
       if (x % CHUNK_METRES === 0 && z % CHUNK_METRES === 0) next.includeChunkAt(x - 1, z - 1);
     }
     releases.delete(site);
-    site = next;
+    const homeDitches = (home?.ditch ?? []).map(row => ({...groundPoint(row.i,row.j),size:2}));
+    // The metre samples still select/rebuild the edited chunks. Inside a home ditch the floor is a full
+    // 1.5 m down, with a sharp bank; its own drawing supplies the walls and floor between those samples.
+    site = Object.freeze({...next, homeDitches,
+      heightAt(x,z) {
+        return homeDitches.some(row => x > row.x && x < row.x+row.size && z > row.z && z < row.z+row.size)
+          ? -HOME_DIG.depth : next.heightAt(x,z);
+      }});
     ground.setSiteGround(site);
     // Preserve the Rats' Nest drain while changing another site's surface.
     if (ids.includes('rats-nest')) {

@@ -368,7 +368,8 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       text('route-percent','');
       text('route-remaining',worldJob ? '' : arena.scoreText);
       text('route-lap',worldJob ? '' : 'ARENA');
-      text('route-section',worldJob ? (s.arena.worldJob.definition?.road ? `${s.arena.worldJob.definition.road.toUpperCase()} ROAD` : 'THE SCABLANDS') : 'THE SCRAPDOME');
+      text('route-section',worldJob ? (s.arena.worldJob.open?.parts?.home?.on && s.arena.worldJob.open.parts.home.timberRun?.atSawpit ? 'THE SAWPIT' : s.arena.worldJob.definition?.road ? `${s.arena.worldJob.definition.road.toUpperCase()} ROAD` : 'THE SCABLANDS') : 'THE SCRAPDOME');
+      if(worldJob)text('stage-name',s.arena.worldJob.open?.parts?.home?.on && s.arena.worldJob.open.parts.home.timberRun?.atSawpit ? 'The Sawpit' : app.duel.stageDef.name);
       ui['progress-fill'].style.transform=`scaleX(${arena.ambush ? arena.progress : clamp(1-arena.remainingSec/Math.max(1,s.arena.timeLimitSec))})`;
       text('race-position',String(arena.place).padStart(2,'0'));
       text('position-total',`/${String(arena.field).padStart(2,'0')}`);
