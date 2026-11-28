@@ -79,6 +79,7 @@ export const pageFunctions = {
     if (next && usable(next)) { next.click(); return 'continued'; }
     return null;
   },
+  talkPhase: () => document.querySelector('.story-talk:not([hidden])')?.dataset.phase ?? 'none',
   outcome: end => {
     const {open} = window.__qaApp.duel.state.arena.worldJob;
     return open.world.open.threads.runaway.end === end &&
@@ -100,14 +101,16 @@ export async function run(context) {
   const wait = (name, ...values) => context.waitFor(pageSource(name, ...values), name, 120000)
     .catch(async error => { throw await where(error, name, values); });
   const choose = async words => {
+    const trail = [];
     for (let step = 0; step < 40; step++) {
       const done = await evaluate('talkStep', words);
+      trail.push(done + ':' + await evaluate('talkPhase'));
       if (done === 'chose') return evaluate('advance', .15);
       await evaluate('advance', .05);
       await wait('talkReady');
     }
     const heard = await context.evaluate(`document.querySelector('.story-talk:not([hidden])')?.innerText ?? null`).catch(() => null);
-    throw Error('The conversation never offered ' + words + '. On screen: ' + JSON.stringify(heard));
+    throw Error('The conversation never offered ' + words + '. On screen: ' + JSON.stringify(heard) + ' Steps: ' + trail.join(' '));
   };
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=' + world.seed + '&harness=open-runaway');
   await wait('memoryMenu');

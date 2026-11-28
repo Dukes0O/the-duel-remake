@@ -11,6 +11,8 @@ export async function run(c) {
   await c.waitFor('window.__qaApp?.duel.state.status==="menu"','menu',60000);
   const ember=`a.profile={...a.profile,wasteland:{...a.profile.wasteland,version:1,discoveredGate:true},story:{...a.profile.story,ember:{...(a.profile.story?.ember||{}),read:true,jobs:${SIX}}}};a._saveProfile();`;
   await c.evaluate(`(()=>{const a=window.__qaApp;if(!window.name.startsWith('__duel_qa_tab_v2:'))throw Error('memory-only storage missing');${ember}})()`);
+  // The menu shows the Wasteland button on its next draw after the profile changes; a busy laptop can click before that draw.
+  await c.waitFor('(()=>{const b=document.querySelector("#wasteland-visit");return !!b&&!b.hidden&&!b.disabled})()','the Wasteland button',30000);
   await click(c,'#wasteland-visit');
   await c.waitFor('window.__qaApp?.isYardHomeActive?.()','yard',60000);
   await c.evaluate(`(()=>{const a=window.__qaApp;${ember}})()`);
