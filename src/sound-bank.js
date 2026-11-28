@@ -71,7 +71,7 @@ export const SOUND_BANK = {
     'home.drill.jam': 'drill-jam', 'home.drill.water': 'drill-water',
   }).map(([name, source]) => {
     const [frequency, type, duration] = DIG_MACHINE_TONES[source];
-    return [name, cue('vehicle', {flag: 'home-ground', layers: [tone(frequency, duration, 0.06, type)]})];
+    return [name, cue('vehicle', {flag: 'home-ground', limit: 1, layers: [tone(frequency, duration, 0.06, type)]})];
   })),
   // The Deep adapter lazy-loads these only during a submerged visit.
   // The helicopter (docs/HELICOPTER.md): radio lines, rotor and cable sounds, behind its switch.
@@ -949,6 +949,103 @@ SOUND_BANK['warlord.nitroTell'] = cue('weapons', {
   flag: 'blackiron', files: SOUND_BANK['weapon.nitro.start'].files,
   volume: .7, priority: 75, limit: 1,
 });
+// HOME-SOUND: short CC0 recordings; the catalog keeps the cuts, mix and credits.
+// These are event sounds, including the ten-second Sawpit visit, never unattended loops.
+for (const [id, file, bus, volume] of [
+  ['home.hen.cluck', 'hen-cluck', 'ambience', .65],
+  ['home.hen.lay', 'hen-lay', 'ambience', .7],
+  ['home.box.up', 'box-up', 'impacts', .75],
+  ['home.shed.door', 'shed-door', 'impacts', .7],
+  ['home.eat', 'eat', 'interface', .65],
+  ['foot.sprint', 'sprint', 'vehicle', .8],
+  ['home.fence.hammer', 'fence-hammer', 'impacts', .8],
+  ['home.timber.sawpit', 'sawpit', 'ambience', .55],
+]) SOUND_BANK[id] = cue(bus, {flag: 'home-ground', file: `home-ground/${file}.ogg`, volume, limit: 1});
+// Small interface gestures suit tones: a ripe pot, a change of view and power fading or pairing.
+SOUND_BANK['home.pot.glow'] = cue('interface', {flag: 'home-ground', volume: .22, limit: 1,
+  layers: [tone(540, .12, .25, 'sine', 0, 760)]});
+SOUND_BANK['home.view.up'] = cue('interface', {flag: 'home-ground', volume: .16, limit: 1,
+  layers: [tone(220, .16, .2, 'sine', 0, 440)]});
+SOUND_BANK['home.view.down'] = cue('interface', {flag: 'home-ground', volume: .16, limit: 1,
+  layers: [tone(440, .16, .2, 'sine', 0, 220)]});
+SOUND_BANK['home.power.end'] = cue('interface', {flag: 'home-ground', volume: .2, limit: 1,
+  layers: [tone(360, .3, .2, 'sine', 0, 180)]});
+SOUND_BANK['home.power.pair'] = cue('interface', {flag: 'home-ground', volume: .22, limit: 1,
+  layers: [tone(440, .25, .2), tone(660, .25, .16, 'sine', .08)]});
+// Source cue, Home Ground gain, optional bus. Keep sources intact and replace their
+// owning switch and repeat limit. A motor or water loop becomes one bounded event.
+export const HOME_SOUND_ALIASES = Object.freeze({
+  'home.raidout.plan': ['story.ledger.open', .18],
+  'home.raidout.go': ['machine.engine', .3],
+  'home.raidout.seen': ['night.whistle', .33],
+  'home.raidout.crate': ['bowl.weapon.pick', .65, 'impacts'],
+  'home.raidout.chase': ['rider.breaks-off', .4],
+  'home.raidout.home': ['town.gate.bell', .25],
+  'home.order.new': ['town.bell', .24],
+  'home.order.filled': ['bowl.crush.chain', .65, 'interface'],
+  'home.folk.arrive': ['foot.sprint', .55],
+  'home.folk.greet': ['story.talk.line', .24],
+  'home.hut.stage': ['home.box.up', .65],
+  'home.mast.call': ['night.whistle', .4],
+  'home.pump.motor': ['machine.engine', .18],
+  'home.crossbow': ['weapon.crossbow.fire', .8],
+  'home.dig.bite': ['machine.dig', .28],
+  'home.dig.dump': ['machine.tip', .32],
+  'home.dig.tear': ['bowl.wall.scrape', .7, 'impacts'],
+  'home.dig.ditch': ['machine.dig', .24],
+  'home.pond.fill': ['town.fill', .35],
+  'home.bed.plant': ['world.muddy-hollow-mud', .5],
+  'home.bed.harvest': ['home.eat', .45],
+  'home.glass.stage': ['home.box.up', .55],
+  'home.power.protein': ['home.pot.glow', .22],
+  'home.fence.up': ['heli.bucket.dent', .35, 'impacts'],
+  'home.piece.lift': ['heli.cable.creak', .35],
+  'home.gate.hang': ['bowl.hook.clang', .65, 'impacts'],
+  'home.place.refused': ['heli.fuel.low', .25],
+  'foot.burst': ['foot.sprint', 1],
+  'foot.burst.spent': ['home.power.end', .18],
+  'home.mark.set': ['map.pin', .3],
+  'home.mark.clear': ['heli.radio.click', .3],
+  'home.egg.gather': ['home.box.up', .3, 'interface'],
+  'home.box.full': ['town.bell', .18],
+  'home.board.read': ['bowl.card.open', .65],
+  'home.crate.open': ['bowl.weapon.pick', .65, 'impacts'],
+  'home.load.on': ['home.box.up', .8],
+  'home.load.off': ['heli.setdown.thud', .65, 'impacts'],
+  'home.coop.stage': ['home.box.up', .65],
+  'home.shed.stage': ['home.box.up', .75],
+  'home.hens.roost': ['home.hen.cluck', .4],
+  'home.crew.arrive': ['foot.sprint', .55],
+  'home.crew.hammer': ['home.fence.hammer', .55],
+  'home.crew.done': ['town.gate.bell', .25],
+  'home.raid.call': ['night.whistle', .4],
+  'home.raid.bike': ['rider.breaks-off', .5],
+  'home.raid.ram': ['vehicle.crash.recorded', 1.2],
+  'home.fence.fall': ['world.fence.snap', .5],
+  'home.tower.climb': ['heli.cable.creak', .4],
+  'home.raid.won': ['rider.won', .35],
+  'home.raid.lost': ['rider.surrounded', .35],
+  'home.loot.on': ['bowl.weapon.pick', .75, 'impacts'],
+  'home.loot.off': ['heli.setdown.thud', .65, 'impacts'],
+  'home.carters.go': ['machine.engine', .24],
+  'home.carters.back': ['town.gate.bell', .25],
+  'home.pump.fit': ['bowl.weapon.pick', .55, 'impacts'],
+  'home.tank.fill': ['town.fill', .35],
+  'home.power.spinach': ['crew.grapple.launch', .13, 'interface'],
+  'home.power.sight': ['deep.sonar', .14, 'interface'],
+  'home.power.iron': ['heli.bucket.dent', .28, 'interface'],
+  'home.power.stink': ['deep.lift-cancel', .16, 'interface'],
+  'home.timber.setout': ['machine.engine', .3],
+  'home.timber.crew': ['foot.sprint', .55],
+  'home.timber.ford': ['deep.splash', .4],
+  'home.timber.toll': ['night.whistle', .33],
+  'home.timber.trade': ['home.box.up', .65],
+  'home.timber.home': ['town.gate.bell', .25],
+});
+for (const [id, [source, volume, bus]] of Object.entries(HOME_SOUND_ALIASES)) {
+  const original = SOUND_BANK[source];
+  SOUND_BANK[id] = {...original, flag: 'home-ground', volume, bus: bus ?? original.bus, limit: 1, loop: false};
+}
 export const ENGINE_BANDS = Object.values(SOUND_BANK)
   .filter((c) => c.rpm != null)
   .map((c) => ({ key: c.sample, rpm: c.rpm, toneHz: c.toneHz }));

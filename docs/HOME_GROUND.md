@@ -325,6 +325,102 @@ usable directly. Each six-second building stage keeps its progress through a rel
 a progress bar beside the build prompt. News shows at most five distinct sentences, newest events first. Arrival
 news includes tanks that filled and crops that ripened. The digger's cab has its own key card.
 
+### Home Ground sound register (HOME-SOUND)
+
+All 84 declared cues are registered behind `home-ground`: 71 aliases (five existing drill aliases), eight recorded
+recipes and five new tone gestures. Each cue has one voice at most. Repeats retire the earlier voice through the
+existing mixer. Water, engines and Sawpit ambience are bounded events; no new loop or stop hook is needed.
+The eight runtime Ogg files are the only new audio files the game loads. The catalog holds each source credit,
+download URL, source hash and complete recipe for the existing `renderTake` renderer in
+`tools/audio/build-bowl-crush.mjs`. Sources stay in the external library when rebuilding.
+
+| Cue | Sound |
+| --- | --- |
+| `foot.burst` | Alias of `foot.sprint` |
+| `foot.burst.spent` | Alias of `home.power.end` |
+| `foot.sprint` | CC0 gravel footstep with gear (Ali_6868, 384887) |
+| `home.bed.harvest` | Alias of `home.eat` |
+| `home.bed.plant` | Alias of `world.muddy-hollow-mud` |
+| `home.board.read` | Alias of `bowl.card.open` |
+| `home.box.full` | Alias of `town.bell` |
+| `home.box.up` | CC0 wooden box landing (danlucaz, 500283) |
+| `home.carters.back` | Alias of `town.gate.bell` |
+| `home.carters.go` | Alias of `machine.engine` |
+| `home.coop.stage` | Alias of `home.box.up` |
+| `home.crate.open` | Alias of `bowl.weapon.pick` |
+| `home.crew.arrive` | Alias of `foot.sprint` |
+| `home.crew.done` | Alias of `town.gate.bell` |
+| `home.crew.hammer` | Alias of `home.fence.hammer` |
+| `home.crossbow` | Alias of `weapon.crossbow.fire` |
+| `home.dig.bite` | Alias of `machine.dig` |
+| `home.dig.ditch` | Alias of `machine.dig` |
+| `home.dig.dump` | Alias of `machine.tip` |
+| `home.dig.tear` | Alias of `bowl.wall.scrape` |
+| `home.drill.grind` | Alias of `drill-gravel` |
+| `home.drill.jam` | Alias of `drill-jam` |
+| `home.drill.lower` | Alias of `drill-feed` |
+| `home.drill.rock` | Alias of `drill-rock` |
+| `home.drill.water` | Alias of `drill-water` |
+| `home.eat` | CC0 two small crunches (qubodup, 816237) |
+| `home.egg.gather` | Alias of `home.box.up` |
+| `home.fence.fall` | Alias of `world.fence.snap` |
+| `home.fence.hammer` | CC0 short anvil strike (michorvath, 270588) |
+| `home.fence.up` | Alias of `heli.bucket.dent` |
+| `home.folk.arrive` | Alias of `foot.sprint` |
+| `home.folk.greet` | Alias of `story.talk.line` |
+| `home.gate.hang` | Alias of `bowl.hook.clang` |
+| `home.glass.stage` | Alias of `home.box.up` |
+| `home.hen.cluck` | CC0 hen cluck (MBPL, 668805) |
+| `home.hen.lay` | CC0 second hen cluck (MBPL, 668804) |
+| `home.hens.roost` | Alias of `home.hen.cluck` |
+| `home.hut.stage` | Alias of `home.box.up` |
+| `home.load.off` | Alias of `heli.setdown.thud` |
+| `home.load.on` | Alias of `home.box.up` |
+| `home.loot.off` | Alias of `heli.setdown.thud` |
+| `home.loot.on` | Alias of `bowl.weapon.pick` |
+| `home.mark.clear` | Alias of `heli.radio.click` |
+| `home.mark.set` | Alias of `map.pin` |
+| `home.mast.call` | Alias of `night.whistle` |
+| `home.order.filled` | Alias of `bowl.crush.chain` |
+| `home.order.new` | Alias of `town.bell` |
+| `home.piece.lift` | Alias of `heli.cable.creak` |
+| `home.place.refused` | Alias of `heli.fuel.low` |
+| `home.pond.fill` | Alias of `town.fill` |
+| `home.pot.glow` | Soft rising sine pop |
+| `home.power.end` | Soft falling sine tone |
+| `home.power.iron` | Alias of `heli.bucket.dent` |
+| `home.power.pair` | Two soft sine notes |
+| `home.power.protein` | Alias of `home.pot.glow` |
+| `home.power.sight` | Alias of `deep.sonar` |
+| `home.power.spinach` | Alias of `crew.grapple.launch` |
+| `home.power.stink` | Alias of `deep.lift-cancel` |
+| `home.pump.fit` | Alias of `bowl.weapon.pick` |
+| `home.pump.motor` | Alias of `machine.engine` |
+| `home.raid.bike` | Alias of `rider.breaks-off` |
+| `home.raid.call` | Alias of `night.whistle` |
+| `home.raid.lost` | Alias of `rider.surrounded` |
+| `home.raid.ram` | Alias of `vehicle.crash.recorded` |
+| `home.raid.won` | Alias of `rider.won` |
+| `home.raidout.chase` | Alias of `rider.breaks-off` |
+| `home.raidout.crate` | Alias of `bowl.weapon.pick` |
+| `home.raidout.go` | Alias of `machine.engine` |
+| `home.raidout.home` | Alias of `town.gate.bell` |
+| `home.raidout.plan` | Alias of `story.ledger.open` |
+| `home.raidout.seen` | Alias of `night.whistle` |
+| `home.shed.door` | CC0 wooden door creak and rattle (kyles, 452600) |
+| `home.shed.stage` | Alias of `home.box.up` |
+| `home.tank.fill` | Alias of `town.fill` |
+| `home.timber.crew` | Alias of `foot.sprint` |
+| `home.timber.ford` | Alias of `deep.splash` |
+| `home.timber.home` | Alias of `town.gate.bell` |
+| `home.timber.sawpit` | CC0 hand saw, woodland birds and wind; ten-second visit (707527, 853112, 454072) |
+| `home.timber.setout` | Alias of `machine.engine` |
+| `home.timber.toll` | Alias of `night.whistle` |
+| `home.timber.trade` | Alias of `home.box.up` |
+| `home.tower.climb` | Alias of `heli.cable.creak` |
+| `home.view.down` | Quiet falling sine gesture |
+| `home.view.up` | Quiet rising sine gesture |
+
 ### Step 1 as built (HOME-GROUND-1, behind the switch `home-ground`)
 
 - The ground's north-west corner is `LAND.at('tin-town', -100, 100)`; it is 40 m square on a 2 m grid, 52 m from Tin

@@ -118,6 +118,14 @@ assert(
     SOUND_BANK['weapon.crossbow.fire'].limit,
 );
 assert(stopped > 0, 'old cues retire at the voice limit');
+// HOME-SOUND uses the existing mixer limit for every home event, including hens and hammers.
+for (const [id, cue] of Object.entries(SOUND_BANK).filter(([, row]) => row.flag === 'home-ground')) {
+  let retired = 0;
+  for (let n = 0; n < 12; n++) mixer.track(id, {stop: () => retired++});
+  assert.equal(cue.limit, 1, id);
+  assert.equal(mixer.voices.get(id).size, 1, `${id}: one repeating voice remains`);
+  assert.equal(retired, 11, `${id}: earlier repeats retire through the existing mixer`);
+}
 mixer.stopAll();
 assert.equal(
   [...mixer.voices.values()].reduce((n, set) => n + set.size, 0),
