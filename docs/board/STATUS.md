@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-11-28T21:17:57.006Z
+Observed at: 2026-11-28T21:42:30.395Z
 
-Observation commit: 03dc57e83ee359850c59a453d4951cd5b581016b
+Observation commit: bb611c0ef3be2a4343481788a09e4958ebc793a4
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 03dc57e83ee359850c59a453d4951cd5b581016b
+Integration HEAD: bb611c0ef3be2a4343481788a09e4958ebc793a4
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -89,11 +89,11 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 118,702,853 B | +193,552 B | 20,000,000 B |
-| Added bytes in last merge | 1,456,585 B | -560,441 B | 5,000,000 B |
+| Review `looks/` | 118,702,853 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 1,456,585 B | +0 B | 5,000,000 B |
 | All `public/` | 760,219,984 B | +0 B | unavailable |
-| Git objects | 1,175,766,016 B | +5,115,904 B | unavailable |
-| Lane folders | 0 | -2 | unavailable |
+| Git objects | 1,176,174,592 B | +0 B | unavailable |
+| Lane folders | 0 | +0 | unavailable |
 
 ## Backups
 
@@ -101,7 +101,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 0d3ddc8e512a300fefc3fcd4b393683099a1a8aa
 - Local main: missing
-- Local integration/wasteland: cad9035261401c8e382b6e2fcae34e825f3c0e94
+- Local integration/wasteland: b4d4ed7e282d7f683abb31efe232257471c2d9da
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -109,7 +109,7 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 0d3ddc8e512a300fefc3fcd4b393683099a1a8aa.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit cad9035261401c8e382b6e2fcae34e825f3c0e94.
+- Remote origin/integration/wasteland: matches local; cached commit b4d4ed7e282d7f683abb31efe232257471c2d9da.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.
 Issue: codex/bowl-batch3-fix: Git inspection failed (status): fatal: detected dubious ownership in repository at 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix' 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix/.git' is owned by: 	Kyle_Laptop/kyleb (S-1-5-21-3145047164-4149896009-1733930501-1001) but the current user is: 	Kyle_Laptop/CodexSandboxOffline (S-1-5-21-3145047164-4149896009-1733930501-1003) To add an exception for this directory, call:  	git config --global --add safe.directory C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix

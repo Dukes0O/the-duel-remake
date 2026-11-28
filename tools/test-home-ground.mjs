@@ -271,6 +271,10 @@ const homeOf = open => open.world.open.home;
   check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'a distant mark never scolds without a B press');
   out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true});
   equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'a refused B press explains the existing mark');
+  out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true}, 1);
+  equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'holding B at the same refused outline leaves time to read the sentence');
+  out = advance(out.open, {...groundPoint(14, 16), yaw: 0}, {build: true});
+  check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'moving a held B to another outline does not trigger another refusal');
   out = advance(out.open, {...groundPoint(16, 16), yaw: 0});
   check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'the refusal ends when B is released');
 

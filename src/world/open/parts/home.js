@@ -986,8 +986,11 @@ export const homePart = {
       record.builds.some(row => row.stage > (home.builds?.find(old => matchesBuild(old, row))?.stage ?? 0)) ||
       record.well?.pump && !home.well?.pump;
     if (built) next.builtAt = now;
-    const mayRefuse = pressed('build') && now - (next.builtAt ?? -Infinity) >= 1;
     const refusedReason = next.refusal ?? next.outline?.reason;
+    const refusedSlot = refusedReason ? JSON.stringify(next.outline?.piece ?? {kind: next.kind}) : null;
+    const mayRefuse = held.build && now - (next.builtAt ?? -Infinity) >= 1 &&
+      (pressed('build') || refusedSlot && state.refusedSlot === refusedSlot);
+    next.refusedSlot = mayRefuse ? refusedSlot : null;
     if (refusedReason && !mayRefuse) {
       if (next.prompt.startsWith(HOME_WORDS[refusedReason])) next.prompt = ['buildExists', 'wellExists'].includes(refusedReason)
         ? words('buildFind', {piece: refusedReason === 'wellExists' ? 'well' : next.kind}) : HOME_WORDS.buildClear;
