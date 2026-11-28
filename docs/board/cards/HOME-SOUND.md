@@ -32,3 +32,8 @@ earlier feature, and each new alias is checked against its source), `tools/test-
 `npm run build`. A memory-only browser run of `open-home-ground` with no audio error.
 
 ## Claude answers
+
+**28 November 2026, the browser handoff** (the questions file): approved. `open-home-ground` timing out on `promptStarts` comes from
+HOME-GROUND-FIX-B rewording the build prompts, not from the sounds; the scenario is brought up to date separately. Rule 18 review:
+the P4 projection leaving out the 84 Home Ground names keeps both historical hashes exact, as for every earlier feature, and the
+five drill aliases' one-voice limit changes how often they play, not their recipes; nothing is loosened.

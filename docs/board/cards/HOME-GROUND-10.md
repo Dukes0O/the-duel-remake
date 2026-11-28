@@ -45,3 +45,8 @@ Older versions load unchanged after the verified backup.
   independent review of the save. Claude judges the look and drives it.
 
 ## Claude answers
+
+**28 November 2026, the three picks** (the questions file): all approved. `bracedPanels` saved in the stack and placed first, so a
+lifted braced panel keeps its timber; one nullable `bracing` job on the crew's clock, a tower reserving six bundles on F, the
+flatbed taking them from the shed to beside the tower, no new crew job while one is pending; each ram a separate run (the buggy
+backs off and comes again), continuous contact counting once, partial damage kept on the panel until a repair or lift.
