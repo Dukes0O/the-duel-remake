@@ -417,7 +417,9 @@ export async function run(context) {
   await click('arena-yard');
   await wait('yardHome');
   const saved = await evaluate('savedHome');
-  if (JSON.stringify({...saved, lastSeen: 0}) !== JSON.stringify({...left, lastSeen: 0})) fail('The ground was not saved as he left it.', saved);
+  const differs = Object.keys({...saved, ...left}).filter(key => key !== 'lastSeen' && JSON.stringify(saved?.[key]) !== JSON.stringify(left?.[key]));
+  if (differs.length) fail('The ground was not saved as he left it.', {differs, saved: Object.fromEntries(differs.map(key => [key, saved?.[key]])),
+    left: Object.fromEntries(differs.map(key => [key, left?.[key]]))});
   if (!(await evaluate('clockOn', 2 * DAY) > 2 * DAY * 1000 - 5000)) fail('The page clock could not be put on two days.');
   await click('yard-cards');
   await click('story-open-roam');
