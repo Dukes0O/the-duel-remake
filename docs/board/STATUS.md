@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-11-28T16:06:52.722Z
+Observed at: 2026-11-28T19:49:16.347Z
 
-Observation commit: 684f168e06b277a649df2e151620eaf112e0988a
+Observation commit: 9bd994df06d2a2c10de61a77de9c2f5b5aaf3c44
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 684f168e06b277a649df2e151620eaf112e0988a
+Integration HEAD: 9bd994df06d2a2c10de61a77de9c2f5b5aaf3c44
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -34,29 +34,29 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/batch-3 | 22 | unknown | true | false | unknown |
 | codex/board-lines | 22 | unknown | true | false | unknown |
 | codex/bowl-art-rex | 22 | unknown | false | false | unknown |
-| codex/bowl-batch3-fix | 6 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix |
+| codex/bowl-batch3-fix | 6 | unknown | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix |
 | codex/bowl-course | 22 | unknown | true | false | unknown |
 | codex/bowl-freestyle-nights | 6 | unknown | true | false | unknown |
 | codex/bowl-hud | 7 | unknown | true | false | unknown |
 | codex/bowl-rivals-2 | 7 | unknown | true | false | unknown |
 | codex/car-art-bully | 22 | unknown | false | false | unknown |
 | codex/crew-story-join | 22 | unknown | true | false | unknown |
-| codex/home-ground-7 | 0 | true | false | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/home-ground-7 |
+| codex/home-ground-9 | 0 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/home-ground-9 |
 | codex/mule-rails | 22 | unknown | true | false | unknown |
 | codex/perf-high-night | 44 | unknown | false | false | unknown |
-| codex/qa-arena-shove-baseline | 22 | unknown | true | false | unknown |
-| codex/qa-drive-lesson-run-board | 22 | unknown | true | false | unknown |
-| codex/qa-ski-finish-timeout | 22 | unknown | true | false | unknown |
+| codex/qa-arena-shove-baseline | 23 | unknown | true | false | unknown |
+| codex/qa-drive-lesson-run-board | 23 | unknown | true | false | unknown |
+| codex/qa-ski-finish-timeout | 23 | unknown | true | false | unknown |
 | codex/rail-lines | 22 | unknown | true | false | unknown |
 | codex/rail-region | 21 | unknown | true | false | unknown |
-| codex/rail-steps | 21 | unknown | true | false | unknown |
-| codex/skin-waste | 22 | unknown | true | false | unknown |
-| codex/town-art-works | 18 | unknown | true | false | unknown |
+| codex/rail-steps | 22 | unknown | true | false | unknown |
+| codex/skin-waste | 23 | unknown | true | false | unknown |
+| codex/town-art-works | 19 | unknown | true | false | unknown |
 | codex/tunnel-trial | 22 | unknown | false | false | unknown |
 | codex/wild-art-city | 22 | unknown | false | false | unknown |
 | codex/wild-art-desert | 22 | unknown | false | false | unknown |
 | codex/wild-art-waste | 22 | unknown | false | false | unknown |
-| codex/ww-art-crew | 21 | unknown | true | false | unknown |
+| codex/ww-art-crew | 22 | unknown | true | false | unknown |
 | codex/ww-art-dam | 22 | unknown | true | false | unknown |
 | codex/ww-art-mule | 23 | unknown | false | false | unknown |
 | codex/ww-art-rail | 21 | unknown | true | false | unknown |
@@ -71,7 +71,6 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 22 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 22 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/home-ground-7 | unknown | 2026-11-28T08:48:59-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/HOME_GROUND.md, docs/board/cards/HOME-GROUND-7.md, docs/board/questions/HOME-GROUND-7.md, src/arena/modes/home-ground.js, src/world/open/content/home-folk.js |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 44 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 22 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 22 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
@@ -85,16 +84,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 752,787,319 B | +0 B | 250,000,000 B |
-| Wasteland models | 463,023,175 B | +424,100 B | 60,000,000 B |
+| Build `dist/` | 771,050,883 B | +18,263,564 B | 250,000,000 B |
+| Wasteland models | 463,023,175 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 118,509,301 B | +2,881,773 B | 20,000,000 B |
-| Added bytes in last merge | 2,017,026 B | +182,252 B | 5,000,000 B |
-| All `public/` | 760,219,984 B | +424,100 B | unavailable |
-| Git objects | 1,170,650,112 B | +17,955,840 B | unavailable |
-| Lane folders | 2 | +1 | unavailable |
+| Review `looks/` | 118,702,853 B | +193,552 B | 20,000,000 B |
+| Added bytes in last merge | 338,793 B | -1,678,233 B | 5,000,000 B |
+| All `public/` | 760,219,984 B | +0 B | unavailable |
+| Git objects | 1,174,735,872 B | +4,085,760 B | unavailable |
+| Lane folders | 0 | -2 | unavailable |
 
 ## Backups
 
@@ -102,7 +101,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 0d3ddc8e512a300fefc3fcd4b393683099a1a8aa
 - Local main: missing
-- Local integration/wasteland: 684f168e06b277a649df2e151620eaf112e0988a
+- Local integration/wasteland: 3e140108cb331dabc437b348920e7193dd6ca93c
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -110,6 +109,7 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 0d3ddc8e512a300fefc3fcd4b393683099a1a8aa.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 684f168e06b277a649df2e151620eaf112e0988a.
+- Remote origin/integration/wasteland: matches local; cached commit 3e140108cb331dabc437b348920e7193dd6ca93c.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.
+Issue: codex/bowl-batch3-fix: Git inspection failed (status): fatal: detected dubious ownership in repository at 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix' 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix/.git' is owned by: 	Kyle_Laptop/kyleb (S-1-5-21-3145047164-4149896009-1733930501-1001) but the current user is: 	Kyle_Laptop/CodexSandboxOffline (S-1-5-21-3145047164-4149896009-1733930501-1003) To add an exception for this directory, call:  	git config --global --add safe.directory C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix

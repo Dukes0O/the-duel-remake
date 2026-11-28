@@ -619,6 +619,9 @@ go into the real game after step 4.
 - Version 14 adds `timber` and `timberRuns: {done, lost, turned}`. Versions 1 to 13 remain readable; the existing
   verified backup gates an enabled upgrade. Every v13 field survives, and a failed backup leaves its bytes alone.
   Outing cargo is temporary. Neither real player saves nor the live game were used for the checks.
+- Save defaults and validation live in the Timber content module, which imports no outing or helicopter controller.
+  Loading a home record must not start the world-job registry. The outing uses the same 1.5-second fade timing
+  without importing the helicopter controller, so the independent story and helicopter entry points still load.
 - Cues: `home.timber.setout`, `.crew`, `.ford`, `.toll`, `.trade`, `.home`, `.sawpit` (birds, a saw and leaves).
   OPEN-SOUND selects their recordings. The first Sawpit picture and signature are in the step-9 look note.
 
