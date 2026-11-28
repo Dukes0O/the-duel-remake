@@ -277,10 +277,15 @@ export async function run(context) {
   // ---- The lane: a panel across it is refused, with a sentence. --------------------------------------------------
   if (await walk(point(10.5, 5.8), .2) > .4) fail('He could not walk into the lane.');
   await evaluate('face', Math.PI);
-  await tap('KeyB');
-  if ((await home()).outline?.mode !== 'refused') fail('A panel across the lane was not refused.');
+  // HOME-GROUND-FIX-B: a refusal sentence shows only while B is held on the refused place, so B stays down through the reading.
+  await key('keyDown', 'KeyB');
+  await evaluate('advance', .1);
+  await wait('framesDrawn');
+  if ((await home()).outline?.mode !== 'refused') fail('A panel across the lane was not refused.', (await home()).outline);
   await wait('promptStarts', HOME_WORDS.lane);
-  await hold('KeyB', 3.3);
+  await evaluate('advance', 3.3);
+  await key('keyUp', 'KeyB');
+  await evaluate('advance', .05);
   if ((await home()).record.pieces.length !== 1) fail('Holding B across the lane built something.');
 
   // ---- The whole edge, a panel at a time. ------------------------------------------------------------------------
