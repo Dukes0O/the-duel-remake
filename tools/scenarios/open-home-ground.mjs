@@ -71,6 +71,15 @@ export const pageFunctions = {
     const hen = window.__qaApp.duel.state.arena.worldJob.open.parts.home.flock[index];
     return hen ? {x: hen.x, z: hen.z, mode: hen.mode} : null;
   },
+  // The conversation's window and the HUD are drawn on the page's own frames, so after the rules move the page waits for two frames
+  // before it is read or pressed (a loaded laptop showed the old line for seconds).
+  framesDrawn: () => {
+    const frames = window.__qaFrames ??= (() => { const count = {drawn: 0, seen: 0}; const tick = () => { count.drawn++; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); return count; })();
+    if (frames.drawn < frames.seen + 2) return false;
+    frames.seen = frames.drawn;
+    return true;
+  },
   talk: () => {
     const talk = document.querySelector('.story-talk:not([hidden])');
     return talk ? {phase: talk.dataset.phase, words: talk.textContent} : null;
@@ -181,9 +190,10 @@ export async function run(context) {
   await key('keyDown', 'KeyF');
   await evaluate('advance', .2);
   await key('keyUp', 'KeyF');
+  await wait('framesDrawn');
   const opening = await evaluate('talk');
   if (!opening?.words.includes('bare patch of ground')) fail('F beside Auntie Solder did not open her talk about the ground.', opening);
-  for (let n = 0; n < 8 && (await evaluate('talk'))?.phase !== 'options'; n++) { await tap('Space'); await evaluate('advance', .3); }
+  for (let n = 0; n < 8 && (await evaluate('talk'))?.phase !== 'options'; n++) { await tap('Space'); await evaluate('advance', .3); await wait('framesDrawn'); }
   if ((await evaluate('talk'))?.phase !== 'options') fail('The talk did not reach its answer.');
   await tap('Digit1');
   await evaluate('advance', .3);
@@ -355,7 +365,7 @@ export async function run(context) {
   await evaluate('advance', .2);
   await key('keyUp', 'KeyF');
   await wait('talkShows', 'two hens');
-  for (let n = 0; n < 16 && (await evaluate('talk'))?.phase !== 'options'; n++) { await tap('Space'); await evaluate('advance', .3); }
+  for (let n = 0; n < 16 && (await evaluate('talk'))?.phase !== 'options'; n++) { await tap('Space'); await evaluate('advance', .3); await wait('framesDrawn'); }
   if ((await evaluate('talk'))?.phase !== 'options') fail('The talk with Moss did not reach its answer.', await evaluate('talk'));
   await tap('Digit1');
   await evaluate('advance', .3);
