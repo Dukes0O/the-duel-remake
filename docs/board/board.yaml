@@ -1106,6 +1106,18 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-7B.md"
 
+  - id: HOME-GROUND-8
+    title: "Home Ground step 8: a raid of his own on the Rats' Nest, loud or at night, with friends"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["HOME-GROUND-7B"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-8.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
