@@ -319,6 +319,12 @@ go into the real game after step 4.
 10. Levels, a building at a time as each is drawn, now that there is timber.
 11. Act 3 on top.
 
+G reveals coop and shed after a nest box, the tower after a coop, the well after a tower, the tank after its pump,
+beds after a tank, the greenhouse after a bed, and huts after a greenhouse (HOME-GROUND-FIX-B). Existing marks remain
+usable directly. Each six-second building stage keeps its progress through a release shorter than two seconds, with
+a progress bar beside the build prompt. News shows at most five distinct sentences, newest events first. Arrival
+news includes tanks that filled and crops that ripened. The digger's cab has its own key card.
+
 ### Step 1 as built (HOME-GROUND-1, behind the switch `home-ground`)
 
 - The ground's north-west corner is `LAND.at('tin-town', -100, 100)`; it is 40 m square on a 2 m grid, 52 m from Tin
@@ -450,7 +456,7 @@ go into the real game after step 4.
 - Version 7 preserves versions 1 to 6 and adds `well: {i, j, depth, water, pump}` (or null), a tank load, and
   tank builds with `litres` and `filled` (the last counted real second, or null). The verified career backup gates
   migration. The disabled switch leaves earlier records unchanged.
-- A finished coop unlocks the borrowed drill outing and G's one-cell well mark. The existing tracked rig and
+- A finished coop unlocks the borrowed drill outing; a finished tower opens G's one-cell well mark. The tracked rig and
   drill view are reused. B lowers its mast within 1.5 m of the mark; Space feeds, W with Space feeds hard, and S
   clears a rock jam. Water and layers come from `drillSite` at whole metres. Cutting uses one third of the shared
   drill's time for a roughly three-minute well. Leaving saves depth; the real clock never drills for him.
@@ -466,9 +472,9 @@ go into the real game after step 4.
 
 ### Step 5B as built (HOME-GROUND-5B, behind the switch `home-ground`)
 
-- G offers six 1 by 2 garden beds after the first coop. Hold B for 2.5 seconds to use Auntie Solder's old timber.
+- G offers six 1 by 2 garden beds after the first tank. Hold B for 2.5 seconds to use Auntie Solder's old timber.
   F plants the next available seed, rotating spinach, carrots and beans; F harvests a ripe crop into `vegetables`.
-- The 3 by 3 greenhouse uses the existing flatbed load, four six-second stages (base, frame, glass, door), and the
+- After the first bed, the 3 by 3 greenhouse uses the existing flatbed load, four six-second stages (base, frame, glass, door), and the
   crew's one-hour job after the first is built. Six pots take fire peppers or jumping beans, each needing 12 hours.
   The glass doorway stays open. Code-drawn stems and creased leaves grow from sprouts, with a faint glow when ripe.
 - Crops use `ripen` and the existing supplied clock, including the three-day cap. A tank within 12 metres must have
@@ -541,7 +547,7 @@ go into the real game after step 4.
   plants, machines, digging, cargo and crew work stay. The disabled switch never upgrades a home.
 - Existing good story endings and their marks unlock each invitation. Slack may also come from a safe haven,
   provided the player did not tell Clinker where he went. No storyline was changed. The news board
-  gives the person's own sentence. Build a 2 by 2 hut with the flatbed and four coop-style stages, then press F
+  gives the person's own sentence. After the first greenhouse, G offers a 2 by 2 hut. Build it with the flatbed and four coop-style stages, then press F
   at the board to assign it. Later huts use the taught crew's thirty-minute job. An assigned hut stays standing.
 - The existing people mover brings residents from their posts, through the home gate, to their huts. Arrival is
   saved on reaching the hut. Their old posts stand empty. They keep their work places by day and go inside at dark.

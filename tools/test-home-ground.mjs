@@ -9,6 +9,8 @@ import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.
 import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
   stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
 import {TIMBER, TIMBER_CUES, sawpitSolids} from '../src/world/open/content/home-timber.js';
+import {footCarDirection} from '../src/combat-hud.js';
+import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {coopBoxes} from '../src/world/open/home-rule.js';
 import {HOME_CROPS, HOME_EXTRA_FOODS} from '../src/world/open/content/home-ground.js';
 import {buildBed, bedRefusal, cropInLand, plantCrop, harvestCrop, packTin, eatFromTin, stepHomePowers, powerStrength,
@@ -235,6 +237,146 @@ function run(open, view, seconds) {
 }
 const cues = events => events.filter(event => event.type === 'homeCue').map(event => event.cue);
 const homeOf = open => open.world.open.home;
+
+// HOME-GROUND-FIX-B: prompts answer a press, progress survives a short release, and choices follow the work.
+{
+  const world = newWorld({seed: 5, night: 2});
+  const land = home => openLand({...world, open: {...world.open, home}});
+  const advance = (open, me, keys = {}, seconds = DT, extra = {}) => stepOpenLand(open, viewOf(me, keys, extra), seconds, parts);
+  const ready = buildBox(giveHens(newHome('Clear words', 1000)), {i: 3, j: 3});
+  const coop = {kind: 'coop', i: 2, j: 8, turn: 0, stage: 0};
+  const marked = markBuild(ready, coop), me = {...groundPoint(2.5, 7), yaw: 0};
+  let open = land({...marked, loads: {...marked.loads, coop: {i: coop.i, j: coop.j}}});
+  open = advance(open, me).open;
+  open.parts.home.kind = 'coop';
+  let out = advance(open, me, {build: true}, 3);
+  check(out.open.parts.home.outline.progress > .49 && out.open.parts.home.outline.progress < .51,
+    'three seconds of hammering visibly fills half the stage');
+  let brief = advance(open, me, {build: true}, .1);
+  brief = advance(brief.open, me, {}, .1);
+  equal(brief.open.parts.home.hammer.seconds, .1, 'even a brief first hold keeps its progress through a short release');
+  const hud = worldHudModel({worldJob: {...out.open, open: out.open, job: {steps: [{kind: 'roam'}], stepIndex: 0}}});
+  equal(hud.home.buildProgress, out.open.parts.home.outline.progress, 'the HUD exposes the same visible stage progress');
+  out = advance(out.open, me, {}, 1.9);
+  equal(out.open.parts.home.hammer.seconds, 3, 'a release under two seconds keeps the work');
+  out = advance(out.open, me, {build: true}, 3);
+  equal(homeOf(out.open).builds[0].stage, 1, 'resuming completes the same six-second stage');
+  out = advance(out.open, me, {build: true}, 3);
+  out = advance(out.open, me, {}, 2.1);
+  equal(out.open.parts.home.hammer, null, 'a longer release clears unfinished stage progress');
+
+  open = advance(land(marked), {...groundPoint(16, 16), yaw: 0}).open;
+  open.parts.home.kind = 'coop';
+  out = advance(open, {...groundPoint(16, 16), yaw: 0});
+  check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'a distant mark never scolds without a B press');
+  out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true});
+  equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'a refused B press explains the existing mark');
+  out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true}, 1);
+  equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'holding B at the same refused outline leaves time to read the sentence');
+  out = advance(out.open, {...groundPoint(14, 16), yaw: 0}, {build: true});
+  check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'moving a held B to another outline does not trigger another refusal');
+  out = advance(out.open, {...groundPoint(16, 16), yaw: 0});
+  check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'the refusal ends when B is released');
+
+  const bedMe = {...groundPoint(15, 12), yaw: 0};
+  open = advance(land(ready), bedMe).open; open.parts.home.kind = 'bed';
+  out = advance(open, bedMe, {build: true}, 2.6);
+  equal(homeOf(out.open).beds.length, 1, 'the garden bed succeeds');
+  out = advance(out.open, bedMe, {}, .1);
+  out.open.parts.home.kind = 'coop';
+  out = advance(out.open, bedMe, {build: true}, .1);
+  check(!cues(out.events).includes(HOME_CUES.refused), 'a successful build has a full second free of refusal cues');
+  check(!Object.values(HOME_WORDS).filter(text => text === HOME_WORDS.onTop || text === HOME_WORDS.buildExists)
+    .includes(out.open.parts.home.prompt), 'a successful build has no refusal sentence in its first second');
+
+  const choices = home => {
+    let outing = advance(land(home), me).open;
+    const kinds = new Set();
+    for (let n = 0; n < 16; n++) {
+      outing = advance(outing, me, {piece: true}).open; kinds.add(outing.parts.home.kind);
+      outing = advance(outing, me).open;
+    }
+    return kinds;
+  };
+  let kinds = choices(ready);
+  check(kinds.has('coop') && kinds.has('shed') && !kinds.has('tower') && !kinds.has('hut') && !kinds.has('well'),
+    'nest boxes offer only the coop and shed as first buildings');
+  let firstCoop = markBuild(ready, coop);
+  firstCoop = {...firstCoop, loads: {...firstCoop.loads, coop: {i: coop.i, j: coop.j}}};
+  for (let n = 0; n < 4; n++) firstCoop = raiseBuild(firstCoop, coop);
+  kinds = choices(firstCoop);
+  check(kinds.has('tower') && !kinds.has('well') && !kinds.has('greenhouse') && !kinds.has('hut'),
+    'a finished coop offers the tower before the later steps');
+  const tower = {...firstCoop, builds: [...firstCoop.builds, {kind: 'tower', i: 13, j: 7, turn: 0, stage: 4}]};
+  check(choices(tower).has('well') && !choices(tower).has('tank'), 'the tower opens the well, and the pump still gates the tank');
+  const pumped = {...tower, well: {i: 15, j: 12, depth: 10, water: 10, pump: true}};
+  check(choices(pumped).has('tank') && !choices(pumped).has('bed'), 'the pump opens the tank before garden beds');
+  const tank = {kind: 'tank', i: 15, j: 14, turn: 0, stage: 4, litres: 1, filled: 1000};
+  const watered = {...pumped, builds: [...pumped.builds, tank]};
+  check(choices(watered).has('bed') && !choices(watered).has('greenhouse'), 'a tank opens beds before the greenhouse');
+  const planted = {...watered, beds: [{i: 13, j: 15, turn: 0, crop: 'spinach', grown: 0}]};
+  check(choices(planted).has('greenhouse') && !choices(planted).has('hut'), 'a bed opens the greenhouse before huts');
+  const glass = {kind: 'greenhouse', i: 2, j: 14, turn: 0, stage: 0};
+  let settled = markBuild(planted, glass);
+  settled = {...settled, loads: {...settled.loads, greenhouse: {i: glass.i, j: glass.j}}};
+  for (let n = 0; n < 4; n++) settled = raiseBuild(settled, glass);
+  check(choices(settled).has('hut'), 'a greenhouse opens the next step with huts');
+
+  const panel = {kind: 'panel', i: 2, j: 8, axis: 'x', down: true};
+  for (const metres of [3, 4, 5]) {
+    const at = pieceInLand(panel), walker = {x: at.x, z: at.z - metres, yaw: 0};
+    out = advance(land({...ready, pieces: [panel]}), walker, {build: true});
+    check(!homeOf(out.open).pieces[0].down, 'a hammer tap stands a panel up from ' + metres + ' metres');
+  }
+  const away = advance(land(planted), null, {}, DT, {homeClock: 1000 + 14 * 3600});
+  const news = boardLines(away.open.parts.home.opened, homeOf(away.open));
+  check(news.some(line => line.includes('tank filled while you were gone')), 'arrival news names the newly full tank');
+  check(news.some(line => line.includes('spinach ripened while you were gone')), 'arrival news names the newly ripe crop');
+  const crowded = boardLines({news: ['The latest raid ended.', 'The previous job ended.', 'The latest raid ended.'],
+    ...away.open.parts.home.opened}, {...settled, eggs: 0, scrap: 0, moreSeeds: true});
+  check(crowded.length <= 5 && new Set(crowded).size === crowded.length, 'even a busy news board has at most five distinct lines');
+  equal(crowded[0], 'The latest raid ended.', 'the latest event leads the board');
+  check(!crowded.some(line => /0 portions|no eggs|empty|0 scrap/.test(line)), 'news leaves empty stores out');
+  const sameVisit = advance(away.open, null, {}, 1);
+  equal(boardLines(sameVisit.open.parts.home.opened, homeOf(sameVisit.open)).filter(line => line.includes('while you were gone')), news.filter(line => line.includes('while you were gone')),
+    'arrival news remains stable while he reads it');
+}
+
+// Shed words and machine guidance remain read-only and short.
+{
+  const world = newWorld({seed: 5, night: 2});
+  const shed = {kind: 'shed', i: 2, j: 8, turn: 0, stage: 4};
+  let home = {...newHome('Lunch', 1000), builds: [shed]};
+  home = {...home, foods: {...home.foods, firePeppers: 1}, scrap: 4};
+  let open = openLand({...world, open: {...world.open, home}});
+  const me = {...buildingDoor(shed), yaw: Math.PI};
+  let out = stepOpenLand(open, viewOf(me, {}, {interact: true}), DT, parts);
+  check(out.requests.some(row => row.text?.includes(HOME_WORDS.eatingKeys)), 'the first packed lunch teaches the eating keys');
+  out = stepOpenLand(out.open, viewOf(me), DT, parts);
+  out = stepOpenLand(out.open, viewOf(me, {}, {interact: true}), DT, parts);
+  const read = out.requests.find(row => row.type === 'say' && row.text?.startsWith('Your shed'));
+  check(read?.text && !read.text.includes(HOME_WORDS.eatingKeys) && read.text.split('.').filter(Boolean).length === 2,
+    'a later shed visit has just the store sentence and lunch sentence');
+  check(!read.text.includes('0 portions') && !read.text.includes('0 eggs'), 'the shed omits empty goods');
+  for (const vehicle of ['flatbed', 'drill', 'excavator']) {
+    const gate = tinTownGateFor(LAND).gate, fighter = {...NIGHT_2_SITES.hearthFront.position, yaw: 0};
+    const car = {x: gate.x + 20, z: gate.z + 26};
+    const course = {groundAt: () => car};
+    const state = {fighter, onFoot: true, arena: {mode: 'world-job', worldJob: {
+      definition: {id: 'open-roam', vehicle}, open: {parts: {home: {on: true}}}, job: {steps: [{kind: 'roam'}], stepIndex: 0},
+    }}};
+    const snapshot = JSON.stringify(state), arrow = footCarDirection(course, state);
+    const degrees = (x, z) => Math.round(Math.atan2(x - fighter.x, z - fighter.z) * 180 / Math.PI);
+    equal(arrow.angle, degrees(gate.x, gate.z), vehicle + ' points through the gate from inside Tin Town');
+    equal(JSON.stringify(state), snapshot, 'drawing the truck arrow changes no rules');
+    state.fighter = {x: gate.x, z: gate.z + 2, yaw: 0};
+    equal(footCarDirection(course, state).angle, Math.round(Math.atan2(car.x - state.fighter.x, car.z - state.fighter.z) * 180 / Math.PI),
+      'outside the gate the arrow points to the truck');
+    state.arena.worldJob.open.parts.home.on = false; state.fighter = fighter;
+    equal(footCarDirection(course, state).angle, degrees(car.x, car.z), 'the disabled home feature keeps the ordinary car arrow');
+  }
+}
+
 const given = () => {
   let open = openLand();
   open = run(open, viewOf({x: 5980, z: 11, yaw: 0}, {}, {interact: true}), DT).open;
@@ -430,9 +572,10 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   open = {...open, world: applyEffects(open.world, {id: 'home-ground/test', effects: [{type: 'home', record: gated}]}).world};
   const me = {...groundPoint(10.5, 5.8), yaw: Math.PI};
   let out = run(open, viewOf(me, {build: true}), DT);
+  equal(out.open.parts.home.prompt, HOME_WORDS.lane, 'a refused B press explains why in a sentence');
   out = run(out.open, viewOf(me), DT);
   equal(out.open.parts.home.outline.mode, 'refused', 'the outline across the lane turns red');
-  equal(out.open.parts.home.prompt, HOME_WORDS.lane, 'and says why in a sentence');
+  equal(out.open.parts.home.prompt, HOME_WORDS.buildClear, 'releasing B offers the next action instead of a refusal');
   out = run(out.open, viewOf(me, {build: true}), 3.5);
   equal(homeOf(out.open).pieces.length, 1, 'holding B on a red outline builds nothing');
   check(cues(out.events).includes(HOME_CUES.refused), 'the refusal has its cue');
@@ -701,10 +844,10 @@ const memory = values => {
   check(!Object.hasOwn(CARS, 'flatbed') && !ARENA_FIELD.includes('flatbed'),
     'the flatbed is absent from the race cars and arena field');
   home = {...home, eggs: 31, hens: [{name: 'Clover', breed: 'tin-town-brown', due: 120}]};
-  check(boardLines({}, home).includes(shedWords(home)) && shedWords(home).startsWith('Your shed holds 31 eggs and 0 scrap.'), 'the board names both stores once the shed stands');
+  check(boardLines({}, home).includes(shedWords(home)) && shedWords(home) === 'Your shed holds 31 eggs.', 'the board names the nonempty shed store');
   const world = newWorld({seed: 5, night: 2}), door = buildingDoor(home.builds[1]);
   const out = run(openLand({...world, open: {...world.open, home}}), viewOf({...door, yaw: Math.PI}, {}, {interact: true}), DT);
-  check(out.requests.some(row => row.text === shedWords(home) + ' ' + tinWords(home)), 'one press at the shed door reads both stores');
+  check(out.requests.some(row => row.text === shedWords(home) + ' ' + tinWords(home, false)), 'one press at the shed door reads both stores');
   check(cues(out.events).includes(HOME_CUES.shedDoor), 'the shed door has its sound cue');
 }
 
@@ -1191,13 +1334,14 @@ const memory = values => {
   const coop = {kind: 'coop', i: 2, j: 8, turn: 0, stage: 0};
   home = markBuild(home, coop); home = {...home, loads: {...home.loads, coop: {i: 2, j: 8}}};
   for (let n = 0; n < 4; n++) home = raiseBuild(home, coop);
+  home = {...home, builds: [...home.builds, {kind: 'tower', i: 2, j: 14, turn: 0, stage: 4}]};
   const world = newWorld({seed: 42, night: 2});
   const land = saved => openLand({...world, open: {...world.open, home: saved}});
   const me = {...groundPoint(12.5, 10.6), yaw: 0};
   let out = run(land(home), viewOf(me, {}, {homeClock: 1000}), DT);
   out.open.parts.home.kind = 'tower';
   out = run(out.open, viewOf(me, {piece: true}, {homeClock: 1000}), DT);
-  equal(out.open.parts.home.kind, 'well', 'G offers the well after the completed coop');
+  equal(out.open.parts.home.kind, 'well', 'G offers the well after the completed tower');
   out = run(out.open, viewOf(me, {build: true}, {homeClock: 1000}), DT);
   check(homeOf(out.open).well?.water > 0, 'B marks a real seeded well');
   const marked = homeOf(out.open), at = wellInLand(marked.well);
@@ -1763,7 +1907,9 @@ const memory = values => {
   equal(waiting.home, flockHome, 'the first coop scoop waits while a hen is inside');
   check(waiting.state.evacuation && waiting.prompt === HOME_WORDS.digHens, 'the scoop asks the real flock to walk out first');
   const high = {...machine, jointAngles: {...machine.jointAngles, boom: .95}};
-  check(homeDigTarget(cellar, high, 'tear', () => 0).reason, 'a bucket high above the roof cannot work');
+  equal(homeDigTarget(cellar, high, 'tear', () => 0).reason, 'digLower', 'a bucket high above the roof asks for a lower boom');
+  const loweredHint = stepHomeDigger({...state, machine: high}, cellar, {...drive, homeDrillKeys: {}}, 0);
+  equal(loweredHint.prompt, HOME_WORDS.digLower, 'the digger prompt gives only the next lowering action');
   for (const version of [8, 9]) {
     const legacy = {...base, version, loads: {...base.loads}};
     delete legacy.loads.hut; delete legacy.folk; delete legacy.shown;

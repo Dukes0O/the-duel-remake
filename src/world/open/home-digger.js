@@ -5,7 +5,6 @@ import {createMachineState, machineToolPosition, stepMachine} from '../../machin
 import {machineLoadVolume, transferMachineLoad} from '../../machines/tools.js';
 import {machineMoveContact} from '../../machines/yard-solids.js';
 import {machineControlInput} from '../../input-contexts.js';
-import {DIG_MACHINE_CONTROLS} from '../../machines/controls-view.js';
 import {stepMover} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {HOME_CUES, HOME_DIG, HOME_WORDS} from './content/home-ground.js';
@@ -37,7 +36,7 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
   const top = kind === 'tear' && row ? ground + (row.kind === 'tower' ? row.stage >= 2 ? 4.4 : 2 :
     row.stage >= 2 ? row.kind === 'greenhouse' ? 3.1 : 2.5 : .25) : ground;
   const touches = tip.y <= top + definition.tools.bucket.radiusM && tip.y >= ground - HOME_DIG.depth - .8;
-  if (!reason && !touches) reason = 'digAim';
+  if (!reason && !touches) reason = tip.y > top + definition.tools.bucket.radiusM ? 'digLower' : 'digAim';
   return {kind, row, cell, tip, reason, key: `${kind}/${row && ['tear', 'cellar'].includes(kind) ? `${row.i}/${row.j}` : `${cell.i}/${cell.j}`}`};
 }
 
@@ -60,7 +59,7 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
   if (!driving || stepMover(before, machine, {solids: false}).blocked || machineMoveContact('excavator', before, machine, solids))
     machine = {...machine, x: before.x, z: before.z, heading: before.heading, speedMps: 0};
   const target = homeDigTarget(home, machine, state.kind), events = [];
-  let prompt = state.mode === 'drive' ? HOME_WORDS.digDrive : DIG_MACHINE_CONTROLS.excavator.words + ' ' + HOME_WORDS.digWork;
+  let prompt = state.mode === 'drive' ? 'Press B to stop and work the bucket.' : '';
   if (!driving || state.mode === 'drive') {
     return {home, state: {...state, machine, seconds: 0, targetKey: null, evacuation: null, target: null}, events, prompt: driving ? prompt : ''};
   }
@@ -77,7 +76,7 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
   const waiting = state.evacuation && flock.some(hen => within(toGrid(hen.x, hen.z), buildBounds(state.evacuation), .2));
   if (waiting) prompt = HOME_WORDS.digHens;
   else if (full) prompt = HOME_WORDS.digFull;
-  else prompt += ' ' + (target.reason ? HOME_WORDS[target.reason] : HOME_WORDS[{tear: 'digTear', ditch: 'digDitch', cellar: 'digCellar', pond: 'digPond'}[state.kind]]);
+  else prompt = (target.reason ? HOME_WORDS[target.reason] : HOME_WORDS[{tear: 'digTear', ditch: 'digDitch', cellar: 'digCellar', pond: 'digPond'}[state.kind]]);
   const working = keys.Space && !keys.KeyE && !full && !waiting && !target.reason && Math.abs(machine.speedMps) < .01;
   state.seconds = working ? (state.targetKey === target.key ? state.seconds : 0) + seconds : 0;
   state.targetKey = target.key;

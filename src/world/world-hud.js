@@ -169,7 +169,8 @@ export const TOWN_GATE_ARROW = Object.freeze({pastMetres: 2});
 function homeHudOf(worldJob) {
   const home = worldJob.open.parts.home, record = worldJob.open.world.open.home;
   const hen = Number.isSafeInteger(home.namingHen) ? record?.hens?.[home.namingHen] : null;
-  return {prompt: home.prompt || '', travelFade: timberFade(home.timberRun), burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
+  return {prompt: home.prompt || '', buildProgress: home.hammer ? home.outline?.progress ?? null : null,
+    diggerKeys: home.digger && home.drivingDigger ? home.digger.mode : null, travelFade: timberFade(home.timberRun), burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
     naming: home.naming === true, namingKey: home.naming === true ? home.namingKey || 'ground' : '',
     ask: hen ? HOME_WORDS.henAsk : HOME_WORDS.nameAsk, name: hen ? hen.name : record?.name ?? '',
     nameHint: hen ? HOME_WORDS.henNameHint : HOME_WORDS.nameHint, building: home.tool === 'hammer' || home.tool === 'wrench',
@@ -559,6 +560,10 @@ export function createWorldHud({host, app = null, picture = null}) {
   host.append(root);
   // HOME-GROUND-1: the ground's sentence, the burst bar and the box in which he names his ground.
   const homeLine = doc.createElement('div'); homeLine.className = 'world-hud-home'; homeLine.setAttribute('role', 'status'); homeLine.hidden = true;
+  const buildMeter = doc.createElement('progress'); buildMeter.className = 'world-hud-home-progress';
+  buildMeter.max = 1; buildMeter.hidden = true; buildMeter.setAttribute('aria-label', 'Building this stage');
+  const diggerKeys = doc.createElement('aside'); diggerKeys.className = 'world-hud-home-keys'; diggerKeys.hidden = true;
+  diggerKeys.setAttribute('aria-label', 'Digger keys');
   const travelFade = doc.createElement('div'); travelFade.className = 'world-hud-travel-fade'; travelFade.hidden = true;
   travelFade.setAttribute('aria-hidden', 'true'); root.append(travelFade);
   const burstGauge = doc.createElement('div'); burstGauge.className = 'world-hud-burst'; burstGauge.hidden = true;
@@ -568,9 +573,9 @@ export function createWorldHud({host, app = null, picture = null}) {
   // HOME-GROUND-2: the board at the gate, in three or four sentences.
   const boardCard = doc.createElement('section'); boardCard.className = 'world-hud-board'; boardCard.hidden = true;
   boardCard.setAttribute('role', 'status'); boardCard.setAttribute('aria-label', 'The board at your gate');
-  root.append(homeLine, burstGauge, nameBox, boardCard);
+  root.append(homeLine, buildMeter, diggerKeys, burstGauge, nameBox, boardCard);
   const nameInput = nameBox.querySelector('input'), nameAsk = nameBox.querySelector('b'), nameHint = nameBox.querySelector('p'), burstBar = burstGauge.querySelector('i');
-  let naming = '', boardText = '';
+  let naming = '', boardText = '', diggerMode = null;
   nameBox.addEventListener('submit', event => {
     event.preventDefault();
     if (app?.duel?.homeNameInput(nameInput.value)) nameInput.blur();
@@ -710,6 +715,19 @@ export function createWorldHud({host, app = null, picture = null}) {
       root.classList.toggle('is-home-building', home?.building === true);
       homeLine.textContent = home && !home.naming ? home.prompt : '';
       homeLine.hidden = !homeLine.textContent;
+      buildMeter.hidden = home?.buildProgress == null || home?.naming;
+      buildMeter.value = home?.buildProgress ?? 0;
+      diggerKeys.hidden = !home?.diggerKeys || home.naming;
+      if (diggerMode !== (home?.diggerKeys ?? null)) {
+        diggerMode = home?.diggerKeys ?? null;
+        diggerKeys.replaceChildren(...(home?.diggerKeys ? (home.diggerKeys === 'drive' ? [
+          'Use W, A, S and D to drive.', 'Press B to work the bucket.',
+        ] : ['Use A and D to swing.', 'Use W and S to raise and lower the boom.',
+          'Use I and K to move the arm.', 'Use J and L to curl the bucket.',
+          'Hold Space to dig. Press E to empty.', 'Press G to choose the job. Press B to drive.']) : []).map(text => {
+          const line = doc.createElement('p'); line.textContent = text; return line;
+        }));
+      }
       burstGauge.hidden = !home?.burst;
       if (home?.burst) { burstBar.style.width = `${(home.burst.share * 100).toFixed(1)}%`; burstGauge.classList.toggle('is-spent', home.burst.spent); }
       const lines = home?.board && !home.naming && app?.footCameraMode !== 'overhead' ? home.board : null;

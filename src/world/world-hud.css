@@ -92,6 +92,11 @@
 .world-hud-name label{display:grid;gap:10px;font-size:17px}
 .world-hud-name input{font:inherit;font-size:20px;font-weight:800;letter-spacing:.04em;text-align:center;padding:7px 10px;background:#0c0b0a;color:#f3eddf;border:1px solid #b8c88a88;border-radius:3px}
 .world-hud-name p{margin:10px 0 0;font-size:13px;color:#d8cfbb}
-.world-hud-board{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:min(64vw,34rem);padding:12px 20px;background:#22261fe8;border:1px solid #e4d4b255;border-left:4px solid #b8c88a;border-radius:4px;font-size:16px;line-height:1.45}
+.world-hud-board{position:absolute;left:24px;top:22%;max-height:calc(78% - 230px);overflow:auto;max-width:min(64vw,34rem);padding:12px 20px;background:#22261fe8;border:1px solid #e4d4b255;border-left:4px solid #b8c88a;border-radius:4px;font-size:16px;line-height:1.45}
 .world-hud-board p{margin:0 0 4px}
 .world-hud-travel-fade{position:fixed;inset:0;background:#080907;z-index:1000;pointer-events:none}
+
+.world-hud-home-progress{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);width:240px;height:12px;accent-color:#b8c88a}
+.world-hud-home-keys{position:absolute;right:24px;top:24%;max-width:230px;max-height:45vh;overflow:auto;padding:10px 14px;background:#171711dc;border-left:3px solid #b8c88a;font-size:13px;line-height:1.4}
+.world-hud-home-keys p{margin:0 0 5px}
+.world-map-open .world-hud-home-progress,.world-map-open .world-hud-home-keys{display:none}
