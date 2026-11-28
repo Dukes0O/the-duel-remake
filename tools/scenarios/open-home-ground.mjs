@@ -538,7 +538,8 @@ export async function run(context) {
   await tap('KeyF');
   if ((await home()).record.loads.coop !== 'bed') fail('One press did not load the coop.');
   await driveTo(point(10, -5));
-  await driveTo(point(10, 9));
+  // Just inside the gate, far enough from the coop's mark that he can still swing round to it (the yard is 40 m across).
+  await driveTo(point(10, 4));
   const coopAt = buildInLand(coop);
   await driveTo({x: coopAt.x + 3.5, z: coopAt.z});
   await tap('KeyF');
