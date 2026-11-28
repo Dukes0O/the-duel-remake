@@ -1,0 +1,6 @@
+# HOME-GROUND-7B: implementation choices for Claude
+
+- The existing egg store and nests combine both breeds. Options: treat every egg as brown, or keep a dark-egg subset. Pick: version 12 adds `darkEggs` to the store and optional `darkEggs` in nests, within the existing egg totals. Older totals stay unchanged; only new Marans laying adds dark eggs. Gathering, eating, tearing down and raids preserve the subset.
+- `filled` needs real refill deadlines. Options: one shared timer, or three matching slots. Pick: three null-or-real-second timestamps, with the filled request retained until its hour is up. Empty `orders` means the enabled part has not posted the first three yet. Seeds use the world seed, slot and saved refill time, so reloads do not reroll requests.
+- The news board already has F jobs. Pick: an order board beside it, using the same six-metre reach; the closer board takes F. Each press fills the first affordable pending request and leaves the rest waiting. Existing news-board jobs keep their board.
+- Story people use step 7's good endings and marks; Moss, Dot and Auntie Solder supply the always-present three. A bad ending removes that person's pending request before another is posted. Good words use the existing ledger `word` effect for the people's greeting.
