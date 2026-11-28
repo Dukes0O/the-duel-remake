@@ -4,6 +4,7 @@ import {DRIVE, LIVES} from './config.js';
 import {speedKph, formatSpeed} from './speed-format.js';
 import {arenaHud, arenaBoardMarkup} from './screen-arena.js';
 import {onFootHint} from './onfoot-hints.js';
+import {HOME_ROCKET_REFILL_WORDS} from './onfoot-transition.js';
 import {controlsHelpMarkup} from './controls-help.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {fieldHudMarkup, presentField} from './screen-field.js';
@@ -156,8 +157,11 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     if (!worldJob || s.arena.worldJob.job?.done || !['countdown', 'racing'].includes(s.status)) { captions.clear(s.stageTimeSec); captionJob = null; }
     const returnNotice = worldReturnNotice(s);
     const machineOwnsUse = worldJob && s.arena.worldJob.open?.parts.home?.machineOwnsUse;
-    const queuedCaption = worldJob ? captions.advance(s.stageTimeSec, jobCrashShown(s) || !!returnNotice || machineOwnsUse) : '';
-    const storyCaption = machineOwnsUse ? '' : queuedCaption;
+    const rocketsRefilled = worldJob && s.arena.worldJob.open?.parts.home?.on &&
+      s.calloutTimer > 0 && s.callout === HOME_ROCKET_REFILL_WORDS;
+    const queuedCaption = worldJob ? captions.advance(s.stageTimeSec,
+      jobCrashShown(s) || !!returnNotice || machineOwnsUse || rocketsRefilled) : '';
+    const storyCaption = rocketsRefilled ? HOME_ROCKET_REFILL_WORDS : machineOwnsUse ? '' : queuedCaption;
     if(worldJob!==lastWorldJob) {
       if(positionPanel && positionPanel.hidden!==worldJob) positionPanel.hidden=worldJob;
       lastWorldJob=worldJob;

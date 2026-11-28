@@ -81,4 +81,15 @@ export async function run(context) {
   if (!result.onFoot || !result.digger || !result.drawn) throw Error('Digger outing did not draw, work and exit: ' + JSON.stringify(result));
   if (result.home.builds.some(row => row.kind === 'tower') || result.home.ditch.length !== 1 || result.home.cellar.dug !== 4)
     throw Error('The bucket did not finish teardown, a ditch and the cellar: ' + JSON.stringify(result.home));
+  // Isolate the existing car refill from a fresh on-foot radio conversation, then read the actual HUD.
+  await context.evaluate(`(() => { const state = window.__qaApp.duel.state;
+    state.arena.worldJob.open.world.open.threads = {}; state.footWeapons.ammo = 0; })()`);
+  await read('advance', .1);
+  await key('keyDown', 'KeyF', 'f', 70); await read('advance', .8); await key('keyUp', 'KeyF', 'f', 70);
+  await wait('framesDrawn');
+  const refilled = await context.evaluate(`(() => { const state = window.__qaApp.duel.state,
+    caption = document.querySelector('#race-callout'); return {driving: !state.onFoot,
+      ammo: state.footWeapons.ammo, text: caption.hidden ? '' : caption.textContent}; })()`);
+  if (!refilled.driving || refilled.ammo !== 3 || !refilled.text.includes("You refilled your rockets from the car's supplies."))
+    throw Error('The HUD did not explain the car refill: ' + JSON.stringify(refilled));
 }
