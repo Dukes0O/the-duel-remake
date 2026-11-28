@@ -532,7 +532,8 @@ export async function run(context) {
         await setKey('ArrowRight', !braking && !clearing && at.error < -.08);
         await evaluate('advance', .1);
       }
-      fail('The flatbed did not reach its delivery stop.', {target, trail});
+      const near = (await home()).record.pieces.filter(piece => piece.i >= 1 && piece.i <= 8 && piece.j >= 6 && piece.j <= 16);
+      fail('The flatbed did not reach its delivery stop.', {target, coop: buildInLand(coop), pieces: near, trail: trail.slice(-4)});
     } finally { for (const code of held) await key('keyUp', code); }
   };
   await driveTo(HOME_LOAD_STACK);
