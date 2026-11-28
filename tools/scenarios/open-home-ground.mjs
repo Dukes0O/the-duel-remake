@@ -510,9 +510,12 @@ export async function run(context) {
       await key(down ? 'keyDown' : 'keyUp', code);
       if (down) held.add(code); else held.delete(code);
     };
+    const trail = [];
     try {
       for (let n = 0; n < 900; n++) {
         const at = await evaluate('driving', target);
+        if (n % 60 === 0) trail.push({n, speed: Math.round(at.speed * 10) / 10, distance: Math.round(at.distance * 10) / 10,
+          error: Math.round(at.error * 100) / 100, ...(await evaluate('whereIs')).truck});
         if (at.onFoot) fail('He left the flatbed during the delivery.');
         if (at.distance <= 3 && at.speed < .3) return;
         const braking = at.distance < Math.max(3, at.speed * .7) || (Math.abs(at.error) > .8 && at.speed > 7);
@@ -522,7 +525,7 @@ export async function run(context) {
         await setKey('ArrowRight', !braking && at.error < -.08);
         await evaluate('advance', .1);
       }
-      fail('The flatbed did not reach its delivery stop.', target);
+      fail('The flatbed did not reach its delivery stop.', {target, trail});
     } finally { for (const code of held) await key('keyUp', code); }
   };
   await driveTo(HOME_LOAD_STACK);
