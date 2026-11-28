@@ -7,6 +7,8 @@
 // A panel covers one step; the gate covers four, and must stand in the outside fence.
 //
 // THE RECORD kept in the save (world.open.home):
+//   version 12 adds orders, matching filled times, and darkEggs subsets in the store and nests.
+//   version 11 adds folk, shown and a hut load.
 //   version 10 adds ditch cells, cellar scoop count, pond and building piles, including plants in transit.
 //   version 9 adds four power-food counts to seeds and foods, and moreSeeds for the once-only growers' gift.
 //   version 8 adds beds, pots, seeds, vegetables, foods and the three-slot tin. Meal and pair clocks are never saved.
@@ -36,14 +38,16 @@ import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HO
 import {drillSite, stepDrill} from '../../machines/drill.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 
-export const HOME_RECORD_VERSION = 11;
+import {newHomeOrders, readableOrders} from './home-order-rule.js';
+
+export const HOME_RECORD_VERSION = 12;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
-  folk: [], shown: false, ...newGarden(), ...newDig()});
+  folk: [], shown: false, ...newHomeOrders(), ...newGarden(), ...newDig()});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
 export const newRaids = () => ({played: 0, sittings: 0, nextDue: null, testDone: false, won: 0, lost: 0});
 export function newGarden() {
@@ -181,7 +185,7 @@ export function proteinHomePower(home, powers, meals, now) {
   const id = Object.keys(meals).sort((a, b) => meals[b].at - meals[a].at || (meals[b].order ?? 0) - (meals[a].order ?? 0))[0];
   if (!id || meals[id].protein || now < meals[id].at || now - meals[id].at > 5 || !(powers[id] > 0) || home.eggs < 1)
     return {home, powers, meals, eaten: null};
-  return {home: {...home, eggs: home.eggs - 1}, powers: {...powers, [id]: powers[id] + HOME_CROPS[id].lasts / 2},
+  return {home: {...home, eggs: home.eggs - 1, ...(home.version >= 12 ? {darkEggs: Math.min(home.darkEggs, home.eggs - 1)} : {})}, powers: {...powers, [id]: powers[id] + HOME_CROPS[id].lasts / 2},
     meals: {...meals, [id]: {...meals[id], protein: true}}, eaten: id};
 }
 export const homeFenceStack = () => ({x: HOME_CORNER.x + HOME_SIZE + 1.6, z: HOME_CORNER.z + 2.5});
@@ -227,6 +231,7 @@ export function upgradeHome(home) {
     foods: {...newGarden().foods, ...kept.foods}, moreSeeds: false};
   if (home.version < 10) kept = {...kept, ...newDig()};
   if (home.version < 11) kept = {...kept, folk: [], shown: false, loads: {...kept.loads, hut: 'stack'}};
+  if (home.version < 12) kept = {...kept, ...newHomeOrders()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -613,6 +618,7 @@ export function tearHomeBuild(home, row) {
     piles: [...home.piles.filter(item => item !== old), {...pile, torn: row.stage === 1}],
     boxes: home.boxes.filter(box => !fromCoop(box)),
     eggs: home.eggs + home.boxes.filter(fromCoop).reduce((sum, box) => sum + box.eggs, 0),
+    ...(home.version >= 12 ? {darkEggs: home.darkEggs + home.boxes.filter(fromCoop).reduce((sum, box) => sum + (box.darkEggs ?? 0), 0)} : {}),
     pots: row.kind === 'greenhouse' ? home.pots.filter(pot => !sameCell(pot, row)) : home.pots};
   return next;
 }
@@ -667,7 +673,7 @@ export function gatherCoop(home) {
   return home.boxes.reduce((kept, box, index) => coopBoxes(home).some(cell => sameCell(box, cell)) ? gatherBox(kept, index) : kept, home);
 }
 export const shedWords = home => (home.eggs === 1 ? HOME_WORDS.shedStoreOne : HOME_WORDS.shedStore.replace('{count}', home.eggs))
-  .replace('{scrap}', home.scrap ?? 0) + (home.vegetables ? ' ' + HOME_WORDS.foodStore.replace('{foods}',
+  .replace('{scrap}', home.scrap ?? 0) + (home.version >= 12 ? ` Your eggs include ${home.darkEggs} dark brown eggs.` : '') + (home.vegetables ? ' ' + HOME_WORDS.foodStore.replace('{foods}',
     Object.entries({...home.vegetables, ...home.foods}).map(([id, count]) => `${count} ${count === 1 ? 'portion' : 'portions'} of ${HOME_CROPS[id].name}`).join(', ')) : '');
 export function roostAt(home, index, partOfDay) {
   const row = home.builds?.find(item => item.kind === 'coop' && item.stage === 4);
@@ -767,11 +773,11 @@ function readableHen(hen) {
     cleanHomeName(hen.name) === hen.name && Number.isFinite(hen.due) && hen.due >= 0 && hen.due <= layInterval(hen.breed);
 }
 function readableBox(box) {
-  return box !== null && typeof box === 'object' && Object.keys(box).length === 3 && whole(box.i) && whole(box.j) &&
+  return box !== null && typeof box === 'object' && (Object.keys(box).length === 3 || Object.keys(box).length === 4 && count(box.darkEggs) && box.darkEggs <= box.eggs) && whole(box.i) && whole(box.j) &&
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -781,6 +787,7 @@ export function readableHome(home) {
   if (home.version >= 8 && !readableGarden(home)) return false;
   if (home.version >= 10 && !readableDig(home)) return false;
   if (home.version >= 11 && !readableFolk(home)) return false;
+  if (home.version >= 12 && !readableOrders(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
@@ -789,7 +796,7 @@ export function readableHome(home) {
   const coopCount = builtIn.length / 3 + (home.version >= 10 ? home.piles.filter(pile => pile.building.kind === 'coop').length : 0);
   return Array.isArray(home.hens) && home.hens.length <= Math.max(coopCount ? HOME_BUILDS.coop.hens * coopCount : MOSS_HENS.length,
       MOSS_HENS.length + (home.version >= 11 && home.folk.some(row => row.id === 'growers' && row.arrived) ? 2 : 0)) && home.hens.every(hen => readableHen(hen) && (home.version >= 11 || hen.breed === 'tin-town-brown')) &&
-    Array.isArray(home.boxes) && home.boxes.length <= HOME_CRATES + builtIn.length && home.boxes.every(readableBox) &&
+    Array.isArray(home.boxes) && home.boxes.length <= HOME_CRATES + builtIn.length && home.boxes.every(box => readableBox(box) && (home.version >= 12 || box.darkEggs === undefined)) &&
     builtIn.every(cell => home.boxes.some(box => sameCell(box, cell))) &&
     new Set(home.boxes.map(box => box.i + ':' + box.j)).size === home.boxes.length &&
     count(home.eggs) && (home.lastSeen === null || (Number.isFinite(home.lastSeen) && home.lastSeen >= 0));
@@ -1006,6 +1013,12 @@ export function boardSpot(gate) {
 }
 
 // The second board, with the news of his ground: just outside the gate, beside its other post, facing out.
+export function orderBoardSpot(gate) {
+  const at = newsBoardSpot(gate);
+  const name = boardSpot(gate);
+  const length = at && Math.hypot(at.x - name.x, at.z - name.z);
+  return at && {...at, x: at.x + (at.x - name.x) / length * 3, z: at.z + (at.z - name.z) / length * 3};
+}
 export function newsBoardSpot(gate) {
   if (!gate) return null;
   const {x, z, length, heading} = pieceInLand(gate);
@@ -1099,7 +1112,9 @@ export function buildBox(home, cell) {
 export function gatherBox(home, index) {
   const box = home.boxes[index];
   if (!box?.eggs) return home;
-  return settle({...home, eggs: home.eggs + box.eggs, boxes: home.boxes.map((row, n) => n === index ? {...row, eggs: 0} : row)});
+  return settle({...home, eggs: home.eggs + box.eggs,
+    ...(home.version >= 12 ? {darkEggs: home.darkEggs + (box.darkEggs ?? 0)} : {}),
+    boxes: home.boxes.map((row, n) => n === index ? {...row, eggs: 0, ...(row.darkEggs === undefined ? {} : {darkEggs: 0})} : row)});
 }
 // Picking a box up gathers its eggs first; the old crate is back in his hands.
 export function liftBox(home, index) {
@@ -1128,6 +1143,7 @@ export function ripen(home, seconds) {
     if (hen < 0 || room === 0) break;
     const box = boxForEgg(boxes);
     boxes[box].eggs++; room--;
+    if (home.version >= 12 && home.hens[hen].breed === 'marans') boxes[box].darkEggs = (boxes[box].darkEggs ?? 0) + 1;
     laid.push({hen, box, at: next[hen]});
     next[hen] += layInterval(home.hens[hen].breed);
   }

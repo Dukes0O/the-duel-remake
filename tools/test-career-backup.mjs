@@ -393,3 +393,23 @@ for (const id of ['harpoon', 'caltrops']) {
   });
 }
 after(() => console.log('ARS-01 career backup: ' + arsenalBackupChecks + ' acceptance checks reached.'));
+
+// HOME-GROUND-7B: the step 7 bytes are verified before any order fields are added.
+{
+  const home = {...newHome('Step seven', 1000), version: 11, eggs: 31, scrap: 91};
+  delete home.orders; delete home.filled; delete home.darkEggs;
+  const profile = {...createProfile(), raceSettings: {footCamera: 'first-person'}, story: {version: 1, open: {home}}};
+  const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(source), backups = memoryBackups();
+  assert.equal(needsCareerMigration(source), true);
+  await assert.rejects(backupBeforeMigration(source, {save: async () => {}, load: async () => null}), /could not be verified/);
+  assert.deepEqual(captureCareer(source), before, 'unverified step 7 backup keeps the original bytes');
+  const backup = await backupBeforeMigration(source, backups);
+  assert.deepEqual((await backups.load(backup.id)).entries, before, 'step 7 backup is byte for byte');
+  assert.deepEqual(loadPlayers(source).players[0].profile.story.open.home, home, 'loading step 7 does not add order fields');
+  const upgraded = upgradeHome(home);
+  for (const [key, value] of Object.entries(home)) if (key !== 'version') assert.deepEqual(upgraded[key], value);
+  assert.deepEqual(upgraded.orders, []);
+  assert.deepEqual(upgraded.filled, [null, null, null]);
+  assert.equal(upgraded.darkEggs, 0);
+}

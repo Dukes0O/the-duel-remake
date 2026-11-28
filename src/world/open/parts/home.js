@@ -49,6 +49,9 @@ import {stepHomeDigger} from '../home-digger.js';
 import {moveHomeBed, tearingBuild} from '../home-rule.js';
 import {HOME_FOLK, hasHomeFolk} from '../content/home-folk.js';
 import {folkInvitation, spareHomeHut, inviteHomeFolk, arriveHomeFolk, slackSawEggs, homeFolkWork} from '../home-folk-rule.js';
+import {postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines} from '../home-order-rule.js';
+import {HOME_ORDERS} from '../content/home-ground.js';
+import {orderBoardSpot} from '../home-rule.js';
 import {daySecondsOf, DUSK_START} from '../day-rule.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
@@ -294,6 +297,9 @@ export const homePart = {
       }
       return ripe.laid;
     };
+    const orderMoment = Math.max(record.lastSeen ?? 0, (next.clockBase ?? 0) + now - next.openedAt);
+    const posted = postHomeOrders(world, record, orderMoment);
+    if (posted !== record) { record = posted; events.push(cue(HOME_CUES.orderNew)); }
     for (const event of context.events ?? []) if (event.type === 'homeFolkArrived') {
       catchUp();
       const arrived = arriveHomeFolk(record, event.id);
@@ -530,14 +536,16 @@ export const homePart = {
     }
 
     // ---- What stands near him: the two boards, the crate, a box, a hen. ---------------------------------------------
-    const board = boardSpot(gate), news = newsBoardSpot(gate);
+    const board = boardSpot(gate), news = newsBoardSpot(gate), ordersAt = orderBoardSpot(gate);
     const atBoard = !!fighter && !!board && distance(fighter.position, board) <= BOARD_REACH;
     const crate = hensWaiting(record) ? crateSpot(gate) : null;
     const atCrate = !!fighter && !!crate && distance(fighter.position, crate) <= CRATE_REACH;
     const faced = fighter && near ? facedThing(record, fighter.position, fighter.yaw) : null;
     const cropAt = fighter && near ? nearbyCrop(record, fighter.position, fighter.yaw) : null;
     const facedBox = faced?.kind === 'box' ? faced : null;
-    const atNews = !!fighter && !!news && !atBoard && !atCrate && !facedBox && !cropAt && distance(fighter.position, news) <= BOARD_NEAR;
+    const atOrders = !!fighter && !!ordersAt && !atBoard && !atCrate && !facedBox && !cropAt &&
+      distance(fighter.position, ordersAt) <= BOARD_NEAR && distance(fighter.position, ordersAt) < distance(fighter.position, news);
+    const atNews = !atOrders && !!fighter && !!news && !atBoard && !atCrate && !facedBox && !cropAt && distance(fighter.position, news) <= BOARD_NEAR;
     const buildingAt = fighter && near ? nearBuild(record, fighter.position, fighter.yaw) : null;
     const hen = fighter && near ? (next.flock.map((row, index) => ({index, far: distance(row, fighter.position),
       angle: Math.abs(Math.atan2(Math.sin(Math.atan2(row.x - fighter.position.x, row.z - fighter.position.z) - fighter.yaw),
@@ -553,7 +561,19 @@ export const homePart = {
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
     let note = '';
     if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && !ladder && pressed('interact')) {
-      if (atNews) {
+      if (atOrders && !next.above && !view.homeTalking && !fighter.knockedDown) {
+        catchUp();
+        const slot = record.orders.findIndex((_, n) => canFillHomeOrder(record, n));
+        if (slot >= 0) {
+          const order = record.orders[slot];
+          record = fillHomeOrder(record, slot, orderMoment);
+          choices.push({id: 'home-ground/order/' + slot + '/' + Math.floor(orderMoment * 1000), effects: [
+            {type: 'home', record}, ...(order.word ? [{type: 'word', person: HOME_ORDERS[order.from].people, by: 1}] : [])]});
+          events.push(cue(HOME_CUES.orderFilled));
+          note = `You handed over the load and put ${order.pays} scrap in your store.`;
+        } else note = 'None of these requests can be filled from your store yet.';
+        next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
+      } else if (atNews) {
         if (invitation && hut) {
           catchUp(); record = inviteHomeFolk(world, record, invitation.id, hut);
           choices.push(choice('folk-invite', record));
@@ -783,6 +803,9 @@ export const homePart = {
       (cropAt.pot ? '' : ' ' + HOME_WORDS.bedLift);
     // The news board keeps its full six-metre reach even when he stands beside a building.
     if (atNews && !next.naming && !next.above) next.prompt = newsPrompt;
+    if (atOrders && !next.naming && !next.above) next.prompt = note ||
+      (record.orders.some((_, slot) => canFillHomeOrder(record, slot)) ?
+        'Press F to hand over the first request your store can fill.' : 'Bring the things these people need, then press F to hand them over.');
     if (canUsePower && next.powers.superSpinach > 0 && !next.building)
       next.prompt = next.fenceBundle ? HOME_WORDS.fenceCarry : HOME_WORDS.spinachUse;
     for (const event of view.jobEvents ?? []) {
@@ -833,14 +856,14 @@ export const homePart = {
     } else if (ladder && !next.naming && !next.building) next.prompt = HOME_WORDS.towerUp;
 
     // Read the board only beside it, down on foot. Refresh its news after gathering, laying or building this tick.
-    const canReadBoard = fighter && news && !next.above && distance(fighter.position, news) <= BOARD_NEAR;
+    const canReadBoard = fighter && news && !next.above && (atOrders || distance(fighter.position, news) <= BOARD_NEAR);
     if (canReadBoard && !next.boardShown && !next.building && !next.naming) {
       next.boardShown = true;
-      next.board = {lines: [], until: now + BOARD_SECONDS};
+      next.board = {lines: [], until: now + BOARD_SECONDS, orders: atOrders};
       events.push(cue(HOME_CUES.boardRead));
     }
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, lines: [...boardLines(next.opened, record), ...folkLines]} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : [...boardLines(next.opened, record), ...folkLines]} : null;
 
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),

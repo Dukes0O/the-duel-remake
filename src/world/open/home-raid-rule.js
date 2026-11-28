@@ -211,7 +211,7 @@ export function finishHomeRaid(home, raid, outcome, seed) {
         z: raid.entry.z + raid.normal.z * 3 - raid.normal.x * (index * 2 - 1)}, rng.range(-Math.PI, Math.PI)));
     loot = [...(home.loot ?? []), ...wrecks, ...crates];
   }
-  return {home: {...home, eggs: home.eggs - eggs, scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome}, news,
+  return {home: {...home, eggs: home.eggs - eggs, ...(home.version >= 12 ? {darkEggs: Math.min(home.darkEggs, home.eggs - eggs)} : {}), scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome}, news,
     events: outcome === 'left' ? [] : [cue(outcome === 'lost' ? HOME_CUES.raidLost : HOME_CUES.raidWon)]};
 }
 
