@@ -1820,3 +1820,5 @@ Kyle: "go ahead with the first four audit changes".
 - **27 November 2026. Home Ground: step 4 to Codex overnight.** Asked whether to cut step 4 (the first raids, the
   watchtower and the loot) for Codex tonight, ahead of his and Gratian's try of steps 2 and 3, Kyle said "Yes". Cards
   HOME-GROUND-4 and HOME-GROUND-4B. To reverse: Kyle says so.
+- **29 November 2026. The one-time career restore comes out.** Asked to confirm the careers restored on 28 October, Kyle:
+  "the career restore was close enough, remove it." Card CAREER-RESTORE-REMOVE goes to Codex. To reverse: Kyle says so.

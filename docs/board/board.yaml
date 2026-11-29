@@ -231,13 +231,15 @@ tasks:
     details: "docs/board/cards/QA-REVIEW-RUNUP-START.md"
 
   - id: CAREER-RESTORE-REMOVE
-    title: "Remove the one-time career restore once Kyle confirms"
-    owner: "claude"
+    title: "Remove the one-time career restore (Kyle confirmed, 29 November)"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
     needs: []
-    locks: []
+    locks: ["career-save"]
     details: "docs/board/cards/CAREER-RESTORE-REMOVE.md"
 
   - id: QA-RESCUE-FINISH-FLAKY
