@@ -5,6 +5,7 @@ import {sitePosition} from './site-rule.js';
 import {ratsNestGround, RATS_NEST_LAYOUT} from './looks/rats-nest-look.js';
 import {groundPoint} from './home-rule.js';
 import {HOME_DIG} from './content/home-ground.js';
+import {openHomeDitches} from './content/home-filter.js';
 
 const SITE_GROUND = {
   'rats-nest': {radius: RATS_NEST_LAYOUT.radius, depthAt: ratsNestGround},
@@ -69,12 +70,12 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
   // The home rules own these cells. This adapter projects them into the same sparse ground layer that the Dig draws.
   // Replacing the layer notifies the existing scene to rebuild its edited chunks and sink the coarse underlay.
   release.updateHome = home => {
-    const key = JSON.stringify([home?.ditch ?? [], home?.pond && [home.pond.i, home.pond.j, home.pond.scoops]]);
+    const key = JSON.stringify([openHomeDitches(home), home?.pond && [home.pond.i, home.pond.j, home.pond.scoops]]);
     if (ended || key === homeKey || ground.siteGround !== site) return;
     homeKey = key;
     const next = createGroundEdit({region: {editable: true}, naturalHeight: () => 0});
     next.loadSave(baseCuts);
-    const cells = (home?.ditch ?? []).map(row => ({...row, width: 1, depth: HOME_DIG.depth}));
+    const cells = openHomeDitches(home).map(row => ({...row, width: 1, depth: HOME_DIG.depth}));
     if (home?.pond) cells.push({...home.pond, width: 2, depth: HOME_DIG.depth * home.pond.scoops / HOME_DIG.scoops});
     const shapes = cells.map(row => ({...groundPoint(row.i, row.j), size: row.width * 2, depth: row.depth}));
     const depthAt = (x, z) => Math.max(0, ...shapes.filter(row => x > row.x && z > row.z && x < row.x + row.size && z < row.z + row.size).map(row => row.depth));
@@ -91,7 +92,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
       if (x % CHUNK_METRES === 0 && z % CHUNK_METRES === 0) next.includeChunkAt(x - 1, z - 1);
     }
     releases.delete(site);
-    const homeDitches = (home?.ditch ?? []).map(row => ({...groundPoint(row.i,row.j),size:2}));
+    const homeDitches = openHomeDitches(home).map(row => ({...groundPoint(row.i,row.j),size:2}));
     // The metre samples still select/rebuild the edited chunks. Inside a home ditch the floor is a full
     // 1.5 m down, with a sharp bank; its own drawing supplies the walls and floor between those samples.
     site = Object.freeze({...next, homeDitches,

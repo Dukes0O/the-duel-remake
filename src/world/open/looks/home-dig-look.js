@@ -7,6 +7,7 @@ import {scablandsNaturalHeightAt} from '../../scablands-ground.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createGrainWear} from './dace-look-kit.js';
 import {makeRng} from '../../../rng.js';
+import {openHomeDitches} from '../content/home-filter.js';
 
 export function createHomeDigLook(parent, ground) {
   const group = new THREE.Group(); group.name = 'home-digging'; parent.add(group);
@@ -99,7 +100,7 @@ export function createHomeDigLook(parent, ground) {
     update(record, state, shift) {
       group.visible = !!record;
       if (!record) return;
-      drawDitches(record.ditch??[],shift);
+      drawDitches(openHomeDitches(record),shift);
       const pond = record.pond;
       water.visible = !!pond && pond.litres > 0;
       pipe.visible = pondConnected(record);

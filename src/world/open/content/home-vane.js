@@ -21,11 +21,13 @@ export const VANE_WORDS = Object.freeze({
   queue: 'Half of your people stop buying her water. The others still queue.',
   dot: 'Dot says, "Everybody is spending their scrap on bottles."',
 });
-export const newVane = () => ({note: {tank: null, posted: null}, kiosk: false, bottle: 'none', torn: null, noBuying: false, land: null});
+export const newVane = () => ({note: {tank: null, posted: null}, kiosk: false, bottle: 'none', torn: null, noBuying: false, land: null, closed: null});
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const maybeCount = n => n === null || count(n);
-export function readableVane({vane, raids}) {
-  return !!raids && count(raids.sittings) && !!vane && Object.keys(vane).length === 6 && !!vane.note && Object.keys(vane.note).length === 2 &&
+export function readableVane({vane, raids, version}) {
+  return !!raids && count(raids.sittings) && !!vane && Object.keys(vane).length === (version >= 18 ? 7 : 6) &&
+    (version < 18 || maybeCount(vane.closed) && (vane.closed === null || vane.kiosk &&
+      (vane.torn === null || vane.torn >= vane.closed) && vane.closed <= raids.sittings)) && !!vane.note && Object.keys(vane.note).length === 2 &&
     maybeCount(vane.note.tank) && maybeCount(vane.note.posted) &&
     (vane.note.tank === null || vane.note.tank <= raids.sittings) &&
     (vane.note.posted === null || vane.note.tank !== null && vane.note.posted >= vane.note.tank + 2 && vane.note.posted <= raids.sittings) &&

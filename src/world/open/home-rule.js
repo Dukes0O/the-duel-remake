@@ -35,6 +35,8 @@
 //   lastSeen  the real moment, in seconds since 1970 by the laptop's clock, at which the hens' `due` was true; null
 //             until a clock has been handed to the part. The clock is read once, when an outing opens.
 import {newVane, readableVane} from './content/home-vane.js';
+import {newFilter, readableFilter, openHomeDitches} from './content/home-filter.js';
+import {filterPlacement, filterPipeRoute} from './home-filter-rule.js';
 import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HOME_BOX, HOME_CELLS, HOME_CORNER, HOME_CRATES,
   HOME_LANE_CELLS, HOME_NAME_LONGEST, HOME_PANELS, HOME_PIECES, HOME_REACH, HOME_STEP, HOME_SIZE, MOSS_HENS, layInterval,
   HOME_BUILDS, HOME_LOAD_STACK, HOME_WORDS, HOME_BOX_REACH, HOME_CREW_SECONDS, HOME_TOWER,
@@ -47,7 +49,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 17;
+export const HOME_RECORD_VERSION = 18;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -121,7 +123,7 @@ export function hammerBracing(home) {
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
-  folk: [], shown: false, vane: newVane(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
+  folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
 export const newHomeRaidsOut = () => ({raidsOut: {done: 0, quiet: 0, lastLoud: null}, rats: {raids: 0, eggs: 0, darkEggs: 0}});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
 export const newRaids = () => ({played: 0, sittings: 0, nextDue: null, testDone: false, won: 0, lost: 0});
@@ -311,6 +313,7 @@ export function upgradeHome(home) {
   if (home.version < 15) kept = {...kept, bracing: null, bracedPanels: 0};
   if (home.version < 16) kept = {...kept, ...newApprenticeStore()};
   if (home.version < 17) kept = {...kept, vane: newVane()};
+  if (home.version < 18) kept = {...kept, vane: {...kept.vane, closed: null}, filter: newFilter()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -348,18 +351,20 @@ const loadPoint = row => row && Object.keys(row).length === 2 && whole(row.i) &&
   row.i >= 0 && row.j >= 0 && row.i <= HOME_CELLS && row.j <= HOME_CELLS;
 const homeCell = row => loadPoint(row) && row.i < HOME_CELLS && row.j < HOME_CELLS;
 function readableBuildings(home) {
-  const kinds = home.version >= 11 ? Object.keys(HOME_BUILDS) : home.version >= 8 ? ['coop', 'shed', 'tower', 'tank', 'greenhouse'] : home.version >= 7 ? ['coop', 'shed', 'tower', 'tank'] : home.version >= 5 ? ['coop', 'shed', 'tower'] : ['coop', 'shed'];
+  const kinds = home.version >= 11 ? Object.keys(HOME_BUILDS).filter(kind => kind !== 'filter') : home.version >= 8 ? ['coop', 'shed', 'tower', 'tank', 'greenhouse'] : home.version >= 7 ? ['coop', 'shed', 'tower', 'tank'] : home.version >= 5 ? ['coop', 'shed', 'tower'] : ['coop', 'shed'];
+  const buildKinds = home.version >= 18 ? [...kinds, 'filter'] : kinds;
   if (!Array.isArray(home.builds) || home.builds.length > (home.version === 3 ? 2 : HOME_CELLS * HOME_CELLS) || !home.builds.every(readableBuild) ||
       (home.version >= 4 && new Set(home.builds.map(row => row.i + ':' + row.j)).size !== home.builds.length) ||
       (home.version === 3 && new Set(home.builds.map(row => row.kind)).size !== home.builds.length) ||
-      home.builds.some(row => !kinds.includes(row.kind)) ||
-      kinds.some(kind => home.builds.filter(row => row.kind === kind && row.stage < 4).length > 1) ||
+      home.builds.some(row => !buildKinds.includes(row.kind)) ||
+      buildKinds.some(kind => home.builds.filter(row => row.kind === kind && row.stage < 4).length > 1) ||
+      home.builds.filter(row => row.kind === 'filter').length > 1 ||
       !home.loads || Object.keys(home.loads).length !== kinds.length ||
       !kinds.every(kind => ['stack', 'bed'].includes(home.loads[kind]) || loadPoint(home.loads[kind])) ||
       Object.values(home.loads).filter(row => row === 'bed').length > 1 ||
       !home.flatbed || Object.keys(home.flatbed).length !== 3 ||
       !['x', 'z', 'yaw'].every(key => Number.isFinite(home.flatbed[key]))) return false;
-  return home.builds.every(row => row.stage === 0 || (home.version >= 4 && row.stage === 4) || tearingBuild(home, row) || loadPoint(home.loads[row.kind])) &&
+  return home.builds.every(row => row.stage === 0 || (home.version >= 4 && row.stage === 4) || tearingBuild(home, row) || loadPoint(row.kind === 'filter' ? home.filter?.load : home.loads[row.kind])) &&
     (home.version === 3 || home.builds.every((row, index) => !home.builds.slice(index + 1).some(other => rectanglesOverlap(buildBounds(row), buildBounds(other)))));
 }
 export function buildInLand(row) {
@@ -379,6 +384,7 @@ export function buildSlot(kind, position, yaw, turn = 0) {
 }
 export function buildRefusal(home, row) {
   if (!readableBuild(row)) return 'offGround';
+  if (row.kind === 'filter' && filterPlacement(home, row)) return filterPlacement(home, row);
   if (home.builds.some(other => other.kind === row.kind && other.stage < 4)) return 'buildExists';
   const bounds = buildBounds(row);
   if (home.pond && rectanglesOverlap(bounds, pondBounds(home.pond))) return 'onTop';
@@ -400,6 +406,8 @@ export function buildRefusal(home, row) {
 }
 export function markBuild(home, row) {
   if (row.stage !== 0 || buildRefusal(home, row)) return home;
+  if (row.kind === 'filter') return {...home, builds: [...home.builds, {...row}],
+    filter: {...home.filter, route: filterPipeRoute(home, row)}};
   const fresh = loadPoint(home.loads[row.kind]) && home.builds.some(other =>
     other.kind === row.kind && other.stage === 4 && loadBesideBuild(home.loads[row.kind], other));
   return {...home, builds: [...home.builds, {...row}], loads: fresh ? {...home.loads, [row.kind]: 'stack'} : home.loads};
@@ -407,11 +415,14 @@ export function markBuild(home, row) {
 export function liftBuild(home, target) {
   const row = home.builds.find(row => matchesBuild(row, target) && row.stage === 0 && !matchesBuild(row, home.crew?.job));
   if (!row) return home;
+  if (row.kind === 'filter') return {...home, builds: home.builds.filter(b => b !== row), filter: {...home.filter, route: []}};
   const pile = rebuildingPile(home, row), at = buildInLand(row);
   return {...home, builds: home.builds.filter(item => item !== row), ...(pile ? {
     piles: home.piles.map(item => item === pile ? {...item, position: {x: at.x, z: at.z, yaw: at.heading}} : item)} : {})};
 }
 export function buildHasLoad(home, row) {
+  if (row.kind === 'filter') return loadPoint(home.filter?.load) && loadBesideBuild(home.filter.load, row) &&
+    (row.stage > 0 || home.timber >= 2);
   if (home.version >= 10 && home.piles.some(pile => pile.building.kind === row.kind) && !rebuildingPile(home, row)) return false;
   const at = home.loads[row.kind];
   return loadPoint(at) && loadBesideBuild(at, row);
@@ -440,6 +451,8 @@ export function raiseBuild(home, target, byCrew = false, moment = home.lastSeen)
   const next = {...home, builds: home.builds.map(item => item === row ? {...row, stage: row.stage + 1,
     ...(pile?.building.level ? {level: pile.building.level} : {}),
     ...(kind === 'tank' && row.stage === 3 ? {filled: moment, litres: pile?.building.litres ?? 0} : {})} : item)};
+  if (kind === 'filter' && row.stage === 0) next.timber = home.timber - 2;
+  if (kind === 'filter' && row.stage === 3) next.filter = {...home.filter, load: 'used'};
   if (kind === 'coop' && row.stage === 3) next.boxes = [...home.boxes, ...coopBoxes(next).filter(cell =>
     !home.boxes.some(box => sameCell(cell, box))).map(cell => ({...cell, eggs: 0}))];
   if (kind === 'greenhouse' && row.stage === 3) next.pots = [...home.pots,
@@ -455,7 +468,7 @@ export function raiseBuild(home, target, byCrew = false, moment = home.lastSeen)
 // A salvaged building has already been taught, even when its original was the only one of its kind.
 export function crewOffer(home) {
   if (home.crew?.job || home.bracing) return null;
-  return home.builds.find(row => row.stage < 4 && !tearingBuild(home, row) && buildHasLoad(home, row) &&
+  return home.builds.find(row => row.kind !== 'filter' && row.stage < 4 && !tearingBuild(home, row) && buildHasLoad(home, row) &&
     (rebuildingPile(home, row) || home.builds.some(other => other.kind === row.kind && other.stage === 4))) ?? null;
 }
 export function handToCrew(home, row, now = null) {
@@ -649,6 +662,8 @@ const outsideCell = cell => whole(cell?.i) && whole(cell?.j) && cell.i >= -2 && 
   (cell.i < 0 || cell.j < 0 || cell.i >= HOME_CELLS || cell.j >= HOME_CELLS);
 export function ditchRefusal(home, cell) {
   if (!canBorrowDigger(home)) return 'digLocked';
+  if (home.version >= 18 && filterPipeRoute(home).some(p => sameCell(p, cell)))
+    return home.ditch.some(row => sameCell(row, cell)) ? 'onTop' : null;
   if (!outsideCell(cell)) return 'ditchOutside';
   const lane = laneOf(gateOf(home));
   // Keep the approach at both ends open, with one cell beside it for the tracks to turn.
@@ -705,6 +720,7 @@ export function fillHomePond(home, moment) {
 export function tearRefusal(home, row) {
   if (!canBorrowDigger(home)) return 'digLocked';
   if (!row || !home.builds.includes(row) || row.stage === 0) return 'digAim';
+  if (row.kind === 'filter') return 'digBusy';
   if (row.kind === 'hut' && home.folk?.some(person => sameCell(person.hut, row))) return 'hutOccupied';
   if (tearingBuild(home, row)) return null;
   if (home.bracing && matchesBuild(row, home.bracing.target)) return 'digBusy';
@@ -732,8 +748,8 @@ export function tearHomeBuild(home, row) {
   return next;
 }
 function readableDig(home) {
-  if (!Array.isArray(home.ditch) || home.ditch.length > (HOME_CELLS + 4) ** 2 - HOME_CELLS ** 2 ||
-      !home.ditch.every(cell => cell && Object.keys(cell).length === 2 && outsideCell(cell)) ||
+  if (!Array.isArray(home.ditch) || home.ditch.length > (HOME_CELLS + 4) ** 2 - HOME_CELLS ** 2 + (home.version >= 18 ? 9 : 0) ||
+      !home.ditch.every(cell => cell && Object.keys(cell).length === 2 && (outsideCell(cell) || home.version >= 18 && homeCell(cell))) ||
       new Set(home.ditch.map(cell => `${cell.i}/${cell.j}`)).size !== home.ditch.length ||
       !home.cellar || Object.keys(home.cellar).length !== 1 || !whole(home.cellar.dug) || home.cellar.dug < 0 || home.cellar.dug > HOME_DIG.scoops) return false;
   const pond = home.pond;
@@ -800,7 +816,8 @@ export function roostAt(home, index, partOfDay) {
 }
 export const lootOnBed = home => (home.loot ?? []).filter(row => row?.position === 'bed');
 export const homeLoadKg = home => Object.keys(HOME_BUILDS).reduce((kg, kind) => kg + (home.loads[kind] === 'bed' ? HOME_BUILDS[kind].kg : 0),
-  lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, home.bracing?.load === 'bed' ? HOME_BRACING.tower * 40 : 0));
+  lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, (home.bracing?.load === 'bed' ? HOME_BRACING.tower * 40 : 0) +
+    (home.filter?.load === 'bed' ? 440 : 0) + (home.filter?.cargo.length ?? 0) * 400 + (home.filter?.cans ?? 0) * 20));
 export const cartersBusy = home => home.carters?.began !== null && Number.isFinite(home.carters?.began);
 export const cartersOffer = home => !cartersBusy(home) && home.loot?.length > 0 && Number.isFinite(home.lastSeen);
 export function sendCarters(home, now) {
@@ -900,7 +917,7 @@ function readableBox(box) {
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -916,6 +933,7 @@ export function readableHome(home) {
   if (home.version >= 15 && !readableBracing(home)) return false;
   if (home.version >= 16 && !readableApprentice(home)) return false;
   if (home.version >= 17 && !readableVane(home)) return false;
+  if (home.version >= 18 && !readableFilter(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
@@ -1087,7 +1105,7 @@ export function homeMachineOwnsUse(view, home) {
 }
 export function homeSolids(home, {gateOpen = false, heightAt}) {
   const rows = [];
-  for (const cell of home?.ditch ?? []) {
+  for (const cell of openHomeDitches(home)) {
     const at = groundPoint(cell.i + .5, cell.j + .5);
     rows.push({id: `home/ditch/${cell.i}/${cell.j}`, kind: 'ditch', ...at, halfX: 1, halfZ: 1, heading: 0,
       height: .15, base: heightAt(at.x, at.z) + HOME_DIG.depth});
@@ -1111,6 +1129,10 @@ export function homeSolids(home, {gateOpen = false, heightAt}) {
     }
     if (row.kind === 'tank') {
       add('tank', 0, 0, 1.2, 1.2, row.stage >= 3 ? 2.7 : .8);
+      continue;
+    }
+    if (row.kind === 'filter') {
+      for (const x of [-1.85, 1.85]) for (const z of [-1.85, 1.85]) add(`post/${x}/${z}`, x, z, .09, .09, 2.5);
       continue;
     }
     for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) add(`post/${x}/${z}`, x, z, .09, .09, 2.1);

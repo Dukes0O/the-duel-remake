@@ -1,5 +1,6 @@
 import {vaneBrown} from '../content/home-vane.js';
 import {createHomeVaneLook} from './home-vane-look.js';
+import {createHomeFilterLook} from './home-filter-look.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the player's own ground, drawn (docs/HOME_GROUND.md, sections 5 to 7). It reads the
 // ground's part (worldJob.open.parts.home) and its record (world.open.home) and changes neither. It draws nothing until
 // the part has run with its switch on (`state.on`). Level 1 is tin: galvanised corrugated panels on two posts, the same
@@ -124,6 +125,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   };
   const group = new THREE.Group(); group.name = 'home-ground'; group.visible = false;
   const vaneLook = createHomeVaneLook(); group.add(vaneLook.group);
+  const filterLook = createHomeFilterLook(); group.add(filterLook.group);
   const moss = createStoryPeopleView(loadAsset);
   group.add(moss.group);
   let mossCast = [], mossKey = '';
@@ -493,6 +495,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
+      filterLook.update(record, state, worldJob.open.parts.people?.cast, seconds, drawnShift);
       const keptPots = [];
       const waterDt = waterClock === null ? 0 : Math.max(0, Math.min(.25, seconds - waterClock)); waterClock = seconds;
       folkLook.update(record);
@@ -509,6 +512,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         state.drillRig?.machine.heading ?? 0);
       for (const drawing of buildings.values()) { drawing.drawn.visible = false; if (drawing.pipe) drawing.pipe.visible = false; }
       for (const row of record?.builds ?? []) {
+        if (row.kind === 'filter') continue;
         const key = `${row.kind}/${row.i}/${row.j}/${row.level ?? 1}`, drawing = buildingDraw(row.kind, key, row.level);
         const at = buildInLand(row), shape = state.outline;
         const progress = shape?.piece?.kind === row.kind && shape.piece.i === row.i && shape.piece.j === row.j ? shape.progress : 0;
@@ -894,6 +898,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
     },
     dispose() {
+      filterLook.dispose();
       vaneLook.dispose();
       folkLook.dispose();
       digging.dispose();

@@ -1,4 +1,6 @@
 import {VANE_CUES, VANE_WORDS, vaneStanding} from '../content/home-vane.js';
+import {FILTER_CUES, FILTER_STAGES, FILTER_WORDS, openHomeDitches} from '../content/home-filter.js';
+import {openFilterSitting, filterInvitation, advanceFilter, stepFilter, filterBoardLines, filterMarks, filterBuild} from '../home-filter-rule.js';
 import {openVaneSitting, watchVaneTank, vanePlace, vaneSolids, vaneNoticeSpot, vaneBoardLines, vaneMarks,
   buyVaneBottle, breakVaneBottle, testVaneBottle, forbidVaneWater, vaneTalk} from '../home-vane-rule.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the player's own ground beside Tin Town (docs/HOME_GROUND.md, sections 4 to 7 and 15),
@@ -280,8 +282,11 @@ export const homePart = {
       returned.home = apprentice;
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
-      const opened = openVaneSitting(openHomeSitting({...returned.home,
-        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed));
+      const opened = openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
+        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks);
+      if (opened.filter.letter !== kept.filter.letter) {
+        events.push(cue(FILTER_CUES.closed)); requests.push(say('filter-letter', FILTER_WORDS.letter));
+      }
       for (const [key, changed] of [['note', opened.vane.note.posted !== kept.vane.note.posted],
         ['kiosk', opened.vane.kiosk !== kept.vane.kiosk], ['letter', !!opened.vane.land && !kept.vane.land]]) if (changed) {
         events.push(cue(VANE_CUES[key]));
@@ -389,7 +394,7 @@ export const homePart = {
     let powerUsed = false;
     let vanePrompt = '';
     const kioskAt = vanePlace(record);
-    const nearKiosk = vaneStanding(record) && where && distance(where, kioskAt) <= 3 && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
+    const nearKiosk = vaneStanding(record) && record.vane.closed == null && where && distance(where, kioskAt) <= 3 && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
     const auntieAt = view.people?.find(row => row.id === 'auntie-solder');
     const nearAuntie = where && auntieAt && distance(where, auntieAt.position) <= TALK_RANGE && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
     if (nearKiosk) vanePrompt = record.vane.bottle === 'carried' ? VANE_WORDS.carry :
@@ -461,6 +466,21 @@ export const homePart = {
     const loadTap = !nearKiosk && drivingFlatbed && !held.interact && state.held.interact &&
       state.loadHeld !== null && state.loadHeld + 1e-9 < .4;
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
+    record = filterInvitation(record, world.ledger.marks);
+    const knewFilterPlan = record.filter.plan;
+    const filterStep = stepFilter(record, state.filterWork, {...view, homeTalking: view.homeTalking || next.above || next.naming}, dt,
+      {tap: pressed('interact') && !powerUsed, loadTap, moment: orderMoment});
+    record = filterStep.home; next.filterWork = filterStep.state;
+    events.push(...filterStep.events);
+    if (!knewFilterPlan && record.filter.plan || filterStep.lines.includes(FILTER_WORDS.fact)) {
+      const id = 'home-ground/filter/' + (knewFilterPlan ? 'skin' : 'plan');
+      requests.push({type: 'talk', id, person: 'auntie-solder', speaker: 'auntie-solder', threadPriority: true,
+        scene: {id, title: knewFilterPlan ? 'The living skin' : 'Clean Enough to Drink',
+          lines: (knewFilterPlan ? [FILTER_WORDS.fact] : [FILTER_WORDS.plan, FILTER_WORDS.sources]).map(words => ({speaker: 'auntie-solder', words})),
+          choices: [{id: 'leave', words: 'I will be going.'}]}});
+    } else for (const [n, line] of filterStep.lines.entries()) requests.push(say('filter/' + now + '/' + n, line));
+    powerUsed ||= filterStep.used;
+    const filterBusy = !!filterStep.prompt && drivingFlatbed;
     let loadPrompt = '';
     const parkReturnedFlatbed = !state.opened && record.apprentice?.outcome.returned && view.homeVehicle === 'flatbed';
     if (parkReturnedFlatbed) next.raidVehicle = {id: 'apprentice/' + record.apprentice.began, vehicle: 'flatbed', from: record.flatbed, yaw: record.flatbed.yaw};
@@ -472,7 +492,7 @@ export const homePart = {
       }
     }
     const shedAt = record.builds.find(row => row.kind === 'shed' && row.stage === 4 && view.carPosition && distance(view.carPosition, buildingDoor(row)) <= 4);
-    const apprenticeLoading = drivingFlatbed && shedAt && record.timberTrips >= 2 && !record.apprentice && !next.raidOut && !next.timberRun && homeLoadKg(record) === 0;
+    const apprenticeLoading = !filterBusy && drivingFlatbed && shedAt && record.timberTrips >= 2 && !record.apprentice && !next.raidOut && !next.timberRun && homeLoadKg(record) === 0;
     const apprenticeUnloading = drivingFlatbed && shedAt && record.apprentice?.outcome.returned;
     if (apprenticeLoading) {
       next.apprenticeLoad ??= {cargo: [], packIndex: 0};
@@ -486,7 +506,7 @@ export const homePart = {
       loadPrompt = APPRENTICE_WORDS.unload;
       if (loadTap) { record = unloadApprentice(record); choices.push(choice('apprentice-unload', record)); events.push(cue(HOME_CUES.loadOff)); }
     }
-    const braceLoad = drivingFlatbed && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading ? transferBraceLoad(record,
+    const braceLoad = !filterBusy && drivingFlatbed && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading ? transferBraceLoad(record,
       {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh}) : record;
     if (braceLoad !== record) {
       loadPrompt = braceLoad.bracing.load === 'bed' ? HOME_WORDS.braceLoad : HOME_WORDS.braceDeliver;
@@ -496,7 +516,7 @@ export const homePart = {
         choices.push(choice('brace-load', record));
         events.push(cue(record.bracing.load === 'bed' ? HOME_CUES.loadOn : HOME_CUES.levelBrace));
       }
-    } else if ((record.boxes.length || record.loot.length) && !view.onFoot && !apprenticeAway(record) && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading) {
+    } else if (!filterBusy && (record.boxes.length || record.loot.length) && !view.onFoot && !apprenticeAway(record) && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading) {
       const moved = transferHomeLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
       if (moved !== record) {
         const kind = Object.keys(HOME_BUILDS).find(key => moved.loads[key] !== record.loads[key]);
@@ -666,7 +686,7 @@ export const homePart = {
     const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
     const noticeAt = vaneNoticeSpot(record);
     const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && !record.vane.noBuying;
-    const vanePage = record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
+    const vanePage = record.filter.letter !== null ? 'second-letter' : record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
     const newsPrompt = vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
@@ -729,10 +749,10 @@ export const homePart = {
           events.push(cue(HOME_CUES.boardRead));
         } else if (vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
           next.vaneRead = vanePage;
-          const lines = vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
+          const lines = vanePage === 'second-letter' ? [{speaker: 'you', words: FILTER_WORDS.letter}] : vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
             [{speaker: 'you', words: VANE_WORDS.note}, {speaker: 'auntie-solder', words: VANE_WORDS.auntie}, {speaker: 'wren', words: VANE_WORDS.wren}];
           requests.push({type: 'talk', id: 'home-vane/board/' + vanePage, radio: true, speaker: 'auntie-solder',
-            scene: {id: 'home-vane/board/' + vanePage, title: vanePage === 'letter' ? 'Mrs Vane writes again' : 'Not My Hand',
+            scene: {id: 'home-vane/board/' + vanePage, title: vanePage !== 'note' ? 'Mrs Vane writes again' : 'Not My Hand',
               lines, choices: [{id: 'leave', words: 'Put the card back.'}]}});
         } else if (sendWren && !view.homeTalking) {
           catchUp();
@@ -1057,7 +1077,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1114,14 +1134,24 @@ export const homePart = {
       if (events[n].type === 'homeCue' && events[n].cue === HOME_CUES.refused) events.splice(n, 1);
 
     record = watchVaneTank(record);
+    const beforeFilter = record;
+    record = advanceFilter(filterInvitation(record, world.ledger.marks), orderMoment);
+    if (record.filter.clean !== beforeFilter.filter.clean) {
+      events.push(cue(FILTER_CUES.clean)); requests.push(say('filter-clean', FILTER_WORDS.clean));
+    }
+    if (record.filter.pipe === 6 && beforeFilter.filter.pipe < 6) {
+      events.push(cue(FILTER_CUES.pipe)); requests.push(say('filter-penny', FILTER_WORDS.penny));
+    }
+    next.filterWater = record.filter.skin === null ? null : record.filter.skin;
     next.vaneBottleAt = record.vane.bottle === 'carried' && where ? {...where} : null;
     if (vanePrompt && !next.above && !view.homeTalking) next.prompt = vanePrompt;
-    const newMarks = vaneMarks(record).filter(id => !world.ledger.marks.includes(id));
+    if (filterStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = filterStep.prompt;
+    const newMarks = [...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
     if (newMarks.length) choices.push({id: 'home-ground/vane/' + newMarks.join('/'), effects: newMarks.map(id => ({type: 'mark', id}))});
 
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
-      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, record.ditch,
+      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, openHomeDitches(record),
       record.pond && [record.pond.i, record.pond.j, record.pond.scoops], next.gateOpen, vaneStanding(record)]);
     if (solidsKey !== state.solidsKey) {
       next.solidsKey = solidsKey;
@@ -1201,13 +1231,13 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
   return record;
 }
 function nextKind(kind, record, world = null) {
-  const order = ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'well', 'tank', 'bed', 'greenhouse', 'hut'];
+  const order = ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'well', 'tank', 'bed', 'greenhouse', 'hut', 'filter'];
   const done = kind => record.builds.some(row => row.kind === kind && row.stage === 4) ||
     record.piles.some(pile => pile.building.kind === kind);
   const has = row => row === 'panel' || (row === 'gate' && gatesLeft(record) > 0) || (row === 'box' && cratesLeft(record) > 0) ||
     (['coop', 'shed'].includes(row) && record.hens.length > 0 && record.boxes.length > 0) ||
     row === 'tower' && done('coop') || row === 'well' && done('tower') || row === 'tank' && record.well?.pump ||
-    row === 'bed' && done('tank') || row === 'greenhouse' && record.beds.length > 0 || row === 'hut' && (done('greenhouse') ||
+    row === 'filter' && record.filter.plan || row === 'bed' && done('tank') || row === 'greenhouse' && record.beds.length > 0 || row === 'hut' && (done('greenhouse') ||
       // Claude's answer on HOME-GROUND-FIX-B: someone ready to move in never waits for a greenhouse.
       !!(world && folkInvitation(world, record)));
   for (let n = 1; n <= order.length; n++) {
@@ -1357,7 +1387,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
   next.refusal = reason;
   next.prompt = note || (row && tearingBuild(record, row) ? HOME_WORDS.digUnfinished : reason ? HOME_WORDS[reason] : row?.stage === 4 ?
     (kind === 'tower' ? HOME_WORDS.towerUp : kind === 'tank' ? HOME_WORDS.tankRead : kind === 'greenhouse' ? HOME_WORDS.glassReady : kind === 'coop' ? HOME_WORDS.gatherCoop : distance(fighter.position, buildingDoor(row)) <= BOARD_REACH ? record.apprentice?.outcome.returned ? APPRENTICE_WORDS.unload : HOME_WORDS.shedDoor : words('buildDone', {piece: kind})) :
-    row ? next.above ? HOME_WORDS.buildLift : buildHasLoad(record, row) ? words('buildStage', {piece: kind, stage: (kind === 'tower' ? HOME_TOWER_STAGES : kind === 'tank' ? HOME_TANK_STAGES : kind === 'greenhouse' ? HOME_GLASS_STAGES : HOME_STAGES)[row.stage]}) :
+    row ? next.above ? HOME_WORDS.buildLift : buildHasLoad(record, row) ? words('buildStage', {piece: kind, stage: (kind === 'filter' ? FILTER_STAGES : kind === 'tower' ? HOME_TOWER_STAGES : kind === 'tank' ? HOME_TANK_STAGES : kind === 'greenhouse' ? HOME_GLASS_STAGES : HOME_STAGES)[row.stage]}) :
       words('buildLoad', {piece: kind}) + ' ' + HOME_WORDS.buildLift : words('buildMark', {piece: kind}));
 }
 

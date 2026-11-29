@@ -43,7 +43,7 @@ export function tearVaneKiosk(home) {
   return vaneStanding(home) ? {...home, vane: {...home.vane, torn: home.raids.sittings}} : home;
 }
 export function buyVaneBottle(home) {
-  return vaneStanding(home) && home.scrap >= 2 && home.vane.bottle !== 'carried'
+  return vaneStanding(home) && home.vane.closed == null && home.scrap >= 2 && home.vane.bottle !== 'carried'
     ? {...home, scrap: home.scrap - 2, vane: {...home.vane, bottle: 'carried'}} : home;
 }
 export function breakVaneBottle(home, view) {
@@ -71,7 +71,7 @@ export function vaneBoardLines(home, world) {
       ...(v.noBuying ? [W.queue] : []), ...(vaneDiscount(home, world) ? [W.dot] : [])];
 }
 export function vaneQueueIds(home, partOfDay) {
-  if (!vaneStanding(home) || partOfDay === 'dark') return [];
+  if (!vaneStanding(home) || home.vane.closed != null || partOfDay === 'dark') return [];
   const ids = home.folk.filter(row => row.arrived).flatMap(row => row.id === 'growers' ?
     ['marigold', ...Array.from({length: 7}, (_, n) => 'grower-' + (n + 1))] : [row.id]);
   return home.vane.noBuying ? [...ids.filter(id => id !== 'slack'), ...ids.filter(id => id === 'slack')].slice(Math.ceil(ids.length / 2)) : ids;
@@ -87,7 +87,7 @@ export function vanePeopleRows(world, view, rows) {
     const point = {x: at.x + Math.sin(at.yaw) * (2.5 + index * .9), z: at.z + Math.cos(at.yaw) * (2.5 + index * .9)};
     return {...row, vaneQueue: true, routine: {day: {kind: 'post', at: townPlace(point), task: 'stand'}}};
   });
-  if (vaneStanding(home)) next.push({id: 'vane-attendant', figure: 'walker-3', position: {...at}, talk: 'home-vane/seller'});
+  if (vaneStanding(home) && home.vane.closed == null) next.push({id: 'vane-attendant', figure: 'walker-3', position: {...at}, talk: 'home-vane/seller'});
   if (home.vane.note.posted === home.raids.sittings) {
     const corners = [groundPoint(-2, -2), groundPoint(22, -2), groundPoint(22, 22), groundPoint(-2, 22),
       groundPoint(-2, -2), LAND.at('tin-town', -30, 70), LAND.at('tin-town', -10, 40)];

@@ -3,8 +3,14 @@
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
 import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
+import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
+import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
+  tipFilterSand, splitFilterBag, fillFilterCan, favourFilter, buyFilterSalt, layFilterPipe, advanceFilter,
+  filterWater, scrapeFilter, filterMarks, filterPeopleRows, stepFilter} from '../src/world/open/home-filter-rule.js';
+import {createHomeFilterLook} from '../src/world/open/looks/home-filter-look.js';
 import {openVaneSitting, vanePlace, vaneSolids, vaneNoticeSpot, vaneQueueIds, vaneCanGrow,
   buyVaneBottle, breakVaneBottle, vanePeopleRows, vaneTalk} from '../src/world/open/home-vane-rule.js';
+import {tearVaneKiosk} from '../src/world/open/home-vane-rule.js';
 import {homeOrderPay} from '../src/world/open/home-order-rule.js';
 import {backupBeforeMigration, captureCareer, needsCareerMigration} from '../src/career-backup.js';
 import {createHash} from 'node:crypto';
@@ -2981,6 +2987,205 @@ const memory = values => {
   equal(activePlayer(loadPlayers(store)).profile.story.open.home, old, 'ordinary loading leaves version 16 unchanged');
   check(!readableHome({...base, vane: {...newVane(), bottle: 'carried'}}), 'a bottle before the kiosk is rejected');
   check(!readableHome({...base, raids: null, vane: {...newVane(), note: {tank: 0, posted: 2}}}), 'damaged raid data returns false without throwing');
+}
+
+// Step 11B: physical work, all story paths, and the previous save format.
+{
+  const DAY = 86400, clock = 1000, world = newWorld({seed: 51, night: 4});
+  const tank = {kind: 'tank', i: 2, j: 2, turn: 0, stage: 4, litres: 1000, filled: clock};
+  const hut = {kind: 'hut', i: 7, j: 5, turn: 0, stage: 4};
+  const mark = {kind: 'filter', i: 5, j: 2, turn: 0, stage: 0};
+  const base = {...newHome('Clean enough', clock), builds: [tank, hut], scrap: 40, timber: 2,
+    raids: {...newHome().raids, sittings: 5},
+    vane: {...newVane(), note: {tank: 0, posted: 2}, kiosk: {x: 6000, z: 100, yaw: 0, side: 'north'}}};
+  const nextSitting = home => openFilterSitting(openHomeSitting(home, 51));
+  const bottle = filterInvitation({...base, vane: {...base.vane, bottle: 'tested'}});
+  equal([bottle.filter.invited, bottle.filter.reason], [5, 'bottle'], 'the tested bottle opens the plan immediately');
+  const torn = {...base, vane: {...base.vane, torn: 5}};
+  equal(filterInvitation(torn).filter.invited, null, 'tearing down waits until the next sitting');
+  equal(nextSitting(torn).filter.reason, 'torn', 'tearing down still reaches Auntie');
+  const forbidden = filterInvitation({...base, vane: {...base.vane, noBuying: true}});
+  equal(forbidden.filter.invited, null, 'forbidding buying waits until the next sitting');
+  equal(nextSitting(forbidden).filter.reason, 'forbid', 'forbidding buying still reaches Auntie');
+  equal(filterInvitation(base).filter.invited, null, 'a standing kiosk waits three sittings');
+  equal(nextSitting(base).filter.reason, 'standing', 'doing nothing still reaches Auntie after three sittings');
+  const invited = readFilterPlan(bottle);
+  const atBench = {...FILTER_PLACES.auntie, yaw: 0};
+  let benchVisit = stepOpenLand(openLand({...world, open: {...world.open, home: bottle}}), viewOf(atBench), 0, [peoplePart, homePart]);
+  benchVisit = stepOpenLand(benchVisit.open, viewOf(atBench, {}, {interact: true}), .01, [peoplePart, homePart]);
+  const planTalk = benchVisit.requests.filter(r => r.type === 'talk');
+  equal(planTalk.map(r => r.id), ['home-ground/filter/plan'], 'F at Auntie reads the plan without an ordinary greeting taking the same press');
+  validateTalkScene(planTalk[0].scene);
+  equal(buildRefusal(base, mark), 'filterPlan', 'the plan comes before the building');
+  equal(buildRefusal(invited, {...mark, i: 16}), 'filterTank', 'a filter needs a nearby finished tank');
+  equal(buildRefusal({...invited, builds: [tank, {...hut, i: 16, j: 14}]}, mark), 'filterPipeReach', 'six pipes do not invent an unlimited route');
+  let home = markBuild(invited, mark);
+  equal(home.filter.route.length, 9, 'the marked route fits six three-metre lengths');
+  const drive = (position, extra = {}) => ({onFoot: false, homeVehicle: 'flatbed', carPosition: position, speedKmh: 0, ...extra});
+  let result = stepFilter(home, {}, drive(HOME_LOAD_STACK), .1, {loadTap: true});
+  equal(result.home.filter.load, 'bed', 'a flatbed tap loads shed-sized tin for the house');
+  check(homeLoadKg(result.home) === 440, 'tin uses the existing haul weight');
+  result = stepFilter(result.home, {}, drive(buildInLand(mark)), .1, {loadTap: true});
+  home = result.home;
+  for (let stage = 1; stage <= 4; stage++) {
+    home = raiseBuild(home, mark);
+    equal(home.builds.find(b => b.kind === 'filter').stage, stage, 'hand building raises stage ' + stage);
+    equal(home.timber, 0, 'two timber bundles are spent once');
+    check(readableHome(home), 'each stage survives save validation');
+    if (stage === 1) {
+      const moveTin = stepFilter(home, {}, drive(groundPoint(5, 2)), .1, {loadTap: true});
+      equal(moveTin.home.filter.load, home.filter.load, 'tin already built into a frame cannot be picked up again');
+      check(readableHome(moveTin.home), 'an attempted partial-build pickup keeps the save readable');
+    }
+  }
+  const built = home, route = filterPipeRoute(home);
+  equal(filterPipeRoute({...home, builds: [...home.builds, {kind: 'hut', i: 1, j: 8, turn: 0, stage: 4}]}), route,
+    'a later hut cannot move the saved pipe route');
+  for (const p of route) home = digDitch(home, p);
+  check(filterTrenchReady(home), 'the actual digger ditch rule cuts every marked cell inside the ground');
+  equal(ditchRefusal(home, {i: 18, j: 18}), 'ditchOutside', 'unmarked inside cells keep the old ditch rule');
+  home = {...home, filter: {...home.filter, lengths: true}};
+  for (let n = 1; n <= 6; n++) { home = layFilterPipe(home); equal(home.filter.pipe, n, 'one F action lays one length'); }
+  equal(layFilterPipe(home), home, 'pipe cannot be laid twice');
+  equal(openHomeDitches(home), [], 'finishing the pipe covers its trench while keeping the saved dug cells');
+  equal(home.ditch, route, 'covering pipe discards no saved ground work');
+  check(!homeSolids(home, {heightAt: () => 0}).some(row => row.kind === 'ditch'), 'the covered pipe route is walkable in the existing collision rules');
+  const lastPipeCell = route[Math.floor(5 * route.length / 6)], lastPipePoint = {...groundPoint(lastPipeCell.i + .5, lastPipeCell.j + .5), yaw: 0};
+  let joining = stepOpenLand(openLand({...world, open: {...world.open,
+    home: {...home, filter: {...home.filter, pipe: 5, pipeDone: null}}}}), viewOf(lastPipePoint, {}, {homeClock: clock}), 0, parts);
+  joining = stepOpenLand(joining.open, viewOf(lastPipePoint, {}, {interact: true, homeClock: clock}), .01, parts);
+  check(joining.requests.some(r => r.type === 'solids' && r.id === 'home-ground' && !r.solids.some(s => s.kind === 'ditch')),
+    'laying the last pipe refreshes live collision without needing a reload');
+  const groundRelease = installSiteGround(42), trenchPoint = groundPoint(route[0].i + .5, route[0].j + .5);
+  const beforeGround = scablandsSurfaceHeightAt(trenchPoint.x, trenchPoint.z);
+  try {
+    groundRelease.updateHome({...home, filter: {...home.filter, pipe: 5, pipeDone: null}});
+    check(scablandsSurfaceHeightAt(trenchPoint.x, trenchPoint.z) < beforeGround - 1, 'the unfinished pipe trench has a real cut');
+    groundRelease.updateHome(home);
+    equal(scablandsSurfaceHeightAt(trenchPoint.x, trenchPoint.z), beforeGround, 'covering the completed trench restores the actual walking surface');
+  } finally { groundRelease(); }
+  const piped = home;
+  home = loadFilterSand(home, 'shore');
+  equal(home.filter.cargo, ['shore'], 'the first shore bag is free');
+  equal(loadFilterSand(home, 'shore'), home, 'Imre wants a good turn before the next bag');
+  const paid = favourFilter(home);
+  equal([paid.scrap, paid.filter.favour], [36, true], 'four scrap buys the good turn once');
+  equal(favourFilter(paid), paid, 'a good turn cannot charge twice');
+  home = loadFilterSand(paid, 'shore');
+  equal([home.filter.cargo.length, homeLoadKg(home)], [2, 800], 'the flatbed carries two heavy bags');
+  equal(loadFilterSand(home, 'shore'), home, 'a third bag will not fit this trip');
+  const split = splitFilterBag(home, {onFoot: false, homeVehicle: 'flatbed', hitKmh: 60, difficulty: 'easy'});
+  equal(split.filter.cargo.length, 1, 'the real haul knock splits a loaded bag');
+  equal(splitFilterBag(home, {onFoot: false, homeVehicle: null, hitKmh: 60, difficulty: 'easy'}), home,
+    'crashing another car does not split bags on the parked flatbed');
+  equal(splitFilterBag(home, {onFoot: false, hitKmh: 1}), home, 'ordinary driving keeps the bags');
+  equal(JSON.parse(JSON.stringify(home)).filter.cargo, ['shore', 'shore'], 'saved travelling bags survive an outing');
+  home = tipFilterSand(tipFilterSand(home));
+  home = loadFilterSand(loadFilterSand(home, 'shore'), 'shore');
+  home = tipFilterSand(tipFilterSand(home));
+  equal(home.filter.bags, 4, 'two flatbed trips fill the one-cubic-metre bed');
+  home = buyFilterSalt(home);
+  equal([home.scrap, home.filter.salt], [34, true], 'the five-kilo salt sack costs two scrap after the favour');
+  equal(buyFilterSalt(home), home, 'one sack is enough');
+  const at = buildInLand(mark), crank = {x: at.x + 2.5, z: at.z};
+  const wind = {onFoot: true, interact: true, fighter: {position: crank}, speedKmh: 0};
+  result = stepFilter(home, {}, wind, 9, {moment: clock});
+  check(!result.home.filter.crank, 'nine held seconds do not wind the cell');
+  result = stepFilter(result.home, result.state, wind, 1, {moment: clock}); home = result.home;
+  check(home.filter.crank && cues(result.events).includes(FILTER_CUES.crank), 'ten held seconds wind the cell and name its sound');
+  home = advanceFilter(home, clock);
+  equal(filterWater(home, clock + 2 * DAY - 1), 'nearly', 'shore skin needs two real days');
+  equal(filterWater(home, clock + 2 * DAY), 'clear', 'shore water runs clear after two days');
+  const clean = advanceFilter(home, clock + 2 * DAY);
+  check(filterMarks(clean).includes('home/water-clean'), 'clean water writes the ledger consequence');
+  const order = {from: 'dot', wants: 'eggs', count: 1, pays: 10, word: false};
+  equal(homeOrderPay(clean, order, {...world, ledger: {...world.ledger, marks: filterMarks(clean)}}), 10, 'clean water restores full order pay');
+  equal(openFilterSitting(clean).vane.closed, null, 'the kiosk waits until another sitting');
+  const closed = nextSitting(clean);
+  equal(closed.vane.closed, 6, 'the kiosk closes on the next sitting');
+  equal(vaneQueueIds(closed, 'day'), [], 'nobody queues at the locked kiosk');
+  equal(buyVaneBottle(closed), closed, 'a locked kiosk sells no bottle');
+  check(filterMarks(closed).includes('vane/kiosk-closed') && closed.filter.letter === 6, 'closing and the second letter are remembered');
+  check(readableHome(tearVaneKiosk(closed)), 'demolishing an already closed kiosk preserves a readable save');
+  check(nextSitting({...clean, vane: {...clean.vane, noBuying: true}}).filter.letter !== null,
+    'the forbidden-buying branch also reaches the second letter');
+  const tornClean = {...clean, vane: {...clean.vane, torn: 5}};
+  const tornEnd = nextSitting(tornClean);
+  check(tornEnd.filter.letter === 6 && tornEnd.vane.closed === null, 'the torn kiosk gets the same letter without closing twice');
+  let cans = piped;
+  for (let n = 0; n < 10; n++) cans = fillFilterCan(cans, cans.builds.find(b => b.kind === 'tank'));
+  equal([cans.filter.cans, cans.builds.find(b => b.kind === 'tank').litres], [10, 800], 'ten real cans take two hundred litres from the tank');
+  cans = favourFilter(cans);
+  equal([cans.filter.favour, cans.filter.cans, cans.scrap], [true, 0, 40], 'water pays the good turn without spending scrap');
+  let wash = piped;
+  for (let trip = 0; trip < 2; trip++) wash = tipFilterSand(tipFilterSand(loadFilterSand(loadFilterSand(wash, 'wash'), 'wash')));
+  equal(wash.scrap, 40, 'Wash sand is free');
+  equal(buyFilterSalt(wash), wash, 'the Wash shortcut still owes Deck Town a good turn for salt');
+  wash = buyFilterSalt(favourFilter(wash));
+  wash = advanceFilter({...wash, filter: {...wash.filter, crank: true}}, clock);
+  equal(filterWater(wash, clock + 2 * DAY), 'nearly', 'Wash skin takes longer');
+  equal(filterWater(wash, clock + 3 * DAY), 'clear', 'Wash skin grows in three real days');
+  equal(filterWater(wash, clock + 5 * DAY), 'trickle', 'Wash clogs after five real days of running');
+  const sandAt = {x: at.x - 1.1, z: at.z + 1};
+  const shovel = {onFoot: true, interact: true, fighter: {position: sandAt}, speedKmh: 0};
+  result = stepFilter(wash, {}, shovel, 4, {moment: clock + 5 * DAY});
+  equal(filterWater(result.home, clock + 5 * DAY), 'trickle', 'scraping takes all five held seconds');
+  result = stepFilter(result.home, result.state, shovel, 1, {moment: clock + 5 * DAY});
+  equal(filterWater(result.home, clock + 5 * DAY), 'clear', 'scraping clears the top two centimetres');
+  equal(filterWater(result.home, clock + 10 * DAY), 'trickle', 'the chore returns five days after the last scrape');
+  const backed = {...result.home, lastSeen: clock + 5 * DAY};
+  equal(advanceFilter(backed, 0).filter, advanceFilter(backed, clock + 5 * DAY).filter, 'a backward clock loses no filter work');
+  let penny = {...built, builds: [...built.builds, {kind: 'hut', i: 1, j: 8, turn: 0, stage: 4}],
+    folk: [{id: 'mr-penny', hut: {i: 1, j: 8}, arrived: true}]};
+  for (const p of route) penny = digDitch(penny, p);
+  penny = advanceFilter(penny, clock);
+  let readyPenny = favourFilter(penny);
+  for (let n = 0; n < 4; n++) readyPenny = tipFilterSand(loadFilterSand(readyPenny, 'shore'));
+  readyPenny = buyFilterSalt(readyPenny);
+  readyPenny = {...readyPenny, filter: {...readyPenny.filter, crank: true}};
+  const awayPenny = advanceFilter({...readyPenny, lastSeen: clock + 3 * DAY}, clock + 3 * DAY);
+  equal([awayPenny.filter.pipeDone, awayPenny.filter.skin], [clock + 3600, clock + 3600],
+    'pipe completion starts the skin during time away');
+  equal(filterWater(awayPenny, clock + 3 * DAY), 'clear', 'the skin keeps growing after Penny finishes offline');
+  check(readableHome(awayPenny), 'offline pipe completion and its skin survive reload validation');
+  equal(penny.filter.pipe, 0, 'Mr Penny starts only after the whole trench is dug');
+  equal(advanceFilter(penny, clock + 3599).filter.pipe, 0, 'Mr Penny needs a real hour');
+  penny = advanceFilter(penny, clock + 3600);
+  equal(penny.filter.pipe, 6, 'resident Mr Penny lays all six lengths after a real hour');
+  let lateSand = favourFilter(penny);
+  for (let n = 0; n < 4; n++) lateSand = tipFilterSand(loadFilterSand(lateSand, 'shore'), clock + 3 * DAY);
+  lateSand = advanceFilter(lateSand, clock + 3 * DAY);
+  equal(lateSand.filter.skin, clock + 3 * DAY, 'sand delivered later never receives unearned skin time');
+  const routineHome = {...penny, filter: {...penny.filter, salt: true, crank: true}};
+  check(filterPeopleRows(routineHome, [{id: 'mr-penny', homeArrived: true}], 'day').find(p => p.id === 'mr-penny').filterCrank,
+    'a resident winds the working cell in the existing people routines');
+  for (const record of [home, clean, closed, tornEnd, result.home, penny]) {
+    check(readableHome(record), 'each story and machine consequence validates');
+    equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: record}}}).home, record, 'each consequence reloads unchanged');
+  }
+  const old = {...base, version: 17, vane: {...base.vane}}; delete old.filter; delete old.vane.closed;
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded), 'version 17 and version 18 both read');
+  for (const [key, value] of Object.entries(old)) if (!['version', 'vane'].includes(key)) equal(upgraded[key], value, 'migration preserves ' + key);
+  equal({...upgraded.vane, closed: undefined}, {...old.vane, closed: undefined}, 'migration preserves every old Vane field');
+  equal(JSON.stringify(old), bytes, 'migration never mutates old bytes');
+  const profile = {...activePlayer(loadPlayers(memory(fixture))).profile, story: {version: 1, open: {...world.open, home: old}}};
+  const store = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const captured = captureCareer(store), backups = new Map();
+  check(needsCareerMigration(store), 'version 17 still goes through the verified backup gate');
+  await assert.rejects(backupBeforeMigration(store, {save: async () => {}, load: async () => null}), /could not be verified/);
+  equal(captureCareer(store), captured, 'a failed version 17 backup changes no bytes');
+  const backup = await backupBeforeMigration(store, {save: async row => backups.set(row.id, structuredClone(row)), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, captured, 'the verified version 17 backup retains all original bytes');
+  const off = openLand({...world, open: {...world.open, home: old}});
+  equal(homeOf(stepOpenLand(off, viewOf(null, {}, {homeGround: false}), 1, parts).open), old, 'the disabled switch leaves version 17 untouched');
+  for (const bad of [{...base, filter: {...base.filter, bags: 5}}, {...base, filter: {...base.filter, crank: true}},
+    {...base, vane: {...base.vane, closed: 6}}, {...base, filter: {...base.filter, route: [{i: -1, j: 0}]}}])
+    check(!readableHome(bad), 'damaged new save fields refuse cleanly');
+  const view = createHomeFilterLook(), snapshot = JSON.stringify(closed);
+  view.update(closed, {}, [], 1, () => 0);
+  check(view.group.getObjectByName('home-filter-tap').visible, 'the clear tap is drawn by the huts');
+  equal(JSON.stringify(closed), snapshot, 'the Filter House drawing changes no state'); view.dispose();
 }
 
 console.log(`Home ground: ${checks} checks passed.`);
