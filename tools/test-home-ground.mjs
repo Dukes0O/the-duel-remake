@@ -3120,6 +3120,9 @@ const memory = values => {
   equal(forbidVaneWater(closed), closed, 'a buying ban cannot be issued after the kiosk closes');
   check(filterMarks(closed).includes('vane/kiosk-closed') && closed.filter.letter === 6, 'closing and the second letter are remembered');
   check(readableHome(tearVaneKiosk(closed)), 'demolishing an already closed kiosk preserves a readable save');
+  const demolishedClosed = openVaneSitting(openHomeSitting(tearVaneKiosk(closed), 51));
+  check(vaneBoardLines(demolishedClosed, world).some(line => line.includes('cannot grow')) &&
+    !filterBoardLines(demolishedClosed).some(line => line.includes('locked')), 'later demolition shows its land consequence instead of claiming the kiosk is still locked');
   check(nextSitting({...clean, vane: {...clean.vane, noBuying: true}}).filter.letter !== null,
     'the forbidden-buying branch also reaches the second letter');
   const tornClean = {...clean, vane: {...clean.vane, torn: 5}};
