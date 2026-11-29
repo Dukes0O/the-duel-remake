@@ -414,6 +414,27 @@ for (const id of ['harpoon', 'caltrops']) {
 }
 after(() => console.log('ARS-01 career backup: ' + arsenalBackupChecks + ' acceptance checks reached.'));
 
+// HOME-GROUND-9B: a genuine step 10 record keeps bracing, cargo and every older field.
+{
+  const home = {...newHome('Step ten', 1000), version: 15, eggs: 31, darkEggs: 8, timber: 17,
+    timberRuns: {done: 2, lost: 1, turned: 3}, scrap: 91, bracedPanels: 2};
+  delete home.apprentice; delete home.timberTrips;
+  const profile = {...createProfile(), story: {version: 1, open: {home}}};
+  const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(source), backups = memoryBackups();
+  assert.equal(needsCareerMigration(source), true, 'step 10 requires a backup before adding the apprentice fields');
+  await assert.rejects(backupBeforeMigration(source, {save: async () => { throw Error('backup unavailable'); }}), /backup unavailable/);
+  await assert.rejects(backupBeforeMigration(source, {save: async () => {}, load: async () => null}), /could not be verified/);
+  assert.deepEqual(captureCareer(source), before, 'failed and unverified backups leave every step 10 byte unchanged');
+  const backup = await backupBeforeMigration(source, backups);
+  assert.deepEqual((await backups.load(backup.id)).entries, before, 'the verified backup keeps the step 10 bytes');
+  assert.deepEqual(loadPlayers(source).players[0].profile.story.open.home, home, 'loading leaves step 10 unchanged');
+  const upgraded = upgradeHome(home);
+  for (const [key, value] of Object.entries(home)) if (key !== 'version') assert.deepEqual(upgraded[key], value, 'apprentice migration preserves ' + key);
+  assert.deepEqual([upgraded.apprentice, upgraded.timberTrips], [null, 0]);
+  assert.deepEqual(captureCareer(source), before, 'the enabled upgrade never mutates its source bytes');
+}
+
 // HOME-GROUND-7B: the step 7 bytes are verified before any order fields are added.
 {
   const home = {...newHome('Step seven', 1000), version: 11, eggs: 31, scrap: 91};

@@ -115,6 +115,8 @@ export function createHomeTimberLook(loadAsset) {
   const group = new THREE.Group(); group.name = 'home-timber'; group.visible = false;
   const people = createStoryPeopleView(loadAsset); group.add(people.group);
   const trader = new THREE.Group(); trader.name = 'stranded-trader-flatbed'; group.add(trader);
+  const parked = new THREE.Group(); parked.name = 'apprentice-returned-flatbed'; group.add(parked);
+  let parkedLoading = null;
   let traderLoading = null;
   let forest = null, loading = null, disposed = false, loadError = null;
   const boardMaterial = new THREE.MeshStandardMaterial({color: 0x71604a, roughness: .95});
@@ -145,14 +147,51 @@ export function createHomeTimberLook(loadAsset) {
       forest.position.set(TIMBER.sawpit.x, 0, TIMBER.sawpit.z); group.add(forest);
     }).catch(error => { loadError = error; console.error('The Sawpit could not load its forest kit.', error); });
   }
+  function drawCargo(rows, truck, shift) {
+    const key = JSON.stringify(rows.map(row => row.kind));
+    if (key !== cargoKey) {
+      cargoKey = key; cargo.clear();
+      rows.forEach((row, n) => {
+        const x = (n % 5 - 2) * .41, z = -.2 - Math.floor(n % 30 / 5) * .5, y = 1.64 + Math.floor(n / 30) * .25;
+        if (row.kind === 'timber') {
+          for (let k = 0; k < 3; k++) { const mesh = new THREE.Mesh(lumberGeometry, cargoMaterial); mesh.position.set(x - .11 + k * .11, y + Math.floor(n % 30 / 5) * .1, -1.3); cargo.add(mesh); }
+        } else { const mesh = new THREE.Mesh(cargoGeometry, cargoMaterial); mesh.position.set(x, y, z); cargo.add(mesh); }
+      });
+    }
+    cargo.position.set(truck.x, scablandsSurfaceHeightAt(truck.x, truck.z) + (shift?.(truck.x, truck.z) ?? 0), truck.z); cargo.rotation.y = truck.yaw;
+  }
   return {
     group,
     get ready() { return loading; },
     get error() { return loadError; },
     update(world, here, seconds, shift) {
       const home = world.open?.parts.home, run = home?.timberRun;
-      group.visible = !!run;
-      if (!run) return;
+      const record = world.open?.world.open.home, returned = record?.apprentice?.outcome.returned;
+      group.visible = !!run || !!returned || !!home?.apprenticeLoad?.cargo.length;
+      if (!group.visible) return;
+      parked.visible = !!returned && !home.flatbedOuting;
+      if (parked.visible) {
+        if (!parkedLoading && loadAsset) parkedLoading = Promise.resolve(loadAsset('/assets/models/wasteland/town/trucks-1.glb')).then(asset => {
+          if (disposed) return;
+          let model; (asset.scene ?? asset).traverse(node => { if ((node.userData.name ?? node.name) === 'supply-truck') model = node; });
+          if (!model) throw Error('Wren needs the existing flatbed model.');
+          const copy = model.clone(true); copy.position.set(0, 0, 0); copy.rotation.y = Math.PI;
+          copy.traverse(node => { if ((node.userData.name ?? node.name) === 'supply-truck:load') node.visible = false;
+            if (node.isMesh) node.castShadow = node.receiveShadow = true; });
+          copy.updateMatrixWorld(true); copy.position.y = -new THREE.Box3().setFromObject(copy).min.y; parked.add(copy);
+        }).catch(error => { loadError = error; console.error('Wren\'s flatbed could not load.', error); });
+        const truck = record.flatbed;
+        parked.position.set(truck.x, scablandsSurfaceHeightAt(truck.x, truck.z) + (shift?.(truck.x, truck.z) ?? 0), truck.z);
+        parked.rotation.y = truck.yaw;
+      }
+      if (!run) {
+        posts.visible = ford.visible = trader.visible = rope.visible = false;
+        if (forest) forest.visible = false;
+        people.group.visible = false;
+        drawCargo(returned ? Array.from({length: record.apprentice.outcome.bundles}, () => ({kind: 'timber'})) : home.apprenticeLoad.cargo, record.flatbed, shift);
+        return;
+      }
+      people.group.visible = true;
       prepare();
       const atSawpit = run.atSawpit === true;
       posts.visible = !atSawpit;
@@ -205,17 +244,7 @@ export function createHomeTimberLook(loadAsset) {
         p.setXYZ(0, truck.x - Math.sin(truck.yaw) * 3.5, scablandsSurfaceHeightAt(truck.x, truck.z) + .6, truck.z - Math.cos(truck.yaw) * 3.5);
         p.setXYZ(1, traderAt.x + Math.sin(truck.yaw) * 3.5, scablandsSurfaceHeightAt(traderAt.x, traderAt.z) + .6, traderAt.z + Math.cos(truck.yaw) * 3.5); p.needsUpdate = true;
       }
-      const key = JSON.stringify(run.cargo.map(row => row.kind));
-      if (key !== cargoKey) {
-        cargoKey = key; cargo.clear();
-        run.cargo.forEach((row, n) => {
-          const x = (n % 5 - 2) * .41, z = -.2 - Math.floor(n % 30 / 5) * .5, y = 1.64 + Math.floor(n / 30) * .25;
-          if (row.kind === 'timber') {
-            for (let k = 0; k < 3; k++) { const mesh = new THREE.Mesh(lumberGeometry, cargoMaterial); mesh.position.set(x - .11 + k * .11, y + Math.floor(n % 30 / 5) * .1, -1.3); cargo.add(mesh); }
-          } else { const mesh = new THREE.Mesh(cargoGeometry, cargoMaterial); mesh.position.set(x, y, z); cargo.add(mesh); }
-        });
-      }
-      cargo.position.set(truck.x, scablandsSurfaceHeightAt(truck.x, truck.z) + (shift?.(truck.x, truck.z) ?? 0), truck.z); cargo.rotation.y = truck.yaw;
+      drawCargo(run.cargo, truck, shift);
     },
     dispose() {
       disposed = true; forest?.userData.dispose(); people.dispose();

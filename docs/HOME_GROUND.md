@@ -783,6 +783,22 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
   at 30 Hz, and memory-only state. This is a controlled comparison without incoming raider fire, not a measured
   child win rate; the earlier Step 4 sample above remains its own historical result.
 
+### Step 7B as built (HOME-GROUND-9B, Timber Road apprentice, behind `home-ground`)
+
+- After two personal returns with timber, Wren offers at the news board. Short F taps pack the existing food
+  crates at the shed, up to ten. A fresh F at the board sends her with the loaded flatbed. Packing reserves food;
+  departure spends it once. An abandoned packing session spends nothing.
+- She returns after two real days, including time with the game closed. The flatbed and Wren are unavailable
+  meanwhile; Rook does building and bracing work at half speed. Work spanning her return uses both rates.
+- Ordinary food buys half a bundle per crate and power food one, rounded down for the trip. A seeded one-in-five
+  trip loses a third of its crates, rounded up, before trading. The board reports the loss and her safe return.
+  Returned timber is drawn on the bed. A tap at the shed, driving or on foot, banks it once.
+- Version 16 adds `timberTrips` and nullable `apprentice: {who, crates, began, outcome}`. The outcome stores
+  `{lost, bundles, returned}` at departure, so reloading never rerolls it. Versions 1 to 15 load unchanged;
+  the existing verified backup gates the enabled upgrade. Earlier trips are not guessed from old counters.
+- Cues: `home.apprentice.setout`, `home.apprentice.home`; packing and unloading reuse `home.load.on` and
+  `home.load.off`. No shared core file changed. Claude's hand drive remains due.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

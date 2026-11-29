@@ -52,6 +52,8 @@ export function initializeFootTransition(duel) {
 export function fighterDistanceToCar(duel) {
   const {fighter} = duel.state;
   if (!fighter) return Infinity;
+  const world = duel.state.arena?.worldJob;
+  if (world?.vehicle?.id === 'flatbed' && world.open?.parts.home?.flatbedAway) return Infinity;
   const car = duel.course.groundAt(duel.state.s, duel.state.lateral);
   return Math.hypot(fighter.x - car.x, fighter.y - car.y,
     fighter.z - car.z);

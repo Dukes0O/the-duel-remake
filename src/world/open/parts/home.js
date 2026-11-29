@@ -56,8 +56,9 @@ import {daySecondsOf, DUSK_START} from '../day-rule.js';
 import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHomeRaidOut} from '../home-raidout-rule.js';
 import {RAIDOUT_PLAN, RAIDOUT} from '../content/home-raidout.js';
 import {selectPartyHelpers} from '../burned-rescue-rule.js';
-import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint} from '../home-timber-rule.js';
-import {TIMBER} from '../content/home-timber.js';
+import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint, packTimberFood,
+  canSendApprentice, sendApprentice, finishApprentice, unloadApprentice} from '../home-timber-rule.js';
+import {TIMBER, APPRENTICE_WORDS, APPRENTICE_CUES, apprenticeAway, apprenticeNews} from '../content/home-timber.js';
 import {homeMachineOwnsUse} from '../home-rule.js';
 import {braceOffer, braceTarget, braceWorkPlace, sameBraceTarget, startBracing, transferBraceLoad, hammerBracing} from '../home-rule.js';
 import {brandAshAim} from '../../jobs/brand-sites.js';
@@ -271,6 +272,9 @@ export const homePart = {
       const ripe = ripenHome(kept, counted);
       if (ripe.finished?.level === 2) events.push(cue(HOME_CUES.levelDone));
       const returned = finishCarters(fillHomeTanks(ripe.home, moment), moment === null ? kept.lastSeen : Math.max(moment, kept.lastSeen ?? 0));
+      const apprentice = finishApprentice(returned.home, moment);
+      if (apprentice !== returned.home) events.push(cue(APPRENTICE_CUES.home));
+      returned.home = apprentice;
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
       const opened = openHomeSitting({...returned.home,
@@ -303,6 +307,12 @@ export const homePart = {
       if (record.pond?.litres === HOME_POND.litres && home.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       const returned = finishCarters(record, record.lastSeen);
       record = returned.home;
+      const apprentice = finishApprentice(record, record.lastSeen);
+      if (apprentice !== record) {
+        record = apprentice;
+        events.push(cue(APPRENTICE_CUES.home));
+        requests.push(say('apprentice-home', apprenticeNews(record)));
+      }
       if (returned.receipt) {
         next.opened = {...next.opened, carters: returned.receipt, news: shortBoardLines([words('cartersBack', returned.receipt), ...(next.opened.news ?? [])])};
         events.push(cue(HOME_CUES.cartersBack));
@@ -410,26 +420,43 @@ export const homePart = {
       choices.push(choice('laid', record));
     }
 
-    if ((record.beds.some(row => row.crop) || record.pots.some(row => row.crop) || record.crew.job || cartersBusy(record) ||
+    if ((record.beds.some(row => row.crop) || record.pots.some(row => row.crop) || record.crew.job || cartersBusy(record) || apprenticeAway(record) ||
         record.folk.some(row => row.arrived) || record.pond || record.builds.some(row => row.kind === 'tank' && row.stage === 4)) && now > next.ripenedAt) {
       catchUp();
       choices.push(choice('crew-clock', record));
     }
 
     // Decide only on release: the same press must never both move tin and leave the truck.
-    const drivingFlatbed = !view.onFoot && view.homeVehicle === 'flatbed';
+    const drivingFlatbed = !view.onFoot && view.homeVehicle === 'flatbed' && !apprenticeAway(record);
     const loadTap = drivingFlatbed && !held.interact && state.held.interact &&
       state.loadHeld !== null && state.loadHeld + 1e-9 < .4;
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
     let loadPrompt = '';
-    if (view.homeVehicle === 'flatbed' && view.carPosition && Number.isFinite(view.homeCarHeading)) {
+    const parkReturnedFlatbed = !state.opened && record.apprentice?.outcome.returned && view.homeVehicle === 'flatbed';
+    if (parkReturnedFlatbed) next.raidVehicle = {id: 'apprentice/' + record.apprentice.began, vehicle: 'flatbed', from: record.flatbed, yaw: record.flatbed.yaw};
+    if (view.homeVehicle === 'flatbed' && !apprenticeAway(record) && !parkReturnedFlatbed && view.carPosition && Number.isFinite(view.homeCarHeading)) {
       const pose = {...view.carPosition, yaw: view.homeCarHeading};
       if (pose.x !== record.flatbed.x || pose.z !== record.flatbed.z || pose.yaw !== record.flatbed.yaw) {
         record = {...record, flatbed: {x: pose.x, z: pose.z, yaw: pose.yaw}};
         choices.push(choice('flatbed', record));
       }
     }
-    const braceLoad = !view.onFoot && !next.raidOut && !next.timberRun ? transferBraceLoad(record,
+    const shedAt = record.builds.find(row => row.kind === 'shed' && row.stage === 4 && view.carPosition && distance(view.carPosition, buildingDoor(row)) <= 4);
+    const apprenticeLoading = drivingFlatbed && shedAt && record.timberTrips >= 2 && !record.apprentice && !next.raidOut && !next.timberRun && homeLoadKg(record) === 0;
+    const apprenticeUnloading = drivingFlatbed && shedAt && record.apprentice?.outcome.returned;
+    if (apprenticeLoading) {
+      next.apprenticeLoad ??= {cargo: [], packIndex: 0};
+      loadPrompt = APPRENTICE_WORDS.load;
+      if (loadTap) {
+        const packed = packTimberFood(record, next.apprenticeLoad);
+        if (packed !== next.apprenticeLoad) events.push(cue(HOME_CUES.loadOn));
+        next.apprenticeLoad = packed;
+      }
+    } else if (apprenticeUnloading) {
+      loadPrompt = APPRENTICE_WORDS.unload;
+      if (loadTap) { record = unloadApprentice(record); choices.push(choice('apprentice-unload', record)); events.push(cue(HOME_CUES.loadOff)); }
+    }
+    const braceLoad = drivingFlatbed && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading ? transferBraceLoad(record,
       {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh}) : record;
     if (braceLoad !== record) {
       loadPrompt = braceLoad.bracing.load === 'bed' ? HOME_WORDS.braceLoad : HOME_WORDS.braceDeliver;
@@ -439,7 +466,7 @@ export const homePart = {
         choices.push(choice('brace-load', record));
         events.push(cue(record.bracing.load === 'bed' ? HOME_CUES.loadOn : HOME_CUES.levelBrace));
       }
-    } else if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut && !next.timberRun) {
+    } else if ((record.boxes.length || record.loot.length) && !view.onFoot && !apprenticeAway(record) && !next.raidOut && !next.timberRun && !apprenticeLoading && !apprenticeUnloading) {
       const moved = transferHomeLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
       if (moved !== record) {
         const kind = Object.keys(HOME_BUILDS).find(key => moved.loads[key] !== record.loads[key]);
@@ -467,8 +494,10 @@ export const homePart = {
         return at && distance(view.carPosition, at) <= 4;
       })) loadPrompt = HOME_WORDS.needsFlatbed;
     }
-    next.loadKg = homeLoadKg(record);
+    next.loadKg = homeLoadKg(record) + (next.apprenticeLoad ? timberLoadKg(next.apprenticeLoad) : 0) +
+      (record.apprentice?.outcome.returned ? record.apprentice.outcome.bundles * TIMBER.bundleKg : 0);
     next.flatbedOuting = view.homeVehicle === 'flatbed';
+    next.flatbedAway = apprenticeAway(record);
 
     let drillPrompt = '';
     next.machineOwnsUse = homeMachineOwnsUse(view, record);
@@ -596,13 +625,16 @@ export const homePart = {
 
     const offer = crewOffer(record);
     const collect = cartersOffer(record);
+    const apprenticeLoad = next.timberRun?.stage === 'packing' ? next.timberRun : next.apprenticeLoad;
+    const sendWren = canSendApprentice(record, apprenticeLoad) && !next.raidOut && !!record.builds.find(row =>
+      row.kind === 'shed' && row.stage === 4 && distance(record.flatbed, buildingDoor(row)) <= 4);
     const invitation = folkInvitation(world, record), hut = spareHomeHut(record);
     const folkLines = invitation ? [invitation.name + ': ' + invitation.offer, hut ?
       'Press F to mark the empty hut for ' + invitation.name + '.' : 'Build a hut, then press F here to mark it for ' + invitation.name + '.'] : [];
-    const workPrompt = invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
+    const workPrompt = sendWren ? APPRENTICE_WORDS.send : invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
     const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
-    const newsPrompt = mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const newsPrompt = sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -658,8 +690,15 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (mayPlan && !raidBoardWork && !view.homeTalking) {
-          next.raidPlan = {friends: [], vehicle: view.homeVehicle === 'flatbed' ? 'flatbed' : 'car'};
+        if (sendWren && !view.homeTalking) {
+          catchUp();
+          record = sendApprentice(record, apprenticeLoad, context.seed);
+          next.apprenticeLoad = null; next.timberRun = null; next.flatbedAway = true; next.loadKg = homeLoadKg(record);
+          choices.push(choice('apprentice-setout', record)); events.push(cue(APPRENTICE_CUES.setout));
+          requests.push(say('apprentice-setout', APPRENTICE_WORDS.setout));
+          requests.push({type: 'marker', place: null});
+        } else if (mayPlan && !raidBoardWork && !view.homeTalking) {
+          next.raidPlan = {friends: [], vehicle: view.homeVehicle === 'flatbed' && !record.apprentice ? 'flatbed' : 'car'};
           showPlan(); events.push(cue(HOME_CUES.raidoutPlan));
         } else if (invitation && hut) {
           catchUp(); record = inviteHomeFolk(world, record, invitation.id, hut);
@@ -705,7 +744,10 @@ export const homePart = {
           note = tankWords(record, record.builds.find(row => matchesBuild(row, buildingAt)));
           choices.push(choice('tank-read', record));
         } else if (buildingAt.kind === 'shed') {
-          record = packTin(record);
+          if (record.apprentice?.outcome.returned) {
+            record = unloadApprentice(record);
+            events.push(cue(HOME_CUES.loadOff));
+          } else record = packTin(record);
           note = shedWords(record) + ' ' + tinWords(record, !state.eatingKeysShown);
           if (record.tin.some(Boolean)) next.eatingKeysShown = true;
           events.push(cue(HOME_CUES.shedDoor)); choices.push(choice('shed-read', record));
@@ -938,6 +980,7 @@ export const homePart = {
     const crewPathKey = JSON.stringify([record.crew.job, record.builds, record.pieces, record.boxes]);
     next.crewPath = state.crewPath?.key === crewPathKey ? state.crewPath : {key: crewPathKey, path: crewPath(record)};
     next.crewPeople = crewPlaces(record, next.crewWalk, next.crewLesson, next.crewPath.path);
+    if (apprenticeAway(record)) next.crewPeople = next.crewPeople.filter(row => row.id !== 'wren');
     if (canUsePower && next.powers.stinkGarlic > 0) next.crewPeople = next.crewPeople.map(person => {
       const from = state.crewPeople.find(old => old.id === person.id) ?? person;
       const at = outsideGarlic(from, person, fighter.position, powerStrength(next.powers.stinkGarlic), 3, dt);
@@ -1263,7 +1306,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
     progress: hammer ? hammer.seconds / HOME_BUILDS[kind].hammer : 0, marked: !!row, shake: !!reason && pressed('build')} : null;
   next.refusal = reason;
   next.prompt = note || (row && tearingBuild(record, row) ? HOME_WORDS.digUnfinished : reason ? HOME_WORDS[reason] : row?.stage === 4 ?
-    (kind === 'tower' ? HOME_WORDS.towerUp : kind === 'tank' ? HOME_WORDS.tankRead : kind === 'greenhouse' ? HOME_WORDS.glassReady : kind === 'coop' ? HOME_WORDS.gatherCoop : distance(fighter.position, buildingDoor(row)) <= BOARD_REACH ? HOME_WORDS.shedDoor : words('buildDone', {piece: kind})) :
+    (kind === 'tower' ? HOME_WORDS.towerUp : kind === 'tank' ? HOME_WORDS.tankRead : kind === 'greenhouse' ? HOME_WORDS.glassReady : kind === 'coop' ? HOME_WORDS.gatherCoop : distance(fighter.position, buildingDoor(row)) <= BOARD_REACH ? record.apprentice?.outcome.returned ? APPRENTICE_WORDS.unload : HOME_WORDS.shedDoor : words('buildDone', {piece: kind})) :
     row ? next.above ? HOME_WORDS.buildLift : buildHasLoad(record, row) ? words('buildStage', {piece: kind, stage: (kind === 'tower' ? HOME_TOWER_STAGES : kind === 'tank' ? HOME_TANK_STAGES : kind === 'greenhouse' ? HOME_GLASS_STAGES : HOME_STAGES)[row.stage]}) :
       words('buildLoad', {piece: kind}) + ' ' + HOME_WORDS.buildLift : words('buildMark', {piece: kind}));
 }

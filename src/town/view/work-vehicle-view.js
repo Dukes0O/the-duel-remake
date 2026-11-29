@@ -331,6 +331,11 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
   /** Once a frame, just before drawing. Returns true when it added or removed something from the scene. */
   function update({scene, player, camera, state, flags}) {
     const vehicle = player ? workVehicleToDraw(state, flags) : null;
+    if (vehicle?.id === 'flatbed' && state.arena.worldJob.open?.parts.home?.flatbedAway) {
+      player.visible = false;
+      if (shown) shown.group.visible = false;
+      return false;
+    }
     if (!vehicle) { const had = !!shown; remove(); return had; }
     const entry = modelFile(workVehicleDefinition(vehicle.id).model.file);
     let changed = false;

@@ -1036,6 +1036,9 @@ const HOME_SOUND_ALIASES = Object.freeze({
   'home.level.brace': ['home.fence.hammer', .75],
   'home.level.done': ['town.gate.bell', .25],
   'home.fence.hold': ['heli.bucket.dent', .6, 'impacts'],
+  // HOME-GROUND-9B: Wren sets off down the Timber Road and comes home.
+  'home.apprentice.setout': ['machine.engine', .3],
+  'home.apprentice.home': ['town.gate.bell', .25],
   'home.power.spinach': ['crew.grapple.launch', .13, 'interface'],
   'home.power.sight': ['deep.sonar', .14, 'interface'],
   'home.power.iron': ['heli.bucket.dent', .28, 'interface'],
