@@ -1106,19 +1106,6 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-11B.md"
 
-  - id: HOME-VANE-LOOK
-    title: "Mrs Vane's kiosk, paper and bottle drawn as a clean, expensive thing in the dust, not boxes"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-vane-look"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-VANE-LOOK.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

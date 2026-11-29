@@ -1887,3 +1887,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-TIN-LOOK (Codex Astra, laptop lane): Home Ground's tin reads as corrugated zinc (tin-round-1.jpg passes)
 - Janitor HOME-GROUND-11, 28 November 2026: lane audit 5,885 tracked files / 903.1 MiB, no module candidates and no proven-unused removal. Build 771,292,437 bytes against advisory 250 MB target; targets unchanged. Recycled this run's dist and empty QA scratch; no .evidence retained. Other lanes were not inspected or changed; idle branches are listed in STATUS.
 - Merge HOME-GROUND-11 (Codex Sol, laptop lane): Act 3 on his ground, Not My Hand and Kiosk One, answered by what he does (save version 17)
+- Merge HOME-VANE-LOOK (Codex Astra, laptop lane): Mrs Vane's kiosk reads as a new factory booth beside his tin (vane-round-1.jpg: open and closed pass, torn down to round 2)
