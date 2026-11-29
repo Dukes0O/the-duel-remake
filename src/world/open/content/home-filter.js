@@ -21,6 +21,7 @@ export const FILTER_WORDS = Object.freeze({
   chlorine: 'That smell is chlorine. A pinch keeps the pipes clean. Too much and it tastes like a swimming bath.',
   fact: 'True story. In 1829 a man in London ran a town\'s river water through sand, and it came out clean. People thought the sand was only catching mud. It took years to find out the sand was eating the germs.',
   clean: "Wren says, \"I didn't know water was that colour.\"",
+  closed: 'The kiosk is locked and left, very tidy. Your people no longer queue there.',
   letter: 'Congratulations on your water. I do so admire people who make things. I shall have to think of something else. V.',
 });
 export const newFilter = () => ({invited: null, reason: null, plan: false, refused: null, load: 'stack', source: null,

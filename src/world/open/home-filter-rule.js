@@ -138,7 +138,7 @@ export function scrapeFilter(home, moment) {
 export function filterBoardLines(home) {
   const f = home.filter;
   if (!f || f.invited === null) return [];
-  if (f.letter !== null) return [W.letter, 'Mrs Vane has turned her attention to the deeds of the land.'];
+  if (f.letter !== null) return [...(home.vane.closed != null ? [W.closed] : []), W.letter, 'Mrs Vane has turned her attention to the deeds of the land.'];
   if (!f.plan) return [(f.reason === 'standing' ? 'Wren says, "' : 'Auntie Solder says, "') +
     (W[f.reason] ?? 'Come and see me about your water.') + '"'];
   if (!filterBuild(home)) return ['Auntie Solder has drawn the Filter House plan. Press G to find its mark. Bring shed tin and two timber bundles.'];

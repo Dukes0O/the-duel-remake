@@ -55,7 +55,7 @@ export function testVaneBottle(home) {
   return home.vane?.bottle === 'carried' ? {...home, vane: {...home.vane, bottle: 'tested'}} : home;
 }
 export function forbidVaneWater(home) {
-  return vaneStanding(home) && !home.vane.noBuying ? {...home, vane: {...home.vane, noBuying: true}} : home;
+  return vaneStanding(home) && home.vane.closed == null && !home.vane.noBuying ? {...home, vane: {...home.vane, noBuying: true}} : home;
 }
 export function vaneMarks(home) {
   const v = home.vane;
@@ -65,6 +65,7 @@ export function vaneMarks(home) {
 export function vaneBoardLines(home, world) {
   const v = home.vane;
   if (!v || v.note.posted === null) return [];
+  if (v.closed != null) return ['The kiosk is locked and left, very tidy. Your people no longer queue there.'];
   return v.land ? [W.letter, W.land] : !v.kiosk ? [W.paper, W.note, W.auntie, W.wren] :
     [v.bottle === 'tested' ? 'Auntie Solder has opened the Filter House plan.' : 'A white kiosk by your gate sells clear water. Press F there to buy a bottle for two scrap.',
       ...(vaneStanding(home) && !v.noBuying ? ['Press F again at this board to tell everyone not to buy her water.'] : []),

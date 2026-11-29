@@ -285,7 +285,8 @@ export const homePart = {
       const opened = openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks);
       if (opened.filter.letter !== kept.filter.letter) {
-        events.push(cue(FILTER_CUES.closed)); requests.push(say('filter-letter', FILTER_WORDS.letter));
+        events.push(cue(opened.vane.closed !== kept.vane.closed ? FILTER_CUES.closed : VANE_CUES.letter));
+        requests.push(say('filter-letter', (opened.vane.closed !== null ? FILTER_WORDS.closed + ' ' : '') + FILTER_WORDS.letter));
       }
       for (const [key, changed] of [['note', opened.vane.note.posted !== kept.vane.note.posted],
         ['kiosk', opened.vane.kiosk !== kept.vane.kiosk], ['letter', !!opened.vane.land && !kept.vane.land]]) if (changed) {
@@ -685,7 +686,7 @@ export const homePart = {
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
     const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
     const noticeAt = vaneNoticeSpot(record);
-    const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && !record.vane.noBuying;
+    const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && record.vane.closed === null && !record.vane.noBuying;
     const vanePage = record.filter.letter !== null ? 'second-letter' : record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
     const newsPrompt = vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
@@ -749,7 +750,8 @@ export const homePart = {
           events.push(cue(HOME_CUES.boardRead));
         } else if (vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
           next.vaneRead = vanePage;
-          const lines = vanePage === 'second-letter' ? [{speaker: 'you', words: FILTER_WORDS.letter}] : vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
+          const lines = vanePage === 'second-letter' ? [...(record.vane.closed !== null ? [{speaker: 'wren', words: FILTER_WORDS.closed}] : []),
+            {speaker: 'you', words: FILTER_WORDS.letter}] : vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
             [{speaker: 'you', words: VANE_WORDS.note}, {speaker: 'auntie-solder', words: VANE_WORDS.auntie}, {speaker: 'wren', words: VANE_WORDS.wren}];
           requests.push({type: 'talk', id: 'home-vane/board/' + vanePage, radio: true, speaker: 'auntie-solder',
             scene: {id: 'home-vane/board/' + vanePage, title: vanePage !== 'note' ? 'Mrs Vane writes again' : 'Not My Hand',

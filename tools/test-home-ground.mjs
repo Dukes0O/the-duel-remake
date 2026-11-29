@@ -6,11 +6,12 @@ import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
 import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
   tipFilterSand, splitFilterBag, fillFilterCan, favourFilter, buyFilterSalt, layFilterPipe, advanceFilter,
-  filterWater, scrapeFilter, filterMarks, filterPeopleRows, stepFilter} from '../src/world/open/home-filter-rule.js';
+  filterWater, scrapeFilter, filterMarks, filterPeopleRows, stepFilter, filterBoardLines} from '../src/world/open/home-filter-rule.js';
 import {createHomeFilterLook} from '../src/world/open/looks/home-filter-look.js';
 import {openVaneSitting, vanePlace, vaneSolids, vaneNoticeSpot, vaneQueueIds, vaneCanGrow,
   buyVaneBottle, breakVaneBottle, vanePeopleRows, vaneTalk} from '../src/world/open/home-vane-rule.js';
 import {tearVaneKiosk} from '../src/world/open/home-vane-rule.js';
+import {vaneBoardLines, forbidVaneWater} from '../src/world/open/home-vane-rule.js';
 import {homeOrderPay} from '../src/world/open/home-order-rule.js';
 import {backupBeforeMigration, captureCareer, needsCareerMigration} from '../src/career-backup.js';
 import {createHash} from 'node:crypto';
@@ -3114,6 +3115,9 @@ const memory = values => {
   equal(closed.vane.closed, 6, 'the kiosk closes on the next sitting');
   equal(vaneQueueIds(closed, 'day'), [], 'nobody queues at the locked kiosk');
   equal(buyVaneBottle(closed), closed, 'a locked kiosk sells no bottle');
+  check(vaneBoardLines(closed, world).every(line => !line.includes('Press F')) && filterBoardLines(closed).some(line => line.includes('locked')),
+    'the closed kiosk is named in words and its board stops offering purchases or a buying ban');
+  equal(forbidVaneWater(closed), closed, 'a buying ban cannot be issued after the kiosk closes');
   check(filterMarks(closed).includes('vane/kiosk-closed') && closed.filter.letter === 6, 'closing and the second letter are remembered');
   check(readableHome(tearVaneKiosk(closed)), 'demolishing an already closed kiosk preserves a readable save');
   check(nextSitting({...clean, vane: {...clean.vane, noBuying: true}}).filter.letter !== null,
