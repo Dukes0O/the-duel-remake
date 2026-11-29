@@ -1,0 +1,15 @@
+# HOME-GROUND-9B
+- Wren offers after two personal timber returns; short shed taps pack up to ten existing food crates, and F at the board sends her.
+- Two real days include a closed game; Wren and the flatbed are away, and Rook builds and braces at half speed until she returns.
+- Ordinary food buys half a bundle and power food one; seeded one-in-five raiders take a third of the crates before trading. Wren always returns.
+- Returned timber is drawn on the bed and banked once by a shed tap, driving or on foot. Raid plans use the racing car meanwhile.
+- Save v16 adds timberTrips and nullable apprentice {who, crates, began, outcome}; v1-v15 read unchanged behind the verified backup.
+- Cues: home.apprentice.setout and home.apprentice.home; packing/unloading reuse home.load.on/off. No shared core file changed.
+- Independent save review approved; its misplaced new raid-fixture setup was corrected and confirmed on 762c3c7b2. No save faults remained.
+- Guards on ad561a5f4 source: 9/9 passed, including 5,856 Home Ground assertions, core 804, replay 306, combat replay 12 and world composition 65 unchanged.
+- Lane on 762c3c7b2 plus docs: 115 passed, one pre-existing p4-audio failure (Step 10 sounds), routed in the card question. Home Ground: 5,857 passed.
+- All 20 suites naming career-backup passed; storage model 3.76/4.00 MB. Reviewer ran 27 historical and one forged fixture, 1,145 checks passed.
+- Build b210d7e15 passed; only the reviewed test-fixture correction and handoff docs followed. Browser/frame checks were excluded by the card.
+- Assertions: additions only; none loosened. Final board: 601 passed; placement passed. Night keeps test-convoy-tanker-art, test-first-person-polish and test-opponents.
+- **Removed:** nothing; extends the existing Timber Road, crew clock, flatbed taps and news board behind home-ground.
+- Tool retries passed unchanged: full-check needed pwsh access; temporary hygiene fixtures needed bounded Git discovery. Cockpit sync was outside the permitted folder.
