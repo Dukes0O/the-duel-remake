@@ -129,7 +129,7 @@ export function advanceFilter(home, supplied) {
   if (home.filter.skin === null && home.filter.bags === 4 && home.filter.pipe === 6 && filterBuild(home)?.stage === 4)
     home = set(home, {skin: Math.max(home.filter.sandReady ?? moment, home.filter.pipeDone ?? moment),
       scraped: Math.max(home.filter.sandReady ?? moment, home.filter.pipeDone ?? moment)});
-  if (home.filter.clean === null && filterWater(home, moment) === 'clear') home = set(home, {clean: home.raids.sittings});
+  if (home.filter.clean === null && ['clear', 'trickle'].includes(filterWater(home, moment))) home = set(home, {clean: home.raids.sittings});
   return home;
 }
 export function scrapeFilter(home, moment) {

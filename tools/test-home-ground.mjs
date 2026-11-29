@@ -3142,6 +3142,9 @@ const memory = values => {
   equal(filterWater(wash, clock + 2 * DAY), 'nearly', 'Wash skin takes longer');
   equal(filterWater(wash, clock + 3 * DAY), 'clear', 'Wash skin grows in three real days');
   equal(filterWater(wash, clock + 5 * DAY), 'trickle', 'Wash clogs after five real days of running');
+  const cloggedAway = advanceFilter({...wash, lastSeen: clock + 10 * DAY}, clock + 10 * DAY);
+  check(filterMarks(cloggedAway).includes('home/water-clean') && nextSitting(cloggedAway).filter.letter !== null,
+    'a mature filter that clogged during time away still reaches clean water and the second letter');
   const sandAt = {x: at.x - 1.1, z: at.z + 1};
   const shovel = {onFoot: true, interact: true, fighter: {position: sandAt}, speedKmh: 0};
   result = stepFilter(wash, {}, shovel, 4, {moment: clock + 5 * DAY});
