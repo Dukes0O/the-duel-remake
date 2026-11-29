@@ -2,7 +2,7 @@
 // poles under a 4.4 m platform; the rail and roof retain room for a standing lookout.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {HOME_TOWER} from '../content/home-ground.js';
+import {HOME_TOWER, HOME_BRACING} from '../content/home-ground.js';
 
 const URL = '/assets/models/wasteland/town/safety.glb';
 const nameOf = node => node.userData?.name ?? node.name;
@@ -11,11 +11,23 @@ const stageOf = name => /ladder/.test(name) ? 2 : /deck-board/.test(name) ? 1 :
 
 export function createHomeTowerLook(loadAsset) {
   let pending = null, source = null, disposed = false;
-  const waiting = [], geometries = [];
-  function fill(stages) {
+  const waiting = [], geometries = [], raised = new Map();
+  function fill({stages, level}) {
     if (!source) return;
     for (const [index, parts] of source.entries()) for (const {geometry, material} of parts) {
-      const mesh = new THREE.Mesh(geometry, material);
+      let shape = geometry;
+      if (level === 2) {
+        if (!raised.has(geometry)) {
+          const copy = geometry.clone(), p = copy.attributes.position;
+          for (let n = 0; n < p.count; n++) {
+            const y = p.getY(n);
+            p.setY(n, y <= HOME_TOWER.platform ? y * HOME_BRACING.platform / HOME_TOWER.platform : y + 1);
+          }
+          copy.computeVertexNormals(); geometries.push(copy); raised.set(geometry, copy);
+        }
+        shape = raised.get(geometry);
+      }
+      const mesh = new THREE.Mesh(shape, material);
       mesh.name = 'home-tower-' + ['legs', 'platform', 'ladder', 'rail-roof'][index];
       mesh.castShadow = mesh.receiveShadow = true;
       stages[index].add(mesh);
@@ -58,10 +70,10 @@ export function createHomeTowerLook(loadAsset) {
     waiting.splice(0).forEach(fill);
   }
   return {
-    add(stages) {
-      if (source) fill(stages);
+    add(stages, level = 1) {
+      if (source) fill({stages, level});
       else {
-        waiting.push(stages);
+        waiting.push({stages, level});
         if (!pending && loadAsset) pending = prepare();
       }
       return pending;

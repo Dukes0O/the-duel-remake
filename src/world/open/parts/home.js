@@ -28,7 +28,7 @@ import {TALK_RANGE, distanceToPerson} from './people.js';
 import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HOME_CREW_STROKE_SECONDS, HEN_LOOK, HOME_BOX,
   HOME_CELLS, HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_SIZE, HOME_STEP,
   HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
-  HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND} from '../content/home-ground.js';
+  HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND, HOME_BRACING} from '../content/home-ground.js';
 import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
   groundPoint, hensWaiting, homeSolids, lift, liftBox, markAt, nameHen, newHome, newsBoardSpot, outlineFor, outsideBy,
@@ -59,6 +59,7 @@ import {selectPartyHelpers} from '../burned-rescue-rule.js';
 import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint} from '../home-timber-rule.js';
 import {TIMBER} from '../content/home-timber.js';
 import {homeMachineOwnsUse} from '../home-rule.js';
+import {braceOffer, braceTarget, braceWorkPlace, sameBraceTarget, startBracing, transferBraceLoad, hammerBracing} from '../home-rule.js';
 import {brandAshAim} from '../../jobs/brand-sites.js';
 import {createJobSolidGrid} from '../../scablands-solids.js';
 
@@ -268,6 +269,7 @@ export const homePart = {
       const moment = clock === null ? null : clock + now;
       const counted = awayFor(kept.lastSeen, moment);
       const ripe = ripenHome(kept, counted);
+      if (ripe.finished?.level === 2) events.push(cue(HOME_CUES.levelDone));
       const returned = finishCarters(fillHomeTanks(ripe.home, moment), moment === null ? kept.lastSeen : Math.max(moment, kept.lastSeen ?? 0));
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
@@ -292,7 +294,7 @@ export const homePart = {
       if (ripe.home.eggs > record.eggs) events.push(cue(HOME_CUES.gather));
       if (['foods', 'vegetables'].some(key => Object.keys(record[key]).some(id => ripe.home[key][id] > record[key][id]))) events.push(cue(HOME_CUES.harvest));
       if (record.pots.some((pot, n) => pot.crop && pot.grown < HOME_CROPS[pot.crop].seconds && ripe.home.pots[n].grown === HOME_CROPS[pot.crop].seconds)) events.push(cue(HOME_CUES.potGlow));
-      if (ripe.finished) { next.opened = {...next.opened, finished: ripe.finished, news: shortBoardLines([crewFinishedWords(ripe.home, ripe.finished), ...(next.opened.news ?? [])])}; events.push(cue(HOME_CUES.crewDone)); }
+      if (ripe.finished) { next.opened = {...next.opened, finished: ripe.finished, news: shortBoardLines([crewFinishedWords(ripe.home, ripe.finished), ...(next.opened.news ?? [])])}; events.push(cue(ripe.finished.level === 2 ? HOME_CUES.levelDone : HOME_CUES.crewDone)); }
       next.ripenedAt = now;
       record = {...ripe.home, lastSeen: next.clockBase === null ? ripe.home.lastSeen : next.clockBase + now - next.openedAt};
       const filled = record.builds.some(row => row.kind === 'tank' && row.litres === HOME_TANK.litres &&
@@ -427,7 +429,17 @@ export const homePart = {
         choices.push(choice('flatbed', record));
       }
     }
-    if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut && !next.timberRun) {
+    const braceLoad = !view.onFoot && !next.raidOut && !next.timberRun ? transferBraceLoad(record,
+      {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh}) : record;
+    if (braceLoad !== record) {
+      loadPrompt = braceLoad.bracing.load === 'bed' ? HOME_WORDS.braceLoad : HOME_WORDS.braceDeliver;
+      if (loadTap) {
+        catchUp();
+        record = transferBraceLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
+        choices.push(choice('brace-load', record));
+        events.push(cue(record.bracing.load === 'bed' ? HOME_CUES.loadOn : HOME_CUES.levelBrace));
+      }
+    } else if ((record.boxes.length || record.loot.length) && !view.onFoot && !next.raidOut && !next.timberRun) {
       const moved = transferHomeLoad(record, {vehicle: view.homeVehicle, position: view.carPosition, speedKmh: view.speedKmh});
       if (moved !== record) {
         const kind = Object.keys(HOME_BUILDS).find(key => moved.loads[key] !== record.loads[key]);
@@ -475,8 +487,14 @@ export const homePart = {
     next.gateOpen = !!gateMiddle && (!!where && distance(where, gateMiddle) < GATE_OPENS ||
       (view.people ?? []).some(person => record.folk.some(row => row.id === person.id || row.id === 'growers' && person.id === 'marigold') && distance(person.position, gateMiddle) < GATE_OPENS));
     const ladder = fighter && !fighter.knockedDown ? towerAtLadder(record, fighter.position) : null;
+    const levelFaced = fighter && !fighter.knockedDown && !view.homeTalking && !state.above && (state.building || pressed('build')) ?
+      facedThing(record, fighter.position, fighter.yaw) : null;
+    const levelRow = levelFaced?.kind === 'piece' ? levelFaced.piece : fighter && nearBuild(record, fighter.position, fighter.yaw);
+    const levelAt = fighter && !fighter.knockedDown && !view.homeTalking && !state.above && (state.building || pressed('build')) &&
+      (braceOffer(record, levelRow) || sameBraceTarget(levelRow, record.bracing?.target)) ? levelRow : null;
     next.ladderAvailable = !!ladder;
-    next.tower = fighter && !fighter.knockedDown ? stepHomeTower(state.tower, ladder, pressed('interact'), dt) : null;
+    const currentTower = state.tower && {...state.tower, row: record.builds.find(row => matchesBuild(row, state.tower.row)) ?? state.tower.row};
+    next.tower = fighter && !fighter.knockedDown ? stepHomeTower(currentTower, ladder, pressed('interact') && !levelAt, dt) : null;
     if (next.tower && next.tower.direction !== state.tower?.direction && next.tower.direction !== 0) events.push(cue(HOME_CUES.towerClimb));
     const near = !!fighter && !next.tower && outsideBy(fighter.position.x, fighter.position.z) < BUILD_NEAR;
     record = {...record, raids: {...record.raids, played: record.raids.played + Math.max(0, dt)}};
@@ -621,8 +639,13 @@ export const homePart = {
       }
     }
     let note = '';
-    if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && !ladder && (pressed('interact') || raidBoardWork)) {
-      if (atOrders && !next.above && !view.homeTalking && !fighter.knockedDown) {
+    if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && (!ladder || levelAt) && (pressed('interact') || raidBoardWork)) {
+      if (levelAt && braceOffer(record, levelAt)) {
+        catchUp();
+        const row = [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, levelAt));
+        record = startBracing(record, row); choices.push(choice('brace-start', record));
+        events.push(cue(HOME_CUES.levelBrace));
+      } else if (atOrders && !next.above && !view.homeTalking && !fighter.knockedDown) {
         catchUp();
         const slot = record.orders.findIndex((_, n) => canFillHomeOrder(record, n));
         if (slot >= 0) {
@@ -737,7 +760,10 @@ export const homePart = {
       if (next.kind === 'box' && cratesLeft(record) <= 0) next.kind = 'panel';
       const kind = next.kind;
       const atWell = !next.above && record.well && distance(fighter.position, wellInLand(record.well)) <= 2.5;
-      if (atWell && record.well.depth >= record.well.water && !record.well.pump) {
+      if (levelAt && !next.above && (!pressed('build') || sameBraceTarget(levelAt, record.bracing?.target))) {
+        record = stepBracing({state, next, record, row: levelAt, keys, dt, events});
+        choices.push(choice('bracing', record));
+      } else if (atWell && record.well.depth >= record.well.water && !record.well.pump) {
         const changed = stepWell({state, next, record, fighter, keys, pressed, dt, events, seed: context.seed, catchUp,
           getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('well', record)); }
@@ -888,8 +914,9 @@ export const homePart = {
       }
     }
     if (home.crew?.job && !record.crew.job && !next.opened.finished) {
-      next.opened = {...next.opened, finished: record.builds.find(row => matchesBuild(row, home.crew.job))};
-      events.push(cue(HOME_CUES.crewDone));
+      next.opened = {...next.opened, finished: home.crew.job.kind === 'bracing' ?
+        [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, home.bracing.target)) : record.builds.find(row => matchesBuild(row, home.crew.job))};
+      if (home.crew.job.kind !== 'bracing') events.push(cue(HOME_CUES.crewDone));
     }
     const taught = record.builds.find(row => row.stage === 4 &&
       home.builds?.some(old => matchesBuild(old, row) && old.stage < 4) &&
@@ -1001,7 +1028,7 @@ export const homePart = {
 
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
-      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage]), record.well?.pump, record.ditch,
+      record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, record.ditch,
       record.pond && [record.pond.i, record.pond.j, record.pond.scoops], next.gateOpen]);
     if (solidsKey !== state.solidsKey) {
       next.solidsKey = solidsKey;
@@ -1119,13 +1146,13 @@ function nearBuild(record, position, yaw) {
 // Their walk belongs to the outing, not the drawing. They enter by the gate and keep the machine lane clear.
 function crewPath(record) {
   const job = record.crew.job;
-  const row = job && record.builds.find(item => matchesBuild(item, job));
+  const row = job?.kind === 'bracing' ? braceTarget(record) : job && record.builds.find(item => matchesBuild(item, job));
   if (!row) return [];
   const gate = gateOf(record), at = gate ? pieceInLand(gate) : groundCentre(), centre = groundCentre();
   // Cross perpendicular to the fence, along the middle of its lane, even for an off-centre gate.
   const dx = gate?.axis === 'z' ? Math.sign(centre.x - at.x) : 0;
   const dz = gate?.axis === 'x' ? Math.sign(centre.z - at.z) : 0;
-  const door = buildingDoor(row);
+  const door = braceWorkPlace(row);
   // For a gate on the far two sides, stay outside the square until its own approach.
   const corner = groundPoint(0, 0), farCorner = groundPoint(HOME_CELLS, HOME_CELLS);
   const around = dz < 0 ? [{x: farCorner.x + 4, z: farCorner.z + 4}] :
@@ -1141,9 +1168,9 @@ function crewPath(record) {
 }
 
 function crewPlaces(record, walked, teaching, path) {
-  const row = teaching?.row ?? (record.crew.job && record.builds.find(item => matchesBuild(item, record.crew.job)));
+  const row = teaching?.row ?? (record.crew.job?.kind === 'bracing' ? braceTarget(record) : record.crew.job && record.builds.find(item => matchesBuild(item, record.crew.job)));
   if (!row) return [];
-  const door = buildingDoor(row);
+  const door = braceWorkPlace(row);
   return ['rook', 'wren'].map((id, index) => {
     if (teaching) return {id, x: teaching.position.x + (index ? 0 : Math.cos(teaching.yaw) * 1.2),
       z: teaching.position.z - (index ? 0 : Math.sin(teaching.yaw) * 1.2), yaw: teaching.yaw, working: false, walked: 0};
@@ -1159,11 +1186,11 @@ function crewPlaces(record, walked, teaching, path) {
     const workSeconds = working ? left / 2 : 0, phase = workSeconds % 6 / 6;
     const trip = phase < .5 ? phase * 2 : (1 - phase) * 2;
     const side = working ? (index ? .65 : -.65) : 0;
-    const front = working ? .55 : 0, heading = row.turn * Math.PI / 2;
+    const front = working ? .55 : 0, heading = row.kind === 'panel' ? pieceInLand(row).heading : row.turn * Math.PI / 2;
     let x = position.x + Math.cos(heading) * side + Math.sin(heading) * front;
     let z = position.z - Math.sin(heading) * side + Math.cos(heading) * front;
     let workYaw = heading + Math.PI;
-    const load = record.loads[row.kind];
+    const load = record.crew.job?.kind === 'bracing' ? record.bracing.load : record.loads[row.kind];
     if (working && !index && Number.isFinite(load?.i)) {
       const stack = groundPoint(load.i,load.j), dx = x-stack.x, dz = z-stack.z;
       x = stack.x + dx * trip; z = stack.z + dz * trip;
@@ -1172,6 +1199,27 @@ function crewPlaces(record, walked, teaching, path) {
     return {id, x, z, yaw: working ? workYaw : yaw,
       working, carrying: working && !index && phase < .5, workSeconds, walked: walked * 2};
   });
+}
+
+function stepBracing({state, next, record, row, keys, dt, events}) {
+  const job = record.bracing;
+  const working = sameBraceTarget(row, job?.target) && record.crew.job?.kind === 'bracing';
+  const slotKey = 'brace/' + JSON.stringify(job?.target) + '/' + (job?.stage ?? 0);
+  let hammer = state.hammer?.slotKey === slotKey ? state.hammer : null;
+  if (working && keys.build) {
+    const seconds = (hammer?.seconds ?? 0) + dt, strikes = Math.floor(seconds / HAMMER_STRIKE_SECONDS);
+    if (!hammer || strikes > hammer.strikes) events.push(cue(HOME_CUES.hammer));
+    hammer = {slotKey, seconds, strikes, released: 0};
+    if (seconds >= HOME_BRACING.hammer) {
+      record = hammerBracing(record); hammer = null;
+      events.push(cue(record.bracing ? HOME_CUES.levelBrace : HOME_CUES.levelDone));
+    }
+  } else hammer = working && hammer && (hammer.released ?? 0) + dt < 2 ? {...hammer, released: (hammer.released ?? 0) + dt} : null;
+  next.hammer = hammer;
+  next.outline = {piece: row, mode: 'brace', progress: hammer ? hammer.seconds / HOME_BRACING.hammer : 0};
+  next.prompt = job && !record.bracing ? HOME_WORDS.braceDone : working ? HOME_WORDS.braceHammer : job ? HOME_WORDS.braceBring :
+    row.kind === 'panel' ? HOME_WORDS.bracePanel : HOME_WORDS.braceTower;
+  return record;
 }
 
 function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, choices, catchUp, getRecord, setRecord, buildingAt, note}) {

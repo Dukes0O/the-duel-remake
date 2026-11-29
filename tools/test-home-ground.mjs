@@ -86,6 +86,8 @@ import {HOME_ORDERS} from '../src/world/open/content/home-ground.js';
 import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHomeRaidOut, finishHomeRaidOut,
   raidNestPlaces, homeRaidNestSolids} from '../src/world/open/home-raidout-rule.js';
 import {RAIDOUT_PLAN, RAIDOUT} from '../src/world/open/content/home-raidout.js';
+import {braceOffer, startBracing, transferBraceLoad, braceStore, hammerBracing, HOME_RECORD_VERSION} from '../src/world/open/home-rule.js';
+import {HOME_BRACING, homeTowerHeight} from '../src/world/open/content/home-ground.js';
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -2104,6 +2106,12 @@ const memory = values => {
     .events.some(row => row.cue === 'home.crossbow'), 'Finch also yields when Gratian jumps onto the tower');
   const distant = {...raid, riders: raid.riders.map(row => ({...row, position: {x: top.x + 30, z: top.z}}))};
   check(!stepHomeRaid(defended, distant, view, 4, seed).events.some(row => row.cue === 'home.crossbow'), 'the crossbow cannot reach beyond twenty-five metres');
+  const braced = {...defended, builds: defended.builds.map(row => row === tower ? {...row, level: 2} : row)};
+  check(stepHomeRaid(braced, distant, view, 4, seed).events.some(row => row.cue === 'home.crossbow'),
+    'Finch reaches thirty metres from a braced tower');
+  const beyond = {...raid, riders: raid.riders.map(row => ({...row, position: {x: top.x + 30.1, z: top.z}}))};
+  check(!stepHomeRaid(braced, beyond, view, 4, seed).events.some(row => row.cue === 'home.crossbow'),
+    'the braced tower does not extend Finch beyond thirty metres');
   check(!stepHomeRaid(defended, {...raid, test: true}, view, 4, seed).events.some(row => row.cue === 'home.crossbow'), 'the harmless lesson stays harmless');
   const hetty = arriveHomeFolk(inviteHomeFolk(goodWorld(HOME_FOLK[3]), bare, 'hetty', hut), 'hetty');
   const warningWorld = {...baseWorld, open: {...baseWorld.open, home: {...hetty, raids: {...hetty.raids, sittings: 4, played: 7000, nextDue: 7000}},
@@ -2614,5 +2622,118 @@ const memory = values => {
   scene.userData.dispose();
 }
 
+
+// Step 10: the same crew clock, material store and hammer, with older records intact.
+{
+  const panel = {kind: 'panel', i: 5, j: 0, axis: 'x'};
+  let home = build(newHome('Braced ground', 1000), panel);
+  const old = {...home, version: 14}; delete old.bracing; delete old.bracedPanels;
+  const bytes = JSON.stringify(old);
+  check(readableHome(old), 'the actual previous version remains readable without level fields');
+  const upgraded = upgradeHome(old);
+  equal(upgraded.version, HOME_RECORD_VERSION, 'the enabled upgrade reaches the bracing version');
+  for (const key of Object.keys(old).filter(key => key !== 'version')) equal(upgraded[key], old[key], 'bracing preserves previous ' + key);
+  equal(JSON.stringify(old), bytes, 'the bracing upgrade never changes the input record');
+  check(!braceOffer(home, home.pieces[0]), 'bracing is not offered without timber');
+  home = {...home, timber: 1};
+  check(braceOffer(home, home.pieces[0]), 'one stored bundle offers panel bracing');
+  home = startBracing(home, home.pieces[0]);
+  equal(home.timber, 0, 'a panel reserves exactly one bundle');
+  check(readableHome(home), 'a delivered panel job round-trips');
+  check(!braceOffer(home, home.pieces[0]), 'an existing job cannot spend timber twice');
+  equal(lift(home, home.pieces[0]), home, 'a panel cannot leave its active bracing job');
+  const almost = ripenHome(home, HOME_BRACING.seconds - 1).home;
+  check(almost.pieces[0].level !== 2 && readableHome(almost), 'a panel still waits before eight real hours');
+  const done = ripenHome(almost, 1).home;
+  equal([done.pieces[0].level, done.bracing, done.crew.job], [2, null, null], 'eight real hours finish a panel and free the crew');
+  equal(hammerBracing(home).pieces[0].level, 2, 'one hand stage finishes a panel');
+  const from = groundPoint(5.5, -3), to = groundPoint(5.5, 3);
+  let rammed = done;
+  for (let n = 1; n <= 3; n++) {
+    const hit = ramHomePanels(rammed, from, to, 30, 'buggy'); rammed = hit.home;
+    equal(hit.fallen.length, n === 3 ? 1 : 0, 'a braced panel falls only on its third impact');
+    check(readableHome(rammed), 'each braced impact remains readable');
+  }
+  equal(ramHomePanels(done, from, to, 40, 'bike').home, done, 'a bike cannot damage a braced panel');
+  const repaired = standPanel(rammed, rammed.pieces[0]);
+  equal([repaired.pieces[0].level, repaired.pieces[0].rams, repaired.pieces[0].down], [2, 0, false], 'a repair keeps the timber and restores all three impacts');
+  const lifted = lift(repaired, repaired.pieces[0]);
+  check(readableHome(lifted) && lifted.bracedPanels === 1, 'a lifted braced panel stays in the saved stack');
+  const moved = build(lifted, {...panel, i: 6});
+  equal([moved.pieces[0].level, moved.bracedPanels], [2, 0], 'moving a panel keeps its level for free');
+  const tower = {kind: 'tower', i: 13, j: 7, turn: 0, stage: 4};
+  home = {...newHome('Tower brace', 1000), timber: 5, builds: [tower]};
+  check(!braceOffer(home, tower), 'five bundles cannot brace the tower');
+  home = startBracing({...home, timber: 6}, tower);
+  equal([home.timber, home.bracing.load, home.crew.job], [0, 'stack', null], 'the tower reserves six bundles and waits for its flatbed');
+  check(readableHome(home), 'the tower reservation survives leaving');
+  equal(ripenHome(home, 86400).home.builds[0].level, undefined, 'undelivered timber does no crew work');
+  const pickup = {vehicle: 'flatbed', position: braceStore(home), speedKmh: 0};
+  equal(transferBraceLoad(home, {...pickup, vehicle: 'car'}), home, 'a car cannot collect tower timber');
+  home = transferBraceLoad(home, pickup);
+  equal([home.bracing.load, homeLoadKg(home)], ['bed', 240], 'the tower bundles occupy the flatbed and weigh 240 kg');
+  check(readableHome(home), 'a loaded tower reservation survives leaving');
+  home = transferBraceLoad(home, {...pickup, position: buildingDoor(tower)});
+  check(home.crew.job?.kind === 'bracing' && readableHome(home), 'one edge delivery starts the crew job');
+  const overnight = ripenHome(home, HOME_BRACING.seconds).home;
+  equal(overnight.builds[0].level, 2, 'eight hours brace the tower');
+  for (let n = 0; n < 3; n++) home = hammerBracing(home);
+  check(home.builds[0].level !== 2 && readableHome(home), 'three hand stages leave the last tower stage');
+  home = hammerBracing(home);
+  const bracedTower = home.builds[0];
+  equal(homeTowerHeight(bracedTower) - homeTowerHeight(tower), 1, 'the braced platform stands one metre higher');
+  equal(homeRocketReach({state: {arena: {worldJob: {open: {parts: {home: {tower: {row: bracedTower, progress: 1}}}}}}}}), 4 / 3,
+    'the braced tower gives the launcher a third more reach');
+  check(readableHome(home), 'the finished braced tower round-trips');
+  const base = newWorld({seed: 5, night: 2});
+  const panelHome = {...build(newHome('Hand brace', 1000), panel), timber: 1};
+  const p = pieceInLand(panelHome.pieces[0]), me = {x: p.x, z: p.z - 2, yaw: 0};
+  let open = openLand({...base, open: {...base.open, home: panelHome}});
+  open = stepOpenLand(open, viewOf(me), 0, parts).open;
+  open.parts.home.building = true;
+  const offered = stepOpenLand(open, viewOf(me), DT, parts);
+  check(offered.open.parts.home.prompt.includes('1 bundle'), 'the hammer offers the panel price in play');
+  const begun = stepOpenLand(offered.open, viewOf(me, {}, {interact: true}), DT, parts);
+  check(homeOf(begun.open).bracing && cues(begun.events).includes(HOME_CUES.levelBrace), 'F starts the bracing job and names its cue');
+  const half = run(begun.open, viewOf(me, {build: true}), 3);
+  check(half.open.parts.home.outline.progress > .49 && half.open.parts.home.outline.progress < .51,
+    'three seconds shows half the six-second hand stage');
+  check(homeOf(half.open).pieces[0].level !== 2, 'half a hand stage does not grant the level');
+  const finished = run(half.open, viewOf(me, {build: true}), 3.1);
+  equal(homeOf(finished.open).pieces[0].level, 2, 'holding the real hammer finishes the panel stage');
+  check(cues(finished.events).includes(HOME_CUES.levelDone), 'the hand-finished level names its completion cue');
+}
+
+// Review regressions: a reservation is not working time; timber never steals B-to-lift.
+{
+  const tower = {kind: 'tower', i: 13, j: 7, turn: 0, stage: 4};
+  let home = startBracing({...newHome('Clock', 1000), timber: 6, builds: [tower]}, tower);
+  home = transferBraceLoad(home, {vehicle: 'flatbed', position: braceStore(home)});
+  let state = homePart.begin();
+  const base = newWorld({seed: 5, night: 2});
+  function tick(seconds, interact) {
+    const out = homePart.step(state, {world: {...base, open: {...base.open, home}}, view: {
+      homeGround: true, openRoam: true, onFoot: false, homeVehicle: 'flatbed', carPosition: buildingDoor(tower),
+      speedKmh: 0, homeClock: 1000, interact}, seconds, seed: 5}, .1);
+    state = out.state;
+    home = out.choices.flatMap(choice => choice.effects).filter(effect => effect.type === 'home').at(-1)?.record ?? home;
+    return out;
+  }
+  tick(0, false); tick(100, true); tick(100.1, false); tick(100.2, false);
+  check(Math.abs(home.crew.done - .1) < 1e-8, 'delivery never credits the idle time before its timber arrived');
+  equal(home.crew.began, 1100.1, 'crew work starts at the caught-up delivery clock');
+  home = {...home, builds: [{...tower, level: 2}], bracing: null, crew: {job: null, began: null, done: 0}};
+  const changed = tick(100.3, false), solids = changed.requests.find(request => request.type === 'solids');
+  check(solids?.solids.filter(solid => solid.id.startsWith('home/tower/')).every(solid => solid.height === HOME_BRACING.platform),
+    'a level change alone refreshes the tower collision height');
+  for (const timber of [0, 1]) {
+    const panelHome = build({...newHome('Lift'), timber}, {kind: 'panel', i: 5, j: 0, axis: 'x'});
+    const p = pieceInLand(panelHome.pieces[0]);
+    const out = stepOpenLand(openLand({...base, open: {...base.open, home: panelHome}}),
+      viewOf({x: p.x, z: p.z - 2, y: 0, yaw: 0}, {build: true}), .1, parts);
+    equal(homeOf(out.open).pieces.length, 0, 'B lifts tin even when a timber upgrade is offered');
+    equal(homeOf(out.open).timber, timber, 'lifting never spends the offered timber');
+  }
+}
 
 console.log(`Home ground: ${checks} checks passed.`);

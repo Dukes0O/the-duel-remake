@@ -1,4 +1,5 @@
 import {TOLL_ID, tollGateStanding} from '../content/mall-road-toll-places.js';
+import {homeTowerHeight} from '../content/home-ground.js';
 import {attendTo, STORY_FIGURES} from '../../jobs/story-people.js';
 import {NIGHT_2_SITES} from '../../jobs/night-2-sites.js';
 import {scablandsActorHeightAt} from '../../scablands-ground.js';
@@ -181,7 +182,7 @@ export const peoplePart = {
             const top = buildInLand(tower), occupied = driver && Math.hypot(driver.x - top.x, driver.z - top.z) < 3 &&
               driver.y > scablandsActorHeightAt(top.x, top.z) + 3;
             if (!occupied && Math.hypot(moved.position.x - target.x, moved.position.z - target.z) < .8)
-              moved.position = {...top, y: scablandsActorHeightAt(top.x, top.z) + 4.4};
+              moved.position = {...top, y: scablandsActorHeightAt(top.x, top.z) + homeTowerHeight(tower)};
           }
         }
         return [{...moved, homeFolk: row.homeFolk, homeLeg: leg}];

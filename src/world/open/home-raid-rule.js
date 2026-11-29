@@ -7,7 +7,7 @@ import {sweepObstacle} from '../../collision.js';
 import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_CELLS, HOME_TOWER, HOME_LOOT} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_CELLS, HOME_TOWER, HOME_LOOT, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,20 +46,24 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
   return {id, test, side, entry, normal, riders, seconds: 0, outcome: null, rattled: false};
 }
 
-// A swept, level-one fence contact. A slower buggy and every bike are stopped.
+// One impact, supplied by the rider's approach. A held panel makes it back away before the next impact.
 export function ramHomePanels(home, from, to, speedKmh, kind) {
-  if (kind !== 'buggy' || !(speedKmh > R.ramKmh)) return {home, fallen: []};
-  const fallen = home.pieces.filter(piece => {
+  if (kind !== 'buggy' || !(speedKmh > R.ramKmh)) return {home, fallen: [], held: []};
+  const touched = home.pieces.filter(piece => {
     if (piece.kind !== 'panel' || piece.down) return false;
     const p = pieceInLand(piece);
     return !!sweepObstacle(from, to, {...p, halfX: p.length / 2, halfZ: .1},
       Math.atan2(to.x - from.x, to.z - from.z), {halfWidth: .85, halfLength: 1.35});
   });
-  return {home: fallen.length ? {...home, pieces: home.pieces.map(piece => fallen.includes(piece) ? {...piece, down: true} : piece)} : home, fallen};
+  const fallen = touched.filter(piece => piece.level !== 2 || (piece.rams ?? 0) >= 2);
+  const held = touched.filter(piece => !fallen.includes(piece));
+  return {home: touched.length ? {...home, pieces: home.pieces.map(piece => touched.includes(piece) ?
+    {...piece, down: fallen.includes(piece), ...(piece.level === 2 ? {rams: (piece.rams ?? 0) + 1} : {})} : piece)} : home, fallen, held};
 }
 
 function targetOf(raid, rider, home) {
   const p = rider.position;
+  if (rider.ramBack && !rider.retreat) return rider.ramBack;
   if (rider.retreat) {
     // Leave through the approach gap. Running straight away from the coop can trap a bike against intact tin.
     const dx = p.x - raid.entry.x, dz = p.z - raid.entry.z;
@@ -132,16 +136,17 @@ function moveRider(raid, rider, home, dt, view) {
   const routed = aroundDitch(home, rider, targetOf(raid, rider, home));
   rider = routed.rider;
   const target = routed.target, from = rider.position, far = gap(from, target);
-  const speed = rider.kind === 'bike' ? R.bikeMps : R.buggyMps;
+  const speed = rider.ramBack && !rider.retreat ? 3 : rider.kind === 'bike' ? R.bikeMps : R.buggyMps;
   const travel = Math.min(far, speed * dt);
   if (far < .1) {
+    if (rider.ramBack && !rider.retreat) return {home, rider: {...rider, ramBack: null}, events: []};
     return {home, rider: raid.test ? {...rider, corner: ((rider.corner ?? raid.side) + 1) % 4} : rider, events: []};
   }
   const yaw = Math.atan2(target.x - from.x, target.z - from.z);
   const aimed = {x: from.x + Math.sin(yaw) * travel, z: from.z + Math.cos(yaw) * travel};
   const to = outsideGarlic(from, aimed, view.onFoot ? view.fighter?.position : null,
     powerStrength(view.homePowers?.stinkGarlic), speed, dt);
-  const ram = !raid.test && !rider.retreat ? ramHomePanels(home, from, to, speed * 3.6, rider.kind) : {home, fallen: []};
+  const ram = !raid.test && !rider.retreat && !rider.ramBack ? ramHomePanels(home, from, to, speed * 3.6, rider.kind) : {home, fallen: [], held: []};
   home = ram.home;
   const solids = homeSolids(home, {gateOpen: view.gateOpen, heightAt: scablandsSurfaceHeightAt});
   // Reuse the land mover, with this tick's fallen panels already removed from its grid.
@@ -162,9 +167,11 @@ function moveRider(raid, rider, home, dt, view) {
   const gaveUp = !entered && blocked >= ratsGiveUpSeconds({giveUpSeconds: tuning(view.difficulty).blockedSeconds,
     easyGiveUpSeconds: tuning(view.difficulty).blockedSeconds}, view.difficulty);
   return {home, rider: {...rider, position: {x: moved.x, z: moved.z}, yaw, entered, blocked,
+    ramBack: ram.held.length ? {x: from.x + raid.normal.x * 4, z: from.z + raid.normal.z * 4} : rider.ramBack,
     retreat: rider.retreat || gaveUp, travel: rider.travel + covered,
     fled: rider.retreat && outsideBy(moved.x, moved.z) >= R.fled},
-  events: ram.fallen.length ? [cue(HOME_CUES.raidRam), ...ram.fallen.map(() => cue(HOME_CUES.fenceFall))] : []};
+  events: [...(ram.fallen.length || ram.held.length ? [cue(HOME_CUES.raidRam)] : []),
+    ...ram.fallen.map(() => cue(HOME_CUES.fenceFall)), ...ram.held.map(() => cue(HOME_CUES.fenceHold))]};
 }
 
 // Spinach uses an intentional shove; the bean pair uses one real landing, not a held jump key.
@@ -239,11 +246,12 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
   const post = tower && buildInLand(tower), player = view.onFoot && view.fighter?.position;
   const occupied = tower && (view.homeTower && view.homeTower.row.i === tower.i && view.homeTower.row.j === tower.j ||
     player && Math.abs(player.x - post.x) <= post.width / 2 && Math.abs(player.z - post.z) <= post.depth / 2 &&
-      player.y >= scablandsSurfaceHeightAt(post.x, post.z) + HOME_TOWER.platform - .3);
+      player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
   if (tower && !raid.test && !occupied) {
     const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(raid.seconds / HOME_CROSSBOW.seconds);
     for (let n = 0; n < shots; n++) {
-      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat && gap(post, row.position) <= HOME_CROSSBOW.reach)
+      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat && gap(post, row.position) <=
+        (tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach))
         .sort((a, b) => gap(post, a.position) - gap(post, b.position) || a.id.localeCompare(b.id))[0];
       if (!target) break;
       next.riders = next.riders.map(row => row === target ? {...row, health: Math.max(0, row.health - HOME_CROSSBOW.damage)} : row);
@@ -291,5 +299,5 @@ export function stepHomeTower(tower, row, pressed, dt) {
 export function homeTowerPose(tower) {
   const door = buildingDoor(tower.row), top = buildInLand(tower.row), t = tower.progress;
   return {x: door.x + (top.x - door.x) * t, z: door.z + (top.z - door.z) * t,
-    y: scablandsSurfaceHeightAt(top.x, top.z) + HOME_TOWER.platform * t};
+    y: scablandsSurfaceHeightAt(top.x, top.z) + homeTowerHeight(tower.row) * t};
 }
