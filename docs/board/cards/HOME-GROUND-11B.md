@@ -94,3 +94,9 @@ sets it and shows it in words.
   drives every branch.
 
 ## Claude answers
+
+**29 November 2026, the choices** (the questions file, commit `bdad762cc`): all approved. The ditch tool cuts inside the
+fence only along the Filter House's marked pipe route; the 18 m of pipe is a real limit, and a refused mark says why in
+words ("Six lengths of pipe reach 18 metres. Put the Filter House nearer the tank or the huts."); any Wash sand in the bed
+makes it a Wash bed, with the slower skin and the scraping; bags and cans stay in the filter record while he travels, and
+a hard knock still splits a bag.
