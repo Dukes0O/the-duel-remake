@@ -1,0 +1,14 @@
+# HOME-VANE-LOOK-2
+- Built on `23d2c567d`: thick buckled panels, bent steel, tipped roof, face-down sign, sideways fridge, bottles, glass and wet soil.
+- Standing kiosk: softly faded dust banks and a curved roof-lip deposit; closed accumulates more dust. Look reads state only.
+- Sheet: `docs/board/looks/home-ground/vane-round-2.jpg`, 471,187 bytes; original round 1 frames beside round 2 at 3/20 m, day/dusk.
+- Reads: wreck heap at both distances; fine lettering, bottles and shards close up. Roof dust/wet soil remain subtle, especially at dusk.
+- On `23d2c567d`: requested `run-tests --jobs 2` filter set passed 8/8 suites (139.83 s); `npm run build` passed (chunk/import warnings).
+- Core 804; Home Ground 6,141; combat replays 12; replays 306; world composition 65 checks passed. Hen look and both hygiene suites passed.
+- Replay and world fingerprints unchanged. No assertion or draw-budget change; hygiene admits only the exact new sheet path.
+- Memory-only private Chrome capture: 20 views, 0 warnings/errors. No frame check. Existing cues only; no new game event.
+- Independent code review: no faults, including final material/disposal refinements. Visible booth costs: open 39/14,944, closed 37/14,660, torn 22/6,188 meshes/triangles.
+- Learned: layered wreck depth; fade dust toes; follow the roof lip; dark wet soil; refresh people in frozen fixtures. Added to `docs/ART_LINE.md`.
+- Temporary harness, raw evidence and build output recycled. Board: review, waiting on Claude. No push or merge.
+- Final documentation checks: board 598 checks passed; repository hygiene passed. Only docs/board/notes changed after `23d2c567d`.
+- **Removed:** round 1's flat four-sheet wreck layout; existing part names retained. The standing booth and paper remain.

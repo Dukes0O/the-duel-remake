@@ -709,3 +709,15 @@ the game.
   the sheet. Round 1's brochure photograph was removed from the sheet for this reason. The torn-down state read as a
   dropped white sheet, not as wrecked enamel panels: a wreck needs thickness, a frame, the sign face down and a heap, not
   one curved surface.
+
+### A kiosk wreck and deposits at ground contact (HOME-VANE-LOOK-2, 29 November)
+
+- A wreck needs depth at the road camera: retain panel returns, stack panels at distinct heights and angles, and
+  let bent frame members rise above them. Tip the whole roof behind the heap; lower it if its broad underside hides the damage.
+- A dust wedge with a hard outer edge reads as a mat. Fade through most of its width with the shared tin noise,
+  sink its outer toe just below the land, and keep it matte. A rounded roof needs dust following its curved lip;
+  a flat strip on top cannot be seen from a standing eye.
+- A glossy ground overlay can reflect the sky and become a pale sheet. Damp soil needs a dark, softly masked deposit;
+  keep the shine in the scattered glass and bottles. At dusk the wet patch may merge into the ground.
+- When a frozen look fixture changes from open to torn or closed, update its people rows too. Otherwise the attendant
+  remains standing inside the heap even though the real rule removes that person.
