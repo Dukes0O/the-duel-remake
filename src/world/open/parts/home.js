@@ -698,7 +698,7 @@ export const homePart = {
           requests.push(say('apprentice-setout', APPRENTICE_WORDS.setout));
           requests.push({type: 'marker', place: null});
         } else if (mayPlan && !raidBoardWork && !view.homeTalking) {
-          next.raidPlan = {friends: [], vehicle: view.homeVehicle === 'flatbed' ? 'flatbed' : 'car'};
+          next.raidPlan = {friends: [], vehicle: view.homeVehicle === 'flatbed' && !record.apprentice ? 'flatbed' : 'car'};
           showPlan(); events.push(cue(HOME_CUES.raidoutPlan));
         } else if (invitation && hut) {
           catchUp(); record = inviteHomeFolk(world, record, invitation.id, hut);

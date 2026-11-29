@@ -623,6 +623,7 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal(refusal(one, {kind: 'gate', i: 3, j: 0, axis: 'x'}), 'onTop', 'the gate cannot stand on top of a panel');
   // The gate hangs in the north fence from node 8 to node 12; its lane runs south from there to the far fence.
   const gated = build(home, {kind: 'gate', i: 8, j: 0, axis: 'x'});
+  gated.raids = {...gated.raids, won: 1};
   equal(gated.pieces.length, 1, 'the gate hangs in the north fence');
   equal(refusal(gated, {kind: 'panel', i: 9, j: 5, axis: 'x'}), 'lane', 'a panel across the lane is refused');
   equal(refusal(gated, {kind: 'panel', i: 10, j: 12, axis: 'z'}), 'lane', 'a panel standing in the middle of the lane is refused');
@@ -2838,6 +2839,9 @@ const memory = values => {
   out = stepOpenLand(out.open, {...reader, interact: true}, .01, parts);
   check(apprenticeAway(homeOf(out.open)) && out.open.parts.home.flatbedAway && cues(out.events).includes(APPRENTICE_CUES.setout),
     'the real board sends Wren, hides the flatbed and names the departure cue');
+  out = stepOpenLand(out.open, reader, .01, parts);
+  out = stepOpenLand(out.open, {...reader, interact: true}, .01, parts);
+  equal(out.open.parts.home.raidPlan.vehicle, 'car', 'a later raid plan offers the racing car while Wren has the flatbed');
   const returned = opened(homeOf(out.open), 1000 + APPRENTICE_SECONDS + 1);
   const arrived = homeOf(returned.open), shed = buildingDoor(gated.builds[1]);
   const centre = buildInLand(gated.builds[1]);
