@@ -67,3 +67,9 @@ after the verified backup.
   cues, and `npm run build`. One independent review of the save and the story's branches. Claude drives every branch.
 
 ## Claude answers
+
+## Independent Codex save review
+
+Approved through `8c3c3ebc0`. Five findings were fixed and confirmed with memory-only repros: damaged raid data returns false without throwing; F reads the whole note and both voices; Vane dialogue respects the switch; moving the gate cannot move the kiosk or its claimed side; Finch queues instead of returning to his tower.
+
+The follow-up confirmed stopped-vehicle delivery, all four of Auntie's lines, readable consequences, finite adjusted drawing positions and renderer immutability. All 27 historical fixtures passed 1,145 preservation checks, and the backup failure and recovery checks passed. No career credits change. Existing assertions and replay pins are unchanged; only new checks were added. Claude's drives of every branch remain due.

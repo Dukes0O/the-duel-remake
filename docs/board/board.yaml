@@ -1099,7 +1099,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     needs: []
     locks: ["home-ground"]
     flag: "home-ground"

@@ -331,8 +331,8 @@ news includes tanks that filled and crops that ripened. The digger's cab has its
 
 ### Home Ground sound register (HOME-SOUND)
 
-All 85 declared cues are registered behind `home-ground`: 72 aliases (five existing drill aliases), eight recorded
-recipes and five new tone gestures. Each cue has one voice at most. Repeats retire the earlier voice through the
+All 96 declared cues are registered behind `home-ground`: 78 aliases, eight recorded
+recipes, five tone gestures and five reused drill sounds. Each cue has one voice at most. Repeats retire the earlier voice through the
 existing mixer. Water, engines and Sawpit ambience are bounded events; no new loop or stop hook is needed.
 The eight runtime Ogg files are the only new audio files the game loads. The catalog holds each source credit,
 download URL, source hash and complete recipe for the existing `renderTake` renderer in
@@ -423,6 +423,12 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.timber.trade` | Alias of `home.box.up`: wooden box thud |
 | `home.tower.climb` | Alias of `heli.cable.creak`: rope creak |
 | `home.tower.stage` | Alias of `home.box.up`: wooden construction thud |
+| `home.vane.note` | Alias of `bowl.card.open`: paper page turn |
+| `home.vane.tape` | Alias of `heli.cable.creak`: measuring tape movement |
+| `home.vane.kiosk` | Alias of `town.gate.bell`: small metal bell |
+| `home.vane.bottle` | Alias of `bowl.weapon.pick`: small bottle clink |
+| `home.vane.bottle.break` | Alias of `bowl.crush.glass`: glass breaking |
+| `home.vane.letter` | Alias of `bowl.card.open`: paper page turn |
 | `home.view.down` | Quiet falling sine gesture |
 | `home.view.up` | Quiet rising sine gesture |
 
@@ -798,6 +804,17 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
   the existing verified backup gates the enabled upgrade. Earlier trips are not guessed from old counters.
 - Cues: `home.apprentice.setout`, `home.apprentice.home`; packing and unloading reuse `home.load.on` and
   `home.load.off`. No shared core file changed. Claude's hand drive remains due.
+
+### Step 11 as built (HOME-GROUND-11, behind `home-ground`)
+
+- A standing tank and two residents open Mrs Vane's note after two sittings. Older saves begin counting when the enabled part first sees the tank. F at the news board reads the whole card, Auntie Solder's warning and Wren's line. Mr Crisp walks once outside the fence, with a clipboard and tape, then leaves towards Tin Town.
+- The next sitting opens the white kiosk beside the gate road. Its saved pose stays fixed if the gate moves. The existing people routines draw the residents queuing by day and dusk, then returning home at dark.
+- F buys a bottle for two home scrap. It travels on foot or in any vehicle. The haul load's knock rule, severe falls and knockdowns break it; a replacement costs two more. F beside Auntie, on foot or in a stopped vehicle, tests it and writes `vane/bottle-tested`, the Filter House plan's opening mark for 11B.
+- F at the small cream notice on the same news board tells people not to buy. Half stop, rounded up; Slack stays among the buyers and explains himself if resident. The main board's other work remains available after reading the card.
+- The digger's existing bucket work tears down the kiosk. The next sitting brings her letter, records her side in `vane.land`, and adds one bike to the next completed real raid. The teaching raid is unchanged. No ground, hens or residents are removed.
+- While the kiosk stands and the water is brown, order pay is four fifths of its printed base, rounded down to whole scrap. The displayed and actual pay agree, including existing orders. Demolition or the later `home/water-clean` ledger mark restores full pay.
+- Version 17 adds only `vane: {note, kiosk, bottle, torn, noBuying, land}`. It keeps tank/note sittings, the fixed kiosk pose, carried/tested bottle and claimed side/raid number. Versions 1 to 16 remain readable; the existing verified career backup gates migration. The five `vane/` story marks use the existing ledger.
+- The six `home.vane.*` cues above are aliases behind `home-ground`. No shared core file changed. Claude's branch drives remain due; this card runs no browser scenario or frame check.
 
 ## 17. Settled with Kyle, 27 November 2026
 
