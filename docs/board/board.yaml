@@ -1106,6 +1106,18 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-TIN-LOOK.md"
 
+  - id: HOME-GROUND-11
+    title: "Act 3 on his ground: Not My Hand and Kiosk One, answered by what he does"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["HOME-TIN-LOOK"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-11.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
