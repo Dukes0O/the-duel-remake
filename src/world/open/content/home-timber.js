@@ -1,5 +1,5 @@
 // HOME-GROUND-9. Only the player's Timber Road outing uses these places and numbers.
-import {HOME_CORNER} from './home-ground.js';
+import {HOME_CORNER, HOME_CROPS} from './home-ground.js';
 import {makeRng} from '../../../rng.js';
 
 export const TIMBER = Object.freeze({
@@ -30,6 +30,50 @@ export function readableTimber(home) {
   const count = n => Number.isSafeInteger(n) && n >= 0;
   return count(home.timber) && !!home.timberRuns && Object.keys(home.timberRuns).length === 3 &&
     ['done', 'lost', 'turned'].every(key => count(home.timberRuns[key]));
+}
+
+export const APPRENTICE_SECONDS = 2 * 86400;
+export const newApprenticeStore = () => ({apprentice: null, timberTrips: 0});
+export const apprenticeAway = home => !!home?.apprentice && !home.apprentice.outcome.returned;
+export const timberBundlesFor = crate => crate.store === 'foods' ? 2 : 1;
+export const apprenticeBundles = (crates, lost) => Math.floor(crates.slice(lost).reduce((sum, crate) => sum + timberBundlesFor(crate), 0) / 2);
+export function readableApprentice(home) {
+  if (!Number.isSafeInteger(home.timberTrips) || home.timberTrips < 0) return false;
+  const job = home.apprentice;
+  if (job === null) return true;
+  if (!job || Object.keys(job).length !== 4 || job.who !== 'wren' || !Number.isFinite(job.began) || job.began < 0 ||
+      !Number.isFinite(home.lastSeen) || job.began > home.lastSeen || home.timberTrips < 2 ||
+      !Array.isArray(job.crates) || !job.crates.length || job.crates.length > TIMBER.maxCrates) return false;
+  if (!job.crates.every(row => row && Object.keys(row).length === 5 && row.kind === 'food' &&
+      (row.store === 'eggs' ? row.food === 'eggs' && row.count === TIMBER.eggs && row.name === 'eggs' :
+        ['vegetables', 'foods'].includes(row.store) && Object.hasOwn(HOME_CROPS, row.food) &&
+        !!HOME_CROPS[row.food].power === (row.store === 'foods') &&
+        row.count === TIMBER[row.store] && row.name === HOME_CROPS[row.food].name))) return false;
+  const outcome = job.outcome;
+  return !!outcome && Object.keys(outcome).length === 3 && typeof outcome.returned === 'boolean' &&
+    [0, Math.ceil(job.crates.length / 3)].includes(outcome.lost) &&
+    outcome.bundles === apprenticeBundles(job.crates, outcome.lost) &&
+    (!outcome.returned || home.lastSeen >= job.began + APPRENTICE_SECONDS);
+}
+
+export const APPRENTICE_CUES = Object.freeze({setout: 'home.apprentice.setout', home: 'home.apprentice.home'});
+export const APPRENTICE_WORDS = Object.freeze({
+  offer: "Wren: You've shown me the road twice. Load the flatbed and I'll take it down to Agnes while you're busy.",
+  send: 'Press F to send Wren down the Timber Road.',
+  load: 'Tap F at the shed to pack food for Wren. She takes two real days and brings half as much timber as you would.',
+  setout: 'Wren says, "I have the load. Rook will keep things going here. I will be home in two days."',
+  unload: 'Tap F at the shed to unload Wren\'s timber into your store.',
+});
+export function apprenticeNews(home) {
+  const job = home.apprentice;
+  if (!job) return home.timberTrips >= 2 ? APPRENTICE_WORDS.offer : '';
+  const bundles = `${job.outcome.bundles} ${job.outcome.bundles === 1 ? 'bundle' : 'bundles'}`;
+  if (job.outcome.returned) return job.outcome.lost
+    ? `Wren ran into raiders at the ford and lost ${job.outcome.lost} ${job.outcome.lost === 1 ? 'crate' : 'crates'}, but she is home safe with ${bundles} of timber.`
+    : `Wren is home safe with ${bundles} of timber on the flatbed.`;
+  const left = job.began + APPRENTICE_SECONDS - home.lastSeen;
+  const when = left > 86400 ? 'in two days' : left > 3600 ? 'tomorrow' : 'within an hour';
+  return `Wren is on the Timber Road with ${job.crates.length} ${job.crates.length === 1 ? 'crate' : 'crates'} and will be home ${when}.`;
 }
 
 export const TIMBER_CUES = Object.freeze({

@@ -88,6 +88,10 @@ import {canPlanHomeRaid, homeRaidFriends, homeRaidPlan, startHomeRaidOut, stepHo
 import {RAIDOUT_PLAN, RAIDOUT} from '../src/world/open/content/home-raidout.js';
 import {braceOffer, startBracing, transferBraceLoad, braceStore, hammerBracing, HOME_RECORD_VERSION} from '../src/world/open/home-rule.js';
 import {HOME_BRACING, homeTowerHeight} from '../src/world/open/content/home-ground.js';
+import {canSendApprentice, sendApprentice, finishApprentice, unloadApprentice} from '../src/world/open/home-timber-rule.js';
+import {APPRENTICE_SECONDS, APPRENTICE_CUES, apprenticeAway, apprenticeNews} from '../src/world/open/content/home-timber.js';
+import {fighterDistanceToCar} from '../src/onfoot-transition.js';
+import {createHomeTimberLook} from '../src/world/open/looks/home-timber-look.js';
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
@@ -2734,6 +2738,114 @@ const memory = values => {
     equal(homeOf(out.open).pieces.length, 0, 'B lifts tin even when a timber upgrade is offered');
     equal(homeOf(out.open).timber, timber, 'lifting never spends the offered timber');
   }
+}
+
+// HOME-GROUND-9B: one real-clock trip, with no real player storage or browser.
+{
+  const home = {...newHome('Wren test', 1000), timberTrips: 2, eggs: 120, darkEggs: 20,
+    builds: [{kind: 'coop', i: 2, j: 3, turn: 0, stage: 4}, {kind: 'shed', i: 2, j: 8, turn: 0, stage: 4}]};
+  home.boxes = coopBoxes(home).map(row => ({...row, eggs: 0}));
+  home.flatbed = {...buildingDoor(home.builds[1]), yaw: .3};
+  const crate = {kind: 'food', store: 'eggs', food: 'eggs', count: TIMBER.eggs, name: 'eggs'};
+  const load = {cargo: Array.from({length: 7}, () => ({...crate}))};
+  check(!canSendApprentice({...home, timberTrips: 1}, load), 'Wren waits for two personal timber returns');
+  check(!boardLines(null, {...home, timberTrips: 1}).some(line => line.includes('shown me')), 'the board waits for the second lesson');
+  check(boardLines(null, home).some(line => line.includes('shown me the road twice')), 'the board offers Wren by name after two returns');
+  let run = startTimberRun(home, 7);
+  run = packTimberFood(home, run, 0); run = tradeTimber(home, run).run;
+  equal(finishTimberRun({...home, timberTrips: 0}, run, 'home').home.timberTrips, 1, 'a personal timber return teaches Wren once');
+  equal(finishTimberRun({...home, timberTrips: 0}, run, 'turned').home.timberTrips, 0, 'turning back teaches no timber return');
+  equal(finishTimberRun({...home, timberTrips: 0}, {...run, cargo: [run.cargo[0], run.cargo[0]]}, 'lost').home.timberTrips, 1,
+    'limping home with surviving timber still teaches the road');
+  const sent = sendApprentice(home, load, 7);
+  check(readableHome(sent), 'a dispatched apprentice has a valid home record');
+  equal(sent.eggs, home.eggs - 84, 'departure spends all seven food crates exactly once');
+  equal(sent.darkEggs, 20, 'departure preserves the dark subset within the remaining eggs');
+  equal(sendApprentice(sent, load, 7), sent, 'a second dispatch cannot spend food while Wren is away');
+  equal(finishApprentice(sent, 1000 + APPRENTICE_SECONDS - 1), sent, 'Wren stays away for two complete real days');
+  equal(finishApprentice(sent, 900), sent, 'a backward clock cannot finish the trip');
+  check(!canRunTimber(sent) && !homeRaidFriends(sent).some(row => row.id === 'wren'), 'the flatbed and Wren cannot join another trip');
+  let losses = 0;
+  for (let seed = 1; seed <= 1000; seed++) {
+    const trip = sendApprentice(home, load, seed);
+    equal(trip.apprentice, sendApprentice(home, load, seed).apprentice, 'departure outcome repeats from seed and saved start');
+    if (trip.apprentice.outcome.lost) {
+      losses++;
+      equal([trip.apprentice.outcome.lost, trip.apprentice.outcome.bundles], [3, 2], 'raiders take a third rounded up, then trade the surviving food');
+    } else equal(trip.apprentice.outcome.bundles, 3, 'seven food crates buy three bundles, rounded once per trip');
+    const back = finishApprentice(trip, 1000 + APPRENTICE_SECONDS);
+    check(back.apprentice.who === 'wren' && back.apprentice.outcome.returned, 'Wren always comes home');
+  }
+  check(losses > 150 && losses < 250, 'seeded losses occur about once in five trips');
+  const power = {...crate, store: 'foods', food: 'firePeppers', count: TIMBER.foods, name: HOME_CROPS.firePeppers.name};
+  const powered = {...home, foods: {...home.foods, firePeppers: 9}};
+  const clearSeed = Array.from({length: 100}, (_, n) => n).find(seed => !sendApprentice(home, load, seed).apprentice.outcome.lost);
+  equal(sendApprentice(powered, {cargo: [crate, power, power, crate, power]}, clearSeed).apprentice.outcome.bundles, 4,
+    'ordinary food buys half and power food one bundle, rounding only the trip total');
+  const second = {kind: 'shed', i: 8, j: 8, turn: 0, stage: 0};
+  const working = handToCrew({...sent, builds: [...sent.builds, second], loads: {...sent.loads, shed: {i: 8, j: 8}}}, second, 1000);
+  equal(advanceCrew(working, 600).home.crew.done, 300, 'Rook works at half speed during Wren\'s trip');
+  const crossing = {...working, lastSeen: 1000 + APPRENTICE_SECONDS - 100};
+  equal(advanceCrew(crossing, 200).home.crew.done, 150, 'an interval across her return has half speed before and full speed after');
+  const worldOf = record => ({...newWorld({seed: 7}), open: {...newWorld({seed: 7}).open, home: record}});
+  const opened = (record, clock, extra = {}) => stepOpenLand(openLand(worldOf(record)), viewOf(null, {}, {homeClock: clock, ...extra}), 0, parts);
+  const midway = opened(working, 1600);
+  equal(homeOf(midway.open).crew.done, 300, 'closed-game crew work also runs at half speed');
+  check(midway.open.parts.home.crewPeople.every(row => row.id !== 'wren'), 'Wren is absent from the real crew poses');
+  const away = opened(JSON.parse(JSON.stringify(homeOf(midway.open))), 1000 + APPRENTICE_SECONDS);
+  const back = homeOf(away.open);
+  check(back.apprentice.outcome.returned && cues(away.events).includes(APPRENTICE_CUES.home), 'reopening after two days returns Wren and sounds her cue');
+  equal(back.timber, home.timber, 'returned timber waits on the flatbed before unloading');
+  check(apprenticeNews(back).includes('home safe'), 'the news says Wren is safely home');
+  check(readableHome(back), 'a returned apprentice and finished crew job survive validation');
+  equal(homeOf(opened(back, 1000 + APPRENTICE_SECONDS).open).apprentice, back.apprentice, 'reopening does not roll or settle the outcome twice');
+  const unloaded = unloadApprentice(back);
+  equal(unloaded.timber, back.timber + back.apprentice.outcome.bundles, 'unloading banks the exact returned timber');
+  equal(unloadApprentice(unloaded), unloaded, 'unloading twice cannot duplicate timber');
+  const view = createHomeTimberLook();
+  view.update({open: {world: {open: {home: back}}, parts: {home: {flatbedOuting: false}}}}, null, 0);
+  check(view.group.getObjectByName('apprentice-returned-flatbed').visible, 'the returned truck is drawn beside home on a foot outing');
+  equal(view.group.getObjectByName('timber-cargo').children.length, back.apprentice.outcome.bundles * 3, 'the returned bundles are drawn on its bed');
+  view.dispose();
+  const hidden = {state: {fighter: {x: 0, y: 0, z: 0}, arena: {worldJob: {vehicle: {id: 'flatbed'}, open: {parts: {home: {flatbedAway: true}}}}}}};
+  equal(fighterDistanceToCar(hidden), Infinity, 'the absent flatbed cannot be entered or used for supplies');
+  const old = {...home, version: 15}; delete old.apprentice; delete old.timberTrips;
+  check(readableHome(old), 'the genuine step 10 record remains readable without apprentice fields');
+  equal(savedOpenRecord({story: {version: 1, open: worldOf(old).open}}).home, old, 'reading step 10 keeps every original field');
+  const upgraded = upgradeHome(old);
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'the upgrade preserves step 10 ' + key);
+  equal([upgraded.apprentice, upgraded.timberTrips], [null, 0], 'old saves invent no apprentice or personal lessons');
+  for (const apprentice of [{...sent.apprentice, who: 'rook'}, {...sent.apprentice, began: -1},
+    {...sent.apprentice, crates: []}, {...sent.apprentice, outcome: {lost: 0, bundles: 9000, returned: false}}])
+    check(!readableHome({...sent, apprentice}), 'malformed apprentice fields cannot silently replace the home');
+  equal(homeOf(opened(sent, 1000 + APPRENTICE_SECONDS, {homeGround: false}).open), sent, 'the disabled switch leaves the trip and stores unchanged');
+
+  // The existing short truck tap packs the food; one fresh board press sends Wren.
+  const gated = build(home, {kind: 'gate', i: 8, j: 0, axis: 'x'});
+  const drive = viewOf(null, {}, {homeClock: 1000, homeVehicle: 'flatbed', carPosition: home.flatbed, homeCarHeading: .3, speedKmh: 0});
+  let out = stepOpenLand(openLand(worldOf(gated)), drive, 0, parts);
+  for (let n = 0; n < 4; n++) {
+    out = stepOpenLand(out.open, {...drive, interact: true}, .1, parts);
+    out = stepOpenLand(out.open, drive, .01, parts);
+  }
+  equal(out.open.parts.home.apprenticeLoad.cargo.length, 4, 'four short releases pack four crates for Wren');
+  equal(homeOf(out.open).eggs, home.eggs, 'packing for Wren only reserves food until departure');
+  const board = newsBoardSpot(gated.pieces[0]);
+  const reader = viewOf({...board, x: board.x - 5, yaw: 0}, {}, {...drive, onFoot: true,
+    fighter: {position: {...board, x: board.x - 5}, yaw: 0}});
+  out = stepOpenLand(out.open, reader, .01, parts);
+  equal(out.open.parts.home.prompt, 'Press F to send Wren down the Timber Road.', 'the news board offers the loaded apprentice trip directly');
+  out = stepOpenLand(out.open, {...reader, interact: true}, .01, parts);
+  check(apprenticeAway(homeOf(out.open)) && out.open.parts.home.flatbedAway && cues(out.events).includes(APPRENTICE_CUES.setout),
+    'the real board sends Wren, hides the flatbed and names the departure cue');
+  const returned = opened(homeOf(out.open), 1000 + APPRENTICE_SECONDS + 1);
+  const arrived = homeOf(returned.open), shed = buildingDoor(gated.builds[1]);
+  const centre = buildInLand(gated.builds[1]);
+  const foot = {...shed, yaw: Math.atan2(centre.x - shed.x, centre.z - shed.z)};
+  let atShed = stepOpenLand(returned.open, viewOf(foot, {select: 'shed'}, {homeClock: 1000 + APPRENTICE_SECONDS + 1}), .01, parts);
+  atShed = stepOpenLand(atShed.open, viewOf(foot, {}, {interact: true, homeClock: 1000 + APPRENTICE_SECONDS + 1}), .01, parts);
+  equal([homeOf(atShed.open).apprentice, homeOf(atShed.open).timber], [null, arrived.timber + arrived.apprentice.outcome.bundles],
+    'a real F press at the shed unloads returned timber on a foot outing');
 }
 
 console.log(`Home ground: ${checks} checks passed.`);

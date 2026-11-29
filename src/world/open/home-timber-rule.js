@@ -3,7 +3,8 @@
 import {makeRng} from '../../rng.js';
 import {workVehicleDefinition} from '../../town/work-vehicles.js';
 import {HOME_CROPS, HOME_RAID, HOME_LOOT} from './content/home-ground.js';
-import {TIMBER, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE} from './content/home-timber.js';
+import {TIMBER, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE, apprenticeAway, apprenticeBundles,
+  timberBundlesFor, APPRENTICE_SECONDS} from './content/home-timber.js';
 import {homeLoadKg, buildingDoor, transferHomeLoad} from './home-rule.js';
 import {homeRaidFriends, stepHomeRaidOut} from './home-raidout-rule.js';
 import {RAIDOUT} from './content/home-raidout.js';
@@ -31,7 +32,7 @@ export function timberRoadProgress(at, stretch = 0) {
 }
 export const timberEventPoint = run => timberRoadPoint(run.stretch ? 1 - run.event.at : run.event.at);
 
-export const canRunTimber = home => !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
+export const canRunTimber = home => !home?.apprentice && !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
 export const timberLoadKg = run => run.cargo.reduce((sum, row) => sum + (row.kind === 'timber' ? row.bundles * TIMBER.bundleKg : TIMBER.crateKg), 0);
 const tenderOf = crate => crate.tender ?? crate;
 const foodCount = (home, row) => row.store === 'eggs' ? home.eggs : home[row.store][row.food];
@@ -63,7 +64,7 @@ function spendFood(home, row) {
 export function tradeTimber(home, run) {
   const index = run.cargo.findIndex(row => row.kind === 'food' && foodCount(home, row) >= packedCount(run, row));
   if (index < 0) return {run, words: TIMBER_WORDS.empty};
-  const food = run.cargo[index], bundles = food.store === 'foods' ? 2 : 1;
+  const food = run.cargo[index], bundles = timberBundlesFor(food);
   return {run: {...run, cargo: run.cargo.map((row, n) => n === index ? {kind: 'timber', bundles, tender: food} : row)},
     words: TIMBER_WORDS.traded.replace('{food}', food.name).replace('{bundles}', bundles === 1 ? 'one bundle of timber' : 'two bundles of timber')};
 }
@@ -76,6 +77,7 @@ export function loseTimberCargo(home, run, count) {
 
 export function finishTimberRun(home, run, outcome) {
   if (run.outcome) return {home, run};
+  const before = home.timber;
   if (outcome === 'lost') ({home, run} = loseTimberCargo(home, run, run.cargo.length / 3));
   // A defeated truck limps home with the remaining timber; a retreat or menu exit keeps its food.
   if (outcome !== 'turned') for (const row of run.cargo) if (row.kind === 'timber') {
@@ -86,8 +88,34 @@ export function finishTimberRun(home, run, outcome) {
     }
   }
   const key = outcome === 'home' ? 'done' : outcome;
-  home = {...home, timberRuns: {...home.timberRuns, [key]: home.timberRuns[key] + 1}};
+  home = {...home, timberRuns: {...home.timberRuns, [key]: home.timberRuns[key] + 1},
+    timberTrips: (home.timberTrips ?? 0) + (home.timber > before ? 1 : 0)};
   return {home, run: {...run, cargo: [], outcome, damage: 0}};
+}
+
+export const canSendApprentice = (home, run) => home.timberTrips >= 2 && !home.apprentice &&
+  Number.isFinite(home.lastSeen) && !!run?.cargo.length && run.cargo.length <= TIMBER.maxCrates &&
+  run.cargo.every(row => row.kind === 'food' && foodCount(home, row) >= packedCount(run, row)) && homeLoadKg(home) === 0;
+
+export function sendApprentice(home, run, seed) {
+  if (!canSendApprentice(home, run)) return home;
+  const crates = run.cargo.map(row => ({...row})), began = home.lastSeen;
+  // The departure moment and land seed survive reloads. One trip in five loses a third on this road.
+  const rng = makeRng(seed ^ Math.imul(Math.floor(began), 0x9e3779b9));
+  const lost = rng.float() < .2 ? Math.ceil(crates.length / 3) : 0;
+  for (const crate of crates) home = spendFood(home, crate);
+  return {...home, apprentice: {who: 'wren', crates, began,
+    outcome: {lost, bundles: apprenticeBundles(crates, lost), returned: false}}};
+}
+
+export function finishApprentice(home, now) {
+  if (!apprenticeAway(home) || !Number.isFinite(now) || now < home.apprentice.began + APPRENTICE_SECONDS) return home;
+  return {...home, apprentice: {...home.apprentice, outcome: {...home.apprentice.outcome, returned: true}}};
+}
+
+export function unloadApprentice(home) {
+  if (!home.apprentice?.outcome.returned) return home;
+  return {...home, timber: home.timber + home.apprentice.outcome.bundles, apprentice: null};
 }
 
 export function timberRoadEvent(seed, runNumber, stretch) {

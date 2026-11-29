@@ -14,6 +14,7 @@ import {yardThingsToTry} from './yard-things-to-try.js';
 import {savedOpenRecord} from './world/open/open-save.js';
 import {canBorrowDrill, canBorrowDigger} from './world/open/home-rule.js';
 import {canRunTimber} from './world/open/home-timber-rule.js';
+import {apprenticeAway} from './world/open/content/home-timber.js';
 
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
@@ -80,7 +81,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
     content = (ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
       '<p>Night 1 is still to come. Night 2 begins with four embers.</p>' +
       button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
-      (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home ?
+      (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +
       (featureFlags?.enabled('home-ground') === true && canRunTimber(savedOpenRecord(profile)?.home) ?
         button('Take the flatbed down the Timber Road', 'story-open-timber') : '') +

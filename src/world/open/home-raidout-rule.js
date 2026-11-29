@@ -12,12 +12,13 @@ import {HOME_CUES, HOME_RAID, HOME_CROPS} from './content/home-ground.js';
 import {RAIDOUT, RAIDOUT_FRIENDS, RAIDOUT_PLAN} from './content/home-raidout.js';
 import {gateOf, pieceInLand, groundCentre, outsideGarlic, powerStrength, tinWords} from './home-rule.js';
 import {selectPartyHelpers} from './burned-rescue-rule.js';
+import {apprenticeAway} from './content/home-timber.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cue = name => ({type: 'homeCue', cue: name});
 export const canPlanHomeRaid = home => home.raids.won + home.raids.lost > 0;
-export const homeRaidFriends = home => RAIDOUT_FRIENDS.filter(row => ['rook', 'wren'].includes(row.id)
-  ? home.builds.some(build => build.stage === 4) : hasHomeFolk(home, row.id));
+export const homeRaidFriends = home => RAIDOUT_FRIENDS.filter(row => !(row.id === 'wren' && apprenticeAway(home)) &&
+  (['rook', 'wren'].includes(row.id) ? home.builds.some(build => build.stage === 4) : hasHomeFolk(home, row.id)));
 
 export function homeRaidPlan(home, plan = {friends: [], vehicle: 'car'}) {
   const available = homeRaidFriends(home), selected = plan.friends;
@@ -25,7 +26,7 @@ export function homeRaidPlan(home, plan = {friends: [], vehicle: 'car'}) {
     id: row.id, words: selected.includes(row.id) ? `Let ${row.name} stay at home.` : `${row.name}, come with us.`,
     detail: row.words,
   }));
-  choices.push({id: 'vehicle', words: plan.vehicle === 'flatbed' ? 'Take my racing car instead.' : "Borrow Tin Town's flatbed."});
+  if (!home.apprentice) choices.push({id: 'vehicle', words: plan.vehicle === 'flatbed' ? 'Take my racing car instead.' : "Borrow Tin Town's flatbed."});
   for (const [id, food] of Object.entries(HOME_CROPS)) if (food.power && home.foods[id] > 0 && home.tin.includes(null))
     choices.push({id: 'food/' + id, words: `Pack ${food.name} in the lunch tin.`});
   for (let n = 0; n < 3; n++) if (home.tin[n]) choices.push({id: 'unpack/' + n, words: `Put the ${HOME_CROPS[home.tin[n]].name} from slot ${n + 1} back in the store.`});
@@ -53,7 +54,7 @@ export function homeRaidNestSolids(raid) {
 
 export function startHomeRaidOut(home, plan, seed, landSeed, difficulty = 'medium', attempt = 0) {
   const friends = selectPartyHelpers(homeRaidFriends(home), plan.friends);
-  if (!canPlanHomeRaid(home) || !friends || !['car', 'flatbed'].includes(plan.vehicle)) return null;
+  if (!canPlanHomeRaid(home) || !friends || !['car', 'flatbed'].includes(plan.vehicle) || plan.vehicle === 'flatbed' && home.apprentice) return null;
   const nest = raidNestPlaces(landSeed), gate = gateOf(home), from = gate ? pieceInLand(gate) : groundCentre();
   const rng = makeRng(seed ^ Math.imul(home.raidsOut.done + attempt + 1, 0x1b873593));
   const tune = HOME_RAID[difficulty] ?? HOME_RAID.medium;

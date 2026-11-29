@@ -7,6 +7,7 @@
 // A panel covers one step; the gate covers four, and must stand in the outside fence.
 //
 // THE RECORD kept in the save (world.open.home):
+//   version 16 adds apprentice: {who, crates, began, outcome} | null, and personal timberTrips.
 //   version 15 adds level 2, bracedPanels in the stack, and one delivered or reserved bracing job.
 //   version 14 adds timber and timberRuns: {done, lost, turned}. Outing cargo is never a saved record.
 //   version 13 adds completed raids out and the Rats' remaining reprisals and stolen eggs.
@@ -42,9 +43,10 @@ import {drillSite, stepDrill} from '../../machines/drill.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 
 import {newHomeOrders, readableOrders} from './home-order-rule.js';
-import {newTimberStore, readableTimber, TIMBER_WORDS} from './content/home-timber.js';
+import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
+  apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 15;
+export const HOME_RECORD_VERSION = 16;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -118,7 +120,7 @@ export function hammerBracing(home) {
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
-  folk: [], shown: false, ...newTimberStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
+  folk: [], shown: false, ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
 export const newHomeRaidsOut = () => ({raidsOut: {done: 0, quiet: 0, lastLoud: null}, rats: {raids: 0, eggs: 0, darkEggs: 0}});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
 export const newRaids = () => ({played: 0, sittings: 0, nextDue: null, testDone: false, won: 0, lost: 0});
@@ -306,6 +308,7 @@ export function upgradeHome(home) {
   if (home.version < 13) kept = {...kept, ...newHomeRaidsOut()};
   if (home.version < 14) kept = {...kept, ...newTimberStore()};
   if (home.version < 15) kept = {...kept, bracing: null, bracedPanels: 0};
+  if (home.version < 16) kept = {...kept, ...newApprenticeStore()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -479,6 +482,10 @@ function readableCrew(home) {
 // `seconds` is supplied by the outing. Never read the real clock here or charge for time twice.
 export function advanceCrew(home, seconds, moment = home.lastSeen) {
   if (!home.crew?.job || !Number.isFinite(seconds) || seconds <= 0) return {home, finished: null};
+  // Only the part of this interval before Wren returns is worked by Rook alone.
+  const away = apprenticeAway(home) ? Math.max(0, Math.min(seconds,
+    home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began))) : 0;
+  seconds -= away / 2;
   if (home.crew.job.kind === 'bracing') return advanceBracing(home, seconds);
   const job = home.crew.job, duration = HOME_CREW_SECONDS[job.kind];
   const done = Math.min(duration, home.crew.done + seconds);
@@ -505,7 +512,9 @@ function ripenHomeInterval(home, seconds) {
   // An older tank may have been built before a clock was supplied. Anchor it at the first known interval start.
   home = fillHomeTanks(home, home.lastSeen);
   const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const untilRoof = home.crew?.job ? (home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
+  const workLeft = home.crew?.job ? (home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
+  const away = apprenticeAway(home) ? Math.max(0, home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began)) : 0;
+  const untilRoof = workLeft + Math.min(workLeft, away / 2);
   const first = Math.min(elapsed, untilRoof), ripe = ripen(home, first);
   const moment = offset => home.lastSeen === null ? null : home.lastSeen + offset;
   const worked = advanceCrew(fillHomeTanks(ripe.home, moment(first)), first, moment(first));
@@ -889,7 +898,7 @@ function readableBox(box) {
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -903,6 +912,7 @@ export function readableHome(home) {
   if (home.version >= 13 && !readableRaidsOut(home)) return false;
   if (home.version >= 14 && !readableTimber(home)) return false;
   if (home.version >= 15 && !readableBracing(home)) return false;
+  if (home.version >= 16 && !readableApprentice(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
@@ -1312,7 +1322,7 @@ export function shortBoardLines(lines) {
   return [...new Set(lines.filter(Boolean).flatMap(line => line.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [line]).map(line => line.trim()))].slice(0, 5);
 }
 export function boardLines(opened, home) {
-  const lines = [...(opened?.news ?? [])];
+  const lines = [apprenticeNews(home), ...(opened?.news ?? [])];
   if (opened?.raid) lines.push(opened.raid);
   if (opened?.carters) lines.push(fill(HOME_WORDS.cartersBack, opened.carters));
   if (opened?.finished) lines.push(crewFinishedWords(home, opened.finished));
