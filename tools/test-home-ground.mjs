@@ -623,7 +623,6 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal(refusal(one, {kind: 'gate', i: 3, j: 0, axis: 'x'}), 'onTop', 'the gate cannot stand on top of a panel');
   // The gate hangs in the north fence from node 8 to node 12; its lane runs south from there to the far fence.
   const gated = build(home, {kind: 'gate', i: 8, j: 0, axis: 'x'});
-  gated.raids = {...gated.raids, won: 1};
   equal(gated.pieces.length, 1, 'the gate hangs in the north fence');
   equal(refusal(gated, {kind: 'panel', i: 9, j: 5, axis: 'x'}), 'lane', 'a panel across the lane is refused');
   equal(refusal(gated, {kind: 'panel', i: 10, j: 12, axis: 'z'}), 'lane', 'a panel standing in the middle of the lane is refused');
@@ -2823,6 +2822,7 @@ const memory = values => {
 
   // The existing short truck tap packs the food; one fresh board press sends Wren.
   const gated = build(home, {kind: 'gate', i: 8, j: 0, axis: 'x'});
+  gated.raids = {...gated.raids, won: 1};
   const drive = viewOf(null, {}, {homeClock: 1000, homeVehicle: 'flatbed', carPosition: home.flatbed, homeCarHeading: .3, speedKmh: 0});
   let out = stepOpenLand(openLand(worldOf(gated)), drive, 0, parts);
   for (let n = 0; n < 4; n++) {
