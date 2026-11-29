@@ -1885,3 +1885,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-9B (Codex Sol, laptop lane): Wren drives the Timber Road for him; Claude registered its two cues
 - Janitor HOME-TIN-LOOK, 28 November 2026: lane audit, 5,880 tracked files / 902.7 MiB; no proven-unused removal. Kept one 329,624-byte sheet. Build 771,278,379 bytes against advisory 250 MB target; targets unchanged. Recycled this run's captures, temporary scenario and builds; idle branches listed in STATUS, other lanes left alone.
 - Merge HOME-TIN-LOOK (Codex Astra, laptop lane): Home Ground's tin reads as corrugated zinc (tin-round-1.jpg passes)
+- Janitor HOME-GROUND-11, 28 November 2026: lane audit 5,885 tracked files / 903.1 MiB, no module candidates and no proven-unused removal. Build 771,292,437 bytes against advisory 250 MB target; targets unchanged. Recycled this run's dist and empty QA scratch; no .evidence retained. Other lanes were not inspected or changed; idle branches are listed in STATUS.
+- Merge HOME-GROUND-11 (Codex Sol, laptop lane): Act 3 on his ground, Not My Hand and Kiosk One, answered by what he does (save version 17)

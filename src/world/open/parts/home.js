@@ -1,3 +1,6 @@
+import {VANE_CUES, VANE_WORDS, vaneStanding} from '../content/home-vane.js';
+import {openVaneSitting, watchVaneTank, vanePlace, vaneSolids, vaneNoticeSpot, vaneBoardLines, vaneMarks,
+  buyVaneBottle, breakVaneBottle, testVaneBottle, forbidVaneWater, vaneTalk} from '../home-vane-rule.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the player's own ground beside Tin Town (docs/HOME_GROUND.md, sections 4 to 7 and 15),
 // behind the switch `home-ground`. With the switch off (`view.homeGround` is not true) this part returns nothing: it reads
 // nothing of the record and asks for nothing to be drawn or saved.
@@ -49,7 +52,7 @@ import {stepHomeDigger} from '../home-digger.js';
 import {moveHomeBed, tearingBuild} from '../home-rule.js';
 import {HOME_FOLK, hasHomeFolk} from '../content/home-folk.js';
 import {folkInvitation, spareHomeHut, inviteHomeFolk, arriveHomeFolk, slackSawEggs, homeFolkWork} from '../home-folk-rule.js';
-import {postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines} from '../home-order-rule.js';
+import {postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines, homeOrderPay} from '../home-order-rule.js';
 import {HOME_ORDERS} from '../content/home-ground.js';
 import {orderBoardSpot} from '../home-rule.js';
 import {daySecondsOf, DUSK_START} from '../day-rule.js';
@@ -277,8 +280,15 @@ export const homePart = {
       returned.home = apprentice;
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
-      const opened = openHomeSitting({...returned.home,
-        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed);
+      const opened = openVaneSitting(openHomeSitting({...returned.home,
+        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed));
+      for (const [key, changed] of [['note', opened.vane.note.posted !== kept.vane.note.posted],
+        ['kiosk', opened.vane.kiosk !== kept.vane.kiosk], ['letter', !!opened.vane.land && !kept.vane.land]]) if (changed) {
+        events.push(cue(VANE_CUES[key]));
+        if (key === 'note') events.push(cue(VANE_CUES.tape));
+        requests.push(say('vane-' + key, key === 'note' ? 'A cream card is pinned to your news board. A man is measuring your fence.' :
+          key === 'kiosk' ? 'A white kiosk has opened outside your gate. Its sign says, PURE. SAFE. YOURS.' : VANE_WORDS.letter));
+      }
       next.clockBase = opened.lastSeen;
       next.openedAt = now;
       next.opened = {away: counted, long: Number.isFinite(kept.lastSeen) && moment !== null && moment - kept.lastSeen > AWAY_LONGEST,
@@ -374,7 +384,27 @@ export const homePart = {
     if (next.powers.firePeppers > 0) next.burst = {charge: 1, spent: false,
       active: !!fighter && !next.above && !!keys.forward, shown: true, strength: powerStrength(next.powers.firePeppers)};
     const canUsePower = fighter && !fighter.knockedDown && !next.naming && !view.homeTalking && !next.above && !next.tower;
+    const unbroken = breakVaneBottle(record, view);
+    if (unbroken !== record) { record = unbroken; events.push(cue(VANE_CUES.break)); requests.push(say('vane-broken', VANE_WORDS.broke)); }
     let powerUsed = false;
+    let vanePrompt = '';
+    const kioskAt = vanePlace(record);
+    const nearKiosk = vaneStanding(record) && where && distance(where, kioskAt) <= 3 && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
+    const auntieAt = view.people?.find(row => row.id === 'auntie-solder');
+    const nearAuntie = where && auntieAt && distance(where, auntieAt.position) <= TALK_RANGE && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
+    if (nearKiosk) vanePrompt = record.vane.bottle === 'carried' ? VANE_WORDS.carry :
+      record.scrap < 2 ? 'A bottle costs two scrap. Bring two scrap from your store.' : 'Press F to buy a bottle of clear water for two scrap.';
+    if (nearAuntie && record.vane.bottle === 'carried') vanePrompt = 'Press F to give Auntie Solder the bottle.';
+    const vaneTap = pressed('interact') && !fighter?.knockedDown && !next.above && !next.naming && !view.homeTalking;
+    if (vaneTap && nearAuntie && record.vane.bottle === 'carried') {
+      const talk = vaneTalk('auntie-solder', {...world, open: {...world.open, home: record}});
+      requests.push({type: 'talk', ...talk, speaker: 'auntie-solder', radio: !view.onFoot});
+      record = testVaneBottle(record); powerUsed = true; events.push(cue(VANE_CUES.bottle));
+    } else if (vaneTap && nearKiosk) {
+      const bought = buyVaneBottle(record);
+      if (bought !== record) { record = bought; events.push(cue(VANE_CUES.bottle)); requests.push(say('vane-bottle', VANE_WORDS.carry)); }
+      powerUsed = true;
+    }
     const landed = state.lastFoot?.air > 1e-6 && (fighter?.airHeight ?? 0) <= 1e-6;
     if (canUsePower && next.pairs.ram > 0 && keys.forward && (fighter.airHeight ?? 0) < .1) {
       const p = fighter.position, step = .45 * powerStrength(next.pairs.ram);
@@ -428,7 +458,7 @@ export const homePart = {
 
     // Decide only on release: the same press must never both move tin and leave the truck.
     const drivingFlatbed = !view.onFoot && view.homeVehicle === 'flatbed' && !apprenticeAway(record);
-    const loadTap = drivingFlatbed && !held.interact && state.held.interact &&
+    const loadTap = !nearKiosk && drivingFlatbed && !held.interact && state.held.interact &&
       state.loadHeld !== null && state.loadHeld + 1e-9 < .4;
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
     let loadPrompt = '';
@@ -634,7 +664,10 @@ export const homePart = {
     const workPrompt = sendWren ? APPRENTICE_WORDS.send : invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
     const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
-    const newsPrompt = sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const noticeAt = vaneNoticeSpot(record);
+    const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && !record.vane.noBuying;
+    const vanePage = record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
+    const newsPrompt = vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -682,15 +715,26 @@ export const homePart = {
         const slot = record.orders.findIndex((_, n) => canFillHomeOrder(record, n));
         if (slot >= 0) {
           const order = record.orders[slot];
-          record = fillHomeOrder(record, slot, orderMoment);
+          record = fillHomeOrder(record, slot, orderMoment, world);
           choices.push({id: 'home-ground/order/' + slot + '/' + Math.floor(orderMoment * 1000), effects: [
             {type: 'home', record}, ...(order.word ? [{type: 'word', person: HOME_ORDERS[order.from].people, by: 1}] : [])]});
           events.push(cue(HOME_CUES.orderFilled));
-          note = `You handed over the load and put ${order.pays} scrap in your store.`;
+          note = `You handed over the load and put ${homeOrderPay(record, order, world)} scrap in your store.`;
         } else note = 'None of these requests can be filled from your store yet.';
-        next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
+        next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (sendWren && !view.homeTalking) {
+        if (atVaneNotice && !view.homeTalking) {
+          record = forbidVaneWater(record);
+          requests.push(say('vane-no-buying', VANE_WORDS.queue + (hasHomeFolk(record, 'slack') ? ' ' + VANE_WORDS.slack : '')));
+          events.push(cue(HOME_CUES.boardRead));
+        } else if (vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
+          next.vaneRead = vanePage;
+          const lines = vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
+            [{speaker: 'you', words: VANE_WORDS.note}, {speaker: 'auntie-solder', words: VANE_WORDS.auntie}, {speaker: 'wren', words: VANE_WORDS.wren}];
+          requests.push({type: 'talk', id: 'home-vane/board/' + vanePage, radio: true, speaker: 'auntie-solder',
+            scene: {id: 'home-vane/board/' + vanePage, title: vanePage === 'letter' ? 'Mrs Vane writes again' : 'Not My Hand',
+              lines, choices: [{id: 'leave', words: 'Put the card back.'}]}});
+        } else if (sendWren && !view.homeTalking) {
           catchUp();
           record = sendApprentice(record, apprenticeLoad, context.seed);
           next.apprenticeLoad = null; next.timberRun = null; next.flatbedAway = true; next.loadKg = homeLoadKg(record);
@@ -710,7 +754,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: shortBoardLines([...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -1011,9 +1055,9 @@ export const homePart = {
       events.push(cue(HOME_CUES.boardRead));
     }
     if (canReadBoard && atOrders && !next.naming && !next.above)
-      next.board = {lines: homeOrderLines(record), until: now + BOARD_SECONDS, orders: true};
+      next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record) : shortBoardLines([...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1069,13 +1113,19 @@ export const homePart = {
     if (!mayRefuse) for (let n = events.length - 1; n >= 0; n--)
       if (events[n].type === 'homeCue' && events[n].cue === HOME_CUES.refused) events.splice(n, 1);
 
+    record = watchVaneTank(record);
+    next.vaneBottleAt = record.vane.bottle === 'carried' && where ? {...where} : null;
+    if (vanePrompt && !next.above && !view.homeTalking) next.prompt = vanePrompt;
+    const newMarks = vaneMarks(record).filter(id => !world.ledger.marks.includes(id));
+    if (newMarks.length) choices.push({id: 'home-ground/vane/' + newMarks.join('/'), effects: newMarks.map(id => ({type: 'mark', id}))});
+
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, record.ditch,
-      record.pond && [record.pond.i, record.pond.j, record.pond.scoops], next.gateOpen]);
+      record.pond && [record.pond.i, record.pond.j, record.pond.scoops], next.gateOpen, vaneStanding(record)]);
     if (solidsKey !== state.solidsKey) {
       next.solidsKey = solidsKey;
-      requests.push({type: 'solids', id: 'home-ground', solids: homeSolids(record, {gateOpen: next.gateOpen, heightAt: scablandsSurfaceHeightAt})});
+      requests.push({type: 'solids', id: 'home-ground', solids: [...homeSolids(record, {gateOpen: next.gateOpen, heightAt: scablandsSurfaceHeightAt}), ...vaneSolids(record, scablandsSurfaceHeightAt)]});
     }
     // Keep all play seconds, even if this is the last tick before leaving. No wall time enters this counter.
     choices.push(choice('play-clock', record));

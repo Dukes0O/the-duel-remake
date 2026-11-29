@@ -2,6 +2,11 @@
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
+import {openVaneSitting, vanePlace, vaneSolids, vaneNoticeSpot, vaneQueueIds, vaneCanGrow,
+  buyVaneBottle, breakVaneBottle, vanePeopleRows, vaneTalk} from '../src/world/open/home-vane-rule.js';
+import {homeOrderPay} from '../src/world/open/home-order-rule.js';
+import {backupBeforeMigration, captureCareer, needsCareerMigration} from '../src/career-backup.js';
 import {createHash} from 'node:crypto';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Texture} from 'three';
@@ -2850,6 +2855,132 @@ const memory = values => {
   atShed = stepOpenLand(atShed.open, viewOf(foot, {}, {interact: true, homeClock: 1000 + APPRENTICE_SECONDS + 1}), .01, parts);
   equal([homeOf(atShed.open).apprentice, homeOf(atShed.open).timber], [null, arrived.timber + arrived.apprentice.outcome.bundles],
     'a real F press at the shed unloads returned timber on a foot outing');
+}
+
+// Step 11: actions in the land, story consequences, and verified memory-only migration.
+{
+  const world = newWorld({seed: 51, night: 4});
+  const tank = {kind: 'tank', i: 3, j: 4, turn: 0, stage: 4, litres: 0, filled: null};
+  const huts = [1, 7].map(i => ({kind: 'hut', i, j: 12, turn: 0, stage: 4}));
+  const base = {...newHome('Polite neighbours', 1000), scrap: 100, eggs: 20,
+    pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}], builds: [tank, ...huts],
+    folk: huts.map((hut, n) => ({id: ['slack', 'finch'][n], hut: {i: hut.i, j: hut.j}, arrived: true}))};
+  check(readableHome(base), 'step 11 starts with a real tank, two inhabited huts and readable stores');
+  const land = home => openLand({...world, open: {...world.open, home}});
+  const visit = home => stepOpenLand(land(home), viewOf(groundPoint(10, 10), {}, {homeClock: 1000}), 0, parts);
+  const first = visit(base), second = visit(homeOf(first.open)), third = visit(homeOf(second.open));
+  equal([homeOf(first.open).vane.note.posted, homeOf(second.open).vane.note.posted, homeOf(third.open).vane.note.posted],
+    [null, null, 3], 'the tank stands for two sittings before the note arrives');
+  check(cues(third.events).includes(VANE_CUES.note) && cues(third.events).includes(VANE_CUES.tape), 'note and survey name their cues');
+  check(third.open.world.ledger.marks.includes('vane/note') && !homeOf(third.open).vane.kiosk, 'the ledger remembers the note before the kiosk');
+  const survey = vanePeopleRows(third.open.world, {homeGround: true, partOfDay: 'day'}, []).find(row => row.id === 'mr-crisp');
+  check(survey.vaneRoute.length > 4 && survey.vaneRoute.at(-1).z < groundPoint(0, 0).z, 'Mr Crisp leaves towards Tin Town after surveying the outside');
+  validateTalkScene(vaneTalk('home-vane/crisp', third.open.world).scene);
+  const board = newsBoardSpot(base.pieces[0]);
+  const read = stepOpenLand(third.open, viewOf({...board, yaw: 0}, {}, {interact: true}), .01, parts);
+  const reading = read.requests.find(row => row.id === 'home-vane/board/note');
+  check(reading?.scene.lines.some(line => line.words.includes('capable little ground')) &&
+    reading.scene.lines.some(line => line.words.includes('gate twice')), 'F reads the whole note and both voices beyond the news summary');
+  validateTalkScene(reading.scene);
+  const kioskVisit = visit(homeOf(third.open)), kiosk = homeOf(kioskVisit.open), at = vanePlace(kiosk);
+  check(kiosk.vane.kiosk && cues(kioskVisit.events).includes(VANE_CUES.kiosk), 'the kiosk opens on the next sitting');
+  check(kioskVisit.open.world.ledger.marks.includes('vane/kiosk'), 'the ledger remembers the kiosk');
+  const towerHome = {...kiosk, builds: [...kiosk.builds, {kind: 'tower', i: 12, j: 6, turn: 0, stage: 4}]};
+  const peopleWorld = {...world, open: {...world.open, home: towerHome}};
+  const peopleView = viewOf(null, {}, {partOfDay: 'day'});
+  const queued = peoplePart.step(peoplePart.begin(), {world: peopleWorld, view: peopleView, seed: 51, seconds: 0}, 0);
+  const finch = queued.state.cast.find(row => row.id === 'finch');
+  check(Math.hypot(finch.position.x - at.x, finch.position.z - at.z) < 5, 'Finch actually queues instead of teleporting to his tower');
+  const crispWorld = third.open.world;
+  const surveying = peoplePart.step(peoplePart.begin(), {world: crispWorld, view: peopleView, seed: 51, seconds: 0}, 0);
+  const last = survey.vaneRoute.at(-1);
+  const atRoad = {...surveying.state, cast: surveying.state.cast.map(row => row.id === 'mr-crisp' ?
+    {...row, position: {...last, y: scablandsActorHeightAt(last.x, last.z)}, vaneLeg: survey.vaneRoute.length - 1} : row)};
+  const left = peoplePart.step(atRoad, {world: crispWorld, view: peopleView, seed: 51, seconds: 300}, 0);
+  const stayedAway = peoplePart.step(left.state, {world: crispWorld, view: peopleView, seed: 51, seconds: 301}, 0);
+  check(stayedAway.state.crispDone && !stayedAway.state.cast.some(row => row.id === 'mr-crisp'), 'Mr Crisp leaves after one circuit and does not start again');
+  for (const absent of ['tank', 'people', 'sittings']) {
+    const home = {...base, raids: {...base.raids, sittings: absent === 'sittings' ? 1 : 50},
+      vane: {...newVane(), note: {tank: 0, posted: null}}, builds: absent === 'tank' ? huts : base.builds,
+      folk: absent === 'people' ? [base.folk[0]] : base.folk};
+    equal(openVaneSitting(home).vane.note.posted, null, 'no note without ' + absent);
+  }
+  const buyAt = {...at, z: at.z + 2, yaw: 0};
+  let bought = stepOpenLand(kioskVisit.open, viewOf(buyAt, {}, {interact: true}), .01, parts);
+  equal([homeOf(bought.open).scrap, homeOf(bought.open).vane.bottle], [98, 'carried'], 'F buys a bottle for two scrap');
+  const broken = stepOpenLand(bought.open, viewOf(null, {}, {carPosition: at, homeVehicle: 'flatbed', hitKmh: 60}), .01, parts);
+  equal(homeOf(broken.open).vane.bottle, 'none', 'the real haul knock breaks it');
+  check(cues(broken.events).includes(VANE_CUES.break), 'breaking names the glass cue');
+  equal(breakVaneBottle(homeOf(bought.open), {onFoot: true, fighter: {knockedDown: true}}).vane.bottle, 'none', 'a hard knock on foot also breaks it');
+  equal(breakVaneBottle(homeOf(bought.open), {onFoot: false, hitKmh: 1}).vane.bottle, 'carried', 'ordinary driving keeps it');
+  equal(buyVaneBottle({...kiosk, scrap: 1}).scrap, 1, 'an unaffordable bottle never charges');
+  bought = stepOpenLand(broken.open, viewOf(buyAt, {}, {interact: true}), .01, parts);
+  equal(homeOf(bought.open).scrap, 96, 'a replacement costs another two scrap');
+  const testedTalk = vaneTalk('auntie-solder', bought.open.world); validateTalkScene(testedTalk.scene);
+  equal(testedTalk.scene.lines.length, 4, 'Auntie explains the test, price, supply and plan');
+  const released = stepOpenLand(bought.open, viewOf({...auntie.position, yaw: 0}), .01, parts);
+  const delivered = stepOpenLand(released.open, viewOf({...auntie.position, yaw: 0}, {}, {interact: true}), .01, parts);
+  check(homeOf(delivered.open).vane.bottle === 'tested' && delivered.open.world.ledger.marks.includes('vane/bottle-tested'), 'F at Auntie opens the Filter House plan');
+  const truckDelivery = stepOpenLand(released.open, viewOf(null, {}, {interact: true, carPosition: auntie.position, homeVehicle: 'flatbed', speedKmh: 0}), .01, parts);
+  check(homeOf(truckDelivery.open).vane.bottle === 'tested' && truckDelivery.requests.some(row => row.scene?.lines.length === 4),
+    'a stopped vehicle can deliver the bottle and hear all of Auntie\'s explanation');
+  const notice = vaneNoticeSpot(kiosk);
+  const forbidden = stepOpenLand(kioskVisit.open, viewOf({...notice, yaw: 0}, {}, {interact: true}), .01, parts);
+  check(homeOf(forbidden.open).vane.noBuying && forbidden.open.world.ledger.marks.includes('vane/no-buying'), 'F at the board notice forbids buying');
+  equal([vaneQueueIds(kiosk, 'day').length, vaneQueueIds(homeOf(forbidden.open), 'day').length], [2, 1], 'half still queue');
+  equal(vaneQueueIds(kiosk, 'dark'), [], 'people go home at dark');
+  check(forbidden.requests.some(row => row.text?.includes('boss')), 'resident Slack explains himself');
+  const order = {from: 'dot', wants: 'eggs', count: 1, pays: 10, word: false};
+  const orders = {...kiosk, orders: [order], filled: [null, null, null]};
+  equal(homeOrderPay(orders, order, world), 8, 'brown water and a standing kiosk lower pay by a fifth');
+  equal(fillHomeOrder(orders, 0, 1000, world).scrap, 108, 'the order actually pays four fifths once');
+  equal(homeOrderPay(orders, order, {...world, ledger: {...world.ledger, marks: ['home/water-clean']}}), 10, 'clean water restores existing orders');
+  const definition = machineDefinition('excavator'), machine = createMachineState(definition); machine.jointAngles.boom = 0;
+  const tip = machineToolPosition(definition, machine, 'bucket'); machine.x = at.x - tip.x; machine.z = at.z - tip.z;
+  const digging = {machine, mode: 'work', kind: 'tear', seconds: 0, heldKind: false, targetKey: null};
+  const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeDrillKeys: {Space: true}};
+  const torn = stepHomeDigger(digging, kiosk, drive, HOME_DIG.seconds);
+  check(torn.home.vane.torn === kiosk.raids.sittings && !torn.home.vane.land, 'the real bucket tears the kiosk down before the letter');
+  equal(vaneSolids(torn.home), [], 'tearing down removes the collision body');
+  equal(homeOrderPay(torn.home, order, world), 10, 'tearing down restores order pay');
+  const letter = visit(torn.home), claimed = homeOf(letter.open);
+  check(claimed.vane.land && cues(letter.events).includes(VANE_CUES.letter), 'the next sitting brings her letter and claim');
+  check(letter.open.world.ledger.marks.includes('vane/kiosk-torn') && !vaneCanGrow(claimed, at.side), 'the ledger and lost side remember the digger choice');
+  const movedGate = {...torn.home, pieces: [{kind: 'gate', i: 20, j: 8, axis: 'z'}]};
+  equal(vanePlace(movedGate), at, 'moving the gate never moves her kiosk');
+  equal(homeOf(visit(movedGate).open).vane.land.side, at.side, 'the claim keeps the side where the kiosk stood');
+  equal(startHomeRaid(claimed, 51, false).riders.length, startHomeRaid(kiosk, 51, false).riders.length + 1, 'exactly one more Rat joins the next raid');
+  equal(startHomeRaid(claimed, 51, true).riders.length, 1, 'the teaching raid stays safe');
+  const won = finishHomeRaid(claimed, startHomeRaid(claimed, 51, false), 'won', 51).home;
+  equal(startHomeRaid(won, 51, false).riders.length, startHomeRaid(kiosk, 51, false).riders.length, 'only one completed raid gets her money');
+  for (const record of [kiosk, homeOf(delivered.open), homeOf(forbidden.open), claimed, won]) {
+    check(readableHome(record), 'each consequence is a readable record');
+    equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: record}}}).home, record, 'each branch survives reload');
+  }
+  const look = createHomeGroundView(), snapshot = JSON.stringify(kioskVisit.open); look.update({open: kioskVisit.open}, null, 1);
+  check(look.group.getObjectByName('home-vane-kiosk').visible, 'the saved kiosk is drawn');
+  const kioskDraw = look.group.getObjectByName('home-vane-kiosk'), baseY = kioskDraw.position.y;
+  look.update({open: kioskVisit.open}, null, 2, () => 2);
+  equal(kioskDraw.position.y, baseY + 2, 'the kiosk uses the existing terrain adjustment function');
+  equal(look.group.getObjectByName('home-tank-water-level').material.color.getHex(), 0x8b6b3f, 'the tank shows brown well water beside her clear bottles');
+  equal(JSON.stringify(kioskVisit.open), snapshot, 'drawing never changes story state'); look.dispose();
+  const old = {...base, version: 16}; delete old.vane;
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded), 'both save versions read');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'Step 11 preserves ' + key);
+  equal(JSON.stringify(old), bytes, 'the previous save is never mutated');
+  equal(homeOf(stepOpenLand(land(old), viewOf(null, {}, {homeGround: false}), 1, parts).open), old, 'switch off keeps the old save byte for byte');
+  const profile = {...activePlayer(loadPlayers(memory(fixture))).profile, story: {version: 1, open: {...world.open, home: old}}};
+  const store = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(store), backups = new Map();
+  check(needsCareerMigration(store), 'the backup gate detects version 16');
+  await assert.rejects(backupBeforeMigration(store, {save: async () => {}, load: async () => null}), /could not be verified/);
+  equal(captureCareer(store), before, 'failed verification leaves the original bytes alone');
+  const backup = await backupBeforeMigration(store, {save: async row => backups.set(row.id, structuredClone(row)), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, before, 'verified backup keeps all the original bytes');
+  equal(activePlayer(loadPlayers(store)).profile.story.open.home, old, 'ordinary loading leaves version 16 unchanged');
+  check(!readableHome({...base, vane: {...newVane(), bottle: 'carried'}}), 'a bottle before the kiosk is rejected');
+  check(!readableHome({...base, raids: null, vane: {...newVane(), note: {tank: 0, posted: 2}}}), 'damaged raid data returns false without throwing');
 }
 
 console.log(`Home ground: ${checks} checks passed.`);
