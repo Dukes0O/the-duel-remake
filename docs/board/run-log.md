@@ -1891,3 +1891,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-11 (Codex Sol, laptop lane): Act 3 on his ground, Not My Hand and Kiosk One, answered by what he does (save version 17)
 - Merge HOME-VANE-LOOK (Codex Astra, laptop lane): Mrs Vane's kiosk reads as a new factory booth beside his tin (vane-round-1.jpg: open and closed pass, torn down to round 2)
 - Merge HOME-GROUND-11B (Codex Sol, laptop lane): Act 3 on his ground, Clean Enough to Drink, the Filter House built by hand and the kiosk closes (save version 18)
+- Janitor HOME-VANE-LOOK-2, 29 November 2026: lane audit 5,893 tracked files / 904.1 MiB, no module candidates or proven-unused removal. Build 771,327,041 bytes against advisory 250 MB; targets unchanged. Recycled this card's captures, harness, caches and build. Other lanes not inspected or changed; STATUS lists their branches.
+- Merge HOME-VANE-LOOK-2 (Codex Astra, laptop lane): the torn-down kiosk reads as a wreck, dust at its foot (vane-round-2.jpg passes)

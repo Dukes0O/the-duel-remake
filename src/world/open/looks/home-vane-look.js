@@ -166,8 +166,44 @@ export function createHomeVaneLook() {
   batch(solar, cells, steel, 'solar-cell-lines');
   // Noise is shared with the tin wear. A thin, irregular deposit on the leading roof edge.
   const dustMaterial = material(0xa3957a, {alphaMap: scrapNoise(), transparent: true, opacity: .34, depthWrite: false, roughness: 1});
-  const roofDust = mesh(kiosk, new THREE.PlaneGeometry(3.25, .18), dustMaterial, 0, 2.613, 1.17, 'roof-edge-dust');
-  roofDust.rotation.x = -Math.PI / 2;
+  const roofDeposit = new THREE.PlaneGeometry(3.25, 1, 24, 8), roofPoints = roofDeposit.attributes.position;
+  for (let i = 0; i < roofPoints.count; i++) {
+    const angle = (.5 - roofPoints.getY(i)) * Math.PI / 2;
+    roofPoints.setXYZ(i, roofPoints.getX(i), 2.54 + .073 * Math.cos(angle), 1.255 + .073 * Math.sin(angle));
+  }
+  roofDeposit.computeVertexNormals();
+  const roofDust = mesh(kiosk, roofDeposit, dustMaterial, 0, 0, 0, 'roof-edge-dust');
+  roofDust.castShadow = false;
+  function depositMask(radial) {
+    const data = new Uint8Array(128 * 128 * 4);
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      const i = (y * 128 + x) * 4, u = x / 127, v = y / 127;
+      const edge = radial ? 1 - Math.hypot((u - .5) * 2, (v - .5) * 2) : Math.min(v, u * 8, (1 - u) * 8);
+      const fade = THREE.MathUtils.smoothstep(edge + (noise[i] / 255 - .5) * .25, 0, radial ? .35 : .85);
+      data[i] = data[i + 1] = data[i + 2] = 255 * fade; data[i + 3] = 255;
+    }
+    const texture = new THREE.DataTexture(data, 128, 128);
+    texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true; texture.needsUpdate = true; textures.add(texture); return texture;
+  }
+  // Shallow wind-blown wedges meet the plinth, with irregular toes instead of a painted border.
+  const bankParts = [];
+  for (const [length, x, z, yaw] of [[3.3, 0, 1.22, 0], [3.3, 0, -1.22, Math.PI],
+    [2.44, 1.62, 0, Math.PI / 2], [2.44, -1.62, 0, -Math.PI / 2]]) {
+    const g = new THREE.PlaneGeometry(length, 1, 32, 4), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const along = p.getX(i), t = .5 - p.getY(i);
+      const n = noise[((Math.floor((along / length + .5) * 110) + 128 * 37) * 4)];
+      const amount = .55 + n / 255;
+      p.setXYZ(i, along, -.008 + .12 * amount * (1 - t) ** 2, t * .25 * amount);
+    }
+    g.computeVertexNormals(); g.rotateY(yaw).translate(x, 0, z); bankParts.push(g);
+  }
+  const dustMask = depositMask(false); dustMaterial.alphaMap = dustMask;
+  const bankMaterial = material(0x40372d, {roughness: 1, bumpMap: scrapNoise(), bumpScale: .008,
+    alphaMap: dustMask, transparent: true, depthWrite: false});
+  const footDust = batch(kiosk, bankParts, bankMaterial, 'kiosk-foot-dust');
+  footDust.castShadow = false;
   const pallet = new THREE.Group(); pallet.name = 'shrink-wrapped-bottles'; kiosk.add(pallet);
   pallet.position.set(2.13, 0, -.2);
   batch(pallet, [-.3, 0, .3].map(x => block(.13, .12, .75, x, .06, 0)).concat(
@@ -181,19 +217,80 @@ export function createHomeVaneLook() {
   const rubble = new THREE.Group(); rubble.name = 'vane-kiosk-torn'; group.add(rubble);
   const wreckWear = createScrapWear({dust: 0x88745a, dustTop: .5, paint: .17});
   const wreckWhite = wreckWear.apply(material(0xdbdcd3, {side: THREE.DoubleSide, roughness: .6, normalMap: seam}));
-  for (let i = 0; i < 4; i++) {
-    const g = new THREE.BoxGeometry(1.3 + (i % 2) * .5, .9, .012, 8, 4, 1), p = g.attributes.position;
-    for (let j = 0; j < p.count; j++) p.setZ(j, p.getZ(j) + .22 * Math.abs(p.getX(j)) + .09 * Math.sin(p.getY(j) * 5 + i));
-    g.computeVertexNormals();
-    const bent = mesh(rubble, g, wreckWhite, (i - 1.5) * .67, .08 + (i % 2) * .035, (i % 2) * .65 - .3, 'bent-enamel-panel');
-    bent.rotation.set(-Math.PI / 2, 0, i * .9);
+  const wreckSteel = wreckWear.apply(material(0x58605d, {roughness: .72, metalness: .35}));
+  // Each panel retains its folded return, thickness and pressed centre after buckling.
+  const wreckPanels = [
+    [1.8, 1.1, -.65, .24, .28, -1.43, .05, -.3],
+    [1.43, .95, .45, .49, .38, -1.05, -.2, .54],
+    [1.65, 1.05, -.63, .68, -.12, -.68, .24, -.52],
+    [1.43, .78, .28, .83, .12, -1.24, .1, .27],
+  ];
+  for (const [i, [w, h, x, y, z, rx, ry, rz]] of wreckPanels.entries()) {
+    const bent = new THREE.Group(); bent.position.set(x, y, z); bent.rotation.set(rx, ry, rz); rubble.add(bent);
+    const buckle = g => {
+      const p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) {
+        const u = p.getX(j), v = p.getY(j);
+        p.setZ(j, p.getZ(j) + .28 * Math.abs(u + .12) + .06 * Math.sin(v * 5 + i));
+      }
+      g.computeVertexNormals(); return g;
+    };
+    mesh(bent, buckle(rounded(w, h, .085, .025)), wreckSteel, 0, 0, 0, 'bent-panel-return');
+    mesh(bent, buckle(rounded(w - .045, h - .045, .045, .018)), wreckWhite, 0, 0, .038, 'bent-enamel-panel');
   }
-  const fallenSign = panel(rubble, 2.96, .5, .07, steel, -.15, .13, 1.22, 'kiosk-sign-face-down');
-  fallenSign.rotation.set(Math.PI / 2, 0, -.18);
+  // A full roof slab propped on its rear edge makes the pile's depth legible from the road.
+  const wreckRoof = new THREE.Group(); wreckRoof.position.set(.12, .88, -.8);
+  wreckRoof.rotation.set(-.62, .1, -.08); rubble.add(wreckRoof);
+  panel(wreckRoof, 3.48, .22, 2.65, wreckWhite, 0, 0, 0, 'kiosk-roof-tipped', .07);
+  panel(wreckRoof, 3.38, .055, 2.55, trim, 0, -.12, 0, 'fallen-roof-trim');
+  const rails = [];
+  function beam(a, b) {
+    const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), direction = end.clone().sub(start);
+    const g = new THREE.BoxGeometry(.065, direction.length(), .065);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()));
+    g.translate(...start.add(end).multiplyScalar(.5).toArray()); rails.push(g);
+  }
+  for (const points of [
+    [[-1.48, .06, .8], [-1.4, 1.25, .45], [-.97, 1.75, .22]],
+    [[1.4, .06, -.7], [1.6, 1.15, -.45], [1.13, 1.54, -.16]],
+    [[-1.48, .08, .8], [.2, .16, 1.04], [1.65, .42, .65]],
+    [[-1.4, 1.25, .45], [-.5, 1.38, .1], [.3, 1.15, -.15]],
+  ]) for (let i = 1; i < points.length; i++) beam(points[i - 1], points[i]);
+  batch(rubble, rails, wreckSteel, 'kiosk-bent-frame');
+  const fallenSign = panel(rubble, 2.96, .5, .07, wreckSteel, -.2, .12, 1.37, 'kiosk-sign-face-down');
+  fallenSign.rotation.set(Math.PI / 2, .04, -.18);
+  // The snapped corner folds back, exposing a little of the original face; the rest faces the dirt.
+  const signCorner = panel(rubble, .78, .26, .035, lettering(['', 'VANE']), -1.26, .2, 1.32, 'kiosk-sign-bent-corner');
+  signCorner.rotation.set(-.92, .1, -.18);
+  const fallenFridge = new THREE.Group(); fallenFridge.name = 'kiosk-fridge-on-side';
+  fallenFridge.position.set(1.82, .56, .47); fallenFridge.rotation.set(0, -.28, Math.PI / 2); rubble.add(fallenFridge);
+  panel(fallenFridge, 1.1, .96, .54, dark, 0, 0, 0, 'fallen-fridge-cabinet');
+  panel(fallenFridge, .96, .8, .025, cream, 0, 0, .285, 'fallen-fridge-liner');
+  batch(fallenFridge, [-.36, 0, .36].map(y => block(.96, .025, .35, 0, y, .46)), steel, 'fallen-fridge-shelves');
+  batch(fallenFridge, [block(.035, .85, .035, -.51, 0, .6), block(.035, .85, .035, .51, 0, .6),
+    block(1.05, .035, .035, 0, .42, .6), block(1.05, .035, .035, 0, -.42, .6)], wreckSteel, 'fallen-fridge-door-frame');
+  const spilled = bottles(rubble, [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], 'spilled-vane-bottles');
+  spilled.children.forEach(instance => {
+    for (let i = 0; i < 5; i++) instance.setMatrixAt(i, new THREE.Matrix4().compose(
+      new THREE.Vector3(.65 + i * .34, .08, 1.2 + .24 * Math.sin(i * 3.1)),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, i * 1.8)), new THREE.Vector3(1, 1, 1)));
+    instance.instanceMatrix.needsUpdate = true;
+  });
+  const wetGeometry = new THREE.CircleGeometry(1, 40), wetPoints = wetGeometry.attributes.position;
+  for (let i = 1; i < wetPoints.count; i++) {
+    const radius = .9 + .12 * Math.sin(i * 2.7) + .06 * Math.cos(i * 1.3);
+    wetPoints.setXYZ(i, wetPoints.getX(i) * radius * 1.6, wetPoints.getY(i) * radius * .85, 0);
+  }
+  // Damp soil darkens the existing land; a lit glossy overlay looked like a separate sheet.
+  const wetMaterial = new THREE.MeshBasicMaterial({color: 0x070604, transparent: true, opacity: .76,
+    alphaMap: depositMask(true), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1});
+  materials.add(wetMaterial);
+  const wet = mesh(rubble, wetGeometry, wetMaterial, 1.1, .022, 1.08, 'spilled-water-dark-ground');
+  wet.rotation.x = -Math.PI / 2; wet.castShadow = false;
   const shards = [];
   for (let i = 0; i < 22; i++) {
     const shard = new THREE.TetrahedronGeometry(.025 + (i % 4) * .009);
-    shard.scale(1, .2, 1.8).rotateY(i * 2.4).translate(Math.sin(i * 4.2) * 1.6, .035, Math.cos(i * 2.1) * .9);
+    shard.scale(1, .2, 1.8).rotateY(i * 2.4).translate(1 + Math.sin(i * 4.2) * 1.2, .035, 1.1 + Math.cos(i * 2.1) * .55);
     shards.push(shard);
   }
   batch(rubble, shards, material(0xc8ded9, {roughness: .08, metalness: .3}), 'broken-bottle-glints');
@@ -240,6 +337,7 @@ export function createHomeVaneLook() {
     lampMaterial.emissiveIntensity = closed ? 0 : 1.4;
     wear.uniforms.uScrapDustTop.value = closed ? 1.05 : .55;
     dustMaterial.opacity = closed ? .68 : .34;
+    footDust.scale.y = closed ? 1.5 : 1;
     wear.follow(kiosk);
     rubble.visible = v.torn !== null && v.torn !== undefined && home.raids?.sittings === v.torn;
     rubble.position.copy(kiosk.position); rubble.rotation.copy(kiosk.rotation); wreckWear.follow(rubble);
