@@ -748,7 +748,7 @@ export function tearHomeBuild(home, row) {
   return next;
 }
 function readableDig(home) {
-  if (!Array.isArray(home.ditch) || home.ditch.length > (HOME_CELLS + 4) ** 2 - HOME_CELLS ** 2 + (home.version >= 18 ? 9 : 0) ||
+  if (!Array.isArray(home.ditch) || home.ditch.length > (HOME_CELLS + 4) ** 2 - (home.version >= 18 ? 0 : HOME_CELLS ** 2) ||
       !home.ditch.every(cell => cell && Object.keys(cell).length === 2 && (outsideCell(cell) || home.version >= 18 && homeCell(cell))) ||
       new Set(home.ditch.map(cell => `${cell.i}/${cell.j}`)).size !== home.ditch.length ||
       !home.cellar || Object.keys(home.cellar).length !== 1 || !whole(home.cellar.dug) || home.cellar.dug < 0 || home.cellar.dug > HOME_DIG.scoops) return false;

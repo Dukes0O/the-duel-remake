@@ -3044,6 +3044,15 @@ const memory = values => {
   for (const p of route) home = digDitch(home, p);
   check(filterTrenchReady(home), 'the actual digger ditch rule cuts every marked cell inside the ground');
   equal(ditchRefusal(home, {i: 18, j: 18}), 'ditchOutside', 'unmarked inside cells keep the old ditch rule');
+  let movedTrench = {...invited, ditch: []};
+  for (let i = -2; i < 22; i++) for (let j = -2; j < 22; j++) if (i < 0 || j < 0 || i >= 20 || j >= 20)
+    movedTrench = digDitch(movedTrench, {i, j});
+  movedTrench = markBuild(movedTrench, mark);
+  for (const p of filterPipeRoute(movedTrench)) movedTrench = digDitch(movedTrench, p);
+  movedTrench = liftBuild(movedTrench, mark);
+  movedTrench = markBuild(movedTrench, {...mark, i: 4, j: 3});
+  for (const p of filterPipeRoute(movedTrench)) if (!movedTrench.ditch.some(d => d.i === p.i && d.j === p.j)) movedTrench = digDitch(movedTrench, p);
+  check(movedTrench.ditch.length > 185 && readableHome(movedTrench), 'moving a mark preserves old trench cuts without exceeding the save limit');
   home = {...home, filter: {...home.filter, lengths: true}};
   for (let n = 1; n <= 6; n++) { home = layFilterPipe(home); equal(home.filter.pipe, n, 'one F action lays one length'); }
   equal(layFilterPipe(home), home, 'pipe cannot be laid twice');
