@@ -1,0 +1,7 @@
+# HOME-TIN-LOOK: overnight choices for Claude
+
+- The tower uses `town/safety.glb` through `home-tower-look.js`; it does not use the shared `corrugated` helper. Options: rebuild its imported skin, or keep that asset and verify it beside the new tin. Pick: keep it, within this card's two owned code files; show it in the sheet and call out any mismatch.
+- No dusk photograph of the step-10 gate is supplied. Options: alter that photograph, or use a real evening photograph of corrugated iron as a separate light reference. Pick: use an unaltered evening reference, labelled as a different structure; keep the original gate for the daylight material comparison.
+- The sheet needs close/far daylight/dusk views and family checks beyond the existing four-picture scenario. Pick: use a temporary copy of `look-home-level-2` with those views, memory-only saves and the existing browser harness; remove the temporary scenario after capture. No new test framework.
+- Shape choice before code: a closed sheet with shallow dents and one lifted corner per run; a code-made normal map supplies rounded ridges at a fixed 76 mm pitch. Shared neutral zinc and ragged rust maps replace both old tin paints. Overlaps replace the separate brown seam strips.
+- Checks: the requested core/replay/world/home set and build; `test-home-hens-look` also checks the shared helper's existing coop budget. No assertion changes, no frame check, no save or pay changes.
