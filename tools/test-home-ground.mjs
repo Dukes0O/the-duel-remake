@@ -2959,6 +2959,10 @@ const memory = values => {
   }
   const look = createHomeGroundView(), snapshot = JSON.stringify(kioskVisit.open); look.update({open: kioskVisit.open}, null, 1);
   check(look.group.getObjectByName('home-vane-kiosk').visible, 'the saved kiosk is drawn');
+  const kioskDraw = look.group.getObjectByName('home-vane-kiosk'), baseY = kioskDraw.position.y;
+  look.update({open: kioskVisit.open}, null, 2, () => 2);
+  equal(kioskDraw.position.y, baseY + 2, 'the kiosk uses the existing terrain adjustment function');
+  equal(look.group.getObjectByName('home-tank-water-level').material.color.getHex(), 0x8b6b3f, 'the tank shows brown well water beside her clear bottles');
   equal(JSON.stringify(kioskVisit.open), snapshot, 'drawing never changes story state'); look.dispose();
   const old = {...base, version: 16}; delete old.vane;
   const bytes = JSON.stringify(old), upgraded = upgradeHome(old);

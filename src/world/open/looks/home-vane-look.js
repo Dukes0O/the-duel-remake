@@ -58,20 +58,20 @@ export function createHomeVaneLook() {
   box(crisp, .19, .25, .012, cream, .22, 1.05, .225, 'crisp-paper');
   box(crisp, .12, .09, .08, ink, -.22, .95, .18, 'measuring-tape-case');
   box(crisp, .3, .015, .012, cream, -.36, .95, .18, 'measuring-tape');
-  return {group, update(home, state, people, shift = 0) {
+  return {group, update(home, state, people, shift) {
     group.visible = !!home?.vane;
     if (!group.visible) return;
     const at = vanePlace(home);
     kiosk.visible = vaneStanding(home);
-    kiosk.position.set(at.x, scablandsSurfaceHeightAt(at.x, at.z) - shift, at.z); kiosk.rotation.y = at.yaw;
+    kiosk.position.set(at.x, scablandsSurfaceHeightAt(at.x, at.z) + (shift?.(at.x, at.z) ?? 0), at.z); kiosk.rotation.y = at.yaw;
     const board = newsBoardSpot(gateOf(home));
     paper.visible = !!board && home.vane.note.posted !== null;
-    if (board) { paper.position.set(board.x, scablandsSurfaceHeightAt(board.x, board.z) - shift, board.z); paper.rotation.y = board.yaw; }
+    if (board) { paper.position.set(board.x, scablandsSurfaceHeightAt(board.x, board.z) + (shift?.(board.x, board.z) ?? 0), board.z); paper.rotation.y = board.yaw; }
     note.visible = !home.vane.land; letter.visible = !!home.vane.land;
     notice.visible = vaneStanding(home) && !home.vane.noBuying;
     const person = people?.find(row => row.id === 'mr-crisp'); crisp.visible = !!person;
-    if (person) { crisp.position.set(person.position.x, person.position.y - shift, person.position.z); crisp.rotation.y = person.yaw; }
+    if (person) { crisp.position.set(person.position.x, person.position.y + (shift?.(person.position.x, person.position.z) ?? 0), person.position.z); crisp.rotation.y = person.yaw; }
     carried.visible = home.vane.bottle === 'carried' && !!state.vaneBottleAt;
-    if (carried.visible) { const p = state.vaneBottleAt; carried.position.set(p.x + .3, (p.y ?? scablandsSurfaceHeightAt(p.x, p.z)) + .9 - shift, p.z + .3); }
+    if (carried.visible) { const p = state.vaneBottleAt; carried.position.set(p.x + .3, (p.y ?? scablandsSurfaceHeightAt(p.x, p.z)) + .9 + (shift?.(p.x, p.z) ?? 0), p.z + .3); }
   }, dispose() { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose()); }};
 }

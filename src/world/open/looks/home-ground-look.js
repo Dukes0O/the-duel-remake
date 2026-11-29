@@ -1,3 +1,4 @@
+import {vaneBrown} from '../content/home-vane.js';
 import {createHomeVaneLook} from './home-vane-look.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the player's own ground, drawn (docs/HOME_GROUND.md, sections 5 to 7). It reads the
 // ground's part (worldJob.open.parts.home) and its record (world.open.home) and changes neither. It draws nothing until
@@ -489,6 +490,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       raiders.update(worldJob, here, seconds, drawnShift);
       timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
+      materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
       const keptPots = [];
