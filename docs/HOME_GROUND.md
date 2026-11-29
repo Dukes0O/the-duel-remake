@@ -306,6 +306,10 @@ shoulder rocket launcher, the day that ends at the hearth, the `defend` missions
 Each step is playable alone. Claude drives each by hand, Kyle and Gratian try it, and only then the next starts. It can
 go into the real game after step 4.
 
+A card that adds a `home.*` sound cue also registers it in `src/sound-bank.js` behind `home-ground` (an alias of an existing
+sound is enough), because `tools/test-p4-audio.mjs` checks that every declared Home Ground cue has a sound (HOME-SOUND,
+28 November 2026; step 10's three cues missed it).
+
 1. The ground, the tin fence, the gate and the lanes, with the view from above, and sprinting and the third speed on
    foot (card HOME-GROUND-1).
 2. Hens, nest boxes and the real clock, with the board at the gate.
