@@ -1495,3 +1495,91 @@ lesson's load, whether it is running and the tally of what it has brought home.
 
 **Not in this piece.** The forty minutes of play between fire runs, the tunnel that makes a run safe and the cost in
 scrap of setting one up are RUN-FIRE-LINE's, and stay a future idea until Kyle asks for them.
+
+## 24. Open-world sound bank (OPEN-SOUND, 28 November 2026)
+
+All 79 events reuse existing bank sounds behind `story-choices`, with one voice per cue and no loops.
+Recorded source cues keep their recipes and credits in `tools/audio/catalog.json`; tone and noise recipes stay in the bank. No new audio files are needed.
+Radio hiss and clicks accompany the written dialogue. Claude judges the choices in the next batch drive.
+
+| Cue | Sound | Source cue |
+| --- | --- | --- |
+| `open.ash.bell` | A small lookout bell | `town.bell` |
+| `open.ash.drawn` | A dry ash scatter | `world.ember.spark` |
+| `open.basket.lit` | An ember catching in the basket | `world.ember.scoop` |
+| `open.buoy.bell` | A thin distant metal bell | `bowl.crush.chain` |
+| `open.clue.found` | A small dry discovery tick | `map.pin` |
+| `open.crew.aboard` | Boots boarding | `foot.sprint` |
+| `open.door` | A creaking, rattling door | `home.shed.door` |
+| `open.encounter.leave` | An engine falling away | `rider.breaks-off` |
+| `open.encounter.near` | A low engine rising nearby | `arena.tell` |
+| `open.flag.card` | A card rustling | `story.ledger.open` |
+| `open.flag.down` | A flag rope creaking down | `heli.cable.creak` |
+| `open.flag.drill` | A drill feeding into the ground | `drill-feed` |
+| `open.flag.hail` | A roadside hail whistle | `night.whistle` |
+| `open.flag.horn` | A warning air horn | `bowl.rhino.horn` |
+| `open.flag.seen` | A quiet recognition note | `story.thought` |
+| `open.flag.stamp` | A firm dry stamp on the counter | `home.box.up` |
+| `open.furnace.door` | Heavy iron doors opening with a hydraulic rush | `bowl.gate.open` |
+| `open.guard.shout` | A distant startled shout and clatter | `bowl.out.stands` |
+| `open.hauler.horn` | A low industrial air horn | `bowl.rhino.horn` |
+| `open.hauler.mended` | The hauler engine running again | `machine.engine` |
+| `open.hauler.seen` | A quiet recognition note | `story.thought` |
+| `open.haze.down` | A low breath of air | `world.ember.out` |
+| `open.lamp.blink` | A lamp switch clicking | `heli.radio.click` |
+| `open.lamp.out` | A wick dying with a soft hiss | `world.ember.out` |
+| `open.lamps.seen` | A quiet recognition note | `story.thought` |
+| `open.lookout.flare` | A flare-like smoke discharge | `weapon.smoke.deploy` |
+| `open.mall.alarm` | Two alternating alarm tones | `heli.fire.alert` |
+| `open.mall.bar` | A metal bar dropping into place | `bowl.hook.clang` |
+| `open.mall.book` | A pencil writing in the book | `story.journal.note` |
+| `open.market.close` | A stall door closing | `home.shed.door` |
+| `open.market.crowd` | A brief distant crowd swell | `bowl.crowd.rise` |
+| `open.market.glass` | Glass breaking | `bowl.crush.glass` |
+| `open.market.hush` | A low pause in the conversation | `story.thought` |
+| `open.market.open` | A stall door opening | `home.shed.door` |
+| `open.market.stake` | A stake hammered into the ground | `home.fence.hammer` |
+| `open.market.voices` | A brief crowd reaction | `bowl.crowd.rise` |
+| `open.need.mended` | Two soft rising repair notes | `repair.complete` |
+| `open.news.evening` | The evening broadcast keying on | `heli.radio.click` |
+| `open.party.ride` | Boots running to the car | `foot.sprint` |
+| `open.pen.chain` | A sliding lock and rattling chain | `bowl.gate.open` |
+| `open.pickup.call` | A radio key clicking before the written call | `heli.radio.click` |
+| `open.pickup.gone` | The pickup engine receding | `rider.breaks-off` |
+| `open.pickup.home` | The town gate bell | `town.gate.bell` |
+| `open.pickup.radio` | The repaired set hissing | `heli.radio.hiss` |
+| `open.pickup.started` | A low rough engine catching | `machine.engine` |
+| `open.pump.dry` | An empty pump wheezing | `machine.hydraulic` |
+| `open.pump.water` | Water filling the pump | `town.fill` |
+| `open.radio.cut-in` | A radio abruptly keying on | `heli.radio.click` |
+| `open.radio.second-voice` | A second short burst of radio static | `heli.radio.hiss` |
+| `open.radio.voice` | A short radio hiss under the written line | `heli.radio.hiss` |
+| `open.ramp.edge` | Loose metal scraping under a wheel | `world.ground.wreck-fields` |
+| `open.ransom.paid` | Scrap clattering onto a bonnet | `bowl.weapon.pick` |
+| `open.rescue.home` | The homecoming gate bell | `town.gate.bell` |
+| `open.riders.seen` | Engines rising nearby | `arena.tell` |
+| `open.routine.home` | The town gate bell | `town.gate.bell` |
+| `open.routine.learnt` | A pencil stroke and soft note | `story.journal.note` |
+| `open.rumour` | A soft conversation tick | `story.talk.line` |
+| `open.runaway.found` | A quiet recognition note | `story.thought` |
+| `open.scout.seen` | A quiet held-breath note | `story.thought` |
+| `open.scrap.paid` | Metal scrap clinking onto a counter | `bowl.weapon.pick` |
+| `open.search.found` | A searcher calling with a whistle | `night.whistle` |
+| `open.search.lamp` | A search lamp switch | `heli.radio.click` |
+| `open.set.taken` | A radio set lifted with a metal latch clack | `bowl.weapon.pick` |
+| `open.site.found` | A quiet discovery note | `story.thought` |
+| `open.smoke.seen` | A low breath of wind and falling note | `world.ember.out` |
+| `open.taken` | An iron gate slamming | `bowl.gate.shut` |
+| `open.talk.hail` | A short two-part hail whistle | `night.whistle` |
+| `open.toll.bucket` | Scrap dropping into a metal bucket | `bowl.weapon.pick` |
+| `open.toll.gate-down` | The toll gate falling shut | `bowl.gate.shut` |
+| `open.toll.horns` | An industrial air horn | `bowl.rhino.horn` |
+| `open.toll.lookout` | A lookout whistle | `night.whistle` |
+| `open.toll.pole` | The toll pole creaking upward | `heli.cable.creak` |
+| `open.toll.seen` | A quiet recognition note | `story.thought` |
+| `open.toll.tally` | A pencil tally | `story.journal.note` |
+| `open.trap.sprung` | A trap gate slamming | `bowl.gate.shut` |
+| `open.tyres.lost` | A tyre losing air | `world.ember.out` |
+| `open.valve.taken` | A heavy metal fitting lifted free | `bowl.weapon.pick` |
+| `open.wash` | Water poured over the car | `town.spray` |
+| `open.wheels.off` | Wheel fittings clattering | `bowl.weapon.pick` |

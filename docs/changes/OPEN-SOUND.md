@@ -1,0 +1,15 @@
+# OPEN-SOUND
+- Code checked: `ad8770bc3`; the handoff commit adds only design docs, board state and this note.
+- Registered all 79 `open.*` cues found in open-world parts, jobs and their story data; none left out.
+- All are aliases: 32 use existing recordings (20 files), 47 reuse tone/noise recipes; no new assets, library recipes or tones.
+- Every cue uses `story-choices`, one voice and no loop; sources and catalog credits stay intact.
+- Full cue/sound/source table: `docs/story/open-scablands.md` section 24.
+- Checks: focused core, replays, world composition, P4 audio and both open-roam suites passed; lane tier passed 100/100 (`--tier lane --changed --jobs 2 --keep-going`).
+- All 65 suites naming the bank/catalog covered by the lane plus compression, heli-audio and Old Smoke (4,402 checks), all passed.
+- `npm run build` passed; memory-only `open-runaway` passed on private port 37616, zero warnings/errors (including audio).
+- P4 race fingerprint unchanged: `797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038`; replay/world pins unchanged.
+- Changed assertion: historical bank projection excludes exactly the 79 declared additions; its hash and the catalog hash stay unchanged. Claude review owed.
+- Final board/hygiene checks passed. Tool retries: FFmpeg required elevated tool access; browser temp moved inside lane evidence after the QA build cleared its first location.
+- Claude owes independent review and batch listening; board is `review`, waiting on `claude`. Build/browser scratch recycled.
+- Night-deferred: convoy-tanker-art and first-person-polish; Old Smoke was run separately.
+- **Removed:** silent unregistered `open.*` event sounds; no existing cue, asset or world/job file removed or changed.
