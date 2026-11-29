@@ -1,3 +1,4 @@
+import {vaneDiscount} from './content/home-vane.js';
 // Plain rules for the gate's requests. Time and seed come from the outing, never from the drawing or a clock here.
 import {makeRng} from '../../rng.js';
 import {HOME_CROPS, HOME_ORDERS, layInterval} from './content/home-ground.js';
@@ -59,18 +60,19 @@ export function canFillHomeOrder(home, slot) {
     order.wants === 'darkEggs' ? home.darkEggs : order.wants === 'scrap' ? home.scrap : home.vegetables[order.wants];
   return have >= order.count;
 }
-export function fillHomeOrder(home, slot, moment) {
+export const homeOrderPay = (home, order, world) => vaneDiscount(home, world) ? Math.floor(order.pays * 4 / 5) : order.pays;
+export function fillHomeOrder(home, slot, moment, world) {
   if (!canFillHomeOrder(home, slot) || !Number.isFinite(moment)) return home;
   const order = home.orders[slot], eggs = ['eggs', 'darkEggs'].includes(order.wants);
   return {...home, eggs: home.eggs - (eggs ? order.count : 0),
     darkEggs: home.darkEggs - (order.wants === 'darkEggs' ? order.count : 0),
-    scrap: home.scrap + order.pays - (order.wants === 'scrap' ? order.count : 0),
+    scrap: home.scrap + homeOrderPay(home, order, world) - (order.wants === 'scrap' ? order.count : 0),
     vegetables: Object.hasOwn(home.vegetables, order.wants) ?
       {...home.vegetables, [order.wants]: home.vegetables[order.wants] - order.count} : home.vegetables,
     filled: home.filled.map((at, n) => n === slot ? moment : at)};
 }
-export function homeOrderLines(home) {
+export function homeOrderLines(home, world) {
   return home.orders.map((row, slot) => home.filled[slot] !== null ?
     HOME_ORDERS[row.from].thanks : HOME_ORDERS[row.from].request.replace('{goods}',
-      `${row.count} ${row.wants === 'eggs' ? 'brown egg' + (row.count === 1 ? '' : 's') : row.wants === 'darkEggs' ? 'dark brown egg' + (row.count === 1 ? '' : 's') : row.wants === 'scrap' ? 'scrap' : (row.count === 1 ? 'portion of ' : 'portions of ') + HOME_CROPS[row.wants].name}`));
+      `${row.count} ${row.wants === 'eggs' ? 'brown egg' + (row.count === 1 ? '' : 's') : row.wants === 'darkEggs' ? 'dark brown egg' + (row.count === 1 ? '' : 's') : row.wants === 'scrap' ? 'scrap' : (row.count === 1 ? 'portion of ' : 'portions of ') + HOME_CROPS[row.wants].name}`) + ` This pays ${homeOrderPay(home, row, world)} scrap.`);
 }

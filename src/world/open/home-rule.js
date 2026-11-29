@@ -34,6 +34,7 @@
 //   eggs      the eggs he has gathered into his store
 //   lastSeen  the real moment, in seconds since 1970 by the laptop's clock, at which the hens' `due` was true; null
 //             until a clock has been handed to the part. The clock is read once, when an outing opens.
+import {newVane, readableVane} from './content/home-vane.js';
 import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HOME_BOX, HOME_CELLS, HOME_CORNER, HOME_CRATES,
   HOME_LANE_CELLS, HOME_NAME_LONGEST, HOME_PANELS, HOME_PIECES, HOME_REACH, HOME_STEP, HOME_SIZE, MOSS_HENS, layInterval,
   HOME_BUILDS, HOME_LOAD_STACK, HOME_WORDS, HOME_BOX_REACH, HOME_CREW_SECONDS, HOME_TOWER,
@@ -46,7 +47,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 16;
+export const HOME_RECORD_VERSION = 17;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -120,7 +121,7 @@ export function hammerBracing(home) {
 export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
-  folk: [], shown: false, ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
+  folk: [], shown: false, vane: newVane(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
 export const newHomeRaidsOut = () => ({raidsOut: {done: 0, quiet: 0, lastLoud: null}, rats: {raids: 0, eggs: 0, darkEggs: 0}});
 export const newDig = () => ({ditch: [], cellar: {dug: 0}, pond: null, piles: []});
 export const newRaids = () => ({played: 0, sittings: 0, nextDue: null, testDone: false, won: 0, lost: 0});
@@ -309,6 +310,7 @@ export function upgradeHome(home) {
   if (home.version < 14) kept = {...kept, ...newTimberStore()};
   if (home.version < 15) kept = {...kept, bracing: null, bracedPanels: 0};
   if (home.version < 16) kept = {...kept, ...newApprenticeStore()};
+  if (home.version < 17) kept = {...kept, vane: newVane()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -898,7 +900,7 @@ function readableBox(box) {
     box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, HOME_RECORD_VERSION].includes(home.version)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
     Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
@@ -913,6 +915,7 @@ export function readableHome(home) {
   if (home.version >= 14 && !readableTimber(home)) return false;
   if (home.version >= 15 && !readableBracing(home)) return false;
   if (home.version >= 16 && !readableApprentice(home)) return false;
+  if (home.version >= 17 && !readableVane(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;

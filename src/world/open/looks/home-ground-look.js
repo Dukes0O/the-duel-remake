@@ -1,3 +1,4 @@
+import {createHomeVaneLook} from './home-vane-look.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the player's own ground, drawn (docs/HOME_GROUND.md, sections 5 to 7). It reads the
 // ground's part (worldJob.open.parts.home) and its record (world.open.home) and changes neither. It draws nothing until
 // the part has run with its switch on (`state.on`). Level 1 is tin: galvanised corrugated panels on two posts, the same
@@ -121,6 +122,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     mesh.setMatrixAt(index, matrix.compose(new THREE.Vector3(x, y, z), quaternion, scale));
   };
   const group = new THREE.Group(); group.name = 'home-ground'; group.visible = false;
+  const vaneLook = createHomeVaneLook(); group.add(vaneLook.group);
   const moss = createStoryPeopleView(loadAsset);
   group.add(moss.group);
   let mossCast = [], mossKey = '';
@@ -488,6 +490,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
       digging.update(record, state, drawnShift);
+      vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
       const keptPots = [];
       const waterDt = waterClock === null ? 0 : Math.max(0, Math.min(.25, seconds - waterClock)); waterClock = seconds;
       folkLook.update(record);
@@ -889,6 +892,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
     },
     dispose() {
+      vaneLook.dispose();
       folkLook.dispose();
       digging.dispose();
       garden.dispose();

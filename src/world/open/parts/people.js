@@ -1,3 +1,4 @@
+import {vanePeopleRows, vaneTalk} from '../home-vane-rule.js';
 import {TOLL_ID, tollGateStanding} from '../content/mall-road-toll-places.js';
 import {homeTowerHeight} from '../content/home-ground.js';
 import {attendTo, STORY_FIGURES} from '../../jobs/story-people.js';
@@ -148,7 +149,10 @@ export const peoplePart = {
     }) : [];
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
-    let cast = rows.flatMap(row => {
+    let crispDone = state.crispDone ?? false;
+    const vaneRows = vanePeopleRows(world, view, rows);
+    let cast = vaneRows.flatMap(row => {
+      if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
       if (row.absent || !Object.hasOwn(STORY_FIGURES, row.figure)) return [];
       if (row.position) {
@@ -164,6 +168,16 @@ export const peoplePart = {
       if (hasNamedSpot(plan)) return [];
       let target = targetFor(row, context, partOfDay);
       let person = state.cast.find(item => item.id === row.id);
+      if (row.vaneRoute) {
+        if (!person) person = firstPose(row, {...row.vaneRoute[0], task: 'stand', yaw: 0}, peopleGrid);
+        let leg = person.vaneLeg ?? 0;
+        if (Math.hypot(person.position.x - row.vaneRoute[leg].x, person.position.z - row.vaneRoute[leg].z) < .5) leg++;
+        if (leg >= row.vaneRoute.length) { crispDone = true; return []; }
+        target = {...row.vaneRoute[leg], task: 'walk'};
+        const moved = active?.person === row.id ? faceDriver(person, driver, dt) : followRoutine(person, target, dt,
+          {pace: STORY_FIGURES[row.figure].pace, radius: person.radius, car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true});
+        return [{...moved, vaneLeg: leg}];
+      }
       if (row.homeFolk) {
         if (!person) person = firstPose(row, row.homeArrived ? target : {...row.homeSource, yaw: 0, task: 'stand'}, peopleGrid);
         let leg = person.homeLeg ?? (row.homeArrived ? 3 : 0);
@@ -176,7 +190,7 @@ export const peoplePart = {
         const moved = active?.person === row.id ? faceDriver(person, driver, dt) : followRoutine(person, target, dt,
           {pace: STORY_FIGURES[row.figure].pace * 1.15, radius: person.radius, car: carPosition, grid: peopleGrid,
             returnBounds: leg === 0 ? townEdges : row.homeRoute, routeGrid: peopleGrid, routeExact: true});
-        if (row.homeFolk === 'finch' && row.homeArrived && partOfDay !== 'dark') {
+        if (!row.vaneQueue && row.homeFolk === 'finch' && row.homeArrived && partOfDay !== 'dark') {
           const tower = world.open.home.builds.find(row => row.kind === 'tower' && row.stage === 4);
           if (tower) {
             const top = buildInLand(tower), occupied = driver && Math.hypot(driver.x - top.x, driver.z - top.z) < 3 &&
@@ -212,7 +226,7 @@ export const peoplePart = {
         const thread = view.checkpointsEnabled && (TALK_TABLES[person.id] ?? []).find(row =>
           row.scene.startsWith('runaway/later/') && !heard.includes(row.scene) &&
           (!row.needs || isTrue(row.needs, world)) && runawayTalkScene(row.scene, context));
-        const homeTalk = homeFolkTalk(rows.find(row => row.id === person.id)?.talk);
+        const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk);
         const talk = homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
           id => id === PARROT_TALK ? PARROT_SCENE : (view.checkpointsEnabled ? runawayTalkScene(id, context) : null) ?? haulerTalkScene(id, context) ?? lightsTalkScene(id, context) ?? TOWN_SCENES[id], heard));
         if (!talk) continue;
@@ -223,6 +237,6 @@ export const peoplePart = {
         break;
       }
     }
-    return {state: {cast, active, asked, heard, useHeld: !!interact, ...(market.length ? {staged} : {})}, choices, requests, events};
+    return {state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {})}, choices, requests, events};
   },
 };

@@ -1,3 +1,4 @@
+import {vaneRaidExtra} from './home-vane-rule.js';
 // HOME-GROUND-4. A raid is outing state, never part of the saved home.
 // Like town-rats, hold and fence, this rule takes play seconds and observed actors.
 // The adapter supplies the existing Rat combat bodies; the renderer only reads these poses.
@@ -34,9 +35,10 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
   const centre = groundCentre(), tune = tuning(difficulty);
   const kinds = test ? ['bike'] : ['bike', 'bike', 'buggy'];
   if (!test && home.rats?.raids > 0) kinds.push('bike');
+  if (!test && vaneRaidExtra(home)) kinds.push('bike');
   const id = `home-raid/${home.raids.sittings}/${home.raids.won + home.raids.lost}/${test ? 'test' : 'real'}`;
   const riders = kinds.map((kind, index) => {
-    const offset = test ? 0 : index === 0 ? -3.5 : index === 1 ? 3.5 : index === 3 ? 7.5 : 0;
+    const offset = test ? 0 : index === 0 ? -3.5 : index === 1 ? 3.5 : index >= 3 ? 7.5 + (index - 3) * 4 : 0;
     const position = {x: entry.x + normal.x * R.startMetres + normal.z * offset,
       z: entry.z + normal.z * R.startMetres - normal.x * offset};
     const health = kind === 'bike' ? tune.bikeHealth : tune.buggyHealth;
