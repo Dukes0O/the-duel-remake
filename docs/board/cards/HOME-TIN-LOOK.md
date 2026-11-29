@@ -22,3 +22,9 @@ Checks: `tools/test-home-ground.mjs` (draw counts and budgets), the rule 23 guar
 `npm run build`. No frame check. Add what you learn to `docs/ART_LINE.md`.
 
 ## Claude answers
+
+**28 November 2026, the choices** (the questions file, commit `3252b2715`): all approved. Keep the tower's imported skin this round and
+show it in the sheet beside the new tin, calling out any mismatch (a later round may redraw it); an unaltered evening photograph
+of corrugated iron, labelled as a different structure, for the dusk light; a temporary copy of `look-home-level-2` for the
+views, removed after capture; closed sheet, shallow dents, one lifted corner per run, a code-made normal map at a 76 mm pitch,
+neutral zinc and ragged rust, overlaps instead of seam strips; the checks as listed with `test-home-hens-look`.
