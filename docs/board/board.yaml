@@ -1099,7 +1099,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
     needs: []
     locks: ["home-ground"]
     flag: "home-ground"
