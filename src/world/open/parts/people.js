@@ -1,4 +1,5 @@
 import {vanePeopleRows, vaneTalk} from '../home-vane-rule.js';
+import {filterPeopleRows, filterOwnsUse} from '../home-filter-rule.js';
 import {TOLL_ID, tollGateStanding} from '../content/mall-road-toll-places.js';
 import {homeTowerHeight} from '../content/home-ground.js';
 import {attendTo, STORY_FIGURES} from '../../jobs/story-people.js';
@@ -150,7 +151,7 @@ export const peoplePart = {
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let crispDone = state.crispDone ?? false;
-    const vaneRows = vanePeopleRows(world, view, rows);
+    const vaneRows = view.homeGround ? filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay) : rows;
     let cast = vaneRows.flatMap(row => {
       if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
@@ -219,6 +220,7 @@ export const peoplePart = {
     });
     const requests = [];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
+        !filterOwnsUse(world.open.home, view) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));

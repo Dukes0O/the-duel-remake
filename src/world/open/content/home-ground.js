@@ -30,6 +30,7 @@ export const HOME_BUILDS = Object.freeze({
   tank: Object.freeze({name: 'water tank', width: 2, depth: 2, hammer: 6, kg: 280, cue: 'home.fence.hammer'}),
   greenhouse: Object.freeze({name: 'greenhouse', width: 3, depth: 3, hammer: 6, kg: 380, cue: 'home.glass.stage'}),
   hut: Object.freeze({name: 'hut', width: 2, depth: 2, hammer: 6, kg: 320, cue: 'home.hut.stage'}),
+  filter: Object.freeze({name: 'Filter House', width: 2, depth: 2, hammer: 6, kg: 440, cue: 'home.filter.build'}),
 });
 export const HOME_BED = Object.freeze({width: 1, depth: 2, hammer: 2.5, count: 6, reach: 12});
 export const HOME_GLASS_STAGES = Object.freeze(['base', 'frame', 'glass', 'door']);
@@ -79,7 +80,7 @@ export const HAMMER_STRIKE_SECONDS = .6;
 // The outline stands this far in front of him.
 export const HOME_REACH = 1.6;
 export const HOME_BOX_REACH = 3;
-export const HOME_CREW_SECONDS = Object.freeze({hut: 30 * 60, coop: 30 * 60, shed: 60 * 60, tower: 45 * 60, tank: 60 * 60, greenhouse: 60 * 60});
+export const HOME_CREW_SECONDS = Object.freeze({filter: 60 * 60, hut: 30 * 60, coop: 30 * 60, shed: 60 * 60, tower: 45 * 60, tank: 60 * 60, greenhouse: 60 * 60});
 export const HOME_CREW_STROKE_SECONDS = 1.4;
 export const HOME_LOOT = Object.freeze({
   bike: Object.freeze({worth: 6, kg: 110}),
@@ -175,6 +176,9 @@ export const HOME_CUES = Object.freeze({
 
 // What he reads. Every line is a whole sentence.
 export const HOME_WORDS = Object.freeze({
+  filterPlan: 'Ask Auntie Solder about the Filter House first.',
+  filterTank: 'Mark the Filter House within eight metres of a finished tank.',
+  filterPipeReach: 'Six pipes reach eighteen metres. Mark the house closer to the tank and a finished hut, with an open way between their doors.',
   bracePanel: 'Press F to brace this with timber. It needs 1 bundle.',
   braceTower: 'Press F to brace this with timber. It needs 6 bundles.',
   braceBusy: 'The builders have work waiting. Finish it before starting another brace.',

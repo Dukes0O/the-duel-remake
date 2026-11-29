@@ -1,4 +1,5 @@
 import {vaneRaidExtra} from './home-vane-rule.js';
+import {openHomeDitches} from './content/home-filter.js';
 // HOME-GROUND-4. A raid is outing state, never part of the saved home.
 // Like town-rats, hold and fence, this rule takes play seconds and observed actors.
 // The adapter supplies the existing Rat combat bodies; the renderer only reads these poses.
@@ -90,7 +91,7 @@ function targetOf(raid, rider, home) {
 // Find a short way around the dug cells. Only wheel obstacles enter this route; the ordinary mover still handles
 // fences, buildings and slopes. Its stable neighbour order makes the same raid take the same way every time.
 export function ditchRoute(home, from, to, radius = .85) {
-  const solids = (home.ditch ?? []).map(cell => ({...groundPoint(cell.i + .5, cell.j + .5), halfX: 1, halfZ: 1, heading: 0}));
+  const solids = openHomeDitches(home).map(cell => ({...groundPoint(cell.i + .5, cell.j + .5), halfX: 1, halfZ: 1, heading: 0}));
   const clear = (a, b) => !solids.some(solid => sweepObstacle(a, b, solid,
     Math.atan2(b.x - a.x, b.z - a.z), {halfWidth: radius, halfLength: radius}));
   if (!solids.length || clear(from, to)) return [to];
@@ -125,8 +126,9 @@ export function ditchRoute(home, from, to, radius = .85) {
 }
 
 function aroundDitch(home, rider, target) {
-  if (!home.ditch?.length) return {rider, target};
-  const signature = JSON.stringify(home.ditch), goal = `${target.x}/${target.z}`;
+  const ditches = openHomeDitches(home);
+  if (!ditches.length) return {rider, target};
+  const signature = JSON.stringify(ditches), goal = `${target.x}/${target.z}`;
   let route = rider.ditchKey === signature && rider.ditchGoal === goal ? rider.ditchRoute : null;
   if (!route) route = ditchRoute(home, rider.position, target, rider.kind === 'bike' ? .45 : .85);
   while (route.length > 1 && gap(rider.position, route[0]) < .15) route = route.slice(1);

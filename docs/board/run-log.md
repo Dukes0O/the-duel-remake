@@ -1,5 +1,7 @@
 # Wasteland run log
 
+29 November (HOME-GROUND-11B lane sweep): no unused module candidates; asset and export candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's build and test output recycled after checks.
+
 28 November (HOME-GROUND-8 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's generated build and QA output recycled after checks.
 
 28 November (HOME-GROUND-7 lane sweep): repo audit reviewed; candidates remain advisory; no assets or branches removed; sizes and idle branches in STATUS; generated build and QA scratch recycled after checks.
@@ -1888,3 +1890,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor HOME-GROUND-11, 28 November 2026: lane audit 5,885 tracked files / 903.1 MiB, no module candidates and no proven-unused removal. Build 771,292,437 bytes against advisory 250 MB target; targets unchanged. Recycled this run's dist and empty QA scratch; no .evidence retained. Other lanes were not inspected or changed; idle branches are listed in STATUS.
 - Merge HOME-GROUND-11 (Codex Sol, laptop lane): Act 3 on his ground, Not My Hand and Kiosk One, answered by what he does (save version 17)
 - Merge HOME-VANE-LOOK (Codex Astra, laptop lane): Mrs Vane's kiosk reads as a new factory booth beside his tin (vane-round-1.jpg: open and closed pass, torn down to round 2)
+- Merge HOME-GROUND-11B (Codex Sol, laptop lane): Act 3 on his ground, Clean Enough to Drink, the Filter House built by hand and the kiosk closes (save version 18)

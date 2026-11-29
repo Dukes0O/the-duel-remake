@@ -331,8 +331,8 @@ news includes tanks that filled and crops that ripened. The digger's cab has its
 
 ### Home Ground sound register (HOME-SOUND)
 
-All 96 declared cues are registered behind `home-ground`: 78 aliases, eight recorded
-recipes, five tone gestures and five reused drill sounds. Each cue has one voice at most. Repeats retire the earlier voice through the
+The declared cues are registered behind `home-ground` as aliases, recorded
+recipes, tone gestures and reused drill sounds. Each cue has one voice at most. Repeats retire the earlier voice through the
 existing mixer. Water, engines and Sawpit ambience are bounded events; no new loop or stop hook is needed.
 The eight runtime Ogg files are the only new audio files the game loads. The catalog holds each source credit,
 download URL, source hash and complete recipe for the existing `renderTake` renderer in
@@ -429,6 +429,14 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.vane.bottle` | Alias of `bowl.weapon.pick`: small bottle clink |
 | `home.vane.bottle.break` | Alias of `bowl.crush.glass`: glass breaking |
 | `home.vane.letter` | Alias of `bowl.card.open`: paper page turn |
+| `home.filter.build` | Alias of `home.shed.stage`: construction thud |
+| `home.filter.sand` | Alias of `machine.tip`: sand tipping |
+| `home.filter.spill` | Alias of `machine.tip`: split load falling |
+| `home.filter.pipe` | Alias of `bowl.weapon.pick`: pipe clank |
+| `home.filter.crank` | Alias of `heli.cable.creak`: winding the cell |
+| `home.filter.scrape` | Alias of `bowl.wall.scrape`: scraping wet sand |
+| `home.filter.clean` | Alias of `town.fill`: clear water flowing |
+| `home.vane.closed` | Alias of `town.gate.bell`: the kiosk closing |
 | `home.view.down` | Quiet falling sine gesture |
 | `home.view.up` | Quiet rising sine gesture |
 
@@ -816,6 +824,18 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 - Version 17 adds only `vane: {note, kiosk, bottle, torn, noBuying, land}`. It keeps tank/note sittings, the fixed kiosk pose, carried/tested bottle and claimed side/raid number. Versions 1 to 16 remain readable; the existing verified career backup gates migration. The five `vane/` story marks use the existing ledger.
 - The ground does not grow by strips yet. The card that builds that growth asks `vaneCanGrow(home, side)` so the side Mrs Vane owns stays closed until The Deeds.
 - The six `home.vane.*` cues above are aliases behind `home-ground`. No shared core file changed. Claude's branch drives remain due; this card runs no browser scenario or frame check.
+
+### Step 11B as built (HOME-GROUND-11B, behind `home-ground`)
+
+- The tested bottle invites him at once. Tearing down or forbidding buying invites him next sitting; leaving the kiosk standing invites him after three sittings. F at Auntie Solder's Tin Town bench reads the whole plan. The gate board carries her invitation and the later letter.
+- G offers one 2 by 2 Filter House. It stands within 8 m of a finished tank, with an open pipe route to the nearest finished hut within the six pipes' 18 m reach. Flatbed taps deliver a shed-sized tin load. Four six-second hand stages raise the frame, settling tank, sand box and roof; the first spends two stored timber bundles once.
+- The old shore is `LAND.at('ships-in-sand', 180, -220)`; the Wash bags are `LAND.at('the-wash', 0, 65)`. Four 400 kg bags fill the metre-deep, one-square-metre bed. The flatbed takes two per trip. Its own haul knocks split a bag; crashing another car leaves parked bags alone. Bags and cans survive leaving and reloading.
+- Imre gives the first shore bag free. F at the tin 5 m west of the bags hands over ten 20-litre cans from a home tank, or pays four home scrap. The good turn unlocks more shore sand and a 5 kg salt sack for two scrap. Wash sand is free, but salt still needs the favour. No menu chooses a source or spends scrap.
+- The digger cuts the saved, marked trench through the existing `digDitch` rule. Resident Mr Penny lays pipe after one real hour; otherwise F collects six lengths at `LAND.at('dead-mall', 42, 10)` and lays each along the trench. Completion covers the route in terrain, collision, drawing and raid paths; the saved dug cells stay. Moving an unbuilt mark keeps earlier cuts.
+- Hold F beside the cell for ten seconds to wind it once. Then a resident winds it in the existing people routines. Full sand and joined pipe start the skin at their actual completion time, including Penny finishing while away. Shore sand takes two real days; any Wash sand takes three and clogs after five days of flow. Hold F at its box for five seconds to scrape the top two centimetres. Backward clocks lose no work.
+- Clear water writes `home/water-clean`, ends the lower order pay and brings Wren's line. The next sitting locks a standing kiosk, stops its queue and records `vane/kiosk-closed`; a torn kiosk receives the same second letter without closing. Later demolition retains its earlier closed date. The letter points to The Deeds.
+- Version 18 adds `filter` with its invitation, supplies, saved route, pipe and sand completion times, salt cell, skin, scrape and story dates; the stages and placement reuse `builds`. `vane.closed` is a nullable sitting. Versions 1 to 17 remain readable unchanged; only the enabled part upgrades them after the existing verified backup.
+- `home-filter-look.js` draws the timber, tin, concrete, wet sand, sacks, trench route, crank and tap without changing state. The eight cues above are registered aliases and checked by `test-p4-audio`. No shared core file or `home-vane-look.js` changed. Claude's branch drives and look verdict remain due.
 
 ## 17. Settled with Kyle, 27 November 2026
 
