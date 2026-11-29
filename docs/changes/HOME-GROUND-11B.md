@@ -1,0 +1,14 @@
+# HOME-GROUND-11B
+- Built the Filter House behind `home-ground`: all invitations, four hand stages, both sand trips, favour, pipe, salt, skin, scrape, clean water, kiosk closure and second letter.
+- Version 18 preserves older records through the existing verified backup; adds `filter` and nullable `vane.closed`. No real saves used.
+- Drawing is read-only in `home-filter-look.js`; eight named aliases are registered and included in the audio cue check. No shared core file or `home-vane-look.js` changed.
+- Independent save/code review approved `b037203e6`; fixed demolition and tin-pickup save faults, offline skin/clog progress, parked cargo spills, trench coverage, moved-trench capacity and closure words/actions.
+- Review checks: 27 historical and one forged fixture, 1,145 preservation checks, 737 damaged-data probes; storage budget passed at 3.76/4 MB.
+- Targeted guards and every tool suite naming ledger/people/digDitch: 44/48 initially; four corrected or sandbox-blocked checks then passed, plus combat-credit-bonus (5/5).
+- Lane tier: 164/165 passed; the Git-ancestor fixture failure passed its isolated retry (165 assertions). All 35 affected checks since `c951c4c28` passed on `b037203e6`; Home Ground passed 6,141.
+- `npm run build` passed on `b037203e6`; existing large-chunk and mixed-import warnings only.
+- Race and combat fingerprint guards and 65 world-composition checks unchanged; audio pin `797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038` unchanged.
+- Assertions: additions only; no existing assertion, tolerance, replay pin or world signature changed. Browser and frame checks omitted as the card directs.
+- Decisions: saved 18 m pipe route, muddy mixed sand, persistent supplies and covered completed trenches are recorded in the card's question file and section 16 as built.
+- Removed: none; earlier work is reused. The Deeds remains a later card.
+- Handoff: board is review/waiting on Claude for branch drives and look. No push; Cockpit writes remain with the Director under this lane-only instruction.
