@@ -1,0 +1,14 @@
+# HOME-VANE-LOOK — 29 November 2026
+- Rounded enamel kiosk, pressed seams, teal trim, shutter/lock, bottle fridge, solar roof and wrapped pallet; dust increases when closed.
+- Bent demolition panels and glass; grained paper with ink, clipboard/tape and shared shaped water bottles. Renderer reads state only.
+- Sheet: `docs/board/looks/home-ground/vane-round-1.jpg` (<500 KB); review beside it. Small paper/glass details need close range.
+- Tested `d3191e676` plus this card's worktree diff; the final commit contains that tested game code.
+- Requested small set (`--jobs 2`): 8 suites passed, including core 804, Home Ground 5970, hens, hygiene and its rules.
+- After reviewer fixes: Home Ground and three guards only, 4/4 passed. Replay 306, combat 12 and world composition 65 checks unchanged.
+- `npm run build` passed (existing large-chunk warning); no frame check, as directed for this art round.
+- Private memory-only browser: 30 final views, zero warnings/errors; six bottle-camera views refreshed after removing an obstruction.
+- One Chrome connection loss before capture; the retry passed. Independent reviewer confirmed shelf clearance and connected hasp; no findings remain.
+- Assertions: none changed. Hygiene allows only the exact new sheet path. Sound: no new game event; existing cues unchanged.
+- Final document checks: board 601 passed, repository hygiene passed, `git diff --check` clean.
+- **Removed:** former box kiosk, cylinder bottle and flat-card drawing; temporary capture tools, profiles and outputs recycled after review-sheet assembly.
+- Board: review, waiting on Claude. No push, merge, release, save access or external Cockpit mutation; work stayed in this lane.

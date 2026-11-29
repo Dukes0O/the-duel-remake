@@ -696,3 +696,11 @@ the game.
   Break bottom rust into ragged patches; a continuous brown gradient reads as an artificial border.
 - Check the actual imported buildings too. Home Ground's tower comes from a GLB and does not inherit the shared helper;
   naming an asset family does not prove all its members share a material. Record that boundary beside the pictures.
+
+### A new prefabricated kiosk beside old tin (HOME-VANE-LOOK, 29 November)
+
+- Clean enamel needs a real panel return, narrow gasket gaps and a shallow pressed-seam normal map. White colour and rounded edges alone still read as a box; separate lower panels made the fabrication legible. Reuse the scrap wear with very little rust and keep the dust low, so a new object stays distinct from patched tin.
+- Check the whole serving opening before filling a fridge. A sign can hide the bottle caps and a shelf can cut through the bottle above it. The two shelves now leave clearance for the same full-size bottle used in the player's hand.
+- A shutter padlock behind the counter is invisible. Its hasp and body must sit just beyond the counter's front edge. Bent demolition panels need thickness and a low resting angle; rotating a flattened sheet around two axes can stand it on end.
+- Roof details share their support's pivot. Solar grid lines translated to kiosk coordinates and then tilted floated above the panel; making them panel-local children fixes both position and tilt.
+- A distant review camera can land inside a fence or shed. Check the actual view, state the camera's bearing and distance from the skin, and keep full-frame distance views beside close detail views.
