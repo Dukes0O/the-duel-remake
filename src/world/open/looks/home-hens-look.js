@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createGroundShade} from '../../scrap-look.js';
+import {scrapSheetColours} from '../../scablands-yard-look.js';
 
 export const HOME_HEN_MODEL = '/assets/models/wasteland/home-ground/laying-hen.glb';
 
@@ -95,64 +96,62 @@ const material = (name, color, extra = {}) => new THREE.MeshStandardMaterial({na
 
 // ---- Canvas pictures --------------------------------------------------------------------------------------------
 
-// Galvanised sheet as step 1 paints it (grey #8c8a82, runs from the top edge, rust gathered at the foot), with more of
-// what a sheet that has stood for years shows: dull spangle, rows of rusting nail heads with runs below them, patches
-// of rust where the zinc has gone, and a foot eaten through to dark holes. The foot of the sheet is the canvas's foot.
-function coopTinTexture() {
-  return canvasTexture(512, 512, (draw, w, h) => {
-    const random = seeded(31);
-    draw.fillStyle = '#7a766c'; draw.fillRect(0, 0, w, h);
-    // Spangle: soft lighter and darker blotches of the zinc.
-    for (let n = 0; n < 260; n++) {
-      const x = random() * w, y = random() * h, r = 6 + random() * 22;
-      draw.fillStyle = `rgba(${random() < .5 ? '170,168,160' : '96,94,88'},${.05 + random() * .08})`;
-      draw.beginPath(); draw.ellipse(x, y, r, r * (.5 + random()), random() * 3, 0, Math.PI * 2); draw.fill();
-    }
-    // Rust where the zinc has worn through, in ragged patches that follow a noise field, browner where it is thick.
-    const image = draw.getImageData(0, 0, w, h), data = image.data;
+// Dull zinc, ragged corrosion and nail runs share a colour map. Rounded ribs live only in the normal map,
+// so light can move across the sheet without permanent pale/dark stripes in its paint.
+// Twelve 76 mm ridges per repeat, shared by the fence, buildings and little coop.
+const TIN_REPEAT = .076 * 12;
+export function corrugatedSurface() {
+  const rustColours = scrapSheetColours().slice(0, 4).map(hex =>
+    [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]);
+  const map = canvasTexture(512, 512, (draw, w, h) => {
+    const image = draw.createImageData(w, h), data = image.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const field = fbm(x / 70, y / 55, 13) * .8 + fbm(x / 14, y / 14, 17) * .2;
-      const rust = smooth((field - .56) / .1) * (.55 + .45 * smooth(y / h * 1.6));
-      if (rust <= 0) continue;
-      const deep = fbm(x / 9, y / 9, 19), at = (y * w + x) * 4;
-      const colour = mix([112, 60, 32], [64, 36, 22], deep);
-      for (let k = 0; k < 3; k++) data[at + k] = data[at + k] + (colour[k] - data[at + k]) * rust * .85;
+      const coarse = fbm(x / 47, y / 66, 31), grit = hash(x, y, 32);
+      // Zinc spangle is low-contrast and has no rib-coloured stripes.
+      const zinc = 79 + coarse * 38 + (grit - .5) * 16;
+      const foot = smooth((y / h - .9 + (coarse - .5) * .36) / .12) *
+        smooth((fbm(x / 18, y / 24, 25) - .3) / .35);
+      const patches = smooth((fbm(x / 23, y / 35, 13) - .61) / .15) * .5;
+      const rust = Math.max(foot, patches);
+      const colour = mix(rustColours[0], rustColours[2], fbm(x / 8, y / 11, 19));
+      const at = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) data[at + k] = (zinc + [-4, 1, 5][k]) * (1 - rust) + colour[k] * rust;
+      data[at + 3] = 255;
     }
     draw.putImageData(image, 0, 0);
-    // Runs from the top edge, as on the fence.
-    for (let n = 0; n < 90; n++) {
-      const x = random() * w, length = 30 + random() * 220;
-      draw.fillStyle = `rgba(${92 + random() * 30},${52 + random() * 16},${28 + random() * 12},${.1 + random() * .22})`;
-      draw.fillRect(x, 0, 1.5 + random() * 4, length);
-    }
-    // Two rows of nail heads (the purlins behind), each with a rust run down from it.
-    for (const row of [.1, .56]) {
-      for (let x = 14; x < w; x += 42 + random() * 8) {
-        const y = row * h + (random() - .5) * 4;
-        draw.fillStyle = `rgba(120,64,30,${.25 + random() * .3})`;
-        draw.fillRect(x - 1.5, y, 3 + random() * 2, 18 + random() * 70);
-        draw.fillStyle = '#4a3a2e'; draw.beginPath(); draw.arc(x, y, 3.2, 0, Math.PI * 2); draw.fill();
-        draw.fillStyle = 'rgba(190,150,110,.5)'; draw.beginPath(); draw.arc(x - .8, y - .8, 1.2, 0, Math.PI * 2); draw.fill();
+    const random = seeded(31);
+    // Fasteners sit on alternate crests, with irregular rust collars and tapered runs.
+    for (const row of [.12, .68]) for (let rib = 1; rib < 12; rib += 3) {
+      const x = (rib + .25) / 12 * w, y = row * h;
+      const length = 25 + random() * 100;
+      const run = draw.createLinearGradient(0, y, 0, y + length);
+      run.addColorStop(0, 'rgba(99,64,43,.6)'); run.addColorStop(1, 'rgba(99,64,43,0)');
+      draw.fillStyle = run; draw.beginPath(); draw.moveTo(x - 3, y);
+      draw.lineTo(x + 3, y); draw.lineTo(x + 1, y + length); draw.closePath(); draw.fill();
+      draw.fillStyle = 'rgba(93,59,37,.65)'; draw.beginPath();
+      for (let n = 0; n < 12; n++) {
+        const angle = n / 12 * Math.PI * 2, r = 3 + random() * 3;
+        const px = x + Math.cos(angle) * r, py = y + Math.sin(angle) * r;
+        if (n) draw.lineTo(px, py); else draw.moveTo(px, py);
       }
+      draw.closePath(); draw.fill();
+      draw.fillStyle = '#4d5150'; draw.beginPath(); draw.arc(x, y, 2, 0, Math.PI * 2); draw.fill();
+      draw.fillStyle = '#9da4a4'; draw.fillRect(x - 1, y - 1, 1.5, 1);
     }
-    // The foot: rust rising up the sheet in an uneven tide, darkest at the ground, then holes eaten through.
-    for (let x = 0; x < w; x += 2) {
-      const top = h * (.74 + .1 * noise(x / 40, 3, 5) + .05 * noise(x / 9, 7, 6));
-      const run = draw.createLinearGradient(0, h, 0, top);
-      run.addColorStop(0, 'rgba(52,30,18,.95)'); run.addColorStop(.35, 'rgba(96,52,28,.85)'); run.addColorStop(1, 'rgba(104,58,32,0)');
-      draw.fillStyle = run; draw.fillRect(x, top, 2, h - top);
+  }, {repeat: true, key: 'home-zinc'});
+  const normalMap = canvasTexture(512, 128, (draw, w, h) => {
+    const image = draw.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const nx = -.27 * Math.cos(x / w * 12 * Math.PI * 2);
+      const length = Math.hypot(nx, 1), at = (y * w + x) * 4;
+      image.data[at] = (nx / length * .5 + .5) * 255;
+      image.data[at + 1] = 128; image.data[at + 2] = (.5 / length + .5) * 255;
+      image.data[at + 3] = 255;
     }
-    for (let n = 0; n < 40; n++) {
-      const x = random() * w, y = h - 2 - random() * 26;
-      draw.fillStyle = `rgba(24,16,12,${.55 + random() * .35})`;
-      draw.beginPath(); draw.ellipse(x, y, 2 + random() * 7, 1.5 + random() * 4, random() * 3, 0, Math.PI * 2); draw.fill();
-    }
-    // Fine grit and speckle over everything.
-    for (let n = 0; n < 2600; n++) {
-      draw.fillStyle = `rgba(${random() < .5 ? '60,45,35' : '178,172,158'},${.08 + random() * .16})`;
-      draw.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
-    }
-  }, {repeat: true, key: 'tin'});
+    draw.putImageData(image, 0, 0);
+  }, {repeat: true, key: 'home-zinc-normals'});
+  if (normalMap) normalMap.colorSpace = THREE.NoColorSpace;
+  return {map, normalMap, roughness: .8, metalness: .2, side: THREE.DoubleSide};
 }
 
 // The crate's boards, one picture holding every board (see WOOD): pine gone silver-grey on its faces and brown where it
@@ -251,7 +250,7 @@ function crateWoodTexture() {
     WOOD.slats.forEach((rect, index) => {
       grain(draw, rect, {seed: 20 + index, knots: index % 2, tone: index % 3 === 2 ? [92, 86, 76] : [106, 100, 90]});
       if (index === 1) stencil(draw, 'THIS WAY UP', rect.x + rect.w * .42, rect.y + rect.h / 2, 24, {seed: 9, width: 160});
-      if (index === 4) stencil(draw, '↑ ↑', rect.x + rect.w * .8, rect.y + rect.h / 2, 26, {seed: 10, alpha: .6});
+      if (index === 4) stencil(draw, '\u2191 \u2191', rect.x + rect.w * .8, rect.y + rect.h / 2, 26, {seed: 10, alpha: .6});
       for (const nx of [8, rect.w - 8]) nail(draw, rect.x + nx, rect.y + rect.h * .3, 8);
     });
     // The lip board, nailed on afterwards: paler, newer pine with saw marks.
@@ -347,9 +346,9 @@ function board(sx, sy, sz, rect, size = 512) {
 
 // A corrugated sheet in its own plane: ribs run up (y), across x, the face looking along +z. The foot is at y 0.
 // `top(x)` gives the height of the top edge at x (a gable is cut on a slant); `holes` are openings {x0, x1, y0, y1};
-// `dents` are {x, y, r, depth}; `u` is the range of the picture across the sheet, so that sheets differ.
-export function corrugated(width, height, {top = () => height, holes = [], dents = [], u = [0, 1], pitch = .076, depth = .018, rows = 6, seed = 1} = {}) {
-  const columns = Math.round(width / (pitch / 4));
+// `dents` are {x, y, r, depth}; u[0] offsets the shared wear and ribs. `bend` lifts the lower right corner.
+export function corrugated(width, height, {top = () => height, holes = [], dents = [], u = [0, 1], pitch = .076, depth = .018, rows = 6, seed = 1, bend = false} = {}) {
+  const columns = Math.max(1, Math.ceil(width / (holes.length ? pitch / 4 : pitch)));
   const breaks = new Set(); for (let r = 0; r <= rows; r++) breaks.add(r / rows);
   for (const hole of holes) { breaks.add(hole.y0 / height); breaks.add(hole.y1 / height); }
   const levels = [...breaks].filter(level => level >= 0 && level <= 1).sort((a, b) => a - b);
@@ -358,12 +357,15 @@ export function corrugated(width, height, {top = () => height, holes = [], dents
     const x = -width / 2 + width * c / columns, topAt = top(x);
     for (const level of levels) {
       const y = level * topAt;
-      let z = Math.sin(2 * Math.PI * (x + width / 2) / pitch) * depth / 2;
+      // The normal map supplies the fine ribs; geometry carries only dents and the bent edge.
+      let z = 0;
+      if (bend) z += .075 * smooth((x - width / 2 + .2) / .2) * (1 - smooth(y / .24));
       for (const dent of dents) z -= dent.depth * Math.exp(-((x - dent.x) ** 2 + (y - dent.y) ** 2) / (dent.r * dent.r));
       // A sheet is never quite flat: a slow wave across it.
-      z += (noise(x * 1.3, y * 1.3, seed) - .5) * .012;
+      z += (noise(x * 1.3, y * 1.3, seed) - .5) * depth * .65;
       positions.push(x, y, z);
-      uv.push(u[0] + (u[1] - u[0]) * c / columns, y / height);
+      // Keep the rib pitch in metres even on roofs and narrow doors; u selects the wear's offset.
+      uv.push(u[0] + width * c / columns / TIN_REPEAT, y / height);
     }
   }
   const per = levels.length;
@@ -532,9 +534,8 @@ export function createNestBox({name = HOME_HENS_PARTS.nestBox.name, egg = false}
 export function createTinCoop({name = HOME_HENS_PARTS.coop.name} = {}) {
   const {length: L, depth: D, eave: E, ridge: R} = HOME_COOP_SIZE;
   const coop = new THREE.Group(); coop.name = name;
-  const tinMap = coopTinTexture();
-  const tin = material('home coop tin', 0xffffff, {map: tinMap, roughness: .8, metalness: .18, side: THREE.DoubleSide});
-  if (!tinMap) tin.color.setHex(0x8c8a82);
+  const tin = material('home coop tin', 0xffffff, corrugatedSurface());
+  if (!tin.map) tin.color.setHex(0x7f8384);
   const wood = material('home coop wood', 0xffffff, {map: crateWoodTexture(), roughness: .92});
   if (!wood.map) wood.color.setHex(0x7a705e);
   const iron = material('home coop iron', 0x3e342c, {roughness: .85, metalness: .25});
@@ -545,22 +546,22 @@ export function createTinCoop({name = HOME_HENS_PARTS.coop.name} = {}) {
   const pane = {x0: .2, x1: .66, y0: .66, y1: 1};
   const sheets = [];
   // The front and back walls, each two overlapping sheets so that the picture changes at the lap.
-  const halves = [[-L / 4 - .02, L / 2 + .08, [0, .5], 0], [L / 4 + .02, L / 2 + .08, [.45, .95], .007]];
+  const halves = [[-L / 4 - .02, L / 2 + .116, [0, .5], 0], [L / 4 + .02, L / 2 + .116, [.45, .95], .007]];
   for (const [x, width, u, lap] of halves) {
     const shift = hole => ({x0: hole.x0 - x, x1: hole.x1 - x, y0: hole.y0, y1: hole.y1});
-    sheets.push(placed(corrugated(width, E, {holes: [pop, pane].map(shift), u, seed: 3 + x * 10,
+    sheets.push(placed(corrugated(width, E, {holes: [pop, pane].map(shift), u, bend: x > 0, seed: 3 + x * 10,
       dents: x < 0 ? [{x: .2, y: .35, r: .14, depth: .025}] : [{x: -.1, y: .9, r: .1, depth: .015}]}), {x, z: D / 2 + lap}));
-    sheets.push(placed(corrugated(width, E, {u: [u[0] + .05, u[1] + .05], seed: 9 + x * 10,
+    sheets.push(placed(corrugated(width, E, {u: [u[0] + .05, u[1] + .05], bend: x > 0, seed: 9 + x * 10,
       dents: x > 0 ? [{x: .05, y: .4, r: .18, depth: .03}] : []}), {x, z: -D / 2 - lap, yaw: Math.PI}));
   }
   // The gable ends.
   const gable = x => E + (R - E) * (1 - Math.abs(x) / (D / 2));
-  for (const side of [-1, 1]) sheets.push(placed(corrugated(D, R, {top: gable, rows: 8, u: [.1 + side * .05, .9], seed: 20 + side}),
+  for (const side of [-1, 1]) sheets.push(placed(corrugated(D, R, {top: gable, rows: 8, bend: true, u: [.1 + side * .05, .9], seed: 20 + side}),
     {x: side * L / 2, yaw: side * Math.PI / 2}));
   // The roof: two sheets a side, ribs down the slope, overhanging the walls.
   const slope = Math.atan2(R - E, D / 2), over = .14, run = Math.hypot(D / 2, R - E) + over;
   for (const side of [-1, 1]) for (const [x, u] of [[-L / 4 - .04, [0, .55]], [L / 4 + .04, [.4, .95]]]) {
-    const sheetGeometry = corrugated(L / 2 + .22, run, {rows: 4, u, seed: 30 + side * 3 + x,
+    const sheetGeometry = corrugated(L / 2 + .156, run, {rows: 4, u, bend: x > 0, seed: 30 + side * 3 + x,
       dents: side > 0 && x > 0 ? [{x: .1, y: .5, r: .2, depth: .02}] : []});
     // Lay the sheet back so that its foot is the eave and its top meets the ridge.
     const pitch = side * -(Math.PI / 2 - slope);

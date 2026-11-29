@@ -75,6 +75,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       /^docs\/board\/looks\/home-ground\/(?:hens-round|bike-round|step)-\d+\.jpg$/.test(name) ||
       name === 'docs/board/looks/home-ground/fix-c.jpg' ||
       name === 'docs/board/looks/home-ground/level-2.jpg' ||
+      name === 'docs/board/looks/home-ground/tin-round-1.jpg' ||
       name === 'docs/board/looks/kogane-pass/wall-round-1.jpg' ||
       name === 'docs/board/looks/eifel-crown/c5-round-2.jpg' ||
       /^docs\/board\/looks\/lab-2\/lab-lessons-snow-[1-3]\.jpg$/.test(name) ||

@@ -1093,19 +1093,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-TIN-LOOK
-    title: "Home Ground's tin reads as grey corrugated iron, not pale pickets"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 28 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-TIN-LOOK.md"
-
   - id: HOME-GROUND-11
     title: "Act 3 on his ground: Not My Hand and Kiosk One, answered by what he does"
     owner: "codex"
@@ -1113,7 +1100,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: ["HOME-TIN-LOOK"]
+    needs: []
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-11.md"
