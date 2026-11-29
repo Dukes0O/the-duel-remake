@@ -15,7 +15,7 @@ import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_CREW_STROKE_SECONDS, HOME_LOAD_ST
 import {GATE_POST, boardSpot, boxInLand, crateSpot, cratesLeft, gateOf, hensWaiting, newsBoardSpot, panelsLeft,
   pieceInLand, buildInLand, groundPoint, wellInLand, tankConnected, homeDrillHole} from '../home-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
-import {HOME_HEN_MODEL, createEgg, createHen, createNestBox, corrugated as buildingTin} from './home-hens-look.js';
+import {HOME_HEN_MODEL, createEgg, createHen, createNestBox, corrugated as buildingTin, corrugatedSurface} from './home-hens-look.js';
 import {createHomeGardenLook} from './home-garden-look.js';
 import {createHomeTowerLook} from './home-tower-look.js';
 import {createHomeRaidersLook} from './home-raiders-look.js';
@@ -33,44 +33,18 @@ const EGGS_DRAWN = 6;
 const CLUTCH = [[0, 0], [.045, .012], [-.043, .016], [.018, -.04], [-.02, -.036], [.004, .046]];
 const OUTLINE = Object.freeze({build: 0xe8f0c8, brace: 0xe8f0c8, lift: 0xf2c14a, refused: 0xe0442c});
 
-// A zig-zag sheet `width` wide and `height` tall, its foot at y 0, running along x and centred on it.
+// Each run is closed, with one-ridge overlaps. Keep all sheets in the existing instanced draw.
 function corrugated(width, height) {
-  const ribs = Math.round(width / .11), positions = [], uv = [], indices = [];
-  for (let index = 0; index <= ribs; index++) {
-    const x = -width / 2 + width * index / ribs, z = index % 2 ? .035 : -.035;
-    positions.push(x, 0, z, x, height, z); uv.push(index / ribs, 0, index / ribs, 1);
+  const count = Math.ceil(width / 1.05), span = width / count, sheets = [];
+  for (let n = 0; n < count; n++) {
+    const left = -width / 2 + span * n, overlap = n ? .076 : 0;
+    sheets.push(buildingTin(span + overlap, height, {rows: 3, seed: n + 7, bend: n === count - 1,
+      u: [n * .23, 1], dents: [{x: -.16, y: height * .45, r: .24, depth: .025}]})
+      .translate(left + (span - overlap) / 2, 0, n * .012));
   }
-  for (let index = 0; index < ribs; index++) { const a = index * 2; indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
+  const geometry = mergeGeometries(sheets, false);
+  sheets.forEach(sheet => sheet.dispose());
   return geometry;
-}
-
-// Rust and weather, painted once on a small canvas: streaks run down from the top edge and rust gathers at the foot.
-function tinTexture() {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
-  const draw = canvas.getContext('2d');
-  draw.fillStyle = '#8c8a82'; draw.fillRect(0, 0, 256, 256);
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0; n < 60; n++) {
-    const x = random() * 256, length = 30 + random() * 140;
-    draw.fillStyle = `rgba(${110 + random() * 40},${60 + random() * 20},${30 + random() * 15},${.12 + random() * .2})`;
-    draw.fillRect(x, 0, 2 + random() * 5, length);
-  }
-  const foot = draw.createLinearGradient(0, 256, 0, 170);
-  foot.addColorStop(0, 'rgba(120,62,30,.75)'); foot.addColorStop(1, 'rgba(120,62,30,0)');
-  draw.fillStyle = foot; draw.fillRect(0, 170, 256, 86);
-  for (let n = 0; n < 220; n++) {
-    draw.fillStyle = `rgba(${random() < .5 ? '60,45,35' : '170,165,150'},${.15 + random() * .2})`;
-    draw.fillRect(random() * 256, random() * 256, 1 + random() * 3, 1 + random() * 3);
-  }
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 4;
-  return texture;
 }
 
 // A pale, trodden earth over his ground, a shade apart from the plain round it.
@@ -153,11 +127,11 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const crew = createStoryPeopleView(loadAsset);
   group.add(crew.group);
   let crewCast = [], crewKey = '';
-  const wear = tinTexture();
+  const tinSurface = corrugatedSurface();
   const std = (name, color, extra = {}) => new THREE.MeshStandardMaterial({name, color, roughness: .82, metalness: .18, ...extra});
   const materials = {
-    tin: std('home tin', 0xc4c2b8, {map: wear, side: THREE.DoubleSide, flatShading: true}),
-    buildingTin: std('home building tin', 0xa39b89, {map: wear, side: THREE.DoubleSide, roughness: .94, flatShading: true}),
+    tin: std('home tin', 0xffffff, tinSurface),
+    buildingTin: std('home building tin', 0xffffff, tinSurface),
     seamRust: std('home sheet seams', 0x623923, {roughness: 1}),
     post: std('home posts', 0x4a4036, {roughness: .9}),
     stake: std('home stakes', 0x8a6a44, {roughness: .95, metalness: 0}),
@@ -298,18 +272,16 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     const tin = (stage, width, height, x, y, z, yaw = 0, pitch = 0, seed = 1) => {
       const sheets = new THREE.Group(); sheets.position.set(x, y, z); sheets.rotation.set(pitch, yaw, 0);
       stages[stage].add(sheets);
-      // Separate overlapping sheets carry their own rust seams, bent corners and dents.
+      // Overlap one ridge, with no dark seam strip or rotation opening a gap through the wall.
       const count = Math.ceil(width / 1.05), span = width / count;
       for (let n = 0; n < count; n++) {
-        const bent = (n + seed) % 3 === 0;
-        const geometry = keep(buildingTin(span + .035, height, {seed: seed + n,
-          dents: [{x: -.17, y: height * .3, r: .28, depth: .09},
-            {x: span / 2, y: .08, r: .22, depth: bent ? -.13 : .025}]}));
+        const overlap = n ? .076 : 0;
+        const geometry = keep(buildingTin(span + overlap, height, {seed: seed + n,
+          bend: n === count - 1, u: [n * .23, 1],
+          dents: [{x: -.17, y: height * .3, r: .28, depth: .035}]}));
         const mesh = new THREE.Mesh(geometry, materials.buildingTin);
-        mesh.position.x = -width / 2 + span * (n + .5); mesh.rotation.y = bent ? .018 : -.008;
+        mesh.position.set(-width / 2 + span * (n + .5) - overlap / 2, 0, n * .012);
         mesh.castShadow = mesh.receiveShadow = true; sheets.add(mesh);
-        const seam = new THREE.Mesh(keep(buildingTin(.045, height, {seed: seed + n})), materials.seamRust);
-        seam.position.set(-width / 2 + span * n, 0, .012); sheets.add(seam);
       }
     };
     tin(2, w, 2.4, 0, .08, -d / 2, Math.PI, 0, 7);
@@ -932,7 +904,11 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       for (const load of loadDraws.values()) for (const mesh of [...load.children]) if (mesh.name.startsWith('haul-piece:')) haul.release(mesh);
       haul.dispose();
       for (const geometry of geometries) geometry.dispose();
-      for (const material of Object.values(materials)) { material.map?.dispose?.(); material.dispose(); }
+      for (const material of Object.values(materials)) {
+        // Zinc maps are cached with the hens' other shared paintings.
+        if (material.map !== tinSurface.map) material.map?.dispose?.();
+        material.dispose();
+      }
       for (const mesh of [pegs, ropes, stakes, flags, stack, panels, posts, marks, crateSlats, tops]) mesh.dispose();
       for (const drawn of henDraws) drawn?.dispose();
     },

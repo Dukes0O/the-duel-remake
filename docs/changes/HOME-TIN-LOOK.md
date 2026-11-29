@@ -1,0 +1,13 @@
+# HOME-TIN-LOOK — 28 November 2026
+- Shared code-made zinc/rust and linear normal maps replace striped tin; closed 76 mm overlaps, dents and bent corners retain the timber braces.
+- Two visual passes; final 329,624-byte sheet and review in `docs/board/looks/home-ground/tin-round-1*`. Tower's imported skin remains separate; Claude's verdict/follow-up is due.
+- Checked `3252b2715` plus final worktree: ground look blob `db59ba4ddd5a0102e15daf56e8330ba7a2513471`, hens look blob `34eda8be4ccd592bcf02f1f960d59e71393eb756`.
+- `node tools/run-tests.mjs --jobs 2 --filter core --filter test-replays --filter test-combat-replays --filter test-world-composition --filter test-home-ground --filter test-home-hens-look`: 6 passed, 0 failed, 133.31 s.
+- Core 804; Home Ground 5,857; replay fingerprints 306; combat fingerprints 12; world composition 65. Shared coop sizes/poses/budgets pass. No fingerprint regenerated.
+- `npm run build`: pass, 1,056 modules, 1.96 s; existing mixed-import/large-chunk warnings. No frame test for this hidden art round.
+- Chrome capture: 11 final views, port 48816, memory-only saves, no issues/warnings; headless, not a hand drive. No real saves accessed.
+- Independent code review: coop overlaps/corners and text encoding fixed, then confirmed; no remaining code findings.
+- Board 597 checks pass; placement passes after adding the requested exact JPG path; `git diff --check` passes.
+- Changed assertion: hygiene admits only `docs/board/looks/home-ground/tin-round-1.jpg`; size target unchanged. Claude's rule-18 review remains due under rule 23.
+- **Removed:** old tin paints, sawtooth fence ribs and separate building seam strips; temporary scenario, captures and build output recycled. No event or sound cue added.
+- Hidden `home-ground` stays dev. Board handed to Claude; no push, merge, release, save, pay or rule change. Cockpit sync stays with the Director's merge batch.

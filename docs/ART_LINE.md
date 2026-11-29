@@ -685,3 +685,14 @@ the game.
 - A narrow ditch needs an opening in the terrain mesh, with its own walls and floor. A dark plane over metre-spaced
   height samples reads as a stain. Exclude the opening before computing the top-face normals; do not count the skirt
   triangles as top faces after removing cells (HOME-GROUND-FIX-C).
+
+### Corrugated iron without painted stripes (HOME-TIN-LOOK, 28 November 2026)
+
+- Put rounded ribs in a normal map with no colour-space conversion; keep zinc and rust in a separate colour map.
+  Strong alternating faces and warm colour multiplication made thin iron read as pale wooden pickets.
+- Set UV width from metres, so narrow doors and wide walls keep the same 76 mm pitch. Overlap sheets by one ridge;
+  rotating adjacent sheets or drawing separate dark seam strips can suggest gaps. Geometry needs only dents and bent edges.
+- Compare 3 m and 20 m in both daylight and settled dusk. Reduce excessive ridge highlights before adding more detail.
+  Break bottom rust into ragged patches; a continuous brown gradient reads as an artificial border.
+- Check the actual imported buildings too. Home Ground's tower comes from a GLB and does not inherit the shared helper;
+  naming an asset family does not prove all its members share a material. Record that boundary beside the pictures.

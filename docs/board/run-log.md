@@ -1883,3 +1883,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-10 (Codex Astra, laptop lane): level 2, the fence and the watchtower braced with timber (level-2.jpg passes)
 - Merge OPEN-SOUND (Codex Sol, laptop lane): the open Scablands' 79 cues registered as aliases of existing sounds behind story-choices; Claude listens next
 - Merge HOME-GROUND-9B (Codex Sol, laptop lane): Wren drives the Timber Road for him; Claude registered its two cues
+- Janitor HOME-TIN-LOOK, 28 November 2026: lane audit, 5,880 tracked files / 902.7 MiB; no proven-unused removal. Kept one 329,624-byte sheet. Build 771,278,379 bytes against advisory 250 MB target; targets unchanged. Recycled this run's captures, temporary scenario and builds; idle branches listed in STATUS, other lanes left alone.
