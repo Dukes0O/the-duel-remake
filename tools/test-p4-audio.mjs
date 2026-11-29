@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {HOME_CUES, HOME_CROPS, HOME_BUILDS, HOME_PIECES, HOME_BOX} from '../src/world/open/content/home-ground.js';
 import {TIMBER_CUES} from '../src/world/open/content/home-timber.js';
@@ -78,6 +78,28 @@ const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
 const HOME_BANK_CUES = new Set([...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES),
   ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
     .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
+// OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.
+// Exclude exactly this set from the old projection; both historical hashes stay unchanged.
+const OPEN_BANK_CUES = new Set();
+function readOpenCues(directory) {
+  for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    const file = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory);
+    if (entry.isDirectory()) readOpenCues(file);
+    else if (entry.name.endsWith('.js')) {
+      const text = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+      for (const match of text.matchAll(/['"](open\.[a-z][a-z.-]+)['"]/g)) OPEN_BANK_CUES.add(match[1]);
+    }
+  }
+}
+for (const path of ['../src/world/open/', '../src/world/jobs/', '../src/story/']) readOpenCues(new URL(path, import.meta.url));
+assert.deepEqual(Object.keys(SOUND_BANK).filter(id => id.startsWith('open.')).sort(), [...OPEN_BANK_CUES].sort(),
+  'every open-world event and story cue has a sound, with no unused registrations');
+for (const id of OPEN_BANK_CUES) {
+  const def = SOUND_BANK[id], original = SOUND_BANK[def.aliasOf];
+  assert.ok(original, `${id}: names an existing source cue`);
+  assert.deepEqual(def, {...original, aliasOf: def.aliasOf, flag: 'story-choices', limit: 1, loop: false,
+    volume: def.volume, bus: def.bus}, `${id}: keeps the source sound behind the story switch`);
+}
 const HOME_DRILL_CUES = {
   'home.drill.lower': 'drill-feed', 'home.drill.grind': 'drill-gravel', 'home.drill.rock': 'drill-rock',
   'home.drill.jam': 'drill-jam', 'home.drill.water': 'drill-water',
@@ -101,7 +123,7 @@ const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
 assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
+  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
 assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
@@ -549,4 +571,46 @@ for (const id of CUES) {
   for (const source of audio.context.sources) source.onended?.();
   assert.equal(audio.activeShots.size, 0, 'all Home Ground event sources release on end');
 }
-console.log('P4 and Home Ground audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');
+// OPEN-SOUND: use the production loader and scheduler with only story-choices enabled.
+// File reads are local and the audio device is in memory; player storage is never used.
+{
+  const audio = new EngineAudio({flags: {enabled: () => false}});
+  audio.context = new CueContext(); audio.master = audio.context.createGain();
+  audio.noiseBuffer = {duration: 2}; audio.muted = false;
+  for (const id of OPEN_BANK_CUES) assert.equal(audio._playCue(id), null, `${id}: silent with story-choices off`);
+  assert.equal(audio.context.sources.length, 0, 'disabled open-world events schedule nothing');
+  const previousFetch = globalThis.fetch;
+  const requested = new Set();
+  audio.context.decodeAudioData = async bytes => {
+    assert.ok(bytes.byteLength > 0, 'a recorded alias loads real asset bytes');
+    return {duration: 1};
+  };
+  globalThis.fetch = async url => {
+    requested.add(url);
+    const bytes = readFileSync(new URL('../public' + url, import.meta.url));
+    return {ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)};
+  };
+  try {
+    audio.flags = {enabled: name => name === 'story-choices'};
+    await audio._loadCueBuffers();
+    for (const id of OPEN_BANK_CUES) {
+      const def = SOUND_BANK[id], files = def.files ?? (def.file ? [def.file] : []);
+      for (const file of files) {
+        assert.ok(requested.has('/assets/audio/' + file), `${id}: loader admits the alias without its donor switch`);
+        const credits = catalog.sounds.filter(row => row.cue === def.aliasOf ||
+          JSON.stringify(row.runtime ?? null).includes('public/assets/audio/' + file));
+        assert.ok(credits.length, `${id}: existing recording has catalog credits`);
+        for (const row of credits) {
+          for (const field of ['author', 'license', 'processing']) assert.ok(row[field], `${id}: source ${field}`);
+        }
+      }
+      if (files.length) assert.ok(audio.cueBuffers[id], `${id}: real loader delivered its recording`);
+      const before = audio.context.sources.length;
+      assert.ok(audio._playCue(id), `${id}: schedules an audible native voice with story-choices alone`);
+      assert.ok(audio.context.sources.length > before, `${id}: has playable layers or PCM`);
+    }
+    for (const source of audio.context.sources) source.onended?.();
+    assert.equal(audio.activeShots.size, 0, 'all open-world event sources release on end');
+  } finally { globalThis.fetch = previousFetch; }
+}
+console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');

@@ -1881,3 +1881,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-FIX-C (Codex Astra, laptop lane): the look and handling of steps 3 to 9 (fix-c.jpg passes)
 - Merge HOME-SOUND (Codex Sol, laptop lane): Home Ground's 85 cues registered (67 aliases, eight CC0 recordings, five tones); open-home-ground brought up to date by a helper (passes 3 of 3)
 - Merge HOME-GROUND-10 (Codex Astra, laptop lane): level 2, the fence and the watchtower braced with timber (level-2.jpg passes)
+- Merge OPEN-SOUND (Codex Sol, laptop lane): the open Scablands' 79 cues registered as aliases of existing sounds behind story-choices; Claude listens next
