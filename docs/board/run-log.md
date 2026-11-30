@@ -1918,3 +1918,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge SHIPS-SCENE (Codex Astra, laptop lane, rule 23): Deck Town's ships, lighthouse, pilot boat and lockup behind deck-town; outlines load only with the switch on
 - Merge STORY-TALK-LOOK (Codex Astra, laptop lane): story talk on riveted tin plates and radio voices on a salvaged radio set (Kyle's pick); answer tabs to round 2
 - Merge HOME-GROUND-13B (Codex Sol, laptop lane): the Iron Mule part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run (save version 22)
+- Janitor PREVIEW-STORY-START, 29 November 2026: read-only audit; no existing files removed or runtime assets added. Build 771,458,383 bytes against the advisory 250 MB target; targets unchanged. Recycled this lane's build, scratch and browser evidence. STATUS lists sizes and idle branches.
+- Merge PREVIEW-STORY-START (Codex Sol, laptop lane): the Preview's Start at the story button (Kyle, 29 November)
