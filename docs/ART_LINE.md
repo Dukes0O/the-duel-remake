@@ -7,6 +7,12 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+IRON-LINE-LOOK-4, 29 November: compare the complete material path before correcting dark concrete normals.
+The lake buttresses had outward normals but multiplied a dark aggregate photograph into their finish while the
+adjacent wall used an untextured finish. Sharing the wall material fixes that mismatch without changing the model.
+For a rotated portal, draw pours and vertical runoff in its own frame; keep a distinct shader cache key for that
+variant. Shallow pour steps must come from the same layout for drawing and collision, with broken-leaf clearance kept.
+
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.
 Keep rivets, rust and hazard paint out of the text area. Check both window sizes after the local fonts load.
