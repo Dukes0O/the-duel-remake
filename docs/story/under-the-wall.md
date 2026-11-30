@@ -110,7 +110,7 @@ two are later towns on the same rules, each with its own way of blending in (sec
 | Raiders who fly and burst | RACE-RAIDERS-FLY |
 | Nell's charge and her rules for a fuse | `docs/story/iron-mule.md`, `docs/story/the-notice-board.md` |
 
-**New:** the quarry and the town's ground; about thirty buildings, fourteen of them with rooms; forty people's routines
+**New:** the quarry and the town's ground; about thirty-one buildings, fifteen of them with rooms; forty people's routines
 and the named people's words; the rules of section 13; shops that buy as well as sell; the low trailer; the barn and
 its disguises; buildings that break in stages; the machine driven in the open; the town's crane; and the town changing
 between visits.

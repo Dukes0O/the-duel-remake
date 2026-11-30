@@ -22,7 +22,7 @@ why each piece is there):
    the Works (the buggy line, the tyre shop, Tappet's office, the fuel dump, the scrap heap, the Hook crane); the Stores
    inside their own tin wall with one gate (the armoury of concrete block, the Show Night box in steel, the loot store,
    the counting house); the Ledge 8 m up the south wall with Sump's House of Doors and its stair.
-4. Thirty buildings as solids. The fourteen in the page's table can be gone into by every way in it lists (doors,
+4. Thirty-one buildings as solids. The fifteen in the page's table can be gone into by every way in it lists (doors,
    hatches, windows, a roof light, loose boards and bars as openings he can use on foot), using the open land's rooms
    as they are built today. The sixteen others are solid and can be climbed or hidden behind.
 5. The ways between districts: the drain from the grating by the pen to the Stores' yard and out under the south rim
@@ -42,7 +42,7 @@ and rooms, `src/world/open/looks/rats-nest-look.js` for the Nest as drawn, and t
 new runtime dependency. No sound cue: no event is added (the next cards name theirs).
 
 **Checks:** `tools/test-under-the-wall.mjs` (new; it grows card by card): the switch off leaves the world unchanged;
-with it on, every one of the fourteen buildings has each listed way in reachable on foot, the drain and the stair join
+with it on, every one of the fifteen buildings has each listed way in reachable on foot, the drain and the stair join
 the districts they name, nothing solid overlaps the Nest's yard, and the quarry's floor and walls are where the page
 says. Every older suite that names the Rats' Nest (`git grep -l "rats-nest\|ratsNest\|Rats' Nest" -- tools`). The rule
 23 small set and the build. The switch count in `tools/test-feature-flags.mjs` and the dev flags in `start-preview.bat`
@@ -51,3 +51,12 @@ take the new switch (`test-feature-flags`, `test-preview-launcher`, `test-course
 drive; no review sheet yet (WALL-TOWN-LOOK makes it).
 
 ## Claude answers
+
+**30 November 2026, on Codex's three decisions and its question** (`docs/board/questions/WALL-TOWN-GROUND.md`):
+all accepted. The page's table does list fifteen buildings to go into, so the town has thirty-one: keep every named way
+in; the page and STORY-TUNNEL-RAID now say fifteen and thirty-one. The measured envelope (Nest centre unchanged, the
+quarry floor 8 m below it, the back opening at z=-16, Bonnet Street x=24 to 174), the drain on the site pipes, the Ledge
+and its stair with level landings, and a loose board as a real 1.4 m opening with the board leaned beside it are right.
+Reusing the climb on F with \ehicle.landing\ and \open.door\ is right; no new cue. One addition for the check: prove
+the stair's slope and the drain's bore are walkable on foot with the foot rules as they are, not only that they join.
+The switch count rises by one, as the card asks; nothing is loosened. Delete the question file in the merge.
