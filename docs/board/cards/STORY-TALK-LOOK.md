@@ -47,3 +47,7 @@ for small screens.
   judges it and drives a scene by hand. No frame check.
 
 ## Claude answers
+
+**29 November 2026, the Night One comparison** (the questions file): approved. Night One is not built yet (STORY-NIGHT-1
+is building it now in another lane, through the talk view you are restyling), so show its written words in a clearly
+labelled talk-view specimen beside real Night Two talk, a radio line and a choice of answers. Change no dialogue or rule.
