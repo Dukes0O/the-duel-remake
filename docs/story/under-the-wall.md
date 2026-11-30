@@ -13,25 +13,24 @@ rules that make many stories. It follows `docs/story/five-cold-nights.md` sectio
 clouds, nothing shown that a person standing there would not know) and `docs/HOME_GROUND.md` (built by hand, a real
 clock, nothing he has is lost for good). Kyle and Gratian can overrule anything in it.
 
-## Questions for Kyle, each with the answer this page is built on
+## Kyle's answers (30 November 2026)
 
-1. **Is the Rats' Nest the front yard of a town?** The land has the Nest as a yard of fourteen Rats. A town with
-   streets, a market and a bar needs to be far bigger. Recommended, and written here: the Nest he has raided is only
-   the gate yard of **Ratchet**, the Road Rats' town in an old quarry behind it, with about forty people. Nobody from
-   outside has been further in than the yard. Mrs Vane's White Yard and the Ash Men's yard are later towns on the
-   same rules (section 22).
-2. **May he knock down people's homes?** The machine can go through anything that is not steel. Recommended, and
-   written here: yes, the game never forbids it. Everybody always gets out unhurt, the families remember it, and one
-   of them may knock at his own gate afterwards. The game does not reward it either.
-3. **Is this the boring machine's first job in the story?** Recommended: yes. `docs/MACHINES.md` gives her the Ridge
-   and the land beyond it; that stays her great work, and this gives Gratian a reason to own her sooner.
-4. **May Sump be dealt with?** By a deal when he is caught, or by terms when Sump gives in to the machine.
-   Recommended: yes. Gratian likes the raids at his fence, so peace is always his to refuse.
-5. **Who pays the Rats?** One find is Sump's account book, which could show that the water company pays him by the
-   raid. That is the story's direction and waits for Kyle. Recommended: yes. Until then the book shows only who pays
-   his road toll.
-6. **What do the stolen fireworks do on Show Night?** Recommended: each crate he hands to the Bowl lights one finale
-   with his name read out. Gratian may have a better idea.
+Six questions stood here. Kyle agreed with the answers to the first five, and changed the sixth.
+
+1. **The Rats' Nest is the front yard of a town.** The Nest he has raided is only the gate yard of **Ratchet**, the
+   Road Rats' town in an old quarry behind it, with about forty people. Nobody from outside has been further in than
+   the yard. Mrs Vane's White Yard and the Ash Men's yard are later towns on the same rules (section 22).
+2. **He may knock down people's homes.** The machine can go through anything that is not steel, and the game never
+   forbids it. Everybody always gets out unhurt, the families remember it, and one of them may knock at his own gate
+   afterwards. The game does not reward it either.
+3. **This is the boring machine's first job in the story.** `docs/MACHINES.md` gives her the Ridge and the land
+   beyond it; that stays her great work, and this gives Gratian a reason to own her sooner.
+4. **Sump may be dealt with,** by a deal when the player is caught, or by terms when Sump gives in to the machine.
+   Gratian likes the raids at his fence, so peace is always his to refuse.
+5. **The water company pays the Rats.** Sump's account book shows that the company pays him by the raid.
+6. **The stolen fireworks make a fireworks night.** Kyle: "a fireworks night but without spelling anyone's name out.
+   just a great fireworks show." The crates he hands to the Bowl are fired on a Fireworks Night there. Nobody's name
+   is read out and nothing is written in the sky (section 20).
 
 ## 1. What it is
 
@@ -133,7 +132,7 @@ left, Auntie Solder raises it in fewer words (section 6).
 **The town can be visited before any of that.** The gate lets traders in by day (section 12). A player who drives up
 with eggs to sell, out of curiosity, finds a market. The tunnel is how he gets past the market.
 
-**What the raid needs from the mission board** (the Director designs the board; this is all the raid asks of it).
+**What the raid needs from the mission board** (`docs/MISSION_BOARD.md`; this is all the raid asks of it).
 
 - One note, kind Raid, pinned when the conditions above are true and Finch or Auntie Solder has spoken:
 
@@ -833,7 +832,7 @@ his own door. Or he may leave them.
 | Where | What | What it does |
 | --- | --- | --- |
 | Sump's shack | A map of the roads with rings drawn on it | Sump's Gate and the Pocket go on his map |
-| The counting house | The account book | Mr Pell can read it, if he has a desk. *(Question 5.)* |
+| The counting house | The account book | Mr Pell can read it, if he has a desk. It shows that the water company pays Sump by the raid: a date, a camp and a sum on every line, and his own fence is among the camps |
 | The Rattlings' den | A chalk drawing of his own tower, with words under it: DO NOT RAID. IT BITES | Nothing. He knows what the children think |
 | The bar's cellar | A blocked-up arch with daylight round its edge | The fourth line |
 | The roof of the box | A hatch, rusted but not locked | A way in from above, out of every lamp |
@@ -1353,13 +1352,33 @@ Tied back, if Sump once waved a pumpkin through his own gate (section 10):
 
 | Thing | On his ground | Elsewhere |
 | --- | --- | --- |
-| **Fireworks,** counted in crates in his shed | Six shells to a crate for the Whistler | One crate to the Bowl lights a Show Night finale with his name read out (question 6). One to Moss, and Tin Town fires a rocket whenever there is news for him. One to Dot lights the next Market Day. A crate carried on any raid of his own is a signal his friends can see from anywhere |
+| **Fireworks,** counted in crates in his shed | Six shells to a crate for the Whistler | Crates handed to the Bowl are fired on a Fireworks Night (below). One to Moss, and Tin Town fires a rocket whenever there is news for him. One to Dot lights the next Market Day. A crate carried on any raid of his own is a signal his friends can see from anywhere |
 | **The Whistler** | Stands on his watchtower beside the launcher. Its shells do no harm to a fence. A raider within six metres of a burst is thrown, and the bikes behind turn for home one step sooner | Rides on the flatbed on raids of his own and on the Timber Road |
 | **Rockets** | Each crate is six more in the tower's rack | |
 | **A Rat's bike or buggy** | A fast errand bike: half the time to Tin Town and back | On it, near Ratchet, he is taken for one of them from a distance |
 | **A camp's crate** from the loot store | | Carried to the camp whose mark is burnt into it, it raises that camp's word a step. Marigold's cart and glass raise the Glasshouse's by two |
 | **Naked Neck hens** | A new breed in his coop, about three eggs a real day | |
 | **His own panels and eggs** | Back where they belong | |
+
+**Fireworks Night at the Bowl** (Kyle, 30 November 2026: "just a great fireworks show"). The fireworks were the
+Bowl's own, so the Bowl fires them. On the first Show Night after he has handed over a crate, the last event of the
+night is followed by the fireworks.
+
+- **How long.** One crate is forty seconds of show. Every crate he has handed over since the last Fireworks Night is
+  fired, up to twelve crates, which is eight minutes. Crates past twelve wait for the next one.
+- **What goes up.** Each crate holds one kind of shell, and the stencil on its lid says which: whistlers, willows,
+  rings, crackle, tall gold fountains along the Bowl's rim, and the big ones that are felt in the chest. A show of
+  many crates is built from what was in them, small to large, and ends with everything left fired together.
+- **Nobody's name.** Nothing is read out about him and nothing is written in the sky. Big Mo, the Bowl's
+  announcer, says one thing before the first shell:
+
+> **Big Mo:** These went missing from this Bowl a long time ago. Tonight they are home. Look up.
+
+- **Where he watches.** From his place in the stands, from the roof of his truck in the Bowl's yard, or from his own
+  watchtower: the show is seen from anywhere in the Scablands, and Ratchet sees it too. He may leave at any moment.
+- **What it pays.** Nothing. It is a show. People who were there speak of it for a week: Moss, Dot and Auntie Solder
+  each have a line about it, and none of them says who brought the fireworks home unless he told them.
+- **Sound:** `wall.night`, the box's cue (`raider.fireworks`) in the open air, with the crowd under it.
 
 **What the town does next.** It depends on what he did, and on nothing else.
 
@@ -1414,13 +1433,13 @@ Tied back, if Sump once waved a pumpkin through his own gate (section 10):
 | **Dune, Dace, Tally** (the crew; Dace goes looking; The stranded hauler) | The three scouts, each only there if that story left them so |
 | **Lug and Gasket** (Market day) | A Rat who was sold a fan belt, and a tinker who was asked to the market, each know him inside |
 | **Sump's toll** (A toll on the Mall Road) | The pumpkin. The same Sump at the pole, in the pen and under the tablecloth |
-| **Mr Pell** (the Iron Mule) | Reads Sump's account book |
+| **Mr Pell** (the Iron Mule) | Reads Sump's account book, and finds the water company in it |
 | **Captain Imre** (The Deeds, the Filter House) | His carts take the spoil. His watch calls the chase. Deck Town is a place to run to |
 | **Five Cold Nights** | "You know the Wash" is a place to run to |
 | **Home Ground** | Every power food has a use inside. His eggs are his trade. His own defences can end the chase. Naked Necks, Lug and a family may come to live with him. What he sells the town comes back at his fence |
 | **Slack** (The runaway) | Brings word home if the player is caught |
 | **Nell and Odessa** | The charges and their rules. The haul's numbers and the machine's |
-| **Show Night** | The stolen fireworks go home to the Bowl |
+| **Show Night** | The stolen fireworks go home to the Bowl, and are fired there on a Fireworks Night |
 
 **The rule that keeps it from tangling** is Five Cold Nights' own: it can be played alone. For every crossing above
 the page says what happens when that person is not there.
@@ -1481,6 +1500,7 @@ has the sound.
 | `wall.cloth` | Sump's tablecloth | The bell stops. That is the cue |
 | `wall.taken` | The pen's gate | Alias of `open.taken` |
 | `wall.deal` | A hand shaken | Alias of `open.ransom.paid` |
+| `wall.night` | Fireworks Night at the Bowl | `raider.fireworks`, many, in the open air, over the Bowl's crowd |
 
 **What is saved.** One record for the town, in the open record beside his home, written only with the feature's
 switch on:
@@ -1536,8 +1556,8 @@ chase is one thing, the furnace truck. Havoc there meets a furnace on wheels, an
 
 **This is a feature of many cards over several weeks,** not a mission. It is cut so that the first slice is already a
 free place to be, and every later slice adds a way of playing in it. All cards stay `backlog` until the mission board
-exists. Behind a new switch, `under-the-wall`, with `home-ground`. The cut, with what each card needs first, is in
-`docs/board/cards/STORY-TUNNEL-RAID.md`.
+(`docs/MISSION_BOARD.md`) is built. Behind a new switch, `under-the-wall`, with `home-ground`. The cut, with what each
+card needs first, is in `docs/board/cards/STORY-TUNNEL-RAID.md`.
 
 | Slice | What he can do when it is merged | Cards |
 | --- | --- | --- |

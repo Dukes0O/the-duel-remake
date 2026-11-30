@@ -73,6 +73,12 @@ potential of what the reward is. They wouldn't all be opening up at once either.
   the adversary's yard creating massive havoc. Maybe able to bore through the side wall and smash up and collapse
   buildings." And: "this is better, the idea gets proposed by someone and a scout is dispatched. a scout is a scout, not a
   builder. and the direction you're going with systems not scripts is exactly the right way."
+- Kyle, 30 November 2026, on the six questions at the top of `docs/story/under-the-wall.md`: he agreed with the first
+  five. The Rats' Nest is the front yard of Ratchet, a town of about forty. He may knock down people's homes; everybody
+  gets out, and it is never rewarded. This is the boring machine's first job in the story. Sump may be dealt with, and
+  peace is always the player's to refuse. Sump's account book shows the water company paying the Rats by the raid. On
+  the sixth, what the stolen fireworks do on Show Night: "a fireworks night but without spelling anyone's name out.
+  just a great fireworks show."
 
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs

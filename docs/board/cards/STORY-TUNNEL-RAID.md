@@ -54,12 +54,16 @@ in `docs/story/under-the-wall.md`. It is a feature, not a mission.
   against a bar on the screen: Kyle's ruling of 18 November is that he reads the world, not a number. A first slice
   that is the town by its front gate with a basket of eggs (chosen), against building the tunnel first: the town is
   the feature, and it is free from the first card.
-- **Six questions for Kyle** are at the top of the page, each with the answer the page is built on.
-- The mission board is the Director's. What this feature needs from it is the page's section 5.
+- **Kyle answered the six questions on 30 November 2026.** He agreed with the first five (Ratchet behind the Nest,
+  homes may come down, the boring machine's first job, Sump may be dealt with, the water company pays the Rats).
+  On the sixth: "a fireworks night but without spelling anyone's name out. just a great fireworks show." The
+  page's section 20 now has Fireworks Night at the Bowl.
+- The mission board is the Director's (`docs/MISSION_BOARD.md`). What this feature needs from it is the page's
+  section 5.
 
 ## The cut into build cards
 
-**Twenty-one cards in six slices, over several weeks.** All `backlog` until the mission board exists. Each is written
+**Twenty-one cards in six slices, over several weeks.** All `backlog` until the mission board is built. Each is written
 as its own card, in the form of `HOME-GROUND-13B.md`, when it is made ready; this table is what each will say and what
 it needs first. Behind a new switch `under-the-wall`, with `home-ground`. Cards marked *save* add to the town's record
 and keep the lane tier and one independent review; the others run rule 23's small set. Claude plays each slice by
@@ -93,7 +97,7 @@ hand before the next begins, and Kyle and Gratian try slice 1 before slice 3 is 
 | 19 | **WALL-TABLECLOTH** *(save)* | Sol | Sump's parley, the five things he may name, Spanner's list, peace, and Sump on his own roof | 18, 7 |
 | | **Slice 6. The town answers** | | | |
 | 20 | **WALL-AFTER** *(save)* | Sol | Section 20: what the town does next in each case, mending a stage a visit, steel plate, the family at his gate, six bikes and the machine, every line that ties a thing back | 19, 16 |
-| 21 | **WALL-SPOILS** *(save)* | Sol | Fireworks counted in his shed, the Whistler on his tower and his flatbed, rockets, a Rat's bike or buggy as his own, Naked Necks, the camps' crates carried home, a crate to the Bowl. A Show Night finale's pay goes to the Show Night card and its review | 20 |
+| 21 | **WALL-SPOILS** *(save)* | Sol | Fireworks counted in his shed, the Whistler on his tower and his flatbed, rockets, a Rat's bike or buggy as his own, Naked Necks, the camps' crates carried home, crates to the Bowl and the Fireworks Night they make there (no pay, and nobody's name) | 20 |
 
 **Checks each card will name,** in brief: a suite by behaviour for its own rules (`tools/test-under-the-wall.mjs`,
 grown card by card), with the rules proved without driving (a person's three questions, the lamps, a price, a
@@ -102,5 +106,5 @@ plan, the borer, the pen or the home raid rule; the world's signature unmoved wi
 the haul, the bore, the chase and the cab's cage (about six in ten with no preparation); a frame check of the Market
 by day with its people, before the switch is turned on.
 
-**Still owed on this card:** Kyle's answers to the six questions; the White Yard and the Ash Men's yard designed in
+**Still owed on this card:** the White Yard and the Ash Men's yard designed in
 full on the same rules once Ratchet has been played. `docs/story/under-the-wall.md` is the page that outlives the card.
