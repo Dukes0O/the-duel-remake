@@ -889,7 +889,7 @@ export class App {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
     this._refreshPlayer();
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night1Job(this.seed, {dotFriend: savedLedger(this.profile)?.words.dot === 'Friendly' || this.profile.town?.facts?.dotRebuilt === true})});
+      job: night1Job(this.seed, {dotFriend: ['Friendly', 'Sworn'].includes(savedLedger(this.profile)?.words.dot)})});
   }
   startNight2() {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;

@@ -101,5 +101,7 @@
 .world-hud-home-keys p{margin:0 0 5px}
 .world-map-open .world-hud-home-progress,.world-map-open .world-hud-home-keys{display:none}
 
-.world-hud-ember-dots {display:block; color:#ffb36a; font-size:18px; letter-spacing:3px; text-shadow:0 0 8px #e74b20;}
+.world-hud-ember-dots {display:block; grid-column:1 / -1; grid-row:1; text-align:center; color:#ffb36a; font-size:18px; letter-spacing:3px; text-shadow:0 0 8px #e74b20;}
 .world-hud-ember-dots[hidden] {display:none;}
+
+.world-hud-ember-dots .is-grey {color:#54534f; text-shadow:none;}

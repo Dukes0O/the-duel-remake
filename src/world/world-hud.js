@@ -604,6 +604,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const prompt = root.querySelector('.world-hud-prompt'), progress = root.querySelector('.world-hud-progress');
   const truckBar = root.querySelector('.world-hud-truck'), truckLabel = truckBar.querySelector('span'), truckMeter = truckBar.querySelector('progress');
   const emberDots = root.querySelector('.world-hud-ember-dots');
+  const emberDotNodes = Array.from({length: 6}, () => {const dot = doc.createElement('span'); dot.textContent = '\u25cf'; emberDots.append(dot); return dot;});
   const emberGauge = root.querySelector('.world-hud-ember'), emberBar = emberGauge.querySelector('i'), emberNote = emberGauge.querySelector('em'), emberLabel = emberGauge.querySelector('b');
   const brazierPointer = root.querySelector('.world-hud-brazier-arrow'), brazierDirection = brazierPointer.querySelector('i'), brazierDistance = brazierPointer.querySelector('span');
   let lastJolts = 0;
@@ -707,7 +708,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (model.brand) drawBrandGauge(model.brand, emberGauge, emberBar, emberLabel, emberNote);
       emberDots.hidden = model.ember?.lumps === undefined;
       if (!emberDots.hidden) {
-        emberDots.textContent = Array.from({length: 6}, (_, i) => i < model.ember.lumps ? '\u25cf' : '\u25cb').join(' ');
+        emberDotNodes.forEach((dot, i) => dot.classList.toggle('is-grey', i >= model.ember.lumps));
         emberDots.setAttribute('aria-label', model.ember.lumps + ' red lumps left');
       }
       if (model.ember) {
