@@ -14,6 +14,9 @@ import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
+import {setScablandsDeckTown} from '../../world/scablands-ground.js';
+import {shipsSceneState} from '../../world/ships-layout.js';
+import {shipsSolids} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
@@ -377,6 +380,16 @@ function syncIronLine(duel, worldJob) {
   worldJob.ironLine = {...next, solidsReady: true};
 }
 
+function syncDeckTown(duel, worldJob) {
+  if (!worldJob.deckTown) return;
+  const next = shipsSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
+  if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.solidGrid.setOpenSolids('deck-town', shipsSolids(next));
+  }
+  worldJob.deckTown = {...next, solidsReady: true};
+}
+
 export function initializeWorldJob(duel, definition) {
   const state = duel.state, arena = state.arena;
   const worldJob = arena?.worldJob;
@@ -384,6 +397,9 @@ export function initializeWorldJob(duel, definition) {
   const ironEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('iron-line')===true;
   setScablandsIronLine(ironEnabled);
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
+  const shipsEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('deck-town')===true;
+  setScablandsDeckTown(shipsEnabled);
+  if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed);
     endSiteGround.set(worldJob, release);
@@ -491,6 +507,7 @@ export function initializeWorldJob(duel, definition) {
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
   }
   syncIronLine(duel, worldJob);
+  syncDeckTown(duel, worldJob);
   return true;
 }
 
@@ -517,6 +534,7 @@ export function cleanupWorldJobLoan(duel) {
   const worldJob = duel.state.arena?.mode === 'world-job' ? duel.state.arena.worldJob : null;
   if (!worldJob || !Array.isArray(worldJob.originalWeaponLoadout)) return false;
   if(worldJob.ironLine)setScablandsIronLine(false);
+  if(worldJob.deckTown)setScablandsDeckTown(false);
   if (worldJob.open) worldJob.open = abandonOpenMission(worldJob.open);
   endSiteGround.get(worldJob)?.();
   endSiteGround.delete(worldJob);
@@ -2243,6 +2261,7 @@ export function stepWorldJob(duel, dt) {
     contact, waveCleared: worldJob.clearedWaves};
   const previousStep = worldJob.job.stepIndex;
   syncIronLine(duel, worldJob);
+  syncDeckTown(duel, worldJob);
   const previousStepState = worldJob.job.stepState;
   // OPEN-SHARED: the open land's parts run beside the job's own step, and the step may read what they left.
   // OPEN-CHECKPOINTS: pass the road state to the part and deliver the fight's result on the next tick.
@@ -2315,7 +2334,7 @@ export function stepWorldJob(duel, dt) {
     worldJob.open = openStep.open;
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
-    view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave,
+    view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,
       ...(checkpointsEnabled && openRoam && {lightsLadder: worldJob.open.world.ledger.made.includes('way/patience-ladder')})};
   }
   const next = stepJob(worldJob.job, view, dt);
@@ -2470,7 +2489,7 @@ export function stepWorldJob(duel, dt) {
       if(event.ladderId)Object.assign(state.fighter,{airHeight:0,verticalSpeed:0});
     }
     if(event.type==='deckGround'&&state.fighter)putFighterOnGround(duel,state.fighter,event.position);
-    if((currentStep?.climbs || view.open?.lightsLadder)&&DECK_CUES[event.type])duel.emit({arenaTell:{id:'deck-climb', targetId:'player', seconds:0,
+    if((currentStep?.climbs || view.open?.lightsLadder || view.open?.deckTown)&&DECK_CUES[event.type])duel.emit({arenaTell:{id:'deck-climb', targetId:'player', seconds:0,
       cue:DECK_CUES[event.type], position:state.fighter ? {x:state.fighter.x, y:state.fighter.y, z:state.fighter.z} : {...point}}});
     if (event.type === 'done') {
       if (currentStep?.arrivalHold) {

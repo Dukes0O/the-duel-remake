@@ -7,7 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from './scablands.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablandsGroundEdit, getScablandsOpenMarks, getScablandsTownLayout,
-  onScablandsOpenMarksChanged, getScablandsSiteInteriors, getScablandsIronLine} from './scablands-ground.js';
+  onScablandsOpenMarksChanged, getScablandsSiteInteriors, getScablandsIronLine, getScablandsDeckTown} from './scablands-ground.js';
 import {IRON_GROUND_PATCHES} from './iron-line-layout.js';
 import {pipeMouths} from './open/pipe-rule.js';
 import {createGroundView} from './ground-view.js';
@@ -517,6 +517,7 @@ export function createScablandsScene(course,options={}){
   let yard=null;
   let retired=false;
   let ironLine=null;
+  let deckTown=null;
   let townDraw=null,townRoads=null,townRoadMaterial=null,townLife=null,townFx=null,townArt=null,townArtLibrary=null,townArtReplan=null,townLifeClock=0,townOutposts=null,townVane=null,townSeconds=0,lifeTown=null,lifeFireKey='';
   let whites=createTheWhitesScene({openMarks,loadAsset});
   if(whites)group.add(whites.group);
@@ -899,6 +900,11 @@ export function createScablandsScene(course,options={}){
         groundMaterial:groundLook.apply(new THREE.MeshStandardMaterial({color:0x76624b,roughness:1}))});
       group.add(ironLine.group);await ironLine.ready;
     }
+    if(getScablandsDeckTown()&&!retired){
+      const {createShipsScene}=await import('./ships-scene.js');
+      if(retired)return false;
+      deckTown=createShipsScene({loadAsset});group.add(deckTown.group);await deckTown.ready;
+    }
     group.userData.assetStatus='ready';return true;
   })().catch(error=>{if(!retired){group.userData.assetStatus='failed';group.userData.loadErrors.push(String(error?.message||error));
     console.error('Scablands art did not load:',String(error?.message||error));}return false;});
@@ -983,6 +989,7 @@ export function createScablandsScene(course,options={}){
       if(things)things.setFallen(course.fallenFenceIds);
       if(locate(state)){
         ironLine?.update(worldJob?.ironLine,here,presentationDt);
+        deckTown?.update(worldJob?.deckTown,here,presentationDt);
         placeNearGround(here.x,here.z);things?.update(here.x,here.z,worldJob?.open?.parts.sites?.clearings);tracks?.update(here.x,here.z);
         nearTinTown=within(tinTownPlace);nearWell=within(everburnPlace);
         tinTownGate.visible=tinTownShacks.visible=chimneySmoke.group.visible=forge.group.visible=nearTinTown;
@@ -1233,6 +1240,7 @@ export function createScablandsScene(course,options={}){
   function dispose(){
     if(retired)return;retired=true;
     ironLine?.dispose();ironLine=null;
+    deckTown?.dispose();deckTown=null;
     if(yard){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});

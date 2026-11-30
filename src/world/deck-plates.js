@@ -81,7 +81,12 @@ export const DECK_CUES = Object.freeze({climbed: 'vehicle.landing', climbedDown:
 // Where the lighthouse lamp burns: in the lamp room, two metres over its floor. The night storm's beam sweeps from here.
 export const LIGHTHOUSE_LAMP = Object.freeze({x: LIGHTHOUSE.x, y: 26, z: LIGHTHOUSE.z});
 
-const plateById = new Map([...DECK_PLATES, ...WHITES_DECKS].map(item => [item.id, item]));
+export const OPEN_DECK_PLATES = Object.freeze(DECK_PLATES.map(row => Object.freeze({...row,
+  id: whitesId(row.id), structure: whitesId(row.structure), outline: row.outline.map(whitesPoint)})));
+export const OPEN_DECK_LADDERS = Object.freeze(DECK_LADDERS.map(row => Object.freeze({...row,
+  id: whitesId(row.id), structure: whitesId(row.structure), from: row.from === 'ground' ? 'ground' : whitesId(row.from),
+  to: whitesId(row.to), foot: whitesPoint(row.foot), top: whitesPoint(row.top)})));
+const plateById = new Map([...DECK_PLATES, ...OPEN_DECK_PLATES].map(item => [item.id, item]));
 export const deckPlate = id => plateById.get(id) ?? null;
 
 // Even-odd test of a point against a closed outline.
@@ -111,7 +116,7 @@ export function plateForPlace(place, plates = DECK_PLATES) {
 // Where the fighter lands after falling from a plate: the foot of the ladder from the ground up that ship.
 export function groundBeside(plateId) {
   const structure = deckPlate(plateId)?.structure;
-  return (structure === WHITES_LADDER.structure ? WHITES_LADDER :
+  return (structure?.startsWith('whites-') ? OPEN_DECK_LADDERS.find(item => item.structure === structure && item.from === 'ground') :
     DECK_LADDERS.find(item => item.structure === structure && item.from === 'ground'))?.foot ?? null;
 }
 
