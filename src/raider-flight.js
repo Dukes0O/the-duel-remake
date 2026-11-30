@@ -90,8 +90,9 @@ function poseAt(duel, flight, age) {
 export function stepRaiderFlights(duel, dt) {
   if (!(dt > 0)) return;
   const combat = duel.state.combat;
-  if (!combat) return;
-  for (const flight of combat.raiderFlights ?? []) {
+  // A race in which no raider has flown keeps the state it had before raider-flight (the replay fingerprints).
+  if (!combat?.raiderFlights) return;
+  for (const flight of combat.raiderFlights) {
     if (flight.finished) continue;
     const end = flight.fireworks ? flight.duration / 2 : flight.duration + .5;
     flight.age += dt;
@@ -125,7 +126,7 @@ export function stepRaiderFlights(duel, dt) {
       delete flight.figure.flightPose;
     }
   }
-  combat.raiderFlights = (combat.raiderFlights ?? []).filter(flight => flight.fireworks
+  combat.raiderFlights = combat.raiderFlights.filter(flight => flight.fireworks
     ? flight.fired < flight.shells.length : true);
   // All particle positions and fading are simulation-owned, including on replay.
   for (const b of combat.bursts ?? []) if (b.kind === 'raider-fireworks') for (const star of b.stars) {
