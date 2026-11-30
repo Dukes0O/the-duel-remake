@@ -88,7 +88,9 @@ export function vanePeopleRows(world, view, rows) {
     const point = {x: at.x + Math.sin(at.yaw) * (2.5 + index * .9), z: at.z + Math.cos(at.yaw) * (2.5 + index * .9)};
     return {...row, vaneQueue: true, routine: {day: {kind: 'post', at: townPlace(point), task: 'stand'}}};
   });
-  if (vaneStanding(home) && home.vane.closed == null) next.push({id: 'vane-attendant', figure: 'walker-3', position: {...at}, talk: 'home-vane/seller'});
+  if (vaneStanding(home) && home.vane.closed == null) next.push({id: 'vane-attendant', figure: 'walker-3',
+    position: {x: at.x - Math.cos(at.yaw) * .6 + Math.sin(at.yaw) * .55,
+      z: at.z + Math.sin(at.yaw) * .6 + Math.cos(at.yaw) * .55}, elevation: .18, yaw: at.yaw, talk: 'home-vane/seller'});
   if (home.vane.note.posted === home.raids.sittings) {
     const b = homeBounds(home);
     const corners = [groundPoint(b.i0 - 2, b.j0 - 2), groundPoint(b.i1 + 2, b.j0 - 2), groundPoint(b.i1 + 2, b.j1 + 2), groundPoint(b.i0 - 2, b.j1 + 2),
@@ -101,7 +103,8 @@ export function vanePeopleRows(world, view, rows) {
 export function vaneTalk(id, world) {
   const home = world.open.home;
   const lines = id === 'home-vane/crisp' ? [W.crisp] : id === 'home-vane/seller' ? [W.seller] :
-    id === 'auntie-solder' && home?.vane?.bottle === 'carried' ? [W.tested, W.price, W.supply, W.plan] : null;
+    id === 'auntie-solder' && home?.vane?.bottle === 'carried' ? [W.tested, W.price, W.supply,
+      home.filter.clean !== null ? W.cleanPlan : W.plan] : null;
   if (!lines) return null;
   return {id: 'home-vane/' + id, scene: {id: 'home-vane/' + id, title: id === 'auntie-solder' ? 'Auntie Solder' :
     id.endsWith('crisp') ? 'Mr Crisp' : 'Vane Water', lines: lines.map(words => ({speaker: id === 'auntie-solder' ? id : id.endsWith('crisp') ? 'mr-crisp' : 'vane-attendant', words})),

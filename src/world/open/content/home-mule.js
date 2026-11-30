@@ -1,7 +1,7 @@
 // HOME-GROUND-13. The merged railway owns the places; the older story's coordinates do not.
 import {LAND} from '../../scablands-names.js';
 import {ironLineTerrainHeightAt} from '../../iron-line-layout.js';
-import {IRON_LINE, IRON_RAIL_GATE_SPUR} from '../../iron-line.js';
+import {IRON_LINE, IRON_RAIL_GATE_SPUR, nearestIronLineDistance, sampleIronLine} from '../../iron-line.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {IRON_CAPTIONS} from '../../../story/iron-lines.js';
 import {newMuleTwo, readableMuleTwo} from './home-mule-two.js';
@@ -10,6 +10,10 @@ const ground = (id, point, radius = 3) => Object.freeze({id, radius,
   position: Object.freeze({x: point.x, y: ironLineTerrainHeightAt(point.x, point.z, scablandsSurfaceHeightAt(point.x, point.z)), z: point.z})});
 const rail = id => IRON_LINE.find(p => p.id === id).position;
 export const MULE_HALT = ground('rail-halt', rail('rail-halt'), 16);
+const haltHeading = sampleIronLine(IRON_LINE, nearestIronLineDistance(IRON_LINE, MULE_HALT.position).metres).heading;
+// The east platform stays clear of the existing radio mast west of the rails.
+export const MULE_PLATFORM = Object.freeze({x: MULE_HALT.position.x - Math.cos(haltHeading) * 5.5,
+  z: MULE_HALT.position.z + Math.sin(haltHeading) * 5.5, heading: haltHeading});
 export const MULE_SWITCHES = Object.freeze([[-8, -60], [-24, -8], [-35, 44]].map(([x, z], n) =>
   Object.freeze({...ground('mule-switch-' + (n + 1), LAND.at('iron-line', x, z)), action: 'use', hint: 'story.iron.1.switch' + (n + 1)})));
 export const MULE_PLACES = Object.freeze({halt: MULE_HALT,
@@ -26,7 +30,7 @@ export const MULE_WORDS = Object.freeze({
   log: 'Three nights in five, full going out, empty coming back. Nobody pays to fill her.',
   left: "Out full again. I've stopped expecting anyone to mind.",
   work: 'Bring 300 kilograms of steel rods from the Tin Town stack in your flatbed. Rook and Wren need one real hour at the Halt to mend the points.',
-  ways: 'You can mend the points and throw the three switches on a Mule night. Or tell Odessa in Tin Town. Or leave the line alone. Nobody has to choose at a desk.',
+  ways: 'You can mend the points and throw the three switches on a Mule night. Or tell Odessa in Tin Town. Or leave the line alone. Sit a while. Watch her pass before you make up your mind.',
   told: 'We will put a barricade on the bridge. Come and watch tonight if you want to see what she carries.',
   broken: 'The Mule smashes through the barricade. Mr Crisp drops the last wagon as he flees. Tin Town watches the line from now on.',
   pell: 'Drive me to a spare hut on your ground if you have a desk for me. Or take me to Auntie Solder in Tin Town. I can work in either place.',

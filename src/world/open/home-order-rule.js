@@ -24,7 +24,7 @@ export function orderPersonAvailable(world, from) {
   const id = from === 'marigold' ? 'growers' : from;
   return !HOME_FOLK.some(row => row.id === id) || homeFolkOffer(world, id);
 }
-// Requests fit within two days' output. Scrap is gathered in the land, with a small fixed load of up to 20.
+// Requests fit within two days' output. Scrap is payment, never a requested good.
 export function orderCapacity(home) {
   const eggs = breed => Math.floor(home.hens.filter(breed).reduce((n, hen) => n + 172800 / layInterval(hen.breed), 0));
   const beds = id => home.beds.filter(row => (row.crop === id || home.seeds[id] > 0) && cropWaterSeconds(home, row, false, 1) > 0).length;
@@ -36,18 +36,18 @@ function makeOrder(world, home, slot, at, used) {
   const rng = makeRng(world.seed ^ Math.imul(slot + 1, 0x6f726465) ^ Math.floor((at ?? 0) * 1000));
   const from = rng.pick(Object.keys(HOME_ORDERS).filter(id => !used.includes(id) && orderPersonAvailable(world, id)));
   const capacity = orderCapacity(home);
-  // Produce gets three tickets for each scrap ticket once the ground can make it.
-  const goods = Object.keys(capacity).filter(id => capacity[id] > 0).flatMap(id => Array(id === 'scrap' ? 1 : 3).fill(id));
-  const wants = rng.pick(goods), max = Math.min(capacity[wants], wants === 'scrap' ? 20 : wants === 'eggs' ? 12 : 6);
+  const goods = Object.keys(capacity).filter(id => id !== 'scrap' && capacity[id] > 0);
+  // The first hens may not have arrived yet. A single egg request can wait for them.
+  const wants = rng.pick(goods.length ? goods : ['eggs']), max = Math.max(1, Math.min(capacity[wants], wants === 'eggs' ? 12 : 6));
   const amount = rng.int(1, max);
-  return {from, wants, count: amount, pays: wants === 'scrap' ? amount + rng.int(2, 6) : amount * (wants === 'darkEggs' ? 3 : 2),
+  return {from, wants, count: amount, pays: amount * (wants === 'darkEggs' ? 3 : 2),
     word: rng.chance(1 / 5)};
 }
 export function postHomeOrders(world, home, moment) {
   const orders = [...home.orders], filled = [...home.filled];
   for (let slot = 0; slot < 3; slot++) {
     const old = orders[slot], at = filled[slot];
-    if (old && orderPersonAvailable(world, old.from) && (at === null || moment === null || moment < at + ORDER_WAIT)) continue;
+    if (old && old.wants !== 'scrap' && orderPersonAvailable(world, old.from) && (at === null || moment === null || moment < at + ORDER_WAIT)) continue;
     orders[slot] = makeOrder(world, home, slot, old ? at ?? moment : 0,
       orders.filter((_, index) => index !== slot).map(row => row.from));
     filled[slot] = null;

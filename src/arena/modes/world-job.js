@@ -1898,6 +1898,7 @@ function syncOpenPeople(worldJob) {
 
 function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}) {
   const {job} = worldJob;
+  if (duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true) scene = {...scene, walking: true};
   const talk = {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
   const steps = job.steps.slice();
   // A talk on the radio (OPEN-THREADS: the questions home from a burned camp) has a speaker who is not standing here:

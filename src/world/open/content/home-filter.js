@@ -8,7 +8,7 @@ export const FILTER_PLACES = Object.freeze({shore: LAND.at('ships-in-sand', 180,
   wash: LAND.at('the-wash', 0, 65), penny: LAND.at('dead-mall', 42, 10), auntie: LAND.at('tin-town', 26.25, 8.375)});
 export const FILTER_WORDS = Object.freeze({
   plan: 'Three steps, and nothing clever. First, let the mud settle out in a tank. Then run the water slowly down through a metre of clean sand. Then a pinch of chlorine, so it stays clean in the pipes. It has worked for two hundred years.',
-  sources: 'Clean sand comes from the old shore past Ships in the Sand, where the sea washed it for ten thousand years. The Wash is closer, but its sand is full of mud. Salt for the chlorine, Deck Town has. Pipe, ask Mr Penny.',
+  sources: 'Clean sand comes from the old shore past Ships in the Sand, where the sea washed it for ten thousand years. The Wash is closer, but its sand is full of mud. Deck Town has salt for the chlorine. Ask Mr Penny for pipe.',
   torn: "Tearing it down hasn't made your water any cleaner. Come and see me.",
   forbid: 'Telling them not to buy is fine. Giving them something better to drink is finer. Come and see me.',
   standing: 'Auntie Solder wants to see you. She says bring your ears.',

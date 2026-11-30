@@ -790,3 +790,11 @@ the game.
   the job instruction can sit to its left. Capture the normal HUD too: hiding the mirror masked an overlap.
 - An open look's wind uses the renderer's presentation clock. Advancing the app's simulation, or passing a large
   dt to its HUD callback, does not advance that clock. Wait for the drawn state, then verify the record is unchanged.
+### People and landmarks at a shared place (HOME-GROUND-FIX-D, 30 November)
+
+- Give a counter attendant an explicit serving position and the kiosk floor's height. Check the actual loaded person
+  at Performance and High; a position in the middle can put the body behind the fridge or counter.
+- A new view part does not replace old scene props. The first Rail Halt platform stood through the existing radio
+  mast. Put the platform on the free side of the rails and move the signalman's routine with it.
+- Give a small map place one label. The Halt's first added label overprinted Iron Line; replace the old label when
+  the chapter opens, and preserve it when the switch is off.

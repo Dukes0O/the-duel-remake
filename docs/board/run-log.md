@@ -1939,3 +1939,6 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge QA-CONFLICT-MARKERS (Codex, laptop lane): the town textures' credits repaired and the hygiene check catches committed conflict markers
 - Janitor NIGHT-1-DRIVE-FIX, 30 November 2026: audited 5,961 tracked files; no unused new Night 1 module or export candidates, and no existing files removed. Recycled its 773,249,480-byte build (advisory target 250 MB); no evidence kept. STATUS lists sizes and idle branches.
 - Merge NIGHT-1-DRIVE-FIX (Codex, laptop lane): Night 1 from drive 6: the button, the bridge, Start again, steady answers, a fair Wash, the lamp
+
+- 2026-11-30 HOME-GROUND-FIX-D janitor: read-only repo audit found no module candidates; retained existing runtime-asset candidates because generated paths need Director review. This lane's temporary outputs go to the Recycle Bin at session end.
+- Merge HOME-GROUND-FIX-D (Codex, laptop lane): Home Ground from drive 6: number keys in talk, the deed slots, hints, words, prompts, the Rail Halt

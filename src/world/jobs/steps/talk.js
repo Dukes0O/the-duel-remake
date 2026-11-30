@@ -25,3 +25,5 @@ export function activeTalkStep(state) {
   const step = job?.steps?.[job.stepIndex];
   return step?.kind === 'talk' ? step : null;
 }
+
+export const walkDuringTalk = state => state.onFoot && activeTalkStep(state)?.scene.walking === true;

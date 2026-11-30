@@ -1130,7 +1130,7 @@ export function attachRenderer(host, app) {
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
       head = speakerHead(townStep, lastSpeaker ?? townStep.focus, now);
-      if (head) {
+      if (head && !talk.walking) {
         const listener = st.onFoot && st.fighter ? st.fighter : player.position;
         const pose = talkCameraPose(listener, head, st.onFoot);
         camera.position.copy(pose.position);
