@@ -961,12 +961,15 @@ export function attachRenderer(host, app) {
     }
     let firstPersonView=false,bowlShot=null;bowlFrame++;
     if (menu) {
-      const cp = worldAtExtended(course, distance + 6.4, lateral + 7.7 + Math.sin(ambientNow * .00009) * .6);
-      camTarget.set(cp.x, cp.y + (tall?4.35:2.85), cp.z);
-      const composition = Math.min(1, camera.aspect / 1.7);
-      const aim = worldAtExtended(course, distance + 2.6 * composition, lateral - 2.8 * composition);
-      const compact=host.clientHeight<850;
-      lookTarget.set(aim.x, pp.y + (tall ? (compact ? .95 : 1.8) : compact ? -1.1 : .95), aim.z); camera.fov = 48;
+      // An unsized first frame can have a NaN aspect. Keep the last camera move until its inputs are finite.
+      if (Number.isFinite(distance) && Number.isFinite(lateral) && Number.isFinite(ambientNow) && Number.isFinite(camera.aspect)) {
+        const cp = worldAtExtended(course, distance + 6.4, lateral + 7.7 + Math.sin(ambientNow * .00009) * .6);
+        camTarget.set(cp.x, cp.y + (tall?4.35:2.85), cp.z);
+        const composition = Math.min(1, camera.aspect / 1.7);
+        const aim = worldAtExtended(course, distance + 2.6 * composition, lateral - 2.8 * composition);
+        const compact=host.clientHeight<850;
+        lookTarget.set(aim.x, pp.y + (tall ? (compact ? .95 : 1.8) : compact ? -1.1 : .95), aim.z); camera.fov = 48;
+      }
     } else if(st.onFoot && st.fighter){
       if(!st.arena?.worldJob?.open)homeLift=0; // HOME-GROUND-1: a lift left from an outing that ended is not carried over
       const footMode=wastelandRulesActive(st)?app.footCameraMode:'first-person';
@@ -1271,7 +1274,7 @@ export function attachRenderer(host, app) {
       for(const lamp of police.userData.brakeLights||[])lamp.material.emissiveIntensity=pursuit.braking?4:1.4;
       lamps.children.forEach((lamp, i) => { lamp.visible = Math.floor(ambientNow / 130) % 2 === i; });
     }
-    effects.update({ p: pp, course, drawnShift, state: menu ? { ...st, speedMph: 0, offRoad: false, roughness: 0, impactTimer: 0 } : st, dt: st.paused || speaking ? 0 : dt, now:ambientNow });
+    effects.update({ p: pp, course, drawnShift, state: menu ? { ...st, s: distance, lateral, speedMph: 0, offRoad: false, roughness: 0, impactTimer: 0 } : st, dt: st.paused || speaking ? 0 : dt, now:ambientNow });
     const effectDt = st.paused || speaking ? 0 : dt;
     explosion.update(effectPoint(pp,st),st.combatWrecking?{...st,catastrophic:false}:st,effectDt);
     crashPoseState=st;
