@@ -7,6 +7,27 @@ off until Claude has driven it by hand and Kyle has tried it, and (16 November) 
 Kyle, 16 November: the changes to how we check are made; build again, and look back in a few days to see whether more
 of each day now goes into play and pictures.
 
+## Overnight, 29 to 30 November 2026 (Kyle: "we're now ready for overnight run for you two")
+
+**Codex, six laptop lanes running** (each card's own model; a capacity stop is retried later on the same model, never
+switched, Kyle 29 November): HOME-GROUND-13B the Iron Mule part two (Sol), RACE-RAIDERS-DOWN (Astra), the SHIPS-SCENE
+load-size fix (Astra), STORY-TALK-LOOK (Astra), STORY-NIGHT-1 (Sol), PREVIEW-STORY-START (Sol).
+
+**As a lane merges, the next starts** (one per lock): IRON-LINE-LOOK-4 after 13B; DECK-TOWN-LOOK-2 (the lamp, the
+lockup, the interface bars; Claude writes it) after SHIPS-SCENE; HOME-GROUND-14 The Polite Raid and the Ships in the Sand
+jobs on Home Ground (Claude designs both tonight) after 13B.
+
+**Claude, every check-in:** judge each lane by its log's last line; merge what is finished with the merge's checks plus
+`test-feature-flags`, `test-preview-launcher`, `test-review-evidence` where a switch or a sheet is added; answer
+questions on the card; start the next card in a freed lane while the disk stays above 20 GB. Between check-ins: write
+the cards above; once PREVIEW-STORY-START is merged, drive Home Ground's chapters 11 to 13 by hand with
+`tools/hand-drive.mjs`, then Night 1 once it is merged, and card what the drives find.
+
+**The night check, 04:00:** full (shared files changed). No heavy job, merge test or drive from 03:45 to 06:30; Codex's
+briefs say the same. From 06:30 Claude reads it and cures or cards each failure (rule 13). If it passes, Claude releases
+its commit to the live game as Release Manager (rule 18): the combo text fix, the career restore's removal and whatever
+else that commit holds; work merged after 04:00 waits for the next night. Kyle reads the release note in the morning.
+
 ## Who does what
 
 - **Claude:** design, drawing code, story, the first example of each new kind of thing, and every verdict, by looking at

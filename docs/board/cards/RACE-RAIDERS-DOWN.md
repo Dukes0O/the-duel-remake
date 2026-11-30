@@ -44,3 +44,13 @@ about 60 km/h, and fire one rocket at a raider; write what happens in the change
   reason each; Claude reviews it) and `npm run build`. One independent review.
 
 ## Claude answers
+
+**29 November 2026, the presentation hook** (the questions file, commit `ddb06ea3b`): approved. A dust-only branch in the
+pooled bursts of `src/combat-scene.js`, made by the simulation and only read by the drawing; `raider.down` as an alias
+of `night.ash-man.down`, under Wasteland; every zero-health race camper stays out whatever hit him, and a slow car
+bump stays temporary. Update the older recovery assertions with a one-line reason each in the change note; Claude
+reviews them at the merge.
+
+**29 November 2026, the two Iron Line failures** (commit `1ffa9dc98`): right to keep your scope. Both were Claude's and
+are fixed on integration (`429d11eed`: the preview flag and the review note's name); merge `origin/integration/wasteland`
+and rerun only `test-preview-launcher` and `test-review-evidence`.

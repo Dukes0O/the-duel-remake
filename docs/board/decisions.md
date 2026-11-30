@@ -1838,3 +1838,9 @@ Kyle: "go ahead with the first four audit changes".
   ambushing you. You should be able to run them over or blow them up with your rocket launcher." Card RACE-RAIDERS-DOWN:
   a car strike at speed or a rocket to 0 health puts a race camp raider out for the rest of the race; no gore for people.
   To reverse: Kyle says so.
+- **29 November 2026. Story talk looks like the wasteland.** Shown four drafts of dialogue boxes, Kyle: "I pick option A,
+  the riveted tin plate for regular talking and I pick option C, the salvaged radio set for over the radio." Card
+  STORY-TALK-LOOK; portraits are a later card. To reverse: Kyle says so.
+- **29 November 2026. Night 1 is built, and the Preview starts at the story.** Told that Night 1 of Five Cold Nights was
+  written but never built, and that a fresh Preview player must find the hidden gate before the story shows, Kyle: "Yes,
+  both." Cards STORY-NIGHT-1 and PREVIEW-STORY-START. To reverse: Kyle says so.

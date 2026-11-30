@@ -10,6 +10,7 @@ parser.add_argument('--root', required=True)
 parser.add_argument('--round', type=int, default=1)
 parser.add_argument('--paths-only', action='store_true')
 parser.add_argument('--assemble-only', action='store_true')
+parser.add_argument('--export-only', action='store_true')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 out = root / 'public/assets/models/wasteland/scablands/dam.glb'
@@ -159,7 +160,7 @@ materials['iron-dark'].node_tree.nodes.get('Principled BSDF').inputs['Metallic']
 # Bake the target photo's concrete and water marks into a 2K projection image.
 # Keep the source reference outside the repository; the committed bake remains
 # sufficient for rebuilding after the review scratch folder is cleaned.
-if ref.is_file():
+if ref.is_file() and not projection.is_file():
     import numpy as np
     source_image = bpy.data.images.load(str(ref.resolve()), check_existing=False)
     source_width, source_height = source_image.size
@@ -335,49 +336,52 @@ def ring_gear(name, center, radius, thickness, mat, part, teeth=28,
 # Main wall: a straight, sloped, thick concrete gravity dam.
 # The rail gate is the separate entrance at the origin; the concrete face stands
 # beyond the filling shed at the back of the 50 m deep dam structure.
-xs = [-75 + i * 3 for i in range(51)]
-ys = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 55]
-front, back = [], []
-for x in xs:
-    top = 55
-    z = -54
-    for y in ys:
-        front.append((x, min(y, top), z - .15 * y))
-        back.append((x, min(y, top), z - .15 * y - 12))
-faces = []
-front_face_indices = set()
-for xi in range(len(xs) - 1):
+# Separate bays keep the collision outline from bridging the empty notch.
+for bay, (start, end) in enumerate(((-75, 24), (24, 27), (27, 39), (39, 42), (42, 75))):
+    xs = list(range(start, end + 1, 3))
+    ys = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 55]
+    front, back = [], []
+    for x in xs:
+        # A lowered overflow bay breaks the crown on the lake side.
+        top = 48 if 27 <= x <= 39 else 55
+        z = -54
+        for y in ys:
+            front.append((x, min(y, top), z - .15 * y))
+            back.append((x, min(y, top), z - .15 * y - 12))
+    faces = []
+    front_face_indices = set()
+    for xi in range(len(xs) - 1):
+        for yi in range(len(ys) - 1):
+            ymid = (ys[yi] + ys[yi + 1]) / 2
+            xmid = (xs[xi] + xs[xi + 1]) / 2
+            a = xi * len(ys) + yi
+            b = (xi + 1) * len(ys) + yi
+            front_face_indices.add(len(faces))
+            faces.append((a, a + 1, b + 1, b))
+            # Back shell is closed with less visible faces, keeping a real wall thickness.
+            faces.append((len(front) + a, len(front) + b, len(front) + b + 1, len(front) + a + 1))
     for yi in range(len(ys) - 1):
-        ymid = (ys[yi] + ys[yi + 1]) / 2
-        xmid = (xs[xi] + xs[xi + 1]) / 2
-        a = xi * len(ys) + yi
-        b = (xi + 1) * len(ys) + yi
-        front_face_indices.add(len(faces))
-        faces.append((a, a + 1, b + 1, b))
-        # Back shell is closed with less visible faces, keeping a real wall thickness.
-        faces.append((len(front) + a, len(front) + b, len(front) + b + 1, len(front) + a + 1))
-for yi in range(len(ys) - 1):
-    faces.append((yi, yi + 1, len(front) + yi + 1, len(front) + yi))
-    a = (len(xs) - 1) * len(ys) + yi
-    faces.append((a, len(front) + a, len(front) + a + 1, a + 1))
-for xi in range(len(xs) - 1):
-    a = xi * len(ys)
-    b = (xi + 1) * len(ys)
-    faces.append((a, len(front) + a, len(front) + b, b))
-    a += len(ys) - 1
-    b += len(ys) - 1
-    faces.append((a, b, len(front) + b, len(front) + a))
-wall = mesh('dam:face', front + back, faces, materials['cracked-concrete'], 'dam:face', uv_scale=5)
-wall.data.materials.append(face_material)
-uv_layer = wall.data.uv_layers.active
-for poly in wall.data.polygons:
-    if poly.index in front_face_indices:
-        poly.material_index = 1
-    for loop_index in poly.loop_indices:
-        vertex = wall.data.vertices[wall.data.loops[loop_index].vertex_index].co
-        if poly.material_index == 1:
-            uv_layer.data[loop_index].uv = ((vertex.x + 75) / 150, vertex.z / 55)
-wall['dimensions_m'] = [150, 55, 12]
+        faces.append((yi, yi + 1, len(front) + yi + 1, len(front) + yi))
+        a = (len(xs) - 1) * len(ys) + yi
+        faces.append((a, len(front) + a, len(front) + a + 1, a + 1))
+    for xi in range(len(xs) - 1):
+        a = xi * len(ys)
+        b = (xi + 1) * len(ys)
+        faces.append((a, len(front) + a, len(front) + b, b))
+        a += len(ys) - 1
+        b += len(ys) - 1
+        faces.append((a, b, len(front) + b, len(front) + a))
+    wall = mesh('dam:face' if bay == 0 else f'dam-buttress-shell-{bay}', front + back, faces, materials['cracked-concrete'], 'dam:face', uv_scale=5)
+    wall.data.materials.append(face_material)
+    uv_layer = wall.data.uv_layers.active
+    for poly in wall.data.polygons:
+        if poly.index in front_face_indices:
+            poly.material_index = 1
+        for loop_index in poly.loop_indices:
+            vertex = wall.data.vertices[wall.data.loops[loop_index].vertex_index].co
+            if poly.material_index == 1:
+                uv_layer.data[loop_index].uv = ((vertex.x + 75) / 150, vertex.z / 55)
+    wall['dimensions_m'] = [150, 55, 12]
 
 # One projection camera maps every visible front surface to the same photo crop.
 def project_face_uv(obj, polygon, left=-75, bottom=0, width=150, height=55):
@@ -413,6 +417,20 @@ for i, x in enumerate((-55, -24, -18, 17, 46, 67)):
     bevel.width = .14
     bevel.segments = 1
 
+# Lake-side buttresses have their own battered profile, not the downstream
+# photo's piers projected onto the back. The two-metre collision bands follow it.
+for i, x in enumerate((-63, -42, -20, 4, 24, 42, 63)):
+    height = (56, 57, 56, 58, 56, 57, 56)[i]
+    vertices = [
+        (x-3.4, 0, -65.7), (x+3.4, 0, -65.7),
+        (x+3.4, 0, -83), (x-3.4, 0, -83),
+        (x-1.35, height, -73.8), (x+1.35, height, -73.8),
+        (x+1.35, height, -77.6), (x-1.35, height, -77.6),
+    ]
+    mesh(f'dam-buttress-lake-{i}', vertices,
+         [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],
+         materials['cracked-concrete'], 'dam:face', uv_scale=5)
+
 # Removed the zig-zag rock stubs. The surrounding world supplies the hills.
 
 # The reference picture already contains the rail arch, dark recess and door.
@@ -425,10 +443,8 @@ for gate_name, gate_part in (('dam:rail-gate', 'dam:rail-gate'),
 # Wide, low filling hall at the specified offset, open to the train cab.
 sx, sz = -17, -23
 box('dam:filling-shed', (sx, .18, sz), (36, .36, 30), materials['cracked-concrete'], 'dam:filling-shed', .05)
-for side in (-1, 1):
-    box(f'dam-filling-shed-side-{side}', (sx + side * 17.7, 5.7, sz), (.6, 11.4, 30), materials['cracked-concrete'], 'dam:filling-shed', .08)
-box('dam-filling-shed-roof', (sx, 11.6, sz), (36, .7, 30), materials['cracked-concrete'], 'dam:filling-shed', .08)
-box('dam-filling-shed-back', (sx, 5.7, sz - 14.8), (36, 11.4, .8), materials['cracked-concrete'], 'dam:filling-shed', .08)
+# IRON-LINE-LOOK-3: the thin freestanding shed shell was the source of the
+# canopy silhouette. Its replacement is the shared, solid portal in the scene.
 # Salt-encrusted wet wall gets its own sharp photographed material, framed in runoff.
 salt_wall = box('dam-filling-shed-salt-wall', (sx, 6.4, sz - 14.34), (32.5, 11.8, .08), salt_material, 'dam:filling-shed', .01)
 for poly in salt_wall.data.polygons:
@@ -866,8 +882,9 @@ for x in (gx + 1.4, gx + 2.6):
 # Keep every authored node under one empty scene root and export only this asset.
 out.parent.mkdir(parents=True, exist_ok=True)
 texture_dir.mkdir(parents=True, exist_ok=True)
-blend.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=str(blend))
+if not args.export_only:
+    blend.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend))
 town.export_glb(out)
 print(f'Wrote {out}')
 
@@ -883,6 +900,9 @@ print(json.dumps({'glb_bytes': bytes_glb, 'triangles': triangles,
                   'nodes': sorted(obj.name for obj in imported if obj.name.startswith(('dam:', 'gatehouse')))}))
 if triangles > 60000 or bytes_glb > 3 * 1024 * 1024:
     raise RuntimeError(f'GLB exceeds budget: {triangles} triangles, {bytes_glb} bytes')
+
+if args.export_only:
+    raise SystemExit(0)
 
 # Render the actual exported asset imported into the empty scene above.
 scene = bpy.context.scene
