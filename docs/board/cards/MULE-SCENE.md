@@ -34,3 +34,6 @@ existing adapters and a pure `iron-line-layout.js`; no shared core file. Name th
 them. The 12.5 m wagons with roof centres at 18.25 m and 31.25 m and a 0.5 m coupling gap, every boarding check updated.
 Rebuilding the wagons' model runs Blender, which counts as a heavy job. The tangent limit at half the shorter segment is
 right; keep every authored point. A real steel entrance at the rail gate, its solid and broken poses from one geometry.
+
+**29 November 2026, the Halt mast** (commit `847cf6094`): approved. Move only the three new Halt rail points 8 m east;
+the named place, the mast and the station ground stay where they are.
