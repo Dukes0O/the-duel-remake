@@ -10,6 +10,7 @@ const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const set = (home, side, fields) => ({...home, deeds: {...home.deeds,
   [side]: {...home.deeds[side], ...fields, changed: home.raids.sittings}}});
 const holds = r => ['player', 'neighbour'].includes(r.holder);
+const neighbourName = side => ({north: 'Tin Town', south: 'the Glasshouse', west: 'Deck Town'})[side];
 export function deedGateSide(home) {
   const gate = gateOf(home), b = homeBounds(home);
   return gate ? gate.axis === 'x' ? gate.j <= b.j0 ? 'north' : 'south' : gate.i <= b.i0 ? 'west' : 'east' : null;
@@ -100,7 +101,10 @@ export function deedHints(home, side) {
   const stones = home.deeds[side].stones;
   const places = ['by the leaning post', 'where the road goes up and thinks better of it', 'under the sign that says Do Not Dig Here'];
   const corner = groundPoint(0, 0);
-  return [W.bounds, ...stones.map((p, n) => `The ${side} side's stone ${n + 1} is ${places[n]}, ${Math.round(p.x - corner.x)} metres east and ${Math.round(p.z - corner.z)} metres south of your original north-west corner.`)];
+  return [W.bounds, ...stones.map((p, n) => {
+    const dx = Math.round(p.x - corner.x), dz = Math.round(p.z - corner.z);
+    return `The ${side} side's stone ${n + 1} is ${places[n]}, ${Math.abs(dx)} metres ${dx < 0 ? 'west' : 'east'} and ${Math.abs(dz)} metres ${dz < 0 ? 'north' : 'south'} of your original north-west corner.`;
+  })];
 }
 export function deedMarks(home) {
   if (!home.deeds) return [];
@@ -119,10 +123,10 @@ export function deedNews(home) {
       const r = home.deeds[side];
       if (r.bad) return [`The Tollkeeper can read Mrs Vane's ${side} deed at the cabinet. Its stones may be worth a look.`];
       if (r.holder === 'vane') return [`Mrs Vane holds the ${side} side. It cannot grow.`, ...(deedGateSide(home) === side ? [W.lost] : [])];
-      if (r.holder) return [`The ${side} side is held by ${r.word ? DEED_NEIGHBOURS[side] + ' on their word' : 'you'}. ${r.walked ? 'Its bounds are walked.' : 'Read its three hints at the cabinet and walk its stones.'}`];
+      if (r.holder) return [`The ${side} side is held by ${r.word ? neighbourName(side) + ' on their word' : 'you'}. ${r.walked ? 'Its bounds are walked.' : 'Read its three hints at the cabinet and walk its stones.'}`];
       return r.bid ? [`Mrs Vane has bid on the ${side} side. You've got two sittings to beat her price. I'd do it myself, but I enjoy watching.`,
         `Her price is ${r.bid.price} scrap. Pay ${r.bid.price + 1} at its cabinet slot before sitting ${r.bid.sitting + 2}.`] :
-        [DEED_NEIGHBOURS[side] ? `Earn ${DEED_NEIGHBOURS[side]}'s word for the ${side} side.` : `The Tollkeeper sells the ${side} side for ${DEED_PRICE} scrap.`];
+        [DEED_NEIGHBOURS[side] ? `Earn ${neighbourName(side)}'s word for the ${side} side.` : `The Tollkeeper sells the ${side} side for ${DEED_PRICE} scrap.`];
     })];
 }
 export function deedPeopleRows(home, rows) {
