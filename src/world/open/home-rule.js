@@ -1,7 +1,6 @@
-import {advanceMulePoints} from './home-mule-rule.js';
 import {newMule, readableMule} from './content/home-mule.js';
 import {newMuleTwo, MULE_WORK_SECONDS} from './content/home-mule-two.js';
-import {advanceMuleWork} from './home-mule-two-work.js';
+import {advanceMulePoints, advanceMuleWork} from './home-mule-two-work.js';
 import {advanceGrowth} from './home-grow-work.js';
 import {growthStakes, homeBounds, workingBounds, boundsContain, homeArea, homePointInside, panelSupply, newBounds, newGrowth, readableGrowth, GROW_SECONDS} from './content/home-bounds.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the rules of the player's own ground (docs/HOME_GROUND.md, sections 4 to 7). Plain

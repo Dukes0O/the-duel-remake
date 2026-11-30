@@ -3748,5 +3748,9 @@ const memory = values => {
   check(world.controls.throttle === 1 && input.throttle === 0 && input.steer === 0, 'rail driving consumes steering and car throttle');
   applyHomeMuleRequest(duel, world, {type: 'muleRailEnd'});
   check(duel.state.s === 12 && duel.state.speedMph === 0, 'train ending restores the parked car');
+  const {createWorkVehicleView} = await import('../src/town/view/work-vehicle-view.js');
+  const body = {visible: true}, renderState = {arena: {worldJob: world}}, stateBytes = JSON.stringify(renderState);
+  createWorkVehicleView().update({player: body, state: renderState, flags: {enabled: () => true}});
+  check(!body.visible && JSON.stringify(renderState) === stateBytes, 'train drawing hides the garage body without changing race or save state');
 }
 console.log(`Home ground: ${checks} checks passed.`);

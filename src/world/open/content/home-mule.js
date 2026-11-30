@@ -35,6 +35,9 @@ export const MULE_WORDS = Object.freeze({
   tin: 'His books lead to the Dry Dam. I have marked its rail gate on your map. Nothing comes from nowhere.',
 });
 export const muleLine = id => IRON_CAPTIONS[id]?.text ?? '';
+export const muleDeskReady = home => home.mule?.pell === 'home' && home.mule.books;
+export const muleNextBid = home => home.deeds ? ['north', 'east', 'south', 'west']
+  .find(s => home.deeds[s].holder === null && !home.deeds[s].bid) ?? null : null;
 export const MULE_POINTS_JOB = Object.freeze({id: 'iron-points-failure', name: 'Points Failure', steps: [{kind: 'onfoot',
   places: MULE_SWITCHES.map(({hint, ...at}) => at), radius: 3, requiresExit: true, returnToCar: MULE_HALT,
   sayNear: MULE_SWITCHES.map(at => ({place: at, radius: 12, lineId: at.hint})), startLineId: 'story.iron.1.tuesday', wonLineId: 'story.iron.1.won'}]});

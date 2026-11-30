@@ -1,5 +1,12 @@
 import {MULE_WORK_SECONDS, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} from './content/home-mule-two.js';
 
+export function advanceMulePoints(home, seconds) {
+  const done = Math.min(3600, home.crew.done + seconds), finished = done >= 3600;
+  return {home: {...home, mule: {...home.mule, ...(finished ? {points: true, load: 'used'} : {})},
+    crew: finished ? {job: null, began: null, done: 0} : {...home.crew, done}},
+    finished: finished ? {kind: 'mule-points'} : null};
+}
+
 export function startMuleWork(home, key, moment) {
   const m = home.mule;
   if (!m?.freed || home.crew.job || !Number.isFinite(moment) || moment < 0 || !Object.hasOwn(MULE_WORK_SECONDS, key)) return home;

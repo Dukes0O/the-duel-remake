@@ -3,13 +3,15 @@ import {createJob, stepJob} from '../jobs/job-engine.js';
 import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.js';
 import {LAND} from '../scablands-names.js';
 import {MULE_HALT, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
-  MULE_CUES as C, MULE_WORDS as W, muleLine} from './content/home-mule.js';
+  MULE_CUES as C, MULE_WORDS as W, muleLine, muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 import {spareHomeHut} from './home-folk-rule.js';
 import {buildingDoor} from './home-rule.js';
 import {openMuleTwoSitting} from './home-mule-two-work.js';
 import {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks} from './home-mule-two-rule.js';
 import {MULE_TWO_PLACES} from './content/home-mule-jobs.js';
+export {advanceMulePoints} from './home-mule-two-work.js';
+export {muleDeskReady, muleNextBid} from './content/home-mule.js';
 
 const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const set = (home, fields) => ({...home, mule: {...home.mule, ...fields}});
@@ -17,9 +19,6 @@ export const muleLogged = home => home.mule?.nights.length === 3;
 export const muleWatched = home => home.mule?.choice === 'tin-town' && home.mule.stopped;
 export const muleExtraGuards = home => muleWatched(home) ? 1 : 0;
 export const muleNight = (seed, night) => (night + makeRng(seed ^ 0x6d756c65).int(0, 4)) % 5 < 3;
-export const muleDeskReady = home => home.mule?.pell === 'home' && home.mule.books;
-export const muleNextBid = home => home.deeds ? ['north', 'east', 'south', 'west']
-  .find(s => home.deeds[s].holder === null && !home.deeds[s].bid) ?? null : null;
 
 // The resident's own words use the same findings and bid order as the cabinet.
 export function muleGreeting(home, id) {
@@ -46,12 +45,6 @@ export function openMuleSitting(home, night) {
 }
 
 // Builders use the existing shared crew slot and real-clock calculation, including time away and Wren's absence.
-export function advanceMulePoints(home, seconds) {
-  const done = Math.min(3600, home.crew.done + seconds), finished = done >= 3600;
-  return {home: {...set(home, finished ? {points: true, load: 'used'} : {}),
-    crew: finished ? {job: null, began: null, done: 0} : {...home.crew, done}},
-    finished: finished ? {kind: 'mule-points'} : null};
-}
 export function startMulePoints(home, moment) {
   if (!muleLogged(home) || home.mule.choice || home.mule.points || home.mule.load !== 'site' || home.crew.job ||
       !Number.isFinite(moment) || moment < 0) return home;
