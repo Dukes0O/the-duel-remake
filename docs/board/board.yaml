@@ -1045,7 +1045,8 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
     needs: []
     locks: ["mission-board"]
     flag: "mission-board"
