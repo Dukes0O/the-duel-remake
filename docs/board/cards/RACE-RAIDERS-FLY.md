@@ -37,8 +37,10 @@ changes the released Wasteland races, so it keeps the lane tier, combat balance 
 
 ## Checks
 
-The ambusher card's headless check extended: a strike at 60 km/h launches the raider at least 40 m and he stays out; a
-rocket raider's fireworks burst happens once at the top and leaves nothing behind; repeatable from the seed. Every suite
+The ambusher card's headless check extended: a strike at 60 km/h launches the raider at least 40 m and he stays out; the
+mix of endings follows the seed (rocket raiders about two in three, others about one in four, over many seeds); a
+fireworks ending leaves nothing behind, and at night it is a series of three to five bursts; the same shared effect in a
+race camp, a world job's run-over and a Home Ground raid; repeatable from the seed. Every suite
 naming raiders or knockdowns, `node tools/combat-balance.mjs --check`, the replays (re-record a moved race fingerprint
 with a one-line reason each), `test-p4-audio` or the cue check that applies, the lane tier and `npm run build`. One
 sheet `docs/board/looks/race-raiders/round-1.jpg` with its note `round-1-review.md`: the launch arc in three frames and
