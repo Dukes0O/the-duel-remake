@@ -1,11 +1,15 @@
 # STORY-NIGHT-1
-- Built Carry it in: authored talk, three driven roads, bridge toll/escape, Dot, six-lump pot sharing the original heat budget, hearth and gate lamp.
-- New cues: night.one.grey, night.one.lamp, night.one.oven; shipped-sound aliases gated by story-choices.
-- Save: optional Night 1 record; verified app save path; replay comparison preserves later Night 2 and unrelated progress.
-- Night 2 reads the kept stock in words, including after Night 1 replacement; skipped Night 1 stays at four.
+- Built Carry it in: section 13 talk, three real roads, bridge toll/escape, Dot, six-lump pot, hearth, gate lamp and dawn.
+- Save: optional Night 1 record and first ledger marks; verified backup/save path; comparison keeps later Night 2 and unrelated progress.
+- Night 2 reads the kept stock in words, including replacement; skipped Night 1 still opens with four.
+- Cues: night.one.grey, night.one.lamp, night.one.oven; shipped-sound aliases gated by story-choices.
 - Shared hooks: app.js launch/settlement; render3d.js reads Night 1 camera/darkness at two existing sites.
-- Independent save review approved: seven consequence variants, 465 damaged-data probes, 720 heat-conservation probes and older-Night-2 replay cases; found faults fixed.
-- Pass: Night 1 behavior, 1,145 historical/forged-save checks, backup/recovery and storage budget. Heavy checks await a slot.
-- Changed assertions: audio compatibility list admits only the three new aliases; frozen released hash unchanged. Claude review requested on card.
-- Decisions: questions/STORY-NIGHT-1.md records the reserve/bank ambiguity and comparison for older Night 2 players.
-- Removed: Story Wall's Night 1 is still to come placeholder. Existing Everburn jobs remain available; story-choices stays dev.
+- Independent save review approved 5449f01b9; replay stock/history and missing gate attackers fixed; seven consequences, 465 damaged-data and 720 heat probes checked.
+- On 1148036c0: required/regression/ledger/Story Wall set 60/60; requested lane tier 237/237; build passed.
+- Easy proof, ten seeds per way: East 10/10, Wash 10/10, Boneyard 6/10; real stock Falcone, real terrain, no teleports.
+- On 5449f01b9: changed-file checks since 1148036c0 86/86 and build passed; only pie/Clinker staging changed.
+- Also passed: Night 1 behavior, 1,145 historical/forged-save checks, backup/recovery, storage budget and final board/hygiene set (5/5); no frame check required.
+- Fingerprints unchanged: race replay 306 checks, combat replay 12 checks, world-composition signatures passed.
+- Changed assertion list: three aliases admitted by audio compatibility check; frozen released-bank hash unchanged. Claude review requested on card.
+- Decision: questions/STORY-NIGHT-1.md records protected empty/reserve travel and older-Night-2 comparison; Claude hand drives remain due.
+- Removed: Story Wall Night 1 placeholder. Everburn jobs remain available; story-choices stays dev.

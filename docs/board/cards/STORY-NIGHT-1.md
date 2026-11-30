@@ -53,3 +53,5 @@ unchanged after the verified backup, and a player who has played Night 2 already
 ## Builder note for Claude
 
 The audio compatibility check adds the three Night 1 aliases to its existing new-cue list. The frozen released-bank hash and all other assertions stay unchanged. Shared hooks: app.js launches and settles through verified saving; render3d.js selects Night 1's camera and darkness at two existing read-only sites.
+
+The empty return to Cinder and the one reserve-home trip protect the authored last chance from heat, rough-ground and hit loss; no original lumps return. Gate loss and banking can still leave zero. The decision is recorded in questions/STORY-NIGHT-1.md for Claude to review. The independent save review is complete. Claude's hand drive of all three ways remains due before Kyle and Gratian try the night.
