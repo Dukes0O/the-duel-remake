@@ -1125,42 +1125,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-MISSION-BOARD.md"
 
-  - id: MISSION-BOARD-RULES
-    title: "The board in Tin Town: its rule, its record, and a plain board to read in the land and in the Yard"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["STORY-NIGHT-1"]
-    locks: ["mission-board"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-RULES.md"
-
-  - id: MISSION-BOARD-LOOK
-    title: "The board's look: riveted tin in the land, notes on a rail on the screen, the lamp, the flare and the notes that fly home"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "M"
-    status: "ready"
-    needs: ["MISSION-BOARD-RULES", "STORY-TALK-LOOK"]
-    locks: ["mission-board-look"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-LOOK.md"
-
-  - id: MISSION-BOARD-NOTES
-    title: "The board's notes for everything built, and the moves off the news board and the Story Wall"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["MISSION-BOARD-RULES", "STORY-NIGHT-1", "HOME-GROUND-13B"]
-    locks: ["home-ground"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-NOTES.md"
-
   - id: STORY-TUNNEL-RAID
     title: "Under the wall: bore into an enemy's base, sneak, steal, set charges, and run (Kyle, 29 November; later in the story)"
     owner: "claude"

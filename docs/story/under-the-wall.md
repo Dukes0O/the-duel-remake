@@ -1,213 +1,353 @@
 # Under the wall
 
-Claude, 29 November 2026, on card STORY-TUNNEL-RAID. Kyle's words are in `docs/board/decisions.md`, "A mission board in
-Tin Town, and a tunnel under an enemy's wall": bore under an adversary's wall with the boring machine, make a secret way
-in, walk about inside, talk, buy, sneak, be caught, steal fireworks, ammunition and weapons, set charges, and run back
-through the tunnel to a chase and a fight in the Scablands. This page is that mission written in full, for later in the
-story. It follows the rules of `docs/story/five-cold-nights.md` section 2 (talk in bubbles, thoughts in clouds, nothing
-shown that a person standing there would not know) and `docs/HOME_GROUND.md` (built by hand, a real clock, nothing he
-has is lost for good). Kyle and Gratian can overrule anything in it.
+Claude, 29 November 2026, on card STORY-TUNNEL-RAID, second draft. Kyle's words are in `docs/board/decisions.md`, "A
+mission board in Tin Town, and a tunnel under an enemy's wall". The first draft made it a small mission led by a
+scout. Kyle, the same night: "This would be a complex design, not a simple little mission. a lot of freedom from
+within that town. GTA VI style, or other RPG style of possible design." And: "the idea gets proposed by someone and a
+scout is dispatched. a scout is a scout, not a builder. and the direction you're going with systems not scripts is
+exactly the right way." And: "the over the top moment should really be that the boring machine or a vehicle could end
+up driving around the adversary's yard creating massive havoc."
+
+So this page is a feature, not a mission: a living enemy town that he reaches by a tunnel he bored himself, written as
+rules that make many stories. It follows `docs/story/five-cold-nights.md` section 2 (talk in bubbles, thoughts in
+clouds, nothing shown that a person standing there would not know) and `docs/HOME_GROUND.md` (built by hand, a real
+clock, nothing he has is lost for good). Kyle and Gratian can overrule anything in it.
 
 ## Questions for Kyle, each with the answer this page is built on
 
-1. **Whose wall first?** Three places were weighed (section 2). Recommended, and written here: the Rats' Nest first
-   and in full, because it stands in the land already, Finch knows its inside, and it holds exactly what Kyle named:
-   fireworks, ammunition and weapons. Mrs Vane's White Yard is the second place, also written in full (section 15).
-   The Ash Men's yard is kept for after the fifth of the Five Cold Nights is built (section 16).
-2. **Does the tunnel stay?** Recommended, and written here: yes. The tunnel is a secret way he can use on visit after
-   visit, taking a little each time, for as long as its door is not found. The charges are his own choice of when, and
-   they end the secret. A player may never light them.
-3. **Is this the boring machine's first job in the story?** `docs/MACHINES.md` gives her the Ridge and the land beyond
-   it. Recommended, and written here: Under the wall comes first. Its tunnel is 55 to 140 m, it needs no new land, and
-   it gives Gratian a reason to own her. The Ridge stays her great work.
-4. **May Sump be dealt with?** If he is caught, he can offer Sump the tunnel as a door for trade, and the Rats stop
-   coming to his fence. Recommended, and written here: yes, as one ending among several, because Home Ground section
-   10 already says a people he spares may become neighbours. Gratian likes the raids at his wall, so the deal is his
-   to refuse.
-5. **Who pays the Rats?** One hidden find (section 9) is Sump's own account book, which shows that the water company
-   has been paying him by the raid. It would tie the Rats at his fence to Mrs Vane. That is the story's direction, so
-   it waits for Kyle's word. Recommended: yes. Until Kyle says so, the book shows only who pays Sump's road toll.
-6. **What do the stolen fireworks do on Show Night?** Recommended: every crate he hands to the Bowl lights one finale
-   over the arena, with his name read out. Whether it also pays is for the Show Night card and its pay review.
-   Gratian may have a better idea.
+1. **Is the Rats' Nest the front yard of a town?** The land has the Nest as a yard of fourteen Rats. A town with
+   streets, a market and a bar needs to be far bigger. Recommended, and written here: the Nest he has raided is only
+   the gate yard of **Ratchet**, the Road Rats' town in an old quarry behind it, with about forty people. Nobody from
+   outside has been further in than the yard. Mrs Vane's White Yard and the Ash Men's yard are later towns on the
+   same rules (section 22).
+2. **May he knock down people's homes?** The machine can go through anything that is not steel. Recommended, and
+   written here: yes, the game never forbids it. Everybody always gets out unhurt, the families remember it, and one
+   of them may knock at his own gate afterwards. The game does not reward it either.
+3. **Is this the boring machine's first job in the story?** Recommended: yes. `docs/MACHINES.md` gives her the Ridge
+   and the land beyond it; that stays her great work, and this gives Gratian a reason to own her sooner.
+4. **May Sump be dealt with?** By a deal when he is caught, or by terms when Sump gives in to the machine.
+   Recommended: yes. Gratian likes the raids at his fence, so peace is always his to refuse.
+5. **Who pays the Rats?** One find is Sump's account book, which could show that the water company pays him by the
+   raid. That is the story's direction and waits for Kyle. Recommended: yes. Until then the book shows only who pays
+   his road toll.
+6. **What do the stolen fireworks do on Show Night?** Recommended: each crate he hands to the Bowl lights one finale
+   with his name read out. Gratian may have a better idea.
 
-## 1. The story in one breath
+## 1. What it is
 
-The Road Rats come to his fence about one evening in three. One night Wren, who has helped him hold that fence, says
-there is another way to settle it: go and look at their wall from underneath. She scouts the wreck fields and brings
-back three lines for a tunnel. He picks one, builds a barn at its start to hide the boring machine, dresses the barn up
-as something nobody would look inside, hauls a hundred tonnes of machine there in the dark, and bores under the Rats'
-own wall while they sing. He stops her short of daylight, digs the last metre with a shovel, and hangs a door behind a
-stack of tyres. Then the Rats' Nest is his to walk in: by day in a Rat's jacket to listen, buy and talk, and by night
-to lift crates out of the fireworks store two at a time. When he is ready, and only if he wants to, he lays Nell's
-charges on long fuses, walks away without running, and is back in his truck when the whole of Show Night's stolen
-fireworks goes up behind him. The Rats who can still find a buggy chase him home through a sky full of falling stars.
+Behind the yard that the Road Rats raid from, there is a town. It has a market street, a bar with a band, a works
+where the buggies are built, rows of homes with children and hens, and a walled yard of stores with Show Night's
+stolen fireworks in it. About forty people live there and each has a day: the cook lights her stove at first light,
+the works knock off at dusk and go to the bar, the children follow strangers, the guards walk their rounds and one of
+them sleeps.
 
-## 2. Three places, and which were chosen
+He can go there. By day he can walk in at the gate with a basket of eggs and a trader's tag, and nobody minds. To
+reach the rest of it, at any hour, with a truck, he bores a tunnel under its wall with his own hands and hangs a door
+on the end. After that the town is his to play in: buy, sell, listen, make friends, take small jobs from people who
+do not know who he is, steal a little at a time, free the people in the pen, lay charges, or bring the boring machine
+up through the floor and drive her down the high street. None of it is on a list, and none of it has to be done.
+
+**Four things make it.**
+
+- **He does everything.** Somebody proposes it and a scout goes to look. From there every step is his: going to see
+  the places, choosing, building the barn, hauling and hiding the machine, boring, and every decision inside.
+- **It is a town, not a corridor.** Districts, streets, buildings with more than one way in, people with routines.
+- **Rules, not a script** (section 13): how people notice him, what each remembers, what the town thinks of him, what
+  the lamps on the bell post mean, how prices move, what the bell does, and how the town changes between visits.
+- **How loud is his choice.** A player may visit twenty times and never be noticed. Another may come up through the
+  floor of the bar on the first night with six metres of turning steel.
+
+## 2. The shape, from the idea to the day after
+
+| Stage | Who does it | About how long |
+| --- | --- | --- |
+| The proposal (section 6) | Finch asks | A talk at his gate |
+| The scout (section 7) | The scout he chooses to send, and nobody else | One real day away |
+| Going to look (section 8) | He does: the rim, the gate by day, a test hole, a sighted line | One or two outings |
+| The barn (section 9) | He does, with his own hammer | One or two outings |
+| The haul (section 10) | He drives | One night, about ten minutes |
+| The bore (section 11) | He drives her | One outing, about ten minutes |
+| The town (sections 12 to 15) | He does as he likes | As many visits as he likes |
+| Charges, havoc, or neither (sections 16 and 17) | His choice | One night |
+| Out, the chase and the fight (section 18) | He drives and fights | About eight minutes |
+| Afterwards (section 20) | The town answers | The sittings that follow |
+
+Nothing is counted on a clock except the scout's day away and the forge's night for Nell's charges.
+
+## 3. Three towns, and which is first
 
 Kyle: "we'd need to have a scout find a few places to choose from, and destinations to get to."
 
-| | The Rats' Nest | Mrs Vane's White Yard | The Ash Men's yard |
+| | Ratchet, the Road Rats' town | Mrs Vane's White Yard | The Ash Men's yard |
 | --- | --- | --- | --- |
-| **In the land today** | Yes: a yard in a cutting with a pen, six bays, lean-tos, Sump's shack and a drain (`rats-nest-look.js`) | No. A new walled yard beside the Iron Line | The Grey Camp is a site; its yard is drawn only for a rescue |
-| **Who knows the inside** | Finch, who was kept in its pen | Mr Pell, from Accounts, and Jax, who sat nine days in her wagon | Slack, who stoked there |
-| **Worth stealing** | Show Night's fireworks, rockets, a firework mortar | The deeds she bought, a pump, her white paint, her visitors' book | Embers, gas, hand flamers |
-| **People to meet** | Sump, Lug, the storekeeper, a guard who sleeps | Mr Crisp, clerks who apologise, a tea lady | Stokers, and boys who want to leave |
-| **How he passes** | A Rat's jacket, and the day's word | A white coat, a clipboard and a visitor's badge | He does not. The Ash Men know every face |
-| **What a charge is for** | The fireworks store, the rocket store, the fuel drums | Her white wall, which falls flat | The ash tip, which buries the chase in a cloud |
-| **The chase** | Many, fast and weak: bikes and buggies | Few and heavy: tow trucks that hook and shove, very politely | One huge thing: the furnace truck |
-| **The mood** | A heist at a fairground | A heist in an office where everybody says sorry | A creep through a place that shares nothing |
+| **In the land today** | Its gate yard: the Rats' Nest, in a cutting, with a pen, six bays and Sump's shack (`rats-nest-look.js`) | Nothing. A new walled yard beside the Iron Line | The Grey Camp is a site; its yard is drawn only for a rescue |
+| **Who proposes it** | Finch, who was kept in its pen | Mr Pell, from Accounts | Slack, who stoked there |
+| **Worth taking** | Show Night's fireworks, rockets, a firework mortar, everything they took from the camps | The deeds she bought, a pump, her white paint | Embers, gas, hand flamers |
+| **How he blends in** | A trader's tag, a Rat's jacket, a works apron | A white coat, a clipboard, a yellow badge | He cannot. They know every face |
+| **The mood** | A fairground that robs people | An office where everybody says sorry | A place that shares nothing |
+| **The chase** | Many, fast and weak | Few and heavy: tow trucks that hook | One huge thing: the furnace truck |
 
-**Chosen.** The Rats' Nest is the first place, in full (sections 5 to 13). It is the nearest to Kyle's own words and
-the cheapest to build, since its yard, its people's figures and its raid rules exist. The White Yard is the second
-(section 15): it uses every rule of the first with a different way of passing and a prize that matters to another
-story, the deeds. The Ash Men's yard is the third, and waits (section 16), because whether Old Smoke is at peace with
-Tin Town is decided on the fifth night, which is not built.
+**Chosen: Ratchet first, and in full.** It is nearest to Kyle's own words (fireworks, ammunition, weapons), its front
+yard and its people's figures stand in the land, and the Rats already come to his fence, so he has a reason. The other
+two are later towns on the same rules, each with its own way of blending in (section 22). The rules are written once.
 
-**Not chosen: one place only.** One place would be quicker to build. Kyle asked for places to choose from, and the
-three play differently enough to be worth it. The rules are written once and each place is a table of content, so a
-second place costs words and drawings and no new rules.
+## 4. What is reused, and what is new
 
-## 3. What is reused
+| Reused | Where it is today |
+| --- | --- |
+| People with routines by the part of the day; talk tables; a person turning to face him | `routine-rule.js`, `parts/people.js`, `content/talk-*.js` |
+| Buildings with a door and a room on the same land, and things to find inside | `building-rule.js`, `content/buildings.js` |
+| A service with a price that follows a people's word | `service-rule.js` |
+| The five words a people has for him, and what moves them | `ledger.js`, `goodwill-rule.js` |
+| Conditions written as facts, and named draws from the save | `facts.js`, `namedThrow` |
+| A lookout who sees a car held in view for eight seconds; a lamp that takes a person in two | `lookoutSees`, the pen's drain, the `heist` step |
+| Being taken, a ransom, a break-out | `ransom-rule.js`, the burned camp's pen |
+| The raid plan, friends, crates, a chase home | `home-raidout-rule.js` |
+| Building by hand and the flatbed's one press | `home-rule.js` |
+| The drill rig and its layers of ground | `drillSite`, HOME-GROUND-5 |
+| The boring machine: her cut, her stall, her survey; a tunnel a person and a truck can use | `src/machines/borer.js`, `ground-tunnels.js` |
+| The Longhaul, and the `tow` and `long-load` steps | `src/world/jobs/steps/` |
+| The power foods | `home-rule.js` |
+| Raiders who fly and burst | RACE-RAIDERS-FLY |
+| Nell's charge and her rules for a fuse | `docs/story/iron-mule.md`, `docs/story/the-notice-board.md` |
 
-| Thing | Where it is today | Its use here |
-| --- | --- | --- |
-| The boring machine, her cut, her stall and her survey | `src/machines/borer.js` (`stepBorer`, `borerSurvey`, `borerCutLesson`) | The bore, by hand, with her real numbers |
-| A tunnel a person and a car can go through | `src/world/ground-tunnels.js`, proved by TUNNEL-TRIAL | The way in and out |
-| Building by hand, the flatbed's one press, the builders on the real clock | `src/world/open/home-rule.js` | The barn that hides her, and the door |
-| Lookouts who see a car held in view for eight seconds | `lookoutSees` in `content/mission-kinds.js` | Hauling her unseen |
-| A lamp that takes a person held in its light for two seconds | The pen's drain (`burned-rescue-rule.js`), the `heist` step | Being seen inside |
-| Being taken, a ransom, a break-out with Finch | `ransom-rule.js`, the burned camp's pen | Being caught |
-| The raid plan, friends, crates, the chase home | `home-raidout-rule.js` | The party, the loot and the run home |
-| People with routines, talk tables, a price that follows the word | `routine-rule.js`, `service-rule.js` | The Nest by day, and its stall |
-| The power foods | `home-rule.js` | Every one has a use inside (section 9) |
-| Raiders who fly and burst | RACE-RAIDERS-FLY | The chase under the fireworks |
-| Nell's charge and her rules for a fuse | `docs/story/iron-mule.md`, `docs/story/the-notice-board.md` | The charges |
-| The Longhaul and the `tow` and `long-load` steps | `src/world/jobs/steps/` | The haul |
+**New:** the quarry and the town's ground; about thirty buildings, fourteen of them with rooms; forty people's routines
+and the named people's words; the rules of section 13; shops that buy as well as sell; the low trailer; the barn and
+its disguises; buildings that break in stages; the machine driven in the open; the town's crane; and the town changing
+between visits.
 
-New things it needs: the low trailer, the barn and its three disguises, the stores inside the Nest, a Rat's jacket,
-the fireworks going up, and the words.
+## 5. When it is offered, and what the raid needs from the mission board
 
-## 4. When it is offered, and its note on the board
-
-**All of these must be true** (each is a question the mission board can ask, `docs/MISSION_BOARD.md` section 6):
+**All of these must be true.** Nothing is counted on a clock.
 
 | What | Read from |
 | --- | --- |
-| The boring machine is his, and he has bored the practice heading with Odessa | The home record, written by the card that brings her to his ground (section 18, card 1) |
+| The boring machine is his, and he has bored the practice heading with Odessa | The home record, written by the card that brings her to his ground (section 23) |
 | He has led two raids of his own and come home | `home.raidsOut.done >= 2` |
 | The Rats have come to his fence at least four times | `home.raids.won + home.raids.lost >= 4` |
-| Wren is taught and at home | The builders came (`crew`), and not `apprenticeAway(home)` |
-| For the Rats' Nest: it is on his map | `{fact: 'found', site: 'rats-nest'}` |
+| The Rats' Nest is on his map | `{fact: 'found', site: 'rats-nest'}` |
 
-Nothing is counted on a clock. Wren raises it herself at his gate board on the first sitting they are all true
-(Scene 1). A player who says no is asked once more after the next raid at his fence, and after that the note stays on
-the board without anybody asking.
+Finch raises it at his gate if Finch lives on his ground (`hasHomeFolk(home, 'finch')`). If Finch was never freed, or
+left, Auntie Solder raises it in fewer words (section 6).
 
-**The note** (kind: Raid, a bent black nail):
+**The town can be visited before any of that.** The gate lets traders in by day (section 12). A player who drives up
+with eggs to sell, out of curiosity, finds a market. The tunnel is how he gets past the market.
+
+**What the raid needs from the mission board** (the Director designs the board; this is all the raid asks of it).
+
+- One note, kind Raid, pinned when the conditions above are true and Finch or Auntie Solder has spoken:
 
 | Part | Words |
 | --- | --- |
 | Title | UNDER THE WALL |
-| Who asks | **Wren:** We could go on fighting the Rats at our fence every third evening for the rest of our lives, or we could go and look at their wall from underneath, which is the one side of it they never watch. |
-| Where | The wreck fields past the Boneyard, about 3 km from Tin Town |
-| How long | Six or seven sittings: a barn to build, a machine to haul, a tunnel to bore, and as many visits as you like |
-| Worth | Show Night's own fireworks, which the Rats stole years ago. Rockets. Whatever else they keep in there |
-| Might lead to | A door into the Rats' Nest that only you know about |
+| Who asks | **Finch:** There is a whole town behind the yard you have been raiding, and I have seen its back street. You own the one machine in the Scablands that could come up underneath it. |
+| Where | Ratchet, in the old quarry behind the Rats' Nest, about 3 km from Tin Town |
+| How long | Many sittings, and as many visits as you like |
+| Worth | Show Night's own fireworks. Rockets. Everything they ever took from the camps |
+| Might lead to | A town you can walk about in, with a door that only you know |
 | Danger | **Dangerous.** If you are caught, they keep you until Tin Town pays. Nothing in your store can be taken |
 
-While it runs, the note's "where it stands" is one sentence for the stage he is at (section 14), and it is stamped
-WAITING whenever the builders or Nell are working on the real clock.
+- The note stays for as long as the tunnel does. It shows one sentence for the stage he is at:
 
-## 5. Scene 1. The scout's report
+| Stage | The sentence |
+| --- | --- |
+| Proposed | Finch has an idea about the Rats. Hear it at your gate. |
+| No scout sent | Send somebody to look at Ratchet from outside. Choose who at your gate board. |
+| Scout away | Dune is out looking at Ratchet, and will be back tomorrow. |
+| Scout back | Dune has marked three places on your map. Go and look at them yourself. |
+| A line sighted | You have sighted a line from the East Heaps. Mark a barn at its start and bring the tin. |
+| The barn up | Paint a sign over the barn's doors, then haul the machine there by night. |
+| The machine in the barn | Bore when you are ready. Push when they sing. |
+| The tunnel through | Your door is in the tyre shop. One lamp is lit on Ratchet's bell post. |
+| After a loud night | Three lamps are lit in Ratchet. *(or)* Ratchet is rebuilding. *(or)* Sump's Other Gate is open by day. |
 
-His gate board, at dusk, after a raid at his fence. Wren is sitting on the top rail with a rolled sheet of tin under
-her arm. Rook is holding a lamp, badly.
+- The last line always names the lamps on the bell post (section 13), so that the board tells him how wary the town
+  is before he goes.
+- A raider thrown by a burst who comes down on the board in Tin Town hangs there by the jacket under a tag that reads
+  LOST PROPERTY, if a chase is ever brought as far as Tin Town's lane.
 
-> **Wren:** That's four times now that they've come to this fence, and four times we've sent them home again. They'll
-> be back for a fifth, because coming here costs them nothing.
+## 6. The proposal
+
+His gate, at dusk, after the fourth raid at his fence. Finch has come down from the watchtower and is standing with
+his back to the Rats' road.
+
+> **Finch:** That's four times now that they've come to this fence. I've counted them from up there, and I've counted
+> how many go home each time. It is always nearly all of them.
 >
-> **Wren:** I went out to the wreck fields while you were away, and I walked right round the Rats' Nest with a ball of
-> string and a spirit level. Nobody stopped me, because nobody ever expects to be measured.
+> **Finch:** You've raided their yard twice, and you think you've seen where they live. You haven't. When they took
+> me, they led me out through a door at the back of that yard, past the pen, and there was a street on the other side
+> of it. There were lamps, and stalls, and somebody was playing a drum.
 >
-> **Rook:** I held the other end of the string for her. I'm told that I held it very well.
+> **Finch:** They call it Ratchet. It's in an old quarry, with rock all the way round and a wall of wrecked cars on
+> the low side. My people's glass is in there somewhere, and Marigold's cart. I've thought about that street every
+> night since.
 >
-> **Wren:** Their yard sits in a cutting with a wall of earth all round it, and they watch the top of that wall all
-> day. Nobody in there has ever thought about what is underneath it, so I think we should take Mabel.
+> **Finch:** I can't go back in, because they know my face. But you've got a machine that eats hills.
 
-*(If he named the machine himself, every line uses his name for her.)*
-
-### You may ask before you choose. Asking costs nothing
+### You may ask before you answer. Asking costs nothing
 
 | You ask | The answer | What it shows you |
 | --- | --- | --- |
-| "What's in there that's worth a tunnel?" | **Finch** *(if he lives on the ground; otherwise Wren says she has only seen the roofs)*: There's a steel box at the south end with SHOW NIGHT painted on its side. They took it from the Bowl years ago, with forty crates of fireworks in it, and they've never dared to light one. There's a rocket store beside it as well, and that one they do use. | What is inside, and where |
-| "Why not just drive in through the gate?" | **Wren:** You've done that twice, and both times they counted their crates and came back here angrier. A gate has two sides, but a tunnel only has the one end that we know about. | A raid by the gate brings them back. This might not |
-| "How long is a tunnel like that?" | **Wren:** It's somewhere between fifty-five metres and a hundred and forty, depending on where you start. Mabel cuts a hole six metres across, so every metre she goes is twenty-eight cubic metres of dirt that we have to put somewhere. | The real numbers begin here |
-| "Won't they hear her?" | **Finch:** They sing round the fire every night and one of them beats on a car bonnet, so while that's going on you could drive a train through the wall. When the singing stops, you'll have to stop pushing. *(Without Finch, Wren says: "I don't know. We'd need somebody who has been inside.")* | The music is the cover |
-| "Where do we hide a machine that size?" | **Wren:** We'll build a barn over the place where she starts, before she ever gets there. Then we'll make that barn look like something no Rat would want to look inside. | A barn first, then a disguise |
-| "What if they catch me?" | **Auntie Solder** *(from the gate, without turning round)*: Then I shall have to buy you back, and I'll complain about the price for a year. They've never hurt anybody they could sell. | Being caught costs scrap, and is not the end |
+| "How many of them are there?" | **Finch:** I don't know. There were more than I could count from a cart with a sack over my head, and I heard children. | It is a town, with families in it |
+| "What's in there worth a tunnel?" | **Finch:** There's a steel box with SHOW NIGHT painted on its side. They took it from the Bowl years ago, and I heard two of them arguing about whether anybody would ever dare to open it. And there's a store with everything they ever took from anybody. | Fireworks, and other people's things |
+| "Couldn't I just walk in?" | **Finch:** By day, perhaps you could. Traders go in at the gate with carts, and they come out again before dark. I never saw one of them get further than the market. | The gate lets traders in. The rest is closed |
+| "Why a tunnel?" | **Finch:** Because every way in that they know about has somebody standing beside it, and nobody has ever stood guard over the floor. | The one side nobody watches |
+| "What's it like, how they live?" | **Finch:** I'm sorry to say that it's ordinary. They hang out their washing, and one old woman gave me soup through the wire. I'm only telling you this so that you know before you go in there. | A tell. They are people |
 
-### The decision: which line
+### The answer
 
-Wren unrolls the tin on the ground. She has scratched the Nest on it, and three lines. Two thought clouds come first.
-
-> *The short line is in rock, and the long one is soft all the way.*
+> *There's a whole town out there that nobody has ever seen from the inside.*
 >
-> *I wonder which end of their yard I want to come up in.*
+> *I don't know the first thing about it, and neither does Finch, so somebody ought to go and look.*
 
-The map of the wreck fields opens with the lines drawn on it. The numbers beside each are plain to see, because Wren
-measured them. What each door is like inside is not shown.
+| | You say | What happens |
+| --- | --- | --- |
+| 1 | "Let's find out what's there." | The note is pinned. The next step is to send a scout (section 7) |
+| 2 | "Not yet. I like fighting them at the fence." | **Finch:** That's fair, and I enjoy that part too. The street will still be there when you change your mind. *(He asks once more after the next raid. After that the note waits on the board.)* |
 
-| | The line | Plain to see | Your thought, if any | Kept out of sight |
+**If Finch is not there,** Auntie Solder says it at his gate, in three lines, and knows less:
+
+> **Auntie Solder:** I'm tired of mending your fence, and you must be tired of it too. The traders say that there's a
+> town behind that yard of theirs, though none of them has been past its market.
+>
+> **Auntie Solder:** You own a machine that goes under things. I'm not telling you what to do with it. I'm only
+> standing here and saying the two facts one after the other.
+
+**The ledger.** Marks: "Finch told you about Ratchet." (or Auntie Solder did).
+
+## 7. The scout
+
+Kyle: "a scout is a scout, not a builder." The scout goes out, looks from outside and comes back with places worth a
+look. The scout builds nothing, bores nothing and chooses nothing.
+
+**He sends one, at his gate board.** Whoever he sends is away for one real day and cannot do anything else in that
+time. Each sees a different thing, and what the other two would have seen he has to find out for himself.
+
+| The scout | Who | How the scout looks | What comes back | What does not |
 | --- | --- | --- | --- | --- |
-| 1 | **The East Heaps.** From the back of a heap of wrecks | 90 m. Clay, with one seam of gravel. Falls 4 m, which is 1 in 22. The new dirt would lie among old heaps | *There's a lookout on the east road by day. I'd have to do all of it at night.* | Comes up in the tyre store at the north end, beside the pen and far from the fireworks |
-| 2 | **The North Gully.** From the side of a dry gully | 140 m. Soft soil all the way. Falls 3 m, which is 1 in 47. Nobody can see into the gully | *It's the longest. There's no road to it, only sand.* | The same tyre store. The haul needs a way laid over 60 m of soft sand |
-| 3 | **Beside the drain.** *(Only if Finch or Dace is at home.)* From the bank where the old drain comes out | 55 m. Twenty of them are rock. Level | *The shortest. But rock is slow, and rock rings.* | Comes up behind the fireworks store itself, at the busy end. In rock she can be felt twice as far away |
+| **Dune** | His crew's marksman, who climbs things for the view. Always at Tin Town | From the top of the tallest heap of wrecks, for a day and a night, with a telescope | The shape of the town from above, drawn on his map: the quarry, the wall, the streets, the big roofs, and three places outside where the ground would hide a barn. The lookouts' turns, timed | Anything about the people, or what is under a roof |
+| **Dace** | The boy who goes looking, if he is at Tin Town and has not been sent away | On foot, close, along the wall and up to the gate | The gate's habits: when traders go in, what the gatekeeper asks for, the drain, and what the lamps on the post mean. A fourth place outside: the drain's bank | The town's shape. And he may be noticed (below) |
+| **Tally** | The hauler with the tyres, if the player helped at the checkpoint ("The stranded hauler") | In by the gate with a cart, as a trader | The market from inside: three people's names, the prices, and a trader's tag for him to use | Anything outside the wall, or past the market |
 
-> **Wren:** *(1)* The East Heaps are a good choice. We'll have to work in the dark, but I can see well enough at night
-> for both of us.
+**Dace may be noticed.** One named draw from the save, at one chance in three: a child at the wall sees him and tells.
+He gets away. The town begins at two lamps and not one (section 13), and Dace says so.
+
+**The reports,** each given at his gate when he next plays, with the map open.
+
+> **Dune:** I spent a day and a night on the tallest heap in the wreck fields with a telescope. It's a quarry, about
+> two hundred and forty metres long, with a rock wall all round it except on the east side, where they've stacked
+> wrecked cars four high.
 >
-> **Wren:** *(2)* The gully is the long way round, but it's soft ground and nobody will be watching us. I'd have picked
-> that one myself, and I wasn't going to say so.
+> **Dune:** I've drawn you the roofs. That long one makes smoke all day, so I think they build things in it. The small
+> square one has a guard who sits in a chair and doesn't move for hours. There's a crane in the middle of it all,
+> and a house up on a ledge that seems to be made of doors.
 >
-> **Finch:** *(3)* That's my drain. I got out of there along it once, so I know you can get in along it.
+> **Dune:** There are three places outside where a barn wouldn't be seen: a field of old heaps on the east side, a dry
+> gully to the north, and a high point above that ledge, which is the best place I found to look down from. They're on your map, and
+> you ought to go and look at them yourself.
 >
-> **Dace:** *(3, if Finch is not there)* I found that bank myself. It's the shortest of the three by a long way,
-> although you can never get Wren to admit that shorter is better.
+> **Dune:** Two buggies keep watch from outside. Each of them looks one way for thirty seconds and then turns for
+> ten. I saw no people's faces, so don't ask me who lives there.
 
-**To say no.** "Not yet. I like fighting them at the fence."
+> **Dace:** I walked the whole wall. Carts go in at the gate from first light, and every one of them is out again
+> before the lamps are lit. The man on the gate hangs a tin tag on each trader and takes it back on the way out, and
+> he counts them.
+>
+> **Dace:** There's a post in the middle with lamps on it, and I watched it for two evenings. One lamp was lit both
+> times. A woman at the gate said to another one, "One lamp, thank goodness," so I think more lamps would be bad.
+>
+> **Dace:** There's an old drain that comes out under the south rim, behind a bank. *(If he was noticed:)* And a girl
+> on the wall saw me. She was about nine, and she whistled louder than anybody I've ever heard. I ran. I'm sorry.
 
-> **Wren:** That's fair enough, because so do I. I'll keep the tin, and you can ask me again after the next raid.
+> **Tally:** I took a cart of tyres in and sold nine of them. The market's a real one, and the pies are good. I'll say
+> that for them.
+>
+> **Tally:** The woman who runs the bar is called Ma Clutch, and she buys eggs from anybody. The one called Magpie
+> buys everything else and never asks where it came from. The gatekeeper is called Chain, and he counts.
+>
+> **Tally:** Here is my tag. I told Chain that I'd lost it, and he has written me down as a problem. Hang it round
+> your neck and carry something to sell, and nobody in that market will look at you twice.
 
-**Take your own bearings (he may, and it pays).** Before the barn is marked, Wren offers to drive out with him to the
-rim. From two places on the rim he lines up a stake with the roof he wants to come up behind, and where the two lines
-cross is the mark, as in Wren's own story of the seven flags. If he does this himself, the mark on his screen during
-the bore is true. If he leaves it to Wren's string, the mark is out by up to three metres, in a direction drawn from
-his save, and he finds that out at the far end.
+**What a scout's report puts on his map:** pale circles, as a rumour does, each with a few words. They are places to
+go and look at. None of them is a decision.
 
-> **Wren:** Two lines from two places cross at one point, and that point is where your door will be. If you take the
-> lines yourself you'll trust them, but if I do it you'll only be trusting me.
+**The ledger.** Marks: "Dune looked at Ratchet from above." (or Dace, or Tally), and "A child at the wall saw Dace."
 
-**The ledger.** Marks: "Wren measured the Rats' Nest." "You chose the East Heaps." (or the gully, or the drain) and,
-if he did, "You took your own bearings."
+## 8. Going to look
 
-## 6. Scene 2. The barn
+This part is his own, and it is the first play of the feature: one or two outings, about ten minutes each, in which he
+learns the place before he commits a barn and a hundred tonnes of machine to it. What he does not go and see, he does
+not know.
 
-A sitting or two. He builds it as he builds everything on his ground, at the start of the line he chose.
+**On the road in.** The two lookout buggies outside keep the scouting's rule: held in a lookout's view for eight
+seconds, he has been seen. Seen, a flare goes up and two buggies come; win or outrun them, and the town is at two
+lamps when he first goes in.
+
+**From the rim, on foot.** Six places to look from. Each shows one part of the town and gives him one thought. Each is
+a mark, and each roof he has looked at is named on his map from then on.
+
+| From | What he sees | The thought |
+| --- | --- | --- |
+| The west rim | The yard he knows: the pen, the bays, Sump's shack. And a door in its back wall, with a Rat leaning beside it | *That's the door Finch meant. I've driven past it twice and never seen it.* |
+| The north rim | Rows of bus bodies and lean-tos with washing strung between them, a hen run, and children on a roof | *People live down there. Those are homes.* |
+| The north-east corner | A long shed with smoke, a yard of buggies with no wheels, a crane with a wrecked car hanging from its hook | *That's where the buggies come from. And that crane could reach half the town.* |
+| The east side, by the wall of wrecks | A street of stalls under tin roofs, a bar with a painted tyre for a sign, and a post in the middle with one lamp lit | *A market. That must be where the traders go.* |
+| The south rim | A yard inside the town with a wall of its own: a square block house with a guard in a chair, a steel box with writing on its side, a tin shed, and a little house with a chimney | *They've put a wall inside their wall. Whatever is in there, they don't trust their own people with it.* |
+| The high point, above the ledge | A house built entirely of doors, with a long tube on a turntable on its roof | *Forty doors, and I can't see where any of them goes.* |
+
+**In at the gate, by day** (he may, and it tells him the most). With a trader's tag and something to sell he walks the
+market and the bar as any trader does (section 12). From inside he can see which buildings back onto the quarry's
+rock, and that is what a door needs.
+
+**A line is something he sights.** The machine can only begin in a face (a bank at least six metres high) and can
+only come out of one. So he looks for two things: a bank outside to start in, and a building inside that stands
+against the rock. Standing at a bank, he holds B to sight along a line towards a roof he has named, and the survey's
+numbers come up, which are the machine's own (`borerSurvey`): the length, the fall, and the slope as one in so many.
+
+**A test hole says what is in the ground.** He may bring Tin Town's drill rig and put a hole down on the line (lower,
+feed, listen, as for his well). The hole shows the layers in metres: soil, clay, gravel, rock. Without a test hole he
+finds out what the ground is when the machine meets it.
+
+**Where the door will be is two bearings.** From two places on the rim he lines up a stake with the roof he wants, and
+where the lines cross is the mark he will bore to. If he takes both bearings himself, the mark on his screen during the
+bore is true. If he takes one and guesses, it is out by up to three metres, in a direction drawn from his save.
+
+**The four lines there are to find.** Three are near circles a scout may have left. The fourth no scout can report,
+because it can only be seen from inside.
+
+| | The line | What his sighting shows | What a test hole shows | Where it comes up |
+| --- | --- | --- | --- | --- |
+| 1 | **The East Heaps,** from the back of a heap of wrecks | 90 m. Falls 4 m: 1 in 22. One lookout sees the place by day | Clay, with a seam of gravel at 40 m | The back of the tyre shop, in the Works |
+| 2 | **The North Gully,** from the side of a dry gully | 140 m. Falls 3 m: 1 in 47. Nobody can see into it. No road to it, only sand | Soft soil all the way | The wash-house, in the Rows |
+| 3 | **The drain's bank,** under the south rim | 55 m. Level. In plain view of the south rim | Twenty metres of rock | Behind the steel box, inside the walled yard of stores |
+| 4 | **The quarry's old haul road,** which he notices only from inside the bar: its cellar is cut into the rock, and daylight shows round a blocked-up arch | 120 m. Level. Starts in a cutting nobody uses | Clay, then 30 m of rock | The cellar of the bar, in the Market |
+
+> *The short one is rock and comes up in the middle of everything they guard. The long one is soft and comes up among
+> the washing.*
+>
+> *I don't have to choose only one. A tunnel can have a branch.*
+
+**More than one door.** A second heading can fork from a tunnel he has bored, at any point along it, towards another
+face. Each fork is bored like the first. A player who likes the town may end with three doors into three districts.
+
+**The ledger.** Marks, one for each thing he did: "You looked into Ratchet from the north rim." "You sighted a line
+from the East Heaps." "You put a test hole on it." "You took your own bearings." Ratchet is on his map for good.
+
+## 9. The barn
+
+One or two outings. He builds it with his own hammer at the start of the line he sighted. It is the first barn he has
+raised, so nobody can raise it for him (Home Ground section 5: the first of each kind is his).
 
 **The barn.** Ten metres wide, eighteen long and eight high, because the machine is six metres across. It stands
 against the bank she will cut into, so that its back wall is the face. Four stages, each a load and a hammering: the
 ground frame, eight posts raised with the winch, the roof trusses, the sheets. The tin comes from Tin Town, six loads
 on the flatbed or three on the Longhaul.
 
-- He raises the first stage himself. After that Rook and Wren can raise the rest in eight real hours, or he can
-  hammer every stage and have it up in one sitting. Helping always makes it faster.
-- On the East Heaps line the lookout on the east road sees anybody who works there by day. The rule is the scouting's
-  rule: held in the lookout's view for eight seconds, he has been seen. He works after dark, or Rook and Wren do,
-  and the board says so: "Rook and Wren are working nights at the East Heaps. The barn will be up in about 16 hours."
+- A friend who comes with him carries sheets, and each stage then takes half as long. Nobody hammers but him.
+- On the East Heaps line the lookout on the east road sees anybody who works there by day, by the eight seconds'
+  rule. So he builds there after dark. Night carrots make the work plain to see.
 - **If the building is seen:** the mark is "The Rats saw somebody building at the East Heaps", and the visit below
-  comes one sitting sooner and with one more Rat.
+  comes one outing sooner and with one more Rat.
 
 **The decision: what the barn pretends to be.** He paints the sign over its doors himself (the naming box).
 
@@ -232,8 +372,8 @@ meet them, or leave it to the disguise.
 
 | | You say | What happens | Later |
 | --- | --- | --- | --- |
-| 1 | "A dozen is three scrap. Wait here." | He fetches twelve eggs from the nest boxes inside, past the tarpaulin, and hands them through the door. Three scrap | Lug comes back every third sitting for eggs. Lug is a face he knows inside the Nest (section 9) |
-| 2 | "We're closed. Fowl pest." | The Rats back away from the door. One wipes his hands on his jacket | Nobody comes back. Nobody inside knows his face |
+| 1 | "A dozen is three scrap. Wait here." | He fetches twelve eggs from the nest boxes inside, past the tarpaulin, and hands them through the door. Three scrap | Lug comes back every third sitting for eggs. Lug knows him inside the town (section 15) |
+| 2 | "We're closed. Fowl pest." | The Rats back away from the door. One wipes his hands on his jacket | Nobody comes back. Nobody in the town knows his face from it |
 | 3 | "Take them. No charge." | Twelve eggs go | **Lug:** Nobody has ever given me anything for nothing before, so I'm going to be thinking about this all the way home. *(Mark: "Lug had eggs from you for nothing.")* |
 
 If he is not there, a hen walks out under the door, the Rats chase her for a minute, and they leave with nothing. The
@@ -254,9 +394,10 @@ the junk is gone at his next visit, with a line scratched on the door: "FOUND IT
 
 **The ledger.** Marks: "The barn stands at the East Heaps." "It is a hen barn." and whatever the visit left.
 
-## 7. Scene 3. The haul
+## 10. The haul
 
-One night. A hundred tonnes of machine goes from Tin Town's machine yard to the barn without being seen.
+One night, and he drives. A hundred tonnes of machine goes from Tin Town's machine yard to the barn without being
+seen.
 
 > **Odessa:** She weighs a hundred tonnes, the trailer weighs eight and the Longhaul weighs twelve, so you'll be
 > moving a hundred and twenty tonnes with one engine. She'll pull away slowly and she'll take a long time to stop,
@@ -281,23 +422,23 @@ One night. A hundred tonnes of machine goes from Tin Town's machine yard to the 
 | The Girder Bridge | A sign: 40 TONNES |
 | The South Ford | Firm gravel under 30 cm of water. Passable at walking pace |
 
-**The decision: the way.** The map opens with three ways. Slopes are drawn on it as numbers, because Wren measured
-them.
+**The decision: the way.** The map opens with three ways. Slopes are drawn on it as numbers.
 
 | | The way | Plain to see | Your thought, if any | Kept out of sight |
 | --- | --- | --- | --- | --- |
 | 1 | **The Boneyard road, by night, with no lights** | 3.4 km of good road. One slope of 1 in 16. Two Rat lookouts on heaps beside it | *They watch the road. But they watch for headlights.* | With no lights the road is hard to see. Night carrots make it plain. Each lookout turns away for ten seconds in every forty |
-| 2 | **The salt track, the long way round** | 5.1 km. Flat. Nobody on it. Sixty metres of soft sand at the far end | *Nobody is out there. And I've got eighty tin panels at home.* | Thirty panels laid by hand make the way. Rook and Wren lay them if asked, and are then not with him if it comes to a fight |
+| 2 | **The salt track, the long way round** | 5.1 km. Flat. Nobody on it. Sixty metres of soft sand at the far end | *Nobody is out there. And I've got eighty tin panels at home.* | Thirty panels laid by hand make the way. A friend who lays them beside him halves the work |
 | 3 | **Through Sump's gate, by day, as a load for the fair** *(only if Sump's toll stands on the Mall Road and he has paid it at least once)* | 2.9 km, the shortest. Sump himself at the pole | *He'd wave a paying customer through. If he believes me.* | A talk, below. Fooling Sump is the best way of all, and the funniest |
 
 *The first way,* about eight minutes. He drives without lights. A lookout who holds the load in view for eight seconds
 has seen it; a wreck or a cutting breaks the view. Rook walks ahead with a shielded lamp at the two bends.
 
-> **Wren:** *(on the radio)* The one on the left heap is looking at the hills. You can go now, but go slowly, because
-> he can hear much better than he can see.
+> *The one on the left heap is looking at the hills. Now, and slowly, because he can hear better than he can see.*
+
+If Dune was his scout, each lookout's turn is counted down on his screen: thirty seconds one way, ten the other.
 
 - *Not seen:* the machine is in the barn by first light.
-- *Seen:* a flare goes up and two buggies come. The Longhaul cannot run, so Rook and Wren fight from the trailer, and
+- *Seen:* a flare goes up and two buggies come. The Longhaul cannot run, so his friends fight from the trailer, and
   he may unhitch and fight with the truck. Win, and the mark is "The Rats saw something big go by in the night": the
   visit to the barn comes sooner, with a Rat who wants to see inside. Lose, and the Rats cannot move a hundred tonnes:
   they take the tarpaulin and the Longhaul's wheels on one side, and the haul is finished the next night.
@@ -317,17 +458,14 @@ winches her back onto it, which costs two minutes and nothing else.
 | b | "Scrap. A ship's shaft." | **Sump:** That's honest scrap, and it's heavy. Forty-four, then, and I'll throw in a wave. *(Forty-four scrap. No harm done.)* |
 | c | Say nothing and drive at the pole | The pole breaks, two buggies follow, and it is the first way's fight in daylight |
 
-Tied back, much later, if he is caught inside the Nest and Sump comes to the pen:
-
-> **Sump:** Wait a moment, because I know you. You're the pumpkin, aren't you? I've been telling people about that
-> pumpkin for weeks, and it turns out that I waved it through my own gate.
+Sump remembers the pumpkin, and says so if they ever meet in the pen (section 19).
 
 **Into the barn.** The trailer stops at the doors. She comes off on her own tracks at walking pace, and the doors shut
 behind her. If the barn is a hen barn, the hens are on her by morning.
 
 **The ledger.** Marks: "The machine is in the barn." and how she got there.
 
-## 8. Scene 4. The bore
+## 11. The bore
 
 One sitting, about ten minutes. He drives her himself. Nobody can do this for him: an apprentice learns a cut only
 after he has made one (`borerCutLesson`), and this one is not for teaching.
@@ -349,13 +487,17 @@ after he has made one (`borerCutLesson`), and this one is not for teaching.
 | The East Heaps line | 90 m, falling 4 m: 1 in 22. About 2,500 cubic metres of spoil |
 | The North Gully line | 140 m, falling 3 m: 1 in 47. About 4,000 cubic metres |
 | The drain line | 55 m, level. About 1,550 cubic metres, and 20 m of it rock |
+| The haul road line | 120 m, level. About 3,400 cubic metres, and 30 m of it rock |
 | A slope as "1 in something" | The length divided by the fall. 90 divided by 4 is about 22 |
 
-**The music.** Sound from the Nest reaches the heading through the ground: a bonnet being beaten, and singing. While
-it plays he can push as hard as the ground allows. When it stops, anybody inside can feel a hard push through their
-boots within 40 m of the head (80 m in rock). So he pushes when they sing and eases right off when they stop.
+**The band.** Sound from the town reaches the heading through the ground: a bonnet being beaten, and singing, from
+dusk until the last song (section 12). While it plays he can push as hard as the ground allows. When it stops, anybody
+in the town can feel a hard push through the soles of the feet within 40 m of the head (80 m in rock). So he bores
+from dusk, pushes when they sing and eases right off when they stop. On a later heading, once he knows Bonnet Bill, he
+can pay for more songs the evening before.
 
-- Finch, if he came, lies in the drain's mouth with a radio and calls it.
+- Finch, if he came, lies in the drain's mouth outside with a radio and says what he hears. The pushing is still
+  his.
   > **Finch:** *(on the radio, whispering)* They've started the one about the buggy with three wheels, and it has nine
   > verses, so you can push now.
   >
@@ -364,8 +506,8 @@ boots within 40 m of the head (80 m in rock). So he pushes when they sing and ea
 - **A creep is always safe.** Below a third of full push nobody feels her, music or no music. A patient player can
   creep the whole line; it takes about five minutes on the East Heaps.
 - **If she is felt** for three seconds together: a thought, *"Somebody in there has stopped walking."*, and the mark
-  "Somebody in the Nest felt the ground shake." One such mark changes nothing he can see. A second, and on his first
-  visit a Rat is found sitting in the tyre store with a lamp, waiting to see what the noise was.
+  "Somebody in Ratchet felt the ground shake." One such mark changes nothing he can see. A second, and the town is at
+  two lamps when he first comes through.
 
 **The dirt.** The conveyor throws the spoil out to the side of the barn, and a heap of 2,500 cubic metres is the size
 of a hill. Among the East Heaps it is one heap more. In the gully nobody sees it. At the drain it stands in plain
@@ -380,271 +522,530 @@ view of the south rim.
   Their carts take it over the next two real days. Deck Town thinks one word better of him.
 - Otherwise he spreads it himself with the digger (about four minutes, flattening the heap into the old ones), or
   leaves it. A heap left at the drain line is seen: the mark is "The Rats have noticed a new hill by their drain",
-  and Sump sends two to look at it during the first visit, which leaves two fewer inside.
+  and the town is at two lamps.
 
 **Stopping short.** The mark on his screen counts down the metres to the face. She must stop with between one and
 three metres of earth left.
 
-> **Wren:** *(on the radio)* You've ten metres to go. Slow her down now, and stop her on two. If you stop her on
-> nothing, you'll be saying good evening to Sump with a six-metre drill.
+> **Odessa:** *(on the radio)* By my sums you've ten metres to go. Slow her down now, and stop her on two. If you
+> stop her on nothing, you'll be saying good evening to the whole town with a six-metre drill.
 
 | Where she stops | What happens |
 | --- | --- |
 | One to three metres short | As planned. The last of it is his, with a shovel |
 | More than three metres short | He creeps forward again. Nothing lost but time |
-| Through the face | Section 13, "Six metres of drill". The raid begins at once, loud, and that is a way to play it too |
-| True to the mark, or within a metre and a half of it | She is behind the roof he chose |
-| Up to four metres off the mark | She is behind the next roof along: the cook's lean-to, where people come and go. A worse door, and it still works |
-| More than four metres off | She is behind nothing. The last metre comes out in the open yard, behind the water cart. It can be used only at night |
+| Through the face | Section 17. Havoc begins at once, and that is a way to play it too |
+| True to the mark, or within a metre and a half of it | She is behind the building he chose |
+| Up to four metres off the mark | She is behind whatever stands next door, which may be somebody's home. A worse door, and it still works |
+| More than four metres off | She is behind nothing. The last metre comes out in the open, and can be used only in the dark |
 
 **The last metre.** He climbs down, walks to the face with a shovel and digs a hole the size of a door (hold B, three
-stages). Earth falls away and there is tin: the back of a lean-to. He cuts three sides of a panel with snips, slowly,
-during the music.
+stages). Earth falls away and there is tin, or planks, or the backs of a row of barrels. He cuts three sides of a panel
+with snips, slowly, while the band plays.
 
-**The door.** He hangs the cut panel on two hinges he brought and stacks the Rats' own tyres against it from the
-inside. From the yard it is a wall of tyres at the back of a store nobody uses. It must be shut behind him every time:
-a door left open is found by the next lamp that passes (section 10).
+**The door.** He hangs the cut panel on two hinges he brought and stacks whatever the room holds against it from the
+inside: tyres, washing baskets, crates, barrels. From the room it is a stack against the back wall. It must be shut behind him every time:
+a door left open is found by the next lamp that passes (section 13).
 
 > *It's dark, and it smells of rubber. I can hear somebody singing, very badly.*
 >
-> *I'm inside the Rats' Nest, and nobody knows that there's a door here.*
+> *I'm inside Ratchet, and nobody knows that there's a door here.*
 
-**The ledger.** Marks: "The tunnel is through." "The door is behind the tyres." (or where it is) and anything felt or
+**The ledger.** Marks: "The tunnel is through." "Your door is in the tyre shop." (or where it is) and anything felt or
 seen.
 
-## 9. Scene 5. Inside, on foot
+## 12. Ratchet: the town
 
-The heart of it. The tunnel is a door he can use as often as he likes, one visit to an outing, about ten to fifteen
-minutes each. A visit has no list of steps. He decides what he came for.
+**The lie of the land.** An old quarry, 240 m from west to east and 160 m from north to south, with its floor about
+eight metres below the land outside. Rock walls stand on the north, south and west. On the east the quarry's lip is
+only an earth bank, and the Rats have stacked wrecked cars four high along the top of it. The one road in is the
+cutting at the west end, which is the yard the land has today.
 
-**Who and what he brings.** The raid plan at his gate board, as for any raid of his own: up to three friends, a
-vehicle to wait in the barn, and three power foods in the lunch tin.
+**Five districts and a ledge.** Each has its own people, its own rules for who belongs, and its own word for him.
 
-| Friend | What that friend does here, said in the friend's own words at the plan |
-| --- | --- |
-| Finch | **Finch:** I know which of them walk about with lamps and which of them sleep. I'll go ahead of you, and I'll lift my hand when it's time to stand still. *(Shows each lamp walker's round on the screen. Opens the pen.)* |
-| Wren | **Wren:** I'll carry a crate and keep the other hand free. If it all goes wrong, I'm the one you'll want standing by the door. *(Carries one crate a trip. Holds the door against anybody who follows.)* |
-| Rook | **Rook:** I'm not built for creeping. I'll stay in the tunnel with the truck and catch whatever you pass me. *(Stays at the door. Takes each crate from there to the truck, which halves every trip.)* |
-| Dace | **Dace:** I'm faster than any of them, and I'm thinner as well. I'll run the crates, and you can do the thinking. *(Carries one crate a trip at a run, and is looked at twice less often, being a boy.)* |
-| Slack | **Slack:** If they take you, they won't take me. I'll be home before they've shut the gate on you, and I won't leave you there. *(If he is caught, Tin Town knows at once, and help comes that night.)* |
-
-**The truck in the tunnel.** The tunnel is six metres across, so the flatbed fits. Where the tunnel falls towards the
-Nest he can roll in with the engine off and stop forty metres from the door. Any closer, and an engine started when
-the music has stopped is heard.
-
-**Two ways of being there.**
-
-| | By day | By night |
-| --- | --- | --- |
-| How he passes | In a Rat's jacket and goggles, he is one more Rat at a distance | He is not seen at all, or he is caught |
-| Who is about | All fourteen, awake. The stall is open | Four at the fire, two walking with lamps, one at the gate, the guard at the rocket store, five asleep, Sump in his shack |
-| What it is for | Listening, talking, buying, looking | Lifting crates, pulling leads, laying charges |
-| What catches him | Somebody close who looks twice | A lamp's light on him for two seconds; a noise; an open door |
-
-A Rat's jacket and goggles lie in the crate of any wrecked bike left by a raid he has won at his fence, and the stall
-sells them. Without them, by day, every Rat who sees him looks twice.
-
-**The yard.** It is the yard that stands in the land today, about fifty metres by ninety.
-
-| Place | What is there | By day | By night |
+| District | Where | What it is | Who is there |
 | --- | --- | --- | --- |
-| The tyre store (north, against the east wall) | His door, on the first two lines | Nobody comes in | Nobody comes in |
-| The pen (north) | A ring of wrecks with a chained gate, and a lamp on a pole | Empty, unless a storyline has put somebody there (section 17) | The same, and the lamp is lit |
-| The cook's lean-to and the fire | Benches, a pot, a car bonnet that is beaten like a drum | People eating and talking | The singing. Four Rats |
-| The water cart (middle) | The Glasshouse's own cart | A place to stand and watch | Shadow on its far side |
-| Spanner's stall | A plank on two drums, under a tin roof | Open | Shut, with a tarpaulin over it |
-| The rocket store | Tin walls, a padlocked door, a chair outside it | Dunk on the chair, awake | Dunk on the chair, asleep. The key is on his belt. A spare key hangs on a nail on Sump's porch |
-| The Show Night box (south) | A steel shipping box, stencilled SHOW NIGHT · PROPERTY OF THE BOWL. Forty crates. His door is behind it on the drain line | Shut, not locked | The same. A hatch in its roof |
-| The six bays (south end) | Six buggies, noses out. Fuel drums at the back. A lamp on a leaning pole | Rats mending things | Nobody. A lamp walker passes every ninety seconds |
-| Four bikes, by the lean-tos | Leaning on their stands | | |
-| Sump's shack | A porch with a lamp, a car bonnet on trestles for a desk, and a brake drum hung from the roof, which is the bell | Sump at his desk | Sump inside. He comes out to the porch twice a night and looks at the sky |
-| The gate (west) | A chain, a post, one Rat with a whistle | | |
+| **The Gate Yard** | The west cutting (the Rats' Nest as built) | The gate and Chain's hut, the pen, six bays of buggies, Sump's shack, and a door in the back wall | Chain, riders, Sump in the mornings |
+| **Bonnet Street** (the Market) | Down the middle, 150 m from the back door to the east wall | Eight stalls under tin, Magpie's shed, three pitches for outside traders, the bell post with its lamps, and at the far end the bar, the Flat Tyre | Stallholders, traders, Ma Clutch, Magpie, the band at dusk, everybody at some hour |
+| **The Rows** | North-west | Twelve homes in bus bodies and lean-tos, washing lines, a wash-house, a hen run of Naked Necks, and planks from roof to roof that are the children's own road | Families, old Nan Sprocket, Jinx and the Rattlings, sleepers after dark |
+| **The Works** | North-east | The long shed where buggies are built, the tyre shop, Tappet's office, the fuel dump, a heap of scrap, and the Hook: a crane with a wrecked car on its chain | Tappet, eight workers, Gasket of the Bus Ring on some days |
+| **The Stores** | South-west, inside a tin wall of its own with one gate | The armoury (an old powder house of concrete block), the Show Night box (steel), the loot store (everything taken from the camps), the counting house | Spanner by day, Dunk on his chair, a guard at the gate, nobody else |
+| **The Ledge** | A shelf of rock eight metres up the south wall | Sump's house, built of forty-one doors, with the Whistler on a turntable on its roof | Sump, from dusk |
 
-### How a Rat comes to know him
+**Ways between the districts,** besides the street: the old drain, which runs under the town from a grating by the pen
+to a grating in the Stores' yard and out under the south rim (on foot, bent double); the roofs of the Rows (with
+jumping beans, or by the children's ladder); the alley behind Magpie's shed; the stair from the Stores' yard to the
+Ledge, and a rope from the bar's loft to the same place.
 
-No bar on the screen fills up. Each person in the yard is in one of three states, and he reads them from what the
-person does, as he would in life.
+**Buildings he can go into.** Each has more than one way in, somebody who belongs there, and something worth finding.
+"Kept" means only Sump's own people belong there (section 13).
 
-| State | What the Rat does | What moves the Rat there |
+| Building | District | Ways in | Who, by day / at dusk / in the dark | Inside |
+| --- | --- | --- | --- | --- |
+| Chain's hut | Gate Yard | The door; a hatch to the road | Chain / Chain, counting tags / a gate guard, half asleep | The tally of tags, the pen's key on a nail |
+| Sump's shack | Gate Yard | The door; a loose board at the back | Sump until noon / empty / empty | A car bonnet for a desk, a map of roads with rings on it |
+| The Flat Tyre | Market | The street door; the yard door; the loft window from the roofs; the cellar hatch in the yard | Ma Clutch and a few / everybody off work, the band / Ma Clutch until the last song, then shut | Fizz, pies, talk. A cellar cut into the rock, and a loft with three cots |
+| Magpie's shed | Market | The counter; the alley door | Magpie / Magpie / shut, and she sleeps over it | Everything she has bought, and a book of who sold it |
+| The wash-house | Rows | The door; a window onto the hen run | Three or four washing / empty / empty | Tubs, baskets, washing to borrow. Door 2 comes up here |
+| Nan Sprocket's bus | Rows | The door; the back window | Nan / Nan / Nan, asleep | Soup. She fed Finch through the wire |
+| The Rattlings' den | Rows | A ladder; the plank road | Children / children / empty | Chalk drawings of everything that happens in the town, his tower among them |
+| The buggy line | Works | Three doors and an open end | Workers / empty / empty | Six buggies half built, tools, aprons on hooks |
+| The tyre shop | Works | The door; a roof light | One worker / empty / empty | Door 1 comes up here |
+| Tappet's office | Works | The door | Tappet / empty / empty | Drawings of the buggies, the keys of the ram truck |
+| The armoury | Stores (Kept) | The iron door (padlock; Dunk's key, and a spare on Sump's wall); a roof vent; a barred back window with two loose bars | Dunk outside / Dunk, wanting his pie / Dunk asleep | Eight crates of rockets, launchers, crossbows |
+| The Show Night box | Stores (Kept) | Its doors (shut, not locked); a hatch in its roof | Nobody | Forty crates of fireworks. Door 3 comes up behind it |
+| The loot store | Stores (Kept) | A padlocked door; one sheet of its back wall held by four nails | Nobody | Marigold's cart and glass, his own tin panels, a crate from every camp they ever raided |
+| The counting house | Stores (Kept) | The door; the window | Spanner, and Sump from noon / empty / empty | Sump's account book, the scrap box, Spanner's ledgers |
+| The House of Doors | Ledge (Kept) | The stair; the rope; any of forty-one doors, of which three open | Empty / Sump / Sump, on his porch at moonrise and before first light | The spare keys, the Whistler, the best-sounding bonnet in the Scablands |
+
+Sixteen more buildings are not gone into: nine homes, eight stalls counted as one row, the bays, the dump's fence.
+They are solid, they can be climbed or hidden behind, and they can be broken (section 17).
+
+**The day in Ratchet.** The land keeps its day of twenty minutes, in three parts. At any of his doors he may sit down
+in the tunnel and wait for the next part.
+
+| Part | The gate | The Market | The Works | The Rows | The Stores | Guards |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Day** | Open to traders with a tag | Trading | Working, and loud | Washing, children everywhere | Spanner counting; Dunk awake | Four posts: the gate, the back door, the Stores' gate, the armoury chair |
+| **Dusk** | Traders out; Chain counts the tags; the chain goes up | Stalls shut; the bar fills; the band plays | Empty | Supper, children called in | Empty but for Dunk. The guard at the Stores' gate goes for a pie and is gone four minutes | The change of guard |
+| **Dark** | Chained, one guard | The bar until the last song, then nobody | Empty | Asleep | Dunk asleep | Two walk the town with lamps, each round about ninety seconds a district |
+
+**The band is the town's noise.** Bonnet Bill beats a car bonnet and two of the works sing, from dusk until the last
+song, about six minutes into the dark. While they play, a noise inside the town carries half as far, and the machine
+can push under it. When they stop, the town can hear itself.
+
+## 13. The rules that make it free
+
+Nine rules. Nothing in the town is scripted to happen to him. Everything that happens comes from these.
+
+### How he is dressed
+
+| Dress | How he comes by it | Where it belongs | What gives it away |
+| --- | --- | --- | --- |
+| **His own clothes** | | Nowhere | By day in the Market he is walked to the gate, with no harm done, unless the Market thinks well of him |
+| **A trader's tag** on a string, and something to sell | Chain hangs one on any trader at the gate for two scrap. Tally may give hers | The Market and the bar, by day and at dusk | Being inside after dark. Being anywhere but the Market |
+| **A Rat's jacket and goggles** | The crate of any wrecked bike left at his fence; Magpie, eight scrap; a washing line in the Rows | The Gate Yard, the Market, the Rows and the Works, at any hour, from further off than three metres | A close look by somebody who does not know him. The riders who have been to his fence know his face |
+| **A works apron and a tool** | A hook in the buggy line; Tappet, if he has admired the line; Gasket, if Gasket knows him | The Works, and carrying anything through the Market | Being in the Works at night |
+| **A guard's armband** | Dunk, for minding his chair; Magpie, twenty scrap, once the Market is Friendly | The Stores' gate and yard, from further off than five metres | Any guard nearer than that. There are six, and each knows the other five |
+
+- He changes dress out of sight: in the tunnel, behind a door, in the wash-house.
+- **Carrying.** A crate in his arms is ordinary on a trader in the Market and on anybody in an apron. Everywhere else
+  it makes people look twice.
+- **Running** makes anybody look twice, in any dress. Nell says the same of fuses, for the same reason.
+
+### Where he is
+
+Every place is Open, Lived-in or Kept, and the hour matters.
+
+| | By day | At dusk | In the dark |
+| --- | --- | --- | --- |
+| **Open** (the Market, the bar) | Anybody with a tag, a jacket or an apron | The same | The bar only, and a jacket only |
+| **Lived-in** (the Gate Yard, the Rows, the Works) | A jacket, or an apron in the Works | A jacket | Nobody is about, so anybody about is looked at |
+| **Kept** (the Stores, the armoury, the box, the loot store, the counting house, the Ledge) | An armband, at a distance | An armband, at a distance | Nobody. He is unseen, or he is caught |
+
+### How one person notices him
+
+No bar on the screen fills up. Every person in the town works it out alone, and he reads it from what the person does.
+
+**What a person can see and hear.** By day, twelve metres ahead in a wide cone. In the dark, six metres, or fifteen
+inside the ring of a lamp. Walls, stalls and washing block the view. A run is heard at eight metres, a dropped crate
+at twenty, an engine at forty, a bang everywhere. While the band plays, halve the hearing.
+
+**Three questions.** A person who can see him asks: does somebody dressed like that belong here at this hour? Is he
+doing what people here do? Do I know him? Each "no" pushes that person one step along, for every two seconds of a
+clear view. A "yes, and I like him" pulls the person a step back.
+
+| Step | What the person does |
+| --- | --- |
+| **Going about** | The routine |
+| **Looking twice** | Stops; the head turns to follow him |
+| **Coming over** | Walks to him and speaks: a challenge from one of Sump's people, "Can I help you?" from anybody else |
+| **Sure** | Shouts, and runs for the bell, or takes hold of him if that person is a guard |
+
+- Out of that person's sight for ten seconds, the person drops back a step.
+- **Children never challenge.** They follow him, at a distance, in a line. A child who becomes sure runs to tell the
+  nearest grown-up, which takes about fifteen seconds, and can be stopped with a fried dough, a ride or a game.
+- **The challenge.** One of Sump's people who comes over says "Wheels up!" The Rats have three answers ("Rubber
+  down", "Sump's rules", "Never walking") and use one each day, drawn from his save and the visit. It is said aloud
+  all day at the bar and by the back door; standing near for a few seconds, he hears it. The right answer sends the
+  person back to the routine. A wrong one makes the person sure. Five scrap held out works once in a visit, on anybody
+  but Spanner and Chain.
+
+### What each person remembers
+
+Every named person keeps one thing about him from visit to visit. It is saved.
+
+| Remembered as | How | What it does |
 | --- | --- | --- |
-| **Has not noticed** | Goes on with the routine | |
-| **Looking twice** | Stops, turns the head to follow him, and may walk over | By day: he comes within three metres, or runs, or carries a crate, or wears no jacket, or smells of stink garlic. By night: a noise near them |
-| **Sure** | Shouts "Oi!", and runs for the bell | A Rat who looked twice and was then answered wrongly; his face in a lamp for two seconds; seeing him lift something or use the door |
+| **Never met** | | The three questions, as above |
+| **A customer** | He bought or sold fairly | Never challenges him in the Market |
+| **The new lad** | He passed a challenge in a jacket | Never challenges him in a jacket |
+| **A friend** | He did what the person asked for, or gave what the person wanted (section 14) | Never challenges him. Says "That one's with me" for him once in a visit. Tells him things |
+| **The liar** | He failed that person's challenge and got away | Sure on sight, the next time he wears the same dress |
+| **The one who did it** | The person saw him steal or break | Sure on sight, in any dress |
 
-- **Walk, do not run.** Anybody who sees him running looks twice. Nell says the same of fuses, for the same reason.
-- A Rat who is looking twice and is left alone for ten seconds loses interest.
-- A Rat who walks over **challenges** him.
+People without names share their district's word for him.
 
-### The challenge
+### What each part of the town thinks of him
 
-> **A Rat:** Wheels up!
+Four groups, each with one of the five words every people has (Cold, Wary, Strangers, Friendly, Sworn), kept in the
+ledger like any other people's word. Each starts at Strangers.
 
-The Rats have three answers and use one of them each day. Which one it is today comes from his save and the visit.
+| Group | Who | It rises when | It falls when |
+| --- | --- | --- | --- |
+| **The Market** | Ma Clutch, Magpie, stallholders, traders | He trades fairly (a step for every five trades, as far as Friendly); he does one of their jobs | A theft from a stall is noticed; a stall or the bar is broken |
+| **The Works** | Tappet, the workers, the tinkers | He admires the work; he brings a part they lack | A buggy is spoiled and somebody saw; the Works are broken |
+| **The Rows** | The families, Nan Sprocket, the children | He is kind to a child; he frees somebody from the pen; he feeds somebody | Washing is taken and somebody saw; a home is broken; a child is frightened |
+| **Sump's own** | Sump, Spanner, Chain, Dunk, the guards and riders | He passes as the new lad for three visits; he wins the dusk race | A counted thing goes missing; a guard is sent flying; anything Kept is opened |
 
-| | You answer | |
+| The word | What it does there |
+| --- | --- |
+| Cold | Sure on sight. Nobody serves him |
+| Wary | Prices a quarter higher. People come over sooner |
+| Strangers | As written above |
+| Friendly | Prices a quarter lower. Nobody without a name challenges him. People begin to ask things of him (section 14) |
+| Sworn | Prices halved. Nobody in that group will ring the bell on him. With the bell ringing, a door opens and somebody says "In here!" |
+
+So one player is Sworn in the Rows and Cold with Sump, and is hidden under a bed by the same town that is hunting
+him. Another is the new lad at the armoury and has never spoken to a child.
+
+### The lamps on the bell post
+
+How wary the whole town is, hung where everybody can read it: on the post in the middle of Bonnet Street, in sight of
+most of the town and of the rim outside.
+
+| Lamps | The town calls it | What put it there | What the town does |
+| --- | --- | --- | --- |
+| One | All's well | | As written above |
+| Two | Counting | A counted thing is missing. A tag was not handed back. A liar got away. A stranger was seen at the wall, or building outside | The day's word changes to a fourth, "Count your crates". Rounds come twice as often. Chain looks in every cart. Stalls shut early. Prices a quarter higher |
+| Three | Looking | A second thing, while two lamps are lit. A guard sent flying. A Kept door found open | Guards search in pairs, a building at a time, and get through the whole town in one dark. Outside traders are sent home. Every hiding place they reach is found, his door among them, if they reach its building |
+| The bell | (They do not call it anything. They run.) | Somebody who is sure reaches the bell post. A bang. The machine | Section 18, "When the bell rings" |
+
+- The lamps come down one for every visit in which nothing new is noticed, and one for every two sittings he stays
+  away. So the town calms, and he can tell that it has before he goes in.
+- The lamps are the only measure the game shows him, and the Rats hung them there themselves.
+
+### Prices, and what the shops hold
+
+- Every shop has its stock and a price in scrap. He pays with the scrap he packed at his gate, and he may sell from
+  what he carried in.
+- **A price is its base, moved by three things:** the group's word for him (above), the lamps (above), and want. A
+  thing the town has lost costs double until it is made good: fuel, after the fuel dump burns; pies, after the bar is
+  broken.
+- **What he sells them, they use.** Eggs sold to Ma Clutch are in her pies that evening. A power food sold to Magpie is
+  eaten by a Rat at his own fence on their next raid: a sneak who runs like a buggy, or one whom nobody can get near.
+  Timber sold to Tappet braces the next ram truck. Nobody warns him. He finds out at dusk, at home.
+
+### The bell
+
+A brake drum on the post, struck with a wrench. Section 18 says what the town does and every way out of it.
+
+### Between his visits
+
+The town is saved and goes on. Things broken stay broken and are mended in stages, one stage for each of his later
+visits, with scaffolding and a worker on it. Stock comes back. The children chalk what happened on the walls: a door,
+a drill, a stick figure with goggles. A drawing of him goes up on the bell post after any night the bell rang, and it
+shows the dress he wore that night; in that dress he is looked at twice by everybody, and in another he is not.
+
+## 14. What there is to do
+
+Nothing here is given to him as a list. He finds each by going there, by listening, or by somebody asking.
+
+### Buy and sell
+
+| Shop | Sells (base price in scrap) | Buys |
 | --- | --- | --- |
-| 1 | "Rubber down." | Right on one day in three |
-| 2 | "Sump's rules." | Right on one day in three |
-| 3 | "Never walking." | Right on one day in three |
-| 4 | "Sump sent me for tyres." | A bluff. It works while Sump is in his shack and cannot be asked. By day he is on his porch, and it fails |
-| 5 | Hold out five scrap | It works on any Rat but Spanner, once in a visit |
-| 6 | Shove | Section 10 |
+| **The Flat Tyre** (Ma Clutch) | Fizz 1. A pie 2, which mends him as a meal does. A song from the band 2, for three more minutes of music | Eggs at 3 each, dark eggs at 4, vegetables at 2 a portion |
+| **Magpie** | A jacket and goggles 8. An apron 5. A trader's tag 3. An armband 20. A string of firecrackers 4. A padlock with its key 6. And whatever was taken from him: his eggs at 1 each, his tin panels at 2 | Anything, at half what it is worth. A power food at 10 |
+| **The parts stall** | A fan belt 2. A buggy part 6, with which Dace's bay mends his car in half the time | Scrap metal, by weight |
+| **The dough stall** | Fried dough 1 | |
+| **An outside trader's pitch** | Salt, seed, and sometimes one bundle of timber at 12 | Tyres |
+| **Tappet,** once the Works are Friendly | A Rat's bike 30. A buggy 60. Each is his to keep, and to drive out by the gate | Timber at 8 a bundle |
+| **A family in the Rows,** once the Rows are Friendly | A pair of Naked Neck hens for six scrap and a pie: a new breed for his own coop | |
 
-- **He can know the word before he is asked.** At the fire, by day or by night, somebody is always saying it; standing
-  within eight metres for a few seconds, he hears it. Finch knows all three and not which is today's.
-  > *"Never walking." That's the one they're using today.*
-- The right answer: the Rat nods and goes back to the routine, and will not challenge him again this visit.
-- The wrong answer: the Rat is sure.
+A string of firecrackers, thrown, draws everybody within thirty metres to the noise for twenty seconds.
 
-### Things to hear
+### Listen
 
-By the fire and at the stall, people talk. Each line is heard once, on the first visit it applies. None of them needs
-him to speak.
+People talk, and the talk is true. Each of these is heard once, the first time it applies, by standing near.
 
-| Heard | Who says it | What it tells him |
+| Heard | Where | What it tells him |
 | --- | --- | --- |
-| "Wheels up." "Never walking." | Two Rats passing | Today's word |
-| "That place with the tin tower sent us home again. I'm not going back there until Sump comes with us himself." | A Rat at the fire | What they think of his fence. *(Only after a raid he won.)* |
-| "Spanner counts the stacks every single morning. She doesn't count what's in a stack, she only counts the stacks." | A Rat at the fire | How much can go missing (below) |
-| "Dunk could sleep through a buggy race. He did sleep through one, and he was sitting in the buggy." | A Rat at the fire | The guard at the rocket store |
-| "Sump goes out on his porch at moonrise, and again before it gets light. He likes to look at the sky." | A Rat at the stall | When the spare key can be taken |
-| "We ride at the next dusk, to the tin tower." *(or the Glasshouse, or the Mall Road)* | Sump, from his porch, by day | Where the Rats ride next. If it is his fence, the raid is called a full day early. If it is the Glasshouse, he can carry the warning there, and the growers think one word better of him |
-| "Nobody is to light anything near that box. I mean it. I've seen what one of those things does." | Sump | That the fireworks have never been used, and that Sump is afraid of them |
+| "Wheels up." "Never walking." | The bar; the back door | Today's word |
+| "That place with the tin tower sent us home again. I'm not going back there until Sump comes with us himself." | The bar, after a raid he won | What they think of his fence |
+| "Spanner counts the stacks in that box every single morning. She doesn't count what's in a stack, she only counts the stacks." | The bar | Two crates from the back of different stacks are not missed |
+| "Dunk could sleep through a buggy race. He did sleep through one, and he was sitting in the buggy." | The bar | The guard at the armoury |
+| "The lad on the Stores' gate goes for his pie as soon as the band starts, every night, and he takes his time over it." | The dough stall | Four minutes at dusk with nobody on that gate |
+| "Sump goes out on his porch at moonrise, and again before it gets light. He likes to look at the sky." | The parts stall | When his house is empty of him |
+| "We ride at the next dusk, to the tin tower." *(or the Glasshouse, or the Mall Road)* | Sump, from the steps of his shack, by day | Where the Rats ride next. If it is his fence, the raid is called a full day early. If it is the Glasshouse, he can carry the warning there |
+| "Nobody is to light anything near that box. I mean it. I've seen what one of those things does." | Sump | The fireworks have never been used, and Sump is afraid of them |
+| "Tappet says there's a pin in every buggy that holds the whole front end on, and he won't tell anybody which one it is." | The buggy line | Section 15, Tappet |
 
-### People to talk to
+### What people ask of him
 
-**Spanner,** who keeps the stores and the stall. About thirteen, with a pencil behind each ear.
+Each is asked only when the asker has a reason to trust him, and each can be done more than one way, or refused. None
+is needed for anything else.
 
-> **Spanner:** I don't know you. I know everybody in this yard, because I write them all down in a book. Wheels up!
+| Who asks | When | What | What it opens |
+| --- | --- | --- | --- |
+| **Ma Clutch** | He has sold her eggs twice | A dozen eggs every time he comes | The Market thinks a step better of him. She lets him use her yard door and her loft |
+| **Dunk** | He is the new lad, and has bought Dunk a fizz | "Mind my chair for ten minutes at dusk, while I get a pie." | Ten minutes alone at the armoury's door, with the key on the chair and an armband on his arm |
+| **Spanner** | He asked whether she likes it here | She would like to see a real hen | She never rings the bell on him. Later, her list (section 15) |
+| **Jinx** | He gave a child a fried dough, or a ride on his shoulders | Her kite is on the armoury's roof | The Rattlings whistle for him when a guard is coming, in every district, for good. And he has been on the armoury's roof with everybody's blessing |
+| **Bonnet Bill** | He paid for three songs | A better bonnet: the one on Sump's desk rings like a bell | The band plays until moonrise, every night. Twice the cover |
+| **Tappet** | He asked three questions about the buggies | Somebody to hold the other end while he fits a front axle | He sees the pin that holds a buggy's front end on. Pulled, that buggy loses both front wheels at its first bump |
+| **Lug** | Lug knows him (the eggs at the barn, or the fan belt at Market Day) and the Rows are Friendly | Lug wants work that is not raiding | A hut on his ground: Lug rides escort on the Timber Road. Finch has something to say about it |
+| **Magpie** | She has bought from him three times | "Somebody is digging out by the East Heaps. I'd pay fifteen scrap to know who." | Section 15, Magpie: a lie, the truth or silence, each with its own tomorrow |
+| **Nan Sprocket** | The Rows are Friendly | A message carried to the boy she fed through the wire | Finch's answer. The Rows become Sworn |
+| **Chain** | He has come in by the gate three times and always handed his tag back | Nothing. But Chain will sell a second tag for five scrap | With two tags the count comes right while he stays inside overnight, in the bar's loft |
 
-*(The challenge, always, on his first visit by day. On the right answer:)*
+### Things to take
 
-> **Spanner:** You must be new, then. Sump takes on anybody who has wheels, and he leaves it to me to feed them. What
-> do you want?
+- **A crate is carried in his arms,** one at a time, at a walk. With super spinach he carries two. A friend who came
+  with him carries one. The truck can wait in the tunnel forty metres from the door; nearer than that, an engine
+  started when the band has stopped is heard.
+- **The fireworks.** Forty crates in stacks of four. Spanner counts stacks each morning. Two crates a visit, from the
+  back of different stacks, are not missed.
+- **The rockets.** Eight crates, every one counted. One missing puts up a second lamp.
+- **The Whistler.** On Sump's roof: a tube as long as a man, on a turntable, taken from the Bowl with the box. It
+  fires firework shells. Ninety kilograms: two people, or one on spinach, and down a rope.
+- **The loot store.** Marigold's cart and glass, which need the truck. His own panels. A crate from each camp, each
+  with that camp's mark burnt into it.
+- **The scrap box** in the counting house. Sixty scrap. Sump counts it himself, at noon.
+- **Sump's account book.**
+- **Washing,** from a line in the Rows: a jacket.
+
+### Things to spoil, without a charge
+
+A buggy's lead pulled by hand (ten seconds a buggy), or its pin, if Tappet showed him (three seconds). A bike's tyres
+let down (five seconds). The fuel tank's tap left open, so that there is none by morning. The Hook's chain pin. The
+bell's wrench, taken away, so that whoever reaches the post has nothing to hit it with for ten seconds more.
+
+### People to bring out
+
+The pen holds whoever the land's stories have put there: the Glasshouse's growers, if that story ended with them taken
+or left; otherwise a tinker of the Bus Ring, held for a debt of thirty scrap. He may pay the debt at the counting
+house, in the open, by day. He may take the key from Chain's hut. He may lead them through the drain, or out through
+his own door. Or he may leave them.
+
+### Things nobody told him about
+
+| Where | What | What it does |
+| --- | --- | --- |
+| Sump's shack | A map of the roads with rings drawn on it | Sump's Gate and the Pocket go on his map |
+| The counting house | The account book | Mr Pell can read it, if he has a desk. *(Question 5.)* |
+| The Rattlings' den | A chalk drawing of his own tower, with words under it: DO NOT RAID. IT BITES | Nothing. He knows what the children think |
+| The bar's cellar | A blocked-up arch with daylight round its edge | The fourth line |
+| The roof of the box | A hatch, rusted but not locked | A way in from above, out of every lamp |
+| The House of Doors | Three doors that open, and thirty-eight that do not. One of the three leads to a slide down to the street | A way off the Ledge that Sump thinks is a secret |
+| The drain, half way along | A side passage with a rusted ladder | It comes up inside the loot store |
+| The bell post, after a loud night | A drawing of him | It shows what he wore |
+
+## 15. The people, and every line
+
+Each named person has a place at each part of the day, something wanted, something known, and words that depend on
+how that person remembers him. A line is said once unless it is a greeting.
+
+### Chain, at the gate
+
+A large man with a slate. He counts everything twice.
+
+> **Chain:** *(any trader, by day)* What are you selling? *(A look in the basket.)* That'll be two scrap for the tag.
+> Hang it where I can see it, and hand it back to me before the lamps are lit. I count them in and I count them out.
+>
+> **Chain:** *(handing a tag back at dusk)* That makes eleven in and eleven out, so I'll be able to sleep tonight.
+>
+> **Chain:** *(a customer of three visits)* It's you again, with the eggs. You've never once made me count twice, and
+> I've noticed it. Some people need a second tag, for a cousin. A second tag is five scrap, and I don't ask about the
+> cousin.
+>
+> **Chain:** *(in his own clothes, with nothing to sell)* I'm not letting you in with nothing to sell. This is a
+> market, and nobody comes here just to look round.
+
+### Ma Clutch, at the Flat Tyre
+
+She runs the bar and has an opinion of everybody, Sump included.
+
+> **Ma Clutch:** *(never met)* Sit down wherever you like. It's fizz or pie, and the pie has got something in it
+> today. Don't ask me what.
+>
+> **Ma Clutch:** *(he offers eggs)* Are those real eggs? I haven't put a real egg in a pie since the hen woman on the
+> Mall Road stopped coming, and she stopped coming because our lot robbed her. I'll give you three scrap each for
+> them.
+>
+> **Ma Clutch:** *(a customer; her ask)* Bring me a dozen of those every time you come, and you can use my yard door
+> like family. I don't want to know where you keep your hens. *(A pause.)* I honestly don't, so please don't tell me.
+>
+> **Ma Clutch:** *(a friend, with two lamps lit)* They've put a second lamp up, so somebody has been at something. If
+> it was you, I'd rather you had your pie and left by the yard.
+>
+> **Ma Clutch:** *(if his door comes up in her cellar, the first time she finds it)* There's a door at the back of
+> my cellar that wasn't there yesterday, and a boy is standing in it. *(She folds her arms.)* Is it going to bring
+> me customers, or trouble?
+
+| You say | What happens |
+| --- | --- |
+| "Customers." | **Ma Clutch:** Then keep it shut when you aren't using it, and wipe your feet. *(She says nothing to anybody. The cellar is the best door in the town: nobody wonders at a person walking out of a bar.)* |
+| "Trouble." | **Ma Clutch:** Well, at least you're honest. Not in my bar, though. Take it up the street. *(She says nothing, as long as nothing is broken in the Market.)* |
+| Say nothing | She sends the pot boy for Chain. He has about a minute |
+
+### Magpie, in her shed
+
+She buys anything and sells it back to whoever lost it.
+
+> **Magpie:** *(never met)* I buy things and I sell things, and I don't have any questions. If you've got questions,
+> you want a different shed.
+>
+> **Magpie:** *(he looks at his own tin panels)* Those are good panels, and they came in last week. I don't know
+> where from. *(She does.)* They're two scrap each.
+>
+> **Magpie:** *(her ask)* Somebody is digging out by the East Heaps. I've seen the dust from my roof at night, and
+> I'm the only one here who looks up. I'd pay fifteen scrap to know who it is.
+
+| You say | Plain to see | Kept out of sight |
+| --- | --- | --- |
+| "It's the water company. I've seen their trucks." | Fifteen scrap | She sells that to Sump for thirty. The Rats' next raid goes to a white kiosk and not to his fence. If Mr Crisp ever comes to the barn, he has two questions |
+| "It's me." | She puts the fifteen scrap away again | If the Market is Friendly: **Magpie:** Then I never saw any dust. You'll be bringing things out of here, and I want to be the one you sell them to. *(She buys what he takes at full worth, and warns him when the lamps go up.)* If it is not: she sells him to Sump, and the town is at three lamps tomorrow |
+| "I don't know." | Nothing | She goes on looking up. In three more visits she works it out for herself |
+
+### Spanner, at the counting house
+
+About thirteen, with a pencil behind each ear. She keeps the count of everything in the Stores.
+
+> **Spanner:** *(never met, anywhere)* I don't know you. I know everybody in this town, because I write them all
+> down in a book. Wheels up!
+>
+> **Spanner:** *(the right answer)* You must be new, then. Sump takes on anybody who has wheels, and he leaves it to
+> me to feed them.
 
 | You ask | The answer | What it shows you |
 | --- | --- | --- |
 | "What's in the big steel box?" | **Spanner:** That's forty crates of Show Night fireworks, and I've counted every one of them. Sump says we're saving them for a special day. We've had a few special days since then, and he still won't open the box. | Forty crates, never used |
-| "Do you like it here?" | **Spanner:** I like the counting, but I don't like the raiding much. I've got a list of everything we ever took from anybody, and it's a very long list. *(A pause.)* I'm not supposed to have that list. | A tell. She keeps a list of what was taken, and from whom |
-| "Have you ever seen a hen?" *(only if his barn is a hen barn)* | **Spanner:** Lug brought eggs back from a hen barn out by the heaps. I've never seen a real hen, only pictures of them. Do they honestly sit on the eggs? | She would like to see one |
+| "Do you like it here?" | **Spanner:** I like the counting, but I don't like the raiding much. I keep a list of everything we ever took from anybody, and whose it was. *(A pause.)* I'm not supposed to have that list. | She keeps a list of what was taken, and from whom |
+| "Have you ever seen a hen?" | **Spanner:** The families have some scraggy ones with no feathers on their necks. I mean a proper one, a brown one. I've only ever seen pictures. Do they honestly sit on the eggs? | She would like to see one |
 
-**What it changes.** If he asked her whether she likes it: on a later night, if he is caught, it is Spanner who brings
-the water to the pen, and she leaves the list. Auntie Solder reads it out at the hearth: every camp the Rats took from,
-by name. The mark is "Spanner gave you the list", and each camp on it that hears what he did thinks one word better
-of him. If he showed her a hen (she can be brought through the tunnel to the barn, and it takes two minutes): she never
-rings the bell on him, on any visit.
+**What it changes.** If he takes her through his tunnel to a hen (two minutes; any hen will do, and the barn's are
+nearest), she is a friend and never rings the bell on him. If he asked whether she likes it here, and is ever in the
+pen, she brings the water and leaves the list behind. With that list every crate in the loot store has a name on it,
+and can be carried home to the camp it came from.
 
-**Lug.**
+> **Spanner:** *(at the hen)* She's warm! Nobody told me they were warm. *(A long look.)* That's a very big machine
+> you've got in your hen house.
 
-> **Lug:** *(if Lug bought eggs at the barn)* I know you. You're the eggs. *(Lug looks at the jacket for a long time.)*
-> I'm not going to say anything about it, because I'm only here for my dinner.
+### Dunk, at the armoury
+
+> **Dunk:** *(by day)* I'm guarding this. I don't know what's in it, and nobody tells me. I'm awake, by the way, in
+> case you were wondering.
 >
-> **Lug:** *(if he sold Lug a fan belt at Market Day)* You're the gate that sold me a fan belt. Sump didn't believe a
-> word of it. Whatever you're doing in here, I haven't seen you do it.
+> **Dunk:** *(the new lad, with a fizz for him; his ask)* You're all right, you are. Listen, it's pie night, and I'm
+> always the last to get one. Sit in my chair for ten minutes and look fierce. Here's the armband. The key is on the
+> chair, and don't touch the key.
+
+**What it changes.** Ten minutes at the armoury door. If nothing counted is missing in the morning, Dunk does it every
+dusk. If a rocket crate is gone, Dunk is taken off the chair, a guard who does not sleep is put on it, and Dunk is
+sweeping the street the next time he comes.
+
+> **Dunk:** *(sweeping)* They've given me a broom. I only looked away for one pie.
+
+### Tappet, at the Works
+
+The foreman. He builds every buggy the Rats ride and nobody has ever asked him how.
+
+> **Tappet:** *(never met, in an apron)* Are you one of mine? Then pick that up. It doesn't matter which thing. Pick
+> any of them up.
 >
-> **Lug:** *(if Lug had eggs for nothing)* Take that jacket off before you get to Dunk, because that's Dunk's
-> brother's jacket. Go round by the water cart.
+> **Tappet:** *("How do you build them so fast?")* I use the same frame every time, cut from the same pattern. The
+> engine drops in from above, and four bolts hold it. Nobody has ever asked me that before.
+>
+> **Tappet:** *("What breaks first?")* The riders do. After the riders it's the front end, because they will keep
+> landing on it.
+>
+> **Tappet:** *("Could I help?"; his ask)* Hold that end up while I fit the axle. Now, do you see that pin? That one
+> pin holds the whole front end on. I'm telling you because you asked, and because in nine years nobody else has
+> asked me anything.
 
-A Lug who knows him will stand in front of one Rat who is sure, once, and say: "That one's with me." Otherwise Lug is
-one more Rat.
+### Bonnet Bill, and the band
 
-**Dunk,** by day.
+> **Bonnet Bill:** *(any time he is playing)* It's two scrap a song, and I know nine songs. They're all about
+> buggies.
+>
+> **Bonnet Bill:** *(after three songs; his ask)* This bonnet is from a delivery van, and it sounds like one. Sump
+> uses a bonnet for a desk, up at his shack, that rings like a church. He writes his sums on it, and I think that's a
+> waste of a good bonnet.
 
-> **Dunk:** I'm guarding this. I don't know what's in it, and nobody tells me. I'm awake, by the way, in case you
-> were wondering.
+### Jinx, and the Rattlings
 
-**Sump,** by day, on his porch. He does not know every face he has taken on.
+Jinx is nine and can whistle through her teeth. Five children go where she goes.
 
-> **Sump:** Good morning! You're one of mine, are you? I have so many these days that I've stopped counting them. Is
-> there something you wanted?
+> **Jinx:** *(following him, the first time he turns round)* We aren't following you. We're only going the same way
+> as you, a bit behind.
+>
+> **Jinx:** *(after a fried dough, or a ride)* You aren't from here. I can tell, because you look at everything.
+> Nobody here looks at anything. I won't say. *(A pause.)* My kite is on the roof of the place with the sleepy man.
+> Can you jump?
+>
+> **Jinx:** *(with the kite)* We'll whistle when anybody is coming. One whistle means that there's a lamp, and two
+> means that it's Sump.
+
+### Nan Sprocket, in the Rows
+
+> **Nan Sprocket:** *(never met)* You're too thin. All of you are. Sit down, there's soup.
+>
+> **Nan Sprocket:** *(the Rows Friendly; her ask)* There was a boy in the pen, months ago, a small one with careful
+> eyes. I gave him soup through the wire, and then one morning he was gone. If you ever meet him out there, tell him
+> the old woman is glad he got out.
+
+Carried to Finch, at his tower:
+
+> **Finch:** She remembers me? *(He does not say anything for a while.)* Please tell her that it was good soup, and
+> that I think about it more often than I think about the pen.
+
+### Lug
+
+> **Lug:** *(knows him from the eggs at the barn)* I know you. You're the eggs. *(Lug looks at the jacket for a long
+> time.)* I'm not going to say anything about it, because I'm only here for my dinner.
+>
+> **Lug:** *(knows him from the fan belt at Market Day)* You're the gate that sold me a fan belt. Sump didn't believe
+> a word of it. Whatever you're doing in here, I haven't seen you do it.
+>
+> **Lug:** *(the ask)* I've ridden to your fence four times, and I've never once wanted to. Is there any work out
+> where you are that doesn't mean hitting somebody?
+
+### Sump
+
+By day at his shack, then at the counting house. He does not know every face he has taken on.
+
+> **Sump:** *(the new lad)* Good morning! You're one of mine, are you? I have so many these days that I've stopped
+> counting them, and I leave that to Spanner. Is there something you wanted?
 
 | You say | The answer |
 | --- | --- |
 | "Why do we raid the tin tower?" | **Sump:** Because it's there, and because it keeps getting bigger. A place that grows without paying anybody for the privilege sets a very bad example to the rest of the road. |
-| "Why don't we use the fireworks?" | **Sump:** I once saw one of those go off in a shed. Afterwards the shed was in three counties, and we don't even have counties out here. That box stays shut. |
+| "Why don't we use the fireworks?" | **Sump:** I once saw one of those go off in a shed. Afterwards the shed was in three places at once, and none of them was where I'd left it. That box stays shut. |
+| "Why is your house made of doors?" | **Sump:** Because I like a door. A door means that somebody had to ask. I've got forty-one of them now, and this whole town has only the one gate, so you can see what I think of gates. |
 | "Nothing, Sump." | **Sump:** That's what I like to hear. A lad who wants nothing is very cheap to keep. |
 
-### Things to buy
+### People without names
 
-Spanner's stall, by day, in a jacket. Prices are in scrap from his store.
+> **A stallholder:** *(a stranger with no tag)* I'm sorry, but I can't serve you without a tag. Chain will only shout
+> at me.
+>
+> **A worker:** *(coming over, in the Works)* Can I help you? You're standing where the axles go.
+>
+> **A guard:** *(coming over)* Wheels up!
+>
+> **A guard:** *(sure)* Oi! That one isn't ours!
+>
+> **A mother in the Rows:** *(a jacket she knows)* That's my Kev's jacket. It was on my line this morning.
+>
+> **A child:** *(sure, to the nearest grown-up)* There's somebody in the wash-house, and he's got a door!
+>
+> **Somebody, behind a door that opens, when that district is Sworn and the bell is ringing:** In here! Get under
+> the bed, and don't sneeze.
 
-| Thing | Price | What it is for |
-| --- | --- | --- |
-| A Rat's jacket and goggles | 8 | For a friend who has none |
-| A string of firecrackers | 4 | Thrown, it draws every Rat within thirty metres to the noise for twenty seconds |
-| His own eggs | 1 each | If the Rats ever took eggs from his store (`home.rats.eggs`), they are here in a basket, and he may buy them back |
-| Tomorrow's ride | 10 | Spanner tells him where the Rats ride next, without his having to wait for Sump to say it |
-| A fan belt | 2 | Lug wants one. Given to Lug, it does what the eggs did |
-| A padlock, with its key | 6 | The same make as the rocket store's. With it he can swap the locks, and afterwards his key opens the store and Dunk's does not |
+## 16. The charges
 
-> **Spanner:** That's eight for the jacket. You'd better write your name in it, because they all look the same and
-> people keep going home in the wrong one.
-
-### Things to find
-
-A thing found is a mark, and some open something elsewhere.
-
-| Where | What | What it does |
-| --- | --- | --- |
-| The wall of Sump's porch | A map of the roads with rings drawn on it | The Rats' two other places go on his map: Sump's Gate and the Pocket |
-| Sump's desk, when Sump is on the porch at night | An account book | Mr Pell can read it, if he has a desk. *(Question 5: who pays Sump.)* |
-| Under the cook's bench | A crate of his own tin panels, from a fence they flattened | Six panels, to carry home |
-| The roof of the Show Night box | A hatch, rusted but not locked | A way in from above, with jumping beans, out of every lamp's light |
-| The back of the rocket store | One sheet of tin held by four nails | With super spinach it lifts, and nobody needs a key |
-| The drain's mouth | The wire Finch lifted, still hooked up on its nail | A second way out, on foot, that is not his door |
-
-### Things to take
-
-- **A crate is carried in his arms,** one at a time, at a walk. With super spinach he carries two. He cannot run with a
-  crate. Anybody who sees him carrying one by day looks twice.
-- **The fireworks.** Forty crates in stacks of four. Spanner counts stacks each morning. Two crates a visit, taken from
-  the back of different stacks, are not missed. Take more, or empty a stack, and the theft is noticed in the morning.
-- **The rockets.** Eight crates. Every one of them is counted, and one missing is noticed.
-- **The Whistler.** In the rocket store, under a sheet: a tube as long as a man on a turntable, taken from the Bowl
-  with the box. It fires firework shells. It weighs ninety kilograms, so it needs two people, or one on spinach.
-- **A noticed theft** changes the next visit: the day's word is a fourth one that Finch does not know ("Count your
-  crates"), and a third lamp walks at night. After three noticed thefts the Rats search the yard and find the door.
-- So a patient thief takes two crates a visit for as long as he likes, and a greedy one has one good night.
-
-## 10. Being seen, and what he can do about it
-
-**What rings the bell.**
-
-1. A Rat who is sure reaches the brake drum on Sump's porch, or the gate's Rat blows the whistle.
-2. A lamp's light is on him for two seconds inside the rocket store, the Show Night box or Sump's shack.
-3. A loud noise with no music to cover it: a dropped crate, a shot, a charge going early.
-4. The door is found open by a lamp walker.
-5. The machine comes through the face (section 13).
-
-**Before it rings.** A Rat who is sure takes between six and ten seconds to reach the bell, depending on where the
-Rat started.
-
-| He can | With | What happens |
-| --- | --- | --- |
-| Get between the Rat and the bell | Stink garlic | Nobody will come within five metres of him. The Rat stops, holds his nose and goes round, which costs the Rat ten seconds |
-| Shove the Rat | His hands | The Rat sits down hard and is up again in four seconds |
-| Shove the Rat | Super spinach | The Rat goes over the wall of the cutting (section 13) and is out of the yard for the rest of the visit. If nobody saw it, nobody is sure |
-| Throw firecrackers | From the stall | Every other Rat runs to the noise. The one who is sure still runs for the bell |
-| Be vouched for | Lug, once | "That one's with me." The Rat is back to looking twice |
-| Outrun the Rat to the bell and stand on the porch | Fire peppers | Sump opens his door. That is a talk (below), and he had better have an answer |
-| Hide | A drum, the far side of the water cart, the roof with jumping beans | A Rat who has lost sight of him for fifteen seconds is no longer sure, only looking twice, and tells nobody |
-| Take a knock | Iron beets | A Rat who grabs him cannot hold him, once |
-| See it coming | Night carrots | The lamp walkers and the sleepers show through the walls |
-
-> **Sump:** *(on his porch, if he reaches it first)* Why are you standing on my porch, and why is that lad running at
-> my bell?
-
-| You say | What happens |
-| --- | --- |
-| "He's been at the fireworks, Sump." | Sump turns on the Rat who was running. The yard watches the two of them for a minute, and nobody watches him. It works once, ever |
-| "Wheels up." | **Sump:** I invented that. Try another one. *(The bell rings.)* |
-
-**After it rings.** Every Rat is awake. The gate is chained, the lamps are turned up, and they search by twos. Every
-way out below leads somewhere worth going.
-
-## 11. The charges
-
-Nell makes them at Odessa's forge in Tin Town. He asks once the tunnel is through.
+Nell makes them at Odessa's forge in Tin Town. He asks once a tunnel is through.
 
 > **Nell:** I can make you three, and no more than three. Each one is the size of a loaf of bread and it needs five
 > scrap of steel and a night in the forge, so come back for them tomorrow.
@@ -659,427 +1060,493 @@ Nell makes them at Odessa's forge in Tin Town. He asks once the tunnel is throug
 
 **The rules, which are Nell's own.**
 
-- Three charges at most, five scrap each, ready the next sitting.
+- Three charges at most, five scrap each, ready the next sitting. More can be made after those are used.
 - A charge is laid on foot: hold B for six seconds at the thing.
 - **The fuse is cut to a length** in steps of thirty centimetres, up to three metres: thirty seconds to five minutes.
-  The screen shows, for each charge, how many seconds his last walk from that spot to the door took, so he can pace
-  it first and then cut. The sum is his.
-- A lit fuse smokes. A Rat who comes within four metres of one looks twice, and then finds it, stamps it out and
-  runs for the bell. So a fuse is laid where no lamp walks, or it is cut short.
-- Fuses of different lengths end together if the longest is lit first. Each lit fuse is drawn on the screen as a
+  The screen shows, for each charge, how many seconds his last walk from that spot to his door took, so he can pace it
+  first and then cut. The sum is his.
+- A lit fuse smokes. Anybody who comes within four metres of one looks twice, then finds it, stamps it out and runs
+  for the bell. So a fuse is laid where no lamp walks, or it is cut short.
+- Fuses of different lengths end together if the longest is lit first. Each lit fuse is drawn on his screen as a
   shortening line with its seconds.
 - The game refuses a place within six metres of a sleeper, in Nell's words: "Somebody is asleep in there. Find it a
-  box, not a bed." Sump's shack is always refused.
+  box, not a bed." So no home in the Rows can be charged at night, and the House of Doors never.
 
 **Where a charge can go, and what each does.**
 
 | On | The bang | Afterwards |
 | --- | --- | --- |
-| **The Show Night box** | Section 13: all of it, for a full minute | Every firework he has not carried out is gone. So he steals first |
-| **The rocket store** | A hard crack, and rockets go off sideways along the ground | The Rats bring no rocket launchers to their next four raids, at his fence or anywhere |
-| **The fuel drums behind the bays** | A wall of fire along the bays | No buggy can follow him tonight, and no buggy comes on the Rats' next two raids |
-| **The gate's chain post** | The gate falls flat | The yard is open. He can leave by the front, and so can anybody in the pen |
-| **The wall of the cutting over his door** | Ten metres of earth come down | Nobody can follow him into the tunnel, and nobody ever finds the door. The last ten metres must be bored again before another visit |
+| **The Show Night box** | It does not make one bang. It cooks: for a full minute it throws shells up, along the ground and over the wall, and the sky over the wreck fields turns four colours | Every firework he has not carried out is gone. So he takes first |
+| **The armoury** | The iron door goes across the yard, and rockets go off sideways along the ground | The Rats bring no rocket launchers to their next four raids, anywhere |
+| **The fuel dump** | A wall of fire along the Works | No buggy follows him tonight. Fuel costs double in the town until the dump is made good |
+| **The gate's chain post** | The gate falls flat | The town is open on the west: he can leave that way, and so can anybody in the pen |
+| **The foot of the Hook** | The crane leans, and then lies down along Bonnet Street | Nothing on wheels gets from the Gate Yard to the east end. Every chaser must go round by the Rows |
+| **The Stores' own wall** | Twenty metres of tin fall inward | The Kept yard is open to the street, and his truck can drive into it |
+| **The earth bank over his door** | Ten metres of earth come down | Nobody follows him into the tunnel, and nobody ever finds that door. The last ten metres must be bored again |
 
-Three charges and five places: that choice is the plan of the night.
+Three charges and seven places: that choice is the plan of the night.
 
-**Without charges.** Each buggy's lead can be pulled by hand (ten seconds a buggy, at the bays, between lamp walks),
-and each bike's tyres let down (five seconds a bike). A buggy with no lead does not join the chase. This costs time
-in place of scrap.
+## 17. Havoc
 
-## 12. Scene 6. Out
+Kyle: "the over the top moment should really be that the boring machine or a vehicle could end up driving around the
+adversary's yard creating massive havoc. Maybe able to bore through the side wall and smash up and collapse
+buildings."
 
-**If nobody knows he was there,** he shuts the door, walks back up the tunnel, loads the truck and drives home by the
-way he came. There is no chase. That is a whole visit, and it is allowed to be dull on the road and thrilling in the
-yard.
+This is the feature's great spike, and it is a thing he chooses. A town he has visited twenty times without a lamp
+going up can be driven through on the twenty-first.
 
-**The three ways out once the bell has rung, or the first charge has gone.**
+### How it begins
 
-| | The way | Plain to see | What it wins | What it costs |
-| --- | --- | --- | --- | --- |
-| 1 | **Back through the door** | The tyre store, and whoever is between him and it | Everything already passed to Rook or on the truck comes home | If a Rat sees him go through, the door is known, and they come down the tunnel after him on foot |
-| 2 | **Out through the gate, on one of theirs** | Four bikes by the lean-tos, and a chained gate | A Rat's bike, his to keep for errands on his ground. The door is never suspected: they think he came by the gate | The gate must be open (a charge, or the Rat with the whistle shoved aside). He carries one crate at most. He comes out on the west side, far from his truck and his friends |
-| 3 | **Give himself up** | Hands in the air | A talk with Sump that he could get no other way (below) | Whatever he was carrying. A night in the pen |
+| | How | What he is in |
+| --- | --- | --- |
+| 1 | **Bring her up.** At any of his doors he climbs into the cab and pushes through the last metres and out. Or he does not stop short on the first bore, and arrives that way | The boring machine: a hundred tonnes, six metres across the head |
+| 2 | **Drive in behind her.** Where she has come through, the door is a hole six metres wide. His own truck or car follows | His own vehicle |
+| 3 | **Take one of theirs.** A buggy from the bays. The ram truck from the Works, whose keys hang in Tappet's office. A bike | Theirs |
+| 4 | **Climb into the Hook.** It does not drive. It swings | The town's own crane |
 
-**The run, by the first way.** The door, then the tunnel on foot: ninety metres on the East Heaps line. At a sprint it
-takes about fifteen seconds. On a fire pepper it takes six. Wren, if she came, shuts the door behind him and holds it.
-Rook has the engine running.
+### What she can and cannot go through
+
+Her head cuts at her own numbers (`src/machines/borer.js`). In the open, on her tracks, she does 4 km/h. With the
+head turning into something, she pulls herself through it at her cutting pace. **So she is slow across a yard and
+quick through a building, and the fast way across town is through it.**
+
+| Made of | Examples | Her pace through it | What a truck or buggy does to it |
+| --- | --- | --- | --- |
+| **Tin on light poles** | Stalls, lean-tos, the dump's fence, the Stores' tin wall | 1.5 m/s, as soft soil. It is gone, and she wears part of it | Any vehicle at 25 km/h or more flattens it |
+| **Posts and tin** | The buggy line, the tyre shop, the bar, the wash-house, the loot store | 1.5 m/s. Every post in her path goes | The ram truck breaks one post a hit at 30 km/h or more. A buggy bounces off, and is the worse for it |
+| **Bus bodies** | Four of the homes | She does not cut them. She shoves them ahead of her at walking pace | The ram truck shoves them. They slide and do not break |
+| **Stacked wrecks** | The east wall, the ring of the pen | 0.8 m/s, as gravel. She leaves a hole, and the stack above sags into it behind her | The ram truck knocks one car out a hit. Three out, and that length sags |
+| **Earth** | The bank under the east wall | 1.2 m/s, as clay | Nothing |
+| **Concrete block** | The armoury, the counting house | 0.5 m/s, as rock. Push harder than that for two seconds and she stalls | Nothing |
+| **The quarry's rock** | The north, south and west walls | 0.5 m/s. She can leave the town through it | Nothing |
+| **Steel** | The Show Night box, the fuel tank, the Hook's mast | **She cannot.** Steel on steel: sparks, a scream, and a stall in two seconds | Nothing |
+| **Forty-one doors** | Sump's house | The doors come off one at a time and go spinning over the town. The house stands until the last door | The same, by the door |
+
+- **Steel can be shoved.** The Show Night box weighs four tonnes and she weighs a hundred. Pushed, it slides and
+  tumbles. If it strikes rock, block or the Hook, it starts to cook, as under a charge. The fuel tank, pushed, rolls
+  and leaks, and a line of fire follows wherever it rolled.
+- The game refuses nothing here but the pen while somebody is in it: "There are people chained in there. Open it
+  first."
+
+### How a building comes down
+
+In stages, never all at once, and never with anybody under it.
+
+| Stage | When | What he sees |
+| --- | --- | --- |
+| **Sound** | | |
+| **Shaken** | The first post or wall goes | Everybody inside comes out at once, by the doors, the windows and the roof, through the air, and lands running. Lamps swing. Dust comes down |
+| **Leaning** | Half its posts or walls are gone | It tips three or four degrees and creaks for three seconds. Whatever is on its roof slides off. Whatever is on its shelves comes out into the street |
+| **Down** | More than half | It folds over two seconds into a heap a metre high. Tracks can cross a heap. Wheels cannot |
+
+- A block house needs two of its four walls gone. Its roof comes down on her back as she leaves, and rides along.
+- A store that goes to Leaning spills what it held: crates in the street, each of them his for one press of the
+  truck's loading key, or one armful.
+- People thrown clear are never hurt. They fly, comically far, and get up (RACE-RAIDERS-FLY's launch). A rocket Rat
+  whose roof goes from under him goes up, and most of them burst.
+
+### The other things he can drive
+
+| Vehicle | What it is good for | What it cannot do | How he leaves in it |
+| --- | --- | --- | --- |
+| **A buggy** | Fast. Flattens stalls and lean-tos. Scatters anybody on foot | Break a post. Take a rocket | By the gate, if the chain is down, or by the six-metre hole |
+| **The ram truck** | Posts, the wall of wrecks, shoving buses and steel boxes | Turn quickly | The same, or through a length of the east wall after three hits |
+| **A bike** | Getting away. The plank road over the Rows' roofs | Break anything | Anywhere a person can go |
+| **The Hook** | It reaches thirty metres. He swings the wrecked car on its chain (A and D swing, W and S the jib, Space lets go) and takes posts and walls out from above. Let go at the top of a swing, the car goes a long way | Move. He is a sitting target in its cab | On foot, down the mast |
+| **His own truck** | Loading what the stores spill | Much else | Back down the tunnel |
+
+### What the town does about it
+
+The town's answer grows with what he has broken.
+
+| When | The town |
+| --- | --- |
+| The first thing broken | The bell. Families run to the far end of the Rows, workers up the scrap heap. Guards throw spanners, which ring on her like a bell and do nothing |
+| After half a minute | Eight riders mount. Bikes circle her. A rider who comes alongside the cab swings a chain at him, and it is his cab's cage that takes it, not her. Riders she touches, or scrapes off through a building, fly |
+| Three buildings down, or a minute and a half | Rockets from the roofs. Each takes a tenth off the cab's cage. The roof under a rocket Rat can be brought down |
+| Six buildings down, or three minutes | The Hook. Its wrecked car swings at the cab. A hit throws him out: he lands on a roof at half his health, on foot, and she stands idle. Or it hooks her tail and holds her. If she pushes against the chain for five seconds, the crane comes over, along the street, across two buildings |
+| Ten buildings down, or the Hook down | Sump, in the middle of Bonnet Street, with a tablecloth on a pole |
+
+**The cab's cage** is a hundred, and is his, not hers: nothing in Ratchet can hurt the machine. At nothing he is
+thrown clear, unhurt and on foot, and the bell is still ringing. Friends who ride on her back with crossbows take the
+riders off him. Iron beets halve what the cage takes.
+
+### The tablecloth
+
+> **Sump:** Stop! Stop the drill! I'm waving a tablecloth at you, and it's my best one!
+>
+> **Sump:** You've driven a machine the size of a church down my high street, so I think it's fair to say that you
+> have my attention. What is it that you want?
+
+He may name two.
+
+| | You say | What happens | Later |
+| --- | --- | --- | --- |
+| 1 | "Open the pen." | Chain unlocks it himself. Whoever is in it walks out behind the machine | The Rows think two steps better of him. So does the camp they came from |
+| 2 | "Everything in your loot store goes back to whoever you took it from." | **With Spanner's list:** every crate has a name, and the Rats load them. Each camp on the list thinks a step better of him. **Without it:** **Sump:** I'd be glad to send it back, but I never wrote down whose any of it was. *(The store is loaded onto his truck, and whose it is becomes his problem.)* | Marigold's cart goes home |
+| 3 | "The fireworks. All of them." | Forty crates are carried out at arm's length by Rats who do not want to be near them | Section 20 |
+| 4 | "No more raids. Not on my fence, and not on anybody who is a friend of Tin Town." | **Sump:** Then what are my lads supposed to do with their evenings? *(He shakes on it. The land's own mark for peace with the Rats is written.)* | No Rats at his fence again. Other raiders still come |
+| 5 | "Nothing. I only wanted to drive down your street." | Sump opens his mouth and shuts it again. Nobody in the town speaks | The story is told in every camp in the Scablands, and nobody tells it the same way twice |
+
+> **Sump:** *(after any of them)* That's agreed, then. Will you be taking that thing with you when you go? I can't
+> hold a market round it.
+
+**If he does not stop for the tablecloth,** she touches Sump, and Sump goes up over the town and comes down on the
+roof of his own house, among the doors.
+
+> **Sump:** *(from the roof, upside down)* I'm still willing to talk! I'm only saying it from further away now!
+
+### Getting her out, and himself
+
+| | The way | What it takes | What it leaves |
+| --- | --- | --- | --- |
+| a | **Back down her own tunnel,** in reverse | 1.4 m/s: about a minute on the East Heaps line, with the town behind her on foot. Nobody can pass her in her own tunnel | They know the tunnel. She is in the barn, and they cannot move her (section 20) |
+| b | **Out through the east wall,** under the stacked cars and through the bank | Ten metres at about a metre a second, then ninety metres of open ground to the barn at walking pace, with riders round her | A hole in their wall that any truck can use, until they fill it |
+| c | **Out through the rock,** anywhere, by a new tunnel of her own | 0.5 m/s. Thirty to forty metres of rock to the outside slope: over a minute. She fills her own tunnel like a cork, and the riders who follow her in can only hammer on her tail. He calls a friend on the radio to bring the truck round to where she will come out | A second tunnel. She is left in its mouth, and fetched another night |
+| d | **Leave her where she stands,** and go on foot or in something of theirs | Nothing | A hundred tonnes of machine in the middle of their town, which they cannot move. Six bikes are roped to her with their back wheels smoking, and she does not notice. Sump sends word within two sittings: he will pay twenty scrap to have her taken away |
+
+She cannot be lost, in any way, by any choice.
+
+### What havoc wins, and what it costs
+
+| It wins | It costs |
+| --- | --- |
+| Whatever the stores spilled, loaded in the confusion | Every group whose building came down thinks two steps worse of him, and a group at Cold serves him nothing and knows him on sight |
+| Two things from Sump, if he stopped for the tablecloth | A shop that is down sells nothing until it is mended, a stage for each later visit |
+| Fear: no Rats ride anywhere for his next six sittings | The lamps stay at three for his next five visits |
+| The story | A home that came down leaves a family with nowhere to sleep (section 20) |
+| | The Rats learn. Within three sittings they have laid steel plate from the Hook's yard over the floor of the Stores and along the foot of the east bank, and steel is the one thing she cannot cut |
+
+## 18. Out, the chase and the fight
+
+**If nobody knows he was there,** he shuts his door, walks back up the tunnel and drives home by the way he came. There
+is no chase. That is a whole visit.
+
+### When the bell rings
+
+- The gate is chained. The lamps are turned up. Riders are mounted within a minute.
+- Guards hunt in pairs, starting where the shout came from and working outward a building at a time.
+- The families shut their doors. In a district that is Sworn to him, one opens.
+- The bell rings for five minutes after anybody last saw him. Then it stops, and three lamps are lit.
+
+### The ways out of a town that is hunting him
+
+| | The way | What it wins | What it costs |
+| --- | --- | --- | --- |
+| 1 | **One of his doors** | Everything already in the tunnel comes home | If anybody sees him go through, that door is known, and they come down the tunnel after him on foot |
+| 2 | **Another of his doors,** if he bored more than one | The same, and the first door may still be secret | |
+| 3 | **The drain** | Nobody has ever watched it but Finch | He comes out under the south rim on foot, half a kilometre from his barn |
+| 4 | **The gate, on one of theirs** | A Rat's bike or buggy, his to keep. His doors are never suspected: they think he came by the gate | The chain must be down, or the gate guard out of the way. One crate at most |
+| 5 | **Over the east wall,** on jumping beans | Quick, from the Market | Nothing can be carried |
+| 6 | **Under a bed,** where a district is Sworn | He waits out the bell and leaves when it stops | Whatever he was carrying stays with the people who hid him, until next time |
+| 7 | **Hands in the air** | A talk with Sump that he could get no other way (section 19) | Whatever he was carrying, and the scrap in his pocket |
+
+### The run
+
+His door, then the tunnel on foot: ninety metres on the East Heaps line. At a sprint it takes about fifteen seconds.
+On a fire pepper it takes six. A friend at the door shuts it behind him and holds it. A friend at the truck has the
+engine running.
 
 > **Rook:** Is that all of you? I've counted, but I wasn't sure what number I was counting up to.
 
 Out through the barn. If it is a hen barn, the truck goes out through the false front, and six hens go up in the air
 and come down running. They are home by morning.
 
-**The chase.** The Rats take about a minute to understand which way he went. Then the two lookout buggies, which sit
-outside the yard and cannot be touched beforehand, fire their flares and come, and behind them every bike with air in
-its tyres and every buggy with a lead.
+### The chase
+
+The Rats take about a minute to understand which way he went. Then the two lookout buggies outside the town, which
+cannot be touched beforehand, fire their flares and come, and behind them everything that still runs.
 
 | Who chases | How many |
 | --- | --- |
 | The lookouts' buggies | 2, always |
-| Buggies from the bays | 6, less each lead pulled, or none if the fuel drums went |
+| Buggies from the bays | 6, less each one spoiled, and none if the fuel dump went |
 | Bikes | 4, less each with its tyres down |
+| The ram truck | 1, if it was not taken or spoiled, and only after a charge or havoc |
 
-So a careful night is chased by two, and a careless one by twelve. The road home is 3.4 km. It is fought with the
-rules of his own raids (`home-raidout-rule.js`): his rockets, his friends' crossbows from the truck, real hits and
-real armour.
+So a careful night is chased by two and a careless one by thirteen. A buggy whose pin he pulled starts with the rest,
+and at its first bump both front wheels come off and go on down the road without it.
 
-- **The Whistler.** If it is on the truck, Wren stands it up on the bed and uses it. Each shell bursts over the road
-  behind, and any chaser within six metres of a burst is thrown (RACE-RAIDERS-FLY's launch, and its mix of endings).
+**Where he runs to is his choice,** made with the wheel. Nobody asks him.
+
+| To | How far | What happens there |
+| --- | --- | --- |
+| **Tin Town's gate** | 3.4 km | Within three hundred metres of it the chasers break off, because its wall has crossbows on it. The safest way home |
+| **His own ground** | About 3.5 km | They follow him to his fence, and it becomes a raid on his ground by the usual rules, with his towers, his ditch, the water cannon, the pumpkin thrower and Finch. Every wreck is left at his own door. A fight lost there costs what a lost raid costs |
+| **The Wash,** if the ledger says he knows it | 2 km | The soft sand is marked on his map and not on theirs. Buggies that follow him in stay there |
+| **Deck Town,** if Captain Imre has given his word | 4 km | The Deck Folk's watch lets him in and nobody else. The Rats have never yet raided a ship |
+| **Nowhere.** He turns round | | A fight in the open, on ground he picks |
+
+It is fought with the rules of his own raids (`home-raidout-rule.js`): his rockets, his friends' crossbows from the
+truck, real hits and real armour.
+
+- **The Whistler,** if it is on the truck. A friend stands it up on the bed. Each shell bursts over the road behind,
+  and any chaser within six metres of a burst is thrown.
   > **Wren:** I've never fired one of these before, and I don't know which end is the front. I'm going to find out
   > now.
-- **The box, if it was charged,** is still going off behind them. Every five seconds for a minute a stray shell
-  comes down somewhere along the chase, drawn from his save: sometimes on a buggy, and now and then just ahead of
-  his own bonnet, so that he has to steer round a fountain of sparks.
+- **The box, if it is cooking,** is still going off behind them. Every five seconds for a minute a stray shell comes
+  down somewhere along the chase, drawn from his save: sometimes on a buggy, and now and then just ahead of his own
+  bonnet, so that he steers round a fountain of sparks.
 - **Deck Town's watch,** if Captain Imre has given his word:
   > **Captain Imre:** *(on the radio)* Deck Town, night watch. Seven lights are behind you on the Boneyard road, and
   > the sky to your west is on fire in four colours. Nothing further to report.
-- **Hetty's mast,** if it stands on his ground, calls each group of chasers as it leaves the yard.
-- **The end of it.** Within three hundred metres of Tin Town's gate the chasers break off, because Tin Town's wall
-  has crossbows on it. Or every chaser is wrecked or has turned back. Wrecks left on the road are his to fetch with
-  the flatbed afterwards, one press each, as after any raid he has won.
+- **Hetty's mast,** if it stands on his ground, calls each group of chasers as it leaves the town.
+- Wrecks left on the road are his to fetch with the flatbed afterwards, one press each.
 
-> **Auntie Solder:** *(at the gate, watching the sky)* I can see that from here. Half the Scablands can see it from
-> here. I take it that it went well, or else it went very badly indeed.
+> **Auntie Solder:** *(at Tin Town's gate, watching the sky)* I can see that from here, and so can half the
+> Scablands. I take it that it went well, or else it went very badly indeed.
 >
 > **Moss:** Was that the Bowl's old fireworks? I was at the Show Night when they went missing, and we had to make do
 > with a man banging two bin lids together.
 
 **If he loses the fight.** The truck is wrecked on the road. The Rats take back what is on its bed. Each friend who
 was with him runs for home with one crate, and those crates are kept. He walks in at dawn. The truck is mended by the
-next sitting (Dace's bay mends it at once, if Dace lives on his ground). Nothing is taken from his store, and if no Rat
-saw the door, it is still his.
+next sitting (at once, if Dace lives on his ground). Nothing is taken from his store, and a door that nobody saw is
+still his.
 
-### If he is caught
+## 19. If he is caught
 
-The gate of the pen shuts (`open.taken`). His friends are put in with him, except Slack. A lamp, and Sump, with a
-chair he has brought for himself.
+**By day in the Market, with no tag,** nothing is rung. Chain walks him to the gate with a hand on his collar.
 
-> **Sump:** Well, now. I've had a look in my tyre store, and it has a new door in the back of it and a hole behind
-> the door. I walked into the hole for a little way, and it's a very large hole.
+> **Chain:** Out you go. You can come back when you've got something to sell and two scrap for a tag. I've counted
+> you out, so that's the end of it as far as I'm concerned.
+
+**Anywhere else,** the gate of the pen shuts (`open.taken`). The scrap in his pocket is taken. His friends are put in
+with him, except Slack. A lamp, and Sump, with a chair he has brought for himself.
+
+> **Sump:** Well, now. I've had a good look round my town, and it has a new door in the back of it, with a hole
+> behind the door. I walked into the hole for a little way, and it's a very large hole.
 >
 > **Sump:** I've wanted a door of my own for years, and it seems that you've made me one without asking. I can't
 > decide whether I ought to be angry about that or grateful for it.
 
-*(If the door was not found, he says instead: "I don't know how you got into my yard, and I notice that you aren't
-going to tell me.")*
+*(If no door was found, he says instead: "I don't know how you got into my town, and I notice that you aren't going to
+tell me.")*
 
 | You may ask | The answer | What it shows you |
 | --- | --- | --- |
 | "What happens to me now?" | **Sump:** You'll sit here until your town buys you back, the same as everybody else does. I'm a businessman, and I've never broken anything that I could sell. | A ransom, and nothing worse |
-| "Why do you keep coming to my fence?" | **Sump:** Because a fence is a way of saying that there's something behind it worth having. You'd do better to build a smaller one. | A tell: he comes for what looks rich |
+| "Why do you keep coming to my fence?" | **Sump:** Because a fence is a way of saying that there's something behind it worth having. You'd do better to build a smaller one. | He comes for what looks rich |
 | "What would you do with a tunnel?" | **Sump:** *(He takes a long time over this.)* A tunnel is only a door that's lying down. If it had Tin Town at one end and me at the other, nobody would have to get shot at in the middle. I could sell tyres through it. | He would trade, if he had a way to |
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Send to Tin Town. They'll pay." | A ransom: a tenth of the scrap in his store, and never more than thirty | He is home by morning. Auntie Solder complains for a year, as promised. The door, if they found it, is filled with wrecks |
-| b | "Keep the tunnel. Put a gate on it and trade through it." *(only if the door was found, and he asked the third question)* | Sump holds out his hand | Peace with the Rats (the mark the land already keeps for it). They do not come to his fence again. The barn becomes Sump's Other Gate: a stall of Rat goods, three kilometres from Tin Town, open by day. He goes home free, with nothing he came for |
-| c | Say nothing | Sump shrugs and takes his chair away | That night Finch lifts the drain's wire, as he did once before, or Slack comes back with Wren. A creep past one lamp. Caught again, and the ransom is the only way |
-| d | "I'll buy the fireworks. Fair price." *(only if he has been in the yard by day and has never taken a counted crate)* | Six scrap a crate, as many as he wants | Sump is glad to be rid of them. No bang, no chase, no feud. The dullest ending and the cheapest, and it is there for a player who thinks of it |
+| a | "Send to Tin Town. They'll pay." | A ransom: a tenth of the scrap in his store, and never more than thirty | He is home by morning. Auntie Solder complains for a year. A door they found is filled with wrecks |
+| b | "Keep the tunnel. Put a gate on it and trade through it." *(only if a door was found, and he asked the third question)* | Sump holds out his hand | Peace with the Rats. They do not come to his fence again. The barn becomes Sump's Other Gate: a stall of Rat goods three kilometres from Tin Town, open by day. He goes home free |
+| c | Say nothing | Sump shrugs and takes his chair away | That night Finch lifts the drain's grating from outside, as he once did from inside, or Slack comes back with help. A creep past one lamp. Caught again, and the ransom is the only way |
+| d | "I'll buy the fireworks. Fair price." *(only if the Market is Friendly and nothing counted has ever gone missing)* | Six scrap a crate, as many as he wants | Sump is glad to be rid of them. No bang, no chase, no feud. The dullest ending and the cheapest, and it is there for a player who thinks of it |
 
 > **Sump:** *(b)* I'll shake hands on that, then. I never thought I'd be going into business with a hole in the
 > ground. Tell your people that the gate has prices on it now, and that nobody will be hitting them over the head.
 >
 > **Sump:** *(d)* You want to buy them? I've been frightened of that box for six years, and nobody has ever once
-> offered me money for it. Take the lot. I'll even have the lads help you carry them, at arm's length.
+> offered me money for it. Take the lot. I'll have the lads carry them for you, at arm's length.
 
-## 13. Over the top on purpose
+Tied back, if Sump once waved a pumpkin through his own gate (section 10):
 
-Each of these happens in the land, by the rules, and is seen again the same way in a replay.
+> **Sump:** Wait a moment, because I know you. You're the pumpkin, aren't you? I've been telling people about that
+> pumpkin for weeks, and it turns out that I waved it through my own gate.
 
-- **Show Night goes up** (Kyle's moment). A charge on the Show Night box does not make one bang. The box cooks. For a
-  full minute it throws shells in every direction: up, along the ground, through the lean-tos, over the wall. The
-  sky over the wreck fields turns four colours. Rats run in circles with their jackets over their heads. The
-  chasers ride out through it, and any of them struck by a shell goes up in the air and bursts into a second, smaller
-  firework. He sees all of it in his mirrors as he drives away.
-- **Six metres of drill.** If he does not stop her short, she comes through the cutting wall into the yard: a turning
-  steel face six metres across, with the tyre store on it like a hat and a line of Rat washing going round and round.
-  Every Rat in the yard stands still for three whole seconds. Then the bell rings. He can back her out and run, or
-  climb down and fight in the yard with the machine as his wall.
-- **Over the wall.** A Rat shoved on super spinach leaves the ground, clears the wall of the cutting and comes down in
-  the wreck fields a long way off. Nobody is hurt. The Rat walks back in by the gate about four minutes later, sore
-  and cross, and is not believed by anybody.
-- **Six bikes and a machine** (section 14). If the Rats find the door, they come up the tunnel and try to tow the
-  machine away. Six bikes are roped to a hundred tonnes with their back wheels smoking. She does not notice.
-- **The hens.** In a hen barn the hens roost on the machine. When she starts, they ride the first three metres on
-  top of her before they think better of it.
+## 20. Afterwards
 
-## 14. Afterwards
-
-**What the stolen things do.**
+**What the things he took are for.**
 
 | Thing | On his ground | Elsewhere |
 | --- | --- | --- |
-| **Fireworks,** counted in crates in his shed | Six shells to a crate for the Whistler | One crate to the Bowl lights a Show Night finale with his name read out (question 6). One crate to Moss makes the board's flare a real rocket for good. One crate to Dot lights the next Market Day. A crate carried on any raid of his own is a signal his friends can see from anywhere |
-| **The Whistler** | Stands on his watchtower beside the launcher. Its shells do no harm to a fence. A raider within six metres of a burst is thrown, and flies as RACE-RAIDERS-FLY has it; the bikes behind turn for home one step sooner | Rides on the flatbed on raids of his own and on the Timber Road |
+| **Fireworks,** counted in crates in his shed | Six shells to a crate for the Whistler | One crate to the Bowl lights a Show Night finale with his name read out (question 6). One to Moss, and Tin Town fires a rocket whenever there is news for him. One to Dot lights the next Market Day. A crate carried on any raid of his own is a signal his friends can see from anywhere |
+| **The Whistler** | Stands on his watchtower beside the launcher. Its shells do no harm to a fence. A raider within six metres of a burst is thrown, and the bikes behind turn for home one step sooner | Rides on the flatbed on raids of his own and on the Timber Road |
 | **Rockets** | Each crate is six more in the tower's rack | |
-| **A Rat's bike** (the second way out) | A fast errand bike: half the time to Tin Town and back | The Rats know it. Riding it by day near the Nest, he is taken for one of them from a distance |
-| **Six tin panels** | Back in his stack | |
-| **His own eggs** | Back in his store | |
+| **A Rat's bike or buggy** | A fast errand bike: half the time to Tin Town and back | On it, near Ratchet, he is taken for one of them from a distance |
+| **A camp's crate** from the loot store | | Carried to the camp whose mark is burnt into it, it raises that camp's word a step. Marigold's cart and glass raise the Glasshouse's by two |
+| **Naked Neck hens** | A new breed in his coop, about three eggs a real day | |
+| **His own panels and eggs** | Back where they belong | |
 
-**What the Rats do next.**
+**What the town does next.** It depends on what he did, and on nothing else.
 
-| What he did | What they do |
+| What he did | What the town does |
 | --- | --- |
-| Came and went, and took nothing that was counted | Nothing. They do not know |
-| A theft was noticed | A fourth word, a third lamp. After three, they search and find the door |
-| The bang, and the door not found | Their feud with Tin Town rises one step. Their next two raids on his fence bring two more bikes. What he blew up is missing from those raids: no rockets, or no buggies |
-| The door found, and no deal | They fill their end of the tunnel with wrecks. Then, on a sitting drawn from his save, they come up it to the barn and try to take the machine (section 13). They leave with the barn's tin. Rook and Wren put the barn back in eight real hours, and a new heading twenty metres to one side is two minutes of boring |
-| The deal with Sump | Peace. Sump's Other Gate. No more Rats at his fence. Other raiders still come |
-| Bought the fireworks | Nothing. Sump tells the story for years, and gets the price wrong |
+| Came and went, and nothing counted is missing | Nothing. It does not know. The lamps come down |
+| A counted thing went missing | Two lamps. A fourth word. Rounds twice as often |
+| The bell rang, and he got out | Three lamps. A drawing of him on the post. A search finds any door in a building it reaches |
+| A charge went off | The same. The Rats' feud with Tin Town rises a step, and their next two raids on his fence bring two more bikes. What he blew up is missing from those raids: no rockets, or no buggies |
+| A door was found, and there was no deal | They fill their end of that tunnel with wrecks. Then, on a sitting drawn from his save, they come up it to the barn and try to take the machine. Six bikes cannot move her. They leave with the barn's tin, which he puts back in one outing |
+| Havoc | Section 17. Three lamps for five visits. Steel plate goes down. The town is mended a stage a visit |
+| A home came down | That family is on the road. Within two sittings they are at his own gate at dusk, with a handcart and two hens with bare necks (below) |
+| Sump's two things, or the deal in the pen | What was agreed. Sump keeps his word, and counts on him to keep his |
+| He bought the fireworks | Nothing. Sump tells the story for years, and gets the price wrong |
 
-**Tied back,** by somebody who knows, as section 2 of Five Cold Nights asks.
+**The family at his gate.** A man, a woman, a girl of about six and a handcart.
 
-> **Finch:** *(at his tower, the next evening)* I walked out of that place by a door this time. The first time I
-> crawled out of it through a drain, and I've decided that I like doors better.
+> **The woman:** We had a bus in the Rows, and it went down the street in front of a drill. Nobody was hurt. We heard
+> that there's a place out here with a tin tower, where the fences get mended. *(She looks at the tower.)* I think we
+> know whose drill it was. We came anyway, because there was nowhere else to come.
+
+| | You say | What happens |
+| --- | --- | --- |
+| 1 | "There's a hut. It's yours." | They move in, as anybody does. The two Naked Necks join his hens. The man mends fences, and a flattened panel stands up again without him. Mark: "A family from Ratchet lives on your ground." |
+| 2 | "I'm sorry. I've no room." | They go on up the road towards the Glasshouse. Mark: "You sent a family from Ratchet on." Nan Sprocket knows by his next visit |
+| 3 | "Here's scrap for a new bus." | Twenty scrap. They go back. The Rows think a step better of him again |
+
+**Tied back,** by somebody who knows.
+
+> **Finch:** *(at his tower, after he has first used a door)* You walked into that place by a door, and out of it
+> again. I crawled out of it through a drain. I've decided that I like doors better.
 >
-> **Lug:** *(at a checkpoint, later, if Lug knew him)* Sump has had us filling a hole with wrecks for three days. I
-> haven't told him whose hole it is, because he hasn't asked me in the right way.
+> **Finch:** *(if Lug has a hut on the ground)* There's a Rat living forty metres from my tower. I've been watching
+> Lug all week, and so far all Lug has done is feed the hens. I'm going to keep watching.
+>
+> **Dot:** *(at the diner, after havoc)* Is it true that you drove a drill down their high street? Lug told me that
+> you did, and then asked for a pie. I gave Lug two.
 >
 > **Sump:** *(at his toll gate, if there was no deal)* You came up through my floor. I've put that on the gatepost
 > beside the rest of your account, and I've underlined it.
-
-**Where it stands on the board.** One sentence for each stage, shown on the note.
-
-| Stage | The sentence |
-| --- | --- |
-| Offered | Wren has measured the Rats' Nest. Hear her out at your gate board. |
-| A line chosen | Mark the barn at the East Heaps and bring its tin. Six loads on the flatbed, or three on the Longhaul. |
-| The barn building | Rook and Wren are working nights at the East Heaps. The barn will be up in about 16 hours. |
-| The barn up | Paint a sign over its doors, then haul the machine there. Ask Odessa about the load. |
-| The machine in the barn | Bore when you are ready. Finch can call the music for you. |
-| The tunnel through | The door is behind the tyres. Plan each visit at your gate board. |
-| Charges asked for | Nell will have three charges ready at the forge next time you come. |
-| After the bang | The Rats are filling a hole. *(or)* The Rats never found your door. |
-| The deal | Sump's Other Gate is open by day. |
-
-## 15. The second place: Mrs Vane's White Yard
-
-Everything above is used again. This section says only what differs.
-
-**What it is.** A yard of sixty metres by eighty, beside the Iron Line and six hundred metres west of the Rail Halt,
-where her tankers fill. A white wall three metres high, a white gate with a visitors' book on a stand, and inside it
-her stores of bottles and paint, a pump house, a tow-truck shed, an office with a filing cabinet, and a tea trolley.
-It is cut into the foot of the old lake shore, so its back row of stores are cellars in the bank, and a cellar's back
-wall is a face the machine can come out of. It is a new site in the land.
-
-**When it is offered.** The machine is his; The Deeds is settled (`home.deeds.letter !== null`); and Mr Pell has a
-desk on his ground and has read her books (`muleDeskReady(home)`), or Jax is in his crew. The scout is still Wren. The
-one who knows the inside is Mr Pell, or Jax if Mr Pell went to Tin Town.
-
-> **Mr Pell:** I've finished reading her invoices. There's a filing cabinet in her office with four drawers, and the
-> deeds to the land round your ground are in the third drawer down. I know that because I filed them there myself,
-> before I became a department of one in a wagon.
 >
-> **Mr Pell:** Visitors sign the book at the gate and are given a yellow badge. Nobody has ever been asked a question
-> while wearing a yellow badge and carrying a clipboard, because I tried it for eleven years.
->
-> **Jax:** *(if Jax is the one who knows)* I only ever saw the inside of that yard through a crack in a wagon door,
-> but I saw it for nine days running. The tea trolley goes round at ten o'clock and again at three, and everybody
-> stops work for it.
+> **Jinx:** *(on his next visit, if a home came down)* You knocked down Kev's house. He's sleeping in ours now, and
+> he snores. *(If none did:)* We drew you on the wall. You're the one with the big wheel.
 
-**The note.** UNDER THE WHITE WALL. **Mr Pell:** "She keeps the deeds to your neighbours' land in the third drawer of
-a cabinet, behind a wall that is repainted every spring, and I know a way in that does not involve the gate." Worth:
-any side of his ground that she holds. A pump. Danger: **Risky.** "If they catch you, you will be asked to fill in a
-form."
-
-**The lines for the tunnel.** Two: from the railway bank (70 m, clay, level; the Iron Line's own lookout hut sees it
-by day) and from the old shore (110 m, soft, falling 1 in 35; nobody sees it). The barn's best disguise here is the
-water company store, because one more white shed beside her yard is not looked at; a hen barn is visited by Mr Crisp
-on his rounds, who is frightened of hens.
-
-**The cover for the bore** is the train. While the Mule is hers, she passes on three nights in five (`muleNight`), and
-for the ninety seconds she takes to pass he may push as hard as he likes. Once the Mule is his (`iron/mule-owned`), he
-asks for the cover himself:
-
-> **Pim:** *(on the radio)* You want me to bring her past the white wall slowly with the brakes dragging, and you'd
-> like it done three times. It isn't on the timetable. *(A pause.)* I've written it into the timetable now, so it is.
-
-**How he passes.** A white coat (hers, from the first cellar he comes up in), a clipboard and a yellow badge. With
-all three, nobody looks twice at any time of day. With no badge, any clerk within three metres says:
-
-> **A clerk:** I'm so sorry, but might I see your visitor's badge?
-
-| You say | What happens |
-| --- | --- |
-| "It's in my other coat." | **The clerk:** Oh, I'm always doing that myself. I'm so sorry I asked. *(It works twice in a visit.)* |
-| "I'm from the Office." | **The clerk:** The Office! I'm so sorry. *(It works on any clerk. It does not work on Mr Crisp, who is the Office.)* |
-| Hold out a form from the clipboard | The clerk takes it and begins to fill it in, and is busy for forty seconds |
-
-A yellow badge is had by signing the book at the gate from the inside, while the gatekeeper is at the tea trolley.
-What he writes in it is his own (the naming box), and Mrs Vane quotes it back in her next letter.
-
-**People.**
-
-> **The tea lady:** Tea? It's ten o'clock. I don't know you, dear, but I don't know half of them, and they all want
-> two sugars. *(She tells him, if he takes a cup, that Mr Crisp goes home at five and that the cabinet's key is in the
-> saucer on his desk.)*
->
-> **Mr Crisp:** *(by day, at his desk)* So sorry, I don't believe we've met. Are you the new person for the pump
-> house? I've asked for one three times now. *(If he says yes, Mr Crisp walks him to the pump house himself and
-> explains the whole of it, which is how he learns where a charge would stop it.)*
-
-**To take.** The deeds: one for each side of his ground that she holds, from the third drawer (the key in the saucer,
-or the cabinet carried out whole by two people). A deed carried home gives that side back: the Tollkeeper files it,
-and the side can grow again. This is how a side lost in The Deeds is won back, so that nothing he lost there is lost
-for good. The pump: one of two in the pump house, 140 kg, two people; on his ground it fills his tanks in four real
-hours, as Mr Penny's motor does. Twelve tins of white paint, for his own fence and gate. The visitors' book.
-
-**To set charges on.** Her wall. Three charges along its foot bring down sixty metres of it at once: it falls outward,
-flat and in one piece, like the cover of a book being shut. Mr Crisp, who was standing in the gateway, is left
-standing in the gateway, with no wall on either side of him.
-
-> **Mr Crisp:** Oh. So sorry, everybody. I shall have to write that up.
-
-With the wall down, people from the Halt and the camps along the line walk in and fill their cans, for as long as
-there is water in her tanks.
-
-**If he is caught.** Nobody shouts. He is shown to a chair by a window.
-
-> **Mr Crisp:** I'm so terribly sorry about this, but I shall have to detain you. Would you prefer the chair by the
-> window? There's a form to fill in. There are, in fact, nine forms, and I do apologise for the seventh.
-
-| | You do | What happens |
-| --- | --- | --- |
-| a | Fill them in | An invoice: a tenth of his scrap, never more than thirty. He is driven to his own gate in a white pickup |
-| b | Fill them in wrongly, three times | Mr Crisp fetches fresh copies each time. On the third he falls asleep at the desk, and he walks out with the key from the saucer |
-| c | Ask to see Mrs Vane | **Mr Crisp:** Nobody sees Mrs Vane. I have never seen Mrs Vane myself. I'm so sorry, I thought everybody knew that. *(A mark. Nothing else, yet.)* |
-
-**The chase.** Two tow trucks and three white pickups, slow and heavy. They do not shoot. A pickup shoves, as on Free
-Water Day; a tow truck swings its hook, and a hooked truck is dragged to a stop unless he brakes hard to slacken the
-chain and reverses off it. Mr Crisp is on a loudhailer in the last pickup.
-
-> **Mr Crisp:** So sorry! Would you mind awfully pulling over? That is our cabinet on your truck. I'm sure it's a
-> misunderstanding, and I have a form for those.
-
-**Afterwards.** Her letter comes at the next sitting.
-
-> Dear Neighbour, I am told that my wall fell over while you happened to be near it. I enclose my invoice for sixty
-> metres of wall, twelve tins of paint and one visitor's badge, which you did not return. I note what you wrote in my
-> book. Kind regards. V.
->
-> **The Tollkeeper:** She has lost a deed. In forty years nobody has ever lost a deed out of a cabinet, and I ought
-> to disapprove of it. I've filed it under your name, in my very best handwriting.
-
-## 16. The third place, kept for later: the Ash Men's yard
-
-Not written in full yet, and the reason is the story. Whether Old Smoke is at peace with Tin Town is decided on the
-fifth of the Five Cold Nights (`docs/story/five-cold-nights.md` section 15), and a raid on his yard has to read that
-ending: a player at peace with him would be breaking it, and that is a scene of its own.
-
-What is settled, so that it can be added as content without a new rule:
-
-- **Who knows the inside:** Slack, if he lives on the ground. He draws the Grey Camp's back way in the dirt.
-- **How he passes:** he does not. There is no jacket that works, because the Ash Men know every face. It is night
-  only. A car grey with ash is taken for one of theirs on the road in, which the land's dirt rule already does.
-- **To take:** embers and gas for Tin Town's hearth, and two hand flamers.
-- **People to meet:** stokers' boys, as Slack was. Any of them can be brought out through the tunnel and offered a
-  hut. Nobody is bought from, because the Ash Men share nothing.
-- **A charge** on the ash tip buries the chase in a grey cloud that neither side can see through.
-- **The chase** is one thing: the furnace truck, slow and enormous, throwing ash.
-- **If he is caught:** Clinker, and a price in embers.
-
-## 17. Where it crosses the other stories, and what it costs
+## 21. Where it crosses the other stories, and what it costs
 
 | Story or person | The crossing |
 | --- | --- |
-| **Finch** (Smoke over a friend) | He knows the inside, calls the music, shows the lamps, opens the pen, and lifts the drain's wire if the player is caught. A Finch who was left in the pen, or was never freed, is not there to do any of it |
-| **The burned camp's pen** | If that story ended with the growers taken or left, they are still in the pen. The tunnel is a second chance: they walk out through his door. Marigold says so at the hearth, and the Glasshouse's word rises two steps |
-| **Mr Pell** (the Iron Mule) | Reads Sump's account book. Knows the White Yard's cabinet and its badges |
-| **Jax** | Knows the tea trolley's hours. Rides the truck in the White Yard's chase |
-| **Captain Imre** (The Deeds, the Filter House) | His carts take the spoil. His night watch calls the chase |
-| **The Deeds** | A deed stolen from the White Yard gives back a side she holds |
-| **The Iron Mule** | The train is the cover for the White Yard's bore: hers on her nights, or his on his own word to Pim |
-| **Sump's toll** (A toll on the Mall Road) | The pumpkin. The same Sump at the gate and at the pen |
-| **Lug** (Market day) | A Rat who was sold a fan belt, or eggs, is a friend inside |
-| **Dace** (Dace goes looking) | Finds the drain line. Runs crates |
-| **Slack** (The runaway) | Brings word home if the player is caught. Knows the Ash Men's yard |
-| **Wren and Rook** (his builders; the Timber Road) | The scout, the string, the door held and the truck kept running. Wren cannot be on the Timber Road and in the tunnel at once |
+| **Finch** (Smoke over a friend) | He proposes it. Nan Sprocket's message is for him. He lifts the drain's grating if the player is caught. A Finch who was never freed is not there, and Auntie Solder proposes it |
+| **The burned camp's pen** | If that story ended with the growers taken or left, they are in Ratchet's pen. Every way of opening it is a second chance at that story |
+| **The Glasshouse** | Marigold's cart and glass are in the loot store. A warning of a raid can be carried there |
+| **Dune, Dace, Tally** (the crew; Dace goes looking; The stranded hauler) | The three scouts, each only there if that story left them so |
+| **Lug and Gasket** (Market day) | A Rat who was sold a fan belt, and a tinker who was asked to the market, each know him inside |
+| **Sump's toll** (A toll on the Mall Road) | The pumpkin. The same Sump at the pole, in the pen and under the tablecloth |
+| **Mr Pell** (the Iron Mule) | Reads Sump's account book |
+| **Captain Imre** (The Deeds, the Filter House) | His carts take the spoil. His watch calls the chase. Deck Town is a place to run to |
+| **Five Cold Nights** | "You know the Wash" is a place to run to |
+| **Home Ground** | Every power food has a use inside. His eggs are his trade. His own defences can end the chase. Naked Necks, Lug and a family may come to live with him. What he sells the town comes back at his fence |
+| **Slack** (The runaway) | Brings word home if the player is caught |
 | **Nell and Odessa** | The charges and their rules. The haul's numbers and the machine's |
-| **Hetty's mast** | Calls the chasers as they leave the yard |
-| **Show Night** | The stolen fireworks go home to the Bowl, one crate a finale |
-| **The mission board** | Its note, its stages, and Moss's flare made real. A raider thrown onto the board hangs there under LOST PROPERTY (`docs/MISSION_BOARD.md` section 11), if a chase is ever brought as far as Tin Town's lane |
+| **Show Night** | The stolen fireworks go home to the Bowl |
 
-**The rule that keeps it from tangling** is Five Cold Nights' own: it can be played alone. For every crossing above,
-the page says what happens when that person is not there: Wren has only seen the roofs, the lamps are not shown, the
-spoil is spread with the digger, and nobody vouches for him.
+**The rule that keeps it from tangling** is Five Cold Nights' own: it can be played alone. For every crossing above
+the page says what happens when that person is not there.
 
 **What a pre-teen can lose, and how he gets it back.**
 
 | He can lose | How | How he recovers |
 | --- | --- | --- |
-| What he was carrying | Caught, or beaten on the road | Another visit. The stores are still there |
-| Scrap | The ransom or the invoice: a tenth of his store, never more than thirty | Two full order boards |
-| The secret of the door | Seen using it; three noticed thefts; the search after a bang | A new heading from the same barn, twenty metres to one side: two minutes of boring |
-| The barn's tin | The Rats, if they find the door and there is no deal | Rook and Wren, eight real hours |
-| A night | In the pen | Nothing ripens less for it. The real clock goes on |
-| Twenty scrap of junk, six scrap of paint | The disguises | They were the price of the disguise |
-| Six hens, for a while | Lent to the hen barn | They are never lost. They walk home when the barn comes down, or when he drives through its front |
+| What he was carrying, and the scrap in his pocket | Caught, or beaten on the road | Another visit. He packs only what he is willing to lose |
+| Scrap from his store | The ransom: a tenth, never more than thirty | Two full order boards |
+| A door | Seen using it; a search; the morning after a bang | A fork from the same tunnel to another face: a few minutes of boring |
+| The barn's tin | The Rats, if they find a door and there is no deal | One outing with a hammer |
+| A night | In the pen | Nothing ripens less for it |
+| The town's good word | Stealing, breaking, frightening | Trade, jobs and time. A district at Cold warms a step for every three visits in which he harms nothing of theirs |
+| The price of a disguise | Twenty scrap of junk, six of paint | |
+| Six hens, for a while | Lent to the hen barn | They are never lost. They walk home |
 | **Never:** the machine, a friend, a hen, his ground, anything in his cellar | | |
 
 A friend who is caught with him comes home when he does. A step that fails (the haul, the bore, the last metre) is
 done again. Nothing here ends the game or closes a road.
 
-**Fair for a pre-teen** (Kyle, 20 November: losing is fine, Easy about six in ten). On Easy: lamps take three seconds,
-not two; a Rat who is sure takes ten to twelve seconds to reach the bell; the chase starts with the two lookouts and
-half of what the table gives, rounded down. A child who pulls no leads and lays one charge should get home with his
-crates about six times in ten. A child who prepares should nearly always get home.
+**Fair for a pre-teen** (Kyle, 20 November: losing is fine, Easy about six in ten). On Easy: a clear view takes three
+seconds a step, not two; lamps take three seconds; somebody who is sure takes ten to twelve seconds to reach the bell;
+the cab's cage is a hundred and fifty; the chase starts with the two lookouts and half of what the table gives,
+rounded down. A child who spoils nothing and lays one charge should get home with his crates about six times in ten. A
+child who prepares should nearly always get home. Walking the Market with a tag and a basket of eggs cannot go wrong
+at all, and that is where he starts.
 
-**Sound.** Each cue is named here and registered by its card behind the story's switch, as an alias where the game has
-the sound.
+**Sound.** Each cue is named here and registered by its card behind the feature's switch, as an alias where the game
+has the sound.
 
 | Cue | When | Sound |
 | --- | --- | --- |
-| `wall.report` | Wren unrolls the tin | Alias of `home.raidout.plan`: a rustle |
-| `wall.bearing` | A bearing taken on the rim | Alias of `map.pin` |
+| `wall.report` | A scout's report | Alias of `home.raidout.plan` |
+| `wall.sight` | A line sighted, a bearing taken | Alias of `map.pin` |
 | `wall.barn.stage` | Each stage of the barn | Alias of `home.shed.stage` |
-| `wall.sign` | The sign painted | Alias of `home.mark.set` |
 | `wall.haul.strain` | The Longhaul on a slope near her limit | Alias of `machine.engine`, played low |
 | `wall.haul.sink` | The trailer leaves the tin | Alias of `world.muddy-hollow-mud` |
-| `wall.lookout.flare` | Seen on the haul, and the lookouts at the chase | Alias of `raider.fireworks` |
-| `wall.music` | The Rats' singing through the ground | New: a bonnet beaten slowly and five voices, heard as if through a wall |
-| `wall.music.stop` | The singing stops | The same sound cut off in the middle of a line. The stop is the cue |
+| `wall.flare` | A lookout's flare | Alias of `raider.fireworks` |
+| `wall.band` | The band, in the town and through the ground | New: a bonnet beaten slowly and three voices |
+| `wall.band.stop` | The last song ends | The same sound cut off in the middle of a line |
 | `wall.felt` | She is felt inside | Alias of `night.whistle`, very short |
 | `wall.shovel` | The last metre | Alias of `machine.dig`, small |
-| `wall.door` | The door opened or shut | Alias of `home.shed.door` |
+| `wall.door` | A door of his opened or shut | Alias of `home.shed.door` |
+| `wall.market` | The Market by day | New: a crowd, a hammer, a hen |
+| `wall.tag` | A tag hung or handed back | Alias of `bowl.weapon.pick` |
+| `wall.trade` | A thing bought or sold | Alias of `home.order.filled` |
 | `wall.word` | A challenge | Alias of `story.talk.line` |
-| `wall.crate` | A crate lifted | Alias of `home.raidout.crate` |
+| `wall.whistle` | Jinx's warning: once for a lamp, twice for Sump | New: a whistle through the teeth |
+| `wall.lamp` | A lamp goes up or comes down on the post | Alias of `town.bell`, soft |
 | `wall.fuse` | A fuse lit | New: a match and a steady hiss |
-| `wall.bell` | The brake drum | New: a brake drum struck with a wrench, four times |
-| `wall.box` | The Show Night box | `raider.fireworks`, many, for a minute, with whistles |
-| `wall.over` | A Rat goes over the wall | Alias of `raider.launch`, and a far-off clang |
+| `wall.bell` | The brake drum | New: a brake drum struck with a wrench, over and over |
+| `wall.box` | The Show Night box cooking | `raider.fireworks`, many, for a minute, with whistles |
+| `wall.break.shake`, `.lean`, `.down` | A building's three stages | New: a groan of tin, a long creak, a fall |
+| `wall.steel` | Her head on steel | New: a scream of metal, and `borer.stall` |
+| `wall.fly` | Anybody thrown | Alias of `raider.launch` |
+| `wall.hook` | The Hook's car swinging | Alias of `heli.cable.creak`, and a clang |
+| `wall.cloth` | Sump's tablecloth | The bell stops. That is the cue |
 | `wall.taken` | The pen's gate | Alias of `open.taken` |
-| `wall.deal` | Sump's hand shaken | Alias of `open.ransom.paid` |
-| `wall.fall` | The white wall falls | Alias of `home.fence.fall`, played slow and deep |
+| `wall.deal` | A hand shaken | Alias of `open.ransom.paid` |
 
-**What is saved.** One record, `wall`, added to the home record by a later version, for each place: the line and
-whether he took his own bearings; the barn's stages and its disguise; the visit paid to it; how the machine was
-hauled; the metres bored, what was felt and where she stopped; the door and whether it is known; each visit's count
-and what was taken; noticed thefts; charges made, laid and gone; what was blown; the deal; and the dates of what the
-enemy does next. Its marks go to the ledger under `wall/`, written exactly as the scenes above name them, so that any
-later story can read them. It changes the save, so every card that touches it keeps the lane tier and one independent
-review.
+**What is saved.** One record for the town, in the open record beside his home, written only with the feature's
+switch on:
 
-**What it takes to play.** Six or seven sittings to the first visit: the report (five minutes), the barn (ten, and up
-to sixteen real hours of builders), the haul (eight to ten), the bore (ten), a first visit (ten to fifteen). After
-that, a visit is one outing, as often as he likes, and the night of the charges is about fifteen minutes with the
-chase.
+- what he has seen from outside and sighted; the barn, its disguise and its visit; how the machine was hauled; each
+  tunnel, its forks, its doors and which are known;
+- for each named person, how that person remembers him; for each of the four groups, its word (in the ledger);
+- the lamps, and what put each up; the day's word; the drawing on the post and the dress in it;
+- each shop's stock and what the town is short of; what he has sold them that they have yet to use;
+- each building's stage, and how far its mending has got; the steel plate, once it is laid;
+- what was taken, counted and uncounted; charges made, laid and gone; the pen's people;
+- what was agreed with Sump; where the machine stands, if he left her; and the dates of what the town does next.
 
-## 18. The cut into build cards
+Its marks go to the ledger under `wall/`. It changes the save, so every card that touches it keeps the lane tier and
+one independent review. The people's places are never saved: they come from their routines, the clock and the seed,
+as everywhere in the open land.
 
-Nine cards, in `docs/board/cards/STORY-TUNNEL-RAID.md` with what each needs first. All stay `backlog` until the mission
-board exists. Behind a new switch, `under-the-wall`, with `home-ground`.
+## 22. The other two towns
 
-| # | Card | Model | What |
-| --- | --- | --- | --- |
-| 1 | WALL-MABEL-HOME | Sol | The boring machine comes to his ground, and the practice heading with Odessa |
-| 2 | WALL-SCOUT-BARN | Sol | Wren's report, the lines and their numbers, the bearings, the barn, the three disguises and the visit |
-| 3 | WALL-HAUL | Astra | The low trailer, a hundred and twenty tonnes with real pull and brakes, the three ways, the lookouts, the tin road, Sump's pole |
-| 4 | WALL-BORE | Astra | The bore under the wall: the music, the creep, being felt, the spoil, stopping short, the last metre and the door |
-| 5 | WALL-LOOK | Astra | The barn and its disguises, the machine on the trailer, the tunnel inside, the Nest's stores, a Rat's jacket, the Whistler |
-| 6 | WALL-INSIDE | Sol | The Nest on foot by day and by night: the three states, the word, hearing, talking, buying, finding, taking, the bell, being caught and Sump's four answers |
-| 7 | WALL-CHARGES-OUT | Astra | Nell's charges and fuses, the five places, the Show Night box, the three ways out, the run, the chase and the fight |
-| 8 | WALL-AFTER | Sol | What the stolen things do, what the Rats do next, the note's stages, the tunnel as a standing way, six bikes and a machine |
-| 9 | WALL-WHITE-YARD | Sol, with a look round by Astra | The second place: the site, its lines, its people and every line of section 15 |
+Each is a town on the same nine rules, with its own way of blending in, its own shops and its own answer to havoc.
+Neither is designed in full yet. What is settled:
 
-The Ash Men's yard is not cut until the fifth night is built.
+**Mrs Vane's White Yard.** Beside the Iron Line, six hundred metres west of the Rail Halt, where her tankers fill:
+a white wall three metres high, a gate with a visitors' book, stores of bottles and paint, a pump house, a tow-truck
+shed, an office with a filing cabinet, and a tea trolley. Mr Pell proposes it, once The Deeds is settled and he has a
+desk on the ground.
+
+> **Mr Pell:** I've finished reading her invoices. There's a filing cabinet in her office with four drawers, and the
+> deeds to the land round your ground are in the third drawer down. I know that because I filed them there myself,
+> before I became a department of one in a wagon.
+
+- **Blending in:** a white coat, a clipboard and a yellow visitor's badge. Nobody has ever been asked a question
+  while holding all three. Everybody who notices him apologises first.
+- **Worth taking:** the deeds, so that a side of his ground lost in The Deeds is won back; a pump; white paint.
+- **The cover for the bore** is the train: hers on her nights (`muleNight`), or his own, brought past slowly by Pim
+  when he asks for it.
+- **Being caught** is nine forms and a chair by the window. Filled in wrongly three times, they send Mr Crisp to
+  sleep.
+- **Havoc:** her wall, charged along its foot or pushed by the machine, falls outward flat and in one piece, like the
+  cover of a book being shut, and leaves Mr Crisp standing in the gateway with no wall on either side of him.
+  > **Mr Crisp:** Oh. So sorry, everybody. I shall have to write that up.
+- **The chase:** tow trucks that swing a hook, and Mr Crisp on a loudhailer, asking him to pull over.
+- **Afterwards,** a letter: "Dear Neighbour, I am told that my wall fell over while you happened to be near it. I
+  enclose my invoice for sixty metres of wall. Kind regards. V."
+
+**The Ash Men's yard.** It waits for the fifth of the Five Cold Nights, which decides whether Old Smoke is at peace
+with Tin Town; a raid on his yard has to read that ending. Slack proposes it. Nobody can blend in, because the Ash Men
+know every face, so it is a town of the dark only, with a car grey with ash to get near it. Worth taking: embers, gas,
+hand flamers, and any stoker's boy who wants to leave. A charge on the ash tip buries the chase in a grey cloud. The
+chase is one thing, the furnace truck. Havoc there meets a furnace on wheels, and is a fight between two machines.
+
+## 23. The build
+
+**This is a feature of many cards over several weeks,** not a mission. It is cut so that the first slice is already a
+free place to be, and every later slice adds a way of playing in it. All cards stay `backlog` until the mission board
+exists. Behind a new switch, `under-the-wall`, with `home-ground`. The cut, with what each card needs first, is in
+`docs/board/cards/STORY-TUNNEL-RAID.md`.
+
+| Slice | What he can do when it is merged | Cards |
+| --- | --- | --- |
+| **1. A town to walk into** | Drive to Ratchet's gate with eggs, take a tag, walk the Market, the bar and the Rows; buy and sell; be noticed, remembered and liked or not; be walked out; watch the lamps. No tunnel, no stealing. It already feels free | Five |
+| **2. The places they keep** | The Works and the Stores; dress and carrying; counted and uncounted taking; the things people ask; the bell, the search, the pen and Sump | Three |
+| **3. The way in that is his** | The proposal, the scout, going to look, the barn, the haul, the bore, doors and forks | Six |
+| **4. The loud night** | Charges and fuses; the ways out; the chase, the places to run to and the fight | Two |
+| **5. Havoc** | Buildings that break in stages; the machine and four other things to drive; the town's answer; the tablecloth; getting her out | Three |
+| **6. The town answers** | Mending, steel plate, the family at his gate, what the stolen things do, the lines that tie it back | Two |
+
+Twenty-one cards, and Claude's hand play of each slice before the next begins. The White Yard and the Ash Men's yard are
+designed in full when Ratchet has been played.
