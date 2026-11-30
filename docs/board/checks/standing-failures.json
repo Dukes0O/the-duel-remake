@@ -12,5 +12,33 @@
     "since": "2026-11-05",
     "card": "QA-STANDING-BROWSER",
     "cause": "The original simple frame stage failed; no second measurement is allowed."
+  },
+  {
+    "stage": "browser",
+    "name": "arsenal-wave1-audio",
+    "since": "2026-11-27",
+    "card": "QA-NIGHT-BUSY-FLAKES",
+    "cause": "Actual moving flight loop did not travel and retire once."
+  },
+  {
+    "stage": "browser",
+    "name": "lab-view",
+    "since": "2026-11-27",
+    "card": "QA-NIGHT-BUSY-FLAKES",
+    "cause": "Timed out waiting for KeyD."
+  },
+  {
+    "stage": "browser",
+    "name": "lab-walk",
+    "since": "2026-11-27",
+    "card": "QA-NIGHT-BUSY-FLAKES",
+    "cause": "Timed out waiting for turning-arm facing machine."
+  },
+  {
+    "stage": "browser",
+    "name": "lab-restore",
+    "since": "2026-11-27",
+    "card": "QA-NIGHT-BUSY-FLAKES",
+    "cause": "Timed out waiting for the machine prompt."
   }
 ]

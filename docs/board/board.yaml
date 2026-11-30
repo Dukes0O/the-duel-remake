@@ -358,6 +358,26 @@ tasks:
     locks: []
     details: "docs/board/cards/SCABLANDS-LAND.md"
 
+  - id: QA-NIGHT-BUSY-FLAKES
+    title: "Four browser checks fail at night and pass alone: wait on the game's clock, or run them alone"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["night-check"]
+    details: "docs/board/cards/QA-NIGHT-BUSY-FLAKES.md"
+
+  - id: QA-FIRE-VIEW-FRAMES
+    title: "The burnt course's frame check failed on Performance for the first time (night of 29 November)"
+    owner: "claude"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
+
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
