@@ -94,7 +94,7 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
 // STORY-NIGHT-2-FLOW: the end of a night in the world. One line of what people remember at the top of the screen and a
 // Continue at the foot; the dawn over the hearth stays in view between them.
 export function night2DawnMarkup({remembered, issue = '', page}, escapeHTML) {
-  return '<section class="story-dawn" aria-label="Dawn">' +
+  return '<section class="story-dawn' + (page?.night === 1 ? ' night-one-dawn' : '') + '" aria-label="Dawn">' +
     (page ? ledgerPageMarkup(page, escapeHTML) : '') +
     (remembered ? '<p class="story-dawn-note" role="status">' + escapeHTML(remembered) + '</p>' : '') +
     (issue ? '<p class="story-dawn-issue" role="status">' + escapeHTML(issue) + '</p>' : '') +
@@ -115,8 +115,10 @@ export function ledgerPageMarkup(page, escapeHTML) {
     : '';
   let content = '<p>Your story has yet to begin.</p>';
   if (page) {
-    const supplies = (page.tonight?.supplies ? '<p class="ledger-tonight">' : '<p>') + page.embers + (page.embers === 1 ? ' ember' : ' embers') + ' and ' +
-      page.gas + ' gas in store. Enough for ' + page.nights + (page.nights === 1 ? ' night.' : ' nights.') + '</p>';
+    const supplies = (page.tonight?.supplies ? '<p class="ledger-tonight">' : '<p>') +
+      (page.night === 1 ? 'You have ' : '') + page.embers + (page.embers === 1 ? ' ember' : ' embers') +
+      (page.gas == null ? '' : ' and ' + page.gas + ' gas') + ' in store. ' +
+      (page.night === 1 ? 'That is enough for ' : 'Enough for ') + page.nights + (page.nights === 1 ? ' night.' : ' nights.') + '</p>';
     const people = page.people.map(({name, last}) => '<strong>' + escapeHTML(name) + '</strong> ' + escapeHTML(last));
     const news = page.consequences.map(({text, because}) => escapeHTML(text) + ' ' + escapeHTML(because));
     content = supplies + (page.saltScrap ? '<p class="ledger-tonight">Salt blocks worth 10 scrap.</p>' : '') +

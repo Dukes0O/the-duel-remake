@@ -144,6 +144,22 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-dawn button { min-height: 42px; padding: 10px 26px; background: #27332de8; border: 1px solid #8f805e; color: #f6ecd6; font: 700 14px system-ui, sans-serif; letter-spacing: .04em; cursor: pointer }
 .story-dawn button:hover { background: #465344 }
 .story-dawn button:focus-visible { outline: 3px solid #f3c565; outline-offset: 2px }
+.night-one-dawn { justify-content: center; gap: 16px; padding: 24px 0; box-sizing: border-box }
+.night-one-dawn .story-ledger {
+  box-sizing: border-box; width: min(720px, 90vw); max-height: calc(100% - 130px); overflow-y: auto;
+  margin: 0; padding: 22px 30px; pointer-events: auto; color: #101211;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.08' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E"), linear-gradient(#c3c7ca, #b4b8bc);
+  border: 9px solid #74797d; border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #303638, 0 0 0 3px #252a2b, 5px 7px 0 #111716b3;
+  font: 400 clamp(16px, 1.35vw, 20px)/1.45 'Special Elite', 'Courier New', monospace;
+}
+.night-one-dawn .story-ledger h3 { margin: 0 0 16px; color: #101211; font: 400 27px/1.2 'Black Ops One', sans-serif }
+.night-one-dawn .story-ledger h4 { margin: 16px 0 6px; color: #252a2b; font: inherit; font-weight: bold }
+.night-one-dawn .story-ledger p, .night-one-dawn .story-ledger li { color: #101211 }
+.night-one-dawn .story-ledger ul { margin: 0; padding-left: 22px }
+.night-one-dawn .story-ledger .ledger-tonight { border-color: #695027 }
+.night-one-dawn footer { margin: 0 }
+.night-one-dawn .story-dawn-note, .night-one-dawn .story-dawn-issue { margin: 0 }
 @keyframes story-dawn-in { from { opacity: 0; transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .story-dawn-note, .story-dawn-issue { animation: none } }
 .story-journal { margin: auto }

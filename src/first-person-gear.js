@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {selectFirstPersonPresentation} from './first-person-presentation.js';
+import {createNight1HandTool, NIGHT_1_HAND_TOOLS} from './first-person-night-1.js';
 
 const EMPTY = Object.freeze({});
 const REFERENCES = new WeakMap();
@@ -108,6 +109,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     cache.set(key, record);
     records.push(record);
     Promise.resolve().then(() => {
+      if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
       if(kind === 'hammer') return hammerAsset();
       if(kind !== 'shock-charge') return loadAsset(kind,id);
       const scene=new THREE.Group(), metal=new THREE.MeshStandardMaterial({color:0x252c31,metalness:.8,roughness:.4});
@@ -166,7 +168,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     if (shownHands !== hands || shownTool !== tool) {
       if (shownHands) shownHands.model.visible = false;
       if (shownTool) shownTool.model.visible = false;
-      hands.model.getObjectByName(`${['shock-charge', 'hammer'].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
+      hands.model.getObjectByName(`${['shock-charge', 'hammer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
       shownHands = hands;
       shownTool = tool;
     }
@@ -175,8 +177,9 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const busy = selected.action !== 'idle';
     const clip = busy ? selected.aim && selected.action !== 'repair'
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
-      : ['wrench', 'hammer'].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
+      : ['wrench', 'hammer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
+    if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);
     else if (tool.clip) {
       tool.mixer.stopAllAction();
@@ -192,6 +195,10 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const low = selected.lowered && !busy;
     motion.position.set(Math.sin(phase) * amount, Math.cos(phase * 2) * amount * .55 - (low ? .16 : 0), 0);
     motion.rotation.x = low ? -.22 : 0;
+    if (selected.weapon === 'ember-pot') {
+      motion.position.y += .20;
+      motion.position.z -= .16;
+    }
     // HOME-GROUND-2: each blow of the hammer: drawn back, brought down hard on the panel, and lifted again.
     if (selected.weapon === 'hammer') {
       const swing = hammerSwing(selected.strike);

@@ -7,6 +7,16 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+NIGHT-1-LOOK, 30 November: replacing a world-carried prop with first-person hands must retain the prop in the
+overhead view too. Use the same held-item projection for both cameras and the HUD; capture all three together.
+An oven's photographed black mouth needs a real opening in the carved mesh so fire and food can sit inside it.
+Check which way the top photograph runs before using a vehicle projection. Reversed row coordinates can export
+a valid GLB containing only a tiny fragment; check the exported bounds as well as the triangle budget.
+Cloth split across several glTF materials needs boot contacts from every skinned part. On a tilted bridge,
+place the drawn figure on the deck's actual plane; the natural floor at the same coordinates can sit below it.
+Floor shadows can seal the background between boots away from the image border. Seed that inner gap when
+carving a figure, and check the front view in-game for a pale web before accepting the model.
+
 STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
 Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
 Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.

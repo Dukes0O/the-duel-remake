@@ -19,6 +19,13 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {normalizeStory} from '../src/story/story-save.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
+import {night1Carry} from '../src/world/night-1-presentation.js';
+import {createNight1WorldCarry} from '../src/first-person-night-1.js';
+import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
+import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
+import {night2DawnMarkup} from '../src/story/ledger-ui.js';
+import {ROAD_NET} from '../src/world/scablands-road.js';
+import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 assert.equal(night1Job(1).yard, true, 'Cinder starts beside the existing solid yard gate');
 for (const scene of Object.values(NIGHT_1_SCENES)) validateTalkScene(scene);
 for (const cue of NIGHT_1_CUES) assert.equal(SOUND_BANK[cue].flag, 'story-choices');
@@ -198,6 +205,46 @@ const wall = yardHomeScreen({profile: {wasteland:{discoveredGate:true}}, panel:'
 assert(wall.includes('Night 1 \u00b7 Carry it in'));
 assert(wall.indexOf('story-night-1') < wall.indexOf('story-night-2')); assert(!wall.includes('Night 1 is still to come'));
 assert(night1Page(wash.ledger).memories.includes('You know the Wash.'));
+// The hand model and HUD project the same held item without changing the job.
+const look = world();
+const overheadCarry = createNight1WorldCarry();
+for (const [id, tool, name] of [['dot-oven', 'ember-tongs', 'TONGS AND EMBER'],
+  ['walk-hearth', 'ember-pot', 'EMBER POT'], ['light-gate', 'burning-brand', 'BURNING BRAND']]) {
+  look.job.stepIndex = look.job.steps.findIndex(step => step.id === id);
+  look.job.stepState = {brandsUsed: 1, brandSeconds: 50};
+  const before = JSON.stringify(look);
+  const carry = night1Carry(look);
+  assert.equal(carry.tool, tool);
+  overheadCarry.update(carry, {x: 10, y: 2, z: 20, yaw: 0}, {active: true, time: 0});
+  assert(overheadCarry.group.visible && overheadCarry.group.getObjectByName(tool).visible,
+    'the overhead camera shows the same held tool');
+  overheadCarry.update(carry, {}, {active: false, time: 0});
+  assert(!overheadCarry.group.visible, 'first person does not draw a second tool in the world');
+  assert.equal(selectFirstPersonPresentation({fighter: {}, weapons: {selected: 'rpg'}, night1Carry: carry}).weapon, tool);
+  const state = {arena: {worldJob: look}, footGear: {name: 'HAND FLAMER', ammo: 4}};
+  assert.deepEqual(footAmmoPresentation(state), {name, ammo: ''});
+  assert.equal(footActionPresentation(state).text, '');
+  assert.equal(JSON.stringify(look), before, 'drawing hands must not change the job');
+}
+overheadCarry.dispose();
+look.job.stepState.brandSeconds = 0;
+assert.equal(night1Carry(look).name, 'SPENT BRAND', 'a burnt-out brand must not claim to burn');
+assert.equal(night1Carry({}), null, 'other jobs retain their existing gear');
+look.job.stepIndex = look.job.steps.findIndex(step => step.id === 'bridge');
+enterNight1(look);
+const clinker = look.storyPeople[0], bridgeAt = NIGHT_1_SITES.bridge.position;
+assert(Math.hypot(clinker.position.x - bridgeAt.x, clinker.position.z - bridgeAt.z) < 88, 'Clinker stands on the bridge span');
+assert(ROAD_NET.nearest(clinker.position.x, clinker.position.z).distance < 5, 'Clinker stands inside the bridge deck');
+const floors = []; scablandsFloorsAt(clinker.position.x, clinker.position.z, floors);
+assert(Math.abs(clinker.position.y - floors[0]) < .1, 'Clinker stands on the deck, not the river bed');
+look.job.stepIndex = look.job.steps.findIndex(step => step.id === 'surround');
+const car = {...bridgeAt, heading: -.7}; enterNight1(look, car);
+const beside = look.storyPeople[0];
+assert(Math.cos(beside.yaw - Math.atan2(car.x - beside.position.x, car.z - beside.position.z)) > .99, 'Clinker faces the surrounded driver');
+const page = night1Page({...wash.ledger, marks: [...wash.ledger.marks, 'held-town-gate']});
+const markup = night2DawnMarkup({page}, String);
+assert(markup.includes('night-one-dawn') && markup.includes('Tin Town saw you hold the gate.'));
+assert(!markup.includes(' gas') && !markup.includes('Bess'), 'Night 1 does not name unrevealed supplies or people');
 assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'utf8').includes('\u2014'));
 // Drive 6 regressions use the real app, car, collision grid and memory-only profile.
 {

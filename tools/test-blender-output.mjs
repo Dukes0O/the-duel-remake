@@ -60,6 +60,7 @@ const generators = [
   {script:'tools/blender/open-figures.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/open-figures.glb']},
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
+  {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb','public/assets/models/wasteland/night-1/clinker.glb']},
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},

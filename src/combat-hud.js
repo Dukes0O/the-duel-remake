@@ -1,4 +1,5 @@
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
+import {night1Carry} from './world/night-1-presentation.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {arenaMarker} from './screen-arena.js';
@@ -202,6 +203,9 @@ export function fuelArrowPresentation(course, state) {
 }
 
 export function footAmmoPresentation(state) {
+  const carry = night1Carry(state?.arena?.worldJob);
+  if (carry) return {name: carry.name, ammo: ''};
+  if (state?.arena?.worldJob?.night1) return {name: 'EMPTY HANDS', ammo: ''};
   const gear = state?.footGear;
   if (!gear || typeof gear.name !== 'string')
     return {name: 'NO FOOT WEAPON', ammo: 'AMMO —'};
@@ -222,6 +226,9 @@ export function combatXpCue(event, state, course) {
 }
 
 export function footActionPresentation(state) {
+  const carry = night1Carry(state?.arena?.worldJob);
+  if (carry) return {text: '', locked: false};
+  if (state?.arena?.worldJob?.night1) return {text: '', locked: false};
   if (state?.footWeapons?.lowered) return {text: '', locked: false};
   const gear = state?.footGear, weapons = state?.footWeapons;
   const job = state?.arena?.worldJob;

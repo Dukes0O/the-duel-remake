@@ -99,7 +99,9 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     const keptAudio = name.startsWith('audio-src/') && AUDIO_SOURCES.has(extension);
     // The Night 2 trial keeps one original painting outside the game until its laptop look.
     const keptPlate = name === 'tools/art/story-plates/night-2-painting.jpg';
-    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
+    // Original image-tool inputs to the Night 1 model recipe, not review captures.
+    const keptNight1Source = /^tools\/blender\/references\/night-1\/(?:oven-(?:front|rear|side|top)|clinker-(?:front|rear|side|left))\.jpg$/.test(name);
+    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptNight1Source && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
       failures.push(`${name}: raw capture belongs in ignored .evidence, not the repository`);
   }
   const advisory = {
