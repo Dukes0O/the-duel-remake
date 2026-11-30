@@ -27,3 +27,9 @@ world signature stay exactly as they are. Keep what already stands on that groun
 (`LAND.at('ships-in-sand', 180, -220)`, `src/world/open/content/home-filter.js`), Captain Imre's place
 (`RUNAWAY_PLACES['deck-folk']`) and the Iron Line's Deck Town loop (MULE-SCENE). Nothing reads game years. Build the
 scene as written, then one sheet `docs/board/looks/deck-town/round-1.jpg` from a look scenario you add, run once.
+
+**29 November 2026, fitting the art** (the questions file, commit `657fc2f20`): approved, with one change. Use the Whites
+conversion for the ships, lighthouse and trailer; keep the Whites plates, the shore point, Imre and the rail loop where
+they are. Keep the full 72 m hulls and their photo materials, stood level along the plates, the weather decks flattened to
+4 m, Patience's mast platform fitted to its 18 m plate, and the lighthouse's level landings at 8, 16 and 24 m. The hooks
+as listed. The boat reads one ledger mark only, `ships/pilot-boat-at-gate` (the ledger's own form); drop the bare name.
