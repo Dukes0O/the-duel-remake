@@ -620,19 +620,6 @@ tasks:
 
 
 
-  - id: IRON-LINE-LOOK-2
-    title: "The Iron Line, round 2: the dam's face as weathered concrete, the rail gate as steel, the loop's pad blended"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-2.md"
-
   - id: SHIPS-JOBS
     title: "Ships in the Sand, six jobs, proved on Easy"
     owner: "claude"
@@ -1068,6 +1055,19 @@ tasks:
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13B.md"
+
+  - id: IRON-LINE-LOOK-3
+    title: "The Iron Line, round 3: the rail gate set into the dam's foot, and the dam's outline shaped like a dam"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["iron-line"]
+    flag: "iron-line"
+    details: "docs/board/cards/IRON-LINE-LOOK-3.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
