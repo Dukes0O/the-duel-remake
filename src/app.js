@@ -76,7 +76,7 @@ import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUn
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from './world/jobs/everburn.js';
@@ -1167,6 +1167,12 @@ export class App {
     this._applyRaceSettings(settings,customSeed);this.duel.emit({raceSettingsChanged:true});return this.getRaceChoices();
   }
   restart() {
+    if (this.duel.state.arena?.worldJob?.night1 && retryWorldNight1(this.duel)) {
+      this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
+      this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
+      this.resume();
+      return true;
+    }
     if(this.duel.drivingLesson)return this.nextLessonAttempt();
     if(this.duel.state.bowlNight)return this.duel.retryBowlEvent(); // BOWL-HOOKS: the same event again
     // A helicopter visit has no run to restart; the pause menu leaves it.
@@ -2435,7 +2441,7 @@ export class App {
     // The existing failed-save guard keeps unsaved session progress intact.
     this._refreshPlayer();
     const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
-      (job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
+      (job.id === 'story-night-1' || job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2801,7 +2807,8 @@ export class App {
   returnToYard() {
     if (!this.duel.state.arena) return false;
     // STORY-NIGHT-2-FLOW: from a story night the way back to the yard skips the Wasteland arrival.
-    const storyNight = !!this.duel.state.arena.worldJob?.night2 && this._switches().enabled('story-choices') === true;
+    const world = this.duel.state.arena.worldJob;
+    const storyNight = !!(world?.night1 || world?.night2) && this._switches().enabled('story-choices') === true;
     this.returnToMenu();
     return this.visitWasteland({arrived: storyNight});
   }
@@ -2824,7 +2831,8 @@ export class App {
     const started = this.duel.startHiddenRoadVisit({playerId: this.player.id, car, driverId,
       upgrades: getUpgradeLevels(this.profile, car), seed: this.getMenuSeed(0),
       difficulty: this._raceSettings.difficulty});
-    if (started && arrived === true) arriveHiddenRoadVisitAtOnce(this.duel);
+    if (started && (arrived === true || this._switches().enabled('story-choices') === true && discovery.discoveredGate))
+      arriveHiddenRoadVisitAtOnce(this.duel);
     return started;
   }
   // ---- Show Night (BOWL-HOOKS; src/bowl/bowl-night.js) ----
@@ -3374,6 +3382,7 @@ export class App {
   }
   _inputAction(action) {
     if (!action) return;
+    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();

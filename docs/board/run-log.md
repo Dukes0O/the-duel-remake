@@ -1937,3 +1937,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor MISSION-BOARD-LOOK, 30 November 2026: audited this lane; no existing assets or branches removed. Recycled its raw evidence, QA bundle and build. One 387,303-byte sheet retained; no runtime binary added. Build was 773,271,238 bytes against the advisory 250 MB target; targets unchanged. STATUS lists sizes and idle branches.
 - Merge MISSION-BOARD-LOOK (Codex Astra, laptop lane, rule 23): the mission board drawn in Tin Town (round-1.jpg passes)
 - Merge QA-CONFLICT-MARKERS (Codex, laptop lane): the town textures' credits repaired and the hygiene check catches committed conflict markers
+- Janitor NIGHT-1-DRIVE-FIX, 30 November 2026: audited 5,961 tracked files; no unused new Night 1 module or export candidates, and no existing files removed. Recycled its 773,249,480-byte build (advisory target 250 MB); no evidence kept. STATUS lists sizes and idle branches.
+- Merge NIGHT-1-DRIVE-FIX (Codex, laptop lane): Night 1 from drive 6: the button, the bridge, Start again, steady answers, a fair Wash, the lamp

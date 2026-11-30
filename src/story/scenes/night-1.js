@@ -17,16 +17,17 @@ export const NIGHT_1_MARKS = Object.freeze({
   'know-wash': 'You know the Wash.',
   'dot-oven-lit': "You lit Dot's oven.",
   'passed-dot-oven': "You drove past Dot's cold oven.",
-  'held-town-gate': 'Tin Town saw you hold the gate',
+  'held-town-gate': 'Tin Town saw you hold the gate.',
   'night-1-car-at-dawn': 'Your car will be towed in at dawn.',
 });
 export const NIGHT_1_SCENES = {
   note: {thoughts: [EMBER_NOTE.text]},
   gate: {
+    fixedQuestions: true,
     ...scene(
       cinder("This pot holds the last of the Everburn's fire, so please don't drop it. I mean that."),
       cinder("There are six lumps alight in there. Tin Town's hearth has been cold for eleven days, and every lump that's still red when you reach their gate is one more night that the town won't freeze."),
-      cinder("Every bump and every knock costs the fire some heat, and so does every minute on the road. It's six kilometres, so drive gently, but don't take all night about it.")),
+      cinder("Every bump and every knock costs the fire some heat, and so does every minute on the road. It's about eight kilometres by the East Road, so drive gently, but don't take all night about it.")),
     questions: [
       {id: 'east-question', words: "What's on the East Road?", lines: [cinder("There's a bridge on it, and Clinker stands on that bridge. He's Old Smoke's stoker, and he throws ash at anything that glows. He'll also take a good look at whoever is carrying it.")]},
       {id: 'wash-question', words: 'And the Wash?', lines: [cinder('The Wash is soft sand and big stones. Nobody goes that way, which is the whole point, but the rough ground will be hard on the pot.')]},
@@ -57,6 +58,7 @@ export const NIGHT_1_SCENES = {
   reserve: scene(cinder("I kept one lump back. I always keep one back, so don't tell Auntie.")),
   'last-ember': scene(auntie("That's the last one. I'm not letting that go anywhere.")),
   hearth: scene(auntie("It's been eleven days without a fire. I've been keeping this soup going on nothing but spite."),
+    line('cinder', 'Moss looks after Big Bess, our tanker. He is here by the hearth.', {radio: true}),
     line('cinder', 'Tip the lumps into the hearth gently, and count them as they go in.', {radio: true})),
   pie: scene(auntie("Is that one of Dot's pies? Sit down, then, and I'll finish baking it on the hearth. You can stay.")),
   moss: scene(line('moss', "Bess will be ready to go when you are. I won't be, but Bess will.")),

@@ -1,4 +1,5 @@
 import {createNight1Look} from './night-1-look.js';
+import {createNight1Bridge} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -725,7 +726,7 @@ export function createScablandsScene(course,options={}){
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
-  let night1, night2;
+  let night1, night2, night1Bridge;
   let createOpenView;
   let openLand;   // OPEN-SHARED: the open land's drawn parts, made the first time a job begins in the open
   let peopleSeconds = 0;
@@ -1022,6 +1023,11 @@ export function createScablandsScene(course,options={}){
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, course); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
+      if (worldJob?.night1 && !night1Bridge) {
+        night1Bridge = createNight1Bridge(worldJob.definition.steps.find(step => step.id === 'cross-bridge').rails);
+        group.add(night1Bridge.group);
+      }
+      if (night1Bridge) night1Bridge.group.visible = !!worldJob?.night1;
       if (worldJob?.night2 && !night2) {
         night2 = createNight2Look(course);
         group.add(night2.group);
@@ -1171,7 +1177,8 @@ export function createScablandsScene(course,options={}){
       barricades.forEach((rig,index)=>{
         const barrier=(stepNow?.gasLoad?stepNow:emberStep)?.barriers?.[index],burnt=worldJob?.job?.stepState?.burntBarricades?.includes(barrier?.id);
         rig.visible=Boolean(barrier);rig.children[0].visible=!burnt;rig.children[1].visible=Boolean(burnt);
-        if(barrier){const at=barrier.position;rig.position.set(at.x,at.y,at.z);rig.rotation.y=barrier.heading+Math.PI;}
+        if(barrier){const at=barrier.position;rig.position.set(at.x,at.y,at.z);rig.rotation.y=barrier.heading+Math.PI;
+          rig.scale.set((barrier.halfWidth ?? 6)/6,(barrier.height ?? 2)/2,(barrier.halfDepth ?? .7)/.7);}
       });
       cinder.visible=worldJob?.definition?.id==='everburn-hot-delivery'&&Boolean(emberStep?.pickup);
       if(cinder.visible){
@@ -1252,7 +1259,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    storyPeople.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
+    storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();

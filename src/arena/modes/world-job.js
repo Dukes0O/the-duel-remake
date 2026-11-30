@@ -1,4 +1,5 @@
-import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
+import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
+import {night1Recovery} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
@@ -486,6 +487,10 @@ export function initializeWorldJob(duel, definition) {
     worldJob.night1 = createNight1(definition);
     worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
     worldJob.solidGrid.setBrandLamps([NIGHT_1_SITES.lamp]);
+    const crossing = definition.steps.find(step => step.id === 'cross-bridge');
+    worldJob.solidGrid.setOpenSolids('night-1-bridge', crossing.rails.map(rail => ({
+      id: rail.id, kind: 'barricade', x: rail.position.x, z: rail.position.z, base: rail.position.y,
+      halfX: rail.halfWidth, halfZ: rail.halfDepth, height: rail.height, heading: rail.heading, verticalClearance: true})));
     enterNight1(worldJob);
   }
   if (definition.id === NIGHT_2_ID) {
@@ -1802,6 +1807,53 @@ function enterNight2(duel, worldJob) {
 function enterWorldNight1(duel, worldJob) {
   enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
   if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
+}
+
+export function retryWorldNight1(duel) {
+  const world = duel.state.arena?.worldJob;
+  if (!world?.night1) return false;
+  if (!restartNight1Road(world)) {
+    world.night1 = createNight1(world.definition);
+    world.job = createJob(world.definition);
+  }
+  world.actors = [];
+  world.marker = null;
+  world.brazierKey = null;
+  world.lastKmh = 0;
+  world.riderHitKmh = world.riderContactShedKmh = 0;
+  world.carContacts = [];
+  world.settled = false;
+  duel.state.status = 'racing';
+  duel.state.arena.result = null;
+  duel.state.onFoot = false;
+  placeNight1Car(duel, world.definition.steps[0].carStart, duel.state.maxArmor);
+  enterWorldNight1(duel, world);
+  applyStepLoan(duel, world);
+  syncJobCarSolids(world);
+  return true;
+}
+
+function placeNight1Car(duel, place, armour) {
+  placeThreadCar(duel, place, armour);
+  Object.assign(duel.state, {airborne: false, yawVelocity: 0, _jumpY: null, _jumpOrigin: null,
+    scablandsHitKmh: 0, scablandsLongFall: false, impactTimer: 0, tumble: null});
+}
+
+export function recoverNight1Bridge(duel) {
+  const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
+  if (!world?.night1 || step?.kind !== 'night-1-drive' || state.onFoot || state.paused || state.status !== 'racing') return false;
+  const crossing = world.job.steps.find(step => step.id === 'cross-bridge'), car = position(duel, state);
+  if (Math.hypot(car.x - crossing.bridgeCentre.x, car.z - crossing.bridgeCentre.z) > 180) return false;
+  placeNight1Car(duel, night1Recovery(step.bridge ? step : crossing, world.job.stepState, step.bridge ? null : car));
+  world.lastKmh = 0;
+  world.riderHitKmh = world.riderContactShedKmh = 0;
+  world.carContacts = [];
+  world.job.stepState.stalled = 0;
+  syncJobCarSolids(world);
+  duel._callout('Back on the bridge. The pot is safe.', 2);
+  night2Cue(duel, 'gate.latch');
+  duel.emit({recovered: true});
+  return true;
 }
 
 function routeWorldNight2(duel, worldJob, previous, next) {

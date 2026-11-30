@@ -1,13 +1,17 @@
 // The six lumps share the existing pot's loss rule. No view writes this state.
-import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh} from './ember-rule.js';
+import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './ember-rule.js';
+import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
 export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [], joltCount: 0});
+// The larger land takes longer than the old delivery. Six lumps have half an hour
+// of quiet heat; rough ground still costs more, and knocks keep their full cost.
+export const NIGHT_1_POT_RULE = Object.freeze({...EMBER_RULE, coldPerSecond: 100 / 1800, roughPerMetre: .0003});
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
-  const loss = emberLoss(EMBER_RULE, {...input, dt});
-  // emberLoss measures the whole original pot (100 units). Each of six
+  const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
+  // emberLoss measures the whole pot (100 units). Each of six
   // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
   let heat = pot.ember - loss.total * 6 - (input.ashLoss ?? 0);
   const events = [];
@@ -22,13 +26,33 @@ export function coolNight1Pot(previous, input, dt) {
   if (loss.hit) pot.joltCount++;
   return {pot, events};
 }
+export function onNight1Bridge(step, here) {
+  if (!step.bridge || !here) return false;
+  const plan = step.bridgeAsh, dx = here.x - plan.x, dz = here.z - plan.z;
+  return Math.abs(dx * plan.tx + dz * plan.tz) <= 145 &&
+    Math.abs(dx * plan.tz - dz * plan.tx) <= BRIDGE_ASH.deckHalfWidth &&
+    (!Number.isFinite(here.y) || here.y >= scablandsSurfaceHeightAt(here.x, here.z) - 1.5);
+}
+export function night1Recovery(step, state, here) {
+  if (here) {
+    const progress = p => (p.x - step.bridgeCentre.x) * step.bridgeAsh.tx + (p.z - step.bridgeCentre.z) * step.bridgeAsh.tz;
+    let index = 0;
+    while (index < step.path.length && progress(at(step.path[index])) <= progress(here)) index++;
+    state = {index};
+  }
+  const p = at(step.path[Math.max(0, (state.index ?? 0) - 1)] ?? step.bridgeStart);
+  // Recover at the last marker, facing forward through the crossing.
+  return {...((state.index ?? 0) > 0 ? p : step.bridgeStart), heading: Math.atan2(step.bridgeAsh.tx, step.bridgeAsh.tz)};
+}
 export function stepNight1Drive(step, state, view, dt = 0) {
   const here = view.carPosition ?? view.player?.position;
   let pot = state.pot ?? step.pot ?? freshNight1Pot();
-  const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true,
-    inBed: gap(here, step.bridgeCentre) < 150}, dt);
+  const onBridge = onNight1Bridge(step, here);
+  const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
+  const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
-    safeKmh: view.safeKmh, difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0 ? 50 : 0}, dt);
+    safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
+    difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0 ? 50 : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
   const brazier = step.braziers?.find(p => !pot.scoopedBraziers.includes(p.id) && gap(here, p) <= EMBER_SCOOP.radius);
@@ -41,7 +65,18 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   let index = state.index ?? 0;
   const points = step.path;
   while (index < points.length && gap(here, points[index]) <= (points[index].radius ?? 25)) index++;
-  const onBridge = step.bridge && gap(here, step.bridgeCentre) < 150;
+  // Passing a marker on the road cannot leave the arrow pointing backwards.
+  while (index < points.length && here && (!step.stopAtDestination || index < points.length - 1)) {
+    const p = at(points[index]), previous = at(points[index - 1] ?? step.pathStart ?? step.bridgeStart);
+    const next = at(points[index + 1]);
+    if (!previous && !next) break;
+    const dx = previous ? p.x - previous.x : next.x - p.x,
+      dz = previous ? p.z - previous.z : next.z - p.z;
+    const length = Math.hypot(dx, dz), forward = ((here.x - p.x) * dx + (here.z - p.z) * dz) / (length || 1);
+    const across = Math.abs((here.x - p.x) * dz - (here.z - p.z) * dx) / (length || 1);
+    if (forward <= 0 || across > 35) break;
+    index++;
+  }
   const stalled = onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
   const elapsed = (state.elapsed ?? 0) + dt;
   const surrounded = onBridge && (stalled >= 6 || view.combatWrecking);
@@ -53,7 +88,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const complete = Boolean(destination) || index >= points.length && (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
   return {state: {...state, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
-    stalled, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
+    stalled, rough, offBridge: step.bridge && !onBridge, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,
     requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};
 }

@@ -70,7 +70,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const claimed = Object.values(career?.territories || {}).filter(territory => territory.claimed).length;
   const canFight = !!arenaMarkup && warlordsAvailable;
   // With the Water Road on, the next step is its open chapter and that chapter's one button.
-  const story = canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  const story = ledgerAvailable ? {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
+    button: button('Night 1 · Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;

@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: NIGHT-1-DRIVE-FIX
-    title: "Night 1 from drive 6: the button starts it, the bridge is crossable, Start again retries, steady answers, a fair Wash"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["story-nights"]
-    flag: "story-choices"
-    details: "docs/board/cards/NIGHT-1-DRIVE-FIX.md"
-
   - id: NIGHT-1-LOOK
     title: "Night 1's look from drive 6: tongs and a brand in his hands, Dot's oven, Clinker on his bridge, the result page"
     owner: "codex"
