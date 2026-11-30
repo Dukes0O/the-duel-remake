@@ -123,6 +123,7 @@ export function ramCollection(home, state, speedKmh) {
   let next = home;
   while (!next.collection.ending) next = dropCollectionForm(next);
   return {home: next, hit: true, state: {...state, rammed: true,
+    forms: [...state.forms, ...Array.from({length: 3 - home.collection.forms}, () => ({...state.truck.position, flying: true}))],
     comedy: {kind: roll ? 'roll' : 'spin', seconds: 0}, clerks: state.clerks.map((r, n) => ({...r, down: 3, launch: roll ? 15 : 6, flightFrom: r.position,
       position: {x: r.position.x + (n ? 1 : -1) * (roll ? 20 : 6), z: r.position.z + 8}}))}};
 }

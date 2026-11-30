@@ -44,8 +44,9 @@ export function createHomeCollectionLook(parent, loadAsset, ground) {
     box(g, 0, 1.03, 0, .44, .64, .28); box(g, .28, .75, 0, .18, .3, .25, wood);
     box(g, .29, .87, .13, .14, .2, .02, paper); return g;
   });
-  const sheet = keep(new THREE.PlaneGeometry(.22, .3)), formDraws = Array.from({length: 12}, () => {
-    const mesh = new THREE.Mesh(sheet, paper); mesh.rotation.x = -Math.PI / 2; group.add(mesh); return mesh;
+  const sheet = keep(new THREE.PlaneGeometry(.22, .3)), formDraws = Array.from({length: 12}, (_, n) => {
+    const mesh = new THREE.Mesh(sheet, paper); mesh.name = 'collection-form-' + n;
+    mesh.rotation.x = -Math.PI / 2; group.add(mesh); return mesh;
   });
   const notice = root('collection-cream-notice');
   box(notice, 0, 1.5, 0, .65, .85, .012, paper);
@@ -189,7 +190,15 @@ export function createHomeCollectionLook(parent, loadAsset, ground) {
       g.position.set(row.position.x, row.position.y, row.position.z); g.rotation.set(0, row.yaw, rows[n].down > 0 ? 1.3 : 0);
       const person = people.group.getObjectByName('story-person-' + row.id); if (person) person.rotation.z = rows[n].down > 0 ? 1.3 : 0;
     }});
-    formDraws.forEach((mesh, n) => { const at = work?.forms?.[n]; mesh.visible = !!at; if (at) { place(mesh, at, shift, .04); mesh.rotation.z = n * 1.7; } });
+    formDraws.forEach((mesh, n) => {
+      const at = work?.forms?.[n]; mesh.visible = !!at;
+      if (!at) return;
+      const t = at.flying ? Math.min(3, work.comedy?.seconds ?? 0) : 3;
+      const drift = at.flying ? t : 0;
+      const lift = .04 + Math.sin(t / 3 * Math.PI) * 3 + (1 - t / 3) * 1.4;
+      place(mesh, {x: at.x + (n % 3 - 1) * drift * 3, z: at.z + drift * 2}, shift, lift);
+      mesh.rotation.set(-Math.PI / 2 + (t < 3 ? t * 7 : 0), 0, n * 1.7 + (t < 3 ? t * 5 : 0));
+    });
     if (work?.jet) {
       const jet = work.jet, from = {...jet, y: ground(jet.x, jet.z, shift) + 1.2}, to = {...jet.to, y: ground(jet.to.x, jet.to.z, shift) + .8};
       stream.draw(group, from, to, seconds);

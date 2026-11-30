@@ -916,6 +916,14 @@ const memory = values => {
     check(crash.hit && crash.home.collection.where === 'home' && crash.home.collection.ending === 'stopped', 'a hard ram unhooks the load without losing goods');
     equal(crash.state.comedy.kind, speed === 60 ? 'roll' : 'spin', 'speed decides a roll or a spin');
     check(crash.state.clerks.every(r => r.launch > 0 && r.down > 0), 'the clerks bounce out unhurt');
+    check(crash.state.forms.length === 3 && crash.state.forms.every(form => form.flying), 'the ram scatters the three missing forms');
+    const parent = new Group(), look = createHomeCollectionLook(parent, null, () => 0), before = JSON.stringify(crash);
+    look.update(crash.home, {collectionWork: crash.state}, {open: {}}, null, 0, () => 0);
+    const form = parent.getObjectByName('collection-form-0');
+    check(form.visible && form.position.y > 1, 'the scattered paperwork is airborne with the clerks');
+    look.update(crash.home, {collectionWork: {...crash.state, comedy: {...crash.state.comedy, seconds: 3}}}, {open: {}}, null, 3, () => 0);
+    check(form.position.y < .1, 'the scattered paperwork lands in the dust');
+    equal(JSON.stringify(crash), before, 'drawing flying forms changes no collection state'); look.dispose();
   }
   const cannon = step(arrival.home, {...arrival.state, clerks: arrival.state.clerks.map(r => ({...r, position: {x: spots.cannon.x, z: spots.cannon.z + 6}}))}, foot(spots.cannon), 0, {tap: true});
   check(cannon.home.collection.forms === 1 && cannon.state.clerks.some(r => r.down === 3) && cannon.home.builds[1].litres === 180, 'the existing water jet knocks a clerk flat and spends twenty litres');
