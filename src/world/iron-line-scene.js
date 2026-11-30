@@ -186,7 +186,10 @@ function joinLoopRoad(roads, heightAt) {
 function lakeConcrete({portal = false} = {}) {
   // The portal faces the sun; its albedo must leave room for visible staining
   // after tone mapping, rather than clipping the entire pour to chalk white.
-  const material = new THREE.MeshStandardMaterial({color: portal ? 0x58544b : 0xb4afa0, roughness: .97, side: THREE.DoubleSide});
+  const material = new THREE.MeshStandardMaterial({color: portal ? 0x58544b : 0xb4afa0, roughness: .97,
+    // Closed portal pours need only their outer faces. Double-sided shadow
+    // casting makes their sunlit stair treads shadow themselves in squares.
+    side: portal ? THREE.FrontSide : THREE.DoubleSide});
   material.onBeforeCompile = shader => {
     shader.uniforms.ironNoise = {value: scrapNoise()};
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
