@@ -125,7 +125,7 @@ export function enterNight1(worldJob, carAt) {
   if (step.id === 'dot') step.scene = {...step.scene, choices: step.scene.choices.map(c =>
     c.id === 'give-dot' && chapter.pot.lumps < 1 ? {...c, disabled: 'The pot is out.'} : c)};
   if (step.id === 'tip-hearth') step.lumps = chapter.pot.lumps;
-  if (step.id === 'count') step.scene = night1Arrival(chapter.ledger.stocks.embers);
+  if (step.id === 'count') step.scene = night1Arrival(chapter.ledger.stocks.embers, chapter.ledger.marks.includes('night-1-reserve'));
   if (step.id === 'light-gate') {
     step.attacked = chapter.ledger.marks.includes('ash-saw-pot');
     step.ashEntries = step.attacked ? town.ashEntries : [];
@@ -135,6 +135,8 @@ export function enterNight1(worldJob, carAt) {
     const bank = bankHearth(chapter.ledger);
     chapter.ledger = bank.ledger; chapter.bank = {burned: bank.burned, needed: bank.needed};
     step.scene = night1Closing(chapter.ledger.stocks.embers);
+    if (chapter.ledger.marks.includes('night-1-reserve') && chapter.lamps[lamp.id] === false)
+      step.scene = {...step.scene, lines: [...scenes['last-ember'].lines, ...step.scene.lines]};
   }
   let cast = [], focus;
   const person = (id, p, figure = id) => ({id, figure, position: night2Point(p.x, p.z), yaw: 0});
@@ -186,7 +188,10 @@ export function routeNight1(worldJob, previous, next) {
     chapter.pot = {...chapter.pot, lumps: 1}; chapter.carUnavailable = true;
     record(chapter, 'took-rest', [mark('ash-took-fire'), mark('night-1-car-at-dawn')]);
   }
-  if (step.id === 'reserve') chapter.pot = {...freshNight1Pot(), lumps: 1};
+  if (step.id === 'reserve') {
+    chapter.pot = {...freshNight1Pot(), lumps: 1};
+    record(chapter, 'reserve', [mark('night-1-reserve')]);
+  }
   if (step.id === 'dot') record(chapter, 'met-dot', [{type: 'met', person: 'dot', text: "You met at Dot's Diner."}]);
   if (step.id === 'dot' && chosen.id === 'give-dot') chapter.dotGift = true;
   if (step.id === 'dot-oven') {
@@ -209,8 +214,10 @@ export function routeNight1(worldJob, previous, next) {
   if (lampResult) {
     chapter.lamps = {...worldJob.job.stepState.lamps, [lamp.id]: lampResult.held};
     if (chapter.ledger.marks.includes('ash-saw-pot')) {
-      record(chapter, 'gate', lampResult.held ? [mark('held-town-gate'), {type: 'word', person: 'auntie-solder', set: 'Friendly'}]
-        : [{type: 'stock', stock: 'embers', by: -1}]);
+      const effects = lampResult.held ? [mark('held-town-gate'), {type: 'word', person: 'auntie-solder', set: 'Friendly'}] : [];
+      if (!lampResult.held && !chapter.ledger.marks.includes('night-1-reserve'))
+        effects.push({type: 'stock', stock: 'embers', by: -1});
+      record(chapter, 'gate', effects);
       next.stepIndex = next.steps.findIndex(s => s.id === 'close');
     }
   }

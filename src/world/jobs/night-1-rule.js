@@ -58,7 +58,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};
 }
 // Use the existing brand and ash rules for the gate. Dawn is a rule clock,
-// not a renderer event. A smothered lamp costs one ember exactly once.
+// not a renderer event. The job settles a smothered lamp's stock cost.
 export function stepNight1Lamp(step, state, view, dt = 0) {
   const starting = step.attacked && !state.defendersStarted;
   if (starting) state = {...state, defendersStarted: true, brandAsh: {wave: 2, seen: [], men: {

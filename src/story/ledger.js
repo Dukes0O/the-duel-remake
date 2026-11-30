@@ -219,7 +219,10 @@ export function extraHeatTonight(from, night) {
 export function bankHearth(ledger) {
   const night = ledger.night;
   const choiceId = 'bank/' + night;
-  const needed = extraHeatTonight(ledger.extraHeatFrom, night) ? 2 : 1;
+  // Cinder's reserve carries Night 1 through dawn without spending its last ember.
+  // The journalled mark makes the job and the saved telling bank the same way.
+  const reserve = night === 1 && ledger.marks.includes('night-1-reserve');
+  const needed = reserve ? 0 : extraHeatTonight(ledger.extraHeatFrom, night) ? 2 : 1;
   const burned = Math.min(ledger.stocks.embers, needed);
   const next = structuredClone(ledger);
   const changes = [];

@@ -41,13 +41,16 @@ function talk(w, answer) {
     if (w.job.steps[w.job.stepIndex] !== step) return;
   }
 }
-export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLost = false, held = true, out = false} = {}) {
+export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLost = false, held = true, out = false, outAt, seenScenes = []} = {}) {
   const w = world(); let safety = 0;
   while (!w.job.done && safety++ < 1000) {
     const step = w.job.steps[w.job.stepIndex];
-    if (step.kind === 'talk') talk(w, step.id === 'gate' ? route : step.id === 'dot' ? dot : step.id === 'surround' ? surround : undefined);
+    if (step.kind === 'talk') {
+      seenScenes.push({id: step.id, scene: step.scene});
+      talk(w, step.id === 'gate' ? route : step.id === 'dot' ? dot : step.id === 'surround' ? surround : undefined);
+    }
     else if (step.kind === 'night-1-drive') {
-      if (out && !step.reserveTrip) {w.night1.pot = {...freshNight1Pot(), lumps: 0, ember: 0}; step.pot = w.night1.pot; out = false;}
+      if (out && !step.reserveTrip && (!outAt || step.id === outAt)) {w.night1.pot = {...freshNight1Pot(), lumps: 0, ember: 0}; step.pot = w.night1.pot; out = false;}
       if (step.id === 'cross-bridge' && surround) {
         tick(w, {carPosition: NIGHT_1_SITES.bridge.position, speedKmh: 0}, 6);
       } else if (step.escape && escapeLost) tick(w, {carPosition: NIGHT_1_SITES.bridge.position, combatWrecking: true});
@@ -100,6 +103,7 @@ const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.
 for (const route of ['east', 'wash', 'boneyard']) {
   const earlyOut = tellNight1({route, out: true});
   assert.equal(earlyOut.pot.lumps, 1, 'each road can return for the reserve');
+  assert.equal(earlyOut.ledger.stocks.embers, 1, 'an unseen reserve trip also keeps its ember at dawn');
   assert(!earlyOut.ledger.marks.includes('ash-saw-pot') && !earlyOut.ledger.marks.includes('know-wash'), 'choosing a road alone does not earn its marks');
 }
 const gift = tellNight1({route: 'boneyard', dot: 'give-dot'}); assert.equal(gift.pot.lumps, 5); assert.equal(gift.ledger.words.dot, 'Friendly'); assert.equal(gift.ledger.roadWord, 1); assert.equal(gift.ledger.words['auntie-solder'], 'Friendly');
@@ -120,6 +124,35 @@ const defenders = stepNight1Lamp({...night1Job(1).steps.find(s => s.id === 'ligh
   ashEntries: [{id:'a',position:{x:0,y:0,z:0}}, {id:'b',position:{x:30,y:0,z:0}}]}, {}, {}, 0);
 assert.equal(defenders.requests.filter(r => r.type === 'spawnBrandAsh').length, 2);
 const old = {credits: 812, story: {version: 1, unknown: {kept: true}}, wasteland: {scrap: 23}};
+for (const route of ['east', 'wash', 'boneyard']) for (const held of route === 'east' ? [true, false] : [true]) {
+  // Lose the East Road pot after Clinker sees it, so the reserve faces the gate attack too.
+  const seenScenes = [];
+  const reserve = tellNight1({route, held, out: true, outAt: route === 'east' ? 'east-home' : undefined, seenScenes});
+  assert.equal(reserve.ledger.stocks.embers, 1, 'the reserve survives the lamp and the night');
+  assert.deepEqual(reserve.bank, {burned: 0, needed: 0});
+  assert.equal(reserve.lamps[NIGHT_1_SITES.lamp.id], held, 'the lamp can still go out');
+  assert.equal(reserve.ledger.marks.includes('held-town-gate'), route === 'east' && held);
+  assert(!reserve.ledger.history.some(c => c.type === 'stock' && c.after < c.before), 'no reserve ember is spent');
+  const closing = seenScenes.find(s => s.id === 'close').scene;
+  assert.match(closing.lines.at(-1).words, /there is one ember left/);
+  if (!held) {
+    assert.equal(closing.lines[0].speaker, 'auntie-solder');
+    assert.equal(closing.lines[0].words, "That's the last one. I'm not letting that go anywhere.");
+  }
+  assert(!JSON.stringify(seenScenes.find(s => s.id === 'count').scene).includes("by morning we'll have zero"));
+  const keptReserve = settleNight1(old, reserve); assert(keptReserve.ok);
+  const {version, ...ledger} = savedLedger(keptReserve.profile);
+  assert.deepEqual(ledger, reserve.ledger, 'the job and saved ledger agree, including history');
+  assert.equal(createNight2(night2Job(1, {saved: savedLedger(keptReserve.profile)})).ledger.stocks.embers, 1);
+  assert.equal(bankHearth(reserve.ledger).burned, 1, 'the reserve exemption ends after Night 1');
+}
+for (const chapter of [wash, east, half, escape, lost, dark, gift, promise, tellNight1({route: 'boneyard'})]) {
+  const gateLoss = chapter === dark ? 1 : 0;
+  assert.equal(chapter.bank.burned, 1, 'every ordinary road keeps its nightly burn');
+  assert.equal(chapter.ledger.stocks.embers, chapter.pot.lumps - gateLoss - 1);
+  const {version, ...ledger} = savedLedger(settleNight1(old, chapter).profile);
+  assert.deepEqual(ledger, chapter.ledger, 'ordinary roads still save the same ledger');
+}
 assert.equal(normalizeStory(old.story)['night-1'], undefined);
 const original = structuredClone(old), saved = settleNight1(old, gift); assert(saved.ok); assert.deepEqual(old, original); assert.deepEqual(saved.profile.wasteland, old.wasteland);
 assert.equal(savedLedger(saved.profile).stocks.embers, 4); assert.equal(saved.profile.story['night-1'].arrived, 5);
