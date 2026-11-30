@@ -5,10 +5,32 @@ import argparse
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--captures', type=Path, required=True)
+parser.add_argument('--round', type=int, choices=[1, 2], default=1)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 sources = root / 'tools/blender/references/night-1'
-out = root / 'docs/board/looks/night-1/round-1.jpg'
+out = root / f'docs/board/looks/night-1/round-{args.round}.jpg'
+if args.round == 2:
+    sheet = Image.new('RGB', (1920, 650), '#202626')
+    draw = ImageDraw.Draw(sheet)
+    title = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 30)
+    font = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 22)
+    draw.text((24, 18), 'NIGHT 1 / RESULT WITHOUT TALK PLATES', fill='#f1e4ca', font=title)
+    draw.text((24, 62), 'Round 2 | 30 November 2026 | Memory-only browser, 1280 x 720 | Claude verdict pending', fill='#c2c8c3', font=font)
+    for col, quality in enumerate(['performance', 'high']):
+        capture = Image.open(args.captures / f'{quality}-result.png').convert('RGB')
+        capture = ImageOps.contain(capture, (936, 527))
+        sheet.paste(capture, (12 + col * 960, 100))
+        draw.text((24 + col * 960, 625), quality.capitalize() + ' / Night 1 result', fill='#f1e4ca', font=font)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for quality in range(88, 29, -2):
+        sheet.save(out, quality=quality, optimize=True)
+        if out.stat().st_size <= 500_000:
+            break
+    else:
+        raise RuntimeError('Review sheet exceeds 500 KB')
+    print(f'{out}: {out.stat().st_size} bytes')
+    raise SystemExit(0)
 sheet = Image.new('RGB', (2100, 2310), '#202626')
 draw = ImageDraw.Draw(sheet)
 font = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 23)

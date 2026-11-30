@@ -808,3 +808,9 @@ the game.
   mast. Put the platform on the free side of the rails and move the signalman's routine with it.
 - Give a small map place one label. The Halt's first added label overprinted Iron Line; replace the old label when
   the chapter opens, and preserve it when the switch is off.
+
+### A result page over a conversation (NIGHT-1-LOOK-2, 30 November)
+
+- A higher result panel can leave the last talk plate visible above its rim. Hide the whole talk layer while the
+  Night 1 result is present, without ending the conversation. Check that it returns on closing the page and that
+  race and story state stay unchanged; capture the result at both quality settings.
