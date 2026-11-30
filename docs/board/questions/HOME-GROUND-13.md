@@ -14,3 +14,9 @@ Two more inherited checks failed on the continuation after merging current integ
 Options: change the unrelated launcher and Claude's art review files here; or hand both faults to Claude without crossing this card's owned files.
 
 Pick: leave these files and assertions unchanged, finish the remaining checks and build, and hand over all three failed checks explicitly. Claude can route the launcher fix and the review-note rename. No green gate is claimed.
+
+`test-town-outposts-scene` also fails: the old town's Rail Halt platform is 1.1 metres from the merged rail, while its assertion expects 8.5 metres, within 0.5. The Iron Line layout, rail rule, town outpost data and placement rule, and this test match origin/integration/wasteland exactly. The failure's geometry does not read this card's Mule rules.
+
+Options: move the old town platform or the merged rail here; or ask Claude to assign the integration layout conflict to its owner.
+
+Pick: preserve the merged rail and stay inside this card's files. Hand the fourth failed check to Claude, without loosening its clearance assertion. The Mule jobs' ground and Easy checks on this same layout pass.
