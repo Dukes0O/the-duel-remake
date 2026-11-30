@@ -62,3 +62,8 @@ won, the Milk Run's runs and whether it is set running). Ledger marks: `iron/cou
   review. Claude drives every branch and the train by hand.
 
 ## Claude answers
+
+**29 November 2026, the choices** (the questions file, commit `1312b538c`): all approved. Ten 40 kg timber bundles for
+the lookout; twelve scrap a Milk Run, the board showing runs, the time toward forty minutes and the total; her other
+kiosks run dry in three stages across three later sittings in the `mule` record, with plain reports and the fourth
+letter; only the world-job and Home Ground adapters extended for the train controls, roof carrying and raid bodies.
