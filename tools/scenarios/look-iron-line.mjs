@@ -25,8 +25,10 @@ export async function run(context) {
     return true;
   }));
   const trainView = () => source(() => {
+    // The train runs the whole line and is drawn only within 2.2 km of the car, so ask whether it is owned, not whether
+    // it is on screen yet; the next placement brings the car beside it.
     const train = window.__render.scene.getObjectByName('Iron Mule scenery');
-    if (!train?.visible) throw Error('Owned Iron Mule scenery is missing');
+    if (!train || window.__qaApp.duel.state.arena.worldJob.ironLine?.owned !== true) throw Error('Owned Iron Mule scenery is missing');
     const cab = train.children[0], tail = train.children[train.children.length - 1];
     const x = (cab.position.x + tail.position.x) / 2, z = (cab.position.z + tail.position.z) / 2;
     return {car: {x: cab.position.x + 6, z: cab.position.z}, eye: {x: x + 38, z: z + 15, y: cab.position.y + 3.2},
