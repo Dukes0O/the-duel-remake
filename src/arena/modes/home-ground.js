@@ -71,7 +71,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       }
     }
   }
-  const outing = timber ?? home.raidOut;
+  const outing = timber ?? home.raidOut ?? home.muleWork?.battle;
   if (outing && world.homeRaidDamageTick !== outing.id + '/' + outing.seconds) {
     world.homeRaidDamageTick = outing.id + '/' + outing.seconds;
     if (outing.damage > 0) {
@@ -126,7 +126,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       headingError: wrapHeading(pose.heading - duel.course.at(near.s).heading), speedMph: pose.speedMps / DRIVE.mphToWorld,
       groundHeight: scablandsSurfaceHeightAt(pose.x, pose.z)});
   }
-  const raid = timber?.battle ?? timber?.roadRaid ?? home.raidOut ?? home.raid;
+  const raid = timber?.battle ?? timber?.roadRaid ?? home.raidOut ?? home.muleWork?.battle ?? home.raid;
   if (world.homeRaidZone && world.homeRaidZone.id !== raid?.id) {
     const old = world.homeRaidZone;
     state.raids.zones = state.raids.zones.filter(zone => zone !== old);

@@ -1,5 +1,8 @@
 # Wasteland run log
 
+29 November (SHIPS-SCENE lane sweep): audit candidates remain advisory; no runtime asset or branch removed. Sizes and idle branches recorded in STATUS; temporary questions folded into current docs, own raw captures, QA scratch and build output recycled. One 425 KB review sheet retained.
+29 November (STORY-TALK-LOOK lane sweep): audit reviewed; unrelated asset/export candidates left for their owners. Font binaries marked narrowly; no existing assets or branches removed. Own generated output recycled after the sheet and checks; sizes and idle branches in STATUS. Cockpit sync left to integration under the lane-only brief.
+
 29 November (IRON-LINE-LOOK-2 lane sweep): no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle lanes are in STATUS; own evidence, build and QA output recycled after the comparison sheet.
 
 29 November (HOME-GROUND-11B lane sweep): no unused module candidates; asset and export candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's build and test output recycled after checks.
@@ -1908,6 +1911,14 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge IRON-LINE-LOOK-2 (Codex Astra, laptop lane): the dam's face weathered, the rail gate in steel, the loop's ground blended (round-2.jpg improves; gate canopy and dam outline to round 3)
 - Janitor HOME-GROUND-13, 29 November 2026: read-only audit found 5,909 tracked files / 949,001,629 bytes and no unused module candidates. No existing files removed or new runtime binaries added. Build 771,407,039 bytes against the advisory 250 MB target; targets unchanged. Recycled this card's build and scratch output; no evidence retained. STATUS lists sizes and idle branches.
 - Merge HOME-GROUND-13 (Codex Sol, laptop lane): the Iron Mule part one on his ground: Pim's log, the points or the barricade or leave it, the wrong wagon, Mr Pell's choice (save version 21)
+- Janitor HOME-GROUND-13B, 29 November 2026: read-only lane audit found 5,913 tracked files / 905.1 MiB. No existing files removed or new runtime binaries added. Build 771,487,143 bytes against the advisory 250 MB target; targets unchanged. Recycled this card's lane build and QA output; the recorded early outside temporary fixture remains untouched. STATUS lists sizes and idle branches.
 - Merge IRON-LINE-LOOK-3 (Codex Astra, laptop lane): the rail gate set in a concrete portal, the dam given buttresses and a crest notch (round-3.jpg mixed: buttresses too dark, to round 4)
 - Janitor RACE-RAIDERS-DOWN, 29 November 2026: lane audit found 5,907 tracked files / 905.0 MiB and no unused module candidates; advisory asset/document candidates left untouched. No runtime binaries added and size targets unchanged. Recycled generated test/build output and logs; no evidence retained. STATUS refreshed; no other branch changed.
 - Merge RACE-RAIDERS-DOWN (Codex Astra, laptop lane): race ambushers run over at speed or blown up stay down for the race (Kyle's drive)
+- Merge SHIPS-SCENE (Codex Astra, laptop lane, rule 23): Deck Town's ships, lighthouse, pilot boat and lockup behind deck-town; outlines load only with the switch on
+- Merge STORY-TALK-LOOK (Codex Astra, laptop lane): story talk on riveted tin plates and radio voices on a salvaged radio set (Kyle's pick); answer tabs to round 2
+- Merge HOME-GROUND-13B (Codex Sol, laptop lane): the Iron Mule part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run (save version 22)
+- Janitor PREVIEW-STORY-START, 29 November 2026: read-only audit; no existing files removed or runtime assets added. Build 771,458,383 bytes against the advisory 250 MB target; targets unchanged. Recycled this lane's build, scratch and browser evidence. STATUS lists sizes and idle branches.
+- Merge PREVIEW-STORY-START (Codex Sol, laptop lane): the Preview's Start at the story button (Kyle, 29 November)
+- Janitor STORY-NIGHT-1, 29 November 2026: read-only audit found 5,921 tracked files / 949,602,616 bytes; no unused Night 1 file proved. No existing files removed or runtime binaries added. Build 771,486,509 bytes against the advisory 250 MB target; targets unchanged. Recycled this lane's build and QA output; no evidence retained. STATUS lists sizes and idle branches.
+- Merge STORY-NIGHT-1 (Codex Sol, laptop lane, rule 23): Five Cold Nights, Night 1, Carry it in; the reserve trip's empty store to STORY-NIGHT-1-FIX

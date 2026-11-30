@@ -1,84 +1,132 @@
+@font-face {
+  font-family: 'Black Ops One'; src: url('/assets/fonts/BlackOpsOne-Regular.woff2') format('woff2');
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: 'Special Elite'; src: url('/assets/fonts/SpecialElite-Regular.woff2') format('woff2');
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: 'VT323'; src: url('/assets/fonts/VT323-Regular.woff2') format('woff2');
+  font-style: normal; font-weight: 400; font-display: swap;
+}
 .in-story-talk #race-hud, .in-story-talk .world-hud, .in-story-talk .combat-hud, .in-story-talk .combat-upgraded-hud,
 body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-story-talk .race-only { visibility: hidden }
 .story-talk {
-  --paper: #f2e7cd; --ink: #292722; --muted-ink: #62523a;
+  --steel: #7d8186; --face: #b4b8bc; --ink: #101211; --frame: #252a2b;
+  --gold: #f2cd78; --screen: #0e2414; --green: #a4ffad;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.08' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
   position: absolute; inset: 0; z-index: 15; overflow: hidden; outline: 0;
   color: var(--ink); background: linear-gradient(0deg, #100d0b99, transparent 27%);
-  font: 500 clamp(15px, 1.35vw, 21px)/1.38 Georgia, serif;
+  font: 400 clamp(17px, 1.35vw, 21px)/1.4 'Special Elite', 'Courier New', monospace;
 }
 .story-talk button { color: inherit; font: inherit }
-.story-talk button:focus-visible { outline: 3px solid #e3ac53; outline-offset: 4px }
+.story-talk button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .story-talk button:active { transform: none }
 .story-speech {
-  position: absolute; max-width: min(31ch, 78vw); width: max-content; padding: .65em 1.03em .8em;
-  border: 1px solid #37372c; border-radius: 16px 19px 18px 12px; background: var(--paper);
-  box-shadow: 0 .25rem .85rem #090b0d55; text-align: left;
+  position: absolute; box-sizing: border-box; max-width: min(36ch, 78vw); width: max-content;
+  padding: 0 1.1em 1.15em; border: 3px solid var(--frame); border-radius: 3px 6px 2px 4px;
+  background: var(--grain), linear-gradient(#85898e, var(--steel));
+  box-shadow: inset 0 0 0 1px #c9cccf, 3px 5px 0 #111716b3, 0 8px 18px #090b0d66;
+  text-align: left; isolation: isolate;
+}
+/* Rivet heads, a single rust drip, and the hazard strip stay clear of the words. */
+.story-speech::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(circle at 10px 10px, #d6d8d9 0 1px, #5a5e60 2px 3px, #292d2e 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #d6d8d9 0 1px, #5a5e60 2px 3px, #292d2e 4px, transparent 5px),
+    linear-gradient(100deg, #713a20b3, #88532c00) 7px 14px / 7px 34px no-repeat,
+    repeating-linear-gradient(125deg, #d4ad53 0 8px, #292d2b 8px 16px) left bottom / 100% 6px no-repeat;
 }
 .story-speech::after {
-  content: ''; position: absolute; top: calc(100% - 1px); left: var(--tail); width: 16px; height: 16px;
-  background: var(--paper); clip-path: polygon(0 100%, 0 0, 100% 0);
+  content: ''; position: absolute; top: calc(100% + 1px); left: var(--tail); width: 15px; height: 17px;
+  background: linear-gradient(110deg, #afb3b7 0 35%, #666c71 36% 67%, #252a2b 68%);
+  clip-path: polygon(0 0, 100% 0, 60% 100%, 25% 72%);
 }
-.story-speech.below::after { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1) }
-.story-speaker, .story-cloud small, .story-stock small {
-  display: block; color: var(--muted-ink); font: 800 .62em/1.8 system-ui, sans-serif;
-  text-transform: uppercase; letter-spacing: .1em;
+.story-speech.below::after { top: auto; bottom: calc(100% + 1px); transform: scaleY(-1) }
+.story-speaker {
+  display: table; position: relative; max-width: 100%; box-sizing: border-box; margin: -3px 0 .6em;
+  padding: .32em .65em; color: var(--gold); background: #171c1d; border: 1px solid #090c0d;
+  box-shadow: 0 2px 0 #53585b; font: 400 .8em/1.3 'Black Ops One', system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: .055em;
 }
-.story-speech.low .story-words { font-size: .85em }
+/* The light face is separate from the worn rim: even its darkest grain exceeds 7:1. */
+.story-words { display: block; padding: .45em .55em .35em; background: var(--grain), var(--face) }
+.story-speech.low .story-words { font-size: .9em }
 .story-speech.radio {
-  top: 13%!important; right: 4%; left: auto!important; padding: 1em 1.4em; color: #f3eddb;
-  border: 0; border-radius: 0; background: #343c37;
-  clip-path: polygon(0 8%, 6% 4%, 9% 8%, 20% 2%, 25% 6%, 40% 2%, 45% 6%, 63% 1%, 69% 6%, 83% 0%, 87% 7%, 100% 4%, 98% 24%, 100% 41%, 97% 57%, 100% 90%, 92% 94%, 86% 90%, 69% 98%, 62% 93%, 42% 100%, 38% 93%, 19% 97%, 15% 91%, 2% 98%, 3% 73%, 0 60%, 2% 37%);
+  top: 13%!important; right: 4%; left: auto!important; padding: .75em 1em 1em;
+  max-width: min(37ch, 78vw); color: var(--green); background: var(--grain), #515641;
+  border: 4px solid #20271e; border-radius: 9px 3px 8px 3px;
+  box-shadow: inset 0 0 0 2px #71745b, 4px 5px 0 #10170f, 0 8px 20px #0008;
+  font: 400 clamp(22px, 1.7vw, 27px)/1.12 'VT323', 'Courier New', monospace;
+}
+.story-speech.radio::before {
+  inset: 6px; border-top: 2px solid #2c3326; border-bottom: 2px solid #2c3326;
+  background: repeating-linear-gradient(90deg, #1c231a 0 2px, transparent 2px 5px) right center / 9px 65% no-repeat;
 }
 .story-speech.radio::after { display: none }
-.story-speech.radio b { color: #ddbe86 }
+.story-speech.radio .story-speaker {
+  display: block; margin: 0; padding: .35em .55em .25em; background: var(--screen); color: #e1f58b;
+  border: 0; border-bottom: 1px solid #537141; box-shadow: none;
+  font: inherit; text-transform: uppercase; letter-spacing: .025em;
+}
+.story-speech.radio .story-words {
+  padding: .45em .55em .65em; color: var(--green);
+  background: repeating-linear-gradient(0deg, #00000018 0 1px, transparent 1px 3px), var(--screen);
+  box-shadow: inset 0 -2px 0 #08180c;
+}
 .story-thoughts, .story-options {
   position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%);
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center;
-  width: min(700px, 84%); gap: .58em 1em; max-height: 62%; overflow: auto; padding: .4em;
+  width: min(760px, 84%); gap: .58em 1em; max-height: 62%; overflow: auto; padding: .4em;
 }
 .story-cloud {
   position: relative; margin: 0; padding: .7em 1.35em .78em; text-align: left; color: var(--ink);
-  --cloud-color: #f4ead4; background: var(--cloud-color); border: 1px solid #bbaa8b;
-  border-radius: 43% 32% 36% 26% / 30% 45% 36% 40%; box-shadow: 0 3px 7px #201a1755;
+  background: var(--grain), var(--face); border: 2px solid var(--frame); border-left: 5px solid var(--steel);
+  border-radius: 2px; box-shadow: inset 0 1px 0 #d8dadd, 2px 3px 0 #141a19aa;
 }
-.story-thoughts .story-cloud::after { content: ''; position: absolute; right: 12%; bottom: -6px; width: 11px; height: 8px; background: var(--cloud-color); border-radius: 50%; box-shadow: 8px 5px 0 -2px var(--cloud-color) }
-.story-options button.weighing { --cloud-color: #ffe7af; background: var(--cloud-color); border-color: #ddb266 }
-.story-inner-voice { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); width: min(28ch, 50%); margin: 0; padding: .65em 1.25em; text-align: center; font-style: italic; border-radius: 40%; background: var(--paper) }
+.story-cloud small { color: inherit; font: 400 .75em/1.4 'Special Elite', 'Courier New', monospace }
+.story-options button:is(:focus-visible, .weighing) { background: #202625; color: #f4e9c9; border-color: #d6a758 }
+.story-options button:is(:focus-visible, .weighing)::before { content: '\203a'; position: absolute; left: .35em; top: .65em; color: #ffcc72 }
+.story-inner-voice {
+  position: absolute; top: 13%; left: 50%; transform: translateX(-50%); width: min(28ch, 50%);
+  margin: 0; padding: .65em 1.25em; text-align: center; border: 2px solid var(--frame);
+  background: var(--grain), var(--face); box-shadow: 2px 3px 0 #141a19aa;
+}
 .story-stocks { position: absolute; left: 3%; top: 4%; display: flex; gap: 1px }
-.story-stock { display: flex; align-items: baseline; gap: .65em; padding: .35em .8em; color: #f4e4c3; background: #22251fe8; border-bottom: 2px solid #d99846 }
-.story-stock small { color: #e8bd7f }
+.story-stock { display: flex; align-items: baseline; gap: .65em; padding: .35em .8em; color: #f4e4c3; background: #22251fe8; border-bottom: 2px solid #d99846; font: 500 clamp(15px, 1.35vw, 21px)/1.38 Georgia, serif }
+.story-stock small { display: block; color: #e8bd7f; font: 800 .62em/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em }
 .story-stock strong { font: 700 1.2em system-ui, sans-serif; font-variant-numeric: tabular-nums }
 .story-stock.is-changing strong { animation: story-stock-blink .75s ease-in-out infinite }
 @keyframes story-stock-blink { 50% { opacity: .5; color: #ffc46e } }
 @media(prefers-reduced-motion: reduce) { .story-stock.is-changing strong { animation: none; color: #ffc46e } }
 .story-talk-controls { position: absolute; right: 3%; bottom: 2.5%; z-index: 1; display: flex; gap: .6em }
-.story-talk-controls button { background: #20251fe6; color: #f3e4c6; padding: .4em .75em; border: 1px solid #aa9974; border-radius: 3px; font: 650 12px/1.4 system-ui, sans-serif }
+.story-talk-controls button { background: #252a2b; color: #f4e9c9; padding: .4em .75em; border: 2px solid var(--steel); border-radius: 2px; font: 650 12px/1.4 system-ui, sans-serif }
 .story-recall { position: absolute; right: 3%; bottom: 9%; margin: 0; max-height: 66%; width: min(48ch, 90%); overflow: auto; list-style: none; padding: .9em 1.3em; color: #f4ead4; background: #20241ff5; border-left: 3px solid #ce9a54 }
 .story-recall li + li { margin-top: .6em }
 .story-recall li b { display: block; color: #dec79d; font: bold .7em system-ui, sans-serif }
 .story-talk.recalling :is(.story-speech,.story-thoughts,.story-options,.story-inner-voice,.story-talk-controls button:first-child) { visibility: hidden }
-.story-options .story-option-detail { display: block; margin-top: .2em; }
-.story-options .story-option-key { display: inline-block; min-width: 1.1em; margin-right: .55em; letter-spacing: 0; opacity: .8; }
-.story-options button:disabled { opacity: .55; cursor: default; }
-
+.story-options .story-option-detail { display: block; margin-top: .2em }
+.story-options .story-option-key { display: inline-block; min-width: 1.1em; margin-right: .55em; letter-spacing: 0 }
+.story-options button:disabled { color: #202625; background: #b4b8bc; cursor: default; border-style: dashed }
+.story-radio-tab { display: none }
+.story-options .story-cloud:has(.story-radio-tab) {
+  color: var(--green); background: var(--screen); border-color: #606c4f;
+  font-family: 'VT323', 'Courier New', monospace; font-size: 1.2em;
+}
+.story-options .story-cloud:has(.story-radio-tab) small { font: inherit }
+.story-options .story-cloud:has(.story-radio-tab) .story-option-key::before { content: '[' }
+.story-options .story-cloud:has(.story-radio-tab) .story-option-key::after { content: ']' }
+.story-options .story-cloud:has(.story-radio-tab):is(:focus-visible, .weighing) { border-color: #ffcc72; color: #e1f58b }
 /* Keep the gate tableau clear while all seven options are on screen. */
 .story-talk[data-scene="gate"][data-phase="options"] .story-options {
-  bottom: 8px;
-  width: min(1200px, 96%);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px 8px;
-  padding: 0 4px;
-  align-items: stretch;
+  bottom: 8px; width: min(1200px, 96%); grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px 8px; padding: 0 4px; align-items: stretch;
 }
 .story-talk[data-scene="gate"] .story-options .story-cloud {
-  font: 500 clamp(12px, 1.08vw, 15px)/1.2 Georgia, serif;
-  padding: 4px 12px 5px;
-  border-radius: 14px;
+  font-size: clamp(13px, 1.08vw, 15px); line-height: 1.3; padding: 6px 12px;
 }
-.story-talk[data-scene="gate"][data-phase="options"] .story-talk-controls {
-  top: 4%;
-  bottom: auto;
-}
+.story-talk[data-scene="gate"][data-phase="options"] .story-talk-controls { top: 4%; bottom: auto }
 
 /* STORY-NIGHT-2-FLOW: the end of a night stays in the world. One line of what people remember at the top, Continue at the foot. */
 .story-dawn-active .modal-layer { background: none; backdrop-filter: none; pointer-events: none }

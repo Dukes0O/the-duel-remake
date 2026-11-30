@@ -44,6 +44,7 @@ PROFILES.push(
   ['tin-cook', 'tin-cook', 1.62, 1.08, 1.18],
   ['tin-porter', 'tin-porter', 1.80, 1.04, 1.34],
   ['tin-child', 'tin-child', 1.24, .92, 1.42],
+  ['jax', 'jax', 1.86, 1, 1.30],
 );
 
 export const STORY_FIGURES = Object.freeze(Object.fromEntries(PROFILES.map(

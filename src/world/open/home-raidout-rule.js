@@ -146,6 +146,8 @@ export function stepHomeRaidOut(home, raid, view, dt, {tap = false, loadTap = fa
   if (trimmed) next.trail.splice(0, trimmed);
   next.friends = next.friends.map(row => {
     if (row.health <= 0) return row;
+    // HOME-GROUND-13B: a promised guard holds his side before sight and shots are evaluated.
+    if (row.station) return {...row, position: {...row.station}, riding: false};
     if (!view.onFoot) return {...row, position: {...where, y: scablandsSurfaceHeightAt(where.x, where.z)}, riding: true, waypoint: 0};
     let waypoint = Math.max(0, (row.waypoint ?? 0) - trimmed);
     while (waypoint < next.trail.length - 1 && gap(row.position, next.trail[waypoint]) < 1) waypoint++;

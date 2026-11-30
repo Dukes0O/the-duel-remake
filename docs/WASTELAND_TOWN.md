@@ -515,6 +515,14 @@ Other art-card buildings (`compost-heap`, `market-hall`, `paint-shop`, `searchli
 
 ## 16. Files and removed
 
+### Deck Town on the open land (29 November 2026)
+
+`deck-town` remains `dev`. It independently enables the three ships, lighthouse, pilot boat, lockup, collision, climbing and ground pads in the open Scablands. It does not require the retired town screen. `src/world/ships-layout.js` uses the existing Whites plates and ship-to-land conversion, preserves Imre and the old shore, and keeps the Iron Line track supported. With the switch off, existing ground and reservations are unchanged.
+
+`ships-scene.js` fits the approved `ships.glb` to those plates. `node tools/ships-outlines.mjs --write` rebuilds its collision skin after a model or fit change; `tools/test-ships-scene.mjs` checks it against the actual geometry, including deck edges and climb landings. The lighthouse beam runs from scene start. The pilot boat and its solids relocate together when the world ledger contains `ships/pilot-boat-at-gate` (also accepts `pilot-boat-at-gate`). Drawing never writes progress or reads game years. SHIPS-JOBS supplies that mark; this scenery card adds no job or save field.
+
+The review recipe is `node tools/browser-harness.mjs scenario look-deck-town --output-dir .evidence/<date>/ships-scene`, then `python tools/art/deck-town-sheet.py .evidence/<date>/ships-scene`. It uses memory-only saves and retains one sheet under `docs/board/looks/deck-town/`.
+
 Everything new lives in `src/town/` (`content/`, `view/`, `ui/`), `src/world/jobs/`, `tools/test-town-*.mjs`, `tools/scenarios/town-*.mjs`, `tools/blender/town*.py`. Shared files are touched only through the named hook on each card: `src/screen-yard-home.js` and `src/screen-router.js` (one button), `src/feature-flags.js` (one line), `src/career-backup.js` (one key), `src/world/scablands-ground.js` (the grading layer), `src/arena/modes/world-job.js` (work vehicles, town solids, new step views), `src/story/story-radio.js` (town lines).
 
 **Removed:** nothing is replaced in the game. WASTELAND_WORLD section 6's stories are changed by `docs/story/the-long-dry.md` section 7. TOWN-VIEW-ART replaced the town view's coloured boxes with the art families and removed TOWN-ART-BASE's sample model.

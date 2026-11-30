@@ -1,4 +1,4 @@
-import {muleDeskReady, muleNextBid} from './home-mule-rule.js';
+import {muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {makeRng} from '../../rng.js';
 import {LAND} from '../scablands-names.js';
 import {HOME_SIDES, homeBounds} from './content/home-bounds.js';

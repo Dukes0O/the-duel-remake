@@ -68,3 +68,98 @@ setScablandsIronLine(false);
 assert.ok(wins[0] >= 8, `Points Failure: ${wins[0]}/10, needs 8/10`);
 assert.ok(wins[1] >= 8, `The Wrong Wagon: ${wins[1]}/10, needs 8/10`);
 console.log(`Iron Mule Easy: Points Failure ${wins[0]}/10; The Wrong Wagon ${wins[1]}/10; all places grounded.`);
+
+// Part two uses continuous supplied movement through the real nested rules. This is a rule-drive sample,
+// not a measured child win rate or a browser drive. Decisions keep the same delayed child timing.
+const {newHome, readableHome} = await import('../src/world/open/home-rule.js');
+const {newMuleTwo} = await import('../src/world/open/content/home-mule-two.js');
+const {MULE_TWO_PLACES, muleChaseJob, muleBoardJob, muleDefendJob, MULE_ON_TIME, muleMilkJob} = await import('../src/world/open/content/home-mule-jobs.js');
+const {stepMuleTwo} = await import('../src/world/open/home-mule-two-rule.js');
+const {createJob} = await import('../src/world/jobs/job-engine.js');
+const {sampleIronLine, ironLineLength, MULE_DIMENSIONS} = await import('../src/world/iron-line.js');
+const {makeRng} = await import('../src/rng.js');
+const {HOME_CROSSBOW} = await import('../src/world/open/content/home-folk.js');
+const results = {chase: 0, board: 0, defend: 0, drive: 0, milk: 0};
+function fixture(kind) {
+  const h = newHome('Tuesday', 1000); h.raids.sittings = 5;
+  const count = {chase: 0, board: 1, defend: 2, drive: 3, milk: 4}[kind];
+  h.mule = {...h.mule, opened: 4, met: true, nights: [1, 2, 3], selfNight: 1, choice: 'points',
+    load: 'used', points: true, stopped: true, rescued: 2, freed: true, ...newMuleTwo(),
+    lookout: 3600, lookoutTimber: true, jobs: [3, 4, 5, 6].slice(0, count),
+    charge: {load: count >= 2 ? 'used' : 'forge', ordered: 4, ready: true},
+    boiler: {load: count >= 3 ? 'used' : 'site', work: count >= 3 ? 172800 : 120960, towed: count >= 2},
+    wagons: {load: 'used', work: 172800}, gate: count === 4, owned: count === 4 ? 5 : null};
+  // Three friends from the existing raid roster accompany the defence. Nobody invents a new damage tune.
+  h.builds = ['finch', 'dace', 'slack'].map((id, i) => ({kind: 'hut', i: 2 + i * 4, j: 8, turn: 0, stage: 4}));
+  h.folk = ['finch', 'dace', 'slack'].map((id, i) => ({id, hut: {i: 2 + i * 4, j: 8}, arrived: true}));
+  if (kind === 'chase') { h.mule.charge = {load: 'stack', ordered: null, ready: false}; h.mule.boiler = {load: 'stack', work: 0, towed: false}; h.mule.wagons = {load: 'boneyard', work: 0}; }
+  if (kind === 'board') { h.mule.boiler = {load: 'stack', work: 0, towed: false}; h.mule.wagons = {load: 'boneyard', work: 0}; }
+  return h;
+}
+function toward(from, to, amount) {
+  const distance = Math.hypot(to.x - from.x, to.z - from.z), ratio = Math.min(1, amount / (distance || 1));
+  return {...from, x: from.x + (to.x - from.x) * ratio, z: from.z + (to.z - from.z) * ratio};
+}
+for (let seed = 1; seed <= 10; seed++) for (const kind of Object.keys(results)) {
+  const child = childFor(seed), rng = makeRng(seed ^ 0x13b), dt = 1 / 30;
+  let home = fixture(kind), state = {kind, destination: {chase: 3, board: 4, defend: 5, drive: 6, milk: 'tin-town'}[kind],
+    job: createJob({chase: muleChaseJob(0), board: muleBoardJob(0), defend: muleDefendJob(0), drive: MULE_ON_TIME, milk: muleMilkJob('tin-town')}[kind], seed)};
+  assert(readableHome(home), kind + ' starts from a readable save');
+  let me = {...(state.job.steps[0].path?.[0]?.position ?? MULE_HALT.position)}, train = null, oldTrain = null;
+  let carMetres = 0, planAt = child.seeLateSec, plan = null, shotAt = 0, health = 100, retried = false;
+  for (let time = 0; time < 2200 && state.job; time += dt) {
+    const step = state.job.steps[state.job.stepIndex], rule = state.job.stepState;
+    let interact = false, grapple = false;
+    if (time >= planAt) {
+      planAt = time + CHILD.replanSec;
+      const length = step.path ? ironLineLength(step.path) : 0;
+      plan = {stepIndex: state.job.stepIndex, stage: rule.stage, index: rule.index ?? 0,
+        target: kind === 'board' ? rule.stage === 'clear' ? {...me, x: me.x + 20} :
+          (rule.index ?? 0) < 2 ? train?.roofPlates?.[rule.index ?? 0]?.position : train?.coupling : null,
+        brake: step.kind === 'drivetrain' && step.stopAtEnd && length - (rule.metres ?? 0) <=
+          (rule.speed ?? 0) ** 2 / (2 * step.brakeKn / step.massTonnes) + .5 && (rule.speed ?? 0) > .05};
+    }
+    if (kind === 'chase') {
+      const target = state.chaseMetres ?? 0;
+      carMetres += Math.min(24 * child.arenaPace, Math.max(0, 15 + (target - carMetres) * .3)) * dt;
+      me = sampleIronLine(step.path, carMetres);
+    } else if (kind === 'board' && plan) {
+      if (rule.stage === 'ground') grapple = true;
+      else if (rule.stage === 'roof') {
+        if (oldTrain && train) { me.x += train.position.x - oldTrain.position.x; me.z += train.position.z - oldTrain.position.z; }
+        if (plan.target) me = toward(me, plan.target, 2.5 * dt);
+        me.y = (train?.position.y ?? me.y) + 3.5;
+        interact = (rule.index ?? 0) >= 2 && train?.coupling && Math.hypot(me.x - train.coupling.x, me.z - train.coupling.z) < 1.5;
+      } else if (rule.stage === 'clear') me = toward(me, {...train.position, x: train.position.x + 22}, 3 * dt);
+    }
+    let actors = [];
+    if (kind === 'defend' && state.battle) {
+      if (time >= shotAt) {
+        shotAt = time + HOME_CROSSBOW.seconds;
+        const target = state.battle.riders.find(r => r.health > 0 && Math.hypot(r.position.x - me.x, r.position.z - me.z) < HOME_CROSSBOW.reach);
+        actors = state.battle.riders.map(r => ({id: r.id, health: r === target && rng.float() < .8 ? Math.max(0, r.health - HOME_CROSSBOW.damage) : r.health}));
+      }
+      health = Math.max(0, health - state.battle.damage);
+    }
+    const out = stepMuleTwo(home, state, {homeGround: true, ironLine: true, difficulty: 'easy',
+      onFoot: ['board', 'defend'].includes(kind), fighter: {position: me, health}, carPosition: me,
+      car: {armour: 100}, actors, train, interact, grapple, controls: {throttle: plan?.brake ? 0 : 1, brake: plan?.brake ? 1 : 0}}, dt,
+      {moment: 1000 + time, seed, tap: state.restart && !retried});
+    if (state.restart && !retried) { retried = true; health = 100; }
+    oldTrain = train; state = out.state; home = out.home;
+    const request = out.requests.find(r => r.type === 'train');
+    if (request) {
+      train = {id: 'iron-mule', position: request.position, speed: request.speed,
+        roofPlates: ['tank-wagon-2', 'tank-wagon-1'].map(id => {const at = sampleIronLine(request.path, Math.max(0, request.metres - MULE_DIMENSIONS.roofBehind[id])); return {id, position: {...at, y: at.y + 3.5}, radius: 4};})};
+      const coupling = sampleIronLine(request.path, Math.max(0, request.metres - 12));
+      train.coupling = {...coupling, y: coupling.y + 1};
+    }
+    for (const event of out.events) if (event.type === 'muleRoofBoard') me = {...event.position};
+  }
+  const won = kind === 'milk' ? home.mule.milk.manual === 1 : home.mule.jobs.includes({chase: 3, board: 4, defend: 5, drive: 6}[kind]);
+  if (won) results[kind]++;
+  console.log(`Iron Mule continuation Easy seed ${seed}: ${kind}=${won}`);
+  assert(readableHome(home), kind + ' leaves a readable save');
+}
+for (const [kind, count] of Object.entries(results)) assert(count >= 8, `${kind}: ${count}/10, needs 8/10`);
+console.log('Iron Mule Easy continuation rule drives:', results);

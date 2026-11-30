@@ -1,4 +1,7 @@
 import {MULE_CUES} from '../src/world/open/content/home-mule.js';
+// HOME-GROUND-13B: these four aliases are checked through MULE_CUES in HOME_BANK_CUES.
+for (const id of ['home.mule.whistle', 'home.mule.charge', 'home.mule.gate', 'home.mule.platform'])
+  if (!Object.values(MULE_CUES).includes(id)) throw Error('Missing Mule cue: ' + id);
 import {GROW_CUES} from '../src/world/open/content/home-bounds.js';
 import {VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {DEED_CUES} from '../src/world/open/content/home-deeds.js';
@@ -64,7 +67,7 @@ const DEEP_CUES = ['deep.splash', 'deep.engine-muffle', 'deep.bubbles', 'deep.sa
 const added = new Set(CUES);
 // STORY-NIGHT-2 adds four chapter-only cues. The pre-P4 bank pin is unchanged.
 // STORY-NIGHT-2-FLOW adds three more: the Remembered notice, an Ash Man run down, and the camp taken.
-const NIGHT_2_CUES = new Set(['town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
+const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.oven', 'town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
   'story.journal.note', 'night.ash-man.down', 'night.camp.taken']);
 // Five Cold Nights' ledger adds two dev cues. The historical projection keeps all earlier cues.
 const LEDGER_CUES = new Set(['story.ledger.open', 'story.ledger.choose']);

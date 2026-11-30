@@ -1,0 +1,31 @@
+import {SHIPS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START, SHIPS_BOAT_HOME, SHIPS_LOCKUP} from './ships-layout.js';
+import {featureFlags} from '../feature-flags.js';
+
+let outlines, loading;
+export function prepareShipsSolids(flags = featureFlags) {
+  if (flags.enabled('deck-town') !== true) return Promise.resolve(false);
+  return loading ??= import('./ships-outlines.js').then(module => {
+    outlines = module.SHIPS_OUTLINES;
+    return true;
+  }).catch(error => { loading = null; throw error; });
+}
+
+export const shipsSolidsReady = () => outlines !== undefined;
+// Finish loading before the App can start a job. Headless callers with their own
+// switches await prepareShipsSolids(flags) before starting the synchronous sim.
+await prepareShipsSolids();
+
+export function shipsSolids({boatHome = false} = {}) {
+  if (!shipsSolidsReady()) throw new Error('Await prepareShipsSolids(flags) before starting Deck Town');
+  const places = new Map(SHIPS.map(p => ['ship-' + p.id, {...p, y: 0}]));
+  places.set('lighthouse', {...SHIPS_LIGHTHOUSE, y: 0});
+  places.set('pilot-boat', boatHome ? SHIPS_BOAT_HOME : SHIPS_BOAT_START);
+  places.set('Dome lockup', SHIPS_LOCKUP);
+  return outlines.map(([root, cell, x0, y0, z0, x1, y1, z1]) => {
+    const p = places.get(root);
+    return {id: `deck-town/${root}/${cell}`, placeId: root, kind: 'building', shape: 'box', heading: 0,
+      x: p.x + (x0 + x1) / 2, z: p.z + (z0 + z1) / 2, base: p.y + y0,
+      halfX: Math.max(.015, (x1 - x0) / 2), halfZ: Math.max(.015, (z1 - z0) / 2),
+      height: y1 - y0, verticalClearance: true};
+  });
+}

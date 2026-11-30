@@ -49,6 +49,8 @@ while a race is in progress. Do not use port 5174 for development or QA.
 
 ## Start the playtest preview
 
+On the Preview's start, **Start at the story** makes a fresh temporary player with the gate found and opens the Story Wall's Five Cold Nights panel.
+
 Run `install-preview-shortcut.ps1` once from the integration folder. It creates
 the **The Duel Preview** icon on the current player's Desktop. It needs no
 administrator access, account or download. The icon follows that integration

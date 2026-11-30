@@ -627,23 +627,10 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["SHIPS-DECKS","SHIPS-LINES","HOME-GROUND-13B","TOWN-VANE","TOWN-VEHICLES"]
+    needs: ["SHIPS-DECKS","SHIPS-LINES","TOWN-VANE","TOWN-VEHICLES"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-JOBS.md"
-
-  - id: SHIPS-SCENE
-    title: "Deck Town, the lighthouse and the gatehouse in the world"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: ["SHIPS-DECKS","WW-ART-SHIPS","WW-ART-DAM","TOWN-OUTPOST-SCENE"]
-    locks: []
-    flag: "deck-town"
-    details: "docs/board/cards/SHIPS-SCENE.md"
 
   - id: SHIPS-FINISH
     title: "Claude plays Ships in the Sand; pictures to Kyle"
@@ -652,7 +639,7 @@ tasks:
     size: "S"
     status: "backlog"
     waiting_on: "claude"
-    needs: ["SHIPS-JOBS","SHIPS-SCENE"]
+    needs: ["SHIPS-JOBS"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-FINISH.md"
@@ -713,7 +700,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: ["SEA-WORKS", "HOME-GROUND-13B", "TOWN-PEACE", "WW-ART-SEA"]
+    needs: ["SEA-WORKS","TOWN-PEACE","WW-ART-SEA"]
     locks: []
     details: "docs/board/cards/SEA-JOBS-1.md"
 
@@ -743,7 +730,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["TOWN-WORLD","SHIPS-SCENE","WW-ART-SEA"]
+    needs: ["TOWN-WORLD","WW-ART-SEA"]
     locks: [save-shape]
     details: "docs/board/cards/SEA-FLOOD.md"
 
@@ -845,7 +832,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["RAIL-STEPS","HOME-GROUND-13B","WW-ART-RAIL"]
+    needs: ["RAIL-STEPS","WW-ART-RAIL"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/RAIL-JOBS-1.md"
@@ -904,7 +891,7 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "ready"
-    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE","HOME-GROUND-13B"]
+    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE"]
     locks: []
     details: "docs/board/cards/RAIL-FINISH.md"
 
@@ -1031,67 +1018,18 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-13B
-    title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-13B.md"
-
   - id: IRON-LINE-LOOK-4
     title: "The Iron Line, round 4: the buttresses in concrete, not black, and the portal block weathered"
     owner: "codex"
     model: "astra"
     lane: "ART"
     size: "S"
-    status: "ready"
-    needs: ["HOME-GROUND-13B"]
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-4.md"
-
-  - id: STORY-TALK-LOOK
-    title: "Story talk drawn as riveted tin plates, and radio voices on a salvaged radio set (Kyle's pick, 29 November)"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "S"
     status: "building"
     claimed_by: "Codex Astra, laptop lane, 29 November 2026"
     needs: []
-    locks: ["story-talk"]
-    details: "docs/board/cards/STORY-TALK-LOOK.md"
-
-  - id: STORY-NIGHT-1
-    title: "Five Cold Nights, Night 1: Carry it in, built from its written design (Kyle, 29 November)"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["story-nights"]
-    flag: "story-choices"
-    details: "docs/board/cards/STORY-NIGHT-1.md"
-
-  - id: PREVIEW-STORY-START
-    title: "The Preview's Start at the story button: a temporary player who has found the hidden gate (Kyle, 29 November)"
-    owner: "codex"
-    model: "sol"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["preview"]
-    details: "docs/board/cards/PREVIEW-STORY-START.md"
+    locks: ["iron-line"]
+    flag: "iron-line"
+    details: "docs/board/cards/IRON-LINE-LOOK-4.md"
 
   - id: RACE-RAIDERS-FLY
     title: "Raiders run down launched comically far, some bursting into fireworks, in races and across the Scablands story (Kyle, 29 November)"
@@ -1122,6 +1060,44 @@ tasks:
     status: "backlog"
     needs: ["STORY-MISSION-BOARD"]
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
+
+  - id: STORY-TALK-LOOK-2
+    title: "Story talk, round 2: face-to-face answers on tin tabs at full size; green numbered tabs only for the radio"
+    owner: "codex"
+    model: "astra"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["story-talk"]
+    details: "docs/board/cards/STORY-TALK-LOOK-2.md"
+
+  - id: STORY-NIGHT-1-FIX
+    title: "Night 1 never leaves the store empty: the reserve trip keeps its one ember through the lamp and the dawn"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["story-nights"]
+    flag: "story-choices"
+    details: "docs/board/cards/STORY-NIGHT-1-FIX.md"
+
+  - id: DECK-TOWN-LOOK-2
+    title: "Deck Town, round 2: a real lighthouse lamp, a lockup built from a ship's bulkhead, the beam lighting anything airborne"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["deck-town"]
+    flag: "deck-town"
+    details: "docs/board/cards/DECK-TOWN-LOOK-2.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"

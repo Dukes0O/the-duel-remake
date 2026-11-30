@@ -1,6 +1,8 @@
+import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
+import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMuleRail} from './home-mule.js';
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
@@ -15,6 +17,9 @@ import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
+import {setScablandsDeckTown} from '../../world/scablands-ground.js';
+import {shipsSceneState} from '../../world/ships-layout.js';
+import {shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
@@ -378,13 +383,27 @@ function syncIronLine(duel, worldJob) {
   worldJob.ironLine = {...next, solidsReady: true};
 }
 
+function syncDeckTown(duel, worldJob) {
+  if (!worldJob.deckTown) return;
+  const next = shipsSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
+  if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.solidGrid.setOpenSolids('deck-town', shipsSolids(next));
+  }
+  worldJob.deckTown = {...next, solidsReady: true};
+}
+
 export function initializeWorldJob(duel, definition) {
   const state = duel.state, arena = state.arena;
   const worldJob = arena?.worldJob;
   if (!worldJob) return false;
+  const shipsEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('deck-town')===true;
+  if (shipsEnabled && !shipsSolidsReady()) throw new Error('Await prepareShipsSolids(flags) before starting Deck Town');
   const ironEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('iron-line')===true;
   setScablandsIronLine(ironEnabled);
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
+  setScablandsDeckTown(shipsEnabled);
+  if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed);
     endSiteGround.set(worldJob, release);
@@ -462,6 +481,13 @@ export function initializeWorldJob(duel, definition) {
   const footStart = definition.steps[0]?.footStart ?? definition.steps[0]?.bellowsFootStart;
   if (footStart) placeWorldFighter(duel, footStart);
   if (definition.steps.some(step=>step.kind==='rider-fight')) reserveRoadRiders(duel, worldJob);
+  if (definition.id === NIGHT_1_ID) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.night1 = createNight1(definition);
+    worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
+    worldJob.solidGrid.setBrandLamps([NIGHT_1_SITES.lamp]);
+    enterNight1(worldJob);
+  }
   if (definition.id === NIGHT_2_ID) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.solidGrid.setBrandLamps([...NIGHT_2_SITES.lamps, ...NIGHT_2_SITES.chaseLamps]);
@@ -492,6 +518,7 @@ export function initializeWorldJob(duel, definition) {
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
   }
   syncIronLine(duel, worldJob);
+  syncDeckTown(duel, worldJob);
   return true;
 }
 
@@ -518,6 +545,7 @@ export function cleanupWorldJobLoan(duel) {
   const worldJob = duel.state.arena?.mode === 'world-job' ? duel.state.arena.worldJob : null;
   if (!worldJob || !Array.isArray(worldJob.originalWeaponLoadout)) return false;
   if(worldJob.ironLine)setScablandsIronLine(false);
+  if(worldJob.deckTown)setScablandsDeckTown(false);
   if (worldJob.open) worldJob.open = abandonOpenMission(worldJob.open);
   endSiteGround.get(worldJob)?.();
   endSiteGround.delete(worldJob);
@@ -566,8 +594,16 @@ export function prepareWorldJobControls(duel) {
   // Conversation choices and other external job transitions can enter a fight between simulation ticks.
   if (step?.kind === 'rider-fight' && worldJob.riderReserve) startRoadFight(duel,worldJob);
   const input=duel.state.input??{};
+  const mule = homeMuleJob(worldJob), muleCrew = mule?.steps[mule.stepIndex]?.lentCrew;
+  if (muleCrew && duel.state.crewId !== muleCrew) {
+    worldJob.homeMuleCrew ??= {id: duel.state.crewId};
+    duel.state.crewId = muleCrew; initializeCrewGear(duel);
+  } else if (!mule && worldJob.homeMuleCrew) {
+    duel.state.crewId = worldJob.homeMuleCrew.id; worldJob.homeMuleCrew = null; initializeCrewGear(duel);
+  }
   worldJob.controls={whistle:input.boost===true||duel.state.fighterInput?.jump===true,
     spray:input.spray===true&&worldJob.vehicle?.id==='fire-truck'&&!duel.state.onFoot}; // TOWN-FIRE-JOB: H in the fire truck
+  if (prepareHomeMuleControls(duel, worldJob, input)) return true;
   if(worldJob.vehicle&&!duel.state.onFoot && !prepareHomeDrillControls(duel, worldJob, input))driveWorkVehicle(duel,worldJob,input);
   if(step?.kind!=='drivetrain') return false;
   Object.assign(worldJob.controls,{throttle:input.throttle??0,brake:input.brake??0});
@@ -600,7 +636,7 @@ export function ringJobVehicleBell(duel) {
 }
 
 function syncJobCarSolids(worldJob) {
-  if (!worldJob.night2 && worldJob.definition.id !== 'everburn-hot-delivery' && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
+  if (!worldJob.night2 && !worldJob.night1 && worldJob.definition.id !== 'everburn-hot-delivery' && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
   worldJob.solidGrid?.setCars(worldJob.actors.filter(actor => actor.renderCar && actor.position));
 }
 
@@ -865,7 +901,9 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     rider.speed = 0;
     return;
   }
-  const emberRider = roadRider || furnaceRider || saltRider;
+  const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
+    worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
+  const emberRider = roadRider || furnaceRider || saltRider || night1Rider;
   const ramRider = emberRider || bellowsRider || gasRider;
   const campRider = roadRider && actorDef.scoopAmbush;
   if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
@@ -1024,7 +1062,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   const panTop = saltRider ? Math.min(duel.car.topSpeed,
     arenaFloorSpeed(duel.course.def.scrapdome, duel.car.topSpeed) * SCABLANDS_DRIVE['salt-pan'].top) * MPH_TO_KMH : 0;
   const pursuitSpeed = saltRider ? saltRiderSpeed(panTop, duel.state.cpuDifficulty) :
-    (roadRider || bellowsRider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
+    (roadRider || bellowsRider || night1Rider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
   const pose = worldPose(duel, duel.state), playerSpeed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
   const aim = saltRider ? saltIntercept(rider.position, car,
     {x:Math.sin(pose.heading) * playerSpeed, z:Math.cos(pose.heading) * playerSpeed}, pursuitSpeed) : car;
@@ -1615,6 +1653,7 @@ function applyRequests(duel, worldJob, requests) {
       actor.renderCar??='falcone_heritage';
       Object.assign(actor,{position:{...request.position},pathProgress:request.progress??actor.pathProgress??0,
         speed:request.speed??0,train:true});
+      if (homeMuleJob(worldJob)) actor.renderCar = false;
       const path=request.path??worldJob.job.steps[worldJob.job.stepIndex]?.path;
       const metres=request.metres??0;
       actor.roofPlates=(request.roofPlates??['tank-wagon-2','tank-wagon-1']).map(id=>{
@@ -1760,7 +1799,13 @@ function enterNight2(duel, worldJob) {
   }
 }
 
+function enterWorldNight1(duel, worldJob) {
+  enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
+  if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
+}
+
 function routeWorldNight2(duel, worldJob, previous, next) {
+  if (worldJob.night1) routeNight1(worldJob, previous, next);
   if (worldJob.night2 && next.stepIndex !== previous)
     routeNight2(worldJob, previous, next, cue => night2Cue(duel, cue), duel.state.combatWrecking);
 }
@@ -1960,6 +2005,7 @@ export function stepWorldJob(duel, dt) {
     if (chosen) duel.emit({storyChoice: chosen});
     if (next.stepIndex !== previousStep) {
       if (worldJob.night2) enterNight2(duel, worldJob);
+      if (worldJob.night1) enterWorldNight1(duel, worldJob);
       applyStepLoan(duel, worldJob);
     }
     const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
@@ -2245,6 +2291,7 @@ export function stepWorldJob(duel, dt) {
     contact, waveCleared: worldJob.clearedWaves};
   const previousStep = worldJob.job.stepIndex;
   syncIronLine(duel, worldJob);
+  syncDeckTown(duel, worldJob);
   const previousStepState = worldJob.job.stepState;
   // OPEN-SHARED: the open land's parts run beside the job's own step, and the step may read what they left.
   // OPEN-CHECKPOINTS: pass the road state to the part and deliver the fight's result on the next tick.
@@ -2306,7 +2353,7 @@ export function stepWorldJob(duel, dt) {
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
-        homeVehicle: worldJob.vehicle?.id ?? null, homeCarHeading: worldPose(duel, state).heading,
+        homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers,
         homeDrillKeys: worldJob.homeDrillKeys ?? null} : {})}, dt);
     worldJob.homeDrillKeys = null;
@@ -2318,7 +2365,7 @@ export function stepWorldJob(duel, dt) {
     worldJob.open = openStep.open;
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
-    view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave,
+    view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,
       ...(checkpointsEnabled && openRoam && {lightsLadder: worldJob.open.world.ledger.made.includes('way/patience-ladder')})};
   }
   const next = stepJob(worldJob.job, view, dt);
@@ -2378,9 +2425,11 @@ export function stepWorldJob(duel, dt) {
       return {reason:'rider-fight-lost', winnerId:'raiders'};
     if (worldJob.riderReserve) startRoadFight(duel, worldJob);
     if (worldJob.night2) enterNight2(duel, worldJob);
+    if (worldJob.night1) enterWorldNight1(duel, worldJob);
     applyStepLoan(duel, worldJob);
   }
   for (const event of next.events) {
+    if (event.type === 'night1Cue') night2Cue(duel, event.cue);
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',
       seconds:0, position:currentStep.gasRaids.find(raid => raid.id === event.id)?.place.position}});
     if (currentStep?.gasLoad && event.type === 'gasLeak') duel.emit({arenaTell:{id:'gas-leak', cue:'world.bess.leak',
@@ -2444,7 +2493,7 @@ export function stepWorldJob(duel, dt) {
     if (currentStep?.brand && BRAND_CUES[event.type]) {
       const lamp = currentStep.places?.find(place => place.id === event.id);
       duel.emit({arenaTell: {id: 'town-brand', targetId: 'player', seconds: 0,
-        cue: BRAND_CUES[event.type], position: {...(event.position ?? lamp?.position ?? point)}}});
+        cue: worldJob.night1 && event.type === 'lit' ? 'night.one.lamp' : BRAND_CUES[event.type], position: {...(event.position ?? lamp?.position ?? point)}}});
     }
     playBellowsEvent(duel, worldJob, currentStep, event, view.carPosition);
     if (event.type === 'bellowsArrived') {
@@ -2473,7 +2522,7 @@ export function stepWorldJob(duel, dt) {
       if(event.ladderId)Object.assign(state.fighter,{airHeight:0,verticalSpeed:0});
     }
     if(event.type==='deckGround'&&state.fighter)putFighterOnGround(duel,state.fighter,event.position);
-    if((currentStep?.climbs || view.open?.lightsLadder)&&DECK_CUES[event.type])duel.emit({arenaTell:{id:'deck-climb', targetId:'player', seconds:0,
+    if((currentStep?.climbs || view.open?.lightsLadder || view.open?.deckTown)&&DECK_CUES[event.type])duel.emit({arenaTell:{id:'deck-climb', targetId:'player', seconds:0,
       cue:DECK_CUES[event.type], position:state.fighter ? {x:state.fighter.x, y:state.fighter.y, z:state.fighter.z} : {...point}}});
     if (event.type === 'done') {
       if (currentStep?.arrivalHold) {
@@ -2517,7 +2566,9 @@ export function stepWorldJob(duel, dt) {
     }
     // OPEN-CHECKPOINTS: carry out the part's road requests in the same order as its lines.
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
-      if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
+      if (applyHomeMuleRequest(duel, worldJob, request)) {
+        continue;
+      } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
       } else if (checkpointsEnabled && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
         putFighterOnGround(duel, state.fighter, request.place);
@@ -2569,11 +2620,12 @@ export function stepWorldJob(duel, dt) {
     state.fighter.y=state.fighter.groundY=ground.y;
   }
   if(next.stepState.stage!=='roof')worldJob.roofRide=null;
-  if(train&&!state.onFoot) {
+  if(train&&!state.onFoot&&currentStep?.kind==='drivetrain') {
     const nearest=duel.course.nearest(train.position.x,train.position.z,state.s);
     state.s=state.prevS=nearest.s;state.lateral=state.prevLateral=nearest.lateral;
     state.headingError=0;state.speedMph=train.speed*2.236936;
   }
+  syncHomeMuleRail(duel, worldJob);
   return null;
 }
 

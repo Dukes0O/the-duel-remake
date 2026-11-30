@@ -1,6 +1,7 @@
 import {previewCircuitFlags} from './preview-flags.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve, join } from 'node:path';
 import { createFeatureFlags, FEATURE_STATES } from '../src/feature-flags.js';
 import { createProfile, isCarUnlocked, normalizeProfile } from '../src/progression.js';
 import { wastelandUnlocked } from '../src/wasteland-access.js';
@@ -188,6 +189,40 @@ check('preview entry applies the player recipe only to isolated storage', () => 
   assert.match(entry, /seedPreviewProfile\s*\(/,
     'preview entry must seed the disposable preview player');
 });
+
+check('Preview start offers a story shortcut beside a temporary player', () => {
+  assert.match(entry, /data-action="new-player">New temporary player/);
+  assert.match(entry, /data-preview-story[^>]*>Start at the story/);
+  assert.match(entry, /Skips finding the hidden gate\. For trying the story\./);
+  assert.match(entry, /#menu-screen \.menu-intro/);
+  assert.match(entry, /app\.addPlayer\([\s\S]*seedPreviewProfile\(app\.profile\)[\s\S]*app\._saveProfile\(\)[\s\S]*app\.visitWasteland\(\{arrived: true\}\)[\s\S]*data-action="yard-cards"/);
+});
+
+// Run after npm run build: node tools/test-preview-launcher.mjs --release-bundle dist
+const releaseIndex = process.argv.indexOf('--release-bundle');
+if (releaseIndex !== -1) {
+  check('release bundle contains no Preview start or gate-seeding recipe', () => {
+    assert.ok(process.argv[releaseIndex + 1], '--release-bundle needs a built folder');
+    const folder = resolve(process.argv[releaseIndex + 1]);
+    assert.ok(existsSync(join(folder, 'index.html')), 'release index must exist');
+    assert.equal(existsSync(join(folder, 'tools', 'preview.html')), false);
+    let files = 0;
+    function inspect(directory) {
+      for (const item of readdirSync(directory, {withFileTypes: true})) {
+        const path = join(directory, item.name);
+        if (item.isDirectory()) inspect(path);
+        else if (/\.(?:html|js)$/.test(item.name)) {
+          files++;
+          assert.doesNotMatch(readFileSync(path, 'utf8'),
+            /Start at the story|data-preview-story|data-preview-start|Story tester|seedPreviewProfile|Could not create the temporary preview player|__duel_qa_tab_v2/,
+            `${path} must exclude the Preview shortcut, player seeding and isolated entry`);
+        }
+      }
+    }
+    inspect(folder);
+    assert.ok(files > 1, 'check must read emitted JavaScript as well as HTML');
+  });
+}
 
 check('operations guide documents the playtest launcher', () => {
   assert.match(operations, /The Duel Preview/,

@@ -1,5 +1,6 @@
 import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
 import {MULE_HALT, MULE_PLACES, MULE_WORDS, MULE_CUES} from '../content/home-mule.js';
+import {muleTwoVisitLines} from '../content/home-mule-jobs.js';
 import {DEED_CUES, DEED_WORDS} from '../content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, finishDeeds, stepDeeds, deedNews, deedMarks, deedGateSide} from '../home-deeds-rule.js';
 import {HOME_SIDES} from '../content/home-bounds.js';
@@ -295,11 +296,18 @@ export const homePart = {
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
       if (view.ironLine) {
         opened = openMuleSitting(opened, world.ledger.night);
+        const visitLines = muleTwoVisitLines(kept, opened);
+        if (visitLines.length) {
+          const id = 'home-ground/mule/return/' + opened.raids.sittings;
+          requests.push({type: 'talk', id, radio: true, speaker: visitLines[0].speaker, threadPriority: true,
+            scene: {id, title: 'The Iron Mule', lines: visitLines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+        }
         if (opened.mule.pell === 'tin-town') requests.push({type: 'marker', place: MULE_PLACES.dam.position});
         if (kept.mule.lastReport !== null && opened.mule.lastReport > kept.mule.lastReport) {
           requests.push(say('mule-left', 'Pim says, "' + MULE_WORDS.left + '"')); events.push(cue(MULE_CUES.whistle));
         }
         if (opened.mule.nights.length === 3 && kept.mule.nights.length < 3) requests.push(say('mule-logged', MULE_WORDS.log + ' ' + MULE_WORDS.ways));
+        if (opened.mule.letter && !kept.mule.letter) requests.push(say('mule-letter-four', 'Mrs Vane has sent a fourth letter. "Well. V."'));
       }
       if (opened.filter.letter !== kept.filter.letter) {
         events.push(cue(opened.vane.closed !== kept.vane.closed ? FILTER_CUES.closed : VANE_CUES.letter));
@@ -1093,7 +1101,7 @@ export const homePart = {
       }
     }
     if (home.crew?.job && !record.crew.job && !next.opened.finished) {
-      next.opened = {...next.opened, finished: home.crew.job.kind === 'mule-points' ? {kind: 'mule-points'} : home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
+      next.opened = {...next.opened, finished: home.crew.job.kind.startsWith('mule-') ? {kind: home.crew.job.kind} : home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
         [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, home.bracing.target)) : record.builds.find(row => matchesBuild(row, home.crew.job))};
       if (home.crew.job.kind !== 'bracing') events.push(cue(HOME_CUES.crewDone));
     }
@@ -1364,7 +1372,7 @@ function nearBuild(record, position, yaw) {
 // Their walk belongs to the outing, not the drawing. They enter by the gate and keep the machine lane clear.
 function crewPath(record) {
   const job = record.crew.job;
-  if (job?.kind === 'mule-points') return [HOME_LOAD_STACK, MULE_HALT.position];
+  if (job?.kind?.startsWith('mule-')) return [HOME_LOAD_STACK, job.kind === 'mule-lookout' ? MULE_PLACES.dropped.position : MULE_HALT.position];
   const row = job?.kind === 'bracing' ? braceTarget(record) : job && record.builds.find(item => matchesBuild(item, job));
   if (!row) return [];
   const gate = gateOf(record), at = gate ? pieceInLand(gate) : groundCentre(record), centre = groundCentre(record);
@@ -1387,8 +1395,11 @@ function crewPath(record) {
 }
 
 function crewPlaces(record, walked, teaching, path) {
-  if (record.crew.job?.kind === 'mule-points') return ['rook', 'wren'].map((id, n) => ({id,
-    x: MULE_HALT.position.x + n * 1.5 - 2, z: MULE_HALT.position.z - 3, yaw: 0, working: true, carrying: false, workSeconds: walked}));
+  if (record.crew.job?.kind?.startsWith('mule-')) {
+    const at = record.crew.job.kind === 'mule-lookout' ? MULE_PLACES.dropped.position : MULE_HALT.position;
+    return ['rook', 'wren'].map((id, n) => ({id,
+      x: at.x + n * 1.5 - 2, z: at.z - 3, yaw: 0, working: true, carrying: false, workSeconds: walked}));
+  }
   if (record.crew.job?.kind === 'growth') {
     const [a, b] = outerLine(record), t = (record.crew.done % 60) / 60;
     return ['rook', 'wren'].map((id, n) => ({id, ...groundPoint(a.i + (b.i - a.i) * t, a.j + (b.j - a.j) * t + n * .6),

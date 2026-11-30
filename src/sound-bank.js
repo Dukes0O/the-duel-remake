@@ -1058,6 +1058,10 @@ const HOME_SOUND_ALIASES = Object.freeze({
   'home.mule.wagon': ['home.shed.door', .5],
   'home.mule.barricade': ['world.fence.snap', .6],
   'home.pim.whistle': ['night.whistle', .4],
+  'home.mule.whistle': ['night.whistle', .55],
+  'home.mule.charge': ['world.fence.snap', .7],
+  'home.mule.gate': ['heli.bucket.dent', .8],
+  'home.mule.platform': ['town.bell', .5],
   'home.deeds.cabinet': ['bowl.card.open', .6],
   'home.deeds.bid': ['town.bell', .6],
   'home.deeds.stone': ['home.mark.set', .6],
@@ -1337,3 +1341,8 @@ export const CAR_VOICES = {
     intake: 0.04,
   },
 };
+
+// Night 1 reuses shipped sounds; all aliases require story-choices.
+for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
+}

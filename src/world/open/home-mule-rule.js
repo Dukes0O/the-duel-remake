@@ -3,10 +3,15 @@ import {createJob, stepJob} from '../jobs/job-engine.js';
 import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.js';
 import {LAND} from '../scablands-names.js';
 import {MULE_HALT, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
-  MULE_CUES as C, MULE_WORDS as W, muleLine} from './content/home-mule.js';
+  MULE_CUES as C, MULE_WORDS as W, muleLine, muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 import {spareHomeHut} from './home-folk-rule.js';
 import {buildingDoor} from './home-rule.js';
+import {openMuleTwoSitting} from './home-mule-two-work.js';
+import {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks} from './home-mule-two-rule.js';
+import {MULE_TWO_PLACES} from './content/home-mule-jobs.js';
+export {advanceMulePoints} from './home-mule-two-work.js';
+export {muleDeskReady, muleNextBid} from './content/home-mule.js';
 
 const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const set = (home, fields) => ({...home, mule: {...home.mule, ...fields}});
@@ -14,9 +19,6 @@ export const muleLogged = home => home.mule?.nights.length === 3;
 export const muleWatched = home => home.mule?.choice === 'tin-town' && home.mule.stopped;
 export const muleExtraGuards = home => muleWatched(home) ? 1 : 0;
 export const muleNight = (seed, night) => (night + makeRng(seed ^ 0x6d756c65).int(0, 4)) % 5 < 3;
-export const muleDeskReady = home => home.mule?.pell === 'home' && home.mule.books;
-export const muleNextBid = home => home.deeds ? ['north', 'east', 'south', 'west']
-  .find(s => home.deeds[s].holder === null && !home.deeds[s].bid) ?? null : null;
 
 // The resident's own words use the same findings and bid order as the cabinet.
 export function muleGreeting(home, id) {
@@ -39,16 +41,10 @@ export function openMuleSitting(home, night) {
   if (m.pell === 'home' && home.raids.sittings >= m.deskSitting + 2) home = set(home, {books: true});
   if (muleLogged(home) && !home.mule.choice && (home.mule.lastReport === null || home.raids.sittings >= home.mule.lastReport + 3))
     home = set(home, {lastReport: home.raids.sittings});
-  return home;
+  return openMuleTwoSitting(home);
 }
 
 // Builders use the existing shared crew slot and real-clock calculation, including time away and Wren's absence.
-export function advanceMulePoints(home, seconds) {
-  const done = Math.min(3600, home.crew.done + seconds), finished = done >= 3600;
-  return {home: {...set(home, finished ? {points: true, load: 'used'} : {}),
-    crew: finished ? {job: null, began: null, done: 0} : {...home.crew, done}},
-    finished: finished ? {kind: 'mule-points'} : null};
-}
 export function startMulePoints(home, moment) {
   if (!muleLogged(home) || home.mule.choice || home.mule.points || home.mule.load !== 'site' || home.crew.job ||
       !Number.isFinite(moment) || moment < 0) return home;
@@ -57,7 +53,7 @@ export function startMulePoints(home, moment) {
 export function muleMarks(home) {
   const m = home.mule;
   return m ? [muleLogged(home) && 'iron/logged', m.points && 'iron/points', m.choice === 'tin-town' && 'iron/told-tin-town',
-    m.freed && 'iron/wagon-freed', m.pell === 'home' && 'iron/pell-desk', m.pell === 'tin-town' && 'iron/pell-tin-town'].filter(Boolean) : [];
+    m.freed && 'iron/wagon-freed', m.pell === 'home' && 'iron/pell-desk', m.pell === 'tin-town' && 'iron/pell-tin-town', ...muleTwoMarks(home)].filter(Boolean) : [];
 }
 export function muleNews(home) {
   const m = home.mule;
@@ -67,9 +63,11 @@ export function muleNews(home) {
   if (!m.choice) return [W.log, W.ways, W.work, ...(m.lastReport !== null ? [W.left] : [])];
   if (!m.freed) return [m.stopped ? 'The last wagon is waiting. Stop beside its door, find Mr Pell up the line, and drive both to the Halt.' :
     'Tin Town has put a barricade on the bridge. The Mule will come after dark.'];
-  if (!m.pell) return [W.pell];
-  if (m.pell === 'tin-town') return [W.tin];
-  return m.books ? [muleGreeting(home, 'mr-pell')] : [W.desk];
+  const continuation = muleTwoNews(home);
+  if (m.owned !== null && m.owned !== undefined) return continuation;
+  if (!m.pell) return [W.pell, ...continuation];
+  if (m.pell === 'tin-town') return [W.tin, ...continuation];
+  return [...(m.books ? [muleGreeting(home, 'mr-pell')] : [W.desk]), ...continuation];
 }
 
 const position = view => view.onFoot ? view.fighter?.position : view.carPosition;
@@ -96,7 +94,7 @@ export function muleTarget(home, view) {
     const hut = spareHomeHut(home);
     if (hut && far(p, buildingDoor(hut)) < 4) return {kind: 'desk', hut};
   }
-  return null;
+  return muleTwoTarget(home, view);
 }
 
 export function mulePeopleRows(home, view, rows) {
@@ -110,6 +108,8 @@ export function mulePeopleRows(home, view, rows) {
     routine: {day: post({...MULE_HALT.position, x: MULE_HALT.position.x + 3}, 'sit')}} : r);
   if (muleWatched(home)) kept.push({id: 'mule-bridge-watch', figure: 'road-rat-lookout',
     routine: {day: post({...P.dropped.position, z: P.dropped.position.z + 12})}});
+  if (m.freed) kept = [...kept.filter(r => r.id !== 'jax'), {id: 'jax', figure: 'jax',
+    routine: {day: post(m.owned !== null && m.owned !== undefined ? MULE_TWO_PLACES.teach.position : MULE_TWO_PLACES.bridge.position)}}];
   if (m.stopped && m.rescued < 2) kept.push({id: 'mr-pell', figure: 'walker-2', routine: {
     day: {kind: 'wander', around: asPlace(P.pell.position), radius: 2, pause: [8, 15]}}});
   else if (m.freed && m.pell !== 'home') kept.push({id: 'mr-pell', figure: 'walker-2', routine: {day:
@@ -124,6 +124,8 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   const say = (speaker, words) => lines.push({speaker, words});
   if (!view.homeGround || !view.ironLine || home.mule?.opened == null) return {home, state: {}, events, requests, lines, prompt, used};
+  if (home.mule.freed && (state.job && !['points', 'wagon'].includes(state.kind) || muleTwoTarget(home, view)))
+    return stepMuleTwo(home, state, view, dt, {tap, loadTap, moment, seed});
   const target = state.job ? null : muleTarget(home, view), m = home.mule, dark = view.partOfDay === 'dark';
   next.dark = dark ? (state.dark ?? 0) + dt : 0;
   next.sat = dark && far(position(view), MULE_HALT.position) < 8 ? (state.sat ?? 0) + dt : 0;
@@ -222,6 +224,11 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
     next.train = {path: IRON_LINE, metres: from + next.departure * 15, detached: true};
   }
   next.wagon = home.mule.stopped && !home.mule.freed ? (home.mule.choice === 'points' ? P.siding.position : P.dropped.position) : null;
+  if (home.mule.freed) {
+    const more = stepMuleTwo(home, next, view, dt, {tap: tap && !used, loadTap: loadTap && !used, moment, seed});
+    home = more.home; next = more.state; events.push(...more.events); requests.push(...more.requests); lines.push(...more.lines);
+    prompt = more.prompt || prompt; used ||= more.used;
+  }
   return {home, state: next, events, requests, lines, prompt, used};
 }
 

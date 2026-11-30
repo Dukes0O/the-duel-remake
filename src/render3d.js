@@ -881,7 +881,7 @@ export function attachRenderer(host, app) {
     // WATER-SCREENS: the water works show the Water Road's progress (null while the story is off: nothing loads).
     yardPresentation?.setWaterStage?.(app.waterYardStage?.() ?? null);
     yardPresentation?.setRexOrnament?.(app.bowlRexInYard?.() === true); // BOWL-REX-FIGHT
-    const chapter = !menu ? st.arena?.worldJob?.night2 : null;
+    const chapter = !menu ? (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2) : null;
     if (litChapter !== chapter) { litChapter = chapter; chapterNightShare = 0; }
     const open = !menu && st.arena?.worldJob?.open;
     const choices = open?.parts?.threads?.places;
@@ -1125,7 +1125,7 @@ export function attachRenderer(host, app) {
       firstPersonView = false;
     }
     const talk = townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
-    const storyCut = st.arena?.worldJob?.night2?.camera;
+    const storyCut = (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2)?.camera;
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
