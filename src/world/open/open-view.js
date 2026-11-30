@@ -1,3 +1,4 @@
+import {createMissionBoardView} from './mission-board-view.js';
 // The open land's drawn parts, in one group (docs/story/open-scablands.md). src/world/scablands-scene.js makes this
 // the first time a job begins in the open and updates it every frame. A card draws by filling in its own view file;
 // it edits neither this file nor the scene.
@@ -11,7 +12,7 @@ import {createSiteView} from './site-view.js';
 import {createSignView} from './sign-view.js';
 import {createHomeGroundView} from './looks/home-ground-look.js';
 
-const VIEW_PARTS = [createSiteView, createBuildingView, createSignView, createHomeGroundView];
+const VIEW_PARTS = [createSiteView, createBuildingView, createSignView, createHomeGroundView, createMissionBoardView];
 
 export function createOpenView(context, makers = VIEW_PARTS) {
   const group = new THREE.Group();

@@ -1,3 +1,4 @@
+import {BOARD_POINTER} from '../../../story/mission-board.js';
 import {openCollectionSitting, stepCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} from '../home-collection-rule.js';
 import {COLLECTION_CUES} from '../content/home-collection.js';
 import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
@@ -324,7 +325,7 @@ export const homePart = {
         ['kiosk', opened.vane.kiosk !== kept.vane.kiosk], ['letter', !!opened.vane.land && !kept.vane.land]]) if (changed) {
         events.push(cue(VANE_CUES[key]));
         if (key === 'note') events.push(cue(VANE_CUES.tape));
-        requests.push(say('vane-' + key, key === 'note' ? 'A cream card is pinned to your news board. A man is measuring your fence.' :
+        requests.push(say('vane-' + key, key === 'note' ? (view.missionBoard ? BOARD_POINTER : 'A cream card is pinned to your news board. A man is measuring your fence.') :
           key === 'kiosk' ? 'A white kiosk has opened outside your gate. Its sign says, PURE. SAFE. YOURS.' : VANE_WORDS.letter));
       }
       if (opened.deeds && !kept.deeds) {
@@ -768,7 +769,7 @@ export const homePart = {
     const noticeAt = vaneNoticeSpot(record);
     const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && record.vane.closed === null && !record.vane.noBuying;
     const vanePage = record.deeds?.letter != null ? 'third-letter' : record.filter.letter !== null ? 'second-letter' : record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
-    const newsPrompt = vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -824,12 +825,12 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]) && !view.homeTalking) {
+        if (!view.missionBoard && record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]) && !view.homeTalking) {
           next.collectionRead = JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
           const id = 'home-ground/collection/board/' + now;
           requests.push({type: 'talk', id, radio: true, speaker: 'you', scene: {id, title: 'Mrs Vane writes',
             lines: collectionNews(record).map(words => ({speaker: 'you', words})), choices: [{id: 'leave', words: 'Put the card back.'}]}});
-        } else if (view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
+        } else if (!view.missionBoard && view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
           next.muleRead = true;
           const id = 'home-ground/mule/board';
           requests.push({type: 'talk', id, radio: true, speaker: 'auntie-solder', scene: {id, title: 'The train with no lights',
@@ -839,7 +840,7 @@ export const homePart = {
           record = forbidVaneWater(record);
           requests.push(say('vane-no-buying', VANE_WORDS.queue + (hasHomeFolk(record, 'slack') ? ' ' + VANE_WORDS.slack : '')));
           events.push(cue(HOME_CUES.boardRead));
-        } else if (vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
+        } else if ((!view.missionBoard || vanePage !== 'note') && vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
           next.vaneRead = vanePage;
           const lines = vanePage === 'third-letter' ? [{speaker: 'you', words: DEED_WORDS.letter},
             {speaker: 'the-tollkeeper', words: 'Her next move may be a polite raid.'}] : vanePage === 'second-letter' ? [...(record.vane.closed !== null && record.vane.torn === null ? [{speaker: 'wren', words: FILTER_WORDS.closed}] : []),
@@ -868,7 +869,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: shortBoardLines([...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -1183,7 +1184,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,

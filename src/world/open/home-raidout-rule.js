@@ -1,3 +1,5 @@
+import {canPlanHomeRaid} from './home-offers.js';
+export {canPlanHomeRaid};
 // A raid led by the player. Saved consequences are applied only once, at his gate.
 // Positions, damage, patrols and the road chase are simulation state. Drawing only reads them.
 import {makeRng} from '../../rng.js';
@@ -16,7 +18,6 @@ import {apprenticeAway} from './content/home-timber.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cue = name => ({type: 'homeCue', cue: name});
-export const canPlanHomeRaid = home => home.raids.won + home.raids.lost > 0;
 export const homeRaidFriends = home => RAIDOUT_FRIENDS.filter(row => !(row.id === 'wren' && apprenticeAway(home)) &&
   (['rook', 'wren'].includes(row.id) ? home.builds.some(build => build.stage === 4) : hasHomeFolk(home, row.id)));
 

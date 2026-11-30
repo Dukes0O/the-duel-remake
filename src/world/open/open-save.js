@@ -1,3 +1,4 @@
+import {savedMissionBoard, writeMissionBoard} from '../../story/mission-board-save.js';
 // OPEN-STATE: optional versioned story record. Work with profile values only;
 // App owns the switch, job outcome, player identity and storage write.
 import {registerStory, writeStory} from '../../story/story-save.js';
@@ -154,6 +155,8 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
   // survive settlement when the open run can be paid for in full.
   if (savedAtStart && (!same(ledgerBefore, savedAtStart.ledger) || !same(recordBefore, savedAtStart.open)))
     return failure(profile, 'The saved open land has changed.');
+  if (world.missionBoard && !same(savedMissionBoard(profile), atStart?.missionBoard ?? null))
+    return failure(profile, 'The saved mission board has changed.');
   const delta = world.scrap - (atStart?.scrap ?? openScrapBalance(profile));
   let next = profile;
   if (delta < 0) {
@@ -167,6 +170,11 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
 
   const ledger = {version: 1, ...world.ledger};
   if (!savedLedger({story: {version: 1, ledger}})) return failure(profile, unavailable);
+  if (world.missionBoard) {
+    const boardWrite = writeMissionBoard(next, world.missionBoard);
+    if (!boardWrite.ok) return failure(profile, boardWrite.reason);
+    next = boardWrite.profile;
+  }
   const found = [...new Set([...(recordBefore?.found ?? []), ...world.open.found])];
   const bankedNight = ledger.history.reduce((last, row) => row.type === 'night' &&
     row.choiceId === 'bank/' + row.night && count(row.night) && row.night < ledger.night ? Math.max(last, row.night) : last, 0);

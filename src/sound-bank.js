@@ -1345,3 +1345,10 @@ export const CAR_VOICES = {
 for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
   SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
 }
+
+// MISSION-BOARD-RULES: a nail tap, paper from a pin, and the Yard's quiet bell.
+for (const [id, source, volume] of [
+  ['board.pin', 'home.fence.hammer', .24],
+  ['board.take', 'story.ledger.open', .18],
+  ['board.new', 'town.gate.bell', .25],
+]) SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume, bus: 'interface', limit: 1, loop: false};

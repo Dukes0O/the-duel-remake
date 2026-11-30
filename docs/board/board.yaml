@@ -1036,21 +1036,8 @@ tasks:
     lane: "DESIGN"
     size: "L"
     status: "backlog"
-    needs: ["MISSION-BOARD-RULES"]
-    details: "docs/board/cards/STORY-TUNNEL-RAID.md"
-
-  - id: MISSION-BOARD-RULES
-    title: "The mission board in Tin Town: notes pinned as the story allows, picked, carried, torn down; the Yard shows the same list"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
     needs: []
-    locks: ["mission-board"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-RULES.md"
+    details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
   - id: MISSION-BOARD-LOOK
     title: "The mission board drawn: riveted tin on posts under a lamp, notes of paper, card and sacking, the loose note in the wind"
@@ -1059,7 +1046,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "ready"
-    needs: ["MISSION-BOARD-RULES"]
+    needs: []
     locks: ["mission-board"]
     flag: "mission-board"
     details: "docs/board/cards/MISSION-BOARD-LOOK.md"

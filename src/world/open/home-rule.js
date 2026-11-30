@@ -1,3 +1,5 @@
+import {canBorrowDrill, canBorrowDigger} from './home-offers.js';
+export {canBorrowDrill, canBorrowDigger};
 import {readableCollection} from './content/home-collection.js';
 import {newMule, readableMule} from './content/home-mule.js';
 import {newMuleTwo, MULE_WORK_SECONDS} from './content/home-mule-two.js';
@@ -604,7 +606,6 @@ function readableFolk(home) {
 }
 
 // The well is a single cell, sampled at its centre in whole world metres. Its hidden depth is kept with the mark.
-export const canBorrowDrill = home => !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
 export const wellInLand = well => groundPoint(well.i + .5, well.j + .5);
 const wellBounds = well => ({i0: well.i, i1: well.i + 1, j0: well.j, j1: well.j + 1});
 export function wellRefusal(home, cell) {
@@ -677,8 +678,6 @@ export function tankWords(home, row) {
 }
 
 // HOME-GROUND-6. Scoops change the record; bucket movement and the hens' walk are outing state.
-export const canBorrowDigger = home => !!home?.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
-  !!home?.piles?.some(pile => pile.building.kind === 'tank');
 export const tearingBuild = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile && !pile.torn && matchesBuild(pile.building ?? {}, row)) ?? null;
 export const rebuildingPile = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile?.torn && pile.position !== 'bed' &&
   loadPoint(pile.position, home) && pile.building?.kind === row.kind && loadBesideBuild(pile.position, row)) ?? null;

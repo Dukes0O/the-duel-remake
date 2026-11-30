@@ -1,3 +1,4 @@
+import {readableMissionBoard} from '../../story/mission-board.js';
 // The one way of changing something in the open Scablands (docs/story/open-scablands.md, section 12).
 // `applyEffects(world, {id, effects})` takes a choice and returns a new world and the changes made. The world given
 // is never changed. The ledger's own effects go to the ledger as they always have (src/story/ledger.js). The open
@@ -38,8 +39,8 @@ import {readableHome} from './home-rule.js';
 export const LEDGER_EFFECTS = Object.freeze(['stock', 'word', 'feud', 'roadWord', 'mark', 'made', 'debt', 'promise',
   'settle', 'met', 'tell', 'read', 'shareHearth', 'rumour']);
 export const OPEN_EFFECTS = Object.freeze(['find', 'site', 'favour', 'scrap', 'thread', 'town', 'ground', 'crossing',
-  'rest', 'dirt', 'routine', 'outing', 'home']);
-const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home']);
+  'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard']);
+const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard']);
 const SQUARES = GROUND_COLUMNS * GROUND_ROWS;
 const LONGEST_SENTENCE = 259;
 const clip = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -52,6 +53,13 @@ function applyOpen(world, effect) {
   const {open} = world;
   const whole = value => { if (!Number.isSafeInteger(value)) throw new TypeError('The effect "' + effect.type + '" changes by a whole number.'); };
   switch (effect.type) {
+    case 'missionBoard': {
+      if (!readableMissionBoard(effect.record)) throw new TypeError('A board effect needs a readable record.');
+      if (world.missionBoardActive && JSON.stringify(world.missionBoard) === JSON.stringify(effect.record)) return null;
+      world.missionBoard = structuredClone(effect.record);
+      world.missionBoardActive = true;
+      return {key: 'mission-board'};
+    }
     case 'routine': {
       const before = open.routines?.[effect.id] ?? null;
       const after = structuredClone(effect.record);
@@ -220,6 +228,7 @@ export function checkEffect(effect, {roles = null} = {}) {
       if (!ids || !readableRoutine(effect.record, ids)) say('A routine needs its known id and a readable record.');
       break;
     }
+    case 'missionBoard': if (!readableMissionBoard(effect.record)) say('A board needs a readable record.'); break;
     case 'outing': break;
     case 'home': if (!readableHome(effect.record)) say('A home effect needs a readable record of the ground.'); break;
     case 'find': case 'rumour': named('site', isSite, 'a site in the register', 'site'); break;

@@ -143,11 +143,13 @@ export function mountTalkView(stage, send) {
       if (['Enter', 'Space'].includes(event.code) && doc.activeElement === recall) toggleHistory();
       return;
     }
-    if (event.code === 'Enter' || event.code === 'Space') {
+    const boardKey = event.code === 'KeyF' && root.dataset.scene === 'mission-board/read';
+    if (event.code === 'Enter' || event.code === 'Space' || boardKey) {
       if (doc.activeElement === recall) toggleHistory();
       else if (current.phase === 'options') {
         const focused = [...options.children].indexOf(doc.activeElement);
         if (focused >= 0) choose(focused);
+        else if (boardKey && selected >= 0) choose(selected);
       } else advance();
       return;
     }
