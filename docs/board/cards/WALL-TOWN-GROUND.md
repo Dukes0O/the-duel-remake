@@ -57,6 +57,6 @@ all accepted. The page's table does list fifteen buildings to go into, so the to
 in; the page and STORY-TUNNEL-RAID now say fifteen and thirty-one. The measured envelope (Nest centre unchanged, the
 quarry floor 8 m below it, the back opening at z=-16, Bonnet Street x=24 to 174), the drain on the site pipes, the Ledge
 and its stair with level landings, and a loose board as a real 1.4 m opening with the board leaned beside it are right.
-Reusing the climb on F with \ehicle.landing\ and \open.door\ is right; no new cue. One addition for the check: prove
+Reusing the climb on F with `vehicle.landing` and `open.door` is right; no new cue. One addition for the check: prove
 the stair's slope and the drain's bore are walkable on foot with the foot rules as they are, not only that they join.
 The switch count rises by one, as the card asks; nothing is loosened. Delete the question file in the merge.
