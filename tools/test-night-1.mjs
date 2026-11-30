@@ -80,6 +80,17 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
   }
   assert.equal(JSON.stringify(w.night1), before);
 }
+{
+  const w = world(), car = {x: 100, y: 8, z: 200, heading: Math.PI / 2};
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'surround');
+  const before = JSON.stringify(w.night1.ledger);
+  enterNight1(w, car);
+  const clinker = w.storyPeople[0];
+  const gap = Math.hypot(clinker.position.x - car.x, clinker.position.z - car.z);
+  assert(gap > 1.5 && gap < 2.5, 'Clinker stands beside the window, outside the car');
+  assert.equal(clinker.position.y, car.y);
+  assert.equal(JSON.stringify(w.night1.ledger), before, 'staging does not change the ledger');
+}
 const wash = tellNight1(); assert(wash.ledger.marks.includes('know-wash')); assert.equal(wash.ledger.feud, 'Watching');
 const east = tellNight1({route: 'east'}); assert.equal(east.ledger.feud, 'Raiding'); assert(east.ledger.marks.includes('ash-saw-pot')); assert(east.ledger.marks.includes('held-town-gate'));
 const half = tellNight1({route: 'east', surround: 'tip-half'}); assert.equal(half.pot.lumps, 3); assert(half.ledger.marks.includes('ash-took-fire'));

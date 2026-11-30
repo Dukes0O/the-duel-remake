@@ -1770,7 +1770,7 @@ function enterNight2(duel, worldJob) {
 }
 
 function enterWorldNight1(duel, worldJob) {
-  enterNight1(worldJob);
+  enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
   if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
 }
 

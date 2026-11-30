@@ -1009,7 +1009,7 @@ export function createScablandsScene(course,options={}){
       storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, drawnShift);
       if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift);}
       townVane?.update(here);
-      if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset); group.add(night1.group); }
+      if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, course); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
       if (worldJob?.night2 && !night2) {
         night2 = createNight2Look(course);

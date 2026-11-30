@@ -113,7 +113,7 @@ export function night1Page(ledger) {
   const page = ledgerPageData(ledger);
   return page && {...page, memories: Object.entries(NIGHT_1_MARKS).filter(([id]) => ledger.marks.includes(id)).map(([, text]) => text)};
 }
-export function enterNight1(worldJob) {
+export function enterNight1(worldJob, carAt) {
   const chapter = worldJob.night1, job = worldJob.job, step = job.steps[job.stepIndex];
   if (!step) {chapter.completed = true; chapter.page = night1Page(chapter.ledger); return;}
   if (step.kind === 'night-1-drive') {
@@ -139,7 +139,13 @@ export function enterNight1(worldJob) {
   let cast = [], focus;
   const person = (id, p, figure = id) => ({id, figure, position: night2Point(p.x, p.z), yaw: 0});
   if (['note', 'gate', 'reserve'].includes(step.id)) cast = [person('cinder', hot.pickup.figure.position)];
-  else if (step.id === 'bridge' || step.id === 'surround') cast = [person('clinker', {...exit, z: exit.z + 4})];
+  else if (step.id === 'bridge') cast = [person('clinker', {...exit, z: exit.z + 4})];
+  else if (step.id === 'surround') {
+    // Clinker speaks at the driver's window, on the same floor as the car.
+    const car = carAt ?? {...night2Point(exit.x, exit.z), heading: 0}, yaw = car.heading || 0;
+    const at = {x: car.x - Math.cos(yaw) * 1.9, z: car.z + Math.sin(yaw) * 1.9};
+    cast = [{...person('clinker', at), position: {...at, y: car.y}, yaw: yaw + Math.PI / 2}];
+  }
   else if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(step.id))
     cast = [person('dot', dinerAt, 'walker-2')];
   else if (step.id === 'walkers') cast = walkerGroupAt(town.camp.position, Math.PI / 2, (x, z) => night2Point(x, z).y);

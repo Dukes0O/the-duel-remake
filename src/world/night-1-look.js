@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import {createTownOutpostsScene} from '../town/view/town-outposts-scene.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
-import {scablandsSurfaceHeightAt} from './scablands-ground.js';
+import {scablandsActorFeet, scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {createLoosePot} from './ember-pot.js';
 import {NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
-export function createNight1Look(loadAsset) {
+export function createNight1Look(loadAsset, course) {
   const group = new THREE.Group(); group.name = 'Carry it in';
   const diner = createTownOutpostsScene({outposts: [{...NIGHT_1_DINER, people: [], animals: []}], loadAsset});
   group.add(diner.group);
@@ -22,7 +22,7 @@ export function createNight1Look(loadAsset) {
   ovenGlow.position.set(sites.oven.position.x, sites.oven.position.y + .7, sites.oven.position.z);
   const ovenCoal = coal.clone(); ovenCoal.position.copy(ovenGlow.position); group.add(ovenCoal);
   const pie = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .06, 16), new THREE.MeshStandardMaterial({color: 0x9d6c32, roughness: .9}));
-  group.add(pie);
+  pie.name = "Dot's pie"; group.add(pie);
   const tracks = new THREE.Group(); group.add(tracks);
   const sand = new THREE.MeshStandardMaterial({color: 0x51483c, roughness: 1});
   for (const side of [-1, 1]) {
@@ -61,7 +61,12 @@ export function createNight1Look(loadAsset) {
     }
     ovenGlow.intensity = chapter.pie ? 12 : 0; ovenCoal.visible = !!chapter.pie;
     pie.visible = !!chapter.pie && !['pie', 'moss', 'lamp', 'company', 'light-gate', 'walkers', 'close'].includes(step?.id);
-    if (pie.visible) pie.position.set(here.x + .4, scablandsSurfaceHeightAt(here.x, here.z) + .75, here.z);
+    if (pie.visible) {
+      const car = course.groundAt(state.s, state.lateral), yaw = car.heading + (state.headingError || 0);
+      pie.position.set(car.x + Math.cos(yaw) * .4,
+        scablandsActorFeet(state, scablandsSurfaceHeightAt(car.x, car.z)) + .75, car.z - Math.sin(yaw) * .4);
+      pie.rotation.y = yaw;
+    }
     const placed = step?.id === 'tip-hearth' ? worldJob.job.stepState.placed ?? 0 : chapter.ledger.stocks.embers;
     hearthCoals.forEach((lump, i) => {lump.visible = i < placed;});
   }, dispose() {
