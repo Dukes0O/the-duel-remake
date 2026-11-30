@@ -1075,7 +1075,8 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
     needs: []
     locks: ["raiders"]
     details: "docs/board/cards/RACE-RAIDERS-DOWN.md"
