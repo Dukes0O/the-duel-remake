@@ -1039,6 +1039,17 @@ tasks:
     locks: ["open-threads"]
     details: "docs/board/cards/QA-MALL-TOLL-CHOOSE.md"
 
+  - id: QA-MENU-FIRST-FRAME
+    title: "The menu's first frame can read a course position before it exists; reproduce and guard it"
+    owner: "codex"
+    model: "sol"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["renderer-menu"]
+    details: "docs/board/cards/QA-MENU-FIRST-FRAME.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
