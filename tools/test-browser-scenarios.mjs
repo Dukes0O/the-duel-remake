@@ -108,6 +108,24 @@ test('all/jobs4 drains around timing scenarios even when an earlier child fails'
   assert.equal(f.summary.failed, 1);
 });
 
+test('real-time recipes run serially after the jobs-4 pool and retain every result in selection order', async () => {
+  const names = ['lab-walk', 'one', 'lab-restore', 'two', 'arsenal-wave1-audio', 'three', 'lab-view', 'four'];
+  for (const selection of [['--all'], ['--scenarios', names.join(',')]]) {
+    const f = fixture(names), actual = f.operations.scenario;
+    f.operations.scenario = async (...args) => {
+      const run = await actual(...args);
+      if (args[0] === 'two') run.exitCode = 1;
+      return run;
+    };
+    assert.equal(await suite.main([...selection, '--jobs', '4', '--output-dir', archive], f.operations), 1);
+    assert.equal(f.maximum, 4, 'ordinary work keeps its four workers');
+    assert.deepEqual(f.rows, ['one', 'two', 'three', 'four', 'lab-walk', 'lab-restore', 'arsenal-wave1-audio', 'lab-view']);
+    for (const name of suite.REALTIME_SCENARIOS) assert.ok(suite.QUIET_SCENARIOS.includes(name));
+    assert.deepEqual(f.summary.rows.map(row => row.name), names);
+    assert.equal(f.summary.failed, 1, 'an earlier failure neither skips nor passes a recipe');
+  }
+});
+
 test('explicit touched-only selection uses caller order and rejects unknown names without a build', async () => {
   const f = fixture(['one', 'two', 'three']);
   assert.equal(await suite.main(['--scenarios', 'three,one', '--jobs', '1', '--output-dir', archive], f.operations), 0);

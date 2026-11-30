@@ -192,7 +192,14 @@ export async function changedSelection(names, commit, {root=PROJECT_ROOT, read=r
 
 // These existing recipes measure RAF/render cost or construction time, including
 // conditional art/diagnostic paths. Do not change their measurements or limits.
+// These four also need real frames: recorded sound runs on the audio clock,
+// while Lab keyboard pulses, stopping and restoration run across rendered frames.
+// Drain the ordinary pool first, then run this small group at concurrency one.
+export const REALTIME_SCENARIOS = Object.freeze([
+  'arsenal-wave1-audio', 'lab-view', 'lab-walk', 'lab-restore',
+]);
 export const QUIET_SCENARIOS = Object.freeze([
+  ...REALTIME_SCENARIOS,
   'arena-ambush-alley', 'arena-fuel-run', 'arena-pit', 'arena-shove',
   'armor-kit-visuals', 'arsenal-core', 'blackiron', 'combat-armor-frame-pacing',
   'combat-ramming', 'convoy-frames', 'convoy-raid', 'convoy-tanker-art',
@@ -335,14 +342,18 @@ export async function main(args = process.argv.slice(2), {
       if (!passed) logError(error ?? report?.error ?? run?.output.slice(-1000));
     }
     const quiet = name => options.timingOnly || QUIET_SCENARIOS.includes(name);
+    const indices = names.map((_, index) => index);
+    const realtime = index => REALTIME_SCENARIOS.includes(names[index]);
+    const schedule = [...indices.filter(index => !realtime(index)), ...indices.filter(realtime)];
     // Drain each contiguous non-timing group before its next quiet recipe.
-    for (let start = 0; start < names.length;) {
-      if (quiet(names[start])) {await checkScenario(start++); continue;}
+    // Keep report rows in selection order, even when real-time recipes run last.
+    for (let start = 0; start < schedule.length;) {
+      if (quiet(names[schedule[start]])) {await checkScenario(schedule[start++]); continue;}
       let end = start;
-      while (end < names.length && !quiet(names[end])) end++;
+      while (end < schedule.length && !quiet(names[schedule[end]])) end++;
       let next = start;
       async function worker() {
-        while (next < end) {const index = next++; await checkScenario(index);}
+        while (next < end) {const index = schedule[next++]; await checkScenario(index);}
       }
       await Promise.all(Array.from({length: Math.min(options.jobs, end - start)}, worker));
       start = end;
