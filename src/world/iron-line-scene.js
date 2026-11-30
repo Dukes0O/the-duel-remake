@@ -184,7 +184,9 @@ function joinLoopRoad(roads, heightAt) {
 // face. Give that shell metre-sized pours and crest runoff without
 // projecting the downstream doors onto its back.
 function lakeConcrete({portal = false} = {}) {
-  const material = new THREE.MeshStandardMaterial({color: 0xb4afa0, roughness: .97, side: THREE.DoubleSide});
+  // The portal faces the sun; its albedo must leave room for visible staining
+  // after tone mapping, rather than clipping the entire pour to chalk white.
+  const material = new THREE.MeshStandardMaterial({color: portal ? 0x58544b : 0xb4afa0, roughness: .97, side: THREE.DoubleSide});
   material.onBeforeCompile = shader => {
     shader.uniforms.ironNoise = {value: scrapNoise()};
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
@@ -214,16 +216,16 @@ function lakeConcrete({portal = false} = {}) {
         wet=max(wet,overflow*(1.15+grain*.3));
         float repair=step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12);
         diffuseColor.rgb*=.72+grain*.35+cloud*.25+tone*.14;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);
+        ${portal ? 'diffuseColor.rgb*=1.-wet*.65;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
         diffuseColor.rgb*=1.-seam*.22-crack*.3;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);
+        ${portal ? 'diffuseColor.rgb*=1.-repair*.3;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);'}
         ${portal ? `
         // Runoff starts at the exposed pours and the gate's rusty fittings.
-        float crownRun=smoothstep(.42,.72,run*.7+fineRun*.3)*( .35+.65*smoothstep(0.,12.,p.y));
+        float crownRun=smoothstep(.36,.64,run*.7+fineRun*.3)*(.6+.4*smoothstep(0.,12.,p.y));
         float footDamp=(1.-smoothstep(0.,2.5+cloud,p.y))*.28;
         float gateRust=exp(-abs(abs(local.x)-3.25)*2.4)*(1.-smoothstep(4.6,6.4,p.y));
-        float rust=crownRun*.28+gateRust*.48*(.45+fineRun*.55);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.105,.052),rust);
+        float rust=crownRun*.5+gateRust*.48*(.45+fineRun*.55);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.012,.005),rust);
         diffuseColor.rgb*=1.-footDamp;
         ` : ''}`);
   };
