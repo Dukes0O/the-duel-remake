@@ -1,3 +1,4 @@
+import {deedPeopleRows, deedTarget} from '../home-deeds-rule.js';
 import {vanePeopleRows, vaneTalk} from '../home-vane-rule.js';
 import {filterPeopleRows, filterOwnsUse} from '../home-filter-rule.js';
 import {TOLL_ID, tollGateStanding} from '../content/mall-road-toll-places.js';
@@ -151,7 +152,7 @@ export const peoplePart = {
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let crispDone = state.crispDone ?? false;
-    const vaneRows = view.homeGround ? filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay) : rows;
+    const vaneRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
     let cast = vaneRows.flatMap(row => {
       if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
@@ -220,7 +221,7 @@ export const peoplePart = {
     });
     const requests = [];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
-        !filterOwnsUse(world.open.home, view) &&
+        !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
@@ -234,6 +235,7 @@ export const peoplePart = {
         if (!talk) continue;
         active = {person: person.id, scene: talk.id};
         if (homeTalk) events.push({type: 'homeCue', cue: 'home.folk.greet'});
+        if (view.homeGround && person.id === 'mr-crisp') choices.push({id: 'home-ground/crisp-met', effects: [{type: 'mark', id: 'vane/crisp-met'}]});
         cast = cast.map(item => item === person ? faceDriver(item, driver, 1) : item);
         requests.push({type: 'talk', person: person.id, speaker: person.id, ...talk, asked: asked[talk.id] ?? []});
         break;

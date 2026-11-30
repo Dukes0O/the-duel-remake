@@ -39,6 +39,7 @@ import {growthStakes, homeBounds, workingBounds, boundsContain, homeArea, homePo
 //   lastSeen  the real moment, in seconds since 1970 by the laptop's clock, at which the hens' `due` was true; null
 //             until a clock has been handed to the part. The clock is read once, when an outing opens.
 import {newVane, readableVane} from './content/home-vane.js';
+import {readableDeeds} from './content/home-deeds.js';
 import {newFilter, readableFilter, openHomeDitches} from './content/home-filter.js';
 import {filterPlacement, filterPipeRoute} from './home-filter-rule.js';
 import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HOME_BOX, HOME_CORNER, HOME_CRATES,
@@ -53,7 +54,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 19;
+export const HOME_RECORD_VERSION = 20;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -124,7 +125,7 @@ export function hammerBracing(home) {
   return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
 }
 
-export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), pieces: [], marks: [], hens: [], boxes: [],
+export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
@@ -319,6 +320,7 @@ export function upgradeHome(home) {
   if (home.version < 17) kept = {...kept, vane: newVane()};
   if (home.version < 18) kept = {...kept, vane: {...kept.vane, closed: null}, filter: newFilter()};
   if (home.version < 19) kept = {...kept, bounds: newBounds(), growth: newGrowth()};
+  if (home.version < 20) kept = {...kept, deeds: null};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -929,7 +931,7 @@ function readableBox(box, home) {
     homePointInside(home, box) && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, HOME_RECORD_VERSION].includes(home.version)) return false;
   if (home.version >= 19 && !readableGrowth(home)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
     Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
@@ -947,6 +949,7 @@ export function readableHome(home) {
   if (home.version >= 16 && !readableApprentice(home)) return false;
   if (home.version >= 17 && !readableVane(home)) return false;
   if (home.version >= 18 && !readableFilter(home)) return false;
+  if (home.version >= 20 && !readableDeeds(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;

@@ -1,4 +1,5 @@
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
+import {createHomeDeedsLook} from './home-deeds-look.js';
 import {createHomeGrowLook} from './home-grow-look.js';
 import {vaneBrown} from '../content/home-vane.js';
 import {createHomeVaneLook} from './home-vane-look.js';
@@ -132,6 +133,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     mesh.setMatrixAt(index, matrix.compose(new THREE.Vector3(x, y, z), quaternion, scale));
   };
   const group = new THREE.Group(); group.name = 'home-ground'; group.visible = false;
+  const deedsLook = createHomeDeedsLook(); group.add(deedsLook.group);
   const vaneLook = createHomeVaneLook(); group.add(vaneLook.group);
   const filterLook = createHomeFilterLook(); group.add(filterLook.group);
   const moss = createStoryPeopleView(loadAsset);
@@ -507,6 +509,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       stackAt = homeFenceStack(record);
       materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
+      deedsLook.update(record, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
       filterLook.update(record, state, worldJob.open.parts.people?.cast, seconds, drawnShift);
       const keptPots = [];
@@ -931,6 +934,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       growing.dispose(); tintGeometry.dispose();
       filterLook.dispose();
       vaneLook.dispose();
+      deedsLook.dispose();
       folkLook.dispose();
       digging.dispose();
       garden.dispose();
