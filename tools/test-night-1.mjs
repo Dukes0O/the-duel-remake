@@ -85,7 +85,11 @@ const half = tellNight1({route: 'east', surround: 'tip-half'}); assert.equal(hal
 const escape = tellNight1({route: 'east', surround: 'break-out'}); assert.equal(escape.pot.lumps, 6);
 const lost = tellNight1({route: 'east', surround: 'break-out', escapeLost: true}); assert.equal(lost.pot.lumps, 1); assert(lost.carUnavailable);
 const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.stocks.embers, east.ledger.stocks.embers - 1);
-for (const route of ['east', 'wash', 'boneyard']) assert.equal(tellNight1({route, out: true}).pot.lumps, 1, 'each road can return for the reserve');
+for (const route of ['east', 'wash', 'boneyard']) {
+  const earlyOut = tellNight1({route, out: true});
+  assert.equal(earlyOut.pot.lumps, 1, 'each road can return for the reserve');
+  assert(!earlyOut.ledger.marks.includes('ash-saw-pot') && !earlyOut.ledger.marks.includes('know-wash'), 'choosing a road alone does not earn its marks');
+}
 const gift = tellNight1({route: 'boneyard', dot: 'give-dot'}); assert.equal(gift.pot.lumps, 5); assert.equal(gift.ledger.words.dot, 'Friendly'); assert.equal(gift.ledger.roadWord, 1); assert.equal(gift.ledger.words['auntie-solder'], 'Friendly');
 const promise = tellNight1({route: 'boneyard', dot: 'promise-dot'}); assert.equal(promise.ledger.obligations[0].due, 4); assert.equal(promise.ledger.obligations[0].text, 'You promised Dot an ember by the fourth night.');
 assert(tellNight1({route: 'boneyard'}).ledger.marks.includes('passed-dot-oven'));
@@ -119,6 +123,7 @@ assert.equal(createNight2(night2Job(1,{saved:changedKept.profile.story.ledger}))
 assert.deepEqual(changedKept.profile.story.ledger.history.filter(c=>c.night===2), laterLedger.history.filter(c=>c.night===2));
 assert.equal(keepNight1Replay({...older2,story:{...older2.story,ledger:{...prior2,roadWord:2}}},gift,preview.replay.expected).ok,false);
 const wall = yardHomeScreen({profile: {wasteland:{discoveredGate:true}}, panel:'cards', escapeHTML:String, featureFlags:{enabled:id=>id==='story-choices'}});
+assert(wall.includes('Night 1 \u00b7 Carry it in'));
 assert(wall.indexOf('story-night-1') < wall.indexOf('story-night-2')); assert(!wall.includes('Night 1 is still to come'));
 assert(night1Page(wash.ledger).memories.includes('You know the Wash.'));
 assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'utf8').includes('\u2014'));

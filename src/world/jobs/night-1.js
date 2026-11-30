@@ -6,7 +6,7 @@ import {ROAD_NET, roadPointFrom} from '../scablands-road.js';
 import {HOT_DELIVERY_WAYS, routeFor, nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_2_SITES as town, night2Point} from './night-2-sites.js';
 import {EVERBURN_JOBS} from './everburn.js';
-import {createStoryPeople} from './story-people.js';
+import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot} from './night-1-rule.js';
@@ -29,6 +29,7 @@ export const NIGHT_1_ID = 'story-night-1';
 export const NIGHT_1_SITES = {diner, oven, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
 const wash = routeFor(HOT_DELIVERY_WAYS.find(w => w.id === 'river-bed').legs,
   {start: LAND.yard, destination: home.position, land: LAND, net: ROAD_NET});
+NIGHT_1_SITES.washTracks = place('night-1-wash-tracks', wash[Math.floor(wash.length / 2) - 1]);
 const bone = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
   {to: 'south-ford'}, {road: 'mall-boneyard-road', from: 'south-ford', until: 'boneyard'}],
   {start: point(hot.pickup.place), destination: dinerAt, land: LAND, net: ROAD_NET});
@@ -109,6 +110,7 @@ export function enterNight1(worldJob) {
   if (step.kind === 'night-1-drive') {
     step.pot = structuredClone(chapter.pot);
     if (step.pathRadius) step.path.forEach(p => {p.radius = step.pathRadius;});
+    if (step.stopAtDestination) step.path.at(-1).radius = 12;
     if (step.id === 'return-yard') step.reserveTrip = true;
   }
   if (step.id === 'dot') step.scene = {...step.scene, choices: step.scene.choices.map(c =>
@@ -116,7 +118,7 @@ export function enterNight1(worldJob) {
   if (step.id === 'tip-hearth') step.lumps = chapter.pot.lumps;
   if (step.id === 'count') step.scene = night1Arrival(chapter.ledger.stocks.embers);
   if (step.id === 'light-gate') {
-    step.attacked = chapter.route === 'east';
+    step.attacked = chapter.ledger.marks.includes('ash-saw-pot');
     step.ashEntries = step.attacked ? town.ashEntries : [];
     chapter.night = true;
   }
@@ -131,6 +133,7 @@ export function enterNight1(worldJob) {
   else if (step.id === 'bridge' || step.id === 'surround') cast = [person('clinker', {...exit, z: exit.z + 4})];
   else if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(step.id))
     cast = [person('dot', dinerAt, 'walker-2')];
+  else if (step.id === 'walkers') cast = walkerGroupAt(town.camp.position, Math.PI / 2, (x, z) => night2Point(x, z).y);
   else if (['hearth', 'tip-hearth', 'count', 'pie', 'moss', 'lamp', 'company', 'close', 'light-gate'].includes(step.id))
     cast = [person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1}),
       person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 2})];
@@ -140,6 +143,7 @@ export function enterNight1(worldJob) {
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
   chapter.camera = step.kind === 'talk' && focus ? {position: {...focus, x: focus.x + 4, z: focus.z + 5, y: focus.y + 2},
     target: {...focus, y: focus.y + 1.4}, fov: 48} : null;
+  if (step.id === 'walkers') chapter.camera = town.tower;
   worldJob.tinTownGateProgress = 1;
 }
 export function routeNight1(worldJob, previous, next) {
@@ -154,9 +158,11 @@ export function routeNight1(worldJob, previous, next) {
   if (step.id === 'gate') {
     chapter.route = chosen.id;
     record(chapter, 'cinder', [{type: 'met', person: 'cinder', text: "She gave you the last of the Everburn's fire."}]);
-    if (chosen.id === 'east') record(chapter, 'seen', [{type: 'feud', by: 1}, mark('ash-saw-pot')]);
-    if (chosen.id === 'wash') record(chapter, 'wash', [mark('know-wash')]);
   }
+  if (step.id === 'bridge') record(chapter, 'seen', [{type: 'feud', by: 1}, mark('ash-saw-pot'),
+    {type: 'met', person: 'clinker', text: 'You met at the Girder Bridge.'}]);
+  if (step.id === 'tracks') record(chapter, 'wash', [mark('know-wash')]);
+  if (step.id === 'moss') record(chapter, 'moss', [{type: 'met', person: 'moss', text: 'Bess will be ready to go when you are.'}]);
   if (step.id === 'surround' && chosen.id === 'tip-half') {
     chapter.pot = {...chapter.pot, lumps: Math.floor(chapter.pot.lumps / 2)};
     record(chapter, 'took-half', [mark('ash-took-fire')]);
@@ -183,11 +189,11 @@ export function routeNight1(worldJob, previous, next) {
   }
   if (step.id === 'tip-hearth') record(chapter, 'delivery', [{type: 'stock', stock: 'embers', by: chapter.pot.lumps}]);
   if (step.id === 'count' && !chapter.pie) next.stepIndex = next.steps.findIndex(s => s.id === 'moss');
-  if (step.id === 'lamp' && chapter.route !== 'east') next.stepIndex = next.steps.findIndex(s => s.id === 'light-gate');
+  if (step.id === 'lamp' && !chapter.ledger.marks.includes('ash-saw-pot')) next.stepIndex = next.steps.findIndex(s => s.id === 'light-gate');
   const lampResult = next.events.find(e => e.type === 'night1Lamp');
   if (lampResult) {
     chapter.lamps = {...worldJob.job.stepState.lamps, [lamp.id]: lampResult.held};
-    if (chapter.route === 'east') {
+    if (chapter.ledger.marks.includes('ash-saw-pot')) {
       record(chapter, 'gate', lampResult.held ? [mark('held-town-gate'), {type: 'word', person: 'auntie-solder', set: 'Friendly'}]
         : [{type: 'stock', stock: 'embers', by: -1}]);
       next.stepIndex = next.steps.findIndex(s => s.id === 'close');

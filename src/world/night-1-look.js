@@ -1,6 +1,8 @@
 // Read-only dressing for Carry it in, using the game's diner and pot assets.
 import * as THREE from 'three';
 import {createTownOutpostsScene} from '../town/view/town-outposts-scene.js';
+import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
+import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {createLoosePot} from './ember-pot.js';
 import {NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
 export function createNight1Look(loadAsset) {
@@ -21,10 +23,22 @@ export function createNight1Look(loadAsset) {
   const ovenCoal = coal.clone(); ovenCoal.position.copy(ovenGlow.position); group.add(ovenCoal);
   const pie = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .06, 16), new THREE.MeshStandardMaterial({color: 0x9d6c32, roughness: .9}));
   group.add(pie);
+  const tracks = new THREE.Group(); group.add(tracks);
+  const sand = new THREE.MeshStandardMaterial({color: 0x51483c, roughness: 1});
+  for (const side of [-1, 1]) {
+    const rut = new THREE.Mesh(new THREE.BoxGeometry(.12, .015, 8), sand);
+    rut.position.set(sites.washTracks.position.x + side * .65, sites.washTracks.position.y + .025, sites.washTracks.position.z); tracks.add(rut);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(.2), sand);
+    stone.position.set(sites.washTracks.position.x + 3 + Math.cos(a) * .7, sites.washTracks.position.y + .15, sites.washTracks.position.z + Math.sin(a) * .7); tracks.add(stone);
+  }
   const hearthCoals = Array.from({length: 6}, (_, i) => {
     const lump = coal.clone(); const a = i * 2.4;
     // The hearth stands beside the brand's pickup circle.
-    lump.position.set(6027.25 + Math.cos(a) * .3, sites.home.position.y + .2, 7.375 + Math.sin(a) * .3);
+    const hearth = NIGHT_2_SITES.hearth.position;
+    lump.position.set(hearth.x + Math.cos(a) * .3, hearth.y + .2, hearth.z + Math.sin(a) * .3);
     group.add(lump); return lump;
   });
   return {group, update(worldJob, state, here, seconds) {
@@ -47,7 +61,7 @@ export function createNight1Look(loadAsset) {
     }
     ovenGlow.intensity = chapter.pie ? 12 : 0; ovenCoal.visible = !!chapter.pie;
     pie.visible = !!chapter.pie && !['pie', 'moss', 'lamp', 'company', 'light-gate', 'walkers', 'close'].includes(step?.id);
-    if (pie.visible) pie.position.set(here.x + .4, here.y + .75, here.z);
+    if (pie.visible) pie.position.set(here.x + .4, scablandsSurfaceHeightAt(here.x, here.z) + .75, here.z);
     const placed = step?.id === 'tip-hearth' ? worldJob.job.stepState.placed ?? 0 : chapter.ledger.stocks.embers;
     hearthCoals.forEach((lump, i) => {lump.visible = i < placed;});
   }, dispose() {

@@ -54,7 +54,7 @@ export function createBrandLamps({surface = null} = {}) {
       const chapter = worldJob?.night1 ?? worldJob?.night2;
       group.visible = Boolean(chapter || step?.brand || step?.gasLoad);
       if (!group.visible) return;
-      const sites = worldJob?.night1 ? [worldJob.definition.steps.find(s => s.id === 'light-gate').places[0]] : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
+      const sites = worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
         places = sites;

@@ -29,9 +29,11 @@ function run(route, seed) {
       // The child's delayed reaction and pace come from the same seeded driver as Water Road.
       const target = next.position, ground = scablandsDriveAt(at.x, at.z);
       const gap = Math.hypot(target.x - at.x, target.z - at.z);
-      const kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
+      let kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
         (step.bridge ? .6 : 1));
-      const stopping = index >= step.path.length - 1 && step.stopAtDestination && gap < 30;
+      const atLast = index >= step.path.length - 1 && step.stopAtDestination;
+      if (atLast && gap < 60) kmh = Math.min(kmh, Math.max(8, (gap - 6) * 1.5));
+      const stopping = atLast && gap < 10;
       const turn = wrap(Math.atan2(target.x - at.x, target.z - at.z) - at.heading - (state.headingError || 0));
       duel.setInput({throttle: !stopping && speed < kmh ? 1 : 0, brake: stopping || speed > kmh + 4 ? 1 : 0,
         steer: elapsed < reactAt - child.seeLateSec * .5 ? 0 : Math.max(-1, Math.min(1, -turn * 2)), boost: false, interact: false});

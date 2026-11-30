@@ -79,7 +79,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
     canFight ? {featureFlags} : {builtWarlordIds: [], featureFlags});
   else if (panel === 'cards' && (storyWall || ledgerAvailable)) {
     content = (ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-      button('Night 1 ? Carry it in', 'story-night-1') +
+      button('Night 1 · Carry it in', 'story-night-1') +
       button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +
