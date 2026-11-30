@@ -30,7 +30,7 @@ export function homeFolkWork(home, id) {
   if (id === 'mr-penny' && home.well?.pump) return {...wellInLand(home.well), x: wellInLand(home.well).x + 1.5};
   const folk = home.folk.find(row => row.id === id);
   const hut = folk && home.builds.find(row => row.kind === 'hut' && same(row, folk.hut));
-  return hut ? buildingDoor(hut) : groundCentre();
+  return hut ? buildingDoor(hut) : groundCentre(home);
 }
 export function slackSawEggs(home, people, player) {
   const slack = people?.find(row => row.id === 'slack');
@@ -52,7 +52,7 @@ export function homeFolkRows(world, view, rows) {
     const hut = home.builds.find(row => row.kind === 'hut' && same(row, person.hut));
     if (!hut) continue;
     const ids = person.id === 'growers' ? ['marigold', ...Array.from({length: 7}, (_, n) => 'grower-' + (n + 1))] : [person.id];
-    const gate = gateOf(home), centre = groundCentre(), at = gate ? pieceInLand(gate) : centre;
+    const gate = gateOf(home), centre = groundCentre(home), at = gate ? pieceInLand(gate) : centre;
     const dx = centre.x - at.x, dz = centre.z - at.z, length = Math.hypot(dx, dz) || 1;
     for (const [index, id] of ids.entries()) {
       const old = rows.find(row => row.id === id || row.id === 'rescued/' + id);

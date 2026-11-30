@@ -1,3 +1,4 @@
+import {homeBounds} from '../src/world/open/content/home-bounds.js';
 // QA page only: tools/menu-check.js loads this when the address has `open-look-stand`. Never import it from the game.
 //
 // It stands one drawn site of the open Scablands in the running land, so that a look scenario can take its pictures before the
@@ -54,7 +55,7 @@ const LOOKS = Object.freeze({
     return {at, flag: 'home-ground', onDrawnGround: true, layout: look.HOME_HENS_LAYOUT,
       build: ({stage, heightAt}) => {
         const group = look.buildHomeHens({stage, heightAt, model}), fenced = fence.createHomeGroundView();
-        const job = {open: {parts: {home: {on: true, gateOpen: false, outline: null, above: false}}, world: {open: {home: fencedHome(ground, newHome)}}}};
+        const job = {open: {parts: {home: {on: true, gateOpen: false, outline: null, above: false}}, world: {open: {home: fencedHome(newHome)}}}};
         group.add(fenced.group);
         const {update, dispose} = group.userData;
         let land = null;
@@ -77,14 +78,15 @@ const LOOKS = Object.freeze({
 
 // HOME-GROUND-LOOK-1: his whole edge fenced in tin with the gate in the north fence, as the record step 1 writes.
 // A whole current record from the game's own newHome, so that every Home Ground look finds the fields it reads; only the
-// fence is set here. A bare version 1 record crashed the digger's look after HOME-GROUND-6 (night of 29 November).
-function fencedHome({HOME_CELLS}, newHome) {
-  const pieces = [{kind: 'gate', i: 8, j: 0, axis: 'x'}];
-  for (let n = 0; n < HOME_CELLS; n++) {
-    if (n < 8 || n >= 12) pieces.push({kind: 'panel', i: n, j: 0, axis: 'x'});
-    pieces.push({kind: 'panel', i: n, j: HOME_CELLS, axis: 'x'}, {kind: 'panel', i: 0, j: n, axis: 'z'}, {kind: 'panel', i: HOME_CELLS, j: n, axis: 'z'});
-  }
-  return {...newHome('G-Town'), pieces};
+// fence is set here, on the record's own bounds. A bare version 1 record crashed the digger's look after HOME-GROUND-6
+// (night of 29 November).
+function fencedHome(newHome) {
+  const home = {...newHome('G-Town'), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+  const b = homeBounds(home);
+  for (let i = b.i0; i < b.i1; i++) for (const j of [b.j0, b.j1])
+    if (j !== b.j0 || i < 8 || i >= 12) home.pieces.push({kind: 'panel', i, j, axis: 'x'});
+  for (let j = b.j0; j < b.j1; j++) for (const i of [b.i0, b.i1]) home.pieces.push({kind: 'panel', i, j, axis: 'z'});
+  return home;
 }
 
 const NIGHT = Object.freeze({hemisphere: .22, sun: .09, environment: .14, fog: .07, sky: .06});

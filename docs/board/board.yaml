@@ -1092,19 +1092,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-12A
-    title: "The ground grows a strip at a time: marked, cleared with the digger, the fence moved out by hand"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-12A.md"
-
   - id: HOME-GROUND-12
     title: "Act 3 on his ground: The Deeds, the Tollkeeper's cabinet, Mrs Vane's bids, the neighbours' word and Walk the Bounds"
     owner: "codex"
@@ -1112,7 +1099,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["HOME-GROUND-12A"]
+    needs: []
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-12.md"

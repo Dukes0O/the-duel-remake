@@ -9,7 +9,7 @@ import {LAND} from '../../scablands-names.js';
 // north-west corner is 100 m west and 100 m south of Tin Town's centre, so the ground runs from 100 m to 60 m west of
 // the centre and from 100 m to 140 m south of it. It rises 0.5 m from its north edge to its south edge.
 export const HOME_CORNER = LAND.at('tin-town', -100, 100);
-export const HOME_SIZE = 40;   // metres on a side; later steps let it grow a strip at a time
+export const HOME_SIZE = 40;   // metres on a side; starting size; each home saves its grown bounds
 export const HOME_STEP = 2;    // metres: the grid that panels stand on
 export const HOME_CELLS = HOME_SIZE / HOME_STEP;
 
@@ -176,6 +176,9 @@ export const HOME_CUES = Object.freeze({
 
 // What he reads. Every line is a whole sentence.
 export const HOME_WORDS = Object.freeze({
+  growRubble: 'Hold Space to clear this patch of rubble. Tip the bucket before the next scoop.',
+  growRubbleAim: 'Aim at an uncleared patch in the marked strip. Walk the whole outer line first.',
+  growClearFirst: 'Clear this strip with the digger before moving the fence onto it.',
   filterPlan: 'Ask Auntie Solder about the Filter House first.',
   filterTank: 'Mark the Filter House within eight metres of a finished tank.',
   filterPipeReach: 'Six pipes reach eighteen metres. Mark the house closer to the tank and a finished hut, with an open way between their doors.',

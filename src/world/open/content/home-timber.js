@@ -1,5 +1,6 @@
+import {homeBounds} from './home-bounds.js';
 // HOME-GROUND-9. Only the player's Timber Road outing uses these places and numbers.
-import {HOME_CORNER, HOME_CROPS} from './home-ground.js';
+import {HOME_CORNER, HOME_CROPS, HOME_STEP} from './home-ground.js';
 import {makeRng} from '../../../rng.js';
 
 export const TIMBER = Object.freeze({
@@ -14,7 +15,7 @@ export const TIMBER = Object.freeze({
   arrival: Object.freeze({x: 6500, z: 222}),
   exit: Object.freeze({x: 6500, z: 245}),
   agnes: Object.freeze({x: 6496, z: 202}),
-  home: Object.freeze({x: HOME_CORNER.x + 20, z: HOME_CORNER.z - 8}),
+  home: Object.freeze(timberHome()),
   bend: Object.freeze({x: 5870, z: HOME_CORNER.z - 8}),
   events: Object.freeze(['clear', 'ambush', 'ford', 'trader', 'toll']),
   // Probability weights are drawn once per stretch. Combat still uses real shots and health.
@@ -160,4 +161,9 @@ export function sawpitSolids(heightAt) {
     ...forest.filter(row => row.kind !== 'grass-clump').map((row, n) => solid('forest/' + n, row.x, row.z,
       row.kind === 'wet-rock' ? row.scale : .25 * row.scale,
       row.kind === 'wet-rock' ? row.scale : .25 * row.scale, row.kind === 'wet-rock' ? 1.5 * row.scale : 8))];
+}
+
+export function timberHome(home) {
+  const b = homeBounds(home);
+  return {x: HOME_CORNER.x + (b.i0 + b.i1) * HOME_STEP / 2, z: HOME_CORNER.z + b.j0 * HOME_STEP - 8};
 }

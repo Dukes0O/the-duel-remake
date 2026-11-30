@@ -166,6 +166,10 @@ export function createHomeTimberLook(loadAsset) {
     get error() { return loadError; },
     update(world, here, seconds, shift) {
       const home = world.open?.parts.home, run = home?.timberRun;
+      if (run) posts.children.forEach((post, n) => {
+        const at = timberRoadPoint(n / 30, run.homeAt);
+        post.position.set(at.x + 5, scablandsSurfaceHeightAt(at.x + 5, at.z) + (shift?.(at.x + 5, at.z) ?? 0), at.z);
+      });
       const record = world.open?.world.open.home, returned = record?.apprentice?.outcome.returned;
       group.visible = !!run || !!returned || !!home?.apprenticeLoad?.cargo.length;
       if (!group.visible) return;

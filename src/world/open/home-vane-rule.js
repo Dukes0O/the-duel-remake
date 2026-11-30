@@ -1,5 +1,5 @@
 import {newVane, vaneStanding, vaneDiscount, VANE_WORDS as W} from './content/home-vane.js';
-import {HOME_CELLS} from './content/home-ground.js';
+import {homeBounds} from './content/home-bounds.js';
 import {gateOf, pieceInLand, groundPoint, newsBoardSpot} from './home-rule.js';
 import {LAND} from '../scablands-names.js';
 import {haulKnockKg} from '../jobs/steps/haul.js';
@@ -7,7 +7,7 @@ import {haulKnockKg} from '../jobs/steps/haul.js';
 export function vanePlace(home) {
   if (home.vane?.kiosk) return home.vane.kiosk;
   const gate = gateOf(home), at = gate ? pieceInLand(gate) : groundPoint(10, 0);
-  const centre = groundPoint(HOME_CELLS / 2, HOME_CELLS / 2);
+  const b = homeBounds(home), centre = groundPoint((b.i0 + b.i1) / 2, (b.j0 + b.j1) / 2);
   const dx = at.x - centre.x, dz = at.z - centre.z, length = Math.hypot(dx, dz) || 1;
   const normal = {x: dx / length, z: dz / length};
   return {x: at.x + normal.x * 8 + normal.z * 6, z: at.z + normal.z * 8 - normal.x * 6,
@@ -90,8 +90,9 @@ export function vanePeopleRows(world, view, rows) {
   });
   if (vaneStanding(home) && home.vane.closed == null) next.push({id: 'vane-attendant', figure: 'walker-3', position: {...at}, talk: 'home-vane/seller'});
   if (home.vane.note.posted === home.raids.sittings) {
-    const corners = [groundPoint(-2, -2), groundPoint(22, -2), groundPoint(22, 22), groundPoint(-2, 22),
-      groundPoint(-2, -2), LAND.at('tin-town', -30, 70), LAND.at('tin-town', -10, 40)];
+    const b = homeBounds(home);
+    const corners = [groundPoint(b.i0 - 2, b.j0 - 2), groundPoint(b.i1 + 2, b.j0 - 2), groundPoint(b.i1 + 2, b.j1 + 2), groundPoint(b.i0 - 2, b.j1 + 2),
+      groundPoint(b.i0 - 2, b.j0 - 2), LAND.at('tin-town', -30, 70), LAND.at('tin-town', -10, 40)];
     next.push({id: 'mr-crisp', figure: 'walker-3', talk: 'home-vane/crisp', vaneRoute: corners,
       routine: {day: {kind: 'post', at: townPlace(corners[0]), task: 'stand'}}});
   }
@@ -108,6 +109,6 @@ export function vaneTalk(id, world) {
 }
 
 export function vaneNoticeSpot(home) {
-  const at = newsBoardSpot(gateOf(home));
+  const at = newsBoardSpot(gateOf(home), home);
   return at && {x: at.x + Math.cos(at.yaw) * .9 + Math.sin(at.yaw), z: at.z - Math.sin(at.yaw) * .9 + Math.cos(at.yaw)};
 }

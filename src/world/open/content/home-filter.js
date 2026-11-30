@@ -1,3 +1,4 @@
+import {homePointInside} from './home-bounds.js';
 import {LAND} from '../../scablands-names.js';
 
 export const FILTER_CUES = Object.freeze({build: 'home.filter.build', sand: 'home.filter.sand', spill: 'home.filter.spill',
@@ -41,12 +42,12 @@ export function readableFilter(home) {
     [null, 'bottle', 'torn', 'forbid', 'standing'].includes(f.reason) && (f.invited === null) === (f.reason === null) &&
     ['plan', 'favour', 'lengths', 'salt', 'crank'].every(key => typeof f[key] === 'boolean') && (!f.plan || f.invited !== null) &&
     (['stack', 'bed', 'used'].includes(f.load) || f.load && Object.keys(f.load).length === 2 &&
-      ['i', 'j'].every(key => count(f.load[key]) && f.load[key] <= 20)) &&
+      homePointInside(home, f.load, true)) &&
     [null, 'shore', 'wash'].includes(f.source) && count(f.bags) && f.bags <= 4 && (f.bags === 0 || f.source !== null) &&
     Array.isArray(f.cargo) && f.cargo.length <= 2 && f.cargo.every(s => ['shore', 'wash'].includes(s)) && f.bags + f.cargo.length <= 4 &&
     count(f.shoreTaken) && count(f.cans) && f.cans <= 10 && count(f.pipe) && f.pipe <= 6 &&
     Array.isArray(f.route) && f.route.length <= 9 && f.route.every(p => p && Object.keys(p).length === 2 &&
-      ['i', 'j'].every(key => count(p[key]) && p[key] < 20)) &&
+      homePointInside(home, p)) &&
     ['pipeBegan', 'pipeDone', 'sandReady', 'skin', 'scraped'].every(key => moment(f[key])) && (!f.crank || f.salt) &&
     (f.pipeDone === null || f.pipe === 6) && (f.sandReady === null || f.bags === 4) &&
     (f.skin === null || f.bags === 4 && f.pipe === 6) && (f.scraped === null || f.skin !== null) &&
