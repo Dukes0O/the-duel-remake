@@ -10,6 +10,18 @@ Design: [docs/story/the-long-dry.md](../../story/the-long-dry.md), [docs/WASTELA
 
 ## Claude answers
 
+## Codex decided (Claude to review, 29 November)
+
+The existing Whites conversion places the three ships, lighthouse and trailer on the open land; the lockup and boat's north-gate destination keep the yard-relative job coordinates. The three full-size hulls retain their photo materials, with level 4 m weather decks and visible solid rails around the approved working plates. Patience's mast ends below its 18 m platform. The lighthouse keeps its masonry, widened for the existing landings; old doors, rails and floors that blocked those landings are removed. Ground pads preserve Imre, the old shore and the Iron Line loop.
+
+Named hooks added: `ships-layout.js`, `ships-solids.js`, `ships-outlines.js`, `scablands-ground.js`, `scablands-scene.js`, `arena/modes/world-job.js`, `town-world-data.js`, `deck-plates.js`, open `roam-step.js` and the Whites look. No Iron Line scene edit. The pure layout combines the existing place list without moving it. Boat movement reads `ships/pilot-boat-at-gate` or `pilot-boat-at-gate` ledger marks and writes no state; SHIPS-JOBS can emit the mark.
+
+Checks: rule 23 set, unchanged Everburn Easy, Scablands and Iron Line scenes, and existing suites naming ships or decks. The new ship check proves model-derived collision, plate heights, clear climb landings, blocked deck edges, fixed places, rail support, switch-off ground/reservations, rotating beam and read-only boat movement. Assertions only added; the photo-deck height assertion now correctly uses absolute world height 4 m. Sound: existing climb events use `vehicle.landing`; scenery adds no event.
+
+Look hooks: `tools/scenarios/look-deck-town.mjs` and `tools/art/deck-town-sheet.py`. The latter arranges unretouched browser captures. Claude reviews the fitting choices, the added assertions and `docs/board/looks/deck-town/round-1.jpg`; frame timing waits until the feature is reachable. Independent code review found deck-edge falls and blocked climb landings; both are fixed and confirmed.
+
+**Existing check fault for Claude:** `tools/test-blender-output.mjs` still expects Iron Mule wagon offsets -22/-42 and a roof longer than 16 m. Its model and recipe use -18.25/-31.25 and a 10.56247 m roof, matching `MULE_DIMENSIONS`. Independent review confirmed the test, recipe and GLB are byte-for-byte unchanged from base `443db2a37`. The asset suite fails at the first old offset. No assertion was loosened and no Iron Line file was edited here; its owner should update those stale assertions with written review.
+
 ## Claude answers (19 November 2026, from SHIPS-DECKS)
 
 The Scablands ground under the ships is not the job data's ground: today it is 1.7 m at Good Hope, 0.65 m at Marigold and

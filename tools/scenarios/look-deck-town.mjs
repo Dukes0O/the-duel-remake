@@ -38,7 +38,7 @@ export async function run(context) {
     marigold: view(SHIPS[1], [40, 9, 40], [0, 5, 0]),
     patience: view(SHIPS[2], [-45, 16, -55], [0, 7, 0]),
     lighthouse: view(SHIPS_LIGHTHOUSE, [30, 4, 48], [0, 13, 0]),
-    'lamp-room': view(SHIPS_LIGHTHOUSE, [1, 25.6, 1], [0, 26, -2]),
+    'lamp-room': view(SHIPS_LIGHTHOUSE, [2.5, 25.6, 1], [0, 26, 0]),
     'pilot-boat': view(SHIPS_BOAT_START, [-13, 3, 15], [0, 2.4, 0]),
     lockup: view(SHIPS_LOCKUP, [-5, 2, -8], [0, 1.7, .4]),
   };
@@ -47,10 +47,15 @@ export async function run(context) {
       const select = document.querySelector('#graphics-quality'); select.value = value;
       select.dispatchEvent(new Event('change', {bubbles: true}));
     }, quality));
+    // High recompiles its drawing pipeline. RAF callbacks keep running while
+    // that happens, but the canvas still holds the previous Performance view.
+    await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.ambientShading === '${quality === 'high'}' && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`,
+      quality + ' drawing ready', 120000);
     for (const [name, shot] of Object.entries(shots)) {
       await context.evaluate(look('place', shot, BRAND_RULE.duskSeconds));
       await context.evaluate('window.__qaApp.advance(.5)');
       await context.evaluate(look('place', shot, BRAND_RULE.duskSeconds));
+      await context.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
       await context.screenshot(name + '-' + quality); report.pictures.push(name + '-' + quality);
     }
   }

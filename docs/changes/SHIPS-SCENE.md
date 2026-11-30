@@ -1,0 +1,14 @@
+# SHIPS-SCENE
+- Game code checked at `0b7a83b16`; later changes are capture timing, sheet recipe and handoff docs only. Branch `codex/ships-scene`; no push, merge or release.
+- Added the three fitted ships, working deck rails and ladders, lighthouse and turning beam, pilot boat relocation and barred Dome lockup behind `deck-town` (`dev`).
+- Model-derived solids and level plates share placements; ground pads preserve Imre, the old shore and Iron Line support. Drawing writes no state; no save, pay, dependency or year logic.
+- Rule 23: 13/14 suites passed across the original run and its three unrun suites. Core, replay guards and all scene/job checks passed; unchanged asset-check failure below.
+- Ships passed (26,134 outline cells, 7 plates); town jobs 29 tests; world signatures 65 checks across 32 events unchanged. Everburn Easy passed: nine jobs, all gas roads and battle 10/10 (77 min).
+- Existing failure: Blender-output's Mule roof assertion expects -22; base asset uses -18.25. Review proved test, recipe and GLB unchanged from `443db2a37`; details and further stale assertions are on the card.
+- `npm run build` passed; existing chunk-size/dynamic-import warnings. Board: 568 checks passed. Repository hygiene passed; sizes advisory.
+- Final `look-deck-town` passed, memory-only, private port 20539: 18 images, zero warnings/errors. Earlier captures fixed beam sampling and High shader readiness; one run stopped for shared-job admission.
+- Sheet: `docs/board/looks/deck-town/round-1.jpg` (425,310 bytes); Claude owes art/fitting verdict and hand drive. No frame timing while unreachable.
+- Independent review confirmed deck-edge and climb-landing fixes. Added edge-sweep and landing-clearance assertions; corrected the new photo-deck assertion to absolute world height 4 m; none loosened.
+- Race fingerprints unchanged (306 replay checks; 12 combat replay checks). Existing sound cue: `vehicle.landing`; scenery adds no event.
+- **Removed:** obstructing fitted doors, floors, vents and mast tips; temporary question note folded into current docs/card. Old Whites hulls remain for switch-off behavior; SHIPS-FINISH removes that path at full switch-on.
+- Board and Cockpit T-087 are In Review, waiting on Claude. Unrelated Cockpit status preserved; raw QA/build output recycled after inspection.
