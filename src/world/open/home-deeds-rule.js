@@ -12,7 +12,7 @@ const set = (home, side, fields) => ({...home, deeds: {...home.deeds,
 const holds = r => ['player', 'neighbour'].includes(r.holder);
 export function deedGateSide(home) {
   const gate = gateOf(home), b = homeBounds(home);
-  return gate ? gate.axis === 'x' ? gate.j === b.j0 ? 'north' : 'south' : gate.i === b.i0 ? 'west' : 'east' : null;
+  return gate ? gate.axis === 'x' ? gate.j <= b.j0 ? 'north' : 'south' : gate.i <= b.i0 ? 'west' : 'east' : null;
 }
 export const deedToll = home => home.deeds?.[deedGateSide(home)]?.holder === 'vane' ? 1 : 0;
 export function deedCabinet(home) {

@@ -3407,6 +3407,14 @@ const memory = values => {
     equal(homeOrderPay(toll, {pays: 8}, world), 7, 'each order loses one scrap on the gate side');
     equal(homeOrderPay(toll, {pays: 1}, world), 0, 'the toll cannot make an order pay negative');
   }
+  for (const [side, opposite] of [['north', 'south'], ['west', 'east']]) {
+    const gate = side === 'north' ? {kind: 'gate', axis: 'x', i: 8, j: -3} : {kind: 'gate', axis: 'z', i: -3, j: 8};
+    const moving = {...h, pieces: [gate], growth: {done: 0, job: {side}},
+      deeds: {...h.deeds, [opposite]: {...h.deeds[opposite], holder: 'vane', word: false}}};
+    equal(deedToll(moving), 0, 'moving a ' + side + ' gate onto an unfinished strip never charges the opposite side toll');
+    const vaneSide = {...moving, deeds: {...moving.deeds, [side]: {...moving.deeds[side], holder: 'vane', word: false}}};
+    equal(deedToll(vaneSide), 1, 'the moved ' + side + ' gate still uses its own deed');
+  }
   const order = {...lost, pieces: [{kind: 'gate', axis: 'z', i: 20, j: 8}], eggs: 2,
     orders: [{from: 'dot', wants: 'eggs', count: 2, pays: 8, word: false},
       {from: 'marigold', wants: 'scrap', count: 1, pays: 2, word: false},
