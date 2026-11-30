@@ -42,6 +42,27 @@ etc... the kind of things an 11 yo boy loves and finds funny."
   perfect way to show the guy flying into the darkness and explode into a series of fireworks", and "maybe not all of
   them explode. some might just go flying. others might explode." Card RACE-RAIDERS-FLY.
 
+## A mission board in Tin Town, and a tunnel under an enemy's wall (Kyle, 29 November 2026)
+
+Kyle: "maybe one mission could include clandestinely using the boring machine to bore under an adversary's wall into
+their base and we could create a secret way in where we could walk around, explore, buy things, see people, talk to
+people, avoid detection, be detected, steal things, including fireworks or ammunition and weapons. we could sabotage
+buildings by setting charges and exploding them, then quickly returning back through the bored tunnel to our vehicles to
+rush to safety, then we'd be chased and have to engage out in the scablands. The tunnel would have to have a shed or
+building or door that would hide it, but initially, the boring machine must be transported and hidden somehow, maybe in a
+building that needs to first be built. we'd need to have a scout find a few places to choose from, and destinations to
+get to. this would probably be later in the story. I think missions would need to be offered on a mission board that he
+could check on. Kind of like a board somewhere in Tin Town that would give ideas of what he could do, the value and
+potential of what the reward is. They wouldn't all be opening up at once either. there'd need to be progressive reveal."
+
+- **The mission board** (card STORY-MISSION-BOARD, Claude designs it first): one board in Tin Town that shows what he
+  could do next, what each is worth and what it might win, a few at a time, more as the story and his ground allow.
+- **Under the wall** (card STORY-TUNNEL-RAID, later in the story): a scout finds places to choose from; a shed is built
+  to hide the boring machine, which has to be hauled there unseen; he bores under an enemy's wall and comes up inside
+  behind a door that hides the tunnel; inside he walks, looks, talks, buys, sneaks or is caught, steals fireworks,
+  ammunition and weapons, and sets charges; then back through the tunnel to the vehicles, and a chase and a fight out in
+  the Scablands.
+
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs
 

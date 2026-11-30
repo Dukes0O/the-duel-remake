@@ -1116,6 +1116,24 @@ tasks:
     locks: ["raiders"]
     details: "docs/board/cards/RACE-RAIDERS-FLY.md"
 
+  - id: STORY-MISSION-BOARD
+    title: "A mission board in Tin Town: what he could do, what it is worth, a few at a time (Kyle, 29 November)"
+    owner: "claude"
+    lane: "DESIGN"
+    size: "M"
+    status: "ready"
+    needs: []
+    details: "docs/board/cards/STORY-MISSION-BOARD.md"
+
+  - id: STORY-TUNNEL-RAID
+    title: "Under the wall: bore into an enemy's base, sneak, steal, set charges, and run (Kyle, 29 November; later in the story)"
+    owner: "claude"
+    lane: "DESIGN"
+    size: "L"
+    status: "backlog"
+    needs: ["STORY-MISSION-BOARD"]
+    details: "docs/board/cards/STORY-TUNNEL-RAID.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

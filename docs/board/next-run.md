@@ -20,7 +20,8 @@ jobs on Home Ground (Claude designs both tonight) after 13B.
 **Claude, every check-in:** judge each lane by its log's last line; merge what is finished with the merge's checks plus
 `test-feature-flags`, `test-preview-launcher`, `test-review-evidence` where a switch or a sheet is added; answer
 questions on the card; start the next card in a freed lane while the disk stays above 20 GB. Between check-ins: write
-the cards above; once PREVIEW-STORY-START is merged, drive Home Ground's chapters 11 to 13 by hand with
+the cards above, then the mission board's design (STORY-MISSION-BOARD, Kyle's word of 29 November; the tunnel raid's
+design follows it another day); once PREVIEW-STORY-START is merged, drive Home Ground's chapters 11 to 13 by hand with
 `tools/hand-drive.mjs`, then Night 1 once it is merged, and card what the drives find.
 
 **The night check, 04:00:** full (shared files changed). No heavy job, merge test or drive from 03:45 to 06:30; Codex's
