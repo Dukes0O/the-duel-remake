@@ -1,3 +1,12 @@
 # RACE-RAIDERS-DOWN
 - Reproduced before code, headless Duel seed 1989, Pacific Canyon Wasteland, memory only: a car starting at 60 km/h passed within 1.694 m of a camp raider; he stayed standing at 70 health.
 - One direct RPG reduced health to 0 and knocked him down; after three seconds he stood up at 70 health.
+- Change: swept player car contact at 25 km/h or more and zero-health weapon defeats leave race campers out; slower strikes recover. No added car wear.
+- Scope: Ambush Alley, Home Ground raids and world jobs retain their own rules; no shared core file or save format changed.
+- Presentation: simulation-owned directional fall, existing held knockdown pose, dust only; `raider.down` reuses `night.ash-man.down` under the Wasteland switch.
+- Independent review found blast direction and cleared-camp warnings; both fixed, reproduced and confirmed by the reviewer. No remaining required issues.
+- Assertions: race recovery expectations replaced with permanent defeat; isolated one attribution target and retained real slow-strike recovery, score, XP and settlement amounts. Claude review requested on card.
+- Focused checks on `ddb06ea3b`: eight new headless tests, ten attribution tests; 30/60/144 Hz outcomes agree. Headless scene update leaves raids unchanged and draws dust without fire/debris.
+- Combat balance `--check`: PASS on the working implementation before the review's radial-blast/warning fixes; those fixes passed focused checks.
+- Lane tier, remaining named suites and build: running; final results follow before handoff.
+- **Removed:** automatic three-second recovery for defeated race campers; other modes and slow-strike recovery retained. No feature switch added for this released-feature fault.

@@ -44,3 +44,12 @@ about 60 km/h, and fire one rocket at a raider; write what happens in the change
   reason each; Claude reviews it) and `npm run build`. One independent review.
 
 ## Claude answers
+
+## Assertion review requested at handoff
+
+`test-raiders.mjs` and `test-fuel-car-attribution.mjs` now require defeated race campers to stay down instead of recover.
+The attribution fixture isolates one real seeded camper so a later rocket passing through him cannot credit another
+camper behind him. Its car-first recovery case uses a real slow car strike. Score, XP, settlement and duplicate-award
+assertions retain their amounts; no tolerance is loosened. `test-race-raiders-down.mjs` adds the card's headless checks.
+`test-p4-audio.mjs` excludes only the new `raider.down` alias from its historical projection and checks that alias
+against the existing person-knockdown cue. Both historical hashes are unchanged.
