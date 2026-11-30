@@ -1,0 +1,15 @@
+# HOME-GROUND-12
+- Built the Tollkeeper, four physical deed slots, earlier and fresh neighbour words, bids, purchases, seeded bounds and bad-deed recovery.
+- Gate-side losses reduce each filled order by one scrap; all settled sides bring the third letter. Existing ground and goods stay owned.
+- Version 20 preserves versions 1 to 19 and uses the existing verified backup before enabled upgrades; saves in checks were memory-only.
+- Registered all seven cues behind `home-ground`; no shared core file changed.
+- Independent review: the moved-gate toll fault was fixed in `35139e53c`, and the open-waste price exception confirmed in `b88fe0377`. No remaining save or code findings.
+- Guards: 10/10 suites passed; Home Ground 6,627 assertions (final changed-file run: 6,632, including gate and price regressions), hens 1,258, core 804, audio, backup and open-roam start passed.
+- Lane tier started on `8da58bfc0`: 158/158 passed with `--jobs 2`; changed-file follow-up through `b88fe0377`: 30/30 passed. Final board and repository checks: 2/2 passed.
+- All 42 suites naming the ledger, open-land people or order rule passed: 34 in the lane and eight further suites on `35139e53c`.
+- Production build on `b88fe0377`: passed via `npm.cmd run build -- --configLoader=runner --outDir=.qa-dist/home-ground-12-build`; output recycled. No browser scenario or frame check requested.
+- Assertions: corrected this card's new open-waste expectation to the explicit 120-scrap sale and separately proved the 121-scrap neighbour outbid. No pre-card assertion or tolerance changed; Claude's written review is due on the card.
+- Fingerprints: race replays 306 checks across 34 cases, combat replays 12 across four encounters, world composition 65 across 32 events passed unchanged.
+- Current design and cue mapping are in HOME_GROUND section 16; measured directions and prices are in the card's questions file.
+- **Removed:** nothing replaced; this extends Steps 11B and 12A behind `home-ground`. This card's build and QA logs were recycled; no evidence retained.
+- Deferred by the lane picker to night only: `test-convoy-tanker-art`, `test-first-person-polish`, `test-old-smoke`.
