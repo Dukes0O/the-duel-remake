@@ -7,6 +7,13 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+RAIDER-FIREWORKS-2, 30 November: share a fixed point pool across shells instead of reserving a sparse batch for
+all 32 burst slots. More heads and trailing samples can fit the same 768-point ceiling in one draw. Use a burst's
+existing identity for shape selection: a flight can leave the active list in the same step as its last shell, so a
+renderer-history cache can miss that shell and draw a replay differently. A light at a 35 m apex needs enough range
+and intensity to reach the ground; increasing star brightness alone cannot light cars. Keep the original camera
+and ages beside the new captures, and label close-view clipping rather than hiding it by reframing only the new shot.
+
 STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
 Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
 Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.

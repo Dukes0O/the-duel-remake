@@ -223,6 +223,9 @@ test('round two shares the old 768-point ceiling at eight cars and only draws fr
   duel.startCampaign({mode: 'wasteland', startStage: 0, opponentCount: 7, discoveredGate: true});
   const state = duel.state;
   state.status = 'racing';
+  // The campaign caps its field at three rivals. Saturate the drawing fixture
+  // with seven distinct car records without changing that game rule.
+  state.opponents = Array.from({length: 7}, (_, index) => ({...state.opponents[index % state.opponents.length], id: `view-car-${index}`}));
   assert.equal(state.opponents.length, 7);
   const actor = state.raids.zones[2].raiders[1];
   const flight = launchRaider(duel, actor);
