@@ -93,6 +93,7 @@ for (const route of ['east', 'wash', 'boneyard']) {
 const gift = tellNight1({route: 'boneyard', dot: 'give-dot'}); assert.equal(gift.pot.lumps, 5); assert.equal(gift.ledger.words.dot, 'Friendly'); assert.equal(gift.ledger.roadWord, 1); assert.equal(gift.ledger.words['auntie-solder'], 'Friendly');
 const promise = tellNight1({route: 'boneyard', dot: 'promise-dot'}); assert.equal(promise.ledger.obligations[0].due, 4); assert.equal(promise.ledger.obligations[0].text, 'You promised Dot an ember by the fourth night.');
 assert(tellNight1({route: 'boneyard'}).ledger.marks.includes('passed-dot-oven'));
+assert.equal(coolNight1Pot(freshNight1Pot(), {}, 900).pot.lumps, 0, "six lumps share the original pot's fifteen-minute cold budget");
 const lump = coolNight1Pot({...freshNight1Pot(), ember: .01}, {kmh: 0}, 1); assert.equal(lump.pot.lumps, 5); assert(lump.pot.ember > 99);
 const step = night1Job(1).steps.find(s => s.id === 'wash-road'), brazier = step.braziers[1];
 const scooped = stepNight1Drive(step, {pot: {...freshNight1Pot(), lumps: 2, ember: 5}}, {carPosition: brazier.position, speedKmh: 0}, 3);

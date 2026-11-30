@@ -7,7 +7,9 @@ export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [],
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(EMBER_RULE, {...input, dt});
-  let heat = pot.ember - loss.total - (input.ashLoss ?? 0);
+  // emberLoss measures the whole original pot (100 units). Each of six
+  // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
+  let heat = pot.ember - loss.total * 6 - (input.ashLoss ?? 0);
   const events = [];
   while (heat <= 0 && pot.lumps > 0) {
     pot.lumps--;
