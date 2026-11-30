@@ -216,3 +216,54 @@ test('30, 60 and 144 Hz agree on night arc, shells and falling stars at the same
   }
   for (const pose of poses.slice(1)) pose.forEach((value, n) => assert.ok(Math.abs(value - poses[0][n]) < 1e-8));
 });
+
+
+test('round two shares the old 768-point ceiling at eight cars and only draws from state', () => {
+  const duel = new Duel({seed: 1989});
+  duel.startCampaign({mode: 'wasteland', startStage: 0, opponentCount: 7, discoveredGate: true});
+  const state = duel.state;
+  state.status = 'racing';
+  // The campaign caps its field at three rivals. Saturate the drawing fixture
+  // with seven distinct car records without changing that game rule.
+  state.opponents = Array.from({length: 7}, (_, index) => ({...state.opponents[index % state.opponents.length], id: `view-car-${index}`}));
+  assert.equal(state.opponents.length, 7);
+  const actor = state.raids.zones[2].raiders[1];
+  const flight = launchRaider(duel, actor);
+  assert.ok(flight.fireworks);
+  stepRaiderFlights(duel, 1.64);
+  const shell = state.combat.bursts.find(b => b.kind === 'raider-fireworks');
+  const scene = createCombatScene(undefined, {loadFighterAsset: () => new Promise(() => {})});
+  const fresh = createCombatScene(undefined, {loadFighterAsset: () => new Promise(() => {})});
+  const stars = scene.group.getObjectByName('raider-firework-stars');
+  assert.equal(stars.geometry.attributes.position.count, 768, 'same reserved point budget as round one');
+  const shapes = [];
+  for (const id of [3, 4, 5]) {
+    state.combat.bursts = [{...shell, id}];
+    const before = JSON.stringify(state.combat);
+    scene.update(duel);
+    const first = Array.from(stars.geometry.attributes.position.array);
+    assert.ok(stars.geometry.drawRange.count > 24, 'one shell has more drawn stars than round one');
+    scene.update(duel);
+    fresh.update(duel);
+    assert.deepEqual(Array.from(stars.geometry.attributes.position.array), first, 'held drawing is stable');
+    assert.deepEqual(Array.from(fresh.group.getObjectByName('raider-firework-stars').geometry.attributes.position.array), first,
+      'a fresh renderer draws the same shell without flight history');
+    assert.equal(JSON.stringify(state.combat), before, 'drawing never writes simulation effects or score');
+    shapes.push(first);
+  }
+  assert.notDeepEqual(shapes[0], shapes[1]);
+  assert.notDeepEqual(shapes[1], shapes[2]);
+  const light = scene.group.getObjectByName('raider-firework-light');
+  assert.ok(light.intensity > 1000 && light.distance > 60, 'the flash reaches ground below the night apex');
+  for (const count of [4, 8, 32]) {
+    state.combat.bursts = Array.from({length: count}, (_, id) => ({...shell, id}));
+    scene.update(duel);
+    assert.ok(stars.geometry.drawRange.count <= 768, 'crowded shells share the fixed ceiling');
+    assert.ok(Array.from(stars.geometry.attributes.position.array).every(Number.isFinite));
+  }
+  state.combat.bursts = [];
+  scene.update(duel);
+  assert.equal(stars.visible, false);
+  assert.equal(light.intensity, 0);
+  scene.dispose(); fresh.dispose();
+});

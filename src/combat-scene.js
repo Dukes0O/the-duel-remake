@@ -467,26 +467,30 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       return m;
     });
     group.add(g);
-    const starGeometry = new THREE.BufferGeometry();
-    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
-    starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
-    const starMaterial = new THREE.PointsMaterial({size: .8, vertexColors: true, map: flightGlow,
-      transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending});
-    const stars = new THREE.Points(starGeometry, starMaterial);
-    stars.name = 'raider-firework-stars';
-    stars.frustumCulled = false;
-    stars.visible = false;
-    g.add(stars);
     const puff = new THREE.Sprite(new THREE.SpriteMaterial({color: 0x9b9286, map: flightGlow,
       transparent: true, depthWrite: false, opacity: 0}));
     puff.name = 'raider-flight-smoke';
     puff.visible = false;
     g.add(puff);
     return {
-      g,flame,smoke,wave,saucer,shards,stars,puff
+      g,flame,smoke,wave,saucer,shards,puff
     };
   });
-  const fireworkLight = new THREE.PointLight(0xffd28a, 0, 38, 2);
+  // Round 1 reserved 32 x 24 points. Share the same 768 points so a shell
+  // can have 64 heads and two trailing samples, in one draw at eight cars too.
+  const starBudget = 32 * 24;
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(starBudget * 3), 3));
+  starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(starBudget * 3), 3));
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({size: 1.2,
+    vertexColors: true, map: flightGlow, transparent: true, depthWrite: false,
+    toneMapped: false, blending: THREE.AdditiveBlending}));
+  stars.name = 'raider-firework-stars';
+  stars.frustumCulled = false;
+  stars.visible = false;
+  group.add(stars);
+  const fireworkLight = new THREE.PointLight(0xffd28a, 0, 110, 2);
+  fireworkLight.name = 'raider-firework-light';
   group.add(fireworkLight);
   const starColour = new THREE.Color();
   const armorGeometry=new THREE.BoxGeometry(1,1,1);
@@ -874,29 +878,55 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       chargeLamp.visible = Math.floor((s.stageTimeSec || 0) * 10) % 2 === 0;
     }
     fireworkLight.intensity = 0;
+    let shellCount = 0;
+    for (let i = 0; i < Math.min(c.bursts.length, bursts.length); i++) {
+      if (c.bursts[i].kind === 'raider-fireworks') shellCount++;
+    }
+    const headsPerShell = Math.min(64, Math.floor(starBudget / Math.max(1, shellCount) / 3));
+    let starCount = 0;
+    const positions = starGeometry.attributes.position, colours = starGeometry.attributes.color;
     bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards,stars,puff
+      g,flame,smoke,wave,saucer,shards,puff
     },i)=>{
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
-      stars.visible = b.kind === 'raider-fireworks';
+      const firework = b.kind === 'raider-fireworks';
       puff.visible = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
-      if (stars.visible) {
+      if (firework) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
         for (const shard of shards) shard.visible = false;
-        const positions = stars.geometry.attributes.position, colours = stars.geometry.attributes.color;
-        b.stars.forEach((star, index) => {
-          positions.setXYZ(index, star.x, star.y, star.z);
-          starColour.setHex(star.colour).multiplyScalar(star.fade);
-          colours.setXYZ(index, starColour.r, starColour.g, starColour.b);
-        });
-        positions.needsUpdate = colours.needsUpdate = true;
-        stars.material.opacity = b.stars[0]?.fade ?? 0;
-        const intensity = (b.stars[0]?.fade ?? 0) * 35;
+        // Cycle peony, gold willow, then crackling ring by existing burst ID. The simulation's
+        // seed samples supply variation; the analytical drawing is repeatable.
+        const shape = b.id % 3;
+        const fade = Math.max(0, 1 - b.age / 1.4);
+        for (let head = 0; head < headsPerShell; head++) {
+          const seed = b.stars[head % b.stars.length];
+          const up = shape === 2 ? Math.sin(head * 2.39996) * .08 : 1 - 2 * (head + .5) / headsPerShell;
+          const angle = shape === 2 ? head * Math.PI * 2 / headsPerShell : head * 2.39996;
+          const horizontal = Math.sqrt(1 - up * up);
+          const speed = 3 * Math.hypot(seed.vx, seed.vy, seed.vz);
+          const colour = shape === 1 ? 0xffbd49 : shape === 2
+            ? (head % 3 ? 0xff432b : 0xffd778) : (head % 4 ? 0x58ff85 : 0x8daaff);
+          for (let trail = 0; trail < 3; trail++) {
+            const age = Math.max(0, b.age - trail * (shape === 1 ? .085 : .035));
+            // Drag and gravity pull the willow down while its older sparks trace the branches.
+            const travel = shape === 1 ? (1 - Math.exp(-age * 1.3)) / 1.3 : age;
+            const radius = speed * travel;
+            positions.setXYZ(starCount, g.position.x + Math.sin(angle) * horizontal * radius,
+              g.position.y + up * radius - (shape === 1 ? 13 : 3) * age * age,
+              g.position.z + Math.cos(angle) * horizontal * radius);
+            const crackle = shape === 2 && b.age > .22
+              ? .45 + .55 * Math.max(0, Math.sin(b.age * 95 + head * 17)) : 1;
+            starColour.setHex(colour).multiplyScalar(fade * crackle * (trail ? .5 / trail : 1.8));
+            colours.setXYZ(starCount++, starColour.r, starColour.g, starColour.b);
+          }
+        }
+        const intensity = 14000 * Math.max(0, 1 - b.age / .65) ** 2;
         if (intensity > fireworkLight.intensity) {
           fireworkLight.intensity = intensity;
+          fireworkLight.color.setHex(shape === 1 ? 0xffcc80 : shape === 2 ? 0xff9870 : 0xb2ffc5);
           fireworkLight.position.copy(g.position);
         }
         return;
@@ -905,9 +935,10 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        puff.material.opacity = .45 * Math.max(0, 1 - b.age / 1.4);
+        puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
         puff.position.y = .2 + b.age * .5;
-        puff.scale.setScalar(1 + b.age * 3);
+        if (b.kind === 'raider-smoke') puff.scale.set(2 + b.age * 3, 6 + b.age * 4, 1);
+        else puff.scale.setScalar(1 + b.age * 3);
         for (const shard of shards) shard.visible = false;
         return;
       }
@@ -932,6 +963,9 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
         m.rotation.set(b.age*5+j,b.age*3,0);
       });
     });
+    stars.visible = starCount > 0;
+    starGeometry.setDrawRange(0, starCount);
+    positions.needsUpdate = colours.needsUpdate = true;
   }
   return {
     group,
@@ -941,7 +975,9 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     prepareSmokeCamera,
     dispose(){
       flightGlow.dispose();
-      for (const {stars, puff} of bursts) { stars.geometry.dispose(); stars.material.dispose(); puff.material.dispose(); }
+      starGeometry.dispose();
+      stars.material.dispose();
+      for (const {puff} of bursts) puff.material.dispose();
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();
