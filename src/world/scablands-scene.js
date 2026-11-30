@@ -1017,7 +1017,19 @@ export function createScablandsScene(course,options={}){
         group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet):group.userData.drawnFeet.shift(x,z,support,airborneFeet);
       carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
-      storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, drawnShift);
+      const storyShift = (x,z,support,air,object) => {
+        if(worldJob?.night1 && object?.name==='story-person-clinker') {
+          const deck=crossings.made.find(item=>item.crossing.id==='girder-bridge')?.mesh;
+          if(deck) {
+            const matrix=deck.matrixWorld.elements, dx=x-deck.position.x, dz=z-deck.position.z;
+            const y=deck.position.y-(matrix[4]*dx+matrix[6]*dz)/matrix[5];
+            const local=deck.worldToLocal(new THREE.Vector3(x,y,z));
+            if(Math.abs(local.x)<7.5 && Math.abs(local.z)<88) return y-support+.02;
+          }
+        }
+        return drawnShift(x,z,support,air,object);
+      };
+      storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, storyShift, worldJob?.night1 ? here : null);
       if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift);}
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, course); group.add(night1.group); }

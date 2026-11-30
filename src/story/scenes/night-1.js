@@ -17,7 +17,7 @@ export const NIGHT_1_MARKS = Object.freeze({
   'know-wash': 'You know the Wash.',
   'dot-oven-lit': "You lit Dot's oven.",
   'passed-dot-oven': "You drove past Dot's cold oven.",
-  'held-town-gate': 'Tin Town saw you hold the gate',
+  'held-town-gate': 'Tin Town saw you hold the gate.',
   'night-1-car-at-dawn': 'Your car will be towed in at dawn.',
 });
 export const NIGHT_1_SCENES = {

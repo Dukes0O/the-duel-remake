@@ -1,28 +1,66 @@
 // Read-only dressing for Carry it in, using the game's diner and pot assets.
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createTownOutpostsScene} from '../town/view/town-outposts-scene.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
-import {scablandsActorFeet, scablandsSurfaceHeightAt} from './scablands-ground.js';
-import {createLoosePot} from './ember-pot.js';
+import {createFlameMaterial, createScrapWear} from './scrap-look.js';
+import {createSmokeColumn} from './smoke-column.js';
+import {disposeFigureAsset} from '../rigged-fighter.js';
 import {NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
 export function createNight1Look(loadAsset, course) {
   const group = new THREE.Group(); group.name = 'Carry it in';
   const diner = createTownOutpostsScene({outposts: [{...NIGHT_1_DINER, people: [], animals: []}], loadAsset});
   group.add(diner.group);
-  const pot = createLoosePot(); group.add(pot);
-  const iron = new THREE.MeshStandardMaterial({color: 0x60574e, roughness: .8, metalness: .6});
+  let disposed = false, ovenAsset, ovenModel;
+  group.userData.assetStatus = 'loading';
+  const oven = new THREE.Group(); oven.name = "Dot's brick bread oven";
+  const at = sites.oven.position;
+  oven.position.set(at.x, at.y, at.z);
+  group.add(oven);
+  group.userData.ready = Promise.resolve().then(() => loadAsset('/assets/models/wasteland/night-1/oven.glb')).then(asset => {
+    if (disposed) { disposeFigureAsset(asset); return; }
+    ovenAsset = asset;
+    const model = ovenModel = asset.scene.clone(true);
+    model.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
+    oven.add(model);
+    group.userData.assetStatus = 'ready';
+  }).catch(error => { group.userData.loadError = String(error.message || error); });
   const red = new THREE.MeshStandardMaterial({color: 0xf4883b, emissive: 0xe84611, emissiveIntensity: 2});
-  const tongs = new THREE.Group(); group.add(tongs);
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .6, 6), iron);
-    arm.rotation.z = side * .09; arm.position.x = side * .03; tongs.add(arm);
+  const coal = new THREE.Mesh(new THREE.DodecahedronGeometry(.075), red);
+  const ovenGlow = new THREE.PointLight(0xff9a43, 0, 7); oven.add(ovenGlow);
+  ovenGlow.position.set(0, .88, -.72);
+  const fire = new THREE.Group(); fire.name = 'Fire in the oven mouth'; oven.add(fire);
+  const flameMaterial = createFlameMaterial();
+  for (let i = 0; i < 3; i++) {
+    const tongue = new THREE.Mesh(new THREE.PlaneGeometry(.25, .4), flameMaterial);
+    tongue.position.set((i - 1) * .17, .83, -.59); fire.add(tongue);
   }
-  const coal = new THREE.Mesh(new THREE.DodecahedronGeometry(.075), red); coal.position.y = -.3; tongs.add(coal);
-  const ovenGlow = new THREE.PointLight(0xff9a43, 0, 9); group.add(ovenGlow);
-  ovenGlow.position.set(sites.oven.position.x, sites.oven.position.y + .7, sites.oven.position.z);
-  const ovenCoal = coal.clone(); ovenCoal.position.copy(ovenGlow.position); group.add(ovenCoal);
-  const pie = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .06, 16), new THREE.MeshStandardMaterial({color: 0x9d6c32, roughness: .9}));
-  pie.name = "Dot's pie"; group.add(pie);
+  const smoke = createSmokeColumn({height: 3.2, foot: .23, top: 1.2, lean: .12, strength: .48});
+  smoke.name = 'Smoke from the oven chimney'; smoke.position.set(0, 2.1, .56); oven.add(smoke);
+  const pie = new THREE.Group(); pie.name = "Dot's pie on the sill"; oven.add(pie);
+  pie.position.set(.40, .59, -.76);
+  const tin = new THREE.MeshStandardMaterial({color: 0x59534c, metalness: .7, roughness: .7});
+  const pastry = new THREE.MeshStandardMaterial({color: 0xc38b43, roughness: .97});
+  const wear = createScrapWear({dust: 0x77431d, dustTop: .08, paint: .6}); wear.apply(pastry);
+  const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.18, 0], [.22, .055], [.225, .065]]
+    .map(([x, y]) => new THREE.Vector2(x, y)), 32), tin); pie.add(dish);
+  const crust = new THREE.Mesh(new THREE.SphereGeometry(.21, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), pastry);
+  crust.scale.y = .32; crust.position.y = .055; pie.add(crust);
+  for (let i = 0; i < 28; i++) {
+    const crimp = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 4), pastry), angle = i * Math.PI * 2 / 28;
+    crimp.scale.set(1, .55, 1.3); crimp.position.set(Math.cos(angle) * .21, .058, Math.sin(angle) * .21); pie.add(crimp);
+  }
+  for (let i = -1; i <= 1; i++) {
+    const slit = new THREE.Mesh(new THREE.BoxGeometry(.015, .005, .065), tin);
+    slit.position.set(i * .065, .12 - Math.abs(i) * .004, 0); slit.rotation.y = -.5; pie.add(slit);
+  }
+  for (const material of [pastry, tin]) {
+    const parts = pie.children.filter(node => node.material === material).map(node => {
+      node.updateMatrix(); node.geometry.applyMatrix4(node.matrix); node.removeFromParent(); return node.geometry;
+    });
+    pie.add(new THREE.Mesh(mergeGeometries(parts), material));
+    parts.forEach(part => part.dispose());
+  }
   const tracks = new THREE.Group(); group.add(tracks);
   const sand = new THREE.MeshStandardMaterial({color: 0x51483c, roughness: 1});
   for (const side of [-1, 1]) {
@@ -46,31 +84,19 @@ export function createNight1Look(loadAsset, course) {
     if (!chapter) return;
     const step = worldJob.job.steps[worldJob.job.stepIndex];
     diner.update(here, seconds);
-    const carrying = state.onFoot && ['walk-hearth', 'hearth', 'tip-hearth', 'walk-bridge-home'].includes(step?.id);
-    pot.visible = carrying;
-    if (carrying) {
-      const f = state.fighter, yaw = f.yaw || 0;
-      pot.position.set(f.x + Math.cos(yaw) * .45 + Math.sin(yaw) * .4, f.y + .45, f.z - Math.sin(yaw) * .45 + Math.cos(yaw) * .4);
-      pot.userData.update(seconds, chapter.pot.lumps ? chapter.pot.ember / 100 : 0);
-    }
-    tongs.visible = state.onFoot && step?.id === 'dot-oven';
-    if (tongs.visible) {
-      const f = state.fighter, yaw = f.yaw || 0;
-      tongs.position.set(f.x + Math.sin(yaw) * .65, f.y + 1, f.z + Math.cos(yaw) * .65);
-      tongs.rotation.z = 1.25;
-    }
-    ovenGlow.intensity = chapter.pie ? 12 : 0; ovenCoal.visible = !!chapter.pie;
-    pie.visible = !!chapter.pie && !['pie', 'moss', 'lamp', 'company', 'light-gate', 'walkers', 'close'].includes(step?.id);
-    if (pie.visible) {
-      const car = course.groundAt(state.s, state.lateral), yaw = car.heading + (state.headingError || 0);
-      pie.position.set(car.x + Math.cos(yaw) * .4,
-        scablandsActorFeet(state, scablandsSurfaceHeightAt(car.x, car.z)) + .75, car.z - Math.sin(yaw) * .4);
-      pie.rotation.y = yaw;
-    }
+    fire.visible = smoke.visible = !!chapter.pie;
+    ovenGlow.intensity = chapter.pie ? 2.5 : 0;
+    flameMaterial.uniforms.uTime.value = seconds;
+    smoke.userData.update(seconds);
+    pie.visible = !!chapter.pie && step?.id === 'give-dot';
+    wear.follow(pie);
     const placed = step?.id === 'tip-hearth' ? worldJob.job.stepState.placed ?? 0 : chapter.ledger.stocks.embers;
     hearthCoals.forEach((lump, i) => {lump.visible = i < placed;});
   }, dispose() {
+    disposed = true;
     diner.dispose();
+    // Loaded geometry belongs to its asset; remove it before releasing local effects.
+    if (ovenAsset) { ovenModel.removeFromParent(); disposeFigureAsset(ovenAsset); }
     const geometries = new Set(), materials = new Set();
     group.traverse(o => {if (o.geometry) geometries.add(o.geometry); for (const m of [].concat(o.material ?? [])) materials.add(m);});
     geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());

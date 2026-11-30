@@ -48,7 +48,7 @@ export function createCarriedBrand() {
       const carried = job?.stepState;
       const defenceBrand = worldJob?.threadDefence?.weapons.includes('brand');
       const brandSeconds = defenceBrand ? 15 : carried?.brandSeconds;
-      group.visible = Boolean((defenceBrand || step?.brand && carried?.brandsUsed > 0) && state.onFoot &&
+      group.visible = Boolean(!worldJob?.night1 && (defenceBrand || step?.brand && carried?.brandsUsed > 0) && state.onFoot &&
         fighter && !fighter.knockedDown);
       const burning = group.visible && brandSeconds > 0;
       light.intensity = burning ? R.brandLightIntensity : 0;

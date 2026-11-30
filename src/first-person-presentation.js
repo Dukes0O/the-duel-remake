@@ -22,6 +22,8 @@ export function selectFirstPersonPresentation(entry, {time = 0} = EMPTY, out = {
   out.homeTool = homeTool;
   out.strike = homeTool && Number.isFinite(entry.homeStrike) ? fraction(entry.homeStrike) : null;
   if (homeTool) { out.weapon = homeTool; out.lowered = false; }
+  out.carry = entry?.night1Carry ?? null;
+  if (out.carry) { out.weapon = out.carry.tool; out.lowered = false; }
   out.aim = !out.lowered && out.weapon === 'rpg' && input.aim === true;
   out.loaded = out.weapon === 'rpg' && weapons.ammo > 0;
   out.action = 'idle';
