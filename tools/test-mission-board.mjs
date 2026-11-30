@@ -181,7 +181,7 @@ const failedPlayers = failedApp.players, failedPlayer = failedApp.player;
 assert.equal(useYardMissionBoard(failedApp, 'take', 'night-1'), false);
 assert.equal(failedApp.profile, profile); assert.equal(failedApp.players, failedPlayers); assert.equal(failedApp.player, failedPlayer);
 
-// The temporary Tin Town board stands independently of owning Home Ground.
+// The Tin Town board stands independently of owning Home Ground.
 import {createMissionBoardView} from '../src/world/open/mission-board-view.js';
 const boardView = createMissionBoardView();
 boardView.update({open: {parts: {missionBoard: {on: true}}}}, {}, 0, () => .25);
@@ -190,4 +190,25 @@ assert.equal(boardView.group.position.x, BOARD_PLACE.x);
 assert.equal(boardView.group.children.length, 3);
 boardView.update({open: {parts: {}}}, {}, 0);
 assert.equal(boardView.group.visible, false); boardView.dispose();
+
+// The look reads a record without taking a note, changing freshness or paying for wind.
+import {pocketMarkup} from '../src/story/mission-board-look.js';
+import {worldHudModel} from '../src/world/world-hud.js';
+const lookRecord = refreshMissionBoard(null, {gate: true, storyChoices: true});
+const lookJob = {open: {parts: {missionBoard: {on: true}}, world: {missionBoard: lookRecord}}};
+const lookBefore = JSON.stringify(lookRecord), lookView = createMissionBoardView();
+lookView.update(lookJob, {}, 0);
+assert.equal(lookView.group.getObjectByName('pinned-mission-notes').children.filter(row => row.visible).length, 3);
+lookView.update(lookJob, {}, 65);
+assert.equal(lookView.group.getObjectByName('loose-note-presentation').visible, true);
+assert.equal(JSON.stringify(lookRecord), lookBefore);
+lookJob.open.world.missionBoard = changeMissionNote(lookRecord, 'night-1', 'take');
+lookView.update(lookJob, {}, 66);
+assert.equal(lookView.group.getObjectByName('pinned-mission-notes').children.filter(row => row.visible).length, 2);
+const pocketModel = worldHudModel({worldJob: lookJob});
+assert.deepEqual(pocketModel.pocket.map(row => row.id), ['night-1']);
+assert.ok(pocketMarkup(pocketModel.pocket).includes('Night 1, Carry it in'));
+lookJob.open.parts.missionBoard.on = false;
+assert.deepEqual(worldHudModel({worldJob: lookJob}).pocket, []);
+lookView.update(lookJob, {}, 67); assert.equal(lookView.group.visible, false); lookView.dispose();
 console.log('Mission board: conditions, limits, return, tear-down, Yard/town, save and switch isolation passed.');
