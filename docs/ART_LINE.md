@@ -11,7 +11,8 @@ RACE-RAIDERS-FLY, 29 November: give an airborne effect its own simulation pose, 
 resync cannot snap it back. Put living fighters ahead of old landed figures in a bounded drawing pool. When adding
 procedural limbs to a Three.js animation, restore the last animated pose after the override, not the rest pose:
 the mixer caches an unchanged frame. Check the same held frame twice, then check the transition back to knockdown.
-Use the existing smoke texture for airborne puffs: even translucent low-poly spheres read as solid balls in a trail.
+Use soft round masks for airborne puffs: translucent low-poly spheres read as solid balls. A flipbook texture needs
+one atlas cell selected; mapping its entire sheet onto a sprite draws a grid of tiny puffs.
 
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.

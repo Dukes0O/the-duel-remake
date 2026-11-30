@@ -46,8 +46,6 @@ function night(job) {
   app.stop();
   const state = duel.state, world = state.arena.worldJob;
   world.night2.night = true;
-  // Fix the look to the same native night palette while the simulation advances.
-  duel.course.def = {...duel.course.def, lightPath: {axis: 'race-progress', keyframes: [{at: 0, look: 'night'}]}};
   Object.assign(state, {status: 'racing', countdown: 0, paused: false});
   state.opponents[0].combatWrecking = true;
   duel.setInput({throttle: 0, brake: 0, steer: 0});
@@ -65,6 +63,7 @@ function night(job) {
   window.__flightLook.flight = actor.launch;
   window.__flightLook.actor = actor;
   window.__flightLook.age = actor.launch.age;
+  window.__flightLook.nightReadyAt = performance.now() + 4500;
   app.onFrame?.(state);
 }
 
@@ -113,7 +112,8 @@ export async function run(context) {
   job.steps = [job.steps.find(step => step.id === 'wash-fight'),
     {id: 'review-hold', kind: 'reach', place: {position: {x: 0, z: 0}}, radius: 1}];
   await context.evaluate(`(${night})(${JSON.stringify(job)})`);
-  await context.waitFor('window.__qaApp.visualReady === true', 'Scablands flight assets', 60000);
+  await context.waitFor('window.__qaApp.visualReady === true && performance.now() > window.__flightLook.nightReadyAt',
+    'Scablands flight assets and native night transition', 60000);
   for (const [index, age] of [.8, 2.08, 2.46, 2.84].entries()) {
     const detail = await context.evaluate(`(${frame})(${age}, ${index > 0})`);
     const name = index === 0 ? 'night-flight' : `night-shell-${index}`;

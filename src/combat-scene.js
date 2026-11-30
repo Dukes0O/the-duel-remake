@@ -441,6 +441,17 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
   boardingCharge.add(chargeBase, chargeLamp);
   boardingCharge.visible = false;
   group.add(boardingCharge);
+  // One soft radial mask shared by the pooled smoke puffs and firework stars.
+  const glowPixels = new Uint8Array(32 * 32 * 4);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const offset = (y * 32 + x) * 4;
+    glowPixels.fill(255, offset, offset + 3);
+    glowPixels[offset + 3] = Math.round(255 * Math.max(0,
+      1 - Math.hypot((x + .5) / 16 - 1, (y + .5) / 16 - 1)) ** 2);
+  }
+  const flightGlow = new THREE.DataTexture(glowPixels, 32, 32);
+  flightGlow.magFilter = flightGlow.minFilter = THREE.LinearFilter;
+  flightGlow.needsUpdate = true;
   const bursts=Array.from({
     length:32
   },()=>{
@@ -459,14 +470,14 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     const starGeometry = new THREE.BufferGeometry();
     starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
     starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
-    const starMaterial = new THREE.PointsMaterial({size: .8, vertexColors: true,
+    const starMaterial = new THREE.PointsMaterial({size: .8, vertexColors: true, map: flightGlow,
       transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending});
     const stars = new THREE.Points(starGeometry, starMaterial);
     stars.name = 'raider-firework-stars';
     stars.frustumCulled = false;
     stars.visible = false;
     g.add(stars);
-    const puff = new THREE.Sprite(new THREE.SpriteMaterial({color: 0x9b9286,
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({color: 0x9b9286, map: flightGlow,
       transparent: true, depthWrite: false, opacity: 0}));
     puff.name = 'raider-flight-smoke';
     puff.visible = false;
@@ -875,10 +886,6 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       if (stars.visible) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
         for (const shard of shards) shard.visible = false;
-        if (stars.material.map !== (vehicles.smokeTexture ?? null)) {
-          stars.material.map = vehicles.smokeTexture ?? null;
-          stars.material.needsUpdate = true;
-        }
         const positions = stars.geometry.attributes.position, colours = stars.geometry.attributes.color;
         b.stars.forEach((star, index) => {
           positions.setXYZ(index, star.x, star.y, star.z);
@@ -898,10 +905,6 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        if (puff.material.map !== (vehicles.smokeTexture ?? null)) {
-          puff.material.map = vehicles.smokeTexture ?? null;
-          puff.material.needsUpdate = true;
-        }
         puff.material.opacity = .45 * Math.max(0, 1 - b.age / 1.4);
         puff.position.y = .2 + b.age * .5;
         puff.scale.setScalar(1 + b.age * 3);
@@ -937,6 +940,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     detachVehicle,
     prepareSmokeCamera,
     dispose(){
+      flightGlow.dispose();
       for (const {stars, puff} of bursts) { stars.geometry.dispose(); stars.material.dispose(); puff.material.dispose(); }
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
