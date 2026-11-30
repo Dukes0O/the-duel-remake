@@ -1926,3 +1926,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor STORY-TALK-LOOK-2, 29 November 2026: lane audit found 5,937 tracked files / 952,764,013 bytes. Build 773,124,542 bytes against the advisory 250 MB target; targets unchanged. No existing files or runtime assets removed. Recycled this card's raw captures, build and scratch output; retained the 493,402-byte round sheet and verdict note. STATUS refreshed; no other lane changed.
 - Merge STORY-TALK-LOOK-2 (Codex Astra, laptop lane): face-to-face answers on tin tabs at full size; green numbered tabs only for the radio (round-2.jpg passes)
 - Merge DECK-TOWN-LOOK-2 (Codex Astra, laptop lane): a brass Fresnel lamp, a lockup from a ship's bulkhead, the beam lighting anything airborne (round-2.jpg passes)
+- Merge IRON-LINE-LOOK-4 (Codex Astra, laptop lane, rule 23): the buttresses in concrete and the portal weathered (round-4.jpg passes)

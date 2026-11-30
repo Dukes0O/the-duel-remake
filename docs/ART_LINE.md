@@ -8,6 +8,7 @@ job has to learn it twice. The kits' own instructions are in
 ## The method
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
 Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
 Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.
@@ -21,6 +22,18 @@ A light comparison must view the side that receives the light and wait for settl
 car away from the camera too: its bonnet can look like interface bars even after every HUD element is hidden.
 An exterior stencil on a negative-Z face must face negative Z; a default plane faces inward and disappears.
 >>>>>>> codex/deck-town-look-2
+=======
+IRON-LINE-LOOK-4, 29 November: compare the complete material path before correcting dark concrete normals.
+The lake buttresses had outward normals but multiplied a dark aggregate photograph into their finish while the
+adjacent wall used an untextured finish. Sharing the wall material fixes that mismatch without changing the model.
+For a rotated portal, draw pours and vertical runoff in its own frame; keep a distinct shader cache key for that
+variant. Inspect its sunlit view too: the lake wall's grey clips to chalk on the portal. Lower its base colour and
+use relative darkening for repairs, so stains survive the sunlight. Shallow pour steps must come from the same
+layout for drawing and collision, with broken-leaf clearance kept. A square pattern across those steps can come
+from the shader, not shadows: test once with wear removed, align front-face runs across the pours, and avoid
+random colour jumps on the small risers. Finish board fixture checks before rebuilding
+the default QA bundle: both use `.qa-dist`, and the rebuild clears that folder.
+>>>>>>> codex/iron-line-look-4
 
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.

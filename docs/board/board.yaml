@@ -1018,19 +1018,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: IRON-LINE-LOOK-4
-    title: "The Iron Line, round 4: the buttresses in concrete, not black, and the portal block weathered"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-4.md"
-
   - id: RACE-RAIDERS-FLY
     title: "Raiders run down launched comically far, some bursting into fireworks, in races and across the Scablands story (Kyle, 29 November)"
     owner: "codex"

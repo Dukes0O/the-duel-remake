@@ -24,15 +24,15 @@ export const IRON_CREST_PARTS = Object.freeze([
   ]),
 ].map(Object.freeze));
 
-// Massive stepped pours join the entrance to the dam wall, in the rail gate's
+// Shallow stepped pours join the entrance to the dam wall, in the rail gate's
 // frame. These exact blocks feed both drawing and solids; the bore stays clear.
-export const IRON_PORTAL_PARTS = Object.freeze(Array.from({length: 14}, (_, i) => {
-  const depth = 5, z = .5 + i * depth, height = 11.6 + i * 2.55, halfWidth = 10.5 + i * 1.1;
+export const IRON_PORTAL_PARTS = Object.freeze(Array.from({length: 28}, (_, i) => {
+  const depth = 2.5, z = -.75 + i * depth, height = 11.6 + i * 1.275, halfWidth = 10.5 + i * .55;
   const cheekWidth = halfWidth - 4.2;
   return [
-    ...[-1, 1].map(side => ({id: `portal-cheek-${i}-${side}`, x: side * (4.2 + cheekWidth / 2),
+    ...[-1, 1].filter(() => i > 0).map(side => ({id: `portal-cheek-${i}-${side}`, x: side * (4.2 + cheekWidth / 2),
       // Recess the first cheeks behind both unchanged broken-leaf envelopes.
-      z: i === 0 ? 1.75 : z, y: 0, width: cheekWidth, height, depth: i === 0 ? 2.5 : depth})),
+      z, y: 0, width: cheekWidth, height, depth})),
     {id: `portal-lintel-${i}`, x: 0, z, y: 7.2, width: 8.4, height: height - 7.2, depth},
   ];
 }).flat().map(Object.freeze));
