@@ -51,3 +51,11 @@ take the new switch (`test-feature-flags`, `test-preview-launcher`, `test-course
 drive; no review sheet yet (WALL-TOWN-LOOK makes it).
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+1. The Nest centre is world (4090, 2140), unchanged for its current site table. Local x is east, z south. The quarry envelope is x=-60..180, z=-80..80 (240 by 160 m), including the existing west cutting. The new basin is level at y=-6.408 m, 8 m below the measured natural height at the Nest centre (1.592 m). Preserve the old yard, road and drain. A 4 m wide back opening at z=-16 joins local x=14 (measured y=-7.179) to x=30 (y=-6.408). Bonnet Street runs x=24..174. The east bank is at x=180; wrecks stand four high on it. The older yard's 9 m depth remains.
+2. Reuse site pipes for the drain: pen mouth (12,-16), junction (36,-16), Stores mouth (36,28), south outlet (36,88). Its floor is 3 m below the quarry floor, y=-9.408, with a 1.8 m bore. Sloping open access trenches join the mouths to the surface. The Ledge is x=112..164, z=64..78, at y=1.592 (8 m above the floor). Its stair runs from (98,48) to (118,64), a 25.61 m run for 8 m rise, with level landings. The rope joins the Flat Tyre loft to the Ledge using the existing F climb convention. Roofs and planks use the site's height-aware support, so people beneath them stay beneath them.
+3. A loose board is a real opening in the shared room wall kit, 1.4 m wide and 2.6 m clear, with the removed board leaned beside it. Sump's shack stays centred at (-13.135,-6), floor y=-7.410; its back opening is in its west wall, with a small cut apron outside it. Loose bars and the loot-store sheet use the same gap, with their own visible frame. Windows have walkable approaches; roof hatches have real holes, a roof access ladder and an interior ladder. Locks, opening/closing and breaking belong to later cards; these access routes are already open in this ground slice.
+
+The table actually lists 15 enterable buildings. All 15 and the 16 solid buildings are retained (31 total); see `docs/board/questions/WALL-TOWN-GROUND.md`. Changed assertion planned: switch catalogue count increases by one, as requested; no existing tolerance is loosened.
