@@ -7,9 +7,12 @@ import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
 import {SHIPS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START, SHIPS_BOAT_HOME, SHIPS_LOCKUP} from '../../src/world/ships-layout.js';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
-const view = (at, eye, target) => ({car: {x: at.x + eye[0] + 25, z: at.z + eye[2] + 25},
-  eye: {x: at.x + eye[0], y: eye[1], z: at.z + eye[2]},
-  look: {x: at.x + target[0], y: target[1], z: at.z + target[2]}});
+const view = (at, eye, target) => {
+  const dx = eye[0] - target[0], dz = eye[2] - target[2], length = Math.hypot(dx, dz) || 1;
+  return {car: {x: at.x + eye[0] + dx / length * 25, z: at.z + eye[2] + dz / length * 25},
+    eye: {x: at.x + eye[0], y: eye[1], z: at.z + eye[2]},
+    look: {x: at.x + target[0], y: target[1], z: at.z + target[2]}};
+};
 
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
@@ -26,6 +29,7 @@ export async function run(context) {
     const style = document.createElement('style');
     style.textContent = 'canvas{visibility:hidden !important} #view3d canvas{visibility:visible !important}';
     document.head.appendChild(style);
+    window.__render.scene.getObjectByName('Arena floor markers').visible = false;
   }));
   const report = {card: 'DECK-TOWN-LOOK-2', pictures: [], facts: {}};
   report.facts = await context.evaluate(source(() => {
