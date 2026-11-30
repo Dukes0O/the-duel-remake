@@ -47,13 +47,14 @@ const LOOKS = Object.freeze({
   // (one hen sits in the box) and 'laid' (her egg in the straw, another set down by the ramp); the look scenario's dusk is Light
   // the Town's own. It needs the switch home-ground as well.
   'home-hens': async () => {
-    const [look, fence, ground, {scablandsSurfaceHeightAt: surface}] = await Promise.all([import('../src/world/open/looks/home-hens-look.js'),
-      import('../src/world/open/looks/home-ground-look.js'), import('../src/world/open/content/home-ground.js'), import('../src/world/scablands-ground.js')]);
+    const [look, fence, ground, {scablandsSurfaceHeightAt: surface}, {newHome}] = await Promise.all([import('../src/world/open/looks/home-hens-look.js'),
+      import('../src/world/open/looks/home-ground-look.js'), import('../src/world/open/content/home-ground.js'), import('../src/world/scablands-ground.js'),
+      import('../src/world/open/home-rule.js')]);
     const model = await look.loadHenModel(), at = {x: ground.HOME_CORNER.x + look.HOME_HENS_STAND.x, z: ground.HOME_CORNER.z + look.HOME_HENS_STAND.z};
     return {at, flag: 'home-ground', onDrawnGround: true, layout: look.HOME_HENS_LAYOUT,
       build: ({stage, heightAt}) => {
         const group = look.buildHomeHens({stage, heightAt, model}), fenced = fence.createHomeGroundView();
-        const job = {open: {parts: {home: {on: true, gateOpen: false, outline: null, above: false}}, world: {open: {home: fencedHome(ground)}}}};
+        const job = {open: {parts: {home: {on: true, gateOpen: false, outline: null, above: false}}, world: {open: {home: fencedHome(ground, newHome)}}}};
         group.add(fenced.group);
         const {update, dispose} = group.userData;
         let land = null;
@@ -75,13 +76,15 @@ const LOOKS = Object.freeze({
 });
 
 // HOME-GROUND-LOOK-1: his whole edge fenced in tin with the gate in the north fence, as the record step 1 writes.
-function fencedHome({HOME_CELLS}) {
+// A whole current record from the game's own newHome, so that every Home Ground look finds the fields it reads; only the
+// fence is set here. A bare version 1 record crashed the digger's look after HOME-GROUND-6 (night of 29 November).
+function fencedHome({HOME_CELLS}, newHome) {
   const pieces = [{kind: 'gate', i: 8, j: 0, axis: 'x'}];
   for (let n = 0; n < HOME_CELLS; n++) {
     if (n < 8 || n >= 12) pieces.push({kind: 'panel', i: n, j: 0, axis: 'x'});
     pieces.push({kind: 'panel', i: n, j: HOME_CELLS, axis: 'x'}, {kind: 'panel', i: 0, j: n, axis: 'z'}, {kind: 'panel', i: HOME_CELLS, j: n, axis: 'z'});
   }
-  return {version: 1, name: 'G-Town', pieces, marks: []};
+  return {...newHome('G-Town'), pieces};
 }
 
 const NIGHT = Object.freeze({hemisphere: .22, sun: .09, environment: .14, fog: .07, sky: .06});
