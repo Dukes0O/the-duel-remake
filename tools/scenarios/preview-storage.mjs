@@ -55,7 +55,10 @@ export async function run(context){
     window.__previewStoryBefore = {id: window.__qaApp.player.id, profile: JSON.stringify(window.__qaApp.profile)};
     button.click();
   })()`);
-  await context.waitFor(`document.querySelector('[data-yard-panel="cards"]')?.textContent.includes('Five Cold Nights')`, 'Five Cold Nights Story Wall');
+  // With the mission-board switch on (the Preview's flags), the Story Wall opens on the board in Tin Town (MISSION-BOARD-RULES).
+  await context.waitFor(`(() => { const wall = document.querySelector('[data-yard-panel="cards"]');
+    return !!wall && (wall.textContent.includes('Five Cold Nights') || !!wall.querySelector('[data-mission-board]')); })()`,
+  'Five Cold Nights Story Wall or the board in Tin Town');
   await context.evaluate(`(() => {
     const app = window.__qaApp, before = window.__previewStoryBefore;
     if (app.player.id === before.id || !app.profile.wasteland.discoveredGate)
