@@ -27,3 +27,10 @@ roof plates about 18 m and 31 m back, and the board step's suites updated in the
 years. The scene must not move Home Ground's places: the old shore point `LAND.at('ships-in-sand', 180, -220)` and the
 Wash point stay where they are. The jobs that use the line (MULE-JOBS) are being rewritten by Claude onto Home Ground's
 Act 3, where the Iron Mule is how Mrs Vane's kiosks stay full.
+
+**29 November 2026, the wiring choices** (the questions file, commit `63eae2706`): approved, with one change. Use the
+existing adapters and a pure `iron-line-layout.js`; no shared core file. Name the ledger marks in the ledger's own form,
+`iron/mule-owned` and `iron/rail-gate-broken` (as `vane/note`, `home/water-clean`), read only, and MULE-JOBS will write
+them. The 12.5 m wagons with roof centres at 18.25 m and 31.25 m and a 0.5 m coupling gap, every boarding check updated.
+Rebuilding the wagons' model runs Blender, which counts as a heavy job. The tangent limit at half the shorter segment is
+right; keep every authored point. A real steel entrance at the rail gate, its solid and broken poses from one geometry.
