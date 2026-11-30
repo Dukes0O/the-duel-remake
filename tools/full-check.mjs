@@ -94,6 +94,8 @@ export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evide
         {name:'tremblant-snow',packet:path(frameDir,'tremblant-snow','tremblant-snow-frame-pacing.json')},
         {name:'tremblant-views',packet:path(frameDir,'tremblant-views','tremblant-frame-pacing.json')}]},
     {id:'combat',args:['tools/combat-balance.mjs','--check']},
+    // The runner drains this jobs-4 pool, then runs REALTIME_SCENARIOS one at a time
+    // at its end. Their real sound/keyboard/frame assertions stay unchanged.
     {id:'browser',scenarios:partial?scenarios:null,
       args:['tools/run-browser-scenarios.mjs',...(partial?['--scenarios',(scenarios||[]).join(',')]:
         strict || new Date(date+'T12:00:00Z').getUTCDay()===6 || !previousSource ? ['--all'] : ['--changed-since',previousSource]),'--jobs','4','--output-dir',browserDir],
