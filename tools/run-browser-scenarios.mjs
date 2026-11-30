@@ -205,6 +205,8 @@ export async function changedSelection(names, commit, {root=PROJECT_ROOT, read=r
 // Drain the ordinary pool first, then run this small group at concurrency one.
 export const REALTIME_SCENARIOS = Object.freeze([
   'arsenal-wave1-audio', 'lab-view', 'lab-walk', 'lab-restore',
+  // 30 November: failed only under the busy night's four workers, passed alone on the same commit.
+  'arsenal-core-audio', 'open-home-ground', 'story-kogane',
 ]);
 export const QUIET_SCENARIOS = Object.freeze([
   ...REALTIME_SCENARIOS,
