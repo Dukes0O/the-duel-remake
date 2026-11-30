@@ -58,7 +58,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz},
     waitingActors: riders.slice(0, 2), barriers: banks,
     lentWeapon: 'flamethrower'};
-  return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', startsAtOnce: true, seed,
+  return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
     dotFriend, steps: [
       {...talk('note'), carStart: hot.carStart},
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},

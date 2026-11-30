@@ -13,6 +13,7 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {normalizeStory} from '../src/story/story-save.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
+assert.equal(night1Job(1).yard, true, 'Cinder starts beside the existing solid yard gate');
 for (const scene of Object.values(NIGHT_1_SCENES)) validateTalkScene(scene);
 for (const cue of NIGHT_1_CUES) assert.equal(SOUND_BANK[cue].flag, 'story-choices');
 function world() {
@@ -98,6 +99,12 @@ const lump = coolNight1Pot({...freshNight1Pot(), ember: .01}, {kmh: 0}, 1); asse
 const step = night1Job(1).steps.find(s => s.id === 'wash-road'), brazier = step.braziers[1];
 const scooped = stepNight1Drive(step, {pot: {...freshNight1Pot(), lumps: 2, ember: 5}}, {carPosition: brazier.position, speedKmh: 0}, 3);
 assert.equal(scooped.state.pot.lumps, 2); assert.equal(scooped.state.pot.ember, 100);
+// The authored last chance is a recovery trip, not a second ordinary pot run.
+const reservePot = {...freshNight1Pot(), lumps: 1};
+const harshDrive = {carPosition: {x: 0, z: 0}, speedKmh: 180, hitKmh: 150, safeKmh: 0, severeHit: true};
+const reserveDrive = night1Job(1).steps.find(s => s.id === 'reserve-home');
+assert.equal(stepNight1Drive(reserveDrive, {pot: reservePot}, harshDrive, 1000).state.pot.lumps, 1);
+assert.equal(stepNight1Drive({...reserveDrive, reserveTrip: false}, {pot: reservePot}, harshDrive, 1000).state.pot.lumps, 0);
 const defenders = stepNight1Lamp({...night1Job(1).steps.find(s => s.id === 'light-gate'), attacked: true,
   ashEntries: [{id:'a',position:{x:0,y:0,z:0}}, {id:'b',position:{x:30,y:0,z:0}}]}, {}, {}, 0);
 assert.equal(defenders.requests.filter(r => r.type === 'spawnBrandAsh').length, 2);
