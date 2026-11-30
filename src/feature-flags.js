@@ -77,6 +77,8 @@ export const FEATURE_STATES = Object.freeze({
   'scablands-realism': 'dev',
   // The Iron Line, its train and the Dry Dam in the open Scablands.
   'iron-line': 'dev',
+  // SHIPS-SCENE: Deck Town's ships, lighthouse and level ground in the open Scablands.
+  'deck-town': 'dev',
   // FAR-RAIN: rain on the far side of The Teeth (docs/story/the-far-side.md), drawing and sound only. One switch per
   // region with rain (src/render/rain-regions.js). Off in the game; no released course ever uses it.
   'far-rain': 'dev',

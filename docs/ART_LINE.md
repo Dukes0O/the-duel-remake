@@ -738,3 +738,10 @@ the game.
   keep the shine in the scattered glass and bottles. At dusk the wet patch may merge into the ground.
 - When a frozen look fixture changes from open to torn or closed, update its people rows too. Otherwise the attendant
   remains standing inside the heap even though the real rule removes that person.
+
+### Fitting ship art to walking plates (SHIPS-SCENE, 29 November)
+
+- A model's visible floor can extend beyond its walking plate. Fit both outlines or put visible solid rails at the working edge; test an outward fighter sweep at every edge.
+- Check ladder arrivals against the fitted scenery, not only the climb rule. Old floors, doors, vents and mast tips can obstruct a valid landing. Remove the conflicting visible geometry as well as its collision.
+- Derive thin collision cells per mesh. Combining a floor with a rail in one cell can turn the whole gap into an invisible wall. Keep horizontal floor skins out of wall collision.
+- After changing graphics quality in a look, wait for drawing readiness and shader warmup to finish. Animation callbacks continue during compilation while the canvas still shows the previous view; a fixed delay does not prove the picture is current.

@@ -1,4 +1,5 @@
-import {scablandsSurfaceHeightAt, getScablandsIronLine} from '../world/scablands-ground.js';
+import {scablandsSurfaceHeightAt, getScablandsIronLine, getScablandsDeckTown} from '../world/scablands-ground.js';
+import {SHIPS_RESERVED} from '../world/ships-layout.js';
 import {ironLineReservedGround} from '../world/iron-line-layout.js';
 import {outpostReservedGround} from './town-outpost-world.js';
 
@@ -27,11 +28,14 @@ const oldRoads = Object.freeze([
 ]);
 const reservedShapes=Object.freeze([oval, gate,...oldRoads,...outpostReservedGround()]);
 const ironReservedShapes=Object.freeze([...reservedShapes,...ironLineReservedGround()]);
+const shipsReservedShapes=Object.freeze([...reservedShapes,...SHIPS_RESERVED]);
+const bothReservedShapes=Object.freeze([...ironReservedShapes,...SHIPS_RESERVED]);
 export const SCABLANDS_TOWN_REGION = Object.freeze({
   id:'scablands', cellMetres:TOWN_CELL_METRES, chunkCells:TOWN_CHUNK_CELLS,
   groundHeightAt:scablandsSurfaceHeightAt,
   // The neighbours' outposts, each with its fenced ground and a margin, turned as it stands (TOWN-RESERVED-OUTPOSTS).
-  get reservedShapes(){return getScablandsIronLine()?ironReservedShapes:reservedShapes;},
+  get reservedShapes(){return getScablandsDeckTown() ? (getScablandsIronLine()?bothReservedShapes:shipsReservedShapes) :
+    getScablandsIronLine()?ironReservedShapes:reservedShapes;},
 });
 export const TOWN_REGIONS = Object.freeze(new Map([[SCABLANDS_TOWN_REGION.id, SCABLANDS_TOWN_REGION]]));
 

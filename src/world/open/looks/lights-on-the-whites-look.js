@@ -3,7 +3,7 @@ import story from '../../../story/threads/content/lights-on-the-whites.js';
 import {lightsVisible} from '../../../story/threads/signs.js';
 import {createHandcartView} from '../../handcart-view.js';
 import {WHITES_DECKS, WHITES_LADDER} from '../../deck-plates.js';
-import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
+import {scablandsSurfaceHeightAt, getScablandsDeckTown} from '../../scablands-ground.js';
 import {isFound} from '../open-record.js';
 import {distance, sitePosition} from '../site-rule.js';
 import {LIGHTS_ID, LIGHTS_LADDER_MARK, lightsMark, lightsPlaces} from '../content/lights-on-the-whites-places.js';
@@ -162,7 +162,7 @@ export function createLightsLook() {
       const ship = places['whites-ship-side'];
       const atRail = places['whites-boat'];
       show(rail, atRail, viewer, 380, shift);
-      hulls.visible = distance(viewer, ship) < 2100;
+      hulls.visible = !getScablandsDeckTown() && distance(viewer, ship) < 2100;
       hulls.position.y = shift?.(ship.x, ship.z) ?? 0;
       ladder.visible = world.ledger.made.includes(LIGHTS_LADDER_MARK);
       buoy.visible = distance(viewer, buoyAt) < story.beats.buoy.mission.rule.bellHeardMetres &&

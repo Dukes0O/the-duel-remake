@@ -632,19 +632,6 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-JOBS.md"
 
-  - id: SHIPS-SCENE
-    title: "Deck Town, the lighthouse and the gatehouse in the world"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: ["SHIPS-DECKS","WW-ART-SHIPS","WW-ART-DAM","TOWN-OUTPOST-SCENE"]
-    locks: []
-    flag: "deck-town"
-    details: "docs/board/cards/SHIPS-SCENE.md"
-
   - id: SHIPS-FINISH
     title: "Claude plays Ships in the Sand; pictures to Kyle"
     owner: "claude"
@@ -652,7 +639,7 @@ tasks:
     size: "S"
     status: "backlog"
     waiting_on: "claude"
-    needs: ["SHIPS-JOBS","SHIPS-SCENE"]
+    needs: ["SHIPS-JOBS"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-FINISH.md"
@@ -743,7 +730,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["TOWN-WORLD","SHIPS-SCENE","WW-ART-SEA"]
+    needs: ["TOWN-WORLD","WW-ART-SEA"]
     locks: [save-shape]
     details: "docs/board/cards/SEA-FLOOD.md"
 
