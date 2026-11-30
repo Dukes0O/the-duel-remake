@@ -3,6 +3,7 @@ import {MULE_HALT, MULE_PLACES, muleLine} from './home-mule.js';
 import {LAND} from '../../scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {FILTER_PLACES} from './home-filter.js';
+import {IRON_NOTES} from '../../../story/iron-lines.js';
 
 const place = (id, p) => ({id, position: {...p, y: scablandsSurfaceHeightAt(p.x, p.z)}, radius: 7});
 const rail = id => IRON_LINE.find(p => p.id === id);
@@ -51,6 +52,7 @@ export const muleMilkJob = destination => ({id: 'iron-milk-run', name: 'The Milk
 
 // Only Home Ground's adaptation is changed. Older chapter scripts keep their registered lines.
 export function muleTwoLine(id) {
+  if (id === 'story.iron.6.letter') return IRON_NOTES[id].text;
   if (id === 'story.iron.b3.nell') return "A coupling that thick needs a proper charge. Bring twenty kilograms of steel to Tin Town's forge. I will have it ready next sitting. Don't ask me how it works. Ask me how it goes bang.";
   if (id === 'story.iron.b4.boiler') return "Her boiler's split and her tubes are solid with scale. Two people, two tonnes of plate and two real days. I won't rush it. A boiler mended quickly kills people.";
   if (id === 'story.iron.b5.wagons') return 'A cab with no wagons is only a very loud shed. Bring two old fuel tanks on two flat wagons from the Boneyard, forty thousand litres each. They weigh six tonnes. Rook and Wren need two real days. Stop asking.';
