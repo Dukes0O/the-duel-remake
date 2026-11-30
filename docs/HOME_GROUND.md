@@ -837,6 +837,16 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 - Version 18 adds `filter` with its invitation, supplies, saved route, pipe and sand completion times, salt cell, skin, scrape and story dates; the stages and placement reuse `builds`. `vane.closed` is a nullable sitting. Versions 1 to 17 remain readable unchanged; only the enabled part upgrades them after the existing verified backup.
 - `home-filter-look.js` draws the timber, tin, concrete, wet sand, sacks, trench route, crank and tap without changing state. The eight cues above are registered aliases and checked by `test-p4-audio`. No shared core file or `home-vane-look.js` changed. Claude's branch drives and look verdict remain due.
 
+### Step 12A as built (HOME-GROUND-12A, behind `home-ground`)
+
+- Version 19 adds `bounds: {north, east, south, west}` in six-metre strip counts and `growth: {done, job}`. The original north-west grid origin and two-metre grid stay fixed. North and west use negative cells. Versions 1 to 18 stay readable; the enabled part upgrades them only after the existing verified career backup, preserving every earlier field.
+- With a tank built, G cycles to growing. At a fence side, B reserves six new panels for six home scrap. Roads, the named places, fixed scenery, seeded site clearings, Mrs Vane's land and unwalked or lost deeds refuse in words before spending. Missing deeds preserve the earlier steps. HOME-GROUND-12 supplies the deed records later.
+- Walk the whole outer line six metres out. Each visited grid point gains a saved stake, including both corners. The digger's G cycle includes rubble; its existing bucket and tipping clear one two-by-six-metre patch per scoop. A forty-metre side needs twenty scoops. The ground seed fixes scrub, rubble and one salvage crate of useful scrap and parts worth four scrap, less than the six new panels cost.
+- B picks up the old panels and gate for free. Hammer them onto the new line and build the six short-return panels. Only a closed new perimeter with its gate makes the strip owned. Buildings, beds, hens, lanes, digging, raids, delivery points, notices and the overhead view use the saved edges. Thin stakes protect gaps on the old owned edge as a weak fence; one buggy impact knocks them down. Hens keep to the owned ground while work waits.
+- Completing the first hand-built strip teaches Rook and Wren. On a later fully marked strip, F beside either outer corner gives them the clearing job. The existing real-clock crew rule counts one hour, including time away; Rook works at half speed while Wren is apprenticing. Scoops and salvage are applied once. The player still moves the fence. Every partial stage survives leaving and reloading.
+- The drawing reads the record and grows its sheet, post and mark capacity as needed. The only shared-file hook is one argument in `render3d.js`, passing the home record to the overhead camera so it frames the whole ground.
+- Cues are registered aliases behind `home-ground`: `home.grow.stake` uses `home.mark.set`, `home.grow.rubble` uses `machine.dig`, and `home.grow.done` uses `town.gate.bell`. The audio cue list checks all three. Claude's hand drive remains due; this card adds no browser scenario or frame check.
+
 ## 17. Settled with Kyle, 27 November 2026
 
 1. The ground is beside Tin Town.

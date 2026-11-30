@@ -1,5 +1,6 @@
 import {homeBounds, workingBounds, GROW_CUES, outerLine} from '../content/home-bounds.js';
 import {startGrowth, markGrowth, finishGrowth, growSideAt, growRefusal, growthWords, handGrowthToCrew, GROW_WORDS} from '../home-grow-rule.js';
+import {siteClearings} from '../site-rule.js';
 import {VANE_CUES, VANE_WORDS, vaneStanding} from '../content/home-vane.js';
 import {FILTER_CUES, FILTER_STAGES, FILTER_WORDS, openHomeDitches} from '../content/home-filter.js';
 import {openFilterSitting, filterInvitation, advanceFilter, stepFilter, filterBoardLines, filterMarks, filterBuild} from '../home-filter-rule.js';
@@ -880,13 +881,14 @@ export const homePart = {
         if (changed !== record) { record = changed; choices.push(choice('well', record)); }
       } else if (kind === 'grow') {
         const side = growSideAt(record, fighter.position);
-        const offerKey = JSON.stringify([side, record.bounds, record.deeds, record.vane.land, record.scrap, record.pieces, record.builds]);
-        if (offerKey !== state.growOfferKey) { next.growOfferKey = offerKey; next.growRefusal = record.growth.job ? null : growRefusal(record, side); }
+        const sites = siteClearings(world);
+        const offerKey = JSON.stringify([side, record.bounds, record.deeds, record.vane.land, record.scrap, record.pieces, record.builds, sites]);
+        if (offerKey !== state.growOfferKey) { next.growOfferKey = offerKey; next.growRefusal = record.growth.job ? null : growRefusal(record, side, sites); }
         const reason = next.growRefusal;
         next.outline = null; next.hammer = null;
         next.prompt = record.growth.job ? growthWords(record) : reason ?? 'Grow the ground this way. Press B to buy six panels for six scrap and mark the strip.';
         if (pressed('build') && !record.growth.job && !reason) {
-          record = startGrowth(record, side, context.seed);
+          record = startGrowth(record, side, context.seed, sites);
           events.push(cue(GROW_CUES.stake)); next.kind = 'panel'; next.building = false;
         }
       } else if (kind === 'bed') {

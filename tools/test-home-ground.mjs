@@ -3324,6 +3324,9 @@ const memory = values => {
   check(growRefusal({...base, vane: {...base.vane, land: {side: 'west', raid: 0}}}, 'west').includes('Mrs Vane'), 'Vane\'s side explains its refusal');
   check(growRefusal({...base, deeds: {west: {holder: 'vane'}}}, 'west').includes('Mrs Vane'), 'a future deed closes its side');
   check(growRefusal({...base, deeds: {west: {walked: false}}}, 'west').includes('three deed stones'), 'an unwalked deed waits');
+  const neighbour = [{...groundPoint(-1.5, 10), radius: 3}];
+  check(growRefusal(base, 'west', neighbour).includes('site'), 'an open-land site keeps its clearing');
+  equal(startGrowth(base, 'west', 71, neighbour), base, 'a refused site crossing spends nothing');
   const road = closed({...base, bounds: {...base.bounds, east: 4}, growth: {done: 4, job: null}});
   check(growRefusal(road, 'east').includes('road'), 'a road closes its side in words');
   const town = closed({...base, bounds: {...base.bounds, north: 8}, growth: {done: 8, job: null}});

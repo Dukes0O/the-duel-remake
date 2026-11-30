@@ -51,3 +51,10 @@ that comes while a side is open meets the stakes as a weak fence, not an open do
   fixed size. Claude drives it.
 
 ## Claude answers
+
+## Builder notes for Claude's review
+
+- The question file records the six-panel price, fixed grid origin, safe partial strip and future deed hook.
+- Existing assertions now derive the outer delivery edge, far lane fence and measured starting-ground span from `homeBounds` instead of `HOME_CELLS` or `HOME_SIZE`. The starting fixture still has twenty cells and forty metres; its assertions and tolerances are equivalent. Fence fixtures in the home, hen and look checks also use their own bounds. Claude's written assertion review is due under rule 18.
+- The independent save review found no confirmed defect. Its follow-up confirmed that seeded site clearings refuse growth before scrap is spent. The shared budget model excludes Home Ground; its pass proves storage failure and recovery behavior, not a largest grown save.
+- Shared hook: only the existing `homeCameraPose` call in `src/render3d.js` gains the home record. All simulation work stays in the open-land modules.
