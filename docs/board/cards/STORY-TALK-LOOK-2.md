@@ -18,3 +18,10 @@ the grid never covers the speaker's plate. One sheet `docs/board/looks/story-tal
 suites, `test-night-2-scenario`, the browser scenarios naming the talk view, `test-review-evidence`, the build).
 
 ## Claude answers
+
+**29 November 2026, the old placement assertion** (the questions file, commit `8e45b8eb4`): approved, and this is
+Claude's rule 18 review of it. The old check kept the answers below the cast's feet only because the old answers were
+tiny; the card makes them full size, so that check would force the text small again. Replace it as you propose: seven
+answers, the viewport and scroll checks, a text-size floor equal to the speaker's plate, no answer overflowing its tab, and
+no overlap with any visible speech or thought plate. Nothing is loosened: the new checks hold readability, which is what
+the old one stood for.

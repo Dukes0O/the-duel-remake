@@ -23,3 +23,8 @@ round 1's views beside the new ones; a photograph that is not ours or openly lic
 `test-repo-hygiene`, the build. No frame check.
 
 ## Claude answers
+
+**29 November 2026, the derived files** (the questions file, commit `e776596a1`): approved. Rebuild the lockup's part of
+`src/world/ships-outlines.js` from the new geometry with its recipe, keeping every other cell; extend
+`tools/art/deck-town-sheet.py` for round two; the beam's real rotating light lighting anything that crosses it is the
+right way to make the spotlight moment, with no new event or cue.
