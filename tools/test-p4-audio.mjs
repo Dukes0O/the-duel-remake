@@ -1,3 +1,4 @@
+import {MULE_CUES} from '../src/world/open/content/home-mule.js';
 import {GROW_CUES} from '../src/world/open/content/home-bounds.js';
 import {VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {DEED_CUES} from '../src/world/open/content/home-deeds.js';
@@ -79,7 +80,7 @@ const BOWL_CRUSH_CUE = id => id.startsWith('bowl.');
 // WILDLIFE-HITS-2: the animal-hit splat and its heavy thump, behind wildlife-hits. The historical projection keeps all earlier cues.
 const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
 // HOME-SOUND adds only these declared event names to the old bank and catalog projection.
-const HOME_BANK_CUES = new Set([...Object.values(DEED_CUES), ...Object.values(GROW_CUES), ...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES), ...Object.values(APPRENTICE_CUES), ...Object.values(VANE_CUES), ...Object.values(FILTER_CUES),
+const HOME_BANK_CUES = new Set([...Object.values(MULE_CUES), ...Object.values(DEED_CUES), ...Object.values(GROW_CUES), ...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES), ...Object.values(APPRENTICE_CUES), ...Object.values(VANE_CUES), ...Object.values(FILTER_CUES),
   ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
     .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
 // OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.

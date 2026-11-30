@@ -179,6 +179,11 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
   next = written.profile;
   if (!same(ledgerBefore, ledger)) next = {...next, story: {...next.story, ledger: structuredClone(ledger)}};
   for (const site of found) next = rememberWorldFound(next, site);
+  // CREW-STORY-JOIN: a freed Jax joins once, without changing the selected crew or earlier unlocks.
+  if (record.home?.mule?.freed && next.wasteland?.version === 1) {
+    const crew = next.wasteland.crew ?? {}, unlocked = crew.unlocked ?? ['rook'];
+    if (!unlocked.includes('jax')) next = {...next, wasteland: {...next.wasteland, crew: {...crew, unlocked: [...unlocked, 'jax']}}};
+  }
   return {ok: true, changed: next !== profile, profile: next, reason: ''};
 }
 
