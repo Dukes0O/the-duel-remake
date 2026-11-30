@@ -1,11 +1,11 @@
 // Growth uses the same grid, salvage, crew clock and fence rules as the earlier steps.
-import {makeRng} from '../../rng.js';
 import {LAND} from '../scablands-names.js';
 import {distanceToNet, ROAD_HALF_WIDTH} from '../scablands-road.js';
 import {SCABLANDS_SOLIDS} from '../scablands-solids.js';
 import {vaneCanGrow} from './home-vane-rule.js';
 import {canBorrowDigger, fenceClosed, groundPoint, toGrid} from './home-rule.js';
-import {homeBounds, stripBounds, workingBounds, outerLine, HOME_SIDES, GROW_PANEL_COST, GROW_SECONDS} from './content/home-bounds.js';
+export {growthPatches, growthTarget, scoopGrowth, advanceGrowth} from './home-grow-work.js';
+import {homeBounds, stripBounds, workingBounds, outerLine, HOME_SIDES, GROW_PANEL_COST} from './content/home-bounds.js';
 
 export const GROW_WORDS = Object.freeze({
   mark: 'Walk the whole outer line, six metres beyond your fence. The stakes will mark it.',
@@ -15,15 +15,6 @@ export const GROW_WORDS = Object.freeze({
   done: 'The fence is closed again. The new strip is your ground.',
 });
 const horizontal = side => ['north', 'south'].includes(side);
-export function growthPatches(home) {
-  const job = home.growth?.job;
-  if (!job) return [];
-  const b = stripBounds(home), count = horizontal(job.side) ? b.i1 - b.i0 : b.j1 - b.j0;
-  const rng = makeRng(job.seed), wreck = rng.int(0, count - 1);
-  return Array.from({length: count}, (_, n) => ({n, kind: n === wreck ? 'wreckage' : rng.pick(['rubble', 'scrub']),
-    ...groundPoint(horizontal(job.side) ? b.i0 + n + .5 : (b.i0 + b.i1) / 2,
-      horizontal(job.side) ? (b.j0 + b.j1) / 2 : b.j0 + n + .5), cleared: job.cleared.includes(n)}));
-}
 export function growSideAt(home, position) {
   if (!position) return null;
   const p = toGrid(position.x, position.z), b = homeBounds(home);
@@ -71,42 +62,12 @@ export function markGrowth(home, position) {
   });
   return marked.some((yes, n) => yes !== job.marked[n]) ? {...home, growth: {...home.growth, job: {...job, marked}}} : home;
 }
-export function growthTarget(home, cell) {
-  const job = home.growth?.job;
-  if (!job || !job.marked.every(Boolean) || job.began !== null) return null;
-  const b = stripBounds(home);
-  if (cell.i < b.i0 || cell.i >= b.i1 || cell.j < b.j0 || cell.j >= b.j1) return null;
-  const n = horizontal(job.side) ? cell.i - b.i0 : cell.j - b.j0;
-  return growthPatches(home).find(p => p.n === n && !p.cleared) ?? null;
-}
-export function scoopGrowth(home, cell) {
-  const patch = canBorrowDigger(home) && growthTarget(home, cell);
-  if (!patch) return home;
-  const job = home.growth.job;
-  // The existing salvage crate contains useful scrap and parts. Its four-scrap worth cannot repay the six-panel cost.
-  return {...home, growth: {...home.growth, job: {...job, cleared: [...job.cleared, patch.n]}},
-    loot: patch.kind === 'wreckage' ? [...home.loot, {kind: 'crate', worth: 4, position: {x: patch.x, z: patch.z, yaw: 0}}] : home.loot};
-}
 export function handGrowthToCrew(home, moment = home.lastSeen) {
   const job = home.growth?.job;
   if (!job || !home.growth.done || !job.marked.every(Boolean) || home.crew.job || job.began !== null ||
       job.cleared.length === job.marked.length - 1 || !Number.isFinite(moment) || moment < 0) return home;
   return {...home, crew: {job: {kind: 'growth', i: 0, j: 0}, began: moment, done: 0},
     growth: {...home.growth, job: {...job, began: moment}}};
-}
-export function advanceGrowth(home, seconds) {
-  const job = home.growth?.job;
-  if (home.crew?.job?.kind !== 'growth' || !job || !Number.isFinite(seconds) || seconds <= 0) return {home, finished: null};
-  const work = Math.min(GROW_SECONDS, job.work + seconds);
-  let next = {...home, growth: {...home.growth, job: {...job, work}}, crew: {...home.crew, done: work}};
-  if (work < GROW_SECONDS) return {home: next, finished: null};
-  next = {...next, growth: {...next.growth, job: {...next.growth.job, began: null, work: 0}}, crew: {job: null, began: null, done: 0}};
-  // Use the same scoops and salvage rule, exactly once for each patch still left.
-  for (const p of growthPatches(next).filter(p => !p.cleared)) {
-    const g = toGrid(p.x, p.z);
-    next = scoopGrowth(next, {i: Math.floor(g.a), j: Math.floor(g.b)});
-  }
-  return {home: next, finished: {kind: 'growth'}};
 }
 export function finishGrowth(home) {
   const job = home.growth?.job;

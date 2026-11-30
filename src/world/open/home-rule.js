@@ -1,4 +1,4 @@
-import {advanceGrowth} from './home-grow-rule.js';
+import {advanceGrowth} from './home-grow-work.js';
 import {growthStakes, homeBounds, workingBounds, boundsContain, homeArea, homePointInside, panelSupply, newBounds, newGrowth, readableGrowth, GROW_SECONDS} from './content/home-bounds.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the rules of the player's own ground (docs/HOME_GROUND.md, sections 4 to 7). Plain
 // functions on plain data; nothing here draws, reads a save, reads a clock or keeps state.
