@@ -18,7 +18,7 @@ export function coolNight1Pot(previous, input, dt) {
   }
   pot.ember = pot.lumps ? Math.max(0, heat) : 0;
   pot.out = !pot.lumps;
-  pot.rate = dt > 0 ? (loss.rough + loss.hit) / dt : 0;
+  pot.rate = dt > 0 ? (loss.rough + loss.hit) * 6 / dt : 0;
   if (loss.hit) pot.joltCount++;
   return {pot, events};
 }

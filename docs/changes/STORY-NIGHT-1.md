@@ -1,11 +1,11 @@
 # STORY-NIGHT-1
-- Built Carry it in: authored talk, three driven roads, bridge toll/escape, Dot, six-lump pot, hearth and gate lamp.
+- Built Carry it in: authored talk, three driven roads, bridge toll/escape, Dot, six-lump pot sharing the original heat budget, hearth and gate lamp.
 - New cues: night.one.grey, night.one.lamp, night.one.oven; shipped-sound aliases gated by story-choices.
 - Save: optional Night 1 record; verified app save path; replay comparison preserves later Night 2 and unrelated progress.
 - Night 2 reads the kept stock in words, including after Night 1 replacement; skipped Night 1 stays at four.
 - Shared hooks: app.js launch/settlement; render3d.js reads Night 1 camera/darkness at two existing sites.
-- Independent save review: seven consequence variants, 465 damaged-data probes and both older-Night-2 replay cases passed; two faults fixed.
-- Behavior suite and runtime imports pass. Required heavy checks await a laptop slot; results will replace this line.
+- Independent save review approved: seven consequence variants, 465 damaged-data probes, 720 heat-conservation probes and older-Night-2 replay cases; found faults fixed.
+- Pass: Night 1 behavior, 1,145 historical/forged-save checks, backup/recovery and storage budget. Heavy checks await a slot.
 - Changed assertions: audio compatibility list admits only the three new aliases; frozen released hash unchanged. Claude review requested on card.
 - Decisions: questions/STORY-NIGHT-1.md records the reserve/bank ambiguity and comparison for older Night 2 players.
 - Removed: Story Wall's Night 1 is still to come placeholder. Existing Everburn jobs remain available; story-choices stays dev.
