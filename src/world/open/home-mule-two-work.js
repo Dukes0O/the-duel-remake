@@ -1,3 +1,4 @@
+import {collectionMissing} from './content/home-collection.js';
 import {MULE_WORK_SECONDS, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} from './content/home-mule-two.js';
 
 export function advanceMulePoints(home, seconds) {
@@ -46,13 +47,14 @@ export function setMilkRunning(home, driver = 'jax') {
 
 export function advanceMilkRun(home, seconds) {
   const m = home.mule;
-  if (!m?.milk.running || !Number.isFinite(seconds) || seconds <= 0) return home;
+  if (collectionMissing(home, 'mule') || !m?.milk.running || !Number.isFinite(seconds) || seconds <= 0) return home;
   const elapsed = m.milk.seconds + seconds, runs = Math.floor(elapsed / MILK_SECONDS), pay = runs * MILK_AUTO_PAY;
   return {...home, scrap: home.scrap + pay, mule: {...m, milk: {...m.milk,
     seconds: elapsed - runs * MILK_SECONDS, runs: m.milk.runs + runs, scrap: m.milk.scrap + pay}}};
 }
 
 export function finishMilkRun(home) {
+  if (collectionMissing(home, 'mule')) return home;
   const m = home.mule;
   return {...home, scrap: home.scrap + MILK_PAY, mule: {...m, milk: {...m.milk,
     manual: m.milk.manual + 1, runs: m.milk.runs + 1, scrap: m.milk.scrap + MILK_PAY}}};

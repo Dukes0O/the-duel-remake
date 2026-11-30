@@ -325,7 +325,7 @@ export function createHomeRaidersLook(loadAsset) {
     group,
     update(world, here, seconds, shift) {
       const home = world.open?.parts.home, out = home?.raidOut, timber = home?.timberRun;
-      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.muleWork?.battle ?? home?.raid)?.riders ?? [];
+      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.muleWork?.battle ?? (home?.collectionWork?.returnChase ?? (home?.collectionWork?.departed ? null : home?.collectionWork?.escort)) ?? home?.raid)?.riders ?? [];
       const record = world.open?.world?.open?.home;
       const friendRows = timber?.battle?.friends ?? out?.friends ?? home?.muleWork?.battle?.friends ?? [];
       wire.visible = !!out && !friendRows.some(row => row.id === 'finch');

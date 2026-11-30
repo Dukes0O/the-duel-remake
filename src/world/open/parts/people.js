@@ -1,3 +1,4 @@
+import {collectionTarget, collectionStations} from '../home-collection-rule.js';
 import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
 import {deedPeopleRows, deedTarget} from '../home-deeds-rule.js';
 import {vanePeopleRows, vaneTalk} from '../home-vane-rule.js';
@@ -154,7 +155,13 @@ export const peoplePart = {
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let crispDone = state.crispDone ?? false;
     const homeRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
-    const vaneRows = mulePeopleRows(world.open.home, view, homeRows);
+    let vaneRows = mulePeopleRows(world.open.home, view, homeRows);
+    const c = view.homeGround && world.open.home?.collection;
+    if (c && !c.ending && world.open.home.raids.sittings >= c.sitting) {
+      vaneRows = [...vaneRows.filter(r => r.id !== 'mr-crisp'), {id: 'mr-crisp', figure: 'walker-3',
+        position: collectionStations(world.open.home).crisp}];
+      crispDone = false;
+    }
     let cast = vaneRows.flatMap(row => {
       if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
@@ -223,7 +230,7 @@ export const peoplePart = {
     });
     const requests = [];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
-        !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
+        !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));

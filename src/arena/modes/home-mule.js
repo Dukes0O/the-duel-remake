@@ -1,7 +1,7 @@
 import {nearestIronLineDistance, sampleIronLine} from '../../world/iron-line.js';
 
 export const homeMuleJob = world => world.definition.id === 'open-roam' && world.open?.parts.home?.on
-  ? world.open.parts.home.muleWork?.job : null;
+  ? world.open.parts.home.collectionWork?.recoveryJob ?? world.open.parts.home.muleWork?.job : null;
 
 export function prepareHomeMuleControls(duel, world, input) {
   const job = homeMuleJob(world), step = job?.steps[job.stepIndex];
@@ -22,6 +22,10 @@ export function applyHomeMuleRequest(duel, world, request) {
     if (world.mulePark) {
       Object.assign(duel.state, world.mulePark, {speedMph: 0, pushVelocity: 0});
       world.mulePark = null;
+    }
+    if (request.at) {
+      const near = duel.course.nearest(request.at.x, request.at.z);
+      Object.assign(duel.state, {s: near.s, lateral: near.lateral, headingError: 0, onFoot: false, groundHeight: request.at.y});
     }
     world.muleRoofRide = null;
     return true;

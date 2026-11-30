@@ -1,3 +1,4 @@
+import {readableCollection} from './content/home-collection.js';
 import {newMule, readableMule} from './content/home-mule.js';
 import {newMuleTwo, MULE_WORK_SECONDS} from './content/home-mule-two.js';
 import {advanceMulePoints, advanceMuleWork} from './home-mule-two-work.js';
@@ -57,7 +58,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 22;
+export const HOME_RECORD_VERSION = 23;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -128,7 +129,7 @@ export function hammerBracing(home) {
   return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
 }
 
-export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
+export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, collection: null, mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
@@ -326,6 +327,7 @@ export function upgradeHome(home) {
   if (home.version < 20) kept = {...kept, deeds: null};
   if (home.version < 21) kept = {...kept, mule: newMule()};
   if (home.version === 21) kept = {...kept, mule: {...kept.mule, ...newMuleTwo()}};
+  if (home.version < 23) kept = {...kept, collection: null};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -949,7 +951,7 @@ function readableBox(box, home) {
     homePointInside(home, box) && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, HOME_RECORD_VERSION].includes(home.version)) return false;
   if (home.version >= 19 && !readableGrowth(home)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
     Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
@@ -969,6 +971,7 @@ export function readableHome(home) {
   if (home.version >= 18 && !readableFilter(home)) return false;
   if (home.version >= 20 && !readableDeeds(home)) return false;
   if (home.version >= 21 && !readableMule(home)) return false;
+  if (home.version >= 23 && !readableCollection(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;

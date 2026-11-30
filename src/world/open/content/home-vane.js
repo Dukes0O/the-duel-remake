@@ -1,3 +1,4 @@
+import {collectionMissing} from './home-collection.js';
 // HOME-GROUND-11. Save data and words only; loading a home never starts a world job.
 export const VANE_CUES = Object.freeze({note: 'home.vane.note', tape: 'home.vane.tape', kiosk: 'home.vane.kiosk',
   bottle: 'home.vane.bottle', break: 'home.vane.bottle.break', letter: 'home.vane.letter'});
@@ -42,5 +43,5 @@ export function readableVane({vane, raids, version}) {
 }
 export const vaneStanding = home => !!home?.vane?.kiosk && home.vane.torn === null;
 // Step 11B will change the water through this ledger mark. A full tank alone is still brown well water.
-export const vaneBrown = world => !world?.ledger?.marks?.includes('home/water-clean');
-export const vaneDiscount = (home, world) => vaneStanding(home) && vaneBrown(world);
+export const vaneBrown = world => collectionMissing(world?.open?.home, 'filter') || !world?.ledger?.marks?.includes('home/water-clean');
+export const vaneDiscount = (home, world) => collectionMissing(home, 'filter') || vaneStanding(home) && vaneBrown(world);

@@ -2352,7 +2352,7 @@ export function stepWorldJob(duel, dt) {
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
-        homePowers: worldJob.open.parts.home?.powers,
+        homePowers: worldJob.open.parts.home?.powers, homeDaySeconds: worldJob.open.daySeconds,
         homeDrillKeys: worldJob.homeDrillKeys ?? null} : {})}, dt);
     worldJob.homeDrillKeys = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;

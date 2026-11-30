@@ -80,6 +80,7 @@ function targetOf(raid, rider, home) {
     if (outsideBy(p.x, p.z, home) < 3.9) return {x: raid.entry.x + raid.normal.x * 4, z: raid.entry.z + raid.normal.z * 4};
     return {x: p.x + raid.normal.x * 100, z: p.z + raid.normal.z * 100};
   }
+  if (raid.collectionTarget) return raid.collectionTarget;
   if (raid.test) {
     // A square lap keeps the bike outside the fence, including at its corners.
     const b = homeBounds(home), corners = [[b.i0 - 4, b.j0 - 4], [b.i1 + 4, b.j0 - 4], [b.i1 + 4, b.j1 + 4], [b.i0 - 4, b.j1 + 4]];
@@ -239,7 +240,7 @@ export function finishHomeRaid(home, raid, outcome, seed) {
 export function stepHomeRaid(home, raid, view, dt, seed) {
   if (!raid || raid.outcome) return {home, raid, events: []};
   const where = view.onFoot ? view.fighter?.position : view.carPosition;
-  if (view.leaving || !where || outsideBy(where.x, where.z, home) > R.near) return finishHomeRaid(home, raid, 'left', seed);
+  if (!raid.collectionTarget && (view.leaving || !where || outsideBy(where.x, where.z, home) > R.near)) return finishHomeRaid(home, raid, 'left', seed);
   const seconds = Math.min(raid.test ? R.testSeconds : R.seconds, raid.seconds + Math.max(0, dt));
   const tune = tuning(view.difficulty);
   const riders = raid.riders.map(row => {
@@ -250,23 +251,8 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
       health <= row.maxHealth * tune.retreatHealth};
   });
   let next = {...raid, seconds, riders}, events = [];
-  // Finch uses the same raid hit bodies through the adapter. Only this rule changes their health.
-  const tower = hasHomeFolk(home, 'finch') && home.builds.find(row => row.kind === 'tower' && row.stage === 4);
-  const post = tower && buildInLand(tower), player = view.onFoot && view.fighter?.position;
-  const occupied = tower && (view.homeTower && view.homeTower.row.i === tower.i && view.homeTower.row.j === tower.j ||
-    player && Math.abs(player.x - post.x) <= post.width / 2 && Math.abs(player.z - post.z) <= post.depth / 2 &&
-      player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
-  if (tower && !raid.test && !occupied) {
-    const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(raid.seconds / HOME_CROSSBOW.seconds);
-    for (let n = 0; n < shots; n++) {
-      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat && gap(post, row.position) <=
-        (tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach))
-        .sort((a, b) => gap(post, a.position) - gap(post, b.position) || a.id.localeCompare(b.id))[0];
-      if (!target) break;
-      next.riders = next.riders.map(row => row === target ? {...row, health: Math.max(0, row.health - HOME_CROSSBOW.damage)} : row);
-      events.push(cue(HOME_CUES.crossbow));
-    }
-  }
+  const towerFire = fireHomeTower(home, next, view, seconds, raid.seconds);
+  next = towerFire.raid; events.push(...towerFire.events);
   if (raid.test && !raid.rattled && seconds >= 5) {
     next.rattled = true; events.push(cue(HOME_CUES.raidRam));
   }
@@ -282,6 +268,7 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
   }
   const allGone = next.riders.every(row => row.health <= 0 || row.fled);
   const timedOut = seconds >= (raid.test ? R.testSeconds : R.seconds);
+  if (raid.collectionTarget) return {home, raid: {...next, outcome: allGone || timedOut ? 'won' : null}, events};
   if (!allGone && !timedOut) return {home, raid: next, events};
   const inside = next.riders.some(row => row.health > 0 && !row.fled && outsideBy(row.position.x, row.position.z, home) === 0);
   const done = finishHomeRaid(home, next, !raid.test && !allGone && inside ? 'lost' : 'won', seed);
@@ -309,4 +296,26 @@ export function homeTowerPose(tower) {
   const door = buildingDoor(tower.row), top = buildInLand(tower.row), t = tower.progress;
   return {x: door.x + (top.x - door.x) * t, z: door.z + (top.z - door.z) * t,
     y: scablandsSurfaceHeightAt(top.x, top.z) + homeTowerHeight(tower.row) * t};
+}
+
+// Shared by ordinary raids and the collection clerks. It changes no stored goods or raid counters.
+export function fireHomeTower(home, raid, view, seconds, previousSeconds) {
+  let next = {...raid, riders: [...raid.riders]}, events = [];
+  const tower = hasHomeFolk(home, 'finch') && home.builds.find(row => row.kind === 'tower' && row.stage === 4);
+  const post = tower && buildInLand(tower), player = view.onFoot && view.fighter?.position;
+  const occupied = tower && (view.homeTower && view.homeTower.row.i === tower.i && view.homeTower.row.j === tower.j ||
+    player && Math.abs(player.x - post.x) <= post.width / 2 && Math.abs(player.z - post.z) <= post.depth / 2 &&
+      player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
+  if (tower && !raid.test && !occupied) {
+    const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(previousSeconds / HOME_CROSSBOW.seconds);
+    for (let n = 0; n < shots; n++) {
+      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat && gap(post, row.position) <=
+        (tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach))
+        .sort((a, b) => gap(post, a.position) - gap(post, b.position) || a.id.localeCompare(b.id))[0];
+      if (!target) break;
+      next.riders = next.riders.map(row => row === target ? {...row, health: Math.max(0, row.health - HOME_CROSSBOW.damage)} : row);
+      events.push(cue(HOME_CUES.crossbow));
+    }
+  }
+  return {raid: next, events};
 }

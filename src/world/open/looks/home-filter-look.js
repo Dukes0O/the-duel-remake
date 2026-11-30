@@ -120,7 +120,7 @@ export function createHomeFilterLook() {
       root.visible = !!row;
       if (at) {
         root.position.set(at.x, height(at, shift), at.z);
-        stages.forEach((stage, n) => { stage.visible = n < row.stage; });
+        stages.forEach((stage, n) => { stage.visible = n < row.stage && !(n === 1 && home.collection?.target === 'filter' && home.collection.where !== 'home'); });
         sand.visible = f.bags > 0; sand.scale.y = Math.max(.01, f.bags / 4); sand.position.y = .12 + f.bags / 8;
         skin.visible = f.skin !== null; skin.position.y = .14 + f.bags / 4;
         settlingWater.visible = f.skin !== null;

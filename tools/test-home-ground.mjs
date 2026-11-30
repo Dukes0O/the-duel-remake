@@ -5,9 +5,9 @@ import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
-import {homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
+import {HOME_SIDES, homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
 import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
-import {fenceClosed, toGrid, outsideBy} from '../src/world/open/home-rule.js';
+import {fenceClosed, toGrid, outsideBy, groundCentre} from '../src/world/open/home-rule.js';
 import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
 import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
@@ -782,6 +782,202 @@ const memory = values => {
   const map = new Map(Object.entries(values).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]));
   return {getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key)};
 };
+// HOME-GROUND-14: the appointment, physical endings, temporary loss, and version 22 bytes.
+{
+  const {COLLECTION: R, COLLECTION_WORDS: W, COLLECTION_CUES} = await import('../src/world/open/content/home-collection.js');
+  const {openCollectionSitting, collectionPoint, collectionStations, collectionTarget, startCollection,
+    stepCollection, dropCollectionForm, ramCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} =
+    await import('../src/world/open/home-collection-rule.js');
+  const {advanceMilkRun, finishMilkRun} = await import('../src/world/open/home-mule-two-work.js');
+  const {createHomeCollectionLook} = await import('../src/world/open/looks/home-collection-look.js');
+  const {Group} = await import('three');
+  const {makeRng} = await import('../src/rng.js');
+  const base = newHome('Paperwork', 200000);
+  base.scrap = 100; base.eggs = 12; base.raids.sittings = 5;
+  base.builds = [{kind: 'filter', i: 10, j: 10, turn: 0, stage: 4},
+    {kind: 'tank', i: 3, j: 5, turn: 0, stage: 4, litres: 200, filled: 0}];
+  base.filter = {...base.filter, invited: 1, reason: 'bottle', plan: true, clean: 2, letter: 3,
+    bags: 4, source: 'shore', pipe: 6, skin: 0, salt: true, crank: true};
+  base.deeds = {opened: 4, letter: 4, ...Object.fromEntries(HOME_SIDES.map(side => [side,
+    {holder: 'vane', word: false, bid: null, stones: [0, 1, 2].map(n => ({x: n, z: n, found: false})),
+      walked: false, read: false, bad: false, voided: false, changed: 4}]))};
+  check(readableHome(base), 'collection fixture uses the complete, readable home save');
+  const due = openCollectionSitting(base, ['home/water-clean']);
+  equal([due.collection.target, due.collection.notice, due.collection.sitting], ['filter', 5, 6], 'no Mule means the Filter House, with a notice one sitting before');
+  equal(openCollectionSitting({...base, raids: {...base.raids, sittings: 2}, deeds: {letter: 1}}, ['home/water-clean']).collection,
+    null, 'no collection notice can demand a raid during the first three sittings');
+  const muleDue = openCollectionSitting(base, ['iron/mule-owned']);
+  equal(muleDue.collection.target, 'mule', 'the Mule mark takes priority over clean water');
+  const appointment = {...due, raids: {...due.raids, sittings: 6}};
+  const point = collectionPoint(appointment), spots = collectionStations(appointment);
+  const foot = p => ({homeGround: true, onFoot: true, speedKmh: 0, difficulty: 'easy', fighter: {position: p, health: 100}});
+  const step = (home, state, view, dt = 0, input = {}) => stepCollection(home, state, view, dt, {seed: 42, daySeconds: R.noon, ...input});
+  equal(step(appointment, null, foot(point), 0, {daySeconds: R.noon - .1}).state, null, 'the truck does not arrive before noon');
+  const arrival = step(appointment, null, foot(point));
+  check(arrival.home.collection.arrived && arrival.events.some(e => e.cue === COLLECTION_CUES.truck), 'the truck arrives at noon, with its cue');
+  equal(startCollection(appointment, 42, 'easy'), startCollection(appointment, 42, 'easy'), 'collection poses repeat from seed and record');
+  check(!arrival.state.escort, 'quiet deeds bring no escort');
+  check(startCollection({...appointment, vane: {...appointment.vane, torn: 2}}, 42, 'easy').escort.riders.length === 2, 'a torn kiosk brings two bikes');
+  const outbid = {...appointment, deeds: {...appointment.deeds, north: {...appointment.deeds.north, holder: 'player'}}};
+  check(startCollection(outbid, 42, 'easy').escort.riders.length === 2, 'an outbid brings two bikes');
+  let h = arrival.home;
+  h = dropCollectionForm(h); h = dropCollectionForm(h);
+  check(!h.collection.ending, 'two forms do not stop collection'); h = dropCollectionForm(h);
+  check(h.collection.ending === 'stopped' && collectionMarks(h).includes('vane/collection-stopped'), 'three forms stop collection and mark the ending');
+  let garlic = arrival;
+  for (let n = 0; n < 180 && !garlic.home.collection.ending; n++) {
+    garlic = step(garlic.home, garlic.state, {...foot(point), homePowers: {stinkGarlic: 120}}, .5);
+    check(garlic.state.clerks.every(r => Math.hypot(r.position.x - point.x, r.position.z - point.z) >= 5 - 1e-7), 'full-strength stink garlic keeps clerks five metres away');
+  }
+  equal(garlic.home.collection.ending, 'stopped', 'standing beside the load with garlic sends them home');
+  const order = step(appointment, null, foot(spots.crisp), 0, {tap: true, daySeconds: 100});
+  check(order.home.collection.order === 'carried' && order.lines.some(l => l.speaker === 'mr-crisp' && l.words === W.filter), 'F at Crisp gives the actual order before noon');
+  const pell = step({...order.home, mule: {...order.home.mule, pell: 'home'}}, null,
+    {...foot({x: point.x + 40, z: point.z}), people: [{id: 'mr-pell', position: {x: point.x + 40, z: point.z}}]}, 0, {tap: true});
+  check(pell.home.collection.ending === 'voided' && pell.home.collection.holdUntil === 9 && pell.lines.some(l => l.words === W.pell), 'Pell at his desk voids it and grants three sittings');
+  equal(openCollectionSitting({...pell.home, raids: {...pell.home.raids, sittings: 7}}), {...pell.home, raids: {...pell.home.raids, sittings: 7}}, 'a void cannot return next sitting');
+  const nextNotice = openCollectionSitting({...pell.home, raids: {...pell.home.raids, sittings: 8}});
+  check(nextNotice.collection.sitting === 9 && !nextNotice.collection.ending, 'the notice precedes the later appointment after the three-sitting hold');
+  const auntieAt = {x: point.x + 50, z: point.z};
+  const auntieView = {...foot(auntieAt), people: [{id: 'auntie-solder', position: auntieAt}]};
+  const auntie = step(order.home, null, auntieView, 0, {tap: true, daySeconds: R.noon - 1});
+  equal(auntie.home.collection.ending, 'voided', 'Auntie can find the fault before noon');
+  check(step(order.home, null, auntieView, 0, {tap: true}).home.collection.ending === null, 'Auntie does not void it after the deadline');
+  const paid = step(appointment, null, foot(spots.pay), 0, {tap: true});
+  equal([paid.home.scrap, paid.home.collection.ending], [40, 'paid'], 'the physical tray takes sixty scrap once');
+  equal(step(paid.home, paid.state, foot(spots.pay), 0, {tap: true}).home.scrap, 40, 'paying cannot spend twice');
+  equal(step({...appointment, scrap: 59}, null, foot(spots.pay), 0, {tap: true}).home.scrap, 59, 'insufficient scrap stays untouched');
+  let taken = arrival;
+  for (let n = 0; n < 320 && !taken.home.collection.ending; n++) taken = step(taken.home, taken.state, foot({x: point.x + 60, z: point.z}), .5);
+  check(taken.home.collection.ending === 'taken' && taken.home.collection.where === 'depot', 'letting them work sends the saved load to the depot');
+  equal(filterWater(taken.home), 'brown', 'the missing settling tank runs brown despite the permanent water-clean mark');
+  const payWorld = {open: {home: taken.home}, ledger: {marks: ['home/water-clean']}};
+  equal(homeOrderPay(taken.home, {pays: 20}, payWorld), 16, 'the missing tank restores the water discount without adding a toll at a missing gate');
+  const {collectionReleaseTray, COLLECTION_RETURN_RAIL} = await import('../src/world/open/home-collection-recovery.js');
+  const recovered = step({...JSON.parse(JSON.stringify(taken.home)), scrap: 100}, null, foot(collectionReleaseTray()), 0, {tap: true});
+  check(recovered.home.collection.where === 'home' && filterWater(recovered.home) === 'clear', 'paying the release tray at the marked depot restores clean water');
+  let milk = {...taken.home, collection: {...taken.home.collection, target: 'mule'},
+    mule: {...taken.home.mule, milk: {...taken.home.mule.milk, running: true, seconds: 2399}}};
+  equal(advanceMilkRun(milk, 5000), milk, 'automatic Milk Runs cannot bank pay or time without the wagons');
+  equal(finishMilkRun(milk), milk, 'a hand run cannot pay without its wagons');
+  const towingMilk = {...milk, collection: {...milk.collection, where: 'truck', ending: null}};
+  equal(advanceMilkRun(towingMilk, 1), towingMilk, 'the 2399-second automatic remainder cannot pay during the tow');
+  equal(finishMilkRun(towingMilk), towingMilk, 'a hand Milk Run cannot pay during the tow');
+  const towingFilter = {...taken.home, collection: {...taken.home.collection, where: 'truck', ending: null}};
+  equal(filterWater(towingFilter), 'brown', 'water turns brown as soon as the settling tank is hooked');
+  equal(homeOrderPay(towingFilter, {pays: 20}, {ledger: {marks: ['home/water-clean']}}), 16,
+    'the water discount returns during towing despite the permanent clean-water mark');
+  milk = step({...milk, scrap: 100}, null, foot(collectionReleaseTray()), 0, {tap: true}).home;
+  check(advanceMilkRun(milk, 1).scrap === milk.scrap + 8, 'recovery resumes the saved Milk Run remainder');
+  equal(recovered.home.scrap, 40, 'depot release costs sixty home scrap once');
+  equal(step({...taken.home, scrap: 59}, null, foot(collectionReleaseTray()), 0, {tap: true}).home.collection.where,
+    'depot', 'the release tray leaves an unpaid load at the depot');
+  const flatbed = p => ({...foot(p), onFoot: false, homeVehicle: 'flatbed', carPosition: p, car: {armour: 100}});
+  const hooked = step(taken.home, null, flatbed({...COLLECTION_DEPOT, y: 12}), 0, {tap: true});
+  check(hooked.home.collection.where === 'returning' && hooked.state.returnChase.riders.length === 2,
+    'hooking the settling tank on the flatbed starts two hired bikes');
+  equal(hooked.home.scrap, taken.home.scrap, 'self-hauling spends no release fee');
+  let chased = hooked, chaseDamage = 0;
+  for (let n = 0; n < 500; n++) { chased = step(chased.home, chased.state, flatbed(COLLECTION_DEPOT), .5); chaseDamage += chased.state.returnChase?.damage ?? 0; }
+  check(chaseDamage > 0 && !chased.state.returnChase.outcome && chased.state.returnChase.seconds >= 250,
+    'the real raid-out bikes fire and keep pursuing after four minutes');
+  const liveChaseWorld = {definition: {id: 'open-roam'}, open: {world: {seed: 42, open: {home: hooked.home}},
+    parts: {home: {on: true, powers: {}, collectionWork: {returnChase: {...hooked.state.returnChase, seconds: 2, damage: 6.5}}}}}, actors: [], storyPeople: []};
+  const liveChaseDuel = new LegacyRoadsideDuel({seed: 42});
+  liveChaseDuel.startCampaign({mode: 'wasteland', car: 'falcone_f42', startStage: 0, discoveredGate: true, seed: 42});
+  Object.assign(liveChaseDuel.state, {onFoot: false, armor: 100, maxArmor: 100, raids: {zones: []}});
+  syncHomeGround(liveChaseDuel, liveChaseWorld, .1);
+  equal(liveChaseDuel.state.armor, 93.5, 'the live mode adapter applies pursuit damage to the actual car');
+  syncHomeGround(liveChaseDuel, liveChaseWorld, .1);
+  equal(liveChaseDuel.state.armor, 93.5, 'the same pursuit tick cannot apply its damage twice');
+
+  check(readableHome(hooked.home), 'a hooked load has a readable resumable save');
+  equal(Object.keys(hooked.home.flatbed).sort(), ['x', 'yaw', 'z'], 'real XYZ carrier input saves only the flatbed pose fields');
+  equal(step(hooked.home, hooked.state, foot(groundCentre(hooked.home)), .1).home.collection.where,
+    'returning', 'walking home without the loaded flatbed cannot restore its tank');
+  const hauled = step(JSON.parse(JSON.stringify(hooked.home)), null, flatbed(groundCentre(hooked.home)), .1);
+  check(hauled.home.collection.where === 'home' && filterWater(hauled.home) === 'clear', 'the loaded flatbed reaching home restores the tank after reload');
+  const defeated = step(hooked.home, hooked.state, {...flatbed(COLLECTION_DEPOT), car: {armour: 0}}, .1);
+  check(defeated.home.collection.where === 'depot' && defeated.home.scrap === hooked.home.scrap, 'defeat returns the recoverable tank to the depot without a fee');
+  const muleTaken = {...taken.home, collection: {...taken.home.collection, target: 'mule'}};
+  const engine = step(muleTaken, null, foot(COLLECTION_DEPOT), 0, {tap: true});
+  check(engine.state.recoveryJob.steps[0].kind === 'drivetrain' && engine.state.returnChase.riders.length === 2,
+    'the Mule engine uses the real train controls with two chasing bikes');
+  const railEnd = (await import('../src/world/iron-line.js')).ironLineLength(COLLECTION_RETURN_RAIL);
+  const parked = step({...engine.home, collection: {...engine.home.collection, recovery: {metres: railEnd, railDone: false}}},
+    null, {...foot(COLLECTION_DEPOT), onFoot: false, controls: {brake: 1}}, .1);
+  check(parked.home.collection.recovery.railDone && parked.requests.some(r => r.type === 'muleRailEnd' && r.at), 'the saved engine reaches the Halt and hands control back to the car');
+  equal(parked.home.collection.where, 'returning', 'parking at the Halt still requires the trip to his ground');
+  const engineHome = step(parked.home, parked.state, {...foot(groundCentre(parked.home)), onFoot: false, carPosition: groundCentre(parked.home)}, .1);
+  check(engineHome.home.collection.where === 'home' && engineHome.home.collection.recovery === null, 'reaching his ground ends pursuit and restores the wagons');
+  for (const speed of [30, 60]) {
+    const towing = {...arrival.home, collection: {...arrival.home.collection, where: 'truck', seconds: 100}};
+    const crash = ramCollection(towing, arrival.state, speed);
+    check(crash.hit && crash.home.collection.where === 'home' && crash.home.collection.ending === 'stopped', 'a hard ram unhooks the load without losing goods');
+    equal(crash.state.comedy.kind, speed === 60 ? 'roll' : 'spin', 'speed decides a roll or a spin');
+    check(crash.state.clerks.every(r => r.launch > 0 && r.down > 0), 'the clerks bounce out unhurt');
+    check(crash.state.forms.length === 3 && crash.state.forms.every(form => form.flying), 'the ram scatters the three missing forms');
+    const parent = new Group(), look = createHomeCollectionLook(parent, null, () => 0), before = JSON.stringify(crash);
+    look.update(crash.home, {collectionWork: crash.state}, {open: {}}, null, 0, () => 0);
+    const form = parent.getObjectByName('collection-form-0');
+    check(form.visible && form.position.y > 1, 'the scattered paperwork is airborne with the clerks');
+    look.update(crash.home, {collectionWork: {...crash.state, comedy: {...crash.state.comedy, seconds: 3}}}, {open: {}}, null, 3, () => 0);
+    check(form.position.y < .1, 'the scattered paperwork lands in the dust');
+    equal(JSON.stringify(crash), before, 'drawing flying forms changes no collection state'); look.dispose();
+  }
+  const cannon = step(arrival.home, {...arrival.state, clerks: arrival.state.clerks.map(r => ({...r, position: {x: spots.cannon.x, z: spots.cannon.z + 6}}))}, foot(spots.cannon), 0, {tap: true});
+  check(cannon.home.collection.forms === 1 && cannon.state.clerks.some(r => r.down === 3) && cannon.home.builds[1].litres === 180, 'the existing water jet knocks a clerk flat and spends twenty litres');
+  const egg = step(arrival.home, arrival.state, foot(spots.thrower), 0, {tap: true});
+  check(egg.state.blinded === 12 && egg.home.eggs === 11 && egg.home.collection.forms === 1, 'the thrower blinds the windscreen and spends one stored egg');
+  for (const end of [h, paid.home, taken.home, auntie.home]) {
+    check(collectionNews(end).includes(W[end.collection.ending]), 'each ending has Mrs Vane\'s own letter');
+    check(readableHome(end), 'each ending is a readable save');
+    equal(savedOpenRecord({story: {version: 1, open: {...newWorld({seed: 42, night: 1}).open, home: end}}}).home, end, 'each ending reloads unchanged');
+  }
+  const old = structuredClone(base); old.version = 22; delete old.collection;
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded) && upgraded.collection === null, 'version 22 reads unchanged and upgrades to 23 with an empty collection');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'the new collection loses none of the old ' + key);
+  equal(JSON.stringify(old), bytes, 'upgrading never mutates the previous save');
+  const owner = activePlayer(loadPlayers(memory(fixture))).profile;
+  const profile = {...owner, story: {version: 1, open: {...newWorld({seed: 42, night: 1}).open, home: old}}};
+  const storage = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(storage), backups = new Map();
+  check(needsCareerMigration(storage), 'version 22 triggers the verified career backup');
+  await assert.rejects(backupBeforeMigration(storage, {save: async () => {}, load: async () => null}));
+  equal(captureCareer(storage), before, 'a failed version 22 backup loses no bytes');
+  const backup = await backupBeforeMigration(storage, {save: async v => backups.set(v.id, v), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, before, 'the verified backup keeps the previous version exactly');
+  for (const mutate of [c => c.forms = 4, c => c.where = 'lost', c => c.seconds = -1, c => c.order = 'gone', c => c.target = 'hens']) {
+    const bad = structuredClone(arrival.home); mutate(bad.collection); check(!readableHome(bad), 'bad collection fields refuse without replacing earlier progress');
+  }
+  equal(step(appointment, null, {...foot(point), homeGround: false}, 100).home, appointment, 'switch off leaves the collection unchanged');
+  const parent = new Group(), drawing = createHomeCollectionLook(parent, null, () => 0), snapshot = JSON.stringify(taken);
+  drawing.update(taken.home, {collectionWork: taken.state}, {open: {}}, null, 100, () => 0);
+  equal(JSON.stringify(taken), snapshot, 'drawing cannot seize, recover or change a clock');
+  const loadedDepot = step(JSON.parse(JSON.stringify(taken.home)), null, foot(COLLECTION_DEPOT));
+  drawing.update(loadedDepot.home, {collectionWork: loadedDepot.state}, {open: {}}, null, 101, () => 0);
+  const loadedHaul = step(JSON.parse(JSON.stringify(hooked.home)), null, flatbed(COLLECTION_DEPOT));
+  drawing.update(loadedHaul.home, {collectionWork: loadedHaul.state}, {open: {}}, null, 102, () => 0);
+  const loadedRecovered = step(JSON.parse(JSON.stringify(recovered.home)), null, foot(COLLECTION_DEPOT));
+  drawing.update(loadedRecovered.home, {collectionWork: loadedRecovered.state}, {open: {}}, null, 103, () => 0);
+  const parkedLoad = step(hooked.home, hooked.state, foot({x: COLLECTION_DEPOT.x + 20, z: COLLECTION_DEPOT.z}), .1);
+  equal(parkedLoad.state.recoveryPosition, hooked.home.flatbed, 'stepping out leaves the tank on its parked flatbed');
+  check(true, 'stepped depot, self-haul and recovered reload states draw without missing transient fields'); drawing.dispose();
+  let wins = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const rng = makeRng(seed + 1400), taps = [20, 40, 60, 80, 100].map(at => ({at, miss: rng.range(-2.7, 2.7)}));
+    let r = step(appointment, null, foot({x: point.x + 60, z: point.z}), 0, {seed});
+    for (let tick = 1; tick <= 300 && !r.home.collection.ending; tick++) {
+      const shot = taps.find(t => t.at === tick / 2), p = shot ? {x: spots.cannon.x, z: spots.cannon.z + shot.miss} : {x: point.x + 60, z: point.z};
+      r = step(r.home, r.state, foot(p), .5, {seed, tap: !!shot});
+    }
+    if (r.home.collection.ending === 'stopped') wins++;
+  }
+  console.log(`Easy collection: ${wins}/100 stopped by defences alone. Five twenty-second cannon attempts, seeded stopping error within 2.7 metres, no food or shots.`);
+  check(wins >= 50 && wins <= 70, 'child-pace Easy defence sample stops about six collections in ten');
+}
+
 {
   const store = memory(fixture), before = store.getItem(PLAYERS_KEY);
   const old = activePlayer(loadPlayers(store)).profile;

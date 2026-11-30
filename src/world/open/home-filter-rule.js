@@ -1,3 +1,4 @@
+import {collectionMissing} from './content/home-collection.js';
 import {homePointInside} from './content/home-bounds.js';
 // Plain rules and supplied clocks. The view only reads their result.
 import {FILTER_CUES as C, FILTER_PLACES as P, FILTER_WORDS as W} from './content/home-filter.js';
@@ -113,6 +114,7 @@ export function layFilterPipe(home, moment = home.lastSeen) {
       pipeDone: home.filter.pipe === 5 ? Math.max(moment ?? 0, home.lastSeen ?? 0) : null}) : home;
 }
 export function filterWater(home, moment = home.lastSeen) {
+  if (collectionMissing(home, 'filter')) return 'brown';
   const f = home.filter;
   if (f.skin === null) return 'dry';
   const elapsed = Math.max(0, (moment ?? f.skin) - f.skin);

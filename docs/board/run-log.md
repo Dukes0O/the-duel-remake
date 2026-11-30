@@ -1927,3 +1927,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge STORY-TALK-LOOK-2 (Codex Astra, laptop lane): face-to-face answers on tin tabs at full size; green numbered tabs only for the radio (round-2.jpg passes)
 - Merge DECK-TOWN-LOOK-2 (Codex Astra, laptop lane): a brass Fresnel lamp, a lockup from a ship's bulkhead, the beam lighting anything airborne (round-2.jpg passes)
 - Merge IRON-LINE-LOOK-4 (Codex Astra, laptop lane, rule 23): the buttresses in concrete and the portal weathered (round-4.jpg passes)
+- Janitor HOME-GROUND-14, 30 November 2026: audited the lane; no existing assets removed or runtime binaries added. Recycled its build and QA output; no evidence retained. Build 773,211,830 bytes against the advisory 250 MB target; targets unchanged. STATUS lists sizes and idle branches.
+- Merge HOME-GROUND-14 (Codex Sol, laptop lane): Act 3 on his ground, The Polite Raid (save version 23)
