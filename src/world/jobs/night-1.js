@@ -198,7 +198,6 @@ export function routeNight1(worldJob, previous, next) {
         : [{type: 'stock', stock: 'embers', by: -1}]);
       next.stepIndex = next.steps.findIndex(s => s.id === 'close');
     }
-    if (lampResult.held) next.events.push({type: 'night1Cue', cue: 'night.one.lamp'});
   }
   next.done = next.stepIndex >= next.steps.length;
 }

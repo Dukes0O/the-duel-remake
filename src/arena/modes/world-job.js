@@ -2459,7 +2459,7 @@ export function stepWorldJob(duel, dt) {
     if (currentStep?.brand && BRAND_CUES[event.type]) {
       const lamp = currentStep.places?.find(place => place.id === event.id);
       duel.emit({arenaTell: {id: 'town-brand', targetId: 'player', seconds: 0,
-        cue: BRAND_CUES[event.type], position: {...(event.position ?? lamp?.position ?? point)}}});
+        cue: worldJob.night1 && event.type === 'lit' ? 'night.one.lamp' : BRAND_CUES[event.type], position: {...(event.position ?? lamp?.position ?? point)}}});
     }
     playBellowsEvent(duel, worldJob, currentStep, event, view.carPosition);
     if (event.type === 'bellowsArrived') {
