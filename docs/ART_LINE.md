@@ -7,22 +7,17 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
 Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
 Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.
 Hide the QA control panel in matched look captures: it can cover enlarged answers despite sound layout bounds.
 Literal typography samples need prose, not internal mission IDs; keep full answer groups beside those samples.
-=======
 DECK-TOWN-LOOK-2, 29 November: a luminous sphere hides a lamp's construction. Keep the bulb small and separate
 from stepped glass and its brass cage. Put tangible lamp fittings under the collision root; a light's `noSolid`
 group must not also hide its pedestal or rail from collision. Check the stair landing after adding the guard.
 A light comparison must view the side that receives the light and wait for settled dusk. Park the inspection
 car away from the camera too: its bonnet can look like interface bars even after every HUD element is hidden.
 An exterior stencil on a negative-Z face must face negative Z; a default plane faces inward and disappears.
->>>>>>> codex/deck-town-look-2
-=======
 IRON-LINE-LOOK-4, 29 November: compare the complete material path before correcting dark concrete normals.
 The lake buttresses had outward normals but multiplied a dark aggregate photograph into their finish while the
 adjacent wall used an untextured finish. Sharing the wall material fixes that mismatch without changing the model.
@@ -33,7 +28,12 @@ layout for drawing and collision, with broken-leaf clearance kept. A square patt
 from the shader, not shadows: test once with wear removed, align front-face runs across the pours, and avoid
 random colour jumps on the small risers. Finish board fixture checks before rebuilding
 the default QA bundle: both use `.qa-dist`, and the rebuild clears that folder.
->>>>>>> codex/iron-line-look-4
+RACE-RAIDERS-FLY, 29 November: give an airborne effect its own simulation pose, so a wave ending or a Home Ground
+resync cannot snap it back. Put living fighters ahead of old landed figures in a bounded drawing pool. When adding
+procedural limbs to a Three.js animation, restore the last animated pose after the override, not the rest pose:
+the mixer caches an unchanged frame. Check the same held frame twice, then check the transition back to knockdown.
+Use soft round masks for airborne puffs: translucent low-poly spheres read as solid balls. A flipbook texture needs
+one atlas cell selected; mapping its entire sheet onto a sprite draws a grid of tiny puffs.
 
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.

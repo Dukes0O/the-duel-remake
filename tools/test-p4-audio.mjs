@@ -134,8 +134,12 @@ const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.m
 // RACE-RAIDERS-DOWN adds exactly this alias; every historical bank object stays pinned.
 assert.deepEqual(SOUND_BANK['raider.down'], {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'});
+assert.deepEqual(SOUND_BANK['raider.launch'], {...SOUND_BANK['weapon.bomb.flight'],
+  aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3});
+assert.equal(SOUND_BANK['raider.fireworks'].flag, 'raider-flight');
+assert.equal(SOUND_BANK['raider.fireworks'].layers.length, 7, 'one bang, one body and five crackles');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== 'raider.down' && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
+assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !['raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
   !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');

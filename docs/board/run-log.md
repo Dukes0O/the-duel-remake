@@ -1932,3 +1932,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor HOME-GROUND-14, 30 November 2026: audited the lane; no existing assets removed or runtime binaries added. Recycled its build and QA output; no evidence retained. Build 773,211,830 bytes against the advisory 250 MB target; targets unchanged. STATUS lists sizes and idle branches.
 - Merge HOME-GROUND-14 (Codex Sol, laptop lane): Act 3 on his ground, The Polite Raid (save version 23)
 - Merge MISSION-BOARD-RULES (Codex Sol, laptop lane): the mission board's notes, reveal, pocket and Yard list behind mission-board (save change)
+- Janitor RACE-RAIDERS-FLY, 30 November 2026: read-only audit, 5,949 tracked files / 908.3 MiB; no existing file proved unused and no runtime assets added. Build 773,189,315 bytes against the advisory 250 MB target; targets unchanged. Recycled this lane's build, QA output, Rook test exports and raw captures; retained one 236,031-byte review sheet. STATUS lists sizes and idle branches.
+- Merge RACE-RAIDERS-FLY (Codex Astra, laptop lane): raiders run down or blown up fly far, some into fireworks, in races and across the story (Kyle, 29 November)
