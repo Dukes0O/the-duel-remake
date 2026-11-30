@@ -56,6 +56,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
+  {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
+    'src/world/scablands-ground.js','public/assets/models/wasteland/scablands/mule.glb','public/assets/models/wasteland/scablands/dam.glb']},
   // HOME-GROUND-LOOK-1: the hens, the crate nest box, the tin coop and the egg, stood on his fenced ground.
   {prefixes:['look-home-hens'], paths:['src/world/open/looks/home-hens-look.js','src/world/open/looks/home-ground-look.js','tools/open-look-stand.js']},
   {prefixes:['look-home-level-2'], paths:['src/world/open/looks/home-bracing-look.js','src/world/open/looks/home-ground-look.js',

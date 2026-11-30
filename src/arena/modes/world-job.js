@@ -12,12 +12,13 @@ import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
-import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt} from '../../world/scablands-ground.js';
+import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
+import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
 import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM} from '../../world/jobs/steps/escort.js';
-import {nearestIronLineDistance, sampleIronLine} from '../../world/iron-line.js';
+import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord} from '../../story/story-lines.js';
 import {applyArmorDamage} from '../../combat-armor.js';
@@ -366,11 +367,23 @@ export function createWorldJob(definition) {
 }
 
 const endSiteGround = new WeakMap();
+function syncIronLine(duel, worldJob) {
+  if (!worldJob.ironLine) return;
+  const next = ironLineSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
+  if (!worldJob.ironLine.solidsReady || next.gateBroken !== worldJob.ironLine.gateBroken) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.solidGrid.setOpenSolids('iron-line', ironLineSolids(next));
+  }
+  worldJob.ironLine = {...next, solidsReady: true};
+}
 
 export function initializeWorldJob(duel, definition) {
   const state = duel.state, arena = state.arena;
   const worldJob = arena?.worldJob;
   if (!worldJob) return false;
+  const ironEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('iron-line')===true;
+  setScablandsIronLine(ironEnabled);
+  if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed);
     endSiteGround.set(worldJob, release);
@@ -477,6 +490,7 @@ export function initializeWorldJob(duel, definition) {
     worldJob.storyPeople = [...people, ...createStoryPeople(worldJob.fixedOpenPeople)];
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
   }
+  syncIronLine(duel, worldJob);
   return true;
 }
 
@@ -502,6 +516,7 @@ function placeWorldFighter(duel, start) {
 export function cleanupWorldJobLoan(duel) {
   const worldJob = duel.state.arena?.mode === 'world-job' ? duel.state.arena.worldJob : null;
   if (!worldJob || !Array.isArray(worldJob.originalWeaponLoadout)) return false;
+  if(worldJob.ironLine)setScablandsIronLine(false);
   if (worldJob.open) worldJob.open = abandonOpenMission(worldJob.open);
   endSiteGround.get(worldJob)?.();
   endSiteGround.delete(worldJob);
@@ -1602,7 +1617,7 @@ function applyRequests(duel, worldJob, requests) {
       const path=request.path??worldJob.job.steps[worldJob.job.stepIndex]?.path;
       const metres=request.metres??0;
       actor.roofPlates=(request.roofPlates??['tank-wagon-2','tank-wagon-1']).map(id=>{
-        const behind=id==='tank-wagon-2'?42:22;
+        const behind=MULE_DIMENSIONS.roofBehind[id]??18.25;
         const sample=sampleIronLine(path,Math.max(0,metres-behind));
         return {id,position:sample?{...sample,y:sample.y+(request.roofHeight??3.5)}:actor.position,radius:4};
       });
@@ -2227,6 +2242,7 @@ export function stepWorldJob(duel, dt) {
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
   const previousStep = worldJob.job.stepIndex;
+  syncIronLine(duel, worldJob);
   const previousStepState = worldJob.job.stepState;
   // OPEN-SHARED: the open land's parts run beside the job's own step, and the step may read what they left.
   // OPEN-CHECKPOINTS: pass the road state to the part and deliver the fight's result on the next tick.

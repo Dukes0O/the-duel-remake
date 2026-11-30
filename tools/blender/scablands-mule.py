@@ -7,7 +7,7 @@ Run with Blender 4.5:
 Metres, +Y up, X along the track with the engine's front towards +X, Z across. Rail top is Y = 0 and
 the rails stand at Z = +/-0.83. One root empty `iron-mule`. The train stands in the file as it runs in
 the game (src/world/jobs/steps/board.js): the engine's front buffers at X = 0, its rear coupling 12 m
-back, the two tank wagons' roof plates 22 m and 42 m back at 3.5 m above the rail.
+back, the two 12.5 m tank wagons' roof plates 18.25 m and 31.25 m back at 3.5 m above the rail.
 
     iron-mule
       mule-cab             origin on the rail under the engine's middle
@@ -541,22 +541,20 @@ if 'cab' in ONLY:
 # ---------------------------------------------------------------- the tank wagons
 
 def tank_wagon(name, plate_name):
-    """A 20 m bogie tank wagon from photographs of a 12 m one.
+    """The photographed 12.5 m wagon, without repeating its middle to stretch it.
 
-    The game stands the two roof plates 20 m apart, and the photographed wagon is 12 m long. The tank is
-    therefore turned in two lengths of the same photograph, joined on a riveted band: columns 26 to 1652,
-    then columns 546 to 2155 moved 1106 pixels along. Frames, saddles and the overhead photograph follow
-    the same two lengths, which gives a long wagon two trusses and two outlet valves.
+    The two traced frame halves meet at column 1090. They retain the photograph's
+    two bogies, six saddles and one outlet; the tank and roof use that same scale.
     """
     wagon = empty(name)
     side = Shot('tank-side', 'side', 1, 1024, ground=688)
     end = Shot('tank-end', 'rear', 1, 448)
     top = Shot('tank-top', 'top', 1, 768)
-    CUT_A, CUT_B = 546, 1652
+    CUT_A, CUT_B = 1090, 1090
     MOVE = CUT_B - CUT_A
     V0, V1 = 26, 2155 + MOVE                     # the wagon over its buffers, in moved pixels
     side.s = 3.5 / (688 - 84)                    # the walkway's top stands 3.5 m above the rail
-    side.sx = 20.0 / (V1 - V0)
+    side.sx = 12.5 / (V1 - V0)
     middle = (V0 + V1) / 2
     AXIS, R_PX = 284, 194                        # the tank's centre row and radius in the side photograph
     radius, axis_y = R_PX * side.s, (688 - AXIS) * side.s
@@ -619,10 +617,8 @@ def tank_wagon(name, plate_name):
         rect = ('side', side.photo, (column - 22, 405, column + 22, 488))
         box(mesh, x0, x1, side.Y(488), side.Y(405), -.97, .97, {'+z': rect, '-z': rect, '+x': rect, '-x': rect})
 
-    for column in (248, 546, 862, 1322, 1652):
+    for column in (248, 546, 862, 1322, 1652, 1939):
         saddle(world_1, column)
-    for column in (862, 1322, 1652, 1939):
-        saddle(world_2, column)
 
     # Frames: the solebar, the trusses, the valves and the bogies' side frames, traced with their holes.
     wheels_1, wheels_2 = ((292, 610, 78), (608, 610, 78)), ((1576, 609, 78), (1894, 609, 78))
@@ -693,7 +689,7 @@ def tank_wagon(name, plate_name):
     plate_obj = walk.finish(plate_name, {'top': top.photo.material()})
     adopt(plate_obj, wagon)
     TRIANGLES[plate_name] = walk.triangles()
-    for index, v in enumerate((1101, 1101 + MOVE)):
+    for index, v in enumerate((1101,)):
         empty(f'{plate_name}:drip-{index + 1}', wagon, (vx(v), .42, 0))
     side.photo.bleed(side.mask, passes=16)
     top.photo.bleed(top.mask, passes=16)
@@ -714,12 +710,12 @@ def twin(wagon, name, old, new):
 
 if 'tank' in ONLY:
     tank_1, tank_side = tank_wagon('mule-tank-wagon-1', 'tank-wagon-1')
-    adopt(tank_1, train, (-22.0, 0, 0))
+    adopt(tank_1, train, (-18.25, 0, 0))
     tank_2 = twin(tank_1, 'mule-tank-wagon-2', 'tank-wagon-1', 'tank-wagon-2')
-    adopt(tank_2, train, (-42.0, 0, 0))
-    PLACE['mule-tank-wagon-1'], PLACE['mule-tank-wagon-2'] = -22.0, -42.0
-    coupling('tank-wagon-1-coupling', train, tank_side, (1230, 510), -32.0, .86)
-    coupling('tank-wagon-2-coupling', train, tank_side, (1230, 510), -52.0, .86)
+    adopt(tank_2, train, (-31.25, 0, 0))
+    PLACE['mule-tank-wagon-1'], PLACE['mule-tank-wagon-2'] = -18.25, -31.25
+    coupling('tank-wagon-1-coupling', train, tank_side, (1230, 510), -24.75, .86)
+    coupling('tank-wagon-2-coupling', train, tank_side, (1230, 510), -37.75, .86)
 
 GUARD_LENGTH, BOX_LENGTH = 8.2, 7.72
 if 'guard' in ONLY:
@@ -731,9 +727,9 @@ if 'guard' in ONLY:
         'buffers': {'rear': ((342, 910, 61), (913, 910, 61))}, 'buffer_row': 647,
         'stock': (600, 645, 700, 690), 'hooks': ((66, 676, 112, 782), (1662, 676, 1708, 782)),
     })
-    PLACE['mule-guard-wagon'] = -52.0 - GUARD_LENGTH / 2
+    PLACE['mule-guard-wagon'] = -38.0 - GUARD_LENGTH / 2
     adopt(guard, train, (PLACE['mule-guard-wagon'], 0, 0))
-    coupling('guard-wagon-coupling', train, guard_shots['side'], (900, 668), -52.0 - GUARD_LENGTH, .86)
+    coupling('guard-wagon-coupling', train, guard_shots['side'], (900, 668), -38.0 - GUARD_LENGTH, .86)
 
 if 'box' in ONLY:
     # Side photograph 1774 x 887: the old prison wagon. Its doorway is cut through the carving and left dark,
@@ -759,7 +755,7 @@ if 'box' in ONLY:
     gaps[BARS[1]:BARS[3], BARS[0]:BARS[2]] = shade[BARS[1]:BARS[3], BARS[0]:BARS[2]] < 46
     door_mask &= ~tidy(gaps, 1)
     BOX_DOOR_LOOPS = trace(door_mask, DOOR, tolerance=1.3, min_area=60)
-    PLACE['mule-box-wagon'] = -52.0 - GUARD_LENGTH - BOX_LENGTH / 2
+    PLACE['mule-box-wagon'] = -38.0 - GUARD_LENGTH - BOX_LENGTH / 2
     adopt(box_wagon, train, (PLACE['mule-box-wagon'], 0, 0))
     origin = (box_side.X((DOOR[0] + DOOR[2]) / 2), box_side.Y((DOOR[1] + DOOR[3]) / 2))
     door = Mesh()

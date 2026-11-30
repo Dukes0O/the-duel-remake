@@ -656,19 +656,6 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/MULE-JOBS.md"
 
-  - id: MULE-SCENE
-    title: "The Iron Line and the Dry Dam in the world"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: ["MULE-RAILS","WW-ART-DAM","WW-SCENE"]
-    locks: []
-    flag: "iron-line"
-    details: "docs/board/cards/MULE-SCENE.md"
-
   - id: MULE-FINISH
     title: "Claude plays the Iron Mule; pictures to Kyle"
     owner: "claude"
@@ -676,7 +663,7 @@ tasks:
     size: "S"
     status: "backlog"
     waiting_on: "claude"
-    needs: ["MULE-JOBS","MULE-SCENE"]
+    needs: ["MULE-JOBS"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/MULE-FINISH.md"
@@ -701,7 +688,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["SHIPS-DECKS","WW-ART-SHIPS","WW-ART-DAM","MULE-SCENE","TOWN-OUTPOST-SCENE"]
+    needs: ["SHIPS-DECKS","WW-ART-SHIPS","WW-ART-DAM","TOWN-OUTPOST-SCENE"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-SCENE.md"
@@ -804,7 +791,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["TOWN-WORLD","MULE-SCENE","SHIPS-SCENE","WW-ART-SEA"]
+    needs: ["TOWN-WORLD","SHIPS-SCENE","WW-ART-SEA"]
     locks: [save-shape]
     details: "docs/board/cards/SEA-FLOOD.md"
 

@@ -1,17 +1,20 @@
 // Shared Iron Line geometry for Iron Mule and later freight jobs. Every rail point is a place of the land plus an offset, or a
 // share of the way between two places plus an offset (src/world/scablands-names.js); `ironLineFor(land)` builds the rail for any
-// land, so that it moves with the places it runs through. The third number of a point is its height above the ground's own.
+// land, so that it moves with the places it runs through. Authored heights are the prepared ground; the rail top is 0.5 m above it.
 import {LAND} from './scablands-names.js';
+
+export const MULE_DIMENSIONS = Object.freeze({cabLength: 12, wagonLength: 12.5, roofHeight: 3.5,
+  roofBehind: Object.freeze({'tank-wagon-1': 18.25, 'tank-wagon-2': 31.25})});
 
 export function ironLineFor(land) {
   const {at, between} = land;
-  const place = (id, point, y = 0) => Object.freeze({id, position:Object.freeze({x:point.x, y, z:point.z})});
+  const place = (id, point, y = 0) => Object.freeze({id, position:Object.freeze({x:point.x, y:y+.5, z:point.z})});
   const bedWest = () => place('rail-bed-west', at('dry-dam', 124, -31), .4);
   const loopWest = () => place('rail-loop-west', at('ships-in-sand', -60, 105), 1.7), loopEast = () => place('rail-loop-east', at('ships-in-sand', 40, 105), .8);
   return Object.freeze({
     line: Object.freeze([
-      place('rail-siding-end', at('iron-line', -20, 90)), place('rail-halt', at('iron-line')),
-      place('rail-north-cut', at('iron-line', 10, -130), 1.6), place('rail-dam-junction', at('dry-dam', -76, 59), -2.8),
+      place('rail-siding-end', at('iron-line', -12, 90)), place('rail-halt', at('iron-line', 8, 0)),
+      place('rail-north-cut', at('iron-line', 18, -130), 1.6), place('rail-dam-junction', at('dry-dam', -76, 59), -2.8),
       bedWest(), place('rail-bed-mid', between('dry-dam', 'ships-in-sand', .679, 16.2, 54.52), 1.9),
       loopWest(), place('rail-loop-north', at('ships-in-sand', 0, 80), -2),
       loopEast(), place('rail-bed-east', between('ships-in-sand', 'ridge', .426, -10.78, 36.28), -.9),
@@ -41,9 +44,15 @@ function curveSamples(path, subdivisions=12) {
   const output=[];
   for(let i=0;i<path.length-1;i++) {
     const p0=point(path[Math.max(0,i-1)]),p1=point(path[i]),p2=point(path[i+1]),p3=point(path[Math.min(path.length-1,i+2)]);
+    // A short station or loop segment must not inherit a kilometre-long tangent
+    // from its neighbour. Keep the curve inside the local approach lengths.
+    const span=distance(p1,p2);
+    const before=Math.min(span,i===0?span:distance(p0,p1))*.5/(distance(p0,p2)||1);
+    const after=Math.min(span,i===path.length-2?span:distance(p2,p3))*.5/(distance(p1,p3)||1);
     for(let j=0;j<subdivisions;j++) {
       const t=j/subdivisions,t2=t*t,t3=t2*t;
-      const f=(key)=>.5*((2*p1[key])+(-p0[key]+p2[key])*t+(2*p0[key]-5*p1[key]+4*p2[key]-p3[key])*t2+(-p0[key]+3*p1[key]-3*p2[key]+p3[key])*t3);
+      const f=key=>(2*t3-3*t2+1)*p1[key]+(t3-2*t2+t)*(p2[key]-p0[key])*before+
+        (-2*t3+3*t2)*p2[key]+(t3-t2)*(p3[key]-p1[key])*after;
       output.push({x:f('x'),y:f('y'),z:f('z')});
     }
   }
@@ -68,6 +77,9 @@ export function sampleIronLine(path, metres) {
   }
   return null;
 }
+
+// Terrain and rail drawing use the same straight pieces as distance sampling.
+export function ironLineTrace(path) { return curveSamples(path).map(p => ({...p})); }
 
 export function ironLineLength(path) {
   path=curveSamples(path??[]);

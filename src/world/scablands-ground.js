@@ -4,13 +4,18 @@ import {createGroundEdit} from './ground-edit.js';
 import {cutAt,regionAt,regionNaturalHeightAt} from './regions.js';
 import {riverDepthAt,riverGorgeDepthAt} from './scablands-regions.js';
 import {pipeInteriorAt} from './open/pipe-rule.js';
+import {ironLineTerrainHeightAt, ironBridgeDeckAt} from './iron-line-layout.js';
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 let scablandsOpenMarks=new Set();
 const openMarkListeners=new Set();
+let ironLineEnabled=false;
+export function setScablandsIronLine(enabled){ironLineEnabled=enabled===true;}
+export function getScablandsIronLine(){return ironLineEnabled;}
 
 export function scablandsNaturalHeightAt(x,z,openMarks=scablandsOpenMarks){
-  return regionNaturalHeightAt(x,z,openMarks);
+  const natural=regionNaturalHeightAt(x,z,openMarks);
+  return ironLineEnabled?ironLineTerrainHeightAt(x,z,natural):natural;
 }
 
 // Physics and scenery share this sparse layer. It allocates nothing until a
@@ -58,6 +63,7 @@ export function setScablandsGroundEdit(groundEdit){
 }
 
 export function resetScablandsGroundEdit(){
+  setScablandsIronLine(false);
   setScablandsOpenMarks([]);
   const groundEdit=setScablandsGroundEdit(createScablandsGroundEdit());
   for(const listener of openMarkListeners)listener(getScablandsOpenMarks());
@@ -76,6 +82,8 @@ export function scablandsSurfaceHeightAt(x,z,groundEdit=scablandsGroundEdit,open
 // The bed is a second floor only where the terrain has been lifted for a deck.
 export function scablandsFloorsAt(x,z,floors){
   const surface=scablandsSurfaceHeightAt(x,z);
+  const railDeck=ironLineEnabled?ironBridgeDeckAt(x,z):null;
+  if(railDeck!==null){floors[0]=railDeck;floors[1]=surface;return 2;}
   const depth=riverDepthAt(x,z), deckLift=riverGorgeDepthAt(x,z)-depth;
   floors[0]=surface;
   if(deckLift>0){
