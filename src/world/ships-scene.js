@@ -1,9 +1,10 @@
 // The approved ship family, fitted to the open-land plates. Drawing never writes story state.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SHIPS, SHIPS_PLATES, SHIPS_LADDERS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START,
   SHIPS_BOAT_HOME, SHIPS_LOCKUP, LOCKUP_PARTS} from './ships-layout.js';
-import {createScrapWear} from './scrap-look.js';
+import {createScrapWear, scrapNoise} from './scrap-look.js';
 
 export const SHIPS_ASSET = '/assets/models/wasteland/scablands/ships.glb';
 const vector = p => new THREE.Vector3(p.x, p.y ?? 0, p.z);
@@ -80,12 +81,142 @@ function ladderMesh(row, material) {
   return group;
 }
 
+function piece(parent, geometry, material, position, name) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position); mesh.name = name;
+  mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+  return mesh;
+}
+
+function ring(parent, radius, tube, material, position, name, horizontal = false) {
+  const mesh = piece(parent, new THREE.TorusGeometry(radius, tube, 6, 48), material, position, name);
+  if (horizontal) mesh.rotation.x = Math.PI / 2;
+  return mesh;
+}
+
+// Glass steps and their brass cage remain separate from the tiny luminous bulb.
+// The lens revolves with the shaft; the room's glazing and rail stay still.
+function lampRoom(beam) {
+  const room = new THREE.Group(); room.name = 'Deck Town lamp room fittings';
+  room.position.set(SHIPS_LIGHTHOUSE.x, 26, SHIPS_LIGHTHOUSE.z);
+  const wear = createScrapWear({paint: .55, dustTop: .5});
+  const brass = wear.apply(new THREE.MeshStandardMaterial({color: 0x967544, metalness: .75, roughness: .43}));
+  const dark = wear.apply(new THREE.MeshStandardMaterial({color: 0x333c39, metalness: .6, roughness: .72}));
+  const glass = new THREE.MeshStandardMaterial({color: 0xa5c5b7, metalness: .15, roughness: .22,
+    transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false,
+    emissive: 0x9c6428, emissiveIntensity: .12});
+  // One stepped circular optic points down local +X, where the beam begins.
+  const lens = new THREE.Group(); lens.name = 'Fresnel lens and brass carriage'; beam.add(lens);
+  for (let i = 1; i <= 11; i++) {
+    const radius = i * .073;
+    const prism = ring(lens, radius, .038, glass, [.62 - i * .018, 0, 0], 'Stepped glass prism ' + i);
+    prism.rotation.y = Math.PI / 2;
+  }
+  for (const x of [-.5, .42]) {
+    const rim = ring(lens, .87, .045, brass, [x, 0, 0], 'Brass lens rim'); rim.rotation.y = Math.PI / 2;
+  }
+  for (const y of [-.9, .9]) piece(lens, new THREE.BoxGeometry(1.1, .07, .12), brass, [0, y, 0], 'Lens yoke');
+  piece(lens, new THREE.CylinderGeometry(.17, .26, .55, 16), brass, [0, -.99, 0], 'Turning bearing');
+  piece(lens, new THREE.SphereGeometry(.18, 24, 16), new THREE.MeshBasicMaterial({color: 0xffd4a0,
+    toneMapped: false, fog: false}), [0, 0, 0], 'Deck Town lighthouse lamp');
+  piece(lens, new THREE.CylinderGeometry(.08, .12, .48, 12), brass, [0, -.38, 0], 'Bulb socket');
+  // A dim glass drum lets the bulb show between the ribs without becoming a white disc.
+  piece(lens, new THREE.CylinderGeometry(.64, .64, 1.35, 48, 1, true), glass, [0, 0, 0], 'Lens glass drum');
+  for (let y = -.65; y <= .66; y += .13) ring(lens, .65, .025, glass, [0, y, 0], 'Horizontal glass prism', true);
+  const dust = new THREE.MeshStandardMaterial({color: 0xc0af83, map: scrapNoise(), alphaMap: scrapNoise(),
+    transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide, roughness: 1});
+  const radius = 3.15;
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, mid = a + Math.PI / 12;
+    piece(room, new THREE.CylinderGeometry(.035, .035, 2, 8), dark,
+      [Math.cos(a) * radius, -.05, Math.sin(a) * radius], 'Lamp room glazing bar');
+    const pane = piece(room, new THREE.PlaneGeometry(1.59, 1.95), dust,
+      [Math.cos(mid) * radius * .966, -.05, Math.sin(mid) * radius * .966], 'Dust on glazing');
+    pane.rotation.y = Math.PI / 2 - mid;
+  }
+  for (const y of [-1, -.5]) ring(room, 3.17, .045, brass, [0, y, 0], 'Brass gallery rail', true);
+  // The optic stands beyond the stair landing, inside a fixed solid guard.
+  // Its rotating glass stays optical; the drawn guard keeps bodies outside it.
+  piece(room, new THREE.CylinderGeometry(.28, .4, 1.05, 24), brass, [0, -1.475, 1.2], 'Lamp pedestal');
+  for (const y of [-1.4, -.65]) ring(room, 1, .045, brass, [0, y, 1.2], 'Lens safety rail', true);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    piece(room, new THREE.CylinderGeometry(.04, .04, 1.35, 8), brass,
+      [Math.cos(a), -1.325, 1.2 + Math.sin(a)], 'Lens guard post');
+  }
+  wear.follow(room);
+  return room;
+}
+
+function lockupArt(steel) {
+  const lockup = new THREE.Group(); lockup.name = 'Dome lockup'; lockup.position.copy(vector(SHIPS_LOCKUP));
+  const wear = createScrapWear({paint: 1, dustTop: .65});
+  const plate = wear.apply(new THREE.MeshStandardMaterial({color: 0x626c65, metalness: .2, roughness: .84}));
+  const rust = wear.apply(new THREE.MeshStandardMaterial({color: 0x78523b, metalness: .15, roughness: .94}));
+  for (const p of LOCKUP_PARTS) {
+    piece(lockup, new THREE.BoxGeometry(p.w, p.h, p.d), p.steel ? steel : plate, [p.x, p.y, p.z], 'Lockup ' + p.id);
+  }
+  // Cut ship frames, with exposed flanges and closely spaced rivets.
+  for (const x of [-1.8, -1.18, 1.18, 1.8]) {
+    piece(lockup, new THREE.BoxGeometry(.12, 3.08, .13), rust, [x, 1.54, -.16], 'Bulkhead flange');
+    for (let y = .16; y < 3; y += .24) piece(lockup, new THREE.SphereGeometry(.037, 8, 6), steel, [x, y, -.24], 'Rivet');
+  }
+  for (const z of [.5, 1.35, 2.15]) {
+    piece(lockup, new THREE.BoxGeometry(3.85, .12, .12), rust, [0, 3.12, z], 'Cut deck frame');
+    for (const x of [-1.86, 1.86]) piece(lockup, new THREE.BoxGeometry(.12, 3.1, .12), rust, [x, 1.55, z], 'Ship frame return');
+  }
+  for (const y of [.55, 2.25]) piece(lockup, new THREE.CylinderGeometry(.09, .09, .3, 12), rust, [-1.12, y, -.15], 'Hatch hinge');
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12, x = -.48 + t * 1.3, y = 1.35 - .23 * Math.sin(t * Math.PI);
+    const link = ring(lockup, .085, .024, steel, [x, y, -.27], 'Heavy chain link');
+    link.scale.y = .7; link.rotation.y = i % 2 ? 1 : -.25;
+  }
+  ring(lockup, .13, .035, steel, [.33, 1.14, -.36], 'Padlock shackle');
+  piece(lockup, new THREE.BoxGeometry(.31, .32, .14), rust, [.33, .94, -.36], 'Heavy padlock');
+  piece(lockup, new THREE.CylinderGeometry(.025, .025, .012, 8), steel, [.33, .95, -.437], 'Keyhole').rotation.x = Math.PI / 2;
+  // Salvage rests against the steel, with real matching collision from this same geometry.
+  for (let i = 0; i < 4; i++) {
+    const offcut = piece(lockup, new THREE.BoxGeometry(.55, 1.15 + i * .18, .065), i % 2 ? rust : plate,
+      [-2.12 - i * .13, .6 + i * .06, .35 + i * .32], 'Leaning salvage plate'); offcut.rotation.z = -.35 - i * .06;
+  }
+  for (let i = 0; i < 3; i++) {
+    const pipe = piece(lockup, new THREE.CylinderGeometry(.13, .13, 1.3, 12, 1, true), rust,
+      [-2.4 - i * .2, .14, -.2], 'Salvaged pipe'); pipe.rotation.x = Math.PI / 2;
+  }
+  // Merge the repeated fittings by finish; the collision extractor sees exactly these surfaces.
+  lockup.updateMatrixWorld(true);
+  const batches = new Map();
+  for (const mesh of [...lockup.children]) {
+    mesh.updateMatrix();
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix);
+    if (!batches.has(mesh.material)) batches.set(mesh.material, []);
+    batches.get(mesh.material).push(geometry); mesh.geometry.dispose(); lockup.remove(mesh);
+  }
+  for (const [material, geometries] of batches) {
+    piece(lockup, mergeGeometries(geometries), material, [0, 0, 0], 'Bulkhead finish ' + material.color.getHexString());
+    geometries.forEach(g => g.dispose());
+  }
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#d2c6a1'; ctx.font = 'bold 65px monospace';
+    ctx.textAlign = 'center'; ctx.fillText('DOME / 04', 256, 86);
+    // Stencil bridges and missing flakes, fixed rather than random every load.
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let x = 8; x < 512; x += 29) ctx.fillRect(x, 15, 3, 100);
+    for (let i = 0; i < 240; i++) ctx.fillRect((i * 83) % 512, (i * 47) % 128, 3, 2);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+    piece(lockup, new THREE.PlaneGeometry(2.5, .5), new THREE.MeshStandardMaterial({map,
+      transparent: true, depthWrite: false, roughness: .95}), [0, 2.85, -.225], 'Painted ship stencil').rotation.y = Math.PI;
+  }
+  wear.follow(lockup);
+  return lockup;
+}
+
 // Used by the game and by the headless outline check on the actual shipped GLB.
 export function createShipsArt(source) {
   const group = new THREE.Group(); group.name = 'Deck Town';
   const wear = createScrapWear({paint: .15});
   const steel = wear.apply(new THREE.MeshStandardMaterial({color: 0x58534a, metalness: .3, roughness: .85}));
-  const stone = wear.apply(new THREE.MeshStandardMaterial({color: 0x827b68, roughness: .98}));
   const mastPlate = SHIPS_PLATES.find(p => p.id === 'whites-patience-mast-top');
   for (const ship of SHIPS) {
     const angle = ship.heading - Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
@@ -154,11 +285,8 @@ export function createShipsArt(source) {
   (points, node) => /iron-dark/.test(materialName(node)) && points.every(p => p.y < 24));
   tower.position.set(SHIPS_LIGHTHOUSE.x, 0, SHIPS_LIGHTHOUSE.z); tower.rotation.y = Math.PI;
   group.add(tower);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.65, 12, 8),
-    new THREE.MeshBasicMaterial({color: 0xffd78b, fog: false, toneMapped: false}));
-  lamp.name = 'Deck Town lighthouse lamp'; lamp.position.set(SHIPS_LIGHTHOUSE.x, 26, SHIPS_LIGHTHOUSE.z);
-  lamp.userData.noSolid = true; group.add(lamp);
-  const beam = new THREE.Group(); beam.name = 'Deck Town lighthouse beam'; beam.position.copy(lamp.position);
+  const beam = new THREE.Group(); beam.name = 'Deck Town lighthouse beam';
+  beam.position.set(SHIPS_LIGHTHOUSE.x, 26, SHIPS_LIGHTHOUSE.z + 1.2);
   beam.userData.noSolid = true;
   // A widening shaft with four fading lengths. This glows and moves in the view.
   for (let i = 0; i < 4; i++) {
@@ -167,15 +295,17 @@ export function createShipsArt(source) {
         depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false}));
     shaft.rotation.z = Math.PI / 2; shaft.position.x = 35 + i * 70; beam.add(shaft);
   }
+  // A real spotlight illuminates any airborne truck, fighter or debris that crosses
+  // the drawn shaft. It needs no actor list, gameplay event or simulation write.
+  const spotlight = new THREE.SpotLight(0xffd89a, 24, 280, Math.atan(17 / 280), .25, 0);
+  spotlight.name = 'Deck Town airborne spotlight'; spotlight.position.x = .6;
+  spotlight.target.position.set(280, 0, 0); beam.add(spotlight, spotlight.target);
+  tower.attach(lampRoom(beam));
   group.add(beam);
 
   const boat = model(source, 'pilot-boat', p => { p.y += 1.2; });
   boat.position.copy(vector(SHIPS_BOAT_START)); group.add(boat);
-  const lockup = new THREE.Group(); lockup.name = 'Dome lockup'; lockup.position.copy(vector(SHIPS_LOCKUP));
-  for (const p of LOCKUP_PARTS) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), p.steel ? steel : stone);
-    mesh.name = 'Lockup ' + p.id; mesh.position.set(p.x, p.y, p.z); mesh.castShadow = true; mesh.receiveShadow = true; lockup.add(mesh);
-  }
+  const lockup = lockupArt(steel);
   group.add(lockup);
   for (const plate of SHIPS_PLATES) group.add(plateMesh(plate, steel));
   for (const row of SHIPS_LADDERS) group.add(ladderMesh(row, steel));

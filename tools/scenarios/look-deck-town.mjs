@@ -7,7 +7,7 @@ import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
 import {SHIPS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START, SHIPS_BOAT_HOME, SHIPS_LOCKUP} from '../../src/world/ships-layout.js';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
-const view = (at, eye, target) => ({car: {x: at.x + eye[0], z: at.z + eye[2]},
+const view = (at, eye, target) => ({car: {x: at.x + eye[0] + 25, z: at.z + eye[2] + 25},
   eye: {x: at.x + eye[0], y: eye[1], z: at.z + eye[2]},
   look: {x: at.x + target[0], y: target[1], z: at.z + target[2]}});
 
@@ -22,7 +22,12 @@ export async function run(context) {
   await context.waitFor(job2('loaded'), 'Scablands art', 120000);
   await context.waitFor("window.__render.scene.getObjectByName('Deck Town scenery')?.userData.ready === true", 'Deck Town art', 120000);
   await context.evaluate(look('hideInterface'));
-  const report = {card: 'SHIPS-SCENE', pictures: [], facts: {}};
+  await context.evaluate(source(() => {
+    const style = document.createElement('style');
+    style.textContent = 'canvas{visibility:hidden !important} #view3d canvas{visibility:visible !important}';
+    document.head.appendChild(style);
+  }));
+  const report = {card: 'DECK-TOWN-LOOK-2', pictures: [], facts: {}};
   report.facts = await context.evaluate(source(() => {
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only player required');
     const scene = window.__render.scene, job = window.__qaApp.duel.state.arena.worldJob;
@@ -38,7 +43,7 @@ export async function run(context) {
     marigold: view(SHIPS[1], [40, 9, 40], [0, 5, 0]),
     patience: view(SHIPS[2], [-45, 16, -55], [0, 7, 0]),
     lighthouse: view(SHIPS_LIGHTHOUSE, [30, 4, 48], [0, 13, 0]),
-    'lamp-room': view(SHIPS_LIGHTHOUSE, [2.5, 25.6, 1], [0, 26, 0]),
+    'lamp-room': view(SHIPS_LIGHTHOUSE, [2.5, 25.6, 1], [0, 26, 1.2]),
     'pilot-boat': view(SHIPS_BOAT_START, [-13, 3, 15], [0, 2.4, 0]),
     lockup: view(SHIPS_LOCKUP, [-5, 2, -8], [0, 1.7, .4]),
   };
@@ -78,5 +83,34 @@ export async function run(context) {
   const boat = await context.evaluate(source(() => window.__render.scene.getObjectByName('pilot-boat').position.toArray()));
   if (Math.abs(boat[2] - SHIPS_BOAT_HOME.z) > .01) throw Error('Boat did not reach the north gate');
   await context.screenshot('pilot-boat-home-high'); report.pictures.push('pilot-boat-home-high');
+  // An actual loaded vehicle held aloft for an optical comparison, not a fake
+  // gameplay jump. The two images use identical geometry, camera and dusk.
+  const optical = view(SHIPS_LIGHTHOUSE, [35, 29, 16], [48, 26, 1.2]);
+  await context.evaluate(look('place', {...optical, dusk: true}, BRAND_RULE.duskSeconds));
+  await context.evaluate('window.__qaApp.advance(.1)');
+  await context.evaluate(look('startDuskBlend'));
+  await context.waitFor(look('settled'), 'settled airborne dusk', 180000);
+  for (const lit of [false, true]) {
+    const capture = await context.evaluate(source((at, lit) => {
+      const api = window.__render, beam = api.scene.getObjectByName('Deck Town lighthouse beam');
+      const light = api.scene.getObjectByName('Deck Town airborne spotlight');
+      const original = api.scene.children.find(node => node.userData.vehicleKey && node.visible);
+      if (!original) throw Error('No loaded vehicle for airborne light check');
+      const car = original.clone(true); car.name = 'Airborne optical sample'; car.visible = true;
+      car.position.set(at.x + 48, 25.3, at.z + 1.2); car.rotation.set(.12, -.5, -.2); api.scene.add(car);
+      const angle = beam.rotation.y, intensity = light.intensity;
+      try {
+        beam.rotation.y = 0; light.intensity = lit ? intensity : 0;
+        api.camera.position.set(at.x + 35, 29, at.z + 16); api.camera.lookAt(at.x + 48, 26, at.z + 1.2);
+        api.composer.render();
+        return {png: api.renderer.domElement.toDataURL('image/png').split(',')[1], vehicle: original.userData.vehicleKey};
+      } finally {
+        api.scene.remove(car); beam.rotation.y = angle; light.intensity = intensity;
+      }
+    }, SHIPS_LIGHTHOUSE, lit));
+    const name = 'airborne-' + (lit ? 'lit' : 'unlit') + '-high';
+    await writeFile(join(context.outputDir, name + '.png'), Buffer.from(capture.png, 'base64'));
+    report.pictures.push(name); report.facts.airborneVehicle = capture.vehicle;
+  }
   await writeFile(join(context.outputDir, 'deck-town.json'), JSON.stringify(report, null, 2) + '\n');
 }
