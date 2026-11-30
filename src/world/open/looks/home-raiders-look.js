@@ -325,9 +325,9 @@ export function createHomeRaidersLook(loadAsset) {
     group,
     update(world, here, seconds, shift) {
       const home = world.open?.parts.home, out = home?.raidOut, timber = home?.timberRun;
-      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.raid)?.riders ?? [];
+      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.muleWork?.battle ?? (home?.collectionWork?.returnChase ?? (home?.collectionWork?.departed ? null : home?.collectionWork?.escort)) ?? home?.raid)?.riders ?? [];
       const record = world.open?.world?.open?.home;
-      const friendRows = timber?.battle?.friends ?? out?.friends ?? [];
+      const friendRows = timber?.battle?.friends ?? out?.friends ?? home?.muleWork?.battle?.friends ?? [];
       wire.visible = !!out && !friendRows.some(row => row.id === 'finch');
       if (wire.visible) { const p = out.nest.insideBack; wire.position.set(p.x, scablandsSurfaceHeightAt(p.x, p.z) + (shift?.(p.x, p.z) ?? 0), p.z); }
       const placements = friendRows.filter(row => !row.riding).map(row => ({id: 'raidout-friend/' + row.id,

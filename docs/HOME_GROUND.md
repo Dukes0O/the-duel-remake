@@ -450,6 +450,16 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.view.down` | Quiet falling sine gesture |
 | `home.view.up` | Quiet rising sine gesture |
 
+### Drive 6 fixes (HOME-GROUND-FIX-D, behind `home-ground`)
+
+- Open-land talks accept number-key answers and leave walking, turning and the mouse available. Night talks keep their
+  existing controls. The camera stays in its normal walking view above the ground during an open-land talk.
+- The cabinet and all four deed slots stand beyond both boards' F areas for gates on every side. Each slot names its
+  neighbour and the good turn that earns the word. G's building prompts name the selected building.
+- Mrs Vane's cards carry her name. Auntie and Wren speak directly in their own boxes. Auntie only describes an existing
+  clean tap after it is ready. The kiosk uses the merged detailed look at both qualities; its attendant stands forward
+  at the counter, on the kiosk floor. The queue keeps its day, dusk and dark routines.
+
 ### Step 1 as built (HOME-GROUND-1, behind the switch `home-ground`)
 
 - The ground's north-west corner is `LAND.at('tin-town', -100, 100)`; it is 40 m square on a 2 m grid, 52 m from Tin
@@ -697,8 +707,9 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   the first affordable pending request, pays its scrap and, on a seeded one-in-five draw, raises the existing
   people's ledger word. News-board invitations, builders and carters stay at the news board.
   All three requests stay on screen while he stands at the order board, even with no eggs or affordable request.
-- `home-order-rule.js` uses the world seed, slot and saved fill time. Produce is weighted above scrap once hens or
-  watered beds can make it; quantities fit within two days of output. The Marans unlock dark eggs. Step 7's good
+- `home-order-rule.js` uses the world seed, slot and saved fill time. Requests ask for produce and pay scrap; they
+  never ask for scrap. Quantities fit within two days of output, or ask for one egg while the first hens are due.
+  Opening the board replaces an older scrap request with produce. The Marans unlock dark eggs. Step 7's good
   storyline endings and marks admit its people; a person with a bad ending cannot ask. Each person holds one slot.
 - Version 12 adds `orders: [{from, wants, count, pays, word}]` and three matching `filled` timestamps (null while
   pending). Empty orders mean the enabled outing has not posted them yet. Filled requests wait 3,600 real seconds,
@@ -859,7 +870,7 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 
 ### Step 12 as built (HOME-GROUND-12, behind `home-ground`)
 
-- The sitting after the second letter brings the Tollkeeper, his cabinet on a hand truck and four labelled deed slots. North is Tin Town, west is Deck Town, south is the Glasshouse and east is open waste. A full order board averaged 40.373 scrap across seeds 1 to 1,000 with two Tin Town Browns and no planted beds; her 120-scrap bid is about three such boards. F at a slot reads its hints or buys that side; no menu spends scrap.
+- The sitting after the second letter brings the Tollkeeper, his cabinet on a hand truck and four labelled deed slots. North is Tin Town, west is Deck Town, south is the Glasshouse and east is open waste. A produce-only order board averages 39.16 scrap across seeds 1 to 1,000 with two Tin Town Browns and no planted beds; her 120-scrap bid is about three such boards. F at a slot reads its hints or buys that side; no menu spends scrap.
 - Auntie's Filter House plan, Imre's earlier favour and the resident growers supply their word. Without the earlier favour, ten twenty-litre cans from the home tank earn Imre's word at his usual post. A crate of six portions of one green or power food earns Marigold's word where her routine puts her. Both gifts use existing stores and people.
 - One bid runs at a time, expires at its starting sitting plus two, and is followed by the next unsettled side. Her price is 120 scrap and an outbid costs 121. Open waste costs her price of 120, whether or not she has bid. A lost side refuses further growing; on the current gate side, every filled order banks one scrap less, never below zero. A gate moved onto an unfinished north or west strip keeps its own side for the toll. Existing ground and goods stay owned.
 - Read the three hints at the cabinet, then press F at each seeded stone, on foot or stopped in a vehicle. Saved stone positions stay fixed when the fence grows. All lie within sixty metres of the fence when placed. Only the three walked stones unlock that side's growing strips. Leaning posts, a short rise and a Do Not Dig Here sign mark the hints on the ground.
@@ -868,12 +879,36 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 
 ### Step 13 as built (HOME-GROUND-13, behind `home-ground` and `iron-line`)
 
-- Clean Filter House water opens Auntie Solder's full invitation at the news board. Pim lives at the merged Rail Halt. Tuesday uses the approved wildlife camp-dog model; the rule moves her slowly to each switch and the renderer only reads her pose.
-- Pim needs one night the player logs with F after waiting at the Halt in the dark, plus two later sittings by an assigned resident. A grower assignment sends an actual grower. The seeded Mule runs three nights in five. Leaving it alone keeps the train running, its water flowing and both stopping ways open; Pim reports again every three sittings.
+- Clean Filter House water opens Auntie Solder's full invitation at the news board. The prompt names that invitation
+  while F opens it. Pim lives at the merged Rail Halt, named on both maps, with an east-side platform, signal post and hut clear of the existing radio mast. Its name replaces the old Iron Line
+  label when the chapter opens, so the names cannot overprint. Pim paces on the platform and sits at its bench. Tuesday uses the approved wildlife camp-dog model; the rule moves her slowly to each switch and the renderer only reads her pose.
+- Pim needs one night the player logs with F after waiting at the Halt in the dark, plus two later sittings by an assigned resident.
+  His daytime answers offer `Wait for dark` and sending an available resident separately. Waiting advances this sitting's
+  day and home clocks to dark, growing and completing work over the same interval once. It uses `home.pim.whistle`.
+  Pim stops offering an assigned resident again. A grower assignment sends an actual grower. The seeded Mule runs three nights in five. Leaving it alone keeps the train running, its water flowing and both stopping ways open; Pim reports again every three sittings.
 - A flatbed carries 300 kilograms of rods from Tin Town to the Halt. Rook and Wren use their shared builder slot for one real hour, including time away. On a Mule night, F starts the existing `onfoot` switch job. The existing `rescue` step collects Jax, then Pell, then brings both to the Halt. The alternative is F beside Odessa: her barricade breaks after dark, the dropped wagon still opens, and the watched line adds one guard for part two through `muleExtraGuards(home)`.
 - Drive Pell to a spare finished hut and press F to give him a desk, or drive him to Auntie and press F there. His home desk uses the resident routines and two sittings. It reveals the next unsettled bid and changes every active 120-scrap bid to an outbid of 101. An unbid open-waste deed still costs 120. Pell in Tin Town marks the Dry Dam rail gate immediately and on reopening; part two reads `mule.pell` and the ledger mark. Jax joins through the existing crew admission on settlement, preserving the selected crew and earlier unlocks.
 - Home version 21 adds only `mule`: opening, log nights and assignment, rods and points, stopping choice, rescue progress and Pell's destination and books. Older versions load unchanged and upgrade after the existing verified career backup. Marks are `iron/logged`, `iron/points`, `iron/told-tin-town`, `iron/wagon-freed`, `iron/pell-desk` and `iron/pell-tin-town`. No shared core file changed; `world-job.js` only passes the Iron Line switch and Jax's known status.
 - The five registered aliases behind `home-ground` are `home.mule.pass` (machine engine), `home.mule.points` (hook clang), `home.mule.wagon` (shed door), `home.mule.barricade` (fence snap) and `home.pim.whistle` (night whistle). The audio cue list checks them. No browser scenario or frame check is required; Claude's branch drives remain due.
+
+### Step 13B as built (HOME-GROUND-13B, behind `home-ground` and `iron-line`)
+
+- The freed wagon opens Jax's continuation and keeps Pell's choice. A watched line adds a guard. The shared builders need ten timber bundles and one real hour for the lookout. Nell needs twenty kilograms of steel by flatbed and finishes next sitting. The Longhaul tows the cab and hauls two tonnes of boiler plate. Boiler and Boneyard wagon work each take two real days. Missing materials stop work; the board explains why. The boiler stops at seventy percent until the Halt is held.
+- Before the Bridge reuses `chase`; The Coupling reuses `board`, Jax's grapple and the moving roofs. The Yellow Line reuses `defend`, raid combat, friends, tower shots and four intact panels. Imre's Deeds word allows two stationed men. Dialogue pauses the fight. F restarts a failed lot and restores the player without taking stored goods.
+- On Time reuses three `drivetrain` steps through the loop, gate and journey home. The 100/180 tonne masses, 80 kN traction and 100 kN brakes stand. W throttles, S brakes and Space whistles. A slow gate strike backs up for another try. Auntie Solder takes Hollis's salt-clue lines; Pim says two fifteen. The rule writes the coupling, Yellow Line, broken-gate and ownership ledger marks.
+- Hand Milk Runs to either town pay twelve scrap. After two, Jax or an arrived resident can run it for eight per forty play minutes. The board shows rates, time, runs and total pay. Pausing, changing drivers and taking a hand run preserve the remainder. Time away earns nothing. The next sitting brings Odessa, Bo, Vane and Pell's return lines. Three later supply stages close the kiosks and bring "Well. V."
+- Home version 22 adds work, cargo, job and Milk Run fields to `mule`. Older records upgrade only through the enabled home part and its verified backup. Part one, goods, crew and unlocks survive. Train poses and fights are not saved. Save shapes and clocks have no controller imports, keeping cold startup free of import cycles.
+- Four Home Ground sound aliases cover the whistle, charge, gate and platform. The world-job and Home Ground adapters supply narrow rail, roof and combat hooks; Jax uses his crew model. No shared core or scene file changed for this card. The independent save review approved the fixes. Claude's branch drives remain due.
+
+### Step 14 as built (HOME-GROUND-14, behind `home-ground`)
+
+- The third Deeds letter starts a two-sitting wait, with a cream notice one sitting before collection. Arrival is at noon, 540 play seconds, never before sitting four. Mule ownership takes priority over the Filter House. Crisp waits from dawn with the order. A torn kiosk or an outbid brings two hired bikes through the existing raid rules.
+- Choices are physical. F at Crisp takes the order; Pell at his home desk or Auntie before noon voids it. A void bars another appointment for three sittings. His separate tray accepts sixty scrap once. Three dropped forms send the clerks home. Fences, towers, weapons and five-metre garlic work. The cannon spends twenty stored litres; the thrower spends an egg. Both reset in eight seconds. Clerks fall or fly and get up.
+- Clerks need ninety play seconds and access to hook the load. Towing takes forty-five more seconds at two metres per second. The flatbed pulls off its cab at the Mule or rears up at the settling tank while its driver climbs down. A ram from 25 km/h unhooks and spins it; at 55 km/h it rolls and throws the clerks out, unhurt, with their forms flying and landing in the dust. Every ending posts Mrs Vane's letter and its `vane/collection-*` mark.
+- The load stands at the marked depot beside the Dry Dam rail gate. Sixty scrap at its release tray returns it. Alternatively, haul the tank home on the flatbed, or drive the Mule engine on the existing rails to the Halt and take the car home. Two bikes use the raid-out attacks throughout the pursuit. Defeat leaves the load recoverable at the depot. From hooking until recovery, wagons pause Milk Run pay and its saved remainder; the settling tank's absence makes water brown and restores four-fifths order pay.
+- Home version 23 adds nullable `collection`, including the appointment, forms, ending, location, order, hold and play clocks, plus recovery rail progress. Version 22 reads unchanged. The enabled upgrade follows the verified backup and preserves earlier goods, ownership and marks. Drawing never writes state. No shared core file changed; the cannon's pure stream geometry moved with unchanged exports and numbers.
+- Cue aliases are `home.vane.notice`, `home.collection.truck`, `.form`, `.tow` and `.crash`. Water reuses `home.pond.fill`; towers and pursuit reuse their existing cues. The independent save review approved its fixes. No browser scenario or frame check is required; Claude's hand drives remain due.
+- The controlled Easy cannon sample stopped 55/100. Seeds 1 to 100 use `makeRng(seed + 1400)`, F at 20, 40, 60, 80 and 100 seconds, and forward or backward stopping error within 2.7 metres. No food or weapon fire is used. This supplied position timeline proves rules; Claude judges actual movement and child difficulty.
 
 ## 17. Settled with Kyle, 27 November 2026
 

@@ -487,7 +487,8 @@ export function stepProjectiles(duel, dt) {
           {source: 'rpg', owner: 'raiders', hitPosition: {x: projectile.x, y: projectile.y, z: projectile.z}});
       }
       const owner = projectile.raid ? 'raider' : projectile.owner || (projectile.enemy ? 'cpu' : 'player');
-      if (raiderTarget) damageRaider(duel, raiderTarget, T.raider.directDamage, {owner, source: 'onFoot'});
+      if (raiderTarget) damageRaider(duel, raiderTarget, T.raider.directDamage,
+        {owner, source: 'onFoot', impact: {x: projectile.vx, z: projectile.vz}});
       if (contact) {
         const removed = target && hit(duel, target, projectile, 1.35, !!projectile.enemy,
           {hitPosition, blastRadius: rpgSplashRadius});
@@ -524,7 +525,8 @@ export function stepProjectiles(duel, dt) {
           const distance = Math.hypot(raider.x - projectile.x,
             raider.y + .9 - projectile.y, raider.z - projectile.z);
           if (distance < rpgSplashRadius) damageRaider(duel, raider,
-            T.raider.splashDamage * (1 - distance / rpgSplashRadius), {owner, source: 'onFoot'});
+            T.raider.splashDamage * (1 - distance / rpgSplashRadius), {owner, source: 'onFoot',
+              impact: {x: raider.x - projectile.x, z: raider.z - projectile.z}});
         }
       }
     } else if (fighterTarget) {

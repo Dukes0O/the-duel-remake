@@ -1,4 +1,6 @@
 import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
+import {night1Carry} from './world/night-1-presentation.js';
+import {createNight1WorldCarry} from './first-person-night-1.js';
 import {forgePlan} from './world/forge-look.js';
 import {solidsNear} from './world/scablands-solids.js';
 import {speedKph} from './speed-format.js';
@@ -548,6 +550,7 @@ export function attachRenderer(host, app) {
   const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
+  const night1WorldCarry=createNight1WorldCarry();scene.add(night1WorldCarry.group);
   const firstPersonEntry={fighter:null,input:null,weapons:null,homeTool:null,homeStrike:null};
   const firstPersonOptions={enabled:false,active:false,firstPerson:false,camera,time:0};
   const roadsideDebris=createRoadsideDebris();scene.add(roadsideDebris.group);
@@ -881,7 +884,7 @@ export function attachRenderer(host, app) {
     // WATER-SCREENS: the water works show the Water Road's progress (null while the story is off: nothing loads).
     yardPresentation?.setWaterStage?.(app.waterYardStage?.() ?? null);
     yardPresentation?.setRexOrnament?.(app.bowlRexInYard?.() === true); // BOWL-REX-FIGHT
-    const chapter = !menu ? st.arena?.worldJob?.night2 : null;
+    const chapter = !menu ? (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2) : null;
     if (litChapter !== chapter) { litChapter = chapter; chapterNightShare = 0; }
     const open = !menu && st.arena?.worldJob?.open;
     const choices = open?.parts?.threads?.places;
@@ -1125,12 +1128,12 @@ export function attachRenderer(host, app) {
       firstPersonView = false;
     }
     const talk = townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
-    const storyCut = st.arena?.worldJob?.night2?.camera;
+    const storyCut = (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2)?.camera;
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
       head = speakerHead(townStep, lastSpeaker ?? townStep.focus, now);
-      if (head) {
+      if (head && !talk.walking) {
         const listener = st.onFoot && st.fighter ? st.fighter : player.position;
         const pose = talkCameraPose(listener, head, st.onFoot);
         camera.position.copy(pose.position);
@@ -1330,15 +1333,19 @@ export function attachRenderer(host, app) {
     firstPersonEntry.fighter=st.fighter;
     firstPersonEntry.input=st.fighterInput;
     firstPersonEntry.weapons=st.footWeapons;
+    firstPersonEntry.night1Carry=night1Carry(st.arena?.worldJob);
     // HOME-GROUND-2: the hammer or wrench in his hands while he builds on his own ground (read only).
     const homeHands=st.arena?.worldJob?.open?.parts?.home;
     firstPersonEntry.homeTool=homeHands?.on===true?homeHands.tool??null:null;
     firstPersonEntry.homeStrike=homeHands?.on===true?homeHands.strike??null:null;
     firstPersonOptions.enabled=armoredField;
     firstPersonOptions.active=!menu&&st.onFoot&&st.status==='racing'&&!st.arena?.worldJob?.night2?.holstered;
+    if(st.arena?.worldJob?.night1&&!firstPersonEntry.night1Carry)firstPersonOptions.active=false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
+    night1WorldCarry.update(firstPersonEntry.night1Carry,st.fighter,
+      {active:firstPersonOptions.active&&!firstPersonView,time:st.stageTimeSec,drawnShift});
     roadsideDebris.update(st);
     if(!st.paused)chickens.update(menu?{status:'menu',s:172,collectedFlocks:[]}:st,menu?presentationSeconds:st.totalTimeSec);
     lastSaltHeatEnabled = setSaltFlatsHeatEnabled(world,presentation.saltHeatEnabled !== false);
@@ -1552,6 +1559,7 @@ export function attachRenderer(host, app) {
       tanker?.dispose();
       rearView.dispose();
       firstPersonGear.dispose();
+      night1WorldCarry.dispose();
       emberPot.dispose();
       combatScene.dispose();
       combatEffects?.dispose();

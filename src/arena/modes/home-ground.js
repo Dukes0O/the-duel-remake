@@ -71,7 +71,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       }
     }
   }
-  const outing = timber ?? home.raidOut;
+  const outing = timber ?? home.raidOut ?? home.muleWork?.battle ?? home.collectionWork?.returnChase;
   if (outing && world.homeRaidDamageTick !== outing.id + '/' + outing.seconds) {
     world.homeRaidDamageTick = outing.id + '/' + outing.seconds;
     if (outing.damage > 0) {
@@ -126,7 +126,7 @@ export function syncHomeGround(duel, world, dt = 0) {
       headingError: wrapHeading(pose.heading - duel.course.at(near.s).heading), speedMph: pose.speedMps / DRIVE.mphToWorld,
       groundHeight: scablandsSurfaceHeightAt(pose.x, pose.z)});
   }
-  const raid = timber?.battle ?? timber?.roadRaid ?? home.raidOut ?? home.raid;
+  const raid = timber?.battle ?? timber?.roadRaid ?? home.raidOut ?? home.muleWork?.battle ?? (home.collectionWork?.returnChase ?? (home.collectionWork?.departed ? null : home.collectionWork?.battle)) ?? home.raid;
   if (world.homeRaidZone && world.homeRaidZone.id !== raid?.id) {
     const old = world.homeRaidZone;
     state.raids.zones = state.raids.zones.filter(zone => zone !== old);
@@ -149,6 +149,8 @@ export function syncHomeGround(duel, world, dt = 0) {
   if (raid && world.homeRaidZone) for (const row of raid.riders) {
     if (world.homeRaidZone.raiders.some(body => body.id === row.id)) continue;
     const actor = {...world.homeRaidZone.raiders[0], id: row.id, health: row.health, knockedDown: false, knockdownRemaining: 0};
+    delete actor.launch;
+    delete actor.launchCount;
     world.homeRaidZone.raiders.push(actor); world.actors.push(actor);
   }
   if (raid) for (const row of raid.riders) {

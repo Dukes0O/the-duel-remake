@@ -1,3 +1,4 @@
+import {IRON_LINE} from './iron-line.js';
 import {nameOf} from './open/register.js';
 // The one picture of the Scablands that both maps are drawn from (SCABLANDS-LAND round 4, slice 4). It is made once, when the
 // land is first asked for, from the same data the ground is drawn and driven from, and nothing in it is written by hand:
@@ -83,7 +84,7 @@ const firstPositions = {
 
 // OPEN-SITES joined on 25 November: a site stands where the land's seed puts it; the first positions remain only for a
 // site whose row gives none.
-export function landMarks({base, world, serviceSheds, havens = [], positionOf = (id, landSeed) => sitePosition(id, landSeed) ?? firstPositions[id], ...options} = {}) {
+export function landMarks({base, world, homeGround = false, serviceSheds, havens = [], positionOf = (id, landSeed) => sitePosition(id, landSeed) ?? firstPositions[id], ...options} = {}) {
   const fixed = base ?? fixedLandMarks(options);
   if (!world) return fixed;
   const {sites, rumours, driven} = openMapMarks(world, positionOf);
@@ -91,7 +92,10 @@ export function landMarks({base, world, serviceSheds, havens = [], positionOf = 
     ({...haven, name: haven.id === 'nobody' ? 'The Boneyard road' : nameOf(haven.id)}));
   const extraPlaces = [...sites, ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));
   const services = serviceSheds ? SERVICE_LANDMARKS.filter(({person}) => world.ledger.encounters?.[person]) : [];
-  return {...fixed, places: [...fixed.places, ...extraPlaces], rumours, driven, services};
+  const halt = homeGround && world.open.home?.mule?.opened != null ? IRON_LINE.find(p => p.id === 'rail-halt') : null;
+  const places = fixed.places.map(place => halt && place.id === 'iron-line' ?
+    {...place, id: 'rail-halt', name: 'Rail Halt', label: 'Rail Halt', ...halt.position} : place);
+  return {...fixed, places: [...places, ...extraPlaces], rumours, driven, services};
 }
 
 function fixedLandMarks({land = LAND, places = SCABLANDS_PLACES, net = ROAD_NET, river = RIVER_LAND, solids = []} = {}) {

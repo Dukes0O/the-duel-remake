@@ -1,4 +1,8 @@
+import {COLLECTION_CUES} from '../src/world/open/content/home-collection.js';
 import {MULE_CUES} from '../src/world/open/content/home-mule.js';
+// HOME-GROUND-13B: these four aliases are checked through MULE_CUES in HOME_BANK_CUES.
+for (const id of ['home.mule.whistle', 'home.mule.charge', 'home.mule.gate', 'home.mule.platform'])
+  if (!Object.values(MULE_CUES).includes(id)) throw Error('Missing Mule cue: ' + id);
 import {GROW_CUES} from '../src/world/open/content/home-bounds.js';
 import {VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {DEED_CUES} from '../src/world/open/content/home-deeds.js';
@@ -64,7 +68,7 @@ const DEEP_CUES = ['deep.splash', 'deep.engine-muffle', 'deep.bubbles', 'deep.sa
 const added = new Set(CUES);
 // STORY-NIGHT-2 adds four chapter-only cues. The pre-P4 bank pin is unchanged.
 // STORY-NIGHT-2-FLOW adds three more: the Remembered notice, an Ash Man run down, and the camp taken.
-const NIGHT_2_CUES = new Set(['town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
+const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.oven', 'town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
   'story.journal.note', 'night.ash-man.down', 'night.camp.taken']);
 // Five Cold Nights' ledger adds two dev cues. The historical projection keeps all earlier cues.
 const LEDGER_CUES = new Set(['story.ledger.open', 'story.ledger.choose']);
@@ -80,11 +84,12 @@ const BOWL_CRUSH_CUE = id => id.startsWith('bowl.');
 // WILDLIFE-HITS-2: the animal-hit splat and its heavy thump, behind wildlife-hits. The historical projection keeps all earlier cues.
 const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
 // HOME-SOUND adds only these declared event names to the old bank and catalog projection.
-const HOME_BANK_CUES = new Set([...Object.values(MULE_CUES), ...Object.values(DEED_CUES), ...Object.values(GROW_CUES), ...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES), ...Object.values(APPRENTICE_CUES), ...Object.values(VANE_CUES), ...Object.values(FILTER_CUES),
+const HOME_BANK_CUES = new Set([...Object.values(COLLECTION_CUES), ...Object.values(MULE_CUES), ...Object.values(DEED_CUES), ...Object.values(GROW_CUES), ...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES), ...Object.values(APPRENTICE_CUES), ...Object.values(VANE_CUES), ...Object.values(FILTER_CUES),
   ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
     .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
 // OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.
 // Exclude exactly this set from the old projection; both historical hashes stay unchanged.
+const BOARD_BANK_CUES = new Set(['board.pin', 'board.take', 'board.new']);
 const OPEN_BANK_CUES = new Set();
 function readOpenCues(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
@@ -126,9 +131,16 @@ for (const id of HOME_BANK_CUES) {
 const hash = data => createHash('sha256').update(data).digest('hex');
 const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));
+// RACE-RAIDERS-DOWN adds exactly this alias; every historical bank object stays pinned.
+assert.deepEqual(SOUND_BANK['raider.down'], {...SOUND_BANK['night.ash-man.down'],
+  aliasOf: 'night.ash-man.down', flag: 'wasteland2'});
+assert.deepEqual(SOUND_BANK['raider.launch'], {...SOUND_BANK['weapon.bomb.flight'],
+  aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3});
+assert.equal(SOUND_BANK['raider.fireworks'].flag, 'raider-flight');
+assert.equal(SOUND_BANK['raider.fireworks'].layers.length, 7, 'one bang, one body and five crackles');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
+assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !['raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
+  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
 assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
@@ -619,3 +631,10 @@ for (const id of CUES) {
   } finally { globalThis.fetch = previousFetch; }
 }
 console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');
+
+for (const [id, source] of [['board.pin', 'home.fence.hammer'], ['board.take', 'story.ledger.open'], ['board.new', 'town.gate.bell']]) {
+  const def = SOUND_BANK[id];
+  assert.deepEqual(def, {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume: def.volume, bus: 'interface', limit: 1, loop: false});
+}
+
+assert.deepEqual(Object.keys(SOUND_BANK).filter(id => id.startsWith('board.')).sort(), [...BOARD_BANK_CUES].sort());

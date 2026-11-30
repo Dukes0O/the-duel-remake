@@ -109,7 +109,7 @@ export function mountTalkView(stage, send) {
   }
   function key(event) {
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
-    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code);
+    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code) ?? /^([0-9])$/.exec(event.key);
     const index = digit ? (Number(digit[1]) || 10) - 1 : -1;
     if (event.type === 'keyup') {
       if (index >= 0 && held === index && history.hidden) {
@@ -120,6 +120,7 @@ export function mountTalkView(stage, send) {
       return;
     }
     if (event.code === 'Escape' && history.hidden) return;
+    if (current.walking && history.hidden && /^(?:Key[WASD]|Arrow(?:Up|Down|Left|Right)|ShiftLeft|ShiftRight)$/.test(event.code)) return;
     if (event.code === 'Tab') {
       // Keep native Tab and Shift+Tab within the conversation.
       const buttons = history.hidden ? [...root.querySelectorAll('button')].filter(el => !el.disabled && el.offsetParent !== null) : [recall];
@@ -143,11 +144,13 @@ export function mountTalkView(stage, send) {
       if (['Enter', 'Space'].includes(event.code) && doc.activeElement === recall) toggleHistory();
       return;
     }
-    if (event.code === 'Enter' || event.code === 'Space') {
+    const boardKey = event.code === 'KeyF' && root.dataset.scene === 'mission-board/read';
+    if (event.code === 'Enter' || event.code === 'Space' || boardKey) {
       if (doc.activeElement === recall) toggleHistory();
       else if (current.phase === 'options') {
         const focused = [...options.children].indexOf(doc.activeElement);
         if (focused >= 0) choose(focused);
+        else if (boardKey && selected >= 0) choose(selected);
       } else advance();
       return;
     }
@@ -162,7 +165,7 @@ export function mountTalkView(stage, send) {
   }
   function releaseGameCapture() {
     // Chromium can grant a walking click after the conversation has already opened.
-    if (current && gameCanvas && doc.pointerLockElement === gameCanvas) doc.exitPointerLock();
+    if (current && !current.walking && gameCanvas && doc.pointerLockElement === gameCanvas) doc.exitPointerLock();
   }
   const events = new AbortController();
   const capture = {capture: true, signal: events.signal};
@@ -181,6 +184,7 @@ export function mountTalkView(stage, send) {
     recall.textContent = 'Recall lines · R';
     root.classList.remove('recalling');
     root.dataset.phase = page.phase;
+    root.dataset.walking = String(page.walking === true);
     speech.hidden = !page.line;
     speech.classList.toggle('radio', page.line?.radio === true);
     speech.classList.toggle('low', page.line?.low === true);
@@ -197,10 +201,18 @@ export function mountTalkView(stage, send) {
       return li;
     }));
     options.replaceChildren(...page.options.map((option, index) => {
-      const button = create('button', 'story-cloud');
+      const button = create('button', 'story-cloud story-option-' + option.kind);
       button.type = 'button';
+      // A radio aside does not turn a face-to-face conversation into a radio call.
+      // The player's own questions have no delivery flag; only other voices decide the trim.
+      if (page.history.some(line => line.radio) && page.history.every(line => line.radio || line.speaker === 'you')) {
+        const tab = create('span', 'story-radio-tab');
+        tab.setAttribute('aria-hidden', 'true');
+        button.append(tab);
+      }
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       if (index < 10) button.append(create('small', 'story-option-key', String((index + 1) % 10)));
+      if (option.kind === 'ask') button.append(create('span', 'story-question-mark', '? '));
       button.append(doc.createTextNode(option.words));
       if (option.detail) button.append(create('small', 'story-option-detail', option.detail));
       if (option.disabled) {

@@ -48,8 +48,9 @@ export function startTalk(scene) {
 function options(scene, state, facts) {
   const known = new Set([...facts, ...state.asked]);
   const available = option => (option.needs ?? []).every(key => known.has(key));
-  const questions = (scene.questions ?? []).filter(q => !state.asked.includes(q.id) && available(q));
-  return [...questions.map(option => ({kind: 'ask', option})),
+  const questions = (scene.questions ?? []).filter(q => (scene.fixedQuestions || !state.asked.includes(q.id)) && available(q));
+  return [...questions.map(option => ({kind: 'ask', option: scene.fixedQuestions && state.asked.includes(option.id)
+    ? {...option, disabled: 'You have already asked this.'} : option})),
     ...scene.choices.filter(available).map(option => ({kind: 'say', option}))];
 }
 
@@ -68,6 +69,7 @@ export function talkScreen(scene, state, facts = []) {
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
+    ...(scene.walking ? {walking: true} : {}),
     thoughts: state.phase === 'thoughts' ? scene.thoughts.slice(0, state.index + 1) : [],
     stocks: Object.fromEntries(['embers', 'gas'].filter(key => Number.isFinite(scene.stocks?.[key])).map(key => [key, scene.stocks[key]]))};
 }

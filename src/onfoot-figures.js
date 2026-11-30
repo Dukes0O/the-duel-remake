@@ -120,12 +120,14 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     if (last) { last.x = fighter.x; last.z = fighter.z; }
     else lastPositions.set(fighter, {x: fighter.x, z: fighter.z});
     const down = !!fighter.knockedDown, airborne = !down && fighter.airHeight > .05;
-    const gait = !down && !airborne && distance > .003
+    const flight = fighter.flightPose;
+    const gait = flight ? flight.flail * .5 : !down && !airborne && distance > .003
       ? Math.sin((fighter.steps || 0) * .11) * .17 : 0;
     root.position.set(fighter.x, fighter.y + (down ? .48 : 0), fighter.z);
     actorShifts[actor]=drawnShift?.(fighter.x,fighter.z,fighter.groundY??fighter.y-(fighter.airHeight||0),fighter.airHeight>0?fighter.y:undefined,feetRigs[actor],fighter)??0;
     root.position.y+=actorShifts[actor];
     root.rotation.set(down ? -Math.PI / 2 : 0, fighter.yaw || 0, 0, 'YXZ');
+    if (flight) root.rotation.set(flight.pitch, fighter.yaw || 0, flight.roll, 'YXZ');
     root.updateMatrix();
 
     block('plates', actor, 0, 0, 1.12, 0,
@@ -152,7 +154,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
 
     for (const side of [-1, 1]) {
       const offset = side < 0 ? 0 : 2;
-      const step = side * gait, lift = airborne ? .15 : 0;
+      const step = side * gait, lift = flight ? .35 + side * flight.flail * .2 : airborne ? .15 : 0;
       const work=pitCrew?Number(fighter.work)||0:0;
       const handZ = work ? .32 +Math.sin(work*18)*.07:-step * .9 + (airborne ? .16 : 0);
       const elbowZ = -step * .4 + (airborne ? .08 : 0);
@@ -176,7 +178,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     if (disposed) return 0;
     const valid = (Array.isArray(fighters) ? fighters : []).filter(entry => {
       const fighter = entry?.fighter || entry;
-      return Number.isFinite(fighter?.x) && Number.isFinite(fighter?.y) &&
+      return !fighter?.launch && Number.isFinite(fighter?.x) && Number.isFinite(fighter?.y) &&
         Number.isFinite(fighter?.z) && Number.isFinite(fighter?.yaw);
     });
     const local = valid.find(entry => entry.local) || null;

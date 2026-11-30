@@ -1,5 +1,5 @@
 import {makeRng} from './rng.js';
-import {point, predictedPoint} from './combat-weapons.js';
+import {point, predictedPoint, burst} from './combat-weapons.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {crewPerks} from './crew.js';
 import {wastelandRulesActive} from './wasteland-access.js';
@@ -8,6 +8,9 @@ import {stepFighter, FIGHTER_STEP_SECONDS} from './onfoot.js';
 import {sees} from './world/scablands-ways.js';
 import {scablandsActorHeightAt, scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {stepMover, FOOT_GRADE} from './world/scablands-movers.js';
+import {sweepObstacle} from './collision.js';
+import {actorBody} from './vehicle-knock.js';
+import {launchRaider, stepRaiderFlights} from './raider-flight.js';
 
 // Course geometry is untouched. These three small camps exist only in flagged
 // Wasteland simulation state, so ordinary races retain their original route.
@@ -195,7 +198,67 @@ export function initializeRaiders(duel) {
   }
 }
 
-export function damageRaider(duel, raider, amount, {source = 'onFoot', owner = 'player'} = {}) {
+function raceCamp(duel, raider) {
+  return duel.state.mode === 'wasteland' && !duel.state.arena && !raider.ambushKey &&
+    duel.state.raids?.zones.some(zone => !zone.ambushWave && zone.raiders.includes(raider));
+}
+
+function startCampFall(duel, raider, impact) {
+  const car = point(duel, duel.state);
+  let dx = impact?.x ?? raider.x - car.x, dz = impact?.z ?? raider.z - car.z;
+  if (!Number.isFinite(dx) || !Number.isFinite(dz) || Math.hypot(dx, dz) < 1e-8) {
+    dx = Math.sin(raider.yaw); dz = Math.cos(raider.yaw);
+  }
+  const length = Math.hypot(dx, dz);
+  const distance = raider.outForRace ? 4 : 1.5;
+  raider.yaw = Math.atan2(dx, dz);
+  raider.campFall = {x: raider.x, z: raider.z, dx: dx / length * distance,
+    dz: dz / length * distance, age: 0};
+  raider.presentation = {clip: 'knockdown', startedAt: duel.state.stageTimeSec};
+  burst(duel.state.combat, {x: raider.x, y: raider.y, z: raider.z}, 'raider-dust');
+  duel.emit({arenaTell: {id: 'race-raider-down', cue: 'raider.down',
+    position: {x: raider.x, y: raider.y, z: raider.z}}});
+}
+
+function stepCampFall(duel, raider, dt) {
+  const fall = raider.campFall;
+  if (!fall) return;
+  fall.age = Math.min(.65, fall.age + dt);
+  const t = fall.age / .65;
+  raider.x = fall.x + fall.dx * t;
+  raider.z = fall.z + fall.dz * t;
+  const at = duel.course.nearest(raider.x, raider.z, raider.s);
+  raider.s = at.s; raider.lateral = at.lateral;
+  raider.groundY = duel.course.def.scablands
+    ? scablandsActorHeightAt(raider.x, raider.z, raider.groundY)
+    : duel.course.groundAt(at.s, at.lateral).y;
+  raider.y = raider.groundY + (raider.outForRace ? 4 : 1) * t * (1 - t);
+  if (t === 1) delete raider.campFall;
+}
+
+function runOverCampRaiders(duel, dt) {
+  const state = duel.state;
+  if (!(dt > 0) || state.arena || state.mode !== 'wasteland' || state.onFoot ||
+      state.finished || state.crushed || state.combatWrecking) return;
+  const body = actorBody(duel, state), speed = Math.hypot(body.vx, body.vz);
+  if (speed < .01) return;
+  const start = duel.course.groundAt(state.prevS ?? state.s, state.prevLateral ?? state.lateral);
+  const end = duel.course.groundAt(state.s, state.lateral);
+  start.y += state.prevAirHeight ?? state.airHeight ?? 0;
+  end.y += state.airHeight || 0;
+  for (const zone of state.raids.zones) for (const raider of zone.raiders) {
+    if (!raceCamp(duel, raider) || raider.knockedDown) continue;
+    const hit = sweepObstacle(start, end, {x: raider.x, y: raider.y, z: raider.z,
+      halfX: T.hitRadius, halfZ: T.hitRadius, height: T.hitHeight * 2,
+      shape: 'box', exactCarCorners: true}, body.heading, duel._vehicleSpec(state));
+    if (!hit) continue;
+    damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player',
+      temporary: speed < 25 / 3.6 - 1e-9, impact: {x: body.vx, z: body.vz}, speedMps: speed});
+  }
+}
+
+export function damageRaider(duel, raider, amount,
+    {source = 'onFoot', owner = 'player', temporary = false, impact = null, speedMps} = {}) {
   if (cpuCrewActor(duel, raider))
     return damageCpuCrewFighter(duel, raider, amount, {source, owner});
   const raids = duel.state.raids;
@@ -208,6 +271,12 @@ export function damageRaider(duel, raider, amount, {source = 'onFoot', owner = '
   if (raider.health > 0) return true;
   raider.knockedDown = true;
   raider.knockdownRemaining = T.knockdownSeconds;
+  if (raceCamp(duel, raider)) {
+    raider.outForRace = !temporary;
+    if (temporary || !launchRaider(duel, raider, {impact, speedMps})) startCampFall(duel, raider, impact);
+  } else if (raider.ambushKey && owner === 'player') {
+    launchRaider(duel, raider, {impact, speedMps});
+  }
   const combat = duel.state.combat;
   // Count the physical down once, separately from the first eligible foot XP.
   if (owner === 'player' && !raider.knockdownCounted) {
@@ -222,7 +291,7 @@ export function damageRaider(duel, raider, amount, {source = 'onFoot', owner = '
       owner: 'player', source: 'onFoot',
     });
     duel._callout('RAIDER DOWN / +25 NOTORIETY', 1.6);
-  } else duel._callout('RAIDER DOWN', 1.2);
+  } else duel._callout(raider.launch ? 'RAIDER DOWN / +STYLE' : 'RAIDER DOWN', 1.2);
   duel.emit({raiderKnockdown: true, owner, source, raider: raider.id,
     hitPosition: {x: raider.x, y: raider.y + 1, z: raider.z}});
   return true;
@@ -268,7 +337,7 @@ export function targetFor(duel, zone, preview = null, seconds = 0, ready = false
       at.y = scablandsActorFeet(actor, undefined);
       gap = Infinity;
       for (const member of zone.raiders) {
-        if ((member.knockedDown && !(member.knockdownRemaining <= seconds)) || member.firedLap === state.currentLap ||
+        if (member.outForRace || (member.knockedDown && !(member.knockdownRemaining <= seconds)) || member.firedLap === state.currentLap ||
             (ready && (member.sightTime?.get(original) || 0) < 1.2)) continue;
         const memberGap = Math.hypot(member.x - at.x, member.z - at.z);
         if (memberGap <= FIRE_METERS && memberGap < gap && raiderHasClearShot(duel.course, member, at)) gap = memberGap;
@@ -306,7 +375,7 @@ export function raiderShotScheduled(duel, actor, seconds, pose = actor) {
       shot.targetIndex === targetIndex)) return true;
   return (state.raids?.zones || []).some(zone => !zone.ambushWave &&
     zone.nextShotAt <= state.stageTimeSec + seconds &&
-    zone.raiders.some(member => (!member.knockedDown || member.knockdownRemaining <= seconds) &&
+    zone.raiders.some(member => !member.outForRace && (!member.knockedDown || member.knockdownRemaining <= seconds) &&
       member.firedLap !== state.currentLap) &&
     targetFor(duel, zone, {actor, pose}, seconds)?.actor === actor);
 }
@@ -406,16 +475,20 @@ function stepAmbushRaiders(duel, zone, dt) {
 
 export function stepRaiders(duel, dt = 0) {
   const state = duel.state, raids = state.raids;
-  if (!raids || state.status !== 'racing' || state.paused) return;
+  if (state.status !== 'racing' || state.paused) return;
+  stepRaiderFlights(duel, dt);
+  if (!raids) return;
+  runOverCampRaiders(duel, dt);
   for (const zone of raids.zones) {
     if (zone.ambushWave && state.arena?.mode === 'ambush-alley') {
       stepAmbushRaiders(duel, zone, dt);
       continue;
     }
     for (const raider of zone.raiders) {
+      if (dt > 0) stepCampFall(duel, raider, dt);
       if (!raider.knockedDown || !(dt > 0)) continue;
       // RUN-GAS: a raider of an ambush on an escort's road, once knocked down, stays down for the rest of that ambush.
-      if (raider.ambushKey) continue;
+      if (raider.ambushKey || raider.outForRace) continue;
       raider.knockdownRemaining = Math.max(0,
         raider.knockdownRemaining - dt);
       if (raider.knockdownRemaining <= 1e-8) {
@@ -432,7 +505,8 @@ export function stepRaiders(duel, dt = 0) {
     }
     if (duel.course.def.scablands && dt > 0) stepRaiderAim(duel, zone, dt);
     const ahead = duel.relativeS(zone.s, state.s) - state.s;
-    if (ahead > 0 && ahead < WARNING_METERS && zone.warnedLap !== state.currentLap) {
+    if (ahead > 0 && ahead < WARNING_METERS && zone.warnedLap !== state.currentLap &&
+        zone.raiders.some(raider => !raider.outForRace)) {
       zone.warnedLap = state.currentLap;
       duel._callout('ROADSIDE AMBUSH AHEAD', 2.2);
       duel.emit({raiderWarning: true, zone: zone.id});

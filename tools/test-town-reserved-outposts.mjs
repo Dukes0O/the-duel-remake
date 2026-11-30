@@ -78,8 +78,11 @@ same(serializeTown(loaded), saved, 'a town saved before the outposts were reserv
 const [dot, , tam, , halt] = townOutpostWorld(loaded).outposts;
 check(loaded.buildings.some(building => building.buildingId === 'hand-well' && building.x === cellOf(dot).x && building.z === cellOf(dot).z),
   'the hand well planned on Dot’s ground before is still there');
-check(loaded.buildings.some(building => building.buildingId === 'road-dirt' && building.x === cellOf(halt).x),
+// The Rail Halt's platform moved 8.4 m along the line on 29 November (IRON-LINE); the road the old save planned at the
+// halt's first place keeps its saved cell.
+check(loaded.buildings.some(building => building.buildingId === 'road-dirt' && building.x === -745 && building.z === -22),
   'the road planned at the Rail Halt before is still there');
+check(Math.abs(cellOf(halt).x - -745) <= 1, 'and the halt still stands beside that road');
 check(loaded.homePlots.some(plot => plot.x === cellOf(tam).x && plot.z === cellOf(tam).z), 'the home plot at Old Tam’s hut is still there');
 check(createTownWorld(loaded).solids.some(solid => solid.id === 'building-2'), 'the old town\'s drive is made with its old buildings');
 

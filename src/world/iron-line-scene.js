@@ -183,21 +183,31 @@ function joinLoopRoad(roads, heightAt) {
 // The lake camera sees the upstream shell, not the photographed downstream
 // face. Give that shell metre-sized pours and crest runoff without
 // projecting the downstream doors onto its back.
-function lakeConcrete({map = null, portal = false} = {}) {
-  const material = new THREE.MeshStandardMaterial({color: map ? (portal ? 0xb4b1a8 : 0xd2cfc4) : 0xb4afa0, map, roughness: .97, side: THREE.DoubleSide});
+function lakeConcrete({portal = false} = {}) {
+  // The portal faces the sun; its albedo must leave room for visible staining
+  // after tone mapping, rather than clipping the entire pour to chalk white.
+  const material = new THREE.MeshStandardMaterial({color: portal ? 0x58544b : 0xb4afa0, roughness: .97,
+    // Closed portal pours need only their outward-facing surfaces.
+    side: portal ? THREE.FrontSide : THREE.DoubleSide});
   material.onBeforeCompile = shader => {
     shader.uniforms.ironNoise = {value: scrapNoise()};
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;\nvarying vec3 ironNormal;')
       .replace('#include <project_vertex>', `#include <project_vertex>
+        ironNormal=normal;
         ironPosition=(modelMatrix*vec4(transformed,1.0)).xyz-vec3(${IRON_DAM.x.toFixed(5)},${IRON_DAM.y},${IRON_DAM.z.toFixed(5)});`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-      '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;')
+      '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;\nvarying vec3 ironNormal;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 p=ironPosition.xy;
+        vec3 concreteBase=diffuseColor.rgb;
+        // The entrance turns with the railway. Its pours and runs need its
+        // own face coordinates, including the return walls.
+        ${portal ? `vec3 local=mat3(${Math.cos(IRON_DAM.gateHeading).toFixed(8)},0.,${Math.sin(IRON_DAM.gateHeading).toFixed(8)},
+          0.,1.,0.,${(-Math.sin(IRON_DAM.gateHeading)).toFixed(8)},0.,${Math.cos(IRON_DAM.gateHeading).toFixed(8)})*ironPosition;
+        vec2 p=vec2(abs(ironNormal.x)>.5 ? local.z : local.x,local.y);` : 'vec2 p=ironPosition.xy;'}
         float grain=texture2D(ironNoise,p*.42).g;
         float cloud=texture2D(ironNoise,p*.027).r;
         vec2 pour=floor((p+vec2(75.,0.))/vec2(11.,3.8));
-        float tone=fract(sin(dot(pour,vec2(12.9898,78.233)))*43758.5453);
+        float tone=${portal ? 'cloud' : 'fract(sin(dot(pour,vec2(12.9898,78.233)))*43758.5453)'};
         vec2 joint=abs(fract((p+vec2(75.,0.))/vec2(11.,3.8))-.5);
         float seam=max(smoothstep(.488,.499,joint.x),smoothstep(.477,.499,joint.y));
         float run=texture2D(ironNoise,vec2(p.x*.063+cloud*.035,p.y*.014)).b;
@@ -208,15 +218,26 @@ function lakeConcrete({map = null, portal = false} = {}) {
         float overflow=(1.-smoothstep(4.5,8.5,abs(p.x-33.+(cloud-.5)*2.)))
           *smoothstep(2.,12.,p.y)*(1.-smoothstep(47.5,49.,p.y));
         wet=max(wet,overflow*(1.15+grain*.3));
-        float repair=step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12);
+        float repair=${portal ? 'smoothstep(.59,.74,cloud+grain*.06)' : 'step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12)'};
         diffuseColor.rgb*=.72+grain*.35+cloud*.25+tone*.14;
-        ${map ? 'diffuseColor.rgb*=1.-wet*.48-waterline*.12;' :
-          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
+        ${portal ? 'diffuseColor.rgb*=1.-wet*.65;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
         diffuseColor.rgb*=1.-seam*.22-crack*.3;
-        ${map ? 'diffuseColor.rgb*=1.-repair*.23;' :
-          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);'}`);
+        ${portal ? 'diffuseColor.rgb*=1.-repair*.3;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);'}
+        ${portal ? `
+        // Runoff starts at the exposed pours and the gate's rusty fittings.
+        float crownRun=smoothstep(.36,.64,run*.7+fineRun*.3)*(.6+.4*smoothstep(0.,12.,p.y));
+        float footDamp=(1.-smoothstep(0.,2.5+cloud,p.y))*.28;
+        float gateRust=exp(-abs(abs(local.x)-3.25)*2.4)*(1.-smoothstep(4.6,6.4,p.y));
+        float rust=crownRun*.5+gateRust*.48*(.45+fineRun*.55);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.012,.005),rust);
+        diffuseColor.rgb*=1.-footDamp;
+        // The shallow upper pours are exposed, bleached concrete. Strong
+        // metre-wide runs alias into tiles across their narrow risers.
+        diffuseColor.rgb=mix(diffuseColor.rgb,concreteBase*(.88+cloud*.2+grain*.1),
+          smoothstep(10.8,16.,local.y)*.92);
+        ` : ''}`);
   };
-  material.customProgramCacheKey = () => `iron-lake-concrete-3-${map ? 'photo' : 'plain'}`;
+  material.customProgramCacheKey = () => `iron-lake-concrete-4-${portal ? 'portal' : 'wall'}`;
   return material;
 }
 
@@ -304,13 +325,16 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
     });
     if (!plate || !concrete) throw Error('Iron Line dam steel or concrete material is missing.');
     const upstream = lakeConcrete(), crestSteel = plate.clone();
-    const pierConcrete = lakeConcrete({map: concrete.map}), portalConcrete = lakeConcrete({map: concrete.map, portal: true});
+    // The GLB pier normals point outwards. Its dark photo was multiplied
+    // into a finish that the adjacent wall draws without a photo. Share the
+    // wall material so equal-facing concrete gets the same albedo and light.
+    const portalConcrete = lakeConcrete({portal: true});
     crestSteel.color.setHex(0x777975); crestSteel.metalness = .2; crestSteel.roughness = .78;
     damModel.traverse(node => {
       if (!node.isMesh) return;
       if (node.material?.name !== 'Dam / cracked aggregate concrete') return;
       if (/^(damface|dam-buttress-shell-\d+)$/.test(node.parent?.name ?? '')) node.material = upstream;
-      if (node.name.startsWith('dam-buttress-lake-')) node.material = pierConcrete;
+      if (node.name.startsWith('dam-buttress-lake-')) node.material = upstream;
     });
     for (const part of IRON_CREST_PARTS) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), crestSteel);
@@ -321,13 +345,6 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
     portal.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); portal.rotation.y = IRON_DAM.gateHeading;
     for (const part of IRON_PORTAL_PARTS) {
       const geometry = new THREE.BoxGeometry(part.width, part.height, part.depth);
-      // Tile the existing aggregate photograph in metres on every face, rather
-      // than stretching one square photo over a whole concrete pour.
-      const positions = geometry.attributes.position, normals = geometry.attributes.normal, uv = geometry.attributes.uv;
-      for (let i = 0; i < positions.count; i++) {
-        const x = positions.getX(i) + part.x, y = positions.getY(i) + part.y + part.height / 2, z = positions.getZ(i) + part.z;
-        uv.setXY(i, (Math.abs(normals.getX(i)) > .5 ? z : x) / 4, (Math.abs(normals.getY(i)) > .5 ? z : y) / 4);
-      }
       const mesh = new THREE.Mesh(geometry, portalConcrete);
       mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
       mesh.castShadow = true; mesh.receiveShadow = true; portal.add(mesh);

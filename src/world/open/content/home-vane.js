@@ -1,11 +1,12 @@
+import {collectionMissing} from './home-collection.js';
 // HOME-GROUND-11. Save data and words only; loading a home never starts a world job.
 export const VANE_CUES = Object.freeze({note: 'home.vane.note', tape: 'home.vane.tape', kiosk: 'home.vane.kiosk',
   bottle: 'home.vane.bottle', break: 'home.vane.bottle.break', letter: 'home.vane.letter'});
 export const VANE_WORDS = Object.freeze({
   paper: 'A cream card is pinned to the board. The paper is very good, and the handwriting is neat.',
   note: 'What a capable little ground. I do admire people who make things. I expect we shall be neighbours. V.',
-  auntie: 'Auntie Solder says, "Nobody out here has paper like that. Nobody out here signs a V, either. Keep your eyes open."',
-  wren: 'Wren says, "He measured the gate twice."',
+  auntie: 'Nobody out here has paper like that. Nobody out here signs a V, either. Keep your eyes open.',
+  wren: 'He measured the gate twice.',
   crisp: 'Just measuring, sorry. Lovely fence. Sorry.',
   seller: "That's two scrap, please. Thank you for choosing Vane. Have a safe day.",
   carry: 'Carry the bottle to Auntie Solder in Tin Town. Take care, because it is glass.',
@@ -13,7 +14,8 @@ export const VANE_WORDS = Object.freeze({
   tested: "There's nothing left in the pan. No mud, no salt, nothing. It tastes of nothing, and water always tastes of something.",
   price: 'One bottle costs what a thousand litres out of your pipe costs. And they are queuing.',
   supply: "There's no well under that kiosk either, so somebody is bringing it.",
-  plan: "Clean water out of your own tap and she's selling bottles to nobody.",
+  plan: "Build a Filter House and you could have clean water from your own tap. Then who would buy her bottles?",
+  cleanPlan: "Clean water out of your own tap and she's selling bottles to nobody.",
   letter: 'How unfortunate about the kiosk. Accidents happen to everybody. V.',
   land: 'Mrs Vane owns the ground on the kiosk side. Your ground cannot grow that way. Her money has paid for one more Rat in their next raid.',
   forbid: 'Tell everyone not to buy her water.',
@@ -42,5 +44,5 @@ export function readableVane({vane, raids, version}) {
 }
 export const vaneStanding = home => !!home?.vane?.kiosk && home.vane.torn === null;
 // Step 11B will change the water through this ledger mark. A full tank alone is still brown well water.
-export const vaneBrown = world => !world?.ledger?.marks?.includes('home/water-clean');
-export const vaneDiscount = (home, world) => vaneStanding(home) && vaneBrown(world);
+export const vaneBrown = world => collectionMissing(world?.open?.home, 'filter') || !world?.ledger?.marks?.includes('home/water-clean');
+export const vaneDiscount = (home, world) => collectionMissing(home, 'filter') || vaneStanding(home) && vaneBrown(world);

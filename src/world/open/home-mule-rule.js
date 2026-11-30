@@ -1,12 +1,18 @@
+import {DARK_START} from './day-rule.js';
 import {makeRng} from '../../rng.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
 import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.js';
 import {LAND} from '../scablands-names.js';
-import {MULE_HALT, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
-  MULE_CUES as C, MULE_WORDS as W, muleLine} from './content/home-mule.js';
+import {MULE_HALT, MULE_PLATFORM, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
+  MULE_CUES as C, MULE_WORDS as W, muleLine, muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 import {spareHomeHut} from './home-folk-rule.js';
 import {buildingDoor} from './home-rule.js';
+import {openMuleTwoSitting} from './home-mule-two-work.js';
+import {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks} from './home-mule-two-rule.js';
+import {MULE_TWO_PLACES} from './content/home-mule-jobs.js';
+export {advanceMulePoints} from './home-mule-two-work.js';
+export {muleDeskReady, muleNextBid} from './content/home-mule.js';
 
 const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const set = (home, fields) => ({...home, mule: {...home.mule, ...fields}});
@@ -14,9 +20,6 @@ export const muleLogged = home => home.mule?.nights.length === 3;
 export const muleWatched = home => home.mule?.choice === 'tin-town' && home.mule.stopped;
 export const muleExtraGuards = home => muleWatched(home) ? 1 : 0;
 export const muleNight = (seed, night) => (night + makeRng(seed ^ 0x6d756c65).int(0, 4)) % 5 < 3;
-export const muleDeskReady = home => home.mule?.pell === 'home' && home.mule.books;
-export const muleNextBid = home => home.deeds ? ['north', 'east', 'south', 'west']
-  .find(s => home.deeds[s].holder === null && !home.deeds[s].bid) ?? null : null;
 
 // The resident's own words use the same findings and bid order as the cabinet.
 export function muleGreeting(home, id) {
@@ -39,16 +42,10 @@ export function openMuleSitting(home, night) {
   if (m.pell === 'home' && home.raids.sittings >= m.deskSitting + 2) home = set(home, {books: true});
   if (muleLogged(home) && !home.mule.choice && (home.mule.lastReport === null || home.raids.sittings >= home.mule.lastReport + 3))
     home = set(home, {lastReport: home.raids.sittings});
-  return home;
+  return openMuleTwoSitting(home);
 }
 
 // Builders use the existing shared crew slot and real-clock calculation, including time away and Wren's absence.
-export function advanceMulePoints(home, seconds) {
-  const done = Math.min(3600, home.crew.done + seconds), finished = done >= 3600;
-  return {home: {...set(home, finished ? {points: true, load: 'used'} : {}),
-    crew: finished ? {job: null, began: null, done: 0} : {...home.crew, done}},
-    finished: finished ? {kind: 'mule-points'} : null};
-}
 export function startMulePoints(home, moment) {
   if (!muleLogged(home) || home.mule.choice || home.mule.points || home.mule.load !== 'site' || home.crew.job ||
       !Number.isFinite(moment) || moment < 0) return home;
@@ -57,7 +54,7 @@ export function startMulePoints(home, moment) {
 export function muleMarks(home) {
   const m = home.mule;
   return m ? [muleLogged(home) && 'iron/logged', m.points && 'iron/points', m.choice === 'tin-town' && 'iron/told-tin-town',
-    m.freed && 'iron/wagon-freed', m.pell === 'home' && 'iron/pell-desk', m.pell === 'tin-town' && 'iron/pell-tin-town'].filter(Boolean) : [];
+    m.freed && 'iron/wagon-freed', m.pell === 'home' && 'iron/pell-desk', m.pell === 'tin-town' && 'iron/pell-tin-town', ...muleTwoMarks(home)].filter(Boolean) : [];
 }
 export function muleNews(home) {
   const m = home.mule;
@@ -67,9 +64,11 @@ export function muleNews(home) {
   if (!m.choice) return [W.log, W.ways, W.work, ...(m.lastReport !== null ? [W.left] : [])];
   if (!m.freed) return [m.stopped ? 'The last wagon is waiting. Stop beside its door, find Mr Pell up the line, and drive both to the Halt.' :
     'Tin Town has put a barricade on the bridge. The Mule will come after dark.'];
-  if (!m.pell) return [W.pell];
-  if (m.pell === 'tin-town') return [W.tin];
-  return m.books ? [muleGreeting(home, 'mr-pell')] : [W.desk];
+  const continuation = muleTwoNews(home);
+  if (m.owned !== null && m.owned !== undefined) return continuation;
+  if (!m.pell) return [W.pell, ...continuation];
+  if (m.pell === 'tin-town') return [W.tin, ...continuation];
+  return [...(m.books ? [muleGreeting(home, 'mr-pell')] : [W.desk]), ...continuation];
 }
 
 const position = view => view.onFoot ? view.fighter?.position : view.carPosition;
@@ -96,20 +95,24 @@ export function muleTarget(home, view) {
     const hut = spareHomeHut(home);
     if (hut && far(p, buildingDoor(hut)) < 4) return {kind: 'desk', hut};
   }
-  return null;
+  return muleTwoTarget(home, view);
 }
 
 export function mulePeopleRows(home, view, rows) {
   if (!view.homeGround || !view.ironLine || home?.mule?.opened == null) return rows;
   const m = home.mule, asPlace = p => ['iron-line', p.x - LAND.at('iron-line').x, p.z - LAND.at('iron-line').z];
   const post = (p, task = 'stand') => ({kind: 'post', at: asPlace(p), task});
+  const platform = (across, along) => ({x: MULE_PLATFORM.x + Math.cos(MULE_PLATFORM.heading) * across + Math.sin(MULE_PLATFORM.heading) * along,
+    z: MULE_PLATFORM.z - Math.sin(MULE_PLATFORM.heading) * across + Math.cos(MULE_PLATFORM.heading) * along});
   let kept = [...rows, {id: 'pim', figure: 'walker-7', routine: {
-    day: {kind: 'track', loop: true, stops: [[-4, 2], [8, 0], [8, -6]].map(([x, z]) => ({at: ['iron-line', x, z], seconds: 15, task: 'stand'}))},
-    dusk: post(MULE_HALT.position, 'sit'), dark: post(MULE_HALT.position, 'sit')}}];
+    day: {kind: 'track', loop: true, stops: [[-.5, 2], [.5, 0], [0, -2]].map(([x, z]) => ({at: asPlace(platform(x, z)), seconds: 15, task: 'stand'}))},
+    dusk: post(platform(0, 3), 'sit'), dark: post(platform(0, 3), 'sit')}}];
   if (m.watcher && !muleLogged(home)) kept = kept.map(r => r.id === (m.watcher === 'growers' ? 'grower-1' : m.watcher) ? {...r,
-    routine: {day: post({...MULE_HALT.position, x: MULE_HALT.position.x + 3}, 'sit')}} : r);
+    routine: {day: post(platform(0, -2), 'sit')}} : r);
   if (muleWatched(home)) kept.push({id: 'mule-bridge-watch', figure: 'road-rat-lookout',
     routine: {day: post({...P.dropped.position, z: P.dropped.position.z + 12})}});
+  if (m.freed) kept = [...kept.filter(r => r.id !== 'jax'), {id: 'jax', figure: 'jax',
+    routine: {day: post(m.owned !== null && m.owned !== undefined ? MULE_TWO_PLACES.teach.position : MULE_TWO_PLACES.bridge.position)}}];
   if (m.stopped && m.rescued < 2) kept.push({id: 'mr-pell', figure: 'walker-2', routine: {
     day: {kind: 'wander', around: asPlace(P.pell.position), radius: 2, pause: [8, 15]}}});
   else if (m.freed && m.pell !== 'home') kept.push({id: 'mr-pell', figure: 'walker-2', routine: {day:
@@ -119,12 +122,29 @@ export function mulePeopleRows(home, view, rows) {
 
 // A nested job runs the existing step kinds. The enclosing roam keeps the world, clock, people and driving alive.
 export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap = false, moment, seed, night} = {}) {
-  const events = [], requests = [], lines = [];
+  const events = [], requests = [], lines = [], answers = [];
+  let waitSeconds = 0;
   let next = {...state}, prompt = '', used = false;
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   const say = (speaker, words) => lines.push({speaker, words});
   if (!view.homeGround || !view.ironLine || home.mule?.opened == null) return {home, state: {}, events, requests, lines, prompt, used};
+  if (home.mule.freed && (state.job && !['points', 'wagon'].includes(state.kind) || muleTwoTarget(home, view)))
+    return stepMuleTwo(home, state, view, dt, {tap, loadTap, moment, seed});
   const target = state.job ? null : muleTarget(home, view), m = home.mule, dark = view.partOfDay === 'dark';
+  const atHalt = far(position(view), MULE_HALT.position) < 7;
+  const helper = home.folk.find(r => r.id !== 'mr-pell' && r.id !== m.watcher && hasHomeFolk(home, r.id) &&
+    !view.homeRaidParty?.includes(r.id) && !(r.id === 'wren' && home.apprentice) &&
+    !(home.crew.job && ['rook', 'wren'].includes(r.id)));
+  const canWait = atHalt && m.met && !muleLogged(home) && m.selfNight === null && !dark;
+  const action = (view.jobEvents ?? []).find(e => e.type === 'talkChoice' && e.scene?.startsWith('home-ground/mule/') && ['wait-dark', 'send-watcher'].includes(e.id));
+  if (action?.id === 'wait-dark' && canWait) {
+    waitSeconds = Math.max(0, DARK_START - (view.homeDaySeconds ?? 0));
+    emit('whistle'); used = true;
+  }
+  if (action?.id === 'send-watcher' && atHalt && helper && !m.watcher && !muleLogged(home)) {
+    home = set(home, {watcher: helper.id, watchSitting: home.raids.sittings}); used = true;
+    say('pim', 'I will keep a place on the bench. Two people counting is better than one person guessing.');
+  }
   next.dark = dark ? (state.dark ?? 0) + dt : 0;
   next.sat = dark && far(position(view), MULE_HALT.position) < 8 ? (state.sat ?? 0) + dt : 0;
   const running = muleNight(seed, night), pass = dark && running && next.dark >= 20;
@@ -139,13 +159,14 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
         if (tap) { home = set(home, {met: true}); say('pim', muleLine('story.iron.1.start')); say('pim', W.ways); emit('whistle'); used = true; }
         break;
       case 'log': {
-        const helper = home.folk.find(r => r.id !== 'mr-pell' && hasHomeFolk(home, r.id));
-        prompt = pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
+        prompt = canWait ? 'Press F to sit with Pim and wait for dark.' : pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
           helper && !m.watcher ? `Press F to send ${helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name} to sit with Pim and count. You can log one night yourself after dark.` :
           'Stay at the Halt after dark to see the Mule. Your person counts on each later sitting.';
         if (tap && pass && next.sat >= 20 && m.selfNight === null && !m.nights.includes(night)) {
           home = set(home, {selfNight: night, nights: [...m.nights, night]}); used = true;
-          say('pim', muleLogged(home) ? W.log : 'That is one night written down. Send someone to sit here for the others.');
+          say('pim', muleLogged(home) ? W.log : m.watcher ? 'That is your night written down. Your person is keeping the other nights for you.' : 'That is one night written down. Send someone to sit here for the others.');
+        } else if (tap && canWait) {
+          say('pim', 'Pull up a seat. I will give you a nudge when she comes.'); used = true;
         } else if (tap && helper && !m.watcher) {
           home = set(home, {watcher: helper.id, watchSitting: home.raids.sittings}); used = true;
           say('pim', 'I will keep a place on the bench. Two people counting is better than one person guessing.');
@@ -222,7 +243,16 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
     next.train = {path: IRON_LINE, metres: from + next.departure * 15, detached: true};
   }
   next.wagon = home.mule.stopped && !home.mule.freed ? (home.mule.choice === 'points' ? P.siding.position : P.dropped.position) : null;
-  return {home, state: next, events, requests, lines, prompt, used};
+  if (home.mule.freed) {
+    const more = stepMuleTwo(home, next, view, dt, {tap: tap && !used, loadTap: loadTap && !used, moment, seed});
+    home = more.home; next = more.state; events.push(...more.events); requests.push(...more.requests); lines.push(...more.lines);
+    prompt = more.prompt || prompt; used ||= more.used;
+  }
+  if (lines.some(line => line.speaker === 'pim') && atHalt && home.mule.met && !muleLogged(home)) {
+    if (!dark && home.mule.selfNight === null) answers.push({id: 'wait-dark', words: 'Wait for dark.'});
+    if (helper && !home.mule.watcher) answers.push({id: 'send-watcher', words: 'Send ' + (helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name) + ' to keep the log.'});
+  }
+  return {home, state: next, events, requests, lines, prompt, used, answers, waitSeconds};
 }
 
 // Tuesday waits for the player at each handle. Walking belongs to the rules, and never to the picture.

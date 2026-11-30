@@ -1,0 +1,138 @@
+// One look run: matched old/new CSS on the shipped view, with the game's review world behind it.
+import {readFile, readdir, writeFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {join} from 'node:path';
+import {run as talkRun} from './story-talk.mjs';
+import {NIGHT_2_SCENES} from '../../src/story/scenes/night-2.js';
+
+const base = 'aa229982a';
+const gate = NIGHT_2_SCENES.gate;
+const answerPage = (options, history = gate.lines) => ({phase: 'options', line: null, history,
+  thoughts: [], options, stocks: {embers: 4}});
+const specimens = [
+  {id: 'four-answers', scene: 'gate', page: answerPage(gate.choices)},
+  {id: 'answers', scene: 'gate', page: answerPage([...gate.questions.filter(q => !q.needs), ...gate.choices])},
+  {id: 'thoughts', scene: 'gate', page: {phase: 'thoughts', line: null, history: gate.lines,
+    thoughts: gate.thoughts, options: [], stocks: {embers: 4}}},
+  // Delivery specimen: authored answer words after a radio-only history, not a Night Two gameplay path.
+  {id: 'radio-answers', scene: 'radio-look', page: answerPage(gate.choices, [gate.lines.at(-1)])},
+];
+
+export async function run(context) {
+  const currentCss = await readFile('src/story/talk-view.css', 'utf8');
+  const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
+  const currentView = await readFile('src/story/talk-view.js', 'utf8');
+  const oldView = execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'});
+  const call = (fn, ...args) => context.evaluate('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
+  let captured = false;
+  const captures = [], fits = [];
+  await talkRun({...context, screenshot: async name => {
+    if (captured) return;
+    captured = true;
+    await call(() => {
+      if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
+      // Freeze the matched background only. This separate view cannot send input to the simulation.
+      window.__qaApp.stop();
+      // QA controls float above the game and would cover the enlarged first answer.
+      document.querySelector('.qa-temporary-saves').style.display = 'none';
+      document.querySelectorAll('.story-talk').forEach(root => { root.style.display = 'none'; });
+      for (const sheet of document.styleSheets) {
+        for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+          if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
+        }
+      }
+      const style = document.createElement('style'); style.id = 'talk-look-style'; document.head.append(style);
+      const stand = document.createElement('div'); stand.id = 'talk-look-stand';
+      Object.assign(stand.style, {position: 'fixed', inset: '0', zIndex: '100'}); document.body.append(stand);
+    });
+    // Literal text from every current talk scene/table, including factory-generated scenes.
+    // Dynamic values are additionally represented by the actual Night Two pages above.
+    const corpus = new Set();
+    for (const dir of ['src/story/scenes', 'src/world/open/content']) {
+      for (const file of await readdir(dir)) {
+        if (!file.endsWith('.js') || dir.endsWith('content') && !file.startsWith('talk-')) continue;
+        const source = await readFile(join(dir, file), 'utf8');
+        for (const match of source.matchAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g)) {
+          if (match[0].startsWith('/')) continue;
+          try {
+            const value = new Function('return ' + match[0])();
+            if (value.length > 25 && /\s/.test(value) && !value.includes('../') && !value.includes('\n')) corpus.add(value);
+          } catch { /* A comment's quote is not a string literal. */ }
+        }
+      }
+    }
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      await context.command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+      for (const [look, css, view] of [['before', oldCss, oldView], ['after', currentCss, currentView]]) {
+        await call(async (css, view) => {
+          window.__talkLook?.dispose();
+          window.__talkLook = new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;')()(document.querySelector('#talk-look-stand'), () => {});
+          document.querySelector('#talk-look-style').textContent = css;
+          await Promise.all(['17px "Special Elite"', '17px "Black Ops One"', '24px "VT323"'].map(font => document.fonts.load(font)));
+          await document.fonts.ready;
+        }, css, view);
+        for (const specimen of specimens) {
+          const bounds = await call(({page, scene}, look) => {
+            window.__talkLook.update(page, {x: .5, y: .43}, scene);
+            const root = document.querySelector('#talk-look-stand .story-talk');
+            if (page.phase === 'options') root.querySelectorAll('.story-options button')[3]?.focus();
+            const panel = root.querySelector(page.phase === 'thoughts' ? '.story-thoughts' : '.story-options');
+            const b = panel.getBoundingClientRect();
+            // A speech tail deliberately extends below its box. Check text, not that decorative overflow.
+            const text = page.line ? root.querySelector('.story-words').getBoundingClientRect() : b;
+            if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight ||
+                text.left < b.left || text.right > b.right || text.bottom > b.bottom ||
+                !page.line && panel.scrollHeight > panel.clientHeight + 1)
+              throw Error('Clipped specimen: ' + scene + ' ' + JSON.stringify({box: b.toJSON(), text: text.toJSON()}));
+            if (look === 'after') {
+              for (const tab of panel.children) {
+                const style = getComputedStyle(tab);
+                if (parseFloat(style.fontSize) < parseFloat(getComputedStyle(root).fontSize) ||
+                    !style.fontFamily.includes(scene === 'radio-look' ? 'VT323' : 'Special Elite'))
+                  throw Error('Wrong answer type: ' + scene);
+                if (tab.scrollHeight > tab.clientHeight + 1 || tab.scrollWidth > tab.clientWidth + 1)
+                  throw Error('Clipped answer: ' + tab.textContent);
+              }
+              if ((root.querySelectorAll('.story-radio-tab').length > 0) !== (scene === 'radio-look'))
+                throw Error('Wrong delivery trim: ' + scene);
+              const speech = root.querySelector('.story-speech');
+              if (!speech.hidden) {
+                const plate = speech.getBoundingClientRect();
+                if (b.left < plate.right && b.right > plate.left && b.top < plate.bottom && b.bottom > plate.top)
+                  throw Error('Answers cover the speaker plate');
+              }
+            }
+            return {x: b.x, y: b.y, width: b.width, height: b.height};
+          }, specimen, look);
+          const name = `${specimen.id}-${width}-${look}`;
+          await context.screenshot(name);
+          captures.push({name, bounds, width, height});
+        }
+        if (look === 'after') fits.push(await call(texts => {
+          const stand = document.querySelector('#talk-look-stand');
+          for (const radio of [false, true]) for (const words of texts) {
+            const line = {speaker: 'auntie-solder', words, radio};
+            window.__talkLook.update({phase: 'lines', line, history: [line], thoughts: [], options: [], stocks: {}}, {x: .5, y: .5}, 'look');
+            const panel = stand.querySelector('.story-speech'), b = panel.getBoundingClientRect();
+            if (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth || panel.scrollWidth > panel.clientWidth + 1)
+              throw Error('Clipped text: ' + words);
+          }
+          // Every literal also fits in the narrowest gate answer and in a thought tab.
+          for (const words of texts) for (const phase of ['options', 'thoughts']) {
+            window.__talkLook.update({phase, line: null, history: [], stocks: {},
+              thoughts: phase === 'thoughts' ? [words] : [], options: phase === 'options' ? [{words}] : []}, null, 'gate');
+            const panel = stand.querySelector(phase === 'options' ? '.story-options' : '.story-thoughts');
+            const tab = panel.firstElementChild, b = tab.getBoundingClientRect();
+            if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth ||
+                tab.scrollWidth > tab.clientWidth + 1 || panel.scrollHeight > panel.clientHeight + 1)
+              throw Error('Clipped ' + phase + ': ' + words);
+          }
+          return {width: innerWidth, height: innerHeight, texts: texts.length, deliveries: 2, answerAndThoughtSamples: texts.length * 2};
+        }, [...corpus]));
+      }
+    }
+    await writeFile(join(context.outputDir, 'look-layout.json'), JSON.stringify({base, captures, fits}, null, 2));
+    // The look run ends here; the ordinary scenario runs separately with its original checks.
+    throw new Error('LOOK_CAPTURE_COMPLETE');
+  }}).catch(error => { if (error.message !== 'LOOK_CAPTURE_COMPLETE') throw error; });
+}

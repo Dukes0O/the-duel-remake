@@ -4,18 +4,23 @@ import {createGroundEdit} from './ground-edit.js';
 import {cutAt,regionAt,regionNaturalHeightAt} from './regions.js';
 import {riverDepthAt,riverGorgeDepthAt} from './scablands-regions.js';
 import {pipeInteriorAt} from './open/pipe-rule.js';
-import {ironLineTerrainHeightAt, ironBridgeDeckAt} from './iron-line-layout.js';
+import {ironLineTerrainHeightAt, ironBridgeDeckAt, nearestSceneRail} from './iron-line-layout.js';
+import {shipsTerrainHeightAt, shipsFloorsAt} from './ships-layout.js';
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 let scablandsOpenMarks=new Set();
 const openMarkListeners=new Set();
 let ironLineEnabled=false;
+let deckTownEnabled=false;
+export function setScablandsDeckTown(enabled){deckTownEnabled=enabled===true;}
+export function getScablandsDeckTown(){return deckTownEnabled;}
 export function setScablandsIronLine(enabled){ironLineEnabled=enabled===true;}
 export function getScablandsIronLine(){return ironLineEnabled;}
 
 export function scablandsNaturalHeightAt(x,z,openMarks=scablandsOpenMarks){
-  const natural=regionNaturalHeightAt(x,z,openMarks);
-  return ironLineEnabled?ironLineTerrainHeightAt(x,z,natural):natural;
+  let natural=regionNaturalHeightAt(x,z,openMarks);
+  if(ironLineEnabled)natural=ironLineTerrainHeightAt(x,z,natural);
+  return deckTownEnabled?shipsTerrainHeightAt(x,z,natural,ironLineEnabled?nearestSceneRail(x,z)?.distance:Infinity):natural;
 }
 
 // Physics and scenery share this sparse layer. It allocates nothing until a
@@ -63,6 +68,7 @@ export function setScablandsGroundEdit(groundEdit){
 }
 
 export function resetScablandsGroundEdit(){
+  setScablandsDeckTown(false);
   setScablandsIronLine(false);
   setScablandsOpenMarks([]);
   const groundEdit=setScablandsGroundEdit(createScablandsGroundEdit());
@@ -82,6 +88,10 @@ export function scablandsSurfaceHeightAt(x,z,groundEdit=scablandsGroundEdit,open
 // The bed is a second floor only where the terrain has been lifted for a deck.
 export function scablandsFloorsAt(x,z,floors){
   const surface=scablandsSurfaceHeightAt(x,z);
+  if(deckTownEnabled){
+    const decks=shipsFloorsAt(x,z);
+    if(decks.length){decks.forEach((y,i)=>{floors[i]=y;});floors[decks.length]=surface;return decks.length+1;}
+  }
   const railDeck=ironLineEnabled?ironBridgeDeckAt(x,z):null;
   if(railDeck!==null){floors[0]=railDeck;floors[1]=surface;return 2;}
   const depth=riverDepthAt(x,z), deckLift=riverGorgeDepthAt(x,z)-depth;

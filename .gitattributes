@@ -12,3 +12,4 @@
 *.webp binary
 *.flac binary
 *.ogg binary
+public/assets/fonts/*.woff2 binary

@@ -1,3 +1,7 @@
+import {missionBoardList} from '../story/mission-board.js';
+import {pocketMarkup} from '../story/mission-board-look.js';
+import {NIGHT_1_WAYS} from './jobs/night-1.js';
+import {onNight1Bridge} from './jobs/night-1-rule.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -48,6 +52,8 @@ export function brandHudStep(step, state = {}, player = null) {
   if (state.townEnding) return {target: null, line: state.theftStarted ? BRAND_LINES.thief : BRAND_LINES.awake};
   const burning = state.brandSeconds > 0;
   const lamps = step.places ?? [];
+  if (step.kind === 'night-1-lamp' && lamps.every(lamp => state.lamps?.[lamp.id]))
+    return {target: null, line: step.attacked ? 'Keep the gate lamp alight until dawn.' : 'The gate lamp is alight.'};
   const candidates = burning ? lamps.filter(lamp => !state.lamps?.[lamp.id])
     : [step.hearth, ...lamps.filter(lamp => state.lamps?.[lamp.id])];
   const here = pointOf(player);
@@ -202,6 +208,17 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       next.line = 'Out by the town gate, then after him.';
     }
   }
+  if (worldJob?.night1 && step?.kind === 'night-1-hearth') next.line = 'EMBERS ' + (job.stepState.placed ?? 0) + '. Enough for ' + (job.stepState.placed ?? 0) + ' nights.';
+  if (worldJob?.night1 && step?.kind === 'night-1-drive') {
+    next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
+    next.line = step.what;
+    if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
+    const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
+    const fell = finitePoint(here) && Math.hypot(here.x - crossing.bridgeCentre.x, here.z - crossing.bridgeCentre.z) < 180 &&
+      !onNight1Bridge(crossing, here);
+    if (job.stepState.offBridge || fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
+    if (onFoot) next.line = 'Find your car and hold F to get in.';
+  }
   const chapter = worldJob?.night2;
   if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || step?.action === 'board')) {
     const route = chapter.routes[0];
@@ -278,9 +295,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const bearing = target && position ? (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360 : null;
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
   return {
+    pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
-    prompt: hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    prompt: worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,
@@ -292,7 +310,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       holes: job.stepState.holes ?? GAS_LOAD_RULE.startHoles} : null,
     // EVERBURN-REMAKE: the ember in Cinder's pot (src/world/jobs/ember-rule.js), while a carry step holds one.
     ember: step?.ember && (!step.pickup || job.stepState.loaded) ? {value: job.stepState.ember ?? step.ember.start, max: step.ember.start, out: job.stepState.out === true,
-      rate: job.stepState.rate ?? 0, jolts: job.stepState.joltCount ?? 0, relights: job.stepState.relights ?? 0} : null,
+      rate: job.stepState.rate ?? 0, jolts: job.stepState.pot?.joltCount ?? job.stepState.joltCount ?? 0, ...(worldJob.night1 ? {lumps: job.stepState.pot?.lumps ?? worldJob.night1.pot.lumps,
+        returnTo: 'Cinder at the yard'} : {}), relights: job.stepState.relights ?? 0} : null,
     brand: step?.brand && job.stepState?.brandsUsed > 0 && !job.stepState.townEnding ? {
       value: job.stepState.brandSeconds ?? 0, max: BRAND_RULE.burnSeconds,
       out: !(job.stepState.brandSeconds > 0), brandsUsed: job.stepState.brandsUsed,
@@ -421,6 +440,7 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
 // The ways to the job's place, each with its numbers (src/world/scablands-ways.js). From the job's own starting place when it has one
 // (what is known before setting off), otherwise from the car.
 export function worldMapWays({worldJob, car, target, land = LAND}) {
+  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => describeWay(w, w.points)), target};
   if (!target) return {start: null, ways: []};
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex], origin = step?.origin?.position ?? step?.origin;
   const start = origin && Number.isFinite(origin.x) ? {x: origin.x, z: origin.z} : {x: car.x, z: car.z}, end = {x: target.x, z: target.z};
@@ -551,7 +571,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   }
   const root = doc.createElement('section'); root.className = 'world-hud'; root.hidden = true;
   root.setAttribute('aria-label', 'Scablands job guidance');
-  root.innerHTML = `<div class="world-hud-line" role="status"></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
+  root.innerHTML = `<div class="world-hud-line" role="status"></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
@@ -560,6 +580,9 @@ export function createWorldHud({host, app = null, picture = null}) {
       </section>`;
   host.append(root);
   // HOME-GROUND-1: the ground's sentence, the burst bar and the box in which he names his ground.
+  const pocket = doc.createElement('aside'); pocket.className = 'mission-pocket'; pocket.hidden = true;
+  pocket.setAttribute('aria-label', 'Carried mission notes'); root.appendChild(pocket);
+  let pocketKey = '';
   const homeLine = doc.createElement('div'); homeLine.className = 'world-hud-home'; homeLine.setAttribute('role', 'status'); homeLine.hidden = true;
   const buildMeter = doc.createElement('progress'); buildMeter.className = 'world-hud-home-progress';
   buildMeter.max = 1; buildMeter.hidden = true; buildMeter.setAttribute('aria-label', 'Building this stage');
@@ -596,6 +619,8 @@ export function createWorldHud({host, app = null, picture = null}) {
   const line = root.querySelector('.world-hud-line'), compass = root.querySelector('.world-hud-compass i');
   const prompt = root.querySelector('.world-hud-prompt'), progress = root.querySelector('.world-hud-progress');
   const truckBar = root.querySelector('.world-hud-truck'), truckLabel = truckBar.querySelector('span'), truckMeter = truckBar.querySelector('progress');
+  const emberDots = root.querySelector('.world-hud-ember-dots');
+  const emberDotNodes = Array.from({length: 6}, () => {const dot = doc.createElement('span'); dot.textContent = '\u25cf'; emberDots.append(dot); return dot;});
   const emberGauge = root.querySelector('.world-hud-ember'), emberBar = emberGauge.querySelector('i'), emberNote = emberGauge.querySelector('em'), emberLabel = emberGauge.querySelector('b');
   const brazierPointer = root.querySelector('.world-hud-brazier-arrow'), brazierDirection = brazierPointer.querySelector('i'), brazierDistance = brazierPointer.querySelector('span');
   let lastJolts = 0;
@@ -607,6 +632,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const caption = host.querySelector('#race-callout');
   const land = picture ?? getLandPicture();
   let landCanvas = null, lastSmall = -Infinity, lastKnowledgeVersion = -1, lastFrame = null;
+  const night1Maps = new WeakSet();
   const knowledgeOf = new WeakMap(), hotWaysOf = new WeakMap(), crossingChecksOf = new WeakMap();
   // What the maps cost, kept where a check can read it: draws, milliseconds drawing, the slowest draw, and the milliseconds that
   // making the picture of the land took.
@@ -627,7 +653,8 @@ export function createWorldHud({host, app = null, picture = null}) {
     if (value === mapOpen) return;
     if (value && app) {
       if (app.duel.state.paused) return;
-      app.worldMapOpen = true; app.togglePause(); pausedByMap = true;
+      app.worldMapOpen = true;
+      if (app.duel.state.arena?.worldJob?.job.steps[app.duel.state.arena.worldJob.job.stepIndex]?.kind !== 'talk') { app.togglePause(); pausedByMap = true; }
     }
     mapOpen = value; map.hidden = !mapOpen; mapButton.setAttribute('aria-expanded', String(mapOpen)); host.classList?.toggle('world-map-open', mapOpen);
     captionPlace = moveMapCaption(caption, map, captionPlace);
@@ -664,6 +691,10 @@ export function createWorldHud({host, app = null, picture = null}) {
         found: profile?.world?.found ?? []});
       line.textContent = model.line;
       line.hidden = !model.line;
+      const nextPocket = model.pocket.map(row => row.id).join('|');
+      pocket.hidden = !nextPocket;
+      root.classList.toggle('has-mission-pocket', !!nextPocket);
+      if (nextPocket !== pocketKey) { pocketKey = nextPocket; pocket.innerHTML = pocketMarkup(model.pocket); }
       prompt.textContent = model.prompt;
       // With nothing to ask, the box goes too (it stayed as an empty dark pill beside the mirror).
       prompt.hidden = !model.prompt;
@@ -695,6 +726,11 @@ export function createWorldHud({host, app = null, picture = null}) {
       }
       if (model.bellows) drawBellowsGauge(model.bellows, emberGauge, emberBar, emberLabel, emberNote);
       if (model.brand) drawBrandGauge(model.brand, emberGauge, emberBar, emberLabel, emberNote);
+      emberDots.hidden = model.ember?.lumps === undefined;
+      if (!emberDots.hidden) {
+        emberDotNodes.forEach((dot, i) => dot.classList.toggle('is-grey', i >= model.ember.lumps));
+        emberDots.setAttribute('aria-label', model.ember.lumps + ' red lumps left');
+      }
       if (model.ember) {
         const share = Math.max(0, Math.min(1, model.ember.value / model.ember.max));
         emberBar.style.width = `${(share * 100).toFixed(1)}%`;
@@ -702,12 +738,12 @@ export function createWorldHud({host, app = null, picture = null}) {
         emberGauge.classList.toggle('is-out', model.ember.out);
         emberGauge.classList.toggle('is-losing', !model.ember.out && model.ember.rate > 1);
         emberLabel.textContent = model.ember.out ? 'OUT' : 'EMBER';
-        emberNote.textContent = model.ember.out ? 'back to the brazier' : `${Math.ceil(model.ember.value)}`;
+        emberNote.textContent = model.ember.out ? 'back to ' + (model.ember.returnTo ?? 'the brazier') : `${Math.ceil(model.ember.value)}`;
         if (model.ember.jolts !== lastJolts) {
           lastJolts = model.ember.jolts;
           emberGauge.classList.remove('is-flashing'); void emberGauge.offsetWidth; emberGauge.classList.add('is-flashing');
         }
-        emberGauge.setAttribute('aria-label', model.ember.out ? 'Ember out, go back to the brazier' : `Ember ${Math.ceil(model.ember.value)} out of ${model.ember.max}`);
+        emberGauge.setAttribute('aria-label', model.ember.out ? 'Ember out, go back to ' + (model.ember.returnTo ?? 'the brazier') : `Ember ${Math.ceil(model.ember.value)} out of ${model.ember.max}`);
       }
       compass.style.transform = model.arrow === null ? 'rotate(0deg)' : `rotate(${model.arrow}deg)`;
       const home = model.home;
@@ -781,6 +817,9 @@ export function createWorldHud({host, app = null, picture = null}) {
         brazierPointer.setAttribute('aria-label', `Nearest known brazier, ${Math.round(pointer.distance)} metres away`);
       }
       lastFrame = frame;
+      if (worldJob?.night1 && !night1Maps.has(worldJob) && worldJob.job.steps[worldJob.job.stepIndex]?.id === 'gate' && worldJob.job.stepState.screen?.phase === 'options') {
+        night1Maps.add(worldJob); setMapOpen(true);
+      }
       if (mapOpen) { stats.updates++; stats.updateMs += clock() - began; return; }
       const now = clock();
       if (smallContext && (now - lastSmall >= SMALL_MAP_EVERY_MS || knowledge.version !== lastKnowledgeVersion)) {

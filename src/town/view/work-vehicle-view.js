@@ -330,6 +330,12 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
 
   /** Once a frame, just before drawing. Returns true when it added or removed something from the scene. */
   function update({scene, player, camera, state, flags}) {
+    const mule = state?.arena?.worldJob?.open?.parts.home;
+    const railJob = mule?.on && mule.muleWork?.job;
+    if (player && flags?.enabled?.('home-ground') === true && flags.enabled('iron-line') === true &&
+        railJob?.steps[railJob.stepIndex]?.kind === 'drivetrain') {
+      const had = !!shown; remove(); player.visible = false; return had;
+    }
     const vehicle = player ? workVehicleToDraw(state, flags) : null;
     if (vehicle?.id === 'flatbed' && state.arena.worldJob.open?.parts.home?.flatbedAway) {
       player.visible = false;

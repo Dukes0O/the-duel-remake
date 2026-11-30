@@ -70,7 +70,7 @@ export function beginOpenLand(definition) {
 export function stepOpenLand(open, view, dt, partList = OPEN_PARTS) {
   let {world, holds} = open, leave = null;
   const parts = {...open.parts}, raised = [], requests = [], changes = [], byPart = {};
-  const seconds = open.seconds + dt;
+  let seconds = open.seconds + dt;
   const dayClock = open.daySeconds !== undefined;
   let daySeconds = dayClock ? advanceDay(open.daySeconds, dt) : undefined;
   if (dayClock) view = {...view, dayClock, partOfDay: partOfDay(daySeconds),
@@ -100,6 +100,11 @@ export function stepOpenLand(open, view, dt, partList = OPEN_PARTS) {
     if (dayClock) view = {...view, outingAvailable: outingAvailable(world)};
     requests.push(...(out.requests ?? []));
     leave ??= out.leave ?? null;
+    if (dayClock && out.waitSeconds > 0) {
+      seconds += out.waitSeconds;
+      daySeconds = advanceDay(daySeconds, out.waitSeconds);
+      view = {...view, partOfDay: partOfDay(daySeconds)};
+    }
     // A part may bring the day on to dusk (the player taken to a pen at dusk). The clock never runs back.
     if (dayClock && out.dusk && daySeconds < DUSK_START) {
       daySeconds = DUSK_START;

@@ -36,7 +36,7 @@ function validateAsset(asset) {
 
 function validEntry(entry) {
   const fighter = entry?.fighter || entry;
-  return Number.isFinite(fighter?.x) && Number.isFinite(fighter?.y) &&
+  return !fighter?.launch && Number.isFinite(fighter?.x) && Number.isFinite(fighter?.y) &&
     Number.isFinite(fighter?.z) && Number.isFinite(fighter?.yaw);
 }
 
@@ -123,8 +123,10 @@ export function createRiggedFighterFigures({
     root.add(model);
     const mixer = new THREE.AnimationMixer(model);
     const actions = Object.fromEntries(loaded.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
-    const figure = {root, model, mixer, actions, meshes: [], fighter: null, local: false, clip: null, presentation: {pose: {}}};
+    const figure = {root, model, mixer, actions, meshes: [], flightBones: [], fighter: null, local: false, clip: null, presentation: {pose: {}}};
     model.traverse(mesh => {
+      if (mesh.isBone && /^(upper_arm|forearm|thigh|shin)[._]/.test(mesh.name))
+        figure.flightBones.push({bone: mesh, rest: mesh.quaternion.clone(), animated: mesh.quaternion.clone()});
       if (!mesh.isMesh) return;
       figure.meshes.push({mesh, detail: detailOf(mesh)});
       mesh.castShadow = true;
@@ -143,6 +145,10 @@ export function createRiggedFighterFigures({
   }
 
   function pose(figure, entry, time, options, index) {
+    // Restore only our previous procedural override. Three caches identical
+    // animation samples, so resetting ordinary bones to rest breaks paused poses.
+    if (figure.flailing) for (const {bone, animated} of figure.flightBones) bone.quaternion.copy(animated);
+    figure.flailing = false;
     presentationClock.time = time;
     const selected = selectFighterPresentation(entry, presentationClock, figure.presentation);
     // The old injected three-clip pipeline remains a useful loader control.
@@ -170,6 +176,18 @@ export function createRiggedFighterFigures({
     figure.root.position.set(at.x, at.y, at.z);
     figure.root.position.y+=options.drawnShift?.(at.x,at.z,fighter.groundY??fighter.y-(fighter.airHeight||0),fighter.airHeight>0?fighter.y:undefined,figure.root,fighter)??0;
     figure.root.rotation.set(0, at.yaw, 0);
+    if (fighter.flightPose) {
+      const flight = fighter.flightPose;
+      figure.root.rotation.set(flight.pitch, at.yaw, flight.roll, 'YXZ');
+      for (const {bone, rest, animated} of figure.flightBones) {
+        animated.copy(bone.quaternion);
+        bone.quaternion.copy(rest);
+        const side = /[._]L$/.test(bone.name) ? -1 : 1;
+        bone.rotation.x += side * flight.flail * .9;
+        bone.rotation.z += side * (/arm/.test(bone.name) ? .9 : .35);
+      }
+      figure.flailing = true;
+    }
     figure.root.visible = true;
     // Retain the original active-roster names used by the GFX-00 control.
     figure.root.name = `rigged-fighter-${index}`;

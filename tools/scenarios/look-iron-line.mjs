@@ -16,6 +16,18 @@ export async function run(context) {
   await context.evaluate('window.__qaApp.advance(4)');
   await context.waitFor(job2('loaded'), 'Scablands art', 120000);
   await context.waitFor("window.__render.scene.getObjectByName('The Iron Line')?.userData.ready === true", 'Iron Line geometry', 120000);
+  await context.evaluate(source(() => {
+    const dam = window.__render.scene.getObjectByName('Dry Dam');
+    const piers = [], walls = [];
+    dam.traverse(node => {
+      if (!node.isMesh) return;
+      if (node.name.startsWith('dam-buttress-lake-')) piers.push(node);
+      if (/^(damface|dam-buttress-shell-\d+)$/.test(node.parent?.name ?? '') && !node.material.map) walls.push(node);
+    });
+    if (piers.length !== 7 || !walls.length || piers.some(node => node.material !== walls[0].material)) {
+      throw Error('Lake buttresses must share the wall concrete and lighting');
+    }
+  }));
   await context.evaluate(look('hideInterface'));
   await context.evaluate(source(() => {
     window.__render.renderer.domElement.dataset.ironLook = 'true';

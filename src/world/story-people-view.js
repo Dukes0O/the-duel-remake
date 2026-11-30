@@ -9,7 +9,9 @@ import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
 
 const WALKERS = '/assets/models/wasteland/town/story-walkers.glb';
 const FOLK = '/assets/models/wasteland/scablands/folk.glb';
+const NIGHT_1_CLINKER = '/assets/models/wasteland/night-1/clinker.glb';
 const CINDER = '/assets/models/wasteland/crew/cinder.glb';
+const JAX = '/assets/models/wasteland/crew/jax.glb';
 const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
@@ -20,10 +22,12 @@ const TIN_PEOPLE = '/assets/models/wasteland/town/open-figures.glb';
 const tinCast = new Set(['odessa', 'moss', 'tin-cook', 'tin-porter', 'tin-child']);
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
-function sourceFor(id) {
+function sourceFor(id, night1 = false) {
+  if (night1 && id === 'clinker') return NIGHT_1_CLINKER;
   if (tinCast.has(id)) return TIN_PEOPLE;
   if (STORY_FIGURES[id].family === 'open-figures-2') return OPEN_FIGURES_2;
   if (id === 'cinder') return CINDER;
+  if (id === 'jax') return JAX;
   if (id === 'clinker' || id === 'auntie-solder') return FOLK;
   return WALKERS;
 }
@@ -116,8 +120,8 @@ function soleVertices(body, floor, height) {
   return [...new Set(best.flatMap(side => [...side.values()].map(point => point.index)))];
 }
 
-function makeFigure(id, asset) {
-  const profile = STORY_FIGURES[id], source = sourceFor(id);
+function makeFigure(id, asset, night1 = false) {
+  const profile = STORY_FIGURES[id], source = sourceFor(id, night1);
   const piece = source === FOLK
     ? asset.scene.getObjectByName(id === 'clinker' ? 'ash-man-raider-1_root' : 'auntie-solder_root')
     : asset.scene;
@@ -135,7 +139,7 @@ function makeFigure(id, asset) {
     }
     if (!node.isSkinnedMesh) return;
     if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== 'skin-' + profile.asset) ||
-        (source === CINDER && node.name.includes('-far'))) removed.push(node);
+        ((source === CINDER || source === JAX) && node.name.includes('-far'))) removed.push(node);
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }
@@ -171,6 +175,7 @@ function makeFigure(id, asset) {
   if (source === FOLK) bindClothing(model, body, joints, owned);
   model.traverse(node => {
     if (!node.isMesh) return;
+    if (source === NIGHT_1_CLINKER) node.material.color.setRGB(.35, .38, .40);
     node.castShadow = node.receiveShadow = true;
     node.frustumCulled = false; // the bounded actor root handles distance culling
   });
@@ -179,8 +184,13 @@ function makeFigure(id, asset) {
   joints.head.bone.add(anchor);
   anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + .12, 0)));
   const soles = soleVertices(body, 0, profile.height);
+  const footSurfaces = [];
+  if (source === NIGHT_1_CLINKER) model.traverse(node => {
+    if (node.isSkinnedMesh) footSurfaces.push({body: node, soles: soleVertices(node, 0, profile.height)});
+  });
+  else footSurfaces.push({body, soles});
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
-  return {root, model, joints, body, owned, soles, props, work, routineProp: null,
+  return {root, model, joints, body, owned, soles, footSurfaces, props, work, routineProp: null,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
     first:true, seated:0, asleep:0, armReach:0};
 }
@@ -297,8 +307,8 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   root.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
   let lowest = Infinity;
-  for (const index of figure.soles) {
-    figure.body.getVertexPosition(index, foot).applyMatrix4(figure.body.matrixWorld);
+  for (const surface of figure.footSurfaces) for (const index of surface.soles) {
+    surface.body.getVertexPosition(index, foot).applyMatrix4(surface.body.matrixWorld);
     lowest = Math.min(lowest, foot.y);
   }
   if (sideRest > .001) {
@@ -432,15 +442,15 @@ export function createStoryPeopleView(loadAsset) {
   group.visible = false;
   const assets = new Map(), figures = new Map();
   let cast = EMPTY, time = null, disposed = false;
-  const populate = async (people, open) => {
+  const populate = async (people, open, night1) => {
     for (const person of people) {
-      const url = sourceFor(person.figure ?? person.id);
+      const url = sourceFor(person.figure ?? person.id, night1);
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
     await Promise.all(people.map(async person => {
-      const asset = await assets.get(sourceFor(person.figure ?? person.id));
+      const asset = await assets.get(sourceFor(person.figure ?? person.id, night1));
       if (disposed || cast !== people) return;
-      const figure = makeFigure(person.figure ?? person.id, asset);
+      const figure = makeFigure(person.figure ?? person.id, asset, night1);
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
@@ -449,7 +459,7 @@ export function createStoryPeopleView(loadAsset) {
     }));
   };
   return {group,
-    update(worldJob, viewer, clock, drawnShift) {
+    update(worldJob, viewer, clock, drawnShift, gazeTarget = null) {
       if (disposed) return;
       const people = worldJob?.storyPeople ?? EMPTY;
       if (cast !== people) {
@@ -457,7 +467,7 @@ export function createStoryPeopleView(loadAsset) {
         figures.clear();
         cast = people;
         group.userData.loadError = null;
-        group.userData.ready = populate(people, !!worldJob?.open).catch(error => {
+        group.userData.ready = populate(people, !!worldJob?.open, !!worldJob?.night1).catch(error => {
           if (cast === people && !disposed) group.userData.loadError = String(error.message || error);
         });
       }
@@ -489,7 +499,7 @@ export function createStoryPeopleView(loadAsset) {
         }
         if (figure.stool) figure.stool.root.visible = person.action === 'sit' && !person.seat;
         const speaking = person.id === speaker;
-        poseFigure(figure, person, speaking ? viewer : speakerAt, speaking, clock, dt, shift, !!worldJob.open);
+        poseFigure(figure, person, speaking ? gazeTarget ?? viewer : speakerAt, speaking, clock, dt, shift, !!worldJob.open);
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {

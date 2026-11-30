@@ -1,5 +1,9 @@
+import {BOARD_POINTER} from '../../../story/mission-board.js';
+import {openCollectionSitting, stepCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} from '../home-collection-rule.js';
+import {COLLECTION_CUES} from '../content/home-collection.js';
 import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
 import {MULE_HALT, MULE_PLACES, MULE_WORDS, MULE_CUES} from '../content/home-mule.js';
+import {muleTwoVisitLines} from '../content/home-mule-jobs.js';
 import {DEED_CUES, DEED_WORDS} from '../content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, finishDeeds, stepDeeds, deedNews, deedMarks, deedGateSide} from '../home-deeds-rule.js';
 import {HOME_SIDES} from '../content/home-bounds.js';
@@ -236,7 +240,7 @@ export const homePart = {
     const events = [], requests = [], choices = [];
     const fighter = view.onFoot ? view.fighter : null;
     const where = fighter?.position ?? view.carPosition ?? null;
-    const now = context.seconds ?? 0;
+    let now = context.seconds ?? 0;
     let next = {...state, held, on: true, refusal: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
     const home = readableHome(world.open.home) ? world.open.home : null;
 
@@ -293,13 +297,25 @@ export const homePart = {
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
       let opened = openDeedSitting(openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
+      opened = openCollectionSitting(opened, world.ledger.marks);
+      if (opened.collection?.notice === opened.raids.sittings && opened.collection !== kept.collection) {
+        events.push(cue(COLLECTION_CUES.notice));
+        requests.push(say('collection-notice', collectionNews(opened).join(' ')));
+      }
       if (view.ironLine) {
         opened = openMuleSitting(opened, world.ledger.night);
+        const visitLines = muleTwoVisitLines(kept, opened);
+        if (visitLines.length) {
+          const id = 'home-ground/mule/return/' + opened.raids.sittings;
+          requests.push({type: 'talk', id, radio: true, speaker: visitLines[0].speaker, threadPriority: true,
+            scene: {id, title: 'The Iron Mule', lines: visitLines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+        }
         if (opened.mule.pell === 'tin-town') requests.push({type: 'marker', place: MULE_PLACES.dam.position});
         if (kept.mule.lastReport !== null && opened.mule.lastReport > kept.mule.lastReport) {
           requests.push(say('mule-left', 'Pim says, "' + MULE_WORDS.left + '"')); events.push(cue(MULE_CUES.whistle));
         }
         if (opened.mule.nights.length === 3 && kept.mule.nights.length < 3) requests.push(say('mule-logged', MULE_WORDS.log + ' ' + MULE_WORDS.ways));
+        if (opened.mule.letter && !kept.mule.letter) requests.push(say('mule-letter-four', 'Mrs Vane has sent a fourth letter. "Well. V."'));
       }
       if (opened.filter.letter !== kept.filter.letter) {
         events.push(cue(opened.vane.closed !== kept.vane.closed ? FILTER_CUES.closed : VANE_CUES.letter));
@@ -309,7 +325,7 @@ export const homePart = {
         ['kiosk', opened.vane.kiosk !== kept.vane.kiosk], ['letter', !!opened.vane.land && !kept.vane.land]]) if (changed) {
         events.push(cue(VANE_CUES[key]));
         if (key === 'note') events.push(cue(VANE_CUES.tape));
-        requests.push(say('vane-' + key, key === 'note' ? 'A cream card is pinned to your news board. A man is measuring your fence.' :
+        requests.push(say('vane-' + key, key === 'note' ? (view.missionBoard ? BOARD_POINTER : 'A cream card is pinned to your news board. A man is measuring your fence.') :
           key === 'kiosk' ? 'A white kiosk has opened outside your gate. Its sign says, PURE. SAFE. YOURS.' : VANE_WORDS.letter));
       }
       if (opened.deeds && !kept.deeds) {
@@ -367,7 +383,7 @@ export const homePart = {
       }
       return ripe.laid;
     };
-    const orderMoment = Math.max(record.lastSeen ?? 0, (next.clockBase ?? 0) + now - next.openedAt);
+    let orderMoment = Math.max(record.lastSeen ?? 0, (next.clockBase ?? 0) + now - next.openedAt);
     const posted = postHomeOrders(world, record, orderMoment);
     if (posted !== record) { record = posted; events.push(cue(HOME_CUES.orderNew)); }
     for (const event of context.events ?? []) if (event.type === 'homeFolkArrived') {
@@ -500,13 +516,28 @@ export const homePart = {
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
     record = filterInvitation(record, world.ledger.marks);
     record = earnDeedWords(record, world.ledger.marks);
+    const collectionStep = stepCollection(record, state.collectionWork, {...view, homePowers: next.powers,
+      gateOpen: next.gateOpen, homeTalking: view.homeTalking || next.above || next.naming}, dt,
+      {tap: pressed('interact') && !powerUsed, seed: context.seed, daySeconds: daySecondsOf(world) + now});
+    record = collectionStep.home; next.collectionWork = collectionStep.state;
+    events.push(...collectionStep.events); requests.push(...(collectionStep.requests ?? []));
+    if (collectionStep.lines.length) {
+      const id = 'home-ground/collection/' + now;
+      requests.push({type: 'talk', id, radio: true, speaker: collectionStep.lines[0].speaker, threadPriority: true,
+        scene: {id, title: 'The Polite Raid', lines: collectionStep.lines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+    }
+    powerUsed ||= collectionStep.used;
+    if (record.collection?.where === 'depot') requests.push({type: 'marker', place: {...COLLECTION_DEPOT, radius: 6}});
+    else if (home.collection?.where === 'depot') requests.push({type: 'marker', place: null});
     const muleStep = stepHomeMule(record, state.muleWork, {...view, homeTalking: view.homeTalking || next.above || next.naming}, dt,
       {tap: pressed('interact') && !powerUsed, loadTap, moment: orderMoment, seed: context.seed, night: world.ledger.night});
-    record = muleStep.home; next.muleWork = muleStep.state; events.push(...muleStep.events); requests.push(...muleStep.requests);
+    record = muleStep.home;
+    if (muleStep.waitSeconds > 0) { now += muleStep.waitSeconds; orderMoment += muleStep.waitSeconds; catchUp(); }
+    next.muleWork = muleStep.state; events.push(...muleStep.events); requests.push(...muleStep.requests);
     if (muleStep.lines.length) {
       const id = 'home-ground/mule/' + now;
       requests.push({type: 'talk', id, person: muleStep.lines[0].speaker, speaker: muleStep.lines[0].speaker, radio: true, threadPriority: true,
-        scene: {id, title: 'The Iron Mule', lines: muleStep.lines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+        scene: {id, title: 'The Iron Mule', lines: muleStep.lines, choices: [...(muleStep.answers ?? []), {id: 'leave', words: 'I will be going.'}]}});
     }
     powerUsed ||= muleStep.used;
     const deedStep = stepDeeds(record, {...view, homeTalking: view.homeTalking || next.above || next.naming,
@@ -740,7 +771,9 @@ export const homePart = {
     const noticeAt = vaneNoticeSpot(record);
     const atVaneNotice = atNews && noticeAt && distance(fighter.position, noticeAt) < .85 && vaneStanding(record) && record.vane.closed === null && !record.vane.noBuying;
     const vanePage = record.deeds?.letter != null ? 'third-letter' : record.filter.letter !== null ? 'second-letter' : record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
-    const newsPrompt = vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const collectionPage = record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
+    const mulePage = view.ironLine && record.mule.opened !== null && !next.muleRead;
+    const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : collectionPage ? "Press F to read Mrs Vane's collection notice." : mulePage ? "Press F to hear Auntie Solder's invitation to the Rail Halt." : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -796,7 +829,12 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
+        if (!view.missionBoard && collectionPage && !view.homeTalking) {
+          next.collectionRead = JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
+          const id = 'home-ground/collection/board/' + now;
+          requests.push({type: 'talk', id, radio: true, speaker: 'mrs-vane', scene: {id, title: 'Mrs Vane writes',
+            lines: collectionNews(record).map((words, index) => ({speaker: index === 0 || !record.collection.ending && index === 1 ? 'mrs-vane' : 'you', words})), choices: [{id: 'leave', words: 'Put the card back.'}]}});
+        } else if (!view.missionBoard && mulePage && !view.homeTalking) {
           next.muleRead = true;
           const id = 'home-ground/mule/board';
           requests.push({type: 'talk', id, radio: true, speaker: 'auntie-solder', scene: {id, title: 'The train with no lights',
@@ -806,12 +844,12 @@ export const homePart = {
           record = forbidVaneWater(record);
           requests.push(say('vane-no-buying', VANE_WORDS.queue + (hasHomeFolk(record, 'slack') ? ' ' + VANE_WORDS.slack : '')));
           events.push(cue(HOME_CUES.boardRead));
-        } else if (vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
+        } else if ((!view.missionBoard || vanePage !== 'note') && vanePage && next.vaneRead !== vanePage && !view.homeTalking) {
           next.vaneRead = vanePage;
-          const lines = vanePage === 'third-letter' ? [{speaker: 'you', words: DEED_WORDS.letter},
+          const lines = vanePage === 'third-letter' ? [{speaker: 'mrs-vane', words: DEED_WORDS.letter},
             {speaker: 'the-tollkeeper', words: 'Her next move may be a polite raid.'}] : vanePage === 'second-letter' ? [...(record.vane.closed !== null && record.vane.torn === null ? [{speaker: 'wren', words: FILTER_WORDS.closed}] : []),
-            {speaker: 'you', words: FILTER_WORDS.letter}] : vanePage === 'letter' ? [{speaker: 'you', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
-            [{speaker: 'you', words: VANE_WORDS.note}, {speaker: 'auntie-solder', words: VANE_WORDS.auntie}, {speaker: 'wren', words: VANE_WORDS.wren}];
+            {speaker: 'mrs-vane', words: FILTER_WORDS.letter}] : vanePage === 'letter' ? [{speaker: 'mrs-vane', words: VANE_WORDS.letter}, {speaker: 'auntie-solder', words: VANE_WORDS.land}] :
+            [{speaker: 'mrs-vane', words: VANE_WORDS.note}, {speaker: 'auntie-solder', words: VANE_WORDS.auntie}, {speaker: 'wren', words: VANE_WORDS.wren}];
           requests.push({type: 'talk', id: 'home-vane/board/' + vanePage, radio: true, speaker: 'auntie-solder',
             scene: {id: 'home-vane/board/' + vanePage, title: vanePage !== 'note' ? 'Mrs Vane writes again' : 'Not My Hand',
               lines, choices: [{id: 'leave', words: 'Put the card back.'}]}});
@@ -835,7 +873,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: shortBoardLines([...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -1093,7 +1131,7 @@ export const homePart = {
       }
     }
     if (home.crew?.job && !record.crew.job && !next.opened.finished) {
-      next.opened = {...next.opened, finished: home.crew.job.kind === 'mule-points' ? {kind: 'mule-points'} : home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
+      next.opened = {...next.opened, finished: home.crew.job.kind.startsWith('mule-') ? {kind: home.crew.job.kind} : home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
         [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, home.bracing.target)) : record.builds.find(row => matchesBuild(row, home.crew.job))};
       if (home.crew.job.kind !== 'bracing') events.push(cue(HOME_CUES.crewDone));
     }
@@ -1150,7 +1188,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1227,7 +1265,7 @@ export const homePart = {
     }
     if (deedStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = deedStep.prompt;
     if (muleStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = muleStep.prompt;
-    const newMarks = [...(view.ironLine ? muleMarks(record) : []), ...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
+    const newMarks = [...collectionMarks(record), ...(view.ironLine ? muleMarks(record) : []), ...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
     if (newMarks.length) choices.push({id: 'home-ground/vane/' + newMarks.join('/'), effects: newMarks.map(id => ({type: 'mark', id}))});
 
     if (fighter && record.growth?.job) {
@@ -1244,6 +1282,11 @@ export const homePart = {
       if (!record.growth.done) requests.push(say('grow-auntie', GROW_WORDS.first));
       record = grown; events.push(cue(GROW_CUES.done)); requests.push(say('grow-done', GROW_WORDS.done));
     }
+    if (collectionStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = collectionStep.prompt;
+    if (next.building && next.prompt && (HOME_BUILDS[next.kind] || next.prompt === HOME_WORDS.buildClear)) {
+      const name = HOME_BUILDS[next.kind]?.name ?? HOME_PIECES[next.kind]?.name ?? ({box: 'nest box', well: 'well', bed: 'garden bed', pond: 'pond'})[next.kind] ?? next.kind;
+      next.prompt = name[0].toUpperCase() + name.slice(1) + ': ' + next.prompt;
+    }
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.bounds, record.growth, record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, openHomeDitches(record),
@@ -1254,7 +1297,7 @@ export const homePart = {
     }
     // Keep all play seconds, even if this is the last tick before leaving. No wall time enters this counter.
     choices.push(choice('play-clock', record));
-    return {state: next, events, requests, choices,
+    return {state: next, events, requests, choices, waitSeconds: muleStep.waitSeconds,
       ...(next.raidOut || next.timberRun ? {hold: {holder: 'home-ground/raidout', systems: ['checkpoints', 'signs']}} : {release: 'home-ground/raidout'})};
   },
 };
@@ -1364,7 +1407,7 @@ function nearBuild(record, position, yaw) {
 // Their walk belongs to the outing, not the drawing. They enter by the gate and keep the machine lane clear.
 function crewPath(record) {
   const job = record.crew.job;
-  if (job?.kind === 'mule-points') return [HOME_LOAD_STACK, MULE_HALT.position];
+  if (job?.kind?.startsWith('mule-')) return [HOME_LOAD_STACK, job.kind === 'mule-lookout' ? MULE_PLACES.dropped.position : MULE_HALT.position];
   const row = job?.kind === 'bracing' ? braceTarget(record) : job && record.builds.find(item => matchesBuild(item, job));
   if (!row) return [];
   const gate = gateOf(record), at = gate ? pieceInLand(gate) : groundCentre(record), centre = groundCentre(record);
@@ -1387,8 +1430,11 @@ function crewPath(record) {
 }
 
 function crewPlaces(record, walked, teaching, path) {
-  if (record.crew.job?.kind === 'mule-points') return ['rook', 'wren'].map((id, n) => ({id,
-    x: MULE_HALT.position.x + n * 1.5 - 2, z: MULE_HALT.position.z - 3, yaw: 0, working: true, carrying: false, workSeconds: walked}));
+  if (record.crew.job?.kind?.startsWith('mule-')) {
+    const at = record.crew.job.kind === 'mule-lookout' ? MULE_PLACES.dropped.position : MULE_HALT.position;
+    return ['rook', 'wren'].map((id, n) => ({id,
+      x: at.x + n * 1.5 - 2, z: at.z - 3, yaw: 0, working: true, carrying: false, workSeconds: walked}));
+  }
   if (record.crew.job?.kind === 'growth') {
     const [a, b] = outerLine(record), t = (record.crew.done % 60) / 60;
     return ['rook', 'wren'].map((id, n) => ({id, ...groundPoint(a.i + (b.i - a.i) * t, a.j + (b.j - a.j) * t + n * .6),

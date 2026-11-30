@@ -51,10 +51,10 @@ export function createBrandLamps({surface = null} = {}) {
   return {group,
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      const chapter = worldJob?.night2;
+      const chapter = worldJob?.night1 ?? worldJob?.night2;
       group.visible = Boolean(chapter || step?.brand || step?.gasLoad);
       if (!group.visible) return;
-      const sites = chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
+      const sites = worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
         places = sites;
@@ -98,7 +98,8 @@ export function createBrandLamps({surface = null} = {}) {
         lamp.glow.intensity = lamp.lit ? (alleyLamp ? 120 : chapter ? 155 : 10) * lamp.brightness : 0;
         lamp.glow.distance = alleyLamp ? 32 : chapter ? 34 : BRAND_RULE.lanternLightRadius;
         lamp.halo.visible = lamp.lit;
-        lamp.ring.visible = step?.brand === true && (!chapter || step.places.some(place => place.id === lamp.id)) && !lamp.lit && worldJob.job.stepState.brandSeconds > 0 && !worldJob.job.stepState.townEnding;
+        lamp.ring.visible = step?.brand === true && (!chapter || step.places.some(place => place.id === lamp.id)) && !lamp.lit &&
+          (worldJob.night1 || worldJob.job.stepState.brandSeconds > 0) && !worldJob.job.stepState.townEnding;
         lamp.halo.material.opacity = lamp.lit ? BRAND_LAMP_GLOW.opacity * lamp.brightness : 0;
       }
     },

@@ -6,6 +6,19 @@ A 3D browser arcade racer with two-lap circuits, gravel shortcuts, mountain clim
 
 ### What players get now
 
+- **Raiders go flying (30 November).** A raider you run down or rocket in a Wasteland
+  race now stays down for the rest of the race; a slow bump still only knocks him over.
+  Hit one hard and he flies 40 to 80 m in a spinning arc. Some land with dust and a
+  bounce; others burst into fireworks in the air (rocket raiders about two times in
+  three), and at night three to five shells go up one after another, lighting the
+  ground and the cars below: a round ball, a gold willow that droops and trails, and
+  a red crackling ring.
+- **Smaller fixes (30 November).** The near-miss combo message reads cleanly again. In
+  Show Night your launcher reaches 6 m on Easy and Medium (it was 4; the rivals keep 4
+  and Hard keeps 3). A car shoved into a thin tin fence stays at its face instead of
+  bouncing back. The Lab's braking rig stops each car at its real deceleration, and the
+  lesson now teaches stopping from 50 and 100 km/h. The one-time career restore of
+  28 October has been taken out, as Kyle asked; career backups stay.
 - **Show Night in the Bowl.** SHOW NIGHT on the main menu opens five monster-truck
   nights in a floodlit bowl with a crowd: Rookie Night, Flip Night, Hammer Night,
   Barrel Roll Night and Scrapasaurus Night. Each night is a few events (Side by

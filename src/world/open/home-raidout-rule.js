@@ -1,3 +1,5 @@
+import {canPlanHomeRaid} from './home-offers.js';
+export {canPlanHomeRaid};
 // A raid led by the player. Saved consequences are applied only once, at his gate.
 // Positions, damage, patrols and the road chase are simulation state. Drawing only reads them.
 import {makeRng} from '../../rng.js';
@@ -16,7 +18,6 @@ import {apprenticeAway} from './content/home-timber.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cue = name => ({type: 'homeCue', cue: name});
-export const canPlanHomeRaid = home => home.raids.won + home.raids.lost > 0;
 export const homeRaidFriends = home => RAIDOUT_FRIENDS.filter(row => !(row.id === 'wren' && apprenticeAway(home)) &&
   (['rook', 'wren'].includes(row.id) ? home.builds.some(build => build.stage === 4) : hasHomeFolk(home, row.id)));
 
@@ -146,6 +147,8 @@ export function stepHomeRaidOut(home, raid, view, dt, {tap = false, loadTap = fa
   if (trimmed) next.trail.splice(0, trimmed);
   next.friends = next.friends.map(row => {
     if (row.health <= 0) return row;
+    // HOME-GROUND-13B: a promised guard holds his side before sight and shots are evaluated.
+    if (row.station) return {...row, position: {...row.station}, riding: false};
     if (!view.onFoot) return {...row, position: {...where, y: scablandsSurfaceHeightAt(where.x, where.z)}, riding: true, waypoint: 0};
     let waypoint = Math.max(0, (row.waypoint ?? 0) - trimmed);
     while (waypoint < next.trail.length - 1 && gap(row.position, next.trail[waypoint]) < 1) waypoint++;

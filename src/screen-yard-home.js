@@ -1,3 +1,4 @@
+import {missionBoardMarkup} from './story/mission-board-ui.js';
 import {cardWallScreen} from './screen-card-wall.js';
 import {territoryPanel} from './screen-territory.js';
 import {crewPanel} from './crew-ui.js';
@@ -69,7 +70,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const claimed = Object.values(career?.territories || {}).filter(territory => territory.claimed).length;
   const canFight = !!arenaMarkup && warlordsAvailable;
   // With the Water Road on, the next step is its open chapter and that chapter's one button.
-  const story = canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  const story = ledgerAvailable ? {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
+    button: button('Night 1 · Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
@@ -78,8 +80,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   else if (panel === 'territory') content = territoryPanel(profile,
     canFight ? {featureFlags} : {builtWarlordIds: [], featureFlags});
   else if (panel === 'cards' && (storyWall || ledgerAvailable)) {
-    content = (ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-      '<p>Night 1 is still to come. Night 2 begins with four embers.</p>' +
+    content = (ledgerAvailable && featureFlags?.enabled('mission-board') === true ? missionBoardMarkup(profile, featureFlags, escapeHTML) : ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
+      button('Night 1 · Carry it in', 'story-night-1') +
       button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +

@@ -7,6 +7,57 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+NIGHT-1-LOOK, 30 November: replacing a world-carried prop with first-person hands must retain the prop in the
+overhead view too. Use the same held-item projection for both cameras and the HUD; capture all three together.
+An oven's photographed black mouth needs a real opening in the carved mesh so fire and food can sit inside it.
+Check which way the top photograph runs before using a vehicle projection. Reversed row coordinates can export
+a valid GLB containing only a tiny fragment; check the exported bounds as well as the triangle budget.
+Cloth split across several glTF materials needs boot contacts from every skinned part. On a tilted bridge,
+place the drawn figure on the deck's actual plane; the natural floor at the same coordinates can sit below it.
+Floor shadows can seal the background between boots away from the image border. Seed that inner gap when
+carving a figure, and check the front view in-game for a pale web before accepting the model.
+
+RAIDER-FIREWORKS-2, 30 November: share a fixed point pool across shells instead of reserving a sparse batch for
+all 32 burst slots. More heads and trailing samples can fit the same 768-point ceiling in one draw. Use a burst's
+existing identity for shape selection: a flight can leave the active list in the same step as its last shell, so a
+renderer-history cache can miss that shell and draw a replay differently. A light at a 35 m apex needs enough range
+and intensity to reach the ground; increasing star brightness alone cannot light cars. Keep the original camera
+and ages beside the new captures, and label close-view clipping rather than hiding it by reframing only the new shot.
+
+STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
+Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
+Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.
+Hide the QA control panel in matched look captures: it can cover enlarged answers despite sound layout bounds.
+Literal typography samples need prose, not internal mission IDs; keep full answer groups beside those samples.
+DECK-TOWN-LOOK-2, 29 November: a luminous sphere hides a lamp's construction. Keep the bulb small and separate
+from stepped glass and its brass cage. Put tangible lamp fittings under the collision root; a light's `noSolid`
+group must not also hide its pedestal or rail from collision. Check the stair landing after adding the guard.
+A light comparison must view the side that receives the light and wait for settled dusk. Park the inspection
+car away from the camera too: its bonnet can look like interface bars even after every HUD element is hidden.
+An exterior stencil on a negative-Z face must face negative Z; a default plane faces inward and disappears.
+IRON-LINE-LOOK-4, 29 November: compare the complete material path before correcting dark concrete normals.
+The lake buttresses had outward normals but multiplied a dark aggregate photograph into their finish while the
+adjacent wall used an untextured finish. Sharing the wall material fixes that mismatch without changing the model.
+For a rotated portal, draw pours and vertical runoff in its own frame; keep a distinct shader cache key for that
+variant. Inspect its sunlit view too: the lake wall's grey clips to chalk on the portal. Lower its base colour and
+use relative darkening for repairs, so stains survive the sunlight. Shallow pour steps must come from the same
+layout for drawing and collision, with broken-leaf clearance kept. A square pattern across those steps can come
+from the shader, not shadows: test once with wear removed, align front-face runs across the pours, and avoid
+random colour jumps on the small risers. Finish board fixture checks before rebuilding
+the default QA bundle: both use `.qa-dist`, and the rebuild clears that folder.
+RACE-RAIDERS-FLY, 29 November: give an airborne effect its own simulation pose, so a wave ending or a Home Ground
+resync cannot snap it back. Put living fighters ahead of old landed figures in a bounded drawing pool. When adding
+procedural limbs to a Three.js animation, restore the last animated pose after the override, not the rest pose:
+the mixer caches an unchanged frame. Check the same held frame twice, then check the transition back to knockdown.
+Use soft round masks for airborne puffs: translucent low-poly spheres read as solid balls. A flipbook texture needs
+one atlas cell selected; mapping its entire sheet onto a sprite draws a grid of tiny puffs.
+
+STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
+Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.
+Keep rivets, rust and hazard paint out of the text area. Check both window sizes after the local fonts load.
+WOFF2 needs a binary Git attribute: this repository's default text rule otherwise changes compressed bytes.
+Compare the staged font with the source bytes, not only the working file that the browser loads.
+
 IRON-LINE-LOOK-3, 29 November: remove a freestanding shell when the entrance belongs in a larger mass;
 changing its colour leaves the shed silhouette. Join the portal's pours to the dam, and use the same dimensions
 for drawing and solids. Check both broken gate leaves before placing new cheeks. Split a notched wall into bays
@@ -738,3 +789,35 @@ the game.
   keep the shine in the scattered glass and bottles. At dusk the wet patch may merge into the ground.
 - When a frozen look fixture changes from open to torn or closed, update its people rows too. Otherwise the attendant
   remains standing inside the heap even though the real rule removes that person.
+
+### Fitting ship art to walking plates (SHIPS-SCENE, 29 November)
+
+- A model's visible floor can extend beyond its walking plate. Fit both outlines or put visible solid rails at the working edge; test an outward fighter sweep at every edge.
+- Check ladder arrivals against the fitted scenery, not only the climb rule. Old floors, doors, vents and mast tips can obstruct a valid landing. Remove the conflicting visible geometry as well as its collision.
+- Derive thin collision cells per mesh. Combining a floor with a rail in one cell can turn the whole gap into an invisible wall. Keep horizontal floor skins out of wall collision.
+- After changing graphics quality in a look, wait for drawing readiness and shader warmup to finish. Animation callbacks continue during compilation while the canvas still shows the previous view; a fixed delay does not prove the picture is current.
+
+### A mission board beside the gate road (MISSION-BOARD-LOOK, 30 November)
+
+- A warm point light close to paper washes out its ink. Keep its output low, place the shade above the title,
+  and inspect both daylight and settled dusk before brightening the board.
+- A rust run drawn as one gradient rectangle still has square sides. Taper it through short, broken strokes
+  with uneven opacity; keep that wear separate from the reading face.
+- The mirror begins at 90 px and has height 30vw / 3.2. A pocket strip needs a compact title and danger marks;
+  the job instruction can sit to its left. Capture the normal HUD too: hiding the mirror masked an overlap.
+- An open look's wind uses the renderer's presentation clock. Advancing the app's simulation, or passing a large
+  dt to its HUD callback, does not advance that clock. Wait for the drawn state, then verify the record is unchanged.
+### People and landmarks at a shared place (HOME-GROUND-FIX-D, 30 November)
+
+- Give a counter attendant an explicit serving position and the kiosk floor's height. Check the actual loaded person
+  at Performance and High; a position in the middle can put the body behind the fridge or counter.
+- A new view part does not replace old scene props. The first Rail Halt platform stood through the existing radio
+  mast. Put the platform on the free side of the rails and move the signalman's routine with it.
+- Give a small map place one label. The Halt's first added label overprinted Iron Line; replace the old label when
+  the chapter opens, and preserve it when the switch is off.
+
+### A result page over a conversation (NIGHT-1-LOOK-2, 30 November)
+
+- A higher result panel can leave the last talk plate visible above its rim. Hide the whole talk layer while the
+  Night 1 result is present, without ending the conversation. Check that it returns on closing the page and that
+  race and story state stay unchanged; capture the result at both quality settings.

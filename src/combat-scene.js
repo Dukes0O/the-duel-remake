@@ -441,6 +441,17 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
   boardingCharge.add(chargeBase, chargeLamp);
   boardingCharge.visible = false;
   group.add(boardingCharge);
+  // One soft radial mask shared by the pooled smoke puffs and firework stars.
+  const glowPixels = new Uint8Array(32 * 32 * 4);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const offset = (y * 32 + x) * 4;
+    glowPixels.fill(255, offset, offset + 3);
+    glowPixels[offset + 3] = Math.round(255 * Math.max(0,
+      1 - Math.hypot((x + .5) / 16 - 1, (y + .5) / 16 - 1)) ** 2);
+  }
+  const flightGlow = new THREE.DataTexture(glowPixels, 32, 32);
+  flightGlow.magFilter = flightGlow.minFilter = THREE.LinearFilter;
+  flightGlow.needsUpdate = true;
   const bursts=Array.from({
     length:32
   },()=>{
@@ -456,10 +467,32 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       return m;
     });
     group.add(g);
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({color: 0x9b9286, map: flightGlow,
+      transparent: true, depthWrite: false, opacity: 0}));
+    puff.name = 'raider-flight-smoke';
+    puff.visible = false;
+    g.add(puff);
     return {
-      g,flame,smoke,wave,saucer,shards
+      g,flame,smoke,wave,saucer,shards,puff
     };
   });
+  // Round 1 reserved 32 x 24 points. Share the same 768 points so a shell
+  // can have 64 heads and two trailing samples, in one draw at eight cars too.
+  const starBudget = 32 * 24;
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(starBudget * 3), 3));
+  starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(starBudget * 3), 3));
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({size: 1.2,
+    vertexColors: true, map: flightGlow, transparent: true, depthWrite: false,
+    toneMapped: false, blending: THREE.AdditiveBlending}));
+  stars.name = 'raider-firework-stars';
+  stars.frustumCulled = false;
+  stars.visible = false;
+  group.add(stars);
+  const fireworkLight = new THREE.PointLight(0xffd28a, 0, 110, 2);
+  fireworkLight.name = 'raider-firework-light';
+  group.add(fireworkLight);
+  const starColour = new THREE.Color();
   const armorGeometry=new THREE.BoxGeometry(1,1,1);
   const pickupColors={
     ufo:0x64ffce,bomb:0xff8c16,crossbow:0x6cbcff,star:0xffe16b,armor:0x62ff8d
@@ -639,6 +672,17 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     wastelandRulesActive(s)&&((s.onFoot&&!!s.fighter)||showDeparted);
     let fighterCount = 0;
     const fighterCapacity = showFighter ? 11 : 12;
+    // Flights outlive their wave; use the same figure pool, with airborne figures
+    // first so an old resting figure cannot crowd a new launch off screen.
+    const addFlights = finished => {
+      for (const flight of c.raiderFlights ?? []) {
+        if (flight.hidden || !!flight.finished !== finished || fighterCount >= fighterCapacity) continue;
+        const entry = raiderEntries[fighterCount];
+        entry.fighter = flight.figure;
+        fighterRoster[fighterCount++] = entry;
+      }
+    };
+    if (active) addFlights(false);
     if (active && duel.featureFlags?.enabled('cpu-crews') === true) {
       for (const actor of s.opponents || []) {
         const crew = actor.cpuCrew;
@@ -660,13 +704,14 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       for (let zoneIndex = 0; zoneIndex < s.raids.zones.length && fighterCount < fighterCapacity; zoneIndex++) {
         const raiders = s.raids.zones[zoneIndex].raiders;
         for (let index = 0; index < raiders.length && fighterCount < fighterCapacity; index++) {
-          if (raiders[index].homeRaid) continue; // Home Ground draws the mounted Rats with their vehicles.
+          if (raiders[index].homeRaid || raiders[index].launch) continue;
           const entry = raiderEntries[fighterCount];
           entry.fighter = raiders[index];
           fighterRoster[fighterCount++] = entry;
         }
       }
     }
+    if (active) addFlights(true);
     if (showFighter) {
       localFighterEntry.fighter = showDeparted ? departed.fighter : s.fighter;
       localFighterEntry.presentation = showDeparted ? departed.presentation : s.fighter.presentation;
@@ -832,13 +877,71 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       boardingCharge.rotation.y = roof.heading + (chargeTarget.headingError || 0);
       chargeLamp.visible = Math.floor((s.stageTimeSec || 0) * 10) % 2 === 0;
     }
+    fireworkLight.intensity = 0;
+    let shellCount = 0;
+    for (let i = 0; i < Math.min(c.bursts.length, bursts.length); i++) {
+      if (c.bursts[i].kind === 'raider-fireworks') shellCount++;
+    }
+    const headsPerShell = Math.min(64, Math.floor(starBudget / Math.max(1, shellCount) / 3));
+    let starCount = 0;
+    const positions = starGeometry.attributes.position, colours = starGeometry.attributes.color;
     bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards
+      g,flame,smoke,wave,saucer,shards,puff
     },i)=>{
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
+      const firework = b.kind === 'raider-fireworks';
+      puff.visible = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
+      if (firework) {
+        flame.visible = smoke.visible = wave.visible = saucer.visible = false;
+        for (const shard of shards) shard.visible = false;
+        // Cycle peony, gold willow, then crackling ring by existing burst ID. The simulation's
+        // seed samples supply variation; the analytical drawing is repeatable.
+        const shape = b.id % 3;
+        const fade = Math.max(0, 1 - b.age / 1.4);
+        for (let head = 0; head < headsPerShell; head++) {
+          const seed = b.stars[head % b.stars.length];
+          const up = shape === 2 ? Math.sin(head * 2.39996) * .08 : 1 - 2 * (head + .5) / headsPerShell;
+          const angle = shape === 2 ? head * Math.PI * 2 / headsPerShell : head * 2.39996;
+          const horizontal = Math.sqrt(1 - up * up);
+          const speed = 3 * Math.hypot(seed.vx, seed.vy, seed.vz);
+          const colour = shape === 1 ? 0xffbd49 : shape === 2
+            ? (head % 3 ? 0xff432b : 0xffd778) : (head % 4 ? 0x58ff85 : 0x8daaff);
+          for (let trail = 0; trail < 3; trail++) {
+            const age = Math.max(0, b.age - trail * (shape === 1 ? .085 : .035));
+            // Drag and gravity pull the willow down while its older sparks trace the branches.
+            const travel = shape === 1 ? (1 - Math.exp(-age * 1.3)) / 1.3 : age;
+            const radius = speed * travel;
+            positions.setXYZ(starCount, g.position.x + Math.sin(angle) * horizontal * radius,
+              g.position.y + up * radius - (shape === 1 ? 13 : 3) * age * age,
+              g.position.z + Math.cos(angle) * horizontal * radius);
+            const crackle = shape === 2 && b.age > .22
+              ? .45 + .55 * Math.max(0, Math.sin(b.age * 95 + head * 17)) : 1;
+            starColour.setHex(colour).multiplyScalar(fade * crackle * (trail ? .5 / trail : 1.8));
+            colours.setXYZ(starCount++, starColour.r, starColour.g, starColour.b);
+          }
+        }
+        const intensity = 14000 * Math.max(0, 1 - b.age / .65) ** 2;
+        if (intensity > fireworkLight.intensity) {
+          fireworkLight.intensity = intensity;
+          fireworkLight.color.setHex(shape === 1 ? 0xffcc80 : shape === 2 ? 0xff9870 : 0xb2ffc5);
+          fireworkLight.position.copy(g.position);
+        }
+        return;
+      }
+      const dust = puff.visible;
+      wave.visible = !dust;
+      if (dust) {
+        flame.visible = saucer.visible = smoke.visible = false;
+        puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
+        puff.position.y = .2 + b.age * .5;
+        if (b.kind === 'raider-smoke') puff.scale.set(2 + b.age * 3, 6 + b.age * 4, 1);
+        else puff.scale.setScalar(1 + b.age * 3);
+        for (const shard of shards) shard.visible = false;
+        return;
+      }
       const warp=b.kind==='ufo',star=b.kind==='star',fade=Math.max(0,1-b.age/1.4),size=b.kind==='blast'?1:0.45;
       saucer.visible=warp;
       saucer.position.y=10+b.age*4;
@@ -860,6 +963,9 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
         m.rotation.set(b.age*5+j,b.age*3,0);
       });
     });
+    stars.visible = starCount > 0;
+    starGeometry.setDrawRange(0, starCount);
+    positions.needsUpdate = colours.needsUpdate = true;
   }
   return {
     group,
@@ -868,6 +974,10 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     detachVehicle,
     prepareSmokeCamera,
     dispose(){
+      flightGlow.dispose();
+      starGeometry.dispose();
+      stars.material.dispose();
+      for (const {puff} of bursts) puff.material.dispose();
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();

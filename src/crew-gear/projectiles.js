@@ -86,7 +86,8 @@ function explodeSticky(duel, shot) {
     const f = target.fighter;
     if (Math.hypot(f.x - shot.x, f.z - shot.z) < radius &&
         Math.abs(f.y + .85 - shot.y) < radius)
-      damageGearFighter(duel, target, gear.fighterDamage, owner);
+      damageGearFighter(duel, target, gear.fighterDamage, owner, false,
+        {impact: {x: f.x - shot.x, z: f.z - shot.z}});
   }
   burst(duel.state.combat, shot, 'blast');
   duel.emit({combatExplosion: true, crewGearCue: 'crew.sticky.explode',

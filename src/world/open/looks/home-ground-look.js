@@ -1,3 +1,4 @@
+import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
 import {createHomeDeedsLook} from './home-deeds-look.js';
@@ -100,7 +101,7 @@ function nameTexture() {
 }
 
 // The board of news at the gate: a heading and his store of eggs, painted on the tin. The full sentences are the HUD's.
-function newsTexture(orders = false) {
+export function newsTexture(orders = false, missions = false) {
   if (typeof document === 'undefined') return {texture: null, write() {}};
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
   const draw = canvas.getContext('2d');
@@ -109,11 +110,20 @@ function newsTexture(orders = false) {
     draw.fillStyle = '#2b2f28'; draw.fillRect(0, 0, 512, 256);
     draw.strokeStyle = '#6b4a30'; draw.lineWidth = 12; draw.strokeRect(6, 6, 500, 244);
     draw.fillStyle = '#e8e2d0'; draw.textAlign = 'center'; draw.textBaseline = 'middle';
-    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
+    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(missions ? 'TIN TOWN WORK' : orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
     draw.font = 'bold 60px Impact, "Arial Black", sans-serif';
-    draw.fillText(orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
+    draw.fillText(missions ? 'PRESS F TO READ' : orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
     texture.needsUpdate = true;
   }};
+}
+
+// The same temporary board model is used at the home gate and in Tin Town.
+export function newsBoardModel(stakeGeometry, post, faceMaterial, keep = geometry => geometry) {
+  const group = new THREE.Group();
+  for (const x of [-.85, .85]) { const leg = new THREE.Mesh(stakeGeometry, post); leg.position.x = x; leg.scale.y = 1.4; group.add(leg); }
+  const face = new THREE.Mesh(keep(new THREE.BoxGeometry(2, 1, .06)), [post, post, post, post, faceMaterial, faceMaterial]);
+  face.position.y = 1.55; face.castShadow = true; group.add(face);
+  return group;
 }
 
 // A piece's middle, run and height in the land; a nest box stands in its cell.
@@ -176,6 +186,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const garden = createHomeGardenLook(group, ground);
   const digging = createHomeDigLook(group, ground);
   const muleLook = createHomeMuleLook(group, loadAsset, ground);
+  const collectionLook = createHomeCollectionLook(group, loadAsset, ground);
   const buildings = new Map(), haul = createHaulLoadLook(), loadDraws = new Map();
   const towers = createHomeTowerLook(loadAsset);
   const bracingLook = createHomeBracingLook(), braceDraws = new Map();
@@ -400,12 +411,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   let boardName = null;
 
   // ---- The board of news, beside the gate's other post (HOME-GROUND-2). ------------------------------------------
-  const newsBoard = new THREE.Group(); newsBoard.name = 'home-news-board'; group.add(newsBoard);
   const newsPlate = newsTexture();
   materials.news.map = newsPlate.texture;
-  for (const x of [-.85, .85]) { const leg = new THREE.Mesh(stakeGeometry, materials.post); leg.position.x = x; leg.scale.y = 1.4; newsBoard.add(leg); }
-  const newsFace = new THREE.Mesh(keep(new THREE.BoxGeometry(2, 1, .06)), [materials.post, materials.post, materials.post, materials.post, materials.news, materials.news]);
-  newsFace.position.y = 1.55; newsFace.castShadow = true; newsBoard.add(newsFace);
+  const newsBoard = newsBoardModel(stakeGeometry, materials.post, materials.news, keep);
+  newsBoard.name = 'home-news-board'; group.add(newsBoard);
   let newsKey = null;
   const orderBoard = newsBoard.clone(); orderBoard.name = 'home-order-board'; group.add(orderBoard);
   const orderPlate = newsTexture(true); orderPlate.write();
@@ -512,9 +521,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
       deedsLook.update(record, drawnShift);
-      muleLook.update(record, state.muleWork, worldJob.open.parts.people?.cast, seconds, drawnShift);
+      muleLook.update(record, state.collectionWork?.train ? {...state.muleWork, train: state.collectionWork.train} : state.muleWork, worldJob.open.parts.people?.cast, seconds, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
       filterLook.update(record, state, worldJob.open.parts.people?.cast, seconds, drawnShift);
+      collectionLook.update(record, state, worldJob, here, seconds, drawnShift);
       const keptPots = [];
       const waterDt = waterClock === null ? 0 : Math.max(0, Math.min(.25, seconds - waterClock)); waterClock = seconds;
       folkLook.update(record);
@@ -936,6 +946,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     dispose() {
       growing.dispose(); tintGeometry.dispose();
       muleLook.dispose();
+      collectionLook.dispose();
       filterLook.dispose();
       vaneLook.dispose();
       deedsLook.dispose();

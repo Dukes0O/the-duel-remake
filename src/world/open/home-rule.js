@@ -1,5 +1,9 @@
-import {advanceMulePoints} from './home-mule-rule.js';
+import {canBorrowDrill, canBorrowDigger} from './home-offers.js';
+export {canBorrowDrill, canBorrowDigger};
+import {readableCollection} from './content/home-collection.js';
 import {newMule, readableMule} from './content/home-mule.js';
+import {newMuleTwo, MULE_WORK_SECONDS} from './content/home-mule-two.js';
+import {advanceMulePoints, advanceMuleWork} from './home-mule-two-work.js';
 import {advanceGrowth} from './home-grow-work.js';
 import {growthStakes, homeBounds, workingBounds, boundsContain, homeArea, homePointInside, panelSupply, newBounds, newGrowth, readableGrowth, GROW_SECONDS} from './content/home-bounds.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the rules of the player's own ground (docs/HOME_GROUND.md, sections 4 to 7). Plain
@@ -56,7 +60,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 21;
+export const HOME_RECORD_VERSION = 23;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -127,7 +131,7 @@ export function hammerBracing(home) {
   return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
 }
 
-export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
+export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, collection: null, mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
@@ -324,6 +328,8 @@ export function upgradeHome(home) {
   if (home.version < 19) kept = {...kept, bounds: newBounds(), growth: newGrowth()};
   if (home.version < 20) kept = {...kept, deeds: null};
   if (home.version < 21) kept = {...kept, mule: newMule()};
+  if (home.version === 21) kept = {...kept, mule: {...kept.mule, ...newMuleTwo()}};
+  if (home.version < 23) kept = {...kept, collection: null};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -492,6 +498,12 @@ function readableCrew(home) {
       !(crew.began === null || Number.isFinite(crew.began) && crew.began >= 0)) return false;
   if (crew.job === null) return crew.began === null && crew.done === 0;
   const job = crew.job;
+  if (typeof job?.kind === 'string' && job.kind.startsWith('mule-') && job.kind !== 'mule-points') {
+    const key = job.kind.slice(5), m = home.mule;
+    return home.version >= 22 && Object.hasOwn(MULE_WORK_SECONDS, key) && Object.keys(job).length === 3 && job.i === 0 && job.j === 0 &&
+      crew.done < MULE_WORK_SECONDS[key] && (key === 'lookout' ? m.freed && m.lookoutTimber && m.lookout === crew.done :
+        m[key].load === 'site' && m[key].work === crew.done && m.boiler.towed);
+  }
   if (job?.kind === 'mule-points') return home.version >= 21 && home.mule.load === 'site' && !home.mule.points &&
     Object.keys(job).length === 3 && job.i === 0 && job.j === 0 && crew.done < 3600;
   if (job?.kind === 'growth') return home.version >= 19 && !!home.growth.job && home.growth.job.began === crew.began &&
@@ -515,6 +527,7 @@ export function advanceCrew(home, seconds, moment = home.lastSeen) {
     home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began))) : 0;
   seconds -= away / 2;
   if (home.crew.job.kind === 'mule-points') return advanceMulePoints(home, seconds);
+  if (home.crew.job.kind.startsWith('mule-')) return advanceMuleWork(home, seconds);
   if (home.crew.job.kind === 'growth') return advanceGrowth(home, seconds);
   if (home.crew.job.kind === 'bracing') return advanceBracing(home, seconds);
   const job = home.crew.job, duration = HOME_CREW_SECONDS[job.kind];
@@ -532,6 +545,7 @@ export function advanceCrew(home, seconds, moment = home.lastSeen) {
 }
 export function crewFinishedWords(home, row) {
   if (row.kind === 'mule-points') return 'Rook and Wren mended the points at the Rail Halt. Come after dark with Pim and Tuesday.';
+  if (row.kind.startsWith('mule-')) return 'Rook and Wren finished the Mule work. Pim has put the next working on the board.';
   if (row.kind === 'growth') return 'Rook and Wren cleared your strip. Move the fence to make it yours.';
   if (row.level === 2) return 'Rook and Wren finished the timber bracing on your ' + (row.kind === 'panel' ? 'fence panel.' : 'watchtower.');
   const number = home.builds.filter(item => item.kind === row.kind).findIndex(item => matchesBuild(item, row)) + 1;
@@ -544,7 +558,7 @@ function ripenHomeInterval(home, seconds) {
   // An older tank may have been built before a clock was supplied. Anchor it at the first known interval start.
   home = fillHomeTanks(home, home.lastSeen);
   const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const workLeft = home.crew?.job ? (home.crew.job.kind === 'mule-points' ? 3600 : home.crew.job.kind === 'growth' ? GROW_SECONDS : home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
+  const workLeft = home.crew?.job ? (MULE_WORK_SECONDS[home.crew.job.kind.slice(5)] ?? (home.crew.job.kind === 'mule-points' ? 3600 : home.crew.job.kind === 'growth' ? GROW_SECONDS : home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind])) - home.crew.done : elapsed;
   const away = apprenticeAway(home) ? Math.max(0, home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began)) : 0;
   const untilRoof = workLeft + Math.min(workLeft, away / 2);
   const first = Math.min(elapsed, untilRoof), ripe = ripen(home, first);
@@ -592,7 +606,6 @@ function readableFolk(home) {
 }
 
 // The well is a single cell, sampled at its centre in whole world metres. Its hidden depth is kept with the mark.
-export const canBorrowDrill = home => !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
 export const wellInLand = well => groundPoint(well.i + .5, well.j + .5);
 const wellBounds = well => ({i0: well.i, i1: well.i + 1, j0: well.j, j1: well.j + 1});
 export function wellRefusal(home, cell) {
@@ -665,8 +678,6 @@ export function tankWords(home, row) {
 }
 
 // HOME-GROUND-6. Scoops change the record; bucket movement and the hens' walk are outing state.
-export const canBorrowDigger = home => !!home?.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
-  !!home?.piles?.some(pile => pile.building.kind === 'tank');
 export const tearingBuild = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile && !pile.torn && matchesBuild(pile.building ?? {}, row)) ?? null;
 export const rebuildingPile = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile?.torn && pile.position !== 'bed' &&
   loadPoint(pile.position, home) && pile.building?.kind === row.kind && loadBesideBuild(pile.position, row)) ?? null;
@@ -835,7 +846,8 @@ export function roostAt(home, index, partOfDay) {
 export const lootOnBed = home => (home.loot ?? []).filter(row => row?.position === 'bed');
 export const homeLoadKg = home => Object.keys(HOME_BUILDS).reduce((kg, kind) => kg + (home.loads[kind] === 'bed' ? HOME_BUILDS[kind].kg : 0),
   lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, (home.bracing?.load === 'bed' ? HOME_BRACING.tower * 40 : 0) +
-    (home.mule?.load === 'bed' ? 300 : 0) + (home.filter?.load === 'bed' ? 440 : 0) + (home.filter?.cargo.length ?? 0) * 400 + (home.filter?.cans ?? 0) * 20));
+    (home.mule?.load === 'bed' ? 300 : 0) + (home.mule?.charge?.load === 'bed' ? 20 : 0) + (home.mule?.wagons?.load === 'bed' ? 6000 : 0) +
+    (home.filter?.load === 'bed' ? 440 : 0) + (home.filter?.cargo.length ?? 0) * 400 + (home.filter?.cans ?? 0) * 20));
 export const cartersBusy = home => home.carters?.began !== null && Number.isFinite(home.carters?.began);
 export const cartersOffer = home => !cartersBusy(home) && home.loot?.length > 0 && Number.isFinite(home.lastSeen);
 export function sendCarters(home, now) {
@@ -938,7 +950,7 @@ function readableBox(box, home) {
     homePointInside(home, box) && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, HOME_RECORD_VERSION].includes(home.version)) return false;
   if (home.version >= 19 && !readableGrowth(home)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
     Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
@@ -958,6 +970,7 @@ export function readableHome(home) {
   if (home.version >= 18 && !readableFilter(home)) return false;
   if (home.version >= 20 && !readableDeeds(home)) return false;
   if (home.version >= 21 && !readableMule(home)) return false;
+  if (home.version >= 23 && !readableCollection(home)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;

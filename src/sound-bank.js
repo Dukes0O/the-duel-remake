@@ -933,6 +933,15 @@ export const SOUND_BANK = {
 // TOWN-FIRE-JOB: a fire call's sounds, made from the helicopter's fire recordings (src/heli/heli-audio.js) so that fire and water
 // sound the same from the truck as from Kestrel One: a building catching crackles, the cannon opening pours, a fire put out hisses,
 // and filling at a tap is the bucket filling.
+// Race camps reuse the existing person knockdown thud without requiring story mode.
+SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
+  aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
+  aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3};
+SOUND_BANK['raider.fireworks'] = cue('impacts', {flag: 'raider-flight', priority: 75, limit: 4, volume: .9,
+  spatial: {refDistance: 45, maxDistance: 600, rolloff: .7},
+  layers: [noise(180, .36, .75, 'lowpass'), tone(62, .45, .32, 'sine', 0, 28),
+    ...[.08, .19, .31, .44, .59].map(delay => ({...noise(3600, .09, .25, 'highpass'), delay}))]});
 SOUND_BANK['town.fire'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-crackle.ogg'], volume: .5, priority: 55, limit: 2});
 SOUND_BANK['town.spray'] = cue('vehicle', {flag: 'wasteland-town', files: ['heli/bucket-pour.ogg'], volume: .6, priority: 55, limit: 1});
 SOUND_BANK['town.fire.out'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-hiss.ogg'], volume: .7, priority: 55, limit: 2});
@@ -1038,6 +1047,11 @@ const HOME_SOUND_ALIASES = Object.freeze({
   'home.fence.hold': ['heli.bucket.dent', .6, 'impacts'],
   // HOME-GROUND-9B: Wren sets off down the Timber Road and comes home.
   'home.apprentice.setout': ['machine.engine', .3],
+  'home.vane.notice': ['bowl.card.open', .65],
+  'home.collection.truck': ['machine.engine', .5],
+  'home.collection.form': ['bowl.card.open', .4],
+  'home.collection.tow': ['bowl.hook.clang', .6],
+  'home.collection.crash': ['heli.bucket.dent', .8],
   'home.vane.note': ['bowl.card.open', .65],
   'home.vane.tape': ['heli.cable.creak', .3],
   'home.vane.kiosk': ['town.gate.bell', .25],
@@ -1049,6 +1063,10 @@ const HOME_SOUND_ALIASES = Object.freeze({
   'home.mule.wagon': ['home.shed.door', .5],
   'home.mule.barricade': ['world.fence.snap', .6],
   'home.pim.whistle': ['night.whistle', .4],
+  'home.mule.whistle': ['night.whistle', .55],
+  'home.mule.charge': ['world.fence.snap', .7],
+  'home.mule.gate': ['heli.bucket.dent', .8],
+  'home.mule.platform': ['town.bell', .5],
   'home.deeds.cabinet': ['bowl.card.open', .6],
   'home.deeds.bid': ['town.bell', .6],
   'home.deeds.stone': ['home.mark.set', .6],
@@ -1328,3 +1346,15 @@ export const CAR_VOICES = {
     intake: 0.04,
   },
 };
+
+// Night 1 reuses shipped sounds; all aliases require story-choices.
+for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
+}
+
+// MISSION-BOARD-RULES: a nail tap, paper from a pin, and the Yard's quiet bell.
+for (const [id, source, volume] of [
+  ['board.pin', 'home.fence.hammer', .24],
+  ['board.take', 'story.ledger.open', .18],
+  ['board.new', 'town.gate.bell', .25],
+]) SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume, bus: 'interface', limit: 1, loop: false};

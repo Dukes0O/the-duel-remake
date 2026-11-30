@@ -22,6 +22,17 @@ const IMAGE_EVIDENCE = new Set(['.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif'
 const AUDIO_SOURCES = new Set(['.flac', '.mp3', '.ogg', '.wav']);
 const SOURCE_ASSETS = new Set(['.blend', '.blend1', '.py', '.psd', '.kra', '.xcf', '.svgz', '.exr']);
 
+// No text-file exceptions: prose and examples can quote markers inline.
+// Like Git, treat files containing a NUL byte as binary, regardless of extension.
+function conflictMarkers(root, name) {
+  const contents = readFileSync(join(root, name));
+  if (contents.includes(0)) return [];
+  return contents.toString('utf8').split(/\r?\n/).flatMap((line, index) =>
+    /^(?:<<<<<<< |>>>>>>> )/.test(line) || line === '======='
+      ? [`${name}:${index + 1}: unresolved Git conflict marker`]
+      : []);
+}
+
 function walk(root, base = '') {
   const found = [];
   for (const entry of readdirSync(join(root, base), { withFileTypes: true })) {
@@ -57,6 +68,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     let bytes;
     try { bytes = statSync(join(root, name)).size; } catch { continue; }
     fileSizes.push({ path: name, bytes });
+    failures.push(...conflictMarkers(root, name));
     if (!name.includes('/') && !ROOT_FILES.has(name)) failures.push(`${name}: unexpected repository-root file`);
     if (name.startsWith('.evidence/') || name.startsWith('art-build/') || name.startsWith('.qa-dist/'))
       failures.push(`${name}: generated or review output must stay out of Git`);
@@ -87,7 +99,9 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     const keptAudio = name.startsWith('audio-src/') && AUDIO_SOURCES.has(extension);
     // The Night 2 trial keeps one original painting outside the game until its laptop look.
     const keptPlate = name === 'tools/art/story-plates/night-2-painting.jpg';
-    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
+    // Original image-tool inputs to the Night 1 model recipe, not review captures.
+    const keptNight1Source = /^tools\/blender\/references\/night-1\/(?:oven-(?:front|rear|side|top)|clinker-(?:front|rear|side|left))\.jpg$/.test(name);
+    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptNight1Source && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
       failures.push(`${name}: raw capture belongs in ignored .evidence, not the repository`);
   }
   const advisory = {

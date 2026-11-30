@@ -2134,3 +2134,24 @@ and machine-borer fail behind dev switches no player reaches (QA-NIGHT-22-NOV). 
 HDMI screen alone: Performance p95 18.1 ms, world build 325 ms; High 34.6 ms is not gated, because its scene and
 code are unchanged since its pass. No save shape change; the Bowl save fields came with BOWL-GO-LIVE under its save
 review. Everything else merged since 19 November stays behind switches that are off or dev for players.
+
+
+## Release, 30 November 2026 (Claude, Release Manager)
+
+Raiders go flying: `raider-flight` is on (RACE-RAIDERS-FLY, a39aa7d12; RAIDER-FIREWORKS-2, 58c5d6fee), and race
+ambushers stay down (RACE-RAIDERS-DOWN, 0ccb83ad9). Also released: the near-miss combo text restored (src/sim-contacts.js,
+damaged by double mis-encoding at 28a323191), the Show Night launcher's reach (BOWL-LAUNCHER-REACH), the thin-fence
+contact (SCENERY-FENCE-BOUNCE), the Lab's braking rig (LAB-BRAKING-REAL, LAB-UX-FIXES) and the removal of the one-time
+career restore (CAREER-RESTORE-REMOVE, 0cc686877; the 28 October release record above describes it as it was).
+
+Checks: night full check on 950e9f41c. Full tier 773 of 777; the four failures cured on dac8b9958 and dbd9ad727
+(test-story-registry and test-town-reserved-outposts brought up to date with Claude's rule 18 review in the commit;
+test-open-map by a guarded read; test-onfoot-hints by raider flight no longer writing an empty list into every race, so
+its recorded fingerprints hold unchanged), lane tier on the cures 49 of 49. Combat balance passed. Browser: preview-storage
+brought up to date for the mission board (a484f43c4) and passing; arsenal-core-audio, open-home-ground and story-kogane
+failed only under four workers and passed alone (rule 3; they now run alone, ca199876e); open-mall-road-toll fails alone
+on the 29 November commit too and stays behind `story-choices` (QA-MALL-TOLL-CHOOSE). Frame check: Performance p95
+18.1 ms, world build 319 ms; High 26.5 ms is the standing failure (QA-STANDING-BROWSER) and is not gated; convoy-frames
+failed once in the night and passed alone. No save shape change in what goes live. Everything else merged since
+22 November (Home Ground, the Iron Line, Deck Town, Night 1, the mission board, the open Scablands) stays behind switches
+that are off or dev for players.

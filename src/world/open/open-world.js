@@ -1,3 +1,4 @@
+import {savedMissionBoard, missionBoardWritable} from '../../story/mission-board-save.js';
 import {availableCrew} from '../../crew.js';
 // The world a job in the open land begins with. Reading a profile creates no save fields.
 import {createLedger} from '../../story/ledger.js';
@@ -14,6 +15,8 @@ export function worldForProfile(profile, seed = 0) {
   const record = savedOpenRecord(profile);
   const open = record ? structuredClone(record) : newOpenRecord({seed: ledger.seed});
   open.found = [...new Set([...open.found, ...(worldOf(profile).found ?? []).filter(isSite)])];
-  return {seed: ledger.seed, ledger, open, scrap: openScrapBalance(profile), town: null,
+  return {seed: ledger.seed, ledger, open,
+    ...(savedMissionBoard(profile) ? {missionBoard: structuredClone(savedMissionBoard(profile))} : {}),
+    ...(!missionBoardWritable(profile) ? {missionBoardBlocked: true} : {}), scrap: openScrapBalance(profile), town: null,
     ...(availableCrew(profile).some(r => r.id === 'jax') ? {muleJaxKnown: true} : {})};
 }

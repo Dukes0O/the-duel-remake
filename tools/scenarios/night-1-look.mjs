@@ -1,0 +1,135 @@
+// Matched look specimens, not a completion drive. Every snapshot is in the harness's memory-only player.
+import {writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {night1Job, createNight1, enterNight1, night1Page, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
+import {createJob} from '../../src/world/jobs/job-engine.js';
+import {startTalk, talkScreen} from '../../src/story/talk.js';
+import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
+
+const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
+function specimen(id, car) {
+  const definition = night1Job(29), job = createJob(definition);
+  const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
+  job.stepIndex = job.steps.findIndex(step => step.id === id);
+  enterNight1(world, car);
+  const step = job.steps[job.stepIndex];
+  if (step.kind === 'talk') {
+    job.stepState = {talk: startTalk(step.scene), screen: talkScreen(step.scene, startTalk(step.scene))};
+    world.storySpeaker = step.scene.lines?.[0]?.speaker;
+  }
+  return world;
+}
+
+export async function run(context) {
+  const oven = NIGHT_1_SITES.oven.position;
+  await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  await context.waitFor('!!window.__qaApp?.visualReady && !!window.__render', 'memory-only menu', 90000);
+  const definition = night1Job(29);
+  const first = definition.steps.find(step => step.id === 'dot-oven');
+  definition.steps = [{...first, carStart: {x: oven.x + 12, z: oven.z - 10, heading: 0},
+    footStart: {x: oven.x, z: oven.z - 4.7, heading: 0}}, ...definition.steps.filter(step => step !== first)];
+  await call(context, definition => {
+    if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
+    const app = window.__qaApp;
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
+    app._saveProfile();
+    document.querySelector('#wasteland-visit').click();
+  });
+  await context.waitFor('window.__qaApp.isYardHomeActive() && window.__qaApp.visualReady', 'the yard arrival', 60000);
+  await call(context, definition => {
+    const app = window.__qaApp;
+    if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition})) throw Error('Night 1 look failed to start');
+    const style = document.createElement('style');
+    style.textContent = '.qa-temporary-saves { display: none !important }'; document.head.append(style);
+  }, definition);
+  await context.waitFor('window.__qaApp.visualReady && !!window.__render.scene.getObjectByName("Carry it in")', 'the Night 1 scene', 90000);
+  await call(context, () => window.__qaApp.stop());
+  const snapshots = [];
+  for (const quality of ['performance', 'high']) {
+    await call(context, quality => { window.__qaApp.setGraphicsQuality(quality); }, quality);
+    await context.waitFor('window.__qaApp.visualReady', quality + ' drawing ready', 90000);
+    async function shot(name, world, feet, pitch = -.18, inspection = null, footMode = 'first-person') {
+      await call(context, (world, feet, pitch, inspection, footMode) => {
+        const app = window.__qaApp, s = app.duel.state;
+        document.querySelector('#night-one-page-specimen')?.remove();
+        Object.assign(s.arena.worldJob, world);
+        s.onFoot = !!feet; s.paused = false; s.status = 'racing'; s.stageTimeSec = 12;
+        if (feet) {
+          Object.assign(s.fighter, feet, {groundY: feet.y, yaw: feet.heading ?? 0, pitch, speed: 0, knockedDown: false});
+          const near = app.duel.course.nearest(feet.x, feet.z);
+          Object.assign(s.fighter, {s: near.s, lateral: near.lateral});
+        }
+        const at = feet ?? world.storyPeople[0].position;
+        const car = world.specimenCar ?? {x: at.x + 10, z: at.z - 10};
+        const near = app.duel.course.nearest(car.x, car.z);
+        Object.assign(s, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
+        app.inspectionCamera = inspection; app.setFootCamera(footMode);
+        app.onFrame?.(s); window.__render.renderFrame();
+      }, world, feet, pitch, inspection, footMode);
+      try { await context.waitFor(`(() => {
+        window.__render.renderFrame();
+        const scene = window.__render.scene;
+        const look = scene.getObjectByName('Carry it in');
+        const people = scene.getObjectByName('Wasteland story people');
+        if (look?.userData.loadError || people?.userData.loadError) throw Error(look?.userData.loadError || people?.userData.loadError);
+        return look?.userData.assetStatus === 'ready' &&
+          ${feet && ['dot-oven', 'walk-hearth', 'light-gate'].includes(world.job.steps[world.job.stepIndex].id)
+            ? footMode === 'overhead' ? "scene.getObjectByName('Night 1 overhead carried tool')?.visible" : "scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'"
+            : world.storyPeople.some(person => person.id === 'clinker') ? "!!scene.getObjectByName('story-person-clinker')" : 'true'};
+      })()`, name + ' assets', 90000); } catch (error) {
+        await context.screenshot(quality + '-' + name + '-failed');
+        const state = await call(context, () => ({
+          gear: window.__render.scene.getObjectByName('First-person hands and gear')?.userData,
+          oven: window.__render.scene.getObjectByName('Carry it in')?.children.map(node => node.name),
+          ready: window.__qaApp.visualReady, onFoot: window.__qaApp.duel.state.onFoot,
+        }));
+        throw Error(error.message + ': ' + JSON.stringify(state));
+      }
+      await call(context, async () => {
+        for (let i = 0; i < 45; i++) { window.__render.renderFrame({presentationSeconds: 12 + i / 60}); await new Promise(requestAnimationFrame); }
+      });
+      await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`,
+        quality + ' result background drawn', 90000);
+      await call(context, () => {
+        window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+        window.__render.renderFrame();
+      });
+    }
+    const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
+    await shot('clinker-surround', specimen('surround', car), null);
+    const ledger = structuredClone(specimen('dot-oven').night1.ledger);
+    ledger.stocks.embers = 3; ledger.marks = ['held-town-gate', 'dot-oven-lit'];
+    ledger.encounters = {cinder: 'She gave you the last of the Everburn\'s fire.', dot: 'You met at Dot\'s Diner.', moss: 'Bess will be ready to go when you are.'};
+    const markup = night2DawnMarkup({page: night1Page(ledger)}, String);
+    const before = await call(context, () => ({
+      state: JSON.stringify(window.__qaApp.duel.state),
+      plates: [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length,
+    }));
+    if (!before.plates) throw Error('The result specimen needs a visible talk plate underneath');
+    await call(context, markup => {
+      const host = document.createElement('div'); host.id = 'night-one-page-specimen';
+      Object.assign(host.style, {position: 'fixed', inset: '0', zIndex: 100}); host.innerHTML = markup;
+      document.body.append(host);
+    }, markup);
+    const visiblePlates = await call(context, () =>
+      [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length);
+    if (visiblePlates) throw Error('A talk plate is visible while the Night 1 result shows');
+    await context.screenshot(quality + '-result');
+    const fits = await call(context, () => {
+      const panel = document.querySelector('.night-one-dawn .story-ledger'), rect = panel.getBoundingClientRect();
+      return {width: innerWidth, height: innerHeight, top: rect.top, bottom: rect.bottom, scroll: panel.scrollHeight > panel.clientHeight,
+        text: panel.innerText};
+    });
+    if (fits.top < 0 || fits.bottom > fits.height || / gas|Bess/.test(fits.text)) throw Error('Night 1 page shows unrevealed text or leaves the viewport');
+    const after = await call(context, () => {
+      document.querySelector('#night-one-page-specimen').remove();
+      return {state: JSON.stringify(window.__qaApp.duel.state),
+        plates: [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length};
+    });
+    if (after.plates !== before.plates || after.state !== before.state)
+      throw Error('Showing and closing the Night 1 result changed the conversation or game state');
+    snapshots.push({quality, name: 'result', fits, visiblePlates, restoredPlates: after.plates, stateUnchanged: true});
+  }
+  await writeFile(join(context.outputDir, 'night-1-look.json'), JSON.stringify(snapshots, null, 2));
+}

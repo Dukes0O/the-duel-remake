@@ -14,5 +14,5 @@ None.
 
 ## Latest release
 
-22 November 2026, build 26.11.23 05:10 UTC (master `0d3ddc8e5`): Show Night is live, with a tap of F now cutting with
-the saw. Next: the launcher's reach (BOWL-LAUNCHER-REACH), then the Scrapasaurus's lasers and bombs (BOWL-REX-3).
+30 November 2026, build 26.11.30 17:07 UTC (master `4b666e3c2`): raiders stay down, fly off and burst into fireworks;
+the combo text is fixed; the launcher reaches 6 m; the career restore is gone. Reload any open game tab to get it.

@@ -1,3 +1,5 @@
+import {night1Job, night1Page} from './world/jobs/night-1.js';
+import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
 import {DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS,buildInstructorRun,chooseDriveLessonStep,suggestedDriveLessonRun,DRIVE_LESSON_STEPS} from './lessons/drive-lessons.js';
 import {finishDriveLesson,driveLessonAccess} from './lessons/drive-lesson-save.js';
@@ -73,8 +75,8 @@ import {featureFlags} from './feature-flags.js';
 import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUnlocked} from './wasteland-access.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
-import {activeTalkStep} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray} from './arena/modes/world-job.js';
+import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from './world/jobs/everburn.js';
@@ -524,7 +526,7 @@ export class App {
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
-      if (!activeTalkStep(this.duel.state)) this._applyInput(SIMULATION_STEP);
+      if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
       this.duel.step(SIMULATION_STEP);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
@@ -883,6 +885,12 @@ export class App {
     finishArenaEvent(this.duel,'job-quit','raiders');
     return true;
   }
+  startNight1() {
+    if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
+    this._refreshPlayer();
+    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+      job: night1Job(this.seed, {dotFriend: ['Friendly', 'Sworn'].includes(savedLedger(this.profile)?.words.dot)})});
+  }
   startNight2() {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
     this._refreshPlayer();
@@ -1159,6 +1167,12 @@ export class App {
     this._applyRaceSettings(settings,customSeed);this.duel.emit({raceSettingsChanged:true});return this.getRaceChoices();
   }
   restart() {
+    if (this.duel.state.arena?.worldJob?.night1 && retryWorldNight1(this.duel)) {
+      this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
+      this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
+      this.resume();
+      return true;
+    }
     if(this.duel.drivingLesson)return this.nextLessonAttempt();
     if(this.duel.state.bowlNight)return this.duel.retryBowlEvent(); // BOWL-HOOKS: the same event again
     // A helicopter visit has no run to restart; the pause menu leaves it.
@@ -1747,11 +1761,11 @@ export class App {
     // owned in-session profile until the gas run can verify a durable owner.
     if (!keepGasResult) this._refreshPlayer();
     if(this._runPlayerId!==this.player.id||state.playerId!==this.player.id)return false;
-    const chapter = job?.night2;
+    const chapter = job?.night1 ?? job?.night2;
     if (chapter) {
       if (!chapter.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
       const previous = this.profile;
-      const updated = settleNight2(previous, chapter);
+      const updated = job.night1 ? settleNight1(previous, chapter) : settleNight2(previous, chapter);
       if (updated.replay) {
         result.night2Replay = updated.replay;
         playLedgerPageTurn(this.audio);
@@ -1893,7 +1907,7 @@ export class App {
   }
   chooseNight2Replay(action) {
     const state = this.duel.state, result = state.arena?.result;
-    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night2;
+    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2;
     if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
         !this.runId || this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId) return false;
     if (action === 'review' && !replay.confirming) {
@@ -1910,7 +1924,7 @@ export class App {
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(this.audio);
       this._refreshPlayer();
-      result.night2Page = night2Page(savedLedger(this.profile));
+      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
     } else if (action === 'replace' && replay.confirming) {
       const durable = readWarlordRegistry();
       const registry = durable.registry;
@@ -1936,7 +1950,7 @@ export class App {
           return false;
         }
       }
-      const updated = keepNight2Replay(profile, chapter, replay.expected);
+      const updated = state.arena.worldJob.night1 ? keepNight1Replay(profile, chapter, replay.expected) : keepNight2Replay(profile, chapter, replay.expected);
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
@@ -1947,7 +1961,7 @@ export class App {
         return false;
       }
       this._adoptWarlordRegistry(candidate, true);
-      result.night2Page = night2Page(savedLedger(this.profile));
+      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
       result.settlementSaved = true;
     } else return false;
     if (result.night2Page) result.night2Page.saltScrap = 0;
@@ -1961,7 +1975,7 @@ export class App {
   // Wasteland arrival (it plays once in a career). The replay choice comes first when there is one.
   night2Continue() {
     const state = this.duel.state, result = state.arena?.result;
-    if (state.status !== 'arena_result' || !state.arena?.worldJob?.night2?.completed || !result?.night2Page || result.night2Replay)
+    if (state.status !== 'arena_result' || !(state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2)?.completed || !result?.night2Page || result.night2Replay)
       return false;
     return this.returnToYard();
   }
@@ -2427,7 +2441,7 @@ export class App {
     // The existing failed-save guard keeps unsaved session progress intact.
     this._refreshPlayer();
     const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
-      (job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
+      (job.id === 'story-night-1' || job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2793,7 +2807,8 @@ export class App {
   returnToYard() {
     if (!this.duel.state.arena) return false;
     // STORY-NIGHT-2-FLOW: from a story night the way back to the yard skips the Wasteland arrival.
-    const storyNight = !!this.duel.state.arena.worldJob?.night2 && this._switches().enabled('story-choices') === true;
+    const world = this.duel.state.arena.worldJob;
+    const storyNight = !!(world?.night1 || world?.night2) && this._switches().enabled('story-choices') === true;
     this.returnToMenu();
     return this.visitWasteland({arrived: storyNight});
   }
@@ -2816,7 +2831,8 @@ export class App {
     const started = this.duel.startHiddenRoadVisit({playerId: this.player.id, car, driverId,
       upgrades: getUpgradeLevels(this.profile, car), seed: this.getMenuSeed(0),
       difficulty: this._raceSettings.difficulty});
-    if (started && arrived === true) arriveHiddenRoadVisitAtOnce(this.duel);
+    if (started && (arrived === true || this._switches().enabled('story-choices') === true && discovery.discoveredGate))
+      arriveHiddenRoadVisitAtOnce(this.duel);
     return started;
   }
   // ---- Show Night (BOWL-HOOKS; src/bowl/bowl-night.js) ----
@@ -3366,6 +3382,7 @@ export class App {
   }
   _inputAction(action) {
     if (!action) return;
+    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();

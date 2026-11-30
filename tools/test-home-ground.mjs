@@ -5,9 +5,9 @@ import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
-import {homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
+import {HOME_SIDES, homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
 import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
-import {fenceClosed, toGrid, outsideBy} from '../src/world/open/home-rule.js';
+import {fenceClosed, toGrid, outsideBy, groundCentre} from '../src/world/open/home-rule.js';
 import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
 import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
@@ -56,9 +56,9 @@ import {FOOT_BURST, HOME_CORNER, HOME_CUES, HOME_OFFER_ID, HOME_PANELS, HOME_WOR
 import {boardSpot, build, cleanHomeName, groundPoint, homeSolids, lift, newHome, outlineFor, panelsLeft, pieceInLand,
   readableHome, refusal, slotInFront, buildSlot, buildBounds, toggleMark, markBuild, buildRefusal, liftBuild, raiseBuild, buildInLand,
   homeLoadKg, transferHomeLoad, buildBox, giveHens, buildingDoor, boardLines, crewOffer, handToCrew, advanceCrew, upgradeHome, newsBoardSpot, boxSlotInFront, boxInLand, facedThing, ripenHome} from '../src/world/open/home-rule.js';
-import {HOME_LOAD_STACK, HOME_BUILDS} from '../src/world/open/content/home-ground.js';
+import {HOME_LOAD_STACK, HOME_BUILDS, BOARD_NEAR} from '../src/world/open/content/home-ground.js';
 import {createHomeGroundView} from '../src/world/open/looks/home-ground-look.js';
-import {PerspectiveCamera, Vector3} from 'three';
+import {Box3, PerspectiveCamera, Vector3} from 'three';
 import {CARS} from '../src/config.js';
 import {ARENA_FIELD} from '../src/arena/arena-event.js';
 import {homeCameraPose, homeBuildCameraPose, stepHomeLift} from '../src/world/open/home-camera.js';
@@ -362,9 +362,9 @@ const homeOf = open => open.world.open.home;
   out = advance(open, {...groundPoint(16, 16), yaw: 0});
   check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'a distant mark never scolds without a B press');
   out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true});
-  equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'a refused B press explains the existing mark');
+  equal(out.open.parts.home.prompt, 'Coop: ' + HOME_WORDS.buildExists, 'a refused B press explains the existing mark');
   out = advance(out.open, {...groundPoint(16, 16), yaw: 0}, {build: true}, 1);
-  equal(out.open.parts.home.prompt, HOME_WORDS.buildExists, 'holding B at the same refused outline leaves time to read the sentence');
+  equal(out.open.parts.home.prompt, 'Coop: ' + HOME_WORDS.buildExists, 'holding B at the same refused outline leaves time to read the sentence');
   out = advance(out.open, {...groundPoint(14, 16), yaw: 0}, {build: true});
   check(!out.open.parts.home.prompt.includes(HOME_WORDS.buildExists), 'moving a held B to another outline does not trigger another refusal');
   out = advance(out.open, {...groundPoint(16, 16), yaw: 0});
@@ -378,14 +378,18 @@ const homeOf = open => open.world.open.home;
   out.open.parts.home.kind = 'coop';
   out = advance(out.open, bedMe, {build: true}, .1);
   check(!cues(out.events).includes(HOME_CUES.refused), 'a successful build has a full second free of refusal cues');
-  check(!Object.values(HOME_WORDS).filter(text => text === HOME_WORDS.onTop || text === HOME_WORDS.buildExists)
-    .includes(out.open.parts.home.prompt), 'a successful build has no refusal sentence in its first second');
+  check(![HOME_WORDS.onTop, HOME_WORDS.buildExists].some(text => out.open.parts.home.prompt.includes(text)), 'a successful build has no refusal sentence in its first second');
 
   const choices = home => {
     let outing = advance(land(home), me).open;
     const kinds = new Set();
     for (let n = 0; n < 16; n++) {
       outing = advance(outing, me, {piece: true}).open; kinds.add(outing.parts.home.kind);
+      const kind = outing.parts.home.kind;
+      if (HOME_BUILDS[kind]) {
+        const name = HOME_BUILDS[kind].name;
+        check(outing.parts.home.prompt.startsWith(name[0].toUpperCase() + name.slice(1) + ': '), 'G names the selected ' + kind);
+      }
       outing = advance(outing, me).open;
     }
     return kinds;
@@ -667,7 +671,7 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal(out.open.parts.home.prompt, HOME_WORDS.lane, 'a refused B press explains why in a sentence');
   out = run(out.open, viewOf(me), DT);
   equal(out.open.parts.home.outline.mode, 'refused', 'the outline across the lane turns red');
-  equal(out.open.parts.home.prompt, HOME_WORDS.buildClear, 'releasing B offers the next action instead of a refusal');
+  equal(out.open.parts.home.prompt, 'Tin panel: ' + HOME_WORDS.buildClear, 'releasing B offers the next action instead of a refusal');
   out = run(out.open, viewOf(me, {build: true}), 3.5);
   equal(homeOf(out.open).pieces.length, 1, 'holding B on a red outline builds nothing');
   check(cues(out.events).includes(HOME_CUES.refused), 'the refusal has its cue');
@@ -782,6 +786,202 @@ const memory = values => {
   const map = new Map(Object.entries(values).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)]));
   return {getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key)};
 };
+// HOME-GROUND-14: the appointment, physical endings, temporary loss, and version 22 bytes.
+{
+  const {COLLECTION: R, COLLECTION_WORDS: W, COLLECTION_CUES} = await import('../src/world/open/content/home-collection.js');
+  const {openCollectionSitting, collectionPoint, collectionStations, collectionTarget, startCollection,
+    stepCollection, dropCollectionForm, ramCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} =
+    await import('../src/world/open/home-collection-rule.js');
+  const {advanceMilkRun, finishMilkRun} = await import('../src/world/open/home-mule-two-work.js');
+  const {createHomeCollectionLook} = await import('../src/world/open/looks/home-collection-look.js');
+  const {Group} = await import('three');
+  const {makeRng} = await import('../src/rng.js');
+  const base = newHome('Paperwork', 200000);
+  base.scrap = 100; base.eggs = 12; base.raids.sittings = 5;
+  base.builds = [{kind: 'filter', i: 10, j: 10, turn: 0, stage: 4},
+    {kind: 'tank', i: 3, j: 5, turn: 0, stage: 4, litres: 200, filled: 0}];
+  base.filter = {...base.filter, invited: 1, reason: 'bottle', plan: true, clean: 2, letter: 3,
+    bags: 4, source: 'shore', pipe: 6, skin: 0, salt: true, crank: true};
+  base.deeds = {opened: 4, letter: 4, ...Object.fromEntries(HOME_SIDES.map(side => [side,
+    {holder: 'vane', word: false, bid: null, stones: [0, 1, 2].map(n => ({x: n, z: n, found: false})),
+      walked: false, read: false, bad: false, voided: false, changed: 4}]))};
+  check(readableHome(base), 'collection fixture uses the complete, readable home save');
+  const due = openCollectionSitting(base, ['home/water-clean']);
+  equal([due.collection.target, due.collection.notice, due.collection.sitting], ['filter', 5, 6], 'no Mule means the Filter House, with a notice one sitting before');
+  equal(openCollectionSitting({...base, raids: {...base.raids, sittings: 2}, deeds: {letter: 1}}, ['home/water-clean']).collection,
+    null, 'no collection notice can demand a raid during the first three sittings');
+  const muleDue = openCollectionSitting(base, ['iron/mule-owned']);
+  equal(muleDue.collection.target, 'mule', 'the Mule mark takes priority over clean water');
+  const appointment = {...due, raids: {...due.raids, sittings: 6}};
+  const point = collectionPoint(appointment), spots = collectionStations(appointment);
+  const foot = p => ({homeGround: true, onFoot: true, speedKmh: 0, difficulty: 'easy', fighter: {position: p, health: 100}});
+  const step = (home, state, view, dt = 0, input = {}) => stepCollection(home, state, view, dt, {seed: 42, daySeconds: R.noon, ...input});
+  equal(step(appointment, null, foot(point), 0, {daySeconds: R.noon - .1}).state, null, 'the truck does not arrive before noon');
+  const arrival = step(appointment, null, foot(point));
+  check(arrival.home.collection.arrived && arrival.events.some(e => e.cue === COLLECTION_CUES.truck), 'the truck arrives at noon, with its cue');
+  equal(startCollection(appointment, 42, 'easy'), startCollection(appointment, 42, 'easy'), 'collection poses repeat from seed and record');
+  check(!arrival.state.escort, 'quiet deeds bring no escort');
+  check(startCollection({...appointment, vane: {...appointment.vane, torn: 2}}, 42, 'easy').escort.riders.length === 2, 'a torn kiosk brings two bikes');
+  const outbid = {...appointment, deeds: {...appointment.deeds, north: {...appointment.deeds.north, holder: 'player'}}};
+  check(startCollection(outbid, 42, 'easy').escort.riders.length === 2, 'an outbid brings two bikes');
+  let h = arrival.home;
+  h = dropCollectionForm(h); h = dropCollectionForm(h);
+  check(!h.collection.ending, 'two forms do not stop collection'); h = dropCollectionForm(h);
+  check(h.collection.ending === 'stopped' && collectionMarks(h).includes('vane/collection-stopped'), 'three forms stop collection and mark the ending');
+  let garlic = arrival;
+  for (let n = 0; n < 180 && !garlic.home.collection.ending; n++) {
+    garlic = step(garlic.home, garlic.state, {...foot(point), homePowers: {stinkGarlic: 120}}, .5);
+    check(garlic.state.clerks.every(r => Math.hypot(r.position.x - point.x, r.position.z - point.z) >= 5 - 1e-7), 'full-strength stink garlic keeps clerks five metres away');
+  }
+  equal(garlic.home.collection.ending, 'stopped', 'standing beside the load with garlic sends them home');
+  const order = step(appointment, null, foot(spots.crisp), 0, {tap: true, daySeconds: 100});
+  check(order.home.collection.order === 'carried' && order.lines.some(l => l.speaker === 'mr-crisp' && l.words === W.filter), 'F at Crisp gives the actual order before noon');
+  const pell = step({...order.home, mule: {...order.home.mule, pell: 'home'}}, null,
+    {...foot({x: point.x + 40, z: point.z}), people: [{id: 'mr-pell', position: {x: point.x + 40, z: point.z}}]}, 0, {tap: true});
+  check(pell.home.collection.ending === 'voided' && pell.home.collection.holdUntil === 9 && pell.lines.some(l => l.words === W.pell), 'Pell at his desk voids it and grants three sittings');
+  equal(openCollectionSitting({...pell.home, raids: {...pell.home.raids, sittings: 7}}), {...pell.home, raids: {...pell.home.raids, sittings: 7}}, 'a void cannot return next sitting');
+  const nextNotice = openCollectionSitting({...pell.home, raids: {...pell.home.raids, sittings: 8}});
+  check(nextNotice.collection.sitting === 9 && !nextNotice.collection.ending, 'the notice precedes the later appointment after the three-sitting hold');
+  const auntieAt = {x: point.x + 50, z: point.z};
+  const auntieView = {...foot(auntieAt), people: [{id: 'auntie-solder', position: auntieAt}]};
+  const auntie = step(order.home, null, auntieView, 0, {tap: true, daySeconds: R.noon - 1});
+  equal(auntie.home.collection.ending, 'voided', 'Auntie can find the fault before noon');
+  check(step(order.home, null, auntieView, 0, {tap: true}).home.collection.ending === null, 'Auntie does not void it after the deadline');
+  const paid = step(appointment, null, foot(spots.pay), 0, {tap: true});
+  equal([paid.home.scrap, paid.home.collection.ending], [40, 'paid'], 'the physical tray takes sixty scrap once');
+  equal(step(paid.home, paid.state, foot(spots.pay), 0, {tap: true}).home.scrap, 40, 'paying cannot spend twice');
+  equal(step({...appointment, scrap: 59}, null, foot(spots.pay), 0, {tap: true}).home.scrap, 59, 'insufficient scrap stays untouched');
+  let taken = arrival;
+  for (let n = 0; n < 320 && !taken.home.collection.ending; n++) taken = step(taken.home, taken.state, foot({x: point.x + 60, z: point.z}), .5);
+  check(taken.home.collection.ending === 'taken' && taken.home.collection.where === 'depot', 'letting them work sends the saved load to the depot');
+  equal(filterWater(taken.home), 'brown', 'the missing settling tank runs brown despite the permanent water-clean mark');
+  const payWorld = {open: {home: taken.home}, ledger: {marks: ['home/water-clean']}};
+  equal(homeOrderPay(taken.home, {pays: 20}, payWorld), 16, 'the missing tank restores the water discount without adding a toll at a missing gate');
+  const {collectionReleaseTray, COLLECTION_RETURN_RAIL} = await import('../src/world/open/home-collection-recovery.js');
+  const recovered = step({...JSON.parse(JSON.stringify(taken.home)), scrap: 100}, null, foot(collectionReleaseTray()), 0, {tap: true});
+  check(recovered.home.collection.where === 'home' && filterWater(recovered.home) === 'clear', 'paying the release tray at the marked depot restores clean water');
+  let milk = {...taken.home, collection: {...taken.home.collection, target: 'mule'},
+    mule: {...taken.home.mule, milk: {...taken.home.mule.milk, running: true, seconds: 2399}}};
+  equal(advanceMilkRun(milk, 5000), milk, 'automatic Milk Runs cannot bank pay or time without the wagons');
+  equal(finishMilkRun(milk), milk, 'a hand run cannot pay without its wagons');
+  const towingMilk = {...milk, collection: {...milk.collection, where: 'truck', ending: null}};
+  equal(advanceMilkRun(towingMilk, 1), towingMilk, 'the 2399-second automatic remainder cannot pay during the tow');
+  equal(finishMilkRun(towingMilk), towingMilk, 'a hand Milk Run cannot pay during the tow');
+  const towingFilter = {...taken.home, collection: {...taken.home.collection, where: 'truck', ending: null}};
+  equal(filterWater(towingFilter), 'brown', 'water turns brown as soon as the settling tank is hooked');
+  equal(homeOrderPay(towingFilter, {pays: 20}, {ledger: {marks: ['home/water-clean']}}), 16,
+    'the water discount returns during towing despite the permanent clean-water mark');
+  milk = step({...milk, scrap: 100}, null, foot(collectionReleaseTray()), 0, {tap: true}).home;
+  check(advanceMilkRun(milk, 1).scrap === milk.scrap + 8, 'recovery resumes the saved Milk Run remainder');
+  equal(recovered.home.scrap, 40, 'depot release costs sixty home scrap once');
+  equal(step({...taken.home, scrap: 59}, null, foot(collectionReleaseTray()), 0, {tap: true}).home.collection.where,
+    'depot', 'the release tray leaves an unpaid load at the depot');
+  const flatbed = p => ({...foot(p), onFoot: false, homeVehicle: 'flatbed', carPosition: p, car: {armour: 100}});
+  const hooked = step(taken.home, null, flatbed({...COLLECTION_DEPOT, y: 12}), 0, {tap: true});
+  check(hooked.home.collection.where === 'returning' && hooked.state.returnChase.riders.length === 2,
+    'hooking the settling tank on the flatbed starts two hired bikes');
+  equal(hooked.home.scrap, taken.home.scrap, 'self-hauling spends no release fee');
+  let chased = hooked, chaseDamage = 0;
+  for (let n = 0; n < 500; n++) { chased = step(chased.home, chased.state, flatbed(COLLECTION_DEPOT), .5); chaseDamage += chased.state.returnChase?.damage ?? 0; }
+  check(chaseDamage > 0 && !chased.state.returnChase.outcome && chased.state.returnChase.seconds >= 250,
+    'the real raid-out bikes fire and keep pursuing after four minutes');
+  const liveChaseWorld = {definition: {id: 'open-roam'}, open: {world: {seed: 42, open: {home: hooked.home}},
+    parts: {home: {on: true, powers: {}, collectionWork: {returnChase: {...hooked.state.returnChase, seconds: 2, damage: 6.5}}}}}, actors: [], storyPeople: []};
+  const liveChaseDuel = new LegacyRoadsideDuel({seed: 42});
+  liveChaseDuel.startCampaign({mode: 'wasteland', car: 'falcone_f42', startStage: 0, discoveredGate: true, seed: 42});
+  Object.assign(liveChaseDuel.state, {onFoot: false, armor: 100, maxArmor: 100, raids: {zones: []}});
+  syncHomeGround(liveChaseDuel, liveChaseWorld, .1);
+  equal(liveChaseDuel.state.armor, 93.5, 'the live mode adapter applies pursuit damage to the actual car');
+  syncHomeGround(liveChaseDuel, liveChaseWorld, .1);
+  equal(liveChaseDuel.state.armor, 93.5, 'the same pursuit tick cannot apply its damage twice');
+
+  check(readableHome(hooked.home), 'a hooked load has a readable resumable save');
+  equal(Object.keys(hooked.home.flatbed).sort(), ['x', 'yaw', 'z'], 'real XYZ carrier input saves only the flatbed pose fields');
+  equal(step(hooked.home, hooked.state, foot(groundCentre(hooked.home)), .1).home.collection.where,
+    'returning', 'walking home without the loaded flatbed cannot restore its tank');
+  const hauled = step(JSON.parse(JSON.stringify(hooked.home)), null, flatbed(groundCentre(hooked.home)), .1);
+  check(hauled.home.collection.where === 'home' && filterWater(hauled.home) === 'clear', 'the loaded flatbed reaching home restores the tank after reload');
+  const defeated = step(hooked.home, hooked.state, {...flatbed(COLLECTION_DEPOT), car: {armour: 0}}, .1);
+  check(defeated.home.collection.where === 'depot' && defeated.home.scrap === hooked.home.scrap, 'defeat returns the recoverable tank to the depot without a fee');
+  const muleTaken = {...taken.home, collection: {...taken.home.collection, target: 'mule'}};
+  const engine = step(muleTaken, null, foot(COLLECTION_DEPOT), 0, {tap: true});
+  check(engine.state.recoveryJob.steps[0].kind === 'drivetrain' && engine.state.returnChase.riders.length === 2,
+    'the Mule engine uses the real train controls with two chasing bikes');
+  const railEnd = (await import('../src/world/iron-line.js')).ironLineLength(COLLECTION_RETURN_RAIL);
+  const parked = step({...engine.home, collection: {...engine.home.collection, recovery: {metres: railEnd, railDone: false}}},
+    null, {...foot(COLLECTION_DEPOT), onFoot: false, controls: {brake: 1}}, .1);
+  check(parked.home.collection.recovery.railDone && parked.requests.some(r => r.type === 'muleRailEnd' && r.at), 'the saved engine reaches the Halt and hands control back to the car');
+  equal(parked.home.collection.where, 'returning', 'parking at the Halt still requires the trip to his ground');
+  const engineHome = step(parked.home, parked.state, {...foot(groundCentre(parked.home)), onFoot: false, carPosition: groundCentre(parked.home)}, .1);
+  check(engineHome.home.collection.where === 'home' && engineHome.home.collection.recovery === null, 'reaching his ground ends pursuit and restores the wagons');
+  for (const speed of [30, 60]) {
+    const towing = {...arrival.home, collection: {...arrival.home.collection, where: 'truck', seconds: 100}};
+    const crash = ramCollection(towing, arrival.state, speed);
+    check(crash.hit && crash.home.collection.where === 'home' && crash.home.collection.ending === 'stopped', 'a hard ram unhooks the load without losing goods');
+    equal(crash.state.comedy.kind, speed === 60 ? 'roll' : 'spin', 'speed decides a roll or a spin');
+    check(crash.state.clerks.every(r => r.launch > 0 && r.down > 0), 'the clerks bounce out unhurt');
+    check(crash.state.forms.length === 3 && crash.state.forms.every(form => form.flying), 'the ram scatters the three missing forms');
+    const parent = new Group(), look = createHomeCollectionLook(parent, null, () => 0), before = JSON.stringify(crash);
+    look.update(crash.home, {collectionWork: crash.state}, {open: {}}, null, 0, () => 0);
+    const form = parent.getObjectByName('collection-form-0');
+    check(form.visible && form.position.y > 1, 'the scattered paperwork is airborne with the clerks');
+    look.update(crash.home, {collectionWork: {...crash.state, comedy: {...crash.state.comedy, seconds: 3}}}, {open: {}}, null, 3, () => 0);
+    check(form.position.y < .1, 'the scattered paperwork lands in the dust');
+    equal(JSON.stringify(crash), before, 'drawing flying forms changes no collection state'); look.dispose();
+  }
+  const cannon = step(arrival.home, {...arrival.state, clerks: arrival.state.clerks.map(r => ({...r, position: {x: spots.cannon.x, z: spots.cannon.z + 6}}))}, foot(spots.cannon), 0, {tap: true});
+  check(cannon.home.collection.forms === 1 && cannon.state.clerks.some(r => r.down === 3) && cannon.home.builds[1].litres === 180, 'the existing water jet knocks a clerk flat and spends twenty litres');
+  const egg = step(arrival.home, arrival.state, foot(spots.thrower), 0, {tap: true});
+  check(egg.state.blinded === 12 && egg.home.eggs === 11 && egg.home.collection.forms === 1, 'the thrower blinds the windscreen and spends one stored egg');
+  for (const end of [h, paid.home, taken.home, auntie.home]) {
+    check(collectionNews(end).includes(W[end.collection.ending]), 'each ending has Mrs Vane\'s own letter');
+    check(readableHome(end), 'each ending is a readable save');
+    equal(savedOpenRecord({story: {version: 1, open: {...newWorld({seed: 42, night: 1}).open, home: end}}}).home, end, 'each ending reloads unchanged');
+  }
+  const old = structuredClone(base); old.version = 22; delete old.collection;
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded) && upgraded.collection === null, 'version 22 reads unchanged and upgrades to 23 with an empty collection');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'the new collection loses none of the old ' + key);
+  equal(JSON.stringify(old), bytes, 'upgrading never mutates the previous save');
+  const owner = activePlayer(loadPlayers(memory(fixture))).profile;
+  const profile = {...owner, story: {version: 1, open: {...newWorld({seed: 42, night: 1}).open, home: old}}};
+  const storage = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(storage), backups = new Map();
+  check(needsCareerMigration(storage), 'version 22 triggers the verified career backup');
+  await assert.rejects(backupBeforeMigration(storage, {save: async () => {}, load: async () => null}));
+  equal(captureCareer(storage), before, 'a failed version 22 backup loses no bytes');
+  const backup = await backupBeforeMigration(storage, {save: async v => backups.set(v.id, v), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, before, 'the verified backup keeps the previous version exactly');
+  for (const mutate of [c => c.forms = 4, c => c.where = 'lost', c => c.seconds = -1, c => c.order = 'gone', c => c.target = 'hens']) {
+    const bad = structuredClone(arrival.home); mutate(bad.collection); check(!readableHome(bad), 'bad collection fields refuse without replacing earlier progress');
+  }
+  equal(step(appointment, null, {...foot(point), homeGround: false}, 100).home, appointment, 'switch off leaves the collection unchanged');
+  const parent = new Group(), drawing = createHomeCollectionLook(parent, null, () => 0), snapshot = JSON.stringify(taken);
+  drawing.update(taken.home, {collectionWork: taken.state}, {open: {}}, null, 100, () => 0);
+  equal(JSON.stringify(taken), snapshot, 'drawing cannot seize, recover or change a clock');
+  const loadedDepot = step(JSON.parse(JSON.stringify(taken.home)), null, foot(COLLECTION_DEPOT));
+  drawing.update(loadedDepot.home, {collectionWork: loadedDepot.state}, {open: {}}, null, 101, () => 0);
+  const loadedHaul = step(JSON.parse(JSON.stringify(hooked.home)), null, flatbed(COLLECTION_DEPOT));
+  drawing.update(loadedHaul.home, {collectionWork: loadedHaul.state}, {open: {}}, null, 102, () => 0);
+  const loadedRecovered = step(JSON.parse(JSON.stringify(recovered.home)), null, foot(COLLECTION_DEPOT));
+  drawing.update(loadedRecovered.home, {collectionWork: loadedRecovered.state}, {open: {}}, null, 103, () => 0);
+  const parkedLoad = step(hooked.home, hooked.state, foot({x: COLLECTION_DEPOT.x + 20, z: COLLECTION_DEPOT.z}), .1);
+  equal(parkedLoad.state.recoveryPosition, hooked.home.flatbed, 'stepping out leaves the tank on its parked flatbed');
+  check(true, 'stepped depot, self-haul and recovered reload states draw without missing transient fields'); drawing.dispose();
+  let wins = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const rng = makeRng(seed + 1400), taps = [20, 40, 60, 80, 100].map(at => ({at, miss: rng.range(-2.7, 2.7)}));
+    let r = step(appointment, null, foot({x: point.x + 60, z: point.z}), 0, {seed});
+    for (let tick = 1; tick <= 300 && !r.home.collection.ending; tick++) {
+      const shot = taps.find(t => t.at === tick / 2), p = shot ? {x: spots.cannon.x, z: spots.cannon.z + shot.miss} : {x: point.x + 60, z: point.z};
+      r = step(r.home, r.state, foot(p), .5, {seed, tap: !!shot});
+    }
+    if (r.home.collection.ending === 'stopped') wins++;
+  }
+  console.log(`Easy collection: ${wins}/100 stopped by defences alone. Five twenty-second cannon attempts, seeded stopping error within 2.7 metres, no food or shots.`);
+  check(wins >= 50 && wins <= 70, 'child-pace Easy defence sample stops about six collections in ten');
+}
+
 {
   const store = memory(fixture), before = store.getItem(PLAYERS_KEY);
   const old = activePlayer(loadPlayers(store)).profile;
@@ -2175,10 +2375,12 @@ const memory = values => {
   equal(postHomeOrders(world, home, 999999), home, 'unfilled requests never expire');
   check(homeOrderLines(home).every(line => !line.includes('\u2014') && /[.!?]["']?$/.test(line)), 'each request is a whole sentence without an em dash');
   const slot = 0, order = home.orders[slot];
-  const short = {...home, scrap: order.count - 1};
+  const short = {...home, eggs: order.count - 1};
   equal(fillHomeOrder(short, slot, 1000), short, 'the store must hold enough before anything is spent or paid');
-  const filled = fillHomeOrder(home, slot, 1000);
-  equal(filled.scrap, home.scrap - order.count + order.pays, 'handing over scrap pays the offered scrap');
+  const supplied = {...home, eggs: order.count};
+  const filled = fillHomeOrder(supplied, slot, 1000);
+  equal(filled.scrap, home.scrap + order.pays, 'handing over eggs pays the offered scrap');
+  equal(filled.eggs, supplied.eggs - order.count, 'only the requested eggs leave the store');
   equal(fillHomeOrder(filled, slot, 1001), filled, 'a filled request cannot pay twice');
   equal(postHomeOrders(world, filled, 1000 + ORDER_WAIT - .01), filled, 'a new request waits the full real hour');
   equal(postHomeOrders(world, filled, 900), filled, 'a backward clock cannot replace a request');
@@ -2236,7 +2438,8 @@ const memory = values => {
     }
   }
   check(goodWords / total > .15 && goodWords / total < .25, 'seeded good words occur about once in five requests');
-  check(produce > scraps, 'available produce is weighted above scrap');
+  equal(scraps, 0, 'no seeded order asks for scrap');
+  equal(produce, total, 'every request asks for produce');
   equal(orderCapacity(bare).darkEggs, 0, 'no dark eggs are requested without Marans');
   equal(orderCapacity({...capable, builds: []}).carrots, 0, 'unwatered beds do not promise vegetables');
   for (const row of HOME_FOLK) {
@@ -2247,7 +2450,7 @@ const memory = values => {
   }
 
   const gate = {kind: 'gate', i: 8, j: 0, axis: 'x'}, at = orderBoardSpot(gate);
-  const ready = {...home, pieces: [gate], orders: home.orders.map(row => ({...row, word: true}))};
+  const ready = {...home, eggs: 100, pieces: [gate], orders: home.orders.map(row => ({...row, word: true}))};
   const land = openLand({...world, open: {...world.open, home: ready}});
   const view = viewOf({...at, yaw: 0}, {}, {homeClock: 1000});
   const first = stepOpenLand(land, view, 0, parts);
@@ -3525,7 +3728,9 @@ const memory = values => {
   let r = step(base, {}, foot(MULE_HALT.position), 0, {tap: true});
   check(r.home.mule.met && r.lines.some(l => l.words.includes('worst thing')), 'Pim uses his whole opening line');
   r = step(r.home, r.state, foot(MULE_HALT.position), 0, {tap: true});
-  equal(r.home.mule.watcher, 'slack', 'F sends an existing resident to keep the log');
+  check(r.answers.some(a => a.id === 'wait-dark') && r.answers.some(a => a.id === 'send-watcher'), 'F offers waiting and sending a resident as separate answers');
+  r = step(r.home, r.state, foot(MULE_HALT.position, {jobEvents: [{type: 'talkChoice', scene: 'home-ground/mule/0', id: 'send-watcher'}]}));
+  equal(r.home.mule.watcher, 'slack', 'choosing the named answer sends an existing resident to keep the log');
   r = step(r.home, r.state, foot(MULE_HALT.position, {partOfDay: 'dark'}), 21, {tap: true});
   equal(r.home.mule.selfNight, night, 'staying after dark and F logs one night');
   equal(step(r.home, {}, foot(MULE_HALT.position, {partOfDay: 'dark'}), 21, {tap: true}).home.mule.nights,
@@ -3628,5 +3833,232 @@ const memory = values => {
   draw.update({open: {world: {open: {home: desk}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {dog: {...MULE_HALT.position, yaw: 0}}}, people: {cast: []}}}}, null, 0, () => 0);
   check(draw.group.getObjectByName('home-iron-mule').visible, 'the Mule look reads the enabled state');
   equal(JSON.stringify(desk), beforeDraw, 'drawing never changes a Mule choice or record'); draw.dispose();
+}
+// HOME-GROUND-13B: physical work, each branch, old bytes, and counted Milk Run pay.
+{
+  const {newMuleTwo, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} = await import('../src/world/open/content/home-mule-two.js');
+  const {MULE_TWO_PLACES: P, muleBoardJob, muleDefendJob, MULE_ON_TIME, muleMilkJob, muleTwoVisitLines} = await import('../src/world/open/content/home-mule-jobs.js');
+  const {MULE_HALT} = await import('../src/world/open/content/home-mule.js');
+  const {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks, muleHaltBattle} = await import('../src/world/open/home-mule-two-rule.js');
+  const {startMuleWork, openMuleTwoSitting, setMilkRunning, advanceMilkRun} = await import('../src/world/open/home-mule-two-work.js');
+  const {createJob} = await import('../src/world/jobs/job-engine.js');
+  const {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest} = await import('../src/arena/modes/home-mule.js');
+  const base = newHome('Tuesday', 1000);
+  base.raids.sittings = 4; base.timber = 10;
+  base.mule = {...base.mule, opened: 4, met: true, nights: [1, 2, 3], selfNight: 1,
+    choice: 'tin-town', stopped: true, rescued: 2, freed: true};
+  const foot = p => ({homeGround: true, ironLine: true, onFoot: true, fighter: {position: p, health: 100},
+    carPosition: p, speedKmh: 0, difficulty: 'easy', car: {armour: 100}});
+  const car = (p, vehicle = 'flatbed') => ({...foot(p), onFoot: false, homeVehicle: vehicle, homeCarId: vehicle});
+  const step = (h, s, v, dt = 0, input = {}) => stepMuleTwo(h, s, v, dt, {moment: 1000, seed: 7, ...input});
+  check(readableHome(base), 'part two fixture keeps the entire part-one record');
+  check(!readableHome({...base, crew: {job: {kind: 17, i: 0, j: 0}, began: 1000, done: 0}}), 'damaged crew job kind refuses without throwing');
+  equal(muleTwoTarget({...base, mule: {...base.mule, freed: false}}, foot(P.bridge.position)), null, 'part two waits for the freed wagon and riding Jax');
+  let r = step(base, {}, foot(P.bridge.position), 0, {tap: true});
+  check(r.home.crew.job.kind === 'mule-lookout' && r.home.timber === 0, 'lookout reserves ten timber bundles and the shared two builders');
+  equal(step(r.home, {}, foot(P.bridge.position), 0, {tap: true}).home.timber, 0, 'repeated work assignment spends no more timber');
+  let h = advanceCrew(r.home, 1800).home;
+  check(h.mule.lookout === 1800 && readableHome(h), 'lookout clock saves halfway through its real hour');
+  h = advanceCrew(h, 1800).home;
+  check(h.mule.lookout === 3600 && h.crew.job === null, 'lookout finishes after one real hour');
+  h = {...h, mule: {...h.mule, jobs: [3]}};
+  r = step(h, {}, car(P.plate.position), 0, {loadTap: true});
+  check(r.home.mule.charge.load === 'bed' && homeLoadKg(r.home) === 20, 'Nell steel is real flatbed cargo');
+  r = step(r.home, {}, car(P.forge.position), 0, {loadTap: true});
+  check(!openMuleTwoSitting(r.home).mule.charge.ready, 'the charge cannot finish in its ordering sitting');
+  h = openMuleTwoSitting({...r.home, raids: {...r.home.raids, sittings: 5}});
+  check(h.mule.charge.ready && readableHome(h), 'Nell finishes on the next sitting');
+  check(muleBoardJob(1).steps[0].easyRoofGuards === muleBoardJob(0).steps[0].easyRoofGuards + 1, 'watched line adds one roof guard');
+  check(muleDefendJob(1).steps[0].easyWaves.every((w, i) => w.count === muleDefendJob(0).steps[0].easyWaves[i].count + 1), 'watched line adds one guard to each Yellow Line wave');
+  h = {...h, mule: {...h.mule, jobs: [3, 4], charge: {...h.mule.charge, load: 'used'}}};
+  equal(startMuleWork(h, 'boiler', 1000), h, 'boiler stops when its plate and cab are missing');
+  equal(muleTwoTarget(h, car(P.bridge.position)), null, 'flatbed cannot tow the seventy-tonne cab');
+  h = step(h, {}, car(P.bridge.position, 'longhaul'), 0, {tap: true}).home;
+  h = step(h, {}, car(MULE_HALT.position, 'longhaul'), 0, {tap: true}).home;
+  check(h.mule.boiler.towed && h.mule.boiler.load === 'stack', 'Longhaul tows the cab downhill and leaves it at the Halt');
+  h = step(h, {}, car(P.plate.position, 'longhaul'), 0, {tap: true}).home;
+  h = step(h, {}, car(MULE_HALT.position, 'longhaul'), 0, {tap: true}).home;
+  check(h.mule.boiler.load === 'site', 'Longhaul delivers two tonnes of boiler plate');
+  h = startMuleWork(h, 'boiler', 1000);
+  h = advanceCrew(h, 172800).home;
+  check(h.mule.boiler.work === 120960 && readableHome(h), 'even two days away stop at seventy percent until the Halt is held');
+  equal(muleTwoTarget(h, foot(P.imre.position)), null, 'Imre sends no men without his Deeds word');
+  const promised = {...h, deeds: {west: {word: true}}};
+  check(step(promised, {}, foot(P.imre.position), 0, {tap: true}).home.mule.men, 'visiting Imre with his word brings his men');
+  check(muleHaltBattle(promised, 7, 0, 2, 'easy').riders.length === 2, 'Yellow Line uses actual raid combat bodies');
+  const opening = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(opening.lines.some(l => l.speaker === 'pim' && l.words.includes('yellow line')), 'Pim gives the platform rule before the first lot');
+  const paused = step(opening.home, opening.state, {...foot(MULE_HALT.position), homeTalking: true}, 60);
+  check(paused.state.battle.seconds === 0 && paused.state.battle.boilerHealth === 120, 'the opening speech does not give the attackers free time');
+  let defence = createJob(muleDefendJob(1));
+  r = step(h, {job: defence, kind: 'defend', destination: 5}, foot(MULE_HALT.position), .1);
+  const first = r.state.battle.riders.map(a => ({id: a.id, health: 0}));
+  r = step(r.home, r.state, {...foot(MULE_HALT.position), actors: first}, .1);
+  check(r.state.job.stepState.wave === 1 && r.state.battle === null, 'clearing the first lot starts the second, not the ending');
+  for (let wave = 1; wave < 3; wave++) {
+    r = step(r.home, r.state, foot(MULE_HALT.position), .1);
+    r = step(r.home, r.state, {...foot(MULE_HALT.position), actors: r.state.battle.riders.map(a => ({id: a.id, health: 0}))}, .1);
+  }
+  check(r.home.mule.jobs.includes(5) && muleTwoMarks(r.home).includes('iron/yellow-line'), 'all three lots mark the held Halt');
+  check(r.lines.some(l => l.speaker === 'odessa' && l.words.includes('third of this boiler')) && r.lines.every(l => l.words), 'Odessa reports the remaining boiler work without an empty fourth-wave line');
+  h = advanceCrew(r.home, 51840).home;
+  check(h.mule.boiler.work === 172800 && h.crew.job === null, 'boiler finishes its remaining third without hurrying');
+  h = step(h, {}, car(P.boneyard.position), 0, {loadTap: true}).home;
+  check(h.mule.wagons.load === 'bed' && homeLoadKg(h) === 6000, 'Boneyard tanks use the flatbed cargo limit');
+  h = step(h, {}, car(MULE_HALT.position), 0, {loadTap: true}).home;
+  h = startMuleWork(h, 'wagons', 1000); h = advanceCrew(h, 172800).home;
+  check(h.mule.wagons.work === 172800 && readableHome(h), 'the two wagons take two real days and preserve the save');
+  r = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(r.state.kind === 'drive' && r.requests.some(q => q.key === 'mule-watch/drive'), 'On Time starts with the watched-line guard');
+  let drive = createJob(MULE_ON_TIME); drive.stepIndex = 1;
+  const {ironLineLength, nearestIronLineDistance} = await import('../src/world/iron-line.js');
+  drive.stepState = {metres: nearestIronLineDistance(drive.steps[1].path, drive.steps[1].gate.place).metres - .1, speed: 26};
+  r = step(h, {job: drive, kind: 'drive', destination: 6}, {...foot(MULE_HALT.position), onFoot: false, controls: {throttle: 1}}, .1);
+  check(r.home.mule.gate && muleTwoMarks(r.home).includes('iron/rail-gate-broken'), 'gate impact writes the mark the merged scene reads');
+  drive = createJob(MULE_ON_TIME); drive.stepIndex = 2;
+  drive.stepState = {metres: ironLineLength(drive.steps[2].path), speed: 0};
+  r = step(r.home, {job: drive, kind: 'drive', destination: 6}, foot(MULE_HALT.position));
+  h = r.home;
+  check(h.mule.owned === 5 && muleTwoMarks(h).includes('iron/mule-owned'), 'returning home owns the Mule');
+  check(r.lines.some(l => l.words.startsWith('Two fifteen.')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
+  const visit = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 1}});
+  const visitLines = muleTwoVisitLines(h, visit);
+  check(['odessa', 'bo', 'mrs-vane'].every(speaker => visitLines.some(l => l.speaker === speaker)) && visitLines.every(l => l.words && !/\byears?\b|\u2014/i.test(l.words)), 'the first later sitting brings the freight, driving and invoice voices');
+  equal(muleTwoVisitLines(visit, visit), [], 'the same supply stage does not repeat the return-visit conversation');
+  equal(setMilkRunning(h), h, 'no automatic run before two hand runs');
+  for (let manual = 0; manual < 2; manual++) {
+    const milk = createJob(muleMilkJob('tin-town')); milk.stepState = {metres: ironLineLength(milk.steps[0].path), speed: 0};
+    h = step(h, {job: milk, kind: 'milk', destination: 'tin-town'}, foot(MULE_HALT.position)).home;
+  }
+  check(h.mule.milk.manual === 2 && h.mule.milk.scrap === 2 * MILK_PAY, 'two hand runs pay once each');
+  const beforeScrap = h.scrap;
+  h = setMilkRunning(h); h = advanceMilkRun(h, 1500);
+  equal(ripenHome(h, 1000).home.mule.milk, h.mule.milk, 'time away never counts as Milk Run play time');
+  const hand = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(hand.state.kind === 'milk' && !hand.home.mule.milk.running, 'taking the cab by hand pauses the automatic driver without losing counted time');
+  const bytes = JSON.stringify(h), reloaded = JSON.parse(bytes);
+  h = advanceMilkRun(reloaded, 900 + MILK_SECONDS * 2 + 17);
+  check(h.mule.milk.runs === 5 && h.scrap - beforeScrap === 3 * MILK_AUTO_PAY && h.mule.milk.seconds === 17, 'set-running sum counts complete forty-minute runs and keeps remainder across sittings');
+  equal(JSON.stringify(reloaded), bytes, 'counted time never mutates the loaded record');
+  equal(advanceMilkRun(h, -60), h, 'backward play time cannot pay');
+  h = setMilkRunning(h); equal(advanceMilkRun(h, 9000), h, 'paused Milk Run keeps its sum');
+  h = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 3}});
+  check(h.mule.kiosks === 3 && h.mule.letter && muleTwoNews(h).some(s => s.includes('Well. V.')), 'later sittings close the remaining kiosks and bring the fourth letter');
+  check(readableHome(h), 'completed Mule and Milk Run reload as a valid home');
+  const v21 = structuredClone(base); v21.version = 21;
+  for (const key of Object.keys(newMuleTwo())) delete v21.mule[key];
+  const oldBytes = JSON.stringify(v21), upgraded = upgradeHome(v21);
+  check(readableHome(v21) && readableHome(upgraded), 'version 21 loads unchanged and upgrades to 22');
+  for (const [key, value] of Object.entries(v21.mule)) equal(upgraded.mule[key], value, 'part-one migration preserves ' + key);
+  equal(JSON.stringify(v21), oldBytes, 'v21 bytes are untouched');
+  for (const mutate of [m => m.jobs = [4], m => m.milk.scrap++, m => m.milk.seconds = MILK_SECONDS,
+    m => m.milk.driver = 'missing', m => m.owned = 99, m => m.boiler.work = -1]) {
+    const bad = structuredClone(h); mutate(bad.mule); check(!readableHome(bad), 'corrupt continuation is rejected without replacing progress');
+  }
+  const world = {definition: {id: 'open-roam'}, open: {parts: {home: {on: true, muleWork: {job: createJob(MULE_ON_TIME)}}}}, controls: {}, actors: []};
+  const duel = {state: {s: 12, lateral: 2, headingError: 0, onFoot: false, speedMph: 10}};
+  const input = {throttle: 1, steer: 1};
+  check(homeMuleJob(world) && prepareHomeMuleControls(duel, world, input), 'nested train claims real throttle input');
+  check(world.controls.throttle === 1 && input.throttle === 0 && input.steer === 0, 'rail driving consumes steering and car throttle');
+  applyHomeMuleRequest(duel, world, {type: 'muleRailEnd'});
+  check(duel.state.s === 12 && duel.state.speedMph === 0, 'train ending restores the parked car');
+  const {createWorkVehicleView} = await import('../src/town/view/work-vehicle-view.js');
+  const body = {visible: true}, renderState = {arena: {worldJob: world}}, stateBytes = JSON.stringify(renderState);
+  createWorkVehicleView().update({player: body, state: renderState, flags: {enabled: () => true}});
+  check(!body.visible && JSON.stringify(renderState) === stateBytes, 'train drawing hides the garage body without changing race or save state');
+}
+// FIX-D: the drive's seven causes, with real part outputs and memory-only records.
+{
+  const {MULE_HALT} = await import('../src/world/open/content/home-mule.js');
+  const {stepHomeMule, openMuleSitting} = await import('../src/world/open/home-mule-rule.js');
+  const {DARK_START} = await import('../src/world/open/day-rule.js');
+  const {landMarks} = await import('../src/world/scablands-picture.js');
+  const {VANE_WORDS} = await import('../src/world/open/content/home-vane.js');
+  const {DEED_WORD_HINTS} = await import('../src/world/open/content/home-deeds.js');
+  const seed = 19, gate = {kind: 'gate', axis: 'x', i: 8, j: 0};
+  let home = {...newHome('Drive six', 1000), pieces: [gate], eggs: 40, scrap: 500,
+    builds: [{kind: 'hut', i: 6, j: 8, turn: 0, stage: 4}],
+    folk: [{id: 'slack', hut: {i: 6, j: 8}, arrived: true}], raids: {...newHome().raids, sittings: 4}};
+  home.filter = {...home.filter, invited: 1, reason: 'bottle', plan: true, source: 'shore', bags: 4,
+    sandReady: 100, pipe: 6, pipeDone: 100, salt: true, crank: true, skin: 100, clean: 4};
+  home = openMuleSitting(home, 4);
+  check(readableHome(home), 'drive-six fixture saves without changing its shape');
+  const worldOf = home => { const world = newWorld({seed, night: 4}); return {...world, open: {...world.open, home}}; };
+  for (const gate of [{kind: 'gate', axis: 'x', i: 8, j: 0}, {kind: 'gate', axis: 'x', i: 8, j: 20},
+    {kind: 'gate', axis: 'z', i: 0, j: 8}, {kind: 'gate', axis: 'z', i: 20, j: 8}]) {
+    const deeds = openDeedSitting({...home, pieces: [gate], filter: {...home.filter, clean: 2, letter: 3}}, seed);
+    const orders = orderBoardSpot(gate, deeds), news = newsBoardSpot(gate, deeds);
+    for (const side of HOME_SIDES) {
+      const slot = deedSlot(deeds, side);
+      check(Math.hypot(slot.x - orders.x, slot.z - orders.z) > BOARD_NEAR + 1.4, 'deed and order F areas are disjoint: ' + gate.axis + gate.i + gate.j + side);
+      check(Math.hypot(slot.x - news.x, slot.z - news.z) > BOARD_NEAR + 1.4, 'deed and news F areas are disjoint: ' + side);
+      const view = viewOf({...slot, yaw: 0});
+      const deed = stepDeeds(deeds, view, false);
+      check(deed.prompt.includes(DEED_WORD_HINTS[side]), 'each slot names its neighbour and the way to earn the word: ' + side);
+      let out = stepOpenLand(openLand(worldOf(deeds)), view, 0, parts);
+      out = stepOpenLand(out.open, {...view, interact: true}, .01, parts);
+      equal(homeOf(out.open).filled, [null, null, null], 'F at the deed slot cannot fill an order');
+    }
+  }
+  const legacy = {...home, orders: [{from: 'dot', wants: 'scrap', count: 18, pays: 20, word: false},
+    {from: 'marigold', wants: 'eggs', count: 2, pays: 4, word: false}, {from: 'mr-penny', wants: 'eggs', count: 2, pays: 4, word: false}]};
+  check(postHomeOrders(worldOf(legacy), legacy, 1000).orders.every(r => r.wants !== 'scrap'), 'existing scrap requests are replaced on opening the board');
+  equal(legacy.orders[0].wants, 'scrap', 'replacing an order does not mutate the loaded record');
+
+  const at = MULE_HALT.position, view = viewOf(at, {}, {ironLine: true, partOfDay: 'day', homeDaySeconds: 100});
+  let out = stepHomeMule(home, {}, view, 0, {tap: true, seed, night: 4});
+  check(out.answers.some(a => a.id === 'wait-dark' && a.words === 'Wait for dark.'), 'Pim offers waiting when first met');
+  const sent = {...out.home, mule: {...out.home.mule, watcher: 'slack', watchSitting: 4}};
+  const again = stepHomeMule(sent, {}, view, 0, {tap: true, seed, night: 4});
+  check(!again.answers.some(a => a.id === 'send-watcher') && !again.prompt.includes('send Slack'), 'Pim never offers an absent watcher again');
+  let land = beginOpenLand({id: 'roam-test', steps: [{kind: 'roam'}], open: {world: worldOf(out.home), dayClock: true, homeClock: 1000}});
+  land = stepOpenLand(land, view, 0, parts).open;
+  land.daySeconds = 100;
+  const before = land.seconds, lastSeen = homeOf(land).lastSeen;
+  const waited = stepOpenLand(land, {...view, jobEvents: [{type: 'talkChoice', scene: 'home-ground/mule/0', id: 'wait-dark'}]}, 0, parts).open;
+  equal(waited.daySeconds, DARK_START, 'waiting advances this sitting to dark');
+  equal(waited.seconds - before, DARK_START - 100, 'the play clock runs through the skipped afternoon');
+  equal(homeOf(waited).lastSeen - lastSeen, DARK_START - 100, 'the home clock runs through the same afternoon once');
+  equal(stepOpenLand(waited, view, 0, parts).open.seconds, waited.seconds, 'the following tick cannot repeat the skipped time');
+  const stationMap = landMarks({world: worldOf(home), homeGround: true});
+  check(stationMap.places.some(p => p.id === 'rail-halt' && p.name === 'Rail Halt'), 'the Halt is named on the map');
+  check(!stationMap.places.some(p => p.id === 'iron-line'), 'the old label cannot overlap the Halt label');
+  check(!landMarks({world: worldOf(home)}).places.some(p => p.id === 'rail-halt'), 'the released map is unchanged with Home Ground off');
+  const draw = createHomeGroundView();
+  draw.update({open: {world: worldOf(home), parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {}}, people: {cast: []}}}}, null, 0, () => 0);
+  draw.group.updateMatrixWorld(true);
+  const platformBounds = new Box3().setFromObject(draw.group.getObjectByName('rail-halt-platform'));
+  const {LAND} = await import('../src/world/scablands-names.js');
+  const mast = LAND.at('iron-line', -1, 0);
+  check(platformBounds.distanceToPoint(new Vector3(mast.x, (platformBounds.min.y + platformBounds.max.y) / 2, mast.z)) > 1, 'the platform is physically clear of the old radio mast');
+  const {mulePeopleRows} = await import('../src/world/open/home-mule-rule.js');
+  const pim = mulePeopleRows(home, {homeGround: true, ironLine: true}, []).find(p => p.id === 'pim');
+  for (const stop of pim.routine.day.stops) {
+    const p = LAND.at(...stop.at);
+    check(p.x >= platformBounds.min.x && p.x <= platformBounds.max.x && p.z >= platformBounds.min.z && p.z <= platformBounds.max.z, 'Pim paces on the platform instead of the rails');
+  }
+  for (const name of ['rail-halt-platform', 'rail-halt-signal', 'pims-signal-hut']) check(!!draw.group.getObjectByName(name), 'the Halt draws ' + name);
+  draw.dispose();
+
+  const board = newsBoardSpot(gate, home), boardView = viewOf(board, {}, {ironLine: true});
+  out = stepOpenLand(openLand(worldOf(home)), boardView, 0, parts);
+  check(out.open.parts.home.prompt.includes('invitation to the Rail Halt'), 'the news prompt names the current invitation');
+  out = stepOpenLand(out.open, {...boardView, interact: true}, .01, parts);
+  check(out.requests.some(r => r.type === 'talk' && r.id === 'home-ground/mule/board'), 'F opens exactly that invitation');
+  const noteHome = {...home, filter: newFilter(), vane: {...newVane(), note: {tank: 0, posted: 2}}, mule: {...home.mule, opened: null}};
+  out = stepOpenLand(openLand(worldOf(noteHome)), viewOf(board), 0, parts);
+  out = stepOpenLand(out.open, viewOf(board, {}, {interact: true}), .01, parts);
+  const card = out.requests.find(r => r.type === 'talk' && r.id.startsWith('home-vane/board/'));
+  equal(card.scene.lines[0].speaker, 'mrs-vane', 'Mrs Vane signs the card in her own box');
+  check(card.scene.lines.every(l => !l.words.startsWith(l.speaker === 'auntie-solder' ? 'Auntie Solder says' : 'Wren says')), 'speakers do not introduce themselves inside their own box');
+  const bottle = {...noteHome, vane: {...noteHome.vane, kiosk: vanePlace(noteHome), bottle: 'carried'}};
+  for (const phase of ['day', 'dusk', 'dark']) equal(vaneQueueIds(bottle, phase).length, phase === 'dark' ? 0 : 1, 'the kiosk queue follows ' + phase);
+  const attendant = vanePeopleRows(worldOf(bottle), {homeGround: true, partOfDay: 'day'}, []).find(p => p.id === 'vane-attendant');
+  const kiosk = vanePlace(bottle);
+  equal(attendant.yaw, kiosk.yaw, 'the attendant faces the serving counter');
+  check(Math.hypot(attendant.position.x - kiosk.x, attendant.position.z - kiosk.z) > .5 && attendant.elevation === .18, 'the attendant stands forward of the back wall on the kiosk floor');
+  const beforeTap = vaneTalk('auntie-solder', worldOf({...bottle, filter: {...bottle.filter, clean: null}}));
+  check(beforeTap.scene.lines.some(l => l.words === VANE_WORDS.plan), 'Auntie offers a future tap before it is clean');
+  check(vaneTalk('auntie-solder', worldOf({...bottle, filter: home.filter})).scene.lines.some(l => l.words === VANE_WORDS.cleanPlan), 'Auntie recognises a tap that is clean');
 }
 console.log(`Home ground: ${checks} checks passed.`);

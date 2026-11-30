@@ -3,6 +3,7 @@ import {CIRCUIT_MANIFESTS} from './circuit-manifests.js';
 // Each new player feature starts here. Release Manager changes dev -> beta -> on
 // only after the checks and play-test rules in SPEC.md section 4.4 are met.
 export const FEATURE_STATES = Object.freeze({
+  'raider-flight': 'on', // RACE-RAIDERS-FLY: Kyle's over-the-top knockdowns.
   // GEAR-FIND: the yard's Things to try, every weapon listed in the Armory, locked modes shown with their rank (Kyle, 5 November 2026, for Gratian).
   'gear-find': 'on',
   'seeker-rockets': 'on',
@@ -71,12 +72,16 @@ export const FEATURE_STATES = Object.freeze({
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
   'story-choices': 'dev',
+  // MISSION-BOARD-RULES: Tin Town notes and the shared Yard list; off for players.
+  'mission-board': 'dev',
   // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
   'scablands-realism': 'dev',
   // The Iron Line, its train and the Dry Dam in the open Scablands.
   'iron-line': 'dev',
+  // SHIPS-SCENE: Deck Town's ships, lighthouse and level ground in the open Scablands.
+  'deck-town': 'dev',
   // FAR-RAIN: rain on the far side of The Teeth (docs/story/the-far-side.md), drawing and sound only. One switch per
   // region with rain (src/render/rain-regions.js). Off in the game; no released course ever uses it.
   'far-rain': 'dev',
