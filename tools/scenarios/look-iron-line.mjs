@@ -15,6 +15,7 @@ export async function run(context) {
   await context.evaluate(job2('start'));
   await context.evaluate('window.__qaApp.advance(4)');
   await context.waitFor(job2('loaded'), 'Scablands art', 120000);
+  await context.waitFor("window.__render.scene.getObjectByName('The Iron Line')?.userData.ready === true", 'Iron Line geometry', 120000);
   await context.evaluate(look('hideInterface'));
   await context.evaluate(source(() => {
     window.__render.renderer.domElement.dataset.ironLook = 'true';

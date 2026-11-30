@@ -1,0 +1,15 @@
+# IRON-LINE-LOOK-3
+- Replaced the rail-gate canopy with a concrete portal joined to the dam; shared parts drive art and solids.
+- Rebuilt the model because its shed shell and flat wall caused both silhouettes; kept its photo projection and textures.
+- Added tapered lake buttresses, an overflow notch, broken crest walk and rougher hill contact; regenerated matching outlines.
+- Kept Mule, bridge, line, loop ground and both gate-leaf poses. Switch remains dev; no save, pay or sound-event changes.
+- Look: ten matched Performance/day/dusk captures, memory-only saves, no warnings/errors; `round-3.jpg` is 473,461 bytes.
+- Independent review: fixed cheek clearance and split-mesh material selection; reviewer confirmed fixes and final shader changes.
+- Source checked on `54b668033` plus this card's working-tree changes; final commit contains the same game source.
+- Required rule-23 check set (`--jobs 2`, card's eight filters): 10 suites passed in 125.19 s, none failed/skipped; `npm run build` passed (2.06 s).
+- Board: 563 checks passed; look-scenario syntax test passed; `git diff --check` passed. Assertions changed: none.
+- Fingerprints unchanged: 306 replay checks, 12 combat checks, 65 exact world checks passed. No frame check (art round).
+- Searched older `tools/` references; retained filling-shed story place id, with no rules or scenario replacement needed.
+- **Removed:** freestanding shed roof, sides and back; continuous crest strip across the new notch. No runtime dependency added.
+- Claude's art verdict is pending; board status is review, waiting_on claude. No push or release.
+- Build warnings: large chunks and mixed static/dynamic import of `game.js`. Own captures and build output recycled after review.

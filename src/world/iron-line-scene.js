@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {IRON_LINE, ironLineLength, sampleIronLine} from './iron-line.js';
-import {IRON_SEGMENTS, IRON_BRIDGE, IRON_DAM, IRON_CREST_PARTS, IRON_GROUND_PATCHES, MULE_DIMENSIONS, ironGateParts} from './iron-line-layout.js';
+import {IRON_SEGMENTS, IRON_BRIDGE, IRON_DAM, IRON_CREST_PARTS, IRON_PORTAL_PARTS, IRON_GROUND_PATCHES, MULE_DIMENSIONS, ironGateParts} from './iron-line-layout.js';
 import {createScrapWear, scrapNoise} from './scrap-look.js';
 
 export const IRON_ASSETS = Object.freeze({mule: '/assets/models/wasteland/scablands/mule.glb',
@@ -181,10 +181,10 @@ function joinLoopRoad(roads, heightAt) {
 }
 
 // The lake camera sees the upstream shell, not the photographed downstream
-// face. Give that shell metre-sized pours and crest runoff, without changing
-// the approved wall geometry or projecting the downstream doors onto its back.
-function lakeConcrete() {
-  const material = new THREE.MeshStandardMaterial({color: 0xb4afa0, roughness: .97, side: THREE.DoubleSide});
+// face. Give that shell metre-sized pours and crest runoff without
+// projecting the downstream doors onto its back.
+function lakeConcrete({map = null, portal = false} = {}) {
+  const material = new THREE.MeshStandardMaterial({color: map ? (portal ? 0xb4b1a8 : 0xd2cfc4) : 0xb4afa0, map, roughness: .97, side: THREE.DoubleSide});
   material.onBeforeCompile = shader => {
     shader.uniforms.ironNoise = {value: scrapNoise()};
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
@@ -205,13 +205,18 @@ function lakeConcrete() {
         float wet=smoothstep(.44,.73,run*.7+fineRun*.3+grain*.055)*(.12+.88*smoothstep(9.,53.,p.y));
         float waterline=exp(-abs(p.y-35.+cloud*1.4)*1.3);
         float crack=1.-smoothstep(.025,.10,abs(mod(p.x+sin(p.y*.65)*.24+sin(p.y*2.1)*.07+12.,27.)-13.5));
+        float overflow=(1.-smoothstep(4.5,8.5,abs(p.x-33.+(cloud-.5)*2.)))
+          *smoothstep(2.,12.,p.y)*(1.-smoothstep(47.5,49.,p.y));
+        wet=max(wet,overflow*(1.15+grain*.3));
         float repair=step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12);
         diffuseColor.rgb*=.72+grain*.35+cloud*.25+tone*.14;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);
+        ${map ? 'diffuseColor.rgb*=1.-wet*.48-waterline*.12;' :
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
         diffuseColor.rgb*=1.-seam*.22-crack*.3;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);`);
+        ${map ? 'diffuseColor.rgb*=1.-repair*.23;' :
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);'}`);
   };
-  material.customProgramCacheKey = () => 'iron-lake-concrete-2';
+  material.customProgramCacheKey = () => `iron-lake-concrete-3-${map ? 'photo' : 'plain'}`;
   return material;
 }
 
@@ -292,21 +297,42 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
     damModel.traverse(node => { if (/spillway-wreck/.test(node.name)) hidden.push(node); });
     for (const node of hidden) node.removeFromParent();
     damModel.name = 'Dry Dam'; damModel.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); group.add(damModel);
-    let plate;
-    dam.scene.traverse(node => { if (node.material?.name === 'Dam / old plated steel') plate = node.material; });
-    if (!plate) throw Error('Iron Line dam steel material is missing.');
-    const upstream = lakeConcrete(), shedSteel = plate.clone();
-    shedSteel.color.setHex(0x777975); shedSteel.metalness = .2; shedSteel.roughness = .78;
+    let plate, concrete;
+    dam.scene.traverse(node => {
+      if (node.material?.name === 'Dam / old plated steel') plate = node.material;
+      if (node.material?.name === 'Dam / cracked aggregate concrete') concrete = node.material;
+    });
+    if (!plate || !concrete) throw Error('Iron Line dam steel or concrete material is missing.');
+    const upstream = lakeConcrete(), crestSteel = plate.clone();
+    const pierConcrete = lakeConcrete({map: concrete.map}), portalConcrete = lakeConcrete({map: concrete.map, portal: true});
+    crestSteel.color.setHex(0x777975); crestSteel.metalness = .2; crestSteel.roughness = .78;
     damModel.traverse(node => {
       if (!node.isMesh) return;
-      if (node.parent?.name === 'damface' && node.material?.name === 'Dam / cracked aggregate concrete') node.material = upstream;
-      if (/dam-filling-shed-(side|roof|back)/.test(node.name)) node.material = shedSteel;
+      if (node.material?.name !== 'Dam / cracked aggregate concrete') return;
+      if (/^(damface|dam-buttress-shell-\d+)$/.test(node.parent?.name ?? '')) node.material = upstream;
+      if (node.name.startsWith('dam-buttress-lake-')) node.material = pierConcrete;
     });
     for (const part of IRON_CREST_PARTS) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), shedSteel);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), crestSteel);
       mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
       mesh.castShadow = true; mesh.receiveShadow = true; damModel.add(mesh);
     }
+    const portal = new THREE.Group(); portal.name = 'Dam foot rail portal';
+    portal.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); portal.rotation.y = IRON_DAM.gateHeading;
+    for (const part of IRON_PORTAL_PARTS) {
+      const geometry = new THREE.BoxGeometry(part.width, part.height, part.depth);
+      // Tile the existing aggregate photograph in metres on every face, rather
+      // than stretching one square photo over a whole concrete pour.
+      const positions = geometry.attributes.position, normals = geometry.attributes.normal, uv = geometry.attributes.uv;
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i) + part.x, y = positions.getY(i) + part.y + part.height / 2, z = positions.getZ(i) + part.z;
+        uv.setXY(i, (Math.abs(normals.getX(i)) > .5 ? z : x) / 4, (Math.abs(normals.getY(i)) > .5 ? z : y) / 4);
+      }
+      const mesh = new THREE.Mesh(geometry, portalConcrete);
+      mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
+      mesh.castShadow = true; mesh.receiveShadow = true; portal.add(mesh);
+    }
+    group.add(portal);
     gate = makeGate(plate); gate.setBroken(false); group.add(gate.root);
     group.add(railTiles(mule.scene));
     const bridge = piece(mule.scene, 'mule-bridge-span', -30, 16);
