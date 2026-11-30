@@ -44,8 +44,8 @@ sheet = sheet.crop((0, 0, 2560, y + 28))
 draw = ImageDraw.Draw(sheet)
 draw.text((24, y), 'Memory-only browser. Grain and scan lines are procedural CSS/SVG. No portrait art added.', font=small, fill='#b4b8bc')
 target.parent.mkdir(parents=True, exist_ok=True)
-for quality in range(92, 39, -2):
-    sheet.save(target, quality=quality, optimize=True, subsampling=0)
+for quality in range(92, 29, -2):
+    sheet.save(target, quality=quality, optimize=True, subsampling=2)
     if target.stat().st_size <= 500_000:
         break
 if target.stat().st_size > 500_000:

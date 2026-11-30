@@ -83,15 +83,22 @@ export const pageFunctions = {
     const options = document.querySelector('.story-talk[data-scene="gate"] .story-options');
     if (!options || options.children.length !== 7) throw Error('The gate should show seven options.');
     const box = options.getBoundingClientRect();
-    const {camera} = window.__render;
-    const {worldJob: world} = window.__qaApp.duel.state.arena;
-    const vector = camera.position.clone();
-    const feet = world.storyPeople.filter(person => !['auntie-solder', 'cinder'].includes(person.id))
-      .map(({position}) => (1 - vector.set(position.x, position.y, position.z).project(camera).y) / 2 * innerHeight);
-    const gap = box.top - Math.max(...feet);
-    if (innerWidth !== 1280 || innerHeight !== 720 || gap < 4 ||
-        box.bottom > innerHeight || options.scrollHeight > options.clientHeight)
-      throw Error('Gate choices cover the cast or are clipped: ' + JSON.stringify({viewport: [innerWidth, innerHeight], gap}));
+    // STORY-TALK-LOOK-2: full-size steel tabs may cover feet; the speaker's plate must stay clear.
+    if (innerWidth !== 1280 || innerHeight !== 720 || box.top < 0 || box.left < 0 ||
+        box.right > innerWidth || box.bottom > innerHeight || options.scrollHeight > options.clientHeight)
+      throw Error('Gate choices are clipped: ' + JSON.stringify({viewport: [innerWidth, innerHeight], box}));
+    const root = options.closest('.story-talk');
+    const size = parseFloat(getComputedStyle(root).fontSize);
+    for (const button of options.children) {
+      if (parseFloat(getComputedStyle(button).fontSize) < size ||
+          button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1)
+        throw Error('Gate answer is small or clipped: ' + button.textContent);
+    }
+    for (const panel of root.querySelectorAll('.story-speech:not([hidden]), .story-inner-voice:not([hidden])')) {
+      const plate = panel.getBoundingClientRect();
+      if (box.left < plate.right && box.right > plate.left && box.top < plate.bottom && box.bottom > plate.top)
+        throw Error('Gate choices cover a speaker or thought plate');
+    }
     return true;
   },
   scoutAim: () => {
