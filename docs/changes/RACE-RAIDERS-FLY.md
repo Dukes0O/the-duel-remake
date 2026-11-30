@@ -1,0 +1,15 @@
+# RACE-RAIDERS-FLY
+- Shared seeded flights in race camps, world jobs, Night 2, open raids and Home Ground; scoring and waves stay mode-owned.
+- `raider-flight` is on; high-speed camp strikes fly 40-80 m, with longer night arcs, landing dust/bounce or seeded fireworks (rocket 2/3, other 1/4; 3-5 night shells). No gore.
+- Cues: `raider.launch` aliases the bomb-flight whoosh; `raider.fireworks` adds a bang and crackle. No new runtime assets or dependencies.
+- Lane at `67518b5d8`: 168 passed, 3 failed; corrected flag inventory/course-kit and missing-particle-pool faults. Follow-up at `a44d4b701`: 58/58 passed (`--since 67518b5d8 --jobs 2`).
+- At `a44d4b701`, 20 additional named-raider suites passed: Everburn in `--job slow-ride`, Rook with `candidate rebuild exports`; the broad attempts stopped after 11 passes to use those narrow forms. Medium met its targets over 180 drives.
+- Combat balance `--check` and `npm run build` passed at `a44d4b701` (existing Vite chunk warnings).
+- Race/combat replay fingerprints and all 65 world-composition checks remain exact; no baselines re-recorded.
+- Browser at `a44d4b701`: `raider-flight` passed, memory-only High, 12 pictures, no warnings/errors; `docs/board/looks/race-raiders/round-1.jpg` (236,031 bytes) and builder review.
+- Independent review approved through `a44d4b701`; fixed live-figure crowding, inherited reinforcement flights, held limb poses and callers without particle pools.
+- Changed assertions for Claude: DOWN follows the longer flight/landing, distance 3->40 m, launch/landing cues; audio pins new cues while retaining old-bank hash; exact flag count 68->69.
+- Left to the night by the follow-up picker: arena-shove, convoy-tanker-art, first-person-cloth, first-person-polish. No frame check; Claude's hand drive, art verdict and assertion review remain due.
+- Removed: the short fall for permanently downed raiders when `raider-flight` is on; retained for slow temporary contacts and switch-off behaviour.
+- Handoff: review/waiting on Claude; integration owns the merge and Cockpit sync under the lane-only brief. Generated build, test output and raw captures recycled; sheet and recipes retained.
+- Final documents: board 562 checks passed; repository placement passed; status snapshot refreshed. Only review evidence and handoff documents changed after the tested code.

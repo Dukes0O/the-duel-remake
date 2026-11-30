@@ -57,3 +57,5 @@ the fireworks at the top, by day and at dusk, and a night run-over in the Scabla
 - Independent review found three faults, now fixed and checked: resting figures crowded live raiders; reinforcements inherited old flight state; repeated held animation frames lost limb poses.
 - Changed assertions for Claude's rule 18 review: DOWN now follows the detached figure through its longer flight and landing (distance raised from 3 m to 40 m), and checks launch plus landing cues. The audio test pins the two new cues separately and retains the old bank fingerprint.
 - The switch inventory now names `raider-flight: on` and raises the exact count from 68 to 69; no old state check is removed. This also repairs the course-kit fixture that runs the same inventory.
+- Independent code review approved through `a44d4b701`, including the later missing-particle-pool guard and shared radial textures. No code blocker remains.
+- The final memory-only look passed at `a44d4b701`: twelve High screenshots, zero warnings or errors; sheet and builder note in `docs/board/looks/race-raiders/`. Claude's art verdict, hand drive and written assertion review remain due.
