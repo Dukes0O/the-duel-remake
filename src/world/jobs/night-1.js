@@ -69,7 +69,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const bridgePoint = (along, side = 0) => ({x: bridge.x + tx * along + tz * side, z: bridge.z + tz * along - tx * side});
   const bridgePath = [bridgePoint(-65, 4.5), bridgePoint(-35, 4.5), bridgePoint(0), bridgePoint(35, -4.5), bridgePoint(65, -4.5), exit];
   const rails = [-1, 1].map(side => ({id: 'night-1-bridge-kerb-' + side,
-    position: night2Point(bridge.x + tz * side * 7, bridge.z - tx * side * 7), heading: Math.atan2(tx, tz),
+    position: {...night2Point(bridge.x + tz * side * 7, bridge.z - tx * side * 7), y: night2Point(bridge.x, bridge.z).y}, heading: Math.atan2(tx, tz),
     halfWidth: .3, halfDepth: 88, height: .8, burnable: false}));
   const banks = [-1, 1].map((side, i) => {
     const p = bridgePoint(side * 35, side * 4);

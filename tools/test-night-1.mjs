@@ -259,6 +259,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   const rails = w.solidGrid.near(centre.x, centre.z, centre.x, centre.z, 100).filter(s => s.id.includes('kerb'));
   assert.equal(rails.length, 2);
   assert(rails.every(s => s.halfX === .3 && s.halfZ === 88), 'kerbs use their authored collision sizes');
+  assert(rails.every(s => s.minY >= centre.y - 1), 'kerbs stand on the deck, clear of the Wash beneath it');
   const bridgeLook = createNight1Bridge(cross.rails);
   assert.equal(bridgeLook.group.children.length, 2);
   assert.equal(bridgeLook.group.children[0].geometry.parameters.depth, rails[0].halfZ * 2);
