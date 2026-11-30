@@ -2,7 +2,7 @@ import {WIM_CLEAN} from '../open/content/talk-forge.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow, plainStockChange} from '../../story/ledger.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {LEDGER_MARK_LINES} from '../../story/ledger-ui.js';
-import {NIGHT_2_EFFECTS, NIGHT_2_GATE_ENCOUNTER, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, NIGHT_2_WASH_CHOICE, night2Count} from '../../story/scenes/night-2.js';
+import {NIGHT_2_EFFECTS, NIGHT_2_GATE_ENCOUNTER, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, NIGHT_2_WASH_CHOICE, night2Count, night2OpeningCount} from '../../story/scenes/night-2.js';
 import {sweepObstacle} from '../../collision.js';
 import {createJobSolidGrid} from '../scablands-solids.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../scablands-ground.js';
@@ -55,10 +55,35 @@ function night2StartingLedger(saved) {
   // the preceding choices for a replay, using the same fact rules as replay
   // confirmation. The night transition lets the replay reader accept the
   // journal without applying the chapter's hearth cost.
-  const start = saved.history.findIndex(change => change.choiceId === START_AFTER_ROAM && change.night === opening.night);
+  let start = saved.history.findIndex(change => change.choiceId === START_AFTER_ROAM && change.night === opening.night);
+  const afterNight1 = saved.history.some(c => c.night === 1 && c.choiceId === 'bank/1');
+  if (start < 0 && afterNight1) start = saved.history.findIndex(c => c.night >= opening.night);
   if (start < 0) return null;
   const bank = saved.history.find(change => change.type === 'night' && change.choiceId === 'bank/2' && change.night === opening.night);
   if (!bank) return null;
+  // A later telling keeps its original journal. Rebuild the earlier night's
+  // kept facts, then carry forward the actual gains and spending before Night 2.
+  // Reading stale Night 2 `before` counts would undo a changed Night 1.
+  if (afterNight1) {
+    const prior = createLedger({seed: saved.seed, night: 1, embers: 0});
+    const prefix = saved.history.slice(0, start);
+    for (const c of prefix) {
+      if (c.type === 'stock') prior.stocks[c.key] = Math.max(0, prior.stocks[c.key] + c.after - c.before);
+      else if (c.type === 'word') prior.words[c.key] = c.after;
+      else if (c.type === 'met') prior.encounters[c.key] = c.after ?? saved.encounters[c.key];
+      else if (c.type === 'mark' || c.type === 'made') {
+        const list = prior[c.type === 'mark' ? 'marks' : 'made'];
+        if (!list.includes(c.key)) list.push(c.key);
+      } else if (['promise', 'debt', 'settle'].includes(c.type)) {
+        prior.obligations = prior.obligations.filter(o => o.id !== c.key);
+        if (c.after) prior.obligations.push(c.after);
+      } else if (c.type === 'feud' || c.type === 'roadWord') prior[c.type] = c.after;
+      else if (c.type === 'shareHearth') prior.extraHeatFrom = c.night;
+    }
+    prior.night = opening.night;
+    prior.history = prefix;
+    return prior;
+  }
   const prefix = saved.history.slice(0, start).filter(change => change.night === opening.night);
   const initial = {...createLedger(opening), night: bank.after, history: [bank]};
   const played = {...initial, history: [...prefix, bank]};
@@ -140,6 +165,7 @@ export function createNight2(definition, grid) {
     journal: [], set: null, evening: .65, night: false,
     ways: createBrandWays({places: points, around: sites.around, grid: paths, reach: place => place.radius ?? (place === sites.hearth ? BRAND_RULE.relightRadius : BRAND_RULE.lampRadius), strict: true}),
     lamps: {}, scrap: 0, props: {}, routes: [], washCarUnavailable: false};
+  chapter.openingEmbers = chapter.ledger.stocks.embers;
   if (chapter.ledger.history.length)
     record(chapter, START_AFTER_ROAM, [{type: 'read', fact: 'stock', key: 'embers'}]);
   return chapter;
@@ -203,7 +229,8 @@ function sceneFor(step, chapter) {
     ...(choice.id === 'watch-clinker' ? {detail: night2Odds(chapter).refuseClinker > .5
       ? 'Rell will probably turn Clinker down.' : 'Rell might take Clinker’s offer or turn it down.'} : {}),
   }));
-  return {...scene, choices: options, stocks: {embers: chapter.ledger.stocks.embers}};
+  const counted = night2OpeningCount({...scene, choices: options}, chapter.openingEmbers);
+  return {...counted, stocks: {embers: chapter.ledger.stocks.embers}};
 }
 
 // `inNight`: the journal opened from the pause card in the middle of the night marks what changed so far tonight, as the dawn page does.
@@ -212,7 +239,9 @@ export function night2Page(ledger, {inNight = false} = {}) {
   if (!page) return null;
   const tonight = ledger.history.filter(change => change.night === 2);
   const known = new Set(tonight.filter(change => change.type === 'mark').map(change => change.key));
-  const memories = Object.entries(memoryLines).filter(([id]) => known.has(id)).map(([, line]) => line);
+  const firstMarks = new Set(ledger.history.filter(c => c.night === 1 && c.type === 'mark').map(c => c.key));
+  const firstMemories = Object.entries(LEDGER_MARK_LINES).filter(([id]) => firstMarks.has(id) && ledger.marks.includes(id)).map(([, line]) => line);
+  const memories = [...firstMemories, ...Object.entries(memoryLines).filter(([id]) => known.has(id)).map(([, line]) => line)];
   return {...page, memories, saltScrap: known.has('dace-kept-watch') ? 10 : 0, tonight: ledger.night === 3 || inNight ? {
     supplies: tonight.some(change => change.type === 'stock'),
     people: tonight.filter(change => change.type === 'met').map(change => change.key),

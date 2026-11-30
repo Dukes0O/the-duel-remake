@@ -1,3 +1,5 @@
+import {night1Job, night1Page} from './world/jobs/night-1.js';
+import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
 import {DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS,buildInstructorRun,chooseDriveLessonStep,suggestedDriveLessonRun,DRIVE_LESSON_STEPS} from './lessons/drive-lessons.js';
 import {finishDriveLesson,driveLessonAccess} from './lessons/drive-lesson-save.js';
@@ -883,6 +885,12 @@ export class App {
     finishArenaEvent(this.duel,'job-quit','raiders');
     return true;
   }
+  startNight1() {
+    if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
+    this._refreshPlayer();
+    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+      job: night1Job(this.seed, {dotFriend: savedLedger(this.profile)?.words.dot === 'Friendly' || this.profile.town?.facts?.dotRebuilt === true})});
+  }
   startNight2() {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
     this._refreshPlayer();
@@ -1747,11 +1755,11 @@ export class App {
     // owned in-session profile until the gas run can verify a durable owner.
     if (!keepGasResult) this._refreshPlayer();
     if(this._runPlayerId!==this.player.id||state.playerId!==this.player.id)return false;
-    const chapter = job?.night2;
+    const chapter = job?.night1 ?? job?.night2;
     if (chapter) {
       if (!chapter.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
       const previous = this.profile;
-      const updated = settleNight2(previous, chapter);
+      const updated = job.night1 ? settleNight1(previous, chapter) : settleNight2(previous, chapter);
       if (updated.replay) {
         result.night2Replay = updated.replay;
         playLedgerPageTurn(this.audio);
@@ -1893,7 +1901,7 @@ export class App {
   }
   chooseNight2Replay(action) {
     const state = this.duel.state, result = state.arena?.result;
-    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night2;
+    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2;
     if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
         !this.runId || this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId) return false;
     if (action === 'review' && !replay.confirming) {
@@ -1910,7 +1918,7 @@ export class App {
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(this.audio);
       this._refreshPlayer();
-      result.night2Page = night2Page(savedLedger(this.profile));
+      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
     } else if (action === 'replace' && replay.confirming) {
       const durable = readWarlordRegistry();
       const registry = durable.registry;
@@ -1936,7 +1944,7 @@ export class App {
           return false;
         }
       }
-      const updated = keepNight2Replay(profile, chapter, replay.expected);
+      const updated = state.arena.worldJob.night1 ? keepNight1Replay(profile, chapter, replay.expected) : keepNight2Replay(profile, chapter, replay.expected);
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
@@ -1947,7 +1955,7 @@ export class App {
         return false;
       }
       this._adoptWarlordRegistry(candidate, true);
-      result.night2Page = night2Page(savedLedger(this.profile));
+      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
       result.settlementSaved = true;
     } else return false;
     if (result.night2Page) result.night2Page.saltScrap = 0;
@@ -1961,7 +1969,7 @@ export class App {
   // Wasteland arrival (it plays once in a career). The replay choice comes first when there is one.
   night2Continue() {
     const state = this.duel.state, result = state.arena?.result;
-    if (state.status !== 'arena_result' || !state.arena?.worldJob?.night2?.completed || !result?.night2Page || result.night2Replay)
+    if (state.status !== 'arena_result' || !(state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2)?.completed || !result?.night2Page || result.night2Replay)
       return false;
     return this.returnToYard();
   }

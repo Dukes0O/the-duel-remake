@@ -100,3 +100,6 @@
 .world-hud-home-keys{position:absolute;right:24px;top:24%;max-width:230px;max-height:45vh;overflow:auto;padding:10px 14px;background:#171711dc;border-left:3px solid #b8c88a;font-size:13px;line-height:1.4}
 .world-hud-home-keys p{margin:0 0 5px}
 .world-map-open .world-hud-home-progress,.world-map-open .world-hud-home-keys{display:none}
+
+.world-hud-ember-dots {display:block; color:#ffb36a; font-size:18px; letter-spacing:3px; text-shadow:0 0 8px #e74b20;}
+.world-hud-ember-dots[hidden] {display:none;}

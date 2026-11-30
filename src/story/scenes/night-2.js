@@ -189,3 +189,19 @@ export function night2Count(embers) {
     : `I've banked the hearth for tonight, and that leaves ${count} ${embers === 1 ? 'ember' : 'embers'} in the store, so we have ${count} more ${embers === 1 ? 'night' : 'nights'} of fire.`;
   return scene(auntie(`${store} Bess goes out for gas in the morning. Try to bring Bess home with more gas in the tank than holes in it.`));
 }
+
+// Night 1 supplies the opening stock; skipped Night 1 still opens with four.
+export function night2OpeningCount(scene, count = 4) {
+  if (count === 4) return scene;
+  const word = COUNT_WORDS[count] ?? String(count), left = COUNT_WORDS[Math.max(0, count - 1)] ?? String(Math.max(0, count - 1));
+  const words = text => text.replaceAll('four embers', `${word} ${count === 1 ? 'ember' : 'embers'}`)
+    .replaceAll('four nights', `${word} ${count === 1 ? 'night' : 'nights'}`)
+    .replaceAll('Those four', `Those ${word}`).replaceAll('Only four?', `Only ${word}?`)
+    .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`);
+  const option = c => ({...c, words: words(c.words), ...(c.thought ? {thought: words(c.thought)} : {}),
+    ...(c.lines ? {lines: c.lines.map(l => ({...l, words: words(l.words)}))} : {})});
+  return {...scene, ...(scene.lines ? {lines: scene.lines.map(l => ({...l, words: words(l.words)}))} : {}),
+    ...(scene.thoughts ? {thoughts: scene.thoughts.map(words)} : {}),
+    ...(scene.questions ? {questions: scene.questions.map(option)} : {}),
+    ...(scene.choices ? {choices: scene.choices.map(option)} : {})};
+}

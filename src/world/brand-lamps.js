@@ -51,10 +51,10 @@ export function createBrandLamps({surface = null} = {}) {
   return {group,
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      const chapter = worldJob?.night2;
+      const chapter = worldJob?.night1 ?? worldJob?.night2;
       group.visible = Boolean(chapter || step?.brand || step?.gasLoad);
       if (!group.visible) return;
-      const sites = chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
+      const sites = worldJob?.night1 ? [worldJob.definition.steps.find(s => s.id === 'light-gate').places[0]] : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
         places = sites;

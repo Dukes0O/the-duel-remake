@@ -400,6 +400,7 @@ root.addEventListener('click',e => {
         playLedgerPageTurn(app.audio);
       }
       return;
+    case 'story-night-1': if (app.startNight1?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-night-2': if (app.startNight2?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-open-roam': if (app.startOpenRoam?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-open-flatbed': if (app.startOpenRoam?.('flatbed')) { lastScreen = null; renderState(app.duel.state); } return;
@@ -541,13 +542,13 @@ function renderState(s) {
     ui['garage-open'].hidden = !menu;root.querySelector('#armory-open').hidden=!menu;
     cardArt?.dispose();cardArt=null;
     const night2Result = s.arena?.result;
-    const night2Chapter = s.arena?.worldJob?.night2;
+    const night2Chapter = s.arena?.worldJob?.night1 ?? s.arena?.worldJob?.night2;
     if (!s.paused || !night2Chapter) journalOpen = false;
     // STORY-NIGHT-2-FLOW: no page stops play at the end of the night. The replay choice still needs the player's decision;
     // otherwise the dawn stays in view with one line of what people remember and a Continue. The journal opens from the pause card.
     const dawn = !night2Result?.night2Replay && !!night2Result?.night2Page;
     const night2Modal = night2Result?.night2Replay ? ledgerReplayMarkup(night2Result.night2Replay, escapeHTML)
-      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue}, escapeHTML)
+      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
     const modal=bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s)); ui['modal-layer'].innerHTML=modal; ui['modal-layer'].hidden=!modal; ui.stage.classList.toggle('has-modal',!!modal); ui['countdown'].hidden=s.status!=='countdown'||!!s.paused;

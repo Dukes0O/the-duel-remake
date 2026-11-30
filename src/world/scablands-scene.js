@@ -1,3 +1,4 @@
+import {createNight1Look} from './night-1-look.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -724,7 +725,7 @@ export function createScablandsScene(course,options={}){
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
-  let night2;
+  let night1, night2;
   let openLand;   // OPEN-SHARED: the open land's drawn parts, made the first time a job begins in the open
   let peopleSeconds = 0;
   // SHIPS-DECKS: the night storm, made the first time a step asks for it. Its beam and dust keep the view's own clock.
@@ -1005,9 +1006,11 @@ export function createScablandsScene(course,options={}){
         group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet):group.userData.drawnFeet.shift(x,z,support,airborneFeet);
       carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
-      storyPeople.update(worldJob, worldJob?.night2?.camera?.target ?? here, peopleSeconds, drawnShift);
+      storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, drawnShift);
       if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift);}
       townVane?.update(here);
+      if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset); group.add(night1.group); }
+      night1?.update(worldJob, state, here, peopleSeconds);
       if (worldJob?.night2 && !night2) {
         night2 = createNight2Look(course);
         group.add(night2.group);
@@ -1064,7 +1067,7 @@ export function createScablandsScene(course,options={}){
         }
       } else glassBeam.group.visible = false;
       const gasStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      const storyEmbers = worldJob?.night2?.ledger.stocks.embers;
+      const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers;
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
@@ -1130,8 +1133,8 @@ export function createScablandsScene(course,options={}){
       ashColumn.visible = Boolean(ash);
       if (ash) {
         const count = scablandsFloorsAt(ash.x, ash.z, ashFloors);
-        const bottom = ashFloors[count - 1];
-        const height = count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
+        const bottom = worldJob.night1 ? ashFloors[0] : ashFloors[count - 1];
+        const height = worldJob.night1 ? BRIDGE_ASH.drawHeight : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
         ashColumn.position.set(ash.x, bottom + height / 2, ash.z);
         ashColumn.rotation.y = Math.atan2(ash.tx, ash.tz);
         ashColumn.scale.set(ash.halfWidth * 2, height, ash.halfLength * 2);
@@ -1147,7 +1150,7 @@ export function createScablandsScene(course,options={}){
           mist.add(sheet);
         }
       }
-      townDoor.visible=Boolean(worldJob?.night2)||worldJob?.definition?.id==='everburn-hot-delivery';
+      townDoor.visible=Boolean(worldJob?.night1 || worldJob?.night2)||worldJob?.definition?.id==='everburn-hot-delivery';
       const doorPose=tinTownDoorPose(TIN_TOWN_GATE,worldJob?.tinTownGateProgress??0);
       townDoor.rotation.y=doorPose.angle;
       townDoor.position.set(doorPose.localX,1.5,doorPose.localZ);
@@ -1237,7 +1240,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    storyPeople.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
+    storyPeople.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();

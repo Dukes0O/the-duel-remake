@@ -1,3 +1,4 @@
+import {NIGHT_1_WAYS} from './jobs/night-1.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -202,6 +203,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       next.line = 'Out by the town gate, then after him.';
     }
   }
+  if (worldJob?.night1 && step?.kind === 'night-1-hearth') next.line = 'EMBERS ' + (job.stepState.placed ?? 0) + '. Enough for ' + (job.stepState.placed ?? 0) + ' nights.';
+  if (worldJob?.night1 && step?.kind === 'night-1-drive') {
+    next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
+    if (onFoot) next.line = 'Find your car and hold F to get in.';
+  }
   const chapter = worldJob?.night2;
   if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || step?.action === 'board')) {
     const route = chapter.routes[0];
@@ -292,7 +298,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       holes: job.stepState.holes ?? GAS_LOAD_RULE.startHoles} : null,
     // EVERBURN-REMAKE: the ember in Cinder's pot (src/world/jobs/ember-rule.js), while a carry step holds one.
     ember: step?.ember && (!step.pickup || job.stepState.loaded) ? {value: job.stepState.ember ?? step.ember.start, max: step.ember.start, out: job.stepState.out === true,
-      rate: job.stepState.rate ?? 0, jolts: job.stepState.joltCount ?? 0, relights: job.stepState.relights ?? 0} : null,
+      rate: job.stepState.rate ?? 0, jolts: job.stepState.pot?.joltCount ?? job.stepState.joltCount ?? 0, ...(worldJob.night1 ? {lumps: job.stepState.pot?.lumps ?? worldJob.night1.pot.lumps} : {}), relights: job.stepState.relights ?? 0} : null,
     brand: step?.brand && job.stepState?.brandsUsed > 0 && !job.stepState.townEnding ? {
       value: job.stepState.brandSeconds ?? 0, max: BRAND_RULE.burnSeconds,
       out: !(job.stepState.brandSeconds > 0), brandsUsed: job.stepState.brandsUsed,
@@ -421,6 +427,7 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
 // The ways to the job's place, each with its numbers (src/world/scablands-ways.js). From the job's own starting place when it has one
 // (what is known before setting off), otherwise from the car.
 export function worldMapWays({worldJob, car, target, land = LAND}) {
+  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => ({...w, grounds: [], crossings: [], holders: [], sights: [], length: w.points.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - w.points[i].x, p.z - w.points[i].z), 0)})), target};
   if (!target) return {start: null, ways: []};
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex], origin = step?.origin?.position ?? step?.origin;
   const start = origin && Number.isFinite(origin.x) ? {x: origin.x, z: origin.z} : {x: car.x, z: car.z}, end = {x: target.x, z: target.z};
@@ -551,7 +558,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   }
   const root = doc.createElement('section'); root.className = 'world-hud'; root.hidden = true;
   root.setAttribute('aria-label', 'Scablands job guidance');
-  root.innerHTML = `<div class="world-hud-line" role="status"></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
+  root.innerHTML = `<div class="world-hud-line" role="status"></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
@@ -596,6 +603,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const line = root.querySelector('.world-hud-line'), compass = root.querySelector('.world-hud-compass i');
   const prompt = root.querySelector('.world-hud-prompt'), progress = root.querySelector('.world-hud-progress');
   const truckBar = root.querySelector('.world-hud-truck'), truckLabel = truckBar.querySelector('span'), truckMeter = truckBar.querySelector('progress');
+  const emberDots = root.querySelector('.world-hud-ember-dots');
   const emberGauge = root.querySelector('.world-hud-ember'), emberBar = emberGauge.querySelector('i'), emberNote = emberGauge.querySelector('em'), emberLabel = emberGauge.querySelector('b');
   const brazierPointer = root.querySelector('.world-hud-brazier-arrow'), brazierDirection = brazierPointer.querySelector('i'), brazierDistance = brazierPointer.querySelector('span');
   let lastJolts = 0;
@@ -607,6 +615,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const caption = host.querySelector('#race-callout');
   const land = picture ?? getLandPicture();
   let landCanvas = null, lastSmall = -Infinity, lastKnowledgeVersion = -1, lastFrame = null;
+  const night1Maps = new WeakSet();
   const knowledgeOf = new WeakMap(), hotWaysOf = new WeakMap(), crossingChecksOf = new WeakMap();
   // What the maps cost, kept where a check can read it: draws, milliseconds drawing, the slowest draw, and the milliseconds that
   // making the picture of the land took.
@@ -627,7 +636,8 @@ export function createWorldHud({host, app = null, picture = null}) {
     if (value === mapOpen) return;
     if (value && app) {
       if (app.duel.state.paused) return;
-      app.worldMapOpen = true; app.togglePause(); pausedByMap = true;
+      app.worldMapOpen = true;
+      if (app.duel.state.arena?.worldJob?.job.steps[app.duel.state.arena.worldJob.job.stepIndex]?.kind !== 'talk') { app.togglePause(); pausedByMap = true; }
     }
     mapOpen = value; map.hidden = !mapOpen; mapButton.setAttribute('aria-expanded', String(mapOpen)); host.classList?.toggle('world-map-open', mapOpen);
     captionPlace = moveMapCaption(caption, map, captionPlace);
@@ -695,6 +705,11 @@ export function createWorldHud({host, app = null, picture = null}) {
       }
       if (model.bellows) drawBellowsGauge(model.bellows, emberGauge, emberBar, emberLabel, emberNote);
       if (model.brand) drawBrandGauge(model.brand, emberGauge, emberBar, emberLabel, emberNote);
+      emberDots.hidden = model.ember?.lumps === undefined;
+      if (!emberDots.hidden) {
+        emberDots.textContent = Array.from({length: 6}, (_, i) => i < model.ember.lumps ? '\u25cf' : '\u25cb').join(' ');
+        emberDots.setAttribute('aria-label', model.ember.lumps + ' red lumps left');
+      }
       if (model.ember) {
         const share = Math.max(0, Math.min(1, model.ember.value / model.ember.max));
         emberBar.style.width = `${(share * 100).toFixed(1)}%`;
@@ -781,6 +796,9 @@ export function createWorldHud({host, app = null, picture = null}) {
         brazierPointer.setAttribute('aria-label', `Nearest known brazier, ${Math.round(pointer.distance)} metres away`);
       }
       lastFrame = frame;
+      if (worldJob?.night1 && !night1Maps.has(worldJob) && worldJob.job.steps[worldJob.job.stepIndex]?.id === 'gate' && worldJob.job.stepState.screen?.phase === 'options') {
+        night1Maps.add(worldJob); setMapOpen(true);
+      }
       if (mapOpen) { stats.updates++; stats.updateMs += clock() - began; return; }
       const now = clock();
       if (smallContext && (now - lastSmall >= SMALL_MAP_EVERY_MS || knowledge.version !== lastKnowledgeVersion)) {

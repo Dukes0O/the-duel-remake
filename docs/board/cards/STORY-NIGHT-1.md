@@ -49,3 +49,7 @@ unchanged after the verified backup, and a player who has played Night 2 already
   Gratian try it.
 
 ## Claude answers
+
+## Builder note for Claude
+
+The audio compatibility check adds the three Night 1 aliases to its existing new-cue list. The frozen released-bank hash and all other assertions stay unchanged. Shared hooks: app.js launches and settles through verified saving; render3d.js selects Night 1's camera and darkness at two existing read-only sites.

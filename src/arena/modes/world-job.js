@@ -1,3 +1,4 @@
+import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
@@ -461,6 +462,13 @@ export function initializeWorldJob(duel, definition) {
   const footStart = definition.steps[0]?.footStart ?? definition.steps[0]?.bellowsFootStart;
   if (footStart) placeWorldFighter(duel, footStart);
   if (definition.steps.some(step=>step.kind==='rider-fight')) reserveRoadRiders(duel, worldJob);
+  if (definition.id === NIGHT_1_ID) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.night1 = createNight1(definition);
+    worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
+    worldJob.solidGrid.setBrandLamps([NIGHT_1_SITES.lamp]);
+    enterNight1(worldJob);
+  }
   if (definition.id === NIGHT_2_ID) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.solidGrid.setBrandLamps([...NIGHT_2_SITES.lamps, ...NIGHT_2_SITES.chaseLamps]);
@@ -599,7 +607,7 @@ export function ringJobVehicleBell(duel) {
 }
 
 function syncJobCarSolids(worldJob) {
-  if (!worldJob.night2 && worldJob.definition.id !== 'everburn-hot-delivery' && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
+  if (!worldJob.night2 && !worldJob.night1 && worldJob.definition.id !== 'everburn-hot-delivery' && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
   worldJob.solidGrid?.setCars(worldJob.actors.filter(actor => actor.renderCar && actor.position));
 }
 
@@ -1759,7 +1767,13 @@ function enterNight2(duel, worldJob) {
   }
 }
 
+function enterWorldNight1(duel, worldJob) {
+  enterNight1(worldJob);
+  if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
+}
+
 function routeWorldNight2(duel, worldJob, previous, next) {
+  if (worldJob.night1) routeNight1(worldJob, previous, next);
   if (worldJob.night2 && next.stepIndex !== previous)
     routeNight2(worldJob, previous, next, cue => night2Cue(duel, cue), duel.state.combatWrecking);
 }
@@ -1959,6 +1973,7 @@ export function stepWorldJob(duel, dt) {
     if (chosen) duel.emit({storyChoice: chosen});
     if (next.stepIndex !== previousStep) {
       if (worldJob.night2) enterNight2(duel, worldJob);
+      if (worldJob.night1) enterWorldNight1(duel, worldJob);
       applyStepLoan(duel, worldJob);
     }
     const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
@@ -2376,9 +2391,11 @@ export function stepWorldJob(duel, dt) {
       return {reason:'rider-fight-lost', winnerId:'raiders'};
     if (worldJob.riderReserve) startRoadFight(duel, worldJob);
     if (worldJob.night2) enterNight2(duel, worldJob);
+    if (worldJob.night1) enterWorldNight1(duel, worldJob);
     applyStepLoan(duel, worldJob);
   }
   for (const event of next.events) {
+    if (event.type === 'night1Cue') night2Cue(duel, event.cue);
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',
       seconds:0, position:currentStep.gasRaids.find(raid => raid.id === event.id)?.place.position}});
     if (currentStep?.gasLoad && event.type === 'gasLeak') duel.emit({arenaTell:{id:'gas-leak', cue:'world.bess.leak',
