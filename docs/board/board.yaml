@@ -1043,18 +1043,6 @@ tasks:
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-4.md"
 
-  - id: STORY-TALK-LOOK
-    title: "Story talk drawn as riveted tin plates, and radio voices on a salvaged radio set (Kyle's pick, 29 November)"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["story-talk"]
-    details: "docs/board/cards/STORY-TALK-LOOK.md"
-
   - id: STORY-NIGHT-1
     title: "Five Cold Nights, Night 1: Carry it in, built from its written design (Kyle, 29 November)"
     owner: "codex"

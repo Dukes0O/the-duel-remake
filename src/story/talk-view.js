@@ -199,6 +199,12 @@ export function mountTalkView(stage, send) {
     options.replaceChildren(...page.options.map((option, index) => {
       const button = create('button', 'story-cloud');
       button.type = 'button';
+      // A decorative radio tab follows the last caller; the choice and its input stay unchanged.
+      if (page.history.at(-1)?.radio) {
+        const tab = create('span', 'story-radio-tab');
+        tab.setAttribute('aria-hidden', 'true');
+        button.append(tab);
+      }
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       if (index < 10) button.append(create('small', 'story-option-key', String((index + 1) % 10)));
       button.append(doc.createTextNode(option.words));

@@ -1,6 +1,7 @@
 # Wasteland run log
 
 29 November (SHIPS-SCENE lane sweep): audit candidates remain advisory; no runtime asset or branch removed. Sizes and idle branches recorded in STATUS; temporary questions folded into current docs, own raw captures, QA scratch and build output recycled. One 425 KB review sheet retained.
+29 November (STORY-TALK-LOOK lane sweep): audit reviewed; unrelated asset/export candidates left for their owners. Font binaries marked narrowly; no existing assets or branches removed. Own generated output recycled after the sheet and checks; sizes and idle branches in STATUS. Cockpit sync left to integration under the lane-only brief.
 
 29 November (IRON-LINE-LOOK-2 lane sweep): no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle lanes are in STATUS; own evidence, build and QA output recycled after the comparison sheet.
 
@@ -1914,3 +1915,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor RACE-RAIDERS-DOWN, 29 November 2026: lane audit found 5,907 tracked files / 905.0 MiB and no unused module candidates; advisory asset/document candidates left untouched. No runtime binaries added and size targets unchanged. Recycled generated test/build output and logs; no evidence retained. STATUS refreshed; no other branch changed.
 - Merge RACE-RAIDERS-DOWN (Codex Astra, laptop lane): race ambushers run over at speed or blown up stay down for the race (Kyle's drive)
 - Merge SHIPS-SCENE (Codex Astra, laptop lane, rule 23): Deck Town's ships, lighthouse, pilot boat and lockup behind deck-town; outlines load only with the switch on
+- Merge STORY-TALK-LOOK (Codex Astra, laptop lane): story talk on riveted tin plates and radio voices on a salvaged radio set (Kyle's pick); answer tabs to round 2
