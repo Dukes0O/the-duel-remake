@@ -366,7 +366,7 @@ export function _collisions() {
         const points = SCORING.nearMissPoints * s.combo * this.scoreMultiplier;
         s.stageStyleScore += points; s.score += points;
         s.boost = Math.min(1, s.boost + BOOST.nearMissRefill);
-        this._callout(`NEAR MISS  +${points}${s.combo > 1 ? `  /  ${s.combo}Ãƒâ€” COMBO` : ''}`);
+        this._callout(`NEAR MISS  +${points}${s.combo > 1 ? `  /  ${s.combo}× COMBO` : ''}`);
         this.emit({ nearMiss: { points, combo: s.combo } });
       }
     }
