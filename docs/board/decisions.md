@@ -1829,3 +1829,8 @@ Kyle: "go ahead with the first four audit changes".
   first, behind `iron-line`); Claude rewrites the job cards onto Home Ground's Act 3 and the open land (the Iron Mule is
   how Mrs Vane's kiosks stay full); TOWN-VANE-JOBS and TOWN-T1-FINISH are dropped, because HOME-GROUND-11, 11B and 12
   replace them. Show Night round 3 stays held until Gratian has played the nights (20 November). To reverse: Kyle says so.
+- **29 November 2026. The Iron Mule on his ground.** Kyle: "I think Iron Mule's were next right but needed some
+  redesign?" Claude rewrote MULE-JOBS and MULE-FINISH as HOME-GROUND-13 and 13B: the Mule's six jobs from
+  `docs/story/iron-mule.md` laid over Home Ground's Act 3, opening when his Filter House runs clean, with a choice of how
+  to stop her (the points, Tin Town's barricade, or leave it), Mr Pell's desk or Tin Town, Deck Town's men at the Yellow
+  Line, and the Milk Run taught and set running. No game years; Hollis's lines go to Auntie Solder. To reverse: Kyle says so.

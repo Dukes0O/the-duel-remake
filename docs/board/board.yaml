@@ -620,18 +620,6 @@ tasks:
 
 
 
-  - id: MULE-JOBS
-    title: "The Iron Mule, six jobs, proved on Easy"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["MULE-RAILS","MULE-LINES","CREW-STORY-JOIN","TOWN-VANE"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/MULE-JOBS.md"
-
   - id: IRON-LINE-LOOK-2
     title: "The Iron Line, round 2: the dam's face as weathered concrete, the rail gate as steel, the loop's pad blended"
     owner: "codex"
@@ -645,19 +633,6 @@ tasks:
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-2.md"
 
-  - id: MULE-FINISH
-    title: "Claude plays the Iron Mule; pictures to Kyle"
-    owner: "claude"
-    lane: "FINISH"
-    size: "S"
-    status: "backlog"
-    waiting_on: "claude"
-    needs: ["MULE-JOBS"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/MULE-FINISH.md"
-
-
   - id: SHIPS-JOBS
     title: "Ships in the Sand, six jobs, proved on Easy"
     owner: "claude"
@@ -665,7 +640,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["SHIPS-DECKS","SHIPS-LINES","MULE-JOBS","TOWN-VANE","TOWN-VEHICLES"]
+    needs: ["SHIPS-DECKS","SHIPS-LINES","HOME-GROUND-13B","TOWN-VANE","TOWN-VEHICLES"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-JOBS.md"
@@ -750,7 +725,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: ["SEA-WORKS", "MULE-JOBS", "TOWN-PEACE", "WW-ART-SEA"]
+    needs: ["SEA-WORKS", "HOME-GROUND-13B", "TOWN-PEACE", "WW-ART-SEA"]
     locks: []
     details: "docs/board/cards/SEA-JOBS-1.md"
 
@@ -882,7 +857,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["RAIL-STEPS","MULE-JOBS","WW-ART-RAIL"]
+    needs: ["RAIL-STEPS","HOME-GROUND-13B","WW-ART-RAIL"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/RAIL-JOBS-1.md"
@@ -941,7 +916,7 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "ready"
-    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE","MULE-FINISH"]
+    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE","HOME-GROUND-13B"]
     locks: []
     details: "docs/board/cards/RAIL-FINISH.md"
 
@@ -1080,6 +1055,30 @@ tasks:
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-12.md"
+
+  - id: HOME-GROUND-13
+    title: "The Iron Mule, part one: Pim's log, the night the Mule is stopped (the points, Tin Town's barricade, or leave it), the wrong wagon and Mr Pell's choice"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: ["HOME-GROUND-12"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-13.md"
+
+  - id: HOME-GROUND-13B
+    title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: ["HOME-GROUND-13"]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-13B.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
