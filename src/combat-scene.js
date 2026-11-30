@@ -459,8 +459,8 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     const starGeometry = new THREE.BufferGeometry();
     starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
     starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
-    const starMaterial = new THREE.PointsMaterial({size: .55, vertexColors: true,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending});
+    const starMaterial = new THREE.PointsMaterial({size: .8, vertexColors: true,
+      transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending});
     const stars = new THREE.Points(starGeometry, starMaterial);
     stars.name = 'raider-firework-stars';
     stars.frustumCulled = false;
@@ -875,6 +875,10 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       if (stars.visible) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
         for (const shard of shards) shard.visible = false;
+        if (stars.material.map !== (vehicles.smokeTexture ?? null)) {
+          stars.material.map = vehicles.smokeTexture ?? null;
+          stars.material.needsUpdate = true;
+        }
         const positions = stars.geometry.attributes.position, colours = stars.geometry.attributes.color;
         b.stars.forEach((star, index) => {
           positions.setXYZ(index, star.x, star.y, star.z);
@@ -894,7 +898,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        if (puff.material.map !== vehicles.smokeTexture) {
+        if (puff.material.map !== (vehicles.smokeTexture ?? null)) {
           puff.material.map = vehicles.smokeTexture ?? null;
           puff.material.needsUpdate = true;
         }

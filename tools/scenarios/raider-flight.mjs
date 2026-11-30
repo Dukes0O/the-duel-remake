@@ -11,7 +11,7 @@ function prepare() {
   app.stop(); app.audio.setMuted(true); app.setGraphicsQuality('high');
   app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
   app._saveProfile();
-  document.head.insertAdjacentHTML('beforeend', '<style>details,#race-hud,#modal-layer,.combat-opponent-marker,.rear-view-frame,.combat-slot-bar,.race-callout{display:none!important}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>details,#race-hud,#modal-layer,.combat-opponent-marker,.rear-view-frame,.combat-slot-bar,.race-callout,.combat-fight-subtitle{display:none!important}</style>');
   window.__flightLook = {};
 }
 
@@ -39,7 +39,9 @@ function race(look, fireworks) {
 
 function night(job) {
   const app = window.__qaApp, duel = app.duel;
-  if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: 0, job}))
+  app.returnToMenu();
+  if (!app.visitWasteland({arrived: true})) throw Error('Memory-only yard entry failed');
+  if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
     throw Error('Night 2 review fight did not start');
   app.stop();
   const state = duel.state, world = state.arena.worldJob;
@@ -76,7 +78,7 @@ function frame(age, shell = false) {
   const burst = [...duel.state.combat.bursts].reverse().find(row => row.kind === 'raider-fireworks');
   const at = shell ? burst : flight.figure;
   if (!at || shell && !flight.hidden) throw Error('Missing native shell or visible raider after shell');
-  const distance = shell ? 32 : 16;
+  const distance = shell ? 20 : 16;
   app.inspectionCamera = {position: [at.x + distance, at.y + (shell ? 6 : 4), at.z + distance * .65],
     target: [at.x, at.y + 1, at.z]};
   app.onFrame?.(duel.state);
