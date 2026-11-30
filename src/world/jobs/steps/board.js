@@ -1,4 +1,4 @@
-import {ironLineLength,nearestIronLineDistance,sampleIronLine} from '../../iron-line.js';
+import {ironLineLength,nearestIronLineDistance,sampleIronLine,MULE_DIMENSIONS} from '../../iron-line.js';
 const distance=(a,b)=>Math.hypot((a?.x??0)-(b?.x??0),(a?.y??0)-(b?.y??0),(a?.z??0)-(b?.z??0));
 const at=value=>value?.position??value;
 
@@ -8,7 +8,7 @@ export function stepBoard(step,state,view,dt) {
   const roofHeight=step.roofHeight??3.5;
   const movingTrain={...(train??{}),id:step.actorId??step.actor?.id??'iron-mule',position:sampleIronLine(path,metres),
     speed:metres>=length?0:step.speed??8,roofPlates:train?.roofPlates??(step.roofWalk??[]).map(id=>{
-      const behind=id==='tank-wagon-2'?42:22, sample=sampleIronLine(path,Math.max(0,metres-behind));
+      const behind=MULE_DIMENSIONS.roofBehind[id]??18.25, sample=sampleIronLine(path,Math.max(0,metres-behind));
       return {id,position:{...sample,y:sample.y+roofHeight},radius:4};
     })};
   const plates=movingTrain.roofPlates;

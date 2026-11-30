@@ -7,6 +7,8 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+MULE-SCENE, 29 November: apply a building's raised pad after nearby rail or road grading. A rail shoulder cut the Dry Dam gatehouse's support by 14.6 m. Check the final ground at the model pad's centre and corners, as well as along the rails.
+
 Six rounds per card is a guide, not a stop (Kyle, 16 November 2026), counted per building or
 vehicle on a card that holds several. A piece gets another round for as long as each one makes
 it better. If two rounds in a row show no improvement, stop adjusting and change the method.

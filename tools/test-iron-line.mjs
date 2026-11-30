@@ -29,6 +29,14 @@ for(let i=0;i<4000;i++){const result=tick(gateStep,state,{throttle:1});state=res
 assert(state.metres>nearest(gateStep.path,gate).metres,'driver can accelerate and try the gate again');
 
 const board={kind:'board',path,speed:0,roofWalk:['wagon-2','wagon-1'],actor:{id:'iron-mule'}};
+// MULE-SCENE: both boarding paths use the rebuilt 12.5 m wagons.
+for (const [id, behind] of [['tank-wagon-1', 18.25], ['tank-wagon-2', 31.25]]) {
+  const expected = sampleIronLine(path, 100 - behind);
+  const result = stepBoard({...board, roofWalk:[id]}, {trainMetres:100},
+    {onFoot:true, grapple:true, fighter:{position:{...expected, y:expected.y + 3.5}}}, 0);
+  assert.deepEqual(result.events.find(event=>event.type==='roofBoard')?.position,
+    {...expected, y:expected.y + 3.5}, `${id} boards at the rebuilt roof centre`);
+}
 let fallen=stepBoard(board,{stage:'roof',index:1},{onFoot:true,fighter:{position:{x:100,y:0,z:100}},train:{id:'iron-mule',position:{x:0,y:0,z:0},roofPlates:[]}},1);
 assert.equal(fallen.state.index,1,'falling off preserves the last reached plate');
 const reboard=stepBoard(board,{stage:'ground',index:1},{onFoot:true,grapple:true,fighter:{position:{x:0,y:0,z:0}},train:{id:'iron-mule',position:{x:0,y:0,z:0},roofPlates:[{id:'wagon-2',position:{x:0,y:0,z:0}},{id:'wagon-1',position:{x:10,y:0,z:0},radius:1}]}},1/60);
@@ -170,6 +178,12 @@ function runStory(difficulty) {
   for(let i=0;i<1400;i++)stepReal(duel);
   const trainAtBoard=duel.state.arena.worldJob.actors.find(item=>item.train);
   assert(trainAtBoard&&trainAtBoard.pathProgress>0.1,'the train exists before the player boards');
+  for (const [id, behind] of [['tank-wagon-1',18.25],['tank-wagon-2',31.25]]) {
+    const plate=trainAtBoard.roofPlates.find(p=>p.id===id);
+    const expected=sampleIronLine(boardPath,Math.max(0,trainAtBoard.pathProgress*ironLineLength(boardPath)-behind));
+    assert(Math.hypot(plate.position.x-expected.x,plate.position.z-expected.z)<.01,
+      `${id} actual job actor matches the rebuilt roof centre`);
+  }
   duel.state.onFoot=true;
   duel.state.fighter={...createFighter(duel.course,duel.state),x:trainAtBoard.position.x,
     y:trainAtBoard.position.y,z:trainAtBoard.position.z,groundY:trainAtBoard.position.y};

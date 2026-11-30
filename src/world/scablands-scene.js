@@ -7,7 +7,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from './scablands.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablandsGroundEdit, getScablandsOpenMarks, getScablandsTownLayout,
-  onScablandsOpenMarksChanged, getScablandsSiteInteriors} from './scablands-ground.js';
+  onScablandsOpenMarksChanged, getScablandsSiteInteriors, getScablandsIronLine} from './scablands-ground.js';
+import {IRON_GROUND_PATCHES} from './iron-line-layout.js';
 import {pipeMouths} from './open/pipe-rule.js';
 import {createGroundView} from './ground-view.js';
 import {createNearGround,createSiteUnderlay,nearGroundHeightAt,NEAR_GROUND} from './near-ground.js';
@@ -515,6 +516,7 @@ export function createScablandsScene(course,options={}){
   const ashFloors = [];
   let yard=null;
   let retired=false;
+  let ironLine=null;
   let townDraw=null,townRoads=null,townRoadMaterial=null,townLife=null,townFx=null,townArt=null,townArtLibrary=null,townArtReplan=null,townLifeClock=0,townOutposts=null,townVane=null,townSeconds=0,lifeTown=null,lifeFireKey='';
   let whites=createTheWhitesScene({openMarks,loadAsset});
   if(whites)group.add(whites.group);
@@ -890,6 +892,13 @@ export function createScablandsScene(course,options={}){
         drawnHeightAt:(x,z)=>riverField.distanceAt(x,z)<80?gorge.heightAtDrawn(x,z):null,photos:groundPhotos,data:course.realismThings});
       group.add(things.group);things.update(here.x,here.z);
     }
+    if(getScablandsIronLine()&&!retired){
+      const {createIronLineScene}=await import('./iron-line-scene.js');
+      if(retired)return false;
+      ironLine=createIronLineScene({loadAsset,heightAt:scablandsSurfaceHeightAt,backingMaterials:[groundMaterial,coarseMaterial],
+        groundMaterial:groundLook.apply(new THREE.MeshStandardMaterial({color:0x76624b,roughness:1}))});
+      group.add(ironLine.group);await ironLine.ready;
+    }
     group.userData.assetStatus='ready';return true;
   })().catch(error=>{if(!retired){group.userData.assetStatus='failed';group.userData.loadErrors.push(String(error?.message||error));
     console.error('Scablands art did not load:',String(error?.message||error));}return false;});
@@ -973,6 +982,7 @@ export function createScablandsScene(course,options={}){
       const worldJob=state?.arena?.mode==='world-job'?state.arena.worldJob:null;
       if(things)things.setFallen(course.fallenFenceIds);
       if(locate(state)){
+        ironLine?.update(worldJob?.ironLine,here,presentationDt);
         placeNearGround(here.x,here.z);things?.update(here.x,here.z,worldJob?.open?.parts.sites?.clearings);tracks?.update(here.x,here.z);
         nearTinTown=within(tinTownPlace);nearWell=within(everburnPlace);
         tinTownGate.visible=tinTownShacks.visible=chimneySmoke.group.visible=forge.group.visible=nearTinTown;
@@ -1222,6 +1232,7 @@ export function createScablandsScene(course,options={}){
   });
   function dispose(){
     if(retired)return;retired=true;
+    ironLine?.dispose();ironLine=null;
     if(yard){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
@@ -1241,7 +1252,8 @@ export function createScablandsScene(course,options={}){
   // The road net, the gorge and the crossings are drawn in pieces built as the player nears them; a check or a picture can build them all.
   group.userData.roads=roads;group.userData.gorge=gorge;group.userData.crossings=crossings;group.userData.stepsWay=stepsWay;
   group.userData.drawnFeet=createScablandsDrawnFeet({near,gorge,riverField,course});
-  group.userData.drawnGroundHeightAt=(x,z)=>scablandsGroundEdit.siteGround?.hasChunkAt(x,z) ?
+  group.userData.drawnGroundHeightAt=(x,z)=>getScablandsIronLine()&&IRON_GROUND_PATCHES.some(p=>Math.abs(x-p.x)<p.halfX&&Math.abs(z-p.z)<p.halfZ)?
+    scablandsSurfaceHeightAt(x,z)+.025:scablandsGroundEdit.siteGround?.hasChunkAt(x,z) ?
     scablandsGroundEdit.heightAt(x,z) + .035 :
     (riverField.distanceAt(x,z)<80?gorge.heightAtDrawn(x,z):null) ?? nearGroundHeightAt(x,z,plainHeightAt);
   // Where the furnace and Big Bess stand as drawn this frame, for the camera: [{id, x, y, z, heading, halfX, minZ, maxZ, height}].
