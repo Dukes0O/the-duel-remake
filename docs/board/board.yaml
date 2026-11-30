@@ -1092,7 +1092,8 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex Astra, laptop lane, 29 November 2026"
     needs: []
     locks: ["deck-town"]
