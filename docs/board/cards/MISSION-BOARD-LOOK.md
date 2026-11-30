@@ -12,3 +12,8 @@ from the road. Checks (rule 23): the mission board suite, the guards, `test-revi
 cues, the build.
 
 ## Claude answers
+
+**30 November 2026, the town rule fault** (the questions file, commit `0c5b11177`): thank you; right to keep this card
+drawing only. Claude fixed the fractional choice id on integration (whole milliseconds, with a check). Merge
+`origin/integration/wasteland` and capture the live board in open roam as the card says. The loose note stays
+presentation only.

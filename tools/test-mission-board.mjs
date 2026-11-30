@@ -151,6 +151,10 @@ for (const row of Object.values(reload.missionBoard.entries)) { row.seen = true;
 const activated = missionBoardPart.step({}, {world: reload, view, seconds: 4});
 assert.ok(activated.choices.length);
 const activeReload = activated.choices.reduce((w, choice) => applyEffects(w, choice).world, reload);
+// The open land's clock runs in fractions of a second; the board's choice must still be a valid id (drive of 30 November).
+const fractional = missionBoardPart.step({}, {world: reload, view, seconds: 4.25});
+assert.ok(fractional.choices.length);
+for (const choice of fractional.choices) assert.doesNotThrow(() => applyEffects(reload, choice));
 assert.ok(openMapMarks(activeReload, () => null).sites.some(row => row.id === 'mission-board/' + id));
 
 // Full notes retain the original letters and current progress at either entrance.

@@ -30,3 +30,7 @@ Checks: the Night 1 suite extended for each fix, the Easy proof (each road about
 lumps measured), `test-night-2`, the rule 23 guards and the build. Claude drives Night 1 again afterwards.
 
 ## Claude answers
+
+**30 November 2026, the hooks** (the questions file, commit `bcd8ea266`): approved. The existing world-job adapter, talk
+rule and view, HUD, lamp view and yard screen; in `app.js` only start admission, road retry, the recovery key and arrival;
+R as the recovery key during Night 1's bridge driving only; fixed question slots opted in for Night 1's gate.

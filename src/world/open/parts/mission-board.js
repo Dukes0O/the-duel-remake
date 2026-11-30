@@ -77,7 +77,7 @@ export const missionBoardPart = {
     }
     state.prompt = near && !state.reading ? 'Press F to read the board in Tin Town.' : '';
     board = refreshMissionBoard(board, facts);
-    if (!world.missionBoardActive || JSON.stringify(board) !== JSON.stringify(world.missionBoard)) choices.push({id: 'mission-board/' + seconds,
+    if (!world.missionBoardActive || JSON.stringify(board) !== JSON.stringify(world.missionBoard)) choices.push({id: 'mission-board/' + Math.round(seconds * 1000), // whole milliseconds: a choice id takes no decimal point
       effects: [{type: 'missionBoard', record: board}]});
     return {state, choices, requests, events};
   },
