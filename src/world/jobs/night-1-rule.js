@@ -33,7 +33,13 @@ export function onNight1Bridge(step, here) {
     Math.abs(dx * plan.tz - dz * plan.tx) <= BRIDGE_ASH.deckHalfWidth &&
     (!Number.isFinite(here.y) || here.y >= scablandsSurfaceHeightAt(here.x, here.z) - 1.5);
 }
-export function night1Recovery(step, state) {
+export function night1Recovery(step, state, here) {
+  if (here) {
+    const progress = p => (p.x - step.bridgeCentre.x) * step.bridgeAsh.tx + (p.z - step.bridgeCentre.z) * step.bridgeAsh.tz;
+    let index = 0;
+    while (index < step.path.length && progress(at(step.path[index])) <= progress(here)) index++;
+    state = {index};
+  }
   const p = at(step.path[Math.max(0, (state.index ?? 0) - 1)] ?? step.bridgeStart);
   // Recover at the last marker, facing forward through the crossing.
   return {...((state.index ?? 0) > 0 ? p : step.bridgeStart), heading: Math.atan2(step.bridgeAsh.tx, step.bridgeAsh.tz)};

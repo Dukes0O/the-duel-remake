@@ -78,7 +78,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const riders = Array.from({length: 4}, (_, i) => ({id: 'night-1-rider-' + i, renderCar: 'dusthawk_rally', health: 100,
     start: place('night-1-rider-post-' + i, {x: exit.x + 15 + i * 10, z: exit.z + (i % 2 ? -12 : 12)}), scoopAmbush: false}));
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz},
-    bridgeStart: entry, waitingActors: riders.slice(0, 2), barriers: [...banks, ...rails], rails,
+    bridgeStart: entry, waitingActors: riders.slice(0, 2), barriers: banks, rails,
     lentWeapon: 'flamethrower'};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
     dotFriend, steps: [

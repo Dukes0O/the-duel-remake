@@ -1,4 +1,5 @@
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
+import {onNight1Bridge} from './jobs/night-1-rule.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -210,7 +211,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
     next.line = step.what;
     if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
-    if (job.stepState.offBridge) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
+    const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
+    const fell = finitePoint(here) && Math.hypot(here.x - crossing.bridgeCentre.x, here.z - crossing.bridgeCentre.z) < 180 &&
+      !onNight1Bridge(crossing, here);
+    if (job.stepState.offBridge || fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
     if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
   const chapter = worldJob?.night2;

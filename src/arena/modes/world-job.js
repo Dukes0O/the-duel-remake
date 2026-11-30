@@ -486,6 +486,10 @@ export function initializeWorldJob(duel, definition) {
     worldJob.night1 = createNight1(definition);
     worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
     worldJob.solidGrid.setBrandLamps([NIGHT_1_SITES.lamp]);
+    const crossing = definition.steps.find(step => step.id === 'cross-bridge');
+    worldJob.solidGrid.setOpenSolids('night-1-bridge', crossing.rails.map(rail => ({
+      id: rail.id, kind: 'barricade', x: rail.position.x, z: rail.position.z, base: rail.position.y,
+      halfX: rail.halfWidth, halfZ: rail.halfDepth, height: rail.height, heading: rail.heading, verticalClearance: true})));
     enterNight1(worldJob);
   }
   if (definition.id === NIGHT_2_ID) {
@@ -1836,8 +1840,10 @@ function placeNight1Car(duel, place, armour) {
 
 export function recoverNight1Bridge(duel) {
   const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
-  if (!world?.night1 || !step?.bridge || state.onFoot || state.paused || state.status !== 'racing') return false;
-  placeNight1Car(duel, night1Recovery(step, world.job.stepState));
+  if (!world?.night1 || step?.kind !== 'night-1-drive' || state.onFoot || state.paused || state.status !== 'racing') return false;
+  const crossing = world.job.steps.find(step => step.id === 'cross-bridge'), car = position(duel, state);
+  if (Math.hypot(car.x - crossing.bridgeCentre.x, car.z - crossing.bridgeCentre.z) > 180) return false;
+  placeNight1Car(duel, night1Recovery(step.bridge ? step : crossing, world.job.stepState, step.bridge ? null : car));
   world.lastKmh = 0;
   world.riderHitKmh = world.riderContactShedKmh = 0;
   world.carContacts = [];
