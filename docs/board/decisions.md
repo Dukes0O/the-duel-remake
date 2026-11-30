@@ -1841,3 +1841,6 @@ Kyle: "go ahead with the first four audit changes".
 - **29 November 2026. Story talk looks like the wasteland.** Shown four drafts of dialogue boxes, Kyle: "I pick option A,
   the riveted tin plate for regular talking and I pick option C, the salvaged radio set for over the radio." Card
   STORY-TALK-LOOK; portraits are a later card. To reverse: Kyle says so.
+- **29 November 2026. Night 1 is built, and the Preview starts at the story.** Told that Night 1 of Five Cold Nights was
+  written but never built, and that a fresh Preview player must find the hidden gate before the story shows, Kyle: "Yes,
+  both." Cards STORY-NIGHT-1 and PREVIEW-STORY-START. To reverse: Kyle says so.
