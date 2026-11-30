@@ -69,6 +69,10 @@ potential of what the reward is. They wouldn't all be opening up at once either.
   player does everything (the scout only points at places worth a look), and inside the wall is an open, living town with
   real freedom, designed as systems that make many stories, a feature of many cards. Fable designs it at high effort in its
   own session; the Director designs the mission board.
+- Kyle, then: "the over the top moment should really be that the boring machine or a vehicle could end up driving around
+  the adversary's yard creating massive havoc. Maybe able to bore through the side wall and smash up and collapse
+  buildings." And: "this is better, the idea gets proposed by someone and a scout is dispatched. a scout is a scout, not a
+  builder. and the direction you're going with systems not scripts is exactly the right way."
 
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs
