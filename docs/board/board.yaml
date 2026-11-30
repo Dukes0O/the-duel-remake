@@ -1056,6 +1056,18 @@ tasks:
     locks: ["raiders"]
     details: "docs/board/cards/RACE-RAIDERS-DOWN.md"
 
+  - id: IRON-LINE-LOOK-4
+    title: "The Iron Line, round 4: the buttresses in concrete, not black, and the portal block weathered"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: ["HOME-GROUND-13B"]
+    locks: ["iron-line"]
+    flag: "iron-line"
+    details: "docs/board/cards/IRON-LINE-LOOK-4.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
