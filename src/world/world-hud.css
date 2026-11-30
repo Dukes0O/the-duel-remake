@@ -105,3 +105,19 @@
 .world-hud-ember-dots[hidden] {display:none;}
 
 .world-hud-ember-dots .is-grey {color:#54534f; text-shadow:none;}
+
+/* Carried scraps share the board's materials. Words sit on a clean face, wear on the rim. */
+.mission-pocket {position:absolute;top:8px;left:50%;transform:translateX(-50%);width:min(720px,55vw);display:flex;gap:9px;align-items:stretch;text-shadow:none;color:#25251f;font:14px/1.3 'Special Elite','Courier New',monospace}
+.mission-pocket-label {position:absolute;top:100%;left:0;margin-top:3px;padding:2px 6px;background:#252a2be8;color:#ded7c2;font:10px/1.3 monospace;text-transform:uppercase;letter-spacing:.1em}
+.mission-pocket-note {position:relative;flex:1;min-width:0;padding:6px 12px;border:1px solid #6b6250;background:linear-gradient(94deg,transparent 48%,#57442b20 49%,#fff2 50%,transparent 51%),#d4c6a6;box-shadow:2px 3px 0 #12171680;transform:rotate(-.6deg)}
+.mission-pocket-note::before {content:'';position:absolute;top:-1px;right:15px;width:5px;height:8px;background:#544b38;clip-path:polygon(0 0,100% 0,60% 100%,30% 65%)}
+.mission-pocket-note.stock-1 {background-color:#ccb18a;transform:rotate(.7deg)}
+.mission-pocket-note.stock-2 {background-color:#c7bea1;border:3px double #756c4e}
+.mission-pocket-note.stock-3 {background-color:#bfc3c1;border-color:#686e6e}
+.mission-pocket-note strong {display:block}
+.mission-pocket-note strong {font-size:14px;line-height:1.3}
+.mission-danger {display:flex;gap:3px;margin-top:5px;color:#812f26}
+.mission-danger svg {width:12px;height:13px}
+.has-mission-pocket .world-hud-line {top:20px;left:18px;transform:none;max-width:calc((100vw - min(720px,55vw)) / 2 - 60px);padding:7px 10px;text-align:left;font-size:13px}
+.world-map-open .mission-pocket {display:none}
+@media(max-width:1100px) {.mission-pocket {gap:5px}.mission-pocket-note {padding:6px}.mission-pocket-note strong {font-size:12px}}

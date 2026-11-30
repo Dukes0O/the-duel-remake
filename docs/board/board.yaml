@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: MISSION-BOARD-LOOK
-    title: "The mission board drawn: riveted tin on posts under a lamp, notes of paper, card and sacking, the loose note in the wind"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["mission-board"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-LOOK.md"
-
   - id: NIGHT-1-DRIVE-FIX
     title: "Night 1 from drive 6: the button starts it, the bridge is crossable, Start again retries, steady answers, a fair Wash"
     owner: "codex"
