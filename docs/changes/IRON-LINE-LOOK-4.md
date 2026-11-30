@@ -1,0 +1,14 @@
+# IRON-LINE-LOOK-4
+- Lake buttresses share wall concrete; outward normals were sound, but the dark photo multiplied their finish.
+- Portal photo removed; shallow shared pours, aligned runoff, damp feet and gate rust replace its pale patch and tall steps.
+- Dam outline, bore and broken-leaf clearance kept; no assets, saves, pay or released behaviour changed (`iron-line` remains dev).
+- Sheet: `docs/board/looks/iron-line/round-4.jpg` (497,980 B); review note beside it. Portal still smoother than the dam.
+- Validation on `11a13da01` plus review/board docs: 12 required suites passed (213 s); production build passed.
+- Required filters: core, test-replays, test-combat-replays, test-world-composition, test-iron-line-scene, test-iron-line, test-scablands-scene, test-blender-output, test-review-evidence, test-repo-hygiene; jobs 2.
+- Browser: look-iron-line passed, 10 Performance captures, memory-only saves, zero warnings/errors; no frame check.
+- Board: 562 checks passed. Independent code review passed through the final upper-pour blend in `11a13da01`.
+- Assertions: none changed or loosened; added look check for seven buttresses sharing the wall material. No signatures regenerated.
+- Fingerprints unchanged: 306 race checks (34 cases), 12 combat checks (4 encounters), 65 world checks (32 events).
+- Sound: no new game event or cue. Lessons added to `docs/ART_LINE.md`; Claude's art verdict pending.
+- Cleanup pending: Windows denied recycling `.evidence`, `.qa-dist`, `dist`; Explorer fallback blocked by locked desktop.
+- **Removed:** portal/pier photo multiplication, portal photo UV work, 14 tall steps replaced by 28 shallow pours; diagnostic scenario code removed.
