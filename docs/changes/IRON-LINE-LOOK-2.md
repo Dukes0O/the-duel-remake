@@ -1,0 +1,14 @@
+# IRON-LINE-LOOK-2 — 29 November 2026
+- Added upstream concrete pours, runoff and cracks; crest rail; steel gate fabrication and shared broken poses.
+- Regraded/faded the Salt Road's loop crossing; hid overlay canvases and waited for settled day/dusk light.
+- Kept approved model assets; learned that the lake camera sees the unphotographed back, recorded in ART_LINE.
+- Checked source: `aebf04c46` plus this card's working tree; integration brought forward without conflicts.
+- Rule 23: requested core/replay/combat/world/iron-line/scablands/hygiene filters, `--jobs 2`: 10 suites passed (257.88 s).
+- Core: 804 checks; race replays: 306; combat: 12; world composition: 65. All existing fingerprints unchanged.
+- `npm run build` passed; existing large-chunk and mixed-import warnings. Board: 574 checks passed; diff check clean.
+- `look-iron-line`: 10 Performance captures, memory-only, private port, zero errors/warnings; no frame check.
+- Sheet: `docs/board/looks/iron-line/round-2.jpg` (487,112 bytes); builder review in `round-2.md`; Claude verdict pending.
+- Independent code review: no actionable faults; road refresh/lazy-load/disposal and actual model bounds checked.
+- Changed assertions: none. Sound cues: no new events. Saves/pay and released behaviour unchanged (`iron-line` dev).
+- **Removed:** tiled upstream material, concrete-looking gate surround, rectangular road end and five overlay bars replaced in place; no assets added.
+- Cleanup: own raw evidence, scratch and build output recycled; Cockpit T-123 in review; status refreshed.
