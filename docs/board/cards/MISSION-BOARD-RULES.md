@@ -31,3 +31,7 @@ lane tier, the build and one independent review.
 its design is merged (it waits for Kyle); side work is torn down only when its own offer closes, never by an invented
 deadline; finished chapters and the ledger stay reachable as filed notes outside the six; borrowed vehicles and repeat
 work return to the board after use; the screen router, open-world and world-job hooks, no shared core file.
+
+**30 November 2026, lamp oil** (commit `970bae6bd`): right. Lamp oil belongs to Ships in the Sand, which is not built; no
+note for it until that job exists. The repeat work on the board is the Timber Road, raids, the Milk Run and the borrowed
+vehicles.
