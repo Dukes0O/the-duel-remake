@@ -779,3 +779,12 @@ the game.
 - Check ladder arrivals against the fitted scenery, not only the climb rule. Old floors, doors, vents and mast tips can obstruct a valid landing. Remove the conflicting visible geometry as well as its collision.
 - Derive thin collision cells per mesh. Combining a floor with a rail in one cell can turn the whole gap into an invisible wall. Keep horizontal floor skins out of wall collision.
 - After changing graphics quality in a look, wait for drawing readiness and shader warmup to finish. Animation callbacks continue during compilation while the canvas still shows the previous view; a fixed delay does not prove the picture is current.
+
+### People and landmarks at a shared place (HOME-GROUND-FIX-D, 30 November)
+
+- Give a counter attendant an explicit serving position and the kiosk floor's height. Check the actual loaded person
+  at Performance and High; a position in the middle can put the body behind the fridge or counter.
+- A new view part does not replace old scene props. The first Rail Halt platform stood through the existing radio
+  mast. Put the platform on the free side of the rails and move the signalman's routine with it.
+- Give a small map place one label. The Halt's first added label overprinted Iron Line; replace the old label when
+  the chapter opens, and preserve it when the switch is off.

@@ -450,6 +450,16 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.view.down` | Quiet falling sine gesture |
 | `home.view.up` | Quiet rising sine gesture |
 
+### Drive 6 fixes (HOME-GROUND-FIX-D, behind `home-ground`)
+
+- Open-land talks accept number-key answers and leave walking, turning and the mouse available. Night talks keep their
+  existing controls. The camera stays in its normal walking view above the ground during an open-land talk.
+- The cabinet and all four deed slots stand beyond both boards' F areas for gates on every side. Each slot names its
+  neighbour and the good turn that earns the word. G's building prompts name the selected building.
+- Mrs Vane's cards carry her name. Auntie and Wren speak directly in their own boxes. Auntie only describes an existing
+  clean tap after it is ready. The kiosk uses the merged detailed look at both qualities; its attendant stands forward
+  at the counter, on the kiosk floor. The queue keeps its day, dusk and dark routines.
+
 ### Step 1 as built (HOME-GROUND-1, behind the switch `home-ground`)
 
 - The ground's north-west corner is `LAND.at('tin-town', -100, 100)`; it is 40 m square on a 2 m grid, 52 m from Tin
@@ -697,8 +707,9 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   the first affordable pending request, pays its scrap and, on a seeded one-in-five draw, raises the existing
   people's ledger word. News-board invitations, builders and carters stay at the news board.
   All three requests stay on screen while he stands at the order board, even with no eggs or affordable request.
-- `home-order-rule.js` uses the world seed, slot and saved fill time. Produce is weighted above scrap once hens or
-  watered beds can make it; quantities fit within two days of output. The Marans unlock dark eggs. Step 7's good
+- `home-order-rule.js` uses the world seed, slot and saved fill time. Requests ask for produce and pay scrap; they
+  never ask for scrap. Quantities fit within two days of output, or ask for one egg while the first hens are due.
+  Opening the board replaces an older scrap request with produce. The Marans unlock dark eggs. Step 7's good
   storyline endings and marks admit its people; a person with a bad ending cannot ask. Each person holds one slot.
 - Version 12 adds `orders: [{from, wants, count, pays, word}]` and three matching `filled` timestamps (null while
   pending). Empty orders mean the enabled outing has not posted them yet. Filled requests wait 3,600 real seconds,
@@ -859,7 +870,7 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 
 ### Step 12 as built (HOME-GROUND-12, behind `home-ground`)
 
-- The sitting after the second letter brings the Tollkeeper, his cabinet on a hand truck and four labelled deed slots. North is Tin Town, west is Deck Town, south is the Glasshouse and east is open waste. A full order board averaged 40.373 scrap across seeds 1 to 1,000 with two Tin Town Browns and no planted beds; her 120-scrap bid is about three such boards. F at a slot reads its hints or buys that side; no menu spends scrap.
+- The sitting after the second letter brings the Tollkeeper, his cabinet on a hand truck and four labelled deed slots. North is Tin Town, west is Deck Town, south is the Glasshouse and east is open waste. A produce-only order board averages 39.16 scrap across seeds 1 to 1,000 with two Tin Town Browns and no planted beds; her 120-scrap bid is about three such boards. F at a slot reads its hints or buys that side; no menu spends scrap.
 - Auntie's Filter House plan, Imre's earlier favour and the resident growers supply their word. Without the earlier favour, ten twenty-litre cans from the home tank earn Imre's word at his usual post. A crate of six portions of one green or power food earns Marigold's word where her routine puts her. Both gifts use existing stores and people.
 - One bid runs at a time, expires at its starting sitting plus two, and is followed by the next unsettled side. Her price is 120 scrap and an outbid costs 121. Open waste costs her price of 120, whether or not she has bid. A lost side refuses further growing; on the current gate side, every filled order banks one scrap less, never below zero. A gate moved onto an unfinished north or west strip keeps its own side for the toll. Existing ground and goods stay owned.
 - Read the three hints at the cabinet, then press F at each seeded stone, on foot or stopped in a vehicle. Saved stone positions stay fixed when the fence grows. All lie within sixty metres of the fence when placed. Only the three walked stones unlock that side's growing strips. Leaning posts, a short rise and a Do Not Dig Here sign mark the hints on the ground.
@@ -868,8 +879,13 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 
 ### Step 13 as built (HOME-GROUND-13, behind `home-ground` and `iron-line`)
 
-- Clean Filter House water opens Auntie Solder's full invitation at the news board. Pim lives at the merged Rail Halt. Tuesday uses the approved wildlife camp-dog model; the rule moves her slowly to each switch and the renderer only reads her pose.
-- Pim needs one night the player logs with F after waiting at the Halt in the dark, plus two later sittings by an assigned resident. A grower assignment sends an actual grower. The seeded Mule runs three nights in five. Leaving it alone keeps the train running, its water flowing and both stopping ways open; Pim reports again every three sittings.
+- Clean Filter House water opens Auntie Solder's full invitation at the news board. The prompt names that invitation
+  while F opens it. Pim lives at the merged Rail Halt, named on both maps, with an east-side platform, signal post and hut clear of the existing radio mast. Its name replaces the old Iron Line
+  label when the chapter opens, so the names cannot overprint. Pim paces on the platform and sits at its bench. Tuesday uses the approved wildlife camp-dog model; the rule moves her slowly to each switch and the renderer only reads her pose.
+- Pim needs one night the player logs with F after waiting at the Halt in the dark, plus two later sittings by an assigned resident.
+  His daytime answers offer `Wait for dark` and sending an available resident separately. Waiting advances this sitting's
+  day and home clocks to dark, growing and completing work over the same interval once. It uses `home.pim.whistle`.
+  Pim stops offering an assigned resident again. A grower assignment sends an actual grower. The seeded Mule runs three nights in five. Leaving it alone keeps the train running, its water flowing and both stopping ways open; Pim reports again every three sittings.
 - A flatbed carries 300 kilograms of rods from Tin Town to the Halt. Rook and Wren use their shared builder slot for one real hour, including time away. On a Mule night, F starts the existing `onfoot` switch job. The existing `rescue` step collects Jax, then Pell, then brings both to the Halt. The alternative is F beside Odessa: her barricade breaks after dark, the dropped wagon still opens, and the watched line adds one guard for part two through `muleExtraGuards(home)`.
 - Drive Pell to a spare finished hut and press F to give him a desk, or drive him to Auntie and press F there. His home desk uses the resident routines and two sittings. It reveals the next unsettled bid and changes every active 120-scrap bid to an outbid of 101. An unbid open-waste deed still costs 120. Pell in Tin Town marks the Dry Dam rail gate immediately and on reopening; part two reads `mule.pell` and the ledger mark. Jax joins through the existing crew admission on settlement, preserving the selected crew and earlier unlocks.
 - Home version 21 adds only `mule`: opening, log nights and assignment, rods and points, stopping choice, rescue progress and Pell's destination and books. Older versions load unchanged and upgrade after the existing verified career backup. Marks are `iron/logged`, `iron/points`, `iron/told-tin-town`, `iron/wagon-freed`, `iron/pell-desk` and `iron/pell-tin-town`. No shared core file changed; `world-job.js` only passes the Iron Line switch and Jax's known status.
