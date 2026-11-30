@@ -3,6 +3,7 @@ import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {BUILDINGS} from './content/buildings.js';
 
 export function pointInBuilding(row, offset = [0, 0], land = LAND) {
+  if (row.origin) return {x: row.origin.x + row.at[0] + offset[0], z: row.origin.z + row.at[1] + offset[1]};
   return land.at(row.place, row.at[0] + offset[0], row.at[1] + offset[1]);
 }
 
@@ -21,8 +22,8 @@ export function roomAt(point, rows = BUILDINGS) {
     if (Math.abs(point.x - centre.x) >= row.size[0] / 2 - .08 ||
         Math.abs(point.z - centre.z) >= row.size[1] / 2 - .08) return false;
     if (Number.isFinite(point.y)) {
-      const floor = scablandsSurfaceHeightAt(centre.x, centre.z);
-      if (point.y < floor - .6 || point.y >= floor + row.size[2]) return false;
+      const floor = row.floor ?? scablandsSurfaceHeightAt(centre.x, centre.z);
+      if (point.y < floor + (row.cellar ?? 0) - .6 || point.y >= floor + row.size[2]) return false;
     }
     return true;
   }) ?? null;
@@ -36,6 +37,7 @@ export function inBay(row, car) {
 
 // The drawing and collision grid share the dimensions, including both jambs.
 export function buildingWalls(row) {
+  if (row.ways) return openingWalls(row);
   const [width, depth, height] = row.size;
   const sides = [['north', width, -1, false], ['south', width, 1, false],
     ['west', depth, -1, true], ['east', depth, 1, true]];
@@ -51,4 +53,33 @@ export function buildingWalls(row) {
     const jamb = (length - row.door.width) / 2, middle = (length + row.door.width) / 4;
     return [panel(side + '-left', -middle, jamb), panel(side + '-right', middle, jamb)];
   });
+}
+
+// Multiple real openings use the same wall boxes as the older service sheds. Each
+// sill and lintel has a height as well as a footprint, shared by drawing and collision.
+function openingWalls(row) {
+  const [width, depth, height] = row.size;
+  const walls = [];
+  for (const [side, length, edge, across] of [
+    ['north', width, -depth / 2, false], ['south', width, depth / 2, false],
+    ['west', depth, -width / 2, true], ['east', depth, width / 2, true],
+  ]) {
+    const panel = (id, from, to, bottom, top) => {
+      if (to - from < .001 || top - bottom < .001) return;
+      walls.push({id: row.id + '/' + side + '/' + id, side, kind: 'wall', shape: 'box',
+        ...pointInBuilding(row, across ? [edge, (from + to) / 2] : [(from + to) / 2, edge]),
+        halfX: across ? .08 : (to - from) / 2, halfZ: across ? (to - from) / 2 : .08,
+        base: row.floor + bottom, height: top - bottom - .015, heading: 0, exactCarCorners: true, verticalClearance: true});
+    };
+    let cursor = -length / 2;
+    for (const way of row.ways.filter(way => way.side === side).sort((a, b) => a.offset - b.offset)) {
+      const a = way.offset - way.width / 2, b = way.offset + way.width / 2;
+      panel(way.id + '-jamb', cursor, a, 0, height);
+      panel(way.id + '-sill', a, b, 0, Math.max(0, way.bottom - .025));
+      panel(way.id + '-lintel', a, b, way.top, height);
+      cursor = b;
+    }
+    panel('end', cursor, length / 2, 0, height);
+  }
+  return walls;
 }

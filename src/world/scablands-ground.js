@@ -128,14 +128,16 @@ export function setScablandsSiteInteriors(site,interiors){siteInteriors.set(site
 export function getScablandsSiteInteriors(){return siteInteriors.get(scablandsGroundEdit.siteGround)??[];}
 
 export function scablandsInteriorAt(x,z,feet,radius=0){
-  return pipeInteriorAt(siteInteriors.get(scablandsGroundEdit.siteGround),x,z,feet,scablandsSurfaceHeightAt,radius);
+  return pipeInteriorAt(siteInteriors.get(scablandsGroundEdit.siteGround),x,z,feet,scablandsSurfaceHeightAt,radius)
+    ?? scablandsGroundEdit.siteGround?.wallTown?.interiorAt(x,z,feet,radius) ?? null;
 }
 
 export function scablandsActorHeightAt(x,z,actorHeight){
   const interior=scablandsInteriorAt(x,z,actorHeight);
   if(interior)return interior.floor;
   const count=scablandsFloorsAt(x,z,floorScratch);
-  return selectScablandsFloor(floorScratch,count,actorHeight);
+  const surface=selectScablandsFloor(floorScratch,count,actorHeight);
+  return scablandsGroundEdit.siteGround?.wallTown?.floorAt(x,z,actorHeight,surface) ?? surface;
 }
 
 // Only an actor already below the underside meets it from below. An actor

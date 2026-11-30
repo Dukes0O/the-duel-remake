@@ -1,11 +1,12 @@
 // The one declaration of a site's terrain. Placement comes from the same seeded site table as discovery.
 import {createGroundEdit, CHUNK_METRES} from '../ground-edit.js';
-import {scablandsGroundEdit, scablandsSurfaceHeightAt, setScablandsSiteInteriors} from '../scablands-ground.js';
+import {scablandsGroundEdit, scablandsNaturalHeightAt, scablandsSurfaceHeightAt, setScablandsSiteInteriors} from '../scablands-ground.js';
 import {sitePosition} from './site-rule.js';
 import {ratsNestGround, RATS_NEST_LAYOUT} from './looks/rats-nest-look.js';
 import {groundPoint} from './home-rule.js';
 import {HOME_DIG} from './content/home-ground.js';
 import {openHomeDitches} from './content/home-filter.js';
+import {createWallTown} from './wall-town-ground.js';
 
 const SITE_GROUND = {
   'rats-nest': {radius: RATS_NEST_LAYOUT.radius, depthAt: ratsNestGround},
@@ -28,10 +29,14 @@ export function keepSiteGroundForResults(duel) {
 
 // Author the metre samples once per outing. A sample on a west or north border also
 // belongs to the mesh on the other side of that border (its last row of vertices).
-export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
+export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND), {underTheWall = false} = {}) {
   const cuts = createGroundEdit({region: {editable: true}, naturalHeight: () => 0});
+  const wallTown = underTheWall && ids.includes('rats-nest')
+    ? createWallTown(sitePosition('rats-nest', landSeed), scablandsNaturalHeightAt) : null;
   for (const id of ids) {
-    const shape = SITE_GROUND[id];
+    const original = SITE_GROUND[id];
+    const shape = wallTown && id === 'rats-nest' ? {radius: 190,
+      depthAt: (x, z) => Math.max(original.depthAt(x, z), wallTown.depthAt(x, z))} : original;
     if (!shape) continue;
     const at = sitePosition(id, landSeed);
     for (let z = Math.ceil(at.z - shape.radius); z <= at.z + shape.radius; z++) {
@@ -47,7 +52,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
   }
   const ground = scablandsGroundEdit;
   const previous = ground.siteGround;
-  let site = cuts.chunkCount ? cuts : null;
+  let site = cuts.chunkCount ? (wallTown ? Object.freeze({...cuts, wallTown}) : cuts) : null;
   if (!site) return () => {};
   ground.setSiteGround(site);
   if (ids.includes('rats-nest')) {
@@ -57,7 +62,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
       floor: scablandsSurfaceHeightAt(at.x + spots['drain-in'].x, at.z + drain.z) - .04,
       from: {x: at.x + drain.from - .45, z: at.z + drain.z},
       to: {x: at.x + drain.to + .45, z: at.z + drain.z},
-      approach: [drain.from - .45 - spots['drain-in'].x, spots['drain-out'].x - drain.to - .45]}]);
+      approach: [drain.from - .45 - spots['drain-in'].x, spots['drain-out'].x - drain.to - .45]}, ...(wallTown?.pipes ?? [])]);
   }
   const baseCuts = cuts.toSave();
   let homeKey = '', ended = false;
@@ -67,6 +72,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
     releases.get(site)?.();
     releases.delete(site);
   };
+  if (wallTown) release.wallTown = wallTown;
   // The home rules own these cells. This adapter projects them into the same sparse ground layer that the Dig draws.
   // Replacing the layer notifies the existing scene to rebuild its edited chunks and sink the coarse underlay.
   release.updateHome = home => {
@@ -95,7 +101,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
     const homeDitches = openHomeDitches(home).map(row => ({...groundPoint(row.i,row.j),size:2}));
     // The metre samples still select/rebuild the edited chunks. Inside a home ditch the floor is a full
     // 1.5 m down, with a sharp bank; its own drawing supplies the walls and floor between those samples.
-    site = Object.freeze({...next, homeDitches,
+    site = Object.freeze({...next, homeDitches, ...(wallTown ? {wallTown} : {}),
       heightAt(x,z) {
         return homeDitches.some(row => x > row.x && x < row.x+row.size && z > row.z && z < row.z+row.size)
           ? -HOME_DIG.depth : next.heightAt(x,z);
@@ -107,7 +113,7 @@ export function installSiteGround(landSeed, ids = Object.keys(SITE_GROUND)) {
       setScablandsSiteInteriors(site, [{id: 'rats-nest/drain', inner: drain.inner,
         floor: scablandsSurfaceHeightAt(at.x + spots['drain-in'].x, at.z + drain.z) - .04,
         from: {x: at.x + drain.from - .45, z: at.z + drain.z}, to: {x: at.x + drain.to + .45, z: at.z + drain.z},
-        approach: [drain.from - .45 - spots['drain-in'].x, spots['drain-out'].x - drain.to - .45]}]);
+        approach: [drain.from - .45 - spots['drain-in'].x, spots['drain-out'].x - drain.to - .45]}, ...(wallTown?.pipes ?? [])]);
     }
     releases.set(site, restore);
   };

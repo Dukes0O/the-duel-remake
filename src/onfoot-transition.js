@@ -1,4 +1,5 @@
 import {homeFootPlatforms, powerStrength} from './world/open/home-rule.js';
+import {wallTownClimb} from './world/open/wall-town-ground.js';
 import {scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {combatArmorEnabled, completeCombatRecovery} from './combat-armor.js';
 import {createFighter, damageFighter, FIGHTER_STEP_SECONDS,
@@ -179,6 +180,16 @@ export function stepFootTransition(duel, dt) {
 
   if (state.onFoot) {
     stepFighterInFixedTime(duel, dt);
+    const climb = held && !transition.needsRelease && !state.fighter.knockedDown
+      ? wallTownClimb(state.arena?.worldJob?.wallTown, state.fighter) : null;
+    if (climb) {
+      const p = climb.position, pose = duel.course.nearest(p.x, p.z);
+      Object.assign(state.fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});
+      transition.needsRelease = true;
+      transition.heldSeconds = 0;
+      duel.emit({arenaTell: {id: 'deck-climb', targetId: 'player', seconds: 0, cue: climb.cue, position: {...p}}});
+      return true;
+    }
     const home = state.arena?.worldJob?.open?.parts.home;
     if (home?.tower || home?.ladderAvailable) { transition.heldSeconds = 0; return true; }
     // One press of F climbs onto the stopped tanker; it wins over getting

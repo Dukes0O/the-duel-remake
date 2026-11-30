@@ -5,4 +5,4 @@
 - Integration hooks needed: site-ground and site-view; building-rule's shared room/wall kit; world-job's existing site install and open view; Scablands' existing site interior support; the foot input adapter for the existing climb interaction. Keep these additions conditional on both switches. No save or pay changes. These are the named systems the card asks to reuse.
 - A ladder or rope uses the existing on-foot F climb convention and `vehicle.landing` cue. Walking through an opening uses the existing `open.door` cue. There is no new sound asset or town rule.
 
-Proceeding with these picks under the lane instruction; Claude reviews them with the ground.
+The measured drain, folded stair and roof access were refined through the production foot-mover checks; final positions and heights are on the card. Proceeding with these picks under the lane instruction; Claude reviews them with the ground.

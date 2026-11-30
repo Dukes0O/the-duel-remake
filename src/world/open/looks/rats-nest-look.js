@@ -594,7 +594,7 @@ function tyreSmoke(index, wind, night) {
 
 // ---- Drawing: the site --------------------------------------------------------------------------------------------------------
 /** The Rats' Nest as a `THREE.Group` in the site's metres. `heightAt(x, z)` gives the ground under each thing (the land less `ratsNestGround`). */
-export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts}={}){
+export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts, underTheWall=false}={}){
   if(!RATS_NEST_STAGES.includes(stage))throw new RangeError(`The Rats' Nest has no stage called ${JSON.stringify(stage)}.`);
   PALETTE??=makePalette();
   const L=RATS_NEST_LAYOUT,night=stage==='night',ground=heightAt??((x,z)=>-ratsNestGround(x,z));
@@ -654,7 +654,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     side(sx,CUT.halfZ,-sx,CUT.halfZ,0,1);turn(-sx,sz,Math.PI/2);side(-CUT.halfX,sz,-CUT.halfX,-sz,-1,0);turn(-sx,-sz,Math.PI);
   }
   const WALL_ROWS=[[.04,.02,.04],[.35,.22,0],[.9,.34,0],[1.5,.6,0],[2.1,.36,0],[2.7,.24,0],[3.3,.52,0],[3.9,.46,0],[4.5,.4,0],[5.1,.46,.12],[5.9,.36,.4],[7.2,0,.04]];
-  wallStrip(rimPoints.map(rim=>ratsNestGround(rim.x-rim.nx*.3,rim.z-rim.nz*.3)>CUT.depth*.45?null:
+  wallStrip(rimPoints.map(rim=>(underTheWall && rim.x > 10 && Math.abs(rim.z + 16) < 4) || ratsNestGround(rim.x-rim.nx*.3,rim.z-rim.nz*.3)>CUT.depth*.45?null:
     WALL_ROWS.map(([inward,push,lift])=>({x:rim.x-rim.nx*inward,z:rim.z-rim.nz*inward,nx:-rim.nx,nz:-rim.nz,push,lift}))),true);
   // The two sides of the road's ramp, and the two sides of the gully.
   for(const side of [-1,1]){
@@ -897,7 +897,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
 
   // Sump's shack. In its own metres its front is +z: walls of odd sheets on a frame of poles that stand above the roof line, a roof
   // that falls to the back, held down with tyres, a stovepipe, a plank door that hangs open, a porch, and a ladder to the roof.
-  on(L.shack.x,L.shack.z,L.shack.heading,()=>{
+  if (!underTheWall) on(L.shack.x,L.shack.z,L.shack.heading,()=>{
     const random=mulberry(0x50b9),between=(low,high)=>low+(high-low)*random(),w=L.shack.wide/2,d=L.shack.deep/2,front=2.95,back=2.35,porch=L.shack.porch;
     const top=z=>back+(front-back)*(z+d)/(2*d);
     for(const [x,z] of [[-w,-d],[w,-d],[-w,d],[w,d],[0,d],[0,-d]])tube('frame',[x+between(-.04,.04),-.3,z],[x+between(-.1,.1),top(z)+between(.15,.7),z+between(-.06,.06)],.05,z>0?P.tube:P.timber[1],5);

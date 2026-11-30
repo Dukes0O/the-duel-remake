@@ -64,6 +64,7 @@ import {BURNED_SCOUT} from '../../world/open/content/burned-scout.js';
 import {BURNED_PEN} from '../../world/open/content/burned-pen.js';
 import {abandonOpenMission} from '../../world/open/parts/missions.js';
 import {installSiteGround} from '../../world/open/site-ground.js';
+import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {sitePosition} from '../../world/open/site-rule.js';
 import {SITES as OPEN_SITES} from '../../world/open/register.js';
@@ -406,8 +407,14 @@ export function initializeWorldJob(duel, definition) {
   setScablandsDeckTown(shipsEnabled);
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
-    const release = installSiteGround(definition.open.world.open.landSeed);
+    const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
     endSiteGround.set(worldJob, release);
+    if (release.wallTown) {
+      worldJob.wallTown = release.wallTown;
+      const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+      grid.replacedSiteSolids = release.wallTown.replacedSolids;
+      grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
+    }
     if (duel.featureFlags?.enabled('home-ground') === true) {
       worldJob.updateHomeGround = release.updateHome;
       worldJob.updateHomeGround?.(definition.open.world.open.home);
@@ -2393,7 +2400,7 @@ export function stepWorldJob(duel, dt) {
       missionBoard: duel.featureFlags?.enabled('mission-board') === true,
       openRoam, peopleGrid: openRoam ? worldJob.solidGrid : undefined,
       campSiteState: worldJob.open.parts.sites,
-      serviceSheds: worldJob.serviceSheds,
+      serviceSheds: worldJob.serviceSheds, wallTown: worldJob.wallTown,
       car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt},
       fieldPatched: worldJob.fieldPatched,
       people: worldJob.storyPeople, playerName: worldJob.definition.open.playerName, marketSiteState: worldJob.open.parts.sites,
@@ -2415,7 +2422,8 @@ export function stepWorldJob(duel, dt) {
     worldJob.ashHit = false;
     const clearings = openStep.open.parts.sites?.clearings;
     if (clearings !== worldJob.open.parts.sites?.clearings)
-      (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = clearings;
+      (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = worldJob.wallTown
+        ? [...(clearings ?? []), worldJob.wallTown.clearing] : clearings;
     worldJob.open = openStep.open;
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;

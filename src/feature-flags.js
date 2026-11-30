@@ -102,6 +102,7 @@ export const FEATURE_STATES = Object.freeze({
   'warlord-nine': 'on',
   // HOME-GROUND-1: the player's own ground beside Tin Town, fenced by hand in the open Scablands (docs/HOME_GROUND.md).
   'home-ground': 'dev',
+  'under-the-wall': 'dev', // Ratchet's ground; also requires home-ground.
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 

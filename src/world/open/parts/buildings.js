@@ -125,7 +125,7 @@ export const buildingsPart = {
       state.wallsPlaced = true;
     }
     const feet = view.onFoot ? view.fighter?.position ?? view.player?.position : null;
-    const row = roomAt(feet);
+    const row = roomAt(feet) ?? view.wallTown?.roomAt(feet);
     state.inside = row?.id ?? null;
     if (state.inside !== previous.inside) requests.push(cue('open.door'));
     gatherDirt(state, world, view, dt, choices);
