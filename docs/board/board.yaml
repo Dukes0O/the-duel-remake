@@ -1066,18 +1066,6 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-FIX-D.md"
 
-  - id: QA-CONFLICT-MARKERS
-    title: "Committed conflict markers: repair the town textures' credits and make the hygiene check catch them"
-    owner: "codex"
-    model: "sol"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["hygiene"]
-    details: "docs/board/cards/QA-CONFLICT-MARKERS.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

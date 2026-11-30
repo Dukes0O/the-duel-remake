@@ -1936,3 +1936,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge RACE-RAIDERS-FLY (Codex Astra, laptop lane): raiders run down or blown up fly far, some into fireworks, in races and across the story (Kyle, 29 November)
 - Janitor MISSION-BOARD-LOOK, 30 November 2026: audited this lane; no existing assets or branches removed. Recycled its raw evidence, QA bundle and build. One 387,303-byte sheet retained; no runtime binary added. Build was 773,271,238 bytes against the advisory 250 MB target; targets unchanged. STATUS lists sizes and idle branches.
 - Merge MISSION-BOARD-LOOK (Codex Astra, laptop lane, rule 23): the mission board drawn in Tin Town (round-1.jpg passes)
+- Merge QA-CONFLICT-MARKERS (Codex, laptop lane): the town textures' credits repaired and the hygiene check catches committed conflict markers
