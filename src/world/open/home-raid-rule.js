@@ -1,3 +1,4 @@
+import {homeBounds, growthStakes} from './content/home-bounds.js';
 import {vaneRaidExtra} from './home-vane-rule.js';
 import {openHomeDitches} from './content/home-filter.js';
 // HOME-GROUND-4. A raid is outing state, never part of the saved home.
@@ -9,7 +10,7 @@ import {sweepObstacle} from '../../collision.js';
 import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_CELLS, HOME_TOWER, HOME_LOOT, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -29,11 +30,12 @@ export function openHomeSitting(home, seed) {
 
 export function startHomeRaid(home, seed, test, difficulty = 'medium') {
   const rng = makeRng(seed ^ Math.imul(home.raids.won + home.raids.lost + home.raids.sittings + 1, 0x1b873593));
-  const side = rng.int(0, 3), along = rng.int(3, HOME_CELLS - 4);
+  const b = homeBounds(home), side = rng.int(0, 3), h = side === 0 || side === 2;
+  const along = rng.int((h ? b.i0 : b.j0) + 3, (h ? b.i1 : b.j1) - 4);
   const normal = [{x: 0, z: -1}, {x: 1, z: 0}, {x: 0, z: 1}, {x: -1, z: 0}][side];
-  const entry = groundPoint(side === 1 ? HOME_CELLS : side === 3 ? 0 : along + .5,
-    side === 0 ? 0 : side === 2 ? HOME_CELLS : along + .5);
-  const centre = groundCentre(), tune = tuning(difficulty);
+  const entry = groundPoint(side === 1 ? b.i1 : side === 3 ? b.i0 : along + .5,
+    side === 0 ? b.j0 : side === 2 ? b.j1 : along + .5);
+  const centre = groundCentre(home), tune = tuning(difficulty);
   const kinds = test ? ['bike'] : ['bike', 'bike', 'buggy'];
   if (!test && home.rats?.raids > 0) kinds.push('bike');
   if (!test && vaneRaidExtra(home)) kinds.push('bike');
@@ -52,7 +54,7 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
 // One impact, supplied by the rider's approach. A held panel makes it back away before the next impact.
 export function ramHomePanels(home, from, to, speedKmh, kind) {
   if (kind !== 'buggy' || !(speedKmh > R.ramKmh)) return {home, fallen: [], held: []};
-  const touched = home.pieces.filter(piece => {
+  const touched = [...home.pieces, ...growthStakes(home)].filter(piece => {
     if (piece.kind !== 'panel' || piece.down) return false;
     const p = pieceInLand(piece);
     return !!sweepObstacle(from, to, {...p, halfX: p.length / 2, halfZ: .1},
@@ -60,6 +62,9 @@ export function ramHomePanels(home, from, to, speedKmh, kind) {
   });
   const fallen = touched.filter(piece => piece.level !== 2 || (piece.rams ?? 0) >= 2);
   const held = touched.filter(piece => !fallen.includes(piece));
+  const stakes = fallen.filter(p => p.growthStake !== undefined);
+  if (stakes.length) home = {...home, growth: {...home.growth, job: {...home.growth.job,
+    fallen: [...home.growth.job.fallen, ...stakes.map(p => p.growthStake)]}}};
   return {home: touched.length ? {...home, pieces: home.pieces.map(piece => touched.includes(piece) ?
     {...piece, down: fallen.includes(piece), ...(piece.level === 2 ? {rams: (piece.rams ?? 0) + 1} : {})} : piece)} : home, fallen, held};
 }
@@ -72,12 +77,12 @@ function targetOf(raid, rider, home) {
     const dx = p.x - raid.entry.x, dz = p.z - raid.entry.z;
     if (dx * raid.normal.x + dz * raid.normal.z < 0 && Math.abs(dx * raid.normal.z - dz * raid.normal.x) > .25)
       return {x: raid.entry.x - raid.normal.x * 2, z: raid.entry.z - raid.normal.z * 2};
-    if (outsideBy(p.x, p.z) < 3.9) return {x: raid.entry.x + raid.normal.x * 4, z: raid.entry.z + raid.normal.z * 4};
+    if (outsideBy(p.x, p.z, home) < 3.9) return {x: raid.entry.x + raid.normal.x * 4, z: raid.entry.z + raid.normal.z * 4};
     return {x: p.x + raid.normal.x * 100, z: p.z + raid.normal.z * 100};
   }
   if (raid.test) {
     // A square lap keeps the bike outside the fence, including at its corners.
-    const corners = [[-4, -4], [HOME_CELLS + 4, -4], [HOME_CELLS + 4, HOME_CELLS + 4], [-4, HOME_CELLS + 4]];
+    const b = homeBounds(home), corners = [[b.i0 - 4, b.j0 - 4], [b.i1 + 4, b.j0 - 4], [b.i1 + 4, b.j1 + 4], [b.i0 - 4, b.j1 + 4]];
     const [i, j] = corners[rider.corner ?? raid.side];
     return groundPoint(i, j);
   }
@@ -85,7 +90,7 @@ function targetOf(raid, rider, home) {
   const coop = home.builds.find(row => row.kind === 'coop' && row.stage === 4);
   // Hens are at the coop's open front. The buggy stays inside the breach to cover the bikes.
   if (rider.kind === 'buggy') return {x: raid.entry.x - raid.normal.x * 6, z: raid.entry.z - raid.normal.z * 6};
-  return coop ? buildingDoor(coop) : groundCentre();
+  return coop ? buildingDoor(coop) : groundCentre(home);
 }
 
 // Find a short way around the dug cells. Only wheel obstacles enter this route; the ordinary mover still handles
@@ -95,13 +100,13 @@ export function ditchRoute(home, from, to, radius = .85) {
   const clear = (a, b) => !solids.some(solid => sweepObstacle(a, b, solid,
     Math.atan2(b.x - a.x, b.z - a.z), {halfWidth: radius, halfLength: radius}));
   if (!solids.length || clear(from, to)) return [to];
-  const margin = 6, size = HOME_CELLS + margin * 2, key = (i, j) => `${i}/${j}`;
-  const g = toGrid(from.x, from.z), start = {i: Math.max(-margin, Math.min(HOME_CELLS + margin - 1, Math.floor(g.a))),
-    j: Math.max(-margin, Math.min(HOME_CELLS + margin - 1, Math.floor(g.b)))};
+  const b = homeBounds(home), margin = 6, size = (b.i1 - b.i0 + margin * 2) * (b.j1 - b.j0 + margin * 2), key = (i, j) => `${i}/${j}`;
+  const g = toGrid(from.x, from.z), start = {i: Math.max(b.i0 - margin, Math.min(b.i1 + margin - 1, Math.floor(g.a))),
+    j: Math.max(b.j0 - margin, Math.min(b.j1 + margin - 1, Math.floor(g.b)))};
   const point = row => groundPoint(row.i + .5, row.j + .5);
   if (!clear(from, point(start))) return [];
   const queue = [start], visited = new Map([[key(start.i, start.j), null]]);
-  for (let index = 0; index < queue.length && index < size * size; index++) {
+  for (let index = 0; index < queue.length && index < size; index++) {
     const cell = queue[index], at = point(cell);
     if (clear(at, to)) {
       const path = [to];
@@ -117,7 +122,7 @@ export function ditchRoute(home, from, to, radius = .85) {
     }
     for (const [di, dj] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       const next = {i: cell.i + di, j: cell.j + dj}, id = key(next.i, next.j);
-      if (next.i < -margin || next.j < -margin || next.i >= HOME_CELLS + margin || next.j >= HOME_CELLS + margin ||
+      if (next.i < b.i0 - margin || next.j < b.j0 - margin || next.i >= b.i1 + margin || next.j >= b.j1 + margin ||
           visited.has(id) || !clear(at, point(next))) continue;
       visited.set(id, cell); queue.push(next);
     }
@@ -167,13 +172,13 @@ function moveRider(raid, rider, home, dt, view) {
     z: from.z + (to.z - from.z) * Math.max(0, hit.t - .01)} : to;
   const moved = stepMover(from, clipped, {radius, grade: TRUCK_GRADE, grid});
   const covered = gap(from, moved), blocked = covered < travel * .2 ? rider.blocked + dt : 0;
-  const entered = rider.entered || outsideBy(moved.x, moved.z) === 0;
+  const entered = rider.entered || outsideBy(moved.x, moved.z, home) === 0;
   const gaveUp = !entered && blocked >= ratsGiveUpSeconds({giveUpSeconds: tuning(view.difficulty).blockedSeconds,
     easyGiveUpSeconds: tuning(view.difficulty).blockedSeconds}, view.difficulty);
   return {home, rider: {...rider, position: {x: moved.x, z: moved.z}, yaw, entered, blocked,
     ramBack: ram.held.length ? {x: from.x + raid.normal.x * 4, z: from.z + raid.normal.z * 4} : rider.ramBack,
     retreat: rider.retreat || gaveUp, travel: rider.travel + covered,
-    fled: rider.retreat && outsideBy(moved.x, moved.z) >= R.fled},
+    fled: rider.retreat && outsideBy(moved.x, moved.z, home) >= R.fled},
   events: [...(ram.fallen.length || ram.held.length ? [cue(HOME_CUES.raidRam)] : []),
     ...ram.fallen.map(() => cue(HOME_CUES.fenceFall)), ...ram.held.map(() => cue(HOME_CUES.fenceHold))]};
 }
@@ -234,7 +239,7 @@ export function finishHomeRaid(home, raid, outcome, seed) {
 export function stepHomeRaid(home, raid, view, dt, seed) {
   if (!raid || raid.outcome) return {home, raid, events: []};
   const where = view.onFoot ? view.fighter?.position : view.carPosition;
-  if (view.leaving || !where || outsideBy(where.x, where.z) > R.near) return finishHomeRaid(home, raid, 'left', seed);
+  if (view.leaving || !where || outsideBy(where.x, where.z, home) > R.near) return finishHomeRaid(home, raid, 'left', seed);
   const seconds = Math.min(raid.test ? R.testSeconds : R.seconds, raid.seconds + Math.max(0, dt));
   const tune = tuning(view.difficulty);
   const riders = raid.riders.map(row => {
@@ -278,7 +283,7 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
   const allGone = next.riders.every(row => row.health <= 0 || row.fled);
   const timedOut = seconds >= (raid.test ? R.testSeconds : R.seconds);
   if (!allGone && !timedOut) return {home, raid: next, events};
-  const inside = next.riders.some(row => row.health > 0 && !row.fled && outsideBy(row.position.x, row.position.z) === 0);
+  const inside = next.riders.some(row => row.health > 0 && !row.fled && outsideBy(row.position.x, row.position.z, home) === 0);
   const done = finishHomeRaid(home, next, !raid.test && !allGone && inside ? 'lost' : 'won', seed);
   return {...done, events: [...events, ...done.events]};
 }

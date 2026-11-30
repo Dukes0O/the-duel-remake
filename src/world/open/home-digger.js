@@ -1,3 +1,5 @@
+import {growthTarget, scoopGrowth} from './home-grow-rule.js';
+import {GROW_CUES} from './content/home-bounds.js';
 import {vanePlace, vaneSolids, tearVaneKiosk} from './home-vane-rule.js';
 import {vaneStanding} from './content/home-vane.js';
 // The Dig's excavator, working on Home Ground's discrete building and earth jobs.
@@ -14,7 +16,7 @@ import {buildBounds, canBorrowDigger, digCellar, digDitch, digPond, ditchRefusal
   pondRefusal, tearHomeBuild, tearRefusal, toGrid} from './home-rule.js';
 
 const definition = machineDefinition('excavator');
-const kinds = ['tear', 'ditch', 'cellar', 'pond'];
+const kinds = ['tear', 'ditch', 'cellar', 'pond', 'rubble'];
 const cue = name => ({type: 'homeCue', cue: name});
 const within = (at, bounds, pad = 0) => at.a >= bounds.i0 - pad && at.a <= bounds.i1 + pad &&
   at.b >= bounds.j0 - pad && at.b <= bounds.j1 + pad;
@@ -26,6 +28,8 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
   const row = home.builds.find(row => within(grid, buildBounds(row), .3));
   const kiosk = kind === 'tear' && vaneStanding(home) && Math.hypot(tip.x - vanePlace(home).x, tip.z - vanePlace(home).z) <= 1.8;
   let reason = !canBorrowDigger(home) ? 'digLocked' : null;
+  const patch = kind === 'rubble' && growthTarget(home, cell);
+  if (!reason && kind === 'rubble' && !patch) reason = 'growRubbleAim';
   if (!reason && kind === 'tear' && !kiosk) reason = tearRefusal(home, row);
   if (!reason && kind === 'cellar') reason = home.cellar.dug === HOME_DIG.scoops ? 'cellarDone' :
     row?.kind === 'shed' && row.stage === 4 ? null : 'digCellar';
@@ -40,7 +44,7 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
     row.stage >= 2 ? row.kind === 'greenhouse' ? 3.1 : 2.5 : .25) : ground;
   const touches = tip.y <= top + definition.tools.bucket.radiusM && tip.y >= ground - HOME_DIG.depth - .8;
   if (!reason && !touches) reason = tip.y > top + definition.tools.bucket.radiusM ? 'digLower' : 'digAim';
-  return {kind, row, cell, tip, reason, kiosk, key: `${kind}/${row && ['tear', 'cellar'].includes(kind) ? `${row.i}/${row.j}` : `${cell.i}/${cell.j}`}`};
+  return {kind, row, cell, tip, reason, kiosk, patch, key: `${kind}/${row && ['tear', 'cellar'].includes(kind) ? `${row.i}/${row.j}` : `${cell.i}/${cell.j}`}`};
 }
 
 export function stepHomeDigger(previous, home, view, seconds, flock = []) {
@@ -79,17 +83,17 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
   const waiting = state.evacuation && flock.some(hen => within(toGrid(hen.x, hen.z), buildBounds(state.evacuation), .2));
   if (waiting) prompt = HOME_WORDS.digHens;
   else if (full) prompt = HOME_WORDS.digFull;
-  else prompt = (target.reason ? HOME_WORDS[target.reason] : HOME_WORDS[{tear: 'digTear', ditch: 'digDitch', cellar: 'digCellar', pond: 'digPond'}[state.kind]]);
+  else prompt = (target.reason ? HOME_WORDS[target.reason] : HOME_WORDS[{tear: 'digTear', ditch: 'digDitch', cellar: 'digCellar', pond: 'digPond', rubble: 'growRubble'}[state.kind]]);
   const working = keys.Space && !keys.KeyE && !full && !waiting && !target.reason && Math.abs(machine.speedMps) < .01;
   state.seconds = working ? (state.targetKey === target.key ? state.seconds : 0) + seconds : 0;
   state.targetKey = target.key;
   if (state.seconds >= HOME_DIG.seconds) {
-    const cut = target.kiosk ? tearVaneKiosk(home) : state.kind === 'tear' ? tearHomeBuild(home, target.row) : state.kind === 'ditch' ? digDitch(home, target.cell) :
+    const cut = state.kind === 'rubble' ? scoopGrowth(home, target.cell) : target.kiosk ? tearVaneKiosk(home) : state.kind === 'tear' ? tearHomeBuild(home, target.row) : state.kind === 'ditch' ? digDitch(home, target.cell) :
       state.kind === 'cellar' ? digCellar(home, target.row) : digPond(home, target.cell);
     if (cut !== home) {
       home = cut;
       machine = {...machine, load: {topsoil: definition.tools.bucket.capacityM3}};
-      events.push(cue(HOME_CUES.digBite), cue(state.kind === 'tear' ? HOME_CUES.digTear : HOME_CUES.digDitch));
+      events.push(cue(HOME_CUES.digBite), cue(state.kind === 'rubble' ? GROW_CUES.rubble : state.kind === 'tear' ? HOME_CUES.digTear : HOME_CUES.digDitch));
     }
     state.seconds = 0;
   }

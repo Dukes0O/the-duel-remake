@@ -1,12 +1,16 @@
+import {advanceGrowth} from './home-grow-rule.js';
+import {growthStakes, homeBounds, workingBounds, boundsContain, homeArea, homePointInside, panelSupply, newBounds, newGrowth, readableGrowth, GROW_SECONDS} from './content/home-bounds.js';
 // HOME-GROUND-1 and HOME-GROUND-2: the rules of the player's own ground (docs/HOME_GROUND.md, sections 4 to 7). Plain
 // functions on plain data; nothing here draws, reads a save, reads a clock or keeps state.
 //
-// THE GROUND is a square of HOME_CELLS by HOME_CELLS steps of 2 m. Its grid's nodes are (i, j), from (0, 0) at the
-// north-west corner to (HOME_CELLS, HOME_CELLS) at the south-east one: i runs east and j runs south, as x and z do.
+// THE GROUND begins twenty cells square. Its original north-west grid origin stays fixed. Saved bounds grow
+// north and west into negative cells and south and east into positive cells. Each step is two metres.
 // A PIECE stands along the grid's lines: {kind, i, j, axis}. `axis` 'x' runs east from node (i, j), 'z' runs south.
 // A panel covers one step; the gate covers four, and must stand in the outside fence.
 //
 // THE RECORD kept in the save (world.open.home):
+//   version 19 adds bounds and the resumable strip job. The original grid origin is unchanged.
+//   version 18 adds the Filter House. Version 17 adds Mrs Vane.
 //   version 16 adds apprentice: {who, crates, began, outcome} | null, and personal timberTrips.
 //   version 15 adds level 2, bracedPanels in the stack, and one delivered or reserved bracing job.
 //   version 14 adds timber and timberRuns: {done, lost, turned}. Outing cargo is never a saved record.
@@ -30,15 +34,15 @@
 // with its switch on (upgradeHome). The panels and the gate he still carries are worked out from it: HOME_PANELS less
 // the panels standing, and one gate less the gate standing; the old crates likewise, HOME_CRATES less the nest boxes.
 //   hens      each hen's name, breed and `due`: the seconds until her next egg, 0 while she waits for room in a box
-//   boxes     each nest box's cell of the grid (i, j from 0 to HOME_CELLS - 1) and the eggs in it
+//   boxes     each nest box's cell inside the saved bounds and the eggs in it
 //   eggs      the eggs he has gathered into his store
 //   lastSeen  the real moment, in seconds since 1970 by the laptop's clock, at which the hens' `due` was true; null
 //             until a clock has been handed to the part. The clock is read once, when an outing opens.
 import {newVane, readableVane} from './content/home-vane.js';
 import {newFilter, readableFilter, openHomeDitches} from './content/home-filter.js';
 import {filterPlacement, filterPipeRoute} from './home-filter-rule.js';
-import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HOME_BOX, HOME_CELLS, HOME_CORNER, HOME_CRATES,
-  HOME_LANE_CELLS, HOME_NAME_LONGEST, HOME_PANELS, HOME_PIECES, HOME_REACH, HOME_STEP, HOME_SIZE, MOSS_HENS, layInterval,
+import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, HEN_BREEDS, HEN_SETTLE_SECONDS, HOME_BOX, HOME_CORNER, HOME_CRATES,
+  HOME_LANE_CELLS, HOME_NAME_LONGEST, HOME_PANELS, HOME_PIECES, HOME_REACH, HOME_STEP, MOSS_HENS, layInterval,
   HOME_BUILDS, HOME_LOAD_STACK, HOME_WORDS, HOME_BOX_REACH, HOME_CREW_SECONDS, HOME_TOWER,
   HOME_LOOT, HOME_LOOT_CAPACITY, HOME_CARTER_SECONDS, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_EXTRA_FOODS, HOME_PAIRS,
   HOME_DIG, HOME_POND, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
@@ -49,7 +53,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 18;
+export const HOME_RECORD_VERSION = 19;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -63,15 +67,15 @@ export function braceOffer(home, row) {
     (row.kind === 'panel' && home.pieces.includes(row) || row.kind === 'tower' && row.stage === 4 && home.builds.includes(row) && !tearingBuild(home, row)) &&
     home.timber >= HOME_BRACING[row.kind];
 }
-export function braceWorkPlace(row) {
+export function braceWorkPlace(row, home) {
   if (row.kind !== 'panel') return buildingDoor(row);
-  const at = pieceInLand(row), centre = groundCentre();
+  const at = pieceInLand(row), centre = groundCentre(home);
   return {x: at.x + (row.axis === 'z' ? Math.sign(centre.x - at.x) * 1.2 : 0),
     z: at.z + (row.axis === 'x' ? Math.sign(centre.z - at.z) * 1.2 : 0)};
 }
 export function braceStore(home) {
   const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
-  return shed ? buildingDoor(shed) : homeFenceStack();
+  return shed ? buildingDoor(shed) : homeFenceStack(home);
 }
 function crewForBrace(home) {
   return {...home, crew: {job: {kind: 'bracing', i: home.bracing.target.i, j: home.bracing.target.j}, began: home.lastSeen, done: 0}};
@@ -79,7 +83,7 @@ function crewForBrace(home) {
 export function startBracing(home, row) {
   if (!braceOffer(home, row)) return home;
   const target = {kind: row.kind, i: row.i, j: row.j, ...(row.kind === 'panel' ? {axis: row.axis} : {})};
-  const at = row.kind === 'panel' ? braceWorkPlace(row) : null;
+  const at = row.kind === 'panel' ? braceWorkPlace(row, home) : null;
   const grid = at && toGrid(at.x, at.z);
   const next = {...home, timber: home.timber - HOME_BRACING[row.kind], bracing: {target, stage: 0,
     load: grid ? {i: Math.round(grid.a), j: Math.round(grid.b)} : 'stack'}};
@@ -104,7 +108,7 @@ function readableBracing(home) {
       Object.keys(job.target).length !== (job.target.kind === 'panel' ? 4 : 3) || !whole(job.stage) || job.stage < 0 || job.stage >= braceStages(job.target)) return false;
   const row = braceTarget(home);
   if (!row || row.level === 2 || row.kind === 'tower' && (row.stage !== 4 || tearingBuild(home, row))) return false;
-  if (loadPoint(job.load)) return home.crew?.job?.kind === 'bracing' &&
+  if (loadPoint(job.load, home)) return home.crew?.job?.kind === 'bracing' &&
     (row.kind === 'panel' || loadBesideBuild(job.load, row));
   return row.kind === 'tower' && ['stack', 'bed'].includes(job.load) && job.stage === 0 && home.crew?.job === null;
 }
@@ -120,7 +124,7 @@ export function hammerBracing(home) {
   return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
 }
 
-export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, pieces: [], marks: [], hens: [], boxes: [],
+export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
@@ -157,7 +161,7 @@ function readableGarden(home) {
     if (!crop(row, false) || Object.keys(row).length !== 5 || !whole(row.i) || !whole(row.j) ||
         !whole(row.turn) || row.turn < 0 || row.turn > 3) return false;
     const b = buildBounds({...row, kind: 'bed'});
-    return b.i0 >= 0 && b.j0 >= 0 && b.i1 <= HOME_CELLS && b.j1 <= HOME_CELLS;
+    return boundsContain(homeBounds(home), b);
   })) return false;
   if (home.beds.some((row, index) => home.beds.slice(index + 1).some(other =>
     rectanglesOverlap(buildBounds({...row, kind: 'bed'}), buildBounds({...other, kind: 'bed'}))))) return false;
@@ -169,8 +173,8 @@ function readableGarden(home) {
 export function bedRefusal(home, bed) {
   if (home.beds.length >= HOME_BED.count) return 'bedsUsed';
   const row = {...bed, kind: 'bed'}, b = buildBounds(row);
-  if (b.i0 < 0 || b.j0 < 0 || b.i1 > HOME_CELLS || b.j1 > HOME_CELLS) return 'offGround';
-  if (rectanglesOverlap(b, laneOf(gateOf(home)))) return 'lane';
+  if (!boundsContain(homeBounds(home), b)) return 'offGround';
+  if (rectanglesOverlap(b, laneOf(gateOf(home), home))) return 'lane';
   if (home.pond && rectanglesOverlap(b, pondBounds(home.pond))) return 'onTop';
   if (blocksHomeDoors(home, b)) return 'doorLane';
   if (home.well && rectanglesOverlap(b, wellBounds(home.well)) ||
@@ -265,7 +269,7 @@ export function proteinHomePower(home, powers, meals, now) {
   return {home: {...home, eggs: home.eggs - 1, ...(home.version >= 12 ? {darkEggs: Math.min(home.darkEggs, home.eggs - 1)} : {})}, powers: {...powers, [id]: powers[id] + HOME_CROPS[id].lasts / 2},
     meals: {...meals, [id]: {...meals[id], protein: true}}, eaten: id};
 }
-export const homeFenceStack = () => ({x: HOME_CORNER.x + HOME_SIZE + 1.6, z: HOME_CORNER.z + 2.5});
+export const homeFenceStack = home => { const b = homeBounds(home), at = groundPoint(b.i1, b.j0); return {x: at.x + 1.6, z: at.z + 2.5}; };
 // The garlic makes an approaching person stop at its edge, or step away if he walks into their space.
 export function outsideGarlic(from, to, player, strength, pace, seconds) {
   if (!player || !(strength > 0)) return to;
@@ -314,6 +318,7 @@ export function upgradeHome(home) {
   if (home.version < 16) kept = {...kept, ...newApprenticeStore()};
   if (home.version < 17) kept = {...kept, vane: newVane()};
   if (home.version < 18) kept = {...kept, vane: {...kept.vane, closed: null}, filter: newFilter()};
+  if (home.version < 19) kept = {...kept, bounds: newBounds(), growth: newGrowth()};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -337,7 +342,7 @@ function pieceThroughBuild(piece, row) {
   return piece.axis === 'x' ? piece.j >= b.j0 && piece.j <= b.j1 && piece.i < b.i1 && piece.i + span > b.i0
     : piece.i >= b.i0 && piece.i <= b.i1 && piece.j < b.j1 && piece.j + span > b.j0;
 }
-function readableBuild(row) {
+function readableBuild(row, home) {
   if (!row || typeof row.kind !== 'string' || !readableLevel(row) || Object.keys(row).length !== (row.kind === 'tank' ? 7 : 5) + (row.level === undefined ? 0 : 1) || !Object.hasOwn(HOME_BUILDS, row.kind) ||
       !whole(row.i) || !whole(row.j) || !whole(row.turn) || row.turn < 0 || row.turn > 3 ||
       !whole(row.stage) || row.stage < 0 || row.stage > 4) return false;
@@ -345,26 +350,25 @@ function readableBuild(row) {
       !(row.filled === null || Number.isFinite(row.filled) && row.filled >= 0) ||
       row.stage < 4 && (row.litres !== 0 || row.filled !== null))) return false;
   const b = buildBounds(row);
-  return b.i0 >= 0 && b.j0 >= 0 && b.i1 <= HOME_CELLS && b.j1 <= HOME_CELLS;
+  return boundsContain(homeBounds(home), b);
 }
-const loadPoint = row => row && Object.keys(row).length === 2 && whole(row.i) && whole(row.j) &&
-  row.i >= 0 && row.j >= 0 && row.i <= HOME_CELLS && row.j <= HOME_CELLS;
-const homeCell = row => loadPoint(row) && row.i < HOME_CELLS && row.j < HOME_CELLS;
+const loadPoint = (row, home) => row && Object.keys(row).length === 2 && homePointInside(home, row, true);
+const homeCell = (row, home) => row && Object.keys(row).length === 2 && homePointInside(home, row);
 function readableBuildings(home) {
   const kinds = home.version >= 11 ? Object.keys(HOME_BUILDS).filter(kind => kind !== 'filter') : home.version >= 8 ? ['coop', 'shed', 'tower', 'tank', 'greenhouse'] : home.version >= 7 ? ['coop', 'shed', 'tower', 'tank'] : home.version >= 5 ? ['coop', 'shed', 'tower'] : ['coop', 'shed'];
   const buildKinds = home.version >= 18 ? [...kinds, 'filter'] : kinds;
-  if (!Array.isArray(home.builds) || home.builds.length > (home.version === 3 ? 2 : HOME_CELLS * HOME_CELLS) || !home.builds.every(readableBuild) ||
+  if (!Array.isArray(home.builds) || home.builds.length > (home.version === 3 ? 2 : homeArea(home)) || !home.builds.every(row => readableBuild(row, home)) ||
       (home.version >= 4 && new Set(home.builds.map(row => row.i + ':' + row.j)).size !== home.builds.length) ||
       (home.version === 3 && new Set(home.builds.map(row => row.kind)).size !== home.builds.length) ||
       home.builds.some(row => !buildKinds.includes(row.kind)) ||
       buildKinds.some(kind => home.builds.filter(row => row.kind === kind && row.stage < 4).length > 1) ||
       home.builds.filter(row => row.kind === 'filter').length > 1 ||
       !home.loads || Object.keys(home.loads).length !== kinds.length ||
-      !kinds.every(kind => ['stack', 'bed'].includes(home.loads[kind]) || loadPoint(home.loads[kind])) ||
+      !kinds.every(kind => ['stack', 'bed'].includes(home.loads[kind]) || loadPoint(home.loads[kind], home)) ||
       Object.values(home.loads).filter(row => row === 'bed').length > 1 ||
       !home.flatbed || Object.keys(home.flatbed).length !== 3 ||
       !['x', 'z', 'yaw'].every(key => Number.isFinite(home.flatbed[key]))) return false;
-  return home.builds.every(row => row.stage === 0 || (home.version >= 4 && row.stage === 4) || tearingBuild(home, row) || loadPoint(row.kind === 'filter' ? home.filter?.load : home.loads[row.kind])) &&
+  return home.builds.every(row => row.stage === 0 || (home.version >= 4 && row.stage === 4) || tearingBuild(home, row) || loadPoint(row.kind === 'filter' ? home.filter?.load : home.loads[row.kind], home)) &&
     (home.version === 3 || home.builds.every((row, index) => !home.builds.slice(index + 1).some(other => rectanglesOverlap(buildBounds(row), buildBounds(other)))));
 }
 export function buildInLand(row) {
@@ -383,20 +387,20 @@ export function buildSlot(kind, position, yaw, turn = 0) {
     ...(kind === 'tank' ? {litres: 0, filled: null} : {})};
 }
 export function buildRefusal(home, row) {
-  if (!readableBuild(row)) return 'offGround';
+  if (!readableBuild(row, home)) return 'offGround';
   if (row.kind === 'filter' && filterPlacement(home, row)) return filterPlacement(home, row);
   if (home.builds.some(other => other.kind === row.kind && other.stage < 4)) return 'buildExists';
   const bounds = buildBounds(row);
   if (home.pond && rectanglesOverlap(bounds, pondBounds(home.pond))) return 'onTop';
   if ((home.beds ?? []).some(bed => rectanglesOverlap(bounds, buildBounds({...bed, kind: 'bed'})))) return 'onTop';
   if (home.well && rectanglesOverlap(bounds, wellBounds(home.well))) return 'onTop';
-  if (rectanglesOverlap(bounds, laneOf(gateOf(home)))) return 'lane';
+  if (rectanglesOverlap(bounds, laneOf(gateOf(home), home))) return 'lane';
   if (home.builds.some(other => rectanglesOverlap(bounds, buildBounds(other))) ||
       home.pieces.some(piece => pieceThroughBuild(piece, row)) ||
       home.boxes.some(box => rectanglesOverlap(bounds, {i0: box.i, i1: box.i + 1, j0: box.j, j1: box.j + 1}))) return 'onTop';
   if (blocksHomeDoors(home, bounds)) return 'doorLane';
   const door = doorBounds(row);
-  if (door.i0 < 0 || door.j0 < 0 || door.i1 > HOME_CELLS || door.j1 > HOME_CELLS ||
+  if (!boundsContain(homeBounds(home), door) ||
       home.builds.some(other => rectanglesOverlap(door, buildBounds(other))) ||
       home.beds?.some(bed => rectanglesOverlap(door, buildBounds({...bed, kind: 'bed'}))) ||
       home.boxes.some(box => rectanglesOverlap(door, cellBounds(box))) ||
@@ -408,7 +412,7 @@ export function markBuild(home, row) {
   if (row.stage !== 0 || buildRefusal(home, row)) return home;
   if (row.kind === 'filter') return {...home, builds: [...home.builds, {...row}],
     filter: {...home.filter, route: filterPipeRoute(home, row)}};
-  const fresh = loadPoint(home.loads[row.kind]) && home.builds.some(other =>
+  const fresh = loadPoint(home.loads[row.kind], home) && home.builds.some(other =>
     other.kind === row.kind && other.stage === 4 && loadBesideBuild(home.loads[row.kind], other));
   return {...home, builds: [...home.builds, {...row}], loads: fresh ? {...home.loads, [row.kind]: 'stack'} : home.loads};
 }
@@ -421,11 +425,11 @@ export function liftBuild(home, target) {
     piles: home.piles.map(item => item === pile ? {...item, position: {x: at.x, z: at.z, yaw: at.heading}} : item)} : {})};
 }
 export function buildHasLoad(home, row) {
-  if (row.kind === 'filter') return loadPoint(home.filter?.load) && loadBesideBuild(home.filter.load, row) &&
+  if (row.kind === 'filter') return loadPoint(home.filter?.load, home) && loadBesideBuild(home.filter.load, row) &&
     (row.stage > 0 || home.timber >= 2);
   if (home.version >= 10 && home.piles.some(pile => pile.building.kind === row.kind) && !rebuildingPile(home, row)) return false;
   const at = home.loads[row.kind];
-  return loadPoint(at) && loadBesideBuild(at, row);
+  return loadPoint(at, home) && loadBesideBuild(at, row);
 }
 function loadBesideBuild(at, row) {
   const b = buildBounds(row);
@@ -483,7 +487,9 @@ function readableCrew(home) {
       !(crew.began === null || Number.isFinite(crew.began) && crew.began >= 0)) return false;
   if (crew.job === null) return crew.began === null && crew.done === 0;
   const job = crew.job;
-  if (job?.kind === 'bracing') return home.version >= 15 && !!home.bracing && loadPoint(home.bracing.load) &&
+  if (job?.kind === 'growth') return home.version >= 19 && !!home.growth.job && home.growth.job.began === crew.began &&
+    home.growth.job.work === crew.done && Object.keys(job).length === 3 && job.i === 0 && job.j === 0;
+  if (job?.kind === 'bracing') return home.version >= 15 && !!home.bracing && loadPoint(home.bracing.load, home) &&
     Object.keys(job).length === 3 && job.i === home.bracing.target.i && job.j === home.bracing.target.j &&
     crew.done >= home.bracing.stage * HOME_BRACING.seconds / braceStages(home.bracing.target) &&
     crew.done < (home.bracing.stage + 1) * HOME_BRACING.seconds / braceStages(home.bracing.target);
@@ -501,6 +507,7 @@ export function advanceCrew(home, seconds, moment = home.lastSeen) {
   const away = apprenticeAway(home) ? Math.max(0, Math.min(seconds,
     home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began))) : 0;
   seconds -= away / 2;
+  if (home.crew.job.kind === 'growth') return advanceGrowth(home, seconds);
   if (home.crew.job.kind === 'bracing') return advanceBracing(home, seconds);
   const job = home.crew.job, duration = HOME_CREW_SECONDS[job.kind];
   const done = Math.min(duration, home.crew.done + seconds);
@@ -516,6 +523,7 @@ export function advanceCrew(home, seconds, moment = home.lastSeen) {
   return {home: next, finished};
 }
 export function crewFinishedWords(home, row) {
+  if (row.kind === 'growth') return 'Rook and Wren cleared your strip. Move the fence to make it yours.';
   if (row.level === 2) return 'Rook and Wren finished the timber bracing on your ' + (row.kind === 'panel' ? 'fence panel.' : 'watchtower.');
   const number = home.builds.filter(item => item.kind === row.kind).findIndex(item => matchesBuild(item, row)) + 1;
   const ordinal = ['first', 'second', 'third', 'fourth', 'fifth'][number - 1] ?? `number ${number}`;
@@ -527,7 +535,7 @@ function ripenHomeInterval(home, seconds) {
   // An older tank may have been built before a clock was supplied. Anchor it at the first known interval start.
   home = fillHomeTanks(home, home.lastSeen);
   const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const workLeft = home.crew?.job ? (home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
+  const workLeft = home.crew?.job ? (home.crew.job.kind === 'growth' ? GROW_SECONDS : home.crew.job.kind === 'bracing' ? HOME_BRACING.seconds : HOME_CREW_SECONDS[home.crew.job.kind]) - home.crew.done : elapsed;
   const away = apprenticeAway(home) ? Math.max(0, home.apprentice.began + APPRENTICE_SECONDS - (home.lastSeen ?? home.apprentice.began)) : 0;
   const untilRoof = workLeft + Math.min(workLeft, away / 2);
   const first = Math.min(elapsed, untilRoof), ripe = ripen(home, first);
@@ -581,11 +589,11 @@ const wellBounds = well => ({i0: well.i, i1: well.i + 1, j0: well.j, j1: well.j 
 export function wellRefusal(home, cell) {
   if (!canBorrowDrill(home)) return 'wellLocked';
   if (home.well) return 'wellExists';
-  if (!homeCell({i: cell.i, j: cell.j})) return 'offGround';
+  if (!homeCell({i: cell.i, j: cell.j}, home)) return 'offGround';
   const bounds = wellBounds(cell);
   if (home.pond && rectanglesOverlap(bounds, pondBounds(home.pond))) return 'onTop';
   if (blocksHomeDoors(home, bounds)) return 'doorLane';
-  if (rectanglesOverlap(bounds, laneOf(gateOf(home)))) return 'lane';
+  if (rectanglesOverlap(bounds, laneOf(gateOf(home), home))) return 'lane';
   if ((home.beds ?? []).some(bed => rectanglesOverlap(bounds, buildBounds({...bed, kind: 'bed'})))) return 'onTop';
   if (home.builds.some(row => rectanglesOverlap(bounds, buildBounds(row))) ||
       home.boxes.some(box => sameCell(box, cell)) ||
@@ -617,8 +625,8 @@ export function fitHomePump(home) {
   return home.well && home.well.depth >= home.well.water && !home.well.pump
     ? {...home, well: {...home.well, pump: true}} : home;
 }
-function readableWell(well) {
-  return well === null || !!well && Object.keys(well).length === 5 && homeCell({i: well.i, j: well.j}) &&
+function readableWell(well, home) {
+  return well === null || !!well && Object.keys(well).length === 5 && homeCell({i: well.i, j: well.j}, home) &&
     Number.isFinite(well.water) && well.water > 0 && Number.isFinite(well.depth) && well.depth >= 0 && well.depth <= well.water &&
     typeof well.pump === 'boolean' && (!well.pump || well.depth === well.water);
 }
@@ -652,20 +660,22 @@ export const canBorrowDigger = home => !!home?.builds?.some(row => row.kind === 
   !!home?.piles?.some(pile => pile.building.kind === 'tank');
 export const tearingBuild = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile && !pile.torn && matchesBuild(pile.building ?? {}, row)) ?? null;
 export const rebuildingPile = (home, row) => (Array.isArray(home.piles) ? home.piles : []).find(pile => pile?.torn && pile.position !== 'bed' &&
-  loadPoint(pile.position) && pile.building?.kind === row.kind && loadBesideBuild(pile.position, row)) ?? null;
+  loadPoint(pile.position, home) && pile.building?.kind === row.kind && loadBesideBuild(pile.position, row)) ?? null;
 export const pondInLand = pond => groundPoint(pond.i + 1, pond.j + 1);
 const pondBounds = pond => ({i0: pond.i, j0: pond.j, i1: pond.i + 2, j1: pond.j + 2});
 const cellBounds = cell => ({i0: cell.i, j0: cell.j, i1: cell.i + 1, j1: cell.j + 1});
 const momentOK = moment => moment === null || Number.isFinite(moment) && moment >= 0;
-const outsideCell = cell => whole(cell?.i) && whole(cell?.j) && cell.i >= -2 && cell.j >= -2 &&
-  cell.i < HOME_CELLS + 2 && cell.j < HOME_CELLS + 2 &&
-  (cell.i < 0 || cell.j < 0 || cell.i >= HOME_CELLS || cell.j >= HOME_CELLS);
+const outsideCell = (cell, home) => {
+  const b = homeBounds(home);
+  return whole(cell?.i) && whole(cell?.j) && cell.i >= b.i0 - 2 && cell.j >= b.j0 - 2 &&
+    cell.i < b.i1 + 2 && cell.j < b.j1 + 2 && !homePointInside(home, cell);
+};
 export function ditchRefusal(home, cell) {
   if (!canBorrowDigger(home)) return 'digLocked';
   if (home.version >= 18 && filterPipeRoute(home).some(p => sameCell(p, cell)))
     return home.ditch.some(row => sameCell(row, cell)) ? 'onTop' : null;
-  if (!outsideCell(cell)) return 'ditchOutside';
-  const lane = laneOf(gateOf(home));
+  if (!outsideCell(cell, home)) return 'ditchOutside';
+  const lane = laneOf(gateOf(home), home);
   // Keep the approach at both ends open, with one cell beside it for the tracks to turn.
   if (lane && rectanglesOverlap(cellBounds(cell), {i0: lane.i0 - 1, i1: lane.i1 + 1,
     j0: lane.j0 - 1, j1: lane.j1 + 1}) || lane && (gateOf(home).axis === 'x'
@@ -682,8 +692,8 @@ export function pondRefusal(home, cell) {
   if (home.pond) return sameCell(home.pond, cell) ? home.pond.scoops === HOME_DIG.scoops ? 'pondDone' : null : 'pondExists';
   if (!whole(cell?.i) || !whole(cell?.j)) return 'offGround';
   const bounds = pondBounds(cell);
-  if (bounds.i0 < 0 || bounds.j0 < 0 || bounds.i1 > HOME_CELLS || bounds.j1 > HOME_CELLS) return 'offGround';
-  if (rectanglesOverlap(bounds, laneOf(gateOf(home)))) return 'lane';
+  if (!boundsContain(homeBounds(home), bounds)) return 'offGround';
+  if (rectanglesOverlap(bounds, laneOf(gateOf(home), home))) return 'lane';
   if (home.well && rectanglesOverlap(bounds, wellBounds(home.well)) ||
       [...home.builds, ...home.beds.map(row => ({...row, kind: 'bed'}))].some(row => rectanglesOverlap(bounds, buildBounds(row))) ||
       home.boxes.some(row => rectanglesOverlap(bounds, cellBounds(row))) ||
@@ -748,19 +758,18 @@ export function tearHomeBuild(home, row) {
   return next;
 }
 function readableDig(home) {
-  if (!Array.isArray(home.ditch) || home.ditch.length > (HOME_CELLS + 4) ** 2 - (home.version >= 18 ? 0 : HOME_CELLS ** 2) ||
-      !home.ditch.every(cell => cell && Object.keys(cell).length === 2 && (outsideCell(cell) || home.version >= 18 && homeCell(cell))) ||
+  if (!Array.isArray(home.ditch) || home.ditch.length > (homeBounds(home).i1 - homeBounds(home).i0 + 4) * (homeBounds(home).j1 - homeBounds(home).j0 + 4) - (home.version >= 18 ? 0 : homeArea(home)) ||
+      !home.ditch.every(cell => cell && Object.keys(cell).length === 2 && (outsideCell(cell, home) || home.version >= 18 && homeCell(cell, home))) ||
       new Set(home.ditch.map(cell => `${cell.i}/${cell.j}`)).size !== home.ditch.length ||
       !home.cellar || Object.keys(home.cellar).length !== 1 || !whole(home.cellar.dug) || home.cellar.dug < 0 || home.cellar.dug > HOME_DIG.scoops) return false;
   const pond = home.pond;
-  if (pond !== null && (!pond || Object.keys(pond).length !== 5 || !whole(pond.i) || !whole(pond.j) || pond.i < 0 || pond.j < 0 ||
-      pond.i + 2 > HOME_CELLS || pond.j + 2 > HOME_CELLS || !whole(pond.scoops) || pond.scoops < 1 || pond.scoops > HOME_DIG.scoops ||
+  if (pond !== null && (!pond || Object.keys(pond).length !== 5 || !whole(pond.i) || !whole(pond.j) || !boundsContain(homeBounds(home), pondBounds(pond)) || !whole(pond.scoops) || pond.scoops < 1 || pond.scoops > HOME_DIG.scoops ||
       !Number.isFinite(pond.litres) || pond.litres < 0 || pond.litres > HOME_POND.litres || !momentOK(pond.filled) ||
       pond.scoops < HOME_DIG.scoops && (pond.litres !== 0 || pond.filled !== null))) return false;
   if (!Array.isArray(home.piles) || home.piles.length > Object.keys(HOME_BUILDS).length ||
       new Set(home.piles.map(pile => pile?.building?.kind)).size !== home.piles.length) return false;
   return home.piles.every(pile => {
-    if (!pile || Object.keys(pile).length !== 4 || !readableBuild(pile.building) || pile.building.stage !== 4 ||
+    if (!pile || Object.keys(pile).length !== 4 || !readableBuild(pile.building, home) || pile.building.stage !== 4 ||
         typeof pile.torn !== 'boolean' || !Array.isArray(pile.pots)) return false;
     const {building, position} = pile;
     if (building.kind === 'greenhouse') {
@@ -770,8 +779,8 @@ function readableDig(home) {
     if (!pile.torn) return position && Object.keys(position).length === 3 && ['x', 'z', 'yaw'].every(key => Number.isFinite(position[key])) &&
       home.builds.some(row => matchesBuild(row, building) && row.stage > 0 && row.stage < 4);
     if (position === 'bed') return home.loads[building.kind] === 'bed';
-    if (loadPoint(position)) return home.builds.some(row => row.kind === building.kind && loadBesideBuild(position, row) && row.stage < 4) &&
-      loadPoint(home.loads[building.kind]) && sameCell(home.loads[building.kind], position);
+    if (loadPoint(position, home)) return home.builds.some(row => row.kind === building.kind && loadBesideBuild(position, row) && row.stage < 4) &&
+      loadPoint(home.loads[building.kind], home) && sameCell(home.loads[building.kind], position);
     return position && Object.keys(position).length === 3 && ['x', 'z', 'yaw'].every(key => Number.isFinite(position[key]));
   });
 }
@@ -884,27 +893,30 @@ export function transferHomeLoad(home, {vehicle, position, speedKmh}) {
     if (!home.builds.some(row => row.kind === key && row.stage === 0) && home.builds.some(row => row.kind === key && row.stage > 0)) return false;
     if (home.builds.some(row => row.kind === key && row.stage > 0 && row.stage < 4)) return false;
     const location = home.loads[key];
-    const at = location === 'stack' ? HOME_LOAD_STACK : loadPoint(location) ? groundPoint(location.i, location.j) : null;
+    const at = location === 'stack' ? HOME_LOAD_STACK : loadPoint(location, home) ? groundPoint(location.i, location.j) : null;
     return at && Math.hypot(position.x - at.x, position.z - at.z) <= 4;
   });
   return kind ? {...home, loads: {...home.loads, [kind]: 'bed'}} : home;
 }
 
 // Where a piece may stand at all: inside the square, and for the gate in its outside edge.
-function inBounds({kind, i, j, axis}) {
+function inBounds({kind, i, j, axis}, home) {
   const span = HOME_PIECES[kind]?.cells;
   if (!span || !whole(i) || !whole(j) || !AXES.includes(axis)) return false;
   const along = axis === 'x' ? i : j, across = axis === 'x' ? j : i;
-  return along >= 0 && along + span <= HOME_CELLS && across >= 0 && across <= HOME_CELLS;
+  const b = workingBounds(home);
+  return axis === 'x' ? along >= b.i0 && along + span <= b.i1 && across >= b.j0 && across <= b.j1
+    : along >= b.j0 && along + span <= b.j1 && across >= b.i0 && across <= b.i1;
 }
-const onEdge = ({i, j, axis}) => axis === 'x' ? j === 0 || j === HOME_CELLS : i === 0 || i === HOME_CELLS;
+const onEdge = ({i, j, axis}, home) => [homeBounds(home), workingBounds(home)].some(b =>
+  axis === 'x' ? j === b.j0 || j === b.j1 : i === b.i0 || i === b.i1);
 
-export function readablePiece(piece) {
+export function readablePiece(piece, home) {
   return piece !== null && typeof piece === 'object' &&
     readableLevel(piece) && Object.keys(piece).every(key => ['kind', 'i', 'j', 'axis', 'down', 'level', 'rams'].includes(key)) &&
     (piece.down === undefined || piece.kind === 'panel' && typeof piece.down === 'boolean') &&
     (piece.rams === undefined || piece.kind === 'panel' && piece.level === 2 && whole(piece.rams) && piece.rams >= 0 && piece.rams <= 3) &&
-    Object.hasOwn(HOME_PIECES, piece.kind) && inBounds(piece) && (piece.kind !== 'gate' || onEdge(piece));
+    Object.hasOwn(HOME_PIECES, piece.kind) && inBounds(piece, home) && (piece.kind !== 'gate' || onEdge(piece, home));
 }
 
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -912,16 +924,17 @@ function readableHen(hen) {
   return hen !== null && typeof hen === 'object' && Object.keys(hen).length === 3 && Object.hasOwn(HEN_BREEDS, hen.breed) &&
     cleanHomeName(hen.name) === hen.name && Number.isFinite(hen.due) && hen.due >= 0 && hen.due <= layInterval(hen.breed);
 }
-function readableBox(box) {
+function readableBox(box, home) {
   return box !== null && typeof box === 'object' && (Object.keys(box).length === 3 || Object.keys(box).length === 4 && count(box.darkEggs) && box.darkEggs <= box.eggs) && whole(box.i) && whole(box.j) &&
-    box.i >= 0 && box.i < HOME_CELLS && box.j >= 0 && box.j < HOME_CELLS && count(box.eggs) && box.eggs <= BOX_HOLDS;
+    homePointInside(home, box) && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, HOME_RECORD_VERSION].includes(home.version)) return false;
-  const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(readablePiece) &&
-    Array.isArray(home.marks) && home.marks.every(readablePiece) && home.marks.length <= 4 * HOME_CELLS * (HOME_CELLS + 1) &&
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home.version >= 19 && !readableGrowth(home)) return false;
+  const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
+    Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
     home.pieces.filter(piece => piece.kind === 'gate').length <= 1 &&
-    home.pieces.filter(piece => piece.kind === 'panel').length <= HOME_PANELS;
+    home.pieces.filter(piece => piece.kind === 'panel').length <= panelSupply(home);
   if (!built || home.version === 1) return built;
   if (home.version >= 3 && !readableBuildings(home)) return false;
   if (home.version >= 8 && !readableGarden(home)) return false;
@@ -937,12 +950,12 @@ export function readableHome(home) {
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;
-  if (home.version >= 7 && !readableWell(home.well)) return false;
+  if (home.version >= 7 && !readableWell(home.well, home)) return false;
   const builtIn = coopBoxes(home);
   const coopCount = builtIn.length / 3 + (home.version >= 10 ? home.piles.filter(pile => pile.building.kind === 'coop').length : 0);
   return Array.isArray(home.hens) && home.hens.length <= Math.max(coopCount ? HOME_BUILDS.coop.hens * coopCount : MOSS_HENS.length,
       MOSS_HENS.length + (home.version >= 11 && home.folk.some(row => row.id === 'growers' && row.arrived) ? 2 : 0)) && home.hens.every(hen => readableHen(hen) && (home.version >= 11 || hen.breed === 'tin-town-brown')) &&
-    Array.isArray(home.boxes) && home.boxes.length <= HOME_CRATES + builtIn.length && home.boxes.every(box => readableBox(box) && (home.version >= 12 || box.darkEggs === undefined)) &&
+    Array.isArray(home.boxes) && home.boxes.length <= HOME_CRATES + builtIn.length && home.boxes.every(box => readableBox(box, home) && (home.version >= 12 || box.darkEggs === undefined)) &&
     builtIn.every(cell => home.boxes.some(box => sameCell(box, cell))) &&
     new Set(home.boxes.map(box => box.i + ':' + box.j)).size === home.boxes.length &&
     count(home.eggs) && (home.lastSeen === null || (Number.isFinite(home.lastSeen) && home.lastSeen >= 0));
@@ -971,10 +984,11 @@ export function stepsOf({kind, i, j, axis}) {
 }
 
 // The lane from the gate to the far fence, as a box of the grid's nodes: {i0, i1, j0, j1}.
-export function laneOf(gate) {
+export function laneOf(gate, home) {
   if (!gate) return null;
-  return gate.axis === 'x' ? {i0: gate.i, i1: gate.i + HOME_LANE_CELLS, j0: 0, j1: HOME_CELLS}
-    : {i0: 0, i1: HOME_CELLS, j0: gate.j, j1: gate.j + HOME_LANE_CELLS};
+  const b = workingBounds(home);
+  return gate.axis === 'x' ? {i0: gate.i, i1: gate.i + HOME_LANE_CELLS, j0: b.j0, j1: b.j1}
+    : {i0: b.i0, i1: b.i1, j0: gate.j, j1: gate.j + HOME_LANE_CELLS};
 }
 // A step crosses the lane when its middle lies strictly inside the lane's box. Its sides and its two ends are free:
 // panels may line the lane, and the gate and the far fence stand at its ends.
@@ -985,7 +999,7 @@ export function crossesLane(key, lane) {
 }
 
 export const gateOf = home => home?.pieces.find(piece => piece.kind === 'gate') ?? null;
-export const panelsLeft = home => HOME_PANELS - (home?.pieces.filter(piece => piece.kind === 'panel').length ?? 0);
+export const panelsLeft = home => panelSupply(home) - (home?.pieces.filter(piece => piece.kind === 'panel').length ?? 0);
 export const gatesLeft = home => gateOf(home) ? 0 : 1;
 const samePiece = (a, b) => a.kind === b.kind && a.i === b.i && a.j === b.j && a.axis === b.axis;
 
@@ -997,18 +1011,22 @@ export function piecesUnder(list, piece) {
 
 // Why a piece cannot be built here, or null when it can. The reasons are keys of HOME_WORDS.
 export function refusal(home, piece) {
-  if (!inBounds(piece)) return 'offGround';
+  if (!inBounds(piece, home)) return 'offGround';
+  if (home.growth?.job && !boundsContain(homeBounds(home), {i0: piece.i, j0: piece.j,
+    i1: piece.i + (piece.axis === 'x' ? HOME_PIECES[piece.kind].cells : 0),
+    j1: piece.j + (piece.axis === 'z' ? HOME_PIECES[piece.kind].cells : 0)}) &&
+    home.growth.job.cleared.length < home.growth.job.marked.length - 1) return 'growClearFirst';
   if (home.pond && pieceThroughBuild(piece, {...home.pond, kind: 'pond', turn: 0})) return 'onTop';
   const p = pieceInLand(piece), cell = toGrid(p.x, p.z), span = p.length / HOME_STEP / 2;
   const bounds = piece.axis === 'x' ? {i0: cell.a - span, i1: cell.a + span, j0: cell.b - .05, j1: cell.b + .05} :
     {i0: cell.a - .05, i1: cell.a + .05, j0: cell.b - span, j1: cell.b + span};
   if (blocksHomeDoors({...home, builds: home.builds ?? []}, bounds)) return 'doorLane';
   if (home.well && pieceThroughBuild(piece, {...home.well, kind: 'well', turn: 0})) return 'onTop';
-  if (piece.kind === 'gate' && !onEdge(piece)) return 'gateEdge';
+  if (piece.kind === 'gate' && !onEdge(piece, home)) return 'gateEdge';
   if (piecesUnder(home.pieces, piece).length) return 'onTop';
   if ([...(home.builds ?? []), ...(home.beds ?? []).map(bed => ({...bed, kind: 'bed'}))].some(row => pieceThroughBuild(piece, row))) return 'onTop';
   if (piece.kind === 'gate') {
-    const lane = laneOf(piece);
+    const lane = laneOf(piece, home);
     if (home.pond && rectanglesOverlap(pondBounds(home.pond), lane)) return 'lane';
     if (home.ditch?.some(cell => piece.axis === 'x' ? cell.i >= lane.i0 - 1 && cell.i < lane.i1 + 1 :
       cell.j >= lane.j0 - 1 && cell.j < lane.j1 + 1)) return 'ditchGate';
@@ -1018,7 +1036,7 @@ export function refusal(home, piece) {
     if ([...(home.builds ?? []), ...(home.beds ?? []).map(bed => ({...bed, kind: 'bed'}))].some(row => rectanglesOverlap(buildBounds(row), lane))) return 'lane';
     if (!gatesLeft(home)) return 'noGate';
   } else {
-    const lane = laneOf(gateOf(home));
+    const lane = laneOf(gateOf(home), home);
     if (stepsOf(piece).some(key => crossesLane(key, lane))) return 'lane';
     if (panelsLeft(home) <= 0) return 'noPanels';
   }
@@ -1028,7 +1046,7 @@ export function refusal(home, piece) {
 // What the outline over a slot means: {mode: 'build' | 'lift' | 'refused', reason, piece, target, marked}.
 // He holds a panel or the gate. A panel aimed at a step where something stands offers to pick that thing up.
 export function outlineFor(home, piece) {
-  if (piece.kind === 'panel' && inBounds(piece)) {
+  if (piece.kind === 'panel' && inBounds(piece, home)) {
     const [under] = piecesUnder(home.pieces, piece);
     if (under) return {mode: 'lift', piece, target: under};
   }
@@ -1052,7 +1070,7 @@ export function lift(home, piece) {
 }
 // A mark is made from above. It stays until he builds that piece or clears the mark.
 export function toggleMark(home, piece) {
-  if (!inBounds(piece)) return home;
+  if (!inBounds(piece, home)) return home;
   const kept = home.marks.filter(mark => !samePiece(mark, piece));
   if (kept.length !== home.marks.length) return {...home, marks: kept};
   return {...home, marks: [...kept, {...piece}]};
@@ -1061,13 +1079,13 @@ export const markAt = (home, piece) => home.marks.find(mark => samePiece(mark, p
 
 // ---- The ground in the land ---------------------------------------------------------------------------------------
 export const groundPoint = (i, j) => ({x: HOME_CORNER.x + i * HOME_STEP, z: HOME_CORNER.z + j * HOME_STEP});
-export const groundCentre = () => groundPoint(HOME_CELLS / 2, HOME_CELLS / 2);
+export const groundCentre = home => { const b = homeBounds(home); return groundPoint((b.i0 + b.i1) / 2, (b.j0 + b.j1) / 2); };
 // The grid position of a point of the land, in steps (not rounded).
 export const toGrid = (x, z) => ({a: (x - HOME_CORNER.x) / HOME_STEP, b: (z - HOME_CORNER.z) / HOME_STEP});
 // How far a point is outside the square, in metres (0 inside it).
-export function outsideBy(x, z) {
-  const {a, b} = toGrid(x, z), out = value => Math.max(0, -value, value - HOME_CELLS);
-  return Math.hypot(out(a), out(b)) * HOME_STEP;
+export function outsideBy(x, z, home) {
+  const {a, b} = toGrid(x, z), box = homeBounds(home);
+  return Math.hypot(Math.max(0, box.i0 - a, a - box.i1), Math.max(0, box.j0 - b, b - box.j1)) * HOME_STEP;
 }
 
 // The slot for a piece whose middle is nearest the grid point (a, b). `axis` is the way it runs.
@@ -1101,7 +1119,7 @@ export const GATE_POST = .3;
 export function homeMachineOwnsUse(view, home) {
   const at = view.carPosition;
   return view.homeGround === true && !!home && !view.onFoot &&
-    ['flatbed', 'drill', 'excavator'].includes(view.homeVehicle) && !!at && outsideBy(at.x, at.z) < 14;
+    ['flatbed', 'drill', 'excavator'].includes(view.homeVehicle) && !!at && outsideBy(at.x, at.z, home) < 14;
 }
 export function homeSolids(home, {gateOpen = false, heightAt}) {
   const rows = [];
@@ -1147,7 +1165,7 @@ export function homeSolids(home, {gateOpen = false, heightAt}) {
     rows.push({id: `home/box/${box.i}/${box.j}`, kind: 'post', x, z, halfX: HOME_BOX.size / 2, halfZ: HOME_BOX.size / 2,
       heading: 0, height: HOME_BOX.height, base: heightAt(x, z)});
   }
-  for (const piece of home?.pieces ?? []) {
+  for (const piece of [...home?.pieces ?? [], ...growthStakes(home)]) {
     if (piece.down) continue;
     const {x, z, length, heading} = pieceInLand(piece);
     const along = {x: Math.cos(heading), z: -Math.sin(heading)};
@@ -1168,48 +1186,52 @@ export function homeSolids(home, {gateOpen = false, heightAt}) {
 }
 
 // The board with the ground's name: just outside the gate, beside its first post, facing out.
-export function boardSpot(gate) {
+export function boardSpot(gate, home) {
   if (!gate) return null;
   const {x, z, length, heading} = pieceInLand(gate);
   const along = {x: Math.cos(heading), z: -Math.sin(heading)};
   // Outward is away from the ground's middle.
-  const centre = groundCentre(), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
+  const centre = groundCentre(home), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
   const outward = {x: toward.x / out, z: toward.z / out};
   const at = {x: x - along.x * (length / 2 + 1.4) + outward.x * 1.2, z: z - along.z * (length / 2 + 1.4) + outward.z * 1.2};
   return {...at, yaw: Math.atan2(outward.x, outward.z)};
 }
 
 // The second board, with the news of his ground: just outside the gate, beside its other post, facing out.
-export function orderBoardSpot(gate) {
-  const at = newsBoardSpot(gate);
-  const name = boardSpot(gate);
+export function orderBoardSpot(gate, home) {
+  const at = newsBoardSpot(gate, home);
+  const name = boardSpot(gate, home);
   const length = at && Math.hypot(at.x - name.x, at.z - name.z);
   return at && {...at, x: at.x + (at.x - name.x) / length * 3, z: at.z + (at.z - name.z) / length * 3};
 }
-export function newsBoardSpot(gate) {
+export function newsBoardSpot(gate, home) {
   if (!gate) return null;
   const {x, z, length, heading} = pieceInLand(gate);
   const along = {x: Math.cos(heading), z: -Math.sin(heading)};
-  const centre = groundCentre(), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
+  const centre = groundCentre(home), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
   const outward = {x: toward.x / out, z: toward.z / out};
   const at = {x: x + along.x * (length / 2 + 1.4) + outward.x * 1.2, z: z + along.z * (length / 2 + 1.4) + outward.z * 1.2};
   return {...at, yaw: Math.atan2(outward.x, outward.z)};
 }
 // The crate Moss leaves with the hens in it: outside the gate, a little in front of it.
-export function crateSpot(gate) {
+export function crateSpot(gate, home) {
   if (!gate) return null;
   const {x, z} = pieceInLand(gate);
-  const centre = groundCentre(), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
+  const centre = groundCentre(home), toward = {x: x - centre.x, z: z - centre.z}, out = Math.hypot(toward.x, toward.z) || 1;
   return {x: x + toward.x / out * 3, z: z + toward.z / out * 3};
 }
 
 // ---- HOME-GROUND-2: the fence closed, the hens and their nest boxes -------------------------------------------------
 // Every step of the outside edge has a panel or the gate in it, and the gate hangs.
-export function fenceClosed(home) {
-  if (!gateOf(home)) return false;
+export function fenceClosed(home, bounds = homeBounds(home)) {
+  const gate = gateOf(home);
+  if (!gate || !(gate.axis === 'x' ? (gate.j === bounds.j0 || gate.j === bounds.j1) && gate.i >= bounds.i0 && gate.i + HOME_LANE_CELLS <= bounds.i1 :
+    (gate.i === bounds.i0 || gate.i === bounds.i1) && gate.j >= bounds.j0 && gate.j + HOME_LANE_CELLS <= bounds.j1)) return false;
   const covered = new Set(home.pieces.filter(piece => !piece.down).flatMap(stepsOf));
-  for (let n = 0; n < HOME_CELLS; n++)
-    for (const key of [`x:${n}:0`, `x:${n}:${HOME_CELLS}`, `z:0:${n}`, `z:${HOME_CELLS}:${n}`]) if (!covered.has(key)) return false;
+  for (let i = bounds.i0; i < bounds.i1; i++)
+    for (const key of [`x:${i}:${bounds.j0}`, `x:${i}:${bounds.j1}`]) if (!covered.has(key)) return false;
+  for (let j = bounds.j0; j < bounds.j1; j++)
+    for (const key of [`z:${bounds.i0}:${j}`, `z:${bounds.i1}:${j}`]) if (!covered.has(key)) return false;
   return true;
 }
 export const hensWaiting = home => fenceClosed(home) && !(home.hens?.length);
@@ -1256,13 +1278,13 @@ export function boxSlotInFront(position, yaw) {
   return best ? {kind: 'box', i: best.i, j: best.j} : {kind: 'box', i: Math.floor(a), j: Math.floor(b)};
 }
 export function boxRefusal(home, cell) {
-  if (!whole(cell.i) || !whole(cell.j) || cell.i < 0 || cell.j < 0 || cell.i >= HOME_CELLS || cell.j >= HOME_CELLS) return 'offGround';
+  if (!homePointInside(home, cell)) return 'offGround';
   if (home.boxes.some(box => box.i === cell.i && box.j === cell.j)) return 'boxCell';
   if (home.well && sameCell(home.well, cell)) return 'onTop';
   if (home.pond && rectanglesOverlap(cellBounds(cell), pondBounds(home.pond))) return 'onTop';
   if (blocksHomeDoors({...home, builds: home.builds ?? []}, cellBounds(cell))) return 'doorLane';
   if ([...(home.builds ?? []), ...(home.beds ?? []).map(bed => ({...bed, kind: 'bed'}))].some(row => rectanglesOverlap(buildBounds(row), {i0: cell.i, i1: cell.i + 1, j0: cell.j, j1: cell.j + 1}))) return 'onTop';
-  if (boxInLane(cell, laneOf(gateOf(home)))) return 'boxLane';
+  if (boxInLane(cell, laneOf(gateOf(home), home))) return 'boxLane';
   if (cratesLeft(home) <= 0) return 'noCrates';
   return null;
 }

@@ -1,3 +1,5 @@
+import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
+import {createHomeGrowLook} from './home-grow-look.js';
 import {vaneBrown} from '../content/home-vane.js';
 import {createHomeVaneLook} from './home-vane-look.js';
 import {createHomeFilterLook} from './home-filter-look.js';
@@ -14,8 +16,8 @@ import {scrapBuilder, yardSurface} from '../../scablands-yard-look.js';
 import {createHaulLoadLook} from '../../../town/view/haul-load-look.js';
 import {createStoryPeople} from '../../jobs/story-people.js';
 import {createStoryPeopleView} from '../../story-people-view.js';
-import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_CREW_STROKE_SECONDS, HOME_LOAD_STACK, HOME_CELLS, HOME_CORNER, HOME_PANELS, HOME_PIECES, HOME_SIZE, HOME_STEP, HOME_TANK} from '../content/home-ground.js';
-import {GATE_POST, boardSpot, boxInLand, crateSpot, cratesLeft, gateOf, hensWaiting, newsBoardSpot, panelsLeft,
+import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_CREW_STROKE_SECONDS, HOME_LOAD_STACK, HOME_CORNER, HOME_PANELS, HOME_PIECES, HOME_STEP, HOME_TANK} from '../content/home-ground.js';
+import {GATE_POST, boardSpot, boxInLand, crateSpot, cratesLeft, gateOf, hensWaiting, newsBoardSpot, homeFenceStack, panelsLeft,
   pieceInLand, buildInLand, groundPoint, wellInLand, tankConnected, homeDrillHole} from '../home-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {HOME_HEN_MODEL, createEgg, createHen, createNestBox, corrugated as buildingTin, corrugatedSurface} from './home-hens-look.js';
@@ -51,8 +53,14 @@ function corrugated(width, height) {
 }
 
 // A pale, trodden earth over his ground, a shade apart from the plain round it.
-function groundTint(width) {
-  return new THREE.PlaneGeometry(width, width, HOME_CELLS, HOME_CELLS).rotateX(-Math.PI / 2).translate(width / 2, 0, width / 2);
+function groundTint(width, depth = width) {
+  return new THREE.PlaneGeometry(width, depth, Math.max(1, Math.ceil(width / HOME_STEP)), Math.max(1, Math.ceil(depth / HOME_STEP)))
+    .rotateX(-Math.PI / 2).translate(width / 2, 0, depth / 2);
+}
+function ensureInstances(mesh, count) {
+  if (mesh.instanceMatrix.count >= count) return;
+  mesh.dispose();
+  mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(count, mesh.instanceMatrix.count * 2) * 16), 16);
 }
 
 // A crate of grey, split slats on four corner posts, `w` wide, `d` deep and `h` tall, its foot at y 0. With `open` its
@@ -319,7 +327,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const pegGeometry = keep(new THREE.BoxGeometry(.07, .5, .07).translate(0, .25, 0));
   const flagGeometry = keep(new THREE.PlaneGeometry(.42, .28).translate(.21, 1.12, 0));
   const ropeGeometry = keep(new THREE.CylinderGeometry(.018, .018, 1, 5).rotateZ(Math.PI / 2));
-  const corners = [[0, 0], [HOME_SIZE, 0], [HOME_SIZE, HOME_SIZE], [0, HOME_SIZE]];
+  const initial = homeBounds(), width = initial.i1 * HOME_STEP, depth = initial.j1 * HOME_STEP;
+  let corners = [[0, 0], [width, 0], [width, depth], [0, depth]];
   const rope = [];
   for (let side = 0; side < 4; side++) {
     const [ax, az] = corners[side], [bx, bz] = corners[(side + 1) % 4];
@@ -331,14 +340,15 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   bounds.add(pegs, ropes, stakes, flags);
 
   // ---- His ground, a shade apart from the plain (HOME-GROUND-2). ------------------------------------------------
-  const tintGeometry = keep(groundTint(HOME_SIZE));
+  let tintGeometry = keep(groundTint(width, depth));
   const tint = new THREE.Mesh(tintGeometry, materials.tint); tint.name = 'home-ground-tint'; tint.renderOrder = 1; group.add(tint);
 
   // ---- The stack of panels by the north-east corner, outside the rope. ------------------------------------------
   const stackSheet = keep(corrugated(2, 1).rotateX(-Math.PI / 2));
   const stack = new THREE.InstancedMesh(stackSheet, materials.tin, HOME_PANELS);
   stack.name = 'home-panel-stack'; group.add(stack);
-  const stackAt = {x: HOME_CORNER.x + HOME_SIZE + 1.6, z: HOME_CORNER.z + 2.5};
+  let stackAt = homeFenceStack();
+  const growing = createHomeGrowLook(); group.add(growing.group);
 
   // ---- Panels: a sheet and a post at each end, one instance each. ------------------------------------------------
   const sheet = keep(corrugated(HOME_STEP, HOME_PIECES.panel.height - .1).translate(0, .1, 0));
@@ -472,9 +482,6 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   marks.name = 'home-marks'; group.add(marks);
   // The 2 m grid, shown only from above.
   const gridPoints = [];
-  for (let n = 0; n <= HOME_CELLS; n++) {
-    gridPoints.push(n * HOME_STEP, 0, 0, n * HOME_STEP, 0, HOME_SIZE, 0, 0, n * HOME_STEP, HOME_SIZE, 0, n * HOME_STEP);
-  }
   const gridGeometry = keep(new THREE.BufferGeometry());
   gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridPoints, 3));
   const grid = new THREE.LineSegments(gridGeometry, materials.grid); grid.name = 'home-grid'; grid.renderOrder = 2; group.add(grid);
@@ -492,6 +499,12 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       raiders.update(worldJob, here, seconds, drawnShift);
       timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
+      growing.update(record, (x, z) => ground(x, z, drawnShift));
+      const edge = homeBounds(record), workEdge = workingBounds(record), supply = panelSupply(record);
+      for (const mesh of [stack, panels, ...bracedPanels]) ensureInstances(mesh, supply);
+      ensureInstances(posts, supply * 2); ensureInstances(marks, record?.marks.length ?? 0);
+      ensureInstances(tops, (record?.pieces.length ?? 0) + 4);
+      stackAt = homeFenceStack(record);
       materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
@@ -632,7 +645,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         }
       }
       garden.update(gardenRecord, drawnShift, keptPots);
-      const deliveryGate = gateOf(record), delivery = record && hensWaiting(record) ? crateSpot(deliveryGate) : null;
+      const deliveryGate = gateOf(record), delivery = record && hensWaiting(record) ? crateSpot(deliveryGate, record) : null;
       const nextMossKey = delivery ? `${delivery.x}/${delivery.z}` : '';
       if (mossKey !== nextMossKey) {
         mossKey = nextMossKey;
@@ -692,8 +705,25 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       });
       // The bounds and the stack: drawn once, again when the drawn ground moves.
       const shiftKey = String(drawnShift?.(HOME_CORNER.x, HOME_CORNER.z) ?? 0);
-      if (boundsKey !== shiftKey) {
-        boundsKey = shiftKey;
+      const edgeKey = JSON.stringify([shiftKey, edge, workEdge]);
+      if (boundsKey !== edgeKey) {
+        boundsKey = edgeKey;
+        corners = [[edge.i0 * HOME_STEP, edge.j0 * HOME_STEP], [edge.i1 * HOME_STEP, edge.j0 * HOME_STEP],
+          [edge.i1 * HOME_STEP, edge.j1 * HOME_STEP], [edge.i0 * HOME_STEP, edge.j1 * HOME_STEP]];
+        rope.length = 0;
+        corners.forEach(([ax, az], side) => {
+          const [bx, bz] = corners[(side + 1) % 4], steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 8);
+          for (let n = 0; n < steps; n++) rope.push([ax + (bx - ax) * n / steps, az + (bz - az) * n / steps]);
+        });
+        ensureInstances(pegs, rope.length); ensureInstances(ropes, rope.length); pegs.count = ropes.count = rope.length;
+        tintGeometry.dispose();
+        tintGeometry = groundTint((edge.i1 - edge.i0) * HOME_STEP, (edge.j1 - edge.j0) * HOME_STEP)
+          .translate(edge.i0 * HOME_STEP, 0, edge.j0 * HOME_STEP);
+        tint.geometry = tintGeometry;
+        gridPoints.length = 0;
+        for (let i = workEdge.i0; i <= workEdge.i1; i++) gridPoints.push(i * HOME_STEP, 0, workEdge.j0 * HOME_STEP, i * HOME_STEP, 0, workEdge.j1 * HOME_STEP);
+        for (let j = workEdge.j0; j <= workEdge.j1; j++) gridPoints.push(workEdge.i0 * HOME_STEP, 0, j * HOME_STEP, workEdge.i1 * HOME_STEP, 0, j * HOME_STEP);
+        gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridPoints, 3)); gridGeometry.computeBoundingSphere();
         rope.forEach(([x, z], index) => {
           const at = {x: HOME_CORNER.x + x, z: HOME_CORNER.z + z}, [nx, nz] = rope[(index + 1) % rope.length];
           const to = {x: HOME_CORNER.x + nx, z: HOME_CORNER.z + nz};
@@ -719,7 +749,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       const bundleAt = state.fenceBundle && state.standing ? {
         x: state.standing.x + Math.sin(state.standing.yaw) * .85,
         z: state.standing.z + Math.cos(state.standing.yaw) * .85} : state.bundleAt ?? stackAt;
-      const key = JSON.stringify([record?.pieces ?? [], record?.marks ?? [], shiftKey, bundleAt, state.fenceBundle]);
+      const key = JSON.stringify([record?.pieces ?? [], record?.marks ?? [], record?.bounds, shiftKey, bundleAt, state.fenceBundle]);
       if (key !== drawnKey) {
         drawnKey = key;
         let panelCount = 0, postCount = 0;
@@ -757,11 +787,11 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         if (standing) {
           const {x, z, heading} = pieceInLand(standing);
           gate.position.set(x, ground(x, z, drawnShift), z); gate.rotation.y = yawOf(heading);
-          const spot = boardSpot(standing);
+          const spot = boardSpot(standing, record);
           board.position.set(spot.x, ground(spot.x, spot.z, drawnShift), spot.z); board.rotation.y = spot.yaw;
-          const news = newsBoardSpot(standing);
+          const news = newsBoardSpot(standing, record);
           newsBoard.position.set(news.x, ground(news.x, news.z, drawnShift), news.z); newsBoard.rotation.y = news.yaw;
-          const orders = orderBoardSpot(standing);
+          const orders = orderBoardSpot(standing, record);
           orderBoard.position.set(orders.x, ground(orders.x, orders.z, drawnShift), orders.z); orderBoard.rotation.y = orders.yaw;
         }
         // From above, every built piece is a dark strip along its run, as long as it is and easily seen.
@@ -772,7 +802,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
             piece.kind === 'gate' ? .6 : .32);
         }
         tops.count = topCount; tops.instanceMatrix.needsUpdate = true; tops.computeBoundingSphere();
-        const markList = (record?.marks ?? []).slice(0, MOST_MARKS);
+        const markList = (record?.marks ?? []);
         markList.forEach((mark, index) => {
           const {x, z, length, heading} = pieceInLand(mark);
           place(marks, index, x, ground(x, z, drawnShift) + .02, z, yawOf(heading), length, 1, 1);
@@ -786,7 +816,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
 
       // The nest boxes with their straw and eggs, Moss's crate of hens by the gate, and the crates he still has.
       const waiting = !!record && hensWaiting(record);
-      const crateAt = crateSpot(gateOf(record));
+      const crateAt = crateSpot(gateOf(record), record);
       const nextBoxes = JSON.stringify([record?.boxes ?? [], waiting, hensKept.length, crateAt, boundsKey]);
       if (nextBoxes !== boxesKey) {
         boxesKey = nextBoxes;
@@ -898,6 +928,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
     },
     dispose() {
+      growing.dispose(); tintGeometry.dispose();
       filterLook.dispose();
       vaneLook.dispose();
       folkLook.dispose();

@@ -3,7 +3,7 @@
 import {makeRng} from '../../rng.js';
 import {workVehicleDefinition} from '../../town/work-vehicles.js';
 import {HOME_CROPS, HOME_RAID, HOME_LOOT} from './content/home-ground.js';
-import {TIMBER, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE, apprenticeAway, apprenticeBundles,
+import {TIMBER, timberHome, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE, apprenticeAway, apprenticeBundles,
   timberBundlesFor, APPRENTICE_SECONDS} from './content/home-timber.js';
 import {homeLoadKg, buildingDoor, transferHomeLoad} from './home-rule.js';
 import {homeRaidFriends, stepHomeRaidOut} from './home-raidout-rule.js';
@@ -13,24 +13,24 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const cue = name => ({type: 'homeCue', cue: name});
 const mix = (a, b, t) => ({x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t});
 export const TIMBER_ROAD_LENGTH = distance(TIMBER.home, TIMBER.bend) + distance(TIMBER.bend, TIMBER.edge);
-export function timberRoadPoint(t) {
-  const first = distance(TIMBER.home, TIMBER.bend), along = Math.max(0, Math.min(1, t)) * TIMBER_ROAD_LENGTH;
-  return along < first ? mix(TIMBER.home, TIMBER.bend, along / first)
-    : mix(TIMBER.bend, TIMBER.edge, (along - first) / (TIMBER_ROAD_LENGTH - first));
+export function timberRoadPoint(t, origin = TIMBER.home) {
+  const first = distance(origin, TIMBER.bend), length = first + distance(TIMBER.bend, TIMBER.edge), along = Math.max(0, Math.min(1, t)) * length;
+  return along < first ? mix(origin, TIMBER.bend, along / first)
+    : mix(TIMBER.bend, TIMBER.edge, (along - first) / (length - first));
 }
-export function timberRoadProgress(at, stretch = 0) {
-  const points = [TIMBER.home, TIMBER.bend, TIMBER.edge];
+export function timberRoadProgress(at, stretch = 0, origin = TIMBER.home) {
+  const points = [origin, TIMBER.bend, TIMBER.edge], lengthTotal = distance(origin, TIMBER.bend) + distance(TIMBER.bend, TIMBER.edge);
   let before = 0, nearest = Infinity, t = 0;
   for (let n = 1; n < points.length; n++) {
     const a = points[n - 1], b = points[n], length = distance(a, b);
     const share = Math.max(0, Math.min(1, ((at.x - a.x) * (b.x - a.x) + (at.z - a.z) * (b.z - a.z)) / (length * length)));
     const far = distance(at, mix(a, b, share));
-    if (far < nearest) { nearest = far; t = (before + share * length) / TIMBER_ROAD_LENGTH; }
+    if (far < nearest) { nearest = far; t = (before + share * length) / lengthTotal; }
     before += length;
   }
   return stretch ? 1 - t : t;
 }
-export const timberEventPoint = run => timberRoadPoint(run.stretch ? 1 - run.event.at : run.event.at);
+export const timberEventPoint = run => timberRoadPoint(run.stretch ? 1 - run.event.at : run.event.at, run.homeAt);
 
 export const canRunTimber = home => !home?.apprentice && !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
 export const timberLoadKg = run => run.cargo.reduce((sum, row) => sum + (row.kind === 'timber' ? row.bundles * TIMBER.bundleKg : TIMBER.crateKg), 0);
@@ -129,7 +129,7 @@ export function timberRoadEvent(seed, runNumber, stretch) {
 export function startTimberRun(home, seed) {
   if (!canRunTimber(home)) return null;
   const number = Object.values(home.timberRuns).reduce((a, b) => a + b, 0);
-  return {id: `home-timber/${number}`, seed, number, stage: 'packing', stretch: 0, seconds: 0,
+  return {id: `home-timber/${number}`, homeAt: timberHome(home), seed, number, stage: 'packing', stretch: 0, seconds: 0,
     cargo: [], packIndex: 0, event: timberRoadEvent(seed, number, 0), battle: null,
     friends: homeRaidFriends(home).filter(row => ['rook', 'wren', 'finch', 'dace'].includes(row.id)).slice(0, 3),
     outcome: null, damage: 0, prompt: TIMBER_WORDS.load, fade: null, transfer: null};
@@ -185,7 +185,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
       const toSawpit = fade.to === 'sawpit';
       next.atSawpit = toSawpit;
       next.transfer = {id: next.id + '/' + next.travelCount + '/' + fade.to, at: toSawpit ? TIMBER.arrival : TIMBER.edge,
-        yaw: toSawpit ? Math.PI : Math.atan2(TIMBER.home.x - TIMBER.edge.x, TIMBER.home.z - TIMBER.edge.z)};
+        yaw: toSawpit ? Math.PI : Math.atan2(timberHome(home).x - TIMBER.edge.x, timberHome(home).z - TIMBER.edge.z)};
       if (toSawpit) { events.push(cue(TIMBER_CUES.ambience)); say(TIMBER_WORDS.sawpit); }
     }
     if (fade.age >= TIMBER.fadeSeconds * 2) {
@@ -204,7 +204,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
         : 'The food is packed. Follow the timber posts to the edge of the Scablands.';
       if (loadTap && stopped) next = packTimberFood(home, next);
     }
-    if (distance(car, TIMBER.home) > 100 && next.cargo.length && !view.onFoot) {
+    if (distance(car, timberHome(home)) > 100 && next.cargo.length && !view.onFoot) {
       next.stage = 'outbound'; events.push(cue(TIMBER_CUES.setout));
     }
     return {home, run: next, events, lines};
@@ -225,10 +225,10 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
     }
     return {home, run: next, events, lines};
   }
-  const at = timberEventPoint(next), far = distance(car, at), progress = timberRoadProgress(car, next.stretch);
+  const at = timberEventPoint(next), far = distance(car, at), progress = timberRoadProgress(car, next.stretch, run.homeAt);
   // Packing has already ended beyond 100 metres. A return to the gate is a retreat,
   // whether the road warning has happened yet or the event has already cleared.
-  if (!next.stretch && !view.onFoot && distance(car, TIMBER.home) < 35) return end('turned');
+  if (!next.stretch && !view.onFoot && distance(car, timberHome(home)) < 35) return end('turned');
   next.prompt = next.stretch ? 'Follow the timber posts home. Bring the truck through your gate.' : 'Follow the timber posts to the edge of the Scablands.';
   if (!next.event.warned && far < TIMBER.warningMetres) {
     next.event.warned = true;
@@ -294,7 +294,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
   }
   if (next.event.resolved && !view.onFoot) {
     if (!next.stretch && distance(car, TIMBER.edge) < 22) next = travel(next, 'sawpit');
-    else if (next.stretch && distance(car, TIMBER.home) < 35) return end('home');
+    else if (next.stretch && distance(car, timberHome(home)) < 35) return end('home');
   }
   return {home, run: next, events, lines};
 }

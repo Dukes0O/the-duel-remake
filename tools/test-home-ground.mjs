@@ -2,6 +2,9 @@
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
+import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
+import {fenceClosed, toGrid, outsideBy} from '../src/world/open/home-rule.js';
 import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
 import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
@@ -45,7 +48,7 @@ import {distanceToNet} from '../src/world/scablands-road.js';
 import {scablandsSurfaceHeightAt, scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {tinTownGateFor} from '../src/world/tin-town-gate.js';
 import {LAND} from '../src/world/scablands-names.js';
-import {FOOT_BURST, HOME_CELLS, HOME_CORNER, HOME_CUES, HOME_OFFER_ID, HOME_PANELS, HOME_SIZE, HOME_WORDS,
+import {FOOT_BURST, HOME_CORNER, HOME_CUES, HOME_OFFER_ID, HOME_PANELS, HOME_WORDS,
   defaultHomeName} from '../src/world/open/content/home-ground.js';
 import {boardSpot, build, cleanHomeName, groundPoint, homeSolids, lift, newHome, outlineFor, panelsLeft, pieceInLand,
   readableHome, refusal, slotInFront, buildSlot, buildBounds, toggleMark, markBuild, buildRefusal, liftBuild, raiseBuild, buildInLand,
@@ -141,7 +144,7 @@ const parts = [homePart];
   const beside=buildInLand(edge);
   const boundary=transferHomeLoad({...newHome('Boundary'),builds:[edge],loads:{...newHome().loads,coop:'bed'}},
     {vehicle:'flatbed',position:{x:beside.x+beside.width/2+2,z:beside.z},speedKmh:0});
-  check(boundary.loads.coop.i===HOME_CELLS&&readableHome(boundary),'the outer edge delivery survives a save round trip');
+  check(boundary.loads.coop.i===homeBounds(boundary).i1&&readableHome(boundary),'the outer edge delivery survives a save round trip');
 }
 
 // FIX-C: real simulation, same seed and inputs, with only the home truck option changed.
@@ -287,18 +290,19 @@ check(FEATURE_STATES['home-ground'] === 'dev', 'the ground is behind the develop
 // ---- The place: flat, clear of roads, solids and other places, a short walk from Tin Town's gate. ----------------
 {
   let low = Infinity, high = -Infinity, road = Infinity;
-  for (let x = 0; x <= HOME_SIZE; x += 2) for (let z = 0; z <= HOME_SIZE; z += 2) {
+  const measured = homeBounds(null), width = (measured.i1 - measured.i0) * 2, depth = (measured.j1 - measured.j0) * 2;
+  for (let x = 0; x <= width; x += 2) for (let z = 0; z <= depth; z += 2) {
     const h = scablandsSurfaceHeightAt(HOME_CORNER.x + x, HOME_CORNER.z + z);
     low = Math.min(low, h); high = Math.max(high, h);
     if (x % 4 === 0 && z % 4 === 0) road = Math.min(road, distanceToNet(HOME_CORNER.x + x, HOME_CORNER.z + z));
   }
   check(high - low < .8, 'the ground rises less than 0.8 m across its 40 m');
   check(road - 14 > 15, 'the ground is more than 15 m from the edge of any road');
-  const clear = SCABLANDS_SOLIDS.every(solid => solid.x < HOME_CORNER.x - 15 || solid.x > HOME_CORNER.x + HOME_SIZE + 15 ||
-    solid.z < HOME_CORNER.z - 15 || solid.z > HOME_CORNER.z + HOME_SIZE + 15);
+  const clear = SCABLANDS_SOLIDS.every(solid => solid.x < HOME_CORNER.x - 15 || solid.x > HOME_CORNER.x + width + 15 ||
+    solid.z < HOME_CORNER.z - 15 || solid.z > HOME_CORNER.z + depth + 15);
   check(clear, 'no solid of the land stands within 15 m of the ground');
   const gate = tinTownGateFor(LAND).gate;
-  const walk = Math.hypot(HOME_CORNER.x + HOME_SIZE - gate.x, HOME_CORNER.z - gate.z);
+  const walk = Math.hypot(HOME_CORNER.x + width - gate.x, HOME_CORNER.z - gate.z);
   check(walk < 60, 'the ground\'s nearest corner is less than 60 m from Tin Town\'s gate');
 }
 
@@ -639,7 +643,7 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   equal(refusal(gated, {kind: 'panel', i: 9, j: 5, axis: 'x'}), 'lane', 'a panel across the lane is refused');
   equal(refusal(gated, {kind: 'panel', i: 10, j: 12, axis: 'z'}), 'lane', 'a panel standing in the middle of the lane is refused');
   equal(refusal(gated, {kind: 'panel', i: 8, j: 5, axis: 'z'}), null, 'a panel along the lane\'s side is allowed');
-  equal(refusal(gated, {kind: 'panel', i: 9, j: HOME_CELLS, axis: 'x'}), null, 'the far fence may close the lane\'s end');
+  equal(refusal(gated, {kind: 'panel', i: 9, j: homeBounds(gated).j1, axis: 'x'}), null, 'the far fence may close the lane\'s end');
   equal(refusal(gated, {kind: 'panel', i: 2, j: 5, axis: 'x'}), null, 'a panel beside the lane is allowed');
   const blocked = build(home, {kind: 'panel', i: 9, j: 5, axis: 'x'});
   equal(refusal(blocked, {kind: 'gate', i: 8, j: 0, axis: 'x'}), 'gateLane', 'a gate whose lane a panel crosses is refused');
@@ -1094,10 +1098,9 @@ const memory = values => {
   equal(homeOf(reloaded.open).boxes, homeOf(returned.open).boxes, 'a second load cannot add duplicate nests');
   // A real gate is needed for the board handoff.
   let withGate = build(ready, {kind: 'gate', i: 8, j: 0, axis: 'x'});
-  for (let cell = 0; cell < HOME_CELLS; cell++) for (const piece of [
-    {kind: 'panel', i: cell, j: 0, axis: 'x'}, {kind: 'panel', i: cell, j: HOME_CELLS, axis: 'x'},
-    {kind: 'panel', i: 0, j: cell, axis: 'z'}, {kind: 'panel', i: HOME_CELLS, j: cell, axis: 'z'},
-  ]) withGate = build(withGate, piece);
+  const edge = homeBounds(withGate);
+  for (let i = edge.i0; i < edge.i1; i++) for (const j of [edge.j0, edge.j1]) withGate = build(withGate, {kind: 'panel', i, j, axis: 'x'});
+  for (let j = edge.j0; j < edge.j1; j++) for (const i of [edge.i0, edge.i1]) withGate = build(withGate, {kind: 'panel', i, j, axis: 'z'});
   check(withGate.pieces.length === 77, 'the builders walk into a fully fenced ground');
   withGate = giveHens(withGate);
   const board = newsBoardSpot(withGate.pieces.find(row => row.kind === 'gate'));
@@ -3205,6 +3208,130 @@ const memory = values => {
   view.update(closed, {}, [], 1, () => 0);
   check(view.group.getObjectByName('home-filter-tap').visible, 'the clear tap is drawn by the huts');
   equal(JSON.stringify(closed), snapshot, 'the Filter House drawing changes no state'); view.dispose();
+}
+
+// Step 12A: the real fence, bucket, crew, placement and save rules on every side.
+{
+  const closed = (base = newHome('Growing', 1000)) => {
+    const b = homeBounds(base);
+    let h = {...base, scrap: 100, pieces: [], builds: [{kind: 'tank', i: 3, j: 5, turn: 0, stage: 4, litres: 0, filled: null}]};
+    h = build(h, {kind: 'gate', axis: 'x', i: 8, j: b.j0});
+    for (let i = b.i0; i < b.i1; i++) for (const j of [b.j0, b.j1]) h = build(h, {kind: 'panel', axis: 'x', i, j});
+    for (let j = b.j0; j < b.j1; j++) for (const i of [b.i0, b.i1]) h = build(h, {kind: 'panel', axis: 'z', i, j});
+    check(fenceClosed(h), 'the real fence closes on this record\'s bounds');
+    return h;
+  };
+  const walk = h => {
+    const [a, b] = outerLine(h), count = h.growth.job.marked.length - 1;
+    for (let n = 0; n <= count; n++) h = markGrowth(h, groundPoint(a.i + (b.i - a.i) * n / count, a.j + (b.j - a.j) * n / count));
+    return h;
+  };
+  const clear = h => {
+    for (const p of growthPatches(h)) { const g = toGrid(p.x, p.z); h = scoopGrowth(h, {i: Math.floor(g.a), j: Math.floor(g.b)}); }
+    return h;
+  };
+  const move = h => {
+    const old = homeBounds(h), b = workingBounds(h), side = h.growth.job.side;
+    const lifted = h.pieces.filter(p => ['north', 'south'].includes(side) ? p.axis === 'x' && p.j === old[side === 'north' ? 'j0' : 'j1'] :
+      p.axis === 'z' && p.i === old[side === 'west' ? 'i0' : 'i1']);
+    for (const p of lifted) h = lift(h, p);
+    check(readableHome(h), 'a lifted fence saves its unfinished strip');
+    const gate = lifted.find(p => p.kind === 'gate');
+    if (gate) h = build(h, {...gate, ...(gate.axis === 'x' ? {j: b[side === 'north' ? 'j0' : 'j1']} : {i: b[side === 'west' ? 'i0' : 'i1']})});
+    for (let i = b.i0; i < b.i1; i++) for (const j of [b.j0, b.j1]) h = build(h, {kind: 'panel', axis: 'x', i, j});
+    for (let j = b.j0; j < b.j1; j++) for (const i of [b.i0, b.i1]) h = build(h, {kind: 'panel', axis: 'z', i, j});
+    return finishGrowth(h);
+  };
+  for (const side of ['north', 'east', 'south', 'west']) {
+    const base = closed(), bytes = JSON.stringify(base);
+    let h = startGrowth(base, side, 71);
+    equal(h.scrap, base.scrap - 6, 'only the six new panels cost scrap');
+    check(readableHome(h), 'an unwalked strip saves');
+    equal(growthPatches(h), growthPatches(JSON.parse(JSON.stringify(h))), 'rubble repeats after reload');
+    equal(scoopGrowth(h, {i: 0, j: -1}), h, 'digging cannot skip marking');
+    const ends = outerLine(h);
+    h = markGrowth(markGrowth(h, groundPoint(ends[0].i, ends[0].j)), groundPoint(ends[1].i, ends[1].j));
+    check(!h.growth.job.marked.every(Boolean), 'only visiting the corners does not walk the line');
+    h = walk(h);
+    equal(finishGrowth(h), h, 'uncleared land waits');
+    const patch = growthPatches(h)[0], machine = machineDefinition('excavator');
+    const state = createMachineState(machine, {x: 0, z: 0, heading: 0}), tip = machineToolPosition(machine, state, 'bucket');
+    check(homeDigTarget(h, {...state, x: patch.x - tip.x, z: patch.z - tip.z}, 'rubble', () => 0).patch, 'the bucket finds the patch');
+    h = clear(h);
+    equal(h.growth.job.cleared.length, 20, 'twenty scoops clear a forty-metre side');
+    equal(h.loot.reduce((n, row) => n + row.worth, 0), 4, 'salvaged scrap and parts enter the existing pile for less than six scrap');
+    check(readableHome(h), 'cleared ground saves before moving the fence');
+    const panel = h.pieces.find(p => p.kind === 'panel' && (['north', 'south'].includes(side) ? p.axis === 'x' && p.j === (side === 'north' ? 0 : 20) : p.axis === 'z' && p.i === (side === 'west' ? 0 : 20)));
+    const open = lift(h, panel), stake = growthStakes(open)[0], at = pieceInLand(stake);
+    check(homeSolids(open, {heightAt: () => 0}).some(s => s.id === `home/panel/${stake.axis}/${stake.i}/${stake.j}`), 'stakes protect the lifted side');
+    const across = stake.axis === 'x' ? [{x: at.x, z: at.z - 3}, {x: at.x, z: at.z + 3}] : [{x: at.x - 3, z: at.z}, {x: at.x + 3, z: at.z}];
+    const ram = ramHomePanels(open, ...across, 35, 'buggy');
+    check(ram.fallen.some(p => p.growthStake !== undefined) && growthStakes(ram.home).length < growthStakes(open).length, 'the stakes are a weak fence');
+    h = move(h);
+    equal(h.bounds[side], 1, 'closing the moved fence owns the strip on ' + side);
+    check(fenceClosed(h) && readableHome(h), 'the new perimeter closes and saves');
+    equal(JSON.stringify(base), bytes, 'growth never mutates the old record');
+    const b = homeBounds(h), cell = side === 'north' ? {i: 14, j: b.j0 + 1} : side === 'south' ? {i: 14, j: b.j1 - 3} :
+      side === 'west' ? {i: b.i0 + 1, j: 14} : {i: b.i1 - 3, j: 14};
+    check(buildBed(h, {...cell, turn: 0}).beds.length === 1, 'beds use the new strip');
+    const marked = markBuild(h, {kind: 'coop', ...cell, turn: side === 'south' ? 2 : side === 'east' ? 3 : side === 'west' ? 1 : 0, stage: 0});
+    check(marked.builds.length === 2 && readableHome(marked), 'buildings use and save on the new strip');
+    const point = groundPoint(cell.i + .5, cell.j + .5);
+    equal(outsideBy(point.x, point.z, h), 0, 'the new strip counts as inside');
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = toGrid(...Object.values(startHomeRaid(h, seed, false).entry));
+      check(g.a === b.i0 || g.a === b.i1 || g.b === b.j0 || g.b === b.j1, 'raids start from the saved edge');
+    }
+    const ditch = {i: b.i0 - 1, j: b.j1 - 2};
+    equal(ditchRefusal(h, ditch), null, 'the digger follows the grown edge');
+    check(readableHome(digDitch(h, ditch)), 'the new ditch saves');
+    const hired = handGrowthToCrew(walk(startGrowth(h, side, 72)), 1000);
+    check(hired.crew.job?.kind === 'growth' && readableHome(hired), 'hand work teaches the builders');
+    const almost = ripenHome(hired, GROW_SECONDS - 1).home;
+    equal(almost.growth.job.cleared.length, 0, 'the builders still need the last second');
+    const worked = ripenHome({...almost, lastSeen: 4599}, 1).home;
+    equal(worked.growth.job.cleared.length, worked.growth.job.marked.length - 1, 'one real hour clears the rubble');
+    equal(worked.bounds, h.bounds, 'the builders leave fence moving to the player');
+    check(readableHome(worked), 'finished crew work saves');
+  }
+  let larger = closed();
+  for (const side of ['west', 'south', 'west', 'south']) larger = move(clear(walk(startGrowth(larger, side, 99))));
+  equal(larger.bounds, {north: 0, east: 0, south: 2, west: 2}, 'two strips on two sides keep the grid origin');
+  equal(JSON.parse(JSON.stringify(larger)), larger, 'the larger save round-trips');
+  check(readableHome(larger), 'the larger ground loads');
+  const base = closed(), old = {...base, version: 18}; delete old.bounds; delete old.growth;
+  const world = newWorld({seed: 71, night: 2}); world.open.home = base;
+  let outing = beginOpenLand({id: 'grow-controls', steps: [{kind: 'roam'}], open: {world}});
+  const me = {...groundPoint(.2, 14), y: 0};
+  const controls = {openRoam: true, homeGround: true, onFoot: true, fighter: {position: me, yaw: -Math.PI / 2},
+    carPosition: null, people: [], homeKeys: {}, homeClock: 1000};
+  outing = stepOpenLand(outing, controls, DT, parts).open; outing.parts.home.kind = 'hut';
+  outing = stepOpenLand(outing, {...controls, homeKeys: {piece: true}}, DT, parts).open;
+  equal(outing.parts.home.kind, 'grow', 'G offers growing through the existing build choices');
+  outing = stepOpenLand(outing, controls, DT, parts).open;
+  const started = stepOpenLand(outing, {...controls, homeKeys: {build: true}}, DT, parts);
+  check(started.open.world.open.home.growth.job?.side === 'west', 'B starts the offered side through the real part');
+  check(cues(started.events).includes('home.grow.stake'), 'marking names its registered cue');
+  const paused = JSON.parse(JSON.stringify(started.open.world.open.home));
+  check(readableHome(paused), 'a strip started through the controls saves');
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded), 'the previous version still loads');
+  equal(homeBounds(upgraded), {i0: 0, j0: 0, i1: 20, j1: 20}, 'old ground stays forty metres square');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'no old field is lost: ' + key);
+  equal(JSON.stringify(old), bytes, 'old bytes stay untouched');
+  for (const bounds of [{...base.bounds, north: -1}, {...base.bounds, west: .5}, {...base.bounds, east: Number.MAX_SAFE_INTEGER}, {north: 0}])
+    check(!readableHome({...base, bounds}), 'damaged bounds refuse cleanly');
+  check(growRefusal({...base, vane: {...base.vane, land: {side: 'west', raid: 0}}}, 'west').includes('Mrs Vane'), 'Vane\'s side explains its refusal');
+  check(growRefusal({...base, deeds: {west: {holder: 'vane'}}}, 'west').includes('Mrs Vane'), 'a future deed closes its side');
+  check(growRefusal({...base, deeds: {west: {walked: false}}}, 'west').includes('three deed stones'), 'an unwalked deed waits');
+  const road = closed({...base, bounds: {...base.bounds, east: 4}, growth: {done: 4, job: null}});
+  check(growRefusal(road, 'east').includes('road'), 'a road closes its side in words');
+  const town = closed({...base, bounds: {...base.bounds, north: 8}, growth: {done: 8, job: null}});
+  check(growRefusal(town, 'north').includes('place'), 'Tin Town keeps its ground in words');
+  const view = createHomeGroundView({}), snapshot = JSON.stringify(larger);
+  view.update({open: {world: {open: {home: larger}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}}, people: {cast: []}}}}, null, 0, () => 0);
+  check(view.group.getObjectByName('home-panels').count > HOME_PANELS, 'drawing has no eighty-panel limit');
+  equal(JSON.stringify(larger), snapshot, 'the renderer changes no saved state'); view.dispose();
 }
 
 console.log(`Home ground: ${checks} checks passed.`);

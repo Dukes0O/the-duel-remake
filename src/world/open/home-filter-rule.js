@@ -1,3 +1,4 @@
+import {homePointInside} from './content/home-bounds.js';
 // Plain rules and supplied clocks. The view only reads their result.
 import {FILTER_CUES as C, FILTER_PLACES as P, FILTER_WORDS as W} from './content/home-filter.js';
 import {buildInLand, buildingDoor, groundPoint, toGrid, homeLoadKg} from './home-rule.js';
@@ -54,7 +55,7 @@ export function filterPipeRoute(home, proposed = filterBuild(home)) {
       if (same(last, end)) return route;
       for (const [di, dj] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
         const p = {i: last.i + di, j: last.j + dj}, key = `${p.i}/${p.j}`;
-        if (p.i < 0 || p.j < 0 || p.i >= 20 || p.j >= 20 || seen.has(key) || blocked(p)) continue;
+        if (!homePointInside(home, p) || seen.has(key) || blocked(p)) continue;
         seen.add(key); queue.push([...route, p]);
       }
     }

@@ -1,3 +1,4 @@
+import {homeBounds} from '../src/world/open/content/home-bounds.js';
 // HOME-GROUND-2: hens, nest boxes, the real clock and the board at the gate, without graphics
 // (docs/board/cards/HOME-GROUND-2.md). Laying over real time, full boxes, gathering, the clock capped and set back, a save
 // and a reload, the saves made before this card (none, and step 1's), the switch off, Moss's talk, the board, the hammer
@@ -12,7 +13,7 @@ import {worldForProfile} from '../src/world/open/open-world.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {homePart} from '../src/world/open/parts/home.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
-import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, DAY_SECONDS, HEN_SETTLE_SECONDS, HOME_CELLS, HOME_CRATES, HOME_CUES, HOME_WORDS,
+import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, DAY_SECONDS, HEN_SETTLE_SECONDS, HOME_CRATES, HOME_CUES, HOME_WORDS,
   MOSS_HENS, MOSS_HENS_ID, MOSS_TALK} from '../src/world/open/content/home-ground.js';
 import {awayFor, boardLines, boxInLand, boxRefusal, boxSlotInFront, build, refusal, buildBox, crateSpot, cratesLeft, facedThing, fenceClosed,
   gatherBox, giveHens, groundPoint, hensWaiting, homeSolids, liftBox, nameHen, newHome, newsBoardSpot, readableHome, ripen,
@@ -33,12 +34,9 @@ const says = requests => requests.filter(request => request.type === 'say').map(
 // A ground fenced all the way round, with the gate in the north fence from node 8 to node 12.
 function fenced(name = 'G-Town') {
   let home = build(newHome(name), {kind: 'gate', i: 8, j: 0, axis: 'x'});
-  for (let n = 0; n < HOME_CELLS; n++) {
-    if (n < 8 || n >= 12) home = build(home, {kind: 'panel', i: n, j: 0, axis: 'x'});
-    home = build(home, {kind: 'panel', i: n, j: HOME_CELLS, axis: 'x'});
-    home = build(home, {kind: 'panel', i: 0, j: n, axis: 'z'});
-    home = build(home, {kind: 'panel', i: HOME_CELLS, j: n, axis: 'z'});
-  }
+  const b = homeBounds(home);
+  for (let i = b.i0; i < b.i1; i++) for (const j of [b.j0, b.j1]) home = build(home, {kind: 'panel', i, j, axis: 'x'});
+  for (let j = b.j0; j < b.j1; j++) for (const i of [b.i0, b.i1]) home = build(home, {kind: 'panel', i, j, axis: 'z'});
   return home;
 }
 const withBoxes = (home, cells) => cells.reduce((record, [i, j]) => buildBox(record, {kind: 'box', i, j}), home);

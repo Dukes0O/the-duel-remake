@@ -341,7 +341,7 @@ export function createHomeVaneLook() {
     wear.follow(kiosk);
     rubble.visible = v.torn !== null && v.torn !== undefined && home.raids?.sittings === v.torn;
     rubble.position.copy(kiosk.position); rubble.rotation.copy(kiosk.rotation); wreckWear.follow(rubble);
-    const board = newsBoardSpot(gateOf(home));
+    const board = newsBoardSpot(gateOf(home), home);
     paper.visible = !!board && v.note.posted !== null;
     if (board) {
       paper.position.set(board.x, scablandsSurfaceHeightAt(board.x, board.z) + (shift?.(board.x, board.z) ?? 0), board.z);

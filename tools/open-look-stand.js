@@ -1,3 +1,4 @@
+import {homeBounds} from '../src/world/open/content/home-bounds.js';
 // QA page only: tools/menu-check.js loads this when the address has `open-look-stand`. Never import it from the game.
 //
 // It stands one drawn site of the open Scablands in the running land, so that a look scenario can take its pictures before the
@@ -75,13 +76,13 @@ const LOOKS = Object.freeze({
 });
 
 // HOME-GROUND-LOOK-1: his whole edge fenced in tin with the gate in the north fence, as the record step 1 writes.
-function fencedHome({HOME_CELLS}) {
-  const pieces = [{kind: 'gate', i: 8, j: 0, axis: 'x'}];
-  for (let n = 0; n < HOME_CELLS; n++) {
-    if (n < 8 || n >= 12) pieces.push({kind: 'panel', i: n, j: 0, axis: 'x'});
-    pieces.push({kind: 'panel', i: n, j: HOME_CELLS, axis: 'x'}, {kind: 'panel', i: 0, j: n, axis: 'z'}, {kind: 'panel', i: HOME_CELLS, j: n, axis: 'z'});
-  }
-  return {version: 1, name: 'G-Town', pieces, marks: []};
+function fencedHome() {
+  const home = {version: 1, name: 'G-Town', pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}], marks: []};
+  const b = homeBounds(home);
+  for (let i = b.i0; i < b.i1; i++) for (const j of [b.j0, b.j1])
+    if (j !== b.j0 || i < 8 || i >= 12) home.pieces.push({kind: 'panel', i, j, axis: 'x'});
+  for (let j = b.j0; j < b.j1; j++) for (const i of [b.i0, b.i1]) home.pieces.push({kind: 'panel', i, j, axis: 'z'});
+  return home;
 }
 
 const NIGHT = Object.freeze({hemisphere: .22, sun: .09, environment: .14, fog: .07, sky: .06});

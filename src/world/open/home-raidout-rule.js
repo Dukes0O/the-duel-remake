@@ -55,7 +55,7 @@ export function homeRaidNestSolids(raid) {
 export function startHomeRaidOut(home, plan, seed, landSeed, difficulty = 'medium', attempt = 0) {
   const friends = selectPartyHelpers(homeRaidFriends(home), plan.friends);
   if (!canPlanHomeRaid(home) || !friends || !['car', 'flatbed'].includes(plan.vehicle) || plan.vehicle === 'flatbed' && home.apprentice) return null;
-  const nest = raidNestPlaces(landSeed), gate = gateOf(home), from = gate ? pieceInLand(gate) : groundCentre();
+  const nest = raidNestPlaces(landSeed), gate = gateOf(home), from = gate ? pieceInLand(gate) : groundCentre(home);
   const rng = makeRng(seed ^ Math.imul(home.raidsOut.done + attempt + 1, 0x1b873593));
   const tune = HOME_RAID[difficulty] ?? HOME_RAID.medium;
   const id = `home-raidout/${home.raidsOut.done}/${attempt}`;
