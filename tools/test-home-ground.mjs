@@ -3300,7 +3300,7 @@ const memory = values => {
   equal(JSON.parse(JSON.stringify(larger)), larger, 'the larger save round-trips');
   check(readableHome(larger), 'the larger ground loads');
   const base = closed(), old = {...base, version: 18}; delete old.bounds; delete old.growth;
-  const world = newWorld({seed: 71, night: 2}); world.open.home = base;
+  const world = newWorld({seed: 71, night: 2}); world.open.home = {...base, timber: 3};
   let outing = beginOpenLand({id: 'grow-controls', steps: [{kind: 'roam'}], open: {world}});
   const me = {...groundPoint(.2, 14), y: 0};
   const controls = {openRoam: true, homeGround: true, onFoot: true, fighter: {position: me, yaw: -Math.PI / 2},
@@ -3308,6 +3308,7 @@ const memory = values => {
   outing = stepOpenLand(outing, controls, DT, parts).open; outing.parts.home.kind = 'hut';
   outing = stepOpenLand(outing, {...controls, homeKeys: {piece: true}}, DT, parts).open;
   equal(outing.parts.home.kind, 'grow', 'G offers growing through the existing build choices');
+  check(outing.parts.home.prompt.includes('Grow the ground this way'), 'the selected grow offer stays visible beside a panel that could be braced');
   outing = stepOpenLand(outing, controls, DT, parts).open;
   const started = stepOpenLand(outing, {...controls, homeKeys: {build: true}}, DT, parts);
   check(started.open.world.open.home.growth.job?.side === 'west', 'B starts the offered side through the real part');

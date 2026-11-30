@@ -374,6 +374,9 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.folk.greet` | Alias of `story.talk.line`: quiet conversation gesture |
 | `home.gate.hang` | Alias of `bowl.hook.clang`: metal hook clang |
 | `home.glass.stage` | Alias of `home.box.up`: wooden box thud |
+| `home.grow.stake` | Alias of `home.mark.set`: small placement tick |
+| `home.grow.rubble` | Alias of `machine.dig`: earth bite and thud |
+| `home.grow.done` | Alias of `town.gate.bell`: small metal bell |
 | `home.hen.cluck` | CC0 hen cluck (MBPL, 668805) |
 | `home.hen.lay` | CC0 second hen cluck (MBPL, 668804) |
 | `home.hens.roost` | Alias of `home.hen.cluck`: recorded hen cluck |
