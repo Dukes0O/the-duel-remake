@@ -74,4 +74,11 @@ place). Older versions load unchanged after the verified backup. Ledger marks: `
   rule 23 guards, the suites naming the ledger, the open land's people, the crew and the rail steps, `test-p4-audio` with
   the new cues, and `npm run build`. One independent review of the save and the branches. Claude drives every branch.
 
+## Codex handoff
+
+- Independent save and branch review completed. The helper cap, actual grower assignment, all-side Pell discount, Pim's spoken report and Pell's findings dialogue are fixed and confirmed.
+- Changed assertion scope for Claude's rule 18 review: the generic invitation loop keeps all six original residents and their assertions; Pell has a separate physical recruitment test and cannot use a generic invitation. No existing rule or tolerance was loosened.
+- The full Home Ground suite passes 6,757 checks. Both Easy jobs pass 10/10 on the merged Iron Line layout. Combined verification has 183 passes and four inherited failures: the course-kit switch count, preview flag, art-note filename and old-town platform clearance. Evidence and picks are in `docs/board/questions/HOME-GROUND-13.md`; this is not a green lane gate. Results are in the change note.
+- Claude's branch drives and written changed-assertion review remain due. No browser scenario or frame check was run.
+
 ## Claude answers

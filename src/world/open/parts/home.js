@@ -296,6 +296,9 @@ export const homePart = {
       if (view.ironLine) {
         opened = openMuleSitting(opened, world.ledger.night);
         if (opened.mule.pell === 'tin-town') requests.push({type: 'marker', place: MULE_PLACES.dam.position});
+        if (kept.mule.lastReport !== null && opened.mule.lastReport > kept.mule.lastReport) {
+          requests.push(say('mule-left', 'Pim says, "' + MULE_WORDS.left + '"')); events.push(cue(MULE_CUES.whistle));
+        }
         if (opened.mule.nights.length === 3 && kept.mule.nights.length < 3) requests.push(say('mule-logged', MULE_WORDS.log + ' ' + MULE_WORDS.ways));
       }
       if (opened.filter.letter !== kept.filter.letter) {

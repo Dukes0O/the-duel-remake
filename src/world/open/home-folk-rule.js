@@ -72,7 +72,7 @@ export function homeFolkRows(world, view, rows) {
   }
   return kept;
 }
-export function homeFolkTalk(id) {
+export function homeFolkTalk(id, findings = null) {
   const row = HOME_FOLK.find(row => id === 'home-folk/' + row.id);
-  return row ? {id, scene: {id, title: row.name, lines: [{speaker: row.id === 'growers' ? 'marigold' : row.id, words: row.greet}], choices: [{id: 'thanks', words: "I'll leave you to it."}]}} : null;
+  return row ? {id, scene: {id, title: row.name, lines: [{speaker: row.id === 'growers' ? 'marigold' : row.id, words: findings ?? row.greet}], choices: [{id: 'thanks', words: "I'll leave you to it."}]}} : null;
 }

@@ -121,7 +121,7 @@ export function deedMarks(home) {
 }
 export function deedNews(home) {
   if (!home.deeds) return [];
-  return [...(muleDeskReady(home) ? [`Mr Pell says her next bid is on the ${muleNextBid(home) ?? 'last unsettled'} side. She bids twenty scrap more than she needs.`] : []), ...(home.deeds.letter !== null ? [W.letter, 'The Tollkeeper says that her next move may be a polite raid.'] : []),
+  return [...(muleDeskReady(home) ? [muleNextBid(home) ? `Mr Pell says her next bid is on the ${muleNextBid(home)} side. She bids twenty scrap more than she needs.` : 'Mr Pell has no further bid to warn you about.'] : []), ...(home.deeds.letter !== null ? [W.letter, 'The Tollkeeper says that her next move may be a polite raid.'] : []),
     ...[...HOME_SIDES].sort((a, b) => (home.deeds[a].holder === null && home.deeds[a].bid ? -2 : home.deeds[a].bad ? -1 : 0) -
       (home.deeds[b].holder === null && home.deeds[b].bid ? -2 : home.deeds[b].bad ? -1 : 0)).flatMap(side => {
       const r = home.deeds[side];

@@ -3505,7 +3505,7 @@ const memory = values => {
   const {openMuleSitting, stepHomeMule, startMulePoints, muleNight, muleMarks, muleExtraGuards, muleNews} = await import('../src/world/open/home-mule-rule.js');
   const {MULE_HALT, MULE_PLACES: P, MULE_SWITCHES, MULE_WORDS} = await import('../src/world/open/content/home-mule.js');
   const {deedOutbidPrice} = await import('../src/world/open/home-deeds-rule.js');
-  const {mulePeopleRows} = await import('../src/world/open/home-mule-rule.js');
+  const {mulePeopleRows, muleGreeting} = await import('../src/world/open/home-mule-rule.js');
   const {availableCrew} = await import('../src/crew.js');
   const {settleOpenWorld} = await import('../src/world/open/open-save.js');
   const hut = {kind: 'hut', i: 6, j: 8, turn: 0, stage: 4}, spare = {...hut, i: 10};
@@ -3586,6 +3586,9 @@ const memory = values => {
   equal(deedOutbidPrice({...deeds, deeds: {...deeds.deeds, east: {...deeds.deeds.east, bid: null}}}, 'east'), 120, 'the unbid open-waste price stays 120');
   equal(buyHomeDeed(deeds, 'west').scrap, deeds.scrap - 101, 'the paid price agrees');
   check(deedNews(deeds).some(l => l.includes('next bid')), 'Pell reveals the next bid');
+  const greeting = homeFolkTalk('home-folk/mr-pell', muleGreeting(deeds, 'mr-pell'));
+  check(greeting.scene.lines[0].words.includes('hundred and one') && greeting.scene.lines[0].words.includes('next side'), 'Pell speaks his findings in his own greeting');
+  validateTalkScene(greeting.scene);
   const auntie = {id: 'auntie-solder', position: LAND.at('tin-town', 26, 8)};
   const tin = step(known.home, {}, car(auntie.position, {people: [auntie]}), 0, {tap: true});
   check(tin.home.mule.pell === 'tin-town' && tin.requests.some(q => q.type === 'marker' && q.place === P.dam.position), 'Pell in Tin Town marks the dam');
@@ -3618,6 +3621,9 @@ const memory = values => {
   const realWorld = {...newWorld({seed, night}), open: {...newWorld({seed, night}).open, home: base}};
   const played = homePart.step(homePart.begin(), {world: realWorld, seed, seconds: 0, view: {...foot(MULE_HALT.position), openRoam: true, homeClock: 1000, interact: true}}, 0);
   check(played.choices.at(-1).effects[0].record.mule.met, 'the real home part persists the meeting');
+  const reportHome = {...left, mule: {...left.mule, lastReport: left.raids.sittings - 3}};
+  const report = homePart.step(homePart.begin(), {world: {...realWorld, open: {...realWorld.open, home: reportHome}}, seed, seconds: 0, view: {...foot(MULE_HALT.position), openRoam: true, homeClock: 1000}}, 0);
+  check(report.requests.some(q => q.text?.includes('Pim says') && q.text.includes(MULE_WORDS.left)), 'Pim actually speaks his later report');
   const draw = createHomeGroundView({}), beforeDraw = JSON.stringify(desk);
   draw.update({open: {world: {open: {home: desk}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {dog: {...MULE_HALT.position, yaw: 0}}}, people: {cast: []}}}}, null, 0, () => 0);
   check(draw.group.getObjectByName('home-iron-mule').visible, 'the Mule look reads the enabled state');

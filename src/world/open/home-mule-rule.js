@@ -4,9 +4,9 @@ import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.j
 import {LAND} from '../scablands-names.js';
 import {MULE_HALT, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
   MULE_CUES as C, MULE_WORDS as W, muleLine} from './content/home-mule.js';
-import {hasHomeFolk} from './content/home-folk.js';
-import {spareHomeHut, homeFolkWork} from './home-folk-rule.js';
-import {buildingDoor, newsBoardSpot, gateOf} from './home-rule.js';
+import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
+import {spareHomeHut} from './home-folk-rule.js';
+import {buildingDoor} from './home-rule.js';
 
 const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const set = (home, fields) => ({...home, mule: {...home.mule, ...fields}});
@@ -17,6 +17,13 @@ export const muleNight = (seed, night) => (night + makeRng(seed ^ 0x6d756c65).in
 export const muleDeskReady = home => home.mule?.pell === 'home' && home.mule.books;
 export const muleNextBid = home => home.deeds ? ['north', 'east', 'south', 'west']
   .find(s => home.deeds[s].holder === null && !home.deeds[s].bid) ?? null : null;
+
+// The resident's own words use the same findings and bid order as the cabinet.
+export function muleGreeting(home, id) {
+  if (id !== 'mr-pell' || !muleDeskReady(home)) return null;
+  const side = muleNextBid(home);
+  return W.books + ' ' + (side ? `The next side she will bid on is the ${side} side.` : 'There is no further bid to warn you about.');
+}
 
 // One sitting is opened by homePart, never by a drawing or a greeting.
 export function openMuleSitting(home, night) {
@@ -62,7 +69,7 @@ export function muleNews(home) {
     'Tin Town has put a barricade on the bridge. The Mule will come after dark.'];
   if (!m.pell) return [W.pell];
   if (m.pell === 'tin-town') return [W.tin];
-  return m.books ? [W.books, `Her next unsettled side is ${muleNextBid(home) ?? 'already settled'}.`] : [W.desk];
+  return m.books ? [muleGreeting(home, 'mr-pell')] : [W.desk];
 }
 
 const position = view => view.onFoot ? view.fighter?.position : view.carPosition;
@@ -134,7 +141,7 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
       case 'log': {
         const helper = home.folk.find(r => r.id !== 'mr-pell' && hasHomeFolk(home, r.id));
         prompt = pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
-          helper && !m.watcher ? `Press F to send ${helper.id === 'growers' ? 'one of the growers' : helper.id} to sit with Pim and count. You can log one night yourself after dark.` :
+          helper && !m.watcher ? `Press F to send ${helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name} to sit with Pim and count. You can log one night yourself after dark.` :
           'Stay at the Halt after dark to see the Mule. Your person counts on each later sitting.';
         if (tap && pass && next.sat >= 20 && m.selfNight === null && !m.nights.includes(night)) {
           home = set(home, {selfNight: night, nights: [...m.nights, night]}); used = true;

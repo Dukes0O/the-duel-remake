@@ -1,0 +1,13 @@
+# HOME-GROUND-13
+- Clean water opens Auntie's invitation; Pim logs one player night and two later helper sittings, with seeded three-in-five passes and reports when left alone.
+- A flatbed brings 300 kg of rods; the shared builders mend the points in one real hour. Physical actions choose the siding, Odessa's barricade or leaving the line open.
+- Existing onfoot and rescue steps free Jax and Pell on either stopping branch; the barricade adds part two's guard, and Jax joins through existing crew settlement.
+- Pell's physical destination gives either a resident desk, findings after two sittings and 101-scrap active bids, or Auntie's immediate Dry Dam marker.
+- Tuesday reuses the approved camp-dog figure. Five sound aliases are registered behind home-ground and included in the audio cue check.
+- Home version 21 adds mule; older data upgrades after the existing backup. No protected shared core file changed; world-job.js only passes the switch and known Jax.
+- Independent save review passed: helper cap, actual grower, all-side price, spoken Pim report and Pell findings fixed and confirmed; old fields, reloads and consequences preserved. No code finding remains.
+- Card checks passed: 6,757 Home Ground assertions, both Easy jobs 10/10 with ground contacts, historical save fixtures, backup and storage-budget checks; all named crew, people, ledger and rail suites passed.
+- Lane began on b199ae5b7; continuation tested the final dialogue fixes over merged 96ebf60a1. Combined: 183 passed, four inherited failures; none left unrun. Questions name the switch count, preview flag, art-note filename and old-town platform clearance. Gate is failed; no push or integration merge.
+- Core 804, replay 306, combat replay 12 and world-composition guards passed with unchanged pins. Native field audio fingerprint: 797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038.
+- Changed assertion for Claude: generic invitation loop retains all six original residents; Pell has a separate physical recruitment assertion. No tolerance weakened. Claude's written review and branch drives remain due; no browser or frame check.
+- **Removed:** none; no earlier runtime Mule jobs existed. HOME-GROUND-13B owns the remaining four jobs and consumes the saved consequences.

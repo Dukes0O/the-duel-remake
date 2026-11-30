@@ -1,4 +1,4 @@
-import {mulePeopleRows, muleTarget} from '../home-mule-rule.js';
+import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
 import {deedPeopleRows, deedTarget} from '../home-deeds-rule.js';
 import {vanePeopleRows, vaneTalk} from '../home-vane-rule.js';
 import {filterPeopleRows, filterOwnsUse} from '../home-filter-rule.js';
@@ -231,7 +231,7 @@ export const peoplePart = {
         const thread = view.checkpointsEnabled && (TALK_TABLES[person.id] ?? []).find(row =>
           row.scene.startsWith('runaway/later/') && !heard.includes(row.scene) &&
           (!row.needs || isTrue(row.needs, world)) && runawayTalkScene(row.scene, context));
-        const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk);
+        const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk, muleGreeting(world.open.home, person.id));
         const talk = homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
           id => id === PARROT_TALK ? PARROT_SCENE : (view.checkpointsEnabled ? runawayTalkScene(id, context) : null) ?? haulerTalkScene(id, context) ?? lightsTalkScene(id, context) ?? TOWN_SCENES[id], heard));
         if (!talk) continue;

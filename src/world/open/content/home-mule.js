@@ -25,12 +25,12 @@ export const MULE_WORDS = Object.freeze({
   left: "Out full again. I've stopped expecting anyone to mind.",
   work: 'Bring 300 kilograms of steel rods from the Tin Town stack in your flatbed. Rook and Wren need one real hour at the Halt to mend the points.',
   ways: 'You can mend the points and throw the three switches on a Mule night. Or tell Odessa in Tin Town. Or leave the line alone. Nobody has to choose at a desk.',
-  told: "Odessa says, 'We will put a barricade on the bridge. Come and watch tonight if you want to see what she carries.'",
+  told: 'We will put a barricade on the bridge. Come and watch tonight if you want to see what she carries.',
   broken: 'The Mule smashes through the barricade. Mr Crisp drops the last wagon as he flees. Tin Town watches the line from now on.',
   pell: 'Drive me to a spare hut on your ground if you have a desk for me. Or take me to Auntie Solder in Tin Town. I can work in either place.',
   desk: 'I will read her invoices here. Give me two sittings. I have brought my ledger.',
   books: 'She always bids twenty scrap more than she needs. A hundred and one will beat her now. I can tell you which side she will bid on next.',
-  tin: 'Auntie Solder says, "His books lead to the Dry Dam. I have marked its rail gate on your map. Nothing comes from nowhere."',
+  tin: 'His books lead to the Dry Dam. I have marked its rail gate on your map. Nothing comes from nowhere.',
 });
 export const muleLine = id => IRON_CAPTIONS[id]?.text ?? '';
 export const MULE_POINTS_JOB = Object.freeze({id: 'iron-points-failure', name: 'Points Failure', steps: [{kind: 'onfoot',
