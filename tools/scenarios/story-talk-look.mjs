@@ -31,6 +31,7 @@ export async function run(context) {
       if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
       // Freeze the matched background only. This separate view cannot send input to the simulation.
       window.__qaApp.stop();
+      document.querySelectorAll('.story-talk').forEach(root => { root.style.display = 'none'; });
       for (const sheet of document.styleSheets) {
         for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
           if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
@@ -48,7 +49,8 @@ export async function run(context) {
       for (const file of await readdir(dir)) {
         if (!file.endsWith('.js') || dir.endsWith('content') && !file.startsWith('talk-')) continue;
         const source = await readFile(join(dir, file), 'utf8');
-        for (const match of source.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g)) {
+        for (const match of source.matchAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g)) {
+          if (match[0].startsWith('/')) continue;
           try {
             const value = new Function('return ' + match[0])();
             if (value.length > 25 && !value.includes('../') && !value.includes('\n')) corpus.add(value);
