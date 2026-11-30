@@ -1061,18 +1061,6 @@ tasks:
     needs: ["STORY-MISSION-BOARD"]
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: STORY-TALK-LOOK-2
-    title: "Story talk, round 2: face-to-face answers on tin tabs at full size; green numbered tabs only for the radio"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["story-talk"]
-    details: "docs/board/cards/STORY-TALK-LOOK-2.md"
-
   - id: DECK-TOWN-LOOK-2
     title: "Deck Town, round 2: a real lighthouse lamp, a lockup built from a ship's bulkhead, the beam lighting anything airborne"
     owner: "codex"

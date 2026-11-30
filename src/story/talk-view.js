@@ -199,8 +199,9 @@ export function mountTalkView(stage, send) {
     options.replaceChildren(...page.options.map((option, index) => {
       const button = create('button', 'story-cloud');
       button.type = 'button';
-      // A decorative radio tab follows the last caller; the choice and its input stay unchanged.
-      if (page.history.at(-1)?.radio) {
+      // A radio aside does not turn a face-to-face conversation into a radio call.
+      // The player's own questions have no delivery flag; only other voices decide the trim.
+      if (page.history.some(line => line.radio) && page.history.every(line => line.radio || line.speaker === 'you')) {
         const tab = create('span', 'story-radio-tab');
         tab.setAttribute('aria-hidden', 'true');
         button.append(tab);

@@ -85,7 +85,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   background: var(--grain), var(--face); border: 2px solid var(--frame); border-left: 5px solid var(--steel);
   border-radius: 2px; box-shadow: inset 0 1px 0 #d8dadd, 2px 3px 0 #141a19aa;
 }
-.story-cloud small { color: inherit; font: 400 .75em/1.4 'Special Elite', 'Courier New', monospace }
+.story-cloud small { color: inherit; font: 400 .9em/1.4 'Special Elite', 'Courier New', monospace }
 .story-options button:is(:focus-visible, .weighing) { background: #202625; color: #f4e9c9; border-color: #d6a758 }
 .story-options button:is(:focus-visible, .weighing)::before { content: '\203a'; position: absolute; left: .35em; top: .65em; color: #ffcc72 }
 .story-inner-voice {
@@ -107,7 +107,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-recall li b { display: block; color: #dec79d; font: bold .7em system-ui, sans-serif }
 .story-talk.recalling :is(.story-speech,.story-thoughts,.story-options,.story-inner-voice,.story-talk-controls button:first-child) { visibility: hidden }
 .story-options .story-option-detail { display: block; margin-top: .2em }
-.story-options .story-option-key { display: inline-block; min-width: 1.1em; margin-right: .55em; letter-spacing: 0 }
+.story-options .story-option-key { display: inline-block; min-width: 1.1em; margin-right: .4em; letter-spacing: 0 }
 .story-options button:disabled { color: #202625; background: #b4b8bc; cursor: default; border-style: dashed }
 .story-radio-tab { display: none }
 .story-options .story-cloud:has(.story-radio-tab) {
@@ -118,13 +118,13 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-options .story-cloud:has(.story-radio-tab) .story-option-key::before { content: '[' }
 .story-options .story-cloud:has(.story-radio-tab) .story-option-key::after { content: ']' }
 .story-options .story-cloud:has(.story-radio-tab):is(:focus-visible, .weighing) { border-color: #ffcc72; color: #e1f58b }
-/* Keep the gate tableau clear while all seven options are on screen. */
+/* Steel answers keep the same type size as the speaker, even in the seven-tab grid. */
 .story-talk[data-scene="gate"][data-phase="options"] .story-options {
   bottom: 8px; width: min(1200px, 96%); grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px 8px; padding: 0 4px; align-items: stretch;
+  gap: 8px; padding: 7px; align-items: stretch;
 }
 .story-talk[data-scene="gate"] .story-options .story-cloud {
-  font-size: clamp(13px, 1.08vw, 15px); line-height: 1.3; padding: 6px 12px;
+  line-height: 1.4; padding: .65em .85em .7em 1.35em;
 }
 .story-talk[data-scene="gate"][data-phase="options"] .story-talk-controls { top: 4%; bottom: auto }
 

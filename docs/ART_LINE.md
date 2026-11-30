@@ -7,6 +7,12 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+STORY-TALK-LOOK-2, 29 November: a radio aside in a face-to-face conversation must not recolour its answers.
+Use the other speakers' delivery history for the decorative radio tab, ignoring the player's own questions.
+Check the complete four- and seven-answer grids at the speaker's text size, including detail lines and focus rings.
+Hide the QA control panel in matched look captures: it can cover enlarged answers despite sound layout bounds.
+Literal typography samples need prose, not internal mission IDs; keep full answer groups beside those samples.
+
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.
 Keep rivets, rust and hazard paint out of the text area. Check both window sizes after the local fonts load.
