@@ -1822,3 +1822,10 @@ Kyle: "go ahead with the first four audit changes".
   HOME-GROUND-4 and HOME-GROUND-4B. To reverse: Kyle says so.
 - **29 November 2026. The one-time career restore comes out.** Asked to confirm the careers restored on 28 October, Kyle:
   "the career restore was close enough, remove it." Card CAREER-RESTORE-REMOVE goes to Codex. To reverse: Kyle says so.
+- **29 November 2026. The older parked line restarts.** Shown the parked cards (the Iron Mule, Ships in the Sand, the
+  2:15 railway and the old town's jobs), Kyle: "Why don't you start on the other older cards too. Not sure what that line
+  is, but we could start it." This lifts the hold of 20 November on those cards. The old town screen stays ended (Home
+  Ground section 2) and nothing counts game years, so: the scenery cards build now behind their own switches (MULE-SCENE
+  first, behind `iron-line`); Claude rewrites the job cards onto Home Ground's Act 3 and the open land (the Iron Mule is
+  how Mrs Vane's kiosks stay full); TOWN-VANE-JOBS and TOWN-T1-FINISH are dropped, because HOME-GROUND-11, 11B and 12
+  replace them. Show Night round 3 stays held until Gratian has played the nights (20 November). To reverse: Kyle says so.

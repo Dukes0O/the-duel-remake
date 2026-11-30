@@ -629,7 +629,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["MULE-RAILS","MULE-LINES","CREW-STORY-JOIN","TOWN-VANE"]
     locks: []
     flag: "wasteland-town"
@@ -637,14 +637,15 @@ tasks:
 
   - id: MULE-SCENE
     title: "The Iron Line and the Dry Dam in the world"
-    owner: "claude"
+    owner: "codex"
+    model: "astra"
     lane: "UI"
     size: "M"
-    status: "ready"
-    waiting_on: "kyle"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
     needs: ["MULE-RAILS","WW-ART-DAM","WW-SCENE"]
     locks: []
-    flag: "wasteland-town"
+    flag: "iron-line"
     details: "docs/board/cards/MULE-SCENE.md"
 
   - id: MULE-FINISH
@@ -653,7 +654,7 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["MULE-JOBS","MULE-SCENE"]
     locks: []
     flag: "wasteland-town"
@@ -666,7 +667,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["SHIPS-DECKS","SHIPS-LINES","MULE-JOBS","TOWN-VANE","TOWN-VEHICLES"]
     locks: []
     flag: "wasteland-town"
@@ -678,7 +679,7 @@ tasks:
     lane: "UI"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["SHIPS-DECKS","WW-ART-SHIPS","WW-ART-DAM","MULE-SCENE","TOWN-OUTPOST-SCENE"]
     locks: []
     flag: "wasteland-town"
@@ -690,7 +691,7 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["SHIPS-JOBS","SHIPS-SCENE"]
     locks: []
     flag: "wasteland-town"
@@ -725,41 +726,16 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/TOWN-STORE-RESTORE.md"
 
-  - id: TOWN-T1-FINISH
-    title: "Claude plays Founding"
-    owner: "claude"
-    lane: "DESIGN"
-    size: "M"
-    status: "ready"
-    waiting_on: "kyle"
-    needs: ["TOWN-PACE","TOWN-VIEW-LIFE","TOWN-FIRE-JOB","TOWN-VIEW-ART","TOWN-ROUTES-UI","MACHINE-PLANT","MACHINE-ROADS"]
-    locks: []
-    details: "docs/board/cards/TOWN-T1-FINISH.md"
-
-
-
   - id: TOWN-SUPPORT
     title: "Town: support vehicles"
     owner: "claude"
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["TOWN-FIRE-JOB"]
     locks: []
     details: "docs/board/cards/TOWN-SUPPORT.md"
-
-  - id: TOWN-VANE-JOBS
-    title: "Act 3: A Bottle of Her Water, Sand from the Shore, Walk the Bounds"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "kyle"
-    needs: ["TOWN-VANE","TOWN-HAUL-JOB"]
-    locks: []
-    details: "docs/board/cards/TOWN-VANE-JOBS.md"
 
   - id: SEA-WORKS
     title: "Act 5: the Sea Works as town work, years of it"
@@ -908,7 +884,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["RAIL-STEPS","MULE-JOBS","WW-ART-RAIL"]
     locks: []
     flag: "wasteland-town"
@@ -920,7 +896,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["RAIL-JOBS-1","RAIL-REGION"]
     locks: []
     flag: "wasteland-town"
@@ -932,7 +908,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["RAIL-JOBS-2"]
     locks: []
     flag: "wasteland-town"
@@ -944,7 +920,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["RAIL-PROPERTY"]
     locks: []
     flag: "wasteland-town"
@@ -956,7 +932,7 @@ tasks:
     lane: "UI"
     size: "L"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["RAIL-JOBS-3"]
     locks: []
     flag: "wasteland-town"
@@ -978,7 +954,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["TOWN-WORLD","TOWN-HOOKS","BOWL-HOOKS","BOWL-REX-FIGHT"]
     locks: [busy-game-files]
     details: "docs/board/cards/TOWN-BOWL-LINK.md"
@@ -992,8 +968,8 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
-    needs: ["TOWN-DEEDS","TOWN-VANE-JOBS","WW-ART-PEACE"]
+    waiting_on: "claude"
+    needs: ["TOWN-DEEDS","HOME-GROUND-12","WW-ART-PEACE"]
     locks: []
     details: "docs/board/cards/TOWN-PEACE.md"
 
@@ -1005,7 +981,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["TOWN-VANE","TOWN-ART-TRUCKS-2"]
     locks: []
     details: "docs/board/cards/TOWN-JOBS-3.md"
@@ -1054,7 +1030,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: ["TOWN-REPORTS","TOWN-PIPES","TOWN-WORLD"]
     locks: []
     details: "docs/board/cards/TOWN-DEFEND.md"
@@ -1077,7 +1053,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "ready"
-    waiting_on: "kyle"
+    waiting_on: "claude"
     needs: []
     locks: []
     flag: "wasteland-town"

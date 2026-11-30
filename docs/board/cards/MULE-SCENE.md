@@ -19,3 +19,11 @@ board step's suites updated in the same change. The engine's plain front, soft w
 fair targets for one more art round once it is in the game.
 
 **The dam (Claude, 5 November).** `dam.glb` has passed for this story, from WW-ART-DAM round 9. Stand it against the game's own hills, with no gap at its ends, and check it from the lake bed and the cab: its side view reads flat on a plain floor, and the hills must fix that. Hide the part holding the spillway's wrecks. They are WW-ART-DAM-2's, and they do not pass yet.
+
+**29 November 2026, the hold lifted.** Kyle: "start on the other older cards too ... we could start it." The old town
+screen is not continued (`docs/HOME_GROUND.md` section 2), so the Iron Line and the dam stand in the open Scablands behind
+their own switch `iron-line` (`dev`), not `wasteland-town`. Build the scene as written, with the 12.5 m wagons and the
+roof plates about 18 m and 31 m back, and the board step's suites updated in the same change. Nothing here reads game
+years. The scene must not move Home Ground's places: the old shore point `LAND.at('ships-in-sand', 180, -220)` and the
+Wash point stay where they are. The jobs that use the line (MULE-JOBS) are being rewritten by Claude onto Home Ground's
+Act 3, where the Iron Mule is how Mrs Vane's kiosks stay full.
