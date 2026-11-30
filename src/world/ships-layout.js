@@ -58,12 +58,15 @@ export const SHIPS_RESERVED = Object.freeze([
     ({id: 'ships-' + id, type: 'ellipse', x: p.x, z: p.z, halfWidth: r, halfDepth: r})),
 ].map(Object.freeze));
 
-// The kit door has thickness, bars and stone returns. Its boxes also supply its solids.
+// A cut steel bulkhead laid on its side; thin plating closes its deep return.
+// These parts and the scene's fittings supply the generated collision skin.
 export const LOCKUP_PARTS = Object.freeze([
-  {id: 'left', x: -1.5, y: 1.5, z: .4, w: .7, h: 3, d: 1},
-  {id: 'right', x: 1.5, y: 1.5, z: .4, w: .7, h: 3, d: 1},
-  {id: 'lintel', x: 0, y: 2.85, z: .4, w: 3.7, h: .5, d: 1},
-  {id: 'back', x: 0, y: 1.4, z: 2, w: 3.7, h: 2.8, d: .5},
+  {id: 'left', x: -1.5, y: 1.55, z: -.12, w: .7, h: 3.1, d: .18},
+  {id: 'right', x: 1.5, y: 1.55, z: -.12, w: .7, h: 3.1, d: .18},
+  {id: 'lintel', x: 0, y: 2.85, z: -.12, w: 3.7, h: .5, d: .18},
+  {id: 'back', x: 0, y: 1.55, z: 2.2, w: 3.7, h: 3.1, d: .14},
+  ...[-1, 1].map(side => ({id: 'return-' + side, x: side * 1.78, y: 1.55, z: 1.05, w: .14, h: 3.1, d: 2.3})),
+  {id: 'roof', x: 0, y: 3.05, z: 1.05, w: 3.7, h: .12, d: 2.3},
   ...Array.from({length: 9}, (_, i) => ({id: 'bar-' + i, x: (i - 4) * .26, y: 1.35, z: 0, w: .065, h: 2.6, d: .08, steel: true})),
   ...[.5, 2.1].map((y, i) => ({id: 'strap-' + i, x: 0, y, z: -.05, w: 2.3, h: .1, d: .12, steel: true})),
 ].map(Object.freeze));

@@ -57,6 +57,12 @@ setScablandsIronLine(false);
 const art = await loadShipsArt();
 assert.deepEqual(shipsOutline(art), SHIPS_OUTLINES, 'collision cells match the actual fitted GLB skin');
 const grid = createJobSolidGrid({near: () => []}); grid.setOpenSolids('deck-town', shipsSolids());
+assert.ok(pushOutOfSolids(SHIPS_LIGHTHOUSE.x, SHIPS_LIGHTHOUSE.z + 1.2, .35, grid, 24).hit,
+  'the drawn lamp pedestal is solid');
+assert.ok(pushOutOfSolids(SHIPS_LIGHTHOUSE.x + 1, SHIPS_LIGHTHOUSE.z + 1.2, .35, grid, 24).hit,
+  'the fixed guard prevents walking into the rotating lens');
+assert.ok(pushOutOfSolids(SHIPS_LIGHTHOUSE.x + 3.15, SHIPS_LIGHTHOUSE.z, .35, grid, 24).hit,
+  'the new glazing bars and gallery rail are solid');
 let plateChecks = 0;
 for (const p of SHIPS_PLATES) {
   const mesh = art.group.getObjectByName('Deck plate ' + p.id);
@@ -106,6 +112,14 @@ const scene = createShipsScene({loadAsset: async path => {
 }});
 await scene.ready;
 const beam = scene.group.getObjectByName('Deck Town lighthouse beam');
+const spotlight = scene.group.getObjectByName('Deck Town airborne spotlight');
+assert.ok(spotlight.isSpotLight && spotlight.intensity > 0, 'the shaft actually lights crossing meshes');
+assert.equal(spotlight.parent, beam, 'the light follows the same rotating shaft');
+assert.equal(spotlight.target.parent, beam, 'the light target turns with the optic');
+const lens = scene.group.getObjectByName('Fresnel lens and brass carriage');
+assert.equal(lens.parent, beam);
+assert.equal(lens.children.filter(p => p.name.startsWith('Stepped glass prism')).length, 11);
+assert.ok(scene.group.getObjectByName('Dust on glazing'));
 scene.update({}, null, 1); assert.ok(beam.rotation.y > 0, 'light turns from the beginning without a job or year');
 const world = {ledger: {marks: ['ships/pilot-boat-at-gate']}};
 const untouched = JSON.stringify(world); scene.update(shipsSceneState(world), null, 1);
