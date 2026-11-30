@@ -12,7 +12,7 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
   {prefixes:['lab-'], paths:['src/lab/']},
-  {prefixes:['story-night-2','story-plate-reference','story-talk'], paths:['src/story/','src/world/jobs/',
+  {prefixes:['story-night-2','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
     'src/world/story-people-view.js','src/world/night-2-look.js','src/screen-yard-home.js',
     'tools/art/story-plates/','public/assets/fonts/']},
   {prefixes:['deep-'], paths:['src/deep/']},
@@ -54,6 +54,12 @@ export const SCENARIO_AREAS = [
   // OPEN-LOOK-RATS-NEST: a look scenario of the open Scablands runs when its look file or the QA page's stand changes.
   {prefixes:['look-rats-nest'], paths:['src/world/open/looks/rats-nest-look.js','tools/open-look-stand.js']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
+  // 30 November: tonight's look scenarios run when the files they picture change.
+  {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/world/jobs/night-1.js','src/first-person-night-1.js',
+    'src/world/night-1-presentation.js','src/story/ledger-ui.js','src/story/talk-view.css']},
+  {prefixes:['look-deck-town'], paths:['src/world/ships-layout.js','src/world/ships-solids.js']},
+  {prefixes:['look-home-fix-d'], paths:['src/world/open/home-rule.js','src/world/open/home-vane-rule.js','src/world/open/parts/home.js']},
+  {prefixes:['look-mission-board'], paths:['src/world/open/parts/mission-board.js']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
