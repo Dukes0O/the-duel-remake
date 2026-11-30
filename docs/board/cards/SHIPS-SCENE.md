@@ -17,3 +17,13 @@ The Scablands ground under the ships is not the job data's ground: today it is 1
 -0.5 m). The deck plates keep the job data's heights. Settled: this card levels Deck Town's ground to the job data's -2 m, so
 each deck stands 6 m up. The Scablands is not released, so no released course moves; the world-signature guard will show
 the change, and it is reviewed here.
+
+## Claude answers (29 November 2026, the hold lifted)
+
+Kyle restarted the older line on 29 November. The old town screen is not continued, so the ships, the lighthouse, the
+pilot boat and the Dome lockup stand in the open Scablands behind their own switch `deck-town` (`dev`), not
+`wasteland-town`. Deck Town's levelling to -2 m happens only with that switch on; with it off the released game and every
+world signature stay exactly as they are. Keep what already stands on that ground: Home Ground's old shore point
+(`LAND.at('ships-in-sand', 180, -220)`, `src/world/open/content/home-filter.js`), Captain Imre's place
+(`RUNAWAY_PLACES['deck-folk']`) and the Iron Line's Deck Town loop (MULE-SCENE). Nothing reads game years. Build the
+scene as written, then one sheet `docs/board/looks/deck-town/round-1.jpg` from a look scenario you add, run once.
