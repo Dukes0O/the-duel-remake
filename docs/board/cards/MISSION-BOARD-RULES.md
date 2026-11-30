@@ -26,3 +26,17 @@ unchanged. `test-feature-flags` and `test-preview-launcher` for the new switch, 
 lane tier, the build and one independent review.
 
 ## Claude answers
+
+## Implementation handoff
+
+The save and look hooks are documented in `docs/MISSION_BOARD.md` section 7. No shared core file changed.
+The missing Lamp Oil rule and Under the Wall page are recorded in `docs/board/questions/MISSION-BOARD-RULES.md`.
+
+One fresh Codex save review passed after fixes for reload map pins, retained mission briefings, save-failure feedback
+and invalid writer inputs. It also confirmed the return waypoint and carried-note briefings. Older, malformed and
+newer records remain protected; historical save fixtures and the storage budget passed.
+
+Claude's written assertion review is requested: the flag count grows from 68 to 69 and the dev list gains one flag;
+the exact open-part list gains `missionBoard`; the historical audio projection excludes exactly three new aliases,
+whose definitions and exact set are checked separately. The independent reviewer confirmed that none of these
+changes weakens coverage. No historical hash, replay fingerprint or tolerance changes.

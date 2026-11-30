@@ -1,5 +1,7 @@
 # Wasteland run log
 
+30 November (MISSION-BOARD-RULES lane sweep): read-only audit of 5,965 tracked files; advisory candidates left to their owners, no assets or branches removed. Size targets unchanged; idle branches and sizes in STATUS. Own QA and build output recycled; no raw evidence retained. Cockpit sync stays with integration under the lane-only brief.
+
 29 November (SHIPS-SCENE lane sweep): audit candidates remain advisory; no runtime asset or branch removed. Sizes and idle branches recorded in STATUS; temporary questions folded into current docs, own raw captures, QA scratch and build output recycled. One 425 KB review sheet retained.
 29 November (STORY-TALK-LOOK lane sweep): audit reviewed; unrelated asset/export candidates left for their owners. Font binaries marked narrowly; no existing assets or branches removed. Own generated output recycled after the sheet and checks; sizes and idle branches in STATUS. Cockpit sync left to integration under the lane-only brief.
 

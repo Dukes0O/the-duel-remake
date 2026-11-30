@@ -1,0 +1,15 @@
+# MISSION-BOARD-RULES
+- Added dev switch, shared Yard/Tin Town notes, six pins, three pocket notes, queued returns, filed chapters and closed-offer tear-down.
+- Existing offer gates are shared unchanged; briefings, letters, progress, old vehicle routes and the ledger remain reachable. Trade orders stay unchanged.
+- Optional story record keeps old/newer saves; settlement rejects stale boards. Invalid writer inputs cannot clear kept notes.
+- Cues: board.pin, board.take and board.new alias existing hammer, paper and Yard bell sounds behind mission-board.
+- No shared core file changed; hooks are the router, open part/effects/settlement, map, HUD and world-job switch view.
+- Independent Codex save review passed after reload-map, briefing, save-failure and invalid-input fixes; 27 old fixtures plus one forged, 1,145 preservation checks.
+- Lane: 218 passed, zero failed, jobs 2; started on 970bae6bd, with narrow save guard e94bf0aeb checked by the mission suite during that run.
+- Required focused suites and every Story Wall/news/Yard match passed across targeted runs and the lane; final manifest 1,105 checks and water hooks 107 passed on e94bf0aeb.
+- npm run build passed on e94bf0aeb. Final board/hygiene set: five passed. Initial output-directory invocation was corrected; installed ffmpeg access resolved the audio tool failure.
+- Replay fingerprints unchanged: 306 replay checks, 12 combat replay checks and world composition passed. Native audio FIELD hash remains 797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038.
+- Changed assertions: flag count/dev list, exact part list and exactly three new audio aliases excluded from unchanged historical hashes; each alias is checked. Claude review requested on the card.
+- Lamp Oil lacks a current job rule; Under the Wall lacks its named design page. Decisions are in docs/board/questions/MISSION-BOARD-RULES.md. No invented notes or sitting deadlines.
+- No browser scenario or frame check requested or run. Own QA/build output recycled; no .evidence output retained. Cockpit sync stays with integration under this lane-only brief.
+- **Removed:** Five Cold Nights buttons only with the switch on. MISSION-BOARD-LOOK replaces the temporary news-board model and adds the loose note.
