@@ -1,0 +1,14 @@
+# MULE-SCENE
+- Built the Iron Line, Deck Town loop, dry-channel bridge, dam, gate and owned scenery train behind `iron-line: dev`.
+- Shared ground/solids reserve the rail and dam; the gate reads `iron/rail-gate-broken`, the train reads `iron/mule-owned`. No save writer or game-year dependency.
+- Rebuilt tank wagons at 12.5 m; both boarding paths use roof centres 18.25/31.25 m behind the engine. Capped rail tangents stop long-segment overshoot.
+- Source checked: `520737e6f`; later changes are the look scenario/registry, its parsing check and handoff docs.
+- Passed: `test-iron-line-scene` (8,046 supports, 585 dam outlines, gate, bridge, fixed shore/Wash), `test-iron-line`, `test-rail-steps`, `test-scablands-scene`, `test-browser-scenarios` (19), `test-board` (583), `test-repo-hygiene`.
+- Guards passed: core 804, combat replay 12, race replay 306, world composition 65; fingerprints unchanged. Unchanged Easy Everburn `--job hot-delivery`: 10/10. Broad Everburn run stopped in favour of this targeted mode. `npm run build` passed (existing chunk warnings).
+- Independent code review passed after fixing the gatehouse pad's rail-shoulder overlap; centre/corner support checks added. Lesson in `docs/ART_LINE.md`.
+- Changed assertions: none loosened. Added rebuilt-roof checks in `test-iron-line`; added scene acceptance and look-program parsing coverage.
+- Browser: original-model dusk/car baseline passed on retry after Chrome closed. Rebuilt scene has not been visually approved; final look scenario only syntax-checked here.
+- For Claude: run `look-iron-line`; inspect shorter wagons beside a car at dusk, rail grounding, bridge channel, loop, dam hill joins from lake bed/cab, gate both states; High look and later reachable frame check.
+- Claude approved the three new Halt rail points shifted 8 m east to clear the existing mast (`c257932cb`); all named places stay fixed. Answered question file removed.
+- Sound: no new game event or cue; scenery movement reads presentation time only.
+- **Removed:** replaces the 20 m tank-wagon model and 22/42 m boarding offsets; rejected spillway-wreck art is omitted from the scene and solids.

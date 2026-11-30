@@ -9,6 +9,16 @@ const root = resolve('browser runner mock project');
 const archive = resolve(suite.PROJECT_ROOT ?? root, '.evidence', 'FAC-07-pure');
 const turn = () => new Promise(setImmediate);
 
+test('Iron Line look sends valid page programs without starting a browser', async () => {
+  const {run} = await import('./scenarios/look-iron-line.mjs');
+  const parse = source => { new Function(`return (${source})`); };
+  const view = {car:{x:0,z:0}, eye:{x:10,y:3,z:10}, look:{x:0,y:1,z:0}, dusk:true};
+  const shots = [];
+  await run({command:async()=>{}, navigate:async()=>{}, waitFor:async source=>parse(source),
+    evaluate:async source=>{parse(source);return view;}, screenshot:async name=>shots.push(name)});
+  assert.ok(shots.includes('mule-dusk-performance') && shots.includes('dam-gate-broken-performance'));
+});
+
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {
   const {run}=await import('./scenarios/story-plate-reference.mjs');
   const approved=JSON.parse(await readFile(new URL('./art/story-plates/night-2-pose.json',import.meta.url),'utf8'));

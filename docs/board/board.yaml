@@ -641,7 +641,7 @@ tasks:
     model: "astra"
     lane: "UI"
     size: "M"
-    status: "building"
+    status: "ready-to-merge"
     claimed_by: "Codex Astra, laptop lane, 29 November 2026"
     needs: ["MULE-RAILS","WW-ART-DAM","WW-SCENE"]
     locks: []

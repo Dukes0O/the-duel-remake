@@ -1893,3 +1893,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge HOME-GROUND-11B (Codex Sol, laptop lane): Act 3 on his ground, Clean Enough to Drink, the Filter House built by hand and the kiosk closes (save version 18)
 - Janitor HOME-VANE-LOOK-2, 29 November 2026: lane audit 5,893 tracked files / 904.1 MiB, no module candidates or proven-unused removal. Build 771,327,041 bytes against advisory 250 MB; targets unchanged. Recycled this card's captures, harness, caches and build. Other lanes not inspected or changed; STATUS lists their branches.
 - Merge HOME-VANE-LOOK-2 (Codex Astra, laptop lane): the torn-down kiosk reads as a wreck, dust at its foot (vane-round-2.jpg passes)
+2026-11-29 - MULE-SCENE lane sweep: no unused new runtime files; kept model-photo recipe inputs and the useful dusk evidence; recycled generated QA/build output. Unmerged branches remain listed on STATUS.
