@@ -1,5 +1,7 @@
 # Wasteland run log
 
+29 November (STORY-TALK-LOOK lane sweep): audit reviewed; unrelated asset/export candidates left for their owners. Font binaries marked narrowly; no existing assets or branches removed. Own generated output recycled after the sheet and checks; sizes and idle branches in STATUS. Cockpit sync left to integration under the lane-only brief.
+
 29 November (IRON-LINE-LOOK-2 lane sweep): no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle lanes are in STATUS; own evidence, build and QA output recycled after the comparison sheet.
 
 29 November (HOME-GROUND-11B lane sweep): no unused module candidates; asset and export candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's build and test output recycled after checks.

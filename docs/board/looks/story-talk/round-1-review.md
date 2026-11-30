@@ -12,6 +12,7 @@ the sheet does not prove a Night One gameplay path. Night Two uses authored page
 The tin rim, rivets, bent tab and hazard paint read clearly. The radio has a separate olive case, dark screen and
 green type. Names and words stay clear of the worn edges. The fourth answer remains visibly amber when weighed.
 The smaller full-frame insets preserve scene context; enlarged inspection should use the native-size crops.
+Conservative colour contrast checks: steel text 7.97:1, name plates 11.29:1, radio text 13.65:1.
 
 The memory-only look check passed on `b5c21c62b`: 279 literal text samples in both deliveries at both sizes fit.
 That is a typography sample, not proof of every live placement, dynamic substitution, thought/option combination

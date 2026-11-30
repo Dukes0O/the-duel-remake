@@ -25,3 +25,5 @@ scenarios to the existing limit. Options: weaken that limit, or register the
 `story-talk` prefix in the existing story area of `tools/run-browser-scenarios.mjs`.
 My pick is the one-line registration: it includes the existing talk check and
 the new look check when story files change. No test assertion changes.
+Independent review also required `public/assets/fonts/` in that area so a
+font-only change still selects both checks; added and confirmed at `68b26b41d`.

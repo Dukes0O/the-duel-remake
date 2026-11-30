@@ -1,0 +1,14 @@
+# STORY-TALK-LOOK
+- Riveted steel speech/thoughts/controls; olive CRT radio and numbered radio answers. No dialogue, rules, saves or events changed; existing sound cues unchanged.
+- Three local licensed WOFF2 faces, 153,756 bytes total; narrow Git binary attribute preserves their bytes. No runtime dependency or external font request.
+- Sheet: `docs/board/looks/story-talk/round-1.jpg` (488,763 bytes); recipe, review note and boundary question recorded.
+- Independent code/visual review passed; separator-encoding defect fixed and confirmed. Claude's art verdict and hand drive remain owed.
+- Night One is a labelled caption-text specimen, not a playable talk scene. Night Two uses authored pages in a frozen review world.
+- Look at `b5c21c62b`: 16 captures, 279 literal samples x 2 deliveries x 2 window sizes; passed. Does not prove every live placement or dynamic/fallback-font layout.
+- Card check at `2b9591849`: `test-night-2-scenario` passed (34 asynchronous waits).
+- Lane started at `2b9591849`: 70/71 passed; category-limit failure fixed at `68b26b41d`. Seven affected pre-fix checks reran there: 7/7 passed; later affected checks already covered the fix.
+- Browser at `b5c21c62b`: 14/14 passed, memory-only (look, talk, Night Two; apprentice, burned camp, dry pump, forge, home, lights, mall toll, market, roam, runaway, somebody else's flag).
+- Production build at `68b26b41d`: passed; existing large-chunk and mixed-import warnings. Final changes since that code commit are handoff documents only.
+- Changed assertions: no existing assertions changed. New look check measures text bounds rather than a decorative tail; isolated CSS and expanded literal coverage. Claude review owed.
+- Race/combat/world guards: 306 replay, 12 combat and 65 world checks passed with unchanged fingerprints; no baseline re-recorded. No frame check applies.
+- Removed: paper/cloud and ragged radio styling replaced in the existing view; no obsolete runtime assets added or retained.
