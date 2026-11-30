@@ -49,6 +49,8 @@ export function brandHudStep(step, state = {}, player = null) {
   if (state.townEnding) return {target: null, line: state.theftStarted ? BRAND_LINES.thief : BRAND_LINES.awake};
   const burning = state.brandSeconds > 0;
   const lamps = step.places ?? [];
+  if (step.kind === 'night-1-lamp' && lamps.every(lamp => state.lamps?.[lamp.id]))
+    return {target: null, line: step.attacked ? 'Keep the gate lamp alight until dawn.' : 'The gate lamp is alight.'};
   const candidates = burning ? lamps.filter(lamp => !state.lamps?.[lamp.id])
     : [step.hearth, ...lamps.filter(lamp => state.lamps?.[lamp.id])];
   const here = pointOf(player);
@@ -206,6 +208,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   if (worldJob?.night1 && step?.kind === 'night-1-hearth') next.line = 'EMBERS ' + (job.stepState.placed ?? 0) + '. Enough for ' + (job.stepState.placed ?? 0) + ' nights.';
   if (worldJob?.night1 && step?.kind === 'night-1-drive') {
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
+    next.line = step.what;
+    if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
+    if (job.stepState.offBridge) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
     if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
   const chapter = worldJob?.night2;
@@ -298,7 +303,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       holes: job.stepState.holes ?? GAS_LOAD_RULE.startHoles} : null,
     // EVERBURN-REMAKE: the ember in Cinder's pot (src/world/jobs/ember-rule.js), while a carry step holds one.
     ember: step?.ember && (!step.pickup || job.stepState.loaded) ? {value: job.stepState.ember ?? step.ember.start, max: step.ember.start, out: job.stepState.out === true,
-      rate: job.stepState.rate ?? 0, jolts: job.stepState.pot?.joltCount ?? job.stepState.joltCount ?? 0, ...(worldJob.night1 ? {lumps: job.stepState.pot?.lumps ?? worldJob.night1.pot.lumps} : {}), relights: job.stepState.relights ?? 0} : null,
+      rate: job.stepState.rate ?? 0, jolts: job.stepState.pot?.joltCount ?? job.stepState.joltCount ?? 0, ...(worldJob.night1 ? {lumps: job.stepState.pot?.lumps ?? worldJob.night1.pot.lumps,
+        returnTo: 'Cinder at the yard'} : {}), relights: job.stepState.relights ?? 0} : null,
     brand: step?.brand && job.stepState?.brandsUsed > 0 && !job.stepState.townEnding ? {
       value: job.stepState.brandSeconds ?? 0, max: BRAND_RULE.burnSeconds,
       out: !(job.stepState.brandSeconds > 0), brandsUsed: job.stepState.brandsUsed,
@@ -427,7 +433,7 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
 // The ways to the job's place, each with its numbers (src/world/scablands-ways.js). From the job's own starting place when it has one
 // (what is known before setting off), otherwise from the car.
 export function worldMapWays({worldJob, car, target, land = LAND}) {
-  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => ({...w, grounds: [], crossings: [], holders: [], sights: [], length: w.points.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - w.points[i].x, p.z - w.points[i].z), 0)})), target};
+  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => describeWay(w, w.points)), target};
   if (!target) return {start: null, ways: []};
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex], origin = step?.origin?.position ?? step?.origin;
   const start = origin && Number.isFinite(origin.x) ? {x: origin.x, z: origin.z} : {x: car.x, z: car.z}, end = {x: target.x, z: target.z};
@@ -718,12 +724,12 @@ export function createWorldHud({host, app = null, picture = null}) {
         emberGauge.classList.toggle('is-out', model.ember.out);
         emberGauge.classList.toggle('is-losing', !model.ember.out && model.ember.rate > 1);
         emberLabel.textContent = model.ember.out ? 'OUT' : 'EMBER';
-        emberNote.textContent = model.ember.out ? 'back to the brazier' : `${Math.ceil(model.ember.value)}`;
+        emberNote.textContent = model.ember.out ? 'back to ' + (model.ember.returnTo ?? 'the brazier') : `${Math.ceil(model.ember.value)}`;
         if (model.ember.jolts !== lastJolts) {
           lastJolts = model.ember.jolts;
           emberGauge.classList.remove('is-flashing'); void emberGauge.offsetWidth; emberGauge.classList.add('is-flashing');
         }
-        emberGauge.setAttribute('aria-label', model.ember.out ? 'Ember out, go back to the brazier' : `Ember ${Math.ceil(model.ember.value)} out of ${model.ember.max}`);
+        emberGauge.setAttribute('aria-label', model.ember.out ? 'Ember out, go back to ' + (model.ember.returnTo ?? 'the brazier') : `Ember ${Math.ceil(model.ember.value)} out of ${model.ember.max}`);
       }
       compass.style.transform = model.arrow === null ? 'rotate(0deg)' : `rotate(${model.arrow}deg)`;
       const home = model.home;

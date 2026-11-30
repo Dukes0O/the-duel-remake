@@ -194,7 +194,9 @@ export function night2Count(embers) {
 export function night2OpeningCount(scene, count = 4) {
   if (count === 4) return scene;
   const word = COUNT_WORDS[count] ?? String(count), left = COUNT_WORDS[Math.max(0, count - 1)] ?? String(Math.max(0, count - 1));
-  const words = text => text.replaceAll('four embers', `${word} ${count === 1 ? 'ember' : 'embers'}`)
+  const words = text => (count === 1 ? text.replaceAll('If I give one away, we only have three nights of fire left',
+    'We have only one night of fire left. If I give it away, we have none') : text)
+    .replaceAll('four embers', `${word} ${count === 1 ? 'ember' : 'embers'}`)
     .replaceAll('four nights', `${word} ${count === 1 ? 'night' : 'nights'}`)
     .replaceAll('Those four', `Those ${word}`).replaceAll('Only four?', `Only ${word}?`)
     .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`)

@@ -6,20 +6,21 @@ import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
-function run(route, seed) {
+function run(route, seed, steadyKmh = null) {
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: 'easy', job: night1Job(seed)}));
   let carried = null, elapsed = 0, lastDrive, watch, reverse = 0, grace = 0, side = 1;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
-    if (!step || step.id === 'walk-hearth') return {ok: carried !== false && w.night1.pot.lumps > 0, lumps: w.night1.pot.lumps, elapsed};
+    if (!step || step.id === 'walk-hearth') return {ok: carried !== false && w.night1.pot.lumps > 0, lumps: w.night1.pot.lumps, elapsed,
+      ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
     if (step.id === 'return-yard' || step.id === 'walk-bridge-home') return {ok: false, step: step.id, lumps: w.night1.pot.lumps, elapsed, lastDrive};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
       if (screen?.phase === 'options') {
         const answer = step.id === 'gate' ? route : step.id === 'dot' ? 'pass-dot' : 'tip-half';
-        const options = [...(step.scene.questions ?? []).filter(q => !job.stepState.talk.asked.includes(q.id)), ...(step.scene.choices ?? [])];
+        const options = [...(step.scene.questions ?? []).filter(q => step.scene.fixedQuestions || !job.stepState.talk.asked.includes(q.id)), ...(step.scene.choices ?? [])];
         w.talkAction = {type: 'select', index: options.findIndex(c => c.id === answer)};
       } else w.talkAction = {type: 'advance'};
     } else if (step.kind === 'night-1-drive') {
@@ -32,6 +33,7 @@ function run(route, seed) {
       lastDrive = {step: step.id, index, x: at.x, z: at.z, speed, gap, target, lumps: w.night1.pot.lumps, heat: w.night1.pot.ember, rate: w.night1.pot.rate, armor: state.armor, feet: state.groundHeight, airborne: state.airborne};
       let kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
         (step.bridge ? .6 : 1));
+      if (steadyKmh !== null) kmh = steadyKmh;
       if (next.radius <= 12 && gap < 25) kmh = Math.min(kmh, 14);
       if (step.bridge && gap < 20) kmh = Math.min(kmh, 18);
       const atLast = index >= step.path.length - 1 && step.stopAtDestination;
@@ -62,5 +64,10 @@ for (const route of ['east', 'wash', 'boneyard']) {
   const wins = results.filter(r => r.ok).length;
   console.log(JSON.stringify({route,wins,total:seedCount,results}));
   assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
+}
+for (const kmh of [52, 55, 58]) {
+  const result = run('wash', 1, kmh);
+  console.log(JSON.stringify({steadyWashKmh: kmh, ...result}));
+  assert(result.ok && result.lumps >= 3 && result.lumps <= 4, 'a steady Wash drive brings three or four lumps home');
 }
 console.log('PASS Night 1 Easy proof.');

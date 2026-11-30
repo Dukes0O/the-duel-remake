@@ -308,8 +308,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     },
     setBraziers(spots) { this.braziers = spots.map(brazierSolid); },
     setBarricades(barriers) {
-      this.barricades = barriers.map(({id, position, heading}) => make({id, kind:'barricade',
-        x:position.x, z:position.z, base:position.y, halfX:6, halfZ:0.7, heading, height:2, verticalClearance:true}));
+      this.barricades = barriers.map(({id, position, heading, halfWidth = 6, halfDepth = .7, height = 2}) => make({id, kind:'barricade',
+        x:position.x, z:position.z, base:position.y, halfX:halfWidth, halfZ:halfDepth, heading, height, verticalClearance:true}));
     },
   };
   // Job movers must not collide with their own car. Player sweeps read the full list.

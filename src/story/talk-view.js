@@ -197,7 +197,7 @@ export function mountTalkView(stage, send) {
       return li;
     }));
     options.replaceChildren(...page.options.map((option, index) => {
-      const button = create('button', 'story-cloud');
+      const button = create('button', 'story-cloud story-option-' + option.kind);
       button.type = 'button';
       // A radio aside does not turn a face-to-face conversation into a radio call.
       // The player's own questions have no delivery flag; only other voices decide the trim.
@@ -208,6 +208,7 @@ export function mountTalkView(stage, send) {
       }
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       if (index < 10) button.append(create('small', 'story-option-key', String((index + 1) % 10)));
+      if (option.kind === 'ask') button.append(create('span', 'story-question-mark', '? '));
       button.append(doc.createTextNode(option.words));
       if (option.detail) button.append(create('small', 'story-option-detail', option.detail));
       if (option.disabled) {
