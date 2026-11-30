@@ -128,7 +128,7 @@ export function stepRaiderFlights(duel, dt) {
   combat.raiderFlights = (combat.raiderFlights ?? []).filter(flight => flight.fireworks
     ? flight.fired < flight.shells.length : true);
   // All particle positions and fading are simulation-owned, including on replay.
-  for (const b of combat.bursts) if (b.kind === 'raider-fireworks') for (const star of b.stars) {
+  for (const b of combat.bursts ?? []) if (b.kind === 'raider-fireworks') for (const star of b.stars) {
     star.x = star.vx * b.age; star.y = star.vy * b.age - 3 * b.age * b.age;
     star.z = star.vz * b.age; star.fade = Math.max(0, 1 - b.age / 1.4);
   }
