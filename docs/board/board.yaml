@@ -1030,23 +1030,39 @@ tasks:
     locks: ["raiders"]
     details: "docs/board/cards/RACE-RAIDERS-FLY.md"
 
-  - id: STORY-MISSION-BOARD
-    title: "A mission board in Tin Town: what he could do, what it is worth, a few at a time (Kyle, 29 November)"
-    owner: "claude"
-    lane: "DESIGN"
-    size: "M"
-    status: "ready"
-    needs: []
-    details: "docs/board/cards/STORY-MISSION-BOARD.md"
-
   - id: STORY-TUNNEL-RAID
     title: "Under the wall: bore into an enemy's base, sneak, steal, set charges, and run (Kyle, 29 November; later in the story)"
     owner: "claude"
     lane: "DESIGN"
     size: "L"
     status: "backlog"
-    needs: ["STORY-MISSION-BOARD"]
+    needs: ["MISSION-BOARD-RULES"]
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
+
+  - id: MISSION-BOARD-RULES
+    title: "The mission board in Tin Town: notes pinned as the story allows, picked, carried, torn down; the Yard shows the same list"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["mission-board"]
+    flag: "mission-board"
+    details: "docs/board/cards/MISSION-BOARD-RULES.md"
+
+  - id: MISSION-BOARD-LOOK
+    title: "The mission board drawn: riveted tin on posts under a lamp, notes of paper, card and sacking, the loose note in the wind"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: ["MISSION-BOARD-RULES"]
+    locks: ["mission-board"]
+    flag: "mission-board"
+    details: "docs/board/cards/MISSION-BOARD-LOOK.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
