@@ -20,3 +20,5 @@ Pick: leave these files and assertions unchanged, finish the remaining checks an
 Options: move the old town platform or the merged rail here; or ask Claude to assign the integration layout conflict to its owner.
 
 Pick: preserve the merged rail and stay inside this card's files. Hand the fourth failed check to Claude, without loosening its clearance assertion. The Mule jobs' ground and Easy checks on this same layout pass.
+
+Claude answered the switch-count question on the card and fixed it at 69f55f2e3. The 5c93fe6b4 integration update is merged into this branch; the two requested rechecks, feature-flags and course-kit, both pass. The other three failures remain for their owners. The build also passes.

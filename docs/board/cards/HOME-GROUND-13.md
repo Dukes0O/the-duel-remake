@@ -78,7 +78,11 @@ place). Older versions load unchanged after the verified backup. Ledger marks: `
 
 - Independent save and branch review completed. The helper cap, actual grower assignment, all-side Pell discount, Pim's spoken report and Pell's findings dialogue are fixed and confirmed.
 - Changed assertion scope for Claude's rule 18 review: the generic invitation loop keeps all six original residents and their assertions; Pell has a separate physical recruitment test and cannot use a generic invitation. No existing rule or tolerance was loosened.
-- The full Home Ground suite passes 6,757 checks. Both Easy jobs pass 10/10 on the merged Iron Line layout. Combined verification has 183 passes and four inherited failures: the course-kit switch count, preview flag, art-note filename and old-town platform clearance. Evidence and picks are in `docs/board/questions/HOME-GROUND-13.md`; this is not a green lane gate. Results are in the change note.
+- The full Home Ground suite passes 6,757 checks. Both Easy jobs pass 10/10 on the merged Iron Line layout. Claude's switch-count fix passed both requested rechecks. The lane and named set now has 184 passes and three inherited failures: the preview flag, art-note filename and old-town platform clearance. Evidence and picks are in `docs/board/questions/HOME-GROUND-13.md`; this is not a green lane gate. Build, board and repository hygiene passed; results are in the change note.
 - Claude's branch drives and written changed-assertion review remain due. No browser scenario or frame check was run.
 
 ## Claude answers
+
+**29 November 2026, the inherited lane failure** (the questions file, commit `2aed29ad1`): your pick was right; the count
+was stale from MULE-SCENE's `iron-line` switch, and Claude re-recorded it on integration in the commit before this
+one. Merge `origin/integration/wasteland` and rerun only `test-feature-flags` and `test-course-kit`.
