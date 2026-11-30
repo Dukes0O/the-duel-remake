@@ -87,3 +87,43 @@ if he chases it down on foot or in the car it is worth a little more ("You caugh
    pinned, carried, torn), its checks and an independent review.
 2. **MISSION-BOARD-LOOK** (Codex Astra, after 1): the board in Tin Town, the notes, the pocket strip, the loose note in
    the wind, a look sheet.
+
+## 7. Rules and save contract for the look card
+
+The rules are in `src/story/mission-board.js`. `mission-board` is `dev` and also needs the existing story entry.
+The Yard and Tin Town read the same catalog and record. The optional save is `profile.story['mission-board']`,
+version 1: `serial`, `entries` and `notices`. Each entry keeps its status, discovery order, sitting, `seen`,
+`announced` and `told`. Status is `waiting`, `pinned`, `carried`, `torn` or `filed`. Loading adds nothing. Unknown
+fields survive, and unreadable or newer records cannot be replaced. Open-world settlement checks that the saved board
+has not changed since the outing began, then saves it with the ledger, ground and wallet in the existing transaction.
+
+Six notes can be pinned and three carried. Eligible notes wait in discovery order. Returning a note to a full board
+queues the newest pin. Completed chapters become filed notes so their old routes and the ledger remain reachable.
+Side work tears down when its existing offer closes and can return when that offer reopens. No first job supplies a
+deadline in sittings, so no new deadline is invented. Tear notices stay until read and dismissed. Story notes never
+tear down. New pins are announced on the next arrival in Tin Town. All of this is driven by recorded facts.
+
+`home-offers.js` holds the unchanged coop, tank, apprentice and raid checks shared with the existing Home Ground rules.
+Later notes use the recorded `vane.note.posted`, `filter.invited`, `deeds`, `mule.opened`, `collection` and `mule.owned`.
+Every Home Ground note needs `home-ground`; the train and Milk Run also need `iron-line`. The first Night 2 note may
+be taken before Night 1, as the old route allowed. Choosing it leaves Night 1 available to play later.
+
+The Yard's buttons use the existing router actions. The town adapter is `parts/mission-board.js`; the world-job
+adapter supplies the enabled switch, and open effects carry the board record. Map marks read carried notes only while
+the board is active. The view draws its own riveted plate, angle-iron posts, corrugated hood and shaded lamp.
+Its six slots read the pinned record; silver fresh pins become rusty heads once seen. Paper, card, sacking and tin
+use code-drawn surfaces. Carried notes sit above the rear-view mirror, with the current instruction to their left.
+F reads the board and accepts the pointed or focused note in its dialogue. No shared core file changed.
+`board.pin`, `board.take` and `board.new` alias
+the existing hammer, paper and Yard bell sounds behind `mission-board`.
+
+Mission briefings retain the original cream card, letters and changing job instructions. Home news keeps eggs,
+raids, letters, people and progress on owned ground, with a pointer to Tin Town for mission offers. Trade orders stay
+on the order board. The switch off preserves the old Story Wall, home news and map.
+
+Two designed notes still need their source work: there is no Lamp Oil job or opening rule in `src/`, and
+`docs/story/under-the-wall.md` is absent. Neither has an invented condition or placeholder note. Their question is
+recorded in `docs/board/questions/MISSION-BOARD-RULES.md` for Claude. After one presentation minute with an unseen note,
+the look lifts that note and blows it across the gate road, then returns it to its slot between gusts. This is drawing
+only: the rule still offers the note, and no catch, extra pay, deadline or timer is added to the save. The look recipe is
+`tools/scenarios/look-mission-board.mjs`; `tools/art/mission-board-sheet.py` makes its single review sheet.

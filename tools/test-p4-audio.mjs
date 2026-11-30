@@ -89,6 +89,7 @@ const HOME_BANK_CUES = new Set([...Object.values(COLLECTION_CUES), ...Object.val
     .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
 // OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.
 // Exclude exactly this set from the old projection; both historical hashes stay unchanged.
+const BOARD_BANK_CUES = new Set(['board.pin', 'board.take', 'board.new']);
 const OPEN_BANK_CUES = new Set();
 function readOpenCues(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
@@ -133,9 +134,13 @@ const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.m
 // RACE-RAIDERS-DOWN adds exactly this alias; every historical bank object stays pinned.
 assert.deepEqual(SOUND_BANK['raider.down'], {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'});
+assert.deepEqual(SOUND_BANK['raider.launch'], {...SOUND_BANK['weapon.bomb.flight'],
+  aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3});
+assert.equal(SOUND_BANK['raider.fireworks'].flag, 'raider-flight');
+assert.equal(SOUND_BANK['raider.fireworks'].layers.length, 7, 'one bang, one body and five crackles');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== 'raider.down' && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
+assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !['raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
+  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
 assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
@@ -626,3 +631,10 @@ for (const id of CUES) {
   } finally { globalThis.fetch = previousFetch; }
 }
 console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');
+
+for (const [id, source] of [['board.pin', 'home.fence.hammer'], ['board.take', 'story.ledger.open'], ['board.new', 'town.gate.bell']]) {
+  const def = SOUND_BANK[id];
+  assert.deepEqual(def, {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume: def.volume, bus: 'interface', limit: 1, loop: false});
+}
+
+assert.deepEqual(Object.keys(SOUND_BANK).filter(id => id.startsWith('board.')).sort(), [...BOARD_BANK_CUES].sort());

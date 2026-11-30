@@ -936,6 +936,12 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
+  aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3};
+SOUND_BANK['raider.fireworks'] = cue('impacts', {flag: 'raider-flight', priority: 75, limit: 4, volume: .65,
+  spatial: {refDistance: 35, maxDistance: 600, rolloff: .7},
+  layers: [noise(160, .28, .65, 'lowpass'), tone(62, .3, .25, 'sine', 0, 28),
+    ...[.08, .19, .31, .44, .59].map(delay => ({...noise(3600, .09, .2, 'highpass'), delay}))]});
 SOUND_BANK['town.fire'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-crackle.ogg'], volume: .5, priority: 55, limit: 2});
 SOUND_BANK['town.spray'] = cue('vehicle', {flag: 'wasteland-town', files: ['heli/bucket-pour.ogg'], volume: .6, priority: 55, limit: 1});
 SOUND_BANK['town.fire.out'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-hiss.ogg'], volume: .7, priority: 55, limit: 2});
@@ -1345,3 +1351,10 @@ export const CAR_VOICES = {
 for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
   SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
 }
+
+// MISSION-BOARD-RULES: a nail tap, paper from a pin, and the Yard's quiet bell.
+for (const [id, source, volume] of [
+  ['board.pin', 'home.fence.hammer', .24],
+  ['board.take', 'story.ledger.open', .18],
+  ['board.new', 'town.gate.bell', .25],
+]) SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume, bus: 'interface', limit: 1, loop: false};

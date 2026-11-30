@@ -1,4 +1,5 @@
 import {CARS, DRIVE} from '../../config.js';
+import {launchRaider} from '../../raider-flight.js';
 import {ARSENAL_WEAPONS, WEAPON_IDS} from '../../weapon-upgrades.js';
 import {arenaActor, arenaParticipant, outOfPlay} from '../../combat-teams.js';
 import {wrapHeading} from '../../offroad-physics.js';
@@ -321,18 +322,20 @@ function crewBail(duel, world, car, goal) {
 // STORY-NIGHT-2-FLOW: on a step with a crew goal, the crews run for it. A hit from the player's car (the ambush rule: its middle
 // within 2.2 m while it moves at 4 m/s or more) knocks one flat for good; the first to reach the goal takes it. A man who has
 // come no nearer the goal (by crewProgressMetres) in crewStuckSec has given up the run, even if he slides about in a corner.
-function stepRiderCrew(duel, world, step, dt) {
+export function stepRiderCrew(duel, world, step, dt) {
   const goal=step?.crewGoal;
-  if (!goal) return;
+  if (!goal && !duel.featureFlags?.enabled('raider-flight')) return;
   const state=duel.state, car=worldPose(duel,state);
   const moving=!state.onFoot && !state.combatWrecking && Math.abs(state.speedMph || 0)*DRIVE.mphToWorld >= AMBUSH_RUN_DOWN_MPS;
   for (const crew of world.actors) {
     if (!crew.riderCrew || crew.knockedDown || crew.atGoal || crew.gaveUp) continue;
     if (moving && dist(car,crew) <= AMBUSH_RUN_DOWN_METRES) {
       Object.assign(crew,{knockedDown:true,health:0,approachSpeed:0,approachTarget:null});
+      launchRaider(duel, crew);
       duel.emit({arenaTell:{id:crew.id,targetId:'player',seconds:0,cue:'night.ash-man.down',position:{x:crew.x,y:crew.y,z:crew.z}}});
       continue;
     }
+    if (!goal) continue;
     if (dist(crew,goal) <= goal.radius) {
       Object.assign(crew,{atGoal:true,approachSpeed:0,approachTarget:null});
       world.crewGoalTaken=true;

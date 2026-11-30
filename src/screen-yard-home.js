@@ -1,3 +1,4 @@
+import {missionBoardMarkup} from './story/mission-board-ui.js';
 import {cardWallScreen} from './screen-card-wall.js';
 import {territoryPanel} from './screen-territory.js';
 import {crewPanel} from './crew-ui.js';
@@ -78,7 +79,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   else if (panel === 'territory') content = territoryPanel(profile,
     canFight ? {featureFlags} : {builtWarlordIds: [], featureFlags});
   else if (panel === 'cards' && (storyWall || ledgerAvailable)) {
-    content = (ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
+    content = (ledgerAvailable && featureFlags?.enabled('mission-board') === true ? missionBoardMarkup(profile, featureFlags, escapeHTML) : ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
       button('Night 1 · Carry it in', 'story-night-1') +
       button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?

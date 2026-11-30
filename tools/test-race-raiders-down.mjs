@@ -41,10 +41,11 @@ test('60 km/h native drive flings a camper, leaves him down next lap, and scores
   const armor = state.armor;
   driveInto(duel, raider, 60);
   assert.equal(raider.outForRace, true);
-  stepRaiders(duel, 1);
-  assert.ok(Math.hypot(raider.x - origin.x, raider.z - origin.z) > 3);
-  assert.equal(raider.y, raider.groundY);
-  const fallen = {x: raider.x, y: raider.y, z: raider.z};
+  stepRaiders(duel, 3.1);
+  const figure = raider.launch.figure;
+  assert.ok(Math.hypot(figure.x - origin.x, figure.z - origin.z) >= 40);
+  assert.equal(figure.y, figure.groundY);
+  const fallen = {x: figure.x, y: figure.y, z: figure.z};
   state.currentLap++;
   state.s += duel.course.length;
   state.prevS = state.s;
@@ -52,14 +53,15 @@ test('60 km/h native drive flings a camper, leaves him down next lap, and scores
   stepRaiders(duel, 180);
   assert.equal(raider.knockedDown, true);
   assert.equal(raider.health, 0);
-  assert.deepEqual({x: raider.x, y: raider.y, z: raider.z}, fallen);
+  assert.deepEqual({x: figure.x, y: figure.y, z: figure.z}, fallen);
   assert.equal(selectFighterPresentation(raider, {time: state.stageTimeSec}).clip, 'knockdown');
   assert.equal(damageRaider(duel, raider, 100), false);
   assert.equal(state.combat.scoring.knockdowns, 1);
   assert.equal(state.combat.notorietyEvents?.length || 0, 0, 'car contact is not foot XP');
   assert.equal(state.armor, armor, 'a camper adds no car wear');
   assert.equal(events.filter(event => event.raiderKnockdown).length, 1);
-  assert.equal(events.find(event => event.arenaTell?.id === 'race-raider-down').arenaTell.cue, 'raider.down');
+  assert.equal(events.filter(event => event.arenaTell?.cue === 'raider.launch').length, 1);
+  assert.equal(events.filter(event => event.arenaTell?.cue === 'raider.down').length, 1);
   assert.equal(SOUND_BANK['raider.down'].aliasOf, 'night.ash-man.down');
   assert.equal(SOUND_BANK['raider.down'].flag, 'wasteland2');
   assert.ok(state.combat.bursts.some(burst => burst.kind === 'raider-dust'));
@@ -113,8 +115,8 @@ test('bomb splash flings away from the blast even when the bomb is stationary or
     splashCarFighter(duel, raider, {kind: 'bomb', enemy: false,
       x: raider.x - 1, y: raider.y + .9, z: raider.z, vx: 0, vz: velocity}, 6, true);
     stepRaiders(duel, 1);
-    assert.ok(raider.x > origin.x + 3);
-    assert.equal(raider.z, origin.z);
+    assert.ok(raider.launch.figure.x > origin.x + 3);
+    assert.equal(raider.launch.figure.z, origin.z);
   }
 });
 

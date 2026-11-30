@@ -1018,51 +1018,14 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: RACE-RAIDERS-FLY
-    title: "Raiders run down launched comically far, some bursting into fireworks, in races and across the Scablands story (Kyle, 29 November)"
-    owner: "codex"
-    model: "astra"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["raiders"]
-    details: "docs/board/cards/RACE-RAIDERS-FLY.md"
-
   - id: STORY-TUNNEL-RAID
     title: "Under the wall: bore into an enemy's base, sneak, steal, set charges, and run (Kyle, 29 November; later in the story)"
     owner: "claude"
     lane: "DESIGN"
     size: "L"
     status: "backlog"
-    needs: ["MISSION-BOARD-RULES"]
-    details: "docs/board/cards/STORY-TUNNEL-RAID.md"
-
-  - id: MISSION-BOARD-RULES
-    title: "The mission board in Tin Town: notes pinned as the story allows, picked, carried, torn down; the Yard shows the same list"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
     needs: []
-    locks: ["mission-board"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-RULES.md"
-
-  - id: MISSION-BOARD-LOOK
-    title: "The mission board drawn: riveted tin on posts under a lamp, notes of paper, card and sacking, the loose note in the wind"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "M"
-    status: "ready"
-    needs: ["MISSION-BOARD-RULES"]
-    locks: ["mission-board"]
-    flag: "mission-board"
-    details: "docs/board/cards/MISSION-BOARD-LOOK.md"
+    details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
   - id: NIGHT-1-DRIVE-FIX
     title: "Night 1 from drive 6: the button starts it, the bridge is crossable, Start again retries, steady answers, a fair Wash"
@@ -1083,7 +1046,8 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex Astra, laptop lane, 30 November 2026"
     needs: []
     locks: ["night-1-look"]
@@ -1102,6 +1066,18 @@ tasks:
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-FIX-D.md"
+
+  - id: QA-CONFLICT-MARKERS
+    title: "Committed conflict markers: repair the town textures' credits and make the hygiene check catch them"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["hygiene"]
+    details: "docs/board/cards/QA-CONFLICT-MARKERS.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"

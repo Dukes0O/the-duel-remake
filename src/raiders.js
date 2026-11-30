@@ -10,6 +10,7 @@ import {scablandsActorHeightAt, scablandsActorFeet, scablandsSurfaceHeightAt} fr
 import {stepMover, FOOT_GRADE} from './world/scablands-movers.js';
 import {sweepObstacle} from './collision.js';
 import {actorBody} from './vehicle-knock.js';
+import {launchRaider, stepRaiderFlights} from './raider-flight.js';
 
 // Course geometry is untouched. These three small camps exist only in flagged
 // Wasteland simulation state, so ordinary races retain their original route.
@@ -252,12 +253,12 @@ function runOverCampRaiders(duel, dt) {
       shape: 'box', exactCarCorners: true}, body.heading, duel._vehicleSpec(state));
     if (!hit) continue;
     damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player',
-      temporary: speed < 25 / 3.6 - 1e-9, impact: {x: body.vx, z: body.vz}});
+      temporary: speed < 25 / 3.6 - 1e-9, impact: {x: body.vx, z: body.vz}, speedMps: speed});
   }
 }
 
 export function damageRaider(duel, raider, amount,
-    {source = 'onFoot', owner = 'player', temporary = false, impact = null} = {}) {
+    {source = 'onFoot', owner = 'player', temporary = false, impact = null, speedMps} = {}) {
   if (cpuCrewActor(duel, raider))
     return damageCpuCrewFighter(duel, raider, amount, {source, owner});
   const raids = duel.state.raids;
@@ -272,7 +273,9 @@ export function damageRaider(duel, raider, amount,
   raider.knockdownRemaining = T.knockdownSeconds;
   if (raceCamp(duel, raider)) {
     raider.outForRace = !temporary;
-    startCampFall(duel, raider, impact);
+    if (temporary || !launchRaider(duel, raider, {impact, speedMps})) startCampFall(duel, raider, impact);
+  } else if (raider.ambushKey && owner === 'player') {
+    launchRaider(duel, raider, {impact, speedMps});
   }
   const combat = duel.state.combat;
   // Count the physical down once, separately from the first eligible foot XP.
@@ -288,7 +291,7 @@ export function damageRaider(duel, raider, amount,
       owner: 'player', source: 'onFoot',
     });
     duel._callout('RAIDER DOWN / +25 NOTORIETY', 1.6);
-  } else duel._callout('RAIDER DOWN', 1.2);
+  } else duel._callout(raider.launch ? 'RAIDER DOWN / +STYLE' : 'RAIDER DOWN', 1.2);
   duel.emit({raiderKnockdown: true, owner, source, raider: raider.id,
     hitPosition: {x: raider.x, y: raider.y + 1, z: raider.z}});
   return true;
@@ -472,7 +475,9 @@ function stepAmbushRaiders(duel, zone, dt) {
 
 export function stepRaiders(duel, dt = 0) {
   const state = duel.state, raids = state.raids;
-  if (!raids || state.status !== 'racing' || state.paused) return;
+  if (state.status !== 'racing' || state.paused) return;
+  stepRaiderFlights(duel, dt);
+  if (!raids) return;
   runOverCampRaiders(duel, dt);
   for (const zone of raids.zones) {
     if (zone.ambushWave && state.arena?.mode === 'ambush-alley') {

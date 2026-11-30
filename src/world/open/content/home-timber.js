@@ -1,3 +1,5 @@
+import {apprenticeAway} from '../home-offers.js';
+export {apprenticeAway};
 import {homeBounds} from './home-bounds.js';
 // HOME-GROUND-9. Only the player's Timber Road outing uses these places and numbers.
 import {HOME_CORNER, HOME_CROPS, HOME_STEP} from './home-ground.js';
@@ -35,7 +37,6 @@ export function readableTimber(home) {
 
 export const APPRENTICE_SECONDS = 2 * 86400;
 export const newApprenticeStore = () => ({apprentice: null, timberTrips: 0});
-export const apprenticeAway = home => !!home?.apprentice && !home.apprentice.outcome.returned;
 export const timberBundlesFor = crate => crate.store === 'foods' ? 2 : 1;
 export const apprenticeBundles = (crates, lost) => Math.floor(crates.slice(lost).reduce((sum, crate) => sum + timberBundlesFor(crate), 0) / 2);
 export function readableApprentice(home) {

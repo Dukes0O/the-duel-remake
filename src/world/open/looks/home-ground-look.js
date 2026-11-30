@@ -101,7 +101,7 @@ function nameTexture() {
 }
 
 // The board of news at the gate: a heading and his store of eggs, painted on the tin. The full sentences are the HUD's.
-function newsTexture(orders = false) {
+export function newsTexture(orders = false, missions = false) {
   if (typeof document === 'undefined') return {texture: null, write() {}};
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
   const draw = canvas.getContext('2d');
@@ -110,11 +110,20 @@ function newsTexture(orders = false) {
     draw.fillStyle = '#2b2f28'; draw.fillRect(0, 0, 512, 256);
     draw.strokeStyle = '#6b4a30'; draw.lineWidth = 12; draw.strokeRect(6, 6, 500, 244);
     draw.fillStyle = '#e8e2d0'; draw.textAlign = 'center'; draw.textBaseline = 'middle';
-    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
+    draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(missions ? 'TIN TOWN WORK' : orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
     draw.font = 'bold 60px Impact, "Arial Black", sans-serif';
-    draw.fillText(orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
+    draw.fillText(missions ? 'PRESS F TO READ' : orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
     texture.needsUpdate = true;
   }};
+}
+
+// The same temporary board model is used at the home gate and in Tin Town.
+export function newsBoardModel(stakeGeometry, post, faceMaterial, keep = geometry => geometry) {
+  const group = new THREE.Group();
+  for (const x of [-.85, .85]) { const leg = new THREE.Mesh(stakeGeometry, post); leg.position.x = x; leg.scale.y = 1.4; group.add(leg); }
+  const face = new THREE.Mesh(keep(new THREE.BoxGeometry(2, 1, .06)), [post, post, post, post, faceMaterial, faceMaterial]);
+  face.position.y = 1.55; face.castShadow = true; group.add(face);
+  return group;
 }
 
 // A piece's middle, run and height in the land; a nest box stands in its cell.
@@ -402,12 +411,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   let boardName = null;
 
   // ---- The board of news, beside the gate's other post (HOME-GROUND-2). ------------------------------------------
-  const newsBoard = new THREE.Group(); newsBoard.name = 'home-news-board'; group.add(newsBoard);
   const newsPlate = newsTexture();
   materials.news.map = newsPlate.texture;
-  for (const x of [-.85, .85]) { const leg = new THREE.Mesh(stakeGeometry, materials.post); leg.position.x = x; leg.scale.y = 1.4; newsBoard.add(leg); }
-  const newsFace = new THREE.Mesh(keep(new THREE.BoxGeometry(2, 1, .06)), [materials.post, materials.post, materials.post, materials.post, materials.news, materials.news]);
-  newsFace.position.y = 1.55; newsFace.castShadow = true; newsBoard.add(newsFace);
+  const newsBoard = newsBoardModel(stakeGeometry, materials.post, materials.news, keep);
+  newsBoard.name = 'home-news-board'; group.add(newsBoard);
   let newsKey = null;
   const orderBoard = newsBoard.clone(); orderBoard.name = 'home-order-board'; group.add(orderBoard);
   const orderPlate = newsTexture(true); orderPlate.write();

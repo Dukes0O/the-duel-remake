@@ -20,6 +20,12 @@ export function selectFighterPresentation(entry, {time = 0} = EMPTY, output) {
   pose.z = finite(fighter.z); pose.yaw = finite(fighter.yaw);
   result.crewId = fighter.crewId || 'rook';
   result.clip = 'idle'; result.clipTime = now; result.clipProgress = null;
+  if (fighter.flightPose) {
+    result.clip = 'jump';
+    result.clipTime = .3;
+    result.clipProgress = .5;
+    return result;
+  }
   if (fighter.knockedDown) {
     result.clip = 'knockdown';
     const duration = finite(entry?.knockdownDuration, finite(fighter.knockdownDuration));

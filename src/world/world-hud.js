@@ -1,3 +1,5 @@
+import {missionBoardList} from '../story/mission-board.js';
+import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
@@ -284,9 +286,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const bearing = target && position ? (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360 : null;
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
   return {
+    pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
-    prompt: hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    prompt: worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,
@@ -567,6 +570,9 @@ export function createWorldHud({host, app = null, picture = null}) {
       </section>`;
   host.append(root);
   // HOME-GROUND-1: the ground's sentence, the burst bar and the box in which he names his ground.
+  const pocket = doc.createElement('aside'); pocket.className = 'mission-pocket'; pocket.hidden = true;
+  pocket.setAttribute('aria-label', 'Carried mission notes'); root.appendChild(pocket);
+  let pocketKey = '';
   const homeLine = doc.createElement('div'); homeLine.className = 'world-hud-home'; homeLine.setAttribute('role', 'status'); homeLine.hidden = true;
   const buildMeter = doc.createElement('progress'); buildMeter.className = 'world-hud-home-progress';
   buildMeter.max = 1; buildMeter.hidden = true; buildMeter.setAttribute('aria-label', 'Building this stage');
@@ -675,6 +681,10 @@ export function createWorldHud({host, app = null, picture = null}) {
         found: profile?.world?.found ?? []});
       line.textContent = model.line;
       line.hidden = !model.line;
+      const nextPocket = model.pocket.map(row => row.id).join('|');
+      pocket.hidden = !nextPocket;
+      root.classList.toggle('has-mission-pocket', !!nextPocket);
+      if (nextPocket !== pocketKey) { pocketKey = nextPocket; pocket.innerHTML = pocketMarkup(model.pocket); }
       prompt.textContent = model.prompt;
       // With nothing to ask, the box goes too (it stayed as an empty dark pill beside the mirror).
       prompt.hidden = !model.prompt;

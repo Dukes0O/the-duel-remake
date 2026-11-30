@@ -149,6 +149,8 @@ export function syncHomeGround(duel, world, dt = 0) {
   if (raid && world.homeRaidZone) for (const row of raid.riders) {
     if (world.homeRaidZone.raiders.some(body => body.id === row.id)) continue;
     const actor = {...world.homeRaidZone.raiders[0], id: row.id, health: row.health, knockedDown: false, knockdownRemaining: 0};
+    delete actor.launch;
+    delete actor.launchCount;
     world.homeRaidZone.raiders.push(actor); world.actors.push(actor);
   }
   if (raid) for (const row of raid.riders) {
