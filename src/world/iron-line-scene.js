@@ -198,6 +198,7 @@ function lakeConcrete({portal = false} = {}) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
       '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;\nvarying vec3 ironNormal;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 concreteBase=diffuseColor.rgb;
         // The entrance turns with the railway. Its pours and runs need its
         // own face coordinates, including the return walls.
         ${portal ? `vec3 local=mat3(${Math.cos(IRON_DAM.gateHeading).toFixed(8)},0.,${Math.sin(IRON_DAM.gateHeading).toFixed(8)},
@@ -230,6 +231,10 @@ function lakeConcrete({portal = false} = {}) {
         float rust=crownRun*.5+gateRust*.48*(.45+fineRun*.55);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.012,.005),rust);
         diffuseColor.rgb*=1.-footDamp;
+        // The shallow upper pours are exposed, bleached concrete. Strong
+        // metre-wide runs alias into tiles across their narrow risers.
+        diffuseColor.rgb=mix(diffuseColor.rgb,concreteBase*(.88+cloud*.2+grain*.1),
+          smoothstep(10.8,16.,local.y)*.92);
         ` : ''}`);
   };
   material.customProgramCacheKey = () => `iron-lake-concrete-4-${portal ? 'portal' : 'wall'}`;
