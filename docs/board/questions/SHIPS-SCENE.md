@@ -1,0 +1,9 @@
+# SHIPS-SCENE: fitting the existing art to the open land
+
+29 November 2026. Codex decided; Claude to review.
+
+- The job page uses the old small map. Moving those bare coordinates to the new land would put ships beside the Dome. Pick: use the existing Whites conversion (`LAND.at('ships-in-sand', x, z + 466)`) for ships, lighthouse and trailer. Keep the existing Whites plates, shore point, Imre and rail loop in place. The Dome door and north gate stay yard-relative.
+- The approved GLB has 72 m hulls, tilted decks and a differently placed mast. Options: shrink the whole ships, or fit their working surfaces. Pick: keep full hulls and photo materials, stand the hulls level along the existing plates, flatten the weather decks to 4 m, and fit Patience's mast platform to its 18 m plate. Use the lighthouse's existing masonry with level walking landings at 8, 16 and 24 m.
+- Needed hooks: `scablands-ground.js` for switched ground/floors; `scablands-scene.js` for loading/update/disposal; `arena/modes/world-job.js` for switched solids and read-only boat state; `town-world-data.js` for reservations; `deck-plates.js` and open `roam-step.js` for the existing climb path; Whites look hides its old hulls only with the new switch. No shared core file or Iron Line scene file is needed.
+- New pure layout owns placements and reservations, alongside the existing Iron Line list without editing its lane-owned file. Boat state reads `ships/pilot-boat-at-gate` or `pilot-boat-at-gate` ledger marks; this card writes no progress and reads no years. SHIPS-JOBS can emit that mark.
+- Checks before handover: model-derived collision outline; actual deck mesh and plate height; switch-off ground/reservations; preserved fixed places and rail support; beam motion and boat relocation without state writes. One memory-only look scenario, rule 23 set, build. Existing event cue: climbing uses `vehicle.landing`; scenery adds no game event.
