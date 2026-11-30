@@ -312,6 +312,8 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   w.job.stepState = {};
   const lampLook = createBrandLamps(); lampLook.update(w);
   assert(lampLook.group.getObjectByName('Lighting circle: ' + gate.places[0].id).visible, 'the dark gate lamp shows its circle before pickup');
+  w.job.stepState = {brandSeconds: 90};
+  assert.equal(worldHudModel({worldJob: w}).target.name, 'Tin Town gate lamp', 'the lamp marker names the place, not the numbered job id');
   w.job.stepState = {lamps: {[gate.places[0].id]: true}, brandSeconds: 90};
   assert.match(worldHudModel({worldJob: w}).line, /Keep the gate lamp alight/);
   assert.equal(worldHudModel({worldJob: w}).target, null);
