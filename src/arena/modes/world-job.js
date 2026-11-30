@@ -16,7 +16,7 @@ import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeight
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
 import {setScablandsDeckTown} from '../../world/scablands-ground.js';
 import {shipsSceneState} from '../../world/ships-layout.js';
-import {shipsSolids} from '../../world/ships-solids.js';
+import {shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
@@ -394,10 +394,11 @@ export function initializeWorldJob(duel, definition) {
   const state = duel.state, arena = state.arena;
   const worldJob = arena?.worldJob;
   if (!worldJob) return false;
+  const shipsEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('deck-town')===true;
+  if (shipsEnabled && !shipsSolidsReady()) throw new Error('Await prepareShipsSolids(flags) before starting Deck Town');
   const ironEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('iron-line')===true;
   setScablandsIronLine(ironEnabled);
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
-  const shipsEnabled=!!duel.course.def?.scablands&&duel.featureFlags?.enabled('deck-town')===true;
   setScablandsDeckTown(shipsEnabled);
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {

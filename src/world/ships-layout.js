@@ -47,7 +47,7 @@ export function shipsFloorsAt(x, z) {
 
 export function shipsSceneState(world) {
   const marks = world?.ledger?.marks ?? [];
-  return {boatHome: marks.includes('ships/pilot-boat-at-gate') || marks.includes('pilot-boat-at-gate')};
+  return {boatHome: marks.includes('ships/pilot-boat-at-gate')};
 }
 
 export const SHIPS_RESERVED = Object.freeze([

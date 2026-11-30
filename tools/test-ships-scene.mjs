@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {loadShipsArt, shipsOutline} from './ships-outlines.mjs';
 import {SHIPS_OUTLINES} from '../src/world/ships-outlines.js';
-import {shipsSolids} from '../src/world/ships-solids.js';
+import {shipsSolids, prepareShipsSolids, shipsSolidsReady} from '../src/world/ships-solids.js';
 import {SHIPS, SHIPS_PLATES, SHIPS_LADDERS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START, SHIPS_BOAT_HOME,
   shipsSceneState} from '../src/world/ships-layout.js';
 import {SHIPS_ASSET, createShipsScene} from '../src/world/ships-scene.js';
@@ -23,6 +23,17 @@ import {readFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 assert.equal(FEATURE_STATES['deck-town'], 'dev');
+assert.equal(shipsSolidsReady(), false, 'the disabled switch does not load collision data');
+assert.equal(await prepareShipsSolids({enabled: () => false}), false);
+assert.equal(shipsSolidsReady(), false, 'an off preload keeps collision data unloaded');
+assert.throws(() => shipsSolids(), /Await prepareShipsSolids/, 'missing collision data never becomes empty solids');
+const enabled = {enabled: name => name === 'deck-town'};
+const loading = prepareShipsSolids(enabled);
+assert.equal(prepareShipsSolids(enabled), loading, 'concurrent enabled preloads share one import');
+await loading;
+assert.equal(shipsSolidsReady(), true, 'collision data is ready before synchronous simulation');
+assert.deepEqual(shipsSceneState({ledger: {marks: ['pilot-boat-at-gate']}}), {boatHome: false},
+  'only the approved ledger mark moves the boat');
 resetScablandsGroundEdit();
 const fixed = [LAND.at('ships-in-sand', 180, -220), RUNAWAY_PLACES['deck-folk']];
 const before = fixed.map(p => scablandsSurfaceHeightAt(p.x, p.z));

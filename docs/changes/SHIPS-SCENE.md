@@ -1,14 +1,15 @@
 # SHIPS-SCENE
-- Game code checked at `0b7a83b16`; later changes are capture timing, sheet recipe and handoff docs only. Branch `codex/ships-scene`; no push, merge or release.
-- Added the three fitted ships, working deck rails and ladders, lighthouse and turning beam, pilot boat relocation and barred Dome lockup behind `deck-town` (`dev`).
-- Model-derived solids and level plates share placements; ground pads preserve Imre, the old shore and Iron Line support. Drawing writes no state; no save, pay, dependency or year logic.
-- Rule 23: 13/14 suites passed across the original run and its three unrun suites. Core, replay guards and all scene/job checks passed; unchanged asset-check failure below.
-- Ships passed (26,134 outline cells, 7 plates); town jobs 29 tests; world signatures 65 checks across 32 events unchanged. Everburn Easy passed: nine jobs, all gas roads and battle 10/10 (77 min).
-- Existing failure: Blender-output's Mule roof assertion expects -22; base asset uses -18.25. Review proved test, recipe and GLB unchanged from `443db2a37`; details and further stale assertions are on the card.
-- `npm run build` passed; existing chunk-size/dynamic-import warnings. Board: 568 checks passed. Repository hygiene passed; sizes advisory.
-- Final `look-deck-town` passed, memory-only, private port 20539: 18 images, zero warnings/errors. Earlier captures fixed beam sampling and High shader readiness; one run stopped for shared-job admission.
-- Sheet: `docs/board/looks/deck-town/round-1.jpg` (425,310 bytes); Claude owes art/fitting verdict and hand drive. No frame timing while unreachable.
-- Independent review confirmed deck-edge and climb-landing fixes. Added edge-sweep and landing-clearance assertions; corrected the new photo-deck assertion to absolute world height 4 m; none loosened.
-- Race fingerprints unchanged (306 replay checks; 12 combat replay checks). Existing sound cue: `vehicle.landing`; scenery adds no event.
-- **Removed:** obstructing fitted doors, floors, vents and mast tips; temporary question note folded into current docs/card. Old Whites hulls remain for switch-off behavior; SHIPS-FINISH removes that path at full switch-on.
-- Board and Cockpit T-087 are In Review, waiting on Claude. Unrelated Cockpit status preserved; raw QA/build output recycled after inspection.
+- Fix based on merged review commit `1e2a2679f`; checks below cover the source committed with this note. Branch `codex/ships-scene`; no push or release.
+- Collision outlines load only with `deck-town` enabled, before App construction. Headless per-instance callers await `prepareShipsSolids(flags)`; unprepared jobs fail before ground changes.
+- The Scablands open-land drawing factory now loads with scene readiness. Release and QA retain the same runtime loader and feature catalog; no build-time exclusion.
+- Integration baseline `b702c9fff` (2,660 source/build files verified): startup JS+CSS 7,379,093 B -> 7,023,816 B (-355,277 B); gzip 2,430,975 B -> 2,298,218 B.
+- Main JS 2,042,894 B -> 2,043,208 B (+314 B); CSS unchanged at 174,786 B. The total includes all 34 emitted module-preload links and their static imports.
+- Deferred chunks: outlines 1,470,434 B (unchanged data), ships scene 6,185 B, open-land view 297,272 B. The outline chunk has no imports and is absent from startup.
+- All 14 suites selected by the brief's 13 filters passed with `--jobs 2`; retained passes after interrupted admission. Race fingerprints: 306 checks; combat: 12; world signatures: 65, all unchanged.
+- Test setup: lane-local temporary fixtures needed `GIT_CEILING_DIRECTORIES`; review evidence needed the note rename staged. Only failed and unfinished suites reran; no test assertion changed for either fix.
+- `npm.cmd run build -- --configLoader native --manifest --outDir .qa-dist/ships-fix-build` passed (2.40 s); existing large-chunk and game.js import warnings. npm's PowerShell wrapper dropped CLI options; npm.cmd succeeded.
+- Independent code review passed. Art and placements are unchanged; Claude's approved round-1 sheet (425,310 B) stands. No new browser scenario or frame check, per the brief.
+- Assertions: flag count +1 and dev list add deck-town as requested; added off/prepared/concurrent-load and canonical boat-mark checks. No existing guard loosened.
+- Only `ships/pilot-boat-at-gate` moves the boat. No save or pay changes. Sound remains `vehicle.landing`; scenery adds no event.
+- **Removed:** eager outline download and the abandoned build-time exclusion; renamed the sheet note to `round-1-review.md`. SHIPS-FINISH removes the old Whites path at full switch-on.
+- Board remains `review` / `waiting_on: claude`. Status refreshed; temporary outputs recycled. No outside-lane cleanup or Cockpit write under this brief's boundary.

@@ -56,3 +56,16 @@ bring `test-feature-flags` (the switch count and the dev list) and `start-previe
 name the sheet's note `round-1-review.md`. The Blender-output fault was Claude's and is fixed on integration
 (`c6d9d2019`). The lamp drawn as a flat disc, the plain lockup box and the interface bars in the lockup view go to a
 later look round.
+
+## Codex decided (fix round, 29 November 2026)
+
+The collision module prepares its outlines through a conditional dynamic import when `deck-town` is on.
+Startup awaits preparation before App construction. Headless callers with per-instance switches await
+`prepareShipsSolids(flags)` before starting a job. An unprepared enabled job fails before ground changes.
+The exact generated outline rows and matching-art assertions stay unchanged. Only `ships/pilot-boat-at-gate` moves
+the boat. The feature-flag count rises by one and the dev list adds `deck-town`, as Claude requested; no guard is loosened.
+The first dynamic-only comparison left 4,872 extra startup bytes. To meet the integration ceiling without a build-time
+switch, the already-owned `scablands-scene.js` loads its open-land drawing factory at the start of scene readiness.
+It checks disposal before keeping the factory; drawing still creates the view on the first open-job update after loading.
+The release and QA builds use the same loader and feature catalog. No save, pay, simulation, model or placement changes.
+Startup measurements and checks are in the change note. The approved look stands; this fix changes loading only.

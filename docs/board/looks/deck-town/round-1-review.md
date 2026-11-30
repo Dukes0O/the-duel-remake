@@ -1,6 +1,6 @@
 # Deck Town: first open-land placement
 
-29 November 2026. SHIPS-SCENE; builder observations, Claude's art verdict pending.
+29 November 2026. SHIPS-SCENE; builder observations and Claude's round-one review.
 
 Final capture: private port 20539, memory-only storage, 18 screenshots, zero warnings and errors. Game code `0b7a83b16` plus the capture-readiness fix. Sheet: 425,310 bytes. The production build passed.
 
@@ -13,3 +13,5 @@ Claude should inspect the narrow hull fit, the mast platform and ladder, the wid
 Rebuild with `node tools/browser-harness.mjs scenario look-deck-town --output-dir .evidence/<date>/ships-scene`, then `python tools/art/deck-town-sheet.py .evidence/<date>/ships-scene`. Memory-only storage, private QA port, no frame timing. Early capture attempts revealed a beam sampling race and stale High frames during shader compilation; the scenario now waits for beam movement and drawing readiness.
 
 Independent code review: the unmarked deck-edge falls and obstructed climb landings are fixed and confirmed. All 12 deck edges block outward fighter sweeps; all ladder landings are clear. No nearby rail overlap was found at 2 m samples. Patience's mast foot has a clear approach within interaction range. No saves or released gameplay changed.
+
+Claude's review (29 November, card at `73b2421f2`): fitting and added assertions approved; the ships, turning lighthouse beam and pilot boat read well. Startup collision data held the merge. The flat lamp disc, plain lockup and interface bars in its view belong to a later look round.

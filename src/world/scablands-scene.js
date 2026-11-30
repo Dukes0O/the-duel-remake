@@ -42,7 +42,6 @@ import {createYard} from './scablands-yard-look.js';
 import {barricadeShape,barricadeSurface} from './ash-men-look.js';
 import {createNight2Look} from './night-2-look.js';
 import {BUILDINGS} from './open/content/buildings.js';
-import {createOpenView} from './open/open-view.js';
 import {createDustNightLook} from './dust-night-look.js';
 import {dustNightOf} from './dust-night.js';
 import {lightsWeather} from './open/content/lights-on-the-whites-places.js';
@@ -726,6 +725,7 @@ export function createScablandsScene(course,options={}){
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
   let night2;
+  let createOpenView;
   let openLand;   // OPEN-SHARED: the open land's drawn parts, made the first time a job begins in the open
   let peopleSeconds = 0;
   // SHIPS-DECKS: the night storm, made the first time a step asks for it. Its beam and dust keep the view's own clock.
@@ -782,6 +782,10 @@ export function createScablandsScene(course,options={}){
   everburnFire.group.position.set(everburnPlace.x,scablandsSurfaceHeightAt(everburnPlace.x,everburnPlace.z),everburnPlace.z);group.add(everburnFire.group);everburnFire.animate(0);
 
   const ready=(async()=>{
+    // Open-land drawing loads with this scene, not with every player's first race.
+    const openView = await import('./open/open-view.js');
+    if(retired)return false;
+    createOpenView=openView.createOpenView;
     const cache=new Map();
     const load=async key=>{
       if(!cache.has(key))cache.set(key,Promise.resolve(loadAsset(SCABLANDS_ASSETS[key])));
@@ -1021,7 +1025,7 @@ export function createScablandsScene(course,options={}){
       }
       night2?.update(worldJob, peopleSeconds, drawnShift, state?.opponents ?? []);
       if (drawnSite !== scablandsGroundEdit.siteGround) group.userData.updateGroundView();
-      if (worldJob?.open && !openLand) {
+      if (worldJob?.open && createOpenView && !openLand) {
         openLand = createOpenView({course, loadAsset});
         group.add(openLand.group);
       }
