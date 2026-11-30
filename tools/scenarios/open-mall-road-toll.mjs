@@ -19,6 +19,17 @@ export const pageFunctions = {
   drive: camp.drive,
   walkAt: camp.walkAt,
   seen: () => window.__qaApp.duel.state.arena.worldJob.open.world.open.threads['mall-road-toll'].beat === 'gate',
+  talkState: () => {
+    const {state} = window.__qaApp.duel, {world, parts} = state.arena.worldJob.open;
+    const talk = document.querySelector('.story-talk:not([hidden])');
+    return {phase: talk?.dataset.phase ?? null, scene: talk?.dataset.scene ?? null,
+      options: [...(talk?.querySelectorAll('.story-options button') ?? [])].map(button => ({
+        words: button.textContent, disabled: button.disabled,
+        reasons: [...button.querySelectorAll('.story-option-detail')].map(row => row.textContent),
+      })), scrap: world.scrap, thread: world.open.threads['mall-road-toll'],
+      onFoot: state.onFoot, fighter: state.fighter && {x: state.fighter.x, y: state.fighter.y, z: state.fighter.z},
+      gate: parts.threads?.tollGate};
+  },
   choose: words => {
     const talk = document.querySelector('.story-talk:not([hidden])');
     const button = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(row => row.textContent.includes(words));
@@ -46,9 +57,11 @@ export async function run(context) {
   const evaluate = (name, ...values) => context.evaluate(pageSource(name, ...values));
   const wait = (name, ...values) => context.waitFor(pageSource(name, ...values), name, 120000);
   const use = async () => {
-    for (const type of ['keyDown', 'keyUp']) await context.command('Input.dispatchKeyEvent',
-      {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
-    await evaluate('advance', .2);
+    // F is held input. Sample the press and release without relying on a rendered frame between CDP commands.
+    for (const type of ['keyDown', 'keyUp']) {
+      await context.command('Input.dispatchKeyEvent', {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
+      await evaluate('advance', 1 / 30);
+    }
   };
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=' + seed + '&harness=open-mall-road-toll');
   await wait('memoryMenu');
@@ -73,7 +86,14 @@ export async function run(context) {
     await use();
     await evaluate('walkAt', {...sump, y: scablandsSurfaceHeightAt(sump.x, sump.z)});
     await use();
-    await wait('choose', 'Put eight scrap in the bucket');
+    try {
+      await wait('choose', 'Put eight scrap in the bucket');
+    } catch (error) {
+      const talk = await evaluate('talkState');
+      await context.screenshot('mall-road-toll-choose-timeout');
+      error.message += ' Talk state: ' + JSON.stringify(talk);
+      throw error;
+    }
     scrap -= price;
     await evaluate('advance', .25);
     await wait('paid', scrap, index === 4);
