@@ -1916,3 +1916,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge RACE-RAIDERS-DOWN (Codex Astra, laptop lane): race ambushers run over at speed or blown up stay down for the race (Kyle's drive)
 - Merge SHIPS-SCENE (Codex Astra, laptop lane, rule 23): Deck Town's ships, lighthouse, pilot boat and lockup behind deck-town; outlines load only with the switch on
 - Merge STORY-TALK-LOOK (Codex Astra, laptop lane): story talk on riveted tin plates and radio voices on a salvaged radio set (Kyle's pick); answer tabs to round 2
+- Janitor STORY-TALK-LOOK-2, 29 November 2026: lane audit found 5,937 tracked files / 952,764,013 bytes. Build 773,124,542 bytes against the advisory 250 MB target; targets unchanged. No existing files or runtime assets removed. Recycled this card's raw captures, build and scratch output; retained the 493,402-byte round sheet and verdict note. STATUS refreshed; no other lane changed.
