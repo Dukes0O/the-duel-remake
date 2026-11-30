@@ -249,6 +249,8 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   w.job.stepState = {index: 1, pot: {...freshNight1Pot(), lumps: 3}};
   w.night1.pot = w.job.stepState.pot;
   const beforeRecover = structuredClone(w.night1.pot);
+  const fallenPose = app.duel.course.nearest(centre.x, centre.z);
+  Object.assign(app.duel.state, {s: fallenPose.s, lateral: fallenPose.lateral, groundHeight: below.y});
   assert(recoverNight1Bridge(app.duel));
   const car = app.duel.course.groundAt(app.duel.state.s, app.duel.state.lateral);
   assert(Math.hypot(car.x - p.x, car.z - p.z) < .1, 'R returns to the last bridge marker');
