@@ -1027,6 +1027,18 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
+  - id: QA-MALL-TOLL-CHOOSE
+    title: "The Mall Road toll scenario times out at Sump's answer; find the cause and fix it"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["open-threads"]
+    details: "docs/board/cards/QA-MALL-TOLL-CHOOSE.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
