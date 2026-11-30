@@ -89,6 +89,12 @@ export async function run(context) {
       await call(context, async () => {
         for (let i = 0; i < 45; i++) { window.__render.renderFrame({presentationSeconds: 12 + i / 60}); await new Promise(requestAnimationFrame); }
       });
+      await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`,
+        quality + ' result background drawn', 90000);
+      await call(context, () => {
+        window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+        window.__render.renderFrame();
+      });
     }
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await shot('clinker-surround', specimen('surround', car), null);
