@@ -89,3 +89,7 @@ independent review. Claude drives every ending by hand.
 - Three forms, a form per distinct knock or blocked approach, 90 seconds to hook and 45 to tow, a void order re-booked
   three sittings later with its notice the sitting before: approved.
 
+
+**30 November 2026, the recovery route** (commit `33601be12`): approved. The wagons go back by rail to the Rail Halt with
+the Mule engine and home by car under the same chase; the tank on the flatbed all the way; sixty scrap at the gate; a
+load left behind or lost in a fight stays recoverable.

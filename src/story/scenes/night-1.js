@@ -11,6 +11,7 @@ export const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 export const countWord = n => COUNT_WORDS[n] ?? String(n);
 export const NIGHT_1_CUES = Object.freeze(['night.one.grey', 'night.one.lamp', 'night.one.oven']);
 export const NIGHT_1_MARKS = Object.freeze({
+  'night-1-reserve': "Cinder gave you her kept ember.",
   'ash-saw-pot': 'The Ash Men saw whose pot it was.',
   'ash-took-fire': 'The Ash Men took fire from you at the bridge.',
   'know-wash': 'You know the Wash.',
@@ -54,6 +55,7 @@ export const NIGHT_1_SCENES = {
   'promise-dot': scene(dot("Your word? I've got a drawer full of people's words. We'll see whether yours is any better than theirs.")),
   'pass-dot': scene(dot("No? Well, Tin Town comes first, and I'd say the same in your place. Mind how you go at the ford.")),
   reserve: scene(cinder("I kept one lump back. I always keep one back, so don't tell Auntie.")),
+  'last-ember': scene(auntie("That's the last one. I'm not letting that go anywhere.")),
   hearth: scene(auntie("It's been eleven days without a fire. I've been keeping this soup going on nothing but spite."),
     line('cinder', 'Tip the lumps into the hearth gently, and count them as they go in.', {radio: true})),
   pie: scene(auntie("Is that one of Dot's pies? Sit down, then, and I'll finish baking it on the hearth. You can stay.")),
@@ -62,7 +64,8 @@ export const NIGHT_1_SCENES = {
   company: scene(auntie("You've brought company with you. I'd have liked a day's notice, so I could hide the ladle.")),
   walkers: {thoughts: ["I can count about a dozen people out there, with carts and no fire. I wonder where they're going."]},
 };
-export function night1Arrival(count) {
+export function night1Arrival(count, reserve = false) {
+  if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
   return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${countWord(Math.max(0, count - 1))}.`));
 }
 export function night1Closing(count) {
