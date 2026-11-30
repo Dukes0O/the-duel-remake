@@ -1064,6 +1064,45 @@ tasks:
     flag: "mission-board"
     details: "docs/board/cards/MISSION-BOARD-LOOK.md"
 
+  - id: NIGHT-1-DRIVE-FIX
+    title: "Night 1 from drive 6: the button starts it, the bridge is crossable, Start again retries, steady answers, a fair Wash"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["story-nights"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-DRIVE-FIX.md"
+
+  - id: NIGHT-1-LOOK
+    title: "Night 1's look from drive 6: tongs and a brand in his hands, Dot's oven, Clinker on his bridge, the result page"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["night-1-look"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-LOOK.md"
+
+  - id: HOME-GROUND-FIX-D
+    title: "Home Ground from drive 6: number keys answer talk, the deed slot clear of the order board, hints, words and the Rail Halt"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-FIX-D.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
