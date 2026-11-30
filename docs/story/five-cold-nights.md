@@ -870,6 +870,17 @@ one lump goes grey, the dot goes dark and the bar fills again from the next lump
 fills the bar and costs no lump. It cannot bring back a lump that has gone grey. Every lump still red at Tin Town's
 gate is one ember in the store.
 
+Drive 6 fixes: Night 1 has thirty minutes of quiet heat across all six lumps, with the rough-ground loss at
+0.0003 per metre per km/h above the safe speed. River bed and scab plates are safe for the pot up to 45 km/h;
+knocks keep the original loss. The Wash follows the marked Steps crossing out of the bed. Its map marks the
+rough ground and its callout warns of faster cooling. Asking Cinder keeps every answer in its original number slot.
+START AGAIN retries the chosen road from the yard with a fresh pot and its starting ledger, without the gate talk.
+The bridge has deck-wide markers and solid kerb sections that follow its grade. R recovers the car to its last marker with its pot kept;
+falling ash counts only on the deck. A reserve trip follows the shortest connected roads to Cinder and back to town.
+The two gate throwers enter by the gate, within ten seconds of the lamp. Dark lamps keep their lighting circles;
+a lit gate lamp asks the player to hold it until dawn. Existing cues remain night.one.grey, night.one.lamp,
+night.one.oven, gate.latch for recovery and the brand fight's cues. No new event needs a new cue.
+
 ### Scene 1. The yard's back gate, late afternoon
 
 Hollis's note stands as it is written. Cinder is at the back gate beside her brazier, with the pot.
@@ -879,8 +890,8 @@ Hollis's note stands as it is written. Cinder is at the back gate beside her bra
 > **Cinder:** There are six lumps alight in there. Tin Town's hearth has been cold for eleven days, and every lump
 > that's still red when you reach their gate is one more night that the town won't freeze.
 >
-> **Cinder:** Every bump and every knock costs the fire some heat, and so does every minute on the road. It's six
-> kilometres, so drive gently, but don't take all night about it.
+> **Cinder:** Every bump and every knock costs the fire some heat, and so does every minute on the road. It's about eight
+> kilometres by the East Road, so drive gently, but don't take all night about it.
 
 ### You may ask before you choose. Asking costs nothing
 
@@ -1021,6 +1032,8 @@ The red lumps go into the hearth one at a time, and the count appears for the fi
 >
 > **Auntie Solder:** *(if you carry a pie)* Is that one of Dot's pies? Sit down, then, and I'll finish baking it on
 > the hearth. You can stay.
+>
+> **Cinder:** *(on the radio)* Moss looks after Big Bess, our tanker. He is here by the hearth.
 >
 > **Moss:** Bess will be ready to go when you are. I won't be, but Bess will.
 

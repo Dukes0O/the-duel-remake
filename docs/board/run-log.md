@@ -1929,3 +1929,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge IRON-LINE-LOOK-4 (Codex Astra, laptop lane, rule 23): the buttresses in concrete and the portal weathered (round-4.jpg passes)
 - Janitor HOME-GROUND-14, 30 November 2026: audited the lane; no existing assets removed or runtime binaries added. Recycled its build and QA output; no evidence retained. Build 773,211,830 bytes against the advisory 250 MB target; targets unchanged. STATUS lists sizes and idle branches.
 - Merge HOME-GROUND-14 (Codex Sol, laptop lane): Act 3 on his ground, The Polite Raid (save version 23)
+- Janitor NIGHT-1-DRIVE-FIX, 30 November 2026: audited 5,961 tracked files; no unused new Night 1 module or export candidates, and no existing files removed. Recycled its 773,249,480-byte build (advisory target 250 MB); no evidence kept. STATUS lists sizes and idle branches.
