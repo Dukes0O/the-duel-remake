@@ -7,6 +7,11 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+RACE-RAIDERS-FLY, 29 November: give an airborne effect its own simulation pose, so a wave ending or a Home Ground
+resync cannot snap it back. Put living fighters ahead of old landed figures in a bounded drawing pool. When adding
+procedural limbs to a Three.js animation, restore the last animated pose after the override, not the rest pose:
+the mixer caches an unchanged frame. Check the same held frame twice, then check the transition back to knockdown.
+
 IRON-LINE-LOOK-3, 29 November: remove a freestanding shell when the entrance belongs in a larger mass;
 changing its colour leaves the shed silhouette. Join the portal's pours to the dam, and use the same dimensions
 for drawing and solids. Check both broken gate leaves before placing new cheeks. Split a notched wall into bays

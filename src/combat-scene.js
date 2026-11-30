@@ -456,10 +456,23 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       return m;
     });
     group.add(g);
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
+    starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
+    const starMaterial = new THREE.PointsMaterial({size: .55, vertexColors: true,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending});
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    stars.name = 'raider-firework-stars';
+    stars.frustumCulled = false;
+    stars.visible = false;
+    g.add(stars);
     return {
-      g,flame,smoke,wave,saucer,shards
+      g,flame,smoke,wave,saucer,shards,stars
     };
   });
+  const fireworkLight = new THREE.PointLight(0xffd28a, 0, 38, 2);
+  group.add(fireworkLight);
+  const starColour = new THREE.Color();
   const armorGeometry=new THREE.BoxGeometry(1,1,1);
   const pickupColors={
     ufo:0x64ffce,bomb:0xff8c16,crossbow:0x6cbcff,star:0xffe16b,armor:0x62ff8d
@@ -639,6 +652,17 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     wastelandRulesActive(s)&&((s.onFoot&&!!s.fighter)||showDeparted);
     let fighterCount = 0;
     const fighterCapacity = showFighter ? 11 : 12;
+    // Flights outlive their wave; use the same figure pool, with airborne figures
+    // first so an old resting figure cannot crowd a new launch off screen.
+    const addFlights = finished => {
+      for (const flight of c.raiderFlights ?? []) {
+        if (flight.hidden || !!flight.finished !== finished || fighterCount >= fighterCapacity) continue;
+        const entry = raiderEntries[fighterCount];
+        entry.fighter = flight.figure;
+        fighterRoster[fighterCount++] = entry;
+      }
+    };
+    if (active) addFlights(false);
     if (active && duel.featureFlags?.enabled('cpu-crews') === true) {
       for (const actor of s.opponents || []) {
         const crew = actor.cpuCrew;
@@ -660,13 +684,14 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       for (let zoneIndex = 0; zoneIndex < s.raids.zones.length && fighterCount < fighterCapacity; zoneIndex++) {
         const raiders = s.raids.zones[zoneIndex].raiders;
         for (let index = 0; index < raiders.length && fighterCount < fighterCapacity; index++) {
-          if (raiders[index].homeRaid) continue; // Home Ground draws the mounted Rats with their vehicles.
+          if (raiders[index].homeRaid || raiders[index].launch) continue;
           const entry = raiderEntries[fighterCount];
           entry.fighter = raiders[index];
           fighterRoster[fighterCount++] = entry;
         }
       }
     }
+    if (active) addFlights(true);
     if (showFighter) {
       localFighterEntry.fighter = showDeparted ? departed.fighter : s.fighter;
       localFighterEntry.presentation = showDeparted ? departed.presentation : s.fighter.presentation;
@@ -832,14 +857,34 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       boardingCharge.rotation.y = roof.heading + (chargeTarget.headingError || 0);
       chargeLamp.visible = Math.floor((s.stageTimeSec || 0) * 10) % 2 === 0;
     }
+    fireworkLight.intensity = 0;
     bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards
+      g,flame,smoke,wave,saucer,shards,stars
     },i)=>{
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
+      stars.visible = b.kind === 'raider-fireworks';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
-      const dust = b.kind === 'raider-dust';
+      if (stars.visible) {
+        flame.visible = smoke.visible = wave.visible = saucer.visible = false;
+        for (const shard of shards) shard.visible = false;
+        const positions = stars.geometry.attributes.position, colours = stars.geometry.attributes.color;
+        b.stars.forEach((star, index) => {
+          positions.setXYZ(index, star.x, star.y, star.z);
+          starColour.setHex(star.colour).multiplyScalar(star.fade);
+          colours.setXYZ(index, starColour.r, starColour.g, starColour.b);
+        });
+        positions.needsUpdate = colours.needsUpdate = true;
+        stars.material.opacity = b.stars[0]?.fade ?? 0;
+        const intensity = (b.stars[0]?.fade ?? 0) * 35;
+        if (intensity > fireworkLight.intensity) {
+          fireworkLight.intensity = intensity;
+          fireworkLight.position.copy(g.position);
+        }
+        return;
+      }
+      const dust = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = false;
@@ -878,6 +923,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     detachVehicle,
     prepareSmokeCamera,
     dispose(){
+      for (const {stars} of bursts) { stars.geometry.dispose(); stars.material.dispose(); }
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();

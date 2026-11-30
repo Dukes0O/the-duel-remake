@@ -47,3 +47,12 @@ sheet `docs/board/looks/race-raiders/round-1.jpg` with its note `round-1-review.
 the fireworks at the top, by day and at dusk, and a night run-over in the Scablands with its series of bursts. Claude drives a race by hand.
 
 ## Claude answers
+
+## Builder notes
+
+- Switch: `raider-flight`, on for this released-behaviour card; off keeps the previous short camp fall.
+- Shared effect: `src/raider-flight.js`; hooks in raiders, world-job, road-riders and the Home Ground adapter. No shared core file changed.
+- Detached figures preserve mode-owned actor coordinates, score and waves. Camps currently shoot crossbows; an explicit `weapon: 'rpg'` identifies a rocket carrier.
+- Checks named before the look run: `test-race-raiders-fly`, `test-race-raiders-down`, `test-p4-audio`; `raider-flight` is the one memory-only browser look scenario. The card's wider suites, balance, replays, lane and build still apply.
+- Independent review found three faults, now fixed and checked: resting figures crowded live raiders; reinforcements inherited old flight state; repeated held animation frames lost limb poses.
+- Changed assertions for Claude's rule 18 review: DOWN now follows the detached figure through its longer flight and landing (distance raised from 3 m to 40 m), and checks launch plus landing cues. The audio test pins the two new cues separately and retains the old bank fingerprint.

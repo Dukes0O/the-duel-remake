@@ -10,6 +10,7 @@ import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
 import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
+import {launchRaider} from '../../raider-flight.js';
 import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
@@ -1388,7 +1389,7 @@ function wearEscort(worldJob, step, difficulty, dt) {
 
 // RUN-GAS: the player's car knocks down an ambush raider it touches (its centre within 2.2 m) while it moves at 4 m/s or more.
 // A raider knocked down in an ambush, by the car or by any weapon, stays down for the rest of that ambush (src/raiders.js).
-function runDownRaiders(duel, worldJob, car) {
+export function runDownRaiders(duel, worldJob, car) {
   const state = duel.state;
   if (state.onFoot || state.combatWrecking || Math.abs(state.speedMph || 0) * DRIVE.mphToWorld < AMBUSH_RUN_DOWN_MPS) return;
   for (const raider of worldJob.actors) {
@@ -2202,6 +2203,7 @@ export function stepWorldJob(duel, dt) {
         Math.abs(state.speedMph || 0) * DRIVE.mphToWorld >= AMBUSH_RUN_DOWN_MPS &&
         Math.hypot(scout.x - point.x, scout.z - point.z) <= AMBUSH_RUN_DOWN_METRES) {
       Object.assign(scout, {knockedDown: true, health: 0, approachSpeed: 0, approachTarget: null});
+      launchRaider(duel, scout);
       chapter.scoutDowned = true;
       night2Cue(duel, 'night.ash-man.down');
     }
