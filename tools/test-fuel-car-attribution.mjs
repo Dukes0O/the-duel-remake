@@ -28,6 +28,9 @@ function race() {
   state.speedMph = 0; state.traffic = [];
   state.combat.aiTimer = state.combat.pickupTimer = Infinity;
   const r = state.raids.zones[0].raiders[0];
+  // Isolate this receiver: shots now pass through a defeated camper, so a
+  // later rocket must not award an unrelated camper behind it in this XP test.
+  for (const zone of state.raids.zones) zone.raiders = zone.raiders.filter(raider => raider === r);
   Object.assign(state, {s: r.s - 30, prevS: r.s - 30,
     lateral: 0, prevLateral: 0, speedMph: 0});
   for (const [i, car] of state.opponents.entries()) Object.assign(car,
@@ -39,7 +42,7 @@ function race() {
   duel.onChange((_state, event) => { if (event.raiderKnockdown) events.push(event); });
   return {duel, r, events};
 }
-function carBolt(context) {
+function carBolt(context, contact = true) {
   const {duel, r} = context, state = duel.state;
   eq(state.onFoot, false, 'car crossbow is fired while the player really remains in the car');
   eq(fireWeapon(duel, 'crossbow'), true, 'the native player car weapon actually fires');
@@ -52,8 +55,9 @@ function carBolt(context) {
     vx: 480, vy: 0, vz: 0, targetIndex: null});
   stepProjectiles(duel, DT);
   eq(state.onFoot, false, 'resolving the actual car bolt does not put its driver on foot');
-  eq(state.combat.projectiles.some(p => p.id === shot.id), false,
-    'the actual swept raider contact consumes the real car bolt');
+  eq(state.combat.projectiles.some(p => p.id === shot.id), !contact,
+    contact ? 'the actual swept raider contact consumes the real car bolt' :
+      'a defeated race camper no longer catches the car bolt');
 }
 function carDown() {
   const c = race(); carBolt(c);
@@ -63,7 +67,18 @@ function carDown() {
   carBolt(c);
   eq(c.r.knockedDown, true, 'two actual player car bolts knock the generated raider down');
   eq(c.r.health, 0, 'the native knocked raider has zero health');
-  eq(c.r.knockdownRemaining, 3, 'car contact keeps the existing three-second raider recovery');
+  eq(c.r.outForRace, true, 'a zero-health race camper stays out');
+  return c;
+}
+function slowCarDown() {
+  const c = race(), state = c.duel.state;
+  Object.assign(state, {s: c.r.s - 3, prevS: c.r.s - 3, lateral: c.r.lateral,
+    prevLateral: c.r.lateral, speedMph: 15 / 1.609344});
+  for (let i = 0; i < 300 && !c.r.knockedDown; i++) c.duel.step(DT);
+  eq(c.r.knockedDown, true, 'native slow car contact knocks the camper down');
+  eq(c.r.outForRace, false, 'slow contact keeps the temporary recovery rule');
+  Object.assign(state, {s: c.r.s - 30, prevS: c.r.s - 30,
+    lateral: 0, prevLateral: 0, speedMph: 0});
   return c;
 }
 function payload(duel) {
@@ -107,7 +122,7 @@ function footDown() {
   eq(c.duel.state.onFoot, true, 'a real 48-step F hold creates the genuine foot fighter');
   rocket(c);
   eq(c.r.knockedDown, true, 'the genuine native on-foot RPG knocks its actual raider down');
-  eq(c.r.knockdownRemaining, 3, 'genuine foot contact retains the existing recovery duration');
+  eq(c.r.outForRace, true, 'genuine foot RPG puts a race camper out');
   return c;
 }
 const awards = c => (c.duel.state.combat.notorietyEvents || [])
@@ -145,12 +160,12 @@ test('native finish and real settlement never bank fake on-foot raider XP from c
   eq(settled.profile.wasteland.xp, 400, 'only existing legitimate finish and win XP reaches the fabricated profile');
   eq(settleRace(settled.profile, result).awarded, false, 'duplicate actual settlement cannot award again');
 });
-test('car bolt recovery cannot farm a false on-foot XP award', () => {
+test('car bolts against a defeated camper cannot farm a false on-foot XP award', () => {
   const c = carDown(); stepRaiders(c.duel, 3);
-  eq(c.r.knockedDown, false, 'the actual seeded raider recovers after exactly three seconds');
-  eq(c.r.health, 70, 'actual raider recovery restores its existing health');
-  stepCombat(c.duel, 4); carBolt(c); stepCombat(c.duel, 4); carBolt(c);
-  eq(c.r.knockedDown, true, 'a recovered raider can still take real car contact');
+  eq(c.r.knockedDown, true, 'the defeated seeded camper remains down after three seconds');
+  eq(c.r.health, 0, 'the defeated camper does not regain health');
+  stepCombat(c.duel, 4); carBolt(c, false); stepCombat(c.duel, 4); carBolt(c, false);
+  eq(c.events.length, 1, 'repeated shots emit no second knockdown');
   const xp = combatNotoriety(payload(c.duel), {finished: true, won: true});
   eq(xp.breakdown.raiderKnockdown, 0,
     'repeated real car knockdowns never farm an on-foot award');
@@ -165,17 +180,16 @@ test('a genuine F-exited fighter keeps the existing one-time RPG raider XP', () 
   const xp = combatNotoriety(payload(c.duel), {finished: true, won: true});
   eq(xp.breakdown.raiderKnockdown, 25, 'the actual on-foot-only XP filter retains 25 XP for genuine RPG contact');
 });
-test('genuine on-foot recovery preserves one-time XP and actual settlement deduplication', () => {
+test('genuine on-foot defeat preserves one-time XP and actual settlement deduplication', () => {
   const c = footDown(), firstRecords = structuredClone(awards(c));
   stepRaiders(c.duel, 3); c.duel.state.stageTimeSec += 3;
-  eq(c.r.knockedDown, false, 'the genuine foot victim actually recovers');
-  eq(c.r.health, 70, 'the recovered genuine foot victim keeps its native health');
-  rocket(c); eq(c.r.knockedDown, true, 'a recovered raider remains physically hittable by the native RPG');
-  eq(awards(c), firstRecords, 'recovering the same raider never duplicates its genuine on-foot award');
-  eq(/\+25\s+NOTORIETY/i.test(c.duel.state.callout), false,
-    'a repeated already-awarded foot knockdown does not promise another award');
+  eq(c.r.knockedDown, true, 'the genuine foot victim stays down');
+  eq(c.r.health, 0, 'the defeated foot victim does not regain health');
+  rocket(c); eq(c.r.knockedDown, true, 'a further RPG leaves the defeated raider down');
+  eq(awards(c), firstRecords, 'shooting the same raider never duplicates its genuine on-foot award');
+  eq(c.events.length, 1, 'an already defeated camper emits no second knockdown or award callout');
   const result = finish(c.duel), settled = settleRace(createProfile(), result);
-  eq(settled.notorietyBreakdown.raiderKnockdown, 25, 'one genuine raider award settles exactly once after recovery');
+  eq(settled.notorietyBreakdown.raiderKnockdown, 25, 'one genuine raider award settles exactly once after defeat');
   eq(settled.profile.wasteland.xp, 425, 'genuine foot XP supplements only the existing finish and win XP');
   eq(settleRace(settled.profile, result).awarded, false, 'the actual foot result receipt prevents duplicate settlement');
 });
@@ -189,7 +203,7 @@ test('native RPG contact cannot restart a downed raider recovery or create a sec
 });
 
 test('an ineligible car knockdown preserves the first genuine on-foot award after actual recovery', () => {
-  const c = carDown();
+  const c = slowCarDown();
   const priorEligible = awards(c).filter(event => event.source === 'onFoot').length;
   stepRaiders(c.duel, 3); c.duel.state.stageTimeSec += 3;
   eq(c.r.knockedDown, false, 'the car-first raider actually recovers before genuine foot action');
@@ -206,7 +220,7 @@ test('an ineligible car knockdown preserves the first genuine on-foot award afte
   eq(/\+25\s+NOTORIETY/i.test(c.duel.state.callout), true,
     'the first genuinely eligible foot knockdown truthfully promises its existing 25 XP');
   stepRaiders(c.duel, 3); c.duel.state.stageTimeSec += 3;
-  rocket(c); eq(c.r.knockedDown, true, 'another actual recovery still leaves the same raider hittable');
+  rocket(c); eq(c.r.knockedDown, true, 'the defeated camper stays down after a further RPG');
   eq(awards(c).filter(event => event.source === 'onFoot'), eligible,
     'a later genuine RPG knockdown cannot farm the preserved one-time foot award');
   const result = finish(c.duel), settled = settleRace(createProfile(), result);

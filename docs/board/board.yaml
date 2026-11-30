@@ -1044,18 +1044,6 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13B.md"
 
-  - id: RACE-RAIDERS-DOWN
-    title: "Race ambushers can be run over or blown up and stay down for the race (Kyle's drive, 29 November)"
-    owner: "codex"
-    model: "astra"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["raiders"]
-    details: "docs/board/cards/RACE-RAIDERS-DOWN.md"
-
   - id: IRON-LINE-LOOK-4
     title: "The Iron Line, round 4: the buttresses in concrete, not black, and the portal block weathered"
     owner: "codex"
@@ -1112,7 +1100,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: ["RACE-RAIDERS-DOWN"]
+    needs: []
     locks: ["raiders"]
     details: "docs/board/cards/RACE-RAIDERS-FLY.md"
 
