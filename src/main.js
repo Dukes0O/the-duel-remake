@@ -2,7 +2,6 @@ import {App} from './app.js';
 import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
 import {backupBeforeMigration, backupCareer, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
-import {restoreLostCareers, restoreNoticeText, showRestoreFailure, showRestoreNotice} from './career-restore.js';
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
 import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
 
@@ -14,7 +13,7 @@ const qaBackupStore=qaBuild?globalThis.__duelQaBackupStore:null;
 const backupStore=qaBackupStore??createIndexedDbBackupStore();
 // Ask the browser to keep the game's storage when the disk fills up. Start-up never waits for the answer.
 void requestPersistentStorage();
-let budgetStorage=null,restoreNotice=null;
+let budgetStorage=null,grantNotice=null;
 async function downloadCareer(){
   if(!budgetStorage){
     const physical=globalThis.localStorage;
@@ -53,17 +52,10 @@ await (async()=>{
   writer.assertActive();
   await retireSharedBest(budgetStorage.storage,backupStore);
   writer.assertActive();
-  // One-time restore of the two lost careers (CAREER-RESTORE-REMOVE deletes this block).
-  // Test builds run it only when the address asks for it, so other checks keep their own players.
-  if(!qaBuild&&!import.meta.env?.DEV||new URLSearchParams(location.search).has('restore-career')){
-    try{const result=await restoreLostCareers({storage:budgetStorage.storage,backupStore});if(result.restored)restoreNotice=restoreNoticeText(result);}
-    catch(error){if(error.code?.startsWith('CAREER_WRITER_'))throw error;console.warn('Career restore skipped: '+error.message);showRestoreFailure();}
-    writer.assertActive();
-  }
   // One-time grant for Spikey Ferns (Kyle, 16 November 2026; CAREER-GRANT-REMOVE deletes this block). Test builds run it
   // only when the address asks for it. A failure leaves the career as it was and tries again next start.
   if(!qaBuild&&!import.meta.env?.DEV||new URLSearchParams(location.search).has('grant-career')){
-    try{const result=await grantCareer({storage:budgetStorage.storage,backupStore});if(result.granted)restoreNotice=[restoreNotice,grantNoticeText(result)].filter(Boolean).join(' ');}
+    try{const result=await grantCareer({storage:budgetStorage.storage,backupStore});if(result.granted)grantNotice=grantNoticeText(result);}
     catch(error){if(error.code?.startsWith('CAREER_WRITER_'))throw error;console.warn('Career grant skipped: '+error.message);}
     writer.assertActive();
   }
@@ -90,4 +82,13 @@ await (async()=>{
 export const app = new App({deepProviders:[kelpCoastProvider]});
 const screens = mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore});
 export const refreshRaceSetup = screens.refreshRaceSetup;
-if(restoreNotice)showRestoreNotice(restoreNotice);
+if(grantNotice){
+  const note=document.createElement('aside');
+  note.id='career-granted';
+  note.setAttribute('role','status');
+  note.textContent=grantNotice;
+  note.style.cssText='position:fixed;z-index:9999;inset:12px 12px auto;background:#17361d;color:white;padding:14px 18px;border:2px solid #9fd8a8;font:15px/1.4 system-ui;cursor:pointer';
+  note.addEventListener('click',()=>note.remove());
+  setTimeout(()=>note.remove(),12000);
+  document.body.append(note);
+}

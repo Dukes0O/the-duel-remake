@@ -448,12 +448,12 @@ export const SHARED_FILES=Object.freeze({
   'src/game.js':[],'src/main.js':[],'src/render3d.js':[],'src/app.js':[],'src/config.js':[],
   'src/feature-flags.js':['tools/test-feature-flags.mjs','tools/test-preview-launcher.mjs'],
   'src/circuits/index.js':owners('circuits','circuit-panorama-registry','circuit-variants'),
-  'src/circuit-manifests.js':owners('circuits','circuit-panorama-registry','feature-flags','wasteland-beta','career-rebuild'),
+  'src/circuit-manifests.js':owners('circuits','circuit-panorama-registry','feature-flags','wasteland-beta'),
   'src/freestyle-course.js':owners('freestyle-course','practice-map','playground-rivals','mountain-support'),
   'src/bowl/bowl-course.js':owners('bowl-course','bowl-save','bowl-tricks'),
   'src/expansion-courses.js':owners('expansion-geometry','circuit-eifel','expansion-driving'),
   'src/summit-attack.js':owners('summit-attack','completion-screen','circuit-summit','course-access-ui'),
-  'src/wasteland-access.js':owners('wasteland-easter-egg','arsenal-core','career-rebuild','deep-save','heli-hooks'),
+  'src/wasteland-access.js':owners('wasteland-easter-egg','arsenal-core','deep-save','heli-hooks'),
   'src/wasteland-tuning.js':owners('arsenal-core','arsenal-runtime','enemy-aim','combat-projectiles','wasteland-career'),
   'src/arsenal/targeting.js':owners('seeker-rockets','arsenal-runtime','arsenal-wave1','arsenal-wave3','crew-gear','road-riders')
 });

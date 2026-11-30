@@ -27,7 +27,7 @@ export const NIGHT_FULL_FILES=Object.freeze([
   // The shared game files (rule 13), the save's shape (career, backups, restores, the budget, the town,
   // helicopter and Lab saves) and the physics (the simulation steps, contacts, crashes, off-road, tyres, engine).
   ...under('src',['game.js','main.js','render3d.js','app.js','config.js',
-    'progression.js','career-archives.js','career-backup.js','career-budget.js','career-restore.js',
+    'progression.js','career-archives.js','career-backup.js','career-budget.js',
     'wasteland-career.js','wasteland-progress.js','grand-prix-career.js',
     'sim-common.js','sim-contacts.js','sim-crash.js','sim-driving.js','sim-laps.js',
     'sim-police.js','sim-results.js','sim-rival.js','sim-scablands.js','offroad-physics.js',

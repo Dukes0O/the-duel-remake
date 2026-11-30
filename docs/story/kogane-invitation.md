@@ -628,9 +628,9 @@ not one of the items that wait for Kyle.
    two-hairpin row only loosely: reword to "some of them" if the row falls to
    two hairpins.
 7. **The Skyline's release order.** `nissan-skyline` has to be live and the car
-   hidden before `kogane-invitation` is switched on (section 9). Kyle's restore
-   file (`src/career-restore-2026-10-28.js`) lists no Skyline today, so no
-   restored player depends on it; if a profile from the dev build holds one, it is
+   hidden before `kogane-invitation` is switched on (section 9). The October
+   restore granted no Skyline and was removed after Kyle's confirmation on
+   29 November 2026; if a profile from the dev build holds one, it is
    dropped by any build that has the switch off. I recommend never letting that
    happen to a real save; V7's release must name it.
 8. **A reward for the lesson step beyond the lesson's own.** I added none. If you
