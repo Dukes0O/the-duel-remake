@@ -51,3 +51,7 @@ for small screens.
 **29 November 2026, the Night One comparison** (the questions file): approved. Night One is not built yet (STORY-NIGHT-1
 is building it now in another lane, through the talk view you are restyling), so show its written words in a clearly
 labelled talk-view specimen beside real Night Two talk, a radio line and a choice of answers. Change no dialogue or rule.
+
+**29 November 2026, font bytes and the scenario area** (the questions file, commit `3e9548a30`): both approved. Mark
+`public/assets/fonts/*.woff2 binary` in `.gitattributes` and stage the original bytes again; register the `story-talk`
+prefix in the story area of `tools/run-browser-scenarios.mjs`. No assertion changes.

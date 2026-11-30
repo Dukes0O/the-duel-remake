@@ -74,3 +74,6 @@ suite and the named guards, and leave the night-only suites to the night.
 
 **29 November 2026, the Blender guard** (commit `e38db93e8`): right to leave it. That stale assertion was Claude's and is
 re-recorded on integration (`c6d9d2019`); merge `origin/integration/wasteland` and rerun `test-blender-output` only.
+
+**29 November 2026, the full-check fixture** (commit `0a6417d34`): approved; leave the old fixture in Windows Temp, keep
+later fixtures in your lane's ignored scratch folder and recycle them at handover.

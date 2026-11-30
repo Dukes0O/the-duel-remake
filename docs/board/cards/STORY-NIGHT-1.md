@@ -58,3 +58,9 @@ unchanged after the verified backup, and a player who has played Night 2 already
   whenever two or more arrive.) Never leave a player with an empty store from Night 1.
 - The narrow hooks in `app.js` (launch and settle through the verified profile-save path) and `render3d.js` (two
   read-only selections for the camera and the darkness) are approved; say each in the change note.
+
+**29 November 2026, the reserve trip** (commit `8e3cfbbb5`): approved, with the same rule as before: Night 1 never leaves
+the store empty. On the reserve trip only, the one lump that reaches town cannot be lost at the gate: if the lamp is
+smothered that night, the lamp goes out but the last ember stays in the store (Auntie Solder: "That's the last one. I'm
+not letting that go anywhere."), and nothing burns that night. Every other road keeps the gate loss and the nightly burn
+as section 13 has them.
