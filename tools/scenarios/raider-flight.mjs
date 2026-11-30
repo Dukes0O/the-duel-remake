@@ -11,7 +11,7 @@ function prepare() {
   app.stop(); app.audio.setMuted(true); app.setGraphicsQuality('high');
   app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
   app._saveProfile();
-  document.head.insertAdjacentHTML('beforeend', '<style>details,#race-hud,#modal-layer,.combat-opponent-marker{display:none!important}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>details,#race-hud,#modal-layer,.combat-opponent-marker,.rear-view-frame,.combat-slot-bar,.race-callout{display:none!important}</style>');
   window.__flightLook = {};
 }
 
@@ -33,6 +33,7 @@ function race(look, fireworks) {
   state.speedMph = 0; state.s = state.prevS = 0;
   window.__flightLook.flight = actor.launch;
   window.__flightLook.actor = actor;
+  window.__flightLook.age = actor.launch.age;
   app.onFrame?.(state);
 }
 
@@ -61,13 +62,17 @@ function night(job) {
   state.speedMph = 0;
   window.__flightLook.flight = actor.launch;
   window.__flightLook.actor = actor;
+  window.__flightLook.age = actor.launch.age;
   app.onFrame?.(state);
 }
 
 function frame(age, shell = false) {
   const app = window.__qaApp, duel = app.duel, review = window.__flightLook, flight = review.flight;
-  for (let n = 0; flight.age + 1e-6 < age && n < 1000; n++) duel.step(Math.min(1 / 120, age - flight.age));
-  if (Math.abs(flight.age - age) > .02) throw Error('Flight stopped before the requested frame');
+  for (let n = 0; review.age + 1e-6 < age && n < 1000; n++) {
+    const dt = Math.min(1 / 120, age - review.age);
+    duel.step(dt); review.age += dt;
+  }
+  if (Math.abs(review.age - age) > .02) throw Error('Simulation stopped before the requested frame');
   const burst = [...duel.state.combat.bursts].reverse().find(row => row.kind === 'raider-fireworks');
   const at = shell ? burst : flight.figure;
   if (!at || shell && !flight.hidden) throw Error('Missing native shell or visible raider after shell');
@@ -78,7 +83,7 @@ function frame(age, shell = false) {
   const before = JSON.stringify({flight, scoring: duel.state.combat.scoring});
   for (let n = 0; n < 4; n++) window.__render.renderFrame();
   if (JSON.stringify({flight, scoring: duel.state.combat.scoring}) !== before) throw Error('Drawing changed the simulation');
-  return {age: flight.age, fireworks: flight.fireworks, night: flight.night, shells: flight.fired,
+  return {age: review.age, fireworks: flight.fireworks, night: flight.night, shells: flight.fired,
     horizontalMetres: Math.hypot(flight.figure.x - flight.x, flight.figure.z - flight.z),
     heightMetres: flight.figure.y - flight.y};
 }

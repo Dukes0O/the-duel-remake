@@ -466,8 +466,13 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     stars.frustumCulled = false;
     stars.visible = false;
     g.add(stars);
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({color: 0x9b9286,
+      transparent: true, depthWrite: false, opacity: 0}));
+    puff.name = 'raider-flight-smoke';
+    puff.visible = false;
+    g.add(puff);
     return {
-      g,flame,smoke,wave,saucer,shards,stars
+      g,flame,smoke,wave,saucer,shards,stars,puff
     };
   });
   const fireworkLight = new THREE.PointLight(0xffd28a, 0, 38, 2);
@@ -859,12 +864,13 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     }
     fireworkLight.intensity = 0;
     bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards,stars
+      g,flame,smoke,wave,saucer,shards,stars,puff
     },i)=>{
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
       stars.visible = b.kind === 'raider-fireworks';
+      puff.visible = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
       if (stars.visible) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
@@ -884,13 +890,17 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
         }
         return;
       }
-      const dust = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
+      const dust = puff.visible;
       wave.visible = !dust;
       if (dust) {
-        flame.visible = saucer.visible = false;
-        smoke.visible = true;
-        smoke.position.y = .2 + b.age * .5;
-        smoke.scale.setScalar((.5 + b.age * 2) * Math.max(0, 1 - b.age / 1.4));
+        flame.visible = saucer.visible = smoke.visible = false;
+        if (puff.material.map !== vehicles.smokeTexture) {
+          puff.material.map = vehicles.smokeTexture ?? null;
+          puff.material.needsUpdate = true;
+        }
+        puff.material.opacity = .45 * Math.max(0, 1 - b.age / 1.4);
+        puff.position.y = .2 + b.age * .5;
+        puff.scale.setScalar(1 + b.age * 3);
         for (const shard of shards) shard.visible = false;
         return;
       }
@@ -923,7 +933,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     detachVehicle,
     prepareSmokeCamera,
     dispose(){
-      for (const {stars} of bursts) { stars.geometry.dispose(); stars.material.dispose(); }
+      for (const {stars, puff} of bursts) { stars.geometry.dispose(); stars.material.dispose(); puff.material.dispose(); }
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();
