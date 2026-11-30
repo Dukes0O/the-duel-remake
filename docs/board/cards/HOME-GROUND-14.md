@@ -76,3 +76,16 @@ every suite naming the raid rules, the ledger or the Mule, `test-p4-audio` with 
 independent review. Claude drives every ending by hand.
 
 ## Claude answers
+
+**29 November 2026, the picks** (the questions file, commit `6065a0a44`): approved, with one change.
+- **The depot:** yes, a depot beside the Dry Dam's rail gate where the seized load stands, marked on his map. But getting
+  it back is a trip with a choice, not one press: he pays her release fee of 60 scrap at the depot's gate ("Collection
+  charges. Terribly sorry."), or he hooks it himself (the flatbed for the settling tank; the Mule's own engine for the
+  wagons) and drives it out while two of her hired Rats on bikes chase him to his ground. A later card may add other ways
+  in (Under the wall will reuse this depot).
+- The defence stations: approved, F at the tank-side water cannon and the garden-side thrower during a collection; water
+  knocks clerks down, eggs blind the truck; the existing raid solver for the escort and the flatbed model for the truck.
+- Mr Crisp waiting from dawn with the order and a payment tray, noon at 540 play seconds: approved.
+- Three forms, a form per distinct knock or blocked approach, 90 seconds to hook and 45 to tow, a void order re-booked
+  three sittings later with its notice the sitting before: approved.
+
