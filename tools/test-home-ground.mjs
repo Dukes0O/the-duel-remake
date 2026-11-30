@@ -3373,9 +3373,12 @@ const memory = values => {
   check(enabled(growers).deeds.south.word, 'resident growers give the Glasshouse word');
   const before = JSON.stringify(h);
   const bought = buyHomeDeed(h, 'east');
-  equal(bought.scrap, h.scrap - DEED_PRICE - 1, 'outbidding spends one scrap more than her price');
+  equal(bought.scrap, h.scrap - DEED_PRICE, 'open waste costs her price even after she bids');
   equal(buyHomeDeed(bought, 'east'), bought, 'a bought deed cannot charge twice');
-  equal(buyHomeDeed({...h, scrap: DEED_PRICE}, 'east').scrap, DEED_PRICE, 'her own price cannot outbid her');
+  const neighbourBid = {...h, deeds: {...h.deeds, east: {...h.deeds.east, bid: null},
+    south: {...h.deeds.south, bid: {sitting: h.raids.sittings, price: DEED_PRICE}}}};
+  equal(buyHomeDeed(neighbourBid, 'south').scrap, h.scrap - DEED_PRICE - 1, 'a neighbour deed requires one scrap more than her bid');
+  equal(buyHomeDeed({...neighbourBid, scrap: DEED_PRICE}, 'south').scrap, DEED_PRICE, 'her own price cannot outbid a neighbour deed');
   equal(JSON.stringify(h), before, 'buying never mutates its source record');
   const noBid = {...h, deeds: {...h.deeds, east: {...h.deeds.east, bid: null}}};
   equal(buyHomeDeed(noBid, 'east').scrap, h.scrap - DEED_PRICE, 'open waste can be bought before her bid');

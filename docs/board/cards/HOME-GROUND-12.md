@@ -81,3 +81,7 @@ price, the stones found). Older versions load unchanged after the verified backu
   drives every branch.
 
 ## Claude answers
+
+## Assertion review for Claude
+
+The new open-waste purchase assertion was corrected from a 121-scrap outbid to a 120-scrap sale even while she has bid, following the settled design's explicit words, "at her price, whether or not she has bid". A separate neighbour-deed assertion proves that outbidding still costs 121 and fails at 120. No pre-card assertion or tolerance changed. Claude's written assertion review remains due before merge.

@@ -79,7 +79,7 @@ export function openDeedSitting(home, seed, marks = []) {
 export function buyHomeDeed(home, side) {
   const r = home.deeds?.[side];
   if (!r || r.holder !== null || !r.bid && DEED_NEIGHBOURS[side]) return home;
-  const price = r.bid ? r.bid.price + 1 : DEED_PRICE;
+  const price = (r.bid?.price ?? DEED_PRICE) + (DEED_NEIGHBOURS[side] ? 1 : 0);
   return home.scrap < price ? home : set({...home, scrap: home.scrap - price}, side,
     {holder: 'player', walked: r.stones.every(p => p.found)});
 }
@@ -125,7 +125,7 @@ export function deedNews(home) {
       if (r.holder === 'vane') return [`Mrs Vane holds the ${side} side. It cannot grow.`, ...(deedGateSide(home) === side ? [W.lost] : [])];
       if (r.holder) return [`The ${side} side is held by ${r.word ? neighbourName(side) + ' on their word' : 'you'}. ${r.walked ? 'Its bounds are walked.' : 'Read its three hints at the cabinet and walk its stones.'}`];
       return r.bid ? [`Mrs Vane has bid on the ${side} side. You've got two sittings to beat her price. I'd do it myself, but I enjoy watching.`,
-        `Her price is ${r.bid.price} scrap. Pay ${r.bid.price + 1} at its cabinet slot before sitting ${r.bid.sitting + 2}.`] :
+        `Her price is ${r.bid.price} scrap. Pay ${r.bid.price + (DEED_NEIGHBOURS[side] ? 1 : 0)} at its cabinet slot before sitting ${r.bid.sitting + 2}.`] :
         [DEED_NEIGHBOURS[side] ? `Earn ${neighbourName(side)}'s word for the ${side} side.` : `The Tollkeeper sells the ${side} side for ${DEED_PRICE} scrap.`];
     })];
 }
@@ -170,7 +170,7 @@ export function stepDeeds(home, view, tap = false) {
   const {kind, side, index} = target, r = home.deeds[side];
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   if (kind === 'slot') {
-    const price = r.bid ? r.bid.price + 1 : DEED_PRICE;
+    const price = (r.bid?.price ?? DEED_PRICE) + (DEED_NEIGHBOURS[side] ? 1 : 0);
     prompt = r.bad || holds(r) ? `Press F to read the ${side} deed and its three stone hints.` : r.holder === 'vane' ?
       `Mrs Vane holds the ${side} deed. It is settled.` : r.bid || !DEED_NEIGHBOURS[side] ?
         `Press F to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` : `Earn the neighbour's word for the ${side} deed.`;
