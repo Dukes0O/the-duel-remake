@@ -17,6 +17,27 @@ Never "fix" these. A card that would change one must say so and ask Claude first
   of the night. Keep it; BOWL-OUT-SIM gives it ground to land on and a way back in.
 - **A front flip, then a backflip, in one jump (Kyle, 20 November 2026):** "totally
   impossible physics but amazing." Keep it; BOWL-TRICKS-ALL names it the Yo-Yo.
+- **Back in through the Bowl's wall (Kyle, 29 November 2026):** after Gratian leaves the arena he can drive right through
+  the wall to get back in. "He'd like to keep the ability to drive right through the wall after he leaves the arena."
+  Keep it; no Bowl card may close it.
+- **Rock jumps at the monster truck training ground (Kyle, 29 November 2026):** Gratian "was absolutely loving" taking
+  massive jumps off the rocks there with the Koenigsegg. Keep the rocks and the air.
+
+## Over the top on purpose (Kyle, 29 November 2026)
+
+Kyle, on Gratian's play: "He loves the funny glitches, the unexpected things that aren't realistic....just loves the Show
+Night tricks. So with that in mind, we should always have certain mechanics in mind that bend the laws of physics from
+time to time, or even just comically over the top things, like all those air tricks in the truck, or if you hit a person
+in the mad max, you could send them just flying off into the distance. and if they had a rocket launcher shooting at you,
+maybe go flying far enough into the air and then explode into fireworks. I know he'd love to ram things, blow things up
+etc... the kind of things an 11 yo boy loves and finds funny."
+
+- Every new mechanic's design names one physics-bending or comically over-the-top moment, beside the real numbers that
+  run the rest of it. Realism stays the base (photo-real looks, real numbers in lessons and work); the comedy is the
+  spike on top, never a replacement for it.
+- People hit or blown up go flying, comically far, and never bleed (no gore for people); a raider with a rocket launcher
+  goes up and bursts into fireworks. Ramming and blowing things up should feel big and pay off.
+- A glitch Gratian laughs at is reported to Claude before anyone fixes it; it may belong in "Keep these".
 
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs

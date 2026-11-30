@@ -13,7 +13,7 @@ of each day now goes into play and pictures.
 switched, Kyle 29 November): HOME-GROUND-13B the Iron Mule part two (Sol), RACE-RAIDERS-DOWN (Astra), the SHIPS-SCENE
 load-size fix (Astra), STORY-TALK-LOOK (Astra), STORY-NIGHT-1 (Sol), PREVIEW-STORY-START (Sol).
 
-**As a lane merges, the next starts** (one per lock): IRON-LINE-LOOK-4 after 13B; DECK-TOWN-LOOK-2 (the lamp, the
+**As a lane merges, the next starts** (one per lock): RACE-RAIDERS-FLY after RACE-RAIDERS-DOWN (Kyle's "over the top on purpose"); IRON-LINE-LOOK-4 after 13B; DECK-TOWN-LOOK-2 (the lamp, the
 lockup, the interface bars; Claude writes it) after SHIPS-SCENE; HOME-GROUND-14 The Polite Raid and the Ships in the Sand
 jobs on Home Ground (Claude designs both tonight) after 13B.
 

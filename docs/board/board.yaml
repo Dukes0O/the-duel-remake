@@ -1105,6 +1105,17 @@ tasks:
     locks: ["preview"]
     details: "docs/board/cards/PREVIEW-STORY-START.md"
 
+  - id: RACE-RAIDERS-FLY
+    title: "Race ambushers launched comically far when run over, and rocket raiders burst into fireworks (Kyle, 29 November)"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: ["RACE-RAIDERS-DOWN"]
+    locks: ["raiders"]
+    details: "docs/board/cards/RACE-RAIDERS-FLY.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
