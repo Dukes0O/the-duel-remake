@@ -94,7 +94,7 @@ import {startWorkVehicle} from '../src/town/work-vehicles.js';
 import {cleanupWorldJobLoan} from '../src/arena/modes/world-job.js';
 import {buildHasLoad} from '../src/world/open/home-rule.js';
 
-import {HOME_FOLK, HOME_MARANS, homeFolkOffer} from '../src/world/open/content/home-folk.js';
+import {HOME_FOLK, HOME_MARANS, homeFolkOffer, hasHomeFolk} from '../src/world/open/content/home-folk.js';
 import {inviteHomeFolk, arriveHomeFolk, homeFolkRows, slackSawEggs, homeFolkTalk, homeFolkWork} from '../src/world/open/home-folk-rule.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {validateTalkScene} from '../src/story/talk.js';
@@ -3505,6 +3505,7 @@ const memory = values => {
   const {openMuleSitting, stepHomeMule, startMulePoints, muleNight, muleMarks, muleExtraGuards, muleNews} = await import('../src/world/open/home-mule-rule.js');
   const {MULE_HALT, MULE_PLACES: P, MULE_SWITCHES, MULE_WORDS} = await import('../src/world/open/content/home-mule.js');
   const {deedOutbidPrice} = await import('../src/world/open/home-deeds-rule.js');
+  const {mulePeopleRows} = await import('../src/world/open/home-mule-rule.js');
   const {availableCrew} = await import('../src/crew.js');
   const {settleOpenWorld} = await import('../src/world/open/open-save.js');
   const hut = {kind: 'hut', i: 6, j: 8, turn: 0, stage: 4}, spare = {...hut, i: 10};
@@ -3535,6 +3536,9 @@ const memory = values => {
   let onlyHelper = {...h, mule: {...h.mule, nights: [], selfNight: null}};
   for (let n = 1; n <= 4; n++) onlyHelper = sitting(onlyHelper, night + 10 + n);
   equal(onlyHelper.mule.nights.length, 2, 'a helper cannot replace the player night');
+  const growers = {...h, folk: [{id: 'growers', hut: {i: 6, j: 8}, arrived: true}], mule: {...h.mule, nights: [], selfNight: null, watcher: 'growers'}};
+  const growerRows = mulePeopleRows(growers, foot(MULE_HALT.position), homeFolkRows({open: {home: growers}}, {homeGround: true, partOfDay: 'day'}, []));
+  check(growerRows.find(p => p.id === 'grower-1').routine.day.task === 'sit', 'the growers send an actual person to Pim');
   check(!homeFolkOffer(newWorld({seed, night}), 'mr-pell'), 'Pell is recruited by driving, never a generic invitation');
   check(muleMarks(h).includes('iron/logged'), 'the log reaches the ledger');
   const left = sitting(sitting(sitting(h, night + 3), night + 4), night + 5);
@@ -3611,5 +3615,12 @@ const memory = values => {
     const bad = structuredClone(desk); mutate(bad.mule); check(!readableHome(bad), 'damaged Mule saves refuse without dropping progress');
   }
   equal(step(base, {}, foot(MULE_HALT.position, {ironLine: false}), 50, {tap: true}).home, base, 'Iron Line off cannot advance the Mule');
+  const realWorld = {...newWorld({seed, night}), open: {...newWorld({seed, night}).open, home: base}};
+  const played = homePart.step(homePart.begin(), {world: realWorld, seed, seconds: 0, view: {...foot(MULE_HALT.position), openRoam: true, homeClock: 1000, interact: true}}, 0);
+  check(played.choices.at(-1).effects[0].record.mule.met, 'the real home part persists the meeting');
+  const draw = createHomeGroundView({}), beforeDraw = JSON.stringify(desk);
+  draw.update({open: {world: {open: {home: desk}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {dog: {...MULE_HALT.position, yaw: 0}}}, people: {cast: []}}}}, null, 0, () => 0);
+  check(draw.group.getObjectByName('home-iron-mule').visible, 'the Mule look reads the enabled state');
+  equal(JSON.stringify(desk), beforeDraw, 'drawing never changes a Mule choice or record'); draw.dispose();
 }
 console.log(`Home ground: ${checks} checks passed.`);

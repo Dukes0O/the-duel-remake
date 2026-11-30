@@ -53,7 +53,8 @@ export function readableMule(home) {
       !(m.watcher === null || home.folk.some(p => p.id === m.watcher && p.arrived)) ||
       !['stack', 'bed', 'site', 'used'].includes(m.load) || ![null, 'points', 'tin-town'].includes(m.choice) ||
       ![null, 'home', 'tin-town'].includes(m.pell) || !count(m.rescued) || m.rescued > 2) return false;
-  return !(m.met && m.opened === null || m.nights.length && !m.met || m.points && m.load !== 'used' ||
+  return !(m.met && m.opened === null || m.nights.length && !m.met || m.nights.length === 3 && m.selfNight === null ||
+    (m.watcher === null) !== (m.watchSitting === null) || m.watcher && !m.met || m.points && m.load !== 'used' ||
     m.choice && m.nights.length < 3 || m.choice === 'points' && !m.points || m.stopped && !m.choice ||
     m.rescued && !m.stopped || m.freed && m.rescued !== 2 || m.pell && !m.freed || m.books && m.pell !== 'home' ||
     m.pell === 'home' && !home.folk.some(p => p.id === 'mr-pell' && p.arrived) ||
