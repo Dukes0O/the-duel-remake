@@ -71,8 +71,12 @@ export async function run(context) {
             if (page.phase === 'options') root.querySelectorAll('.story-options button')[3]?.focus();
             const panel = root.querySelector(page.line ? '.story-speech' : '.story-options');
             const b = panel.getBoundingClientRect();
-            if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || panel.scrollHeight > panel.clientHeight + 1)
-              throw Error('Clipped specimen: ' + scene);
+            // A speech tail deliberately extends below its box. Check text, not that decorative overflow.
+            const text = page.line ? root.querySelector('.story-words').getBoundingClientRect() : b;
+            if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight ||
+                text.left < b.left || text.right > b.right || text.bottom > b.bottom ||
+                !page.line && panel.scrollHeight > panel.clientHeight + 1)
+              throw Error('Clipped specimen: ' + scene + ' ' + JSON.stringify({box: b.toJSON(), text: text.toJSON()}));
             return {x: b.x, y: b.y, width: b.width, height: b.height};
           }, specimen);
           const name = `${specimen.id}-${width}-${look}`;

@@ -7,6 +7,12 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
+Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.
+Keep rivets, rust and hazard paint out of the text area. Check both window sizes after the local fonts load.
+WOFF2 needs a binary Git attribute: this repository's default text rule otherwise changes compressed bytes.
+Compare the staged font with the source bytes, not only the working file that the browser loads.
+
 IRON-LINE-LOOK-3, 29 November: remove a freestanding shell when the entrance belongs in a larger mass;
 changing its colour leaves the shed silhouette. Join the portal's pours to the dam, and use the same dimensions
 for drawing and solids. Check both broken gate leaves before placing new cheeks. Split a notched wall into bays
