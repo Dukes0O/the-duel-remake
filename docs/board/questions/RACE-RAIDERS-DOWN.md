@@ -1,0 +1,4 @@
+# RACE-RAIDERS-DOWN: narrow presentation hook
+- Need: the requested dust has no existing person-fall emitter. Options: reuse an explosion (wrong effect), or add a dust-only branch to the existing pooled bursts in `src/combat-scene.js`.
+- Pick: the dust-only branch; simulation creates the burst and presentation only reads it. No shared core file is needed. Reuse `night.ash-man.down`, the existing no-gore person knockdown thud, through the existing spatial cue event.
+- Zero-health race campers stay out regardless of the weapon; this follows the requested lasting defeat and avoids a different recovery rule for crossbow hits. Slow car contact explicitly remains temporary. Existing recovery assertions will be updated without changing score or XP amounts; Claude's assertion review is owed before merge.
