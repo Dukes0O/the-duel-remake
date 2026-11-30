@@ -1,3 +1,4 @@
+import {deedToll} from './home-deeds-rule.js';
 import {vaneDiscount} from './content/home-vane.js';
 // Plain rules for the gate's requests. Time and seed come from the outing, never from the drawing or a clock here.
 import {makeRng} from '../../rng.js';
@@ -60,7 +61,7 @@ export function canFillHomeOrder(home, slot) {
     order.wants === 'darkEggs' ? home.darkEggs : order.wants === 'scrap' ? home.scrap : home.vegetables[order.wants];
   return have >= order.count;
 }
-export const homeOrderPay = (home, order, world) => vaneDiscount(home, world) ? Math.floor(order.pays * 4 / 5) : order.pays;
+export const homeOrderPay = (home, order, world) => Math.max(0, (vaneDiscount(home, world) ? Math.floor(order.pays * 4 / 5) : order.pays) - deedToll(home));
 export function fillHomeOrder(home, slot, moment, world) {
   if (!canFillHomeOrder(home, slot) || !Number.isFinite(moment)) return home;
   const order = home.orders[slot], eggs = ['eggs', 'darkEggs'].includes(order.wants);

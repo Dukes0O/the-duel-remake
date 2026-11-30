@@ -942,7 +942,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["TOWN-DEEDS","HOME-GROUND-12","WW-ART-PEACE"]
+    needs: ["TOWN-DEEDS","WW-ART-PEACE"]
     locks: []
     details: "docs/board/cards/TOWN-PEACE.md"
 
@@ -1044,19 +1044,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-12
-    title: "Act 3 on his ground: The Deeds, the Tollkeeper's cabinet, Mrs Vane's bids, the neighbours' word and Walk the Bounds"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-12.md"
-
   - id: HOME-GROUND-13
     title: "The Iron Mule, part one: Pim's log, the night the Mule is stopped (the points, Tin Town's barricade, or leave it), the wrong wagon and Mr Pell's choice"
     owner: "codex"
@@ -1064,7 +1051,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["HOME-GROUND-12"]
+    needs: []
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13.md"

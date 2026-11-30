@@ -33,7 +33,7 @@ export function openVaneSitting(home) {
       next.builds.some(row => row.kind === 'tank' && row.stage === 4))
     vane = {...vane, note: {...vane.note, posted: sitting}};
   else if (vane.note.posted !== null && sitting > vane.note.posted && !vane.kiosk) vane = {...vane, kiosk: vanePlace(next)};
-  if (vane.torn !== null && sitting > vane.torn && !vane.land)
+  if (vane.torn !== null && sitting > vane.torn && !vane.land && !next.deeds?.[vanePlace(next).side]?.voided)
     vane = {...vane, land: {side: vanePlace(next).side, raid: next.raids.won + next.raids.lost}};
   return vane === next.vane ? next : {...next, vane};
 }

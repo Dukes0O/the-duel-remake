@@ -374,6 +374,13 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
 | `home.folk.greet` | Alias of `story.talk.line`: quiet conversation gesture |
 | `home.gate.hang` | Alias of `bowl.hook.clang`: metal hook clang |
 | `home.glass.stage` | Alias of `home.box.up`: wooden box thud |
+| `home.deeds.cabinet` | Alias of `bowl.card.open`: paper page turn |
+| `home.deeds.bid` | Alias of `town.bell`: brass bell |
+| `home.deeds.stone` | Alias of `home.mark.set`: placement tick |
+| `home.deeds.won` | Alias of `town.gate.bell`: small metal bell |
+| `home.deeds.lost` | Alias of `night.whistle`: warning whistle |
+| `home.deeds.void` | Alias of `bowl.card.open`: paper page turn |
+| `home.vane.letter3` | Alias of `bowl.card.open`: paper page turn |
 | `home.grow.stake` | Alias of `home.mark.set`: small placement tick |
 | `home.grow.rubble` | Alias of `machine.dig`: earth bite and thud |
 | `home.grow.done` | Alias of `town.gate.bell`: small metal bell |
@@ -849,6 +856,15 @@ and a local map. Claude's look verdict and hand drive remain due before calling 
 - Completing the first hand-built strip teaches Rook and Wren. On a later fully marked strip, F beside either outer corner gives them the clearing job. The existing real-clock crew rule counts one hour, including time away; Rook works at half speed while Wren is apprenticing. Scoops and salvage are applied once. The player still moves the fence. Every partial stage survives leaving and reloading.
 - The drawing reads the record and grows its sheet, post and mark capacity as needed. The only shared-file hook is one argument in `render3d.js`, passing the home record to the overhead camera so it frames the whole ground.
 - Cues are registered aliases behind `home-ground`: `home.grow.stake` uses `home.mark.set`, `home.grow.rubble` uses `machine.dig`, and `home.grow.done` uses `town.gate.bell`. The audio cue list checks all three. Claude's hand drive remains due; this card adds no browser scenario or frame check.
+
+### Step 12 as built (HOME-GROUND-12, behind `home-ground`)
+
+- The sitting after the second letter brings the Tollkeeper, his cabinet on a hand truck and four labelled deed slots. North is Tin Town, west is Deck Town, south is the Glasshouse and east is open waste. A full order board averaged 40.373 scrap across seeds 1 to 1,000 with two Tin Town Browns and no planted beds; her 120-scrap bid is about three such boards. F at a slot reads its hints or buys that side; no menu spends scrap.
+- Auntie's Filter House plan, Imre's earlier favour and the resident growers supply their word. Without the earlier favour, ten twenty-litre cans from the home tank earn Imre's word at his usual post. A crate of six portions of one green or power food earns Marigold's word where her routine puts her. Both gifts use existing stores and people.
+- One bid runs at a time, expires at its starting sitting plus two, and is followed by the next unsettled side. Her price is 120 scrap and an outbid costs 121. Open waste costs her price of 120, whether or not she has bid. A lost side refuses further growing; on the current gate side, every filled order banks one scrap less, never below zero. A gate moved onto an unfinished north or west strip keeps its own side for the toll. Existing ground and goods stay owned.
+- Read the three hints at the cabinet, then press F at each seeded stone, on foot or stopped in a vehicle. Saved stone positions stay fixed when the fence grows. All lie within sixty metres of the fence when placed. Only the three walked stones unlock that side's growing strips. Leaning posts, a short rise and a Do Not Dig Here sign mark the hints on the ground.
+- The torn kiosk's bad deed has a clean painted third stone. The old mossy stone lies six metres further out. F there voids her claim, restores the neighbour's side and records `vane/deed-voided`; Mr Crisp apologises if previously met. The earlier kiosk rule cannot restore a voided claim. Settling all four sides posts her third letter and points to The Polite Raid. Ledger marks record each side, its holder, the neighbour's word and walked bounds.
+- Version 20 adds nullable `deeds`, then its opening and letter sittings plus each side's holder, word, bid, three saved stones and found flags, read and walked flags, bad-deed and voided flags, and last change sitting. Versions 1 to 19 load unchanged; only the enabled part upgrades after the existing verified backup. Seven cue aliases are registered and checked. No shared core file changed. Claude's branch drives remain due.
 
 ## 17. Settled with Kyle, 27 November 2026
 
