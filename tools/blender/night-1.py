@@ -28,8 +28,6 @@ from hull_model import View, occupancy, largest_part, carve_hull
 
 folder = root / 'public/assets/models/wasteland/night-1'
 textures = root / 'tools/blender/references/night-1'
-evidence = root / '.evidence/2026-11-30/night-1'
-evidence.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # Grid measurements on the 652 x 595 crops. The opening is removed in depth,

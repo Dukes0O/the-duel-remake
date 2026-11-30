@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-11-30T09:39:31.738Z
+Observed at: 2026-11-30T09:43:20.485Z
 
-Observation commit: 0b710fb881691725579c2fdb789746cc8d7cc17d
+Observation commit: 17cddf4a50254643206067ca58b2b12781ba6f7d
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 0b710fb881691725579c2fdb789746cc8d7cc17d
+Integration HEAD: 17cddf4a50254643206067ca58b2b12781ba6f7d
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -77,7 +77,7 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | codex/home-ground-fix-d | unknown | 2026-11-30T02:34:36-07:00 | 0 | last commit 2026-11-30T02:34:36-07:00 | docs/ART_LINE.md, docs/HOME_GROUND.md, docs/board/STATUS.md, docs/board/board.yaml, docs/board/looks/home-ground/round-2-review.md |
 | codex/night-1-drive-fix | NIGHT-1 | 2026-11-30T02:28:40-07:00 | 0 | last commit 2026-11-30T02:28:40-07:00 | docs/board/STATUS.md, docs/board/board.yaml, docs/board/questions/NIGHT-1-DRIVE-FIX.md, docs/board/run-log.md, docs/changes/NIGHT-1-DRIVE-FIX.md |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 46 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
-| codex/qa-conflict-markers | unknown | 2026-11-30T02:31:47-07:00 | 0 | last commit 2026-11-30T02:31:47-07:00 | docs/ART_LINE.md, docs/MISSION_BOARD.md, docs/board/STATUS.md, docs/board/board.yaml, docs/board/cards/MISSION-BOARD-LOOK.md |
+| codex/qa-conflict-markers | unknown | 2026-11-30T02:31:47-07:00 | 0 | last commit 2026-11-30T02:31:47-07:00 | docs/board/STATUS.md, docs/board/board.yaml, docs/changes/QA-CONFLICT-MARKERS.md, public/assets/models/wasteland/town/textures/CREDITS.md, tools/test-repo-hygiene.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 24 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 24 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 24 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
@@ -90,16 +90,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 774,179,496 B | +21,392,177 B | 250,000,000 B |
-| Wasteland models | 463,894,919 B | +871,744 B | 60,000,000 B |
+| Build `dist/` | unavailable | unavailable | 250,000,000 B |
+| Wasteland models | 463,894,919 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 125,510,662 B | +5,737,573 B | 20,000,000 B |
-| Added bytes in last merge | 2,248,443 B | +431,548 B | 5,000,000 B |
-| All `public/` | 761,449,773 B | +1,046,439 B | unavailable |
-| Git objects | 1,170,726,912 B | -13,856,768 B | unavailable |
-| Lane folders | 0 | -1 | unavailable |
+| Review `looks/` | 125,510,662 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 6,068,561 B | +3,820,118 B | 5,000,000 B |
+| All `public/` | 761,449,773 B | +0 B | unavailable |
+| Git objects | 1,172,189,184 B | +1,462,272 B | unavailable |
+| Lane folders | 0 | +0 | unavailable |
 
 ## Backups
 
