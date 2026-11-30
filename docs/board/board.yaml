@@ -1106,7 +1106,7 @@ tasks:
     details: "docs/board/cards/PREVIEW-STORY-START.md"
 
   - id: RACE-RAIDERS-FLY
-    title: "Race ambushers launched comically far when run over, and rocket raiders burst into fireworks (Kyle, 29 November)"
+    title: "Raiders run down launched comically far, some bursting into fireworks, in races and across the Scablands story (Kyle, 29 November)"
     owner: "codex"
     model: "astra"
     lane: "SIM"

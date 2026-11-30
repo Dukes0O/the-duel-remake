@@ -18,9 +18,21 @@ changes the released Wasteland races, so it keeps the lane tier, combat balance 
    straight up, trailing smoke, and at the top bursts into a fireworks shell (coloured stars that fall and fade), with a
    firework bang. Nothing of the raider falls back; he is out for the race. Code-drawn particles in the existing pooled
    bursts (`src/combat-scene.js`), made by the simulation and only read by the drawing.
-3. **No gore for people**, ever: no blood, no parts.
-4. Repeatable from seed and inputs; the arc and the burst are simulation state, so replays show them the same.
-5. Name the cues: `raider.launch` (a cartoon whoosh, from the existing library as an alias where one fits) and
+   **Not all of them explode** (Kyle, 29 November: "maybe not all of them explode. some might just go flying. others
+   might explode"). Each downed raider's ending is drawn from the seed: a raider with a rocket launcher bursts into
+   fireworks about two times in three, any other raider about one time in four, and the rest just fly and land. The
+   player never knows which it will be.
+3. **The Scablands story raiders too** (Kyle, 29 November: when you chase the raiders away on Night 2 and run some down,
+   "that'd be a perfect, absolutely perfect way to show the guy flying into the darkness and explode into a series of
+   fireworks"). The same launch and the same mix of endings apply wherever the player's car downs a raider on foot in
+   the story and the open land: the world jobs' run-over path (`src/arena/modes/world-job.js`, around line 1397), Night
+   2's chase, the open land's raids and Home Ground's raids. At night the flight is longer, the raider sails off into the
+   dark, and a fireworks ending is a **series** of three to five bursts, one after another, lighting the night. Make the
+   launch and the fireworks one shared effect that each place calls, not a copy per mode. Each mode keeps its own rules
+   for scoring and waves.
+4. **No gore for people**, ever: no blood, no parts.
+5. Repeatable from seed and inputs; the arc and the burst are simulation state, so replays show them the same.
+6. Name the cues: `raider.launch` (a cartoon whoosh, from the existing library as an alias where one fits) and
    `raider.fireworks` (a firework bang and crackle).
 
 ## Checks
@@ -30,6 +42,6 @@ rocket raider's fireworks burst happens once at the top and leaves nothing behin
 naming raiders or knockdowns, `node tools/combat-balance.mjs --check`, the replays (re-record a moved race fingerprint
 with a one-line reason each), `test-p4-audio` or the cue check that applies, the lane tier and `npm run build`. One
 sheet `docs/board/looks/race-raiders/round-1.jpg` with its note `round-1-review.md`: the launch arc in three frames and
-the fireworks at the top, by day and at dusk. Claude drives a race by hand.
+the fireworks at the top, by day and at dusk, and a night run-over in the Scablands with its series of bursts. Claude drives a race by hand.
 
 ## Claude answers

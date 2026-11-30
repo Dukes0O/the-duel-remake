@@ -38,6 +38,9 @@ etc... the kind of things an 11 yo boy loves and finds funny."
 - People hit or blown up go flying, comically far, and never bleed (no gore for people); a raider with a rocket launcher
   goes up and bursts into fireworks. Ramming and blowing things up should feel big and pay off.
 - A glitch Gratian laughs at is reported to Claude before anyone fixes it; it may belong in "Keep these".
+- Kyle, the same night: in the Scablands, when you run raiders down on Night 2's chase, "that'd be a perfect, absolutely
+  perfect way to show the guy flying into the darkness and explode into a series of fireworks", and "maybe not all of
+  them explode. some might just go flying. others might explode." Card RACE-RAIDERS-FLY.
 
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs
