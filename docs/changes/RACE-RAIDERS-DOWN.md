@@ -5,8 +5,10 @@
 - Scope: Ambush Alley, Home Ground raids and world jobs retain their own rules; no shared core file or save format changed.
 - Presentation: simulation-owned directional fall, existing held knockdown pose, dust only; `raider.down` reuses `night.ash-man.down` under the Wasteland switch.
 - Independent review found blast direction and cleared-camp warnings; both fixed, reproduced and confirmed by the reviewer. No remaining required issues.
-- Assertions: race recovery expectations replaced with permanent defeat; isolated one attribution target and retained real slow-strike recovery, score, XP and settlement amounts. Claude review requested on card.
+- Assertions: race recovery becomes permanent defeat; attribution isolates one camper and uses a real slow strike. Score/XP/pay amounts stay exact. Audio pin excludes only the new alias, checked separately; Claude review requested.
 - Focused checks on `ddb06ea3b`: eight new headless tests, ten attribution tests; 30/60/144 Hz outcomes agree. Headless scene update leaves raids unchanged and draws dust without fire/debris.
 - Combat balance `--check`: PASS on the working implementation before the review's radial-blast/warning fixes; those fixes passed focused checks.
-- Lane tier, remaining named suites and build: running; final results follow before handoff.
+- Lane `--jobs 2` on `ddb06ea3b`: 113/131 passed initially; focused retries on `1ffa9dc98` cleared 16 decoder/permission/audio-pin failures. Only two pre-existing Iron Line failures remain (preview flag and review filename), documented in the card question.
+- Replay/combat fingerprints and all 65 world-composition checks unchanged. Build PASS on `1ffa9dc98`; board and repo-hygiene checks cover the handoff metadata. No browser/frame check claimed.
+- Additional named suites on `ddb06ea3b` (same game code as `1ffa9dc98`): 26/27 passed, including full Everburn Easy and Medium escort matrices. Only `test-town-outposts-scene` fails: unchanged rail-halt placement is 1.1 m instead of 8.5 m; isolated repro documented for Claude. No live game or real save touched.
 - **Removed:** automatic three-second recovery for defeated race campers; other modes and slow-strike recovery retained. No feature switch added for this released-feature fault.
