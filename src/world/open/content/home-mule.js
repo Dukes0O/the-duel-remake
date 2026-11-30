@@ -1,7 +1,7 @@
 // HOME-GROUND-13. The merged railway owns the places; the older story's coordinates do not.
 import {LAND} from '../../scablands-names.js';
 import {ironLineTerrainHeightAt} from '../../iron-line-layout.js';
-import {IRON_LINE, IRON_RAIL_GATE_SPUR} from '../../iron-line.js';
+import {IRON_LINE, IRON_RAIL_GATE_SPUR, nearestIronLineDistance, sampleIronLine} from '../../iron-line.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {IRON_CAPTIONS} from '../../../story/iron-lines.js';
 import {newMuleTwo, readableMuleTwo} from './home-mule-two.js';
@@ -10,6 +10,10 @@ const ground = (id, point, radius = 3) => Object.freeze({id, radius,
   position: Object.freeze({x: point.x, y: ironLineTerrainHeightAt(point.x, point.z, scablandsSurfaceHeightAt(point.x, point.z)), z: point.z})});
 const rail = id => IRON_LINE.find(p => p.id === id).position;
 export const MULE_HALT = ground('rail-halt', rail('rail-halt'), 16);
+const haltHeading = sampleIronLine(IRON_LINE, nearestIronLineDistance(IRON_LINE, MULE_HALT.position).metres).heading;
+// The east platform stays clear of the existing radio mast west of the rails.
+export const MULE_PLATFORM = Object.freeze({x: MULE_HALT.position.x - Math.cos(haltHeading) * 5.5,
+  z: MULE_HALT.position.z + Math.sin(haltHeading) * 5.5, heading: haltHeading});
 export const MULE_SWITCHES = Object.freeze([[-8, -60], [-24, -8], [-35, 44]].map(([x, z], n) =>
   Object.freeze({...ground('mule-switch-' + (n + 1), LAND.at('iron-line', x, z)), action: 'use', hint: 'story.iron.1.switch' + (n + 1)})));
 export const MULE_PLACES = Object.freeze({halt: MULE_HALT,

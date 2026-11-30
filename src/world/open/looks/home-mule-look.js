@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {wildlifeModelUrl, WILDLIFE_MODELS} from '../../../wildlife-models.js';
 import {IRON_ASSETS} from '../../iron-line-scene.js';
-import {IRON_LINE, sampleIronLine, nearestIronLineDistance} from '../../iron-line.js';
-import {MULE_PLACES, MULE_SWITCHES, MULE_HALT} from '../content/home-mule.js';
+import {sampleIronLine} from '../../iron-line.js';
+import {MULE_PLACES, MULE_SWITCHES, MULE_HALT, MULE_PLATFORM} from '../content/home-mule.js';
 import {MULE_TWO_PLACES} from '../content/home-mule-jobs.js';
 
 export function createHomeMuleLook(parent, loadAsset, heightAt) {
@@ -49,8 +49,7 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
 
   // A low cinder platform, a working semaphore and Pim's patched signal hut.
   // They use the Halt's rail pose, so the station follows the shared line.
-  const haltHeading = sampleIronLine(IRON_LINE, nearestIronLineDistance(IRON_LINE, MULE_HALT.position).metres).heading;
-  const halt = new THREE.Group(); halt.name = 'rail-halt-station'; group.add(halt);
+  const halt = new THREE.Group(); halt.name = 'rail-halt-station'; halt.scale.x = -1; group.add(halt);
   const platform = box(halt, 7, .08, 0, 7, .16, 22, timber); platform.name = 'rail-halt-platform';
   for (let z = -10; z <= 10; z += 1) box(halt, 3.6, .12, z, .22, .14, .9, paper);
   const signal = new THREE.Group(); signal.name = 'rail-halt-signal'; halt.add(signal);
@@ -67,8 +66,8 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
   for (let x = 8.2; x <= 11.8; x += .18) box(hut, x, 2.81, -4.5, .025, .045, 3.5);
   box(hut, 10, .7, -4, 1.5, .12, .55, timber);
   for (const x of [9.4, 10.6]) box(hut, x, .35, -4, .12, .7, .5, timber);
-  box(halt, 7.5, .65, 3, 2.6, .14, .6, timber);
-  for (const x of [6.5, 8.5]) box(halt, x, .3, 3, .16, .6, .65);
+  box(halt, 5.5, .65, 3, 2.6, .14, .6, timber);
+  for (const x of [4.5, 6.5]) box(halt, x, .3, 3, .16, .6, .65);
 
   const place = (root, at, shift, lift = 0) => root.position.set(at.x, heightAt(at.x, at.z, shift) + lift, at.z);
   function load() {
@@ -105,7 +104,7 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
       if (!group.visible) return;
       load();
       place(halt, MULE_HALT.position, shift);
-      halt.rotation.y = haltHeading;
+      halt.rotation.y = MULE_PLATFORM.heading;
       for (const {root, handle, at, n} of levers) {
         place(root, at.position, shift); handle.rotation.z = (state.job?.stepState.index ?? 0) > n || home.mule.choice === 'points' ? .6 : -.35;
       }

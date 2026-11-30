@@ -3,7 +3,7 @@ import {makeRng} from '../../rng.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
 import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.js';
 import {LAND} from '../scablands-names.js';
-import {MULE_HALT, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
+import {MULE_HALT, MULE_PLATFORM, MULE_PLACES as P, MULE_SWITCHES, MULE_POINTS_JOB, muleWagonJob,
   MULE_CUES as C, MULE_WORDS as W, muleLine, muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {HOME_FOLK, hasHomeFolk} from './content/home-folk.js';
 import {spareHomeHut} from './home-folk-rule.js';
@@ -102,11 +102,13 @@ export function mulePeopleRows(home, view, rows) {
   if (!view.homeGround || !view.ironLine || home?.mule?.opened == null) return rows;
   const m = home.mule, asPlace = p => ['iron-line', p.x - LAND.at('iron-line').x, p.z - LAND.at('iron-line').z];
   const post = (p, task = 'stand') => ({kind: 'post', at: asPlace(p), task});
+  const platform = (across, along) => ({x: MULE_PLATFORM.x + Math.cos(MULE_PLATFORM.heading) * across + Math.sin(MULE_PLATFORM.heading) * along,
+    z: MULE_PLATFORM.z - Math.sin(MULE_PLATFORM.heading) * across + Math.cos(MULE_PLATFORM.heading) * along});
   let kept = [...rows, {id: 'pim', figure: 'walker-7', routine: {
-    day: {kind: 'track', loop: true, stops: [[-4, 2], [8, 0], [8, -6]].map(([x, z]) => ({at: ['iron-line', x, z], seconds: 15, task: 'stand'}))},
-    dusk: post(MULE_HALT.position, 'sit'), dark: post(MULE_HALT.position, 'sit')}}];
+    day: {kind: 'track', loop: true, stops: [[-.5, 2], [.5, 0], [0, -2]].map(([x, z]) => ({at: asPlace(platform(x, z)), seconds: 15, task: 'stand'}))},
+    dusk: post(platform(0, 3), 'sit'), dark: post(platform(0, 3), 'sit')}}];
   if (m.watcher && !muleLogged(home)) kept = kept.map(r => r.id === (m.watcher === 'growers' ? 'grower-1' : m.watcher) ? {...r,
-    routine: {day: post({...MULE_HALT.position, x: MULE_HALT.position.x + 3}, 'sit')}} : r);
+    routine: {day: post(platform(0, -2), 'sit')}} : r);
   if (muleWatched(home)) kept.push({id: 'mule-bridge-watch', figure: 'road-rat-lookout',
     routine: {day: post({...P.dropped.position, z: P.dropped.position.z + 12})}});
   if (m.freed) kept = [...kept.filter(r => r.id !== 'jax'), {id: 'jax', figure: 'jax',

@@ -114,7 +114,7 @@ export async function run(context) {
     const app = window.__qaApp;
     let land; window.__render.scene.traverse(n => { if (n.name === 'The Scablands') land = n; });
     const point = (x, z, y) => { const px = at.x + x * Math.cos(heading) + z * Math.sin(heading), pz = at.z - x * Math.sin(heading) + z * Math.cos(heading); return [px, land.userData.drawnGroundHeightAt(px, pz) + y, pz]; };
-    app.inspectionCamera = {position: point(21, 20, 6), target: point(6, -3, 1.5)};
+    app.inspectionCamera = {position: point(-21, 20, 6), target: point(-6, -3, 1.5)};
     window.__render.renderFrame(); return true;
   }, MULE_HALT.position, heading));
   await context.screenshot('rail-halt-day');

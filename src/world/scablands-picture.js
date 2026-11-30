@@ -93,8 +93,9 @@ export function landMarks({base, world, homeGround = false, serviceSheds, havens
   const extraPlaces = [...sites, ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));
   const services = serviceSheds ? SERVICE_LANDMARKS.filter(({person}) => world.ledger.encounters?.[person]) : [];
   const halt = homeGround && world.open.home?.mule?.opened != null ? IRON_LINE.find(p => p.id === 'rail-halt') : null;
-  const haltMarks = halt ? [{id: 'rail-halt', name: 'Rail Halt', label: 'Rail Halt', ...halt.position, flatRadius: 16, plan: []}] : [];
-  return {...fixed, places: [...fixed.places, ...extraPlaces, ...haltMarks], rumours, driven, services};
+  const places = fixed.places.map(place => halt && place.id === 'iron-line' ?
+    {...place, id: 'rail-halt', name: 'Rail Halt', label: 'Rail Halt', ...halt.position} : place);
+  return {...fixed, places: [...places, ...extraPlaces], rumours, driven, services};
 }
 
 function fixedLandMarks({land = LAND, places = SCABLANDS_PLACES, net = ROAD_NET, river = RIVER_LAND, solids = []} = {}) {

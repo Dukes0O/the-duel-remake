@@ -58,7 +58,7 @@ import {boardSpot, build, cleanHomeName, groundPoint, homeSolids, lift, newHome,
   homeLoadKg, transferHomeLoad, buildBox, giveHens, buildingDoor, boardLines, crewOffer, handToCrew, advanceCrew, upgradeHome, newsBoardSpot, boxSlotInFront, boxInLand, facedThing, ripenHome} from '../src/world/open/home-rule.js';
 import {HOME_LOAD_STACK, HOME_BUILDS, BOARD_NEAR} from '../src/world/open/content/home-ground.js';
 import {createHomeGroundView} from '../src/world/open/looks/home-ground-look.js';
-import {PerspectiveCamera, Vector3} from 'three';
+import {Box3, PerspectiveCamera, Vector3} from 'three';
 import {CARS} from '../src/config.js';
 import {ARENA_FIELD} from '../src/arena/arena-event.js';
 import {homeCameraPose, homeBuildCameraPose, stepHomeLift} from '../src/world/open/home-camera.js';
@@ -4020,10 +4020,23 @@ const memory = values => {
   equal(waited.seconds - before, DARK_START - 100, 'the play clock runs through the skipped afternoon');
   equal(homeOf(waited).lastSeen - lastSeen, DARK_START - 100, 'the home clock runs through the same afternoon once');
   equal(stepOpenLand(waited, view, 0, parts).open.seconds, waited.seconds, 'the following tick cannot repeat the skipped time');
-  check(landMarks({world: worldOf(home), homeGround: true}).places.some(p => p.id === 'rail-halt' && p.name === 'Rail Halt'), 'the Halt is named on the map');
+  const stationMap = landMarks({world: worldOf(home), homeGround: true});
+  check(stationMap.places.some(p => p.id === 'rail-halt' && p.name === 'Rail Halt'), 'the Halt is named on the map');
+  check(!stationMap.places.some(p => p.id === 'iron-line'), 'the old label cannot overlap the Halt label');
   check(!landMarks({world: worldOf(home)}).places.some(p => p.id === 'rail-halt'), 'the released map is unchanged with Home Ground off');
   const draw = createHomeGroundView();
   draw.update({open: {world: worldOf(home), parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {}}, people: {cast: []}}}}, null, 0, () => 0);
+  draw.group.updateMatrixWorld(true);
+  const platformBounds = new Box3().setFromObject(draw.group.getObjectByName('rail-halt-platform'));
+  const {LAND} = await import('../src/world/scablands-names.js');
+  const mast = LAND.at('iron-line', -1, 0);
+  check(platformBounds.distanceToPoint(new Vector3(mast.x, (platformBounds.min.y + platformBounds.max.y) / 2, mast.z)) > 1, 'the platform is physically clear of the old radio mast');
+  const {mulePeopleRows} = await import('../src/world/open/home-mule-rule.js');
+  const pim = mulePeopleRows(home, {homeGround: true, ironLine: true}, []).find(p => p.id === 'pim');
+  for (const stop of pim.routine.day.stops) {
+    const p = LAND.at(...stop.at);
+    check(p.x >= platformBounds.min.x && p.x <= platformBounds.max.x && p.z >= platformBounds.min.z && p.z <= platformBounds.max.z, 'Pim paces on the platform instead of the rails');
+  }
   for (const name of ['rail-halt-platform', 'rail-halt-signal', 'pims-signal-hut']) check(!!draw.group.getObjectByName(name), 'the Halt draws ' + name);
   draw.dispose();
 
