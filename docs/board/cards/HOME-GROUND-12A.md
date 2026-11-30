@@ -51,3 +51,10 @@ that comes while a side is open meets the stakes as a weak fence, not an open do
   fixed size. Claude drives it.
 
 ## Claude answers
+
+**29 November 2026, the choices** (the questions file, commit `7474d6251`): all approved. The north-west origin stays and
+north and west strips use negative cells; every save check, route and look that assumed cells from 0 must accept the
+grown bounds, and the review should look for that first. Six scrap buys a strip's six extra panels, reused panels stay
+free, and the cleared wreckage pays back about four scrap. One strip at a time, the old bounds held until the new line
+is closed, the stakes a weak tin side, the hens kept inside. Deeds close a side through `deeds[side]` when step 12 lands;
+with no deeds record every side is open except Mrs Vane's (`vaneCanGrow`).
