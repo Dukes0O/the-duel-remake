@@ -779,3 +779,14 @@ the game.
 - Check ladder arrivals against the fitted scenery, not only the climb rule. Old floors, doors, vents and mast tips can obstruct a valid landing. Remove the conflicting visible geometry as well as its collision.
 - Derive thin collision cells per mesh. Combining a floor with a rail in one cell can turn the whole gap into an invisible wall. Keep horizontal floor skins out of wall collision.
 - After changing graphics quality in a look, wait for drawing readiness and shader warmup to finish. Animation callbacks continue during compilation while the canvas still shows the previous view; a fixed delay does not prove the picture is current.
+
+### A mission board beside the gate road (MISSION-BOARD-LOOK, 30 November)
+
+- A warm point light close to paper washes out its ink. Keep its output low, place the shade above the title,
+  and inspect both daylight and settled dusk before brightening the board.
+- A rust run drawn as one gradient rectangle still has square sides. Taper it through short, broken strokes
+  with uneven opacity; keep that wear separate from the reading face.
+- The mirror begins at 90 px and has height 30vw / 3.2. A pocket strip needs a compact title and danger marks;
+  the job instruction can sit to its left. Capture the normal HUD too: hiding the mirror masked an overlap.
+- An open look's wind uses the renderer's presentation clock. Advancing the app's simulation, or passing a large
+  dt to its HUD callback, does not advance that clock. Wait for the drawn state, then verify the record is unchanged.

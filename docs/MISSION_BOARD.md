@@ -110,8 +110,11 @@ be taken before Night 1, as the old route allowed. Choosing it leaves Night 1 av
 
 The Yard's buttons use the existing router actions. The town adapter is `parts/mission-board.js`; the world-job
 adapter supplies the enabled switch, and open effects carry the board record. Map marks read carried notes only while
-the board is active. The temporary view uses the same `newsBoardModel` as the home gate. F reads it and accepts the
-pointed or focused note in its dialogue. No shared core file changed. `board.pin`, `board.take` and `board.new` alias
+the board is active. The view draws its own riveted plate, angle-iron posts, corrugated hood and shaded lamp.
+Its six slots read the pinned record; silver fresh pins become rusty heads once seen. Paper, card, sacking and tin
+use code-drawn surfaces. Carried notes sit above the rear-view mirror, with the current instruction to their left.
+F reads the board and accepts the pointed or focused note in its dialogue. No shared core file changed.
+`board.pin`, `board.take` and `board.new` alias
 the existing hammer, paper and Yard bell sounds behind `mission-board`.
 
 Mission briefings retain the original cream card, letters and changing job instructions. Home news keeps eggs,
@@ -120,4 +123,7 @@ on the order board. The switch off preserves the old Story Wall, home news and m
 
 Two designed notes still need their source work: there is no Lamp Oil job or opening rule in `src/`, and
 `docs/story/under-the-wall.md` is absent. Neither has an invented condition or placeholder note. Their question is
-recorded in `docs/board/questions/MISSION-BOARD-RULES.md` for Claude. The loose note in the wind remains the look card's work.
+recorded in `docs/board/questions/MISSION-BOARD-RULES.md` for Claude. After one presentation minute with an unseen note,
+the look lifts that note and blows it across the gate road, then returns it to its slot between gusts. This is drawing
+only: the rule still offers the note, and no catch, extra pay, deadline or timer is added to the save. The look recipe is
+`tools/scenarios/look-mission-board.mjs`; `tools/art/mission-board-sheet.py` makes its single review sheet.

@@ -1,0 +1,12 @@
+# MISSION-BOARD-LOOK
+- Drawing code: `465a14b1f`; behind `mission-board` (dev). No shared core file, rules, saves, pay or runtime dependency changed.
+- Own tin board, iron posts, corrugated hood, shaded lamp, catalog notes, fresh pins, danger skulls and carried pocket scraps.
+- Loose-note flight is presentation only; no chase, bonus, deadline or saved clock. Existing `board.pin`, `board.take`, `board.new` reused.
+- Checks on `465a14b1f` plus this card's sheet/docs: required rule-23 set plus p4-audio, world-hud and board: 14/14 suites pass; `npm run build` passes.
+- Browser: completed `look-mission-board`, six frames, memory-only, 0 errors/warnings; day/dusk, near/road, ordinary HUD and flight.
+- Browser limit: live rule ticks throw the merged fractional choice-id error; frozen look fixture and decision in the card's question file.
+- Sheet: `docs/board/looks/mission-board/round-1.jpg` (387,303 bytes); tin/sacking separation remains subtle. Claude's art verdict pending.
+- Independent code review: mirror overlap fixed and confirmed; no other fault found. No existing assertion changed or weakened.
+- New checks cover record immutability through flight, drawn pin counts, pocket and switch-off. Race 306, combat 12 and world 65 exact checks pass; no fingerprints changed.
+- **Removed:** the borrowed home news-board model and the plain carried-note prefix in the HUD; no old scenario names this board's look.
+- Audio needed the laptop account's FFmpeg (sandbox ENOENT); only failed/unrun suites resumed. ART_LINE, MISSION_BOARD, STATUS and cleanup recorded; Cockpit left to integration under the folder-only instruction.
