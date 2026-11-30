@@ -68,9 +68,14 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const dx = exit.x - entry.x, dz = exit.z - entry.z, length = Math.hypot(dx, dz), tx = dx / length, tz = dz / length;
   const bridgePoint = (along, side = 0) => ({x: bridge.x + tx * along + tz * side, z: bridge.z + tz * along - tx * side});
   const bridgePath = [bridgePoint(-65, 4.5), bridgePoint(-35, 4.5), bridgePoint(0), bridgePoint(35, -4.5), bridgePoint(65, -4.5), exit];
-  const rails = [-1, 1].map(side => ({id: 'night-1-bridge-kerb-' + side,
-    position: {...night2Point(bridge.x + tz * side * 7, bridge.z - tx * side * 7), y: night2Point(bridge.x, bridge.z).y}, heading: Math.atan2(tx, tz),
-    halfWidth: .3, halfDepth: 88, height: .8, burnable: false}));
+  // Short sections follow the deck's grade all the way across. Sampling the
+  // outside edge finds the river bed, so take each height on the centreline.
+  const rails = [-1, 1].flatMap(side => Array.from({length: 8}, (_, i) => {
+    const along = -77 + i * 22, centre = bridgePoint(along);
+    return {id: 'night-1-bridge-kerb-' + side + '-' + i,
+      position: {...night2Point(centre.x + tz * side * 7, centre.z - tx * side * 7), y: night2Point(centre.x, centre.z).y},
+      heading: Math.atan2(tx, tz), halfWidth: .3, halfDepth: 11, height: .8, burnable: false};
+  }));
   const banks = [-1, 1].map((side, i) => {
     const p = bridgePoint(side * 35, side * 4);
     return {id: 'night-1-ash-bank-' + i, position: night2Point(p.x, p.z), heading: Math.atan2(tx, tz), halfWidth: 4, halfDepth: 2, height: 1.5, burnable: false};

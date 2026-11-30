@@ -7,6 +7,7 @@ import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest} from '../src/are
 import {worldHudModel, worldMapWays} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createNight1Bridge} from '../src/world/night-1-bridge.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES} from '../src/story/scenes/night-1.js';
 import {validateTalkScene, startTalk, actOnTalk, talkScreen} from '../src/story/talk.js';
@@ -257,11 +258,14 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert.deepEqual(w.night1.pot, beforeRecover);
   app.duel.step(1 / 60);
   const rails = w.solidGrid.near(centre.x, centre.z, centre.x, centre.z, 100).filter(s => s.id.includes('kerb'));
-  assert.equal(rails.length, 2);
-  assert(rails.every(s => s.halfX === .3 && s.halfZ === 88), 'kerbs use their authored collision sizes');
-  assert(rails.every(s => s.minY >= centre.y - 1), 'kerbs stand on the deck, clear of the Wash beneath it');
+  assert.equal(rails.length, 16, 'eight kerb sections cover each side');
+  assert(rails.every(s => s.halfX === .3 && s.halfZ === 11), 'kerbs use their authored collision sizes');
+  assert(rails.every(s => {
+    const plan = cross.bridgeAsh, along = (s.x - plan.x) * plan.tx + (s.z - plan.z) * plan.tz;
+    return Math.abs(s.minY - scablandsSurfaceHeightAt(plan.x + plan.tx * along, plan.z + plan.tz * along)) < .01;
+  }), 'every kerb section stands on the deck, clear of the Wash beneath it');
   const bridgeLook = createNight1Bridge(cross.rails);
-  assert.equal(bridgeLook.group.children.length, 2);
+  assert.equal(bridgeLook.group.children.length, 16);
   assert.equal(bridgeLook.group.children[0].geometry.parameters.depth, rails[0].halfZ * 2);
   bridgeLook.dispose();
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'reserve-home'); w.job.stepState = {};
@@ -269,7 +273,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   const belowPose = app.duel.course.nearest(centre.x, centre.z);
   Object.assign(app.duel.state, {s: belowPose.s, lateral: belowPose.lateral, groundHeight: below.y});
   assert(recoverNight1Bridge(app.duel), 'the reserve road has the same bridge recovery');
-  assert(w.solidGrid.near(centre.x, centre.z, centre.x, centre.z, 100).filter(s => s.id.includes('kerb')).length === 2,
+  assert(w.solidGrid.near(centre.x, centre.z, centre.x, centre.z, 100).filter(s => s.id.includes('kerb')).length === 16,
     'kerbs remain solid on the reserve road');
   const normal = stepNight1Drive(w.job.steps.find(s => s.id === 'wash-home'), {},
     {carPosition: centre, speedKmh: 55, groundRegion: 'road', safeKmh: Infinity}, 1);
