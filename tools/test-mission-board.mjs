@@ -103,6 +103,11 @@ for (const story of [null, [], {version: 2, 'mission-board': board}, {version: 1
 }
 const kept = writeMissionBoard({...profile, story: {version: 1, future: {keep: 7}}}, board).profile;
 assert.deepEqual(kept.story.future, {keep: 7});
+for (const invalid of [null, undefined, {}, {version: 2}]) {
+  const result = writeMissionBoard(kept, invalid);
+  assert.equal(result.ok, false);
+  assert.equal(result.profile, kept, 'invalid writes cannot reset a kept board');
+}
 assert.deepEqual(normalizeProfile(kept).story['mission-board'], board);
 assert.equal(boardForYard(kept, off), null);
 const oldWall = yardHomeScreen({profile, playerName: 'Tester', panel: 'cards', escapeHTML: esc, featureFlags: off});
