@@ -1099,6 +1099,19 @@ tasks:
     flag: "deck-town"
     details: "docs/board/cards/DECK-TOWN-LOOK-2.md"
 
+  - id: HOME-GROUND-14
+    title: "Act 3 on his ground: The Polite Raid, a collection at noon with paperwork, a tow truck and Mr Crisp apologising"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/HOME-GROUND-14.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
