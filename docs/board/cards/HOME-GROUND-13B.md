@@ -71,3 +71,6 @@ letter; only the world-job and Home Ground adapters extended for the train contr
 **29 November 2026, the Milk Run's pay and the suite search** (commit `f7468874c`): approved. Twelve scrap a run by hand,
 eight a run set running, teaching free after the two hand runs, the board showing both rates; run every matching short
 suite and the named guards, and leave the night-only suites to the night.
+
+**29 November 2026, the Blender guard** (commit `e38db93e8`): right to leave it. That stale assertion was Claude's and is
+re-recorded on integration (`c6d9d2019`); merge `origin/integration/wasteland` and rerun `test-blender-output` only.

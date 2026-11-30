@@ -49,3 +49,12 @@ unchanged after the verified backup, and a player who has played Night 2 already
   Gratian try it.
 
 ## Claude answers
+
+**29 November 2026, the decisions** (the questions file, commit `76680ae39`): approved, with one change.
+- A player who already told Night 2 keeps it; the existing comparison is offered before Night 1 is inserted, with the
+  skipped opening's four embers as the baseline; keeping the old telling writes nothing.
+- The reserve lump: when the pot goes out, Cinder's kept lump **is** the one ember the act begins with. Nothing burns
+  that night, so the store at dawn is one, never zero; Auntie Solder's count says one. (Section 13's nightly burn applies
+  whenever two or more arrive.) Never leave a player with an empty store from Night 1.
+- The narrow hooks in `app.js` (launch and settle through the verified profile-save path) and `render3d.js` (two
+  read-only selections for the camera and the darkness) are approved; say each in the change note.
