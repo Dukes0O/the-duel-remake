@@ -1,3 +1,5 @@
+import {missionBoardList} from '../../story/mission-board.js';
+import {missionPlace} from '../../story/mission-board-places.js';
 // The map reads the open record. Its caller supplies each site's position for this land.
 import {namedThrow} from '../../story/ledger.js';
 import {isTrue} from './facts.js';
@@ -30,6 +32,10 @@ export function openMapMarks(world, positionOf) {
       const offset = axis => (draw(axis + '/far') ? 135 : 70) * (draw(axis + '/positive') ? 1 : -1);
       rumours.push({id: site.id, x: x + offset('east'), z: z + offset('south'), radius: 300, name: site.name + ' is said to be near here.'});
     }
+  }
+  for (const row of world.missionBoardActive ? missionBoardList(world.missionBoard, 'carried') : []) {
+    const at = missionPlace(row, {open: world.open});
+    if (Number.isFinite(at?.x) && Number.isFinite(at?.z)) sites.push({id: 'mission-board/' + row.id, name: row.title, x: at.x, z: at.z});
   }
   return {driven: world.open.driven, sites, rumours};
 }

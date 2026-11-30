@@ -249,6 +249,11 @@ check('preview acceptance follows its open or completed card state', () => {
   }
 });
 
+check('preview opts into the mission board', () => {
+  assert.equal(FEATURE_STATES['mission-board'], 'dev');
+  assert.match(launcher, /PREVIEW_FLAGS=[^\r\n]*\bmission-board\b/);
+});
+
 console.log(`Preview launcher: ${checks} acceptance checks, ${failures.length} failures.`);
 if (failures.length) {
   for (const failure of failures) console.error(`FAIL ${failure}`);

@@ -1,3 +1,5 @@
+import {canRunTimber} from './home-offers.js';
+export {canRunTimber};
 // Food is reserved in the existing store until spent. A timber crate carries its tender until home.
 // Leaving drops only unbanked trades, so loading, saving or reloading never destroys food.
 import {makeRng} from '../../rng.js';
@@ -32,7 +34,6 @@ export function timberRoadProgress(at, stretch = 0, origin = TIMBER.home) {
 }
 export const timberEventPoint = run => timberRoadPoint(run.stretch ? 1 - run.event.at : run.event.at, run.homeAt);
 
-export const canRunTimber = home => !home?.apprentice && !!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4);
 export const timberLoadKg = run => run.cargo.reduce((sum, row) => sum + (row.kind === 'timber' ? row.bundles * TIMBER.bundleKg : TIMBER.crateKg), 0);
 const tenderOf = crate => crate.tender ?? crate;
 const foodCount = (home, row) => row.store === 'eggs' ? home.eggs : home[row.store][row.food];

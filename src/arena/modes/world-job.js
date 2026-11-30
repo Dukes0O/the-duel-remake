@@ -2335,6 +2335,7 @@ export function stepWorldJob(duel, dt) {
       finchRide: worldJob.open.parts.checkpoints?.finchRide,
       ...(threadMission?.mission.kind === 'squeeze' ? {missionWeapons: state.combat?.cooldowns} : {}),
       ...(checkpointsEnabled && {threadMission, threadConvoy: worldJob.threadConvoy}),
+      missionBoard: duel.featureFlags?.enabled('mission-board') === true,
       openRoam, peopleGrid: openRoam ? worldJob.solidGrid : undefined,
       campSiteState: worldJob.open.parts.sites,
       serviceSheds: worldJob.serviceSheds,
