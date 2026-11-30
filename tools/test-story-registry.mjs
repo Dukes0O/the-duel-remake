@@ -31,7 +31,11 @@ const koganeSnapshot = () => {
 };
 const before = koganeSnapshot();
 same(save.registeredStories().map(story => story.key), ['kogane'], 'Kogane is the one registered story today');
-same(lines.storyLineKeys(), ['kogane'], 'and the only lines');
+// Night 1, the Iron Line and Deck Town register their caption tables when the game's modules load (30 November).
+// Kogane's lines stay first, and the throwaway story's lines are not there until the test adds them.
+const baseLines = lines.storyLineKeys();
+same(baseLines[0], 'kogane', 'Kogane\'s lines come first');
+ok(!baseLines.includes('testroad'), 'and no throwaway lines are registered before the test adds them');
 same(ui.storyCardKeys(), ['kogane'], 'and the only card');
 
 // ---- The throwaway story: data only -------------------------------------------------------------------------------------
@@ -130,7 +134,7 @@ ok(!save.writeStory(newerProfile, KEY, 'read').ok && !save.readKoganeLetter(newe
 ok(lines.captionText(CAPTION) === 'Hello from a story that was added with data only.', 'the new caption is found');
 ok(lines.captionText('story.kogane.daichi.grid') === before.caption, 'and Kogane\'s caption is found as before');
 ok(lines.captionText('story.testroad.letter') === null && lines.captionText('story.nowhere.x') === null, 'a letter and an unknown id are not captions');
-same(lines.storyLineKeys(), ['kogane', KEY], 'both sets of lines are registered');
+same(lines.storyLineKeys(), [...baseLines, KEY], 'the new set of lines is added after the existing ones');
 same(lines.storySequence(KEY, 'end'), [CAPTION, 'story.testroad.bye'], 'a story\'s sequence is found by key');
 ok(lines.storySequence(KEY, 'none') === null && lines.storyLetter('missing') === null, 'a missing sequence or letter is null');
 
@@ -243,6 +247,7 @@ same(koganeSnapshot(), before, 'Kogane reads exactly as before while another sto
 ok(save.unregisterStory(KEY) && lines.unregisterStoryLines(KEY) && ui.unregisterStoryCard(KEY), 'the throwaway story is taken out again');
 same(save.registeredStories().map(story => story.key), ['kogane'], 'only Kogane is left');
 same(lines.captionText(CAPTION), null, 'its captions are gone');
+same(lines.storyLineKeys(), baseLines, 'and the lines are as they were at the start');
 same(koganeSnapshot(), before, 'and Kogane reads exactly as it did at the start');
 same(save.storyOf(createProfile()), {version: 1, kogane: {}}, 'an empty story is Kogane\'s alone again');
 
