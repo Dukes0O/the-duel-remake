@@ -1942,3 +1942,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 
 - 2026-11-30 HOME-GROUND-FIX-D janitor: read-only repo audit found no module candidates; retained existing runtime-asset candidates because generated paths need Director review. This lane's temporary outputs go to the Recycle Bin at session end.
 - Merge HOME-GROUND-FIX-D (Codex, laptop lane): Home Ground from drive 6: number keys in talk, the deed slots, hints, words, prompts, the Rail Halt
+- 30 November, 02:46: QA-CONFLICT-MARKERS, NIGHT-1-DRIVE-FIX and HOME-GROUND-FIX-D merged in turn and checked together before the push: core, replays, combat replays, world composition, Night 1, Night 2, ember, story talk, Home Ground, hens, Iron Line scene, mission board, open-shared, manifest-await, p4-audio, feature-flags, preview-launcher, review-evidence, career-backup, hygiene (with the new marker check), board (30/30) and build.
