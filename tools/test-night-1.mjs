@@ -244,6 +244,9 @@ assert(Math.cos(beside.yaw - Math.atan2(car.x - beside.position.x, car.z - besid
 const page = night1Page({...wash.ledger, marks: [...wash.ledger.marks, 'held-town-gate']});
 const markup = night2DawnMarkup({page}, String);
 assert(markup.includes('night-one-dawn') && markup.includes('Tin Town saw you hold the gate.'));
+assert.match(readFileSync(new URL('../src/story/talk-view.css', import.meta.url), 'utf8'),
+  /body:has\(\.night-one-dawn\) \.story-talk\s*\{\s*display:\s*none\s*\}/,
+  'every talk plate is hidden while the Night 1 result is present');
 assert(!markup.includes(' gas') && !markup.includes('Bess'), 'Night 1 does not name unrevealed supplies or people');
 assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'utf8').includes('\u2014'));
 // Drive 6 regressions use the real app, car, collision grid and memory-only profile.

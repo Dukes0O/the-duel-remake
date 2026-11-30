@@ -1948,3 +1948,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 
 - 2026-11-30 RAIDER-FIREWORKS-2 janitor: no module candidates; existing generated-path asset candidates left for Director review. Recycled this lane's raw evidence, QA scratch and build output; kept the 497302-byte comparison sheet.
 - 2026-11-30 03:20 merge RAIDER-FIREWORKS-2 (Codex Astra; raider-flight is on, so lane tier): bigger peony, willow and ring shells in one shared 768-point pool, a night finale that lights the ground, a smoke trail; Claude's verdict passed
+- 2026-11-30 09:42 merge NIGHT-1-LOOK-2 (Codex Sol, rule 23): no talk plate shows while the Night 1 result is up; Claude's verdict on round-2.jpg passed

@@ -2,7 +2,6 @@
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, createNight1, enterNight1, night1Page, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
-import {NIGHT_2_SITES} from '../../src/world/jobs/night-2-sites.js';
 import {createJob} from '../../src/world/jobs/job-engine.js';
 import {startTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
@@ -22,8 +21,7 @@ function specimen(id, car) {
 }
 
 export async function run(context) {
-  const oven = NIGHT_1_SITES.oven.position, hearth = NIGHT_2_SITES.hearthFront.position;
-  const lamp = NIGHT_1_SITES.lamp.position;
+  const oven = NIGHT_1_SITES.oven.position;
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
   await context.waitFor('!!window.__qaApp?.visualReady && !!window.__render', 'memory-only menu', 90000);
@@ -50,6 +48,7 @@ export async function run(context) {
   const snapshots = [];
   for (const quality of ['performance', 'high']) {
     await call(context, quality => { window.__qaApp.setGraphicsQuality(quality); }, quality);
+    await context.waitFor('window.__qaApp.visualReady', quality + ' drawing ready', 90000);
     async function shot(name, world, feet, pitch = -.18, inspection = null, footMode = 'first-person') {
       await call(context, (world, feet, pitch, inspection, footMode) => {
         const app = window.__qaApp, s = app.duel.state;
@@ -90,33 +89,32 @@ export async function run(context) {
       await call(context, async () => {
         for (let i = 0; i < 45; i++) { window.__render.renderFrame({presentationSeconds: 12 + i / 60}); await new Promise(requestAnimationFrame); }
       });
-      const path = await context.screenshot(quality + '-' + name);
-      snapshots.push({quality, name, path});
+      await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`,
+        quality + ' result background drawn', 90000);
+      await call(context, () => {
+        window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+        window.__render.renderFrame();
+      });
     }
-    const cold = specimen('dot-oven');
-    await shot('tongs-cold-oven', cold, {...oven, z: oven.z - 4.7});
-    const hot = specimen('give-dot'); hot.night1.pie = true; hot.night1.camera = null; hot.job.stepState = {};
-    await shot('oven-fire-pie', hot, null, 0, {position: [oven.x - 2.5, oven.y + 1.9, oven.z - 3.4], target: [oven.x, oven.y + 1, oven.z]});
-    await shot('carried-pot', specimen('walk-hearth'), {...hearth, z: hearth.z + 4, heading: Math.PI}, -.38);
-    const brand = specimen('light-gate'); brand.night1.night = true; brand.night1.evening = 1;
-    brand.job.stepState = {brandsUsed: 1, brandSeconds: 55, lamps: {}};
-    await shot('burning-brand', brand, {...lamp, z: lamp.z - 4}, -.04);
-    await shot('overhead-brand', brand, {...lamp, z: lamp.z - 4}, -.04, null, 'overhead');
-    await shot('overhead-tongs', cold, {...oven, z: oven.z - 4.7}, -.18, null, 'overhead');
-    await shot('overhead-pot', specimen('walk-hearth'), {...hearth, z: hearth.z + 4, heading: Math.PI}, -.38, null, 'overhead');
-    const bridge = specimen('bridge');
-    await shot('clinker-bridge', bridge, null);
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await shot('clinker-surround', specimen('surround', car), null);
-    const ledger = structuredClone(cold.night1.ledger);
+    const ledger = structuredClone(specimen('dot-oven').night1.ledger);
     ledger.stocks.embers = 3; ledger.marks = ['held-town-gate', 'dot-oven-lit'];
     ledger.encounters = {cinder: 'She gave you the last of the Everburn\'s fire.', dot: 'You met at Dot\'s Diner.', moss: 'Bess will be ready to go when you are.'};
     const markup = night2DawnMarkup({page: night1Page(ledger)}, String);
+    const before = await call(context, () => ({
+      state: JSON.stringify(window.__qaApp.duel.state),
+      plates: [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length,
+    }));
+    if (!before.plates) throw Error('The result specimen needs a visible talk plate underneath');
     await call(context, markup => {
       const host = document.createElement('div'); host.id = 'night-one-page-specimen';
       Object.assign(host.style, {position: 'fixed', inset: '0', zIndex: 100}); host.innerHTML = markup;
       document.body.append(host);
     }, markup);
+    const visiblePlates = await call(context, () =>
+      [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length);
+    if (visiblePlates) throw Error('A talk plate is visible while the Night 1 result shows');
     await context.screenshot(quality + '-result');
     const fits = await call(context, () => {
       const panel = document.querySelector('.night-one-dawn .story-ledger'), rect = panel.getBoundingClientRect();
@@ -124,7 +122,14 @@ export async function run(context) {
         text: panel.innerText};
     });
     if (fits.top < 0 || fits.bottom > fits.height || / gas|Bess/.test(fits.text)) throw Error('Night 1 page shows unrevealed text or leaves the viewport');
-    snapshots.push({quality, name: 'result', fits});
+    const after = await call(context, () => {
+      document.querySelector('#night-one-page-specimen').remove();
+      return {state: JSON.stringify(window.__qaApp.duel.state),
+        plates: [...document.querySelectorAll('.story-talk .story-speech')].filter(node => node.checkVisibility()).length};
+    });
+    if (after.plates !== before.plates || after.state !== before.state)
+      throw Error('Showing and closing the Night 1 result changed the conversation or game state');
+    snapshots.push({quality, name: 'result', fits, visiblePlates, restoredPlates: after.plates, stateUnchanged: true});
   }
   await writeFile(join(context.outputDir, 'night-1-look.json'), JSON.stringify(snapshots, null, 2));
 }

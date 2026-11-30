@@ -133,6 +133,8 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 
 /* STORY-NIGHT-2-FLOW: the end of a night stays in the world. One line of what people remember at the top, Continue at the foot. */
 .story-dawn-active .modal-layer { background: none; backdrop-filter: none; pointer-events: none }
+/* Keep the conversation intact so it can return when the Night 1 page closes. */
+body:has(.night-one-dawn) .story-talk { display: none }
 /* The dawn note shows over a clear picture: no racing HUD (speedometer with gear and nitro, lap map, armor, car buttons). */
 .story-dawn-active .speedometer, .story-dawn-active .route-hud, .story-dawn-active .race-health, .story-dawn-active .combat-player-armor,
 .story-dawn-active .combat-slot-bar, .story-dawn-active .style-score, .story-dawn-active .rear-view-frame { display: none }

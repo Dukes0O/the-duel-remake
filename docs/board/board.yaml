@@ -1027,18 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: NIGHT-1-LOOK-2
-    title: "Night 1's result panel: hide the last talk plate while it shows"
-    owner: "codex"
-    model: "sol"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["night-1"]
-    details: "docs/board/cards/NIGHT-1-LOOK-2.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
