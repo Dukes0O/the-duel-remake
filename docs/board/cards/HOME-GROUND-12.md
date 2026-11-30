@@ -81,3 +81,11 @@ price, the stones found). Older versions load unchanged after the verified backu
   drives every branch.
 
 ## Claude answers
+
+**29 November 2026, the measurements and picks** (the questions file, commit `7f4fa676f`): all approved. North is Tin
+Town, west Deck Town, south the Glasshouse, east open waste, fixed. Her price is 120 scrap from gross pay (three sittings
+of a full board, measured at 121), and outbidding costs 121; the open-waste deed sells for 120. A fresh crate is six
+portions of one home-grown food; ten 20-litre cans from the Filter House's can record; Deck Town's earlier favour gives
+Imre's word at once. One labelled slot per side at the cabinet. Bids run north, east, south, west, one at a time, two
+sittings each; a word settles the owner at once and the stones unlock growth; the bad deed stays voidable after the
+third letter.
