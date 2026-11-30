@@ -1,0 +1,80 @@
+// The six lumps share the existing pot's loss rule. No view writes this state.
+import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh} from './ember-rule.js';
+import {stepBrand} from './brand-rule.js';
+const at = p => p?.position ?? p;
+const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
+export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [], joltCount: 0});
+export function coolNight1Pot(previous, input, dt) {
+  const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
+  const loss = emberLoss(EMBER_RULE, {...input, dt});
+  // emberLoss measures the whole original pot (100 units). Each of six
+  // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
+  let heat = pot.ember - loss.total * 6 - (input.ashLoss ?? 0);
+  const events = [];
+  while (heat <= 0 && pot.lumps > 0) {
+    pot.lumps--;
+    events.push({type: 'night1Cue', cue: 'night.one.grey'});
+    if (pot.lumps) heat += EMBER_RULE.start;
+  }
+  pot.ember = pot.lumps ? Math.max(0, heat) : 0;
+  pot.out = !pot.lumps;
+  pot.rate = dt > 0 ? (loss.rough + loss.hit) * 6 / dt : 0;
+  if (loss.hit) pot.joltCount++;
+  return {pot, events};
+}
+export function stepNight1Drive(step, state, view, dt = 0) {
+  const here = view.carPosition ?? view.player?.position;
+  let pot = state.pot ?? step.pot ?? freshNight1Pot();
+  const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true,
+    inBed: gap(here, step.bridgeCentre) < 150}, dt);
+  const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
+    safeKmh: view.safeKmh, difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0 ? 50 : 0}, dt);
+  pot = cooled.pot;
+  const events = [...cooled.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
+  const brazier = step.braziers?.find(p => !pot.scoopedBraziers.includes(p.id) && gap(here, p) <= EMBER_SCOOP.radius);
+  const stopping = pot.lumps > 0 && brazier && !view.onFoot && Math.abs(view.speedKmh ?? 0) < EMBER_SCOOP.stoppedKmh;
+  const scoopTime = stopping ? (state.scoopBrazier === brazier.id ? state.scoopTime ?? 0 : 0) + dt : 0;
+  if (scoopTime >= EMBER_SCOOP.seconds) {
+    pot = {...pot, ember: 100, scoopedBraziers: [...pot.scoopedBraziers, brazier.id]};
+    events.push({type: 'emberRelit'});
+  }
+  let index = state.index ?? 0;
+  const points = step.path;
+  while (index < points.length && gap(here, points[index]) <= (points[index].radius ?? 25)) index++;
+  const onBridge = step.bridge && gap(here, step.bridgeCentre) < 150;
+  const stalled = onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const surrounded = onBridge && (stalled >= 6 || view.combatWrecking);
+  const escapeLost = step.escape && (view.combatWrecking || elapsed >= 60);
+  let destination;
+  if (!pot.lumps && !step.reserveTrip) destination = 'return-yard';
+  else if (escapeLost) destination = 'walk-bridge-home';
+  else if (surrounded && !step.escape) destination = 'surround';
+  const complete = Boolean(destination) || index >= points.length && (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
+  if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
+  return {state: {...state, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
+    stalled, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
+    complete, ...(destination ? {goto: destination} : {}), events,
+    requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};
+}
+// Use the existing brand and ash rules for the gate. Dawn is a rule clock,
+// not a renderer event. A smothered lamp costs one ember exactly once.
+export function stepNight1Lamp(step, state, view, dt = 0) {
+  const starting = step.attacked && !state.defendersStarted;
+  if (starting) state = {...state, defendersStarted: true, brandAsh: {wave: 2, seen: [], men: {
+    'night-1-thrower-1': {role: 'throw', throwWait: 0}, 'night-1-thrower-2': {role: 'throw', throwWait: 0}}}};
+  const outcome = stepBrand({...step, townEnding: false}, state, view, dt);
+  if (starting) outcome.requests.push(...step.ashEntries.slice(0, 2).map((from, i) =>
+    ({type: 'spawnBrandAsh', id: 'night-1-thrower-' + (i + 1), from})));
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const smothered = state.smothered || outcome.events.some(e => e.type === 'lampSmothered');
+  const complete = step.attacked ? smothered || elapsed >= 120 : outcome.complete;
+  return {...outcome, complete, state: {...outcome.state, elapsed, smothered},
+    events: [...outcome.events, ...(complete ? [{type: 'night1Lamp', held: !smothered && Boolean(outcome.state.lamps?.[step.places[0].id])}] : [])]};
+}
+
+export function stepNight1Hearth(step, state, view, dt) {
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const placed = Math.min(step.lumps, Math.floor(elapsed / .6));
+  return {state: {elapsed, placed}, complete: placed === step.lumps, events: [], requests: []};
+}

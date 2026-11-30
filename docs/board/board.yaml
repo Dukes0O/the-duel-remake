@@ -1030,19 +1030,6 @@ tasks:
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-4.md"
 
-  - id: STORY-NIGHT-1
-    title: "Five Cold Nights, Night 1: Carry it in, built from its written design (Kyle, 29 November)"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["story-nights"]
-    flag: "story-choices"
-    details: "docs/board/cards/STORY-NIGHT-1.md"
-
   - id: RACE-RAIDERS-FLY
     title: "Raiders run down launched comically far, some bursting into fireworks, in races and across the Scablands story (Kyle, 29 November)"
     owner: "codex"

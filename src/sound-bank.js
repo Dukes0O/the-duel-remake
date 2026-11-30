@@ -1335,3 +1335,8 @@ export const CAR_VOICES = {
     intake: 0.04,
   },
 };
+
+// Night 1 reuses shipped sounds; all aliases require story-choices.
+for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
+}
