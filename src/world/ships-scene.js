@@ -17,7 +17,7 @@ function find(root, name) {
 
 // Flatten a family's nested transforms into its own metres before fitting it.
 // Keep every photo material. Each instance owns its geometry and its materials.
-function model(source, name, fit = () => {}, omit = () => false) {
+function model(source, name, fit = () => {}, omit = () => false, removeTriangle = () => false) {
   const original = find(source, name), group = new THREE.Group(); group.name = name;
   source.updateMatrixWorld(true);
   const inverse = original.matrixWorld.clone().invert();
@@ -25,6 +25,12 @@ function model(source, name, fit = () => {}, omit = () => false) {
     if (!node.isMesh || omit(node)) return;
     const geometry = node.geometry.clone().applyMatrix4(inverse.clone().multiply(node.matrixWorld));
     const positions = geometry.attributes.position;
+    const index = geometry.index, indices = [];
+    for (let i = 0; i < (index?.count ?? positions.count); i += 3) {
+      const ids = [0, 1, 2].map(j => index ? index.getX(i + j) : i + j);
+      if (!removeTriangle(ids.map(j => new THREE.Vector3().fromBufferAttribute(positions, j)), node)) indices.push(...ids);
+    }
+    geometry.setIndex(indices);
     for (let i = 0; i < positions.count; i++) {
       const p = new THREE.Vector3().fromBufferAttribute(positions, i);
       fit(p, node); positions.setXYZ(i, p.x, p.y, p.z);
@@ -36,7 +42,8 @@ function model(source, name, fit = () => {}, omit = () => false) {
   return group;
 }
 const hasAncestor = (node, text) => {
-  for (let p = node; p; p = p.parent) if (p.name.includes(text)) return true;
+  const key = THREE.PropertyBinding.sanitizeNodeName(text);
+  for (let p = node; p; p = p.parent) if (p.name.includes(key)) return true;
   return false;
 };
 const materialName = node => [].concat(node.material).map(m => m.name).join(' ');
@@ -81,18 +88,52 @@ export function createShipsArt(source) {
   const stone = wear.apply(new THREE.MeshStandardMaterial({color: 0x827b68, roughness: .98}));
   const mastPlate = SHIPS_PLATES.find(p => p.id === 'whites-patience-mast-top');
   for (const ship of SHIPS) {
-    const angle = Math.PI / 2 - ship.heading, c = Math.cos(angle), s = Math.sin(angle);
+    const angle = ship.heading - Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+    const breadth = ship.id === 'patience' ? .75 : .65;
     const mastX = (mastPlate.outline.reduce((n, p) => n + p.x, 0) / mastPlate.outline.length - ship.x);
     const mastZ = (mastPlate.outline.reduce((n, p) => n + p.z, 0) / mastPlate.outline.length - ship.z);
     const fitted = model(source, 'ship-' + ship.id, (p, node) => {
+      p.z *= breadth;
       if (node.name.includes('weather-deck')) p.y = 4;
       if (ship.id === 'patience' && hasAncestor(node, 'ship-patience:mast')) {
+        // The boarding point is the platform's centre; the spar ends beneath
+        // it rather than running through the fighter's feet and torso.
+        if (Math.hypot(p.x + 15, p.z - 6 * breadth) < .5 && p.y > 18) p.y = 18;
         p.x += mastX * c - mastZ * s + 15;
-        p.z += mastX * s + mastZ * c - 6;
+        p.z += mastX * s + mastZ * c - 6 * breadth;
         p.y -= .13;
       }
-    }, node => node.name.includes(':drifts'));
+    }, node => node.name.includes('drifts'), (points, node) => {
+      if (ship.id !== 'patience') return false;
+      if (hasAncestor(node, 'ship-patience:mast')) return points.every(p => p.y > 18.13);
+      // Clear the small old vent beside the mast ladder. Its source is merged
+      // with the other deck fittings; trim these faces in the art as well.
+      if (!/rusted-steel/.test(materialName(node))) return false;
+      const foot = SHIPS_LADDERS.find(p => p.id === 'whites-patience-mast').foot;
+      const fx = (foot.x - ship.x) * c - (foot.z - ship.z) * s;
+      const fz = (foot.x - ship.x) * s + (foot.z - ship.z) * c;
+      return points.some(p => p.y > 4 && p.y < 6.6 && Math.hypot(p.x - fx, p.z * breadth - fz) < 1.2);
+    });
     fitted.position.set(ship.x, 0, ship.z); fitted.rotation.y = angle;
+    // The working rectangle has visible rails. The remaining weather deck is
+    // machinery space, not an invisible edge that drops the player to the sand.
+    const deck = SHIPS_PLATES.find(p => p.id === `whites-${ship.id}-deck`);
+    const local = p => new THREE.Vector3((p.x - ship.x) * c - (p.z - ship.z) * s, 0,
+      (p.x - ship.x) * s + (p.z - ship.z) * c);
+    for (let edge = 0; edge < deck.outline.length; edge++) {
+      const a = local(deck.outline[edge]), b = local(deck.outline[(edge + 1) % deck.outline.length]);
+      const length = a.distanceTo(b), direction = b.clone().sub(a).normalize();
+      for (const y of [4.55, 5.1]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, length, 8), steel);
+        rail.name = `Working deck rail ${edge}/${y}`; rail.position.copy(a).lerp(b, .5); rail.position.y = y;
+        rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction); fitted.add(rail);
+      }
+      const count = Math.ceil(length / 2.5);
+      for (let i = 0; i < count; i++) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, 1.1, 8), steel);
+        post.name = `Working deck post ${edge}/${i}`; post.position.copy(a).lerp(b, i / count); post.position.y = 4.55; fitted.add(post);
+      }
+    }
     group.add(fitted);
   }
 
@@ -107,8 +148,10 @@ export function createShipsArt(source) {
     return y - 1;
   };
   const tower = model(source, 'lighthouse', (p, node) => {
-    p.x *= 1.8; p.z *= 1.8; p.y = towerY(p.y);
-  }, node => hasAncestor(node, 'lighthouse:beam') || /weathered door paint|deep window shadow|weathered-plank|landing boards|board gaps/.test(materialName(node)));
+    p.x *= 2; p.z *= 2; p.y = towerY(p.y);
+  }, node => hasAncestor(node, 'lighthouse:beam') || hasAncestor(node, 'lighthouse:lamp') ||
+    /weathered door paint|deep window shadow|weathered-plank|landing boards|board gaps/.test(materialName(node)),
+  (points, node) => /iron-dark/.test(materialName(node)) && points.every(p => p.y < 24));
   tower.position.set(SHIPS_LIGHTHOUSE.x, 0, SHIPS_LIGHTHOUSE.z); tower.rotation.y = Math.PI;
   group.add(tower);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(.65, 12, 8),

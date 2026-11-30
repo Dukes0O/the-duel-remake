@@ -26,12 +26,12 @@ export async function run(context) {
   report.facts = await context.evaluate(source(() => {
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only player required');
     const scene = window.__render.scene, job = window.__qaApp.duel.state.arena.worldJob;
-    const beam = scene.getObjectByName('Deck Town lighthouse beam'), before = beam.rotation.y;
-    window.__qaApp.advance(.5);
+    window.__deckTownBeamBefore = scene.getObjectByName('Deck Town lighthouse beam').rotation.y;
     if (!job.deckTown?.solidsReady) throw Error('Deck Town collision was not installed');
-    if (beam.rotation.y === before) throw Error('The lighthouse beam is not turning');
-    return {solidsReady: job.deckTown.solidsReady, beamTurns: true, loadErrors: scene.getObjectByName('The Scablands').userData.loadErrors};
+    return {solidsReady: job.deckTown.solidsReady, loadErrors: scene.getObjectByName('The Scablands').userData.loadErrors};
   }));
+  await context.waitFor("window.__render.scene.getObjectByName('Deck Town lighthouse beam').rotation.y !== window.__deckTownBeamBefore", 'turning lighthouse beam', 15000);
+  report.facts.beamTurns = true;
   const shots = {
     fleet: view(SHIPS[2], [-125, 65, 135], [0, 5, 25]),
     'good-hope': view(SHIPS[0], [-45, 10, -45], [0, 5, 0]),

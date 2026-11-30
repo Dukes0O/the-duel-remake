@@ -28,16 +28,18 @@ function clip(points, axis, value, above) {
   return output;
 }
 
-// Clip the actual skin into two-metre cells. A long hull or a hollow tower is
+// Clip the actual skin into one-metre cells. A long hull or a hollow tower is
 // never replaced with one large invisible box. Thin faces keep their thickness.
 export function shipsOutline(art) {
   art.group.updateMatrixWorld(true);
   const rows = [];
   for (const root of art.group.children) {
     if (root.userData.noSolid || root.userData.plate) continue;
-    const cells = new Map(), origin = root.position, cell = 2;
+    const cells = new Map(), origin = root.position, cell = root.name === 'lighthouse' ? .5 : 1;
+    let part = 0;
     root.traverse(mesh => {
       if (!mesh.isMesh || mesh.material?.transparent || mesh.material?.opacity < .5) return;
+      part++;
       const geometry = mesh.geometry, position = geometry.attributes.position, index = geometry.index;
       const count = index?.count ?? position.count;
       for (let k = 0; k < count; k += 3) {
@@ -45,6 +47,9 @@ export function shipsOutline(art) {
           index ? index.getX(k + j) : k + j).applyMatrix4(mesh.matrixWorld).sub(origin).toArray());
         const low = [0, 1, 2].map(a => Math.min(...triangle.map(p => p[a])));
         const high = [0, 1, 2].map(a => Math.max(...triangle.map(p => p[a])));
+        // A floor sharing a cell with a thin rail must not fill the space from
+        // that rail to the cell edge. Floors are supplied by the plate table.
+        if (high[1] - low[1] < .015) continue;
         for (let x = Math.floor(low[0] / cell); x <= Math.floor(high[0] / cell); x++)
           for (let y = Math.floor(low[1] / cell); y <= Math.floor(high[1] / cell); y++)
             for (let z = Math.floor(low[2] / cell); z <= Math.floor(high[2] / cell); z++) {
@@ -54,7 +59,7 @@ export function shipsOutline(art) {
                 if (!points.length) break;
               }
               if (!points.length) continue;
-              const key = `${x},${y},${z}`;
+              const key = `${part}/${x},${y},${z}`;
               if (!cells.has(key)) cells.set(key, [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
               const box = cells.get(key);
               for (const p of points) for (let axis = 0; axis < 3; axis++) {

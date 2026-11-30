@@ -17,6 +17,8 @@ import {resetScablandsGroundEdit, setScablandsDeckTown, setScablandsIronLine, sc
 import {SCABLANDS_TOWN_REGION, cellIsReserved} from '../src/town/town-world-data.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {stepRoam} from '../src/world/open/roam-step.js';
+import {sweepObstacle} from '../src/collision.js';
+import {FIGHTER_RULES} from '../src/onfoot.js';
 import {readFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
@@ -63,7 +65,17 @@ for (const ship of SHIPS) {
   const deck = model.children.find(node => node.name.includes('weather-deck'));
   const b = new THREE.Box3().setFromObject(deck);
   assert.ok(Math.abs(b.min.y - 4) < 1e-6 && Math.abs(b.max.y - 4) < 1e-6, 'the photo deck is level at four metres too');
-  assert.ok(pushOutOfSolids(ship.x, ship.z + 5.8, .5, grid, 0).hit || ship.id === 'patience', 'visible broadside is solid');
+  if (ship.id !== 'patience') assert.ok(pushOutOfSolids(ship.x, ship.z + 3.85, .5, grid, 0).hit, 'fitted broadside is solid');
+  const plate = SHIPS_PLATES.find(p => p.id === `whites-${ship.id}-deck`);
+  const body = {halfWidth: FIGHTER_RULES.radius, halfLength: FIGHTER_RULES.radius, height: 2.5};
+  for (let i = 0; i < plate.outline.length; i++) {
+    const a = plate.outline[i], b = plate.outline[(i + 1) % plate.outline.length];
+    const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+    const length = Math.hypot(x - ship.x, z - ship.z), nx = (x - ship.x) / length, nz = (z - ship.z) / length;
+    const from = {x: x - nx, z: z - nz, y: plate.y}, to = {x: x + nx, z: z + nz, y: plate.y};
+    assert.ok(grid.near(from.x, from.z, to.x, to.z, 3).some(solid => sweepObstacle(from, to, solid, 0, body)),
+      `${ship.id}: visible rail stops walking off edge ${i}`);
+  }
 }
 for (const ladder of SHIPS_LADDERS) {
   const fromHeight = SHIPS_PLATES.find(p => p.id === ladder.from)?.y ?? (ladder.structure.endsWith('lighthouse') ? -.5 : -2);
@@ -71,6 +83,9 @@ for (const ladder of SHIPS_LADDERS) {
   const withLevel = stepRoam({}, {plate: ladder.from === 'ground' ? null : ladder.from},
     {open: {deckTown: true}, onFoot: true, interact: true, fighter: {...ladder.foot, y: fromHeight}});
   assert.equal(withLevel.state.plate, ladder.to, `${ladder.id}: one F press reaches the drawn plate`);
+  const landing = withLevel.events.find(event => event.type === 'roofBoard').position;
+  assert.equal(pushOutOfSolids(landing.x, landing.z, FIGHTER_RULES.radius, grid, landing.y).hit, null,
+    `${ladder.id}: landing is clear of the visible scenery`);
   assert.ok(art.group.getObjectByName('Deck ladder ' + ladder.id));
 }
 const loader = new GLTFLoader(); loader.register(() => ({name: 'no-images', loadTexture: () => Promise.resolve(null)}));

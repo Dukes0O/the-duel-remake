@@ -29,7 +29,7 @@ export function shipsTerrainHeightAt(x, z, natural, railDistance = Infinity) {
   let height = natural;
   // Individual pads stop before the loop and Imre, rather than levelling the whole region.
   for (const ship of SHIPS) {
-    const angle = Math.PI / 2 - ship.heading, c = Math.cos(angle), s = Math.sin(angle);
+    const angle = ship.heading - Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
     const dx = x - ship.x, dz = z - ship.z;
     const distance = Math.max(Math.abs(dx * c - dz * s) - 39, Math.abs(dx * s + dz * c) - 9);
     height += (-2 - height) * (1 - smooth(distance / 10));
@@ -52,7 +52,7 @@ export function shipsSceneState(world) {
 
 export const SHIPS_RESERVED = Object.freeze([
   ...SHIPS.map(p => ({id: 'ships-' + p.id, type: 'footprint', x: p.x, z: p.z,
-    west: -40, east: 40, north: -10, south: 10, heading: Math.PI / 2 - p.heading})),
+    west: -40, east: 40, north: -10, south: 10, heading: p.heading - Math.PI / 2})),
   ...[[SHIPS_LIGHTHOUSE, 14, 'lighthouse'], [SHIPS_BOAT_START, 12, 'boat-start'],
     [SHIPS_BOAT_HOME, 12, 'boat-home'], [SHIPS_LOCKUP, 5, 'lockup']].map(([p, r, id]) =>
     ({id: 'ships-' + id, type: 'ellipse', x: p.x, z: p.z, halfWidth: r, halfDepth: r})),
