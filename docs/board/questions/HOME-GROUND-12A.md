@@ -1,4 +1,4 @@
-﻿# HOME-GROUND-12A implementation choices
+# HOME-GROUND-12A implementation choices
 
 - The original north-west grid origin stays fixed. North and west strips use negative grid cells; existing things never move.
 - The starter fence has eighty free panels and no later purchase rule. Options: free new panels or one scrap per new panel. Pick: six scrap buys the six extra panels needed by a strip. Reused panels remain free. A seeded salvage crate pays four scrap, less than the purchase.
