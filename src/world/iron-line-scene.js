@@ -187,26 +187,26 @@ function lakeConcrete({portal = false} = {}) {
   // The portal faces the sun; its albedo must leave room for visible staining
   // after tone mapping, rather than clipping the entire pour to chalk white.
   const material = new THREE.MeshStandardMaterial({color: portal ? 0x58544b : 0xb4afa0, roughness: .97,
-    // Closed portal pours need only their outer faces. Double-sided shadow
-    // casting makes their sunlit stair treads shadow themselves in squares.
+    // Closed portal pours need only their outward-facing surfaces.
     side: portal ? THREE.FrontSide : THREE.DoubleSide});
   material.onBeforeCompile = shader => {
     shader.uniforms.ironNoise = {value: scrapNoise()};
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;\nvarying vec3 ironNormal;')
       .replace('#include <project_vertex>', `#include <project_vertex>
+        ironNormal=normal;
         ironPosition=(modelMatrix*vec4(transformed,1.0)).xyz-vec3(${IRON_DAM.x.toFixed(5)},${IRON_DAM.y},${IRON_DAM.z.toFixed(5)});`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
-      '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;')
+      '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;\nvarying vec3 ironNormal;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         // The entrance turns with the railway. Its pours and runs need its
         // own face coordinates, including the return walls.
         ${portal ? `vec3 local=mat3(${Math.cos(IRON_DAM.gateHeading).toFixed(8)},0.,${Math.sin(IRON_DAM.gateHeading).toFixed(8)},
           0.,1.,0.,${(-Math.sin(IRON_DAM.gateHeading)).toFixed(8)},0.,${Math.cos(IRON_DAM.gateHeading).toFixed(8)})*ironPosition;
-        vec2 p=vec2(local.x+local.z*.35,local.y);` : 'vec2 p=ironPosition.xy;'}
+        vec2 p=vec2(abs(ironNormal.x)>.5 ? local.z : local.x,local.y);` : 'vec2 p=ironPosition.xy;'}
         float grain=texture2D(ironNoise,p*.42).g;
         float cloud=texture2D(ironNoise,p*.027).r;
         vec2 pour=floor((p+vec2(75.,0.))/vec2(11.,3.8));
-        float tone=fract(sin(dot(pour,vec2(12.9898,78.233)))*43758.5453);
+        float tone=${portal ? 'cloud' : 'fract(sin(dot(pour,vec2(12.9898,78.233)))*43758.5453)'};
         vec2 joint=abs(fract((p+vec2(75.,0.))/vec2(11.,3.8))-.5);
         float seam=max(smoothstep(.488,.499,joint.x),smoothstep(.477,.499,joint.y));
         float run=texture2D(ironNoise,vec2(p.x*.063+cloud*.035,p.y*.014)).b;
@@ -217,7 +217,7 @@ function lakeConcrete({portal = false} = {}) {
         float overflow=(1.-smoothstep(4.5,8.5,abs(p.x-33.+(cloud-.5)*2.)))
           *smoothstep(2.,12.,p.y)*(1.-smoothstep(47.5,49.,p.y));
         wet=max(wet,overflow*(1.15+grain*.3));
-        float repair=step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12);
+        float repair=${portal ? 'smoothstep(.59,.74,cloud+grain*.06)' : 'step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12)'};
         diffuseColor.rgb*=.72+grain*.35+cloud*.25+tone*.14;
         ${portal ? 'diffuseColor.rgb*=1.-wet*.65;' : 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
         diffuseColor.rgb*=1.-seam*.22-crack*.3;
