@@ -9,3 +9,11 @@ existing words in a clearly labelled talk-view specimen beside real Night Two
 talk. My pick is the specimen, using the shipped view over the existing review
 world. It proves typography, not a Night One gameplay path. Claude should review
 this boundary with the sheet; no dialogue or scene rules change.
+
+## Font bytes in Git
+
+The repository's `* text eol=lf` rule changed two bytes of Black Ops One when
+staging it. Options: ship a broken font, or add a binary attribute for this
+font folder. My pick is `public/assets/fonts/*.woff2 binary` in `.gitattributes`,
+then stage the original bytes again. This narrow packaging hook is necessary
+for the card's local fonts; it does not change any game rule.
