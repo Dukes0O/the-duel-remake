@@ -330,4 +330,8 @@ assert.doesNotMatch(night2OpeningCount(NIGHT_2_SCENES.gate, 1).thoughts[0], /onl
 assert(NIGHT_1_SCENES.hearth.lines.some(l => l.words.includes('Big Bess, our tanker')), 'Bess is introduced before Moss talks about her');
 assert.match(NIGHT_1_SCENES.gate.lines.at(-1).words, /about eight kilometres/);
 assert.match(night1Job(1).steps.find(s => s.id === 'dot-oven').what, /Get out and walk/);
+const tracksStop = night1Job(1).steps.find(s => s.id === 'wash-road').path.at(-1);
+assert(Math.hypot(tracksStop.position.x - NIGHT_1_SITES.washTracks.position.x,
+  tracksStop.position.z - NIGHT_1_SITES.washTracks.position.z) < .01 && tracksStop.radius <= 8,
+  'the camp thought starts only beside the tracks drawn at that same place');
 console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay and Night 2 stock.');
