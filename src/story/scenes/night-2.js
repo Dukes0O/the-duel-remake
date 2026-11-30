@@ -197,7 +197,9 @@ export function night2OpeningCount(scene, count = 4) {
   const words = text => text.replaceAll('four embers', `${word} ${count === 1 ? 'ember' : 'embers'}`)
     .replaceAll('four nights', `${word} ${count === 1 ? 'night' : 'nights'}`)
     .replaceAll('Those four', `Those ${word}`).replaceAll('Only four?', `Only ${word}?`)
-    .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`);
+    .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`)
+    .replaceAll('There are one ember left', 'There is one ember left')
+    .replaceAll('Those one ember are', 'That one ember is');
   const option = c => ({...c, words: words(c.words), ...(c.thought ? {thought: words(c.thought)} : {}),
     ...(c.lines ? {lines: c.lines.map(l => ({...l, words: words(l.words)}))} : {})});
   return {...scene, ...(scene.lines ? {lines: scene.lines.map(l => ({...l, words: words(l.words)}))} : {}),

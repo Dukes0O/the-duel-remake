@@ -6,7 +6,7 @@ import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES} from '../src/story/scenes/night-1.js';
 import {validateTalkScene, startTalk, actOnTalk} from '../src/story/talk.js';
 import {settleNight1, keepNight1Replay} from '../src/story/night-1-save.js';
-import {night2Job, createNight2} from '../src/world/jobs/night-2.js';
+import {night2Job, createNight2, enterNight2Step} from '../src/world/jobs/night-2.js';
 import {night2OpeningCount, NIGHT_2_SCENES} from '../src/story/scenes/night-2.js';
 import {createLedger, applyChoice, bankHearth} from '../src/story/ledger.js';
 import {savedLedger} from '../src/story/ledger-save.js';
@@ -106,6 +106,13 @@ const original = structuredClone(old), saved = settleNight1(old, gift); assert(s
 assert.equal(savedLedger(saved.profile).stocks.embers, 4); assert.equal(saved.profile.story['night-1'].arrived, 5);
 const n2 = createNight2(night2Job(1, {saved: savedLedger(settleNight1(old, wash).profile)})); assert.equal(n2.ledger.stocks.embers, 5);
 for (let n = 0; n <= 6; n++) assert(!JSON.stringify(night2OpeningCount(NIGHT_2_SCENES.gate, n)).includes('four embers') || n === 4);
+const closingDef = night2Job(1, {saved: savedLedger(settleNight1(old, wash).profile)});
+const closingWorld = {definition: closingDef, job: createJob(closingDef), night2: createNight2(closingDef),
+  solidGrid: {setStoryPeople(){}, setCamp(){}}};
+closingWorld.job.stepIndex = closingWorld.job.steps.findIndex(s=>s.id==='close');
+enterNight2Step(closingWorld);
+assert.match(closingWorld.job.steps[closingWorld.job.stepIndex].scene.lines[0].words,/four embers/, 'the closing count is banked stock, not the opening stock');
+assert.match(night2OpeningCount(NIGHT_2_SCENES.hearth,1).lines[1].words,/There is one ember left/);
 const n2bank = bankHearth(applyChoice(n2.ledger, {id: 'night-2/start-after-roam', effects: [{type:'read',fact:'stock',key:'embers'}]}).ledger).ledger;
 const replay2 = createNight2(night2Job(1, {saved: n2bank})); assert.equal(replay2.ledger.stocks.embers, 5); assert(replay2.ledger.marks.includes('know-wash'));
 const prior2 = {version:1, ...bankHearth(createLedger({seed:29,night:2,embers:4})).ledger};

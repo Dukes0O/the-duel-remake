@@ -229,7 +229,8 @@ function sceneFor(step, chapter) {
     ...(choice.id === 'watch-clinker' ? {detail: night2Odds(chapter).refuseClinker > .5
       ? 'Rell will probably turn Clinker down.' : 'Rell might take Clinker’s offer or turn it down.'} : {}),
   }));
-  const counted = night2OpeningCount({...scene, choices: options}, chapter.openingEmbers);
+  const counted = step.id === 'close' ? {...scene, choices: options}
+    : night2OpeningCount({...scene, choices: options}, chapter.openingEmbers);
   return {...counted, stocks: {embers: chapter.ledger.stocks.embers}};
 }
 
