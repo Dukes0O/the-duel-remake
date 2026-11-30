@@ -2299,7 +2299,8 @@ export function stepWorldJob(duel, dt) {
       onRoad: ground.id === 'road', ashHit: worldJob.ashHit, clockSec: worldJob.clockSec, jobEvents: worldJob.openJobEvents ?? [],
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
-      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeKeys: homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
+      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
+        muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,

@@ -1,3 +1,5 @@
+import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
+import {MULE_HALT, MULE_PLACES, MULE_WORDS, MULE_CUES} from '../content/home-mule.js';
 import {DEED_CUES, DEED_WORDS} from '../content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, finishDeeds, stepDeeds, deedNews, deedMarks, deedGateSide} from '../home-deeds-rule.js';
 import {HOME_SIDES} from '../content/home-bounds.js';
@@ -289,8 +291,16 @@ export const homePart = {
       returned.home = apprentice;
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
-      const opened = openDeedSitting(openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
+      let opened = openDeedSitting(openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
+      if (view.ironLine) {
+        opened = openMuleSitting(opened, world.ledger.night);
+        if (opened.mule.pell === 'tin-town') requests.push({type: 'marker', place: MULE_PLACES.dam.position});
+        if (kept.mule.lastReport !== null && opened.mule.lastReport > kept.mule.lastReport) {
+          requests.push(say('mule-left', 'Pim says, "' + MULE_WORDS.left + '"')); events.push(cue(MULE_CUES.whistle));
+        }
+        if (opened.mule.nights.length === 3 && kept.mule.nights.length < 3) requests.push(say('mule-logged', MULE_WORDS.log + ' ' + MULE_WORDS.ways));
+      }
       if (opened.filter.letter !== kept.filter.letter) {
         events.push(cue(opened.vane.closed !== kept.vane.closed ? FILTER_CUES.closed : VANE_CUES.letter));
         requests.push(say('filter-letter', (opened.vane.closed !== null && opened.vane.torn === null ? FILTER_WORDS.closed + ' ' : '') + FILTER_WORDS.letter));
@@ -490,6 +500,15 @@ export const homePart = {
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
     record = filterInvitation(record, world.ledger.marks);
     record = earnDeedWords(record, world.ledger.marks);
+    const muleStep = stepHomeMule(record, state.muleWork, {...view, homeTalking: view.homeTalking || next.above || next.naming}, dt,
+      {tap: pressed('interact') && !powerUsed, loadTap, moment: orderMoment, seed: context.seed, night: world.ledger.night});
+    record = muleStep.home; next.muleWork = muleStep.state; events.push(...muleStep.events); requests.push(...muleStep.requests);
+    if (muleStep.lines.length) {
+      const id = 'home-ground/mule/' + now;
+      requests.push({type: 'talk', id, person: muleStep.lines[0].speaker, speaker: muleStep.lines[0].speaker, radio: true, threadPriority: true,
+        scene: {id, title: 'The Iron Mule', lines: muleStep.lines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+    }
+    powerUsed ||= muleStep.used;
     const deedStep = stepDeeds(record, {...view, homeTalking: view.homeTalking || next.above || next.naming,
       crispMet: !!world.ledger.encounters['mr-crisp'] || world.ledger.marks.includes('vane/crisp-met')},
       pressed('interact') && !powerUsed);
@@ -503,7 +522,7 @@ export const homePart = {
     powerUsed ||= deedStep.used;
     const knewFilterPlan = record.filter.plan;
     const filterStep = stepFilter(record, state.filterWork, {...view, homeTalking: view.homeTalking || next.above || next.naming}, dt,
-      {tap: pressed('interact') && !powerUsed, loadTap: loadTap && !deedStep.prompt, moment: orderMoment});
+      {tap: pressed('interact') && !powerUsed, loadTap: loadTap && !deedStep.prompt && !muleStep.prompt, moment: orderMoment});
     record = filterStep.home; next.filterWork = filterStep.state;
     events.push(...filterStep.events);
     if (!knewFilterPlan && record.filter.plan || filterStep.lines.includes(FILTER_WORDS.fact)) {
@@ -514,7 +533,7 @@ export const homePart = {
           choices: [{id: 'leave', words: 'I will be going.'}]}});
     } else for (const [n, line] of filterStep.lines.entries()) requests.push(say('filter/' + now + '/' + n, line));
     powerUsed ||= filterStep.used;
-    const filterBusy = !!filterStep.prompt && drivingFlatbed;
+    const filterBusy = !!(filterStep.prompt || muleStep.prompt) && drivingFlatbed;
     let loadPrompt = '';
     const parkReturnedFlatbed = !state.opened && record.apprentice?.outcome.returned && view.homeVehicle === 'flatbed';
     if (parkReturnedFlatbed) next.raidVehicle = {id: 'apprentice/' + record.apprentice.began, vehicle: 'flatbed', from: record.flatbed, yaw: record.flatbed.yaw};
@@ -777,7 +796,13 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (atVaneNotice && !view.homeTalking) {
+        if (view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
+          next.muleRead = true;
+          const id = 'home-ground/mule/board';
+          requests.push({type: 'talk', id, radio: true, speaker: 'auntie-solder', scene: {id, title: 'The train with no lights',
+            lines: [{speaker: 'auntie-solder', words: MULE_WORDS.invitation}], choices: [{id: 'leave', words: 'I will go and see Pim.'}]}});
+          requests.push({type: 'marker', place: MULE_HALT.position});
+        } else if (atVaneNotice && !view.homeTalking) {
           record = forbidVaneWater(record);
           requests.push(say('vane-no-buying', VANE_WORDS.queue + (hasHomeFolk(record, 'slack') ? ' ' + VANE_WORDS.slack : '')));
           events.push(cue(HOME_CUES.boardRead));
@@ -1068,7 +1093,7 @@ export const homePart = {
       }
     }
     if (home.crew?.job && !record.crew.job && !next.opened.finished) {
-      next.opened = {...next.opened, finished: home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
+      next.opened = {...next.opened, finished: home.crew.job.kind === 'mule-points' ? {kind: 'mule-points'} : home.crew.job.kind === 'growth' ? {kind: 'growth'} : home.crew.job.kind === 'bracing' ?
         [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, home.bracing.target)) : record.builds.find(row => matchesBuild(row, home.crew.job))};
       if (home.crew.job.kind !== 'bracing') events.push(cue(HOME_CUES.crewDone));
     }
@@ -1125,7 +1150,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1190,6 +1215,8 @@ export const homePart = {
     if (record.filter.pipe === 6 && beforeFilter.filter.pipe < 6) {
       events.push(cue(FILTER_CUES.pipe)); requests.push(say('filter-penny', FILTER_WORDS.penny));
     }
+    if (view.ironLine && record.mule.opened === null && record.filter.clean !== null) record = openMuleSitting(record, world.ledger.night);
+    if (view.ironLine && record.mule.points && !home.mule?.points) events.push(cue(MULE_CUES.points));
     next.filterWater = record.filter.skin === null ? null : record.filter.skin;
     next.vaneBottleAt = record.vane.bottle === 'carried' && where ? {...where} : null;
     if (vanePrompt && !next.above && !view.homeTalking) next.prompt = vanePrompt;
@@ -1199,7 +1226,8 @@ export const homePart = {
       events.push(cue(DEED_CUES.letter)); requests.push(say('deeds-letter', DEED_WORDS.letter));
     }
     if (deedStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = deedStep.prompt;
-    const newMarks = [...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
+    if (muleStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = muleStep.prompt;
+    const newMarks = [...(view.ironLine ? muleMarks(record) : []), ...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
     if (newMarks.length) choices.push({id: 'home-ground/vane/' + newMarks.join('/'), effects: newMarks.map(id => ({type: 'mark', id}))});
 
     if (fighter && record.growth?.job) {
@@ -1336,6 +1364,7 @@ function nearBuild(record, position, yaw) {
 // Their walk belongs to the outing, not the drawing. They enter by the gate and keep the machine lane clear.
 function crewPath(record) {
   const job = record.crew.job;
+  if (job?.kind === 'mule-points') return [HOME_LOAD_STACK, MULE_HALT.position];
   const row = job?.kind === 'bracing' ? braceTarget(record) : job && record.builds.find(item => matchesBuild(item, job));
   if (!row) return [];
   const gate = gateOf(record), at = gate ? pieceInLand(gate) : groundCentre(record), centre = groundCentre(record);
@@ -1358,6 +1387,8 @@ function crewPath(record) {
 }
 
 function crewPlaces(record, walked, teaching, path) {
+  if (record.crew.job?.kind === 'mule-points') return ['rook', 'wren'].map((id, n) => ({id,
+    x: MULE_HALT.position.x + n * 1.5 - 2, z: MULE_HALT.position.z - 3, yaw: 0, working: true, carrying: false, workSeconds: walked}));
   if (record.crew.job?.kind === 'growth') {
     const [a, b] = outerLine(record), t = (record.crew.done % 60) / 60;
     return ['rook', 'wren'].map((id, n) => ({id, ...groundPoint(a.i + (b.i - a.i) * t, a.j + (b.j - a.j) * t + n * .6),

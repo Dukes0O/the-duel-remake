@@ -1,3 +1,4 @@
+import {createHomeMuleLook} from './home-mule-look.js';
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
 import {createHomeDeedsLook} from './home-deeds-look.js';
 import {createHomeGrowLook} from './home-grow-look.js';
@@ -174,6 +175,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
 
   const garden = createHomeGardenLook(group, ground);
   const digging = createHomeDigLook(group, ground);
+  const muleLook = createHomeMuleLook(group, loadAsset, ground);
   const buildings = new Map(), haul = createHaulLoadLook(), loadDraws = new Map();
   const towers = createHomeTowerLook(loadAsset);
   const bracingLook = createHomeBracingLook(), braceDraws = new Map();
@@ -510,6 +512,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       materials.water.color.setHex(vaneBrown(worldJob.open.world) ? 0x8b6b3f : 0x558c98);
       digging.update(record, state, drawnShift);
       deedsLook.update(record, drawnShift);
+      muleLook.update(record, state.muleWork, worldJob.open.parts.people?.cast, seconds, drawnShift);
       vaneLook.update(record, state, worldJob.open.parts.people?.cast, drawnShift);
       filterLook.update(record, state, worldJob.open.parts.people?.cast, seconds, drawnShift);
       const keptPots = [];
@@ -932,6 +935,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     },
     dispose() {
       growing.dispose(); tintGeometry.dispose();
+      muleLook.dispose();
       filterLook.dispose();
       vaneLook.dispose();
       deedsLook.dispose();

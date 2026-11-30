@@ -1031,19 +1031,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-13
-    title: "The Iron Mule, part one: Pim's log, the night the Mule is stopped (the points, Tin Town's barricade, or leave it), the wrong wagon and Mr Pell's choice"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-13.md"
-
   - id: HOME-GROUND-13B
     title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
     owner: "codex"
@@ -1051,7 +1038,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "ready"
-    needs: ["HOME-GROUND-13"]
+    needs: []
     locks: ["home-ground"]
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13B.md"

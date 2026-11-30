@@ -1,3 +1,4 @@
+import {muleDeskReady, muleNextBid} from './home-mule-rule.js';
 import {makeRng} from '../../rng.js';
 import {LAND} from '../scablands-names.js';
 import {HOME_SIDES, homeBounds} from './content/home-bounds.js';
@@ -76,10 +77,13 @@ export function openDeedSitting(home, seed, marks = []) {
   }
   return finishDeeds(home);
 }
+export const deedOutbidPrice = (home, side) => home.deeds?.[side]?.bid && muleDeskReady(home)
+  ? home.deeds[side].bid.price - 19
+  : (home.deeds?.[side]?.bid?.price ?? DEED_PRICE) + (DEED_NEIGHBOURS[side] ? 1 : 0);
 export function buyHomeDeed(home, side) {
   const r = home.deeds?.[side];
   if (!r || r.holder !== null || !r.bid && DEED_NEIGHBOURS[side]) return home;
-  const price = (r.bid?.price ?? DEED_PRICE) + (DEED_NEIGHBOURS[side] ? 1 : 0);
+  const price = deedOutbidPrice(home, side);
   return home.scrap < price ? home : set({...home, scrap: home.scrap - price}, side,
     {holder: 'player', walked: r.stones.every(p => p.found)});
 }
@@ -117,7 +121,7 @@ export function deedMarks(home) {
 }
 export function deedNews(home) {
   if (!home.deeds) return [];
-  return [...(home.deeds.letter !== null ? [W.letter, 'The Tollkeeper says that her next move may be a polite raid.'] : []),
+  return [...(muleDeskReady(home) ? [muleNextBid(home) ? `Mr Pell says her next bid is on the ${muleNextBid(home)} side. She bids twenty scrap more than she needs.` : 'Mr Pell has no further bid to warn you about.'] : []), ...(home.deeds.letter !== null ? [W.letter, 'The Tollkeeper says that her next move may be a polite raid.'] : []),
     ...[...HOME_SIDES].sort((a, b) => (home.deeds[a].holder === null && home.deeds[a].bid ? -2 : home.deeds[a].bad ? -1 : 0) -
       (home.deeds[b].holder === null && home.deeds[b].bid ? -2 : home.deeds[b].bad ? -1 : 0)).flatMap(side => {
       const r = home.deeds[side];
@@ -125,7 +129,7 @@ export function deedNews(home) {
       if (r.holder === 'vane') return [`Mrs Vane holds the ${side} side. It cannot grow.`, ...(deedGateSide(home) === side ? [W.lost] : [])];
       if (r.holder) return [`The ${side} side is held by ${r.word ? neighbourName(side) + ' on their word' : 'you'}. ${r.walked ? 'Its bounds are walked.' : 'Read its three hints at the cabinet and walk its stones.'}`];
       return r.bid ? [`Mrs Vane has bid on the ${side} side. You've got two sittings to beat her price. I'd do it myself, but I enjoy watching.`,
-        `Her price is ${r.bid.price} scrap. Pay ${r.bid.price + (DEED_NEIGHBOURS[side] ? 1 : 0)} at its cabinet slot before sitting ${r.bid.sitting + 2}.`] :
+        `Her price is ${r.bid.price} scrap. Pay ${deedOutbidPrice(home, side)} at its cabinet slot before sitting ${r.bid.sitting + 2}.`] :
         [DEED_NEIGHBOURS[side] ? `Earn ${neighbourName(side)}'s word for the ${side} side.` : `The Tollkeeper sells the ${side} side for ${DEED_PRICE} scrap.`];
     })];
 }
@@ -170,7 +174,7 @@ export function stepDeeds(home, view, tap = false) {
   const {kind, side, index} = target, r = home.deeds[side];
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   if (kind === 'slot') {
-    const price = (r.bid?.price ?? DEED_PRICE) + (DEED_NEIGHBOURS[side] ? 1 : 0);
+    const price = deedOutbidPrice(home, side);
     prompt = r.bad || holds(r) ? `Press F to read the ${side} deed and its three stone hints.` : r.holder === 'vane' ?
       `Mrs Vane holds the ${side} deed. It is settled.` : r.bid || !DEED_NEIGHBOURS[side] ?
         `Press F to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` : `Earn the neighbour's word for the ${side} deed.`;
