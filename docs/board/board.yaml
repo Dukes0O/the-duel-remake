@@ -1068,6 +1068,18 @@ tasks:
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-4.md"
 
+  - id: STORY-TALK-LOOK
+    title: "Story talk drawn as riveted tin plates, and radio voices on a salvaged radio set (Kyle's pick, 29 November)"
+    owner: "codex"
+    model: "astra"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["story-talk"]
+    details: "docs/board/cards/STORY-TALK-LOOK.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
