@@ -2,11 +2,11 @@
 // when the browser cleared its storage (Kyle's description, 28 October 2026).
 // Every id and number comes from the game's own save code, so a field is valid for
 // the current save version. The result is the same export the game already writes.
-// The game carries it as src/career-restore-2026-10-28.js and adds the two players once
-// at start-up (src/career-restore.js).
+// Kept as an in-memory fixture for test-career-grant.mjs. The game no longer ships
+// this file or adds these players at start-up.
 //
-//   node tools/career-rebuild.mjs [--out <file.json>] [--module]    print what is in it;
-//   write the export file; --module rewrites src/career-restore-2026-10-28.js
+//   node tools/career-rebuild.mjs [--out <file.json>]    print what is in it;
+//   optionally write the export file
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -144,12 +144,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const out = resolve(process.argv[at + 1]);
     mkdirSync(dirname(out), {recursive: true});
     writeFileSync(out, text + '\n');
-    console.log('Wrote ' + out);
-  }
-  if (process.argv.includes('--module')) {
-    const out = fileURLToPath(new URL('../src/career-restore-2026-10-28.js', import.meta.url));
-    writeFileSync(out, '// Written by tools/career-rebuild.mjs. Removed by CAREER-RESTORE-REMOVE once Kyle confirms.\n' +
-      'export const CAREER_RESTORE_2026_10_28 = ' + JSON.stringify(JSON.parse(text)) + ';\n');
     console.log('Wrote ' + out);
   }
 }
