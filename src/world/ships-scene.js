@@ -103,14 +103,17 @@ function lampRoom(beam) {
   const brass = wear.apply(new THREE.MeshStandardMaterial({color: 0x967544, metalness: .75, roughness: .43}));
   const dark = wear.apply(new THREE.MeshStandardMaterial({color: 0x333c39, metalness: .6, roughness: .72}));
   const glass = new THREE.MeshStandardMaterial({color: 0xa5c5b7, metalness: .15, roughness: .22,
-    transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false,
-    emissive: 0x9c6428, emissiveIntensity: .12});
+    transparent: true, opacity: .27, side: THREE.DoubleSide, depthWrite: false,
+    emissive: 0x9c6428, emissiveIntensity: .08});
   // One stepped circular optic points down local +X, where the beam begins.
   const lens = new THREE.Group(); lens.name = 'Fresnel lens and brass carriage'; beam.add(lens);
   for (let i = 1; i <= 11; i++) {
     const radius = i * .073;
-    const prism = ring(lens, radius, .038, glass, [.62 - i * .018, 0, 0], 'Stepped glass prism ' + i);
-    prism.rotation.y = Math.PI / 2;
+    const profile = [[radius - .035, -.025], [radius + .035, -.025],
+      [radius + .035, .035], [radius - .035, -.025]].map(([r, y]) => new THREE.Vector2(r, y));
+    const prism = piece(lens, new THREE.LatheGeometry(profile, 64), glass,
+      [.62 - i * .018, 0, 0], 'Stepped glass prism ' + i);
+    prism.rotation.z = -Math.PI / 2;
   }
   for (const x of [-.5, .42]) {
     const rim = ring(lens, .87, .045, brass, [x, 0, 0], 'Brass lens rim'); rim.rotation.y = Math.PI / 2;

@@ -7,6 +7,13 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+DECK-TOWN-LOOK-2, 29 November: a luminous sphere hides a lamp's construction. Keep the bulb small and separate
+from stepped glass and its brass cage. Put tangible lamp fittings under the collision root; a light's `noSolid`
+group must not also hide its pedestal or rail from collision. Check the stair landing after adding the guard.
+A light comparison must view the side that receives the light and wait for settled dusk. Park the inspection
+car away from the camera too: its bonnet can look like interface bars even after every HUD element is hidden.
+An exterior stencil on a negative-Z face must face negative Z; a default plane faces inward and disappears.
+
 STORY-TALK-LOOK, 29 November: a medium-grey metal plate cannot give small black type 7:1 contrast.
 Keep the darker steel on the rim and give the words a lighter steel face; measure the darkest grain too.
 Keep rivets, rust and hazard paint out of the text area. Check both window sizes after the local fonts load.
