@@ -101,7 +101,7 @@ export const OUTPOSTS_WORLD = Object.freeze([
     id: 'rail-halt', neighbourId: 'pim', name: 'Rail Halt', node: 'rail-halt',
     ground: 'The Rail Halt stands there. That ground is Pim’s, so the town builds somewhere else.',
     // Beside the Iron Line 170 m north of the Iron Line's station, its platform to the rail and its signal over it.
-    at: Object.freeze(['iron-line', 42, -169]), faces: 'rail', front: '-x',
+    at: Object.freeze(['iron-line', 50.4, -169]), faces: 'rail', front: '-x',
     bounds: Object.freeze([-5.87, -5.15, 3.4, 5.15]), lift: 0, reach: 15,
     boxes: Object.freeze([[-3, -5, 4, -4, 4.4], [-3, -4, 3, -3, 4.4], [-2, -3, 3, 5, 4.4], [-3, -2, -2, 2, 3.9], [-6, 1, -3, 2, 4],
       [-3, 3, -2, 5, 3.2]].map(Object.freeze)),
