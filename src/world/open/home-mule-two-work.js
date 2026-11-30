@@ -1,4 +1,4 @@
-import {MULE_WORK_SECONDS, MILK_SECONDS, MILK_PAY} from './content/home-mule-two.js';
+import {MULE_WORK_SECONDS, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} from './content/home-mule-two.js';
 
 export function startMuleWork(home, key, moment) {
   const m = home.mule;
@@ -12,7 +12,7 @@ export function startMuleWork(home, key, moment) {
 export function advanceMuleWork(home, seconds) {
   const key = home.crew.job.kind.slice(5), m = home.mule, limit = MULE_WORK_SECONDS[key];
   // Odessa stops at seventy percent until the Halt is held. Extra time never skips the defence.
-  const cap = key === 'boiler' && !m.jobs.includes(5) ? limit * .7 : limit;
+  const cap = key === 'boiler' && !m.jobs.includes(5) ? Math.round(limit * .7) : limit;
   const done = Math.min(cap, home.crew.done + Math.max(0, seconds)), finished = done === limit;
   const fields = key === 'lookout' ? {lookout: done} : {[key]: {...m[key], work: done, ...(finished ? {load: 'used'} : {})}};
   return {home: {...home, mule: {...m, ...fields}, crew: finished ? {job: null, began: null, done: 0} : {...home.crew, done}},
@@ -34,13 +34,13 @@ export function openMuleTwoSitting(home) {
 export function setMilkRunning(home, driver = 'jax') {
   const m = home.mule;
   if (m?.owned === null || !m || m.milk.manual < 2 || driver !== 'jax' && !home.folk.some(p => p.id === driver && p.arrived)) return home;
-  return {...home, mule: {...m, milk: {...m.milk, running: !m.milk.running, driver}}};
+  return {...home, mule: {...m, milk: {...m.milk, running: m.milk.driver !== driver || !m.milk.running, driver}}};
 }
 
 export function advanceMilkRun(home, seconds) {
   const m = home.mule;
   if (!m?.milk.running || !Number.isFinite(seconds) || seconds <= 0) return home;
-  const elapsed = m.milk.seconds + seconds, runs = Math.floor(elapsed / MILK_SECONDS), pay = runs * MILK_PAY;
+  const elapsed = m.milk.seconds + seconds, runs = Math.floor(elapsed / MILK_SECONDS), pay = runs * MILK_AUTO_PAY;
   return {...home, scrap: home.scrap + pay, mule: {...m, milk: {...m.milk,
     seconds: elapsed - runs * MILK_SECONDS, runs: m.milk.runs + runs, scrap: m.milk.scrap + pay}}};
 }

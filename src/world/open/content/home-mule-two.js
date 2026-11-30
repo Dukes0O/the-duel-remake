@@ -2,6 +2,7 @@
 export const MULE_WORK_SECONDS = Object.freeze({lookout: 3600, boiler: 172800, wagons: 172800});
 export const MILK_SECONDS = 2400;
 export const MILK_PAY = 12;
+export const MILK_AUTO_PAY = 8;
 export const newMuleTwo = () => ({lookout: 0, lookoutTimber: false, charge: {load: 'stack', ordered: null, ready: false},
   boiler: {load: 'stack', work: 0, towed: false}, wagons: {load: 'boneyard', work: 0},
   jobs: [], men: false, gate: false, owned: null, kiosks: 0, letter: false,
@@ -24,7 +25,7 @@ export function readableMuleTwo(home) {
   if (!r || Object.keys(r).length !== 6 || !['manual', 'runs', 'scrap'].every(k => count(r[k])) ||
       !clock(r.seconds, MILK_SECONDS - Number.EPSILON) || r.seconds >= MILK_SECONDS || typeof r.running !== 'boolean' ||
       !(r.driver === null || r.driver === 'jax' || home.folk.some(p => p.id === r.driver && p.arrived)) ||
-      r.runs < r.manual || r.scrap !== r.runs * MILK_PAY) return false;
+      r.runs < r.manual || r.scrap !== r.manual * MILK_PAY + (r.runs - r.manual) * MILK_AUTO_PAY) return false;
   return !(m.lookout > 0 && (!m.freed || !m.lookoutTimber) || m.lookoutTimber && !m.freed ||
     m.jobs.length && m.lookout !== 3600 || m.charge.ordered !== null && (m.jobs.length < 1 || !['forge', 'used'].includes(m.charge.load)) ||
     m.charge.ready && m.charge.ordered === null || m.charge.load === 'used' && m.jobs.length < 2 ||

@@ -10,6 +10,7 @@ import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
 const WALKERS = '/assets/models/wasteland/town/story-walkers.glb';
 const FOLK = '/assets/models/wasteland/scablands/folk.glb';
 const CINDER = '/assets/models/wasteland/crew/cinder.glb';
+const JAX = '/assets/models/wasteland/crew/jax.glb';
 const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
@@ -24,6 +25,7 @@ function sourceFor(id) {
   if (tinCast.has(id)) return TIN_PEOPLE;
   if (STORY_FIGURES[id].family === 'open-figures-2') return OPEN_FIGURES_2;
   if (id === 'cinder') return CINDER;
+  if (id === 'jax') return JAX;
   if (id === 'clinker' || id === 'auntie-solder') return FOLK;
   return WALKERS;
 }
@@ -135,7 +137,7 @@ function makeFigure(id, asset) {
     }
     if (!node.isSkinnedMesh) return;
     if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== 'skin-' + profile.asset) ||
-        (source === CINDER && node.name.includes('-far'))) removed.push(node);
+        ((source === CINDER || source === JAX) && node.name.includes('-far'))) removed.push(node);
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }

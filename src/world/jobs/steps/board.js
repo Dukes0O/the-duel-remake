@@ -29,10 +29,10 @@ export function stepBoard(step,state,view,dt) {
     const target=plates[index];
     const roofReference=target?.position??target??(index>=plates.length?at(train?.coupling??movingTrain.position):null);
     const guards=view.difficulty==='easy'?(step.easyRoofGuards??0):(step.roofGuards??0);
-    if(guards>0&&!state.guardPushed&&index===0&&target&&distance(player,target.position??target)<=(target.radius??3)) {
+    if(guards>(state.pushedGuards??Number(!!state.guardPushed))&&index===0&&target&&distance(player,target.position??target)<=(target.radius??3)) {
       stage='ground';hold=0;
       if(step.guardLineId)line.push({type:'say',lineId:step.guardLineId});
-      return {state:{stage,index,hold,trainMetres:metres,guardPushed:true},complete:false,events:line,
+      return {state:{stage,index,hold,trainMetres:metres,guardPushed:true,pushedGuards:(state.pushedGuards??Number(!!state.guardPushed))+1},complete:false,events:line,
         requests:[{type:'marker',place:target},{type:'train',actorId:movingTrain.id,position:movingTrain.position,path,
           metres,pathLength:length,progress:length?metres/length:1,speed:movingTrain.speed,roofPlates:step.roofWalk}]};
     }
@@ -42,7 +42,7 @@ export function stepBoard(step,state,view,dt) {
       stage='ground';hold=0;
       line.push({type:'fell',plateIndex:index});
       if(step.fallLineId)line.push({type:'say',lineId:step.fallLineId});
-      return {state:{stage,index,hold,trainMetres:metres},complete:false,events:line,
+      return {state:{...state,stage,index,hold,trainMetres:metres},complete:false,events:line,
         requests:[{type:'marker',place:target??movingTrain.position},{type:'train',actorId:movingTrain.id,position:movingTrain.position,
           path,metres,pathLength:length,progress:length?metres/length:1,speed:movingTrain.speed,roofPlates:step.roofWalk}]};
     }
@@ -68,7 +68,7 @@ export function stepBoard(step,state,view,dt) {
       requests:[]};
   }
   const target=stage==='ground'?movingTrain.position:stage==='clear'?movingTrain.position:plates[Math.min(index,plates.length-1)]?.position;
-  return {state:{stage,index,hold,trainMetres:metres},complete:false,events:line,requests:[...(target?[{type:'marker',place:target}]:[]),
+  return {state:{...state,stage,index,hold,trainMetres:metres},complete:false,events:line,requests:[...(target?[{type:'marker',place:target}]:[]),
     {type:'train',actorId:movingTrain.id,position:movingTrain.position,path,metres,pathLength:length,progress:length?metres/length:1,
       speed:movingTrain.speed,roofPlates:step.roofWalk}]};
 }

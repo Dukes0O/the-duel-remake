@@ -3629,4 +3629,124 @@ const memory = values => {
   check(draw.group.getObjectByName('home-iron-mule').visible, 'the Mule look reads the enabled state');
   equal(JSON.stringify(desk), beforeDraw, 'drawing never changes a Mule choice or record'); draw.dispose();
 }
+// HOME-GROUND-13B: physical work, each branch, old bytes, and counted Milk Run pay.
+{
+  const {newMuleTwo, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} = await import('../src/world/open/content/home-mule-two.js');
+  const {MULE_TWO_PLACES: P, muleBoardJob, muleDefendJob, MULE_ON_TIME, muleMilkJob} = await import('../src/world/open/content/home-mule-jobs.js');
+  const {MULE_HALT} = await import('../src/world/open/content/home-mule.js');
+  const {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks, muleHaltBattle} = await import('../src/world/open/home-mule-two-rule.js');
+  const {startMuleWork, openMuleTwoSitting, setMilkRunning, advanceMilkRun} = await import('../src/world/open/home-mule-two-work.js');
+  const {createJob} = await import('../src/world/jobs/job-engine.js');
+  const {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest} = await import('../src/arena/modes/home-mule.js');
+  const base = newHome('Tuesday', 1000);
+  base.raids.sittings = 4; base.timber = 10;
+  base.mule = {...base.mule, opened: 4, met: true, nights: [1, 2, 3], selfNight: 1,
+    choice: 'tin-town', stopped: true, rescued: 2, freed: true};
+  const foot = p => ({homeGround: true, ironLine: true, onFoot: true, fighter: {position: p, health: 100},
+    carPosition: p, speedKmh: 0, difficulty: 'easy', car: {armour: 100}});
+  const car = (p, vehicle = 'flatbed') => ({...foot(p), onFoot: false, homeVehicle: vehicle, homeCarId: vehicle});
+  const step = (h, s, v, dt = 0, input = {}) => stepMuleTwo(h, s, v, dt, {moment: 1000, seed: 7, ...input});
+  check(readableHome(base), 'part two fixture keeps the entire part-one record');
+  check(!readableHome({...base, crew: {job: {kind: 17, i: 0, j: 0}, began: 1000, done: 0}}), 'damaged crew job kind refuses without throwing');
+  equal(muleTwoTarget({...base, mule: {...base.mule, freed: false}}, foot(P.bridge.position)), null, 'part two waits for the freed wagon and riding Jax');
+  let r = step(base, {}, foot(P.bridge.position), 0, {tap: true});
+  check(r.home.crew.job.kind === 'mule-lookout' && r.home.timber === 0, 'lookout reserves ten timber bundles and the shared two builders');
+  equal(step(r.home, {}, foot(P.bridge.position), 0, {tap: true}).home.timber, 0, 'repeated work assignment spends no more timber');
+  let h = advanceCrew(r.home, 1800).home;
+  check(h.mule.lookout === 1800 && readableHome(h), 'lookout clock saves halfway through its real hour');
+  h = advanceCrew(h, 1800).home;
+  check(h.mule.lookout === 3600 && h.crew.job === null, 'lookout finishes after one real hour');
+  h = {...h, mule: {...h.mule, jobs: [3]}};
+  r = step(h, {}, car(P.plate.position), 0, {loadTap: true});
+  check(r.home.mule.charge.load === 'bed' && homeLoadKg(r.home) === 20, 'Nell steel is real flatbed cargo');
+  r = step(r.home, {}, car(P.forge.position), 0, {loadTap: true});
+  check(!openMuleTwoSitting(r.home).mule.charge.ready, 'the charge cannot finish in its ordering sitting');
+  h = openMuleTwoSitting({...r.home, raids: {...r.home.raids, sittings: 5}});
+  check(h.mule.charge.ready && readableHome(h), 'Nell finishes on the next sitting');
+  check(muleBoardJob(1).steps[0].easyRoofGuards === muleBoardJob(0).steps[0].easyRoofGuards + 1, 'watched line adds one roof guard');
+  check(muleDefendJob(1).steps[0].easyWaves.every((w, i) => w.count === muleDefendJob(0).steps[0].easyWaves[i].count + 1), 'watched line adds one guard to each Yellow Line wave');
+  h = {...h, mule: {...h.mule, jobs: [3, 4], charge: {...h.mule.charge, load: 'used'}}};
+  equal(startMuleWork(h, 'boiler', 1000), h, 'boiler stops when its plate and cab are missing');
+  equal(muleTwoTarget(h, car(P.bridge.position)), null, 'flatbed cannot tow the seventy-tonne cab');
+  h = step(h, {}, car(P.bridge.position, 'longhaul'), 0, {tap: true}).home;
+  h = step(h, {}, car(MULE_HALT.position, 'longhaul'), 0, {tap: true}).home;
+  check(h.mule.boiler.towed && h.mule.boiler.load === 'stack', 'Longhaul tows the cab downhill and leaves it at the Halt');
+  h = step(h, {}, car(P.plate.position, 'longhaul'), 0, {tap: true}).home;
+  h = step(h, {}, car(MULE_HALT.position, 'longhaul'), 0, {tap: true}).home;
+  check(h.mule.boiler.load === 'site', 'Longhaul delivers two tonnes of boiler plate');
+  h = startMuleWork(h, 'boiler', 1000);
+  h = advanceCrew(h, 172800).home;
+  check(h.mule.boiler.work === 120960 && readableHome(h), 'even two days away stop at seventy percent until the Halt is held');
+  equal(muleTwoTarget(h, foot(P.imre.position)), null, 'Imre sends no men without his Deeds word');
+  const promised = {...h, deeds: {west: {word: true}}};
+  check(step(promised, {}, foot(P.imre.position), 0, {tap: true}).home.mule.men, 'visiting Imre with his word brings his men');
+  check(muleHaltBattle(promised, 7, 0, 2, 'easy').riders.length === 2, 'Yellow Line uses actual raid combat bodies');
+  let defence = createJob(muleDefendJob(1));
+  r = step(h, {job: defence, kind: 'defend', destination: 5}, foot(MULE_HALT.position), .1);
+  const first = r.state.battle.riders.map(a => ({id: a.id, health: 0}));
+  r = step(r.home, r.state, {...foot(MULE_HALT.position), actors: first}, .1);
+  check(r.state.job.stepState.wave === 1 && r.state.battle === null, 'clearing the first lot starts the second, not the ending');
+  for (let wave = 1; wave < 3; wave++) {
+    r = step(r.home, r.state, foot(MULE_HALT.position), .1);
+    r = step(r.home, r.state, {...foot(MULE_HALT.position), actors: r.state.battle.riders.map(a => ({id: a.id, health: 0}))}, .1);
+  }
+  check(r.home.mule.jobs.includes(5) && muleTwoMarks(r.home).includes('iron/yellow-line'), 'all three lots mark the held Halt');
+  h = advanceCrew(r.home, 51840).home;
+  check(h.mule.boiler.work === 172800 && h.crew.job === null, 'boiler finishes its remaining third without hurrying');
+  h = step(h, {}, car(P.boneyard.position), 0, {loadTap: true}).home;
+  check(h.mule.wagons.load === 'bed' && homeLoadKg(h) === 6000, 'Boneyard tanks use the flatbed cargo limit');
+  h = step(h, {}, car(MULE_HALT.position), 0, {loadTap: true}).home;
+  h = startMuleWork(h, 'wagons', 1000); h = advanceCrew(h, 172800).home;
+  check(h.mule.wagons.work === 172800 && readableHome(h), 'the two wagons take two real days and preserve the save');
+  r = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(r.state.kind === 'drive' && r.requests.some(q => q.key === 'mule-watch/drive'), 'On Time starts with the watched-line guard');
+  let drive = createJob(MULE_ON_TIME); drive.stepIndex = 1;
+  const {ironLineLength, nearestIronLineDistance} = await import('../src/world/iron-line.js');
+  drive.stepState = {metres: nearestIronLineDistance(drive.steps[1].path, drive.steps[1].gate.place).metres - .1, speed: 26};
+  r = step(h, {job: drive, kind: 'drive', destination: 6}, {...foot(MULE_HALT.position), onFoot: false, controls: {throttle: 1}}, .1);
+  check(r.home.mule.gate && muleTwoMarks(r.home).includes('iron/rail-gate-broken'), 'gate impact writes the mark the merged scene reads');
+  drive = createJob(MULE_ON_TIME); drive.stepIndex = 2;
+  drive.stepState = {metres: ironLineLength(drive.steps[2].path), speed: 0};
+  r = step(r.home, {job: drive, kind: 'drive', destination: 6}, foot(MULE_HALT.position));
+  h = r.home;
+  check(h.mule.owned === 5 && muleTwoMarks(h).includes('iron/mule-owned'), 'returning home owns the Mule');
+  check(r.lines.some(l => l.words.startsWith('Two fifteen.')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
+  equal(setMilkRunning(h), h, 'no automatic run before two hand runs');
+  for (let manual = 0; manual < 2; manual++) {
+    const milk = createJob(muleMilkJob('tin-town')); milk.stepState = {metres: ironLineLength(milk.steps[0].path), speed: 0};
+    h = step(h, {job: milk, kind: 'milk', destination: 'tin-town'}, foot(MULE_HALT.position)).home;
+  }
+  check(h.mule.milk.manual === 2 && h.mule.milk.scrap === 2 * MILK_PAY, 'two hand runs pay once each');
+  const beforeScrap = h.scrap;
+  h = setMilkRunning(h); h = advanceMilkRun(h, 1500);
+  equal(ripenHome(h, 1000).home.mule.milk, h.mule.milk, 'time away never counts as Milk Run play time');
+  const hand = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(hand.state.kind === 'milk' && !hand.home.mule.milk.running, 'taking the cab by hand pauses the automatic driver without losing counted time');
+  const bytes = JSON.stringify(h), reloaded = JSON.parse(bytes);
+  h = advanceMilkRun(reloaded, 900 + MILK_SECONDS * 2 + 17);
+  check(h.mule.milk.runs === 5 && h.scrap - beforeScrap === 3 * MILK_AUTO_PAY && h.mule.milk.seconds === 17, 'set-running sum counts complete forty-minute runs and keeps remainder across sittings');
+  equal(JSON.stringify(reloaded), bytes, 'counted time never mutates the loaded record');
+  equal(advanceMilkRun(h, -60), h, 'backward play time cannot pay');
+  h = setMilkRunning(h); equal(advanceMilkRun(h, 9000), h, 'paused Milk Run keeps its sum');
+  h = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 3}});
+  check(h.mule.kiosks === 3 && h.mule.letter && muleTwoNews(h).some(s => s.includes('Well. V.')), 'later sittings close the remaining kiosks and bring the fourth letter');
+  check(readableHome(h), 'completed Mule and Milk Run reload as a valid home');
+  const v21 = structuredClone(base); v21.version = 21;
+  for (const key of Object.keys(newMuleTwo())) delete v21.mule[key];
+  const oldBytes = JSON.stringify(v21), upgraded = upgradeHome(v21);
+  check(readableHome(v21) && readableHome(upgraded), 'version 21 loads unchanged and upgrades to 22');
+  for (const [key, value] of Object.entries(v21.mule)) equal(upgraded.mule[key], value, 'part-one migration preserves ' + key);
+  equal(JSON.stringify(v21), oldBytes, 'v21 bytes are untouched');
+  for (const mutate of [m => m.jobs = [4], m => m.milk.scrap++, m => m.milk.seconds = MILK_SECONDS,
+    m => m.milk.driver = 'missing', m => m.owned = 99, m => m.boiler.work = -1]) {
+    const bad = structuredClone(h); mutate(bad.mule); check(!readableHome(bad), 'corrupt continuation is rejected without replacing progress');
+  }
+  const world = {definition: {id: 'open-roam'}, open: {parts: {home: {on: true, muleWork: {job: createJob(MULE_ON_TIME)}}}}, controls: {}, actors: []};
+  const duel = {state: {s: 12, lateral: 2, headingError: 0, onFoot: false, speedMph: 10}};
+  const input = {throttle: 1, steer: 1};
+  check(homeMuleJob(world) && prepareHomeMuleControls(duel, world, input), 'nested train claims real throttle input');
+  check(world.controls.throttle === 1 && input.throttle === 0 && input.steer === 0, 'rail driving consumes steering and car throttle');
+  applyHomeMuleRequest(duel, world, {type: 'muleRailEnd'});
+  check(duel.state.s === 12 && duel.state.speedMph === 0, 'train ending restores the parked car');
+}
 console.log(`Home ground: ${checks} checks passed.`);

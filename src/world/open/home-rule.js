@@ -495,7 +495,7 @@ function readableCrew(home) {
       !(crew.began === null || Number.isFinite(crew.began) && crew.began >= 0)) return false;
   if (crew.job === null) return crew.began === null && crew.done === 0;
   const job = crew.job;
-  if (job?.kind?.startsWith('mule-') && job.kind !== 'mule-points') {
+  if (typeof job?.kind === 'string' && job.kind.startsWith('mule-') && job.kind !== 'mule-points') {
     const key = job.kind.slice(5), m = home.mule;
     return home.version >= 22 && Object.hasOwn(MULE_WORK_SECONDS, key) && Object.keys(job).length === 3 && job.i === 0 && job.j === 0 &&
       crew.done < MULE_WORK_SECONDS[key] && (key === 'lookout' ? m.freed && m.lookoutTimber && m.lookout === crew.done :
@@ -846,7 +846,8 @@ export function roostAt(home, index, partOfDay) {
 export const lootOnBed = home => (home.loot ?? []).filter(row => row?.position === 'bed');
 export const homeLoadKg = home => Object.keys(HOME_BUILDS).reduce((kg, kind) => kg + (home.loads[kind] === 'bed' ? HOME_BUILDS[kind].kg : 0),
   lootOnBed(home).reduce((kg, row) => kg + HOME_LOOT[row.kind].kg, (home.bracing?.load === 'bed' ? HOME_BRACING.tower * 40 : 0) +
-    (home.mule?.load === 'bed' ? 300 : 0) + (home.filter?.load === 'bed' ? 440 : 0) + (home.filter?.cargo.length ?? 0) * 400 + (home.filter?.cans ?? 0) * 20));
+    (home.mule?.load === 'bed' ? 300 : 0) + (home.mule?.charge?.load === 'bed' ? 20 : 0) + (home.mule?.wagons?.load === 'bed' ? 6000 : 0) +
+    (home.filter?.load === 'bed' ? 440 : 0) + (home.filter?.cargo.length ?? 0) * 400 + (home.filter?.cans ?? 0) * 20));
 export const cartersBusy = home => home.carters?.began !== null && Number.isFinite(home.carters?.began);
 export const cartersOffer = home => !cartersBusy(home) && home.loot?.length > 0 && Number.isFinite(home.lastSeen);
 export function sendCarters(home, now) {

@@ -2,6 +2,7 @@ import {IRON_LINE, IRON_LOOP_ARCS, IRON_RAIL_GATE_SPUR} from '../../iron-line.js
 import {MULE_HALT, MULE_PLACES, muleLine} from './home-mule.js';
 import {LAND} from '../../scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
+import {FILTER_PLACES} from './home-filter.js';
 
 const place = (id, p) => ({id, position: {...p, y: scablandsSurfaceHeightAt(p.x, p.z)}, radius: 7});
 const rail = id => IRON_LINE.find(p => p.id === id);
@@ -11,7 +12,7 @@ const bridgeIndex = IRON_LINE.findIndex(p => p.id === 'rail-bridge');
 export const MULE_TWO_PLACES = Object.freeze({bridge: place('mule-lookout', rail('rail-bridge').position),
   forge: place('mule-forge', LAND.at('tin-town', 25, 10)),
   plate: MULE_PLACES.rods, boneyard: place('mule-tanks', LAND.at('boneyard', 10, 10)),
-  imre: place('mule-imre', LAND.at('ships-in-sand', 10, 0)),
+  imre: place('mule-imre', FILTER_PLACES.shore),
   teach: place('mule-teach', {...MULE_HALT.position, x: MULE_HALT.position.x + 10}),
   deck: place('mule-deck-run', {...MULE_HALT.position, x: MULE_HALT.position.x - 10})});
 export const MULE_CHASE_PATH = IRON_LINE.slice(haltIndex, bridgeIndex + 1);
@@ -23,6 +24,7 @@ const drive = (path, full = false, fields = {}) => ({kind: 'drivetrain', path, m
   tractiveKn: 80, brakeKn: 100, maxSpeed: full ? 18 : 26, ...fields});
 export const muleChaseJob = extra => ({id: 'iron-before-the-bridge', name: 'Before the Bridge', steps: [{kind: 'chase',
   targetId: 'iron-mule', path: MULE_CHASE_PATH, targetSpeed: 15, leashDistance: 220, contactRadius: 12,
+  actor: {id: 'iron-mule', model: 'iron-mule', path: MULE_CHASE_PATH, speed: 15, health: 9999},
   extraGuards: extra, lentCrew: 'jax', leashLineId: 'story.iron.3.far',
   sayNear: [{place: rail('rail-loop-west'), lineId: 'story.iron.3.imre'}]}]});
 export const muleBoardJob = extra => ({id: 'iron-the-coupling', name: 'The Coupling', steps: [{kind: 'board',
@@ -49,6 +51,8 @@ export const muleMilkJob = destination => ({id: 'iron-milk-run', name: 'The Milk
 
 // Only Home Ground's adaptation is changed. Older chapter scripts keep their registered lines.
 export function muleTwoLine(id) {
+  if (id === 'story.iron.6.aboard') return 'I have never once said this to anyone at this halt. All aboard.';
   if (id === 'story.iron.6.won') return 'Two fifteen. On time. I have kept a timetable for trains that do not exist. Tuesday, sit up. We have a railway.';
+  if (id === 'story.iron.milk.start') return "Today's working leaves the Halt on the single line. Here is the token. Mind your speed past Deck Town. They will not report it, but I will.";
   return muleLine(id);
 }
