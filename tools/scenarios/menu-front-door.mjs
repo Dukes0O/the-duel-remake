@@ -24,6 +24,27 @@ export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   await context.navigate(entry);
   await context.waitFor(ready, 'the front door', 90_000);
+  // QA-MENU-FIRST-FRAME: an early camera input must not throw or repair race state.
+  await context.evaluate(`(() => {
+    const state=window.__qaApp.duel.state, view=window.__render;
+    const savedS=state.s, savedAspect=view.camera.aspect;
+    try {
+      for (const s of [NaN, Infinity, -Infinity, undefined]) {
+        for (const aspect of [savedAspect, NaN]) {
+          state.s=s; view.camera.aspect=aspect;
+          const before=JSON.stringify(state);
+          const frame=view.renderFrame();
+          if (frame.drawCalls<=0 || !view.camera.position.toArray().every(Number.isFinite))
+            throw Error('The non-finite menu frame did not draw with a finite camera position.');
+          if (!Object.is(state.s,s) || JSON.stringify(state)!==before)
+            throw Error('Drawing the menu changed race state.');
+        }
+      }
+    } finally {
+      state.s=savedS; view.camera.aspect=savedAspect; view.camera.updateProjectionMatrix();
+      view.renderFrame();
+    }
+  })()`);
   // The QA page's own test panels would sit on top of the picture; hide them (they are not part of the game's menu).
   await context.evaluate(`window.__qaApp.audio.setMuted?.(true); for (const el of document.querySelectorAll('body > details')) el.style.display = 'none'`);
   await new Promise(resolve => setTimeout(resolve, 800));

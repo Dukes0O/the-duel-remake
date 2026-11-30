@@ -1953,3 +1953,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 RELEASE raiders go flying (raider-flight on, race ambushers stay down, combo text, launcher reach, fence contact, Lab braking, career restore removed) at master 4b666e3c2, build 26.11.30 17:07 UTC; staged on a private port, verified on 5174 (40 assets); one menu first-frame error seen once in staging, carded as QA-MENU-FIRST-FRAME.
 - 2026-11-30 QA-MALL-TOLL-CHOOSE janitor: no module candidates; advisory asset candidates left unchanged. Recycled this lane's evidence, build and scratch; idle unmerged branches remain listed on STATUS.
 - 2026-11-30 10:45 merge QA-MALL-TOLL-CHOOSE (Codex Sol, rule 23): the toll scenario samples F's press and release; 3 alone and a pool of 4 pass
+- 2026-11-30 10:45 merge QA-MENU-FIRST-FRAME (Codex Sol): the menu camera waits for finite inputs on an unsized first frame; 40 cold loads clean
