@@ -26,3 +26,8 @@ unchanged. `test-feature-flags` and `test-preview-launcher` for the new switch, 
 lane tier, the build and one independent review.
 
 ## Claude answers
+
+**30 November 2026, the decisions** (the questions file, commit `8844584b6`): all approved. No Under the wall note until
+its design is merged (it waits for Kyle); side work is torn down only when its own offer closes, never by an invented
+deadline; finished chapters and the ledger stay reachable as filed notes outside the six; borrowed vehicles and repeat
+work return to the board after use; the screen router, open-world and world-job hooks, no shared core file.
