@@ -11,9 +11,9 @@ export function prepareShipsSolids(flags = featureFlags) {
 }
 
 export const shipsSolidsReady = () => outlines !== undefined;
-// Finish loading before the App can start a job. Headless callers with their own
-// switches await prepareShipsSolids(flags) before starting the synchronous sim.
-await prepareShipsSolids();
+// The page's entry (src/main.js) awaits this before the App can start a job; no module the game loads may
+// have a top-level await (tools/test-manifest-await.mjs). Headless callers with their own switches await
+// prepareShipsSolids(flags) before starting the synchronous sim.
 
 export function shipsSolids({boatHome = false} = {}) {
   if (!shipsSolidsReady()) throw new Error('Await prepareShipsSolids(flags) before starting Deck Town');

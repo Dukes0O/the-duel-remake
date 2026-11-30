@@ -3,6 +3,7 @@ import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
 import {backupBeforeMigration, backupCareer, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
+import {prepareShipsSolids} from './world/ships-solids.js';
 import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
 
 const root = document.querySelector('#app');
@@ -79,6 +80,8 @@ await (async()=>{
   });
   throw error;
 });
+// Deck Town's collision data loads only when its switch is on, before any job can start (SHIPS-SCENE).
+await prepareShipsSolids();
 export const app = new App({deepProviders:[kelpCoastProvider]});
 const screens = mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore});
 export const refreshRaceSetup = screens.refreshRaceSetup;

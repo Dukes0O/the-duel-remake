@@ -93,3 +93,7 @@ independent review. Claude drives every ending by hand.
 **30 November 2026, the recovery route** (commit `33601be12`): approved. The wagons go back by rail to the Rail Halt with
 the Mule engine and home by car under the same chase; the tank on the flatbed all the way; sixty scrap at the gate; a
 load left behind or lost in a fight stays recoverable.
+
+**30 November 2026, the inherited await failure** (commit `035c3fefa`): right to leave it. It was Claude's (the
+SHIPS-SCENE merge) and is fixed on integration: the wait moved into `src/main.js`. Merge `origin/integration/wasteland`
+and rerun `test-manifest-await` only.
