@@ -1,5 +1,7 @@
 # Wasteland run log
 
+29 November (IRON-LINE-LOOK-2 lane sweep): no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle lanes are in STATUS; own evidence, build and QA output recycled after the comparison sheet.
+
 29 November (HOME-GROUND-11B lane sweep): no unused module candidates; asset and export candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's build and test output recycled after checks.
 
 28 November (HOME-GROUND-8 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's generated build and QA output recycled after checks.
@@ -1903,3 +1905,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Merge QA-NIGHT-BUSY-FLAKES (Codex Sol, laptop lane): four real-time browser checks run one at a time at the end of the night's browser stage; off the standing list
 - Janitor HOME-GROUND-12, 29 November 2026: read-only lane audit found 5,901 tracked files / 948,122,211 bytes. No existing files removed or new runtime binaries added. Build 771,356,767 bytes against the advisory 250 MB target; targets unchanged. Recycled this card's build and QA logs; no evidence retained. STATUS lists sizes and idle branches.
 - Merge HOME-GROUND-12 (Codex Sol, laptop lane): Act 3 on his ground, The Deeds: the Tollkeeper's cabinet, Mrs Vane's bids, the neighbours' word and Walk the Bounds (save version 20)
+- Merge IRON-LINE-LOOK-2 (Codex Astra, laptop lane): the dam's face weathered, the rail gate in steel, the loop's ground blended (round-2.jpg improves; gate canopy and dam outline to round 3)

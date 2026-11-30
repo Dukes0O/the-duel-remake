@@ -620,19 +620,6 @@ tasks:
 
 
 
-  - id: IRON-LINE-LOOK-2
-    title: "The Iron Line, round 2: the dam's face as weathered concrete, the rail gate as steel, the loop's pad blended"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-2.md"
-
   - id: SHIPS-JOBS
     title: "Ships in the Sand, six jobs, proved on Easy"
     owner: "claude"

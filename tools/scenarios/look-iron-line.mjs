@@ -17,6 +17,12 @@ export async function run(context) {
   await context.waitFor(job2('loaded'), 'Scablands art', 120000);
   await context.evaluate(look('hideInterface'));
   await context.evaluate(source(() => {
+    window.__render.renderer.domElement.dataset.ironLook = 'true';
+    const style = document.createElement('style');
+    style.textContent = 'body canvas{visibility:hidden!important} body canvas[data-iron-look]{visibility:visible!important}';
+    document.head.appendChild(style);
+  }));
+  await context.evaluate(source(() => {
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
     const job = window.__qaApp.duel.state.arena.worldJob;
     // A local view fixture, never written to the profile or ledger.
@@ -47,7 +53,7 @@ export async function run(context) {
   await context.screenshot('mule-dusk-performance');
   const loop = LAND.at('ships-in-sand', 0, 100);
   const views = {
-    'dam-lake-bed': {car: {x: IRON_DAM.x, z: IRON_DAM.z - 180},
+    'dam-lake-bed': {car: {x: IRON_DAM.x + 12, z: IRON_DAM.z - 195},
       eye: {x: IRON_DAM.x, z: IRON_DAM.z - 180, y: IRON_DAM.y + 3},
       look: {x: IRON_DAM.x, z: IRON_DAM.z - 55, y: IRON_DAM.y + 24}},
     'dam-gate-cab': {car: {x: IRON_DAM.x + 25, z: IRON_DAM.z + 25},
@@ -63,6 +69,8 @@ export async function run(context) {
     await context.evaluate(look('place', shot, BRAND_RULE.duskSeconds));
     await context.evaluate('window.__qaApp.advance(1)');
     await context.evaluate(look('place', shot, BRAND_RULE.duskSeconds));
+    await context.waitFor("Number(document.querySelector('#view3d')?.dataset.evening) === 0", 'daylight ' + name, 180000);
+    if (name === 'dam-lake-bed') await new Promise(done => setTimeout(done, 3200));
     await context.screenshot(name + '-performance');
   }
   await context.evaluate(source(() => {
@@ -71,4 +79,22 @@ export async function run(context) {
   }));
   await context.evaluate(look('place', views['dam-gate-cab'], BRAND_RULE.duskSeconds));
   await context.screenshot('dam-gate-broken-performance');
+  // The original round mixed a fading dusk sky with day fixtures. Hold each
+  // clock and wait for the real lighting blend before comparing the materials.
+  for (const name of ['dam-lake-bed', 'dam-gate-cab', 'deck-town-loop']) {
+    if (name === 'dam-gate-cab') await context.evaluate(source(() => {
+      window.__qaApp.duel.state.arena.worldJob.definition.open.world.ledger.marks = ['iron/mule-owned'];
+    }));
+    await context.evaluate(look('place', {...views[name], dusk: true}, BRAND_RULE.duskSeconds));
+    await context.evaluate('window.__qaApp.advance(.1)');
+    await context.waitFor("document.querySelector('#view3d')?.dataset.evening === '1.00'", 'dusk ' + name, 180000);
+    if (name === 'dam-lake-bed') await new Promise(done => setTimeout(done, 3200));
+    await context.screenshot(name + '-dusk-performance');
+  }
+  await context.evaluate(source(() => {
+    window.__qaApp.duel.state.arena.worldJob.definition.open.world.ledger.marks.push('iron/rail-gate-broken');
+    window.__qaApp.advance(.1);
+  }));
+  await context.evaluate(look('place', {...views['dam-gate-cab'], dusk: true}, BRAND_RULE.duskSeconds));
+  await context.screenshot('dam-gate-broken-dusk-performance');
 }

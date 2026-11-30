@@ -9,7 +9,16 @@ export const IRON_TRACK = Object.freeze({gauge: 1.66, railTop: .5, bedHalfWidth:
 export {MULE_DIMENSIONS} from './iron-line.js';
 export const IRON_PATHS = Object.freeze([IRON_LINE, IRON_LOOP_ARCS.south, IRON_RAIL_GATE_SPUR]);
 export const IRON_DAM = Object.freeze({...LAND.at('dry-dam', -21, -41), y: -3,
-  gateWidth: 6, gateHeight: 5.2, gateDepth: .3, gateHeading: Math.atan2(-17, -23)});
+  gateWidth: 6, gateHeight: 5.2, gateDepth: .52, gateHeading: Math.atan2(-17, -23)});
+// The model's old mid-wall service platform is below the raised crest. The
+// upstream inspection walk belongs on the actual 55 m crown, drawn and solid
+// from these same dimensions. The model's gate wheels remain in place.
+export const IRON_CREST_PARTS = Object.freeze([
+  {id: 'crest-walk', x: 0, y: 55, z: -72.5, width: 146, height: .25, depth: 3},
+  ...[56, 56.65].map(y => ({id: `crest-rail-${y}`, x: 0, y, z: -74, width: 146, height: .1, depth: .1})),
+  ...Array.from({length: 37}, (_, i) => ({id: `crest-post-${i}`, x: -72 + i * 4, y: 55.25,
+    z: -74, width: .12, height: 1.5, depth: .12})),
+].map(Object.freeze));
 const bridgeMetres = nearestIronLineDistance(IRON_LINE, IRON_LINE.find(row => row.id === 'rail-bridge')).metres;
 export const IRON_BRIDGE = Object.freeze({...sampleIronLine(IRON_LINE, bridgeMetres), metres: bridgeMetres,
   halfLength: 12, halfWidth: 2, channelHalfWidth: 8, channelReach: 110, depth: 7});
@@ -68,8 +77,8 @@ export function ironLineTerrainHeightAt(x, z, natural) {
   if (Math.abs(dx) < 250 && Math.abs(dz + 60) < 220) {
     // Broad rock shoulders bury both ends of the approved 150 m wall.
     for (const side of [-1, 1]) {
-      const d = Math.hypot((dx - side * 100) / 105, (dz + 65) / 125);
-      const top = IRON_DAM.y + 70 * (1 - smooth((d - .35) / .65));
+      const d = Math.hypot((dx - side * 100) / 75, (dz + 65) / 125);
+      const top = IRON_DAM.y + 70 * (1 - smooth((d - .25) / .75));
       if (d < 1) height = Math.max(height, top);
     }
     const foot = Math.max(Math.abs(dx + 17) / 42, Math.abs(dz + 16) / 35);
@@ -91,6 +100,7 @@ export function ironLineTerrainHeightAt(x, z, natural) {
 export const IRON_GROUND_PATCHES = Object.freeze([
   Object.freeze({id: 'dam', x: IRON_DAM.x, z: IRON_DAM.z - 30, halfX: 256, halfZ: 224, cell: 2}),
   Object.freeze({id: 'bridge', x: IRON_BRIDGE.x, z: IRON_BRIDGE.z, halfX: 128, halfZ: 128, cell: 1}),
+  Object.freeze({id: 'deck-town-loop', ...LAND.at('ships-in-sand', 0, 100), halfX: 192, halfZ: 160, cell: 2}),
 ]);
 
 export function ironBridgeDeckAt(x, z) {
@@ -107,12 +117,15 @@ export function ironLineSceneState(world) {
 // leaves lie outside the opening; the way through is physically clear.
 export function ironGateParts(broken = false) {
   const parts = [-1, 1].map(side => ({id: `rail-gate-post-${side}`, x: side * 3.5, z: 0, y: 0,
-    width: .65, depth: .8, height: 5.8, heading: 0, material: 'concrete'}));
-  parts.push({id: 'rail-gate-header', x: 0, z: 0, y: 5.2, width: 7.65, depth: .8, height: .6, heading: 0, material: 'concrete'});
+    width: .65, depth: .8, height: 5.8, heading: 0, material: 'steel'}));
+  parts.push({id: 'rail-gate-header', x: 0, z: 0, y: 5.2, width: 7.65, depth: .8, height: .6, heading: 0, material: 'steel'});
   for (const side of [-1, 1]) parts.push(broken ?
-    {id: `rail-gate-leaf-${side}`, x: side * 5.3, z: -3.2, y: .12, width: 3, depth: 5.2, height: .24,
-      heading: side * .36, material: 'steel'} :
-    {id: `rail-gate-leaf-${side}`, x: side * 1.5, z: 0, y: .1, width: 3, depth: .3, height: 5.1, heading: 0, material: 'steel'});
+    side < 0 ? {id: `rail-gate-leaf-${side}`, x: -5.3, z: -3.2, y: .12, width: 3, depth: 5.1, height: .52,
+      heading: -.36, material: 'steel', leaf: true, fallen: true} :
+    {id: `rail-gate-leaf-${side}`, x: 3.5 + 1.5 * Math.cos(1.1), z: -1.5 * Math.sin(1.1), y: .25,
+      width: 3, depth: .52, height: 5.1, heading: 1.1, material: 'steel', leaf: true} :
+    {id: `rail-gate-leaf-${side}`, x: side * 1.5, z: 0, y: .1, width: 3, depth: .52, height: 5.1,
+      heading: 0, material: 'steel', leaf: true});
   return parts;
 }
 
@@ -125,6 +138,8 @@ export function ironLineSolids({gateBroken = false} = {}) {
     IRON_DAM.x + (x0 + x1) / 2, IRON_DAM.z + (z0 + z1) / 2, IRON_DAM.y + y0,
     (x1 - x0) / 2, (z1 - z0) / 2, y1 - y0));
   const cos = Math.cos(IRON_DAM.gateHeading), sin = Math.sin(IRON_DAM.gateHeading);
+  for (const part of IRON_CREST_PARTS) rows.push(solid(part.id, IRON_DAM.x + part.x, IRON_DAM.z + part.z,
+    IRON_DAM.y + part.y, part.width / 2, part.depth / 2, part.height));
   for (const part of ironGateParts(gateBroken)) rows.push(solid(part.id,
     IRON_DAM.x + part.x * cos + part.z * sin, IRON_DAM.z - part.x * sin + part.z * cos,
     IRON_DAM.y + part.y, part.width / 2, part.depth / 2, part.height, IRON_DAM.gateHeading + part.heading));
