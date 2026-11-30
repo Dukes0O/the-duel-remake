@@ -1,3 +1,4 @@
+import {collectionMissing} from './content/home-collection.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
 import {sampleIronLine, ironLineLength} from '../iron-line.js';
 import {MULE_HALT, MULE_PLACES, MULE_CUES as C} from './content/home-mule.js';
@@ -25,6 +26,7 @@ export function muleTwoMarks(home) {
 export function muleTwoNews(home) {
   const m = home.mule;
   if (!m?.freed || !m.jobs) return [];
+  if (collectionMissing(home, 'mule')) return ['Your wagons are at Mrs Vane\'s depot. The Milk Run pays nothing until you bring them home.'];
   if (m.owned !== null) return [
     `The Milk Run has made ${m.milk.runs} runs for ${m.milk.scrap} scrap, including ${m.milk.manual} runs by hand.`,
     `Hand runs bring ${MILK_PAY} scrap and your driver brings ${MILK_AUTO_PAY} every forty play minutes, with no extra teaching cost after two hand runs.`,
@@ -55,6 +57,7 @@ export function muleTwoTarget(home, view) {
   const flatbed = !view.onFoot && view.homeVehicle === 'flatbed' && stopped;
   const longhaul = !view.onFoot && view.homeCarId === 'longhaul' && stopped;
   if (m.owned !== null) {
+    if (collectionMissing(home, 'mule')) return null;
     const person = view.onFoot && home.folk.find(r => r.arrived && far(p, view.people?.find(a => a.id === r.id)?.position) < 3);
     if (person && m.milk.manual >= 2) return {kind: 'teach', driver: person.id};
     if (near(P.teach) && m.milk.manual >= 2) return {kind: 'teach', driver: 'jax'};

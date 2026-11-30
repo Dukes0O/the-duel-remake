@@ -1,3 +1,5 @@
+import {openCollectionSitting, stepCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} from '../home-collection-rule.js';
+import {COLLECTION_CUES} from '../content/home-collection.js';
 import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
 import {MULE_HALT, MULE_PLACES, MULE_WORDS, MULE_CUES} from '../content/home-mule.js';
 import {muleTwoVisitLines} from '../content/home-mule-jobs.js';
@@ -294,6 +296,11 @@ export const homePart = {
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
       let opened = openDeedSitting(openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
+      opened = openCollectionSitting(opened, world.ledger.marks);
+      if (opened.collection?.notice === opened.raids.sittings && opened.collection !== kept.collection) {
+        events.push(cue(COLLECTION_CUES.notice));
+        requests.push(say('collection-notice', collectionNews(opened).join(' ')));
+      }
       if (view.ironLine) {
         opened = openMuleSitting(opened, world.ledger.night);
         const visitLines = muleTwoVisitLines(kept, opened);
@@ -508,6 +515,19 @@ export const homePart = {
     next.loadHeld = drivingFlatbed && held.interact ? (state.loadHeld ?? 0) + dt : null;
     record = filterInvitation(record, world.ledger.marks);
     record = earnDeedWords(record, world.ledger.marks);
+    const collectionStep = stepCollection(record, state.collectionWork, {...view, homePowers: next.powers,
+      gateOpen: next.gateOpen, homeTalking: view.homeTalking || next.above || next.naming}, dt,
+      {tap: pressed('interact') && !powerUsed, seed: context.seed, daySeconds: daySecondsOf(world) + now});
+    record = collectionStep.home; next.collectionWork = collectionStep.state;
+    events.push(...collectionStep.events); requests.push(...(collectionStep.requests ?? []));
+    if (collectionStep.lines.length) {
+      const id = 'home-ground/collection/' + now;
+      requests.push({type: 'talk', id, radio: true, speaker: collectionStep.lines[0].speaker, threadPriority: true,
+        scene: {id, title: 'The Polite Raid', lines: collectionStep.lines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+    }
+    powerUsed ||= collectionStep.used;
+    if (record.collection?.where === 'depot') requests.push({type: 'marker', place: {...COLLECTION_DEPOT, radius: 6}});
+    else if (home.collection?.where === 'depot') requests.push({type: 'marker', place: null});
     const muleStep = stepHomeMule(record, state.muleWork, {...view, homeTalking: view.homeTalking || next.above || next.naming}, dt,
       {tap: pressed('interact') && !powerUsed, loadTap, moment: orderMoment, seed: context.seed, night: world.ledger.night});
     record = muleStep.home; next.muleWork = muleStep.state; events.push(...muleStep.events); requests.push(...muleStep.requests);
@@ -804,7 +824,12 @@ export const homePart = {
         } else note = 'None of these requests can be filled from your store yet.';
         next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
       } else if (atNews) {
-        if (view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
+        if (record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]) && !view.homeTalking) {
+          next.collectionRead = JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
+          const id = 'home-ground/collection/board/' + now;
+          requests.push({type: 'talk', id, radio: true, speaker: 'you', scene: {id, title: 'Mrs Vane writes',
+            lines: collectionNews(record).map(words => ({speaker: 'you', words})), choices: [{id: 'leave', words: 'Put the card back.'}]}});
+        } else if (view.ironLine && record.mule.opened !== null && !next.muleRead && !view.homeTalking) {
           next.muleRead = true;
           const id = 'home-ground/mule/board';
           requests.push({type: 'talk', id, radio: true, speaker: 'auntie-solder', scene: {id, title: 'The train with no lights',
@@ -1158,7 +1183,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world), ...boardLines(next.opened, record), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1235,7 +1260,7 @@ export const homePart = {
     }
     if (deedStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = deedStep.prompt;
     if (muleStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = muleStep.prompt;
-    const newMarks = [...(view.ironLine ? muleMarks(record) : []), ...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
+    const newMarks = [...collectionMarks(record), ...(view.ironLine ? muleMarks(record) : []), ...deedMarks(record), ...vaneMarks(record), ...filterMarks(record)].filter(id => !world.ledger.marks.includes(id));
     if (newMarks.length) choices.push({id: 'home-ground/vane/' + newMarks.join('/'), effects: newMarks.map(id => ({type: 'mark', id}))});
 
     if (fighter && record.growth?.job) {
@@ -1252,6 +1277,7 @@ export const homePart = {
       if (!record.growth.done) requests.push(say('grow-auntie', GROW_WORDS.first));
       record = grown; events.push(cue(GROW_CUES.done)); requests.push(say('grow-done', GROW_WORDS.done));
     }
+    if (collectionStep.prompt && !next.above && !view.homeTalking && !next.building) next.prompt = collectionStep.prompt;
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.bounds, record.growth, record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, openHomeDitches(record),

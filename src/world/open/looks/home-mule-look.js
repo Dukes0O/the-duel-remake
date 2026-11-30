@@ -122,6 +122,7 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
           place(root, m.boiler.towed ? MULE_HALT.position : state.towPosition ?? MULE_TWO_PLACES.bridge.position, shift, .5);
           root.rotation.y = 0; continue;
         }
+        if (home.collection?.target === 'mule' && home.collection.where !== 'home' && behind > 6 && behind < 32) { root.visible = false; continue; }
         if (!state.train && m.wagons && m.wagons.load !== 'boneyard' && behind > 6 && behind < 32) {
           root.visible = true;
           const at = m.wagons.load === 'bed' ? home.flatbed : MULE_HALT.position;
