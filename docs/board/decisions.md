@@ -62,6 +62,17 @@ potential of what the reward is. They wouldn't all be opening up at once either.
   behind a door that hides the tunnel; inside he walks, looks, talks, buys, sneaks or is caught, steals fireworks,
   ammunition and weapons, and sets charges; then back through the tunnel to the vehicles, and a chase and a fight out in
   the Scablands.
+- Kyle, the same night, on the first brief: "the mission board itself is one thing, but the design of the mission is
+  another. it's the latter that I thought needed Fable." And: "Sounds like you've taken the entire idea of the tunnel raid
+  and turned it into something that was done by a scout, not by a player. This would be a complex design, not a simple
+  little mission. a lot of freedom from within that town. GTA VI style, or other RPG style of possible design." So the
+  player does everything (the scout only points at places worth a look), and inside the wall is an open, living town with
+  real freedom, designed as systems that make many stories, a feature of many cards. Fable designs it at high effort in its
+  own session; the Director designs the mission board.
+- Kyle, then: "the over the top moment should really be that the boring machine or a vehicle could end up driving around
+  the adversary's yard creating massive havoc. Maybe able to bore through the side wall and smash up and collapse
+  buildings." And: "this is better, the idea gets proposed by someone and a scout is dispatched. a scout is a scout, not a
+  builder. and the direction you're going with systems not scripts is exactly the right way."
 
 
 ## Kyle, 17 November 2026: earned cars race in most places; what the helicopter needs
