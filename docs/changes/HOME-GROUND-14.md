@@ -1,0 +1,15 @@
+# HOME-GROUND-14: The Polite Raid
+- Mule or Filter House target; cream notice, noon arrival, conditional two-bike escort and physical choices.
+- Three forms stop it; garlic, towers, water and eggs work; Crisp, Pell and Auntie read whole lines; sixty scrap settles.
+- Tow comedy, hard-hit unhook and roll; depot fee or self-haul with attacking bikes follows Claude's answer in f7a52d4ca.
+- Version 23 adds collection and recovery progress; version 22 and older fields survive the verified backup unchanged.
+- Five cue aliases; no shared core change. Narrow hooks: world-job clock and raiders-look escorts/pursuit. Pure water-stream exports and numbers unchanged.
+- Source: 19ed3b003 (initial checks), 76f60352d (flying forms). Home Ground: 7,061 checks after the fix; Easy cannon proof 55/100; final production build passed.
+- Lane on 19ed3b003: 183 passed, 1 inherited ships-loader failure; earlier run interrupted for Claude's recovery answer. Fix checks since 19ed3b003 on 76f60352d: 30 passed.
+- Additional flag, ledger and Mule suites: 13 passed; all 50 naming raid rules, ledger or Mule covered. Final board (565 checks) and repository hygiene passed.
+- Independent save review approved fixes for tow-period benefits, pursuit attacks/lifetime, reload drawing, parked cargo, XYZ save fields and flying forms.
+- Assertions: new behaviour checks only; no existing assertion or tolerance changed. No pinned number regenerated.
+- Replay (306), combat replay (12) and world (65) guards passed unchanged. No browser/frame run as required; Claude's hand drives remain due.
+- Inherited failure: test-manifest-await rejects ships-solids.js:16 from 4222a968e, unchanged from origin; Director question committed; its one rerun failed identically.
+- Picker left night-only suites: convoy-tanker-art, everburn-easy, field-battle, first-person-polish and old-smoke.
+- **Removed:** inline water-stream geometry from water-cannon, replaced by the shared pure helper; no released feature, asset or binary replaced.
