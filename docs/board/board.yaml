@@ -1045,7 +1045,8 @@ tasks:
     model: "sol"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
     needs: []
     locks: ["renderer-menu"]
     details: "docs/board/cards/QA-MENU-FIRST-FRAME.md"
