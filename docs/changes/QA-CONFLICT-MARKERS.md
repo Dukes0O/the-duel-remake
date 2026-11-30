@@ -1,0 +1,14 @@
+# QA-CONFLICT-MARKERS
+- Repaired nested town texture credits; 612 images listed once in filename order, with checked credit links.
+- Kept distinct source details, generation dates and prompts; newer tavern, deck-town and loader wording wins.
+- Restored retained water round-2 and earlier wheel credits from history; linked dedicated credits and source records.
+- No texture or game code changed. Recorded Git dates describe source additions, not inferred generation dates.
+- Hygiene now rejects all three card-named conflict markers with file and line diagnostics, regardless of extension.
+- Exceptions: no text-file exceptions; NUL-containing files are binary, matching Git's text/binary convention.
+- Planted each marker in tracked temporary CRLF text: exit 1 at line 2; binary bytes and inline/near matches passed.
+- Verified 612 unique ordered inventory rows and every credit link; repaired-tree hygiene passed.
+- Checked final card source changes on base a3c5c647e: `node tools/run-tests.mjs --jobs 2 --filter core --filter test-repo-hygiene --filter test-board` — 6 suites passed, 0 failed (69.14 s).
+- `npm run build` passed (1.97 s); existing chunk-size and mixed static/dynamic import warnings remain.
+- Changed assertions: added marker rejection only; no existing assertion or tolerance loosened. Claude review requested.
+- Browser checks and race fingerprints: not applicable; repository tools and credit text only. STATUS refreshed.
+- **Removed:** nested markers, duplicate credit sections and misplaced canvas prompt; temporary fixtures and build output recycled.
