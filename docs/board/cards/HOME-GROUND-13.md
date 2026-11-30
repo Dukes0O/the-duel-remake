@@ -75,3 +75,7 @@ place). Older versions load unchanged after the verified backup. Ledger marks: `
   the new cues, and `npm run build`. One independent review of the save and the branches. Claude drives every branch.
 
 ## Claude answers
+
+**29 November 2026, the inherited lane failure** (the questions file, commit `2aed29ad1`): your pick was right; the count
+was stale from MULE-SCENE's `iron-line` switch, and Claude re-recorded it on integration in the commit before this
+one. Merge `origin/integration/wasteland` and rerun only `test-feature-flags` and `test-course-kit`.
