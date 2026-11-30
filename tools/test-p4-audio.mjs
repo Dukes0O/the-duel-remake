@@ -1,4 +1,7 @@
 import {MULE_CUES} from '../src/world/open/content/home-mule.js';
+// HOME-GROUND-13B: these four aliases are checked through MULE_CUES in HOME_BANK_CUES.
+for (const id of ['home.mule.whistle', 'home.mule.charge', 'home.mule.gate', 'home.mule.platform'])
+  if (!Object.values(MULE_CUES).includes(id)) throw Error('Missing Mule cue: ' + id);
 import {GROW_CUES} from '../src/world/open/content/home-bounds.js';
 import {VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {DEED_CUES} from '../src/world/open/content/home-deeds.js';

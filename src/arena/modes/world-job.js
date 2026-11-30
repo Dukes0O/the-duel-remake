@@ -1,6 +1,7 @@
 import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
+import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMuleRail} from './home-mule.js';
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
@@ -584,8 +585,16 @@ export function prepareWorldJobControls(duel) {
   // Conversation choices and other external job transitions can enter a fight between simulation ticks.
   if (step?.kind === 'rider-fight' && worldJob.riderReserve) startRoadFight(duel,worldJob);
   const input=duel.state.input??{};
+  const mule = homeMuleJob(worldJob), muleCrew = mule?.steps[mule.stepIndex]?.lentCrew;
+  if (muleCrew && duel.state.crewId !== muleCrew) {
+    worldJob.homeMuleCrew ??= {id: duel.state.crewId};
+    duel.state.crewId = muleCrew; initializeCrewGear(duel);
+  } else if (!mule && worldJob.homeMuleCrew) {
+    duel.state.crewId = worldJob.homeMuleCrew.id; worldJob.homeMuleCrew = null; initializeCrewGear(duel);
+  }
   worldJob.controls={whistle:input.boost===true||duel.state.fighterInput?.jump===true,
     spray:input.spray===true&&worldJob.vehicle?.id==='fire-truck'&&!duel.state.onFoot}; // TOWN-FIRE-JOB: H in the fire truck
+  if (prepareHomeMuleControls(duel, worldJob, input)) return true;
   if(worldJob.vehicle&&!duel.state.onFoot && !prepareHomeDrillControls(duel, worldJob, input))driveWorkVehicle(duel,worldJob,input);
   if(step?.kind!=='drivetrain') return false;
   Object.assign(worldJob.controls,{throttle:input.throttle??0,brake:input.brake??0});
@@ -1633,6 +1642,7 @@ function applyRequests(duel, worldJob, requests) {
       actor.renderCar??='falcone_heritage';
       Object.assign(actor,{position:{...request.position},pathProgress:request.progress??actor.pathProgress??0,
         speed:request.speed??0,train:true});
+      if (homeMuleJob(worldJob)) actor.renderCar = false;
       const path=request.path??worldJob.job.steps[worldJob.job.stepIndex]?.path;
       const metres=request.metres??0;
       actor.roofPlates=(request.roofPlates??['tank-wagon-2','tank-wagon-1']).map(id=>{
@@ -2324,7 +2334,7 @@ export function stepWorldJob(duel, dt) {
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
-        homeVehicle: worldJob.vehicle?.id ?? null, homeCarHeading: worldPose(duel, state).heading,
+        homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers,
         homeDrillKeys: worldJob.homeDrillKeys ?? null} : {})}, dt);
     worldJob.homeDrillKeys = null;
@@ -2535,7 +2545,9 @@ export function stepWorldJob(duel, dt) {
     }
     // OPEN-CHECKPOINTS: carry out the part's road requests in the same order as its lines.
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
-      if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
+      if (applyHomeMuleRequest(duel, worldJob, request)) {
+        continue;
+      } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
       } else if (checkpointsEnabled && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
         putFighterOnGround(duel, state.fighter, request.place);
@@ -2587,11 +2599,12 @@ export function stepWorldJob(duel, dt) {
     state.fighter.y=state.fighter.groundY=ground.y;
   }
   if(next.stepState.stage!=='roof')worldJob.roofRide=null;
-  if(train&&!state.onFoot) {
+  if(train&&!state.onFoot&&currentStep?.kind==='drivetrain') {
     const nearest=duel.course.nearest(train.position.x,train.position.z,state.s);
     state.s=state.prevS=nearest.s;state.lateral=state.prevLateral=nearest.lateral;
     state.headingError=0;state.speedMph=train.speed*2.236936;
   }
+  syncHomeMuleRail(duel, worldJob);
   return null;
 }
 

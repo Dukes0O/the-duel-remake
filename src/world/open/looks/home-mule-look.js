@@ -5,6 +5,7 @@ import {wildlifeModelUrl, WILDLIFE_MODELS} from '../../../wildlife-models.js';
 import {IRON_ASSETS} from '../../iron-line-scene.js';
 import {sampleIronLine} from '../../iron-line.js';
 import {MULE_PLACES, MULE_SWITCHES, MULE_HALT} from '../content/home-mule.js';
+import {MULE_TWO_PLACES} from '../content/home-mule-jobs.js';
 
 export function createHomeMuleLook(parent, loadAsset, heightAt) {
   const group = new THREE.Group(); group.name = 'home-iron-mule'; parent.add(group); group.visible = false;
@@ -30,6 +31,21 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
   for (const y of [.4, .9]) box(barricade, 0, y, 0, 6, .2, .25, red);
   const ledger = new THREE.Group(); ledger.name = 'mr-pell-ledger'; group.add(ledger);
   box(ledger, 0, .8, 0, .5, .07, .36, paper);
+  const timber = new THREE.MeshStandardMaterial({color: 0x695442, roughness: 1});
+  const lookout = new THREE.Group(); lookout.name = 'mule-bridge-lookout'; group.add(lookout);
+  for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) box(lookout, x, 1.5, z, .18, 3, .18, timber);
+  box(lookout, 0, 2.5, 0, 3, .2, 3, timber);
+  for (const x of [-1.4, 1.4]) box(lookout, x, 3.2, 0, .12, .12, 3, timber);
+  const charge = new THREE.Group(); charge.name = 'nells-charge'; group.add(charge);
+  box(charge, 0, .9, 0, .45, .3, .3, red);
+  const plate = new THREE.Group(); plate.name = 'mule-boiler-plate'; group.add(plate);
+  for (let n = 0; n < 5; n++) box(plate, 0, .08 + n * .08, 0, 2.4, .06, 3.2);
+  const covers = Array.from({length: 4}, () => {
+    const root = new THREE.Group(); root.name = 'mule-halt-cover'; group.add(root);
+    box(root, 0, 1.2, 0, 4, 2.4, .08);
+    for (const x of [-1.9, 1.9]) box(root, x, 1.2, 0, .12, 2.4, .16, timber);
+    return root;
+  });
 
   const place = (root, at, shift, lift = 0) => root.position.set(at.x, heightAt(at.x, at.z, shift) + lift, at.z);
   function load() {
@@ -80,6 +96,17 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
       }
       const pell = people?.find(p => p.id === 'mr-pell'); ledger.visible = !!pell;
       if (pell) place(ledger, {...pell.position, x: pell.position.x + .25}, shift);
+      const m = home.mule;
+      covers.forEach((root, n) => {
+        const at = state.battle?.defences?.[n]; root.visible = !!at;
+        if (at) place(root, at, shift);
+      });
+      lookout.visible = !!m.lookoutTimber;
+      if (lookout.visible) { place(lookout, MULE_TWO_PLACES.bridge.position, shift); lookout.scale.y = .2 + .8 * m.lookout / 3600; }
+      charge.visible = !!m.charge?.ready && m.charge.load !== 'used';
+      if (charge.visible) place(charge, MULE_TWO_PLACES.forge.position, shift);
+      plate.visible = m.boiler?.towed && ['stack', 'longhaul', 'site'].includes(m.boiler.load);
+      if (plate.visible) place(plate, m.boiler.load === 'site' ? MULE_HALT.position : m.boiler.load === 'longhaul' ? state.towPosition ?? MULE_TWO_PLACES.plate.position : MULE_TWO_PLACES.plate.position, shift, m.boiler.load === 'longhaul' ? 1.5 : 0);
       if (dog && state.dog) {
         place(dog, state.dog, shift); dog.rotation.y = state.dog.yaw;
         if (idle) idle.weight = state.dog.walking ? 0 : 1;
@@ -89,6 +116,17 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
       }
       for (const {root, behind, boxWagon} of cars) {
         root.visible = !!state.train && !(boxWagon && state.train.detached);
+        if (state.train?.owned && behind > 32) root.visible = false;
+        if (!state.train && m.jobs?.includes(4) && m.owned === null && behind === 6) {
+          root.visible = true;
+          place(root, m.boiler.towed ? MULE_HALT.position : state.towPosition ?? MULE_TWO_PLACES.bridge.position, shift, .5);
+          root.rotation.y = 0; continue;
+        }
+        if (!state.train && m.wagons && m.wagons.load !== 'boneyard' && behind > 6 && behind < 32) {
+          root.visible = true;
+          const at = m.wagons.load === 'bed' ? home.flatbed : MULE_HALT.position;
+          place(root, {...at, z: at.z + behind}, shift, .5); root.rotation.y = 0; continue;
+        }
         if (!root.visible) continue;
         const at = sampleIronLine(state.train.path, Math.max(0, state.train.metres - behind));
         root.position.set(at.x, at.y, at.z); root.rotation.y = at.heading - Math.PI / 2;
@@ -100,7 +138,7 @@ export function createHomeMuleLook(parent, loadAsset, heightAt) {
     },
     dispose() {
       retired = true; mixer?.stopAllAction(); if (dog) mixer?.uncacheRoot(dog);
-      geometries.forEach(g => g.dispose()); metal.dispose(); red.dispose(); paper.dispose(); group.removeFromParent();
+      geometries.forEach(g => g.dispose()); metal.dispose(); red.dispose(); paper.dispose(); timber.dispose(); group.removeFromParent();
     },
   };
 }

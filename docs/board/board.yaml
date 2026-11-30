@@ -627,7 +627,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["SHIPS-DECKS","SHIPS-LINES","HOME-GROUND-13B","TOWN-VANE","TOWN-VEHICLES"]
+    needs: ["SHIPS-DECKS","SHIPS-LINES","TOWN-VANE","TOWN-VEHICLES"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/SHIPS-JOBS.md"
@@ -700,7 +700,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: ["SEA-WORKS", "HOME-GROUND-13B", "TOWN-PEACE", "WW-ART-SEA"]
+    needs: ["SEA-WORKS","TOWN-PEACE","WW-ART-SEA"]
     locks: []
     details: "docs/board/cards/SEA-JOBS-1.md"
 
@@ -832,7 +832,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["RAIL-STEPS","HOME-GROUND-13B","WW-ART-RAIL"]
+    needs: ["RAIL-STEPS","WW-ART-RAIL"]
     locks: []
     flag: "wasteland-town"
     details: "docs/board/cards/RAIL-JOBS-1.md"
@@ -891,7 +891,7 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "ready"
-    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE","HOME-GROUND-13B"]
+    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE"]
     locks: []
     details: "docs/board/cards/RAIL-FINISH.md"
 
@@ -1018,19 +1018,6 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-13B
-    title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-13B.md"
-
   - id: IRON-LINE-LOOK-4
     title: "The Iron Line, round 4: the buttresses in concrete, not black, and the portal block weathered"
     owner: "codex"
@@ -1038,7 +1025,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: ["HOME-GROUND-13B"]
+    needs: []
     locks: ["iron-line"]
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-4.md"
