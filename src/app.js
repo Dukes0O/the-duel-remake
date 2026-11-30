@@ -75,7 +75,7 @@ import {featureFlags} from './feature-flags.js';
 import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUnlocked} from './wasteland-access.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
-import {activeTalkStep} from './world/jobs/steps/talk.js';
+import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
 import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
@@ -526,7 +526,7 @@ export class App {
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
-      if (!activeTalkStep(this.duel.state)) this._applyInput(SIMULATION_STEP);
+      if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
       this.duel.step(SIMULATION_STEP);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);

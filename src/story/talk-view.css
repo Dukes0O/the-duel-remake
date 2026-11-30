@@ -144,3 +144,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 @keyframes story-dawn-in { from { opacity: 0; transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .story-dawn-note, .story-dawn-issue { animation: none } }
 .story-journal { margin: auto }
+
+/* Home Ground conversations leave the walking picture and mouse available. */
+.story-talk[data-walking="true"] { pointer-events: none }
+.story-talk[data-walking="true"] :is(button,.story-recall) { pointer-events: auto }

@@ -19,7 +19,7 @@ import {CONVOY_RULES, initializeConvoyRaid, stepConvoyRig,
 import {AMBUSH_RULES, stepAmbushAlley, ambushBuggySpawn, ambushFortTargets,
   damageAmbushFort} from './modes/ambush-alley.js';
 import {keepSiteGroundForResults} from '../world/open/site-ground.js';
-import {activeTalkStep} from '../world/jobs/steps/talk.js';
+import {activeTalkStep, walkDuringTalk} from '../world/jobs/steps/talk.js';
 import {createWorldJob, cleanupWorldJobLoan, initializeWorldJob, stepWorldJob, worldJobPilotGoal, prepareWorldJobControls} from './modes/world-job.js';
 import {stepRaiders} from '../raiders.js';
 import {sweepObstacle} from '../collision.js';
@@ -322,6 +322,16 @@ export function stepArenaEvent(duel, dt) {
   const scablands = !!duel.course.def.scablands;
   const talk = activeTalkStep(state);
   if (talk) {
+    if (walkDuringTalk(state)) {
+      const input = state.fighterInput, interact = state.input.interact;
+      state.fighterInput = {...input, fire: false, aim: false, interact: false};
+      state.input.interact = false;
+      stepFootTransition(duel, dt);
+      input.lookX = state.fighterInput.lookX;
+      input.lookY = state.fighterInput.lookY;
+      state.fighterInput = input;
+      state.input.interact = interact;
+    }
     const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0);
     if (decision) finish(duel, decision.reason, decision.winnerId);
     return;

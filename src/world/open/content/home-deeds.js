@@ -2,6 +2,11 @@ import {HOME_SIDES} from './home-bounds.js';
 
 export const DEED_PRICE = 120;
 export const DEED_NEIGHBOURS = Object.freeze({north: 'tin-town', east: null, south: 'glasshouse', west: 'deck-town'});
+export const DEED_WORD_HINTS = Object.freeze({
+  north: 'Auntie Solder in Tin Town: bring her a kiosk bottle to open the Filter House plan.',
+  east: 'Open waste: buy this deed at the cabinet.',
+  south: 'Marigold: a crate of six greens or power food.',
+  west: 'Captain Imre: ten twenty-litre cans of clean water.'});
 export const DEED_CUES = Object.freeze({cabinet: 'home.deeds.cabinet', bid: 'home.deeds.bid', stone: 'home.deeds.stone',
   won: 'home.deeds.won', lost: 'home.deeds.lost', void: 'home.deeds.void', letter: 'home.vane.letter3'});
 export const DEED_WORDS = Object.freeze({

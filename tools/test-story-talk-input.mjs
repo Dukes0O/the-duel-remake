@@ -100,6 +100,32 @@ assert.equal(releases, 2);
 assert.equal(pauses, 0);
 view.dispose();
 
+// Open-land answers accept browser key values as well as physical key codes.
+// Test the view's capture handler alone; native EventTarget has no DOM capture phase.
+app._inputEvents.abort();
+const actions = [];
+const openView = mountTalkView(stage, (action, page) => actions.push({action, page}));
+const options = {phase: 'options', line: null, thoughts: [], history: [], stocks: {}, walking: true,
+  options: [{words: 'I will be going.'}]};
+openView.update(options);
+function press(type, code, key) {
+  const event = Object.assign(new Event(type, {cancelable: true}), {code, key, repeat: false});
+  window.dispatchEvent(event);
+  return event;
+}
+assert.equal(press('keydown', 'KeyW', 'w').defaultPrevented, false, 'walking reaches the game during open-land answers');
+assert.equal(press('keydown', 'ArrowRight', 'ArrowRight').defaultPrevented, false, 'turning reaches the game during answers');
+for (const [code, key] of [['Digit1', '1'], ['Numpad1', '1'], ['', '1']]) {
+  const before = actions.length;
+  press('keydown', code, key);
+  assert.equal(actions.length, before, 'holding a number only previews its answer');
+  press('keyup', code, key);
+  assert.equal(actions.length, before + 1, 'releasing the number selects the visible answer');
+  assert.deepEqual(actions.at(-1), {action: {type: 'select', index: 0}, page: options});
+}
+openView.dispose();
+app._bindKeys();
+
 // Leave the foreign interface, then capture and release through ordinary game input.
 document.pointerLockElement = null;
 assert(duel.talkInput({type: 'advance'}, page));
@@ -112,5 +138,18 @@ document.exitPointerLock();
 // STORY-NIGHT-2-FLOW: with story-choices on, a release outside a conversation frees the mouse and the game keeps running.
 assert.equal(pauses, 0, 'manual release outside a conversation frees the mouse without pausing');
 assert.equal(duel.state.paused, false);
+// A mouse movement belongs to one simulation tick, even when a talk stays open.
+const worldJob = duel.state.arena.worldJob;
+worldJob.job.steps[worldJob.job.stepIndex] = {kind: 'talk', scene: {walking: true,
+  lines: [{speaker: 'pim', words: 'Pull up a seat.'}], choices: [{id: 'leave', words: 'I will be going.'}]}};
+worldJob.job.stepState = {};
+duel.step(.02);
+const beforeLook = duel.state.fighter.yaw;
+duel.setFighterInput({lookX: 10});
+duel.step(.02);
+const afterLook = duel.state.fighter.yaw;
+assert.notEqual(afterLook, beforeLook, 'the open-land talk lets the player look around');
+duel.step(.02);
+assert.equal(duel.state.fighter.yaw, afterLook, 'a consumed mouse movement cannot turn him again');
 app._inputEvents.abort();
 console.log('Story input passed: late, already-held and foreign lock ownership, conversation pause and a release that keeps playing.');

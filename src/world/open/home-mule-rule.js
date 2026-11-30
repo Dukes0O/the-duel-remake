@@ -1,3 +1,4 @@
+import {DARK_START} from './day-rule.js';
 import {makeRng} from '../../rng.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
 import {IRON_LINE, ironLineLength, nearestIronLineDistance} from '../iron-line.js';
@@ -119,7 +120,8 @@ export function mulePeopleRows(home, view, rows) {
 
 // A nested job runs the existing step kinds. The enclosing roam keeps the world, clock, people and driving alive.
 export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap = false, moment, seed, night} = {}) {
-  const events = [], requests = [], lines = [];
+  const events = [], requests = [], lines = [], answers = [];
+  let waitSeconds = 0;
   let next = {...state}, prompt = '', used = false;
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   const say = (speaker, words) => lines.push({speaker, words});
@@ -127,6 +129,20 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
   if (home.mule.freed && (state.job && !['points', 'wagon'].includes(state.kind) || muleTwoTarget(home, view)))
     return stepMuleTwo(home, state, view, dt, {tap, loadTap, moment, seed});
   const target = state.job ? null : muleTarget(home, view), m = home.mule, dark = view.partOfDay === 'dark';
+  const atHalt = far(position(view), MULE_HALT.position) < 7;
+  const helper = home.folk.find(r => r.id !== 'mr-pell' && r.id !== m.watcher && hasHomeFolk(home, r.id) &&
+    !view.homeRaidParty?.includes(r.id) && !(r.id === 'wren' && home.apprentice) &&
+    !(home.crew.job && ['rook', 'wren'].includes(r.id)));
+  const canWait = atHalt && m.met && !muleLogged(home) && m.selfNight === null && !dark;
+  const action = (view.jobEvents ?? []).find(e => e.type === 'talkChoice' && e.scene?.startsWith('home-ground/mule/') && ['wait-dark', 'send-watcher'].includes(e.id));
+  if (action?.id === 'wait-dark' && canWait) {
+    waitSeconds = Math.max(0, DARK_START - (view.homeDaySeconds ?? 0));
+    emit('whistle'); used = true;
+  }
+  if (action?.id === 'send-watcher' && atHalt && helper && !m.watcher && !muleLogged(home)) {
+    home = set(home, {watcher: helper.id, watchSitting: home.raids.sittings}); used = true;
+    say('pim', 'I will keep a place on the bench. Two people counting is better than one person guessing.');
+  }
   next.dark = dark ? (state.dark ?? 0) + dt : 0;
   next.sat = dark && far(position(view), MULE_HALT.position) < 8 ? (state.sat ?? 0) + dt : 0;
   const running = muleNight(seed, night), pass = dark && running && next.dark >= 20;
@@ -141,13 +157,14 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
         if (tap) { home = set(home, {met: true}); say('pim', muleLine('story.iron.1.start')); say('pim', W.ways); emit('whistle'); used = true; }
         break;
       case 'log': {
-        const helper = home.folk.find(r => r.id !== 'mr-pell' && hasHomeFolk(home, r.id));
-        prompt = pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
+        prompt = canWait ? 'Press F to sit with Pim and wait for dark.' : pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
           helper && !m.watcher ? `Press F to send ${helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name} to sit with Pim and count. You can log one night yourself after dark.` :
           'Stay at the Halt after dark to see the Mule. Your person counts on each later sitting.';
         if (tap && pass && next.sat >= 20 && m.selfNight === null && !m.nights.includes(night)) {
           home = set(home, {selfNight: night, nights: [...m.nights, night]}); used = true;
-          say('pim', muleLogged(home) ? W.log : 'That is one night written down. Send someone to sit here for the others.');
+          say('pim', muleLogged(home) ? W.log : m.watcher ? 'That is your night written down. Your person is keeping the other nights for you.' : 'That is one night written down. Send someone to sit here for the others.');
+        } else if (tap && canWait) {
+          say('pim', 'Pull up a seat. I will give you a nudge when she comes.'); used = true;
         } else if (tap && helper && !m.watcher) {
           home = set(home, {watcher: helper.id, watchSitting: home.raids.sittings}); used = true;
           say('pim', 'I will keep a place on the bench. Two people counting is better than one person guessing.');
@@ -229,7 +246,11 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
     home = more.home; next = more.state; events.push(...more.events); requests.push(...more.requests); lines.push(...more.lines);
     prompt = more.prompt || prompt; used ||= more.used;
   }
-  return {home, state: next, events, requests, lines, prompt, used};
+  if (lines.some(line => line.speaker === 'pim') && atHalt && home.mule.met && !muleLogged(home)) {
+    if (!dark && home.mule.selfNight === null) answers.push({id: 'wait-dark', words: 'Wait for dark.'});
+    if (helper && !home.mule.watcher) answers.push({id: 'send-watcher', words: 'Send ' + (helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name) + ' to keep the log.'});
+  }
+  return {home, state: next, events, requests, lines, prompt, used, answers, waitSeconds};
 }
 
 // Tuesday waits for the player at each handle. Walking belongs to the rules, and never to the picture.

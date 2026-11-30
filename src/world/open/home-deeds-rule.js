@@ -2,7 +2,7 @@ import {muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {makeRng} from '../../rng.js';
 import {LAND} from '../scablands-names.js';
 import {HOME_SIDES, homeBounds} from './content/home-bounds.js';
-import {DEED_PRICE, DEED_NEIGHBOURS, DEED_CUES as C, DEED_WORDS as W} from './content/home-deeds.js';
+import {DEED_PRICE, DEED_NEIGHBOURS, DEED_WORD_HINTS, DEED_CUES as C, DEED_WORDS as W} from './content/home-deeds.js';
 import {hasHomeFolk} from './content/home-folk.js';
 import {gateOf, groundPoint, pieceInLand, buildInLand} from './home-rule.js';
 import {vanePlace} from './home-vane-rule.js';
@@ -20,8 +20,8 @@ export const deedToll = home => home.deeds?.[deedGateSide(home)]?.holder === 'va
 export function deedCabinet(home) {
   const gate = gateOf(home), at = gate ? pieceInLand(gate) : groundPoint(10, 0);
   // Beside the gate, outside the road through it and away from the kiosk.
-  return gate?.axis === 'z' ? {x: at.x - (deedGateSide(home) === 'west' ? 4 : -4), z: at.z + 12} :
-    {x: at.x + 12, z: at.z - (deedGateSide(home) === 'south' ? -4 : 4)};
+  return gate?.axis === 'z' ? {x: at.x - (deedGateSide(home) === 'west' ? 10 : -10), z: at.z + 18} :
+    {x: at.x + 18, z: at.z - (deedGateSide(home) === 'south' ? -10 : 10)};
 }
 export function deedSlot(home, side) {
   const p = deedCabinet(home), n = HOME_SIDES.indexOf(side);
@@ -177,7 +177,9 @@ export function stepDeeds(home, view, tap = false) {
     const price = deedOutbidPrice(home, side);
     prompt = r.bad || holds(r) ? `Press F to read the ${side} deed and its three stone hints.` : r.holder === 'vane' ?
       `Mrs Vane holds the ${side} deed. It is settled.` : r.bid || !DEED_NEIGHBOURS[side] ?
-        `Press F to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` : `Earn the neighbour's word for the ${side} deed.`;
+        `Press F to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` :
+        `Earn the neighbour's word for the ${side} deed.`;
+    prompt += ' ' + DEED_WORD_HINTS[side];
     if (tap && (r.bad || holds(r))) { home = set(home, side, {read: true}); lines.push(...deedHints(home, side)); emit('cabinet'); }
     else if (tap) { const bought = buyHomeDeed(home, side); if (bought !== home) { home = bought; lines.push(W.bought); emit('won'); } }
   } else if (kind === 'stone' || kind === 'old') {
