@@ -1069,6 +1069,17 @@ tasks:
     flag: "iron-line"
     details: "docs/board/cards/IRON-LINE-LOOK-3.md"
 
+  - id: RACE-RAIDERS-DOWN
+    title: "Race ambushers can be run over or blown up and stay down for the race (Kyle's drive, 29 November)"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["raiders"]
+    details: "docs/board/cards/RACE-RAIDERS-DOWN.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

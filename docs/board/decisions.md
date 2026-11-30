@@ -1834,3 +1834,7 @@ Kyle: "go ahead with the first four audit changes".
   `docs/story/iron-mule.md` laid over Home Ground's Act 3, opening when his Filter House runs clean, with a choice of how
   to stop her (the points, Tin Town's barricade, or leave it), Mr Pell's desk or Tin Town, Deck Town's men at the Yellow
   Line, and the Milk Run taught and set running. No game years; Hollis's lines go to Auntie Solder. To reverse: Kyle says so.
+- **29 November 2026. Race ambushers can be killed.** Kyle, after a drive: "you can't really kill the guys who are
+  ambushing you. You should be able to run them over or blow them up with your rocket launcher." Card RACE-RAIDERS-DOWN:
+  a car strike at speed or a rocket to 0 health puts a race camp raider out for the rest of the race; no gore for people.
+  To reverse: Kyle says so.
