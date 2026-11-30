@@ -4,6 +4,7 @@ import {ironLineTerrainHeightAt} from '../../iron-line-layout.js';
 import {IRON_LINE, IRON_RAIL_GATE_SPUR} from '../../iron-line.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {IRON_CAPTIONS} from '../../../story/iron-lines.js';
+import {newMuleTwo, readableMuleTwo} from './home-mule-two.js';
 
 const ground = (id, point, radius = 3) => Object.freeze({id, radius,
   position: Object.freeze({x: point.x, y: ironLineTerrainHeightAt(point.x, point.z, scablandsSurfaceHeightAt(point.x, point.z)), z: point.z})});
@@ -18,7 +19,8 @@ export const MULE_PLACES = Object.freeze({halt: MULE_HALT,
   rods: ground('mule-steel-rods', LAND.at('tin-town', 42, 14), 4),
   dam: ground('dam-rail-gate', IRON_RAIL_GATE_SPUR[1].position, 10)});
 export const MULE_CUES = Object.freeze({pass: 'home.mule.pass', points: 'home.mule.points', wagon: 'home.mule.wagon',
-  barricade: 'home.mule.barricade', whistle: 'home.pim.whistle'});
+  barricade: 'home.mule.barricade', whistle: 'home.pim.whistle', trainWhistle: 'home.mule.whistle',
+  charge: 'home.mule.charge', gate: 'home.mule.gate', platform: 'home.mule.platform'});
 export const MULE_WORDS = Object.freeze({
   invitation: "Her kiosks are still full everywhere else. Water doesn't walk. There's an old signalman out at the Rail Halt who says he hears a train at night with no lights. His name is Pim. Go and see him.",
   log: 'Three nights in five, full going out, empty coming back. Nobody pays to fill her.',
@@ -42,11 +44,11 @@ export const muleWagonJob = choice => ({id: 'iron-wrong-wagon', name: 'The Wrong
 
 export const newMule = () => ({opened: null, met: false, nights: [], selfNight: null, watcher: null, watchSitting: null,
   load: 'stack', points: false, choice: null, stopped: false, rescued: 0, freed: false,
-  pell: null, deskSitting: null, books: false, lastReport: null});
+  pell: null, deskSitting: null, books: false, lastReport: null, ...newMuleTwo()});
 export function readableMule(home) {
   const m = home.mule, count = n => Number.isSafeInteger(n) && n >= 0;
   const sitting = n => count(n) && n <= home.raids.sittings;
-  if (!m || Object.keys(m).length !== 16 || ![m.opened, m.watchSitting, m.deskSitting, m.lastReport].every(n => n === null || sitting(n)) ||
+  if (!m || Object.keys(m).length !== (home.version >= 22 ? 28 : 16) || home.version >= 22 && !readableMuleTwo(home) || ![m.opened, m.watchSitting, m.deskSitting, m.lastReport].every(n => n === null || sitting(n)) ||
       !['met', 'points', 'stopped', 'freed', 'books'].every(k => typeof m[k] === 'boolean') ||
       !Array.isArray(m.nights) || m.nights.length > 3 || !m.nights.every(n => count(n) && n > 0) || new Set(m.nights).size !== m.nights.length ||
       !(m.selfNight === null || m.nights.includes(m.selfNight)) ||
