@@ -30,9 +30,18 @@ export const NIGHT_1_SITES = {diner, oven, lamp, home, bridge: place('night-1-br
 const wash = routeFor(HOT_DELIVERY_WAYS.find(w => w.id === 'river-bed').legs,
   {start: LAND.yard, destination: home.position, land: LAND, net: ROAD_NET});
 NIGHT_1_SITES.washTracks = place('night-1-wash-tracks', wash[Math.floor(wash.length / 2) - 1]);
-const bone = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
+const boneRoad = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
   {to: 'south-ford'}, {road: 'mall-boneyard-road', from: 'south-ford', until: 'boneyard'}],
   {start: point(hot.pickup.place), destination: dinerAt, land: LAND, net: ROAD_NET});
+// Every choice leaves Cinder's back gate. Go around the outside of the
+// yard before joining the northbound Mall road; never turn through its wall.
+const gateBeyond = {x: hot.carStart.x + Math.sin(hot.carStart.heading) * 100,
+  z: hot.carStart.z + Math.cos(hot.carStart.heading) * 100, radius: 8};
+const mallStart = ROAD_NET.road('mall-road').points[0];
+const mallLength = Math.hypot(mallStart.x - LAND.yard.x, mallStart.z - LAND.yard.z);
+const mallBeyond = {x: LAND.yard.x + (mallStart.x - LAND.yard.x) / mallLength * 150,
+  z: LAND.yard.z + (mallStart.z - LAND.yard.z) / mallLength * 150, radius: 12};
+const bone = [gateBeyond, mallBeyond, ...boneRoad.slice(2)];
 export const NIGHT_1_WAYS = [
   {id: 'east', name: 'The East Road and the Girder Bridge', points: [...east.points, home.position]},
   {id: 'wash', name: 'The Wash (rough)', points: wash},
@@ -41,7 +50,7 @@ export const NIGHT_1_WAYS = [
 const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene, ...(next ? {then: next} : {})});
 const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p, radius: p.radius, then: next, what});
 const drive = (id, points, next, extra = {}) => ({id, kind: 'night-1-drive', ember: EMBER_RULE,
-  path: points.map((p, i) => place(id + '-' + i, point(p), 35)), destination: home, radius: 12,
+  path: points.map((p, i) => place(id + '-' + i, point(p), p.radius ?? 35)), destination: home, radius: 12,
   braziers: hot.braziers, then: next, what: 'Carry the fire to Tin Town.', ...extra});
 export function night1Job(seed, {dotFriend = false} = {}) {
   const before = sliceLine(east.points, 0, along - 145).slice(1);
@@ -71,7 +80,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Walk the pot to Tin Town. Your car will be towed in at dawn.'),
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)), 'tracks'),
       talk('tracks'), drive('wash-home', wash.slice(Math.floor(wash.length / 2)), 'walk-hearth', {stopAtDestination: true}),
-      drive('boneyard-road', bone.slice(1), 'dot', {stopAtDestination: true}),
+      drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
       reach('dot-oven', oven, 'give-dot', "Carry one lump with the tongs to Dot's oven."),

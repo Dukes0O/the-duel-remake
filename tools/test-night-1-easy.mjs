@@ -10,11 +10,11 @@ function run(route, seed) {
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: 'easy', job: night1Job(seed)}));
-  let carried = null, lastTarget = null, reactAt = 0, elapsed = 0;
+  let carried = null, elapsed = 0, lastDrive, watch, reverse = 0, grace = 0, side = 1;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     if (!step || step.id === 'walk-hearth') return {ok: carried !== false && w.night1.pot.lumps > 0, lumps: w.night1.pot.lumps, elapsed};
-    if (step.id === 'return-yard' || step.id === 'walk-bridge-home') return {ok: false, step: step.id, lumps: w.night1.pot.lumps, elapsed};
+    if (step.id === 'return-yard' || step.id === 'walk-bridge-home') return {ok: false, step: step.id, lumps: w.night1.pot.lumps, elapsed, lastDrive};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
       if (screen?.phase === 'options') {
@@ -23,20 +23,34 @@ function run(route, seed) {
         w.talkAction = {type: 'select', index: options.findIndex(c => c.id === answer)};
       } else w.talkAction = {type: 'advance'};
     } else if (step.kind === 'night-1-drive') {
-      const at = duel.course.groundAt(state.s, state.lateral), speed = Math.abs(state.speedMph) * 1.609344;
+      const at = duel.course.groundAt(state.s, state.lateral), speed = state.speedMph * 1.609344;
       const index = job.stepState.index ?? 0, next = step.path[index] ?? step.path.at(-1);
-      if (next.id !== lastTarget && elapsed >= reactAt) {lastTarget = next.id; reactAt = elapsed + child.seeLateSec;}
-      // The child's delayed reaction and pace come from the same seeded driver as Water Road.
+      // Water Road's race driver follows a known road with current car hands,
+      // at the child's seeded road pace. Unexpected blockages are noticed late.
       const target = next.position, ground = scablandsDriveAt(at.x, at.z);
       const gap = Math.hypot(target.x - at.x, target.z - at.z);
+      lastDrive = {step: step.id, index, x: at.x, z: at.z, speed, gap, target, lumps: w.night1.pot.lumps, heat: w.night1.pot.ember, rate: w.night1.pot.rate, armor: state.armor, feet: state.groundHeight, airborne: state.airborne};
       let kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
         (step.bridge ? .6 : 1));
+      if (next.radius <= 12 && gap < 25) kmh = Math.min(kmh, 14);
+      if (step.bridge && gap < 20) kmh = Math.min(kmh, 18);
       const atLast = index >= step.path.length - 1 && step.stopAtDestination;
       if (atLast && gap < 60) kmh = Math.min(kmh, Math.max(8, (gap - 6) * 1.5));
       const stopping = atLast && gap < 10;
       const turn = wrap(Math.atan2(target.x - at.x, target.z - at.z) - at.heading - (state.headingError || 0));
-      duel.setInput({throttle: !stopping && speed < kmh ? 1 : 0, brake: stopping || speed > kmh + 4 ? 1 : 0,
-        steer: elapsed < reactAt - child.seeLateSec * .5 ? 0 : Math.max(-1, Math.min(1, -turn * 2)), boost: false, interact: false});
+      if (Math.abs(turn) > .65) kmh = Math.min(kmh, 22);
+      if (reverse > 0) reverse -= DT;
+      else if (grace > 0) {grace -= DT; watch = null;}
+      else if (!stopping && gap > 8) {
+        watch ??= {x: at.x, z: at.z, at: elapsed};
+        if (elapsed - watch.at >= 1 + child.seeLateSec) {
+          if (Math.hypot(at.x - watch.x, at.z - watch.z) < 1.2) {reverse = 1.5; grace = 1.5; side *= -1;}
+          watch = null;
+        }
+      }
+      if (reverse > 0) duel.setInput({throttle: 0, brake: 1, steer: side, boost: false, interact: false});
+      else duel.setInput({throttle: !stopping && speed < kmh ? 1 : 0, brake: stopping || speed > kmh + 4 ? 1 : 0,
+        steer: Math.max(-1, Math.min(1, -turn * 2)), boost: false, interact: false});
       carried = true;
     }
     duel.step(DT); elapsed += DT;

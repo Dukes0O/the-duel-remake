@@ -872,7 +872,9 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     rider.speed = 0;
     return;
   }
-  const emberRider = roadRider || furnaceRider || saltRider;
+  const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
+    worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
+  const emberRider = roadRider || furnaceRider || saltRider || night1Rider;
   const ramRider = emberRider || bellowsRider || gasRider;
   const campRider = roadRider && actorDef.scoopAmbush;
   if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
@@ -1031,7 +1033,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   const panTop = saltRider ? Math.min(duel.car.topSpeed,
     arenaFloorSpeed(duel.course.def.scrapdome, duel.car.topSpeed) * SCABLANDS_DRIVE['salt-pan'].top) * MPH_TO_KMH : 0;
   const pursuitSpeed = saltRider ? saltRiderSpeed(panTop, duel.state.cpuDifficulty) :
-    (roadRider || bellowsRider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
+    (roadRider || bellowsRider || night1Rider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
   const pose = worldPose(duel, duel.state), playerSpeed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
   const aim = saltRider ? saltIntercept(rider.position, car,
     {x:Math.sin(pose.heading) * playerSpeed, z:Math.cos(pose.heading) * playerSpeed}, pursuitSpeed) : car;
