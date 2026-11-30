@@ -3632,7 +3632,7 @@ const memory = values => {
 // HOME-GROUND-13B: physical work, each branch, old bytes, and counted Milk Run pay.
 {
   const {newMuleTwo, MILK_SECONDS, MILK_PAY, MILK_AUTO_PAY} = await import('../src/world/open/content/home-mule-two.js');
-  const {MULE_TWO_PLACES: P, muleBoardJob, muleDefendJob, MULE_ON_TIME, muleMilkJob} = await import('../src/world/open/content/home-mule-jobs.js');
+  const {MULE_TWO_PLACES: P, muleBoardJob, muleDefendJob, MULE_ON_TIME, muleMilkJob, muleTwoVisitLines} = await import('../src/world/open/content/home-mule-jobs.js');
   const {MULE_HALT} = await import('../src/world/open/content/home-mule.js');
   const {stepMuleTwo, muleTwoTarget, muleTwoNews, muleTwoMarks, muleHaltBattle} = await import('../src/world/open/home-mule-two-rule.js');
   const {startMuleWork, openMuleTwoSitting, setMilkRunning, advanceMilkRun} = await import('../src/world/open/home-mule-two-work.js');
@@ -3681,6 +3681,10 @@ const memory = values => {
   const promised = {...h, deeds: {west: {word: true}}};
   check(step(promised, {}, foot(P.imre.position), 0, {tap: true}).home.mule.men, 'visiting Imre with his word brings his men');
   check(muleHaltBattle(promised, 7, 0, 2, 'easy').riders.length === 2, 'Yellow Line uses actual raid combat bodies');
+  const opening = step(h, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(opening.lines.some(l => l.speaker === 'pim' && l.words.includes('yellow line')), 'Pim gives the platform rule before the first lot');
+  const paused = step(opening.home, opening.state, {...foot(MULE_HALT.position), homeTalking: true}, 60);
+  check(paused.state.battle.seconds === 0 && paused.state.battle.boilerHealth === 120, 'the opening speech does not give the attackers free time');
   let defence = createJob(muleDefendJob(1));
   r = step(h, {job: defence, kind: 'defend', destination: 5}, foot(MULE_HALT.position), .1);
   const first = r.state.battle.riders.map(a => ({id: a.id, health: 0}));
@@ -3691,6 +3695,7 @@ const memory = values => {
     r = step(r.home, r.state, {...foot(MULE_HALT.position), actors: r.state.battle.riders.map(a => ({id: a.id, health: 0}))}, .1);
   }
   check(r.home.mule.jobs.includes(5) && muleTwoMarks(r.home).includes('iron/yellow-line'), 'all three lots mark the held Halt');
+  check(r.lines.some(l => l.speaker === 'odessa' && l.words.includes('third of this boiler')) && r.lines.every(l => l.words), 'Odessa reports the remaining boiler work without an empty fourth-wave line');
   h = advanceCrew(r.home, 51840).home;
   check(h.mule.boiler.work === 172800 && h.crew.job === null, 'boiler finishes its remaining third without hurrying');
   h = step(h, {}, car(P.boneyard.position), 0, {loadTap: true}).home;
@@ -3711,6 +3716,10 @@ const memory = values => {
   h = r.home;
   check(h.mule.owned === 5 && muleTwoMarks(h).includes('iron/mule-owned'), 'returning home owns the Mule');
   check(r.lines.some(l => l.words.startsWith('Two fifteen.')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
+  const visit = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 1}});
+  const visitLines = muleTwoVisitLines(h, visit);
+  check(['odessa', 'bo', 'mrs-vane'].every(speaker => visitLines.some(l => l.speaker === speaker)) && visitLines.every(l => l.words && !/\byears?\b|\u2014/i.test(l.words)), 'the first later sitting brings the freight, driving and invoice voices');
+  equal(muleTwoVisitLines(visit, visit), [], 'the same supply stage does not repeat the return-visit conversation');
   equal(setMilkRunning(h), h, 'no automatic run before two hand runs');
   for (let manual = 0; manual < 2; manual++) {
     const milk = createJob(muleMilkJob('tin-town')); milk.stepState = {metres: ironLineLength(milk.steps[0].path), speed: 0};

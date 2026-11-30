@@ -34,14 +34,14 @@ export function muleTwoNews(home) {
       'Mrs Vane has closed her remaining kiosks and left each one tidy.', ...(m.letter ? ['Her fourth letter says, "Well. V."'] : [])];
   if (m.lookout < 3600) return [m.lookoutTimber ? `Rook and Wren have worked ${Math.floor(m.lookout / 60)} of sixty real minutes on the bridge lookout.` :
     'Jax needs a timber lookout at the bridge. Bring ten stored timber bundles there. Rook and Wren need one real hour.'];
-  if (!m.jobs.includes(3)) return ['The lookout reports the Mule running. Meet Jax at the bridge to get a look at the coupling.'];
-  if (!m.jobs.includes(4)) return [m.charge.ready ? 'Nell has finished the charge. Meet Jax at the bridge, step out and grapple onto the roof.' :
+  if (!m.jobs.includes(3)) return ['Pim says, "' + muleTwoLine('story.iron.b2.ready') + '" Meet Jax at the bridge to get a look at the coupling.'];
+  if (!m.jobs.includes(4)) return [m.charge.ready ? 'Nell says, "' + muleTwoLine('story.iron.b3.ready') + '" Meet Jax at the bridge, step out and grapple onto the roof.' :
     m.charge.ordered !== null ? 'Nell has twenty kilograms of steel. Her charge will be ready next sitting.' :
       'Take twenty kilograms of steel from Tin Town to the forge on the flatbed. Nell will make the charge for next sitting.'];
   if (!m.boiler.towed) return ['Bring the Longhaul beside the cab at the bridge, then tow her down to the Halt.'];
   if (m.boiler.load === 'stack' || m.boiler.load === 'longhaul') return ['The boiler work has stopped for steel. Bring two tonnes of plate from Tin Town to the Halt with the Longhaul.'];
   if (!m.jobs.includes(5) && m.boiler.work >= 120960) return ["Mr Crisp's people are coming. Hold the Halt yourself, or ask Imre at Deck Town to hold one side if he gave his word."];
-  return [`Odessa has mended ${Math.floor(m.boiler.work / 1728)} percent of the boiler. Two real days finish it, with two builders.`,
+  return [...(m.boiler.work === 172800 && m.wagons.work === 172800 ? ['Odessa says, "' + muleTwoLine('story.iron.b5.ready') + '"'] : []), `Odessa has mended ${Math.floor(m.boiler.work / 1728)} percent of the boiler. Two real days finish it, with two builders.`,
     m.wagons.load === 'boneyard' ? 'Bring two old tanks on flat wagons from the Boneyard with the flatbed. Rook and Wren need two real days at the Halt.' :
       `The wagons are ${Math.floor(m.wagons.work / 1728)} percent finished.`,
     m.boiler.work === 172800 && m.wagons.work === 172800 ? 'Pim has the token. Step into the cab at the Halt and drive her to the Deck Town loop.' : 'No scrap can hurry this work.'];
@@ -141,6 +141,7 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
     if (cargo ? loadTap : tap) {
       used = true;
       if (kind === 'lookout') {
+        if (!m.lookoutTimber) say('jax', 'story.iron.b2.lookout');
         if (!m.lookoutTimber && home.timber >= 10) home = {...set(home, {lookoutTimber: true}), timber: home.timber - 10};
         home = startMuleWork(home, 'lookout', moment);
         if (!home.mule.lookoutTimber) prompt = 'The lookout work has stopped for timber. Bring ten bundles.';
@@ -149,14 +150,14 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
       else if (kind === 'steel' && homeLoadKg(home) + 20 <= 9000) home = set(home, {charge: {...m.charge, load: 'bed'}});
       else if (kind === 'forge') { home = set(home, {charge: {...m.charge, load: 'forge', ordered: home.raids.sittings}}); words('nell', 'Twenty kilograms of steel. I will have it ready when you come back. It is only a small one.'); }
       else if (kind === 'hitch') home = set(home, {boiler: {...m.boiler, load: 'longhaul'}});
-      else if (kind === 'tow') { home = set(home, {boiler: {...m.boiler, load: 'stack', towed: true}}); say('pim', 'story.iron.b4.tow'); words('odessa', 'Two people and two tonnes of plate. Give us two real days. A boiler mended quickly kills people.'); }
+      else if (kind === 'tow') { home = set(home, {boiler: {...m.boiler, load: 'stack', towed: true}}); say('pim', 'story.iron.b4.tow'); say('odessa', 'story.iron.b4.boiler'); }
       else if (kind === 'plate') home = set(home, {boiler: {...m.boiler, load: 'longhaul'}});
       else if (kind === 'unplate') home = set(home, {boiler: {...m.boiler, load: 'site'}});
-      else if (kind === 'tanks' && homeLoadKg(home) + 6000 <= 9000) home = set(home, {wagons: {...m.wagons, load: 'bed'}});
+      else if (kind === 'tanks' && homeLoadKg(home) + 6000 <= 9000) { home = set(home, {wagons: {...m.wagons, load: 'bed'}}); say('auntie-solder', 'story.iron.b5.wagons'); }
       else if (kind === 'untanks') home = set(home, {wagons: {...m.wagons, load: 'site'}});
       else if (['boiler', 'wagons'].includes(kind)) home = startMuleWork(home, kind, moment);
       else if (kind === 'men' && muleMenAllowed(home)) { home = set(home, {men: true}); words('captain-imre', 'Deck Town will hold that side. You gave us water. Nothing to report.'); }
-      else if (kind === 'defend') { begin('defend', muleDefendJob(extra), 5, 'pim'); say('odessa', 'story.iron.5.odessa'); }
+      else if (kind === 'defend') { begin('defend', muleDefendJob(extra), 5, 'pim'); say('odessa', 'story.iron.5.odessa'); say('pim', 'story.iron.5.rule'); }
       else if (kind === 'drive') { begin('drive', MULE_ON_TIME, 6, 'jax'); for (const id of ['aboard', 'token', 'controls']) say('pim', 'story.iron.6.' + id); }
       else if (kind === 'milk') {
         if (home.mule.milk.running) home = setMilkRunning(home, home.mule.milk.driver);
@@ -190,17 +191,18 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
         if (tap && !view.homeTalking) { next.battle = muleHaltBattle(home, seed, wave, waves[wave].count, view.difficulty); next.restart = false; requests.push({type: 'muleRecover'}); }
         else return {home, state: next, events, requests, lines, prompt, used};
       }
-      const fought = stepHomeRaidOut(home, next.battle, view, dt);
+      const fightDt = view.homeTalking ? 0 : dt;
+      const fought = stepHomeRaidOut(home, next.battle, view, fightDt);
       next.battle = fought.raid; events.push(...fought.events);
       requests.push({type: 'solids', id: 'mule-halt-cover', solids: next.battle.defences});
       const tower = hasHomeFolk(home, 'finch') && home.builds.find(b => b.kind === 'tower' && b.stage === 4);
-      if (tower && Math.floor(next.battle.seconds / HOME_CROSSBOW.seconds) > Math.floor((next.battle.seconds - dt) / HOME_CROSSBOW.seconds)) {
+      if (tower && Math.floor(next.battle.seconds / HOME_CROSSBOW.seconds) > Math.floor((next.battle.seconds - fightDt) / HOME_CROSSBOW.seconds)) {
         const reach = tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach;
         const rider = next.battle.riders.find(r => r.health > 0 && far(r.position, MULE_HALT.position) <= reach);
         if (rider) { next.battle = {...next.battle, riders: next.battle.riders.map(r => r === rider ? {...r, health: Math.max(0, r.health - HOME_CROSSBOW.damage)} : r)}; events.push({type: 'homeCue', cue: HOME_CUES.crossbow}); }
       }
       const nearBoiler = next.battle.riders.filter(r => r.health > 0 && far(r.position, MULE_HALT.position) < 7).length;
-      next.battle = {...next.battle, boilerHealth: Math.max(0, next.battle.boilerHealth - nearBoiler * dt * 6)};
+      next.battle = {...next.battle, boilerHealth: Math.max(0, next.battle.boilerHealth - nearBoiler * fightDt * 6)};
       if (next.battle.outcome === 'lost' || next.battle.boilerHealth <= 0) {
         next.restart = true; say('odessa', 'story.iron.5.restart');
         return {home, state: next, events, requests, lines, prompt: 'Press F to start that lot again.', used};
@@ -218,7 +220,9 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
     next.whistling = !!view.controls?.whistle;
     if (next.job.events.some(e => e.type === 'gateBroken')) { home = set(home, {gate: true}); cue('gate'); }
     if (next.kind === 'defend' && (next.job.stepState.wave ?? 0) !== (before.wave ?? 0)) {
-      next.battle = null; say('pim', 'story.iron.5.' + ['rule', 'tuesday', 'crisp'][next.job.stepState.wave ?? 0]);
+      next.battle = null;
+      const wave = next.job.stepState.wave ?? 0;
+      if (wave < 3) say(wave === 2 ? 'mr-crisp' : 'pim', 'story.iron.5.' + ['rule', 'tuesday', 'crisp'][wave]);
     }
     if (next.kind === 'drive' && stepIndex === 1 && next.job.stepIndex === 2) {
       for (const [speaker, ids] of [['jax', ['tanks', 'salt']], ['odessa', ['wet', 'lick']], ['auntie-solder', ['hollis', 'hollis2']]])
@@ -229,15 +233,17 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
       next.kind === 'defend' ? "Keep Mr Crisp's people off the boiler. Your friends will help." : 'W gives throttle. S brakes. Space blows the whistle. Start braking at the white board.';
     if (next.job.done) {
       if (next.kind === 'milk') {
-        home = finishMilkRun(home); say(next.destination === 'deck-town' ? 'imre' : 'auntie-solder', next.destination === 'deck-town' ? 'story.iron.6.imre' : 'story.iron.milk.won');
+        home = finishMilkRun(home); say(next.destination === 'deck-town' ? 'captain-imre' : 'auntie-solder', next.destination === 'deck-town' ? 'story.iron.6.imre' : 'story.iron.milk.won');
         words('pim', 'You stopped her. I have written that down. Bring her back when you want another working.'); cue('platform');
       } else {
         const number = next.destination;
         home = set(home, {jobs: [...home.mule.jobs, number], ...(number === 4 ? {charge: {...home.mule.charge, load: 'used'}} : {}),
           ...(number === 6 ? {owned: home.raids.sittings} : {})});
         say(number === 3 || number === 4 ? 'jax' : 'pim', `story.iron.${number}.won`);
+        if (number === 3) say('nell', 'story.iron.b3.nell');
+        if (number === 5) say('odessa', 'story.iron.5.steam');
         if (number === 4) cue('charge');
-        if (number === 6) { say('jax', 'story.iron.6.jax.' + (view.muleJaxKnown ? 'known' : 'new')); say('odessa', 'story.iron.6.freight'); cue('platform'); }
+        if (number === 6) { say('jax', 'story.iron.6.jax.' + (view.muleJaxKnown ? 'known' : 'new')); cue('platform'); }
       }
       requests.push({type: 'clearWave', key: 'mule-watch/' + next.kind});
       if (next.kind === 'defend') requests.push({type: 'solids', id: 'mule-halt-cover', solids: []});

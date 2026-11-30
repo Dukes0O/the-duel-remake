@@ -1,5 +1,6 @@
 import {openMuleSitting, stepHomeMule, muleNews, muleMarks} from '../home-mule-rule.js';
 import {MULE_HALT, MULE_PLACES, MULE_WORDS, MULE_CUES} from '../content/home-mule.js';
+import {muleTwoVisitLines} from '../content/home-mule-jobs.js';
 import {DEED_CUES, DEED_WORDS} from '../content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, finishDeeds, stepDeeds, deedNews, deedMarks, deedGateSide} from '../home-deeds-rule.js';
 import {HOME_SIDES} from '../content/home-bounds.js';
@@ -295,6 +296,12 @@ export const homePart = {
         lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
       if (view.ironLine) {
         opened = openMuleSitting(opened, world.ledger.night);
+        const visitLines = muleTwoVisitLines(kept, opened);
+        if (visitLines.length) {
+          const id = 'home-ground/mule/return/' + opened.raids.sittings;
+          requests.push({type: 'talk', id, radio: true, speaker: visitLines[0].speaker, threadPriority: true,
+            scene: {id, title: 'The Iron Mule', lines: visitLines, choices: [{id: 'leave', words: 'I will be going.'}]}});
+        }
         if (opened.mule.pell === 'tin-town') requests.push({type: 'marker', place: MULE_PLACES.dam.position});
         if (kept.mule.lastReport !== null && opened.mule.lastReport > kept.mule.lastReport) {
           requests.push(say('mule-left', 'Pim says, "' + MULE_WORDS.left + '"')); events.push(cue(MULE_CUES.whistle));
