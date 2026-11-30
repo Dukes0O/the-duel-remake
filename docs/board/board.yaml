@@ -1027,6 +1027,19 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
+  - id: WALL-TOWN-GROUND
+    title: "Under the wall, slice 1: Ratchet's ground, the quarry town behind the Rats' Nest, its buildings and rooms"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "L"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["rats-nest", "feature-flags"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-TOWN-GROUND.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
