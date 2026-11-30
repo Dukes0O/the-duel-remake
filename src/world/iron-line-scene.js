@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {IRON_LINE, ironLineLength, sampleIronLine} from './iron-line.js';
-import {IRON_SEGMENTS, IRON_BRIDGE, IRON_DAM, IRON_GROUND_PATCHES, MULE_DIMENSIONS, ironGateParts} from './iron-line-layout.js';
-import {createScrapWear} from './scrap-look.js';
+import {IRON_SEGMENTS, IRON_BRIDGE, IRON_DAM, IRON_CREST_PARTS, IRON_PORTAL_PARTS, IRON_GROUND_PATCHES, MULE_DIMENSIONS, ironGateParts} from './iron-line-layout.js';
+import {createScrapWear, scrapNoise} from './scrap-look.js';
 
 export const IRON_ASSETS = Object.freeze({mule: '/assets/models/wasteland/scablands/mule.glb',
   dam: '/assets/models/wasteland/scablands/dam.glb'});
@@ -105,31 +105,175 @@ function terrainPatches(material, backingMaterials, heightAt) {
   return root;
 }
 
-function makeGate(concrete) {
+// The dark rectangle beside the loop is the Salt Road's terminal ribbon, not
+// the rail pad. Its old 12 m triangles follow the coarse land and cut through
+// the newly graded shoulder. Re-lay only this crossing and fade its dead end.
+// Listen for lazy road pieces and restore them when this switched scene leaves.
+function joinLoopRoad(roads, heightAt) {
+  if (!roads || !heightAt) return () => {};
+  const patch = IRON_GROUND_PATCHES.find(p => p.id === 'deck-town-loop');
+  const road = roads.pieces.find(p => p.road.id === 'salt-road')?.road;
+  if (!road) return () => {};
+  const changed = new Map();
+  const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  function prepare(mesh) {
+    if (!mesh.name.startsWith(road.name + ',') || changed.has(mesh)) return;
+    const original = mesh.geometry; original.computeBoundingBox();
+    const box = original.boundingBox;
+    if (box.max.x < patch.x - patch.halfX || box.min.x > patch.x + patch.halfX ||
+      box.max.z < patch.z - patch.halfZ || box.min.z > patch.z + patch.halfZ) return;
+    const positions = [], coordinates = [], source = original.attributes.position, uv = original.attributes.aRoad;
+    const indices = original.index.array;
+    const vertex = (a, b, c, u, v) => {
+      const blend = get => get(a) * (1 - u - v) + get(b) * u + get(c) * v;
+      const x = blend(i => source.getX(i)), z = blend(i => source.getZ(i)), oldY = blend(i => source.getY(i));
+      const edge = Math.max(Math.abs(x - patch.x) - patch.halfX + 24, Math.abs(z - patch.z) - patch.halfZ + 24);
+      const weight = 1 - smooth(edge / 24);
+      positions.push(x, oldY + (heightAt(x, z) + .065 - oldY) * weight, z);
+      coordinates.push(blend(i => uv.getX(i)), blend(i => uv.getY(i)));
+    };
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.slice(i, i + 3);
+      const xs = [a, b, c].map(k => source.getX(k)), zs = [a, b, c].map(k => source.getZ(k));
+      const touches = Math.max(...xs) > patch.x - patch.halfX && Math.min(...xs) < patch.x + patch.halfX &&
+        Math.max(...zs) > patch.z - patch.halfZ && Math.min(...zs) < patch.z + patch.halfZ;
+      const steps = touches ? 8 : 1;
+      for (let row = 0; row < steps; row++) for (let column = 0; column < steps - row; column++) {
+        vertex(a, b, c, row / steps, column / steps);
+        vertex(a, b, c, (row + 1) / steps, column / steps);
+        vertex(a, b, c, row / steps, (column + 1) / steps);
+        if (column + row + 1 < steps) {
+          vertex(a, b, c, (row + 1) / steps, column / steps);
+          vertex(a, b, c, (row + 1) / steps, (column + 1) / steps);
+          vertex(a, b, c, row / steps, (column + 1) / steps);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('aRoad', new THREE.Float32BufferAttribute(coordinates, 2));
+    geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+    const before = mesh.material, material = before.clone();
+    material.onBeforeCompile = (shader, renderer) => {
+      before.onBeforeCompile.call(before, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `
+        float loopBlend=1.-smoothstep(130.,185.,length(vRoadPos.xz-vec2(${patch.x.toFixed(5)},${patch.z.toFixed(5)})));
+        float loopEdge=1.-smoothstep(.55,1.15,abs(vRoad.x)+rWide.g*.12);
+        float loopEnd=smoothstep(0.,32.,${road.length.toFixed(5)}-vRoad.y);
+        diffuseColor.a*=mix(1.,loopEdge*loopEnd,loopBlend);
+        #include <alphatest_fragment>`);
+    };
+    material.customProgramCacheKey = () => before.customProgramCacheKey() + '-iron-loop-join';
+    changed.set(mesh, {geometry: original, material: before}); mesh.geometry = geometry; mesh.material = material;
+  }
+  function restore(mesh) {
+    const before = changed.get(mesh); if (!before) return;
+    mesh.geometry.dispose(); mesh.material.dispose();
+    mesh.geometry = before.geometry; mesh.material = before.material; changed.delete(mesh);
+  }
+  const added = event => prepare(event.child), removed = event => restore(event.child);
+  roads.group.children.forEach(prepare);
+  roads.group.addEventListener('childadded', added); roads.group.addEventListener('childremoved', removed);
+  return () => {
+    roads.group.removeEventListener('childadded', added); roads.group.removeEventListener('childremoved', removed);
+    for (const mesh of changed.keys()) restore(mesh);
+  };
+}
+
+// The lake camera sees the upstream shell, not the photographed downstream
+// face. Give that shell metre-sized pours and crest runoff without
+// projecting the downstream doors onto its back.
+function lakeConcrete({map = null, portal = false} = {}) {
+  const material = new THREE.MeshStandardMaterial({color: map ? (portal ? 0xb4b1a8 : 0xd2cfc4) : 0xb4afa0, map, roughness: .97, side: THREE.DoubleSide});
+  material.onBeforeCompile = shader => {
+    shader.uniforms.ironNoise = {value: scrapNoise()};
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ironPosition;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        ironPosition=(modelMatrix*vec4(transformed,1.0)).xyz-vec3(${IRON_DAM.x.toFixed(5)},${IRON_DAM.y},${IRON_DAM.z.toFixed(5)});`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>',
+      '#include <common>\nuniform sampler2D ironNoise;\nvarying vec3 ironPosition;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 p=ironPosition.xy;
+        float grain=texture2D(ironNoise,p*.42).g;
+        float cloud=texture2D(ironNoise,p*.027).r;
+        vec2 pour=floor((p+vec2(75.,0.))/vec2(11.,3.8));
+        float tone=fract(sin(dot(pour,vec2(12.9898,78.233)))*43758.5453);
+        vec2 joint=abs(fract((p+vec2(75.,0.))/vec2(11.,3.8))-.5);
+        float seam=max(smoothstep(.488,.499,joint.x),smoothstep(.477,.499,joint.y));
+        float run=texture2D(ironNoise,vec2(p.x*.063+cloud*.035,p.y*.014)).b;
+        float fineRun=texture2D(ironNoise,vec2(p.x*.217,p.y*.023)).b;
+        float wet=smoothstep(.44,.73,run*.7+fineRun*.3+grain*.055)*(.12+.88*smoothstep(9.,53.,p.y));
+        float waterline=exp(-abs(p.y-35.+cloud*1.4)*1.3);
+        float crack=1.-smoothstep(.025,.10,abs(mod(p.x+sin(p.y*.65)*.24+sin(p.y*2.1)*.07+12.,27.)-13.5));
+        float overflow=(1.-smoothstep(4.5,8.5,abs(p.x-33.+(cloud-.5)*2.)))
+          *smoothstep(2.,12.,p.y)*(1.-smoothstep(47.5,49.,p.y));
+        wet=max(wet,overflow*(1.15+grain*.3));
+        float repair=step(.78,tone)*smoothstep(.42,.58,cloud+grain*.12);
+        diffuseColor.rgb*=.72+grain*.35+cloud*.25+tone*.14;
+        ${map ? 'diffuseColor.rgb*=1.-wet*.48-waterline*.12;' :
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.085,.068),wet*.48+waterline*.12);'}
+        diffuseColor.rgb*=1.-seam*.22-crack*.3;
+        ${map ? 'diffuseColor.rgb*=1.-repair*.23;' :
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.32,.27),repair*.23);'}`);
+  };
+  material.customProgramCacheKey = () => `iron-lake-concrete-3-${map ? 'photo' : 'plain'}`;
+  return material;
+}
+
+function makeGate(plate) {
   const root = new THREE.Group(); root.name = 'Iron Line rail gate';
   root.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); root.rotation.y = IRON_DAM.gateHeading;
-  const wear = createScrapWear({paint: .2});
-  const steel = wear.apply(new THREE.MeshStandardMaterial({color: 0x57534b, metalness: .18, roughness: .88}));
+  const wear = createScrapWear({paint: .4, dustTop: .7});
+  const steel = wear.apply(plate.clone());
+  steel.color.setHex(0x888780); steel.metalness = .2; steel.roughness = .73;
+  const iron = wear.apply(new THREE.MeshStandardMaterial({color: 0x414747, metalness: .2, roughness: .76}));
   const states = [false, true].map(broken => {
     const group = new THREE.Group(); group.name = broken ? 'Rail gate broken' : 'Rail gate whole';
     for (const part of ironGateParts(broken)) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), part.material === 'steel' ? steel : concrete);
-      mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z); mesh.rotation.y = part.heading;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), part.leaf ? steel : iron);
+      mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
+      mesh.rotation.order = 'YXZ'; mesh.rotation.y = part.heading;
       mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
-      if (part.material !== 'steel') continue;
+      if (!part.leaf) {
+        // Recess the web between broad flanges: a steel portal, not square
+        // concrete posts. Everything stays inside the layout's solid bounds.
+        const header = part.id === 'rail-gate-header';
+        mesh.geometry.dispose();
+        mesh.geometry = new THREE.BoxGeometry(header ? part.width : .18,
+          header ? .18 : part.height, part.depth);
+        for (const side of [-1, 1]) {
+          const flange = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, .09), iron);
+          flange.position.z = side * (part.depth / 2 - .045); mesh.add(flange);
+          const count = header ? 10 : 7;
+          for (let i = 0; i < count; i++) {
+            const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .045, 6), steel);
+            bolt.rotation.x = Math.PI / 2;
+            bolt.position.set(header ? (i / (count - 1) - .5) * (part.width - .3) : 0,
+              header ? 0 : (i / (count - 1) - .5) * (part.height - .3), side * (part.depth / 2 - .02));
+            mesh.add(bolt);
+          }
+        }
+        continue;
+      }
+      // Both poses carry the very same plate, ribs and bolts. Only the rigid
+      // pose changes; the shared layout gives collision its rotated bounds.
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.BoxGeometry(3, 5.1, .3);
+      if (part.fallen) mesh.rotation.x = -Math.PI / 2;
       // Riveted rails on both faces give the plate its thickness and fabrication.
       for (const sign of [-1, 1]) for (const band of [-.32, .32]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(part.width * .94, broken ? .11 : .16, broken ? .16 : .11), steel);
-        rib.position.set(0, broken ? part.height / 2 + .055 : band * part.height,
-          broken ? band * part.depth : sign * (part.depth / 2 + .055));
-        if (broken && sign === -1) continue;
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(2.94, .16, .11), iron);
+        rib.position.set(0, band * 5.1, sign * .205);
         mesh.add(rib);
+      }
+      for (const face of [-1, 1]) for (const sign of [-1, 1]) {
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(.13, 4.8, .1), iron);
+        brace.rotation.z = sign * .48; brace.position.z = face * .2; mesh.add(brace);
       }
       for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
         const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .035, 6), steel);
-        if (!broken) bolt.rotation.x = Math.PI / 2;
-        bolt.position.set(side * (part.width / 2 - .18), broken ? part.height / 2 + .03 : (i - 1.5) * 1.35,
-          broken ? (i - 1.5) * 1.35 : part.depth / 2 + .025);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(side * 1.32, (i - 1.5) * 1.35, .175);
         mesh.add(bolt);
       }
     }
@@ -142,7 +286,7 @@ function makeGate(concrete) {
 export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAsync(path), heightAt,
   groundMaterial, backingMaterials = []} = {}) {
   const group = new THREE.Group(); group.name = 'The Iron Line';
-  let retired = false, elapsed = 0, gate, train, ground;
+  let retired = false, elapsed = 0, gate, train, ground, restoreRoads;
   const sources = [], cars = [];
   const ready = Promise.all(Object.values(IRON_ASSETS).map(loadAsset)).then(([mule, dam]) => {
     sources.push(mule.scene, dam.scene);
@@ -153,8 +297,43 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
     damModel.traverse(node => { if (/spillway-wreck/.test(node.name)) hidden.push(node); });
     for (const node of hidden) node.removeFromParent();
     damModel.name = 'Dry Dam'; damModel.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); group.add(damModel);
-    const concrete = named(dam.scene, 'dam-filling-shed-side--1').material;
-    gate = makeGate(concrete); gate.setBroken(false); group.add(gate.root);
+    let plate, concrete;
+    dam.scene.traverse(node => {
+      if (node.material?.name === 'Dam / old plated steel') plate = node.material;
+      if (node.material?.name === 'Dam / cracked aggregate concrete') concrete = node.material;
+    });
+    if (!plate || !concrete) throw Error('Iron Line dam steel or concrete material is missing.');
+    const upstream = lakeConcrete(), crestSteel = plate.clone();
+    const pierConcrete = lakeConcrete({map: concrete.map}), portalConcrete = lakeConcrete({map: concrete.map, portal: true});
+    crestSteel.color.setHex(0x777975); crestSteel.metalness = .2; crestSteel.roughness = .78;
+    damModel.traverse(node => {
+      if (!node.isMesh) return;
+      if (node.material?.name !== 'Dam / cracked aggregate concrete') return;
+      if (/^(damface|dam-buttress-shell-\d+)$/.test(node.parent?.name ?? '')) node.material = upstream;
+      if (node.name.startsWith('dam-buttress-lake-')) node.material = pierConcrete;
+    });
+    for (const part of IRON_CREST_PARTS) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(part.width, part.height, part.depth), crestSteel);
+      mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
+      mesh.castShadow = true; mesh.receiveShadow = true; damModel.add(mesh);
+    }
+    const portal = new THREE.Group(); portal.name = 'Dam foot rail portal';
+    portal.position.set(IRON_DAM.x, IRON_DAM.y, IRON_DAM.z); portal.rotation.y = IRON_DAM.gateHeading;
+    for (const part of IRON_PORTAL_PARTS) {
+      const geometry = new THREE.BoxGeometry(part.width, part.height, part.depth);
+      // Tile the existing aggregate photograph in metres on every face, rather
+      // than stretching one square photo over a whole concrete pour.
+      const positions = geometry.attributes.position, normals = geometry.attributes.normal, uv = geometry.attributes.uv;
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i) + part.x, y = positions.getY(i) + part.y + part.height / 2, z = positions.getZ(i) + part.z;
+        uv.setXY(i, (Math.abs(normals.getX(i)) > .5 ? z : x) / 4, (Math.abs(normals.getY(i)) > .5 ? z : y) / 4);
+      }
+      const mesh = new THREE.Mesh(geometry, portalConcrete);
+      mesh.name = part.id; mesh.position.set(part.x, part.y + part.height / 2, part.z);
+      mesh.castShadow = true; mesh.receiveShadow = true; portal.add(mesh);
+    }
+    group.add(portal);
+    gate = makeGate(plate); gate.setBroken(false); group.add(gate.root);
     group.add(railTiles(mule.scene));
     const bridge = piece(mule.scene, 'mule-bridge-span', -30, 16);
     bridge.name = 'Iron Line bridge'; bridge.position.set(IRON_BRIDGE.x, IRON_BRIDGE.y, IRON_BRIDGE.z);
@@ -168,6 +347,7 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
       const model = piece(mule.scene, name, -behind); train.add(model); cars.push({model, behind});
     }
     if (groundMaterial && heightAt) { ground = terrainPatches(groundMaterial, backingMaterials, heightAt); group.add(ground); }
+    restoreRoads = joinLoopRoad(group.parent?.userData.roads, heightAt);
     group.userData.ready = true;
     return true;
   }).catch(error => { group.userData.error = String(error?.message ?? error); throw error; });
@@ -189,7 +369,7 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
   }
 
   function dispose() {
-    retired = true; ground?.userData.restore();
+    retired = true; ground?.userData.restore(); restoreRoads?.();
     const geometries = new Set(), materials = new Set(), textures = new Set();
     for (const root of [group, ...sources]) root.traverse(node => {
       if (node.geometry) geometries.add(node.geometry);

@@ -7,6 +7,21 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+IRON-LINE-LOOK-3, 29 November: remove a freestanding shell when the entrance belongs in a larger mass;
+changing its colour leaves the shed silhouette. Join the portal's pours to the dam, and use the same dimensions
+for drawing and solids. Check both broken gate leaves before placing new cheeks. Split a notched wall into bays
+before extracting its collision boxes, or a whole-wall box fills the notch. After splitting, inspect the imported
+mesh parents: multi-material glTF parts get their own groups, so an old name filter can miss the new runoff face.
+A shaded grey material can turn chalk-white in sun. Reuse its aggregate photo for the sunlit pours; apply repairs
+as relative darkening there, because a fixed repair colour becomes a pale rectangle over a dark photograph.
+
+IRON-LINE-LOOK-2, 29 November: check which side of a model the game camera sees before changing its art.
+The Dry Dam's downstream face wears the approved photo; the lake-bed camera sees its tiled upstream shell.
+Keep the front's projection and give the back its own pours and crest runoff. Check the terrain against the
+spillway and the real crown height: buried fittings cannot be rescued by a brighter material. A distant
+ground mesh also needs enough samples to show a rail shoulder's smooth height blend. Wait for the lighting
+blend at each day/dusk change; one simulated second did not settle the first round's sky.
+
 MULE-SCENE, 29 November: apply a building's raised pad after nearby rail or road grading. A rail shoulder cut the Dry Dam gatehouse's support by 14.6 m. Check the final ground at the model pad's centre and corners, as well as along the rails.
 
 Six rounds per card is a guide, not a stop (Kyle, 16 November 2026), counted per building or

@@ -1,3 +1,6 @@
+import {DEED_CUES, DEED_PRICE} from '../src/world/open/content/home-deeds.js';
+import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed, oldDeedStone,
+  stepDeeds, deedSlot, deedCabinet, deedMarks, deedToll, deedNews} from '../src/world/open/home-deeds-rule.js';
 // HOME-GROUND-1: the player's own ground, without graphics (docs/board/cards/HOME-GROUND-1.md). Placing, refusing,
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
@@ -91,7 +94,7 @@ import {startWorkVehicle} from '../src/town/work-vehicles.js';
 import {cleanupWorldJobLoan} from '../src/arena/modes/world-job.js';
 import {buildHasLoad} from '../src/world/open/home-rule.js';
 
-import {HOME_FOLK, HOME_MARANS, homeFolkOffer} from '../src/world/open/content/home-folk.js';
+import {HOME_FOLK, HOME_MARANS, homeFolkOffer, hasHomeFolk} from '../src/world/open/content/home-folk.js';
 import {inviteHomeFolk, arriveHomeFolk, homeFolkRows, slackSawEggs, homeFolkTalk, homeFolkWork} from '../src/world/open/home-folk-rule.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {validateTalkScene} from '../src/story/talk.js';
@@ -2040,7 +2043,7 @@ const memory = values => {
   check(!homeFolkOffer({...haven, ledger: {...haven.ledger, marks: ['runaway/hidden', 'runaway/sent-alone']}}, 'slack'),
     'an uncertain road alone does not bring Slack');
   const bare = {...newHome('People', 1000), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}], builds: [hut]};
-  for (const row of HOME_FOLK) {
+  for (const row of HOME_FOLK.filter(row => row.ends.length)) {
     const world = goodWorld(row);
     check(homeFolkOffer(world, row.id), row.name + ' has an existing good ending');
     check(!homeFolkOffer(baseWorld, row.id), row.name + ' cannot come from no story');
@@ -3338,4 +3341,292 @@ const memory = values => {
   equal(JSON.stringify(larger), snapshot, 'the renderer changes no saved state'); view.dispose();
 }
 
+
+// HOME-GROUND-12: four physical deeds, two-sitting bids, earlier choices and verified older saves.
+{
+  const seed = 71, world = newWorld({seed, night: 4});
+  const base = {...newHome('The Deeds', 1000), scrap: 500, raids: {...newHome().raids, sittings: 4},
+    filter: {...newFilter(), invited: 1, reason: 'bottle', plan: true, bags: 4, source: 'shore', sandReady: 1000,
+      pipe: 6, pipeDone: 1000, salt: true, crank: true, skin: 1000, scraped: 1000, clean: 3, letter: 4}};
+  const sitting = h => openDeedSitting(openHomeSitting(h, seed), seed);
+  const enabled = h => sitting(h);
+  const foot = p => ({homeGround: true, onFoot: true, fighter: {position: p}, people: []});
+  const walk = (h, side) => {
+    h = stepDeeds(h, foot(deedSlot(h, side)), true).home;
+    for (const p of h.deeds[side].stones) h = stepDeeds(h, foot(p), true).home;
+    return h;
+  };
+  check(readableHome(base), 'the deed fixture is a readable home');
+  equal(openDeedSitting(base, seed), base, 'deeds wait for the sitting after the second letter');
+  equal(sitting({...base, filter: {...base.filter, letter: null}}).deeds, null, 'clean water alone does not open deeds');
+  let h = enabled(base);
+  equal(h.deeds.opened, 5, 'the Tollkeeper arrives next sitting');
+  equal(h.deeds.north.holder, 'neighbour', 'Auntie Solder has already given her word by drawing the Filter House');
+  check(h.deeds.north.word && !h.deeds.north.walked, 'her word still needs the bounds walked');
+  equal(h.deeds.east.bid, {sitting: 5, price: DEED_PRICE}, 'one unsettled side receives the first bid');
+  equal(h.deeds.west.bid, null, 'two bids cannot run together');
+  equal(h.deeds, enabled(base).deeds, 'ground seed and inputs repeat every stone and bid');
+  const earlier = enabled({...base, filter: {...base.filter, favour: true}});
+  check(earlier.deeds.west.word, 'the earlier Deck Town favour gives its word');
+  const growers = {...base, builds: [{kind: 'hut', i: 4, j: 4, turn: 0, stage: 4}],
+    folk: [{id: 'growers', hut: {i: 4, j: 4}, arrived: true}]};
+  check(enabled(growers).deeds.south.word, 'resident growers give the Glasshouse word');
+  const before = JSON.stringify(h);
+  const bought = buyHomeDeed(h, 'east');
+  equal(bought.scrap, h.scrap - DEED_PRICE, 'open waste costs her price even after she bids');
+  equal(buyHomeDeed(bought, 'east'), bought, 'a bought deed cannot charge twice');
+  const neighbourBid = {...h, deeds: {...h.deeds, east: {...h.deeds.east, bid: null},
+    south: {...h.deeds.south, bid: {sitting: h.raids.sittings, price: DEED_PRICE}}}};
+  equal(buyHomeDeed(neighbourBid, 'south').scrap, h.scrap - DEED_PRICE - 1, 'a neighbour deed requires one scrap more than her bid');
+  equal(buyHomeDeed({...neighbourBid, scrap: DEED_PRICE}, 'south').scrap, DEED_PRICE, 'her own price cannot outbid a neighbour deed');
+  equal(JSON.stringify(h), before, 'buying never mutates its source record');
+  const noBid = {...h, deeds: {...h.deeds, east: {...h.deeds.east, bid: null}}};
+  equal(buyHomeDeed(noBid, 'east').scrap, h.scrap - DEED_PRICE, 'open waste can be bought before her bid');
+  equal(findDeedStone(bought, 'east', 0), bought, 'the deed must be read before stones count');
+  let walked = walk(bought, 'east');
+  check(walked.deeds.east.walked && readableHome(walked), 'F at all three stones walks and saves the bounds');
+  check(deedMarks(walked).includes('deeds/walked/east') && deedMarks(walked).includes('deeds/east/player'), 'ledger marks name the holder and walked bounds');
+  let growable = {...walked, builds: [{kind: 'tank', i: 2, j: 2, turn: 0, stage: 4, litres: 200, filled: 1000}]};
+  growable = build(growable, {kind: 'gate', axis: 'x', i: 8, j: 0});
+  for (let i = 0; i < 20; i++) for (const j of [0, 20]) growable = build(growable, {kind: 'panel', axis: 'x', i, j});
+  for (let j = 0; j < 20; j++) for (const i of [0, 20]) growable = build(growable, {kind: 'panel', axis: 'z', i, j});
+  equal(growRefusal(growable, 'east'), null, 'walking the stones actually opens the existing growing-strip rule');
+  check(startGrowth(growable, 'east', seed).growth.job?.side === 'east', 'a walked deed starts its real growing strip');
+  const carRead = stepDeeds(bought, {homeGround: true, onFoot: false, carPosition: deedSlot(bought, 'east')}, true).home;
+  const carStone = stepDeeds(carRead, {homeGround: true, onFoot: false, carPosition: carRead.deeds.east.stones[0]}, true);
+  check(carStone.home.deeds.east.stones[0].found, 'bounds can be walked in a stopped vehicle');
+  equal(stepDeeds(carRead, {homeGround: true, onFoot: false, speedKmh: 10, carPosition: carRead.deeds.east.stones[0]}, true).home, carRead, 'a moving car does not act on stones');
+  const penultimate = sitting(h), lost = sitting(penultimate);
+  equal(penultimate.deeds.east.holder, null, 'the full next sitting is available to answer');
+  equal(lost.deeds.east.holder, 'vane', 'the bid expires at start plus two sittings');
+  equal(lost.deeds.south.bid.sitting, 7, 'the next bid starts only after the first settles');
+  check(growRefusal(lost, 'east').includes('Mrs Vane'), 'a lost side closes growth');
+  check(growRefusal(bought, 'east').includes('three deed stones'), 'a bought but unwalked side still waits');
+  for (const side of ['north', 'east', 'south', 'west']) {
+    const gate = ['north', 'south'].includes(side) ? {kind: 'gate', axis: 'x', i: 8, j: side === 'north' ? 0 : 20} :
+      {kind: 'gate', axis: 'z', i: side === 'west' ? 0 : 20, j: 8};
+    const toll = {...lost, pieces: [gate], deeds: {...lost.deeds, [side]: {...lost.deeds[side], holder: 'vane', word: false}}};
+    equal(deedToll(toll), 1, 'the toll follows the actual gate on ' + side);
+    equal(homeOrderPay(toll, {pays: 8}, world), 7, 'each order loses one scrap on the gate side');
+    equal(homeOrderPay(toll, {pays: 1}, world), 0, 'the toll cannot make an order pay negative');
+  }
+  for (const [side, opposite] of [['north', 'south'], ['west', 'east']]) {
+    const gate = side === 'north' ? {kind: 'gate', axis: 'x', i: 8, j: -3} : {kind: 'gate', axis: 'z', i: -3, j: 8};
+    const moving = {...h, pieces: [gate], growth: {done: 0, job: {side}},
+      deeds: {...h.deeds, [opposite]: {...h.deeds[opposite], holder: 'vane', word: false}}};
+    equal(deedToll(moving), 0, 'moving a ' + side + ' gate onto an unfinished strip never charges the opposite side toll');
+    const vaneSide = {...moving, deeds: {...moving.deeds, [side]: {...moving.deeds[side], holder: 'vane', word: false}}};
+    equal(deedToll(vaneSide), 1, 'the moved ' + side + ' gate still uses its own deed');
+  }
+  const order = {...lost, pieces: [{kind: 'gate', axis: 'z', i: 20, j: 8}], eggs: 2,
+    orders: [{from: 'dot', wants: 'eggs', count: 2, pays: 8, word: false},
+      {from: 'marigold', wants: 'scrap', count: 1, pays: 2, word: false},
+      {from: 'mr-penny', wants: 'scrap', count: 1, pays: 2, word: false}]};
+  equal(fillHomeOrder(order, 0, 1001, world).scrap, order.scrap + 7, 'filling the order actually banks its toll-reduced pay');
+  let water = {...h, builds: [{kind: 'tank', i: 2, j: 2, turn: 0, stage: 4, litres: 200, filled: 1000}]};
+  const tankAt = buildInLand(water.builds[0]);
+  for (let n = 0; n < 10; n++) water = stepDeeds(water, foot(tankAt), true).home;
+  equal(water.filter.cans, 10, 'ten physical fills save ten cans');
+  equal(water.builds[0].litres, 0, 'the cans spend exactly two hundred litres');
+  const imre = {id: 'captain-imre', position: LAND.at('ships-in-sand', 180, -222)};
+  water = stepDeeds(water, {...foot(imre.position), people: [imre]}, true).home;
+  check(water.deeds.west.word && water.filter.cans === 0 && water.filter.favour, 'delivering the cans earns and saves Imre\'s word');
+  const marigold = {id: 'marigold', position: LAND.at('tin-town', -200, 1900)};
+  for (const [store, id] of [['vegetables', 'beans'], ['foods', 'superSpinach']]) {
+    const food = {...h, [store]: {...h[store], [id]: 6}};
+    const given = stepDeeds(food, {...foot(marigold.position), people: [marigold]}, true).home;
+    check(given.deeds.south.word && given[store][id] === 0, 'one crate of ' + id + ' earns Marigold\'s word');
+    equal(stepDeeds(given, {...foot(marigold.position), people: [marigold]}, true).home, given, 'the gift is charged only once');
+  }
+  const urgent = sitting(lost); // South's bid is still live.
+  const rescued = earnDeedWords(urgent, ['deeds/word/glasshouse']);
+  check(sitting(rescued).deeds.south.word, 'a word earned during the bid prevents its sale');
+  let bad = enabled({...base, vane: {...newVane(), note: {tank: 0, posted: 2},
+    kiosk: {x: 5920, z: 92, yaw: 0, side: 'north'}, torn: 3, land: {side: 'north', raid: 0}}});
+  bad = walk(bad, 'north');
+  check(!bad.deeds.north.walked && bad.deeds.north.bad, 'the new painted stone does not validate her deed');
+  const oldAt = oldDeedStone(bad, 'north'), newAt = bad.deeds.north.stones[2];
+  equal(Math.hypot(oldAt.x - newAt.x, oldAt.z - newAt.z), 6, 'the original stone lies six metres further out');
+  const voided = stepDeeds(bad, {...foot(oldAt), crispMet: true}, true);
+  check(voided.lines.some(line => line.includes('I only measure')), 'Mr Crisp apologises if he was met');
+  bad = voided.home;
+  check(bad.deeds.north.voided && bad.deeds.north.word && bad.deeds.north.walked && bad.vane.land === null, 'the original stone voids her deed and returns the neighbour\'s side');
+  check(deedMarks(bad).includes('vane/deed-voided') && readableHome(bad), 'the voided deed saves and reaches the ledger');
+  equal(openVaneSitting(sitting(bad)).vane.land, null, 'the earlier kiosk rule never restores a voided land claim');
+  equal(voidHomeDeed(bad, 'north'), bad, 'the same stone cannot void twice');
+  const finished = sitting(sitting(sitting(sitting(sitting(sitting(h))))));
+  check(finished.deeds.letter !== null && deedNews(finished).some(line => line.includes('You do make it difficult')), 'settling all sides brings the third letter');
+  equal(sitting(finished).deeds.letter, finished.deeds.letter, 'the third letter is posted only once');
+  for (const record of [h, bought, walked, lost, water, bad, finished]) {
+    check(readableHome(record), 'each branch is a readable save');
+    equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: record}}}).home, record, 'every branch reloads unchanged');
+    for (const side of ['north', 'east', 'south', 'west']) for (const p of record.deeds[side].stones)
+      check(outsideBy(p.x, p.z, record) <= 60, 'all stones lie within sixty metres of the fence');
+  }
+  const old = {...base, version: 19}; delete old.deeds;
+  const bytes = JSON.stringify(old), upgrade = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgrade), 'version 19 and 20 both remain readable');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgrade[key], value, 'deeds preserve old ' + key);
+  equal(JSON.stringify(old), bytes, 'migration leaves the old bytes intact');
+  equal(upgrade.deeds, null, 'old ground gains no deeds before the chapter opens');
+  const profile = {...activePlayer(loadPlayers(memory(fixture))).profile, story: {version: 1, open: {...world.open, home: old}}};
+  const store = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const captured = captureCareer(store), backups = new Map();
+  check(needsCareerMigration(store), 'version 19 requires the existing verified backup');
+  await assert.rejects(backupBeforeMigration(store, {save: async () => {}, load: async () => null}));
+  equal(captureCareer(store), captured, 'failed backup preserves every original byte');
+  const backup = await backupBeforeMigration(store, {save: async value => backups.set(value.id, value), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, captured, 'verified backup retains every version 19 byte');
+  const off = openLand({...world, open: {...world.open, home: old}});
+  equal(homeOf(stepOpenLand(off, viewOf(null, {}, {homeGround: false}), 0, parts).open), old, 'switch off leaves old saves untouched');
+  for (const mutate of [d => d.east.stones.pop(), d => d.east.stones[0].found = 'yes', d => d.east.bid.price = -1,
+    d => d.east.walked = true, d => d.east.holder = 'someone', d => d.opened = 0]) {
+    const damaged = structuredClone(h); mutate(damaged.deeds); check(!readableHome(damaged), 'damaged deeds refuse cleanly');
+  }
+  let outing = openLand({...world, open: {...world.open, home: base}});
+  const at = deedSlot(h, 'north');
+  outing = stepOpenLand(outing, viewOf(at), 0, [peoplePart, homePart]).open;
+  outing = stepOpenLand(outing, viewOf(at), 0, [peoplePart, homePart]).open;
+  check(outing.parts.people.cast.some(p => p.id === 'the-tollkeeper'), 'the Tollkeeper joins the existing people routines');
+  const read = stepOpenLand(outing, viewOf(at, {}, {interact: true}), .01, [peoplePart, homePart]);
+  const talk = read.requests.filter(r => r.type === 'talk');
+  equal(talk.length, 1, 'F reads the cabinet without an ordinary greeting taking the press');
+  validateTalkScene(talk[0].scene);
+  check(talk[0].scene.lines.some(line => line.words.includes('leaning post')), 'the complete hints can be read through the existing talk pages');
+  check(read.open.world.ledger.marks.includes('deeds/north/neighbour'), 'real part persists holder marks');
+  const draw = createHomeGroundView({}), snapshot = JSON.stringify(bad);
+  draw.update({open: {world: {open: {home: bad}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}}, people: {cast: []}}}}, null, 0, () => 0);
+  check(draw.group.getObjectByName('tollkeeper-filing-cabinet').visible, 'the cabinet and its hand truck are drawn');
+  equal(JSON.stringify(bad), snapshot, 'drawing never finds or moves a stone'); draw.dispose();
+}
+
+// HOME-GROUND-13: each physical choice keeps earlier progress and reaches its consequence.
+{
+  const {openMuleSitting, stepHomeMule, startMulePoints, muleNight, muleMarks, muleExtraGuards, muleNews} = await import('../src/world/open/home-mule-rule.js');
+  const {MULE_HALT, MULE_PLACES: P, MULE_SWITCHES, MULE_WORDS} = await import('../src/world/open/content/home-mule.js');
+  const {deedOutbidPrice} = await import('../src/world/open/home-deeds-rule.js');
+  const {mulePeopleRows, muleGreeting} = await import('../src/world/open/home-mule-rule.js');
+  const {availableCrew} = await import('../src/crew.js');
+  const {settleOpenWorld} = await import('../src/world/open/open-save.js');
+  const hut = {kind: 'hut', i: 6, j: 8, turn: 0, stage: 4}, spare = {...hut, i: 10};
+  let base = {...newHome('Tuesday', 1000), builds: [hut, spare], scrap: 500,
+    folk: [{id: 'slack', hut: {i: 6, j: 8}, arrived: true}], raids: {...newHome().raids, sittings: 4}};
+  base.filter = {...base.filter, invited: 1, reason: 'bottle', plan: true, source: 'shore', bags: 4, sandReady: 100,
+    pipe: 6, pipeDone: 100, salt: true, crank: true, skin: 100, clean: 4};
+  check(readableHome(base), 'Mule fixture is a readable home');
+  equal(openMuleSitting({...base, filter: {...base.filter, clean: null}}, 3).mule.opened, null, 'brown water does not open the Mule');
+  base = openMuleSitting(base, 3);
+  equal(base.mule.opened, 4, 'clean water opens the Mule beside The Deeds');
+  const foot = (p, more = {}) => ({homeGround: true, ironLine: true, onFoot: true, fighter: {position: p},
+    carPosition: MULE_HALT.position, speedKmh: 0, partOfDay: 'day', ...more});
+  const car = (p, more = {}) => foot(p, {onFoot: false, carPosition: p, homeVehicle: 'flatbed', ...more});
+  const seed = 7, night = [3,4,5,6,7].find(n => muleNight(seed, n));
+  const step = (h, state, view, dt = 0, more = {}) => stepHomeMule(h, state, view, dt, {seed, night, moment: 1000, ...more});
+  let r = step(base, {}, foot(MULE_HALT.position), 0, {tap: true});
+  check(r.home.mule.met && r.lines.some(l => l.words.includes('worst thing')), 'Pim uses his whole opening line');
+  r = step(r.home, r.state, foot(MULE_HALT.position), 0, {tap: true});
+  equal(r.home.mule.watcher, 'slack', 'F sends an existing resident to keep the log');
+  r = step(r.home, r.state, foot(MULE_HALT.position, {partOfDay: 'dark'}), 21, {tap: true});
+  equal(r.home.mule.selfNight, night, 'staying after dark and F logs one night');
+  equal(step(r.home, {}, foot(MULE_HALT.position, {partOfDay: 'dark'}), 21, {tap: true}).home.mule.nights,
+    r.home.mule.nights, 'reloading cannot count the same night twice');
+  const sitting = (h, n) => openMuleSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 1}}, n);
+  let h = sitting(sitting(r.home, night + 1), night + 2);
+  equal(h.mule.nights.length, 3, 'two resident sittings finish the log');
+  let onlyHelper = {...h, mule: {...h.mule, nights: [], selfNight: null}};
+  for (let n = 1; n <= 4; n++) onlyHelper = sitting(onlyHelper, night + 10 + n);
+  equal(onlyHelper.mule.nights.length, 2, 'a helper cannot replace the player night');
+  const growers = {...h, folk: [{id: 'growers', hut: {i: 6, j: 8}, arrived: true}], mule: {...h.mule, nights: [], selfNight: null, watcher: 'growers'}};
+  const growerRows = mulePeopleRows(growers, foot(MULE_HALT.position), homeFolkRows({open: {home: growers}}, {homeGround: true, partOfDay: 'day'}, []));
+  check(growerRows.find(p => p.id === 'grower-1').routine.day.task === 'sit', 'the growers send an actual person to Pim');
+  check(!homeFolkOffer(newWorld({seed, night}), 'mr-pell'), 'Pell is recruited by driving, never a generic invitation');
+  check(muleMarks(h).includes('iron/logged'), 'the log reaches the ledger');
+  const left = sitting(sitting(sitting(h, night + 3), night + 4), night + 5);
+  check(left.mule.choice === null && !left.mule.stopped && muleNews(left).includes(MULE_WORDS.left), 'leaving keeps the train and both choices open');
+  h = step(h, {}, car(P.rods.position), 0, {loadTap: true}).home;
+  equal(h.mule.load, 'bed', 'the flatbed loads rods');
+  check(homeLoadKg(h) >= 300, 'the existing haul counts 300 kilograms of rods');
+  h = step(h, {}, car(MULE_HALT.position), 0, {loadTap: true}).home;
+  h = startMulePoints(h, 1000);
+  check(readableHome(h) && h.crew.job.kind === 'mule-points', 'points reserve the shared builder slot');
+  const half = ripenHome(h, 1800).home;
+  check(!half.mule.points && half.crew.done === 1800, 'half an hour is half the real work');
+  h = ripenHome(half, 1800).home;
+  check(h.mule.points && h.mule.load === 'used' && h.crew.job === null, 'one hour mends the points and frees the builders');
+  r = step(h, {}, foot(MULE_HALT.position, {partOfDay: 'dark'}), 0, {tap: true});
+  for (const at of MULE_SWITCHES) r = step(r.home, r.state, foot(at.position, {partOfDay: 'dark'}), .1);
+  r = step(r.home, r.state, car(MULE_HALT.position, {partOfDay: 'dark'}), .1);
+  const sided = r.home;
+  check(sided.mule.choice === 'points' && sided.mule.stopped && muleExtraGuards(sided) === 0, 'the siding stops the Mule without extra guards');
+  const odessa = {id: 'odessa', position: LAND.at('tin-town', 30, 10)};
+  let told = step(left, {}, foot(odessa.position, {people: [odessa]}), 0, {tap: true}).home;
+  check(!told.mule.stopped && muleMarks(told).includes('iron/told-tin-town'), 'telling Odessa starts the barricade');
+  told = step(told, {}, car(MULE_HALT.position, {partOfDay: 'dark'}), 21).home;
+  check(told.mule.stopped && muleExtraGuards(told) === 1, 'the barricade breaks and the line is watched');
+  const rescue = (home, known) => {
+    let out = step(home, {}, car(MULE_HALT.position)), lines = [...out.lines];
+    for (const p of out.state.job.steps[0].people) {
+      out = step(out.home, out.state, car(p.position, {muleJaxKnown: known}), 1.6); lines.push(...out.lines);
+    }
+    out = step(out.home, {}, car(MULE_HALT.position)); lines.push(...out.lines);
+    return {...out, lines};
+  };
+  const fresh = rescue(sided, false), known = rescue(told, true);
+  check(fresh.home.mule.freed && known.home.mule.freed, 'both ways free the wagon, including a reload during rescue');
+  check(fresh.lines.some(l => l.words.startsWith("Name's Jax")) && known.lines.some(l => l.words.startsWith('Driver?')), 'both Jax versions are spoken');
+  let desk = step(fresh.home, {}, car(buildingDoor(spare)), 0, {tap: true}).home;
+  check(desk.mule.pell === 'home' && hasHomeFolk(desk, 'mr-pell'), 'a spare hut makes Pell a resident');
+  check(!sitting(desk, night + 6).mule.books, 'one sitting is not enough for the books');
+  desk = sitting(sitting(desk, night + 6), night + 7);
+  check(desk.mule.books && muleMarks(desk).includes('iron/pell-desk'), 'two sittings finish the books');
+  let deeds = openDeedSitting({...desk, filter: {...desk.filter, letter: 5}, raids: {...desk.raids, sittings: 9}}, seed);
+  deeds = {...deeds, deeds: {...deeds.deeds, west: {...deeds.deeds.west, holder: null, word: false, bid: {price: 120, sitting: 9}}}};
+  equal(deedOutbidPrice(deeds, 'west'), 101, 'Pell changes an outbid from 121 to 101');
+  equal(deedOutbidPrice({...deeds, deeds: {...deeds.deeds, east: {...deeds.deeds.east, bid: {price: 120, sitting: 9}}}}, 'east'), 101, 'Pell discounts the active east bid too');
+  equal(deedOutbidPrice({...deeds, deeds: {...deeds.deeds, east: {...deeds.deeds.east, bid: null}}}, 'east'), 120, 'the unbid open-waste price stays 120');
+  equal(buyHomeDeed(deeds, 'west').scrap, deeds.scrap - 101, 'the paid price agrees');
+  check(deedNews(deeds).some(l => l.includes('next bid')), 'Pell reveals the next bid');
+  const greeting = homeFolkTalk('home-folk/mr-pell', muleGreeting(deeds, 'mr-pell'));
+  check(greeting.scene.lines[0].words.includes('hundred and one') && greeting.scene.lines[0].words.includes('next side'), 'Pell speaks his findings in his own greeting');
+  validateTalkScene(greeting.scene);
+  const auntie = {id: 'auntie-solder', position: LAND.at('tin-town', 26, 8)};
+  const tin = step(known.home, {}, car(auntie.position, {people: [auntie]}), 0, {tap: true});
+  check(tin.home.mule.pell === 'tin-town' && tin.requests.some(q => q.type === 'marker' && q.place === P.dam.position), 'Pell in Tin Town marks the dam');
+  for (const record of [base, left, half, sided, told, fresh.home, desk, tin.home]) {
+    check(readableHome(record), 'each Mule branch saves');
+    equal(savedOpenRecord({story: {version: 1, open: {...newWorld({seed, night}).open, home: record}}}).home, record, 'each Mule branch reloads unchanged');
+  }
+  const old = {...base, version: 20}; delete old.mule;
+  const bytes = JSON.stringify(old), upgraded = upgradeHome(old);
+  check(readableHome(old) && readableHome(upgraded), 'version 20 and version 21 both load');
+  for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(upgraded[key], value, 'migration preserves ' + key);
+  equal(JSON.stringify(old), bytes, 'old bytes stay untouched');
+  const owner = activePlayer(loadPlayers(memory(fixture))).profile;
+  const profile = {...owner, story: {version: 1, open: {...newWorld({seed, night}).open, home: old}}};
+  const storage = memory({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile}]})});
+  const before = captureCareer(storage), backups = new Map();
+  check(needsCareerMigration(storage), 'version 20 needs the existing verified backup');
+  await assert.rejects(backupBeforeMigration(storage, {save: async () => {}, load: async () => null}));
+  equal(captureCareer(storage), before, 'failed backup preserves every byte');
+  const backup = await backupBeforeMigration(storage, {save: async v => backups.set(v.id, v), load: async id => backups.get(id)});
+  equal(backups.get(backup.id).entries, before, 'verified backup retains every previous byte');
+  const world = {...newWorld({seed, night}), open: {...newWorld({seed, night}).open, home: fresh.home}};
+  const settled = settleOpenWorld(owner, world);
+  check(settled.ok && availableCrew(settled.profile).some(c => c.id === 'jax'), 'the rescue really admits Jax to the crew');
+  equal(settleOpenWorld(settled.profile, world).profile.wasteland.crew, settled.profile.wasteland.crew, 'repeated settlement cannot duplicate Jax');
+  for (const mutate of [m => m.nights.push(m.nights[0]), m => m.rescued = 3, m => m.pell = 'elsewhere', m => m.books = 'yes']) {
+    const bad = structuredClone(desk); mutate(bad.mule); check(!readableHome(bad), 'damaged Mule saves refuse without dropping progress');
+  }
+  equal(step(base, {}, foot(MULE_HALT.position, {ironLine: false}), 50, {tap: true}).home, base, 'Iron Line off cannot advance the Mule');
+  const realWorld = {...newWorld({seed, night}), open: {...newWorld({seed, night}).open, home: base}};
+  const played = homePart.step(homePart.begin(), {world: realWorld, seed, seconds: 0, view: {...foot(MULE_HALT.position), openRoam: true, homeClock: 1000, interact: true}}, 0);
+  check(played.choices.at(-1).effects[0].record.mule.met, 'the real home part persists the meeting');
+  const reportHome = {...left, mule: {...left.mule, lastReport: left.raids.sittings - 3}};
+  const report = homePart.step(homePart.begin(), {world: {...realWorld, open: {...realWorld.open, home: reportHome}}, seed, seconds: 0, view: {...foot(MULE_HALT.position), openRoam: true, homeClock: 1000}}, 0);
+  check(report.requests.some(q => q.text?.includes('Pim says') && q.text.includes(MULE_WORDS.left)), 'Pim actually speaks his later report');
+  const draw = createHomeGroundView({}), beforeDraw = JSON.stringify(desk);
+  draw.update({open: {world: {open: {home: desk}}, parts: {home: {on: true, flock: [], crewPeople: [], opened: {}, muleWork: {dog: {...MULE_HALT.position, yaw: 0}}}, people: {cast: []}}}}, null, 0, () => 0);
+  check(draw.group.getObjectByName('home-iron-mule').visible, 'the Mule look reads the enabled state');
+  equal(JSON.stringify(desk), beforeDraw, 'drawing never changes a Mule choice or record'); draw.dispose();
+}
 console.log(`Home ground: ${checks} checks passed.`);

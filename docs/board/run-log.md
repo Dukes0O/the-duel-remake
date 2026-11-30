@@ -2,6 +2,8 @@
 
 29 November (SHIPS-SCENE lane sweep): audit candidates remain advisory; no runtime asset or branch removed. Sizes and idle branches recorded in STATUS; temporary questions folded into current docs, own raw captures, QA scratch and build output recycled. One 425 KB review sheet retained.
 
+29 November (IRON-LINE-LOOK-2 lane sweep): no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle lanes are in STATUS; own evidence, build and QA output recycled after the comparison sheet.
+
 29 November (HOME-GROUND-11B lane sweep): no unused module candidates; asset and export candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's build and test output recycled after checks.
 
 28 November (HOME-GROUND-8 lane sweep): audit found no unused module candidates; asset candidates remain advisory; no assets or branches removed. Sizes and idle branches are in STATUS; this lane's generated build and QA output recycled after checks.
@@ -1903,3 +1905,9 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - Janitor CAREER-RESTORE-REMOVE, 29 November 2026: removed the completed restore and its checks; kept the grant fixture recipe and dated evidence. Audit: 5,890 tracked files / 904.1 MiB, no module candidates; asset candidates remain unproven and untouched. Build 771,315,227 bytes against advisory 250 MB; targets unchanged. Recycled this lane's generated output at handoff. STATUS lists other branches; none changed here.
 - Merge CAREER-RESTORE-REMOVE (Codex Sol, laptop lane): the one-time career restore of 28 October is removed (Kyle confirmed, 29 November)
 - Merge QA-NIGHT-BUSY-FLAKES (Codex Sol, laptop lane): four real-time browser checks run one at a time at the end of the night's browser stage; off the standing list
+- Janitor HOME-GROUND-12, 29 November 2026: read-only lane audit found 5,901 tracked files / 948,122,211 bytes. No existing files removed or new runtime binaries added. Build 771,356,767 bytes against the advisory 250 MB target; targets unchanged. Recycled this card's build and QA logs; no evidence retained. STATUS lists sizes and idle branches.
+- Merge HOME-GROUND-12 (Codex Sol, laptop lane): Act 3 on his ground, The Deeds: the Tollkeeper's cabinet, Mrs Vane's bids, the neighbours' word and Walk the Bounds (save version 20)
+- Merge IRON-LINE-LOOK-2 (Codex Astra, laptop lane): the dam's face weathered, the rail gate in steel, the loop's ground blended (round-2.jpg improves; gate canopy and dam outline to round 3)
+- Janitor HOME-GROUND-13, 29 November 2026: read-only audit found 5,909 tracked files / 949,001,629 bytes and no unused module candidates. No existing files removed or new runtime binaries added. Build 771,407,039 bytes against the advisory 250 MB target; targets unchanged. Recycled this card's build and scratch output; no evidence retained. STATUS lists sizes and idle branches.
+- Merge HOME-GROUND-13 (Codex Sol, laptop lane): the Iron Mule part one on his ground: Pim's log, the points or the barricade or leave it, the wrong wagon, Mr Pell's choice (save version 21)
+- Merge IRON-LINE-LOOK-3 (Codex Astra, laptop lane): the rail gate set in a concrete portal, the dam given buttresses and a crest notch (round-3.jpg mixed: buttresses too dark, to round 4)

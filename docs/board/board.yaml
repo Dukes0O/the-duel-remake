@@ -620,19 +620,6 @@ tasks:
 
 
 
-  - id: IRON-LINE-LOOK-2
-    title: "The Iron Line, round 2: the dam's face as weathered concrete, the rail gate as steel, the loop's pad blended"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-2.md"
-
   - id: SHIPS-JOBS
     title: "Ships in the Sand, six jobs, proved on Easy"
     owner: "claude"
@@ -943,7 +930,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: ["TOWN-DEEDS","HOME-GROUND-12","WW-ART-PEACE"]
+    needs: ["TOWN-DEEDS","WW-ART-PEACE"]
     locks: []
     details: "docs/board/cards/TOWN-PEACE.md"
 
@@ -1045,8 +1032,8 @@ tasks:
     flag: "wasteland-cars"
     details: "docs/board/cards/WASTE-CARS-IN-CHASES.md"
 
-  - id: HOME-GROUND-12
-    title: "Act 3 on his ground: The Deeds, the Tollkeeper's cabinet, Mrs Vane's bids, the neighbours' word and Walk the Bounds"
+  - id: HOME-GROUND-13B
+    title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
     owner: "codex"
     model: "sol"
     lane: "SIM"
@@ -1056,31 +1043,19 @@ tasks:
     needs: []
     locks: ["home-ground"]
     flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-12.md"
-
-  - id: HOME-GROUND-13
-    title: "The Iron Mule, part one: Pim's log, the night the Mule is stopped (the points, Tin Town's barricade, or leave it), the wrong wagon and Mr Pell's choice"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "ready"
-    needs: ["HOME-GROUND-12"]
-    locks: ["home-ground"]
-    flag: "home-ground"
-    details: "docs/board/cards/HOME-GROUND-13.md"
-
-  - id: HOME-GROUND-13B
-    title: "The Iron Mule, part two: the bridge, the coupling, the Yellow Line, On Time through the rail gate, and the Milk Run"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "ready"
-    needs: ["HOME-GROUND-13"]
-    locks: ["home-ground"]
-    flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13B.md"
+
+  - id: RACE-RAIDERS-DOWN
+    title: "Race ambushers can be run over or blown up and stay down for the race (Kyle's drive, 29 November)"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
+    needs: []
+    locks: ["raiders"]
+    details: "docs/board/cards/RACE-RAIDERS-DOWN.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"

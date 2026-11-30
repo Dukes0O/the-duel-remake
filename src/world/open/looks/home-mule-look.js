@@ -1,0 +1,106 @@
+// All movement is supplied by home-mule-rule. Loading and drawing never change a job, clock or record.
+import * as THREE from 'three';
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
+import {wildlifeModelUrl, WILDLIFE_MODELS} from '../../../wildlife-models.js';
+import {IRON_ASSETS} from '../../iron-line-scene.js';
+import {sampleIronLine} from '../../iron-line.js';
+import {MULE_PLACES, MULE_SWITCHES, MULE_HALT} from '../content/home-mule.js';
+
+export function createHomeMuleLook(parent, loadAsset, heightAt) {
+  const group = new THREE.Group(); group.name = 'home-iron-mule'; parent.add(group); group.visible = false;
+  const metal = new THREE.MeshStandardMaterial({color: 0x6b5544, roughness: .9, metalness: .3});
+  const red = new THREE.MeshStandardMaterial({color: 0x992b20, roughness: .9});
+  const paper = new THREE.MeshStandardMaterial({color: 0xc2b58f, roughness: 1});
+  const geometries = [], cars = [];
+  let retired = false, asked = false, dog, mixer, idle, walk, wagon;
+  const box = (root, x, y, z, w, h, d, mat = metal) => {
+    const shape = new THREE.BoxGeometry(w, h, d); geometries.push(shape);
+    const mesh = new THREE.Mesh(shape, mat); mesh.position.set(x, y, z); root.add(mesh); mesh.castShadow = true; return mesh;
+  };
+  const levers = MULE_SWITCHES.map((at, n) => {
+    const root = new THREE.Group(); root.name = at.id; group.add(root);
+    box(root, 0, .1, 0, .9, .2, .8);
+    const handle = box(root, 0, .9, 0, .1, 1.6, .1, red); handle.rotation.z = -.35;
+    return {root, handle, at, n};
+  });
+  const rods = new THREE.Group(); rods.name = 'mule-steel-rods'; group.add(rods);
+  for (let n = 0; n < 10; n++) box(rods, 0, .08 + Math.floor(n / 5) * .08, (n % 5 - 2) * .08, 2.5, .06, .06);
+  const barricade = new THREE.Group(); barricade.name = 'mule-bridge-barricade'; group.add(barricade);
+  for (const x of [-2.5, 2.5]) box(barricade, x, .6, 0, .2, 1.2, .4);
+  for (const y of [.4, .9]) box(barricade, 0, y, 0, 6, .2, .25, red);
+  const ledger = new THREE.Group(); ledger.name = 'mr-pell-ledger'; group.add(ledger);
+  box(ledger, 0, .8, 0, .5, .07, .36, paper);
+
+  const place = (root, at, shift, lift = 0) => root.position.set(at.x, heightAt(at.x, at.z, shift) + lift, at.z);
+  function load() {
+    if (asked || typeof loadAsset !== 'function') return;
+    asked = true;
+    Promise.resolve(loadAsset(wildlifeModelUrl('camp-dog'))).then(asset => {
+      if (retired) return;
+      dog = cloneSkeleton(asset.scene); dog.name = 'Tuesday'; dog.scale.setScalar(WILDLIFE_MODELS['camp-dog'].scale ?? 1); group.add(dog);
+      mixer = new THREE.AnimationMixer(dog);
+      for (const [key, assign] of [['idle', action => idle = action], ['move', action => walk = action]]) {
+        const clip = THREE.AnimationClip.findByName(asset.animations ?? [], WILDLIFE_MODELS['camp-dog'][key]);
+        if (clip) assign(mixer.clipAction(clip).play());
+      }
+    }).catch(() => {}); // A failed asset draws nothing. No substitute model.
+    Promise.resolve(loadAsset(IRON_ASSETS.mule)).then(asset => {
+      if (retired) return;
+      for (const [name, behind] of [['mule-cab', 6], ['mule-tank-wagon-1', 18.25], ['mule-tank-wagon-2', 31.25],
+        ['mule-guard-wagon', 42.1], ['mule-box-wagon', 50.06]]) {
+        let source;
+        asset.scene.traverse(node => { if (node.name.replaceAll('_', ' ') === name) source = node; });
+        if (!source) continue;
+        const root = new THREE.Group(), model = source.clone(true); model.position.x += behind; root.add(model); group.add(root);
+        root.visible = false; cars.push({root, behind, boxWagon: name === 'mule-box-wagon'});
+        if (name === 'mule-box-wagon') {
+          wagon = root.clone(true); wagon.name = 'the-wrong-wagon'; group.add(wagon);
+        }
+      }
+    }).catch(() => {});
+  }
+  return {
+    group,
+    update(home, state, people, seconds, shift) {
+      group.visible = !!state && home?.mule?.opened !== null;
+      if (!group.visible) return;
+      load();
+      for (const {root, handle, at, n} of levers) {
+        place(root, at.position, shift); handle.rotation.z = (state.job?.stepState.index ?? 0) > n || home.mule.choice === 'points' ? .6 : -.35;
+      }
+      rods.visible = ['stack', 'bed', 'site'].includes(home.mule.load);
+      if (rods.visible) {
+        const bed = home.mule.load === 'bed', at = bed ? home.flatbed : home.mule.load === 'site' ? MULE_HALT.position : MULE_PLACES.rods.position;
+        place(rods, at, shift, bed ? 1.6 : 0); rods.rotation.y = bed ? home.flatbed.yaw : 0;
+      }
+      barricade.visible = home.mule.choice === 'tin-town';
+      if (barricade.visible) {
+        const at = MULE_PLACES.dropped.position;
+        place(barricade, {...at, x: at.x - 24}, shift); barricade.rotation.x = home.mule.stopped ? Math.PI / 2 : 0;
+      }
+      const pell = people?.find(p => p.id === 'mr-pell'); ledger.visible = !!pell;
+      if (pell) place(ledger, {...pell.position, x: pell.position.x + .25}, shift);
+      if (dog && state.dog) {
+        place(dog, state.dog, shift); dog.rotation.y = state.dog.yaw;
+        if (idle) idle.weight = state.dog.walking ? 0 : 1;
+        if (walk) { walk.weight = state.dog.walking ? 1 : 0; walk.time = seconds * .8; }
+        if (idle) idle.time = seconds;
+        mixer.setTime(seconds);
+      }
+      for (const {root, behind, boxWagon} of cars) {
+        root.visible = !!state.train && !(boxWagon && state.train.detached);
+        if (!root.visible) continue;
+        const at = sampleIronLine(state.train.path, Math.max(0, state.train.metres - behind));
+        root.position.set(at.x, at.y, at.z); root.rotation.y = at.heading - Math.PI / 2;
+      }
+      if (wagon) {
+        wagon.visible = !!state.wagon;
+        if (state.wagon) { place(wagon, state.wagon, shift, .5); wagon.rotation.y = 0; }
+      }
+    },
+    dispose() {
+      retired = true; mixer?.stopAllAction(); if (dog) mixer?.uncacheRoot(dog);
+      geometries.forEach(g => g.dispose()); metal.dispose(); red.dispose(); paper.dispose(); group.removeFromParent();
+    },
+  };
+}

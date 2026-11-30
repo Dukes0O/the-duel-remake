@@ -1018,17 +1018,18 @@ try {
           assert.ok(node(name), `named part ${name}`);
         }
         // The train stands as the job code runs it: the charge's coupling 12 m behind the engine's front,
-        // the roof plates 22 m and 42 m behind it and 3.5 m above the rail (src/world/jobs/steps/board.js).
+        // the roof plates 18.25 m and 31.25 m behind it and 3.5 m above the rail (src/world/jobs/steps/board.js;
+        // the 12.5 m wagons of MULE-SCENE, 29 November 2026).
         const near = (value, wanted, label) => assert.ok(Math.abs(value - wanted) < .02, `${label}: ${value}`);
         near(node('cab-coupling').translation[0], -12, 'cab-coupling');
-        near(node('mule-tank-wagon-1').translation[0], -22, 'first roof plate');
-        near(node('mule-tank-wagon-2').translation[0], -42, 'second roof plate');
+        near(node('mule-tank-wagon-1').translation[0], -18.25, 'first roof plate');
+        near(node('mule-tank-wagon-2').translation[0], -31.25, 'second roof plate');
         const plate = gltf.meshes[node('tank-wagon-1').mesh];
         assert.equal(node('tank-wagon-2').mesh, node('tank-wagon-1').mesh, 'the two roof plates share one mesh');
         assert.equal(node('mule-tank-wagon-2:body').mesh, node('mule-tank-wagon-1:body').mesh, 'the two tank wagons share one mesh');
         const reach = gltf.accessors[plate.primitives[0].attributes.POSITION];
         near(reach.max[1], 3.5, 'roof plate height');
-        assert.ok(reach.max[0] - reach.min[0] > 16, 'the roof plate runs the length of the tank');
+        assert.ok(reach.max[0] - reach.min[0] > 10, 'the roof plate runs the length of the 12.5 m tank');
         assert.ok(!(gltf.materials || []).some(material => material.emissiveFactor?.some(value => value > 0)),
           'the Mule carries no lamp: nothing on it glows');
         for (const primitive of gltf.meshes.flatMap(mesh => mesh.primitives)) {

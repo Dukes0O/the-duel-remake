@@ -63,7 +63,7 @@ export function homeFolkRows(world, view, rows) {
       const target = view.partOfDay === 'dark' ? inside : {...work, x: work.x + index % 3 * .65, z: work.z + Math.floor(index / 3) * .65};
       if (person.id === 'finch' && view.fighter?.position && Math.hypot(view.fighter.position.x - work.x, view.fighter.position.z - work.z) < 3 &&
           view.fighter.position.y > 3 + scablandsSurfaceHeightAt(work.x, work.z)) Object.assign(target, buildingDoor(home.builds.find(row => row.kind === 'tower' && row.stage === 4) ?? hut));
-      kept.push({id, figure: id === 'slack' ? 'tin-child' : id === 'mr-penny' ? 'walker-3' : id.startsWith('grower-') ? 'grower-' + (1 + index % 3) : id,
+      kept.push({id, figure: id === 'slack' ? 'tin-child' : id === 'mr-pell' ? 'walker-2' : id === 'mr-penny' ? 'walker-3' : id.startsWith('grower-') ? 'grower-' + (1 + index % 3) : id,
         talk: 'home-folk/' + person.id, homeFolk: person.id, homeArrived: person.arrived,
         homeRoute: [{x: at.x - dx / length * 3, z: at.z - dz / length * 3},
           {x: at.x + dx / length * 3, z: at.z + dz / length * 3}, door],
@@ -72,7 +72,7 @@ export function homeFolkRows(world, view, rows) {
   }
   return kept;
 }
-export function homeFolkTalk(id) {
+export function homeFolkTalk(id, findings = null) {
   const row = HOME_FOLK.find(row => id === 'home-folk/' + row.id);
-  return row ? {id, scene: {id, title: row.name, lines: [{speaker: row.id === 'growers' ? 'marigold' : row.id, words: row.greet}], choices: [{id: 'thanks', words: "I'll leave you to it."}]}} : null;
+  return row ? {id, scene: {id, title: row.name, lines: [{speaker: row.id === 'growers' ? 'marigold' : row.id, words: findings ?? row.greet}], choices: [{id: 'thanks', words: "I'll leave you to it."}]}} : null;
 }

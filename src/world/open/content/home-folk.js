@@ -26,8 +26,11 @@ export const HOME_FOLK = Object.freeze([
     marks: ['burned-camp/stayed-inside', 'burned-camp/rebuilt', 'burned-camp/relit', 'burned-camp/moved-to-seep'],
     offer: "Give us a roof by your glass, and we'll tend your beds and bring two good Marans with us.",
     greet: "Those beans won't pick themselves, so it's just as well you've got us."},
+  {id: 'mr-pell', name: 'Mr Pell', thread: 'iron', ends: [], marks: ['iron/wagon-freed'],
+    offer: 'A desk and a roof will do. I have brought my ledger.', greet: 'I am still reading her invoices. They do not improve on a second reading.'},
 ]);
 export const homeFolkOffer = (world, id) => {
+  if (id === 'mr-pell') return false; // His destination is chosen by driving him there.
   const row = HOME_FOLK.find(row => row.id === id), story = row && world.open.threads[row.thread];
   if (id === 'slack' && story?.end === 'sent-on') return world.ledger.marks.includes('runaway/sent-on') &&
     !world.ledger.marks.includes('runaway/told-where');
