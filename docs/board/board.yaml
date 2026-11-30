@@ -1044,19 +1044,6 @@ tasks:
     flag: "home-ground"
     details: "docs/board/cards/HOME-GROUND-13B.md"
 
-  - id: IRON-LINE-LOOK-3
-    title: "The Iron Line, round 3: the rail gate set into the dam's foot, and the dam's outline shaped like a dam"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 29 November 2026"
-    needs: []
-    locks: ["iron-line"]
-    flag: "iron-line"
-    details: "docs/board/cards/IRON-LINE-LOOK-3.md"
-
   - id: RACE-RAIDERS-DOWN
     title: "Race ambushers can be run over or blown up and stay down for the race (Kyle's drive, 29 November)"
     owner: "codex"

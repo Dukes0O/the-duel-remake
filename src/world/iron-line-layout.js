@@ -13,12 +13,29 @@ export const IRON_DAM = Object.freeze({...LAND.at('dry-dam', -21, -41), y: -3,
 // The model's old mid-wall service platform is below the raised crest. The
 // upstream inspection walk belongs on the actual 55 m crown, drawn and solid
 // from these same dimensions. The model's gate wheels remain in place.
+// The overflow bay stays open to the sky; each walk ends at its concrete cheek.
 export const IRON_CREST_PARTS = Object.freeze([
-  {id: 'crest-walk', x: 0, y: 55, z: -72.5, width: 146, height: .25, depth: 3},
-  ...[56, 56.65].map(y => ({id: `crest-rail-${y}`, x: 0, y, z: -74, width: 146, height: .1, depth: .1})),
-  ...Array.from({length: 37}, (_, i) => ({id: `crest-post-${i}`, x: -72 + i * 4, y: 55.25,
-    z: -74, width: .12, height: 1.5, depth: .12})),
+  ...[[-73, 24], [42, 73]].flatMap(([from, to]) => [
+    {id: `crest-walk-${from}`, x: (from + to) / 2, y: 55, z: -72.5, width: to - from, height: .25, depth: 3},
+    ...[56, 56.65].map(y => ({id: `crest-rail-${from}-${y}`, x: (from + to) / 2, y,
+      z: -74, width: to - from, height: .1, depth: .1})),
+    ...Array.from({length: Math.floor((to - from) / 4) + 1}, (_, i) => ({id: `crest-post-${from}-${i}`,
+      x: from + i * 4, y: 55.25, z: -74, width: .12, height: 1.5, depth: .12})),
+  ]),
 ].map(Object.freeze));
+
+// Massive stepped pours join the entrance to the dam wall, in the rail gate's
+// frame. These exact blocks feed both drawing and solids; the bore stays clear.
+export const IRON_PORTAL_PARTS = Object.freeze(Array.from({length: 14}, (_, i) => {
+  const depth = 5, z = .5 + i * depth, height = 11.6 + i * 2.55, halfWidth = 10.5 + i * 1.1;
+  const cheekWidth = halfWidth - 4.2;
+  return [
+    ...[-1, 1].map(side => ({id: `portal-cheek-${i}-${side}`, x: side * (4.2 + cheekWidth / 2),
+      // Recess the first cheeks behind both unchanged broken-leaf envelopes.
+      z: i === 0 ? 1.75 : z, y: 0, width: cheekWidth, height, depth: i === 0 ? 2.5 : depth})),
+    {id: `portal-lintel-${i}`, x: 0, z, y: 7.2, width: 8.4, height: height - 7.2, depth},
+  ];
+}).flat().map(Object.freeze));
 const bridgeMetres = nearestIronLineDistance(IRON_LINE, IRON_LINE.find(row => row.id === 'rail-bridge')).metres;
 export const IRON_BRIDGE = Object.freeze({...sampleIronLine(IRON_LINE, bridgeMetres), metres: bridgeMetres,
   halfLength: 12, halfWidth: 2, channelHalfWidth: 8, channelReach: 110, depth: 7});
@@ -77,7 +94,9 @@ export function ironLineTerrainHeightAt(x, z, natural) {
   if (Math.abs(dx) < 250 && Math.abs(dz + 60) < 220) {
     // Broad rock shoulders bury both ends of the approved 150 m wall.
     for (const side of [-1, 1]) {
-      const d = Math.hypot((dx - side * 100) / 75, (dz + 65) / 125);
+      // Break only the dam/rock contact; the rail grading below still owns its bed.
+      const rough = 1.8 * Math.sin(dx * .23 + dz * .11) + 1.1 * Math.sin(dx * .61 - dz * .29);
+      const d = Math.hypot((dx - side * 100 + rough) / 75, (dz + 65) / 125);
       const top = IRON_DAM.y + 70 * (1 - smooth((d - .25) / .75));
       if (d < 1) height = Math.max(height, top);
     }
@@ -140,9 +159,9 @@ export function ironLineSolids({gateBroken = false} = {}) {
   const cos = Math.cos(IRON_DAM.gateHeading), sin = Math.sin(IRON_DAM.gateHeading);
   for (const part of IRON_CREST_PARTS) rows.push(solid(part.id, IRON_DAM.x + part.x, IRON_DAM.z + part.z,
     IRON_DAM.y + part.y, part.width / 2, part.depth / 2, part.height));
-  for (const part of ironGateParts(gateBroken)) rows.push(solid(part.id,
+  for (const part of [...IRON_PORTAL_PARTS, ...ironGateParts(gateBroken)]) rows.push(solid(part.id,
     IRON_DAM.x + part.x * cos + part.z * sin, IRON_DAM.z - part.x * sin + part.z * cos,
-    IRON_DAM.y + part.y, part.width / 2, part.depth / 2, part.height, IRON_DAM.gateHeading + part.heading));
+    IRON_DAM.y + part.y, part.width / 2, part.depth / 2, part.height, IRON_DAM.gateHeading + (part.heading ?? 0)));
   const c = Math.cos(IRON_BRIDGE.heading), s = Math.sin(IRON_BRIDGE.heading);
   const bridgePart = (id, along, across, halfAlong, halfAcross, bottom, height) => solid(id,
     IRON_BRIDGE.x + s * along + c * across, IRON_BRIDGE.z + c * along - s * across,
