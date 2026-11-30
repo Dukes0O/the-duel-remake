@@ -839,6 +839,16 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
+      const dust = b.kind === 'raider-dust';
+      wave.visible = !dust;
+      if (dust) {
+        flame.visible = saucer.visible = false;
+        smoke.visible = true;
+        smoke.position.y = .2 + b.age * .5;
+        smoke.scale.setScalar((.5 + b.age * 2) * Math.max(0, 1 - b.age / 1.4));
+        for (const shard of shards) shard.visible = false;
+        return;
+      }
       const warp=b.kind==='ufo',star=b.kind==='star',fade=Math.max(0,1-b.age/1.4),size=b.kind==='blast'?1:0.45;
       saucer.visible=warp;
       saucer.position.y=10+b.age*4;

@@ -82,12 +82,13 @@ test('RPG direct hit drops a raider, nearby splash hurts another, and XP is once
   assert.deepEqual(state.combat.notorietyEvents.filter(event =>
     event.type === 'raiderKnockdown').map(event => event.id), ['raider-0-0']);
   stepRaiders(duel, 3);
-  assert.equal(first.knockedDown, false);
+  assert.equal(first.knockedDown, true, 'a defeated race camper stays out');
+  assert.equal(first.outForRace, true);
   second.x = first.x + 30;
   rocket('raid-rpg-2');
   assert.equal(first.knockedDown, true);
   assert.equal(state.combat.scoring.knockdowns, 1,
-    'recovering the same raider cannot farm score or Notoriety');
+    'shooting the same downed raider cannot farm score or Notoriety');
   assert.equal(state.combat.notorietyEvents.length, 1);
 });
 

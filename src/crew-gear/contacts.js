@@ -60,11 +60,13 @@ export function fighterObstacle(target) {
     shape: 'box'};
 }
 export function hitCarFighter(duel, fighter, projectile, health, knockdown = false, raider = false,
-    {source = 'car'} = {}) {
+    {source = 'car', impact = null} = {}) {
   if (fighter.knockedDown || !(health > 0)) return false;
   const actor = duel.state.opponents.find(actor => actor.cpuCrew?.fighter === fighter);
   if (raider || actor) damageRaider(duel, fighter, knockdown ? fighter.health : health,
-    {source, owner: projectile.enemy ? 'cpu' : 'player'});
+    {source, owner: projectile.enemy ? 'cpu' : 'player',
+      impact: impact || {x: projectile.vx ?? fighter.x - projectile.x,
+        z: projectile.vz ?? fighter.z - projectile.z}});
   else {
     damageFighter(fighter, health);
     if (knockdown) knockdownFighter(fighter);
@@ -85,7 +87,8 @@ export function splashCarFighter(duel, fighter, projectile, radius, raider = fal
   const distance = Math.hypot(at.x - projectile.x, at.y - projectile.y,
     at.z - projectile.z);
   if (distance < radius) hitCarFighter(duel, fighter, projectile,
-    60 * (1 - distance / radius), distance < radius / 2, raider);
+    60 * (1 - distance / radius), distance < radius / 2, raider,
+    {impact: {x: fighter.x - projectile.x, z: fighter.z - projectile.z}});
 }
 export function damageGearCar(duel, actor, amount, owner, normal = null,
   {hitPosition, contactPoint, blastRadius} = {}) {
@@ -107,11 +110,14 @@ export function damageGearCar(duel, actor, amount, owner, normal = null,
     hitPosition: hitPosition || contactPoint || carBodyPoint(duel, actor)});
   return removed;
 }
-export function damageGearFighter(duel, target, amount, owner, knockdown = false) {
+export function damageGearFighter(duel, target, amount, owner, knockdown = false,
+    {impact = null} = {}) {
   const {fighter, raider, actor} = target;
   if (fighter.knockedDown || !(amount > 0)) return false;
   if (raider || actor) damageRaider(duel, fighter, knockdown ? fighter.health : amount,
-    {source: 'onFoot', owner: combatOwnerId(duel, owner)});
+    {source: 'onFoot', owner: combatOwnerId(duel, owner),
+      impact: impact || {x: fighter.x - (owner.fighter?.x ?? carBodyPoint(duel, owner).x),
+        z: fighter.z - (owner.fighter?.z ?? carBodyPoint(duel, owner).z)}});
   else {
     damageFighter(fighter, amount);
     if (knockdown) knockdownFighter(fighter);

@@ -933,6 +933,9 @@ export const SOUND_BANK = {
 // TOWN-FIRE-JOB: a fire call's sounds, made from the helicopter's fire recordings (src/heli/heli-audio.js) so that fire and water
 // sound the same from the truck as from Kestrel One: a building catching crackles, the cannon opening pours, a fire put out hisses,
 // and filling at a tap is the bucket filling.
+// Race camps reuse the existing person knockdown thud without requiring story mode.
+SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
+  aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
 SOUND_BANK['town.fire'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-crackle.ogg'], volume: .5, priority: 55, limit: 2});
 SOUND_BANK['town.spray'] = cue('vehicle', {flag: 'wasteland-town', files: ['heli/bucket-pour.ogg'], volume: .6, priority: 55, limit: 1});
 SOUND_BANK['town.fire.out'] = cue('ambience', {flag: 'wasteland-town', files: ['heli/fire-hiss.ogg'], volume: .7, priority: 55, limit: 2});
