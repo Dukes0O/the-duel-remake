@@ -1,11 +1,12 @@
-// Ratchet round 2. All supports and openings still come from the ground slice.
+// Ratchet round 3. All supports and openings still come from the ground slice.
 // These meshes never supply collision or change the town record.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '../../scrap-look.js';
 import {createGrainWear} from './dace-look-kit.js';
 import {corrugatedSurface} from './home-hens-look.js';
-import {dressTown, townWreck} from './wall-town-detail.js';
+import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
+import {townBandPlaying} from '../wall-town-people-rule.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
   rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x213532, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
@@ -45,7 +46,7 @@ export function buildWallTown(town) {
       continue;
     }
     const owner = town.buildings.find(building => row.id === building.id || row.id.startsWith(building.id + '/'));
-    const kind = row.kind === 'rock' ? 'rock' : owner?.style === 'bus' ? 'steel' : row.id.includes('armoury') ? 'block'
+    const kind = row.kind === 'rock' ? 'rock' : owner && isTownBus(owner) ? 'steel' : row.id.includes('armoury') ? 'block'
       : row.id.includes('show-night') ? 'steel' : row.id.includes('house-of-doors') ? 'wood' : 'tin';
     box(kind, x, row.base + row.height / 2, z, row.halfX * 2, row.height, row.halfZ * 2);
   }
@@ -110,13 +111,8 @@ export function buildWallTown(town) {
   for (const row of town.buildings) {
     if (row.existing) continue;
     const [x, z] = row.at, [w, d, h] = row.size, y = row.floor;
-    if (row.style === 'bus') {
-      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) {
-        const dx = -w / 2 + 1 + i * 1.7, face = side < 0 ? 'north' : 'south';
-        if (row.ways?.some(way => way.side === face && Math.abs(way.offset - dx) < way.width / 2 + .6)) continue;
-        box('glass', x + dx, y + 2.4, z + side * (d / 2 + .02), 1.12, 1.18, .05);
-      }
-    }
+    // Bus glazing, including the two additional bus homes, is dressed once in
+    // wall-town-detail so its frames and panes cannot drift apart.
     if (row.style === 'stalls') for (let i = 0; i < 8; i++) {
       const sx = x - w / 2 + 3 + i * 6;
       box('tin', sx, y + 2.9, z - 4, 5.7, .1, 3.2);
@@ -195,7 +191,7 @@ export function buildWallTown(town) {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.6,.72,1.0) * uTownBounce;');
 
     };
-    material.customProgramCacheKey = () => key + '/ratchet-2/' + kind;
+    material.customProgramCacheKey = () => key + '/ratchet-3/' + kind;
     const mesh = new THREE.Mesh(geometry, material); mesh.name = 'Ratchet/' + kind;
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
     for (const part of parts) part.dispose();
@@ -203,7 +199,13 @@ export function buildWallTown(town) {
   // One draw for all lit panes, one for both fire plumes, one for their pools.
   // Point lights have no shadow maps. The day phase disables this whole group.
   const lit = new THREE.Group(); lit.name = 'Ratchet/town light'; lit.visible = false; group.add(lit);
-  const panes = details.windows.map(pane => new THREE.PlaneGeometry(1.03, .86).rotateY(pane.yaw)
+  // Dark panes first: drawRange extinguishes dusk-only panes without another
+  // material, draw or hidden bright rectangle. Lights follow the same schedule.
+  const rank = pane => pane.dark ? 2 : pane.band ? 1 : 0;
+  const windows = [...details.windows].sort((a, b) => rank(b) - rank(a));
+  const darkPaneCount = windows.filter(pane => pane.dark).length;
+  const bandPaneCount = windows.filter(pane => pane.band).length;
+  const panes = windows.map(pane => new THREE.PlaneGeometry(pane.w ?? 1.03, pane.h ?? .86).rotateY(pane.yaw)
     .translate(pane.x + Math.sin(pane.yaw) * .035, pane.y, pane.z + Math.cos(pane.yaw) * .035));
   const paneGeometry = mergeGeometries(panes); panes.forEach(g => g.dispose());
   const paneMaterial = new THREE.MeshBasicMaterial({color: 0xffb65c, side: THREE.DoubleSide});
@@ -230,12 +232,16 @@ export function buildWallTown(town) {
     const light = new THREE.PointLight(0xff9c48, 85, 22, 2);
     light.position.set(fire.x, fire.y + 1.2, fire.z); lit.add(light); return light;
   });
-  for (const pane of details.windows) {
-    const light = new THREE.PointLight(0xffba73, 30, 13, 2);
+  const windowLights = windows.map(pane => {
+    const light = new THREE.PointLight(0xffba73, pane.lamp ? 55 : 30, pane.lamp ? 16 : 13, 2);
     light.position.set(pane.x + Math.sin(pane.yaw) * .5, pane.y, pane.z + Math.cos(pane.yaw) * .5); lit.add(light);
-  }
-  group.userData.update = (seconds = 0, night = false) => {
+    return light;
+  });
+  group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0) => {
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
+    const playing = townBandPlaying(phase, darkSeconds);
+    paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);
+    windowLights.forEach((light, i) => {light.visible = phase !== 'dark' || !!windows[i].dark || !!windows[i].band && playing;});
     flameMaterial.uniforms.uTime.value = seconds;
     poolMaterial.uniforms.uTime.value = seconds;
     fireLights.forEach((light, i) => {light.intensity = 85 * (.91 + .06 * Math.sin(seconds * 9 + i) + .04 * Math.sin(seconds * 17 + i));});
