@@ -20,7 +20,7 @@ function run(route, seed, steadyKmh = null) {
       const screen = job.stepState.screen;
       if (screen?.phase === 'options') {
         const answer = step.id === 'gate' ? route : step.id === 'dot' ? 'pass-dot' : 'tip-half';
-        const options = [...(step.scene.questions ?? []).filter(q => step.scene.fixedQuestions || !job.stepState.talk.asked.includes(q.id)), ...(step.scene.choices ?? [])];
+        const options = [...(step.scene.questions ?? []), ...(step.scene.choices ?? [])];
         w.talkAction = {type: 'select', index: options.findIndex(c => c.id === answer)};
       } else w.talkAction = {type: 'advance'};
     } else if (step.kind === 'night-1-drive') {

@@ -54,7 +54,7 @@ const answer = ({open, scene}, point, ids = [], extra = {}) => {
   };
   for (const choice of ids) {
     advance();
-    const available = [...(scene.questions ?? []).filter(row => !state.asked.includes(row.id)), ...scene.choices]
+    const available = [...(scene.questions ?? []), ...scene.choices]
       .filter(row => row.needs?.every(key => state.asked.includes(key)) ?? true);
     const index = available.findIndex(row => row.id === choice);
     assert.notEqual(index, -1, scene.id + '/' + choice + ' is offered');

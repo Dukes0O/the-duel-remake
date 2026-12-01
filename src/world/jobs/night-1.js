@@ -24,6 +24,8 @@ const exit = roadPointFrom(east, bridge.x, bridge.z, 145);
 export const NIGHT_1_DINER = townOutpostWorld(null, {rows: OUTPOSTS_WORLD.filter(r => r.id === 'dot-diner')}).outposts[0];
 const dinerAt = NIGHT_1_DINER.people[0].home;
 const diner = place('dot-diner', dinerAt, 12);
+// Park before the diner's north wall rather than steering into Dot's doorway.
+const dinerStop = night2Point(dinerAt.x, dinerAt.z + 30);
 const oven = place('dot-oven', {x: dinerAt.x + 1.5, z: dinerAt.z}, 2.5);
 const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 5, z: town.gate.z - 5}, 3.5), name: 'Tin Town gate lamp'};
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
@@ -52,7 +54,7 @@ const mallBeyond = {x: LAND.yard.x + (mallStart.x - LAND.yard.x) / mallLength * 
 // Stop on the road beside Dot, before the Boneyard wreck field.
 const dinerRoad = boneRoad.slice(0, -1);
 const dinerAlong = nearestOnLine(dinerRoad, dinerAt.x, dinerAt.z).along;
-const bone = [gateBeyond, mallBeyond, ...sliceLine(dinerRoad, 0, dinerAlong).slice(2), dinerAt];
+const bone = [gateBeyond, mallBeyond, ...sliceLine(dinerRoad, 0, dinerAlong).slice(2), dinerStop];
 export const NIGHT_1_WAYS = [
   {id: 'east', name: 'The East Road and the Girder Bridge', points: [...east.points, home.position]},
   {id: 'wash', name: 'The Wash (rough)', points: wash},

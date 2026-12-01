@@ -60,3 +60,5 @@ small set; the build; the `night-1-look` scenario once, memory-only. One scripte
 - Keep the two gate arrivals from section 13; one smothers the lamp and one throws ash. Trigger them from Raiding, and never promise company while Watching.
 - Show each map way once, mark the chosen way, and measure the map distance to its named destination. The corner shows only the night's name.
 - Checks before code: the card's rule 23 set, every older suite naming the changed jobs/files, night-1-look once with memory-only saves, and the build. No replay or world-signature update is intended.
+
+- Check follow-up: stop beside the diner's north wall, not in Dot's doorway; the new approach exposed that collision. Arrival uses night.whistle, which is enabled by story-choices alone. Market Day and Easy drivers keep the same assertions and now select among retained questions.

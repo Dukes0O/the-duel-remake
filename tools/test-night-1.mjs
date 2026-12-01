@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, night1Page} from '../src/world/jobs/night-1.js';
+import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
 import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery} from '../src/world/jobs/night-1-rule.js';
 import {App} from '../src/app.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest} from '../src/arena/modes/world-job.js';
@@ -24,6 +24,7 @@ import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
 import {night2DawnMarkup} from '../src/story/ledger-ui.js';
+import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {createKnowledge} from '../src/world/scablands-map.js';
 import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
@@ -461,7 +462,15 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
     if (road.path.length > 1) assert.equal(recovery.heading, Math.atan2(road.path[1].position.x - recovery.x, road.path[1].position.z - recovery.z));
   }
   const bone = w.job.steps.find(s => s.id === 'boneyard-road');
-  assert.deepEqual(bone.path.at(-1).position, NIGHT_1_SITES.diner.position);
+  const parking = bone.path.at(-1).position;
+  assert(Math.hypot(parking.x - NIGHT_1_SITES.diner.position.x, parking.z - NIGHT_1_SITES.diner.position.z) <= 35, 'the road stops beside Dot rather than beyond her diner');
+  const grid = createJobSolidGrid(); grid.setCamp(NIGHT_1_DINER.solids);
+  const beforeParking = bone.path.at(-2).position;
+  const heading = Math.atan2(parking.x - beforeParking.x, parking.z - beforeParking.z);
+  for (let distance = 0; distance <= 40; distance++) {
+    const x = parking.x - Math.sin(heading) * distance, z = parking.z - Math.cos(heading) * distance;
+    assert.equal(pushOutOfSolids(x, z, 2.5, grid, scablandsSurfaceHeightAt(x, z)).hit, null, 'the last forty metres into the diner stop clear its walls');
+  }
   assert(bone.path.every(p => p.position.x <= bone.path.at(-2).position.x + .01), 'no marker leads past the diner approach into the wreck field');
   for (let count = 1; count <= 6; count++) {
     const arrived = world();
@@ -513,6 +522,7 @@ for (const feud of ['Watching', 'Raiding']) {
   assert.equal(first.requests.filter(r => r.type === 'spawnBrandAsh').length, feud === 'Raiding' ? 2 : 0);
   if (feud === 'Raiding') {
     assert.equal(first.state.brandAsh.men['night-1-thrower-1'].role, 'smother');
+    assert.equal(SOUND_BANK[first.events.find(e => e.type === 'night1Cue').cue].flag, 'story-choices', 'the arrival cue sounds without the older Everburn switch');
     const at = gate.places[0].position;
     const held = {...first.state, lamps: {[gate.places[0].id]: true}, brandSeconds: 90, brandsUsed: 1};
     const attack = stepNight1Lamp(gate, held, {onFoot: true, fighter: {position: at},

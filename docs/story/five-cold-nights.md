@@ -886,7 +886,7 @@ facing the next; the Wash stays in the Wash, and the reserve crossing keeps its 
 without two metres of movement, the HUD offers R. Dust feeds surviving heat only; an empty pot goes back to Cinder.
 The warning is "Easy, the pot is losing heat at this speed." when steady loss at the current speed would take a
 whole lump in under a minute. Drain rates stay as above. The warning reuses night.one.grey, recovery gate.latch,
-and gate arrivals world.ashmen.horn. At Raiding, one arrival smothers the lamp and one throws ash.
+and gate arrivals night.whistle. At Raiding, one arrival smothers the lamp and one throws ash.
 Every talk keeps asked questions disabled in place; gated questions reserve their number so later answers keep theirs.
 The map measures to its named destination, marks the chosen road, and lists each crossing once.
 

@@ -114,7 +114,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   if (starting) state = {...state, defendersStarted: true, brandAsh: {wave: 2, seen: [], men: {
     'night-1-thrower-1': {role: 'smother', throwWait: 0}, 'night-1-thrower-2': {role: 'throw', throwWait: 0}}}};
   const outcome = stepBrand({...step, townEnding: false}, state, view, dt);
-  if (starting) outcome.events.push({type: 'night1Cue', cue: 'world.ashmen.horn'});
+  if (starting) outcome.events.push({type: 'night1Cue', cue: 'night.whistle'});
   if (starting) outcome.requests.push(...step.ashEntries.slice(0, 2).map((from, i) =>
     ({type: 'spawnBrandAsh', id: 'night-1-thrower-' + (i + 1), from})));
   const elapsed = (state.elapsed ?? 0) + dt;
