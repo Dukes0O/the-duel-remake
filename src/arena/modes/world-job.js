@@ -2052,8 +2052,9 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
 export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  let roadLine = null;
   if (worldJob.night1 && !state.onFoot && !state.paused) {
-    const roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
+    roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
     if (roadLine) {
       duel._callout('Cinder (radio): ' + roadLine, 6);
       duel.emit({talkRadio: true});
@@ -2548,7 +2549,10 @@ export function stepWorldJob(duel, dt) {
   }
   for (const event of next.events) {
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
-    if (event.type === 'night1Cooling') { duel._callout(event.text, 4); night2Cue(duel, event.cue); }
+    if (event.type === 'night1Cooling') {
+      if (!roadLine) duel._callout(event.text, 4);
+      night2Cue(duel, event.cue);
+    }
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',
       seconds:0, position:currentStep.gasRaids.find(raid => raid.id === event.id)?.place.position}});
     if (currentStep?.gasLoad && event.type === 'gasLeak') duel.emit({arenaTell:{id:'gas-leak', cue:'world.bess.leak',
