@@ -104,19 +104,19 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   box-shadow: none; font-style: italic; text-align: left;
 }
 .story-thoughts:has(.story-note) { grid-template-columns: minmax(0, 1fr); width: min(46ch, 84%); bottom: 14%; padding: 16px }
-.story-note {
+.story-talk .story-note {
   position: relative; margin: 0; padding: 1.8em 1.7em 1.2em; color: #28251e; font: inherit;
   background: var(--grain), linear-gradient(92deg, transparent 49.5%, #77684922 50%, #fff4ce44 50.5%, transparent 51%),
     linear-gradient(175deg, #dfd0ad, #d5c39c 75%, #b9a77f);
   border: 1px solid #97835d; box-shadow: 3px 5px 0 #100e0c66;
   clip-path: polygon(0 1%, 26% 0, 58% 1%, 99% 0, 100% 94%, 97% 100%, 63% 99%, 31% 100%, 0 98%);
 }
-.story-note::before {
+.story-talk .story-note::before {
   content: ''; position: absolute; top: 0; left: 46%; width: 34px; height: 15px;
   background: linear-gradient(#242a2b 0 45%, #8e9393 46% 60%, #454b4b 61%);
   border: 1px solid #262b29; box-shadow: 1px 3px 3px #28251e55;
 }
-.story-note-signature { display: block; margin-top: .8em; text-align: right }
+.story-talk .story-note-signature { display: block; margin-top: .8em; text-align: right }
 .story-stocks { position: absolute; left: 3%; top: 4%; display: flex; gap: 1px }
 .story-stock { display: flex; align-items: baseline; gap: .65em; padding: .35em .8em; color: #f4e4c3; background: #22251fe8; border-bottom: 2px solid #d99846; font: 500 clamp(15px, 1.35vw, 21px)/1.38 Georgia, serif }
 .story-stock small { display: block; color: #e8bd7f; font: 800 .62em/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em }
