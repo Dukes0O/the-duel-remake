@@ -241,7 +241,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       for (const solid of this.shelter) found.push(solid);
       for (const solid of this.camp) found.push(solid);
       if (openSolids.size) {
-        for (const grid of openSolids.values()) for (const solid of grid.near(ax, az, bx, bz, pad)) found.push(solid);
+        for (const grid of openSolids.values()) for (const solid of grid.near(ax, az, bx, bz, pad))
+          if (!this.replacedSiteSolids?.has(solid.id)) found.push(solid);
       }
       for (const solid of this.yard) found.push(solid);
       for (const solid of this.townGate) found.push(solid);

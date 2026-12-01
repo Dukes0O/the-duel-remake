@@ -53,6 +53,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['far-rain'], paths:['src/render/','src/scene-lighting.js']},
   // OPEN-LOOK-RATS-NEST: a look scenario of the open Scablands runs when its look file or the QA page's stand changes.
   {prefixes:['look-rats-nest'], paths:['src/world/open/looks/rats-nest-look.js','tools/open-look-stand.js']},
+  {prefixes:['look-wall-town'], paths:['src/world/open/content/wall-town.js','src/world/open/wall-town-ground.js',
+    'src/world/open/looks/wall-town-look.js','src/world/open/site-ground.js','src/world/open/site-view.js']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/world/jobs/night-1.js','src/first-person-night-1.js',

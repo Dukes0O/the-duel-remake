@@ -9,6 +9,7 @@ export function pipeSectionAt(pipe, x, z, surfaceAt, radius = 0) {
   const inside = along >= 0 && along <= length;
   const inner = pipe.inner - (inside ? radius : 0);
   if (inner <= 0 || Math.abs(across) >= inner) return null;
+  if (!inside && pipe.surfaceApproach) return {pipe, floor: surfaceAt(x, z), ceiling: Infinity};
   // A vertical capsule rests against the lower bore; its upper cap must also fit.
   const reach = Math.sqrt(inner * inner - across * across);
   const floor = pipe.floor + pipe.inner - reach - (inside ? radius : 0);
@@ -21,17 +22,20 @@ export function pipeSectionAt(pipe, x, z, surfaceAt, radius = 0) {
 
 export function pipeInteriorAt(pipes, x, z, feet, surfaceAt, radius = 0) {
   if (!Number.isFinite(feet)) return null;
+  let best = null;
   for (const pipe of pipes ?? []) {
+    if (pipe.visualOnly) continue;
     const section = pipeSectionAt(pipe, x, z, surfaceAt, radius);
     // Like roomAt, height keeps somebody on the roof out of the room below it.
     const crown = pipe.floor + pipe.inner * 2;
-    if (section && feet >= section.floor - .6 && feet < crown) return section;
+    if (section && feet >= section.floor - .6 && feet < crown &&
+        (!best || section.ceiling - section.floor > best.ceiling - best.floor)) best = section;
   }
-  return null;
+  return best;
 }
 
 // Feed the existing terrain opening shader the same bore, leaving all land above its crown intact.
 export function pipeMouths(pipes) {
-  return pipes.map(pipe => ({start: {...pipe.from, y: pipe.floor + pipe.inner},
+  return pipes.map(pipe => pipe.visualOnly ? {start: pipe.start, end: pipe.end, radius: pipe.inner} : ({start: {...pipe.from, y: pipe.floor + pipe.inner},
     end: {...pipe.to, y: pipe.floor + pipe.inner}, radius: pipe.inner}));
 }

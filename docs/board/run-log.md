@@ -1954,3 +1954,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 QA-MALL-TOLL-CHOOSE janitor: no module candidates; advisory asset candidates left unchanged. Recycled this lane's evidence, build and scratch; idle unmerged branches remain listed on STATUS.
 - 2026-11-30 10:45 merge QA-MALL-TOLL-CHOOSE (Codex Sol, rule 23): the toll scenario samples F's press and release; 3 alone and a pool of 4 pass
 - 2026-11-30 10:45 merge QA-MENU-FIRST-FRAME (Codex Sol): the menu camera waits for finite inputs on an unsized first frame; 40 cold loads clean
+- 2026-11-30 WALL-TOWN-GROUND janitor: no module candidates; advisory asset candidates unchanged. Recycled this lane's generated build and scratch; kept the four views and check logs for Claude. Idle unmerged branches are listed on STATUS.
+- 2026-11-30 17:35 merge WALL-TOWN-GROUND (Codex Astra, rule 23): Ratchet's ground behind under-the-wall, 31 buildings, 15 rooms, drain, roofs, Ledge; 104 foot walks and 8 climbs proved; Claude's look at the grey ground passed

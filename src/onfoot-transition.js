@@ -1,4 +1,5 @@
 import {homeFootPlatforms, powerStrength} from './world/open/home-rule.js';
+import {wallTownClimb} from './world/open/wall-town-ground.js';
 import {scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {combatArmorEnabled, completeCombatRecovery} from './combat-armor.js';
 import {createFighter, damageFighter, FIGHTER_STEP_SECONDS,
@@ -101,6 +102,17 @@ function stepFighterInFixedTime(duel, dt) {
     : home?.burst?.active ? {...footInput, burst: true, burstStrength: home.burst.strength ?? 1} : footInput;
   while (transition.fighterStepRemainder + 1e-10 >= FIGHTER_STEP_SECONDS) {
     const fighter = state.fighter, wasOnRoof = state.boarding?.phase === 'roof';
+    // Climbing consumes one input press on a fixed tick, before movement.
+    // Doing it after the frame's batch loses different movement at each FPS.
+    const climb = state.input.interact && !transition.needsRelease && !fighter.knockedDown
+      ? wallTownClimb(state.arena?.worldJob?.wallTown, fighter) : null;
+    if (climb) {
+      const p = climb.position, pose = duel.course.nearest(p.x, p.z);
+      Object.assign(fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});
+      transition.needsRelease = true;
+      transition.heldSeconds = 0;
+      duel.emit({arenaTell: {id: 'deck-climb', targetId: 'player', seconds: 0, cue: climb.cue, position: {...p}}});
+    }
     if (fighter.bailTumbleSeconds > 0) {
       fighter.bailTumbleSeconds = Math.max(0,
         fighter.bailTumbleSeconds - FIGHTER_STEP_SECONDS);

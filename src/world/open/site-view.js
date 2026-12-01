@@ -13,6 +13,7 @@ import {flagPeople} from './content/somebody-elses-flag-places.js';
 import {buildRadioHill, updateRadioHill} from './looks/radio-hill-look.js';
 import {buildBusRing, updateBusRing} from './looks/bus-ring-look.js';
 import {buildRatsNest, updateRatsNest} from './looks/rats-nest-look.js';
+import {buildWallTown} from './looks/wall-town-look.js';
 
 const LOOKS = {
   glasshouse: buildGlasshouse,
@@ -45,6 +46,7 @@ export function createSiteView({loadAsset}) {
   const group = new THREE.Group();
   group.name = 'Open Scablands sites';
   let daylight;
+  let townNode = null, townPlan = null;
   const direction = new THREE.Vector3(), target = new THREE.Vector3();
   function directionToSun() {
     if (!daylight) group.traverseAncestors(parent => {
@@ -70,6 +72,13 @@ export function createSiteView({loadAsset}) {
       const world = worldJob?.open?.world;
       group.visible = !!world;
       if (!world || !here) return;
+      if (townPlan !== worldJob.wallTown) {
+        clear(townNode);
+        townPlan = worldJob.wallTown;
+        townNode = townPlan ? buildWallTown(townPlan) : null;
+        if (townNode) group.add(townNode);
+      }
+      if (townNode) townNode.visible = distance(here, townPlan.origin) < 900;
       const state = worldJob.open.parts.sites ?? {};
       const phase = state.partOfDay ?? 'day';
       const night = phase === 'dusk' || phase === 'dark';
@@ -96,10 +105,10 @@ export function createSiteView({loadAsset}) {
           people.group.visible = false;
           continue;
         }
-        const key = [world.open.landSeed, siteLookStage(site.id, stage, secondSet, night), fresh].join('/');
+        const key = [world.open.landSeed, siteLookStage(site.id, stage, secondSet, night), fresh, !!worldJob.wallTown].join('/');
         if (camp.key !== key) {
           clear(camp.node);
-          camp.node = siteLook(site.id, stage, {heightAt, fresh, secondSet, night});
+          camp.node = siteLook(site.id, stage, {heightAt, fresh, secondSet, night, underTheWall: !!worldJob.wallTown});
           camp.key = key;
           if (camp.node) group.add(camp.node);
         }
@@ -144,6 +153,7 @@ export function createSiteView({loadAsset}) {
       }
     },
     dispose() {
+      clear(townNode);
       for (const camp of camps) {
         clear(camp.node);
         camp.people.dispose();
