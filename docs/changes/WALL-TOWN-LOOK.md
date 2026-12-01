@@ -1,0 +1,13 @@
+# WALL-TOWN-LOOK, round 1
+- Quarry skin/scree, worn tin, bus fittings, washing, Works/market detail, reused doors, Whistler and photographed wrecks; no solids or openings moved.
+- Separate look-only factory: 16 existing figure profiles with named tells; dressed figures 2 draws each, Sump 1; PEOPLE owns loading/placement/routines.
+- Checked working tree based on `a00571373`; this commit contains the same checked game code. Rule 23: all 12 selected suites passed (core, replay/combat/world guards, under-the-wall, review-evidence, manifest-await, hygiene, board).
+- Hygiene fixtures first inherited the parent Git ignore rules from lane-local TEMP; rerun passed with `GIT_CEILING_DIRECTORIES` set to the lane root. Only that failed suite and the four not yet started ran again; assertions unchanged.
+- `npm run build`: passed; existing chunk-size/dynamic-import warnings. No frame check (rule 9).
+- `look-wall-town`: 42 memory-only captures, Performance/High, day/dusk/night; 0 errors/warnings. Reran only to fix hidden rock skin and obstructed close views.
+- Eight parked cars, matched rim, both qualities: scene 564 -> 566 color-pass draws, town 9 -> 11; scene triangles 889,500 -> 959,181 (no shadow-pass or timing claim).
+- Sheet: `docs/board/looks/under-the-wall/round-1.jpg` (467,833 bytes), credited real photos; builder review records remaining art gaps and the reclaimed-shack reference limit.
+- Independent code review: disposal/sign fixes confirmed; 279 side-opening rays and 27 hatch rays clear at surface; all 16 figure looks construct, bind and animate; source assets survive disposal.
+- Assertions changed: none. Replay/world signatures unchanged: 306 replay, 12 combat, 65 world checks. Town: 104 walks/8 hatch climbs pass. Sound: no new event or cue; bell lamps stay unlit.
+- `tools/` references searched; existing look scenario extended, no older job or scenario removed. Claude's art verdict/drive are pending; switch unchanged.
+- **Removed:** plain ground-slice finishes and box wreck drawing replaced in place; no old art assets retained. Own raw evidence/build scratch recycled at handoff.

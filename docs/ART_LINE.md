@@ -7,6 +7,16 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+WALL-TOWN-LOOK, 30 November: decorative bus glass, roof patches and signs must leave the authored openings clear.
+Ray-check both the walls and roof hatches after dressing them. Corrugated textures are shared; a town must not
+dispose them. Fit a quarry skin above the installed terrain samples as well as the analytic cut, and use hard
+normals for fractured rock. Smooth normals can turn ledges back into an earth bank. Keep camera views clear of
+roof walks and face the shed's open end when inspecting its contents. Count color-pass draws separately from
+shadow passes. Bone names come from the loaded figures: `upper_arm.L` becomes `upper_armL`, not `upperArmL`.
+Batch rigid clothing into one skinned, vertex-color mesh, with one bone weight per piece and inverse binds from
+the dressed pose. Ratchet's factory takes a loaded GLTF and returns `group`, `body`, `bones`, `update`, `dispose`;
+the PEOPLE lane owns loading and placement. Call `update` after moving it. The loader keeps all source assets.
+
 NIGHT-1-LOOK, 30 November: replacing a world-carried prop with first-person hands must retain the prop in the
 overhead view too. Use the same held-item projection for both cameras and the HUD; capture all three together.
 An oven's photographed black mouth needs a real opening in the carved mesh so fire and food can sit inside it.
