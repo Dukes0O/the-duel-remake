@@ -1,0 +1,15 @@
+# WALL-TOWN-NOTICE
+- Ratchet now notices dress, place, sight and noise; remembers named people; keeps four local ledger words; counts lamps and searches physically in pairs.
+- Save: optional `open.wallTown`, `WALL_TOWN_SAVE_VERSION = 1`; enclosing open record remains v1. Created only on the first visit; old saves retain their bytes; unknown town versions refuse settlement.
+- Shape: `version, memories:{person:{word,dress?}}, lamps, visits, lastSitting, lastVisitSitting, newLadVisits, trades, departure?:{tag,failed,caught,noticed,newLad}`. Group words use the four `ratchet-*` ledger IDs.
+- Checks: lane tier began at `5f8b97a5a` (52 passed, one stale guard, 80 unrun); its 81-check continuation passed on refreshed source through `b1371c8fa`: 133 passed overall. Exact final guard and build passed at `b1371c8fa`.
+- All 47 ledger/open-record suites passed: 38 in the lane plan, nine extra. Replay guards: 306 race and 12 combat checks; world composition: 65 checks. No signatures or replay fixtures changed.
+- Own suite passed: dress/hour/place, notice, answers, children, memories, group words, lamps, byte-preserving fixtures, exact Quit/walk-out equivalence, 25-location paired search with production collisions; 104 walks and eight hatch climbs.
+- Memory-only `look-wall-town-people` passed on `b1371c8fa`, private port 12944: eight pictures, zero warnings/errors, in `.evidence/wall-town-notice/` for Claude.
+- Independent code/save review approved: save fixtures 1145 checks, normalization 240; fixed departure loss, actual-pose noticing, paired movement and local-group cast leakage; no remaining findings.
+- Changed assertions: unseen people no longer receive automatic dark/empty-cargo escorts; full walking escort remains checked. Roof-helper guard permits exactly Ratchet's one `corrugatedSurface` drawing import; rules/saves remain barred. Claude review owed.
+- Cues: look/challenge/sure/answer/friend/greeting/cart check = `open.talk.hail`; lamp up/tag returned = `open.pen.chain`; lamp down/dress/wait = `open.routine.home`.
+- Cues: child runs/escort = `open.encounter.leave`; bribe/tag = `open.scrap.paid`; band = `open.market.voices`; bonnet/works = `home.fence.hammer`. All reused; no new sound assets.
+- **Removed:** automatic unseen escort; bell ringing and pen handling remain WALL-BELL-PEN, earned dress and trade hooks remain WALL-KEPT/WALL-TOWN-TRADE.
+- Follow-up: existing generic room-camera failure inside Ratchet is recorded in the card question; the street-based scenario passes without it. Artwork outside the bell lamps belongs to the look lane.
+- Standard lane deferrals: arena-shove, convoy-tanker-art, everburn-easy, field-battle, first-person-polish, old-smoke; all left to the night by the runner. Board and hygiene checks cover the handoff documents.
