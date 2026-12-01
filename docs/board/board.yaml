@@ -1053,6 +1053,18 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-TRADE.md"
 
+  - id: WALL-ROOM-CUTAWAY
+    title: "Ratchet's rooms get the room cutaway, so the inside of the Flat Tyre and the rest can be seen from within"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: ["WALL-ROOM-CAMERA"]
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-ROOM-CUTAWAY.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
