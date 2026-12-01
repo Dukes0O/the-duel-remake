@@ -8,6 +8,7 @@ import {GROUND_COLUMNS, GROUND_ROWS, OPEN_RECORD_VERSION, readableRoutine} from 
 import {ROUTINES} from './content/routines.js';
 import {DARK_START} from './day-rule.js';
 import {readableHome} from './home-rule.js';
+import {readableTown} from './wall-town-notice-rule.js';
 
 const MAX_SCRAP = 1_000_000_000; // normalizeWasteland's wallet ceiling
 export const OPEN_JOURNAL_LIMIT = 512; // saved rows; progress takes priority over this target
@@ -32,6 +33,7 @@ function readable(entry) {
     (!Object.hasOwn(entry, 'outingNight') || (count(entry.outingNight) && entry.outingNight > 0)) &&
     // HOME-GROUND-1: the player's own ground, only once he has been given it with the switch on.
     (!Object.hasOwn(entry, 'home') || readableHome(entry.home)) &&
+    (!Object.hasOwn(entry, 'wallTown') || readableTown(entry.wallTown)) &&
     Array.isArray(entry.driven) && entry.driven.every(square => count(square) && square < GROUND_COLUMNS * GROUND_ROWS) &&
     Array.isArray(entry.journal) && entry.journal.every(object);
 }

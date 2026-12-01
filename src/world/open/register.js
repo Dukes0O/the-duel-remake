@@ -31,6 +31,8 @@ export const NAMES = Object.freeze([
   people('ash-men', {group: true, feud: true, leader: 'old-smoke'}),
   person('old-smoke', 'ash-men'), person('clinker', 'ash-men'), person('slack', 'ash-men'),
   people('road-rats', {group: true, feud: true, leader: 'sump'}),
+  people('ratchet-market', {localOnly: true}), people('ratchet-works', {localOnly: true}),
+  people('ratchet-rows', {localOnly: true}), people('ratchet-sumps-own', {localOnly: true}),
   person('sump', 'road-rats'), person('lug', 'road-rats'), person('parrot', 'road-rats'),
   people('water-men', {group: true, feud: true, leader: 'mrs-vane'}),
   person('mrs-vane', 'water-men'), person('miss-pell', 'water-men'),

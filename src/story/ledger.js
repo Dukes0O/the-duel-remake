@@ -256,6 +256,8 @@ export function ledgerPageData(ledger) {
     embers, gas, nights,
     obligations: ledger.obligations.map(item => item.text),
     people: Object.entries(ledger.encounters).map(([key, last]) => ({name: STORY_PEOPLE[key], last})),
+    ...(Object.keys(ledger.words).some(id => id.startsWith('ratchet-')) ? {townWords:
+      Object.entries(ledger.words).filter(([id]) => id.startsWith('ratchet-')).map(([id, word]) => ({name: STORY_PEOPLE[id], word}))} : {}),
     consequences: consequences.map(({text, because}) => ({text, because})),
     ...(Array.isArray(ledger.toldBeforeChange) && ledger.toldBeforeChange.length
       ? {toldBeforeChange: ledger.toldBeforeChange} : {}),

@@ -1027,18 +1027,18 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-TOWN-NOTICE
-    title: "Under the wall, slice 1: how Ratchet notices him, what each person remembers, the four groups' words and the lamps on the bell post"
+  - id: WALL-ROOM-CAMERA
+    title: "The room camera finds Ratchet's fifteen rooms, so standing inside one draws without an error"
     owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
+    model: "astra"
+    lane: "UI"
+    size: "S"
     status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
     needs: []
-    locks: ["wall-town-people", "open-record"]
+    locks: ["renderer-rooms"]
     flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-NOTICE.md"
+    details: "docs/board/cards/WALL-ROOM-CAMERA.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
