@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-TOWN-LOOK-2
-    title: "Ratchet's look, round 2: cut-rock quarry walls, real buildings and bus homes, the town's own light at night"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-LOOK-2.md"
-
   - id: WALL-TOWN-NOTICE
     title: "Under the wall, slice 1: how Ratchet notices him, what each person remembers, the four groups' words and the lamps on the bell post"
     owner: "codex"
@@ -1052,6 +1039,19 @@ tasks:
     locks: ["wall-town-people", "open-record"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-NOTICE.md"
+
+  - id: WALL-TOWN-LOOK-3
+    title: "Ratchet's look, round 3: quarry benches as shapes, the Stores and the Works as buildings, bus homes, light in the dark"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-TOWN-LOOK-3.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"

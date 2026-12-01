@@ -1,5 +1,7 @@
 # Wasteland run log
 
+30 November (WALL-TOWN-LOOK-2 lane sweep): audited 6,016 tracked files (958 MB); one module and 1,142 asset candidates are advisory and left to their owners. Size targets unchanged; idle branches and sizes in STATUS. Own raw evidence, QA and build output recycled; retained the 481 KB sheet and review. Cockpit sync stays with integration under the lane-only brief.
+
 30 November (WALL-TOWN-LOOK lane sweep): read-only audit of 6,011 tracked files, no unused module candidates; asset/export candidates left to their owners. Sizes and idle branches are in STATUS; targets unchanged. Own raw evidence, QA and build output recycled; one 468 KB sheet and its review retained. Cockpit sync stays with integration under the lane-only brief.
 
 30 November (MISSION-BOARD-RULES lane sweep): read-only audit of 5,965 tracked files; advisory candidates left to their owners, no assets or branches removed. Size targets unchanged; idle branches and sizes in STATUS. Own QA and build output recycled; no raw evidence retained. Cockpit sync stays with integration under the lane-only brief.
@@ -239,23 +241,23 @@ commit 246e7f1 with the release notes. Balance passed. Live build
 questions are in docs/playtest-inbox.md and SCRAPDOME.md section 5 (new
 `warlords` switch for WAR-02a-FORMAT).
 
-ART-SRC-RUSTWALL artifacts merged from567cfc3: source/licence/visual review clean, 16 source hashes checked, 182867B sheet. Final unchanged lane298/298 in580.20s plusbuild1.33s; first random-portfixture EACCES59884 reproduced as Windows-reserved59796–59895, unchangedrerunPASS/noassertionchanges. Cardreview/waitingKyle, no runtimeadoption. Mergecountsincefull4 includingClaude release. Janitor removescleanlane/branch/consumedraw, preserveslicensedoriginals.
+ART-SRC-RUSTWALL artifacts merged from567cfc3: source/licence/visual review clean, 16 source hashes checked, 182867B sheet. Final unchanged lane298/298 in580.20s plusbuild1.33s; first random-portfixture EACCES59884 reproduced as Windows-reserved59796â€“59895, unchangedrerunPASS/noassertionchanges. Cardreview/waitingKyle, no runtimeadoption. Mergecountsincefull4 includingClaude release. Janitor removescleanlane/branch/consumedraw, preserveslicensedoriginals.
 
 HK-LAUNCHER-PORT merged frombc498a5: independent tests first f059f2d reproducedEACCES beforecode, sevenstubcases/40checks pass; oldreal-portassertions byte-identical. Finalcleanlane8/8 in111.39s plusbuild241modules/Vite707ms. Helperretainslocalhost/range/twentycap, retriesWindowsreservedEACCES withoutskippingassertions. This is merge5sinceDirectorfullcheckpoint and10since runstart: stopfeaturemerges forfull and runjanitorsweep. Janitor removescleanlane/branch; no raw evidence was produced.
 
-Ten-merge janitor: folded the completed UX/launcher capture into the current plan and removed docs/changes/BACKLOG-UX-LAUNCHER.md. Its original docs mergeab9a3aa passed6/6 changed suites in39.77s and build235modules, with no runtime/live/save edits; the closed launcher report does not prove a root cause. Retain idle unmerged Titan/Sal/Reward/Salt work and protected audio/design/release refs. No runtime removal is justified by the audit’s literal-only asset candidates; dynamic manifests and licensed current assets need proof. Advisory size comparison and final replay/full evidence follow.
+Ten-merge janitor: folded the completed UX/launcher capture into the current plan and removed docs/changes/BACKLOG-UX-LAUNCHER.md. Its original docs mergeab9a3aa passed6/6 changed suites in39.77s and build235modules, with no runtime/live/save edits; the closed launcher report does not prove a root cause. Retain idle unmerged Titan/Sal/Reward/Salt work and protected audio/design/release refs. No runtime removal is justified by the auditâ€™s literal-only asset candidates; dynamic manifests and licensed current assets need proof. Advisory size comparison and final replay/full evidence follow.
 
-Ten-merge sweep verdict: docs lane6/6 in123.53s and build passed(Vite520ms). Tracked inventory 257292562→257292298B (1118→1117files); public236249990B and Wasteland78998200B unchanged, looks9503059B. Real growth is source sheets and small recipes/tests, not runtime assets. Forty-eight literal asset candidates need dynamic-reference proof; no unused modules or removed-feature tests are proved. Retain aud-10/aud-12 refs of uncertain cleanup ownership and active unmerged work; protected audio/design/release folders remain excluded. Existing Wasteland60MB/runtime8MB advisory gaps remain for later asset work; no target increase or history rewrite. Exact integration full checkpoint follows.
+Ten-merge sweep verdict: docs lane6/6 in123.53s and build passed(Vite520ms). Tracked inventory 257292562â†’257292298B (1118â†’1117files); public236249990B and Wasteland78998200B unchanged, looks9503059B. Real growth is source sheets and small recipes/tests, not runtime assets. Forty-eight literal asset candidates need dynamic-reference proof; no unused modules or removed-feature tests are proved. Retain aud-10/aud-12 refs of uncertain cleanup ownership and active unmerged work; protected audio/design/release folders remain excluded. Existing Wasteland60MB/runtime8MB advisory gaps remain for later asset work; no target increase or history rewrite. Exact integration full checkpoint follows.
 
 TITAN-HANDLING ready for Kyle: frozen71a1582c0d9b5c9a009282c389f5290ba6745946, independent review clean, lane300/300 in670.94s plusbuild0.95s, focus40/40 and162replaychecks. Four private memory-onlyHigh/Performance mud/hillturn capturesport55443pass/noissues withmatchingstate. Three Titan pins changed only after independent reproduction; allothers unchanged. No merge before Kyle Preview feel check; keep branch/lane and review evidence.
 
 Full checkpoint: exact clean dfcd6db1d4f92dd0281724d75ad99bd9b72603ad passed 300/300 suites in 527.77 s at 10:45 PDT, with no skipped suites and campaigns enabled. Start/end source matches the committed ledger. The five-merge/two-hour counter resets here. D8 normal push follows; this evidence does not cover later source commits. Kyle then approved Titan in writing: "Titan is fine. integrate."
 
-TITAN-HANDLING merged as 7c9ff20 from frozen 71a1582 after Kyle’s written approval: "Titan is fine. integrate." Final lane300/300 in670.94s and build0.95s; independent review,40 focused checks,162 replay checks and4 private terrain captures pass. Only the three reviewed Titan pins change. Merge count since full:1. Janitor removes its clean lane/branch and used evidence; named Sal Pilot and Reward App hooks are released.
+TITAN-HANDLING merged as 7c9ff20 from frozen 71a1582 after Kyleâ€™s written approval: "Titan is fine. integrate." Final lane300/300 in670.94s and build0.95s; independent review,40 focused checks,162 replay checks and4 private terrain captures pass. Only the three reviewed Titan pins change. Merge count since full:1. Janitor removes its clean lane/branch and used evidence; named Sal Pilot and Reward App hooks are released.
 
 Reward hook re-slice: grant only the warlord-retry-save click case in src/screen-router.js after Titan merged. A failed save must let the player retry from the result screen; write its failing presentation test before the handler. No active lane owns this file. Save Guardian cleared guard checkpoint8347dd2 with180 supported/guard probes,247 historical fixture checks and backup/budget suites; App review still follows.
 
-ART-SRC-SALTFLATS artifacts merged as3e0bc17 from clean747b867: lane301/301 in513.34s (516.78s wall), build1.01s, no skipped suites. Independent review verifies24 original hashes, CC0 licences and actual4×4 mirrored-UV joins. Original salt photo pixels stay unchanged; the material tiles with visible mirror motifs and baked glints documented. Comparison430908B. Kyle selected the salt photo; model packs still wait for his pick, with no runtime adaptation. Merge count since full:2. Janitor removes clean lane/branch and used evidence; licensed external originals stay. Superseded comparison history adds about384KB; no rewrite under Kyle’s explicit instruction.
+ART-SRC-SALTFLATS artifacts merged as3e0bc17 from clean747b867: lane301/301 in513.34s (516.78s wall), build1.01s, no skipped suites. Independent review verifies24 original hashes, CC0 licences and actual4Ã—4 mirrored-UV joins. Original salt photo pixels stay unchanged; the material tiles with visible mirror motifs and baked glints documented. Comparison430908B. Kyle selected the salt photo; model packs still wait for his pick, with no runtime adaptation. Merge count since full:2. Janitor removes clean lane/branch and used evidence; licensed external originals stay. Superseded comparison history adds about384KB; no rewrite under Kyleâ€™s explicit instruction.
 
 Reward final test hook: assign only the obsolete pre-implementation assertion at tools/test-territory-ui.mjs:63. It says WAR-02a-REWARD has not supplied a working reward; completed settlement, contact, art, browser and Guardian evidence now proves it has. Replace it with the stronger earned-claim requirement after independent review; retain every unbuilt/off-switch control. No other active lane owns this test.
 
@@ -663,7 +665,7 @@ future Convoy Raid. Audio added nine small current runtime recordings.
 
 Janitor sizes: tracked files were 262492924 bytes before this sweep and are 262492457 bytes after folding; runtime files grew from 236249990 to 236343712 bytes for the nine new cues. Held and Kyle-owned lanes stay.
 
-The integration checkpoint was repeated after Claude’s decision merge. All
+The integration checkpoint was repeated after Claudeâ€™s decision merge. All
 327 suites and build pass on a clean, unchanged committed source. The outgoing
 binary check found only nine current sounds, and the approved branch pushed
 normally. No release or history rewrite occurred.
@@ -1042,7 +1044,7 @@ Janitor: removed Ambush lane/evidence and 274 MB scratch; retained unmerged lane
 
 2026-10-11 merge P4-INTEL-TELEMETRY aa18f6b6: lane383/383 653.18s, build1.24s, native comparison and save reviews clear; Dossier lane/branch cleaned normally.
 
-11 October janitor merge405cabb7: lane6/6 46.72s/build548ms, five consumed JPGs/notes removed after durable facts folded; looks19,980,225→17,671,624B. Current final hashes/runtime exact; stray root ledger removed.
+11 October janitor merge405cabb7: lane6/6 46.72s/build548ms, five consumed JPGs/notes removed after durable facts folded; looks19,980,225â†’17,671,624B. Current final hashes/runtime exact; stray root ledger removed.
 
 11 October merge FIX-P4-KERB-NORMALS e6b82a12: lane74/74 in91.20s/build616ms; actual geometry digest exact, zero nonfinite High Bloom targets.
 
@@ -1054,7 +1056,7 @@ Janitor: removed Ambush lane/evidence and 274 MB scratch; retained unmerged lane
 
 2026-10-11 merge P4-AUDIO source6b3c9c15: lane127/127398.05s/build678ms; native stress23/23 worst-1.59dBTP; actual121s incomplete listening-16.29LUFS/-2.10dBTP MP3; Kyle listening pending, no release.
 
-2026-10-11 janitor: removed 23,025,372 B of consumed Audio stress/gate evidence; listening and held packets preserved. Tracked 322,216,132 → 322,346,325 B (+130,193 B QA/design text, runtime assets unchanged); 0 proved unused modules/tests. Advisory assets/exports stay with DISC/CLEAN-11; idle unmerged lanes retained.
+2026-10-11 janitor: removed 23,025,372 B of consumed Audio stress/gate evidence; listening and held packets preserved. Tracked 322,216,132 â†’ 322,346,325 B (+130,193 B QA/design text, runtime assets unchanged); 0 proved unused modules/tests. Advisory assets/exports stay with DISC/CLEAN-11; idle unmerged lanes retained.
 2026-10-11 full: merged game fbc7d76c, 387/387 passed, 0 failed/not run, 788.57 s, jobs 4 alone; only governance notes/status dirty, held lanes retained, no release.
 
 2026-10-11 merge QA-NAVIGATION-CONTEXT 42de7cf0: lane388/388 in729.18s, build529ms, review clear; original writer and native audio23/98 pass. Kyle sound approval included; no release.
@@ -1063,7 +1065,7 @@ Janitor: removed Ambush lane/evidence and 274 MB scratch; retained unmerged lane
 
 2026-10-11 KIT-LOAD-TIME merge: source75df10c2; lane388/388655.23s, build525ms, ordinary review clear. Accepted d05runtime exact; prior frame failures retained for Claude Harbour diagnosis. No release.
 
-2026-10-11 full: integration79ba1a96,388/388 passed,0failed/notrun,898.40s,jobs4alone. New Kyle rules7–10 received; Snow placement approved and work resumes; no release.
+2026-10-11 full: integration79ba1a96,388/388 passed,0failed/notrun,898.40s,jobs4alone. New Kyle rules7â€“10 received; Snow placement approved and work resumes; no release.
 
 - Merge P4-SNOW + QA-LANE-SCOPE (source7c60f577): lane395/395 in1552.33s/jobs4, build503ms, one review clear; accepted Snow native/art reused, hidden component not frame-timed; full rules unchanged, no release.
 
@@ -1142,7 +1144,7 @@ Janitor: removed Ambush lane/evidence and 274 MB scratch; retained unmerged lane
 
 - 2026-10-12 P4-SNOWMEN source0be79396:313/313, build1030.4691ms, ordinary and fresh save reviews CLEAR; conflict-free, no rerun; twenty soft once-hit snowmen/capped pay, dev only. Native checks deferred.
 
-- 2026-10-13 Janitor separate inventory after14 merges since2c6d316d: own merged lane/evidence already recycled with verdicts; no uncertain deletion. Advisory47 assets/81 exports and existing diagnostic notes retained, no unused module/removed-feature-test candidate. Looks17,152,350→17,152,350B, below20MB; older unmerged lanes retained and listed in STATUS.
+- 2026-10-13 Janitor separate inventory after14 merges since2c6d316d: own merged lane/evidence already recycled with verdicts; no uncertain deletion. Advisory47 assets/81 exports and existing diagnostic notes retained, no unused module/removed-feature-test candidate. Looks17,152,350â†’17,152,350B, below20MB; older unmerged lanes retained and listed in STATUS.
 
 - 2026-10-13 DEEP-ZONE sourcea4306cde:316/316, build1322.7529ms, ordinary and fresh save repair confirmations CLEAR; conflict-free, no rerun. Journey wiring dev only, production awaits actual Trail provider.
 
@@ -1201,11 +1203,11 @@ Janitor: removed Ambush lane/evidence and 274 MB scratch; retained unmerged lane
 14Oct QA acceptedpins+realRustwallentry aa7c0f80 merged18/18/jobs4/build947ms/review; actualfirst-person56/Rustwall20pics and6routeplacements pass/memory, timingnot-run; ownlane consumed, remainingruntime/audioopen.
 14 October: HELI-MODE merged (heli session, zones, cruise legs, pump, truck; switch helicopter dev; switch count 25 to 26, switch list and context list gain the new entries; test-heli-mode 138 checks with a headless flight to Panorama Ridge); lane 246/246 jobs4 1235.02 s, build passed; review found 3 faults, fixed and confirmed; lane deleted.
 
-14Oct P4-YETI completed47a035d8:331controlled/37of37/jobs4/build816ms/review, actual5phases/private21136/feet≤1e-6/acceptedroar, dev; olderfolder retained, ownbranch+receiptsconsumed, cleanmerge no rerun.
+14Oct P4-YETI completed47a035d8:331controlled/37of37/jobs4/build816ms/review, actual5phases/private21136/feetâ‰¤1e-6/acceptedroar, dev; olderfolder retained, ownbranch+receiptsconsumed, cleanmerge no rerun.
 14 October: HELI-RADIO merged (27 Brian radio lines, 1,545 voice credits, 7,875 left; 7 CC0 library sounds; radio filter and heli-audio player; rotor spins down on the ground; four audio suites leave heli rows out of their pins as for the Deep); lane 60/60 jobs4 281.77 s, build passed; review found 3 faults over three turns, fixed and confirmed; Claude's round-one sound verdict by measurement, Kyle hears at HELI-FINISH; lane deleted.
 - 2026-10-14: Harbour Team Room hairpin note corrected to about 55 km/h (Claude lane, lane 37/37, build).
 
-- 14 October janitor sweep after ten Codex merges: recycled only three consumed own Yeti evidence leaves (15,059,346B→0), retired own merged grounding branch; retained older folders/branches and unresolved evidence. Existing read-only audit2115files/332,989,022B,47 advisory asset candidates,0 module/removed-test candidates; generated paths prevent safe removal without proof. Looks19,126,478B→19,126,478B under20MB. Current STATUS lists idle lane activity/content; no runtime deletion, release or push.
+- 14 October janitor sweep after ten Codex merges: recycled only three consumed own Yeti evidence leaves (15,059,346Bâ†’0), retired own merged grounding branch; retained older folders/branches and unresolved evidence. Existing read-only audit2115files/332,989,022B,47 advisory asset candidates,0 module/removed-test candidates; generated paths prevent safe removal without proof. Looks19,126,478Bâ†’19,126,478B under20MB. Current STATUS lists idle lane activity/content; no runtime deletion, release or push.
 14 October: HELI-HOOKS merged (HELIPAD menu entry, held 'heli' status in game.js, app and renderer hooks, stand-in helicopter for dev, helicopter cues in the sound bank, Race here, air-only Jesko; three sound pins leave out exactly the helicopter cues); lane 270/271 jobs4 1029.56 s, the one failure was Git Bash tar (test-drive-through rerun from PowerShell passed); build passed; browser heli-first-flight 0 errors; review found 5 faults, fixed and confirmed; busy-game-files and sound-bank released; lane deleted.
 
 - 14 October merge P4-CAREER d37cfa3c: original194/194/jobs4/build897ms, actual181access+5coursefixture+10historicalsave shapes/321checks; ordinary/freshsave reviewsCLEAR. Future free derived podium variants, no save/pay/base change; clean merge no rerun, dev/no release/push.
@@ -1772,7 +1774,7 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-21 BOWL-SOUND: 95 Show Night cues on their own CC0 takes, levelled against the car crash; rule 23 set (35 suites), the ten suites after merging Freestyle and the build passed. Owed: BOWL-REX-3's eleven, the trick.go hook, Claude's listening in the final drive.
 - 2026-11-21 BOWL-BATCH3-FIX: Easy chasers 6/7/7 of ten, close Rex fall and scored boxes, and 24 wreck approaches above 24.96 mph. Nine Rule 23 suites, the 30-suite released lane, reviews and builds passed.
 - 2026-11-21 BOWL-LOOK-FIX: floodlit car park, runners in the stands, thick smoke and wreck fire, the saw on a raised arm, Old Bess's plate falling back, steel cable, sparks seen from the seat, High Jump gas flames, the Rex fire capped close up. Rule 23 set, five Bowl suites, review and build passed; test-bowl-night already failing on e27c0c2c0 (bowl-lines eventRexPoints).
-- 2026-11-21 BOWL-RELEASE-FIX: Rex shutters and jump return, Night 5 Easy, the Freestyle strip and silent scores. All 14 Rule 23 suites, private 1282 × 716 Chrome, independent review and production build passed. Chasers won 7/10 on each weapon.
+- 2026-11-21 BOWL-RELEASE-FIX: Rex shutters and jump return, Night 5 Easy, the Freestyle strip and silent scores. All 14 Rule 23 suites, private 1282 Ã— 716 Chrome, independent review and production build passed. Chasers won 7/10 on each weapon.
 - 2026-11-21 BOWL-GO-LIVE: Show Night now defaults on. The first Bowl replay and scene preserve the existing race slots. Switch-on lane 174/174, compatibility follow-up and amended fixtures cleared, independent source and save reviews, and production build passed. Claude owns the frame check and release.
 - 2026-11-22 RELEASE Show Night (titan-bowl on) at b5df22696 plus notes: saw tap fix, Performance frames 18.1 ms p95, night failures cured or behind dev switches (QA-NIGHT-22-NOV), launcher reach carded (BOWL-LAUNCHER-REACH).
 - 2026-11-23/25 NIGHTS: full tier 722/722 and combat balance passed both nights; ten browser timeouts of 23 Nov (Claude's Rex captures shared the laptop) and run-gas of 25 Nov passed alone; the-dig now fails alone too (QA-NIGHT-22-NOV).
@@ -1960,3 +1962,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 17:35 merge WALL-TOWN-GROUND (Codex Astra, rule 23): Ratchet's ground behind under-the-wall, 31 buildings, 15 rooms, drain, roofs, Ledge; 104 foot walks and 8 climbs proved; Claude's look at the grey ground passed
 - 2026-11-30 18:35 merge WALL-TOWN-LOOK (Codex Astra, rule 23): Ratchet's look round 1 and the figure dressing factory; Claude's verdict: better than grey, not passed as art; round 2 is WALL-TOWN-LOOK-2
 - 2026-11-30 19:00 merge WALL-TOWN-PEOPLE (Codex Sol, rule 23): Ratchet's 40 people, greetings, Chain's tag and walking out; at the merge Claude removed the dark-to-dawn wait (it added a day to a cold night) and split the people captures into look-wall-town-people
+- 2026-11-30 19:10 merge WALL-TOWN-LOOK-2 (Codex Astra, rule 23): Ratchet's look round 2, matched references, fire barrels and lights at the gate and on the street, washing, the crane; draws unchanged; Claude's verdict: better, not passed; round 3 is WALL-TOWN-LOOK-3

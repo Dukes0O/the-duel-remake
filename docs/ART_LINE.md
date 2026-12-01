@@ -831,3 +831,14 @@ the game.
 - A higher result panel can leave the last talk plate visible above its rim. Hide the whole talk layer while the
   Night 1 result is present, without ending the conversation. Check that it returns on closing the page and that
   race and story state stay unchanged; capture the result at both quality settings.
+
+### Quarry skin, roof routes and local light (WALL-TOWN-LOOK-2, 30 November)
+
+- A cut-rock skin must rise above the installed smooth ground before its benches can be seen. Test the real town,
+  not an isolated mesh. Even then, evenly repeated strata and straight drill cuts still look manufactured.
+- A roof hatch check does not protect a roof bridge. Clip pitched bays against the authored bridge platforms as well
+  as hatch openings, and probe the full walking routes; two low bridges crossed the first roof wings.
+- A lamp's glow is not surface light. Use a small warm bounce on nearby materials and preserve their existing shader
+  hooks. Turn both bounce and glow off by day; keep unlit landmarks unlit. Attach carried lamps to the hand bone.
+- District cameras and cost cameras serve different purposes. If a district camera moves, label that comparison;
+  only unchanged cameras support before/after draw counts. Use a photograph of that district's construction type.

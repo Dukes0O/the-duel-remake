@@ -71,33 +71,52 @@ export function dressTown(town, {add, box, beam}) {
   const ground = (x, z) => scablandsNaturalHeightAt(origin.x + x, origin.z + z) -
     Math.max(town.depthAt(x, z), ratsNestGround(x, z));
   function quarry(a, b, inward) {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]), cols = Math.ceil(length / 1.5), rows = 12;
-    const positions = [], colours = [], indices = [];
-    for (let c = 0; c <= cols; c++) for (let r = 0; r <= rows; r++) {
-      const t = c / cols, across = r / rows * 5;
-      const x = a[0] + (b[0] - a[0]) * t + inward[0] * across;
-      const z = a[1] + (b[1] - a[1]) * t + inward[1] * across;
-      const y = Math.max(ground(x, z), scablandsSurfaceHeightAt(origin.x + x, origin.z + z)), n = noise(c, r, 19);
-      // Each thin bed ends at a different column. No regular brick-sized blocks.
-      const seam = r === 3 || r === 7 || r === 10;
-      positions.push(x, y + .12 + (seam ? .1 : n * .44), z);
-      const colour = new THREE.Color(seam ? 0x5b4234 : 0xa48a70).multiplyScalar(.76 + n * .36);
-      colours.push(colour.r, colour.g, colour.b);
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const cols = Math.ceil(length / 1.6);
+    // Three faces with ledges between them. Each face stands above the installed
+    // smooth ground, so its horizontal bench cannot disappear into that ground.
+    const point = (c, across) => [a[0] + (b[0] - a[0]) * c / cols + inward[0] * across,
+      a[1] + (b[1] - a[1]) * c / cols + inward[1] * across];
+    const height = (c, across) => {
+      const [x, z] = point(c, across);
+      return Math.max(ground(x, z), scablandsSurfaceHeightAt(origin.x + x, origin.z + z));
+    };
+    for (let bench = 0; bench < 3; bench++) {
+      const start = bench * 1.8, end = start + 1.8;
+      const positions = [], colours = [], indices = [];
+      for (let c = 0; c <= cols; c++) {
+        const jag = noise(c, bench, 51), top = height(c, start) + .2;
+        const bottom = height(c, end) + .18;
+        for (let r = 0; r < 7; r++) {
+          const across = [start, start + .3, start + .8, end - .72, end - .6, end - .3, end][r] + (r === 0 || r === 6 ? 0 : (jag - .5) * .72);
+          const [x, z] = point(c, across + 1.1 + .23 * Math.sin(c * .79));
+          const y = [top, top - .18, top * .53 + bottom * .47, bottom + .35, bottom + .13, bottom + .08, bottom][r]
+            + (r > 0 && r < 5 ? (noise(c, r, bench) - .5) * .36 : 0);
+          positions.push(x, y, z);
+          const seam = r === 1 || r === 3;
+          const colour = new THREE.Color(seam ? 0x514c44 : [0x8f8a7c, 0x716c61, 0x9a907b][bench]);
+          colour.multiplyScalar(.86 + .12 * Math.sin(c * .31 + bench));
+          colours.push(colour.r, colour.g, colour.b);
+        }
+      }
+      for (let c = 0; c < cols; c++) for (let r = 0; r < 6; r++) {
+        const i = c * 7 + r, j = i + 7;
+        indices.push(i, j, i + 1, j, j + 1, i + 1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+      g.setIndex(indices); g.computeVertexNormals(); add('rock', g);
     }
-    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
-      const i = c * (rows + 1) + r, j = i + rows + 1;
-      indices.push(i, j, i + 1, j, j + 1, i + 1);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-    g.setIndex(indices); g.computeVertexNormals(); add('rock', g);
-    for (let c = 0; c < cols; c++) {
-      const t = (c + .4) / cols, x = a[0] + (b[0] - a[0]) * t + inward[0] * 4.9;
-      const z = a[1] + (b[1] - a[1]) * t + inward[1] * 4.9;
-      const radius = .12 + noise(c, 8) * .28;
-      const stone = new THREE.IcosahedronGeometry(radius, 0).scale(1.4, .35, .9);
-      stone.rotateY(c * 1.7).translate(x, ground(x, z) + .025, z); add('rock', stone);
+    for (let c = 1; c < cols; c += 4) {
+      const reach = 1 + noise(c, 9) * 1.6;
+      for (let i = 0; i < 11; i++) {
+        const [x, z] = point(c + (noise(c, i) - .5) * reach, 6.3 + noise(i, c) * reach);
+        const radius = .14 + noise(c, i, 4) * .45;
+        const stone = new THREE.IcosahedronGeometry(radius, 0).scale(1.5, .65, 1.1);
+        stone.rotateY(i * 1.7).translate(x, ground(x, z) + radius * .25, z);
+        add('rock', tint(stone, [0x8c8778, 0x666258, 0xaaa18d][i % 3]));
+      }
     }
   }
   quarry([-55, -80], [175, -80], [0, 1]);
@@ -119,6 +138,56 @@ export function dressTown(town, {add, box, beam}) {
         box('rust', x + dx, y + h / 2, z + side * (d / 2 + .025), .045, h - .12, .045);
       }
     }
+    // Separate lapped sheets, with torn lower edges and old paint, sit over
+    // the unchanged shell. Keep every authored doorway and window clear.
+    if (!['bus', 'doors', 'fence'].includes(row.style)) {
+      for (const side of [-1, 1]) {
+        const face = side < 0 ? 'north' : 'south';
+        for (let dx = -w / 2 + .65, i = 0; dx < w / 2; dx += 1.28, i++) {
+          if (obstructs(face, dx, .7)) continue;
+          const tall = h - .18 - noise(i, x) * .23;
+          const sheet = new THREE.PlaneGeometry(1.25, tall, 2, 3);
+          const p = sheet.attributes.position;
+          for (let j = 0; j < p.count; j++) p.setZ(j, .035 * Math.sin(j * 5 + i));
+          sheet.rotateY(side < 0 ? Math.PI : 0).translate(x + dx, y + h - tall / 2, z + side * (d / 2 + .075));
+          add('tin', tint(sheet, [0xc0b9a6, 0x817b6c, 0xabb2ac, 0x9e7961][i % 4]));
+          if (i % 3 === 0) {
+            panel('rust', x + dx + .2, y + h * .55, z + side * (d / 2 + .12), .14, h * .7, 0, 0x827361);
+            panel('tin', x + dx, y + 1.2, z + side * (d / 2 + .15), .77, .82, 0, 0x67594b);
+          }
+        }
+        // Falling roofs at the perimeter: the original roof remains the walk.
+        // Segment the eaves at doors and ladder approaches instead of hiding them.
+        for (let dx = -w / 2 + 1; dx < w / 2; dx += 2) {
+          if (obstructs(face, dx, 1.1) || (!row.room && side > 0 && Math.abs(dx) < 2)) continue;
+          const reach = row.style === 'lean-to' ? 2.2 : 1.35;
+          const roof = new THREE.PlaneGeometry(2.06, reach, 2, 2);
+          roof.rotateX(-Math.PI / 2 + side * .28).translate(x + dx, y + h - .19, z + side * (d / 2 + reach / 2 - .1));
+          add('tin', tint(roof, noise(dx, z) > .5 ? 0xb2ac9e : 0x7d7162));
+          if (Math.round(dx) % 3 === 0) beam('wood', [x + dx, y, z + side * (d / 2 + reach - .25)],
+            [x + dx, y + h - .35, z + side * (d / 2 + reach - .25)], .065);
+        }
+      }
+    }
+    if (!['bus', 'doors', 'fence', 'stalls'].includes(row.style)) {
+      // A pitched, patched north roof wing. The centre and south edge remain
+      // open for the original roof walk and ladders. End bays stop at openings.
+      const ridgeZ = z - d / 2 + .55, ridgeY = y + h + .72;
+      for (let dx = -w / 2 + .9, i = 0; dx < w / 2 - .4; dx += 1.75, i++) {
+        if (row.ways?.some(way => way.side === 'roof' && Math.abs(dx - way.x) < way.width / 2 + 1.2)) continue;
+        if (town.platforms.some(p => !p.roof && Math.abs(p.y - y - h) < 1
+          && Math.abs(p.x - origin.x - x - dx) < p.halfX + .92
+          && p.z - origin.z + p.halfZ > z - d / 2 - .8
+          && p.z - origin.z - p.halfZ < z - d / 2 + 1.65)) continue;
+        for (const end of [[z - d / 2 - .8, y + h - .18], [z - d / 2 + 1.65, y + h + .02]]) {
+          const points = [[x + dx - .89, end[1], end[0]], [x + dx + .85, end[1] + .025 * Math.sin(i), end[0]],
+            [x + dx - .89, ridgeY, ridgeZ], [x + dx + .85, ridgeY, ridgeZ]];
+          const roof = new THREE.BufferGeometry(); roof.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+          roof.setIndex([0, 1, 2, 1, 3, 2]); roof.computeVertexNormals();
+          add('tin', tint(roof, [0xaaa99e, 0x898578, 0xb4ada0][i % 3]));
+        }
+      }
+    }
     // Roof patches are clipped away from the authored hatches.
     for (let i = 0; i < Math.floor(w / 3); i++) {
       const dx = -w / 2 + 1.4 + i * 3;
@@ -128,20 +197,55 @@ export function dressTown(town, {add, box, beam}) {
       add('tin', tint(patch, i % 3 === 0 ? 0x817669 : 0xb2b8b5));
     }
     if (row.style === 'bus') {
-      // The roof cap is a shallow curved extrusion above the existing flat roof.
-      const shape = new THREE.Shape();
-      shape.moveTo(-d / 2, 0); shape.quadraticCurveTo(0, .65, d / 2, 0); shape.lineTo(-d / 2, 0);
-      const cap = new THREE.ExtrudeGeometry(shape, {depth: w, bevelEnabled: false, curveSegments: 12});
-      cap.rotateY(Math.PI / 2).translate(x - w / 2, y + h, z);
-      add('steel', cap);
+      // A rounded cab is at the east end, away from Nan's west opening.
+      // Its lower apron, windscreen, grille and lamps make the bus readable.
+      const front = x + w / 2;
+      const cab = new THREE.Shape();
+      cab.moveTo(-d / 2 + .2, .25); cab.lineTo(d / 2 - .2, .25);
+      cab.quadraticCurveTo(d / 2 + .05, .6, d / 2 - .05, 1.5);
+      cab.lineTo(d / 2 - .25, 2.95); cab.quadraticCurveTo(0, 3.5, -d / 2 + .25, 2.95);
+      cab.lineTo(-d / 2 + .05, 1.5); cab.quadraticCurveTo(-d / 2 - .05, .6, -d / 2 + .2, .25);
+      const nose = new THREE.ExtrudeGeometry(cab, {depth: .62, bevelEnabled: true, bevelThickness: .12, bevelSize: .1, bevelSegments: 2, curveSegments: 6});
+      nose.rotateY(Math.PI / 2).translate(front + .05, y, z); add('steel', tint(nose, 0xb7b6a0));
+      for (const side of [-1, 1]) {
+        panel('glass', front + .81, y + 2.5, z + side * d * .23, d * .4, 1.04, Math.PI / 2);
+        beam('black', [front + .84, y + 2.03, z + side * .2], [front + .84, y + 2.45, z + side * .85], .018);
+        add('glass', new THREE.CircleGeometry(.15, 12).rotateY(Math.PI / 2).translate(front + .82, y + .85, z + side * d * .34));
+        beam('rust', [front + .35, y + 2.6, z + side * d / 2], [front + .45, y + 2.65, z + side * (d / 2 + .4)], .025);
+        box('black', front + .45, y + 2.65, z + side * (d / 2 + .4), .12, .3, .2);
+      }
+      for (let i = 0; i < 6; i++) box('black', front + .82, y + .58 + i * .12, z, .04, .04, 1.5);
+      box('rust', front + .85, y + .37, z, .2, .16, d - .1);
+      // The curved roof shoulders leave the central roof walk uncovered.
+      for (const side of [-1, 1]) {
+        const cap = new THREE.PlaneGeometry(w + .12, .85, 8, 4), p = cap.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const t = p.getY(i) / .85 + .5;
+          p.setXYZ(i, p.getX(i) + x, y + h + .2 * Math.sin(t * Math.PI), z + side * (d / 2 - .85 + t * .95));
+        }
+        cap.computeVertexNormals(); add('steel', cap);
+      }
+      drum(x - w / 2 + 1.1, y + h + .04, z - .8, 'steel');
+      tube('rust', x + w / 2 - 1.2, y + h + .65, z - .8, .12, 1.3);
+      add('rust', new THREE.ConeGeometry(.23, .12, 10).translate(x + w / 2 - 1.2, y + h + 1.35, z - .8));
+      const tarp = new THREE.PlaneGeometry(2.2, 2, 8, 6), tp = tarp.attributes.position;
+      for (let i = 0; i < tp.count; i++) tp.setZ(i, .16 * Math.sin(tp.getX(i) * 2) + .04 * Math.sin(tp.getY(i) * 18));
+      tarp.rotateX(-Math.PI / 2).translate(x - 2, y + h + .2, z + .3); add('cloth', tint(tarp, 0x63694f));
+      // A patched awning on the closed north side; no authored opening here.
+      const awning = new THREE.PlaneGeometry(w - 1.2, 2.1, 12, 3);
+      awning.rotateX(-Math.PI / 2 - .19).translate(x, y + 2.96, z - d / 2 - .95); add('cloth', tint(awning, 0xbab093));
+      for (const dx of [-w / 2 + .6, w / 2 - .6]) beam('rust', [x + dx, y, z - d / 2 - 1.95], [x + dx, y + 2.8, z - d / 2 - 1.95], .035);
       for (const side of [-1, 1]) {
         const face = side < 0 ? 'north' : 'south';
         for (let i = 0; i < 5; i++) {
           const dx = -w / 2 + 1 + i * 1.7;
           if (obstructs(face, dx, .63)) continue;
-          for (const edge of [-1, 1]) box('steel', x + dx + edge * .59, y + 2, z + side * (d / 2 + .065), .055, .98, .07);
-          for (const dy of [-.46, .46]) box('steel', x + dx, y + 2 + dy, z + side * (d / 2 + .065), 1.22, .055, .07);
-          panel('cloth', x + dx + .37, y + 2, z + side * (d / 2 + .075), .25, .76, 0, 0xb4a695);
+          for (const edge of [-1, 1]) box('steel', x + dx + edge * .59, y + 2.4, z + side * (d / 2 + .065), .055, 1.32, .07);
+          for (const dy of [-.65, .65]) box('steel', x + dx, y + 2.4 + dy, z + side * (d / 2 + .065), 1.22, .055, .07);
+          panel('cloth', x + dx + .37, y + 2.4, z + side * (d / 2 + .075), .25, .76, 0, 0xb4a695);
+          if (i === 1 || (i === 3 && x < 0)) for (const dy of [-.3, .1, .45])
+            panel('wood', x + dx, y + 2.4 + dy, z + side * (d / 2 + .1), 1.16, .24, 0, 0xb4a797);
+
         }
         for (const dx of [-w / 2 + 1.4, w / 2 - 1.4]) tyre(x + dx, y + .53, z + side * (d / 2 + .16), .51);
         // Broken paint belt in sections, never across the open door.
@@ -154,25 +258,42 @@ export function dressTown(town, {add, box, beam}) {
       for (const side of [-1, 1]) beam('wood', [x - w / 2, y + .15, z + side * d / 2], [x + w / 2, y + h - .15, z + side * d / 2], .055);
     }
     if (row.style === 'doors') {
-      // The original 38 closed panels and three swung leaves remain in place.
-      // Raised mouldings and differing paint make them recognisably reused doors.
-      for (let i = 0; i < 38; i++) {
-        const south = i < 19, west = i >= 19 && i < 28;
-        const n = south ? i : west ? i - 19 : i - 28;
-        const px = south ? x - 9 + n : x + (west ? -9.61 : 9.61);
-        const pz = south ? z + 5.11 : z - 4.5 + n;
-        const yaw = south ? 0 : Math.PI / 2;
-        const colours = [0x76796b, 0x8e7053, 0x73827d, 0xaaa38a, 0x635848];
-        panel('wood', px, y + 1.38, pz, .81, 2.64, yaw, colours[i % 5]);
-        for (const level of [.68, 1.86]) {
-          const g = new THREE.BoxGeometry(.64, .87, .035).rotateY(yaw).translate(px, y + level, pz);
-          add('wood', tint(g, 0xc8b99f));
+      // Thirty-eight salvaged doors, plus the three leaves already swung
+      // beside the north openings. Paint, dimensions and lean differ per leaf.
+      const paint = [0x8a9b8a, 0xbaa681, 0x6b8d91, 0xc2baa3, 0x875f4e, 0x65765b, 0x9b9692];
+      function doorLeaf(px, pz, yaw, i, open = false) {
+        const width = .72 + noise(i, 2) * .24, height = 2.25 + noise(i, 3) * .52;
+        const lean = (noise(i, 5) - .5) * .1;
+        const put = (kind, g, colour) => {
+          g.rotateZ(lean).rotateY(yaw).translate(px, y + .08, pz);
+          add(kind, tint(g, colour));
+        };
+        put('wood', new THREE.BoxGeometry(width, height, .075).translate(0, height / 2, 0), paint[i % paint.length]);
+        for (const level of [.65, 1.7]) {
+          put('wood', new THREE.BoxGeometry(width - .18, .7, .025).translate(0, level, .055), paint[(i + 2) % paint.length]);
+          for (const dx of [-width / 2 + .06, width / 2 - .06])
+            put('wood', new THREE.BoxGeometry(.045, height - .08, .045).translate(dx, height / 2, .06), 0xb3a88e);
         }
-        const knob = new THREE.SphereGeometry(.045, 6, 4).translate(px + (south ? .27 : 0), y + 1.1, pz + (south ? .035 : .27));
-        add('steel', knob);
+        for (let chip = 0; chip < 9; chip++) {
+          const dx = (noise(chip, i, 9) - .5) * width;
+          put('wood', new THREE.PlaneGeometry(.03 + noise(chip, i) * .14, .07 + noise(i, chip) * .35)
+            .translate(dx, .15 + noise(chip, i, 5) * (height - .3), .075), 0x514639);
+        }
+        put('steel', new THREE.SphereGeometry(.045, 6, 4).translate(width * .34, 1.1, .11), 0xb7ab87);
       }
+      for (let i = 0; i < 38; i++) {
+        const south = i < 19, west = i >= 19 && i < 28, n = south ? i : west ? i - 19 : i - 28;
+        doorLeaf(south ? x - 9 + n : x + (west ? -9.61 : 9.61), south ? z + 5.13 : z - 4.5 + n,
+          south ? 0 : west ? -Math.PI / 2 : Math.PI / 2, i);
+      }
+      for (const [i, dx] of [-6, 0, 6].entries()) doorLeaf(x + dx + 1.1, z - 5.65, Math.PI / 2, i + 38, true);
+      // Porch canopy and posts stand between, never in front of, the entrances.
+      const porch = new THREE.PlaneGeometry(w + .6, 2.4, 10, 2).rotateX(-Math.PI / 2 - .13).translate(x, y + 3.15, z - d / 2 - 1);
+      add('tin', tint(porch, 0x7d867c));
+      for (const dx of [-9.6, -3, 3, 9.6]) beam('wood', [x + dx, y, z - d / 2 - 2], [x + dx, y + 3, z - d / 2 - 2], .08);
       // Whistler: steel turntable, fork, breech, ribbed air receiver and long horn.
-      tube('steel', x, y + h + .16, z, 1.08, .25);
+      add('steel', new THREE.CylinderGeometry(1.25, 1.25, .22, 24).translate(x, y + h + .18, z));
+      add('rust', new THREE.TorusGeometry(1.15, .07, 6, 24).rotateX(Math.PI / 2).translate(x, y + h + .31, z));
       for (const dx of [-.48, .48]) box('rust', x + dx, y + h + .75, z, .16, 1.15, .6);
       const horn = new THREE.CylinderGeometry(.48, .13, 3.1, 16, 1, true).rotateX(Math.PI / 2).translate(x, y + h + 1.2, z - 1.15);
       add('steel', horn);
@@ -277,9 +398,10 @@ export function dressTown(town, {add, box, beam}) {
 
   // One atlas, one draw for hand-painted signs. No new downloaded asset.
   let signs = null;
-  const labels = ['THE FLAT TYRE', 'MAGPIE', 'BUGGY LINE', 'TYRES', 'TAPPET', 'COUNTING HOUSE', 'SHOW NIGHT', 'WASH HOUSE'];
+  const labels = ['THE FLAT TYRE', 'MAGPIE', 'BUGGY LINE', 'TYRES', 'TAPPET', 'COUNTING HOUSE', 'SHOW NIGHT', 'WASH HOUSE',
+    '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', 'NAN', 'DEN', 'STORES', 'SUMP', 'CHAIN', 'TOOLS', 'FUEL', 'HENS', 'SCRAP'];
   if (typeof document !== 'undefined') {
-    const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
+    const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = labels.length * 64;
     const ctx = canvas.getContext('2d');
     for (let i = 0; i < labels.length; i++) {
       const y = i * 64; ctx.fillStyle = i === 6 ? '#515b59' : '#726455'; ctx.fillRect(0, y, 1024, 64);
@@ -295,7 +417,7 @@ export function dressTown(town, {add, box, beam}) {
   function sign(index, x, y, z, w, yaw = 0) {
     add('wood', new THREE.BoxGeometry(w + .12, .68, .12).rotateY(yaw).translate(x, y, z));
     const g = new THREE.PlaneGeometry(w, .56), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (index + 1 - uv.getY(i)) / 8);
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (index + 1 - uv.getY(i)) / labels.length);
     g.rotateY(yaw).translate(x + Math.sin(yaw) * .067, y, z + Math.cos(yaw) * .067); add('sign', g);
   }
   sign(0, 151.85, floor + 3.1, -16, 5.8, -Math.PI / 2);
@@ -306,5 +428,36 @@ export function dressTown(town, {add, box, beam}) {
   sign(5, 87.85, floor + 3.12, 29, 4, -Math.PI / 2);
   sign(6, 81, floor + 3.15, 44.35, 5, Math.PI);
   sign(7, 50, floor + 3.12, -55.35, 4.6);
-  return {signs};
+  for (const row of town.buildings) {
+    let index = -1;
+    const id = row.id.slice(8), home = /^home-(\d+)$/.exec(id);
+    if (home) index = 7 + Number(home[1]);
+    else index = {'nan-bus': 18, 'rattlings-den': 19, 'loot-store': 20, 'sump-shack': 21,
+      'chain-hut': 22, 'tool-lean-to': 23, 'fuel-dump': 24, 'hen-house': 25, 'scrap-shed': 26}[id] ?? -1;
+    if (index < 0) continue;
+    const [x, z] = row.at, [w, d, h] = row.size;
+    sign(index, x - w / 2 + 1.2, row.floor + h - .55, z + d / 2 + .19, 1.1);
+  }
+  // Fire barrels reuse the same metal batches. Flames and local lighting are
+  // added by the look builder; these locations never become world objects.
+  const fires = [{x: -30, y: ground(-30, 27), z: 27}, {x: 143, y: floor, z: -10}];
+  for (const fire of fires) {
+    tube('rust', fire.x, fire.y + .48, fire.z, .38, .95);
+    for (const dy of [.08, .25, .76, .94]) tube('black', fire.x, fire.y + dy, fire.z, .395, .045);
+    add('black', new THREE.CircleGeometry(.36, 12).rotateX(-Math.PI / 2).translate(fire.x, fire.y + .8, fire.z));
+  }
+  // Faux panes lie on closed wall portions, never across a traversable window.
+  const windows = [{x: 151.82, y: floor + 2, z: -21.5, yaw: -Math.PI / 2},
+    {x: 151.82, y: floor + 2, z: -11, yaw: -Math.PI / 2},
+    {x: 33, y: floor + 2.4, z: -37.4, yaw: 0},
+    {x: 64, y: floor + 2.4, z: -25.4, yaw: 0},
+    {x: -40, y: floor + 2.4, z: -62.4, yaw: 0}];
+  for (const pane of windows) {
+    panel('black', pane.x, pane.y, pane.z, 1.2, 1.05, pane.yaw);
+    for (const side of [-1, 1]) {
+      const dx = Math.cos(pane.yaw) * side * .6, dz = -Math.sin(pane.yaw) * side * .6;
+      beam('wood', [pane.x + dx, pane.y - .55, pane.z + dz], [pane.x + dx, pane.y + .55, pane.z + dz], .04);
+    }
+  }
+  return {signs, fires, windows};
 }
