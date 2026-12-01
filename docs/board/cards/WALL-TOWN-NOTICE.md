@@ -54,3 +54,11 @@ record (`git grep -l "ledger\|open-record" -- tools`), the build, one independen
 `look-wall-town-people` extended with a person looking twice and the lamps lit, for Claude's drive.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- The four words use ledger IDs `ratchet-market`, `ratchet-works`, `ratchet-rows`, `ratchet-sumps-own`, beside the existing peoples. They are written at the first visit only.
+- A sitting is the existing `open.home.raids.sittings` count. Keep the last observed count and the sitting of the last visit; two complete sittings without Ratchet lower one lamp. No new clock.
+- A sure adult shouts and runs toward the bell; a guard starts the existing walking escort. A sure child runs to an adult. Stops, facing and movement show the steps, without a meter.
+- Save: optional `open.wallTown`, version 1; enclosing open record stays version 1. No migration or eager default. Validate and preserve unknown versions by refusing settlement, never replacing them.
+- Integration hooks required by this card: `parts/people.js`, `open-effects.js`, `open-save.js`, `story/people.js`, `open/register.js`, and `site-view.js` for read-only lamp updates. Only the bell lamp mesh in `looks/wall-town-look.js` is changed.
