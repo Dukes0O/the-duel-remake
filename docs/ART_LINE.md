@@ -7,6 +7,13 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+WALL-TOWN-POLISH, 30 November: an old site's ground marks can cross a new room even after its old
+building is hidden. Trim the old wall skin, rubble and mark triangles at the room and doorway;
+keep generating seeded pieces in order so removing one does not move the rest. For stacks beside
+an aisle, put worn stencils on the aisle-facing sides as well as the ends. Judge them from the
+production room camera. Open cot frames and draped blanket edges read better than solid bed boxes,
+and all of these details can share the existing material batches.
+
 WALL-ROOM-DRESS, 30 November: check every production room camera, not only the biggest three. A neighbouring
 balcony and roof road can pass through a room camera even when its own roof is cut away. Tag those drawing ranges
 with the near-wall cutaway and keep their walking supports. Keep named things as bounds and ranges in existing

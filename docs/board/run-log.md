@@ -1,5 +1,7 @@
 # Wasteland run log
 
+30 November (WALL-TOWN-POLISH lane sweep): audited 6,033 files (960 MB); one module and 1,142 asset candidates remain advisory and with their owners. No assets or branches removed; targets unchanged, sizes and idle branches in STATUS. Own QA and build scratch recycled; requested captures retained in .evidence/wall-town-polish for Claude. Cockpit sync stays with integration under the lane-only brief.
+
 30 November (WALL-TOWN-LOOK-2 lane sweep): audited 6,016 tracked files (958 MB); one module and 1,142 asset candidates are advisory and left to their owners. Size targets unchanged; idle branches and sizes in STATUS. Own raw evidence, QA and build output recycled; retained the 481 KB sheet and review. Cockpit sync stays with integration under the lane-only brief.
 
 30 November (WALL-TOWN-LOOK lane sweep): read-only audit of 6,011 tracked files, no unused module candidates; asset/export candidates left to their owners. Sizes and idle branches are in STATUS; targets unchanged. Own raw evidence, QA and build output recycled; one 468 KB sheet and its review retained. Cockpit sync stays with integration under the lane-only brief.
