@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-01T10:12:35.294Z
+Observed at: 2026-12-01T10:17:37.273Z
 
-Observation commit: fbe64647b8904f3befb73d4a50f6688d235edccf
+Observation commit: f44395f9b053186a1871fc571aff33e80ebdafd1
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: fbe64647b8904f3befb73d4a50f6688d235edccf
+Integration HEAD: f44395f9b053186a1871fc571aff33e80ebdafd1
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -92,7 +92,7 @@ Targets are advisory. Change compares with the previous status observation when 
 | Review `looks/` | 128,872,626 B | +0 B | 20,000,000 B |
 | Added bytes in last merge | 2,615,128 B | +0 B | 5,000,000 B |
 | All `public/` | 761,503,910 B | +0 B | unavailable |
-| Git objects | 1,190,543,360 B | +0 B | unavailable |
+| Git objects | 1,190,766,592 B | +223,232 B | unavailable |
 | Lane folders | 0 | +0 | unavailable |
 
 ## Backups

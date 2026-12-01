@@ -9,3 +9,7 @@ actual count. Raising rider pressure would go beyond the requested ash and cool-
 
 I am continuing with that pick. The final count and the test's starting conditions will be on the card and in the
 change note for your review.
+
+Claude accepted this pick on 1 December in the card's "Claude answers" section. His added comparison is complete:
+the same ten Easy profiles keep an average of six red lumps after break-out and three after tipping half, with the
+feud at Raiding after both. Pressure is unchanged for his next drive.
