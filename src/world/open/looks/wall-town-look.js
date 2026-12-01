@@ -20,9 +20,19 @@ export function buildWallTown(town) {
   // the merged geometry; entering a room changes only its drawing index.
   const cutawaySets = new Map(town.rooms.map(row => [row.id, {row, parts: []}]));
   const cutawayBatches = [];
-  let roomPart = null;
+  let roomPart = null, thing = null;
+  const roomThings = new Map();
+  const setThing = (row, name) => {
+    thing = row && name ? row.id + '/' + name : null;
+    if (thing && !roomThings.has(thing)) roomThings.set(thing, {id: thing, room: row.id, parts: [], bounds: new THREE.Box3()});
+  };
   const setRoom = (row, side, height) => { roomPart = row?.room ? {row, side, height} : null; };
   const add = (kind, geometry) => {
+    if (thing) {
+      geometry.computeBoundingBox();
+      roomThings.get(thing).bounds.union(geometry.boundingBox);
+      geometry.userData.thing = thing;
+    }
     if (roomPart) {
       const {row, height} = roomPart;
       let side = roomPart.side;
@@ -62,7 +72,8 @@ export function buildWallTown(town) {
     for (let i = 1; i < xs.length; i++) for (let j = 1; j < zs.length; j++) {
       const mx = (xs[i - 1] + xs[i]) / 2, mz = (zs[j - 1] + zs[j]) / 2;
       if (row.holes?.some(hole => Math.abs(mx + origin.x - hole.x) < hole.halfX && Math.abs(mz + origin.z - hole.z) < hole.halfZ)) continue;
-      box(row.roof ? 'tin' : 'wood', mx, row.y - .06, mz, xs[i] - xs[i - 1], .12, zs[j] - zs[j - 1]);
+      const concrete = !row.roof && ['buggy-line', 'tyre-shop', 'armoury', 'show-night-box', 'wash-house'].some(id => row.id === 'ratchet/' + id + '/floor');
+      box(row.roof ? 'tin' : concrete ? 'block' : 'wood', mx, row.y - .06, mz, xs[i] - xs[i - 1], .12, zs[j] - zs[j - 1]);
     }
   };
   for (const row of town.platforms) {
@@ -70,6 +81,10 @@ export function buildWallTown(town) {
     // The Flat Tyre's loft (and ground floor when below it) is also a ceiling.
     const roomDeck = owner && ['floor', 'loft', 'cellar'].some(name => row.id === owner.id + '/' + name);
     setRoom(row.roof || roomDeck ? owner : null, row.roof ? 'roof' : 'ceiling', row.y);
+    // The loft balcony crosses the tyre-shop camera, outside that room's shell.
+    // Hide its drawing with the near wall; its walking plate stays in the town.
+    if (row.id === 'ratchet/flat-tyre/loft-window/balcony')
+      setRoom(town.rooms.find(room => room.id === 'ratchet/tyre-shop'), 'south');
     plate(row);
   }
   setRoom(null);
@@ -88,6 +103,7 @@ export function buildWallTown(town) {
   setRoom(null);
   // A sloping walking plane under treads keeps the existing foot mover smooth.
   for (const row of town.ramps) {
+    setRoom(row.id === 'loft-road' ? town.rooms.find(room => room.id === 'ratchet/tyre-shop') : null, 'south');
     const a = local(row.from), b = local(row.to), dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
     const nx = dz / length * row.width / 2, nz = -dx / length * row.width / 2;
     const points = [[a[0] - nx, a[1], a[2] - nz], [a[0] + nx, a[1], a[2] + nz],
@@ -106,6 +122,7 @@ export function buildWallTown(town) {
         beam('rust', [x, y, z], [x, y + 1.05, z], .04);
       }
     }
+    setRoom(null);
   }
   for (const row of town.climbs) {
     const a = local(row.from), b = local(row.to);
@@ -155,11 +172,6 @@ export function buildWallTown(town) {
       box('wood', sx, y + .8, z - 4, 5.5, 1.6, 1);
       for (const side of [-1, 1]) beam('wood', [sx + side * 2.75, y, z - 5.3], [sx + side * 2.75, y + 3, z - 5.3]);
     }
-    if (row.room) {
-      // A bench and table establish an actual room without supplying any loot or trade rule.
-      box('wood', x - w / 2 + 1.3, y + .7, z - d / 2 + 1.3, 1.6, .15, .9);
-      for (const dx of [-.6, .6]) box('rust', x - w / 2 + 1.3 + dx, y + .35, z - d / 2 + 1.3, .06, .7, .7);
-    }
   }
   // Bell post, empty trader pitches, hen run, the scrap heap and Hook crane.
   beam('wood', [103, floor, -10], [103, floor + 6, -10], .16);
@@ -177,7 +189,7 @@ export function buildWallTown(town) {
   for (const z of [-18, -14]) box('steel', 24, floor + 1.6, z, .25, 3.2, .25);
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
-  const details = dressTown(town, {add, box, beam, setRoom});
+  const details = dressTown(town, {add, box, beam, setRoom, setThing});
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
   const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
   const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
@@ -222,6 +234,8 @@ export function buildWallTown(town) {
     const ranges = converted.map((part, i) => {
       const count = part.attributes.position.count;
       const range = {kind, start, count, ...parts[i].userData.cutaway};
+      const owner = parts[i].userData.thing;
+      if (owner) roomThings.get(owner).parts.push(range);
       start += count;
       if (range.room) cutawaySets.get(range.room).parts.push(range);
       return range;
@@ -316,6 +330,13 @@ export function buildWallTown(town) {
   for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
   let lastCutaway = '', lastRoom = null;
   group.userData.cutawaySets = cutawaySets;
+  group.userData.roomThings = roomThings;
+  for (const data of roomThings.values()) {
+    const marker = new THREE.Object3D(); marker.name = data.id;
+    marker.position.copy(data.bounds.getCenter(new THREE.Vector3()));
+    marker.userData.lookOnly = true; marker.userData.parts = data.parts;
+    group.add(marker);
+  }
   group.userData.updateRoom = (id, feet) => {
     const room = cutawaySets.get(id)?.row;
     const side = room && roomCamera(room, feet ?? room.floor).side;

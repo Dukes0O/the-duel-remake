@@ -7,6 +7,13 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+WALL-ROOM-DRESS, 30 November: check every production room camera, not only the biggest three. A neighbouring
+balcony and roof road can pass through a room camera even when its own roof is cut away. Tag those drawing ranges
+with the near-wall cutaway and keep their walking supports. Keep named things as bounds and ranges in existing
+material batches; one mesh per crate would multiply draws. A small whole photographed wreck reads as a toy car:
+reuse a full-sized panel from its geometry instead. Before/final captures also distinguish inherited ground or
+old-site overlap from new furniture; name the old source and ask for its own slice when it is outside ownership.
+
 WALL-ROOM-CUTAWAY, 30 November: merged town surfaces still need room ownership. Tag roofs, walls and their
 dress before merging, then filter the drawing index on room changes to keep material draw counts unchanged.
 Cut away the near wall's signs and cladding too, and upper floor decking when the room camera is below it.

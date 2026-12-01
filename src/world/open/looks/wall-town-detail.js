@@ -27,7 +27,7 @@ export function townWreck(x, y, z, width, height, depth, seed = 0) {
   return geometry;
 }
 
-export function dressTown(town, {add, box, beam, setRoom}) {
+export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   const {floor, origin} = town;
   const tint = (geometry, colour) => {
     const c = new THREE.Color(colour), data = [];
@@ -454,14 +454,17 @@ export function dressTown(town, {add, box, beam, setRoom}) {
   }
   // Tubs and baskets stand against the wash-house's unbroken north wall.
   for (const x of [46, 49, 52]) {
+    setThing(town.rooms.find(row => row.id === 'ratchet/wash-house'), 'tub-' + (1 + (x - 46) / 3));
     tube('steel', x, floor + .38, -63, .58, .68, .67);
     add('black', new THREE.CircleGeometry(.52, 12).rotateX(-Math.PI / 2).translate(x, floor + .13, -63));
   }
+  setThing(null);
   for (let x = 60; x <= 69; x += .45) for (const z of [-67, -58]) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
   for (const x of [60, 69]) for (let z = -67; z < -58; z += .45) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
 
   // Six half-built buggies sit *inside* the line, between its three doors.
   for (let i = 0; i < 6; i++) {
+    setThing(town.rooms.find(row => row.id === 'ratchet/buggy-line'), 'buggy-' + (i + 1));
     const x = 122 + i * 5.1, z = -60, y = floor + .65;
     for (const side of [-1, 1]) {
       beam('steel', [x + side * .67, y, z - 1.6], [x + side * .67, y, z + 1.6], .065);
@@ -477,10 +480,13 @@ export function dressTown(town, {add, box, beam, setRoom}) {
       for (let j = 0; j < 4; j++) box('black', x, y + .55, z + .8 + j * .12, .73, .035, .05);
     }
   }
+  setThing(null);
   for (const x of [146.3, 149, 153, 155]) for (let i = 0; i < 4; i++) {
+    setThing(town.rooms.find(row => row.id === 'ratchet/tyre-shop'), 'tyre-stack-' + [146.3, 149, 153, 155].indexOf(x));
     const g = new THREE.TorusGeometry(.38, .13, 5, 12).rotateX(Math.PI / 2).translate(x, floor + .15 + i * .25, -39);
     add('black', g);
   }
+  setThing(null);
   for (let i = 0; i < 10; i++) drum(154 + i % 5 * 2.3, floor, -72 + Math.floor(i / 5) * 2);
   for (let i = 0; i < 26; i++) {
     const x = 98 + noise(i, 1) * 7, z = -56 + noise(i, 2) * 5;
@@ -527,7 +533,11 @@ export function dressTown(town, {add, box, beam, setRoom}) {
     for (const dx of [-1.15, 1.15]) box('steel', 163 + dx, floor + .43, z, .07, .8, .9);
   }
   setRoom(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'ceiling', floor + 4);
-  for (const x of [156, 160, 164]) {box('wood', x, floor + 4.32, -20, 1.7, .55, 3); cloth(x, floor + 4.62, -18.6, 1.45, .4, 1);}
+  for (const x of [156, 160, 164]) {
+    setThing(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'cot-' + (1 + (x - 156) / 4));
+    box('wood', x, floor + 4.32, -20, 1.7, .55, 3); cloth(x, floor + 4.62, -18.6, 1.45, .4, 1);
+  }
+  setThing(null);
   setRoom(null);
   panel('steel', 55.05, floor + 1.35, 40.3, 1.5, 2.65, Math.PI / 2, 0x665f51);
   box('steel', 55.04, floor + 1.2, 39.65, .13, .17, .2);
@@ -540,7 +550,8 @@ export function dressTown(town, {add, box, beam, setRoom}) {
   // One atlas, one draw for hand-painted signs. No new downloaded asset.
   let signs = null;
   const labels = ['THE FLAT TYRE', 'MAGPIE', 'BUGGY LINE', 'TYRES', 'TAPPET', 'COUNTING HOUSE', 'SHOW NIGHT', 'WASH HOUSE',
-    '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', 'NAN', 'DEN', 'STORES', 'SUMP', 'CHAIN', 'TOOLS', 'FUEL', 'HENS', 'SCRAP'];
+    '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', 'NAN', 'DEN', 'STORES', 'SUMP', 'CHAIN', 'TOOLS', 'FUEL', 'HENS', 'SCRAP',
+    'DO NOT RAID. IT BITES'];
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = labels.length * 64;
     const ctx = canvas.getContext('2d');
@@ -572,6 +583,9 @@ export function dressTown(town, {add, box, beam, setRoom}) {
   sign(5, 87.85, floor + 3.12, 29, 4, -Math.PI / 2);
   sign(6, 81, floor + 3.15, 44.35, 5, Math.PI);
   sign(7, 50, floor + 3.12, -55.35, 4.6);
+  setThing(town.rooms.find(row => row.id === 'ratchet/rattlings-den'), 'tower-warning');
+  sign(27, 58.5, floor + 4.05, -42.27, 3.8);
+  setThing(null);
   for (const row of town.buildings) {
     let index = -1;
     const id = row.id.slice(8), home = /^home-(\d+)$/.exec(id);
@@ -616,5 +630,304 @@ export function dressTown(town, {add, box, beam, setRoom}) {
   for (const dx of [-.14, .14]) beam('steel', [lamp.x + dx, lamp.y - .18, lamp.z], [lamp.x + dx, lamp.y + .22, lamp.z], .018);
   add('rust', new THREE.TorusGeometry(.13, .015, 5, 12, Math.PI).translate(lamp.x, lamp.y + .26, lamp.z));
   windows.push(lamp);
+  dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube, tyre, cloth});
   return {signs, fires, windows};
+}
+
+// These names belong to the drawing, not to inventory. WALL-KEPT can later
+// address the merged ranges without guessing a mesh index or a world position.
+function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube, tyre, cloth}) {
+  let room, x, y, z;
+  const object = (name, draw) => { setThing(room, name); draw(); setThing(null); };
+  const cuboid = (kind, px, py, pz, w, h, d, colour = 0xffffff) =>
+    add(kind, tint(new THREE.BoxGeometry(w, h, d).translate(x + px, y + py, z + pz), colour));
+  const line = (kind, a, b, r = .025) => beam(kind, [x + a[0], y + a[1], z + a[2]], [x + b[0], y + b[1], z + b[2]], r);
+  const ring = (kind, px, py, pz, r, thick = .025, flat = false) => {
+    const g = new THREE.TorusGeometry(r, thick, 5, 16);
+    if (flat) g.rotateX(Math.PI / 2);
+    add(kind, g.translate(x + px, y + py, z + pz));
+  };
+  const table = (px, pz, w = 2, d = 1, h = .9) => {
+    for (let i = 0; i < 4; i++) cuboid('wood', px, h, pz - d / 2 + (i + .5) * d / 4, w, .09, d / 4 - .015, 0xb9aa91);
+    for (const dx of [-w / 2 + .12, w / 2 - .12]) for (const dz of [-d / 2 + .1, d / 2 - .1]) {
+      line('rust', [px + dx, .05, pz + dz], [px + dx * .9, h, pz + dz], .035);
+    }
+    line('rust', [px - w / 2 + .12, .3, pz], [px + w / 2 - .12, .3, pz], .035);
+  };
+  const key = (px, py, pz) => {
+    line('rust', [px, py + .14, pz - .11], [px, py + .14, pz + .06], .02);
+    ring('steel', px, py, pz + .03, .09, .022);
+    line('steel', [px, py - .08, pz + .03], [px, py - .33, pz + .03], .024);
+    for (const dy of [-.25, -.32]) line('steel', [px, py + dy, pz + .03], [px + .1, py + dy, pz + .03], .022);
+  };
+  const book = (px, py, pz, colour = 0x69736a, open = false) => {
+    cuboid('cloth', px, py, pz, open ? .92 : .52, .07, .68, colour);
+    cuboid('cloth', px, py + .055, pz, open ? .85 : .47, .055, .62, 0xd4c9a8);
+    for (let i = 0; i < 7; i++) for (const side of open ? [-1, 1] : [0])
+      cuboid('black', px + side * .22, py + .085, pz - .24 + i * .075, open ? .27 : .32, .003, .008);
+    if (open) cuboid('wood', px, py + .09, pz, .022, .01, .61);
+  };
+  const crate = (name, px, py, pz, mark = 0, w = 1.15, d = .85) => object(name, () => {
+    // Separate boards, worn end battens, dark seams, nail heads and a burnt mark.
+    for (let i = 0; i < 4; i++) {
+      const h = py + .09 + i * .16;
+      for (const side of [-1, 1]) {
+        cuboid('wood', px, h, pz + side * d / 2, w, .145, .055, i % 2 ? 0xa2947b : 0xc3b59b);
+        cuboid('wood', px + side * w / 2, h, pz, .055, .145, d, 0xa99b83);
+      }
+      cuboid('wood', px - w / 2 + (i + .5) * w / 4, py + .66, pz, w / 4 - .018, .055, d, 0xb8aa90);
+    }
+    for (const dx of [-w * .35, w * .35]) {
+      cuboid('wood', px + dx, py + .34, pz + d / 2 + .04, .1, .68, .04, 0x8a7d67);
+      for (const dy of [.08, .57]) cuboid('black', px + dx, py + dy, pz + d / 2 + .065, .022, .022, .008);
+    }
+    const face = pz + d / 2 + .035;
+    line('black', [px - .19, py + .26, face], [px, py + .5, face], .018);
+    line('black', [px, py + .5, face], [px + .19, py + .26, face], .018);
+    for (let i = 0; i <= mark % 4; i++) line('black', [px - .16 + i * .1, py + .13, face], [px - .16 + i * .1, py + .23, face], .012);
+    if (mark >= 4) line('black', [px - .2, py + .38, face], [px + .2, py + .38, face], .015);
+  });
+  const bonnet = (px, pz, width = 1.7, depth = 1.25) => {
+    const g = new THREE.PlaneGeometry(width, depth, 10, 8), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i);
+      p.setXYZ(i, u * (1 - .13 * (v / depth + .5)), .99 + .12 * (1 - (u * 2 / width) ** 2) + .018 * Math.sin(v * 21), v);
+    }
+    g.computeVertexNormals(); add('steel', tint(g.translate(x + px, y, z + pz), 0x9caa9e));
+    for (const side of [-1, 1]) line('rust', [px + side * width * .4, .06, pz - depth * .3], [px + side * width * .4, .99, pz - depth * .3], .035);
+    line('steel', [px, 1.13, pz - depth / 2], [px, 1.13, pz + depth / 2], .018);
+  };
+  const drawing = (name, px, py, pz, type, w = 2.5, h = 1.5) => object(name, () => {
+    cuboid(type === 'chalk' ? 'black' : 'cloth', px, py, pz, w, h, .035, type === 'chalk' ? 0x67716a : 0xbdb798);
+    const ink = type === 'chalk' ? 'cloth' : 'black', face = pz + .025;
+    if (type === 'map') {
+      for (let i = 0; i < 3; i++) {
+        line(ink, [px - w * .4, py - .4 + i * .3, face], [px + w * .4, py + .2 - i * .25, face], .012);
+        ring('rust', px - .55 + i * .55, py + .13 - i * .12, face + .01, .18, .018);
+      }
+    } else if (type === 'buggy') {
+      for (const dx of [-.65, .65]) ring(ink, px + dx, py - .25, face, .24, .015);
+      for (const [a, b] of [[[-.9, -.15], [.9, -.15]], [[-.45, -.15], [-.3, .42]], [[-.3, .42], [.3, .42]], [[.3, .42], [.8, -.15]]])
+        line(ink, [px + a[0], py + a[1], face], [px + b[0], py + b[1], face], .014);
+    } else {
+      // The children's tower and its fence; crooked chalk streets surround it.
+      for (const side of [-1, 1]) line(ink, [px + side * .32, py - .5, face], [px + side * .26, py + .52, face], .023);
+      for (const dy of [-.3, .02, .36, .53]) line(ink, [px - .32, py + dy, face], [px + .32, py + dy, face], .023);
+      for (let i = 0; i < 5; i++) line(ink, [px - 1 + i * .47, py - .65, face], [px - .85 + i * .47, py - .45, face], .02);
+      line(ink, [px - w * .43, py - .1, face], [px - .55, py + .35, face], .02);
+      line(ink, [px + .55, py + .35, face], [px + w * .43, py - .1, face], .02);
+    }
+    for (const dx of [-w / 2 + .07, w / 2 - .07]) cuboid('rust', px + dx, py + h / 2 - .06, pz + .03, .035, .035, .02);
+  });
+
+  for (room of town.rooms) {
+    [x, z] = room.at; y = room.floor;
+    const [w, d] = room.size, id = room.id.slice(8);
+    setRoom(room, 'ceiling', y);
+    object('floor-finish', () => {
+      const concrete = ['buggy-line', 'tyre-shop', 'armoury', 'show-night-box', 'wash-house'].includes(id);
+      const count = Math.ceil(w / (concrete ? 3 : .28)), step = (w - .18) / count;
+      for (let i = 0; i < count; i++) cuboid(concrete ? 'block' : 'wood', -w / 2 + .09 + (i + .5) * step, .025, 0,
+        step - (concrete ? .015 : .009), .04, d - .18, concrete ? 0x9a988d : i % 3 ? 0xa69a87 : 0x847b6b);
+    });
+    setRoom(room);
+    if (id === 'chain-hut') {
+      object('tag-tally', () => {
+        cuboid('wood', -1.5, 1.5, -1.8, .9, 1.3, .08);
+        cuboid('black', -1.5, 1.5, -1.74, .8, 1.17, .025);
+        for (let i = 0; i < 15; i++) line('cloth', [-1.8 + i % 5 * .13, 1.8 - Math.floor(i / 5) * .27, -1.72], [-1.79 + i % 5 * .13, 1.64 - Math.floor(i / 5) * .27, -1.72], .012);
+        for (let i = 0; i < 4; i++) { ring('rust', -1.8 + i * .2, .89, -1.73, .05, .01); cuboid('steel', -1.8 + i * .2, .75, -1.73, .12, .2, .025); }
+      });
+      object('pen-key', () => {cuboid('wood', 1.45, 1.6, -1.8, .5, .7, .08); key(1.45, 1.8, -1.71);});
+    }
+    if (id === 'sump-shack') {
+      object('bonnet-desk', () => bonnet(0, -1.55));
+      drawing('road-map', 0, 2, -d / 2 + .18, 'map', 2.5, 1.25);
+    }
+    if (id === 'flat-tyre') {
+      object('bar-counter', () => {
+        table(-2.8, -6.7, 7.6, 1.2, 1.15);
+        for (let i = 0; i < 16; i++) cuboid('wood', -6.35 + i * .47, .58, -6.08, .45, 1.08, .08, i % 2 ? 0x8d826d : 0xb3a58d);
+        line('rust', [-6.6, .25, -5.85], [.9, .25, -5.85], .045);
+      });
+      object('fizz', () => {
+        for (let i = 0; i < 8; i++) {
+          tube('glass', x - 5.7 + i * .37, y + 1.42, z - 6.7, .095, .42, .07);
+          tube('glass', x - 5.7 + i * .37, y + 1.68, z - 6.7, .036, .15);
+        }
+      });
+      object('pies', () => {
+        cuboid('steel', -.9, 1.22, -6.7, 1.35, .035, .75);
+        for (let i = 0; i < 4; i++) {
+          const px = -.9 + (i % 2 - .5) * .55, pz = -6.7 + (Math.floor(i / 2) - .5) * .32;
+          add('cloth', tint(new THREE.SphereGeometry(.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .45, .7).translate(x + px, y + 1.25, z + pz), 0xc3975e));
+          line('wood', [px - .07, 1.34, pz], [px + .07, 1.34, pz], .012);
+        }
+      });
+      for (const [i, px, pz] of [[1, -4.5, -2.8], [2, 4.7, -2.8], [3, -3.5, 4.4]]) object('table-' + i, () => {
+        table(px, pz, 2.3, 1.3); for (const dz of [-1.1, 1.1]) table(px, pz + dz, 2, .38, .47);
+      });
+      // Rim and propped lid are outside the existing open cellar throat.
+      object('cellar-hatch', () => {
+        for (const dx of [-1.05, 1.05]) cuboid('wood', 6 + dx, .1, 13, .13, .18, 2.05);
+        cuboid('wood', 6, .1, 14.05, 2.2, .18, .13);
+        cuboid('wood', 4.82, .8, 13, .1, 1.6, 1.8);
+      });
+    }
+    if (id === 'magpie-shed') {
+      object('bought-stock', () => {
+        for (const dx of [-4.3, 4.3]) {
+          for (const level of [.35, 1.15, 1.95]) {table(dx, -1.8, 2.3, .8, level); book(dx - .6, level + .1, -1.8);}
+          tyre(x + dx, y + .55, z + 1.5, .5);
+          ring('steel', dx + .5, .7, 1.5, .35, .06);
+        }
+        // A full-sized salvaged bonnet, cut from the existing photographed kit.
+        // Scaling a whole wreck to shelf size would make it read as a toy car.
+        const hood = townWreck(0, 0, 0, 1.7, 1.1, 3.8, 2), p = hood.attributes.position;
+        const indices = [];
+        for (let i = 0; i < hood.index.count; i += 3) {
+          const face = [hood.index.getX(i), hood.index.getX(i + 1), hood.index.getX(i + 2)];
+          if (face.reduce((n, v) => n + p.getZ(v), 0) / 3 > .9 && face.reduce((n, v) => n + p.getY(v), 0) / 3 > .45) indices.push(...face);
+        }
+        hood.setIndex(indices);
+        const cut = hood.toNonIndexed(); hood.dispose();
+        cut.translate(0, -.45, -1.4).rotateX(-.8).translate(x - 4.1, y + .65, z + .4);
+        add('wreck', cut);
+      });
+      object('seller-book', () => {table(3.9, 2.2); book(3.9, 1, 2.2, 0x7b6858, true);});
+    }
+    if (id === 'wash-house') {
+      for (let i = 0; i < 3; i++) object('basket-' + (i + 1), () => {
+        const px = -4 + i * 1.35;
+        for (let h = .12; h < .7; h += .09) ring('wood', px, h, 1.7, .43 + h * .13, .025, true);
+        for (let j = 0; j < 12; j++) {const a = j / 12 * Math.PI * 2; line('wood', [px + Math.cos(a) * .44, .08, 1.7 + Math.sin(a) * .44], [px + Math.cos(a) * .52, .72, 1.7 + Math.sin(a) * .52], .018);}
+      });
+      object('washing-jacket', () => {
+        line('black', [-4.8, 2.5, -3.6], [4.7, 2.5, -3.6], .012);
+        cloth(x + 3, y + 1.9, z - 3.6, .8, 1.1, 1);
+        for (const dx of [2.48, 3.52]) cloth(x + dx, y + 1.91, z - 3.6, .25, .8, 1);
+        cloth(x + 1.7, y + 1.8, z - 3.6, .85, 1.3, 0);
+      });
+    }
+    if (id === 'nan-bus') {
+      object('stove', () => {
+        const profile = [[.33, .16], [.42, .24], [.47, .5], [.45, .78], [.34, 1.05], [.37, 1.12]];
+        add('steel', tint(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 16).translate(x + 3.6, y, z - .9), 0x5c645d));
+        for (const up of [.24, .78]) ring('rust', 3.6, up, -.9, up === .24 ? .42 : .45, .025, true);
+        add('black', new THREE.CylinderGeometry(.38, .38, .06, 16).translate(x + 3.6, y + 1.13, z - .9));
+        cuboid('black', 3.6, .58, -.43, .44, .4, .04);
+        for (const dx of [-.24, .24]) cuboid('rust', 3.6 + dx, .58, -.39, .035, .45, .025);
+        for (const up of [.36, .8]) cuboid('steel', 3.6, up, -.39, .5, .035, .025);
+        line('steel', [3.7, .61, -.35], [3.86, .61, -.35], .025);
+        for (const dx of [-.3, .3]) for (const dz of [-.3, .3]) line('black', [3.6 + dx * 1.3, .04, -.9 + dz * 1.3], [3.6 + dx, .3, -.9 + dz], .04);
+        tube('rust', x + 3.85, y + 2.1, z - 1.2, .1, 1.8);
+        for (const up of [1.35, 2.2, 2.9]) tube('steel', x + 3.85, y + up, z - 1.2, .115, .06);
+      });
+      object('soup-pot', () => {
+        tube('steel', x + 3.5, y + 1.42, z - .85, .29, .45, .33);
+        add('wood', tint(new THREE.CircleGeometry(.3, 16).rotateX(-Math.PI / 2).translate(x + 3.5, y + 1.59, z - .85), 0xc2aa72));
+        for (const side of [-1, 1]) ring('black', 3.5 + side * .38, 1.47, -.85, .1, .025);
+        line('wood', [3.5, 1.5, -.85], [3.8, 1.9, -.75], .018);
+      });
+      object('supper-table', () => {table(-1.6, -1.2, 2.3, .8); ring('cloth', -1.7, .98, -1.2, .2, .035, true);});
+    }
+    if (id === 'rattlings-den') {
+      drawing('town-chalk', -.5, 1.5, -2.3, 'chalk', 5.3, 2.3);
+      object('chalk-stubs', () => {for (let i = 0; i < 4; i++) cuboid('cloth', -2 + i * .13, .08, -1.8, .055, .05, .19, 0xd2cbb1);});
+    }
+    if (id === 'buggy-line') {
+      object('tools', () => {
+        table(-11, -6.7, 6, 1, .95);
+        for (let i = 0; i < 7; i++) {
+          const px = -13 + i * .65;
+          line('steel', [px, 1.05, -6.8], [px + .16, 1.05, -6.3], .025);
+          ring('steel', px, 1.05, -6.8, .09, .025, true);
+        }
+      });
+      for (let i = 0; i < 4; i++) object('apron-' + (i + 1), () => {
+        const px = -3 + i * 1.2;
+        key(px, 2.9, -7.65); cloth(x + px, y + 2, z - 7.6, .75, 1.35, 2);
+        cuboid('cloth', px, 2.65, -7.6, .38, .3, .03, 0xa3987f);
+      });
+    }
+    if (id === 'tappet-office') {
+      drawing('buggy-drawings', -.5, 2, -3.75, 'buggy', 3.2, 1.6);
+      object('ram-truck-keys', () => {cuboid('wood', 2.7, 1.9, -3.7, .65, .7, .08); key(2.7, 2.05, -3.61);});
+      object('drawing-desk', () => {table(-1.5, -2.4, 2.8, 1.2); book(-1.5, 1, -2.4, 0x657781, true);});
+    }
+    if (id === 'armoury') {
+      for (let i = 0; i < 8; i++) crate('rocket-crate-' + (i + 1), -5.3 + i % 2 * 1.4, Math.floor(i / 4) * .74 + .05, -3.5 + Math.floor(i % 4 / 2) * 1.25, 6);
+      object('launchers', () => {
+        for (let i = 0; i < 3; i++) {
+          const px = 3.2 + i * .7;
+          line('steel', [px, .4, -4.8], [px, 2.2, -4.8], .1);
+          ring('black', px, 2.25, -4.8, .095, .025, true);
+          line('wood', [px, .9, -4.8], [px + .15, .65, -4.65], .06);
+        }
+        cuboid('wood', 3.9, .25, -4.8, 2.5, .13, .55);
+      });
+      object('crossbows', () => {
+        for (let i = 0; i < 3; i++) {
+          const px = 3 + i * .95;
+          line('wood', [px, .8, 1.8], [px, 1.7, 1.8], .045);
+          line('steel', [px - .4, 1.45, 1.8], [px, 1.55, 1.7], .025);
+          line('steel', [px, 1.55, 1.7], [px + .4, 1.45, 1.8], .025);
+          line('black', [px - .4, 1.45, 1.8], [px + .4, 1.45, 1.8], .01);
+        }
+        table(3.9, 1.8, 3, .7, .7);
+      });
+      setRoom(room, 'roof');
+      object('jinx-kite', () => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([x + 3, y + 3.66, z + 1.8, x + 3.6, y + 3.72, z + 2.7, x + 3, y + 3.68, z + 3.6, x + 2.4, y + 3.72, z + 2.7], 3));
+        g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); add('cloth', tint(g, 0xa8a18c));
+        line('wood', [3, 3.74, 1.8], [3, 3.74, 3.6], .015);
+        line('black', [3, 3.72, 3.6], [4.5, 3.72, 4.5], .014);
+      });
+      setRoom(room);
+    }
+    if (id === 'show-night-box') {
+      // Ten stacks, four individually named crates each. Leave the north door,
+      // central roof hatch and its landing as one uninterrupted aisle.
+      for (let stack = 0; stack < 10; stack++) for (let level = 0; level < 4; level++)
+        crate('firework-crate-' + (stack * 4 + level + 1), (stack < 5 ? -4.5 : 4.5), .06 + level * .72, -3 + stack % 5 * 1.5, 3, 1.6, 1.1);
+    }
+    if (id === 'loot-store') {
+      object('marigold-cart', () => {
+        for (let i = 0; i < 6; i++) cuboid('wood', -4, .67, -2.5 + i * .24, 2, .1, .22, 0xaa9c81);
+        for (const dx of [-1.15, 1.15]) {
+          tyre(x - 4 + dx, y + .5, z - 1.8, .48, Math.PI / 2);
+          line('wood', [-4 + dx * .7, .63, -1.8], [-4 + dx * .7, 1, .6], .045);
+        }
+      });
+      object('marigold-glass', () => {
+        for (let i = 0; i < 4; i++) {
+          cuboid('glass', -4 + i * .1, 1.45, -2.1, 1.5, 1.25, .03, 0xadc2b5);
+          for (const dx of [-.8, .8]) cuboid('wood', -4 + dx, 1.45, -2.1, .055, 1.4, .14);
+        }
+      });
+      object('own-tin-panels', () => {for (let i = 0; i < 4; i++) cuboid('tin', -4.5 + i * .15, 1.05, 3.7, 2.4, 1.9, .06);});
+      // The three authored friendly camps, never a claim about a player's raid history.
+      for (const [i, camp] of ['glasshouse', 'radio-hill', 'bus-ring'].entries())
+        crate('camp-crate-' + camp, 4, .05, -3.2 + i * 2.6, i, 1.5, 1.1);
+    }
+    if (id === 'counting-house') {
+      object('accounts-desk', () => table(-1.8, -3.5, 3.8, 1.3));
+      object('account-book', () => book(-1.5, 1, -3.5, 0x554b3c, true));
+      object('scrap-box', () => {
+        cuboid('steel', 3, .45, -3.3, 1.3, .75, 1); cuboid('rust', 3, .86, -3.3, 1.4, .09, 1.08);
+        cuboid('black', 3, .72, -2.74, .18, .26, .06); ring('steel', 3, .76, -2.69, .07, .02);
+        for (const dx of [-.5, .5]) cuboid('steel', 3 + dx, .45, -2.78, .08, .8, .07);
+      });
+      object('spanner-ledgers', () => {
+        table(1.4, 3.5, 4.4, .85, 1.05);
+        for (let i = 0; i < 7; i++) book(-.2 + i * .53, 1.15 + i % 2 * .05, 3.5, i % 2 ? 0x6a7367 : 0x8b7059);
+      });
+    }
+    if (id === 'house-of-doors') {
+      object('spare-keys', () => {cuboid('wood', -3, 1.9, -4.7, 1.7, .8, .07); for (let i = 0; i < 5; i++) key(-3.6 + i * .3, 2.1, -4.6);});
+      object('best-bonnet', () => bonnet(3.5, 2.4, 2.2, 1.6));
+    }
+    setRoom(null);
+  }
 }
