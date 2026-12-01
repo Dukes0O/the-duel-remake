@@ -103,6 +103,7 @@ export const HOME_NAME_LONGEST = 24;
 export const HEN_BREEDS = Object.freeze({
   'tin-town-brown': Object.freeze({id: 'tin-town-brown', name: 'Tin Town Brown', egg: 'brown', eggsADay: 6}),
   marans: Object.freeze({id: 'marans', name: 'Marans', egg: 'dark chocolate brown', eggsADay: 3}),
+  'naked-neck': Object.freeze({id: 'naked-neck', name: 'Naked Neck', egg: 'brown', eggsADay: 3}),
 });
 export const DAY_SECONDS = 24 * 60 * 60;
 export const layInterval = breed => DAY_SECONDS / HEN_BREEDS[breed].eggsADay;

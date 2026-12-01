@@ -696,7 +696,7 @@ function coatAt(x, y, z, part) {
 
 // Repaint the model once; every hen shares the result. In Node (no canvas) the model is used as it is.
 function henLook(model, breed = 'tin-town-brown') {
-  const key = breed === 'marans' ? 'henLookMarans' : 'henLook';
+  const key = breed === 'naked-neck' ? 'henLookNakedNeck' : breed === 'marans' ? 'henLookMarans' : 'henLook';
   if (model.userData[key]) return model.userData[key];
   let source = null;
   model.scene.traverse(node => { if (node.isSkinnedMesh && !source) source = node; });
@@ -745,6 +745,7 @@ function henLook(model, breed = 'tin-town-brown') {
     else if (isRed(colour)) kind = y > HEN.headTop ? 'comb' : y < HEN.wattleBelow && x > .15 ? 'wattle' : 'face';
     else if (part === 'head' && x > HEN.billFrom && colour && colour[0] > 60 && colour[1] > 45 && colour[2] > 40) kind = 'bill';
     else if (part === 'head' && colour && colour[0] + colour[1] + colour[2] < 40 && x > .145 && y > .35) kind = 'eye';
+    if (breed === 'naked-neck' && /^neck/.test(part)) kind = 'bare-neck';
     kindOf[t] = kind;
   }
   // The coat, baked into the model's own picture triangle by triangle, at the size of the original.
@@ -771,7 +772,8 @@ function henLook(model, breed = 'tin-town-brown') {
         const x = pa.x * w1 + pb.x * w2 + pc.x * w3, y = pa.y * w1 + pb.y * w2 + pc.y * w3, z = pa.z * w1 + pb.z * w2 + pc.z * w3;
         const was = sample(sx / width, sy / height);
         let colour;
-        if (kind === 'comb' || kind === 'wattle' || kind === 'face') {
+        if (kind === 'bare-neck') colour = [184, 104, 86];
+        else if (kind === 'comb' || kind === 'wattle' || kind === 'face') {
           const fold = .72 + .28 * noise(x * 600, y * 600, 7);
           colour = COAT.red.map(value => value * fold * (kind === 'face' ? .92 : 1));
         } else if (kind === 'bill') colour = COAT.horn.map((value, i) => value * .7 + (was?.[i] ?? value) * .3);

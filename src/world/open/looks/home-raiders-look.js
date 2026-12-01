@@ -240,31 +240,15 @@ function fitBikeRider(root, bike) {
   }
 }
 
-export function createHomeRaidersLook(loadAsset) {
-  const group = new THREE.Group(); group.name = 'home-road-rats';
-  const figures = createStoryPeopleView(loadAsset); group.add(figures.group);
-  const friendsView = createStoryPeopleView(loadAsset); group.add(friendsView.group);
-  const steel = yardSurface(), rubber = new THREE.MeshStandardMaterial({color: 0x24221f, roughness: .96});
-  const rim = new THREE.MeshStandardMaterial({color: 0x76634e, roughness: .65, metalness: .7});
-  const bikeRim = new THREE.MeshStandardMaterial({color: 0x96978b, roughness: .72, metalness: .22});
-  const wreckBikeRim = bikeRim.clone(); wreckBikeRim.color.setHex(0x41413b);
-  const bikeSteel = bikeSurface(), wreckBikeSteel = bikeSurface(true);
-  const darkSteel = steel.clone(); darkSteel.color.setHex(0x45413b);
-  const darkRim = rim.clone(); darkRim.color.setHex(0x37342f);
-  const geometry = [], models = new Map(), riderIds = new WeakMap();
-  const keep = value => { geometry.push(value); return value; };
-  const wire = new THREE.Group(); wire.name = 'home-raidout-wire'; group.add(wire);
-  for (let n = 0; n < 6; n++) {
-    const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(.025, .025, 2.2)), rim);
-    rail.position.y = .25 + n * .35; wire.add(rail);
-  }
-  for (const z of [-1.05, 1.05]) {
-    const post = new THREE.Mesh(keep(new THREE.BoxGeometry(.06, 2.2, .06)), rim);
-    post.position.set(0, 1.1, z); wire.add(post);
-  }
-  let cast = [], castKey = '', friends = [], friendsKey = '';
-  function model(kind, id) {
-    if (models.has(id)) return models.get(id);
+// Shared geometry: a bought ride is the same bike or buggy seen at the fence.
+export function createHomeRideModel(kind, shared = null) {
+  const geometry = [], materials = [];
+  const keep = shared?.keep ?? (value => { geometry.push(value); return value; });
+  const steel = shared?.steel ?? yardSurface(), bikeSteel = shared?.bikeSteel ?? bikeSurface();
+  const rubber = shared?.rubber ?? new THREE.MeshStandardMaterial({color: 0x24221f, roughness: .96});
+  const rim = shared?.rim ?? new THREE.MeshStandardMaterial({color: 0x76634e, roughness: .65, metalness: .7});
+  const bikeRim = shared?.bikeRim ?? new THREE.MeshStandardMaterial({color: 0x96978b, roughness: .72, metalness: .22});
+  if (!shared) materials.push(steel, bikeSteel, rubber, rim, bikeRim);
     const root = new THREE.Group(); root.name = 'home-raid-' + kind;
     const builder = scrapBuilder(), f = builder.frame(0, 0, 0, 0), wheels = [];
     const tube = (a, b, width = .06, color = 0x56463a) => f.strut(a, b, width, color);
@@ -319,7 +303,37 @@ export function createHomeRaidersLook(loadAsset) {
     const body = new THREE.Mesh(keep(mergeGeometries(builder.parts, false)), kind === 'bike' ? bikeSteel : steel);
     builder.parts.forEach(part => part.dispose()); root.add(body);
     root.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
-    group.add(root); const result = {root, wheels, body}; models.set(id, result); return result;
+  return {root, wheels, body, dispose() { geometry.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); }};
+}
+
+export function createHomeRaidersLook(loadAsset) {
+  const group = new THREE.Group(); group.name = 'home-road-rats';
+  const figures = createStoryPeopleView(loadAsset); group.add(figures.group);
+  const friendsView = createStoryPeopleView(loadAsset); group.add(friendsView.group);
+  const steel = yardSurface(), rubber = new THREE.MeshStandardMaterial({color: 0x24221f, roughness: .96});
+  const rim = new THREE.MeshStandardMaterial({color: 0x76634e, roughness: .65, metalness: .7});
+  const bikeRim = new THREE.MeshStandardMaterial({color: 0x96978b, roughness: .72, metalness: .22});
+  const wreckBikeRim = bikeRim.clone(); wreckBikeRim.color.setHex(0x41413b);
+  const bikeSteel = bikeSurface(), wreckBikeSteel = bikeSurface(true);
+  const darkSteel = steel.clone(); darkSteel.color.setHex(0x45413b);
+  const darkRim = rim.clone(); darkRim.color.setHex(0x37342f);
+  const geometry = [], models = new Map(), riderIds = new WeakMap();
+  const keep = value => { geometry.push(value); return value; };
+  const wire = new THREE.Group(); wire.name = 'home-raidout-wire'; group.add(wire);
+  for (let n = 0; n < 6; n++) {
+    const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(.025, .025, 2.2)), rim);
+    rail.position.y = .25 + n * .35; wire.add(rail);
+  }
+  for (const z of [-1.05, 1.05]) {
+    const post = new THREE.Mesh(keep(new THREE.BoxGeometry(.06, 2.2, .06)), rim);
+    post.position.set(0, 1.1, z); wire.add(post);
+  }
+  let cast = [], castKey = '', friends = [], friendsKey = '';
+  function model(kind, id) {
+    if (models.has(id)) return models.get(id);
+    const result = createHomeRideModel(kind, {keep, steel, bikeSteel, rubber, rim, bikeRim});
+    const {root} = result;
+    group.add(root); models.set(id, result); return result;
   }
   return {
     group,
@@ -365,7 +379,7 @@ export function createHomeRaidersLook(loadAsset) {
         root.visible = !row.fled;
         const groundX = row.bed ? record.flatbed.x : x, groundZ = row.bed ? record.flatbed.z : z;
         root.position.set(x, (row.carried ? row.position.y ?? scablandsSurfaceHeightAt(x, z) : scablandsSurfaceHeightAt(groundX, groundZ)) +
-          (shift?.(groundX, groundZ) ?? 0) + (row.bed ? 1.5125 : row.lift ?? 0), z);
+          (shift?.(groundX, groundZ) ?? 0) + (row.bed ? 1.5125 : row.lift ?? 0) + (row.hop ?? 0), z);
         root.rotation.set(0, row.yaw, wreck ? row.kind === 'bike' ? 1.2 : .18 : 0);
         if (row.toppled) {
           const t = Math.max(0, Math.min(1, seconds - row.toppled.at));
@@ -389,11 +403,11 @@ export function createHomeRaidersLook(loadAsset) {
         castKey = key;
         cast = createStoryPeople(alive.map((row, index) => ({id: row.id,
           figure: row.kind === 'bike' || index % 2 ? 'road-rat-lookout' : 'road-rat-lamp', action: 'sit', seat: 'handcart',
-          position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + .15, z: row.position.z}, yaw: row.yaw})));
+          position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + .15 + (row.hop ?? 0), z: row.position.z}, yaw: row.yaw})));
       }
       cast.forEach((person, index) => {
         const row = alive[index], {x, z} = row.position;
-        person.position = {x, z, y: scablandsSurfaceHeightAt(x, z) + .15}; person.yaw = row.yaw;
+        person.position = {x, z, y: scablandsSurfaceHeightAt(x, z) + .15 + (row.hop ?? 0)}; person.yaw = row.yaw;
       });
       // The shared pose's ground correction starts upright, never from last frame's lean.
       for (const root of figures.group.children) if (mountedJoints.has(root)) root.rotation.x = 0;
@@ -423,6 +437,6 @@ export function createHomeRaidersLook(loadAsset) {
         }
       });
     },
-    dispose() { figures.dispose(); friendsView.dispose(); geometry.forEach(part => part.dispose()); steel.dispose(); bikeSteel.dispose(); wreckBikeSteel.dispose(); bikeRim.dispose(); wreckBikeRim.dispose(); darkSteel.dispose(); darkRim.dispose(); rubber.dispose(); rim.dispose(); group.clear(); },
+    dispose() { figures.dispose(); friendsView.dispose(); models.forEach(model => model.dispose()); geometry.forEach(part => part.dispose()); steel.dispose(); bikeSteel.dispose(); wreckBikeSteel.dispose(); bikeRim.dispose(); wreckBikeRim.dispose(); darkSteel.dispose(); darkRim.dispose(); rubber.dispose(); rim.dispose(); group.clear(); },
   };
 }

@@ -1970,3 +1970,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 
 30 November 2026 ? WALL-ROOM-CUTAWAY lane janitor: audited this lane; retained Claude's three room shots, recycled own build/temp output; no original assets or other lanes changed.
 - 2026-11-30 21:10 merge WALL-ROOM-CUTAWAY (Codex Astra, rule 23): Ratchet's rooms hide their roof and near walls for the room camera, no new draws; the rooms' insides are WALL-ROOM-DRESS
+- 2026-11-30 WALL-TOWN-TRADE janitor: read-only audit found advisory candidates only; current assets kept. Recycled this lane's generated build, fixture scratch and superseded reports; kept nine pictures and passing checks for Claude. STATUS lists idle unmerged branches and sizes; other lanes and the live folder were not inspected.
+- 2026-11-30 22:00 merge WALL-TOWN-TRADE (Codex Sol, saves, lane tier and one review): packing at his gate, Ratchet's shops and prices, selling and its consequences, things heard, the first three asks; town record v2; career backup recognises town v1

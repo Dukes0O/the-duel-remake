@@ -764,6 +764,22 @@ Nothing here is given to him as a list. He finds each by going there, by listeni
 
 A string of firecrackers, thrown, draws everybody within thirty metres to the noise for twenty seconds.
 
+**First-slice implementation, for Claude's review (WALL-TOWN-TRADE).**
+
+- At his own gate, F opens packing and shows his basket and remaining stores. Before his first town visit,
+  packing reserves goods for the outing; entry commits the store transfer. Later baskets are saved. Returning
+  to his gate puts unspent home goods, bought timber and seed back into their stores.
+- The optional town record is version 2. A verified backup precedes any upgrade; version 1 keeps its original
+  fields and bytes until he enters Ratchet. The enclosing open record keeps its version.
+- Resting in the loft advances to dark in the same day. Two tags settle Chain's count. Ma's completed ask also
+  opens her yard and loft, but does not excuse a borrowed tag. Only his hearth passes the cold night.
+- Magpie's oldest sold power food feeds one rider on the next real home raid. A separate seeded draw picks
+  the rider without changing the ordinary raid's layout. A test ride consumes none.
+- Prices without a printed amount use one scrap per portion, seed, tyre or kilogram. Apply word, lamps and
+  want together, then round purchases up and sales down. Every printed base price above stays as written.
+- A firecracker wakes and moves every person in range, including sleepers outside the visible crowd.
+  Their temporary outing positions expire after twenty seconds; at most twelve town people are displayed.
+
 ### Listen
 
 People talk, and the talk is true. Each of these is heard once, the first time it applies, by standing near.

@@ -53,7 +53,7 @@ function stop(duel) {
 }
 
 test('the five town work vehicles and borrowed home machines are machine-shaped data and never garage cars', () => {
-  assert.deepEqual([...WORK_VEHICLE_IDS].sort(), [...FIVE, 'drill', 'excavator'].sort());
+  assert.deepEqual([...WORK_VEHICLE_IDS].sort(), [...FIVE, 'drill', 'excavator', 'ratchet-bike', 'ratchet-buggy'].sort());
   const drill = WORK_VEHICLE_DEFINITIONS.drill;
   assert.equal(drill.driveKind, 'tracks');
   assert.equal(drill.maxSpeedMps, 1.2);

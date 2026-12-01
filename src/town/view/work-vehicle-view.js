@@ -15,6 +15,8 @@ import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {createGroundShade} from '../../world/scrap-look.js';
 import {createDrillView} from '../../machines/drill-view.js';
 import {createMachineView} from '../../machines/view.js';
+import {createHomeRideModel} from '../../world/open/looks/home-raiders-look.js';
+import {createDriver} from '../../driver.js';
 import {machineDefinition} from '../../machines/content/machines.js';
 
 const MODEL_FOLDER = '/assets/models/wasteland/town/';
@@ -65,6 +67,8 @@ export function workVehicleToDraw(state, flags) {
   const homeMachine = flags?.enabled?.('home-ground') === true && worldJob?.definition?.id === 'open-roam' &&
     ['flatbed', 'drill', 'excavator'].includes(worldJob?.vehicle?.id);
   if (['drill', 'excavator'].includes(worldJob?.vehicle?.id) && !homeMachine) return null;
+  const townRide = worldJob?.vehicle?.id?.startsWith('ratchet-');
+  if (townRide) return flags?.enabled?.('under-the-wall') === true && flags.enabled('home-ground') === true ? worldJob.vehicle : null;
   if (flags?.enabled?.('wasteland-town') !== true && !homeMachine) return null;
   return worldJob?.vehicle ?? null;
 }
@@ -90,6 +94,18 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
   };
 
   function build(vehicle, source) {
+    if (vehicle.id.startsWith('ratchet-')) {
+      const ride = createHomeRideModel(vehicle.id.slice(8)), group = new THREE.Group();
+      group.name = 'work-vehicle:' + vehicle.id; group.add(ride.root);
+      const driver = createDriver({hero: true}); driver.position.set(0, vehicle.id === 'ratchet-bike' ? .18 : .05, -.5);
+      ride.root.add(driver);
+      group.traverse(node => node.layers.set(WORK_VEHICLE_LAYER));
+      return {id: vehicle.id, group, turned: ride.root, body: ride.root, contactY: 0, steers: [],
+        spins: ride.wheels.map(w => ({object: w.spin, base: w.spin.quaternion.clone()})),
+        stack: new THREE.Group(), stackKey: '', maxSteer: .5, roll: 0, clock: null,
+        dispose() { ride.dispose(); driver.traverse(n => {if (n.isMesh) { n.geometry.dispose(); n.material.dispose(); }}); }};
+    }
+
     const definition = workVehicleDefinition(vehicle.id), node = findModelNode(source, definition.model.node);
     if (!node) return null;
     let body = node.clone(true);
@@ -312,6 +328,7 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
   }
 
   function remove() {
+    shown?.dispose?.();
     shown?.digger?.dispose();
     if (shown) for (const mesh of [...shown.stack.children]) look.release(mesh);
     // Only the auger was made for this view; shared model geometry and materials belong to the asset cache.
@@ -343,7 +360,7 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
       return false;
     }
     if (!vehicle) { const had = !!shown; remove(); return had; }
-    const entry = modelFile(workVehicleDefinition(vehicle.id).model.file);
+    const entry = vehicle.id.startsWith('ratchet-') ? {status: 'ready', scene: null} : modelFile(workVehicleDefinition(vehicle.id).model.file);
     let changed = false;
     if (shown && shown.id !== vehicle.id) { remove(); changed = true; }
     if (!shown && entry.status === 'ready') {

@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-TOWN-TRADE
-    title: "Under the wall, slice 1: packing at his gate, Ratchet's shops, prices, selling, the things heard and the first three asks"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["wall-town-people", "open-record"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-TRADE.md"
-
   - id: WALL-ROOM-DRESS
     title: "Ratchet's fifteen rooms dressed from the design's Inside column: the bar, the armoury's crates, the fireworks box and the rest"
     owner: "codex"

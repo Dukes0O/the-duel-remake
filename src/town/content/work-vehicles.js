@@ -23,6 +23,13 @@ const row = values => Object.freeze({driveKind:'wheels', joints:Object.freeze([]
   tools:Object.freeze(values.tools ?? {}), model:Object.freeze(values.model)});
 
 export const WORK_VEHICLES = Object.freeze([
+  // WALL-TOWN-TRADE: kept behind under-the-wall by the sale and view hooks.
+  row({id:'ratchet-bike', name:'Rat bike', model:{file:'ratchet-procedural', node:'bike'},
+    emptyMassKg:180, engineKw:9, topSpeedKmh:55, wheelbaseM:1.35, halfWidthM:.38, halfLengthM:1,
+    heightM:1.6, maxLoadKg:0}),
+  row({id:'ratchet-buggy', name:'Rat buggy', model:{file:'ratchet-procedural', node:'buggy'},
+    emptyMassKg:650, engineKw:32, topSpeedKmh:65, wheelbaseM:2.1, halfWidthM:1.04, halfLengthM:1.7,
+    heightM:1.7, maxLoadKg:0}),
   row({...machineDefinition('excavator'), model:{file:'machines-1.glb', node:'excavator'},
     emptyMassKg:machineDefinition('excavator').massKg, engineKw:95, topSpeedKmh:machineDefinition('excavator').maxSpeedMps * 3.6,
     wheelbaseM:3.5, halfWidthM:1.53, halfLengthM:2.63, heightM:3.2, work:['swing', 'boom', 'arm', 'bucket']}),
