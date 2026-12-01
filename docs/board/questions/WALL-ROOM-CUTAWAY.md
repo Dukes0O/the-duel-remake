@@ -1,4 +1,4 @@
-﻿# WALL-ROOM-CUTAWAY
+# WALL-ROOM-CUTAWAY
 
 Decision: retain material batches or split every room into separate meshes?
 Options: separate meshes simplify visibility but add many draws; tagged triangle ranges keep the existing draws.

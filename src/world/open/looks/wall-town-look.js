@@ -6,6 +6,7 @@ import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '..
 import {createGrainWear} from './dace-look-kit.js';
 import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
+import {roomCamera} from '../building-view.js';
 import {townBandPlaying} from '../wall-town-people-rule.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
@@ -15,7 +16,33 @@ export function buildWallTown(town) {
   const group = new THREE.Group(); group.name = 'Ratchet';
   const batches = Object.fromEntries(Object.keys(COLORS).map(id => [id, []]));
   const {origin, floor} = town;
-  const add = (kind, geometry) => { batches[kind].push(geometry); return geometry; };
+  // Keep each material in one draw. Authored room parts retain their ranges in
+  // the merged geometry; entering a room changes only its drawing index.
+  const cutawaySets = new Map(town.rooms.map(row => [row.id, {row, parts: []}]));
+  const cutawayBatches = [];
+  let roomPart = null;
+  const setRoom = (row, side, height) => { roomPart = row?.room ? {row, side, height} : null; };
+  const add = (kind, geometry) => {
+    if (roomPart) {
+      const {row, height} = roomPart;
+      let side = roomPart.side;
+      if (!side) {
+        // Dress is scoped to its authored building, never a nearby room.
+        // High pieces belong to the roof; face-mounted pieces follow that wall.
+        geometry.computeBoundingBox();
+        const bounds = geometry.boundingBox, centre = bounds.getCenter(new THREE.Vector3());
+        const [x, z] = row.at, [w, d, h] = row.size;
+        if (bounds.min.y >= row.floor + h - .65) side = 'roof';
+        else if (centre.z >= z + d / 2 - .35) side = 'south';
+        else if (centre.z <= z - d / 2 + .35) side = 'north';
+        else if (centre.x >= x + w / 2 - .35) side = 'east';
+        else if (centre.x <= x - w / 2 + .35) side = 'west';
+      }
+      if (side) geometry.userData.cutaway = {room: row.id, side, height};
+    }
+    batches[kind].push(geometry);
+    return geometry;
+  };
   const box = (kind, x, y, z, w, h, d) => add(kind, new THREE.BoxGeometry(w, h, d).translate(x, y, z));
   const beam = (kind, a, b, wide = .07) => {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), direction = end.clone().sub(start);
@@ -38,7 +65,13 @@ export function buildWallTown(town) {
       box(row.roof ? 'tin' : 'wood', mx, row.y - .06, mz, xs[i] - xs[i - 1], .12, zs[j] - zs[j - 1]);
     }
   };
-  for (const row of town.platforms) plate(row);
+  for (const row of town.platforms) {
+    const owner = town.rooms.find(room => row.id.startsWith(room.id + '/'));
+    // The Flat Tyre's loft (and ground floor when below it) is also a ceiling.
+    setRoom(owner, row.roof ? 'roof' : 'ceiling', row.y);
+    plate(row);
+  }
+  setRoom(null);
   for (const row of town.solids) {
     const x = row.x - origin.x, z = row.z - origin.z;
     if (row.kind === 'wreck') {
@@ -48,8 +81,10 @@ export function buildWallTown(town) {
     const owner = town.buildings.find(building => row.id === building.id || row.id.startsWith(building.id + '/'));
     const kind = row.kind === 'rock' ? 'rock' : owner && isTownBus(owner) ? 'steel' : row.id.includes('armoury') ? 'block'
       : row.id.includes('show-night') ? 'steel' : row.id.includes('house-of-doors') ? 'wood' : 'tin';
+    setRoom(owner, row.side);
     box(kind, x, row.base + row.height / 2, z, row.halfX * 2, row.height, row.halfZ * 2);
   }
+  setRoom(null);
   // A sloping walking plane under treads keeps the existing foot mover smooth.
   for (const row of town.ramps) {
     const a = local(row.from), b = local(row.to), dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
@@ -141,7 +176,7 @@ export function buildWallTown(town) {
   for (const z of [-18, -14]) box('steel', 24, floor + 1.6, z, .25, 3.2, .25);
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
-  const details = dressTown(town, {add, box, beam});
+  const details = dressTown(town, {add, box, beam, setRoom});
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
   const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
   const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
@@ -182,6 +217,19 @@ export function buildWallTown(town) {
     }
     const converted = parts.map(part => part.index ? part.toNonIndexed() : part);
     const geometry = mergeGeometries(converted);
+    let start = 0;
+    const ranges = converted.map((part, i) => {
+      const count = part.attributes.position.count;
+      const range = {kind, start, count, ...parts[i].userData.cutaway};
+      start += count;
+      if (range.room) cutawaySets.get(range.room).parts.push(range);
+      return range;
+    });
+    const indices = new Uint32Array(start);
+    for (let i = 0; i < start; i++) indices[i] = i;
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
+    geometry.setDrawRange(0, start);
+    cutawayBatches.push({geometry, ranges});
     for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
     const material = new THREE.MeshStandardMaterial({color: COLORS[kind], vertexColors: true, roughness: .94, side: THREE.DoubleSide});
     if (kind === 'rock') {material.flatShading = true; material.color.set(0xffffff); material.map = rockMap; material.bumpMap = rockMap; material.bumpScale = .16;}
@@ -264,6 +312,28 @@ export function buildWallTown(town) {
   group.add(lamps);
   group.userData.updateLamps = record => { lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1)); };
   wear.follow(wearFloor); grain.follow(wearFloor);
+  for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
+  let lastCutaway = '';
+  group.userData.cutawaySets = cutawaySets;
+  group.userData.updateRoom = (id, feet) => {
+    const room = cutawaySets.get(id)?.row;
+    const side = room && roomCamera(room, feet ?? room.floor).side;
+    const hidden = range => room && range.room === room.id && (range.side === 'roof' || range.side === side ||
+      range.side === 'ceiling' && range.height > (feet ?? room.floor) + .6);
+    // A floor crossing matters only where there is a loft or cellar ceiling.
+    const key = room ? room.id + '/' + side + '/' + cutawaySets.get(id).ceilings.map(y => y > (feet ?? room.floor) + .6).join(',') : '';
+    if (key === lastCutaway) return;
+    lastCutaway = key;
+    for (const {geometry, ranges} of cutawayBatches) {
+      const indices = geometry.index.array;
+      let count = 0;
+      for (const range of ranges) if (!hidden(range)) {
+        for (let i = range.start; i < range.start + range.count; i++) indices[count++] = i;
+      }
+      geometry.index.needsUpdate = true;
+      geometry.setDrawRange(0, count);
+    }
+  };
   group.userData.draws = group.children.filter(child => child.isMesh).length;
   group.userData.dispose = () => { wreckMap?.dispose(); rockMap?.dispose(); details.signs?.dispose();
     group.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); }); };

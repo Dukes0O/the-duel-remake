@@ -14,9 +14,12 @@ stays drawn. Keep the town's draw counts at eight cars within a few draws of rou
 moves a solid or closes an opening; the renderer never writes race state. With `under-the-wall` off nothing changes.
 No sound cue.
 
-**Checks:** a small check that each of the fifteen rooms has a cutaway set (its roof and walls) and that standing
+**Checks:** `tools/test-wall-room-cutaway.mjs`, a small check that each of the fifteen rooms has a cutaway set (its roof and walls) and that standing
 outside hides nothing; the two room shots (the Flat Tyre, the wash-house) plus one more (the armoury), memory-only, no
 page errors, the room's inside visible in each; `test-under-the-wall` and `test-wall-room-camera` unchanged; the rule 23
 small set; the build.
+
+Implementation decision: preserve material batches with tagged triangle ranges; see `docs/board/questions/WALL-ROOM-CUTAWAY.md`.
+Browser recipe: `tools/scenarios/look-wall-room-cutaway.mjs` (the three required views, no extra drive).
 
 ## Claude answers

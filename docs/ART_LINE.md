@@ -7,6 +7,11 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+WALL-ROOM-CUTAWAY, 30 November: merged town surfaces still need room ownership. Tag roofs, walls and their
+dress before merging, then filter the drawing index on room changes to keep material draw counts unchanged.
+Cut away the near wall's signs and cladding too, and upper floor decking when the room camera is below it.
+Keep floors and far walls, restore every triangle outside, and never change collision to clear a camera.
+
 WALL-TOWN-LOOK-3, 30 November: dress outside the actual wall thickness, not just the nominal building edge.
 Ratchet's room walls extend 8 cm beyond that edge; panes at 6.5 cm were buried and warped sheets at 7.5 cm flickered.
 Project quarry textures per fracture face before batching: smooth vertex normals can change UV axes within a
