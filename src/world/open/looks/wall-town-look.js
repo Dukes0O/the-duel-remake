@@ -1,14 +1,14 @@
-// Ratchet round 1. All supports and openings still come from the ground slice.
+// Ratchet round 2. All supports and openings still come from the ground slice.
 // These meshes never supply collision or change the town record.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createScrapWear} from '../../scrap-look.js';
+import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '../../scrap-look.js';
 import {createGrainWear} from './dace-look-kit.js';
 import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, townWreck} from './wall-town-detail.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
-  rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x495b59, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
+  rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x213532, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
 
 export function buildWallTown(town) {
   const group = new THREE.Group(); group.name = 'Ratchet';
@@ -114,7 +114,7 @@ export function buildWallTown(town) {
       for (let i = 0; i < 5; i++) for (const side of [-1, 1]) {
         const dx = -w / 2 + 1 + i * 1.7, face = side < 0 ? 'north' : 'south';
         if (row.ways?.some(way => way.side === face && Math.abs(way.offset - dx) < way.width / 2 + .6)) continue;
-        box('glass', x + dx, y + 2, z + side * (d / 2 + .02), 1.1, .8, .05);
+        box('glass', x + dx, y + 2.4, z + side * (d / 2 + .02), 1.12, 1.18, .05);
       }
     }
     if (row.style === 'stalls') for (let i = 0; i < 8; i++) {
@@ -122,16 +122,6 @@ export function buildWallTown(town) {
       box('tin', sx, y + 2.9, z - 4, 5.7, .1, 3.2);
       box('wood', sx, y + .8, z - 4, 5.5, 1.6, 1);
       for (const side of [-1, 1]) beam('wood', [sx + side * 2.75, y, z - 5.3], [sx + side * 2.75, y + 3, z - 5.3]);
-    }
-    if (row.style === 'doors') {
-      // Three openings in the north wall; thirty-eight closed doors around the other faces.
-      for (let i = 0; i < 38; i++) {
-        const face = i < 19 ? 'south' : i < 28 ? 'west' : 'east', n = face === 'south' ? i : face === 'west' ? i - 19 : i - 28;
-        const px = face === 'south' ? x - 9 + n : x + (face === 'west' ? -9.55 : 9.55);
-        const pz = face === 'south' ? z + 5.05 : z - 4.5 + n;
-        box(i % 2 ? 'wood' : 'rust', px, y + 1.35, pz, face === 'south' ? .85 : .08, 2.7, face === 'south' ? .08 : .85);
-      }
-      for (const dx of [-6, 0, 6]) box('wood', x + dx + 1.05, y + 1.35, z - 5.6, .08, 2.7, 1.4);
     }
     if (row.room) {
       // A bench and table establish an actual room without supplying any loot or trade rule.
@@ -162,6 +152,9 @@ export function buildWallTown(town) {
   const tin = corrugatedSurface();
   const wreckMap = typeof document === 'undefined' ? null : new THREE.TextureLoader().load('/assets/textures/rats-nest-wrecks.jpg');
   if (wreckMap) {wreckMap.flipY = false; wreckMap.colorSpace = THREE.SRGBColorSpace;}
+  const rockMap = typeof document === 'undefined' ? null : new THREE.TextureLoader().load('/assets/textures/granite-cliff.png');
+  if (rockMap) {rockMap.colorSpace = THREE.SRGBColorSpace; rockMap.wrapS = rockMap.wrapT = THREE.RepeatWrapping;}
+  const bounce = {value: 0};
   for (const [kind, parts] of Object.entries(batches)) if (parts.length) {
     // All geometry has the same attributes before merging. UVs on tin are in metres.
     for (const part of parts) {
@@ -171,6 +164,11 @@ export function buildWallTown(town) {
       if (!part.attributes.color) {
         const colors = new Float32Array(positions.count * 3); colors.fill(1);
         part.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      }
+      if (kind === 'rock') for (let i = 0; i < positions.count; i++) {
+        const n = part.attributes.normal;
+        part.attributes.uv.setXY(i, (Math.abs(n.getX(i)) > .5 ? positions.getZ(i) : positions.getX(i)) / 4.7,
+          (Math.abs(n.getY(i)) > .75 ? positions.getZ(i) : positions.getY(i) - floor) / 4.7);
       }
       if (kind === 'tin') for (let i = 0; i < positions.count; i++) {
         const n = part.attributes.normal, x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
@@ -182,20 +180,70 @@ export function buildWallTown(town) {
     const geometry = mergeGeometries(converted);
     for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
     const material = new THREE.MeshStandardMaterial({color: COLORS[kind], vertexColors: true, roughness: .94, side: THREE.DoubleSide});
-    if (kind === 'rock') {material.flatShading = true; material.color.set(0xb2a18d);}
+    if (kind === 'rock') {material.flatShading = true; material.color.set(0xffffff); material.map = rockMap; material.bumpMap = rockMap; material.bumpScale = .16;}
     if (kind === 'tin') {Object.assign(material, tin); material.color.set(0xffffff);}
     else if (kind === 'wreck') {material.map = wreckMap; material.color.set(0xffffff);}
     else if (kind === 'sign') {material.map = details.signs; material.color.set(0xffffff);}
     else if (['steel', 'rust'].includes(kind)) wear.apply(material);
     else grain.apply(material);
+    // Cheap reflected town light preserves painted/rock detail between the
+    // actual warm pools. It is local to these materials, never a world light.
+    const finish = material.onBeforeCompile, key = material.customProgramCacheKey();
+    material.onBeforeCompile = shader => {
+      finish(shader); shader.uniforms.uTownBounce = bounce;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTownBounce;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.6,.72,1.0) * uTownBounce;');
+
+    };
+    material.customProgramCacheKey = () => key + '/ratchet-2/' + kind;
     const mesh = new THREE.Mesh(geometry, material); mesh.name = 'Ratchet/' + kind;
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
     for (const part of parts) part.dispose();
   }
+  // One draw for all lit panes, one for both fire plumes, one for their pools.
+  // Point lights have no shadow maps. The day phase disables this whole group.
+  const lit = new THREE.Group(); lit.name = 'Ratchet/town light'; lit.visible = false; group.add(lit);
+  const panes = details.windows.map(pane => new THREE.PlaneGeometry(1.03, .86).rotateY(pane.yaw)
+    .translate(pane.x + Math.sin(pane.yaw) * .035, pane.y, pane.z + Math.cos(pane.yaw) * .035));
+  const paneGeometry = mergeGeometries(panes); panes.forEach(g => g.dispose());
+  const paneMaterial = new THREE.MeshBasicMaterial({color: 0xffb65c, side: THREE.DoubleSide});
+  const paneMesh = new THREE.Mesh(paneGeometry, paneMaterial); paneMesh.name = 'Ratchet/warm windows'; lit.add(paneMesh);
+  const flameMaterial = createFlameMaterial();
+  // Keep scrap-look's flame fragment, with an explicit foot for each billboard.
+  flameMaterial.vertexShader = `attribute vec3 aFoot; varying vec2 vUv;
+    void main(){vUv=uv;vec3 foot=(modelMatrix*vec4(aFoot,1.0)).xyz;
+    vec3 right=normalize(vec3(viewMatrix[0][0],0.0,viewMatrix[2][0]));
+    gl_Position=projectionMatrix*viewMatrix*vec4(foot+right*position.x+vec3(0.0,position.y,0.0),1.0);}`;
+  const flameParts = details.fires.map(fire => {
+    const g = new THREE.PlaneGeometry(.9, 1.5).translate(0, .75, 0);
+    g.setAttribute('aFoot', new THREE.Float32BufferAttribute(Array.from({length: 4}, () => [fire.x, fire.y + .87, fire.z]).flat(), 3));
+    return g;
+  });
+  const flameGeometry = mergeGeometries(flameParts); flameParts.forEach(g => g.dispose());
+  const flames = new THREE.Mesh(flameGeometry, flameMaterial); flames.name = 'Ratchet/barrel flames';
+  flames.frustumCulled = false; lit.add(flames);
+  const poolParts = details.fires.map(fire => new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2).translate(fire.x, fire.y + .08, fire.z));
+  const poolGeometry = mergeGeometries(poolParts); poolParts.forEach(g => g.dispose());
+  const poolMaterial = createGroundGlowMaterial();
+  const pools = new THREE.Mesh(poolGeometry, poolMaterial); pools.name = 'Ratchet/barrel light pools'; lit.add(pools);
+  const fireLights = details.fires.map(fire => {
+    const light = new THREE.PointLight(0xff9c48, 85, 22, 2);
+    light.position.set(fire.x, fire.y + 1.2, fire.z); lit.add(light); return light;
+  });
+  for (const pane of details.windows) {
+    const light = new THREE.PointLight(0xffba73, 30, 13, 2);
+    light.position.set(pane.x + Math.sin(pane.yaw) * .5, pane.y, pane.z + Math.cos(pane.yaw) * .5); lit.add(light);
+  }
+  group.userData.update = (seconds = 0, night = false) => {
+    lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
+    flameMaterial.uniforms.uTime.value = seconds;
+    poolMaterial.uniforms.uTime.value = seconds;
+    fireLights.forEach((light, i) => {light.intensity = 85 * (.91 + .06 * Math.sin(seconds * 9 + i) + .04 * Math.sin(seconds * 17 + i));});
+  };
   group.position.set(origin.x, .015, origin.z);
   wear.follow(wearFloor); grain.follow(wearFloor);
   group.userData.draws = group.children.filter(child => child.isMesh).length;
-  group.userData.dispose = () => { wreckMap?.dispose(); details.signs?.dispose();
+  group.userData.dispose = () => { wreckMap?.dispose(); rockMap?.dispose(); details.signs?.dispose();
     group.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); }); };
   return group;
 }

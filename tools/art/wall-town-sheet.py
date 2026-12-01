@@ -1,4 +1,4 @@
-"""Rebuild WALL-TOWN-LOOK's single review sheet from browser captures and credited photos.
+"""Rebuild WALL-TOWN-LOOK-2's single review sheet from browser captures and credited photos.
 
 python tools/art/wall-town-sheet.py --download
 python tools/art/wall-town-sheet.py
@@ -11,13 +11,15 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
-EVIDENCE = ROOT / '.evidence/2026-11-30/WALL-TOWN-LOOK'
+EVIDENCE = ROOT / '.evidence/2026-11-30/WALL-TOWN-LOOK-2'
 REFERENCES = {
-    'quarry': 'Exposed rock face in old quarry pit - geograph.org.uk - 3402457.jpg',
-    'works': 'Scrapyard and former bus depot (geograph 4970529).jpg',
+    'quarry': 'Terraces on northern face of Taffs Well Quarry (geograph 6799241).jpg',
+    'works': 'Corrugated Iron Workshop Gledfield - geograph.org.uk - 724207.jpg',
     'bus': 'Nambassa 1981. House-bus.jpg',
+    'market': 'ASC Leiden - F. van der Kraaij Collection - 19 - 055 - Shoppers near market stalls with corrugated iron roofs - Joe Bar market, Old Road, Monrovia, Liberia, 1976 or 1977.tiff',
+    'gate': 'Entrance to Scrapyard, Wybeck Road, Scunthorpe - geograph.org.uk - 1921863.jpg',
+    'shack': 'Christiania, glass house, february 2009 (4415670931).jpg',
     'doors': 'Doors, Belvoir "3Rs, Reclaimed, Recycled, Raw" Sculpture Trail, Grantham Canal - geograph.org.uk - 3939469.jpg',
-    'shack': "Herme's Art Room, 3Rs sculpture trail, Grantham Canal - geograph.org.uk - 3939477.jpg",
 }
 
 
@@ -30,7 +32,7 @@ def download():
         url = 'https://commons.wikimedia.org/wiki/File:' + quote(title.replace(' ', '_'))
         request = urllib.request.Request(url, headers={'User-Agent': 'TheDuel-ArtReview/1.0'})
         html = urllib.request.urlopen(request, timeout=30).read().decode()
-        link = re.search(r'class="fullImageLink"[^>]*>\s*<a href="([^"]+)', html).group(1).split('?')[0]
+        link = re.search(r'class="fullImageLink".*?<img[^>]+src="([^"]+)', html, re.S).group(1)
         request = urllib.request.Request(link, headers={'User-Agent': 'TheDuel-ArtReview/1.0'})
         data = urllib.request.urlopen(request, timeout=30).read()
         (folder / (name + '.jpg')).write_bytes(data)
@@ -40,52 +42,42 @@ def download():
 
 def sheet():
     from PIL import Image, ImageDraw, ImageFont, ImageOps
-    width, tile_h = 1800, 178
-    # Each row compares a real photograph with the six required lighting/quality views.
-    rows = [('quarry', 'quarry', 'Cut rock / Lairich Rig, CC BY-SA 2.0'),
-            ('rows', 'bus', 'Bus home / Nambassa Trust & Peter Terry, CC BY 2.5'),
-            ('works', 'works', 'Works yard / Bob Harvey, CC BY-SA 2.0'),
-            ('ledge', 'shack', 'Reclaimed shack and doors / Kate Jewell, CC BY-SA 2.0'),
-            ('bonnet-street', 'works', 'Market / yard material reference'),
-            ('stores-gate', 'works', 'Stores / yard material reference'),
-            ('rim', 'quarry', 'Whole town / quarry reference')]
-    canvas = Image.new('RGB', (width, 80 + len(rows) * 245 + 105), '#171b1c')
+    rows = [('rim', 'quarry', 'Rim / terraced quarry'),
+            ('gate-yard', 'gate', 'Gate Yard / fenced compound'),
+            ('bonnet-street', 'market', 'Bonnet Street / tin market'),
+            ('rows', 'bus', 'The Rows / house bus'),
+            ('works', 'works', 'The Works / corrugated workshop'),
+            ('stores-gate', 'gate', 'The Stores / compound gate'),
+            ('ledge', 'shack', 'The Ledge / reclaimed-panel house'),
+            ('quarry', 'quarry', 'Quarry detail / cut-rock benches')]
+    tile_w, tile_h, row_h = 300, 188, 244
+    canvas = Image.new('RGB', (2400, 92 + len(rows) * row_h + 70), '#171b1c')
     draw = ImageDraw.Draw(canvas)
-    font_path = Path('C:/Windows/Fonts/arial.ttf')
-    font = ImageFont.truetype(str(font_path), 17)
-    title = ImageFont.truetype(str(font_path), 27)
-    small = ImageFont.truetype(str(font_path), 14)
-    draw.text((18, 12), 'RATCHET / UNDER THE WALL / ROUND 1', font=title, fill='#e5d9be')
-    draw.text((18, 47), 'Actual installed town. Memory-only fixture, eight parked cars. Night uses the existing look-stand light ratios.', font=font, fill='#c3c5c0')
+    font_path = 'C:/Windows/Fonts/arial.ttf'
+    font = ImageFont.truetype(font_path, 18)
+    title = ImageFont.truetype(font_path, 30)
+    small = ImageFont.truetype(font_path, 16)
+    draw.text((14, 10), 'RATCHET / UNDER THE WALL / ROUND 2', font=title, fill='#e5d9be')
+    draw.text((14, 51), 'Real photographs | Round 1 at the same camera | Round 2: Performance and High, day / dusk / night', font=font, fill='#c3c5c0')
     for r, (view, reference, label) in enumerate(rows):
-        top = 80 + r * 245
-        draw.text((18, top), label, font=font, fill='#e5d9be')
-        # Photo beside every pair of game views: no unlabeled generated reference.
-        ref = Image.open(EVIDENCE / 'references' / (reference + '.jpg')).convert('RGB')
-        if reference == 'shack':
-            pair = Image.new('RGB', (320, 356), '#171b1c')
-            for index, name in enumerate(['shack', 'doors']):
-                part = ImageOps.contain(Image.open(EVIDENCE / 'references' / (name + '.jpg')).convert('RGB'), (320, 178))
-                pair.paste(part, ((320 - part.width) // 2, index * 178 + (178 - part.height) // 2))
-            ref = pair
-        for phase_index, phase in enumerate(['day', 'dusk', 'night']):
-            x = phase_index * 600 + 6
-            photo = ImageOps.contain(ref, (194, tile_h))
-            canvas.paste(photo, (x + (194 - photo.width) // 2, top + 30 + (tile_h - photo.height) // 2))
-            draw.text((x + 3, top + 211), 'Real photo', font=small, fill='#b7bcb7')
-            for q, quality in enumerate(['performance', 'high']):
-                shot = Image.open(EVIDENCE / 'after' / f'{quality}-{phase}-{view}.png').convert('RGB')
-                shot = ImageOps.contain(shot, (194, tile_h))
-                xx = x + 200 + q * 198
-                canvas.paste(shot, (xx, top + 30 + (tile_h - shot.height) // 2))
-                draw.text((xx, top + 211), f'{quality.title()} / {phase}', font=small, fill='#b7bcb7')
-    y = canvas.height - 95
-    draw.text((18, y), 'Photographs resized only; full credits, source links and licences: round-1-review.md.', font=font, fill='#c3c5c0')
-    draw.text((18, y + 25), 'References show construction and wear; the fictional town is not a reconstruction of these places.', font=font, fill='#c3c5c0')
-    draw.text((18, y + 50), 'Claude: art verdict pending. No frame-timing claim. Bell lamps are unlit.', font=font, fill='#e5d9be')
-    output = ROOT / 'docs/board/looks/under-the-wall/round-1.jpg'
+        top = 92 + r * row_h
+        draw.text((14, top), label, font=font, fill='#e5d9be')
+        tiles = [(EVIDENCE / 'references' / (reference + '.jpg'), 'Real photograph'),
+                 (EVIDENCE / 'before' / f'performance-day-{view}.png', 'Round 1 / day')]
+        for phase in ['day', 'dusk', 'night']:
+            for quality in ['performance', 'high']:
+                tiles.append((EVIDENCE / 'final' / f'{quality}-{phase}-{view}.png', f'R2 {quality.title()} / {phase}'))
+        for col, (path, caption) in enumerate(tiles):
+            shot = ImageOps.contain(Image.open(path).convert('RGB'), (tile_w - 8, tile_h))
+            x = col * tile_w
+            canvas.paste(shot, (x + (tile_w - shot.width) // 2, top + 25 + (tile_h - shot.height) // 2))
+            draw.text((x + 6, top + 216), caption, font=small, fill='#c3c5c0')
+    y = canvas.height - 63
+    draw.text((14, y), 'Photographs resized only. Full source, author and licence credits: round-2-review.md. Eight parked cars; memory-only saves.', font=font, fill='#c3c5c0')
+    draw.text((14, y + 27), "Night uses the look stand light ratios. Claude's art verdict pending. No frame-timing claim; bell lamps stay unlit.", font=font, fill='#e5d9be')
+    output = ROOT / 'docs/board/looks/under-the-wall/round-2.jpg'
     output.parent.mkdir(parents=True, exist_ok=True)
-    for quality in range(88, 34, -3):
+    for quality in range(88, 28, -3):
         canvas.save(output, quality=quality, optimize=True)
         if output.stat().st_size <= 500_000:
             print(output, output.stat().st_size, 'bytes; JPEG quality', quality)

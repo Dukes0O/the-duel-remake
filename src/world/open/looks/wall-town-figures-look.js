@@ -112,6 +112,14 @@ export function createWallTownFigureLook(id, asset) {
     attach(new THREE.CylinderGeometry(.065, .065, .105, 12, 1, true).rotateZ(.2).translate(-.27, h * .73, 0),
       paper, 'upper_armL', 'guard-armband');
     block(dark, 'upper_armL', 'armband-mark', -.27, h * .73, .067, .04, .05, .003);
+    // The hand bone carries the cage and its light. The caller still owns every
+    // footstep and pose; this adds no patrol or independent lamp movement.
+    const lx = .33, ly = h * .34, lz = .12;
+    bar(steel, 'handR', 'lamp-handle', [lx, h * .43, lz], [lx, ly + .13, lz], .008);
+    for (const side of [-1, 1]) bar(steel, 'handR', 'lamp-cage',
+      [lx + side * .055, ly - .07, lz], [lx + side * .055, ly + .1, lz], .007);
+    for (const dy of [-.08, .11]) attach(new THREE.CylinderGeometry(.07, .07, .025, 8)
+      .translate(lx, ly + dy, lz), steel, 'handR', 'lamp-cap');
   }
   if (profile.dress === 'shawl') {
     const g = new THREE.ConeGeometry(.33, .46, 12, 1, true).translate(0, h * .74, 0);
@@ -184,10 +192,28 @@ export function createWallTownFigureLook(id, asset) {
     geometries.push(geometry); materials.push(finish); additions.push(dress);
   }
   group.traverse(node => {if (node.isMesh) {node.castShadow = node.receiveShadow = true;}});
+  let lamp, bulb;
+  if (profile.dress === 'guard') {
+    const glow = new THREE.MeshBasicMaterial({color: 0xffc17c}); materials.push(glow);
+    bulb = attach(new THREE.CylinderGeometry(.026, .033, .12, 8).translate(.33, h * .34, .12), glow, 'handR', 'lamp-flame');
+    bulb.castShadow = bulb.receiveShadow = false; bulb.visible = false;
+    lamp = new THREE.PointLight(0xffbb75, 12, 5, 2);
+    lamp.position.set(.33, h * .34, .12); group.add(lamp); group.updateMatrixWorld(true);
+    bones.handR.attach(lamp); lamp.visible = false;
+  }
   grain.follow(group);
   return {
     group, model, body, bones, profile,
-    update() {grain.follow(group);},
+    update({night} = {}) {
+      grain.follow(group);
+      if (!lamp) return;
+      // No new PEOPLE API is required: the installed town publishes drawing
+      // phase. A stand can provide it explicitly when checking the handoff.
+      if (night === undefined) group.traverseAncestors(parent => {
+        if (parent.isScene) night = parent.getObjectByName('Ratchet')?.userData.night;
+      });
+      bulb.visible = lamp.visible = !!night;
+    },
     dispose() {
       for (const mesh of additions) mesh.removeFromParent();
       for (const geometry of geometries) geometry.dispose();
@@ -195,6 +221,7 @@ export function createWallTownFigureLook(id, asset) {
       const skeletons = new Set(); model.traverse(n => {if (n.skeleton) skeletons.add(n.skeleton);});
       for (const skeleton of skeletons) skeleton.dispose();
       dressSkeleton?.dispose();
+      lamp?.removeFromParent();
       group.removeFromParent();
     },
   };
