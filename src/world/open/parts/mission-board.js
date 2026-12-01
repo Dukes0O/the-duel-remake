@@ -12,8 +12,8 @@ function boardScene(board, facts) {
   return {id: sceneId, title: 'The board in Tin Town',
     lines: [...board.notices.map(words => ({speaker: 'you', words})),
       {speaker: 'you', words: (pinned.length < 6 ? BOARD_THIN + ' ' : '') + 'Point to a note and press F to take it or put it back.'}],
-    choices: [...carried.map(row => ({id: 'return/' + row.id, words: `Put back ${row.title}.`, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join(' ')})),
-      ...pinned.map(row => ({id: 'take/' + row.id, words: `Take ${row.title}.`, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join(' ')})),
+    choices: [...carried.map(row => ({id: 'return/' + row.id, words: `Put back ${row.title}.`, danger: row.danger, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join('\n')})),
+      ...pinned.map(row => ({id: 'take/' + row.id, words: `Take ${row.title}.`, danger: row.danger, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join('\n')})),
       {id: 'leave', words: 'Leave the board.'}]};
 }
 export const missionBoardPart = {

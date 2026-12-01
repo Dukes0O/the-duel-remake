@@ -1,3 +1,4 @@
+import {NIGHT_1_GATE_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
@@ -250,6 +251,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.target = markerOf({name: 'Your car', position: worldJob.marker}, places);
     next.line = onFoot ? 'Find your car and hold F to get in with the ember.' : 'Stop the car to load the ember.';
   }
+  const night1Handoff = worldJob?.night1 && step?.id === 'walk-hearth';
+  if (night1Handoff) {
+    next.target = markerOf(step.place, places);
+    next.line = onFoot ? 'Carry the pot to the hearth.' : NIGHT_1_GATE_PROMPT;
+  }
   const position = markerOf(player, places);
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
@@ -313,7 +319,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
-    prompt: worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    night1Handoff: !!night1Handoff,
+    prompt: night1Handoff ? (onFoot ? 'Carry the pot to the hearth.' : NIGHT_1_GATE_PROMPT) : worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,
@@ -719,6 +726,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       root.classList.toggle('has-mission-pocket', !!nextPocket);
       if (nextPocket !== pocketKey) { pocketKey = nextPocket; pocket.innerHTML = pocketMarkup(model.pocket); }
       prompt.textContent = model.prompt;
+      prompt.classList.toggle('night-one-handoff', model.night1Handoff);
       // With nothing to ask, the box goes too (it stayed as an empty dark pill beside the mirror).
       prompt.hidden = !model.prompt;
       const bars=model.wave?[{label:`WAVE ${Math.min(model.wave.value+1,model.wave.max)} / ${model.wave.max}`,value:Math.min(model.wave.value+1,model.wave.max),max:model.wave.max}]:[];

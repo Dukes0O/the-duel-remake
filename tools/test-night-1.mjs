@@ -1,7 +1,10 @@
+import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
+import {sweepObstacle} from '../src/collision.js';
+import {onFootHint} from '../src/onfoot-hints.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
-import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT} from '../src/world/jobs/night-1-rule.js';
+import {night1Job, followNight1Road, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
+import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT} from '../src/world/jobs/night-1-rule.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
@@ -692,3 +695,66 @@ for (const seed of [1, 29, 1989]) {
   }
 }
 console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay, retry, recovery, words, maps and Night 2 stock.');
+
+// Kyle's first play: a road is a plan, and the simulation follows a clear turn.
+for (const from of NIGHT_1_WAYS) for (const to of NIGHT_1_WAYS.filter(way => way !== from)) {
+  const w = world(); talk(w); talk(w, from.id);
+  const here = to.points.find(p => night1RoadAt(p, from.id, NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home) === to.id);
+  assert(here, from.id + ' has an unambiguous turn to ' + to.id);
+  w.job.stepState.pot = {...freshNight1Pot(), lumps: 4, ember: 37};
+  const beforeLedger = JSON.stringify(w.night1.ledger);
+  assert.equal(followNight1Road(w, here), NIGHT_1_ROAD_RADIO[to.id]);
+  assert.equal(w.night1.route, to.id);
+  assert.equal(w.night1.plannedRoute, from.id);
+  assert.equal(w.night1.pot.lumps, 4); assert.equal(w.night1.pot.ember, 37);
+  assert.equal(JSON.stringify(w.night1.ledger), beforeLedger, 'a turn alone earns no encounter marks');
+  assert.equal(followNight1Road(w, here), null, 'the radio does not repeat on the same road');
+  assert(w.job.steps[w.job.stepIndex].path[w.job.stepState.index], 'the new road has a forward marker');
+  const residents = w.storyPeople.map(p => p.id);
+  for (const id of ['cinder', 'dot', 'auntie-solder', 'moss']) assert(residents.includes(id), 'standing people remain between scenes');
+}
+assert.equal(night1RoadAt(NIGHT_1_SITES.home.position, 'wash', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home), null);
+assert.equal(night1RoadAt(NIGHT_1_SITES.yard.position, 'wash', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home), null);
+{
+  const w = world(); talk(w); talk(w, 'wash');
+  const here = NIGHT_1_WAYS.find(way => way.id === 'east').points.find(p => night1RoadAt(p, 'wash', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home) === 'east');
+  followNight1Road(w, here);
+  const road = w.job.steps[w.job.stepIndex];
+  for (const marker of road.path) { tick(w, {carPosition: marker.position}); if (w.job.steps[w.job.stepIndex] !== road) break; }
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'bridge');
+  talk(w);
+  assert(w.night1.ledger.marks.includes('ash-saw-pot'), 'actually meeting Clinker earns the bridge mark after a changed road');
+  assert(!w.night1.ledger.marks.includes('know-wash'), 'the abandoned Wash plan earns no tracks mark');
+}
+// Passing the gate at speed hands off to the foot step; the pot no longer cools.
+for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
+  const w = world(); w.job.stepIndex = w.job.steps.findIndex(s => s.id === id); enterNight1(w);
+  const home = NIGHT_1_SITES.home.position;
+  tick(w, {carPosition: {...home, z: home.z - 15}, speedKmh: 40});
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'walk-hearth', id + ' accepts driving through');
+  const before = JSON.stringify(w.night1.pot);
+  tick(w, {carPosition: {...home, z: home.z - 120}, speedKmh: 40}, 900);
+  assert.equal(JSON.stringify(w.night1.pot), before, 'overshooting cannot lose the pot');
+  const model = worldHudModel({worldJob: w, player: {...home, z: home.z - 120}, onFoot: false});
+  assert.equal(model.prompt, NIGHT_1_GATE_PROMPT);
+  assert.equal(model.target.id, w.job.steps[w.job.stepIndex].place.id);
+  assert.equal(onFootHint({state: {arena: {worldJob: w}, footTransition: {}, status: 'racing', mode: 'wasteland'}, featureFlags: {enabled: () => true}}), NIGHT_1_GATE_PROMPT);
+  const hearth = w.job.steps[w.job.stepIndex];
+  for (const [x, z] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
+    assert(stepJob(w.job, {onFoot: true, player: {position: {...hearth.place.position, x: hearth.place.position.x + x, z: hearth.place.position.z + z}}}).stepIndex !== w.job.stepIndex,
+      'the hearth accepts arrival from every side');
+  }
+}
+// Collision bodies match standing people, stay immutable and do not knock them down.
+{
+  const w = world(), grid = createJobSolidGrid({near: () => []});
+  w.solidGrid = grid; enterNight1(w);
+  for (const person of w.storyPeople) {
+    const solid = grid.storyPeople.find(solid => solid.id === person.id), at = person.position;
+    assert(sweepObstacle({...at, z: at.z - 6}, {...at, z: at.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}), person.id + ' stops a car');
+  }
+  assert.equal(grid.townPeople.length, 7, 'Tin Town decorative figures also have solid bodies');
+  for (const solid of grid.townPeople) assert(sweepObstacle({x: solid.x, y: solid.y, z: solid.z - 6}, {x: solid.x, y: solid.y, z: solid.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}));
+  assert(w.storyPeople.every(person => person.action === 'stand'));
+  grid.setTownPeople(false); assert.equal(grid.townPeople.length, 0, 'the released game keeps its off-switch behaviour');
+}

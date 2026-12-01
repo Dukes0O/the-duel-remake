@@ -1,3 +1,4 @@
+import {NIGHT_1_GATE_PROMPT} from './story/night-1-guidance.js';
 import {canLeaveCar, fighterDistanceToCar} from './onfoot-transition.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 
@@ -23,6 +24,8 @@ export function onFootHint(duel) {
       : instruction + ' within ' + range + ' to get in.';
   }
 
+  const world = state.arena?.worldJob;
+  if (world?.night1 && world.job.steps[world.job.stepIndex]?.id === 'walk-hearth') return NIGHT_1_GATE_PROMPT;
   if (state.impactTimer > 0) return null;
   const release = state.footTransition.needsRelease
     ? 'Release ' + CONTROL + ' first. ' : '';

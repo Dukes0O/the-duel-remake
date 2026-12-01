@@ -1,3 +1,4 @@
+import {missionSkull} from './mission-board-look.js';
 import {missionBriefing} from './mission-board-briefing.js';
 import {savedLedger} from './ledger-save.js';
 import {savedOpenRecord} from '../world/open/open-save.js';
@@ -31,7 +32,7 @@ export function missionBoardMarkup(profile, flags, escapeHTML) {
       const start = status === 'pinned' ? '' : actionButton(row.action,
         row.id === 'memories' ? 'Read what people remember' : 'Go to this work');
       return `<article data-mission-note="${row.id}"><h5>${escapeHTML(row.title)}${fresh}</h5>` +
-        lines.map(line => `<p>${escapeHTML(line)}</p>`).join('') + pick + start + '</article>';
+        lines.map(line => `<p>${escapeHTML(line)}${line.startsWith('Danger:') ? ' <span class="mission-danger">' + missionSkull.repeat(row.danger) + '</span>' : ''}</p>`).join('') + pick + start + '</article>';
     }).join('');
     return `<section><h4>${title}</h4>${cards}</section>`;
   };

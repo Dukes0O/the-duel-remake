@@ -9,7 +9,7 @@ const atTown = 'tin-town';
 const atHome = 'home';
 const has = value => value !== null && value !== undefined;
 const note = (id, title, what, asker, voice, where, worth, lead, danger, condition, extra = {}) => Object.freeze({
-  id, title, what, asker, voice, where, worth, lead, danger, duration: 'About fifteen minutes.',
+  id, title, what, text: what, asker, voice, where, worth, lead, danger, duration: 'About fifteen minutes.',
   story: true, action: 'story-open-roam', place: atTown, condition, ...extra,
 });
 
@@ -148,6 +148,7 @@ export function changeMissionNote(record, id, operation) {
 }
 
 export function missionNoteWords(row) {
-  return [row.what, `${row.asker} asks, "${row.voice}"`, row.where, row.duration,
-    row.worth, row.lead, `${'☠'.repeat(row.danger)} ${['', 'Quiet.', 'Risky.', 'Dangerous.'][row.danger]}`, ...(row.detail ? [row.detail] : [])];
+  return [row.text, `${row.asker} asks, "${row.voice}"`, `Where: ${row.where}`, `Mission time: ${row.duration}`,
+    `Danger: ${['', 'Quiet.', 'Risky.', 'Dangerous.'][row.danger]}`,
+    `What it changes: ${row.worth} ${row.lead}`, ...(row.detail ? [row.detail] : [])];
 }

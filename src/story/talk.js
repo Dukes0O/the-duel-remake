@@ -68,6 +68,7 @@ export function talkScreen(scene, state, facts = []) {
       ? {number: index + 1} : {}),
     words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
     ...(option.detail ? {detail: option.detail} : {}),
+    ...(Number.isInteger(option.danger) ? {danger: option.danger} : {}),
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,

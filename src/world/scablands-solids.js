@@ -221,6 +221,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const grid = {
     people: [],
     storyPeople: [],
+    townPeople: [],
     brandLamps: [],
     cars: [],
     braziers: [],
@@ -250,6 +251,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
       for (const solid of this.people) found.push(solid);
       for (const solid of this.storyPeople) found.push(solid);
+      for (const solid of this.townPeople) found.push(solid);
       for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
       // OPEN-DOORS: use a wall from the shared solids handler when it is present.
@@ -276,6 +278,18 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         id, kind:'person', shape:'ellipse', x:position.x, z:position.z, base:position.y,
         halfX:radius, halfZ:radius, height, verticalClearance:true,
       }));
+    },
+    // scablands-folk.py: seven roots at (index - 3) * 1.65 m.
+    // The town is place 0 (no turn), and the folk kit is its second asset,
+    // drawn 18 m east of its centre. These figures have no movement clock.
+    setTownPeople(enabled) {
+      const town = LAND.at('tin-town');
+      this.townPeople = enabled ? Array.from({length: 7}, (_, i) => make({
+        id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
+        x: town.x + 18 + (i - 3) * 1.65, z: town.z,
+        base: scablandsSurfaceHeightAt(town.x, town.z),
+        halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
+      })) : [];
     },
     setBrandLamps(places) {
       this.brandLamps = places.map(({id, position}) => make({id: `town-lamp-${id}`,

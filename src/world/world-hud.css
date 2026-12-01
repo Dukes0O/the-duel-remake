@@ -121,3 +121,5 @@
 .has-mission-pocket .world-hud-line {top:20px;left:18px;transform:none;max-width:calc((100vw - min(720px,55vw)) / 2 - 60px);padding:7px 10px;text-align:left;font-size:13px}
 .world-map-open .mission-pocket {display:none}
 @media(max-width:1100px) {.mission-pocket {gap:5px}.mission-pocket-note {padding:6px}.mission-pocket-note strong {font-size:12px}}
+
+.world-hud-prompt.night-one-handoff { top: 26%; left: 50%; transform: translateX(-50%); max-width: min(82vw, 760px); padding: 16px 24px; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.4; text-align: center; letter-spacing: 0 }

@@ -11,7 +11,8 @@ import {EVERBURN_JOBS} from './everburn.js';
 import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
-import {freshNight1Pot} from './night-1-rule.js';
+import {freshNight1Pot, night1RoadAt} from './night-1-rule.js';
+import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
 const hot = EVERBURN_JOBS[0].steps[0];
 const place = (id, p, radius = 25) => ({id, position: night2Point(p.x, p.z), radius});
@@ -62,7 +63,9 @@ export const NIGHT_1_WAYS = [
   {id: 'wash', name: 'The Wash (rough)', points: wash},
   {id: 'boneyard', name: 'The Boneyard road, by the South Ford', points: [...bone, ...boneHome]},
 ];
-const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene, ...(next ? {then: next} : {})});
+const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene: scene.choices ? {...scene,
+  choices: scene.choices.map(choice => ({...choice, detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))} : scene,
+  ...(next ? {then: next} : {})});
 const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p, radius: p.radius, then: next, what});
 const driveName = id => id === 'return-yard' ? 'Cinder at the yard' : id === 'boneyard-road' ? "Dot's Diner"
   : id.includes('bridge') || id === 'east-road' ? 'The Girder Bridge' : id === 'wash-road' ? 'The Wash camp' : 'Tin Town gate';
@@ -98,7 +101,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},
       drive('east-road', before, 'bridge'), talk('bridge'),
       drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, pathRadius: 14}),
-      drive('east-home', [...after, home.position], 'walk-hearth', {stopAtDestination: true}),
+      drive('east-home', [...after, home.position], 'walk-hearth', {stopAtDestination: true, townArrival: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
       drive('escape-bridge', bridgePath.slice(2), 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
         waitingActors: [], what: 'Drive the four riders off, then cross the far end of the bridge.'}),
@@ -109,16 +112,16 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Walk the pot to Tin Town. Your car will be towed in at dawn.'),
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)).map((p, i, points) =>
         i === points.length - 1 ? {...p, radius: 7} : p), 'tracks'),
-      talk('tracks'), drive('wash-home', wash.slice(Math.floor(wash.length / 2)), 'walk-hearth', {stopAtDestination: true}),
+      talk('tracks'), drive('wash-home', wash.slice(Math.floor(wash.length / 2)), 'walk-hearth', {stopAtDestination: true, townArrival: true}),
       drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
       reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', 'Get out and walk to the marked oven outside the diner, on the road side.'),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
-      drive('bone-home', boneHome, 'walk-hearth', {stopAtDestination: true}),
+      drive('bone-home', boneHome, 'walk-hearth', {stopAtDestination: true, townArrival: true}),
       drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The pot is out. Drive back to Cinder at the yard.', reserveTrip: true}),
-      talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true}),
-      reach('walk-hearth', town.hearthFront, 'hearth', 'Carry the pot from the gate to the hearth on foot.'),
+      talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
+      reach('walk-hearth', {...town.hearth, radius: 4.5, name: 'Tin Town hearth'}, 'hearth', 'Carry the pot from the gate to the hearth on foot.'),
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', then: 'count', what: 'Tip the red lumps gently into the hearth.'}, talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
       {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth: town.hearth, places: [lamp], then: 'walkers',
@@ -136,7 +139,7 @@ const mark = id => ({type: 'mark', id});
 export function createNight1(definition) {
   const opening = {seed: definition.seed >>> 0, night: 1, embers: 0};
   return {opening, ledger: createLedger(opening), journal: [], pot: freshNight1Pot(),
-    route: null, lamps: {}, routes: [], props: {}, night: false, evening: .05, holstered: true};
+    route: null, plannedRoute: null, visitedSteps: [], lamps: {}, routes: [], props: {}, night: false, evening: .05, holstered: true};
 }
 export function restartNight1Road(worldJob) {
   const previous = worldJob.night1;
@@ -169,6 +172,8 @@ export function enterNight1(worldJob, carAt) {
     if (step.stopAtDestination) step.path.at(-1).radius = 12;
     if (step.id === 'return-yard') step.reserveTrip = true;
   }
+  if (step.scene?.choices) step.scene = {...step.scene, choices: step.scene.choices.map(choice => ({...choice,
+    detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))};
   if (step.id === 'dot') step.scene = {...step.scene, choices: step.scene.choices.map(c =>
     c.id === 'give-dot' && chapter.pot.lumps < 1 ? {...c, disabled: 'The pot is out.'} : c)};
   if (step.id === 'tip-hearth') step.lumps = chapter.pot.lumps;
@@ -210,7 +215,13 @@ export function enterNight1(worldJob, carAt) {
   else if (['hearth', 'tip-hearth', 'count', 'pie', 'moss', 'lamp', 'company', 'close', 'light-gate'].includes(step.id))
     cast = [person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1}),
       person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 2})];
+  // Standing people remain present between conversations. Their collision bodies
+  // follow these same simulation positions, never a renderer's pose.
+  const residents = [person('cinder', hot.pickup.figure.position), person('dot', dinerAt, 'walker-2'),
+    person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1})];
+  cast.push(...residents.filter(person => !cast.some(present => present.id === person.id)));
   worldJob.storyPeople = createStoryPeople(cast);
+  worldJob.solidGrid?.setTownPeople?.(true);
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
   worldJob.solidGrid?.setCamp(NIGHT_1_DINER.solids);
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
@@ -224,6 +235,33 @@ export function enterNight1(worldJob, carAt) {
   }
   worldJob.tinTownGateProgress = 1;
 }
+
+// Called by the simulation before a drive tick. Already played encounters and
+// the carried pot survive a change of mind; only the route's next step changes.
+export function followNight1Road(worldJob, here) {
+  const chapter = worldJob.night1, job = worldJob.job, step = job.steps[job.stepIndex];
+  if (!chapter || step?.kind !== 'night-1-drive' || step.reserveTrip || step.escape) return null;
+  const route = night1RoadAt(here, chapter.route, NIGHT_1_WAYS, hot.pickup.place, home);
+  if (!route) return null;
+  chapter.pot = structuredClone(job.stepState.pot ?? chapter.pot);
+  chapter.route = route;
+  const way = NIGHT_1_WAYS.find(way => way.id === route);
+  const progress = nearestOnLine(way.points, here.x, here.z).along;
+  const milestone = route === 'east' ? bridge : route === 'wash' ? NIGHT_1_SITES.washTracks.position : dinerStop;
+  const passed = progress > nearestOnLine(way.points, milestone.x, milestone.z).along + (route === 'east' ? 145 : 25);
+  const encounter = route === 'east' ? 'bridge' : route === 'wash' ? 'tracks' : 'dot';
+  const visited = chapter.visitedSteps.includes(encounter);
+  const destination = passed || visited ? {east: 'east-home', wash: 'wash-home', boneyard: 'bone-home'}[route] : route + '-road';
+  job.stepIndex = job.steps.findIndex(step => step.id === destination);
+  job.stepState = {};
+  enterNight1(worldJob, here);
+  const following = job.steps[job.stepIndex];
+  // Join at the car's place on that road, rather than sending it back to its start.
+  job.stepState.index = Math.min(following.path.length - 1,
+    nearestOnLine(following.path.map(point), here.x, here.z).index + 1);
+  return NIGHT_1_ROAD_RADIO[route];
+}
+
 export function routeNight1(worldJob, previous, next) {
   const chapter = worldJob.night1;
   const step = worldJob.job.steps[previous];
@@ -234,9 +272,11 @@ export function routeNight1(worldJob, previous, next) {
   if (arrived) chapter.pot = arrived.pot;
   else if (next.stepIndex === previous && next.stepState.pot) chapter.pot = next.stepState.pot;
   if (next.stepIndex === previous) return;
+  if (step.townArrival) next.events.push({type: 'night1Cue', cue: 'night.one.lamp'});
+  chapter.visitedSteps = [...new Set([...chapter.visitedSteps, step.id])];
   const chosen = next.events.find(e => e.type === 'talkChoice');
   if (step.id === 'gate') {
-    chapter.route = chosen.id;
+    chapter.route = chapter.plannedRoute = chosen.id;
     record(chapter, 'cinder', [{type: 'met', person: 'cinder', text: "She gave you the last of the Everburn's fire."}]);
     chapter.roadStart = structuredClone({ledger: chapter.ledger, journal: chapter.journal});
   }
