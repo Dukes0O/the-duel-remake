@@ -227,6 +227,7 @@ for (const note of MISSION_NOTES) {
 const labelled = missionBoardMarkup(profile, flags, esc);
 assert(labelled.includes('Where:') && labelled.includes('Mission time:') && labelled.includes('What it changes:'));
 assert(labelled.includes('<svg'), 'the Yard notes use skull icons');
-const townNote = scene.choices.find(choice => choice.id === 'take/night-1');
+const townNote = scene.choices.find(choice => choice.id.startsWith('take/'));
+assert(townNote, 'the fixture offers a pinned note');
 assert(townNote.detail.includes('\nWhere:') && townNote.detail.includes('\nDanger:'), 'town notes retain separate fact lines');
-assert.equal(townNote.danger, missionNote('night-1').danger);
+assert.equal(townNote.danger, missionNote(townNote.id.slice(5)).danger);

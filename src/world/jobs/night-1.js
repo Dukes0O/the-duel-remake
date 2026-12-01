@@ -63,7 +63,7 @@ export const NIGHT_1_WAYS = [
   {id: 'wash', name: 'The Wash (rough)', points: wash},
   {id: 'boneyard', name: 'The Boneyard road, by the South Ford', points: [...bone, ...boneHome]},
 ];
-const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene: scene.choices ? {...scene,
+const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene: scene?.choices ? {...scene,
   choices: scene.choices.map(choice => ({...choice, detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))} : scene,
   ...(next ? {then: next} : {})});
 const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p, radius: p.radius, then: next, what});

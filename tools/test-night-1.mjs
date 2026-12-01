@@ -1,3 +1,4 @@
+import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
 import {sweepObstacle} from '../src/collision.js';
 import {onFootHint} from '../src/onfoot-hints.js';
@@ -753,6 +754,9 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
     const solid = grid.storyPeople.find(solid => solid.id === person.id), at = person.position;
     assert(sweepObstacle({...at, z: at.z - 6}, {...at, z: at.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}), person.id + ' stops a car');
   }
+  const contacts = scablandsContactObstacles({state: {arena: {worldJob: {solidGrid: grid}}}}, {}, {x: 6000, z: -10}, {x: 6000, z: 10}, []);
+  assert(grid.townPeople.every(solid => contacts.includes(solid)), 'car sweeps read every town body');
+  assert(!grid.near(6000, -10, 6000, 10, 3).some(solid => solid.id.startsWith('tin-town-folk-')), 'old town foot routes remain clear');
   assert.equal(grid.townPeople.length, 7, 'Tin Town decorative figures also have solid bodies');
   for (const solid of grid.townPeople) assert(sweepObstacle({x: solid.x, y: solid.y, z: solid.z - 6}, {x: solid.x, y: solid.y, z: solid.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}));
   assert(w.storyPeople.every(person => person.action === 'stand'));

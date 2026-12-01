@@ -7,7 +7,7 @@
 // (cos h, -sin h)), and `center`, `size` and `collision` are the older shape the tests read. The sim reads a solid exactly as it reads an
 // arena wall: `sweepObstacle` (src/collision.js) takes the box or the round post and gives the face the car met.
 //
-// Not solid, and why: people (`folk.glb`), Big Bess and the furnace (they move; they are targets), the gate's beam and lamps and the
+// The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -251,7 +251,6 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
       for (const solid of this.people) found.push(solid);
       for (const solid of this.storyPeople) found.push(solid);
-      for (const solid of this.townPeople) found.push(solid);
       for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
       // OPEN-DOORS: use a wall from the shared solids handler when it is present.
@@ -282,6 +281,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // scablands-folk.py: seven roots at (index - 3) * 1.65 m.
     // The town is place 0 (no turn), and the folk kit is its second asset,
     // drawn 18 m east of its centre. These figures have no movement clock.
+    // Cars read these bodies in sim-scablands; existing foot routes stay clear.
     setTownPeople(enabled, auntieVisible = true) {
       const town = LAND.at('tin-town');
       this.townPeople = enabled ? Array.from({length: 7}, (_, i) => make({
