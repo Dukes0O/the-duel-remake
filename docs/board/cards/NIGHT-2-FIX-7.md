@@ -36,3 +36,13 @@ the pause screen's buttons, the corner title); `test-night-2-scenario`, `test-ni
 the rule 23 small set; the build; the `story-night-2` scenario once, memory-only.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- Dace runs at 3.6 m/s, below the player's run, with no random catch roll. Both routes follow his current or last seen position; unseen movement never updates his map mark. Easy checks use ten declared reaction and hesitation profiles, aiming for about six catches; Claude's hand drive remains the check with a child.
+- Count the embers actually stolen (at most two), and return only those. With one stolen ember, keeping the secret leaves it with Dace. With none left after the gift, Dace keeps watch instead. Refusal and all opening lines use the actual opening stock.
+- Keep the camp-taking rule from section 4. A fight report names wrecked and escaped riders, and says explicitly when their crews took the camp. Do not replace a camp loss with Rell's thanks.
+- Bring the gate camera nearer the existing cast, and give the scout talks their own outside view. Use an actual hand flamer in its own presentation; remove the unshown shawl reference.
+- Night 2 offers START AGAIN and THE JOURNAL separately, omits the corner step count, and the board says About five minutes. NIGHT-1-FIX-7 owns the shared retry routing.
+- Caught Dace uses the existing story cue `night.whistle`; there is no new hiding event or cue. Existing rider, camp and flamer cues remain.
+- Checks: the named rule 23 set, every older suite naming the changed jobs/files, one memory-only story-night-2 scenario, and the build. No frame check for this off-switch work.
