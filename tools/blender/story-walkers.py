@@ -197,7 +197,7 @@ def make_person(index, ident, source, style):
         photo_y = py
         if apron:
             rear = smoothstep((-.05-np.cos(angles))/.75)
-            photo_y = py*(1-rear)+np.minimum(py,119)*rear
+            photo_y = py*(1-rear)+np.minimum(py,137)*rear
         data = (sample(front,cx+dx,photo_y,ident=='dace')*nearer +
                 sample(back,back_cx-dx,photo_y,ident=='dace')*(1-nearer))
         if ident in ('rell','walker-kid-a') and kind!='head':
@@ -243,11 +243,11 @@ def make_person(index, ident, source, style):
                     fold = math.sin(7*a+.35)+.4*math.sin(11*a-.5)
                     z += fall*1.5*fold*cos
                     x += fall*.5*fold*sin
-                    if apron and y>119:
+                    if apron and y>137:
                         # An apron has no floor or rear skirt. Turn the rear
-                        # rings up to the waist; leave its front below the knee.
+                        # rings over the trouser hips; leave the front below the knee.
                         rear = float(smoothstep((-.05-cos)/.75))
-                        h = (sole-(y*(1-rear)+119*rear))*metres
+                        h = (sole-(y*(1-rear)+137*rear))*metres
                     h += fall*.009*(math.sin(5*a+.4)+.4*math.sin(9*a))
                 if kind=='head':
                     # Brow, bridge, nose and chin rise out of the same face.

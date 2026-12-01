@@ -5,6 +5,7 @@ The released crew GLBs are rig donors only. No animations or far body are export
 """
 import argparse
 import json
+import math
 import re
 import sys
 from collections import deque
@@ -26,6 +27,7 @@ if args.paths_only:
 
 sys.path.insert(0, str(Path(__file__).parent))
 import bpy
+import bmesh
 import numpy as np
 from mathutils.kdtree import KDTree
 from photo_model import Photo, tidy
@@ -140,7 +142,7 @@ def build(identity, directory):
     for view in (front,back):
         view.favour = lambda p: 2.5
     body = carve_hull(name+'-near',views,{v.name:v.photo.material(.92) for v in views},
-                      largest_part(solid),xs,ys,zs,voxel,3500 if identity == 'folk' else 7400)
+                      largest_part(solid),xs,ys,zs,voxel,3400 if identity == 'folk' else 7400)
 
     # A single packed colour image keeps the original one body draw. Each
     # photographic panel retains its measured pixels and separate projection.
@@ -223,6 +225,79 @@ def build(identity, directory):
             skin.data = body.data.copy()
             for group in body.vertex_groups:
                 skin.vertex_groups.new(name=names[re.sub(r'\.\d+$','',group.name)])
+            if parent.name == 'ash-man-raider-1 root':
+                for garment in members:
+                    if garment.type != 'MESH' or garment is skin:
+                        continue
+                    # The old boxes were placed well ahead of the old body.
+                    # Seat the same goggles and scarf on the repaired face,
+                    # and let the split coat follow the legs in shallow folds.
+                    mesh = bmesh.new()
+                    mesh.from_mesh(garment.data)
+                    bmesh.ops.subdivide_edges(mesh,
+                        edges=[e for e in mesh.edges if e.calc_length() > .14],
+                        cuts=2, use_grid_fill=True)
+                    mesh.to_mesh(garment.data)
+                    mesh.free()
+                    to_root = parent.matrix_world.inverted() @ garment.matrix_world
+                    from_root = to_root.inverted()
+                    for vertex in garment.data.vertices:
+                        point = to_root @ vertex.co
+                        if point.z > 1.70:
+                            point.x *= .70
+                            point.y += .08
+                            point.z -= .10
+                        elif point.z > 1.4:
+                            point.y += .14+.10*(point.x/.20)**2
+                            point.x *= .80
+                            point.z -= .03
+                        else:
+                            fall = max(0,min(1,(1.2-point.z)/.9))
+                            point.x *= .90
+                            if point.y < -.17:
+                                point.y = -.15+(point.y+.20)*.2
+                            elif point.y < 0:
+                                point.y = -.13+(point.y+.13)*.12
+                            else:
+                                point.y = .16+(point.y-.16)*.12
+                            point.y += .018*math.sin(point.z*11+point.x*24)*fall
+                            point.z += .014*math.sin(point.x*31)*fall
+                        vertex.co = from_root @ point
+                    garment.data.update()
+                    cloth = set()
+                    for i, old in enumerate(garment.data.materials):
+                        if 'cloth' not in old.name and 'workwear' not in old.name:
+                            continue
+                        cloth.add(i)
+                        worn = mat.copy()
+                        worn.name = old.name+' photographed folds'
+                        # Keep the grey coat and soot scarf, with photographed
+                        # fabric grain rather than a second picture of an arm.
+                        textile = image.copy()
+                        colour = pixels.copy()
+                        light = colour[:,:,:3] @ np.array((.2126,.7152,.0722))
+                        tint = (.32,.33,.33) if 'workwear' in old.name else (.75,.80,.82)
+                        colour[:,:,:3] = light[:,:,None]*np.array(tint)
+                        textile.pixels.foreach_set(colour.ravel())
+                        textile.filepath_raw = str(directory/('cloth-'+str(i)+'.png'))
+                        textile.save()
+                        textile.pack()
+                        next(n for n in worn.node_tree.nodes if n.type=='TEX_IMAGE').image = textile
+                        garment.data.materials[i] = worn
+                    uv = garment.data.uv_layers.active
+                    for face in garment.data.polygons:
+                        if face.material_index not in cloth:
+                            continue
+                        face.use_smooth = True
+                        for index in face.loop_indices:
+                            point = to_root @ garment.data.vertices[garment.data.loops[index].vertex_index].co
+                            panel = 0
+                            view = views[panel]
+                            px = 50+27*(.5+.5*math.sin(point.x*9))
+                            py = 405+140*max(0,min(1,(1.22-point.z)))
+                            u,v = view.photo.uv(px,py)
+                            uv.data[index].uv = ((offsets[panel]+u*view.photo.image_w)/atlas_width,
+                                                 v*view.photo.image_h/atlas_height)
             selected.extend(members)
     bpy.ops.object.select_all(action='DESELECT')
     for obj in selected:

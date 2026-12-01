@@ -1,0 +1,11 @@
+# Connected story bodies
+
+The [comparison sheet](body-fix-round-1.jpg) covers all 30 figure profiles, Night 1 Clinker and Dot. Each has its source photograph and front, side and back views before and after. These are actual Three.js standing poses rendered in Blender, not browser captures. Cinder is enlarged at the top. Hollis has dialogue but no drawn figure.
+
+Cinder and Jax now have connected heads, one pair of arms, a continuous face and shaped boots. Clinker and Auntie share the repaired body beneath their existing clothes. The Walkers' apparent plates were capped clothing tubes; open, folded hems now overlap the trousers. A follow-up seated Clinker's goggles and scarf against his body and closed the rear waist gaps on Walkers 3 and 5.
+
+The independent visual review inspected all 32 triptychs, then inspected those three follow-up repairs. Resemblance, readability and grounding scored 4/5 throughout; materials and consistency scored 4 except legacy Clinker at 3. No body-connection blocker remains. Clinker's stretched coat texture and flat orange tabs need later outfit polish. Small sheet figures carry lower confidence. Still renders do not establish motion, racing-speed readability, HUD clearance or frame cost; Claude's final in-game verdict remains owed.
+
+The geometry review found and resolved a complete-outfit triangle excess: Clinker is now 7,824 triangles and six draws; Auntie is 4,568 and five. Every profile retains its previous draw count, so the figure changes add zero draws to the same eight-car scene. Cinder and Jax each use one body draw. The automated figure check inspects loaded, deformed vertices at three standing times: each mesh appears once, boots touch ground, heads meet necks and rendering leaves frozen story state unchanged.
+
+Reproduce: run the `story-bodies.py`, `story-walkers.py`, `open-figures.py` and `open-figures-2.py` Blender recipes. Run `node tools/art/story-people-poses.mjs <folder>/after --body-fix`, then Blender with `tools/blender/story-people-review.py -- <folder>/after --body-fix`. Generate the same `before` folder from the parent assets and renderer. Run `python tools/art/story-people-body-sheet.py <folder>` to retain one JPG below 500 KB.
