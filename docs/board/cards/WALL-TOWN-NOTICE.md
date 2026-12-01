@@ -62,3 +62,4 @@ record (`git grep -l "ledger\|open-record" -- tools`), the build, one independen
 - A sure adult shouts and runs toward the bell; a guard starts the existing walking escort. A sure child runs to an adult. Stops, facing and movement show the steps, without a meter.
 - Save: optional `open.wallTown`, version 1; enclosing open record stays version 1. No migration or eager default. Validate and preserve unknown versions by refusing settlement, never replacing them.
 - Integration hooks required by this card: `parts/people.js`, `open-effects.js`, `open-save.js`, `story/people.js`, `open/register.js`, and `site-view.js` for read-only lamp updates. Only the bell lamp mesh in `looks/wall-town-look.js` is changed.
+- A saved pending departure closes an outing ended with Quit on the next outing, before a new visit. See `docs/board/questions/WALL-TOWN-NOTICE.md`; no App handler or new save clock.
