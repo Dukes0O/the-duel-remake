@@ -112,7 +112,10 @@ for (const file of await sources(new URL('src/', root).pathname.replace(/^\/([A-
   const source = await readFile(file, 'utf8');
   const imports = /from\s+['"][^'"]*home-hens-look\.js['"]/.test(source);
   const townRoof = /[\\/]looks[\\/]wall-town-look\.js$/.test(file);
-  if (townRoof) assert.match(source, /import\s*\{corrugatedSurface\}\s*from\s*['"][^'"]*home-hens-look\.js['"]/, 'Ratchet imports only the named roof helper');
+  if (townRoof) {
+    assert.match(source, /import\s*\{corrugatedSurface\}\s*from\s*['"][^'"]*home-hens-look\.js['"]/, 'Ratchet imports only the named roof helper');
+    assert.equal([...source.matchAll(/from\s*['"][^'"]*home-hens-look\.js['"]/g)].length, 1, 'Ratchet has no second hens drawing import');
+  }
   assert.ok(!imports || townRoof || /[\\/]looks[\\/]home-ground-look\.js$/.test(file), `${file} imports the hens' look; only the two ground drawings may`);
 }
 
