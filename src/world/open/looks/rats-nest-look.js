@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial,createScrapWear,scrapNoise} from '../../scrap-look.js';
+import {WALL_TOWN_ROOMS} from '../content/wall-town.js';
 
 import scrapyardWrecks from './rats-nest-wrecks.json' with {type: 'json'};
 
@@ -263,7 +264,7 @@ const makePalette=()=>({
 
 // Collects pieces by material, each with its colour in its vertices, under a stack of placements, and merges them: one mesh a material.
 const WITH_UV=new Set(['earth','marks','pools','wreck']);
-function assembly(inspectParts){
+function assembly(inspectParts, trim){
   const lists={wreck:[],sheet:[],frame:[],earth:[],glass:[],glow:[],marks:[],pools:[]},stack=[new THREE.Matrix4()];
   let triangles=0;
   const here=()=>stack[stack.length-1];
@@ -335,7 +336,9 @@ function assembly(inspectParts){
       for(let index=0;index<count;index++){colours[index*3]=colour.r;colours[index*3+1]=colour.g;colours[index*3+2]=colour.b;}
       geometry.setAttribute('color',new THREE.BufferAttribute(colours,3));
     }
-    geometry.applyMatrix4(here());geometry.computeVertexNormals();
+    geometry.applyMatrix4(here());
+    trim?.(kind, geometry);
+    geometry.computeVertexNormals();
     triangles+=geometry.index.count/3;lists[kind].push(geometry);
     resting?.push(geometry);
     observed?.push(geometry);
@@ -599,7 +602,28 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
   PALETTE??=makePalette();
   const L=RATS_NEST_LAYOUT,night=stage==='night',ground=heightAt??((x,z)=>-ratsNestGround(x,z));
   const group=new THREE.Group();group.name='The Rats\' Nest';
-  const kit=assembly(inspectParts),{observe,within,placed,box,bar,tube,surface,ribbed,tyre,drum,faces,keep}=kit;
+  // The new shack owns this small patch of drawing. Trim old ground overlays,
+  // never terrain or collision. Keeping generation in order preserves every
+  // later seeded rubble placement when this switch is on, and all geometry off.
+  const shack = WALL_TOWN_ROOMS.find(row => row.id === 'sump-shack');
+  const [sx, sz] = shack.at, [sw, sd] = shack.size;
+  const clear = [
+    [sx - sw / 2 - .3, sx + sw / 2 + .3, sz - sd / 2 - .3, sz + sd / 2 + .3],
+    [sx - sw / 2 - 1.5, sx - sw / 2, sz - .85, sz + .85],
+  ];
+  let oldGround = true;
+  const trim = (kind, geometry) => {
+    if (!(oldGround && ['earth', 'frame'].includes(kind)) && kind !== 'marks') return;
+    const p = geometry.attributes.position, index = geometry.index, kept = [];
+    for (let i = 0; i < index.count; i += 3) {
+      const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      const xs = face.map(v => p.getX(v)), zs = face.map(v => p.getZ(v));
+      if (!clear.some(([west, east, north, south]) => Math.max(...xs) > west && Math.min(...xs) < east &&
+        Math.max(...zs) > north && Math.min(...zs) < south)) kept.push(...face);
+    }
+    geometry.setIndex(kept);
+  };
+  const kit=assembly(inspectParts, underTheWall ? trim : null),{observe,within,placed,box,bar,tube,surface,ribbed,tyre,drum,faces,keep}=kit;
   const P=PALETTE,floorY=ground(L.cart.x,L.cart.z);
   const on=(x,z,yaw,work,lift=0)=>within(placed(x,ground(x,z)+lift,z,yaw),work);
   const settle = (label, draw) => kit.settle(label, ground, draw, inspectPlacement);
@@ -693,6 +717,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     });
   }
 
+  oldGround = false;
   // Every wreck of the layout: the pen's ring, the ones about the yard and the ones bedded in the walls.
   const wreckAt = (row, pose, options, extra = placed(0,0,0)) =>
     within(placed(row.x, ground(row.x,row.z), row.z, row.heading).multiply(extra),

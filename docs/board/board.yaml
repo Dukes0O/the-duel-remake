@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-TOWN-POLISH
-    title: "Ratchet's small look faults before the drive: Sump's shack rubble, the shed roof, the loft cots, crate wear"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-POLISH.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

@@ -77,6 +77,8 @@ export function buildWallTown(town) {
     }
   };
   for (const row of town.platforms) {
+    // This shed has a single pitched skin; its walking support stays untouched.
+    if (row.id === 'ratchet/buggy-line/roof') continue;
     const owner = town.rooms.find(room => row.id.startsWith(room.id + '/'));
     // The Flat Tyre's loft (and ground floor when below it) is also a ceiling.
     const roomDeck = owner && ['floor', 'loft', 'cellar'].some(name => row.id === owner.id + '/' + name);

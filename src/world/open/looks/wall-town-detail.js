@@ -184,7 +184,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
     }
     // Continuous folded fascia makes the old roof edge readable; no raised
     // parapet or geometry over the roof walks, hatches or bridge mouths.
-    for (const side of [-1, 1]) {
+    for (const side of row.id === 'ratchet/buggy-line' ? [] : [-1, 1]) {
       box('rust', x, y + h - .12, z + side * (d / 2 + .12), w + .22, .2, .1);
       box('steel', x + side * (w / 2 + .1), y + h - .12, z, .1, .2, d + .22);
     }
@@ -224,23 +224,25 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
     }
     if (row.id === 'ratchet/buggy-line') {
       setRoom(row, 'roof');
-      // Pitched entrance canopy, with exposed king-post trusses. Its ridge is
-      // outside the roof footprint, so the old roof remains a service deck.
-      const ridge = y + h + 1.35, eave = y + h - .35, endX = x + w / 2;
+      // One continuous pitch, including the entrance overhang. There is no
+      // authored hatch or roof bridge here. All four wall openings stay clear.
+      const ridge = y + h + 1.35, eave = y + h + .12;
+      const startX = x - w / 2 - .3, endX = x + w / 2 + 2.5, reach = d / 2 + 1;
       for (const side of [-1, 1]) {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute([
-          endX + .2, ridge, z, endX + 2.5, ridge, z,
-          endX + .2, eave, z + side * (d / 2 + 1), endX + 2.5, eave, z + side * (d / 2 + 1)], 3));
-        g.setIndex([0, 1, 2, 1, 3, 2]); g.computeVertexNormals(); add('tin', tint(g, 0x9d9e8f));
-        // Sloping side roof wings fall below the unchanged perimeter walk.
-        const wing = new THREE.PlaneGeometry(w + .3, 2.7).rotateX(-Math.PI / 2 + side * .36)
-          .translate(x, y + h - .48, z + side * (d / 2 + 1.15));
-        add('tin', tint(wing, 0x8c8e80));
-        beam('rust', [x - w / 2, y + h - .96, z + side * (d / 2 + 2.4)],
-          [endX + 2.5, y + h - .96, z + side * (d / 2 + 2.4)], .09);
+        const count = Math.ceil((endX - startX) / 1.8), step = (endX - startX) / count;
+        for (let i = 0; i < count; i++) {
+          const a = startX + i * step, b = a + step;
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute([
+            a, ridge, z, b, ridge, z, a, eave, z + side * reach, b, eave, z + side * reach], 3));
+          g.setIndex(side > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]);
+          g.computeVertexNormals(); add('tin', tint(g, [0x9d9e8f, 0x8c8e80, 0xa6a394][i % 3]));
+          beam('rust', [a, ridge + .02, z], [a, eave + .02, z + side * reach], .025);
+        }
+        beam('rust', [startX, eave, z + side * reach], [endX, eave, z + side * reach], .09);
       }
-      for (const px of [endX + .24, endX + 2.4]) {
+      beam('steel', [startX, ridge + .03, z], [endX, ridge + .03, z], .09);
+      for (const px of [startX + .3, x - 8, x, x + 8, endX - .1]) {
         beam('rust', [px, eave - .12, z - d / 2 - 1], [px, eave - .12, z + d / 2 + 1], .085);
         for (const side of [-1, 1]) {
           beam('rust', [px, ridge - .1, z], [px, eave - .12, z + side * (d / 2 + 1)], .075);
@@ -308,7 +310,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       }
     }
     // Roof patches are clipped away from the authored hatches.
-    for (let i = 0; i < Math.floor(w / 3); i++) {
+    for (let i = 0; row.id !== 'ratchet/buggy-line' && i < Math.floor(w / 3); i++) {
       const dx = -w / 2 + 1.4 + i * 3;
       if (row.ways?.some(way => way.side === 'roof' && Math.abs(dx - way.x) < way.width / 2 + 1.2)) continue;
       const patch = new THREE.PlaneGeometry(1.4 + noise(i, x), Math.min(d - .5, 3.5));
@@ -534,8 +536,23 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   }
   setRoom(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'ceiling', floor + 4);
   for (const x of [156, 160, 164]) {
-    setThing(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'cot-' + (1 + (x - 156) / 4));
-    box('wood', x, floor + 4.32, -20, 1.7, .55, 3); cloth(x, floor + 4.62, -18.6, 1.45, .4, 1);
+    const cot = (x - 156) / 4, deck = floor + 4;
+    setThing(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'cot-' + (1 + cot));
+    for (const dx of [-.78, .78]) {
+      beam('steel', [x + dx, deck + .36, -21.45], [x + dx, deck + .36, -18.55], .045);
+      for (const z of [-21.4, -18.6]) beam('rust', [x + dx, deck + .04, z], [x + dx, deck + (z < -20 ? .88 : .58), z], .04);
+    }
+    for (const z of [-21.4, -18.6]) beam('steel', [x - .78, deck + .57, z], [x + .78, deck + .57, z], .04);
+    beam('steel', [x - .78, deck + .86, -21.4], [x + .78, deck + .86, -21.4], .04);
+    add('cloth', tint(new THREE.BoxGeometry(1.47, .17, 2.75).translate(x, deck + .43, -20), 0xb3aa91));
+    add('cloth', tint(new THREE.SphereGeometry(1, 12, 8).scale(.53, .12, .3).translate(x, deck + .59, -21), 0xc5beab));
+    const blanket = new THREE.PlaneGeometry(1.85, 1.98, 16, 14), p = blanket.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i), edge = Math.max(0, Math.abs(u) - .69);
+      p.setXYZ(i, x + u, deck + .54 - edge * 1.6 + .022 * Math.sin(v * 15 + cot) + .014 * Math.sin(u * 17), -19.57 + v);
+    }
+    blanket.computeVertexNormals(); add('cloth', tint(blanket, [0x718179, 0xa29470, 0x817384][cot]));
+    for (const dz of [-.78, -.68]) beam('cloth', [x - .66, deck + .565, -19.57 + dz], [x + .66, deck + .565, -19.57 + dz], .017);
   }
   setThing(null);
   setRoom(null);
@@ -668,24 +685,50 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
     if (open) cuboid('wood', px, py + .09, pz, .022, .01, .61);
   };
   const crate = (name, px, py, pz, mark = 0, w = 1.15, d = .85) => object(name, () => {
-    // Separate boards, worn end battens, dark seams, nail heads and a burnt mark.
+    // Stable object identity varies wear even within one four-crate stack.
+    const seed = [...room.id + '/' + name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0) | 0, 7);
+    const wear = i => noise(i, mark, seed);
+    const wood = [0xa2947b, 0xc3b59b, 0x94866f, 0xb2a48c, 0x887c68];
     for (let i = 0; i < 4; i++) {
       const h = py + .09 + i * .16;
       for (const side of [-1, 1]) {
-        cuboid('wood', px, h, pz + side * d / 2, w, .145, .055, i % 2 ? 0xa2947b : 0xc3b59b);
-        cuboid('wood', px + side * w / 2, h, pz, .055, .145, d, 0xa99b83);
+        cuboid('wood', px, h, pz + side * d / 2, w, .145, .055, wood[Math.floor(wear(i + side * 13) * wood.length)]);
+        cuboid('wood', px + side * w / 2, h, pz, .055, .145, d, wood[Math.floor(wear(i + side * 23) * wood.length)]);
       }
-      cuboid('wood', px - w / 2 + (i + .5) * w / 4, py + .66, pz, w / 4 - .018, .055, d, 0xb8aa90);
+      cuboid('wood', px - w / 2 + (i + .5) * w / 4, py + .66, pz, w / 4 - .018, .055, d, wood[Math.floor(wear(i + 37) * wood.length)]);
     }
     for (const dx of [-w * .35, w * .35]) {
       cuboid('wood', px + dx, py + .34, pz + d / 2 + .04, .1, .68, .04, 0x8a7d67);
       for (const dy of [.08, .57]) cuboid('black', px + dx, py + dy, pz + d / 2 + .065, .022, .022, .008);
     }
     const face = pz + d / 2 + .035;
-    line('black', [px - .19, py + .26, face], [px, py + .5, face], .018);
-    line('black', [px, py + .5, face], [px + .19, py + .26, face], .018);
-    for (let i = 0; i <= mark % 4; i++) line('black', [px - .16 + i * .1, py + .13, face], [px - .16 + i * .1, py + .23, face], .012);
-    if (mark >= 4) line('black', [px - .2, py + .38, face], [px + .2, py + .38, face], .015);
+    const ink = mark === 3 ? 'cloth' : 'black', mx = px + (wear(49) - .5) * .18;
+    // The production room camera sees the long aisle-facing sides of stacks.
+    // Stamp that side as well as the end; a front-only stencil is hidden there.
+    const stamp = (a, b, radius = .016) => {
+      line(ink, a, b, radius);
+      const sideX = px + (px < 0 ? 1 : -1) * (w / 2 + .035);
+      line(ink, [sideX, a[1], pz + a[0] - px], [sideX, b[1], pz + b[0] - px], radius);
+    };
+    // Rockets keep an arrow, fireworks a burst, friendly camps distinct signs.
+    const strokes = mark >= 4 ? [[-.18, .31, 0, .52], [0, .52, .18, .31], [0, .46, 0, .25]]
+      : mark === 3 ? [[-.18, .27, .18, .5], [-.18, .5, .18, .27], [0, .23, 0, .54]]
+      : mark === 0 ? [[-.18, .26, -.18, .49], [-.18, .49, .18, .49], [.18, .49, .18, .26], [-.18, .26, .18, .26]]
+      : mark === 1 ? [[-.18, .26, 0, .51], [0, .51, .18, .26], [-.2, .35, .2, .35]]
+      : [[-.18, .36, 0, .52], [0, .52, .18, .36], [.18, .36, 0, .24], [0, .24, -.18, .36]];
+    for (const [i, [ax, ay, bx, by]] of strokes.entries()) {
+      const gap = .42 + wear(60 + i) * .15;
+      stamp([mx + ax, py + ay, face], [mx + ax + (bx - ax) * gap, py + ay + (by - ay) * gap, face]);
+      stamp([mx + ax + (bx - ax) * (gap + .11), py + ay + (by - ay) * (gap + .11), face], [mx + bx, py + by, face]);
+    }
+    for (let i = 0; i < 1 + Math.floor(wear(78) * 4); i++)
+      stamp([mx - .15 + i * .1, py + .12, face], [mx - .15 + i * .1, py + .21, face], .012);
+    // Short grain splits, rubbed edges and a displaced repair strip break copies.
+    for (let i = 0; i < 6; i++) {
+      const ax = px + (wear(90 + i) - .5) * w * .8, ay = py + .06 + wear(110 + i) * .53;
+      line(i % 2 ? 'wood' : 'black', [ax, ay, face], [ax + .04 + wear(130 + i) * .1, ay + .008, face], .006);
+    }
+    if (wear(151) > .45) cuboid('wood', px + (wear(152) - .5) * w * .3, py + .6, face, w * .34, .065, .025, 0xd3c4a6);
   });
   const bonnet = (px, pz, width = 1.7, depth = 1.25) => {
     const g = new THREE.PlaneGeometry(width, depth, 10, 8), p = g.attributes.position;
