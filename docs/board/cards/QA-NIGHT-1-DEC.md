@@ -25,3 +25,37 @@ what the two points need.
 the chosen pool size, alone on the laptop, with no load failure.
 
 ## Claude answers
+
+## Codex handoff (1 December)
+
+- Point 1: the shared performance measurement emits `High` and `Performance`.
+  Both Tremblant recipes spread that measurement over their lowercase setup
+  values. The report check now requires the emitted names. Snow keeps its
+  18.5 ms limit; Woods keeps 33.5 ms and at most 12 slow frames. Harbour keeps
+  its existing load, world-build and live-context checks. The other three
+  frame scenarios keep their own assertions and suite results.
+- Fixtures now use the emitted quality names. They accept all six Tremblant
+  samples without Harbour-only fields and reject slow frames, missing or
+  duplicate qualities, invalid values, missing reports and malformed JSON,
+  even when the suite summary claims every scenario passed. Claude's rule 18
+  review is requested for the corrected fixture assertions; no limit changed.
+- Browser measurements: none. At 10:12 local, 0 heavy jobs, Chrome open,
+  13.3 GiB free of 31.7 GiB. These are admission observations, not stage
+  measurements. Browser isolation could not be confirmed during daytime.
+- Pool choice: retain 4 pending measurements; no pool tuning is claimed.
+  Claude should run one complete browser stage each at jobs 4, 3 and 2 on
+  the same commit, serially, with 0 other heavy jobs and no other session's
+  browser. Every 5 seconds record free physical memory and process-tree
+  private bytes; report starting/minimum free memory, peak private bytes,
+  elapsed time and failures. Keep selection and frame-reuse inputs identical.
+  Discard a run with company. Stop by 03:45; start no heavy work before 06:30.
+  Choose a failure-free pool with comparable time, then record its numbers.
+  See `docs/board/questions/QA-NIGHT-1-DEC.md` for the committed decision.
+- Historical jobs-4 baseline (not a quiet comparison): the recorded night
+  stage took 3 h 24 m 52 s, passed 279/288 and failed 9, including the frame
+  reuse failure caused by point 1. Jobs 3 and 2 have not been measured.
+- Checks: the requested filters selected 7 suites; all passed across the
+  initial run and targeted retries (full-check 68 tests, browser runner 20,
+  board 546 checks, hygiene rules 165). Full-check needed unsandboxed `pwsh`;
+  in-lane temporary hygiene fixtures needed `GIT_CEILING_DIRECTORIES` set to
+  their scratch root so Git did not inherit the lane's ignore rules.

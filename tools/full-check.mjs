@@ -285,12 +285,14 @@ function validateBrowser(packet,names) {
 export function validateTremblantFramePacket(packet,name) {
   if(!['tremblant-snow','tremblant-views'].includes(name))throw Error('Unknown Tremblant frame recipe.');
   const labels=name==='tremblant-snow'?['8 cars on the grid']:['8 cars on the grid','8 cars on Timber Straight'];
-  const expected=['high','performance'].flatMap(quality=>labels.map(label=>({quality,label})));
+  // Both recipes spread the performance-review measurement over their setup fields.
+  // That measurement names the actual preset High/Performance, not the select's value.
+  const expected=['High','Performance'].flatMap(quality=>labels.map(label=>({quality,label})));
   if(packet?.mode!=='timing'||packet.misses!==0||packet.reports?.length!==expected.length)
     throw Error(name+': missing completed timing-only packet.');
   for(const [index,at]of expected.entries()) {
     const row=packet.reports[index];
-    if(row.quality!==at.quality||row.label!==at.label||row.course!==(name==='tremblant-snow'?'tremblant-snow':'tremblant-woods')||
+    if(row?.quality!==at.quality||row.label!==at.label||row.course!==(name==='tremblant-snow'?'tremblant-snow':'tremblant-woods')||
       row.cars!==8||row.frames!==120||
       !Number.isFinite(row.p95)||row.p95<=0||row.p95>(name==='tremblant-snow'?18.5:33.5)||
       (name==='tremblant-views'&&(!Number.isInteger(row.over33ms)||row.over33ms<0||row.over33ms>12)))

@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-01T16:57:37.514Z
+Observed at: 2026-12-01T17:18:10.647Z
 
-Observation commit: 779dcac58f161c47287708053d83a501cd13222e
+Observation commit: 083f531be387ea0b89c6f5d5f8482e4c952999ae
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 779dcac58f161c47287708053d83a501cd13222e
+Integration HEAD: 083f531be387ea0b89c6f5d5f8482e4c952999ae
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -45,6 +45,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/perf-high-night | 47 | unknown | false | false | unknown |
 | codex/qa-arena-shove-baseline | 25 | unknown | true | false | unknown |
 | codex/qa-drive-lesson-run-board | 25 | unknown | true | false | unknown |
+| codex/qa-night-1-dec | 0 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/qa-night-1-dec |
 | codex/qa-ski-finish-timeout | 25 | unknown | true | false | unknown |
 | codex/rail-lines | 25 | unknown | true | false | unknown |
 | codex/rail-region | 24 | unknown | true | false | unknown |
@@ -83,16 +84,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 752,787,319 B | +0 B | 250,000,000 B |
+| Build `dist/` | unavailable | unavailable | 250,000,000 B |
 | Wasteland models | 463,949,056 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 128,872,626 B | +2,667,146 B | 20,000,000 B |
-| Added bytes in last merge | 1,433,225 B | -149,812 B | 5,000,000 B |
+| Review `looks/` | 128,872,626 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 1,433,225 B | +0 B | 5,000,000 B |
 | All `public/` | 761,503,910 B | +0 B | unavailable |
-| Git objects | 1,191,642,112 B | +16,887,808 B | unavailable |
-| Lane folders | 1 | -1 | unavailable |
+| Git objects | 1,191,827,456 B | +0 B | unavailable |
+| Lane folders | 0 | +0 | unavailable |
 
 ## Backups
 
@@ -100,7 +101,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 779dcac58f161c47287708053d83a501cd13222e
+- Local integration/wasteland: 9f3b573d21a6845c5befc968b347e7ec52290449
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -108,6 +109,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 779dcac58f161c47287708053d83a501cd13222e.
+- Remote origin/integration/wasteland: matches local; cached commit 9f3b573d21a6845c5befc968b347e7ec52290449.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.

@@ -1033,8 +1033,9 @@ tasks:
     model: "sol"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex Sol, laptop lane, 1 December 2026"
+    waiting_on: "claude"
     needs: []
     locks: ["night-check"]
     details: "docs/board/cards/QA-NIGHT-1-DEC.md"

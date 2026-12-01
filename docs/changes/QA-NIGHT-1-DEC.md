@@ -1,0 +1,14 @@
+# QA-NIGHT-1-DEC
+- Fix: Tremblant timing reports require emitted High/Performance names; each recipe keeps its own limits.
+- Fixtures accept all six samples without Harbour-only fields and reject slow frames, absent/duplicate qualities and broken reports.
+- Assertions: corrected synthetic lowercase qualities to actual measured names; no scenario assertion, timeout or limit changed. Claude review requested.
+- Checks ran on 083f531be plus this commit's tools diff; no subsequent code changes.
+- Requested --jobs 2 filters: 7 suites passed across initial run and targeted retries; none left unrun.
+- Full-check: 68/68; browser runner: 20/20; board: 546 checks; board-lines/boarding passed; hygiene: placement pass, rules 165/165.
+- Environment retries: full-check required unsandboxed pwsh; in-lane hygiene fixtures required a Git discovery ceiling at the scratch root.
+- Browser-stage measurements: none; 10:12 local admission found 0 heavy jobs, Chrome open, 13.3/31.7 GiB free; isolation unconfirmed.
+- Historical jobs 4: 3h24m52s, 279/288 passed (night report); no comparable jobs-3/2 data.
+- Pool: retain 4 unchanged pending Claude's quiet serial 4/3/2 measurements; no validated pool choice yet.
+- Plan and measurements: card and questions/QA-NIGHT-1-DEC.md; stop at 03:45, no heavy starts until 06:30.
+- Game state, saves, sound cues and race fingerprints unchanged; no game events added. No runtime browser run claimed.
+- Removed: incorrect report-name expectation replaced; own scratch output cleaned, no evidence retained.
