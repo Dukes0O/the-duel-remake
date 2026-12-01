@@ -4,8 +4,9 @@ import {sweepObstacle} from '../../collision.js';
 import {FRIEND_WORDS} from '../../story/ledger.js';
 import {WALL_TOWN_PEOPLE} from './content/wall-town-people.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
+import {newTownTrade, readableTownTrade, migrateTown} from './wall-town-trade-record.js';
 
-export const WALL_TOWN_SAVE_VERSION = 1;
+export const WALL_TOWN_SAVE_VERSION = 2;
 export const TOWN_DRESSES = Object.freeze(['own', 'tag', 'jacket', 'apron', 'armband']);
 export const TOWN_MEMORIES = Object.freeze(['Never met', 'A customer', 'The new lad', 'A friend', 'The liar', 'The one who did it']);
 export const TOWN_GROUPS = Object.freeze(['ratchet-market', 'ratchet-works', 'ratchet-rows', 'ratchet-sumps-own']);
@@ -28,10 +29,11 @@ export function townGroup(id) {
 }
 export function newTownRecord(sitting = 0) {
   return {version: WALL_TOWN_SAVE_VERSION, memories: {}, lamps: 1, visits: 0,
-    lastSitting: sitting, lastVisitSitting: sitting, newLadVisits: 0, trades: 0};
+    lastSitting: sitting, lastVisitSitting: sitting, newLadVisits: 0, trades: 0, trade: newTownTrade()};
 }
 export function readableTown(record) {
-  return object(record) && record.version === WALL_TOWN_SAVE_VERSION && object(record.memories) &&
+  return object(record) && [1, WALL_TOWN_SAVE_VERSION].includes(record.version) &&
+    (record.version === 1 || readableTownTrade(record.trade)) && object(record.memories) &&
     Object.entries(record.memories).every(([id, memory]) => townNamed(id) && object(memory) &&
       TOWN_MEMORIES.includes(memory.word) && (memory.word !== 'The liar' || TOWN_DRESSES.includes(memory.dress))) &&
     (!Object.hasOwn(record, 'departure') || (object(record.departure) &&
@@ -256,7 +258,9 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const cue = name => events.push({type: 'homeCue', cue: TOWN_NOTICE_CUES[name]});
   const say = (person, text, id) => requests.push({type: 'say', lineId: 'ratchet/' + id, speaker: person, text});
   if (!record && !inside || record && !readableTown(record)) return {state, choices, events, requests};
-  record = calmTownAway(record ?? newTownRecord(sitting), sitting);
+  // Reading or walking elsewhere must not migrate an old save.
+  if (record?.version === 1 && !inside) return {state, choices, events, requests};
+  record = calmTownAway(record ? migrateTown(record) : newTownRecord(sitting), sitting);
   const beforeLamps = world.open.wallTown?.lamps ?? 1;
   let words = {...world.ledger.words};
   const action = (entry, id) => {
@@ -272,7 +276,10 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const pending = !previous && record.departure;
   if (pending) Object.assign(state, pending, {failed: {...pending.failed}});
   if (pending || !inside && previous?.inside) {
-    if (!state.caught && (pending ? pending.tag : visit.tag)) action({kind: 'tag-missing'}, 'tag-missing');
+    if (!state.caught && (pending ? pending.tag : visit.tag && !visit.tag.owned)) {
+      action({kind: 'tag-missing'}, 'tag-missing');
+      if (record.trade) record = {...record, trade: {...record.trade, tagMissed: true}};
+    }
     if (!state.caught) {
       for (const [person, dress] of Object.entries(state.failed)) action({kind: 'challenge-failed', person, dress}, 'liar-' + person);
       if (Object.keys(state.failed).length) action({kind: 'liar-away'}, 'liar-away');
@@ -314,9 +321,9 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const selected = (view.jobEvents ?? []).find(e => e.type === 'talkChoice' && e.scene === state.challenge?.scene);
     if (selected && state.challenge) {
       const id = state.challenge.person, npc = state.people[id] ?? {};
-      if (selected.id === 'bribe' && !state.bribe && !['spanner', 'chain'].includes(id) && world.scrap >= 5) {
+      if (selected.id === 'bribe' && !state.bribe && !['spanner', 'chain'].includes(id) && record.trade?.basket.scrap >= 5) {
         state.bribe = true; state.people[id] = {...npc, step: 0, passed: true};
-        choices.push({id: 'ratchet/bribe/' + record.visits, effects: [{type: 'scrap', by: -5}]}); cue('bribe');
+        record = {...record, trade: {...record.trade, basket: {...record.trade.basket, scrap: record.trade.basket.scrap - 5}}}; cue('bribe');
       } else if (selected.id === townAnswer(world.seed, record.visits, record.lamps)) {
         state.people[id] = {...npc, step: 0, passed: true}; cue('answer');
         if (id === 'spanner') say(id, 'You must be new, then. Sump takes on anybody who has wheels, and he leaves it to me to feed them.', 'spanner/right');
@@ -342,7 +349,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       const questions = townQuestions({dress, place, part, distance: near(position, feet), running, carrying,
         memory, groupWord, guard: townGuard(id), knowsFace: id === 'lug' && !!world.open.home?.raids?.lost});
       const approaching = old.step === 2 && !old.spoken && visible && !questions.sure && !townChild(id);
-      const notice = stepTownNotice(old, {visible, heard: person.awake && townHears(noise, near(position, feet), visit.bandPlaying),
+      const resting = visit.trade?.loft && place === 'bar' && feet.y >= town.floor + 3;
+      const notice = stepTownNotice(old, {visible: visible && !resting, heard: person.awake && townHears(noise, near(position, feet), visit.bandPlaying),
         questions, wary: groupWord === 'Wary', protected: !townNamed(id) && ['Friendly', 'Sworn'].includes(groupWord)}, approaching ? 0 : dt);
       if (townChild(id) && old.tell && !old.reported && !old.passed) notice.step = 3;
       state.people[id] = notice;
@@ -359,7 +367,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
           requests.push({type: 'talk', id: scene, person: id, speaker: id, scene: {
             lines: [{speaker: id, words: id === 'spanner' ? "I don't know you. I know everybody in this town, because I write them all down in a book. Wheels up!" : 'Wheels up!'}], choices: [
               ...[...TOWN_ANSWERS, ...(record.lamps >= 2 ? ['Count your crates'] : [])].map(words => ({id: words, words})),
-              ...(!state.bribe && !['spanner', 'chain'].includes(id) && world.scrap >= 5 ? [{id: 'bribe', words: 'Hold out five scrap.'}] : []),
+              ...(!state.bribe && !['spanner', 'chain'].includes(id) && record.trade?.basket.scrap >= 5 ? [{id: 'bribe', words: 'Hold out five scrap.'}] : []),
             ]}});
         } else say(id, group === TOWN_GROUPS[1] ? "Can I help you? You're standing where the axles go." : 'Can I help you?', 'help/' + id);
       }
@@ -423,10 +431,12 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     near(feet, {x: town.origin.x + 26, z: town.origin.z - 16}) <= 5);
   state.listen = overhear ? (previous?.listen ?? 0) + dt : 0;
   const answer = townAnswer(world.seed, record.visits, record.lamps);
-  if (state.listen >= 3 && state.heardAnswer !== answer) {
+  const heardId = 'answer/' + record.visits + '/' + answer;
+  if (state.listen >= 3 && state.heardAnswer !== answer && !record.trade?.heard.includes(heardId)) {
+    if (record.trade) record = {...record, trade: {...record.trade, heard: [...record.trade.heard, heardId]}};
     state.heardAnswer = answer; say('ratchet-back-guard', answer, 'answer/' + record.visits + '/' + record.lamps); cue('answer');
   }
-  if (inside) record = {...record, departure: {tag: !!visit.tag, failed: {...state.failed}, caught: !!state.caught,
+  if (inside) record = {...record, departure: {tag: !!visit.tag && !visit.tag.owned, failed: {...state.failed}, caught: !!state.caught,
     noticed: !!state.noticed, newLad: !!state.newLad}};
   if (record.lamps !== beforeLamps) cue(record.lamps > beforeLamps ? 'lampUp' : 'lampDown');
   state.lamps = record.lamps;

@@ -14,6 +14,7 @@ export const PICTURES = [
   {name: 'rows-dusk', part: 'dusk', from: [24, -6.1, -40], to: [36, -6.1, -40]},
   {name: 'looking-twice', noticing: 'ratchet-back-guard', relative: true, from: [26, 1.6, -8], to: [26, 1.5, -16]},
   {name: 'lamps-street', lamps: 3, from: [89, -4.76, -16], to: [103, -1.5, -10]},
+  {name: 'flat-tyre-sale', sale: true, from: [160, -4.76, -18], to: [164, -4.7, -18]},
   {name: 'lamps-rim', lamps: 3, from: [70, 9, -83], to: [103, -1.5, -10]},
 ];
 
@@ -38,25 +39,34 @@ export async function run(context) {
     Object.assign(state, {status: 'racing', countdown: 0, paused: false, s: p.s, prevS: p.s, lateral: p.lateral, prevLateral: p.lateral, speedMph: 0});
     if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + 30, z: town.origin.z - 16, y: town.floor, groundY: town.floor});
     state.arena.worldJob.open.parts.sites = {...state.arena.worldJob.open.parts.sites, marketSites: true, partOfDay: 'day'};
-    state.arena.worldJob.definition.open.wallTownCargo = {eggs: 12};
+    // Every save in this tab is the harness's in-memory player.
     const style = document.createElement('style');
     style.textContent = 'body *{visibility:hidden!important} #view3d canvas{visibility:visible!important} canvas.world-hud-minimap,.world-hud-minimap canvas{visibility:hidden!important} .rear-view-frame{display:none!important}';
     document.head.appendChild(style);
-    const frame = () => { if (app.running) return; app.onFrame(state, 0); requestAnimationFrame(frame); }; frame();
+    const frame = () => { if (app.running) return; app.onFrame(state, 0); setTimeout(frame, 200); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-TOWN-NOTICE', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-TOWN-TRADE', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
     const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
       const state = app.duel.state, job = state.arena.worldJob;
       job.open.world.open.wallTown = {...record, visits: 1, lamps: picture.lamps ?? 1};
+      job.open.world.open.wallTown.trade.basket = {eggs: 12, scrap: 4};
+      // WALL-ROOM-CAMERA owns the generic room camera crash in this base commit.
+      // This look uses its authored inspection camera; trade and town rules remain production code.
+      job.serviceSheds = !picture.sale;
       job.open.daySeconds = picture.part === 'dusk' ? 1000 : 300;
       job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
         townVisit: {tag: {hung: true}, admitted: true}};
       if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0] - (picture.name === 'rows-dusk' ? 3 : 0), z: town.origin.z + picture.from[2],
         y: town.floor, groundY: town.floor});
+      if (picture.sale) Object.assign(state.fighter, {x: town.origin.x + 164, z: town.origin.z - 18});
       app.advance(.05);
+      if (picture.sale) {
+        const style = document.createElement('style'); style.textContent = '.story-talk,.story-talk *{visibility:visible!important}'; document.head.appendChild(style);
+        app.keys.KeyF = true; app.advance(.05); app.keys.KeyF = false;
+      }
       if (picture.noticing) {
         app.advance(2.1);
         const notice = job.open.parts.people.townVisit.notice.people[picture.noticing];
@@ -69,6 +79,21 @@ export async function run(context) {
       if (people.length > 12) throw Error('Ratchet exceeds its people budget');
       return {...app.inspectionCamera, part: job.open.partOfDay, people: people.map(row => row.id)};
     }, picture, WALL_TOWN_PEOPLE.map(row => row.id), newTownRecord()));
+    if (picture.sale) {
+      await context.waitFor(source(() => {
+        const app = window.__qaApp; app.advance(.05);
+        const talk = document.querySelector('.story-talk:not([hidden])');
+        const option = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(b => b.textContent.includes('Sell one eggs'));
+        if (option && !option.disabled && talk.dataset.phase === 'options') return true;
+        talk?.querySelector('.story-talk-controls button')?.click(); return false;
+      }), 'Flat Tyre egg sale option', 15000);
+      await context.evaluate(source(() => {
+        [...document.querySelectorAll('.story-options button')].find(b => b.textContent.includes('Sell one eggs')).click();
+        window.__qaApp.advance(.1);
+        const t = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.trade;
+        if (t.eggSales !== 1 || t.basket.eggs !== 11 || t.basket.scrap !== 7) throw Error('The production sale did not conserve eggs and scrap: ' + JSON.stringify(t));
+      }));
+    }
     await new Promise(resolve => setTimeout(resolve, 2500));
     const file = await context.screenshot(picture.name);
     report.pictures.push({name: picture.name, file, camera});

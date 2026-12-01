@@ -56,7 +56,7 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
   packTin, eatFromTin, stepHomePowers, powerStrength, pairHomePowers, proteinHomePower, tinWords, awayWords, homeFenceStack, outsideGarlic} from '../home-rule.js';
 import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, towerAtLadder, stepHomeTower,
-  ramHomePanels, useHomeFightPowers} from '../home-raid-rule.js';
+  ramHomePanels, useHomeFightPowers, feedTownRaider} from '../home-raid-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {makeRng} from '../../../rng.js';
 import {createDrillRigState, stepDrillRig, drillYardControls, drillMaterialAt} from '../../../machines/drill.js';
@@ -236,7 +236,8 @@ export const homePart = {
     if (view.homeGround !== true || !view.openRoam) return;
     const keys = view.homeKeys ?? {};
     const held = Object.fromEntries(KEY_NAMES.map(name => [name, !!(name === 'interact' ? view.interact : keys[name])]));
-    const pressed = name => held[name] && !state.held[name];
+    const pressed = name => held[name] && !state.held[name] &&
+      !(name === 'interact' && context.events?.some(e => e.type === 'wallTownUse'));
     const events = [], requests = [], choices = [];
     const fighter = view.onFoot ? view.fighter : null;
     const where = fighter?.position ?? view.carPosition ?? null;
@@ -673,9 +674,17 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record);
+    const townTrade = view.wallTown && world.open.wallTown?.version === 2 && world.open.wallTown.trade;
+    const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record, !!townTrade?.earlyRaid);
     if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
+      if (due === 'real' && townTrade && (townTrade.earlyRaid || townTrade.foods.length)) {
+        const food = townTrade.foods[0];
+        next.raid = feedTownRaider(next.raid, food, context.seed);
+        if (food) { events.push(cue(HOME_CUES.eat)); if (HOME_CROPS[food].cue) events.push(cue(HOME_CROPS[food].cue)); }
+        choices.push({id: 'wall/raid-food', effects: [{type: 'wallTown', record: {...world.open.wallTown,
+          trade: {...townTrade, earlyRaid: false, foods: food ? townTrade.foods.slice(1) : townTrade.foods}}}]});
+      }
       if (due === 'real' && record.rats.raids > 0) record = {...record, rats: {...record.rats, raids: record.rats.raids - 1}};
       // A quit cannot restore an overdue deadline and demand the same raid on reopening.
       if (due === 'real') record = {...record, raids: {...record.raids,

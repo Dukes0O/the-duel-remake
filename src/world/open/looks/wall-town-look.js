@@ -245,9 +245,9 @@ export function buildWallTown(town) {
     light.position.set(pane.x + Math.sin(pane.yaw) * .5, pane.y, pane.z + Math.cos(pane.yaw) * .5); lit.add(light);
     return light;
   });
-  group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0) => {
+  group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
-    const playing = townBandPlaying(phase, darkSeconds);
+    const playing = townBandPlaying(phase, darkSeconds, extraSong);
     paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);
     windowLights.forEach((light, i) => {light.visible = phase !== 'dark' || !!windows[i].dark || !!windows[i].band && playing;});
     flameMaterial.uniforms.uTime.value = seconds;

@@ -12,7 +12,7 @@ import {selectFootGear} from '../../onfoot-weapons.js';
 import {DRIVE} from '../../config.js';
 import {wrapHeading} from '../../offroad-physics.js';
 import {startWorkVehicle} from '../../town/work-vehicles.js';
-import {damageFighter} from '../../onfoot.js';
+import {damageFighter, knockdownFighter} from '../../onfoot.js';
 import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
 import {sawpitSolids} from '../../world/open/content/home-timber.js';
 
@@ -45,6 +45,17 @@ export function syncHomeGround(duel, world, dt = 0) {
     world.vehicle = home.raidVehicle.vehicle === 'flatbed' ? startWorkVehicle('flatbed', {enabled: true, homeGround:true}) : null;
     placeRaidCar(duel, home.raidVehicle.from, home.raidVehicle.yaw ?? 0);
     if (home.raidVehicle.enter) state.onFoot = false;
+  }
+  const townTrade = world.wallTown && world.open?.parts.people?.townVisit?.trade;
+  if (townTrade?.ride && world.townRide !== townTrade.ride.id) {
+    world.townRide = townTrade.ride.id;
+    world.vehicle = startWorkVehicle('ratchet-' + townTrade.ride.kind, {enabled: true});
+    if (townTrade.ride.at) placeRaidCar(duel, townTrade.ride.at);
+    state.onFoot = false;
+  }
+  if (townTrade?.meals && world.townMeals !== townTrade.meals) {
+    world.townMeals = townTrade.meals;
+    if (state.fighter) state.fighter.health = state.fighter.maxHealth;
   }
   const timber = home.timberRun;
   if (timber?.stage === 'travel') {
@@ -155,10 +166,26 @@ export function syncHomeGround(duel, world, dt = 0) {
   }
   if (raid) for (const row of raid.riders) {
     const actor = world.homeRaidZone.raiders.find(body => body.id === row.id);
-    const {x, z} = row.position, y = scablandsSurfaceHeightAt(x, z), near = duel.course.nearest(x, z);
+    const {x, z} = row.position, y = scablandsSurfaceHeightAt(x, z) + (row.hop ?? 0), near = duel.course.nearest(x, z);
     Object.assign(actor, {x, y, z, yaw: row.yaw, s: near.s, lateral: near.lateral,
       health: Math.min(actor.health, row.health), knockedDown: row.health <= 0 || row.fled});
     delete actor.groundY;
+  }
+  if (raid && dt > 0) for (const rider of raid.riders) {
+    if (rider.foodLeft > 0 && rider.health > 0 && rider.townFood === 'superSpinach' && state.onFoot && state.fighter &&
+        Math.hypot(state.fighter.x - rider.position.x, state.fighter.z - rider.position.z) < 2.8) knockdownFighter(state.fighter);
+    if (rider.foodLeft <= 0 || rider.health <= 0 || rider.townFood !== 'stinkGarlic') continue;
+    const from = {...rider.position};
+    const push = actor => {
+      const at = actor.position ?? actor;
+      const aim = outsideGarlic(at, at, from, 1, 3, dt);
+      if (aim === at) return;
+      const moved = stepMover(at, aim, {radius: .4, grade: FOOT_GRADE, grid: world.solidGrid});
+      if (actor.position) actor.position = {...actor.position, x: moved.x, z: moved.z};
+      else Object.assign(actor, {x: moved.x, y: moved.y, z: moved.z, groundY: moved.y, ...duel.course.nearest(moved.x, moved.z)});
+    };
+    if (state.onFoot && state.fighter) push(state.fighter);
+    for (const person of world.storyPeople ?? []) push(person);
   }
   const fighter = state.onFoot ? state.fighter : null;
   if (fighter && (home.tower || world.homeTower)) {

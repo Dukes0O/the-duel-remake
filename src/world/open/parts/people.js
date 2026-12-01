@@ -194,8 +194,11 @@ export const peoplePart = {
         const notice = townVisit.state.notice?.people[row.id];
         const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
-        if (notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
-        return [followRoutine(person, target, dt, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
+        const draw = townVisit.state.trade?.draw;
+        const drawn = draw?.ids.includes(row.id);
+        const aim = drawn ? {...draw.at, task: 'walk'} : target;
+        if (!drawn && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
+        return [followRoutine(person, aim, dt, {pace: drawn ? 3 : notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];

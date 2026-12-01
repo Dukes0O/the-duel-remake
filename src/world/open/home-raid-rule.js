@@ -10,7 +10,7 @@ import {sweepObstacle} from '../../collision.js';
 import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, homeTowerHeight} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, homeTowerHeight} from './content/home-ground.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -51,6 +51,19 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
   return {id, test, side, entry, normal, riders, seconds: 0, outcome: null, rattled: false};
 }
 
+// Magpie's oldest sale comes back at the fence, never on the harmless test lap.
+// A separate seeded draw keeps the ordinary raid's layout and random stream exact.
+export function feedTownRaider(raid, food, seed) {
+  if (raid.test || !HOME_CROPS[food]?.power || !raid.riders.length) return raid;
+  const index = makeRng((seed ^ 0x666f6f64 ^ raid.id.length) >>> 0).int(0, raid.riders.length - 1);
+  return {...raid, riders: raid.riders.map((rider, n) => n !== index ? rider : {...rider,
+    townFood: food, foodLeft: HOME_CROPS[food].lasts,
+    ...(food === 'ironBeets' ? {health: rider.health * 2, maxHealth: rider.maxHealth * 2} : {})})};
+}
+export function townRaiderSpeed(rider) {
+  return rider.foodLeft > 0 && rider.townFood === 'firePeppers' ? R.buggyMps : rider.kind === 'bike' ? R.bikeMps : R.buggyMps;
+}
+
 // One impact, supplied by the rider's approach. A held panel makes it back away before the next impact.
 export function ramHomePanels(home, from, to, speedKmh, kind) {
   if (kind !== 'buggy' || !(speedKmh > R.ramKmh)) return {home, fallen: [], held: []};
@@ -69,7 +82,7 @@ export function ramHomePanels(home, from, to, speedKmh, kind) {
     {...piece, down: fallen.includes(piece), ...(piece.level === 2 ? {rams: (piece.rams ?? 0) + 1} : {})} : piece)} : home, fallen, held};
 }
 
-function targetOf(raid, rider, home) {
+function targetOf(raid, rider, home, view) {
   const p = rider.position;
   if (rider.ramBack && !rider.retreat) return rider.ramBack;
   if (rider.retreat) {
@@ -80,6 +93,8 @@ function targetOf(raid, rider, home) {
     if (outsideBy(p.x, p.z, home) < 3.9) return {x: raid.entry.x + raid.normal.x * 4, z: raid.entry.z + raid.normal.z * 4};
     return {x: p.x + raid.normal.x * 100, z: p.z + raid.normal.z * 100};
   }
+  if (rider.foodLeft > 0 && rider.townFood === 'nightCarrots' && view.onFoot && view.fighter?.position &&
+      gap(p, view.fighter.position) < 30) return view.fighter.position;
   if (raid.collectionTarget) return raid.collectionTarget;
   if (raid.test) {
     // A square lap keeps the bike outside the fence, including at its corners.
@@ -143,10 +158,10 @@ function aroundDitch(home, rider, target) {
 
 function moveRider(raid, rider, home, dt, view) {
   if (rider.health <= 0 || rider.fled) return {home, rider, events: []};
-  const routed = aroundDitch(home, rider, targetOf(raid, rider, home));
+  const routed = aroundDitch(home, rider, targetOf(raid, rider, home, view));
   rider = routed.rider;
   const target = routed.target, from = rider.position, far = gap(from, target);
-  const speed = rider.ramBack && !rider.retreat ? 3 : rider.kind === 'bike' ? R.bikeMps : R.buggyMps;
+  const speed = rider.ramBack && !rider.retreat ? 3 : townRaiderSpeed(rider);
   const travel = Math.min(far, speed * dt);
   if (far < .1) {
     if (rider.ramBack && !rider.retreat) return {home, rider: {...rider, ramBack: null}, events: []};
@@ -158,7 +173,9 @@ function moveRider(raid, rider, home, dt, view) {
     powerStrength(view.homePowers?.stinkGarlic), speed, dt);
   const ram = !raid.test && !rider.retreat && !rider.ramBack ? ramHomePanels(home, from, to, speed * 3.6, rider.kind) : {home, fallen: [], held: []};
   home = ram.home;
-  const solids = homeSolids(home, {gateOpen: view.gateOpen, heightAt: scablandsSurfaceHeightAt});
+  const hop = rider.foodLeft > 0 && rider.townFood === 'jumpingBeans' ? Math.max(0, Math.sin((raid.seconds + rider.travel / 20) * 3)) * 2 : 0;
+  const solids = homeSolids(home, {gateOpen: view.gateOpen, heightAt: scablandsSurfaceHeightAt})
+    .filter(solid => !hop || solid.height > hop);
   // Reuse the land mover, with this tick's fallen panels already removed from its grid.
   const sourceGrid = view.peopleGrid?.movers ?? view.peopleGrid;
   const grid = {near(ax, az, bx, bz, pad) {
@@ -176,7 +193,7 @@ function moveRider(raid, rider, home, dt, view) {
   const entered = rider.entered || outsideBy(moved.x, moved.z, home) === 0;
   const gaveUp = !entered && blocked >= ratsGiveUpSeconds({giveUpSeconds: tuning(view.difficulty).blockedSeconds,
     easyGiveUpSeconds: tuning(view.difficulty).blockedSeconds}, view.difficulty);
-  return {home, rider: {...rider, position: {x: moved.x, z: moved.z}, yaw, entered, blocked,
+  return {home, rider: {...rider, ...(rider.townFood === 'jumpingBeans' ? {hop} : {}), position: {x: moved.x, z: moved.z}, yaw, entered, blocked,
     ramBack: ram.held.length ? {x: from.x + raid.normal.x * 4, z: from.z + raid.normal.z * 4} : rider.ramBack,
     retreat: rider.retreat || gaveUp, travel: rider.travel + covered,
     fled: rider.retreat && outsideBy(moved.x, moved.z, home) >= R.fled},
@@ -247,7 +264,7 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
     const seen = (view.actors ?? []).find(actor => actor.id === row.id);
     const health = seen ? Math.min(row.health, seen.health) : row.health;
     const chased = raid.test && gap(where, row.position) <= R.chaseMetres;
-    return {...row, health, retreat: row.retreat || chased || (raid.test && health < row.health) ||
+    return {...row, health, ...(row.foodLeft !== undefined ? {foodLeft: Math.max(0, row.foodLeft - dt)} : {}), retreat: row.retreat || chased || (raid.test && health < row.health) ||
       health <= row.maxHealth * tune.retreatHealth};
   });
   let next = {...raid, seconds, riders}, events = [];
@@ -276,7 +293,8 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
 }
 
 // The first seen day is remembered by the part; this is called only on a later transition into dusk.
-export function homeRaidDue(home) {
+export function homeRaidDue(home, calledEarly = false) {
+  if (calledEarly) return 'real';
   if (!home.raids.testDone && home.builds.some(row => row.kind === 'coop' && row.stage === 4)) return 'test';
   return home.raids.sittings >= R.firstSitting && home.raids.nextDue !== null && home.raids.played >= home.raids.nextDue ? 'real' : null;
 }

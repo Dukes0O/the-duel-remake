@@ -1,0 +1,299 @@
+import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_ASK_LINES, TOWN_HEARD} from './content/wall-town-trade.js';
+import {TOWN_GOODS, TOWN_FOODS, PACK_GOODS, homeBasketCount, packTownBasket, returnTownBasket} from './wall-town-trade-record.js';
+import {townAction, townPriceMultiplier, readableTown} from './wall-town-notice-rule.js';
+import {gateOf, pieceInLand, upgradeHome} from './home-rule.js';
+import {HOME_BUILDS, layInterval} from './content/home-ground.js';
+import {DARK_START} from './day-rule.js';
+import {makeRng} from '../../rng.js';
+
+const near = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
+const point = (town, at, rise = 0) => ({x: town.origin.x + at[0], z: town.origin.z + at[1], y: town.floor + rise});
+const friendly = word => ['Friendly', 'Sworn'].includes(word);
+export const townBasketWords = basket => Object.entries(basket).filter(([, n]) => n > 0)
+  .map(([id, n]) => `${n} ${TOWN_GOODS[id]}`).join(', ') || 'empty';
+export function townTradePrice(base, word, lamps, want = false, selling = false) {
+  const multiplier = townPriceMultiplier(word, lamps);
+  if (multiplier === null) return null;
+  const value = base * multiplier * (want ? 2 : 1);
+  return selling ? Math.floor(value) : Math.ceil(value);
+}
+export function townShopStock(shop, record, home, seed) {
+  const t = record.trade, word = record.visits;
+  return Object.keys(shop.sells).filter(id => {
+    if (id === 'armband' && !friendly(record.marketWord)) return false;
+    if (id === 'ownEggs') return (home?.rats?.eggs ?? 0) > 0;
+    if (id === 'panels') return t.magpie.panels > 0;
+    if (id === 'timber') return !t.stock.timber && makeRng((seed ^ Math.imul(word, 0x74696d)) >>> 0).int(0, 1) === 1;
+    return true;
+  });
+}
+const worth = id => TOWN_FOODS.includes(id) ? 20 :
+  ({eggs: 3, darkEggs: 4, spinach: 2, carrots: 2, beans: 2, metal: 2, tyres: 2, timber: 12,
+    ...Object.assign({}, ...TOWN_SHOPS.map(shop => shop.sells))})[id] ?? 1;
+export const townCanUseYard = record => record?.trade?.asks['ma-clutch'] === 'done';
+export function townAskReady(id, record) {
+  const t = record.trade;
+  if (t.asks[id] === 'offered') return true;
+  if (t.asks[id]) return false;
+  return id === 'ma-clutch' ? t.eggSales >= 2 : id === 'jinx' ? t.heard.includes('kind-child') :
+    id === 'chain' && t.tagReturns >= 3 && !t.tagMissed;
+}
+export function townFirecrackerTargets(people, at) {
+  return people.filter(p => near(p.position ?? p.target, at) <= 30).map(p => p.id);
+}
+export function stepTownFirecrackers(previous, people, dt) {
+  if (!previous) return null;
+  const left = previous.left - Math.max(0, dt);
+  return left > 0 ? {...previous, left} : null;
+}
+
+// One visit's trade UI and rules. Produces choices; never mutates its world or view.
+export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
+  const {world, view, townPeople = []} = context, town = view.wallTown;
+  const state = {...previous, held: !!view.interact, timers: {...previous.timers},
+    draw: stepTownFirecrackers(previous.draw, townPeople, dt)};
+  const feet = view.onFoot && view.fighter?.position, part = view.partOfDay ?? 'day';
+  const inside = visit.notice?.inside;
+  let home = world.open.home, basket = {...(record?.version === 2 ? record.trade.basket : previous.basket ?? {})};
+  if (inside && !previous.inside && previous.basket && !Object.values(basket).some(n => n > 0)) basket = {...previous.basket};
+  // Before the first visit, packing reserves goods; entering commits it once.
+  const firstBasket = world.open.wallTown?.version !== 2;
+  if (firstBasket && home) for (const [id, n] of Object.entries(previous.basket ?? {})) if (n > 0) {
+    const amount = Math.min(n, homeBasketCount(home, id));
+    const packed = packTownBasket(upgradeHome(home), {}, id, amount);
+    home = packed.home;
+    if (amount < n) basket[id] = amount;
+  }
+  if (visit.tagBought) { basket.scrap -= 2; delete visit.tagBought; }
+  if (visit.returnedOwnedTag) { basket.tag = Math.max(0, (basket.tag ?? 0) - 1); delete visit.returnedOwnedTag; }
+  const choices = [], events = [], requests = [];
+  const cue = key => events.push({type: 'homeCue', cue: TOWN_TRADE_CUES[key]});
+  const say = (person, text, id) => requests.push({type: 'say', speaker: person, text, lineId: 'wall/' + id});
+  const talk = (kind, person, words, options) => {
+    state.menu = {kind, person, scene: 'ratchet/trade/' + kind};
+    requests.push({type: 'talk', id: state.menu.scene, person, speaker: person, scene: {
+      lines: words ? [{speaker: person, words}] : [], thoughts: kind.startsWith('shop/') ? ['Your basket: ' + townBasketWords(basket) + '.'] : [], choices: options}});
+  };
+  const gate = home && gateOf(home), atHome = feet && gate && near(feet, pieceInLand(gate)) <= 3;
+  const tap = feet && view.interact && !previous.held && !view.homeTalking && !visit.escort;
+  const usable = inside && readableTown(record) && record.version === 2;
+  const next = record?.version === 2 && readableTown(record) ? structuredClone(record) : null;
+  const t = next?.trade;
+  if (t) for (const e of view.jobEvents ?? []) {
+    if (e.type === 'wallTownWant' && Object.hasOwn(TOWN_GOODS, e.goods) && Number.isSafeInteger(e.amount) && e.amount >= 0)
+      t.shortages[e.goods] = e.amount;
+    if (e.type === 'wallTownOwnGoods' && ['eggs', 'panels'].includes(e.goods) && Number.isSafeInteger(e.amount) && e.amount >= 0)
+      t.magpie[e.goods] = e.amount;
+  }
+  const fair = person => {
+    const out = townAction(next, {kind: 'fair-trade', person}, world.ledger.words);
+    next.trades = out.record.trades; next.memories = out.record.memories;
+    choices.push(...(out.wordEffects.length ? [{id: 'wall/word/' + next.trades, effects: out.wordEffects}] : []));
+    // Preserve a friendship when somebody buys another pie.
+    if (record.memories[person]?.word === 'A friend') next.memories[person] = record.memories[person];
+  };
+  const mark = id => choices.push({id: 'wall/' + id, effects: [{type: 'mark', id: 'wall/' + id}]});
+  const done = id => {
+    t.asks[id] = 'done'; next.memories[id] = {word: 'A friend'}; cue('done'); mark('ask/' + id);
+    if (id === 'ma-clutch') choices.push({id: 'wall/ma-clutch/word', effects: [{type: 'word', person: 'ratchet-market', by: 1}]});
+    if (id === 'jinx') say('jinx', "We'll whistle when anybody is coming. One whistle means that there's a lamp, and two means that it's Sump.", 'kite/thanks');
+  };
+  if (t && home?.rats) t.magpie.eggs = home.rats.eggs;
+  if (t && t.stockVisit !== next.visits) { t.stockVisit = next.visits; t.stock = {}; }
+  const shopOpen = shop => usable && (part === 'day' || part === 'dawn' || part === 'dusk' && shop.id !== 'outside') &&
+    !(next.lamps >= 3 && shop.id === 'outside') && !(next.lamps >= 2 && (view.daySeconds ?? 0) >= 780 && ['parts', 'dough'].includes(shop.id)) &&
+    (!shop.friendly || friendly(world.ledger.words[shop.group])) && townPriceMultiplier(world.ledger.words[shop.group], next.lamps) !== null &&
+    (visit.tag || visit.notice?.worn === 'jacket' || visit.notice?.worn === 'apron' || friendly(world.ledger.words['ratchet-market']));
+  const shopAt = shop => near(feet, point(town, shop.at)) <= 3 && Math.abs(feet.y - town.floor) < 2.5;
+  const equipped = id => (id === 'tag' ? visit.tag?.owned : id === (state.dress ?? visit.notice?.worn)) && (basket[id] ?? 0) <= 1;
+  const menuShop = shop => {
+    const word = world.ledger.words[shop.group];
+    const options = [];
+    const stock = townShopStock(shop, {...next, marketWord: world.ledger.words['ratchet-market']}, home, world.seed);
+    for (const id of stock) {
+      const price = townTradePrice(shop.sells[id], word, next.lamps, !!t.shortages[id]);
+      if (basket.scrap >= price && (id !== 'hens' || basket.pie >= 1)) options.push({id: 'buy/' + id,
+        words: `Buy ${TOWN_GOODS[id]}: ${price} scrap${id === 'hens' ? ' and a pie' : ''}.`});
+    }
+    for (const [id, n] of Object.entries(basket)) if (n > 0 && id !== 'scrap' && !equipped(id) &&
+        (shop.buys === 'anything' || Object.hasOwn(shop.buys, id))) {
+      const base = shop.buys === 'anything' ? TOWN_FOODS.includes(id) ? 10 : worth(id) / 2 : shop.buys[id];
+      const price = townTradePrice(base, word, next.lamps, !!t.shortages[id], true);
+      options.push({id: 'sell/' + id, words: `Sell one ${TOWN_GOODS[id]}: ${price} scrap.`});
+    }
+    if (shop.id === 'flat-tyre' && townAskReady('ma-clutch', next)) options.push({id: 'ask', words: 'Listen to Ma Clutch.'});
+    if (shop.id === 'flat-tyre' && t.asks['ma-clutch'] === 'accepted' && (basket.eggs ?? 0) + (basket.darkEggs ?? 0) >= 12)
+      options.push({id: 'dozen', words: 'Hand over a dozen eggs.'});
+    if (shop.id === 'flat-tyre' && (t.secondTag && visit.tag || t.asks['ma-clutch'] === 'done')) options.push({id: 'loft', words: "Stay the night in the bar's loft."});
+    options.push({id: 'leave', words: 'Leave.'});
+    talk('shop/' + shop.id, shop.person, shop.id === 'flat-tyre' && (basket.eggs || basket.darkEggs)
+      ? "Are those real eggs? I haven't put a real egg in a pie since the hen woman on the Mall Road stopped coming, and she stopped coming because our lot robbed her. I'll give you three scrap each for them."
+      : 'Your basket: ' + townBasketWords(basket) + '.', options);
+  };
+  const packMenu = () => talk('pack', 'you', 'Your basket: ' + townBasketWords(basket) + '.', [
+    ...PACK_GOODS.filter(id => homeBasketCount(home, id) > 0).map(id => ({id: 'pack/' + id,
+      words: `Pack one ${TOWN_GOODS[id]} (${homeBasketCount(home, id)} in store).`})),
+    ...(Object.values(basket).some(n => n > 0) ? [{id: 'unpack', words: 'Carry the basket back into store.'}] : []),
+    ...['bike', 'buggy'].filter(id => t?.rides[id] > 0).map(id => ({id: 'ride/' + id, words: 'Take your ' + TOWN_GOODS[id] + '.'})),
+    {id: 'leave', words: 'Take the basket and go.'},
+  ]);
+  const askMenu = id => {
+    if (!t.asks[id]) { t.asks[id] = 'offered'; cue('offered'); }
+    talk('ask/' + id, id, TOWN_ASK_LINES[id], [
+      {id: 'accept', words: id === 'chain' ? 'Buy the second tag for five scrap.' : "I'll help."},
+      {id: 'refuse', words: 'No, thank you.'}, {id: 'leave', words: 'Think about it.'},
+    ]);
+  };
+  if (state.menu) {
+    const selected = (view.jobEvents ?? []).find(e => e.type === 'talkChoice' && e.scene === state.menu.scene);
+    const closed = (view.jobEvents ?? []).some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === state.menu.scene);
+    if (selected) {
+      const menu = state.menu, id = selected.id; state.menu = null;
+      if (menu.kind === 'pack' && atHome) {
+        if (id.startsWith('pack/')) {
+          const packed = packTownBasket(upgradeHome(home), basket, id.slice(5)); home = packed.home; basket = packed.basket; cue('pack'); packMenu();
+        } else if (id.startsWith('ride/') && t?.rides[id.slice(5)] > 0) {
+          state.rideCount = (state.rideCount ?? 0) + 1; state.ride = {id: 'home/' + state.rideCount, kind: id.slice(5), at: {...feet}}; cue('purchase');
+        } else if (id === 'unpack') { const out = returnTownBasket(home, basket); home = out.home; basket = out.basket; cue('returned'); packMenu(); }
+      } else if (t && menu.kind.startsWith('ask/')) {
+        const person = menu.person;
+        if (id === 'refuse') { t.asks[person] = 'refused'; cue('refused'); mark('refused/' + person); }
+        if (id === 'accept' && ['offered', 'accepted'].includes(t.asks[person])) {
+          if (person === 'chain' && near(feet, point(town, [-39, 29])) < 8 && basket.scrap >= 5) {
+            basket.scrap -= 5; t.secondTag = true; done('chain');
+          } else if (person !== 'chain') t.asks[person] = 'accepted';
+        }
+      } else if (t && menu.kind.startsWith('shop/')) {
+        const shop = TOWN_SHOPS.find(s => 'shop/' + s.id === menu.kind);
+        if (shop && shopAt(shop) && shopOpen(shop)) {
+          const [verb, goods] = id.split('/'), word = world.ledger.words[shop.group];
+          if (verb === 'buy' && Object.hasOwn(shop.sells, goods) &&
+              townShopStock(shop, {...next, marketWord: world.ledger.words['ratchet-market']}, home, world.seed).includes(goods)) {
+            const price = townTradePrice(shop.sells[goods], word, next.lamps, !!t.shortages[goods]);
+            const room = goods !== 'hens' || home && home.hens.length + 2 <= home.builds.filter(b => b.kind === 'coop' && b.stage === 4).length * HOME_BUILDS.coop.hens;
+            if (basket.scrap >= price && room && (goods !== 'hens' || basket.pie >= 1)) {
+              basket.scrap -= price;
+              if (goods === 'hens') {
+                basket.pie--; home = {...home, hens: [...home.hens, ...['Neck', 'Nettle'].map(name => ({name, breed: 'naked-neck', due: layInterval('naked-neck')}))]};
+              } else if (goods === 'song') visit.extraSong = (visit.extraSong ?? 0) + 180;
+              else if (goods === 'bike' || goods === 'buggy') { t.rides[goods]++; state.ride = {id: next.trades + '/' + goods, kind: goods, at: point(town, [-50, 29])}; }
+              else basket[goods] = (basket[goods] ?? 0) + 1;
+              if (goods === 'ownEggs') { if (home.rats.darkEggs > 0) { basket.ownEggs--; basket.darkEggs = (basket.darkEggs ?? 0) + 1; } home = {...home, rats: {...home.rats, eggs: home.rats.eggs - 1, darkEggs: Math.max(0, home.rats.darkEggs - 1)}}; }
+              if (goods === 'panels') t.magpie.panels--;
+              if (goods === 'tag' && t.asks.chain && t.asks.chain !== 'refused') { t.secondTag = true; done('chain'); }
+              t.stock[goods] = (t.stock[goods] ?? 0) + 1; fair(shop.person); cue('purchase');
+            }
+          } else if (verb === 'sell' && goods !== 'scrap' && !equipped(goods) && basket[goods] > 0 && (shop.buys === 'anything' || Object.hasOwn(shop.buys, goods))) {
+            const base = shop.buys === 'anything' ? TOWN_FOODS.includes(goods) ? 10 : worth(goods) / 2 : shop.buys[goods];
+            basket[goods]--; basket.scrap = (basket.scrap ?? 0) + townTradePrice(base, word, next.lamps, !!t.shortages[goods], true);
+            if (t.shortages[goods]) t.shortages[goods]--;
+            if (shop.id === 'magpie' && TOWN_FOODS.includes(goods)) t.foods.push(goods);
+            if (shop.id === 'flat-tyre' && ['eggs', 'darkEggs'].includes(goods)) {
+              t.eggSales++;
+              if (t.eggVisit !== next.visits) { t.eggVisit = next.visits; t.eggDelivered = 0; }
+              t.eggDelivered++;
+              if (!t.heard.includes('pies/' + next.visits)) t.heard.push('pies/' + next.visits);
+              if (t.asks['ma-clutch'] === 'accepted' && t.eggDelivered >= 12) done('ma-clutch');
+            }
+            fair(shop.person); cue('sale');
+          } else if (id === 'ask' && townAskReady('ma-clutch', next)) askMenu('ma-clutch');
+          else if (id === 'dozen' && t.asks['ma-clutch'] === 'accepted' && (basket.eggs ?? 0) + (basket.darkEggs ?? 0) >= 12) {
+            const ordinary = Math.min(12, basket.eggs ?? 0); basket.eggs = (basket.eggs ?? 0) - ordinary;
+            basket.darkEggs = (basket.darkEggs ?? 0) - (12 - ordinary); done('ma-clutch');
+          } else if (id === 'loft' && (t.secondTag && visit.tag || t.asks['ma-clutch'] === 'done')) {
+            if (t.secondTag) { visit.tag = null; visit.admitted = false; }
+            state.loft = true;
+            state.waitSeconds = Math.max(0, DARK_START - (view.daySeconds ?? view.clockSec ?? DARK_START));
+            requests.push({type: 'threadFootPosition', place: point(town, [160, -18], 4)});
+            say('you', 'The loft is yours. The night passes at your own hearth.', 'loft'); cue('loft');
+          }
+          if (!state.menu && !state.loft && id !== 'leave') menuShop(shop);
+        }
+      } else if (t && menu.kind === 'child') {
+        if (id === 'dough' && basket.dough > 0 || id === 'ride') {
+          if (id === 'dough') basket.dough--;
+          if (!t.heard.includes('kind-child')) { t.heard.push('kind-child'); choices.push({id: 'wall/kind-child', effects: [{type: 'word', person: 'ratchet-rows', by: 1}]}); }
+          next.memories.jinx = {word: 'A friend'};
+          if (!['done', 'refused'].includes(t.asks.jinx)) askMenu('jinx');
+        } else if (id === 'kite' && t.kite && t.asks.jinx === 'accepted') done('jinx');
+        else if (id === 'belt' && basket.fanBelt > 0 && t.asks.jinx === 'accepted') { basket.fanBelt--; t.kite = true; done('jinx'); }
+      } else if (t && menu.kind === 'yard' && townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3) {
+        if (id === 'yard') { requests.push({type: 'threadFootPosition', place: point(town, [163, feet.z > town.origin.z - 7 ? -8.5 : -5.5])}); cue('loft'); }
+      } else if (t && menu.kind === 'basket') {
+        if (id === 'throw' && basket.firecrackers > 0) {
+          basket.firecrackers--; const yaw = view.fighter.yaw ?? 0, at = {...feet, x: feet.x + Math.sin(yaw) * 8, z: feet.z + Math.cos(yaw) * 8};
+          const roster = (context.scheduledPeople ?? townPeople).map(p => ({...p, ...(townPeople.find(live => live.id === p.id) ?? {})}));
+          state.draw = {at, ids: townFirecrackerTargets(roster, at), left: 20}; cue('firecrackers');
+        } else if (id === 'pie' && basket.pie > 0) { basket.pie--; state.meals = (state.meals ?? 0) + 1; events.push({type: 'homeCue', cue: 'home.eat'}); }
+        else if (id.startsWith('wear/') && basket[id.slice(5)] > 0) { state.dress = id.slice(5); if (state.dress === 'tag') visit.tag = {hung: true, owned: true}; cue('pack'); }
+      }
+    } else if (closed) state.menu = null;
+  }
+  if (t && inside) {
+    if (visit.returnedBorrowedTag && t.lastTagReturn !== next.visits) { t.tagReturns++; t.lastTagReturn = next.visits; }
+    delete visit.returnedBorrowedTag;
+    if (visit.notice?.inside === false && previous.inside && previous.borrowedTag) t.tagMissed = true;
+    if (part === 'dusk' && t.heard.includes('pies/' + next.visits) && !t.heard.includes('pies-said/' + next.visits) && near(feet, point(town, [160, -18])) < 8) {
+      t.heard.push('pies-said/' + next.visits); say('ma-clutch', 'Those eggs you sold me are in the pies this evening.', 'pies/' + next.visits); cue('heard');
+    }
+    const listens = TOWN_HEARD;
+    let spoken = false;
+    for (const line of listens) {
+      const applies = !t.heard.includes(line.id) && near(feet, point(town, line.at)) <= 5 && Math.abs(feet.y - town.floor) < 2 &&
+        (line.needs !== 'won' || home?.raids.won > 0) && (line.needs !== 'day' || ['day', 'dawn'].includes(part)) &&
+        (line.person !== 'sump' || (view.daySeconds ?? 0) < 9 * 60);
+      state.timers[line.id] = applies ? (state.timers[line.id] ?? 0) + dt : 0;
+      if (!spoken && state.timers[line.id] >= 3 && !view.homeTalking && !state.menu && !visit.talk && !visit.notice?.challenge) {
+        t.heard.push(line.id); spoken = true; say(line.person, line.words, 'heard/' + line.id); cue('heard'); mark('heard/' + line.id.replaceAll(' ', '-').replaceAll("'", ''));
+        if (line.id === 'ride') t.earlyRaid = true;
+      }
+    }
+    if (t.asks.jinx === 'accepted' && feet && near(feet, point(town, [54, 47])) < 6 && feet.y >= town.floor + 3.5 && !t.kite) { t.kite = true; cue('kite'); say('you', 'You have the kite. Bring it back.', 'kite/found'); }
+    if (t.asks.jinx === 'done') {
+      const guard = townPeople.find(p => (p.id === 'sump' || p.id.includes('guard')) && near(p.position ?? p.target, feet) < 12);
+      if (guard && state.warned !== guard.id) { state.warned = guard.id; cue('whistle'); if (guard.id === 'sump') cue('whistle'); say('jinx', guard.id === 'sump' ? 'Two whistles.' : 'One whistle.', 'whistle/' + guard.id); }
+      if (!guard) state.warned = null;
+    }
+  }
+  if (tap && !state.menu && !visit.talk && !visit.notice?.challenge) {
+    if (atHome) packMenu();
+    else if (usable) {
+      const chain = near(feet, town.spots['guard-gate']) < 3;
+      const child = townPeople.find(p => p.id === 'jinx' && near(p.position ?? p.target, feet) < 3);
+      const shop = TOWN_SHOPS.find(s => shopAt(s) && shopOpen(s));
+      if (townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3)
+        talk('yard', 'ma-clutch', '', [{id: 'yard', words: "Use Ma Clutch's yard door."}, {id: 'leave', words: 'Leave.'}]);
+      else if (chain && townAskReady('chain', next)) askMenu('chain');
+      else if (child) {
+        if (townAskReady('jinx', next) || t.asks.jinx === 'offered') askMenu('jinx');
+        else talk('child', 'jinx', '', [
+          ...(basket.dough > 0 ? [{id: 'dough', words: 'Give a fried dough.'}] : []), {id: 'ride', words: 'Give a ride on your shoulders.'},
+          ...(t.kite && t.asks.jinx === 'accepted' ? [{id: 'kite', words: 'Give back the kite.'}] : []),
+          {id: 'leave', words: 'Leave.'},
+        ]);
+      } else if (t.asks.jinx === 'accepted' && basket.fanBelt > 0 && near(feet, point(town, [54, 39])) < 4)
+        talk('child', 'jinx', '', [{id: 'belt', words: 'Lift the kite down with the fan belt.'}, {id: 'leave', words: 'Leave.'}]);
+      else if (shop) menuShop(shop);
+      else if (!townPeople.some(p => near(p.position ?? p.target, feet) < 3)) talk('basket', 'you', 'Your basket: ' + townBasketWords(basket) + '.', [
+        ...(basket.firecrackers > 0 ? [{id: 'throw', words: 'Throw a string of firecrackers.'}] : []),
+        ...(basket.pie > 0 ? [{id: 'pie', words: 'Eat a pie.'}] : []),
+        ...['jacket', 'apron', 'armband', 'tag'].filter(id => basket[id] > 0).map(id => ({id: 'wear/' + id, words: 'Put on the ' + TOWN_GOODS[id] + '.'})),
+        {id: 'leave', words: 'Leave.'},
+      ]);
+    }
+  }
+  if (home && (atHome && !previous.atHome && !state.menu || view.leaving || context.leave)) {
+    const returned = returnTownBasket(home, basket); home = returned.home; basket = returned.basket;
+  }
+  if (t && previous.borrowedTag && !inside && previous.inside) t.tagMissed = true;
+  state.basket = basket; state.tag = !!visit.tag; state.borrowedTag = !!visit.tag && !visit.tag.owned; state.inside = !!inside; state.atHome = !!atHome;
+  if (next) {
+    next.trade.basket = basket;
+    if (next.departure) next.departure = {...next.departure, tag: !!visit.tag && !visit.tag.owned};
+    record = next;
+  }
+  if (home && home !== world.open.home && (!firstBasket || inside)) choices.push({id: 'wall/home-transfer', effects: [{type: 'home', record: home}]});
+  if (state.menu) events.push({type: 'wallTownUse'});
+  const waitSeconds = state.waitSeconds ?? 0; delete state.waitSeconds;
+  return {state, record, choices, events, requests, waitSeconds, ownsUse: !!state.menu};
+}
