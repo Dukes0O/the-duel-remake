@@ -40,19 +40,19 @@ export function bindLedgerReplayKeys(window, currentPage, signal) {
 export const LEDGER_MARK_LINES = Object.freeze({
   ...NIGHT_1_MARKS,
   'know-south-ford': 'The Walkers told you about the South Ford.',
-  'dace-knows-the-count': 'You told Dace how many embers the town has.',
+  'dace-knows-the-count': 'You told Dace how many embers the town has left.',
   'gave-rell-an-ember': 'You gave Rell an ember and asked nothing.',
   'walkers-inside': 'You invited the Walkers to the hearth.',
-  'dace-runner': 'Dace will carry a brand for you.',
+  'dace-runner': 'Dace will carry a burning brand for you when you need it.',
   'dace-secret': 'You and Dace have a secret.',
   'dace-sent-away': 'You sent Dace away.',
   'told-walkers-of-mall': 'You told the Walkers about the Dead Mall.',
   'dace-kept-watch': 'Dace kept a watch nobody asked for.',
-  'unseen-night-2-scout': 'An Ash scout went unseen.',
-  'night-2-lamps-counted': 'The Ash scout counted the lamps.',
-  'walkers-refused-clinker': 'The Walkers refused Clinker.',
-  'walkers-with-clinker': 'The Walkers went with Clinker.',
-  'ash-men-know-footpaths': 'The Ash Men know the footpaths.',
+  'unseen-night-2-scout': 'An Ash scout got into town without anyone seeing him.',
+  'night-2-lamps-counted': "An Ash scout counted Tin Town's lamps.",
+  'walkers-refused-clinker': "The Walkers turned down Clinker's offer.",
+  'walkers-with-clinker': 'The Walkers went with Clinker to Old Smoke.',
+  'ash-men-know-footpaths': "The Ash Men know the Walkers' footpaths.",
   'ash-men-know-south-ford': 'The Ash Men know the South Ford.',
   'changed-mind-in-night': 'You changed your mind in the night.',
   'wash-camp-taken': "The Ash Men took the Walkers' camp at the Wash.",
@@ -113,16 +113,16 @@ export function ledgerPageMarkup(page, escapeHTML) {
   const section = (subtitle, items, tonight = false) => items.length
     ? '<section' + (tonight ? ' class="ledger-tonight"' : '') + '><h4>' + subtitle + '</h4><ul>' + items.map(item => '<li>' + item + '</li>').join('') + '</ul></section>'
     : '';
-  let content = '<p>Your story has yet to begin.</p>';
+  let content = '<p>Your story has not started yet.</p>';
   if (page) {
     const supplies = (page.tonight?.supplies ? '<p class="ledger-tonight">' : '<p>') +
-      (page.night === 1 ? 'You have ' : '') + page.embers + (page.embers === 1 ? ' ember' : ' embers') +
+      'You have ' + page.embers + (page.embers === 1 ? ' ember' : ' embers') +
       (page.gas == null ? '' : ' and ' + page.gas + ' gas') + ' in store. ' +
-      (page.nights === 0 ? 'There are no more nights of fire in store.' :
-        (page.night === 1 ? 'That is enough for ' : 'Enough for ') + page.nights + (page.nights === 1 ? ' night.' : ' nights.')) + '</p>';
+      (page.nights === 0 ? 'There are no nights of fire left in store.' :
+        'That is enough for ' + page.nights + (page.nights === 1 ? ' night.' : ' nights.')) + '</p>';
     const people = page.people.map(({name, last}) => '<strong>' + escapeHTML(name) + '</strong>: ' + escapeHTML(last));
     const news = page.consequences.map(({text, because}) => escapeHTML(text) + ' ' + escapeHTML(because));
-    content = supplies + (page.saltScrap ? '<p class="ledger-tonight">Salt blocks worth 10 scrap.</p>' : '') +
+    content = supplies + (page.saltScrap ? '<p class="ledger-tonight">Rell’s salt blocks are worth 10 scrap.</p>' : '') +
       section('Promises and debts', page.obligations.map(escapeHTML), page.tonight?.obligations) +
       section('People you met', people, page.tonight?.people.length > 0) + section('What came of it', news) +
       section('Ratchet', (page.townWords ?? []).map(({name, word}) => escapeHTML(name) + ': ' + escapeHTML(word) + '.')) +
