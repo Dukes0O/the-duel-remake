@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-TOWN-PEOPLE
-    title: "Under the wall, slice 1: Ratchet's forty people through the day, the named people's places and greetings, Chain's gate and the tag"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["wall-town-people"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-PEOPLE.md"
-
   - id: WALL-TOWN-LOOK-2
     title: "Ratchet's look, round 2: cut-rock quarry walls, real buildings and bus homes, the town's own light at night"
     owner: "codex"

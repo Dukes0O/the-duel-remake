@@ -34,6 +34,8 @@ import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideGarlic, powerStrength} from '../home-rule.js';
+import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
+import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 
 export const TALK_RANGE = 2.5;
 export const distanceToPerson = (person, point) => point ? Math.hypot(
@@ -49,7 +51,7 @@ function firstPose(row, target, grid) {
   const {height, width} = STORY_FIGURES[row.figure];
   const radius = .4 * width * height / 1.7;
   const {x, y, z} = row.elevation ? {...target, y: scablandsActorHeightAt(target.x, target.z)} :
-    stepMover(target, target, {radius, grade: FOOT_GRADE, grid});
+    stepMover(target, target, {radius, grade: FOOT_GRADE, grid, ...(row.townPerson ? {height: target.y} : {})});
   return {id: row.id, figure: row.figure, position: {x, y: scablandsActorHeightAt(x, z, y) + (row.elevation ?? 0), z},
     yaw: target.yaw, task: target.travelTask ?? target.task, distance: 0, radius, height};
 }
@@ -84,6 +86,8 @@ export const peoplePart = {
     const driver = fighter?.position;
     let {active, asked, heard} = state;
     const choices = [], events = [];
+    const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, context, dt) : null;
+    if (townVisit) { choices.push(...townVisit.choices); events.push(...townVisit.events); }
     for (const event of jobEvents) {
       if (active && event.type === 'openTalkClosed' && typeof event.scene === 'string' &&
           event.scene.startsWith('market-day/')) active = null;
@@ -156,6 +160,12 @@ export const peoplePart = {
     let crispDone = state.crispDone ?? false;
     const homeRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
     let vaneRows = mulePeopleRows(world.open.home, view, homeRows);
+    if (townVisit) {
+      const townRows = wallTownRows(view.wallTown, {partOfDay, seconds: context.seconds, seed: context.seed,
+        clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds}, driver ?? carPosition, townVisit.state.escort?.id);
+      vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
+        ...townRows.map(row => ({...row, townPerson: true}))];
+    }
     const c = view.homeGround && world.open.home?.collection;
     if (c && !c.ending && world.open.home.raids.sittings >= c.sitting) {
       vaneRows = [...vaneRows.filter(r => r.id !== 'mr-crisp'), {id: 'mr-crisp', figure: 'walker-3',
@@ -166,6 +176,16 @@ export const peoplePart = {
       if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
       if (row.absent || !Object.hasOwn(STORY_FIGURES, row.figure)) return [];
+      if (row.townPerson) {
+        let person = state.cast.find(item => item.id === row.id);
+        if (!person || townVisit.waitSeconds) person = firstPose(row, row.target, peopleGrid);
+        if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
+        if (active?.person === row.id) return [faceDriver(person, driver, dt)];
+        const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} : row.target;
+        return [followRoutine(person, target, dt, {pace: row.pace, radius: person.radius,
+          car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
+          returnBounds: [view.wallTown.spots['guard-gate'], target]})];
+      }
       if (row.position) {
         const at = row.position;
         const {height, width} = STORY_FIGURES[row.figure];
@@ -228,18 +248,22 @@ export const peoplePart = {
       return {...person, position: {x: moved.x, y: moved.y, z: moved.z}, task: 'walk',
         yaw: Math.atan2(moved.x - driver.x, moved.z - driver.z)};
     });
-    const requests = [];
+    const requests = [...(townVisit?.requests ?? [])];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
+        !townVisit?.ownsUse &&
         !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {
+        if (townVisit && vaneRows.some(row => row.id === person.id && row.townPerson) && person.task === 'sleep') continue;
         const thread = view.checkpointsEnabled && (TALK_TABLES[person.id] ?? []).find(row =>
           row.scene.startsWith('runaway/later/') && !heard.includes(row.scene) &&
           (!row.needs || isTrue(row.needs, world)) && runawayTalkScene(row.scene, context));
         const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk, muleGreeting(world.open.home, person.id));
-        const talk = homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
+        const townTalk = view.wallTown && vaneRows.find(row => row.id === person.id)?.townPerson ? wallTownGreeting(person.id,
+          {partOfDay, darkSeconds: townVisit.state.darkSeconds}) : null;
+        const talk = townTalk ?? homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
           id => id === PARROT_TALK ? PARROT_SCENE : (view.checkpointsEnabled ? runawayTalkScene(id, context) : null) ?? haulerTalkScene(id, context) ?? lightsTalkScene(id, context) ?? TOWN_SCENES[id], heard));
         if (!talk) continue;
         active = {person: person.id, scene: talk.id};
@@ -250,6 +274,8 @@ export const peoplePart = {
         break;
       }
     }
-    return {state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {})}, choices, requests, events};
+    return {state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {}),
+      ...(townVisit ? {townVisit: townVisit.state} : {})}, choices, requests, events,
+    ...(townVisit ? {waitSeconds: townVisit.waitSeconds} : {})};
   },
 };
