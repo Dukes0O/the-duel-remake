@@ -1206,15 +1206,21 @@ const entry = {fighter: scoutView.duel.state.fighter, input: scoutView.duel.stat
 assert.equal(selectFirstPersonPresentation(entry).weapon, 'hand-flamer');
 assert.equal(selectFirstPersonPresentation({...entry, night2: false}).weapon, 'rpg', 'The off-chapter presentation is unchanged');
 const entryBefore = structuredClone(entry);
+const handsId = selectFirstPersonPresentation(entry).crewId;
+const handsBytes = await readFile(new URL(`../public/assets/models/wasteland/first-person/hands/${handsId}.glb`, import.meta.url));
+const handsLoader = new GLTFLoader();
+handsLoader.register(() => ({name: 'TEST_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
+const handsAsset = await handsLoader.parseAsync(handsBytes.buffer.slice(handsBytes.byteOffset, handsBytes.byteOffset + handsBytes.byteLength), '');
 const gear = createFirstPersonGear({loadAsset: async (kind, id) => {
   assert.equal(kind, 'hands', 'The flamer is built locally rather than loading an RPG');
-  const bytes = await readFile(new URL(`../public/assets/models/wasteland/first-person/hands/${id}.glb`, import.meta.url));
-  const loader = new GLTFLoader();
-  loader.register(() => ({name: 'TEST_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
-  return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  assert.equal(id, handsId);
+  return handsAsset;
 }});
 const gearOptions = {enabled: true, active: true, firstPerson: true, camera: new PerspectiveCamera(), time: 1};
-for (let i = 0; i < 100 && !gear.group.visible; i++) { gear.update(entry, gearOptions); await new Promise(resolve => setImmediate(resolve)); }
+gear.update(entry, gearOptions);
+await new Promise(resolve => setImmediate(resolve));
+gear.update(entry, gearOptions);
+assert.equal(gear.group.userData.assetStatus, 'ready', gear.group.userData.loadErrors.join('; '));
 assert(gear.group.visible && gear.group.getObjectByName('Cinder hand flamer')?.visible);
 assert(gear.group.getObjectByName('Flamer fuel bottle') && gear.group.getObjectByName('Flamer burner tube'));
 assert.deepEqual(entry, entryBefore, 'Drawing the flamer leaves the simulation unchanged');
