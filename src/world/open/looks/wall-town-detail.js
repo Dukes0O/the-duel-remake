@@ -703,6 +703,13 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
     }
     const face = pz + d / 2 + .035;
     const ink = mark === 3 ? 'cloth' : 'black', mx = px + (wear(49) - .5) * .18;
+    // The production room camera sees the long aisle-facing sides of stacks.
+    // Stamp that side as well as the end; a front-only stencil is hidden there.
+    const stamp = (a, b, radius = .016) => {
+      line(ink, a, b, radius);
+      const sideX = px + (px < 0 ? 1 : -1) * (w / 2 + .035);
+      line(ink, [sideX, a[1], pz + a[0] - px], [sideX, b[1], pz + b[0] - px], radius);
+    };
     // Rockets keep an arrow, fireworks a burst, friendly camps distinct signs.
     const strokes = mark >= 4 ? [[-.18, .31, 0, .52], [0, .52, .18, .31], [0, .46, 0, .25]]
       : mark === 3 ? [[-.18, .27, .18, .5], [-.18, .5, .18, .27], [0, .23, 0, .54]]
@@ -711,11 +718,11 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
       : [[-.18, .36, 0, .52], [0, .52, .18, .36], [.18, .36, 0, .24], [0, .24, -.18, .36]];
     for (const [i, [ax, ay, bx, by]] of strokes.entries()) {
       const gap = .42 + wear(60 + i) * .15;
-      line(ink, [mx + ax, py + ay, face], [mx + ax + (bx - ax) * gap, py + ay + (by - ay) * gap, face], .016);
-      line(ink, [mx + ax + (bx - ax) * (gap + .11), py + ay + (by - ay) * (gap + .11), face], [mx + bx, py + by, face], .016);
+      stamp([mx + ax, py + ay, face], [mx + ax + (bx - ax) * gap, py + ay + (by - ay) * gap, face]);
+      stamp([mx + ax + (bx - ax) * (gap + .11), py + ay + (by - ay) * (gap + .11), face], [mx + bx, py + by, face]);
     }
     for (let i = 0; i < 1 + Math.floor(wear(78) * 4); i++)
-      line(ink, [mx - .15 + i * .1, py + .12, face], [mx - .15 + i * .1, py + .21, face], .012);
+      stamp([mx - .15 + i * .1, py + .12, face], [mx - .15 + i * .1, py + .21, face], .012);
     // Short grain splits, rubbed edges and a displaced repair strip break copies.
     for (let i = 0; i < 6; i++) {
       const ax = px + (wear(90 + i) - .5) * w * .8, ay = py + .06 + wear(110 + i) * .53;
