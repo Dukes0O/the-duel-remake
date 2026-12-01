@@ -1117,6 +1117,25 @@ The page **What people remember** opens by itself for the first time.
 
 About fifteen minutes: two of talk, six to nine of road by the way chosen, and two at the lamp.
 
+
+### Risk on every road (Kyle, 1 December 2026)
+
+Kyle played Night 1 and found no risk on it: "there should always be risk, and right now there's no risk." The note
+called the night Risky, but only the East Road had any danger. Each road keeps its character and gains a danger he
+can feel, see coming, and avoid by playing well:
+
+| Road | Its danger | What it costs | How he avoids it |
+| --- | --- | --- | --- |
+| The East Road | Clinker and the ash at the bridge (rows a and b above); and, once the Ash Men are Raiding, two riders follow him from the bridge to Tin Town's gate and ram and shoot | Lumps to ash and hits; the car, if he loses the break-out | Tip in half; fight well; outrun or wreck the two riders |
+| The Wash | Soft sand in the riverbed bogs a car driven too hard: wheels spin, the car slows to a crawl and the pot cools while he digs out. Fast, loud driving in the gorge raises a dust plume, and an Ash scout on the rim sees it: the feud goes to Raiding and two riders come down at the Wash camp | Heat while bogged; a fight and the feud if seen | Keep to the stones and a steady pace, as Cinder says |
+| The Boneyard road | Scavengers in the wreck field: two of them on foot come for the pot when the car slows or stops among the wrecks, and take a lump if they reach it | A lump each time they reach the car | Keep moving through the wrecks, or run them down |
+
+- The note's danger is the road's: "Danger: Risky on the East Road, rough in the Wash, scavengers on the Boneyard road."
+  Cinder's answers to "What's on the East Road?" and the others say the same in plain words.
+- What raises the feud shows at once, in one plain line ("The Ash Men saw you. They will come looking."), and its
+  cost comes the same night at the gate lamp, as the Raiding rows already say.
+- Easy keeps about six in ten for each road's danger; losing a lump to it is part of the night, not the end of it.
+
 ## 14. Day 4 in full: Word gets round
 
 The day with the most asking in it, and the first night the Ash Men come over the wall.
