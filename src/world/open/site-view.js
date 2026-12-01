@@ -78,7 +78,10 @@ export function createSiteView({loadAsset}) {
         townNode = townPlan ? buildWallTown(townPlan) : null;
         if (townNode) group.add(townNode);
       }
-      if (townNode) townNode.visible = distance(here, townPlan.origin) < 900;
+      if (townNode) {
+        townNode.visible = distance(here, townPlan.origin) < 900;
+        townNode.userData.updateLamps(world.open.wallTown);
+      }
       const state = worldJob.open.parts.sites ?? {};
       const phase = state.partOfDay ?? 'day';
       const night = phase === 'dusk' || phase === 'dark';

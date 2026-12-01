@@ -2,6 +2,7 @@ import {WALL_TOWN_PEOPLE, WALL_TOWN_LINES, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, 
 import {DUSK_START, DARK_START} from './day-rule.js';
 import {routinePose, followRoutine} from './routine-rule.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
+import {stepWallTownNotice} from './wall-town-notice-rule.js';
 
 export const WALL_TOWN_CUES = Object.freeze({greeting: 'open.talk.hail', tag: 'open.scrap.paid',
   returned: 'open.pen.chain', escort: 'open.encounter.leave', wait: 'open.routine.home',
@@ -16,11 +17,13 @@ export const townBandPlaying = (part, darkSeconds = 0) => part === 'dusk' || par
 
 // Pure schedules, including sleepers and people outside the town. Only the live
 // selection below is put through the mover. No renderer owns this clock.
-export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0} = {}) {
+export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1} = {}) {
   const part = isDay(partOfDay) ? 'day' : partOfDay;
   const playing = townBandPlaying(part, darkSeconds);
   return WALL_TOWN_PEOPLE.map(source => {
     let plan = source.routine[part];
+    if (lamps >= 3 && source.leaves || lamps >= 2 && part === 'day' && clockSec >= DUSK_START - 120 && source.id.includes('stallholder'))
+      plan = source.leaves ? source.routine.dusk : source.routine.dark;
     if (source.id === 'sump' && part === 'day' && clockSec >= 9 * 60)
       plan = {kind: 'post', at: [95, 31, 0], place: 'counting-house', task: 'inspect'};
     if (part === 'dark' && playing && ['ma-clutch', 'bonnet-bill', ...Array.from({length: 8}, (_, i) => 'ratchet-worker-' + (i + 1)),
@@ -33,35 +36,47 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
         [[85, -49], [85, -43], [104, -43], [104, -16], [84, -16]],
         [[84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [14, 18], [12, 29]],
       ];
-      const pace = 2.5;
+      const districtSeconds = lamps >= 2 ? DISTRICT_SECONDS / 2 : DISTRICT_SECONDS;
+      const pace = lamps >= 2 ? 5 : 2.5;
       plan = {kind: 'track', place: 'round', stops: districts.flatMap((points, district) => {
         const path = [...points, districts[(district + 1) % districts.length][0]];
         const travel = points.reduce((sum, p, i) => sum + Math.hypot(path[i + 1][0] - p[0], path[i + 1][1] - p[1]) / pace, 0);
-        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : DISTRICT_SECONDS - travel}));
+        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : districtSeconds - travel}));
       })};
-      const phase = source.id === 'ratchet-lamp-guard' ? 2 * DISTRICT_SECONDS : 0;
-      const roundSeconds = (darkSeconds + phase) % (districts.length * DISTRICT_SECONDS);
+      const phase = source.id === 'ratchet-lamp-guard' ? (lamps >= 3 ? 2 : 2 * districtSeconds) : 0;
+      const roundSeconds = (darkSeconds + phase) % (districts.length * districtSeconds);
       const target = routinePose({id: source.id, day: plan, pace, resolveAt: p => local(town, ...p)}, roundSeconds, seed);
-      return {...source, plan, target, place: ['gate-yard', 'market', 'works', 'rows', 'stores'][Math.floor((darkSeconds + phase) / DISTRICT_SECONDS) % districts.length],
+      if (lamps >= 3 && source.id === 'ratchet-lamp-guard') target.x += 1.2;
+      return {...source, plan, target, place: ['gate-yard', 'market', 'works', 'rows', 'stores'][Math.floor((darkSeconds + phase) / districtSeconds) % districts.length],
         awake: true, lamp: true, pace};
     }
     const target = routinePose({id: source.id, day: plan, resolveAt: p => local(town, ...p)}, seconds, seed);
     if (plan.rise) target.y = town.floor + plan.rise;
-    return {...source, plan, target, place: plan.place, awake: plan.task !== 'sleep' && !(source.leaves && part !== 'day'),
+    return {...source, plan, target, place: plan.place, awake: plan.task !== 'sleep' && !(source.leaves && (part !== 'day' || lamps >= 3)),
       pace: 1.6, lamp: false};
   });
 }
 
-export function wallTownRows(town, timing, driver, escortId = null) {
-  return wallTownSchedule(town, timing).filter(row => (row.awake || near(row.target, driver) < 6) && (near(row.target, driver) < 95 || row.id === escortId))
-    .sort((a, b) => (a.id === escortId ? -1 : b.id === escortId ? 1 : near(a.target, driver) - near(b.target, driver)) || a.id.localeCompare(b.id))
+export function wallTownRows(town, timing, driver, escortId = null, search = null, cast = []) {
+  const searching = timing.lamps >= 3 && timing.partOfDay === 'dark';
+  const required = id => id === escortId || searching && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(id);
+  return wallTownSchedule(town, timing).map(row => ({...row,
+    ...(searching && search?.at && required(row.id) ? {target: {...search.at, task: 'walk'}, pace: 5} : {}),
+    position: cast.find(p => p.id === row.id)?.position ?? row.target,
+  })).filter(row => (row.awake || near(row.position, driver) < 6) && (near(row.position, driver) < 95 || required(row.id)))
+    .sort((a, b) => (required(a.id) ? required(b.id) ? 0 : -1 : required(b.id) ? 1 : near(a.position, driver) - near(b.position, driver)) || a.id.localeCompare(b.id))
     .slice(0, TOWN_PEOPLE_LIMIT).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export function wallTownGreeting(id, {partOfDay = 'day', darkSeconds = 0} = {}) {
+export function wallTownGreeting(id, {partOfDay = 'day', darkSeconds = 0, memory, lamps = 1} = {}) {
   if (id === 'chain' || id === 'dunk' && !isDay(partOfDay) ||
       id === 'bonnet-bill' && !townBandPlaying(partOfDay, darkSeconds)) return null;
-  const words = WALL_TOWN_LINES[id];
+  const words = id === 'ma-clutch' && memory?.word === 'A friend' && lamps >= 2
+    ? ["They've put a second lamp up, so somebody has been at something. If it was you, I'd rather you had your pie and left by the yard."]
+    : id === 'jinx' && memory?.word === 'A friend'
+      ? ["You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't say.",
+        'My kite is on the roof of the place with the sleepy man. Can you jump?']
+      : WALL_TOWN_LINES[id];
   return words ? {id: 'ratchet/greet/' + id, scene: {lines: words.map(words => ({speaker: id, words})), choices: [], autoAdvance: true}} : null;
 }
 
@@ -117,11 +132,6 @@ export function stepWallTownVisit(previous = {}, context, dt) {
       if (selected.id !== 'return') state.talk = null;
     } else if (closed) state.talk = null;
   }
-  const inTown = feet && feet.x > town.origin.x + 24 && feet.x < town.origin.x + 180 &&
-    Math.abs(feet.z - town.origin.z) < 80 && feet.y > town.floor - .6;
-  if (!state.escort && inTown && (state.tag && part === 'dark' || !hasCargo && !state.admitted)) {
-    state.escort = {id: isDay(part) ? 'chain' : 'ratchet-lamp-guard', leg: 0}; cue('escort');
-  }
   if (state.escort && feet) {
     const route = [local(town, 32, -16), local(town, 14, -16), local(town, 14, 18),
       local(town, 12, 29), local(town, -49, 29)];
@@ -161,5 +171,11 @@ export function stepWallTownVisit(previous = {}, context, dt) {
   if (isDay(part) && near(listener, local(town, 135, -58)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('works');
   state.beat = Math.floor(seconds / 4);
   state.bandPlaying = playing;
-  return {state, requests, choices, events, waitSeconds, ownsUse: !!state.talk || !!state.escort};
+  const noticed = stepWallTownNotice(previous.notice, state, context, dt,
+    wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
+      darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1}));
+  state.notice = noticed.state;
+  if (state.escort && !previous.escort) cue('escort');
+  requests.push(...noticed.requests); choices.push(...noticed.choices); events.push(...noticed.events);
+  return {state, requests, choices, events, waitSeconds, ownsUse: !!state.talk || !!state.escort || noticed.ownsUse};
 }

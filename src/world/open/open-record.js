@@ -38,6 +38,7 @@ export function newOpenRecord({seed = 0} = {}) {
     driven: [],             // squares of ground the player has driven over (squareAt), in the order driven
     journal: [],            // every change made by an open effect, with the choice and the night that caused it
     // home                 the player's own ground (src/world/open/home-rule.js), written only once he is given it
+    // wallTown             optional Ratchet memory v1, made only at the first visit (wall-town-notice-rule.js)
   };
 }
 

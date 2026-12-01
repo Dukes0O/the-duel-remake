@@ -35,12 +35,13 @@ import {GROUND_COLUMNS, GROUND_ROWS, MOST_FAVOURS, favoursOf, feudOf, stageOf, r
 import {checkRole, isRole} from './roles.js';
 import {ROUTINES} from './content/routines.js';
 import {readableHome} from './home-rule.js';
+import {readableTown, TOWN_GROUPS} from './wall-town-notice-rule.js';
 
 export const LEDGER_EFFECTS = Object.freeze(['stock', 'word', 'feud', 'roadWord', 'mark', 'made', 'debt', 'promise',
   'settle', 'met', 'tell', 'read', 'shareHearth', 'rumour']);
 export const OPEN_EFFECTS = Object.freeze(['find', 'site', 'favour', 'scrap', 'thread', 'town', 'ground', 'crossing',
-  'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard']);
-const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard']);
+  'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown']);
+const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown']);
 const SQUARES = GROUND_COLUMNS * GROUND_ROWS;
 const LONGEST_SENTENCE = 259;
 const clip = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -53,6 +54,17 @@ function applyOpen(world, effect) {
   const {open} = world;
   const whole = value => { if (!Number.isSafeInteger(value)) throw new TypeError('The effect "' + effect.type + '" changes by a whole number.'); };
   switch (effect.type) {
+    case 'wallTown': {
+      if (!readableTown(effect.record)) throw new TypeError('A town effect needs a readable Ratchet record.');
+      if (Object.hasOwn(open, 'wallTown') && !readableTown(open.wallTown)) throw new TypeError('Unknown Ratchet record; kept unchanged.');
+      if (JSON.stringify(open.wallTown) === JSON.stringify(effect.record)) return null;
+      if (!Object.hasOwn(open, 'wallTown')) {
+        world.ledger = {...world.ledger, words: {...world.ledger.words}};
+        for (const id of TOWN_GROUPS) world.ledger.words[id] ??= 'Strangers';
+      }
+      open.wallTown = structuredClone(effect.record);
+      return {key: 'wallTown'};
+    }
     case 'missionBoard': {
       if (!readableMissionBoard(effect.record)) throw new TypeError('A board effect needs a readable record.');
       if (world.missionBoardActive && JSON.stringify(world.missionBoard) === JSON.stringify(effect.record)) return null;
@@ -222,6 +234,7 @@ export function checkEffect(effect, {roles = null} = {}) {
     else if (effect.text.length > LONGEST_SENTENCE) say('The sentence of the effect "' + effect.type + '" is longer than ' + LONGEST_SENTENCE + ' letters.');
   };
   switch (effect.type) {
+    case 'wallTown': if (!readableTown(effect.record)) say('A town effect needs a readable Ratchet record.'); break;
     case 'routine': {
       const row = ROUTINES.find(row => row.id === effect.id);
       const ids = row && [...row.learner.people, row.learner.otherwise].map(person => person.id);

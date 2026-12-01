@@ -124,6 +124,7 @@ export function ledgerPageMarkup(page, escapeHTML) {
     content = supplies + (page.saltScrap ? '<p class="ledger-tonight">Salt blocks worth 10 scrap.</p>' : '') +
       section('Promises and debts', page.obligations.map(escapeHTML), page.tonight?.obligations) +
       section('People you met', people, page.tonight?.people.length > 0) + section('What came of it', news) +
+      section('Ratchet', (page.townWords ?? []).map(({name, word}) => escapeHTML(name) + ': ' + escapeHTML(word) + '.')) +
       section('Tonight', (page.memories ?? []).map(escapeHTML), true) +
       (page.toldBeforeChange ?? []).map(night => '<p>Night ' + escapeHTML(night) + ' was told before this changed.</p>').join('');
   }

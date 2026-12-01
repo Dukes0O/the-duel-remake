@@ -1,9 +1,10 @@
 import {namedThrow} from '../ledger.js';
 import {feudOf} from '../../world/open/open-record.js';
-import {FEUD_WORDS, GROUPS, PEOPLES, PERSONS, SITES} from '../../world/open/register.js';
+import {FEUD_WORDS, GROUPS, PEOPLES, PERSONS, SITES, nameRow} from '../../world/open/register.js';
 import {subjectFor} from '../../world/open/roles.js';
 
-const sources = {sites: SITES.map(site => site.id), groups: GROUPS, peoples: PEOPLES, persons: PERSONS};
+const sources = {sites: SITES.map(site => site.id), groups: GROUPS,
+  peoples: PEOPLES.filter(id => !nameRow(id).localOnly), persons: PERSONS};
 export const distanceBetween = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 
 // The same named throw tests each cumulative threshold, so the draw has one result across the whole list.

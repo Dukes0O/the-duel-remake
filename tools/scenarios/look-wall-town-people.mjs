@@ -3,6 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
+import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
 export const PICTURES = [
@@ -11,6 +12,9 @@ export const PICTURES = [
   {name: 'stores-gate', from: [84, -4.76, 5], to: [76, -4.6, 45]},
   {name: 'ledge', from: [105, -2, 41], to: [138, 3.2, 71]},
   {name: 'rows-dusk', part: 'dusk', from: [24, -6.1, -40], to: [36, -6.1, -40]},
+  {name: 'looking-twice', noticing: 'ratchet-back-guard', relative: true, from: [26, 1.6, -8], to: [26, 1.5, -16]},
+  {name: 'lamps-street', lamps: 3, from: [89, -4.76, -16], to: [103, -1.5, -10]},
+  {name: 'lamps-rim', lamps: 3, from: [70, 9, -83], to: [103, -1.5, -10]},
 ];
 
 export async function run(context) {
@@ -41,24 +45,30 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, 0); requestAnimationFrame(frame); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-TOWN-PEOPLE', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-TOWN-NOTICE', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
-    const camera = await context.evaluate(source((picture, townIds) => {
+    const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
       const state = app.duel.state, job = state.arena.worldJob;
+      job.open.world.open.wallTown = {...record, visits: 1, lamps: picture.lamps ?? 1};
       job.open.daySeconds = picture.part === 'dusk' ? 1000 : 300;
       job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
         townVisit: {tag: {hung: true}, admitted: true}};
       if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0] - (picture.name === 'rows-dusk' ? 3 : 0), z: town.origin.z + picture.from[2],
         y: town.floor, groundY: town.floor});
       app.advance(.05);
-      const point = p => [town.origin.x + p[0], picture.name === 'rows-dusk' ? town.floor + 1.2 : p[1], town.origin.z + p[2]];
+      if (picture.noticing) {
+        app.advance(2.1);
+        const notice = job.open.parts.people.townVisit.notice.people[picture.noticing];
+        if (notice?.step !== 1) throw Error('The person did not actually look twice: ' + JSON.stringify(notice));
+      }
+      const point = p => [town.origin.x + p[0], picture.relative ? town.floor + p[1] : picture.name === 'rows-dusk' ? town.floor + 1.2 : p[1], town.origin.z + p[2]];
       app.inspectionCamera = {position: point(picture.from), target: point(picture.to)};
       const people = job.open.parts.people.cast.filter(row => townIds.includes(row.id));
       if (!people.length) throw Error('Ratchet has no live people');
       if (people.length > 12) throw Error('Ratchet exceeds its people budget');
       return {...app.inspectionCamera, part: job.open.partOfDay, people: people.map(row => row.id)};
-    }, picture, WALL_TOWN_PEOPLE.map(row => row.id)));
+    }, picture, WALL_TOWN_PEOPLE.map(row => row.id), newTownRecord()));
     await new Promise(resolve => setTimeout(resolve, 2500));
     const file = await context.screenshot(picture.name);
     report.pictures.push({name: picture.name, file, camera});

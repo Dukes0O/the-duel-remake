@@ -193,6 +193,14 @@ export function buildWallTown(town) {
     for (const part of parts) part.dispose();
   }
   group.position.set(origin.x, .015, origin.z);
+  // The post's lit glass is the town's only displayed measure. Reading this
+  // projection never creates a record or advances a rule.
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(.28, .46, .46),
+    new THREE.MeshBasicMaterial({color: 0xffc05a}), 3);
+  lamps.name = 'Ratchet/lit-lamps'; lamps.count = 1;
+  for (let i = 0; i < 3; i++) lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(103 + (i - 1) * .5, floor + 5.4, -10));
+  group.add(lamps);
+  group.userData.updateLamps = record => { lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1)); };
   wear.follow(wearFloor); grain.follow(wearFloor);
   group.userData.draws = group.children.filter(child => child.isMesh).length;
   group.userData.dispose = () => { wreckMap?.dispose(); details.signs?.dispose();
