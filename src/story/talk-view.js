@@ -274,7 +274,7 @@ export function mountTalkView(stage, send) {
       root.dataset.turn = String(++turn);
       draw(page);
     }
-    if (!drawnLine || page.phase === 'options' || drawnLine.radio) return;
+    if (!page || !drawnLine || page.phase === 'options' || drawnLine.radio) return;
     const w = root.clientWidth, h = root.clientHeight;
     const at = point ?? {x: .5, y: .5};
     const pos = speechPlacement({x: at.x * w, y: at.y * h}, w, h, speech.offsetWidth, speech.offsetHeight);

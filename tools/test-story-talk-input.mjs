@@ -139,6 +139,8 @@ press('keydown', 'Digit1', '1');
 press('keyup', 'Digit1', '1');
 assert.equal(drawingActions.at(-1)[1], choicePage, 'drawing does not replace the page used by the rule');
 assert.equal(JSON.stringify(choicePage), snapshot, 'drawing and preview leave the public page unchanged');
+drawingView.update(null);
+assert.doesNotThrow(() => drawingView.update(null), 'later frames after a spoken choice closes remain safe');
 const notePage = {phase: 'thoughts', line: null, history: [], thoughts: [EMBER_NOTE.text], options: [], stocks: {}};
 drawingView.update(notePage, null, 'note');
 const note = thoughtBox.children[0];
