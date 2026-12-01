@@ -1040,19 +1040,6 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-NOTICE.md"
 
-  - id: WALL-TOWN-LOOK-3
-    title: "Ratchet's look, round 3: quarry benches as shapes, the Stores and the Works as buildings, bus homes, light in the dark"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-LOOK-3.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

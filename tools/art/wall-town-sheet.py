@@ -1,7 +1,7 @@
-"""Rebuild WALL-TOWN-LOOK-2's single review sheet from browser captures and credited photos.
+"""Rebuild Ratchet review sheets from browser captures and credited photos.
 
 python tools/art/wall-town-sheet.py --download
-python tools/art/wall-town-sheet.py
+python tools/art/wall-town-sheet.py --round 3
 The network is used only by this optional art-reference recipe, never by the game.
 """
 import argparse
@@ -85,11 +85,77 @@ def sheet():
     raise RuntimeError('Sheet cannot meet 500 KB without redesigning the layout')
 
 
+def sheet3():
+    """Pair every R2 tile with its R3 match; never retouch captured pixels."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    rows = [('rim', 'Rim / terraced quarry', 'Gareth James / CC BY-SA 2.0'),
+            ('gate-yard', 'Gate Yard / fenced compound', 'Jonathan Thacker / CC BY-SA 2.0'),
+            ('bonnet-street', 'Bonnet Street / tin market', 'F. van der Kraaij / CC BY-SA 4.0'),
+            ('rows', 'The Rows / house bus', 'Nambassa Trust & P. Terry / CC BY 2.5'),
+            ('works', 'The Works / workshop', 'Peter Gamble / CC BY-SA 2.0'),
+            ('stores-gate', 'The Stores / compound gate', 'Jonathan Thacker / CC BY-SA 2.0'),
+            ('ledge', 'The Ledge / reclaimed-panel house', 'seier+seier / CC BY 2.0'),
+            ('quarry', 'Quarry / fractured benches', 'Gareth James / CC BY-SA 2.0')]
+    previous = Image.open(ROOT / 'docs/board/looks/under-the-wall/round-2.jpg').convert('RGB')
+    captures = ROOT / '.evidence/2026-11-30/WALL-TOWN-LOOK-3/final'
+    tile_w, tile_h, photo_w, group_h = 260, 163, 220, 410
+    canvas = Image.new('RGB', (photo_w + 6 * tile_w, 90 + 8 * group_h + 56), '#171b1c')
+    draw = ImageDraw.Draw(canvas)
+    font_path = 'C:/Windows/Fonts/arial.ttf'
+    title = ImageFont.truetype(font_path, 25)
+    font = ImageFont.truetype(font_path, 17)
+    small = ImageFont.truetype(font_path, 13)
+    draw.text((12, 10), 'RATCHET / UNDER THE WALL / ROUND 3', font=title, fill='#e5d9be')
+    draw.text((12, 44), 'Every matched view: round 2 beside round 3 | Performance above, High below | Day, dusk, night | Eight parked cars', font=font, fill='#c3c5c0')
+    for r, (view, label, credit) in enumerate(rows):
+        top = 90 + r * group_h
+        draw.text((12, top), label, font=font, fill='#e5d9be')
+        old_top = 92 + r * 244 + 25
+        photo = previous.crop((4, old_top, 296, old_top + 188))
+        photo = ImageOps.contain(photo, (photo_w - 12, 210))
+        canvas.paste(photo, (6, top + 42))
+        draw.text((8, top + 218), 'Photograph from R2 sheet', font=small, fill='#c3c5c0')
+        # Keep the credit in the photo column, without overflowing into captures.
+        words, line, lines = credit.split(), '', []
+        for word in words:
+            if draw.textlength(line + ' ' + word, font=small) > photo_w - 16:
+                lines.append(line); line = word
+            else:
+                line = (line + ' ' + word).strip()
+        lines.append(line)
+        for i, line in enumerate(lines):
+            draw.text((8, top + 242 + i * 17), line, font=small, fill='#c3c5c0')
+        for q, quality in enumerate(['performance', 'high']):
+            for phase_i, phase in enumerate(['day', 'dusk', 'night']):
+                old_col = 2 + phase_i * 2 + q
+                old = previous.crop((old_col * 300 + 4, old_top, old_col * 300 + 296, old_top + 188))
+                new = Image.open(captures / f'{quality}-{phase}-{view}.png').convert('RGB')
+                for version, picture in enumerate([old, new]):
+                    x = photo_w + (phase_i * 2 + version) * tile_w
+                    y = top + 31 + q * 188
+                    shot = ImageOps.contain(picture, (tile_w - 6, tile_h))
+                    canvas.paste(shot, (x + (tile_w - shot.width) // 2, y + (tile_h - shot.height) // 2))
+                    draw.text((x + 4, y + tile_h + 3), f'R{2 + version} {quality.title()} / {phase}', font=small, fill='#c3c5c0')
+    y = canvas.height - 48
+    draw.text((12, y), 'Full source, author and licence links: round-3-review.md. R2 thumbnails cropped from the retained sheet; R3 captures resized only.', font=small, fill='#c3c5c0')
+    draw.text((12, y + 21), "Memory-only saves. Night uses the existing look ratios. No frame timing. Bell lamps unchanged. Claude's verdict pending.", font=small, fill='#e5d9be')
+    output = ROOT / 'docs/board/looks/under-the-wall/round-3.jpg'
+    for quality in range(90, 24, -2):
+        canvas.save(output, quality=quality, optimize=True)
+        if output.stat().st_size <= 500_000:
+            print(output, output.stat().st_size, 'bytes; JPEG quality', quality)
+            return
+    raise RuntimeError('Sheet cannot meet 500 KB; reduce tile size')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--download', action='store_true')
+    parser.add_argument('--round', type=int, choices=[2, 3], default=3)
     args = parser.parse_args()
     if args.download:
         download()
-    else:
+    elif args.round == 2:
         sheet()
+    else:
+        sheet3()

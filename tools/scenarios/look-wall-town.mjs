@@ -83,7 +83,7 @@ export async function run(context) {
       after.apply(this, args);
     };
   }));
-  const report = {card: 'WALL-TOWN-LOOK-2', memoryOnly: true, cars: 8, pictures: []};
+  const report = {card: 'WALL-TOWN-LOOK-3', memoryOnly: true, cars: 8, pictures: []};
   for (const quality of ['performance', 'high']) {
     await context.evaluate(source(quality => {
       const select = document.querySelector('#graphics-quality');

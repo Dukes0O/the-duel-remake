@@ -82,7 +82,7 @@ export function createSiteView({loadAsset}) {
       const state = worldJob.open.parts.sites ?? {};
       const phase = state.partOfDay ?? 'day';
       const night = phase === 'dusk' || phase === 'dark';
-      townNode?.userData.update(seconds, night);
+      townNode?.userData.update(seconds, night, phase, worldJob.open.parts.people?.townVisit?.darkSeconds ?? 0);
       const secondSet = world.ledger.made.includes('radio-hill/second-set');
       for (const camp of camps) {
         const {site, people, residents, cast} = camp;
