@@ -94,11 +94,12 @@ export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evide
         {name:'tremblant-snow',packet:path(frameDir,'tremblant-snow','tremblant-snow-frame-pacing.json')},
         {name:'tremblant-views',packet:path(frameDir,'tremblant-views','tremblant-frame-pacing.json')}]},
     {id:'combat',args:['tools/combat-balance.mjs','--check']},
-    // The runner drains this jobs-4 pool, then runs REALTIME_SCENARIOS one at a time
+    // The runner drains this pool, then runs REALTIME_SCENARIOS one at a time. QA-NIGHT-POOL (1 December 2026): three
+    // browsers, not four, on trial; on 1 December eight scenarios failed at four and passed alone.
     // at its end. Their real sound/keyboard/frame assertions stay unchanged.
     {id:'browser',scenarios:partial?scenarios:null,
       args:['tools/run-browser-scenarios.mjs',...(partial?['--scenarios',(scenarios||[]).join(',')]:
-        strict || new Date(date+'T12:00:00Z').getUTCDay()===6 || !previousSource ? ['--all'] : ['--changed-since',previousSource]),'--jobs','4','--output-dir',browserDir],
+        strict || new Date(date+'T12:00:00Z').getUTCDay()===6 || !previousSource ? ['--all'] : ['--changed-since',previousSource]),'--jobs','3','--output-dir',browserDir],
       env:{DUEL_NIGHT_FRAME_REUSE:'1',DUEL_NIGHT_FRAME_PACKET:path(frameDir,'frame-pacing','frame-pacing.json')},
       packet:path(browserDir,'summary.json')}
   ].filter(row=>!partial||(row.id==='frames'?frames:row.id==='combat'?combat:row.id==='browser'?scenarios?.length>0:true));
@@ -285,12 +286,14 @@ function validateBrowser(packet,names) {
 export function validateTremblantFramePacket(packet,name) {
   if(!['tremblant-snow','tremblant-views'].includes(name))throw Error('Unknown Tremblant frame recipe.');
   const labels=name==='tremblant-snow'?['8 cars on the grid']:['8 cars on the grid','8 cars on Timber Straight'];
-  const expected=['high','performance'].flatMap(quality=>labels.map(label=>({quality,label})));
+  // Both recipes spread the performance-review measurement over their setup fields.
+  // That measurement names the actual preset High/Performance, not the select's value.
+  const expected=['High','Performance'].flatMap(quality=>labels.map(label=>({quality,label})));
   if(packet?.mode!=='timing'||packet.misses!==0||packet.reports?.length!==expected.length)
     throw Error(name+': missing completed timing-only packet.');
   for(const [index,at]of expected.entries()) {
     const row=packet.reports[index];
-    if(row.quality!==at.quality||row.label!==at.label||row.course!==(name==='tremblant-snow'?'tremblant-snow':'tremblant-woods')||
+    if(row?.quality!==at.quality||row.label!==at.label||row.course!==(name==='tremblant-snow'?'tremblant-snow':'tremblant-woods')||
       row.cars!==8||row.frames!==120||
       !Number.isFinite(row.p95)||row.p95<=0||row.p95>(name==='tremblant-snow'?18.5:33.5)||
       (name==='tremblant-views'&&(!Number.isInteger(row.over33ms)||row.over33ms<0||row.over33ms>12)))

@@ -22,7 +22,7 @@ const frames = () => ({schema:1, mode:'night-simple', reports:[report('High'),re
 const full = () => ({schema:1,kind:'result',tier:'full',jobs:4,exitCode:0,passed:2,
   failures:[],notRun:0,total:2,results:[{label:'a',passed:true,exitCode:0},{label:'b',passed:true,exitCode:0}]});
 const browser = () => ({schema:1,count:1,passed:1,failed:0,rows:[{name:'smoke-extra',passed:true}]});
-function fixture({fail, missing, busy=false, change=false, copyChange=false, lastGreen=true, fullFailures=[],reportMutation=false,reportPatch={},otherMutation=false,partialFull=false,framePatch={},frameText,frameSuiteFail=false,stageScenarioFail=null,timingPatch={},timingMissing=false,browserPatch={},changed=['src/game.js'],planOptions={}}={}) {
+function fixture({fail, missing, busy=false, change=false, copyChange=false, lastGreen=true, fullFailures=[],reportMutation=false,reportPatch={},otherMutation=false,partialFull=false,framePatch={},frameText,frameSuiteFail=false,stageScenarioFail=null,timingPatch={},timingMissing=false,timingText,browserPatch={},changed=['src/game.js'],planOptions={}}={}) {
   const files = new Map(), committedFiles = new Map(), calls = [], logs = [], metadata = [], copies = [], messages = [];
   const copyRoot=root+'-copy/source',reportName='docs/board/checks/full-tier.json';
   const sourceReport='original copied report\n';
@@ -105,10 +105,10 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
             rows:FRAME_NAMES.map(name=>({name,passed:name!==failedName,...(name===failedName?{error:measuredFailure?'High: real eight-car night frames require delivered p95 <=18.5 ms, finite world build <1000 ms and finite full first-race load.':stageScenarioFail.error}:{})}))}));
           if(!timingMissing)for(const recipe of stage.timingPackets) {
             const labels=recipe.name==='tremblant-snow'?['8 cars on the grid']:['8 cars on the grid','8 cars on Timber Straight'];
-            const reports=['high','performance'].flatMap(quality=>labels.map(label=>({quality,label,course:recipe.name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,
+            const reports=['High','Performance'].flatMap(quality=>labels.map(label=>({quality,label,course:recipe.name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,
               p95:recipe.name==='tremblant-snow'?18.5:33.5,over33ms:12})));
             Object.assign(reports[0],timingPatch);
-            files.set(recipe.packet,JSON.stringify({mode:'timing',reports,misses:0}));
+            files.set(recipe.packet,timingText??JSON.stringify({mode:'timing',reports,misses:0}));
           }
         }
         if(stage.id==='browser'&&missing!==stage.id)files.set(stage.packet,JSON.stringify({...browser(),...browserPatch}));
@@ -545,7 +545,7 @@ test('foreign heavy work appearing only during frames discards the actual timing
         rows:FRAME_NAMES.map(name=>({name,passed:true}))}));
       for(const recipe of stage.timingPackets) {
         const labels=recipe.name==='tremblant-snow'?['8 cars on the grid']:['8 cars on the grid','8 cars on Timber Straight'];
-        const reports=['high','performance'].flatMap(quality=>labels.map(label=>({quality,label,course:recipe.name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,
+        const reports=['High','Performance'].flatMap(quality=>labels.map(label=>({quality,label,course:recipe.name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,
           p95:recipe.name==='tremblant-snow'?18.5:33.5,over33ms:12})));
         f.files.set(recipe.packet,JSON.stringify({mode:'timing',reports,misses:0}));
       }
@@ -688,19 +688,24 @@ test('Tremblant timing acceptance rejects missing qualities, unrun timing and ev
   assert.equal(typeof validateTremblantFramePacket,'function');
   for (const name of ['tremblant-snow','tremblant-views']) {
     const labels = name==='tremblant-snow'?['8 cars on the grid']:['8 cars on the grid','8 cars on Timber Straight'];
-    const packet = {mode:'timing',reports:['high','performance'].flatMap(quality=>labels.map(label=>({quality,label,course:name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,p95:name==='tremblant-snow'?18.5:33.5,over33ms:12}))),misses:0};
+    const packet = {mode:'timing',reports:['High','Performance'].flatMap(quality=>labels.map(label=>({quality,label,course:name==='tremblant-snow'?'tremblant-snow':'tremblant-woods',cars:8,frames:120,p95:name==='tremblant-snow'?18.5:33.5,over33ms:12}))),misses:0};
     assert.doesNotThrow(()=>validateTremblantFramePacket(packet,name));
-    for(const patch of [{frames:119},{cars:7},{course:name==='tremblant-snow'?'tremblant-woods':'tremblant-snow'},{p95:Infinity},{p95:0},{p95:name==='tremblant-snow'?18.501:33.501},...(name==='tremblant-views'?[{over33ms:13}]:[])]) {
+    for(const patch of [{quality:'high'},{quality:'Performance'},{quality:undefined},{frames:119},{cars:7},{course:name==='tremblant-snow'?'tremblant-woods':'tremblant-snow'},{p95:Infinity},{p95:NaN},{p95:null},{p95:'18.5'},{p95:0},{p95:name==='tremblant-snow'?18.501:33.501},...(name==='tremblant-views'?[{over33ms:13},{over33ms:null},{over33ms:-1},{over33ms:1.5}]:[])]) {
       const bad=structuredClone(packet);Object.assign(bad.reports[0],patch);assert.throws(()=>validateTremblantFramePacket(bad,name));
     }
     const missing=structuredClone(packet);missing.reports.pop();assert.throws(()=>validateTremblantFramePacket(missing,name));
+    const broken=structuredClone(packet);broken.reports[0]=null;assert.throws(()=>validateTremblantFramePacket(broken,name));
     assert.throws(()=>validateTremblantFramePacket({...packet,mode:'views'},name));
+    assert.throws(()=>validateTremblantFramePacket({...packet,misses:1},name));
+    assert.throws(()=>validateTremblantFramePacket(null,name));
   }
 });
 
 
-test('full-check cannot count successful pictures as completed Tremblant timing', async () => {
-  for(const options of [{timingMissing:true},{timingPatch:{frames:119}},{timingPatch:{cars:7}}]) {
+test('full-check rejects broken or slow Tremblant reports even when every scenario claims success', async () => {
+  for(const options of [{timingMissing:true},{timingText:'{broken'},{timingText:'null'},
+    {timingPatch:{quality:undefined}},{timingPatch:{quality:'Performance'}},
+    {timingPatch:{p95:18.501}},{timingPatch:{frames:119}},{timingPatch:{cars:7}}]) {
     const f=fixture(options),packet=await runNight(opts(),f.deps);
     assert.equal(packet.status,'failed');
     assert.equal(packet.stages.find(row=>row.id==='frames').passed,false);
@@ -708,6 +713,9 @@ test('full-check cannot count successful pictures as completed Tremblant timing'
   }
   const f=fixture(),packet=await runNight(opts(),f.deps),stage=packet.stages.find(row=>row.id==='frames');
   assert.equal(stage.tremblantReports.length,6,'all original measurement points retained');
+  assert.deepEqual(stage.tremblantReports.map(row=>row.quality),['High','Performance','High','High','Performance','Performance']);
+  assert.ok(stage.tremblantReports.every(row=>!('constructionMs' in row)&&!('headed' in row)),
+    'Tremblant reports need only their own measurements, not Harbour-only load/context fields');
   assert.equal(stage.passed,true);assert.equal(packet.status,'passed');
 });
 

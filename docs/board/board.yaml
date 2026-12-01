@@ -1027,17 +1027,15 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: QA-NIGHT-1-DEC
-    title: "The night check of 1 December: a frame report check that reads a pass as a pass, and a browser stage this laptop can carry"
-    owner: "codex"
-    model: "sol"
-    lane: "UI"
+  - id: QA-NIGHT-POOL
+    title: "How many browsers the night check runs at once: three on trial from 2 December, compared night by night"
+    owner: "claude"
+    lane: "DESIGN"
     size: "S"
     status: "building"
-    claimed_by: "Codex Sol, laptop lane, 1 December 2026"
     needs: []
     locks: ["night-check"]
-    details: "docs/board/cards/QA-NIGHT-1-DEC.md"
+    details: "docs/board/cards/QA-NIGHT-POOL.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
