@@ -1027,6 +1027,32 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
+  - id: WALL-TOWN-PEOPLE
+    title: "Under the wall, slice 1: Ratchet's forty people through the day, the named people's places and greetings, Chain's gate and the tag"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["wall-town-people"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-TOWN-PEOPLE.md"
+
+  - id: WALL-TOWN-LOOK
+    title: "Under the wall, slice 1: Ratchet's look, round 1: rock walls, the street, the Rows, the Works, the Stores and the House of Doors"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-TOWN-LOOK.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
