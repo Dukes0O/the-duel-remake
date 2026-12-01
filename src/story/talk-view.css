@@ -166,7 +166,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-talk[data-phase="options"] .story-thoughts { display: none }
 .story-talk[data-phase="options"] .story-options {
   position: relative; left: auto; bottom: auto; transform: none; flex-shrink: 1;
-  max-height: 54%; margin: 0; box-sizing: border-box;
+  max-height: none; margin: 0; box-sizing: border-box;
 }
 .story-talk[data-phase="options"] .story-inner-voice {
   position: relative; top: auto; left: auto; transform: none; flex-shrink: 0;

@@ -46,6 +46,9 @@ export async function run(context) {
       window.__qaApp.stop();
       // QA controls float above the game and would cover the enlarged first answer.
       document.querySelector('.qa-temporary-saves').style.display = 'none';
+      for (const panel of document.querySelectorAll('details')) {
+        if (panel.querySelector('summary')?.textContent.startsWith('Performance samples')) panel.style.display = 'none';
+      }
       document.querySelectorAll('.story-talk').forEach(root => { root.style.display = 'none'; });
       for (const sheet of document.styleSheets) {
         for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
