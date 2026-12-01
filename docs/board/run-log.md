@@ -1,5 +1,7 @@
 # Wasteland run log
 
+1 December (STORY-TALK-LOOK-3 lane sweep): audited 6,036 tracked files (960 MB); one module and 1,142 asset candidates remain advisory and with their owners. No assets or branches removed; targets unchanged, sizes and idle branches in STATUS. Own scratch recycled; requested scenario pictures retained in .evidence/story-talk-look-3. Cockpit sync stays with integration under the lane-only brief.
+
 30 November (WALL-TOWN-POLISH lane sweep): audited 6,033 files (960 MB); one module and 1,142 asset candidates remain advisory and with their owners. No assets or branches removed; targets unchanged, sizes and idle branches in STATUS. Own QA and build scratch recycled; requested captures retained in .evidence/wall-town-polish for Claude. Cockpit sync stays with integration under the lane-only brief.
 
 30 November (WALL-TOWN-LOOK-2 lane sweep): audited 6,016 tracked files (958 MB); one module and 1,142 asset candidates are advisory and left to their owners. Size targets unchanged; idle branches and sizes in STATUS. Own raw evidence, QA and build output recycled; retained the 481 KB sheet and review. Cockpit sync stays with integration under the lane-only brief.

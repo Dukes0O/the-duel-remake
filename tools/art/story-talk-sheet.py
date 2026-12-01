@@ -10,10 +10,8 @@ layout = json.loads((source / 'look-layout.json').read_text(encoding='utf-8'))
 rows = [('note', "Night One / Hollis's note"),
         ('wash-thought', 'Night One / the Wash camp thought'),
         ('cinder', 'Night One / Cinder and eight answers'),
-        ('thoughts', 'Night Two / thoughts'),
         ('first-telling', 'What people remember / first telling'),
-        ('replay', 'What people remember / replay comparison'),
-        ('replay-confirm', 'What people remember / confirmation')]
+        ('replay', 'What people remember / replay comparison')]
 
 sheet = Image.new('RGB', (2560, 11000), '#171c1d')
 draw = ImageDraw.Draw(sheet)
