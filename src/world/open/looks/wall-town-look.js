@@ -152,6 +152,13 @@ export function buildWallTown(town) {
   if (rockMap) {rockMap.colorSpace = THREE.SRGBColorSpace; rockMap.wrapS = rockMap.wrapT = THREE.RepeatWrapping;}
   const bounce = {value: 0};
   for (const [kind, parts] of Object.entries(batches)) if (parts.length) {
+    // Rock needs one projection per fracture face. Smoothed vertex normals
+    // switch UV axes inside a triangle and stretch the shelf into grey stripes.
+    if (kind === 'rock') parts.forEach((part, i) => {
+      if (!part.index) return;
+      const flat = part.toNonIndexed(); flat.computeVertexNormals();
+      part.dispose(); parts[i] = flat;
+    });
     // All geometry has the same attributes before merging. UVs on tin are in metres.
     for (const part of parts) {
       const positions = part.attributes.position, normals = part.attributes.normal;
@@ -163,8 +170,9 @@ export function buildWallTown(town) {
       }
       if (kind === 'rock') for (let i = 0; i < positions.count; i++) {
         const n = part.attributes.normal;
-        part.attributes.uv.setXY(i, (Math.abs(n.getX(i)) > .5 ? positions.getZ(i) : positions.getX(i)) / 4.7,
-          (Math.abs(n.getY(i)) > .75 ? positions.getZ(i) : positions.getY(i) - floor) / 4.7);
+        const horizontal = Math.abs(n.getY(i)) > .65;
+        part.attributes.uv.setXY(i, (!horizontal && Math.abs(n.getX(i)) > .5 ? positions.getZ(i) : positions.getX(i)) / 4.7,
+          (horizontal ? positions.getZ(i) : positions.getY(i) - floor) / 4.7);
       }
       if (kind === 'tin') for (let i = 0; i < positions.count; i++) {
         const n = part.attributes.normal, x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);

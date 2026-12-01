@@ -251,7 +251,7 @@ export function dressTown(town, {add, box, beam}) {
       const face = side < 0 ? 'north' : 'south';
       for (let dx = -w / 2 + .15; dx < w / 2; dx += 3.1) {
         if (obstructs(face, dx)) continue;
-        box('rust', x + dx, y + h / 2, z + side * (d / 2 + .025), .045, h - .12, .045);
+        box('rust', x + dx, y + h / 2, z + side * (d / 2 + .18), .045, h - .12, .045);
       }
     }
     // Separate lapped sheets, with torn lower edges and old paint, sit over
@@ -265,11 +265,11 @@ export function dressTown(town, {add, box, beam}) {
           const sheet = new THREE.PlaneGeometry(1.25, tall, 2, 3);
           const p = sheet.attributes.position;
           for (let j = 0; j < p.count; j++) p.setZ(j, .035 * Math.sin(j * 5 + i));
-          sheet.rotateY(side < 0 ? Math.PI : 0).translate(x + dx, y + h - tall / 2, z + side * (d / 2 + .075));
+          sheet.rotateY(side < 0 ? Math.PI : 0).translate(x + dx, y + h - tall / 2, z + side * (d / 2 + .16));
           add('tin', tint(sheet, [0xc0b9a6, 0x817b6c, 0xabb2ac, 0x9e7961][i % 4]));
           if (i % 3 === 0) {
-            panel('rust', x + dx + .2, y + h * .55, z + side * (d / 2 + .12), .14, h * .7, 0, 0x827361);
-            panel('tin', x + dx, y + 1.2, z + side * (d / 2 + .15), .77, .82, 0, 0x67594b);
+            panel('rust', x + dx + .2, y + h * .55, z + side * (d / 2 + .22), .14, h * .7, 0, 0x827361);
+            panel('tin', x + dx, y + 1.2, z + side * (d / 2 + .24), .77, .82, 0, 0x67594b);
           }
         }
         // Falling roofs at the perimeter: the original roof remains the walk.
@@ -337,19 +337,25 @@ export function dressTown(town, {add, box, beam}) {
       box('rust', front + .85, y + .37, z, .2, .16, d - .1);
       // The curved roof shoulders leave the central roof walk uncovered.
       for (const side of [-1, 1]) {
-        const cap = new THREE.PlaneGeometry(w + .12, .85, 8, 4), p = cap.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const t = p.getY(i) / .85 + .5;
-          p.setXYZ(i, p.getX(i) + x, y + h + .2 * Math.sin(t * Math.PI), z + side * (d / 2 - .85 + t * .95));
+        for (let dx = -w / 2; dx < w / 2; dx += 1) {
+          const capZ = z + side * (d / 2 - .38);
+          if (town.platforms.some(p => !p.roof && Math.abs(p.y - y - h) < .75
+            && Math.abs(p.x - origin.x - x - dx - .5) < p.halfX + .55
+            && Math.abs(p.z - origin.z - capZ) < p.halfZ + .5)) continue;
+          const cap = new THREE.PlaneGeometry(1.02, .85, 1, 4), p = cap.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            const t = p.getY(i) / .85 + .5;
+            p.setXYZ(i, p.getX(i) + x + dx + .5, y + h + .2 * Math.sin(t * Math.PI), z + side * (d / 2 - .85 + t * .95));
+          }
+          cap.computeVertexNormals(); add('steel', cap);
         }
-        cap.computeVertexNormals(); add('steel', cap);
       }
-      drum(x - w / 2 + 1.1, y + h + .04, z - .8, 'steel');
-      tube('rust', x + w / 2 - 1.2, y + h + .65, z - .8, .12, 1.3);
-      add('rust', new THREE.ConeGeometry(.23, .12, 10).translate(x + w / 2 - 1.2, y + h + 1.35, z - .8));
-      const tarp = new THREE.PlaneGeometry(2.2, 2, 8, 6), tp = tarp.attributes.position;
+      drum(x - w / 2 + 1.1, y + h + .04, z - 1.7, 'steel');
+      tube('rust', x + w / 2 - 1.2, y + h + .65, z - 1.7, .12, 1.3);
+      add('rust', new THREE.ConeGeometry(.23, .12, 10).translate(x + w / 2 - 1.2, y + h + 1.35, z - 1.7));
+      const tarp = new THREE.PlaneGeometry(2.2, .9, 8, 4), tp = tarp.attributes.position;
       for (let i = 0; i < tp.count; i++) tp.setZ(i, .16 * Math.sin(tp.getX(i) * 2) + .04 * Math.sin(tp.getY(i) * 18));
-      tarp.rotateX(-Math.PI / 2).translate(x - 2, y + h + .2, z + .3); add('cloth', tint(tarp, 0x63694f));
+      tarp.rotateX(-Math.PI / 2).translate(x - 2, y + h + .2, z + 1.65); add('cloth', tint(tarp, 0x63694f));
       // A patched awning on the closed north side; no authored opening here.
       const awning = new THREE.PlaneGeometry(w - 1.2, 2.1, 12, 3);
       awning.rotateX(-Math.PI / 2 - .19).translate(x, y + 2.96, z - d / 2 - .95); add('cloth', tint(awning, 0xbab093));
@@ -359,12 +365,12 @@ export function dressTown(town, {add, box, beam}) {
         for (let i = 0; i < 5; i++) {
           const dx = -w / 2 + 1 + i * 1.7;
           if (obstructs(face, dx, .63)) continue;
-          panel('glass', x + dx, y + 2.4, z + side * (d / 2 + .065), 1.12, 1.18);
-          for (const edge of [-1, 1]) box('steel', x + dx + edge * .59, y + 2.4, z + side * (d / 2 + .085), .055, 1.32, .07);
-          for (const dy of [-.65, .65]) box('steel', x + dx, y + 2.4 + dy, z + side * (d / 2 + .065), 1.22, .055, .07);
-          panel('cloth', x + dx + .37, y + 2.4, z + side * (d / 2 + .075), .25, .76, 0, 0xb4a695);
+          panel('glass', x + dx, y + 2.4, z + side * (d / 2 + .125), 1.12, 1.18);
+          for (const edge of [-1, 1]) box('steel', x + dx + edge * .59, y + 2.4, z + side * (d / 2 + .165), .055, 1.32, .07);
+          for (const dy of [-.65, .65]) box('steel', x + dx, y + 2.4 + dy, z + side * (d / 2 + .165), 1.22, .055, .07);
+          panel('cloth', x + dx + .37, y + 2.4, z + side * (d / 2 + .18), .25, .76, 0, 0xb4a695);
           if (i === 1 || (i === 3 && x < 0)) for (const dy of [-.3, .1, .45])
-            panel('wood', x + dx, y + 2.4 + dy, z + side * (d / 2 + .1), 1.16, .24, 0, 0xb4a797);
+            panel('wood', x + dx, y + 2.4 + dy, z + side * (d / 2 + .2), 1.16, .24, 0, 0xb4a797);
 
         }
         for (const dx of [-w / 2 + 1.4, w / 2 - 1.4]) {
@@ -376,7 +382,7 @@ export function dressTown(town, {add, box, beam}) {
         }
         // Broken paint belt in sections, never across the open door.
         for (let dx = -w / 2 + .45; dx < w / 2; dx += .8)
-          if (!obstructs(face, dx, .4)) panel('steel', x + dx, y + 1.25, z + side * (d / 2 + .04), .78, .22, 0, 0x7b8177);
+          if (!obstructs(face, dx, .4)) panel('steel', x + dx, y + 1.25, z + side * (d / 2 + .13), .78, .22, 0, 0x7b8177);
       }
       box('steel', x - w / 2 - .04, y + .55, z, .12, .18, d - .4);
     }
@@ -576,9 +582,9 @@ export function dressTown(town, {add, box, beam}) {
   const windows = [{x: 151.82, y: floor + 2, z: -21.5, yaw: -Math.PI / 2, band: true},
     {x: 151.82, y: floor + 2, z: -11, yaw: -Math.PI / 2, band: true},
     // The Rows camera sees the north faces. Round 2 put these on the far side.
-    {x: 32.7, y: floor + 2.4, z: -42.63, yaw: Math.PI, dark: true},
-    {x: 35.7, y: floor + 2.4, z: -30.63, yaw: Math.PI},
-    {x: 63.7, y: floor + 2.4, z: -30.63, yaw: Math.PI},
+    {x: 32.7, y: floor + 2.4, z: -42.72, yaw: Math.PI, dark: true},
+    {x: 35.7, y: floor + 2.4, z: -30.72, yaw: Math.PI},
+    {x: 63.7, y: floor + 2.4, z: -30.72, yaw: Math.PI},
     {x: 135, y: floor + 10.1, z: 65.82, yaw: Math.PI}];
   for (const pane of windows) {
     panel('black', pane.x, pane.y, pane.z, 1.2, 1.05, pane.yaw);

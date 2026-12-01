@@ -7,6 +7,14 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+WALL-TOWN-LOOK-3, 30 November: dress outside the actual wall thickness, not just the nominal building edge.
+Ratchet's room walls extend 8 cm beyond that edge; panes at 6.5 cm were buried and warped sheets at 7.5 cm flickered.
+Project quarry textures per fracture face before batching: smooth vertex normals can change UV axes within a
+triangle and turn a shelf into a grey stripe. Put lit windows on the face seen from the district camera.
+When a lean-to becomes a bus, check its roof clutter against existing plank routes; Nan's perpendicular link
+also needs a gap in the curved roof shoulder. Separate dusk-only and lasting panes inside one indexed batch;
+drawRange and the existing phase/last-song clock can switch them without extra draws or a renderer-owned timer.
+
 WALL-TOWN-LOOK, 30 November: decorative bus glass, roof patches and signs must leave the authored openings clear.
 Ray-check both the walls and roof hatches after dressing them. Corrugated textures are shared; a town must not
 dispose them. Fit a quarry skin above the installed terrain samples as well as the analytic cut, and use hard
