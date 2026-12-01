@@ -364,7 +364,8 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
       description: escapeHTML(step?.what ? `${name}${place}. ${step.what}` : `${name}${place}.`),
       metrics: metric('TIME ON THE JOB', time(Math.max(0, state.stageTimeSec ?? 0)), true),
       extra: worldJob?.night1 ? '<p>Starting again takes you back to the yard with a fresh pot and the same road choice.</p>' : '',
-      ...(worldJob?.night1 ? {showPauseHelp: false} : {}), actions: action('BACK TO THE JOB', 'resume', true) + (worldJob?.night2 ? action('THE JOURNAL', 'story-journal') : action('START AGAIN', 'world-job-retry')) + action('BACK TO THE YARD', 'arena-yard')};
+      ...(worldJob?.night1 ? {showPauseHelp: false} : {}),
+      actions: action('BACK TO THE JOB', 'resume', true) + action('START AGAIN', 'world-job-retry') + (worldJob?.night2 ? action('THE JOURNAL', 'story-journal') : '') + action('BACK TO THE YARD', 'arena-yard')};
   }
   const hud = arenaHud(state);
   if (!hud) return null;

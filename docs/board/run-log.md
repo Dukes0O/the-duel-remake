@@ -1983,3 +1983,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 
 - 1 December 2026, NIGHT-1-FIX-7 janitor: lane audit advisory (915.6 MiB tracked); no uncertain removals or target changes; other lanes skipped; own generated output recycled, two review pictures kept.
 - 2026-12-01 01:10 merge NIGHT-1-FIX-7 (Codex Sol, rule 23): Night 1 from drive 7, START AGAIN retries, recover on every road, steady answer numbers, a cooling warning, lumps counted as embers, a man for the lamp when Raiding, the words; Easy 10 of 10, to judge on the next drive
+- 2026-12-01 NIGHT-2-FIX-7 lane janitor: the read-only audit found advisory candidates only; current assets kept. Recycled this lane's generated builds, fixture scratch, logs and reports; kept 14 scenario pictures for Claude. Other lanes and the live folder were not inspected; STATUS lists branches and sizes.
+- 2026-12-01 01:30 merge NIGHT-2-FIX-7 (Codex Sol, rule 23): Night 2 from drive 7, a catchable Dace (Easy 6 of 10), true ember counts, full fight reports, the flamer and cameras, START AGAIN; Claude combined the pause screen and corner title with Night 1's fix

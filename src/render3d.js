@@ -1335,6 +1335,7 @@ export function attachRenderer(host, app) {
     firstPersonEntry.input=st.fighterInput;
     firstPersonEntry.weapons=st.footWeapons;
     firstPersonEntry.night1Carry=night1Carry(st.arena?.worldJob);
+    firstPersonEntry.night2=!!st.arena?.worldJob?.night2;
     // HOME-GROUND-2: the hammer or wrench in his hands while he builds on his own ground (read only).
     const homeHands=st.arena?.worldJob?.open?.parts?.home;
     firstPersonEntry.homeTool=homeHands?.on===true?homeHands.tool??null:null;

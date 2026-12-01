@@ -21,7 +21,7 @@ export const MISSION_NOTES = Object.freeze([
   note('night-2', 'Night 2, Strangers at the gate', 'Help the strangers waiting outside Tin Town.',
     'Auntie Solder', 'Come and see who is knocking. We can spare a little warmth.', 'The Tin Town gate.',
     'You will decide who shares the hearth.', 'People will remember your choice.', 2, f => f.gate,
-    {action: 'story-night-2', place: 'gate', done: f => (f.ledger?.night ?? 0) > 2,
+    {action: 'story-night-2', place: 'gate', duration: 'About five minutes.', done: f => (f.ledger?.night ?? 0) > 2,
       detail: 'You can take this note before playing Night 1. Night 1 will still be here.'}),
   note('scablands', 'Go out into the Scablands', 'Leave Tin Town and find your own way across the open land.',
     'Moss', 'No race today. Take a look and bring yourself home.', 'Tin Town.',

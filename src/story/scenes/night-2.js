@@ -127,7 +127,7 @@ export const NIGHT_2_SCENES = {
     auntie('It seems it is now.', radio),
   ),
   lamp: scene(cinder('The Walkers are bedding down by the pump, and the lamp there is dark. Take a brand from the hearth, a stick with its end alight, and go and light that lamp for them.')),
-  'at-hearth': scene(auntie("Don't say a word about the shawl. The child was cold, that's all.")),
+  'at-hearth': scene(auntie("The child was cold, that's all.")),
   refuse: {
     ...scene(
       rell("Four nights of fire for a whole town. If I had your sums, I'd say the same thing."),
@@ -192,20 +192,44 @@ export function night2Count(embers) {
 
 // Night 1 supplies the opening stock; skipped Night 1 still opens with four.
 export function night2OpeningCount(scene, count = 4) {
-  if (count === 4) return scene;
   const word = COUNT_WORDS[count] ?? String(count), left = COUNT_WORDS[Math.max(0, count - 1)] ?? String(Math.max(0, count - 1));
   const words = text => (count === 1 ? text.replaceAll('If I give one away, we only have three nights of fire left',
-    'We have only one night of fire left. If I give it away, we have none') : text)
+    'We have only one night of fire left. If I give it away, we have none') : count === 0
+    ? text.replaceAll("If I give one away, we only have three nights of fire left, and Bess hasn't even gone for gas yet.",
+      "There are no embers left to give away, and Bess hasn't even gone for gas yet.") : text)
+    .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`)
     .replaceAll('four embers', `${word} ${count === 1 ? 'ember' : 'embers'}`)
     .replaceAll('four nights', `${word} ${count === 1 ? 'night' : 'nights'}`)
+    .replaceAll('Four nights', `${word[0].toUpperCase() + word.slice(1)} ${count === 1 ? 'night' : 'nights'}`)
     .replaceAll('Those four', `Those ${word}`).replaceAll('Only four?', `Only ${word}?`)
-    .replaceAll('three nights', `${left} ${count === 2 ? 'night' : 'nights'}`)
     .replaceAll('There are one ember left', 'There is one ember left')
-    .replaceAll('Those one ember are', 'That one ember is');
+    .replaceAll('Those one ember are', 'That one ember is')
+    .replaceAll('Those no embers are all that stands between this whole town and the cold.', 'There are no embers left to keep this town warm.')
+    .replaceAll('Only no?', 'None?');
   const option = c => ({...c, words: words(c.words), ...(c.thought ? {thought: words(c.thought)} : {}),
     ...(c.lines ? {lines: c.lines.map(l => ({...l, words: words(l.words)}))} : {})});
   return {...scene, ...(scene.lines ? {lines: scene.lines.map(l => ({...l, words: words(l.words)}))} : {}),
     ...(scene.thoughts ? {thoughts: scene.thoughts.map(words)} : {}),
     ...(scene.questions ? {questions: scene.questions.map(option)} : {}),
     ...(scene.choices ? {choices: scene.choices.map(option)} : {})};
+}
+
+// A continued Night 1 can leave fewer than the standalone chapter's four embers.
+// These words and refunds describe the same stock change the ledger records.
+export function night2TheftCount(scene, count = 2) {
+  if (count === 2) return scene;
+  const words = text => text
+    .replaceAll('two embers', 'one ember')
+    .replaceAll('two of your embers', 'one of your embers')
+    .replaceAll('where they came from', 'where it came from')
+    .replaceAll("they've burned away", "it has burned away")
+    .replaceAll('give them back', 'give it back')
+    .replaceAll('Give me the embers.', 'Give me the ember.')
+    .replaceAll('Hand them both over.', 'Hand it over.');
+  return {...scene, lines: scene.lines?.map(line => ({...line, words: words(line.words)})),
+    choices: scene.choices?.map(choice => ({...choice,
+      words: choice.id === 'keep-secret' ? 'Keep the ember, and Rell never needs to hear about this.' : words(choice.words),
+      effects: choice.effects.map(effect => effect.type === 'stock'
+        ? {...effect, by: choice.id === 'keep-secret' ? 0 : count} : effect),
+    }))};
 }

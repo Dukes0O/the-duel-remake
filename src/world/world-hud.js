@@ -231,7 +231,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
   const chapter = worldJob?.night2;
-  if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || step?.action === 'board')) {
+  if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || ['board', 'chase'].includes(step?.action))) {
     const route = chapter.routes[0];
     next.target = route ? markerOf({name: route.name, position: route.point}, places) : null;
     if (step.inCar) next.line = 'Find your car and hold F to get in.';
