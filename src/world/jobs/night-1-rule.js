@@ -34,6 +34,13 @@ export function onNight1Bridge(step, here) {
     (!Number.isFinite(here.y) || here.y >= scablandsSurfaceHeightAt(here.x, here.z) - 1.5);
 }
 export function night1Recovery(step, state, here) {
+  if (!step.bridge) {
+    const index = Math.min(state.index ?? 0, step.path.length);
+    const previous = at(step.path[index - 1] ?? step.pathStart);
+    const next = at(step.path[index] ?? step.path.at(-1));
+    const p = previous ?? next;
+    return {...p, heading: Math.atan2(next.x - p.x, next.z - p.z)};
+  }
   if (here) {
     const progress = p => (p.x - step.bridgeCentre.x) * step.bridgeAsh.tx + (p.z - step.bridgeCentre.z) * step.bridgeAsh.tz;
     let index = 0;
@@ -50,11 +57,19 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const onBridge = onNight1Bridge(step, here);
   const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
+  const coolingFast = !step.reserveTrip && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
+    kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
+    difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0 ? 50 : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
+  if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
+    text: 'Easy, the pot is losing heat at this speed.'});
+  const recoveryAnchor = state.recoveryAnchor ?? here;
+  const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
+  const stuckSeconds = moved || !here || view.onFoot ? 0 : (state.stuckSeconds ?? 0) + dt;
   const brazier = step.braziers?.find(p => !pot.scoopedBraziers.includes(p.id) && gap(here, p) <= EMBER_SCOOP.radius);
   const stopping = pot.lumps > 0 && brazier && !view.onFoot && Math.abs(view.speedKmh ?? 0) < EMBER_SCOOP.stoppedKmh;
   const scoopTime = stopping ? (state.scoopBrazier === brazier.id ? state.scoopTime ?? 0 : 0) + dt : 0;
@@ -88,7 +103,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const complete = Boolean(destination) || index >= points.length && (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
   return {state: {...state, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
-    stalled, rough, offBridge: step.bridge && !onBridge, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
+    stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, offBridge: step.bridge && !onBridge, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,
     requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};
 }
@@ -97,8 +112,9 @@ export function stepNight1Drive(step, state, view, dt = 0) {
 export function stepNight1Lamp(step, state, view, dt = 0) {
   const starting = step.attacked && !state.defendersStarted;
   if (starting) state = {...state, defendersStarted: true, brandAsh: {wave: 2, seen: [], men: {
-    'night-1-thrower-1': {role: 'throw', throwWait: 0}, 'night-1-thrower-2': {role: 'throw', throwWait: 0}}}};
+    'night-1-thrower-1': {role: 'smother', throwWait: 0}, 'night-1-thrower-2': {role: 'throw', throwWait: 0}}}};
   const outcome = stepBrand({...step, townEnding: false}, state, view, dt);
+  if (starting) outcome.events.push({type: 'night1Cue', cue: 'world.ashmen.horn'});
   if (starting) outcome.requests.push(...step.ashEntries.slice(0, 2).map((from, i) =>
     ({type: 'spawnBrandAsh', id: 'night-1-thrower-' + (i + 1), from})));
   const elapsed = (state.elapsed ?? 0) + dt;

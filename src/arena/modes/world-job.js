@@ -1850,14 +1850,17 @@ export function recoverNight1Bridge(duel) {
   const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
   if (!world?.night1 || step?.kind !== 'night-1-drive' || state.onFoot || state.paused || state.status !== 'racing') return false;
   const crossing = world.job.steps.find(step => step.id === 'cross-bridge'), car = position(duel, state);
-  if (Math.hypot(car.x - crossing.bridgeCentre.x, car.z - crossing.bridgeCentre.z) > 180) return false;
-  placeNight1Car(duel, night1Recovery(step.bridge ? step : crossing, world.job.stepState, step.bridge ? null : car));
+  const byBridge = step.bridge || step.reserveTrip && Math.hypot(car.x - crossing.bridgeCentre.x, car.z - crossing.bridgeCentre.z) <= 180;
+  const recoveryStep = byBridge && !step.bridge ? crossing : step;
+  placeNight1Car(duel, night1Recovery(recoveryStep, world.job.stepState, byBridge && !step.bridge ? car : null));
   world.lastKmh = 0;
   world.riderHitKmh = world.riderContactShedKmh = 0;
   world.carContacts = [];
   world.job.stepState.stalled = 0;
+  world.job.stepState.stuckSeconds = 0;
+  world.job.stepState.recoveryAnchor = null;
   syncJobCarSolids(world);
-  duel._callout('Back on the bridge. The pot is safe.', 2);
+  duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
   return true;
@@ -2498,6 +2501,7 @@ export function stepWorldJob(duel, dt) {
   }
   for (const event of next.events) {
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
+    if (event.type === 'night1Cooling') { duel._callout(event.text, 4); night2Cue(duel, event.cue); }
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',
       seconds:0, position:currentStep.gasRaids.find(raid => raid.id === event.id)?.place.position}});
     if (currentStep?.gasLoad && event.type === 'gasLeak') duel.emit({arenaTell:{id:'gas-leak', cue:'world.bess.leak',

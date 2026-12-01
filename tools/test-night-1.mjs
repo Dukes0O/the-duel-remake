@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, night1Page} from '../src/world/jobs/night-1.js';
-import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge} from '../src/world/jobs/night-1-rule.js';
+import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery} from '../src/world/jobs/night-1-rule.js';
 import {App} from '../src/app.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest} from '../src/arena/modes/world-job.js';
-import {worldHudModel, worldMapWays} from '../src/world/world-hud.js';
+import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
-import {NIGHT_1_SCENES, NIGHT_1_CUES} from '../src/story/scenes/night-1.js';
+import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
 import {validateTalkScene, startTalk, actOnTalk, talkScreen} from '../src/story/talk.js';
 import {settleNight1, keepNight1Replay} from '../src/story/night-1-save.js';
 import {night2Job, createNight2, enterNight2Step} from '../src/world/jobs/night-2.js';
@@ -24,6 +24,9 @@ import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
 import {night2DawnMarkup} from '../src/story/ledger-ui.js';
+import {arenaPauseScreen} from '../src/screen-arena.js';
+import {createKnowledge} from '../src/world/scablands-map.js';
+import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 assert.equal(night1Job(1).yard, true, 'Cinder starts beside the existing solid yard gate');
@@ -271,7 +274,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   w.night1.pot.lumps = 1;
   w.night1.pie = true;
   app.duel.state.paused = true;
-  assert(app.restart());
+  assert(app.worldJobAgain());
   assert.equal(w.job.steps[w.job.stepIndex].id, 'east-road', 'restart keeps the chosen road and skips the gate talk');
   assert.deepEqual(w.night1.pot, freshNight1Pot());
   assert.deepEqual(w.night1.ledger, roadLedger, 'retry keeps the road-start ledger');
@@ -325,6 +328,20 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert(recoverNight1Bridge(app.duel), 'the reserve road has the same bridge recovery');
   assert(w.solidGrid.near(centre.x, centre.z, centre.x, centre.z, 100).filter(s => s.id.includes('kerb')).length === 16,
     'kerbs remain solid on the reserve road');
+  for (const id of ['east-road', 'east-home', 'wash-road', 'wash-home', 'boneyard-road', 'bone-home']) {
+    w.job.stepIndex = w.job.steps.findIndex(s => s.id === id);
+    enterNight1(w);
+    const road = w.job.steps[w.job.stepIndex], p = road.path[0].position;
+    w.job.stepState = {index: 1, pot: {...freshNight1Pot(), lumps: 3}};
+    w.night1.pot = w.job.stepState.pot;
+    const pose = app.duel.course.nearest(p.x + 30, p.z + 30);
+    Object.assign(app.duel.state, {s: pose.s, lateral: pose.lateral});
+    const before = structuredClone(w.night1.pot);
+    assert(recoverNight1Bridge(app.duel), 'R works on ' + id);
+    const recovered = app.duel.course.groundAt(app.duel.state.s, app.duel.state.lateral);
+    assert(Math.hypot(recovered.x - p.x, recovered.z - p.z) < .1, 'R returns to the last road marker on ' + id);
+    assert.deepEqual(w.night1.pot, before);
+  }
   const normal = stepNight1Drive(w.job.steps.find(s => s.id === 'wash-home'), {},
     {carPosition: centre, speedKmh: 55, groundRegion: 'road', safeKmh: Infinity}, 1);
   const rough = stepNight1Drive(w.job.steps.find(s => s.id === 'wash-home'), {},
@@ -342,7 +359,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert.match(worldHudModel({worldJob: w}).line, /Cinder/);
   assert.equal(worldHudModel({worldJob: w}).ember.returnTo, 'Cinder at the yard');
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'light-gate'); w.job.stepState = {};
-  w.night1.ledger.marks.push('ash-saw-pot'); enterNight1(w);
+  w.night1.ledger.marks.push('ash-saw-pot'); w.night1.ledger.feud = 'Raiding'; enterNight1(w);
   const gate = w.job.steps[w.job.stepIndex];
   assert(gate.ashEntries.every(p => Math.hypot(p.position.x - gate.places[0].position.x,
     p.position.z - gate.places[0].position.z) < 15), 'the company starts within ten seconds of the gate lamp');
@@ -391,4 +408,121 @@ const tracksStop = night1Job(1).steps.find(s => s.id === 'wash-road').path.at(-1
 assert(Math.hypot(tracksStop.position.x - NIGHT_1_SITES.washTracks.position.x,
   tracksStop.position.z - NIGHT_1_SITES.washTracks.position.z) < .01 && tracksStop.radius <= 8,
   'the camp thought starts only beside the tracks drawn at that same place');
-console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay and Night 2 stock.');
+
+// Drive 7: every rule is proved without another scripted drive.
+for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
+  let state = startTalk(scene);
+  while (state.phase !== 'options') state = actOnTalk(scene, state, {type: 'advance'}).state;
+  const before = talkScreen(scene, state).options.map(o => o.words);
+  state = actOnTalk(scene, state, {type: 'select', index: 0}).state;
+  while (state.phase !== 'options') state = actOnTalk(scene, state, {type: 'advance'}).state;
+  assert.deepEqual(talkScreen(scene, state).options.map(o => o.words), before, 'Dot and Night 2 retain asked questions');
+  assert(talkScreen(scene, state).options[0].disabled);
+}
+{
+  const w = world(), road = w.job.steps.find(s => s.id === 'wash-home');
+  const fire = road.braziers[0].position;
+  w.job.stepIndex = w.job.steps.indexOf(road);
+  w.job.stepState = {out: true, pot: {...freshNight1Pot(), lumps: 0, ember: 0}};
+  const empty = stepNight1Drive(road, w.job.stepState, {carPosition: fire}, 3);
+  assert.equal(empty.state.pot.lumps, 0, 'dust cannot revive grey lumps');
+  assert(!empty.events.some(e => e.type === 'emberRelit'));
+  assert.equal(empty.goto, 'return-yard');
+  assert.match(worldHudModel({worldJob: w, player: fire}).line, /Go back to Cinder/);
+  assert.doesNotMatch(worldHudModel({worldJob: w, player: fire}).line, /relight/i);
+  w.job.stepState = {pot: {...freshNight1Pot(), ember: 5}};
+  assert.match(worldHudModel({worldJob: w, player: fire}).line, /three seconds.*kiln dust/);
+  const here = {x: 0, y: 0, z: 0};
+  for (const difficulty of ['easy', 'medium']) {
+    let warned = false;
+    for (const speedKmh of [85, 110, 120, 130, 150]) {
+      const input = {carPosition: here, speedKmh, safeKmh: 90, groundRegion: 'road', difficulty};
+      const next = stepNight1Drive(road, {}, input, 1);
+      const loss = 100 - next.state.pot.ember;
+      assert.equal(next.state.coolingFast, loss > 100 / 60, 'warn exactly when a full lump lasts under a minute');
+      assert.equal(next.events.some(e => e.type === 'night1Cooling'), next.state.coolingFast);
+      if (next.state.coolingFast) {
+        warned = true;
+        assert(!stepNight1Drive(road, next.state, input, 1).events.some(e => e.type === 'night1Cooling'), 'warn once per fast stretch');
+        w.job.stepState = next.state;
+        assert.equal(worldHudModel({worldJob: w, player: here}).line, 'Easy, the pot is losing heat at this speed.');
+      }
+    }
+    assert(warned);
+  }
+  const stuck = stepNight1Drive(road, {}, {carPosition: here}, 6);
+  w.job.stepState = stuck.state;
+  assert.match(worldHudModel({worldJob: w, player: here}).line, /Press R/);
+  assert.equal(stepNight1Drive(road, stuck.state, {carPosition: {x: 3, z: 0}}, 1).state.stuckSeconds, 0);
+  for (const road of w.job.steps.filter(s => s.kind === 'night-1-drive' && !s.bridge)) {
+    road.pathStart = {x: 1, y: 0, z: 1};
+    const recovery = night1Recovery(road, {index: 1});
+    assert.deepEqual({x: recovery.x, y: recovery.y, z: recovery.z}, road.path[0].position);
+    if (road.path.length > 1) assert.equal(recovery.heading, Math.atan2(road.path[1].position.x - recovery.x, road.path[1].position.z - recovery.z));
+  }
+  const bone = w.job.steps.find(s => s.id === 'boneyard-road');
+  assert.deepEqual(bone.path.at(-1).position, NIGHT_1_SITES.diner.position);
+  assert(bone.path.every(p => p.position.x <= bone.path.at(-2).position.x + .01), 'no marker leads past the diner approach into the wreck field');
+  for (let count = 1; count <= 6; count++) {
+    const arrived = world();
+    arrived.night1.pot = {...freshNight1Pot(), lumps: count, ember: 1};
+    arrived.job.stepIndex = arrived.job.steps.findIndex(s => s.id === 'walk-hearth');
+    tick(arrived, {onFoot: true, player: {position: arrived.job.steps[arrived.job.stepIndex].place.position}}, 600);
+    talk(arrived);
+    assert.equal(arrived.job.steps[arrived.job.stepIndex].lumps, count, 'the hearth receives every HUD lump, even with low heat');
+    tick(arrived, {}, count * .6 + .01);
+    assert.equal(arrived.night1.ledger.stocks.embers, count);
+    assert.match(arrived.job.steps[arrived.job.stepIndex].scene.lines[0].words, new RegExp(count === 1 ? "one ember.*none left" : "embers.*left"));
+  }
+  assert.match(night1Arrival(1).lines[0].words, /none left/);
+  assert.match(night1Closing(0).lines[0].words, /no embers left/);
+  const page = night1Page({...createLedger({seed: 29, night: 2, embers: 0}), encounters: {cinder: 'She gave you fire.'}});
+  const markup = night2DawnMarkup({page}, String);
+  assert.match(markup, /no more nights of fire/);
+  assert.match(markup, /Cinder<\/strong>: She gave you fire/);
+  const pause = arenaPauseScreen({arena: {mode: 'world-job', worldJob: w}}, {metric: () => '', action: label => label, time: () => ''});
+  assert(pause.actions.includes('START AGAIN') && pause.actions.includes('BACK TO THE YARD'));
+  assert.equal(pause.showPauseHelp, false);
+  assert.match(pause.extra, /same road choice/);
+  w.night1.route = 'wash';
+  const ways = worldMapWays({worldJob: w});
+  assert.deepEqual(ways.ways.filter(way => way.chosen).map(way => way.id), ['wash']);
+  for (const way of ways.ways) assert.equal(new Set(way.crossings.map(c => c.name)).size, way.crossings.length);
+  assert.match(waysMarkup(ways, 'The Wash camp', createKnowledge()), /WAYS TO TIN TOWN GATE/);
+  assert.match(waysMarkup(ways, '', createKnowledge()), /You chose this road/);
+  const frame = worldMapFrame({state: {arena: {worldJob: w}}, course: {worldAt: () => here}, model: worldHudModel({worldJob: w}), knowledge: createKnowledge()});
+  assert.equal(frame.target.x, road.path.at(-1).position.x, 'the map measures to the place it names rather than an intermediate marker');
+  const yard = yardHomeScreen({profile: {story: {version: 1, ledger: {version: 1, ...createLedger({seed: 29, night: 2, embers: 3})}}, wasteland: {discoveredGate: true}},
+    escapeHTML: String, featureFlags: {enabled: id => id === 'story-choices'}});
+  assert.match(yard, /Meet them for Night 2/);
+  assert.doesNotMatch(yard, /Read the first note on the mission board, then meet Cinder/);
+  const board = missionBoardMarkup({wasteland: {discoveredGate: true}}, {enabled: () => true}, String);
+  assert.match(board, /\u00b7 New pin/);
+  assert.doesNotMatch(board, /\? New pin/);
+}
+
+for (const feud of ['Watching', 'Raiding']) {
+  const w = world();
+  w.night1.ledger.feud = feud;
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'lamp'); enterNight1(w);
+  talk(w);
+  assert.equal(w.job.steps[w.job.stepIndex].id, feud === 'Raiding' ? 'company' : 'light-gate');
+  if (feud === 'Raiding') talk(w);
+  const gate = w.job.steps[w.job.stepIndex];
+  const first = stepNight1Lamp(gate, {}, {}, 0);
+  assert.equal(first.requests.filter(r => r.type === 'spawnBrandAsh').length, feud === 'Raiding' ? 2 : 0);
+  if (feud === 'Raiding') {
+    assert.equal(first.state.brandAsh.men['night-1-thrower-1'].role, 'smother');
+    const at = gate.places[0].position;
+    const held = {...first.state, lamps: {[gate.places[0].id]: true}, brandSeconds: 90, brandsUsed: 1};
+    const attack = stepNight1Lamp(gate, held, {onFoot: true, fighter: {position: at},
+      ashMen: [{id: 'night-1-thrower-1', position: at}]}, 4);
+    assert(attack.events.some(e => e.type === 'lampSmothered'), 'one Ash Man smothers the lamp even while the player holds a burning brand');
+    assert(attack.events.some(e => e.type === 'night1Lamp' && !e.held));
+  }
+}
+assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'),
+  /s\.arena\.worldJob\.night1 \? arena\.modeLabel\.toUpperCase\(\)/, 'the Night 1 corner omits the internal step number');
+assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
+
+console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay, retry, recovery, words, maps and Night 2 stock.');

@@ -110,7 +110,8 @@ export function mountTalkView(stage, send) {
   function key(event) {
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code) ?? /^([0-9])$/.exec(event.key);
-    const index = digit ? (Number(digit[1]) || 10) - 1 : -1;
+    const number = digit ? Number(digit[1]) || 10 : 0;
+    const index = number ? current.options.findIndex((option, i) => (option.number ?? i + 1) === number) : -1;
     if (event.type === 'keyup') {
       if (index >= 0 && held === index && history.hidden) {
         held = -1;
@@ -211,8 +212,8 @@ export function mountTalkView(stage, send) {
         button.append(tab);
       }
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
-      if (index < 10) button.append(create('small', 'story-option-key', String((index + 1) % 10)));
-      if (option.kind === 'ask') button.append(create('span', 'story-question-mark', '? '));
+      const number = option.number ?? index + 1;
+      if (number <= 10) button.append(create('small', 'story-option-key', String(number % 10)));
       button.append(doc.createTextNode(option.words));
       if (option.detail) button.append(create('small', 'story-option-detail', option.detail));
       if (option.disabled) {

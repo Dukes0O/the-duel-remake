@@ -881,6 +881,15 @@ The two gate throwers enter by the gate, within ten seconds of the lamp. Dark la
 a lit gate lamp asks the player to hold it until dawn. Existing cues remain night.one.grey, night.one.lamp,
 night.one.oven, gate.latch for recovery and the brand fight's cues. No new event needs a new cue.
 
+Drive 7 fixes: START AGAIN uses the road retry from the pause card. R returns a stuck car to its last road marker,
+facing the next; the Wash stays in the Wash, and the reserve crossing keeps its bridge recovery. After six seconds
+without two metres of movement, the HUD offers R. Dust feeds surviving heat only; an empty pot goes back to Cinder.
+The warning is "Easy, the pot is losing heat at this speed." when steady loss at the current speed would take a
+whole lump in under a minute. Drain rates stay as above. The warning reuses night.one.grey, recovery gate.latch,
+and gate arrivals world.ashmen.horn. At Raiding, one arrival smothers the lamp and one throws ash.
+Every talk keeps asked questions disabled in place; gated questions reserve their number so later answers keep theirs.
+The map measures to its named destination, marks the chosen road, and lists each crossing once.
+
 ### Scene 1. The yard's back gate, late afternoon
 
 Hollis's note stands as it is written. Cinder is at the back gate beside her brazier, with the pot.

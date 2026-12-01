@@ -49,7 +49,10 @@ const mallStart = ROAD_NET.road('mall-road').points[0];
 const mallLength = Math.hypot(mallStart.x - LAND.yard.x, mallStart.z - LAND.yard.z);
 const mallBeyond = {x: LAND.yard.x + (mallStart.x - LAND.yard.x) / mallLength * 150,
   z: LAND.yard.z + (mallStart.z - LAND.yard.z) / mallLength * 150, radius: 12};
-const bone = [gateBeyond, mallBeyond, ...boneRoad.slice(2)];
+// Stop on the road beside Dot, before the Boneyard wreck field.
+const dinerRoad = boneRoad.slice(0, -1);
+const dinerAlong = nearestOnLine(dinerRoad, dinerAt.x, dinerAt.z).along;
+const bone = [gateBeyond, mallBeyond, ...sliceLine(dinerRoad, 0, dinerAlong).slice(2), dinerAt];
 export const NIGHT_1_WAYS = [
   {id: 'east', name: 'The East Road and the Girder Bridge', points: [...east.points, home.position]},
   {id: 'wash', name: 'The Wash (rough)', points: wash},
@@ -163,7 +166,7 @@ export function enterNight1(worldJob, carAt) {
   if (step.id === 'tip-hearth') step.lumps = chapter.pot.lumps;
   if (step.id === 'count') step.scene = night1Arrival(chapter.ledger.stocks.embers, chapter.ledger.marks.includes('night-1-reserve'));
   if (step.id === 'light-gate') {
-    step.attacked = chapter.ledger.marks.includes('ash-saw-pot');
+    step.attacked = chapter.ledger.feud === 'Raiding';
     // These men come through the gate, rather than walking from the far wall.
     step.ashEntries = step.attacked ? [-1, 1].map(side => place('night-1-gate-ash-' + side,
       {x: town.gate.x + side * 2, z: town.gate.z + 5})) : [];
@@ -260,7 +263,7 @@ export function routeNight1(worldJob, previous, next) {
   }
   if (step.id === 'tip-hearth') record(chapter, 'delivery', [{type: 'stock', stock: 'embers', by: chapter.pot.lumps}]);
   if (step.id === 'count' && !chapter.pie) next.stepIndex = next.steps.findIndex(s => s.id === 'moss');
-  if (step.id === 'lamp' && !chapter.ledger.marks.includes('ash-saw-pot')) next.stepIndex = next.steps.findIndex(s => s.id === 'light-gate');
+  if (step.id === 'lamp' && chapter.ledger.feud !== 'Raiding') next.stepIndex = next.steps.findIndex(s => s.id === 'light-gate');
   const lampResult = next.events.find(e => e.type === 'night1Lamp');
   if (lampResult) {
     chapter.lamps = {...worldJob.job.stepState.lamps, [lamp.id]: lampResult.held};
