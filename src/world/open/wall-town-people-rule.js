@@ -58,7 +58,9 @@ export function wallTownRows(town, timing, driver, escortId = null) {
     .slice(0, TOWN_PEOPLE_LIMIT).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export function wallTownGreeting(id) {
+export function wallTownGreeting(id, {partOfDay = 'day', darkSeconds = 0} = {}) {
+  if (id === 'chain' || id === 'dunk' && !isDay(partOfDay) ||
+      id === 'bonnet-bill' && !townBandPlaying(partOfDay, darkSeconds)) return null;
   const words = WALL_TOWN_LINES[id];
   return words ? {id: 'ratchet/greet/' + id, scene: {lines: words.map(words => ({speaker: id, words})), choices: [], autoAdvance: true}} : null;
 }
@@ -88,6 +90,7 @@ export function stepWallTownVisit(previous = {}, context, dt) {
       scene: {lines: lines.map(words => ({speaker: 'chain', words})), choices: options, autoAdvance: !options.length}});
   };
   const atGate = feet && near(feet, town.spots['guard-gate']) <= 3;
+  const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3;
   const cargo = view.wallTownCargo ?? {};
   const hasCargo = Object.values(cargo).some(n => Number.isFinite(n) && n > 0) || world.open.home?.tin?.some(Boolean);
   let waitSeconds = 0, waitUntilDawn = false;
@@ -100,7 +103,7 @@ export function stepWallTownVisit(previous = {}, context, dt) {
         choices.push({id: 'ratchet/tag/' + count, effects: [{type: 'scrap', by: -2}]});
         state.tag = {hung: true}; state.admitted = true; cue('tag');
       }
-      if (selected.id === 'return' && atGate && state.tag && part === 'dusk') {
+      if (selected.id === 'return' && atChain && state.tag && part === 'dusk') {
         state.tag = null; state.admitted = false; cue('returned'); talk('returned', WALL_TOWN_LINES.returned);
       }
       if (selected.id === 'wait' && townWaitPlace(town, feet, part)) {
@@ -139,8 +142,8 @@ export function stepWallTownVisit(previous = {}, context, dt) {
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && world.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});
       talk('gate', hasCargo ? WALL_TOWN_LINES.chain : WALL_TOWN_LINES.refused, options);
-    } else if (atGate && state.tag && part === 'dusk') {
-      talk('return', WALL_TOWN_LINES.returned, [{id: 'return', words: 'Hand back the tag.'}]);
+    } else if (atChain && state.tag && part === 'dusk') {
+      talk('return', [], [{id: 'return', words: 'Hand back the tag.'}]);
     } else if (townWaitPlace(town, feet, part)) {
       state.talk = 'ratchet/wait';
       requests.push({type: 'talk', id: state.talk, speaker: 'you', scene: {lines: [],

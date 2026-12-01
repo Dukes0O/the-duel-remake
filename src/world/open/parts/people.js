@@ -256,11 +256,13 @@ export const peoplePart = {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {
+        if (townVisit && vaneRows.some(row => row.id === person.id && row.townPerson) && person.task === 'sleep') continue;
         const thread = view.checkpointsEnabled && (TALK_TABLES[person.id] ?? []).find(row =>
           row.scene.startsWith('runaway/later/') && !heard.includes(row.scene) &&
           (!row.needs || isTrue(row.needs, world)) && runawayTalkScene(row.scene, context));
         const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk, muleGreeting(world.open.home, person.id));
-        const townTalk = view.wallTown && vaneRows.find(row => row.id === person.id)?.townPerson ? wallTownGreeting(person.id) : null;
+        const townTalk = view.wallTown && vaneRows.find(row => row.id === person.id)?.townPerson ? wallTownGreeting(person.id,
+          {partOfDay, darkSeconds: townVisit.state.darkSeconds}) : null;
         const talk = townTalk ?? homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
           id => id === PARROT_TALK ? PARROT_SCENE : (view.checkpointsEnabled ? runawayTalkScene(id, context) : null) ?? haulerTalkScene(id, context) ?? lightsTalkScene(id, context) ?? TOWN_SCENES[id], heard));
         if (!talk) continue;

@@ -18,7 +18,7 @@ import {RATS_NEST_LAYOUT, ratsNestGround, buildRatsNest} from '../src/world/open
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
 import {pipeMouths} from '../src/world/open/pipe-rule.js';
 import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS} from '../src/world/open/content/wall-town-people.js';
-import {wallTownSchedule, wallTownRows, townBandPlaying, stepWallTownVisit, WALL_TOWN_CUES} from '../src/world/open/wall-town-people-rule.js';
+import {wallTownSchedule, wallTownRows, wallTownGreeting, townBandPlaying, stepWallTownVisit, WALL_TOWN_CUES} from '../src/world/open/wall-town-people-rule.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -185,6 +185,9 @@ try {
     assert.equal(townBandPlaying('dusk'), true);
     assert.equal(townBandPlaying('dark', 359), true);
     assert.equal(townBandPlaying('dark', 360), false);
+    assert.equal(wallTownGreeting('bonnet-bill', {partOfDay: 'day'}), null, 'Bill only gives the playing greeting while playing');
+    assert.ok(wallTownGreeting('bonnet-bill', {partOfDay: 'dusk'}));
+    assert.equal(wallTownGreeting('dunk', {partOfDay: 'dark'}), null, 'Dunk does not claim to be awake while asleep');
     for (const id of ['ratchet-stores-guard', 'ratchet-lamp-guard']) {
       const pose = darkSeconds => wallTownSchedule(town, {partOfDay: 'dark', darkSeconds}).find(row => row.id === id);
       assert.deepEqual(pose(0).target, pose(5 * DISTRICT_SECONDS).target, 'five-district round repeats');

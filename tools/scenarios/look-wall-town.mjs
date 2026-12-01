@@ -2,6 +2,7 @@
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
+import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
 export const PICTURES = [
@@ -42,7 +43,7 @@ export async function run(context) {
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
   const report = {card: 'WALL-TOWN-PEOPLE', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
-    const camera = await context.evaluate(source(picture => {
+    const camera = await context.evaluate(source((picture, townIds) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
       const state = app.duel.state, job = state.arena.worldJob;
       job.open.daySeconds = picture.part === 'dusk' ? 1000 : 300;
@@ -53,11 +54,11 @@ export async function run(context) {
       app.advance(.05);
       const point = p => [town.origin.x + p[0], p[1], town.origin.z + p[2]];
       app.inspectionCamera = {position: point(picture.from), target: point(picture.to)};
-      const people = job.open.parts.people.cast.filter(row => row.id !== 'cinder' && Math.hypot(row.position.x - town.origin.x, row.position.z - town.origin.z) < 220);
+      const people = job.open.parts.people.cast.filter(row => townIds.includes(row.id));
       if (!people.length) throw Error('Ratchet has no live people');
       if (people.length > 12) throw Error('Ratchet exceeds its people budget');
       return {...app.inspectionCamera, part: job.open.partOfDay, people: people.map(row => row.id)};
-    }, picture));
+    }, picture, WALL_TOWN_PEOPLE.map(row => row.id)));
     await new Promise(resolve => setTimeout(resolve, 2500));
     const file = await context.screenshot(picture.name);
     report.pictures.push({name: picture.name, file, camera});
