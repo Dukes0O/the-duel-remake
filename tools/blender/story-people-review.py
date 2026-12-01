@@ -13,6 +13,7 @@ parser.add_argument('views', nargs='*')
 parser.add_argument('--out', type=Path)
 parser.add_argument('--root', type=Path, default=Path.cwd())
 parser.add_argument('--open-figures', action='store_true')
+parser.add_argument('--body-fix', action='store_true')
 parser.add_argument('--paths-only', action='store_true')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
 if not (args.out or args.folder):
@@ -23,6 +24,8 @@ if not folder.is_relative_to(root/'.evidence'):
     parser.error('Review images belong under .evidence/.')
 if args.open_figures:
     NAMES = ('odessa','moss','tin-cook','tin-porter','tin-child')
+if args.body_fix:
+    NAMES = tuple(json.loads((folder/'measurements.json').read_text()))
 if set(args.views)-set(NAMES):
     parser.error('Unknown review view.')
 if args.paths_only:
@@ -115,7 +118,7 @@ def payload(name):
         collection.objects.link(obj)
     return collection
 
-objects = {name:payload(name) for name in (NAMES if args.open_figures else ['gate','current','gate-walkers','speaking','leads','actions','at-rest','camp'])}
+objects = {name:payload(name) for name in (NAMES if args.open_figures or args.body_fix else ['gate','current','gate-walkers','speaking','leads','actions','at-rest','camp'])}
 
 def shot(name, show, eye, target, fov):
     if args.views and name not in args.views:
@@ -127,6 +130,22 @@ def shot(name, show, eye, target, fov):
     camera.data.lens = camera.data.sensor_height / (2 * math.tan(math.radians(fov / 2)))
     scene.render.filepath = str(folder / (name + '.jpg'))
     bpy.ops.render.render(write_still=True)
+
+if args.body_fix:
+    scene.render.resolution_x = 900
+    scene.render.resolution_y = 480
+    scene.cycles.samples = 8
+    for name, collection in objects.items():
+        originals = list(collection.objects)
+        for column, yaw in enumerate((0, math.pi/2, math.pi)):
+            for original in originals:
+                obj = original if column == 0 else original.copy()
+                if column:
+                    collection.objects.link(obj)
+                obj.rotation_euler.z = yaw
+                obj.location.x = (column-1)*1.25
+        shot(name, [name], (0,-5.8,1.0), (0,0,1.0), 24)
+    sys.exit()
 
 if args.open_figures:
     scene.render.resolution_x = 1360

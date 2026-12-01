@@ -181,6 +181,8 @@ def make_person(index, ident, source, style):
         # One continuous wrap, with the seam behind. Neither cheek can ever
         # receive the side photograph's second copy of the person's face.
         skirt = kind=='skirt'
+        apron = kind=='body' and style in ('leather','blue')
+        drape = kind=='body' and style=='poncho'
         angles = np.linspace(0,math.tau,width)[None,:] if skirt else np.linspace(-math.pi,math.pi,width)[None,:]
         py = np.linspace(top,bottom,tex_height)[:,None]
         lo = np.interp(py,ys,lows)
@@ -192,8 +194,12 @@ def make_person(index, ident, source, style):
             # The mirrored rear panel's centreline is 1.8 virtual pixels left.
             back_cx = 93.4
         nearer = smoothstep(.5+np.cos(angles)*1.65)[...,None]
-        data = (sample(front,cx+dx,py,ident=='dace')*nearer +
-                sample(back,back_cx-dx,py,ident=='dace')*(1-nearer))
+        photo_y = py
+        if apron:
+            rear = smoothstep((-.05-np.cos(angles))/.75)
+            photo_y = py*(1-rear)+np.minimum(py,119)*rear
+        data = (sample(front,cx+dx,photo_y,ident=='dace')*nearer +
+                sample(back,back_cx-dx,photo_y,ident=='dace')*(1-nearer))
         if ident in ('rell','walker-kid-a') and kind!='head':
             # Travel colours belong to clothing, clear of hands and boots.
             dye = np.array((1.16,.71,.49) if ident=='rell' else (1.26,.99,.61))
@@ -220,6 +226,7 @@ def make_person(index, ident, source, style):
             middle,rad = (low+high)/2, (high-low)/2
             stride = segments+1 if skirt else segments
             for j in range(stride):
+                h = (sole-y)*metres
                 if skirt:
                     opening = .13*float(smoothstep((y-137)/65))
                     a = opening+(math.tau-2*opening)*j/segments
@@ -229,6 +236,19 @@ def make_person(index, ident, source, style):
                 x = middle + rad*sin
                 depth, shift = shape(y,rad)
                 z = depth*cos + shift
+                if kind=='body' and (apron or drape):
+                    # The photograph shows a hanging garment, not a capped
+                    # solid block. Gather its lower cloth in shallow folds.
+                    fall = float(smoothstep((y-105)/45))
+                    fold = math.sin(7*a+.35)+.4*math.sin(11*a-.5)
+                    z += fall*1.5*fold*cos
+                    x += fall*.5*fold*sin
+                    if apron and y>119:
+                        # An apron has no floor or rear skirt. Turn the rear
+                        # rings up to the waist; leave its front below the knee.
+                        rear = float(smoothstep((-.05-cos)/.75))
+                        h = (sole-(y*(1-rear)+119*rear))*metres
+                    h += fall*.009*(math.sin(5*a+.4)+.4*math.sin(9*a))
                 if kind=='head':
                     # Brow, bridge, nose and chin rise out of the same face.
                     nose = math.exp(-((y-(crown+(chin-crown)*.61))/((chin-crown)*.115))**2)
@@ -263,7 +283,8 @@ def make_person(index, ident, source, style):
                 faces.append((a,a+stride,b+stride,b))
                 face_uv.append((uv(j/segments,ys[k]),uv(j/segments,ys[k+1]),
                       uv((j+1)/segments,ys[k+1]),uv((j+1)/segments,ys[k])))
-        for k,rev in ([] if skirt else [(0,False),(len(rows)-1,True)]):
+        caps = [] if skirt else [(0,False)] if kind=='body' else [(0,False),(len(rows)-1,True)]
+        for k,rev in caps:
             loop=[start+k*segments+j for j in range(segments)]
             if rev: loop.reverse()
             faces.append(loop)

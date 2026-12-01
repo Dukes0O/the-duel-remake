@@ -57,6 +57,10 @@ function jpegDimensions(bytes, start, length) {
 }
 
 const generators = [
+  {script:'tools/blender/story-bodies.py',args:[],recipeOnly:true,glb:[
+    'public/assets/models/wasteland/story/cinder.glb',
+    'public/assets/models/wasteland/story/jax.glb',
+    'public/assets/models/wasteland/story/folk.glb']},
   {script:'tools/blender/open-figures.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/open-figures.glb']},
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},

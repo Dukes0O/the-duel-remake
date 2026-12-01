@@ -424,3 +424,67 @@ for (const i of [0,1,2]) {
 }
 workers.dispose();
 console.log('Open Scablands figures: ten photographed rigs, work poses, grounded tools and a shared carried windscreen passed.');
+
+// STORY-PEOPLE-BODY-FIX: inspect the actual deformed body, not just its head
+// anchor. The old detached head still had a correctly placed anchor.
+for (const night1 of [false,true]) {
+  const ids = night1 ? ['clinker'] : Object.keys(STORY_FIGURES);
+  const cast = createStoryPeople(ids.map(id=>({id,position:{x:0,y:0,z:0}})));
+  const bodyJob = {night1,storyPeople:cast};
+  const original = JSON.stringify(bodyJob);
+  const freeze = value => {
+    if (value && typeof value === 'object') {
+      Object.values(value).forEach(freeze);
+      Object.freeze(value);
+    }
+  };
+  freeze(bodyJob);
+  const bodies = createStoryPeopleView(loadRealAsset);
+  bodies.update(bodyJob,{x:0,z:4},0);
+  await bodies.group.userData.ready;
+  assert.ifError(bodies.group.userData.loadError);
+  for (const seconds of [1/60,1.3,3.7]) {
+    bodies.update(bodyJob,{x:0,z:4},seconds);
+    for (const id of ids) {
+      const actor = bodies.group.getObjectByName('story-person-'+id);
+      actor.updateMatrixWorld(true);
+      const primary = [], draws = new Set(), regions = {head:[],neck:[],footL:[],footR:[]};
+      let triangles = 0;
+      actor.traverseVisible(mesh => {
+        if (!mesh.isMesh) return;
+        triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3;
+        assert.ok(!/-far/.test(mesh.name),id+' does not draw a second level of detail');
+        const draw = mesh.geometry.uuid+':'+[].concat(mesh.material).map(m=>m.uuid).join(',');
+        assert.ok(!draws.has(draw),id+' draws each mesh/material once');
+        draws.add(draw);
+        if (!mesh.isSkinnedMesh || !/(?:-near|^skin-)/.test(mesh.name)) return;
+        primary.push(mesh);
+        const {position,skinIndex,skinWeight} = mesh.geometry.attributes;
+        for (let i=0;i<position.count;i++) {
+          let slot=0;
+          for (let n=1;n<4;n++) if (skinWeight.getComponent(i,n)>skinWeight.getComponent(i,slot)) slot=n;
+          const name=mesh.skeleton.bones[skinIndex.getComponent(i,slot)].name.replace(/_\d+$/,'').replace(/\./g,'');
+          if (regions[name]) regions[name].push(mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
+        }
+      });
+      assert.ok(triangles <= 8000,id+' keeps its complete dressed figure within 8,000 triangles');
+      assert.equal(primary.length,night1?4:1,id+' has exactly one body (one draw per exported material)');
+      for (const side of ['L','R']) {
+        assert.ok(regions['foot'+side].length,id+' has a weighted boot '+side);
+        const sole=Math.min(...regions['foot'+side].map(p=>p.y));
+        assert.ok(sole >= -.01 && sole <= .02,id+' plants both boots; '+side+' is '+sole+' m above ground');
+      }
+      if (regions.neck.length) {
+        const chin=Math.min(...regions.head.map(p=>p.y));
+        const collar=Math.max(...regions.neck.map(p=>p.y));
+        assert.ok(chin-collar <= .01,id+' has no visible air gap between head and neck: '+(chin-collar)+' m');
+      } else {
+        // Clinker's continuous carved head/neck use head and chest weights.
+        assert.ok(night1 && id==='clinker','Only the continuous Night 1 hull omits a separate neck group');
+      }
+    }
+  }
+  assert.equal(JSON.stringify(bodyJob),original,'Drawing the repaired cast does not write race state');
+  bodies.dispose();
+}
+console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');

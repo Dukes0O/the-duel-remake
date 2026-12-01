@@ -78,6 +78,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       failures.push(`${name}: raw audio source belongs outside public; keep its recipe`);
     const roundSheet = extension === '.jpg' && (
       name === 'docs/board/looks/story-plates/night-2.jpg' ||
+      name === 'docs/board/looks/story-people/body-fix-round-1.jpg' ||
       name === 'docs/board/looks/wildlife/north-woods-round-1.jpg' ||
       name === 'docs/board/looks/wildlife/north-woods-round-3.jpg' ||
       /^docs\/board\/looks\/wildlife\/west-australia-round-[1-3][ab]?\.jpg$/.test(name) ||

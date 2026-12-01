@@ -242,7 +242,8 @@ test('Git ignores raw evidence and retained review sizes are reported against ad
   const names = new Set(tracked.stdout.split('\0').filter(Boolean).map(path => path.replaceAll('\\', '/')));
   for (const name of names) {
     const earnedCar = /^docs\/board\/looks\/earned-cars\/car-([1-3])-round-[1-3]\.jpg$/.exec(name);
-    if (!/^docs\/board\/looks\/[^/]+\/round-\d+\.jpg$/.test(name) && !earnedCar) continue;
+    if (!/^docs\/board\/looks\/[^/]+\/round-\d+\.jpg$/.test(name) && !earnedCar &&
+        name !== 'docs/board/looks/story-people/body-fix-round-1.jpg') continue;
     check(statSync(join(root, name)).size <= 500_000, `${name} must be at most 500 KB`);
     const reviewNote = earnedCar ? `docs/board/looks/earned-cars/car-${earnedCar[1]}-review.md` : name.replace(/\.jpg$/, '-review.md');
     check(names.has(reviewNote), `${name} needs its matching review note: ${reviewNote}`);

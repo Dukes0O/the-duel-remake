@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createStoryPeopleView} from '../../src/world/story-people-view.js';
-import {createStoryPeople, walkerGroupAt, setStoryPersonAction} from '../../src/world/jobs/story-people.js';
+import {STORY_FIGURES, createStoryPeople, walkerGroupAt, setStoryPersonAction} from '../../src/world/jobs/story-people.js';
 import {createOnFootFigures} from '../../src/onfoot-figures.js';
 import {createHandcartView} from '../../src/world/handcart-view.js';
 import {createLoosePot} from '../../src/world/ember-pot.js';
@@ -91,6 +91,47 @@ function bake(group) {
 }
 
 // Bake the exact in-game skinned vertices, tools and seats in each review cell.
+if (process.argv.includes('--body-fix')) {
+  const measurements = {};
+  for (const id of [...Object.keys(STORY_FIGURES),'clinker-night-1','dot']) {
+    const view = createStoryPeopleView(loadAsset);
+    const profile = id === 'clinker-night-1' ? 'clinker' : id === 'dot' ? 'walker-2' : id;
+    const job = {night1:id==='clinker-night-1',
+      storyPeople:createStoryPeople([{id,figure:profile,position:{x:0,y:0,z:0}}])};
+    const observer = {x:0,z:4};
+    view.update(job, observer, 0);
+    await view.group.userData.ready;
+    if (view.group.userData.loadError) throw Error(view.group.userData.loadError);
+    view.update(job, observer, 1 / 60);
+    const actor = view.group.children.find(node => node.name.startsWith('story-person-'));
+    actor.updateMatrixWorld(true);
+    const meshes = [], bones = {}, regions = {};
+    actor.traverseVisible(node => {
+      if (node.isBone) bones[node.name] = node.getWorldPosition(new THREE.Vector3()).toArray();
+      if (!node.isMesh) return;
+      const box = new THREE.Box3().setFromObject(node,true);
+      meshes.push({name:node.name, vertices:node.geometry.attributes.position.count,
+        triangles:(node.geometry.index?.count ?? node.geometry.attributes.position.count)/3,
+        min:box.min.toArray(),max:box.max.toArray()});
+      if (!node.isSkinnedMesh) return;
+      const {skinIndex,skinWeight,position} = node.geometry.attributes;
+      for (let i=0;i<position.count;i++) {
+        let slot = 0;
+        for (let n=1;n<4;n++) if (skinWeight.getComponent(i,n)>skinWeight.getComponent(i,slot)) slot=n;
+        const name = node.skeleton.bones[skinIndex.getComponent(i,slot)].name.replace(/_\d+$/, '').replace(/\./g,'');
+        if (!['head','neck','footL','footR'].includes(name)) continue;
+        const point = node.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(node.matrixWorld);
+        (regions[name] ??= new THREE.Box3()).expandByPoint(point);
+      }
+    });
+    measurements[id] = {meshes,bones,regions:Object.fromEntries(Object.entries(regions).map(([name,box])=>
+      [name,{min:box.min.toArray(),max:box.max.toArray()}]))};
+    await fs.writeFile(path.join(out,id+'.json'),JSON.stringify(bake(actor)));
+    view.dispose();
+  }
+  await fs.writeFile(path.join(out,'measurements.json'),JSON.stringify(measurements,null,2));
+  process.exit(0);
+}
 if (process.argv.includes('--open-figures')) {
   const town = ['cook','haul-sack','sit','sleep'];
   const rows = {odessa:['weld','inspect','carry'], moss:['scrub','carry-bucket','sit'],
