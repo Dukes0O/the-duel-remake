@@ -662,6 +662,11 @@ assert(chaseDrive.view.daceTrack?.visible, 'Dace is seen before leaving the stor
 const firstDace = {...chaseDrive.view.daceTrack.position};
 assert.match(worldHudModel({worldJob: chaseDrive.world, onFoot: true}).line, /Catch Dace.*west alleys/);
 assert.equal(chaseDrive.view.holstered, true);
+assert.notDeepEqual(chaseDrive.view.routes[0].point, chaseDrive.view.routes[1].point,
+  'Inside town, the alley route and the route through the gate offer different ways');
+const chaseHud = worldHudModel({worldJob: chaseDrive.world, onFoot: true});
+assert.equal(chaseHud.target.x, chaseDrive.view.routes[0].point.x);
+assert.equal(chaseHud.target.z, chaseDrive.view.routes[0].point.z);
 const map = worldMapFrame({state: chaseDrive.duel.state, course: chaseDrive.duel.course});
 assert.equal(map.actors.find(actor => actor.id === 'dace')?.kind, 'dace');
 let seen = 0, hidden = 0;

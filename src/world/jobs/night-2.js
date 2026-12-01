@@ -565,7 +565,7 @@ export function night2Action(worldJob, point, onFoot, car) {
     const onward = {point: next, metres: dist(point, next) + (next === cut ? dist(cut, end) : 0)};
     const follow = direct ? {point: lastDace, metres: dist(point, lastDace)}
       : beyondWest ? onward : direction(chapter, point, sites.westGap, tail);
-    const round = direct ? follow : outside ? onward : direction(chapter, point, sites.gateOutside,
+    const round = direct && outside ? follow : outside ? onward : direction(chapter, point, sites.gateOutside,
       [at(sites.westCut), ...(lastDace ? [lastDace] : [at(sites.campWalk)])]);
     chapter.routes = [follow && {name: 'Through the alleys', ...follow},
       round && {name: 'Round by the gate', ...round}].filter(Boolean);
