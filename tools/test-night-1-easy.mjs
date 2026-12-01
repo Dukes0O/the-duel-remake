@@ -7,19 +7,36 @@ import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
 function run(route, seed, steadyKmh = null) {
+  const bridgeChoice = ['break-out', 'tip-half'].includes(route);
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
-  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: 'easy', job: night1Job(seed)}));
+  const definition = night1Job(seed);
+  const crossing = definition.steps.find(step => step.id === 'cross-bridge');
+  if (bridgeChoice) {
+    const escape = definition.steps.find(step => step.id === 'escape-bridge'), bank = escape.barriers[0].position;
+    const heading = Math.atan2(escape.bridgeAsh.tx, escape.bridgeAsh.tz);
+    // Play Clinker's existing introduction before the surround so both choices
+    // inherit the real encounter's feud, with the same full pot and parked car.
+    const greeting = definition.steps.find(step => step.id === 'bridge');
+    definition.steps = [{...greeting, then: 'surround', carStart: {x: bank.x - Math.sin(heading) * 8,
+      z: bank.z - Math.cos(heading) * 8, heading}}, ...definition.steps.filter(step => step !== greeting)];
+  }
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: 'easy', job: definition}));
   let carried = null, elapsed = 0, lastDrive, watch, reverse = 0, grace = 0, side = 1;
+  let nextFlame = 0, brokeOut = false;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
-    if (!step || step.id === 'walk-hearth') return {ok: carried !== false && w.night1.pot.lumps > 0, lumps: w.night1.pot.lumps, elapsed,
+    const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
+    const exit = crossing.path.at(-1).position, plan = crossing.bridgeAsh;
+    const pastExit = here && (here.x - exit.x) * plan.tx + (here.z - exit.z) * plan.tz >= -14;
+    if (!step || step.id === 'walk-hearth' || bridgeChoice && step.id === 'east-home' && pastExit) return {ok: carried !== false && w.night1.pot.lumps > 0 && (route !== 'break-out' || brokeOut), lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed,
       ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
     if (step.id === 'return-yard' || step.id === 'walk-bridge-home') return {ok: false, step: step.id, lumps: w.night1.pot.lumps, elapsed, lastDrive};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
       if (screen?.phase === 'options') {
-        const answer = step.id === 'gate' ? route : step.id === 'dot' ? 'pass-dot' : 'tip-half';
+        const answer = step.id === 'gate' ? route === 'break-out' ? 'east' : route
+          : step.id === 'dot' ? 'pass-dot' : route === 'break-out' ? 'break-out' : 'tip-half';
         const options = [...(step.scene.questions ?? []), ...(step.scene.choices ?? [])];
         w.talkAction = {type: 'select', index: options.findIndex(c => c.id === answer)};
       } else w.talkAction = {type: 'advance'};
@@ -39,6 +56,13 @@ function run(route, seed, steadyKmh = null) {
       const atLast = index >= step.path.length - 1 && step.stopAtDestination;
       if (atLast && gap < 60) kmh = Math.min(kmh, Math.max(8, (gap - 6) * 1.5));
       const stopping = atLast && gap < 10;
+      if (step.escape) {
+        brokeOut = true;
+        const fence = step.barriers.some(bank => !job.stepState.burntBarricades?.includes(bank.id) &&
+          Math.hypot(bank.position.x - at.x, bank.position.z - at.z) < 9);
+        if (fence && elapsed >= nextFlame && duel.fireWeapon('flamethrower'))
+          nextFlame = elapsed + 4 + child.seeLateSec;
+      }
       const turn = wrap(Math.atan2(target.x - at.x, target.z - at.z) - at.heading - (state.headingError || 0));
       if (Math.abs(turn) > .65) kmh = Math.min(kmh, 22);
       if (reverse > 0) reverse -= DT;
@@ -59,13 +83,15 @@ function run(route, seed, steadyKmh = null) {
   }
   const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), elapsed};
 }
-for (const route of ['east', 'wash', 'boneyard']) {
+for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_ROUTE.split(',') : ['east', 'wash', 'boneyard', 'break-out', 'tip-half'])) {
   const results = Array.from({length:seedCount}, (_, i) => run(route, i + 1));
   const wins = results.filter(r => r.ok).length;
-  console.log(JSON.stringify({route,wins,total:seedCount,results}));
+  console.log(JSON.stringify({route,wins,total:seedCount,averageLumps: results.reduce((sum, result) => sum + result.lumps, 0) / seedCount,
+    feuds: [...new Set(results.map(result => result.feud))], results}));
+  if (['break-out', 'tip-half'].includes(route)) assert(results.every(result => result.feud === 'Raiding'), 'both bridge answers keep the feud from Clinker seeing the pot');
   assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
 }
-for (const kmh of [52, 55, 58]) {
+for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   const result = run('wash', 1, kmh);
   console.log(JSON.stringify({steadyWashKmh: kmh, ...result}));
   assert(result.ok && result.lumps >= 3 && result.lumps <= 4, 'a steady Wash drive brings three or four lumps home');

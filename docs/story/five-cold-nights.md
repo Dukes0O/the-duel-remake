@@ -903,8 +903,15 @@ without two metres of movement, the HUD offers R. Dust feeds surviving heat only
 The warning is "Easy, the pot is losing heat at this speed." when steady loss at the current speed would take a
 whole lump in under a minute. Drain rates stay as above. The warning reuses night.one.grey, recovery gate.latch,
 and gate arrivals night.whistle. At Raiding, one arrival smothers the lamp and one throws ash.
-Every talk keeps asked questions disabled in place; gated questions reserve their number so later answers keep theirs.
+Every talk keeps asked questions disabled in place. Visible questions and answers use consecutive numbers; when a
+follow-up question opens, the answers move down one key rather than leaving a gap before it opens.
 The map measures to its named destination, marks the chosen road, and lists each crossing once.
+
+Drive 8 fixes: burned bridge banks stay gone through the surround. Break-out sacks take 25 heat on Easy and 35 on
+other levels; the ordinary crossing still takes 50. The bridge's loan flamer can start a new burst after four seconds,
+including its three seconds of flame. Clinker's opening stops and levels the car at the road entrance. Dot's oven
+stands five metres out from her doorstep on the road side, with a clear way around the diner. Talk cameras begin
+close to their speaker, and Night 2's route lines sit below the aiming point, above the foot equipment panel.
 
 ### Scene 1. The yard's back gate, late afternoon
 

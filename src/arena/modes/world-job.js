@@ -1,5 +1,5 @@
 import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
-import {night1Recovery} from '../../world/jobs/night-1-rule.js';
+import {night1Recovery, NIGHT_1_BREAKOUT} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
@@ -603,6 +603,13 @@ export function prepareWorldJobControls(duel) {
   const worldJob=duel.state.arena?.mode==='world-job'?duel.state.arena.worldJob:null;
   if(!worldJob)return false;
   const step=worldJob.job.steps[worldJob.job.stepIndex];
+  if (worldJob.night1 && step?.bridge && duel.state.combat?.cooldowns) {
+    const burst = duel.state.combat.flameBursts?.find(burst => burst.ownerId === 'player');
+    // The native burst lasts three seconds. Preserve a second of cooling after it.
+    const remaining = burst ? Math.max(0, 3 - burst.age) : 0;
+    const cooldowns = duel.state.combat.cooldowns;
+    cooldowns.flamethrower = Math.min(cooldowns.flamethrower ?? 0, remaining + NIGHT_1_BREAKOUT.flameCooldown - 3);
+  }
   // Conversation choices and other external job transitions can enter a fight between simulation ticks.
   if (step?.kind === 'rider-fight' && worldJob.riderReserve) startRoadFight(duel,worldJob);
   const input=duel.state.input??{};
@@ -1812,6 +1819,13 @@ function enterNight2(duel, worldJob) {
 }
 
 function enterWorldNight1(duel, worldJob) {
+  const step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (step?.id === 'bridge') {
+    const crossing = worldJob.job.steps.find(step => step.id === 'cross-bridge');
+    placeNight1Car(duel, night1Recovery(crossing, {}));
+  } else if (step?.kind === 'talk') {
+    Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, yawVelocity: 0});
+  }
   enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
   if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
 }
@@ -1843,7 +1857,7 @@ export function retryWorldNight1(duel) {
 function placeNight1Car(duel, place, armour) {
   placeThreadCar(duel, place, armour);
   Object.assign(duel.state, {airborne: false, yawVelocity: 0, _jumpY: null, _jumpOrigin: null,
-    scablandsHitKmh: 0, scablandsLongFall: false, impactTimer: 0, tumble: null});
+    scablandsHitKmh: 0, scablandsLongFall: false, impactTimer: 0, tumble: null, terrainPitch: null, terrainRoll: null});
 }
 
 export function recoverNight1Bridge(duel) {
@@ -2215,7 +2229,8 @@ export function stepWorldJob(duel, dt) {
     worldJob.brazierKey = brazierKey;
     const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     grid.setBraziers(currentStep?.ember ? brazierSpotsFor(currentStep) : []);
-    grid.setBarricades(currentStep?.ember || currentStep?.gasLoad ? currentStep.barriers ?? [] : []);
+    grid.setBarricades(currentStep?.ember || currentStep?.gasLoad ? (currentStep.barriers ?? [])
+      .filter(barrier => !worldJob.job.stepState.burntBarricades?.includes(barrier.id)) : []);
   }
   const trainBefore=worldJob.actors.find(actor=>actor.train)?.position;
   const previousRoofStage=worldJob.job.stepState.stage==='roof';

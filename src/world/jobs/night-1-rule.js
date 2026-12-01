@@ -2,12 +2,14 @@
 import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './ember-rule.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
+import {burnBarricades} from './barricade.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
 export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [], joltCount: 0});
 // The larger land takes longer than the old delivery. Six lumps have half an hour
 // of quiet heat; rough ground still costs more, and knocks keep their full cost.
 export const NIGHT_1_POT_RULE = Object.freeze({...EMBER_RULE, coldPerSecond: 100 / 1800, roughPerMetre: .0003});
+export const NIGHT_1_BREAKOUT = Object.freeze({easyAsh: 25, ash: 35, flameCooldown: 4});
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
@@ -55,6 +57,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const here = view.carPosition ?? view.player?.position;
   let pot = state.pot ?? step.pot ?? freshNight1Pot();
   const onBridge = onNight1Bridge(step, here);
+  const burning = burnBarricades(step.barriers, state, view.thingsHit ?? []);
   const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
   const coolingFast = !step.reserveTrip && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
@@ -62,9 +65,10 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0 ? 50 : 0}, dt);
+    difficulty: view.difficulty, severeHit: view.severeHit, ashLoss: ash.loss > 0
+      ? step.escape ? view.difficulty === 'easy' ? NIGHT_1_BREAKOUT.easyAsh : NIGHT_1_BREAKOUT.ash : 50 : 0}, dt);
   pot = cooled.pot;
-  const events = [...cooled.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
+  const events = [...cooled.events, ...burning.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
   if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
     text: 'Easy, the pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
@@ -102,7 +106,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   else if (surrounded && !step.escape) destination = 'surround';
   const complete = Boolean(destination) || index >= points.length && (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
-  return {state: {...state, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
+  return {state: {...state, burntBarricades: burning.burntBarricades, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
     stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, offBridge: step.bridge && !onBridge, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,
     requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};

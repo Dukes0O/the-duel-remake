@@ -42,7 +42,7 @@ act(advance);
 assert.deepEqual(screen().thoughts, scene.thoughts);
 act(advance);
 assert.deepEqual(screen().options.map(opt => opt.words), ['Which road?', give.words]);
-assert.deepEqual(screen().options[1], {kind: 'say', number: 3, words: give.words, plain: {stock: 'embers', before: 4, after: 3}, thought: give.thought});
+assert.deepEqual(screen().options[1], {kind: 'say', number: 2, words: give.words, plain: {stock: 'embers', before: 4, after: 3}, thought: give.thought});
 assert.deepEqual(screen().stocks, {embers: 4});
 assert.doesNotMatch(JSON.stringify(screen()), /apprentice|secret|dace-might-steal|gift-on-the-road|knows-the-ford|feud/);
 assert.equal(act(select(2)), undefined);
@@ -52,7 +52,7 @@ assert.deepEqual(screen().stocks, {embers: 4});
 act(advance);
 assert.deepEqual(screen().options.map(opt => opt.words), ['Which road?', 'Where do you camp?', give.words]);
 assert.equal(screen().options[0].disabled, 'You have already asked this.');
-assert.deepEqual(screen().options.map(opt => opt.number), [1, 2, 3], 'unlocking a question keeps the final answer on key 3');
+assert.deepEqual(screen().options.map(opt => opt.number), [1, 2, 3], 'unlocking a question keeps every visible number consecutive');
 assert.equal(act(select(0)), undefined, 'an asked question cannot be selected again');
 assert(talkScreen(scene, run, ['apprentice']).options.some(opt => opt.words === 'Send the apprentice.'));
 assert.deepEqual(act(select(2)), {id: give.id, effects: give.effects, asked: ['road'], questionEffects: askEffects});
@@ -166,6 +166,12 @@ replacement.visible = true;
 assert.equal(findSpeaker('rell', 260), replacement.children[0]);
 const shot = talkCameraPose({x: 0, y: 0, z: 0}, {x: 0, y: 1.6, z: 4}, true);
 assert(shot.position.z < 0 && shot.position.x > 0 && shot.target.z === 4);
+for (const onFoot of [true, false]) {
+  const head = {x: 100, y: 2, z: 100};
+  const close = talkCameraPose({x: 0, y: 0, z: 0}, head, onFoot);
+  assert(Math.hypot(close.position.x - head.x, close.position.z - head.z) < 6.5,
+    'a distant listener still gets a close view of the speaker');
+}
 for (const cue of ['story.talk.line', 'story.thought', 'story.talk.choose']) {
   assert.equal(SOUND_BANK[cue].flag, 'story-choices');
   assert(SOUND_BANK[cue].layers.length > 0);

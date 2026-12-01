@@ -95,8 +95,26 @@ export async function run(context) {
         window.__qaApp.onFrame?.(window.__qaApp.duel.state);
         window.__render.renderFrame();
       });
+      await context.screenshot(quality + '-' + name);
     }
+    for (const id of ['note', 'gate', 'dot']) await shot(id + '-close', specimen(id), null);
+    await shot('dot-oven-road-side', specimen('dot-oven'),
+      {...oven, z: oven.z - 5, heading: 0});
+    const routes = specimen('dot-oven');
+    routes.night2 = {routes: [{name: 'Through the alleys', point: {...oven, x: oven.x + 7}, metres: 7},
+      {name: 'Round by the gate', point: {...oven, z: oven.z + 15}, metres: 15}], holstered: true, props: {}};
+    await shot('night-2-route-lines', routes, {...oven, z: oven.z - 5, heading: 0});
+    const routeBounds = await call(context, () => {
+      const rows = [...document.querySelectorAll('.combat-foot-town')].map(node => {
+        const rect = node.getBoundingClientRect(); return {top: rect.top, bottom: rect.bottom, visible: node.checkVisibility(), text: node.textContent};
+      });
+      return {rows, height: innerHeight};
+    });
+    if (routeBounds.rows.some(row => !row.visible || row.top < routeBounds.height / 2 || row.bottom > routeBounds.height - 150) ||
+        routeBounds.rows[0].bottom >= routeBounds.rows[1].top) throw Error('Night 2 route lines overlap or sit at the foot of the screen');
+    snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
+    await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
     await shot('clinker-surround', specimen('surround', car), null);
     const ledger = structuredClone(specimen('dot-oven').night1.ledger);
     ledger.stocks.embers = 3; ledger.marks = ['held-town-gate', 'dot-oven-lit'];

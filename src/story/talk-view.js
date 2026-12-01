@@ -31,8 +31,10 @@ export function talkCameraPose(player, head, onFoot) {
   const distance = Math.hypot(dx, dz);
   const ux = distance ? dx / distance : 0, uz = distance ? dz / distance : 1;
   const back = onFoot ? 1.65 : 4.8, side = onFoot ? .85 : 1.9;
-  return {position: {x: player.x - ux * back + uz * side, y: player.y + (onFoot ? 1.85 : 2.55),
-    z: player.z - uz * back - ux * side}, target: {x: head.x, y: head.y - .18, z: head.z}};
+  // A distant parked car must not turn its speaker into a speck.
+  const reach = Math.min(distance + back, onFoot ? 5.65 : 6);
+  return {position: {x: head.x - ux * reach + uz * side, y: head.y + (onFoot ? .25 : .95),
+    z: head.z - uz * reach - ux * side}, target: {x: head.x, y: head.y - .18, z: head.z}};
 }
 
 // Keep the bubble on-screen while the tail still points to the head. At the
