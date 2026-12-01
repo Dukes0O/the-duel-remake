@@ -23,6 +23,13 @@ road". Behind `story-choices` (rule 23), in the open Scablands world job.
 4. **The voice line:** find which cue played when the crossbow fired in Tin Town and why; a weapon fires only its own
    sound, and voice lines play only for their own events.
 
+5. **Risk on every road**, as the design now says (`docs/story/five-cold-nights.md` section 13, "Risk on every road",
+   Kyle, 1 December): the East Road's two riders who follow from the bridge when the Ash Men are Raiding; the Wash's
+   soft sand that bogs a car driven too hard, and the Ash scout on the rim who sees a fast car's dust; the Boneyard
+   road's two scavengers on foot who come for the pot when the car slows among the wrecks. The note's and Cinder's
+   danger says what each road holds; the feud's rise shows in one plain line at once. Easy about six in ten for each.
+   Kyle: "there should always be risk, and right now there's no risk."
+
 Keep NIGHT-1-BRIDGE-CHOICE's balance (Easy wins the break-out about 6 or 7 in 10): if working weapons make it easier,
 retune the riders and report the numbers. The renderer never writes race state. Never weaken a test.
 

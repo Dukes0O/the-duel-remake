@@ -9,6 +9,8 @@ appears to have hit max speed. But then when we use the nitro and max out the ni
 the nitro to max speed, the engine sound drops back to an idle, or sounds basically like an idle or a very slow cruise.
 The only way to fix the sound again is to bring the vehicle to a stop and then to start driving again."
 
+Kyle again, the same day: "the RPMs end up dropping much lower after coming down out of Nitro, instead of downshifting." The revs counter shows it too, so look first at the gearbox's state after nitro.
+
 The engine's pitch comes from `state.revs` (`src/audio.js`, around line 1448), which the race's gearbox sets from the
 gear and the speed. This is very likely in every race, not only the story: it is a released fault.
 

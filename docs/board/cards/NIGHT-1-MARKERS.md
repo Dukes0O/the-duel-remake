@@ -26,6 +26,17 @@ build on it.
    he carries the pot to the hearth.
 4. Every road's markers still count for the rules (Dot, the bridge, the night's marks); only their drawing changes.
 
+5. **Braziers are reusable.** Kyle: "The braziers don't seem to reheat again." A brazier gives a scoop of dust every
+   time he stops in its circle for three seconds, as long as a lump is still lit (dust stretches heat; it never brings
+   back a grey lump). Say so in one plain line the first time.
+6. **Stopping at a brazier is not being stuck.** Kyle stopped at a brazier, was told to press R, and was put back at the
+   start, after which the brazier did nothing. A car standing in a brazier's circle never counts as stuck, and R puts
+   the car back at the last marker passed, never at the start, with every brazier still working.
+7. **Dot's diner when Dot has nothing for him.** Kyle: "I can walk right through the kiln ... I can't go into the diner
+   ... there's nothing to do. You're not greeted." The oven and the diner are solid. On a road where Dot is not part of
+   the night, the diner's door shows a hand-painted sign, "Closed tonight. Back when there's fire in Tin Town.", and Dot
+   at the window raises a hand if he stops; no talk starts. On the Boneyard road her talk starts as now.
+
 The renderer never writes race state. Never weaken a test; a changed assertion goes in the change note with its reason.
 Name a sound cue for anything added.
 
