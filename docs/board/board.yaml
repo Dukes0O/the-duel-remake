@@ -1033,6 +1033,7 @@ tasks:
     lane: "DESIGN"
     size: "S"
     status: "building"
+    claimed_by: "Claude, 1 December 2026"
     needs: []
     locks: ["night-check"]
     details: "docs/board/cards/QA-NIGHT-POOL.md"
