@@ -11,3 +11,8 @@ enters the shack. Options: expand this card into the old site renderer, or keep 
 overlap separately. Pick: a separate Director slice. The new bonnet desk, map and board floor remain complete.
 The tyre-shop obstruction was local: its camera intersects the loft road and balcony. Their drawing now follows
 the tyre-shop near-wall cutaway; their supports and every opening stay unchanged.
+
+The card requires `rooms-round-1.jpg`, but the repository placement check accepts only its listed sheet names.
+Options: rename against the card, omit its required sheet, or add this exact path to the existing sheet list.
+Pick: the exact-path exception in `tools/test-repo-hygiene.mjs`; no general pattern, assertion or size limit changes.
+Claude to review this narrow check maintenance under rule 23.
