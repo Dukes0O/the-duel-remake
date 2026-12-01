@@ -1,4 +1,5 @@
 import {missionSkull} from './mission-board-look.js';
+import {NIGHT_1_ROAD_HINT} from './night-1-guidance.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -264,6 +265,8 @@ export function mountTalkView(stage, send) {
         nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
           ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
           : root.dataset.scene === 'gate' ? 'Choose your road' : 'Choose what to do'));
+        if (option.kind === 'say' && root.dataset.scene === 'gate')
+          nodes.push(create('p', 'story-option-guidance', NIGHT_1_ROAD_HINT));
       }
       previousKind = option.kind;
       nodes.push(optionButtons[index]);
