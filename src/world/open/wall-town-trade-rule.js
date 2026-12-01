@@ -223,7 +223,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
         if (id === 'throw' && basket.firecrackers > 0) {
           basket.firecrackers--; const yaw = view.fighter.yaw ?? 0, at = {...feet, x: feet.x + Math.sin(yaw) * 8, z: feet.z + Math.cos(yaw) * 8};
           const roster = (context.scheduledPeople ?? townPeople).map(p => ({...p, ...(townPeople.find(live => live.id === p.id) ?? {})}));
-          state.draw = {at, ids: townFirecrackerTargets(roster, at), left: 20}; cue('firecrackers');
+          const ids = townFirecrackerTargets(roster, at);
+          state.draw = {at, ids, people: roster.filter(p => ids.includes(p.id)), left: 20}; cue('firecrackers');
         } else if (id === 'pie' && basket.pie > 0) { basket.pie--; state.meals = (state.meals ?? 0) + 1; events.push({type: 'homeCue', cue: 'home.eat'}); }
         else if (id.startsWith('wear/') && basket[id.slice(5)] > 0) { state.dress = id.slice(5); if (state.dress === 'tag') visit.tag = {hung: true, owned: true}; cue('pack'); }
       }

@@ -518,6 +518,34 @@ try {
     assert.equal(open.world.ledger.night, visitWorld.ledger.night, 'waiting grants no hearth banking');
     assert.ok(!Object.hasOwn(open.world.open, 'townVisit'), 'tag is never saved');
   });
+check('firecrackers wake and move the entire sleeper cluster within the visible cast limit', () => {
+  const at = world(66, -27.3), timing = {partOfDay: 'dark', darkSeconds: 400, seconds: 1600};
+  const scheduled = wallTownSchedule(town, timing);
+  const ids = townFirecrackerTargets(scheduled, at);
+  assert(ids.length > TOWN_PEOPLE_LIMIT);
+  assert(scheduled.filter(p => ids.includes(p.id) && !p.awake).length > TOWN_PEOPLE_LIMIT);
+  const visitWorld = sampleWorld('first-night');
+  visitWorld.open.wallTown = newTownRecord();
+  const draw = {at, ids, people: scheduled.filter(p => ids.includes(p.id)), left: 20};
+  const context = {world: visitWorld, seed: 0, seconds: 1600, view: {openRoam: true, wallTown: town,
+    partOfDay: 'dark', daySeconds: 1600, onFoot: true, fighter: {position: world(66, -36)},
+    peopleGrid: {near: () => []}}};
+  const before = JSON.stringify(visitWorld);
+  const out = peoplePart.step({...peoplePart.begin(), townVisit: {part: 'dark', darkSeconds: 400,
+    trade: {draw}}}, context, .1);
+  const moved = out.state.townVisit.trade.draw.people;
+  assert.equal(moved.length, ids.length);
+  for (const person of moved) {
+    const from = scheduled.find(p => p.id === person.id).target;
+    assert(near(person.position, from) > 0, person.id + ' moves despite being outside the visible cast');
+    assert.notEqual(person.task, 'sleep');
+  }
+  const visible = out.state.cast.filter(p => ids.includes(p.id));
+  assert(visible.length > 0 && visible.length <= TOWN_PEOPLE_LIMIT);
+  for (const person of visible) assert.deepEqual(person.position, moved.find(p => p.id === person.id).position);
+  assert.equal(peoplePart.step(out.state, context, 20).state.townVisit.trade.draw, null);
+  assert.equal(JSON.stringify(visitWorld), before, 'temporary poses do not alter saved town state');
+});
 } finally { release(); }
 assert.equal(scablandsGroundEdit.siteGround, null);
 assert.equal(getScablandsSiteInteriors().length, 0);
@@ -740,6 +768,7 @@ check('firecrackers draw everybody within thirty metres for twenty seconds', () 
   assert.equal(stepTownFirecrackers(draw, people, 19.9).left > 0, true);
   assert.equal(stepTownFirecrackers(draw, people, 20), null);
 });
+
 
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
 else console.log(`test-under-the-wall: passed; ${walks} production walks, ${climbs} hatch climbs, 15 rooms, 16 closed buildings, off-state exact.`);

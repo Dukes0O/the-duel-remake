@@ -162,10 +162,20 @@ export const peoplePart = {
     const homeRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
     let vaneRows = mulePeopleRows(world.open.home, view, homeRows);
     if (townVisit) {
+      // A noise moves its whole temporary cast, even sleepers outside the twelve
+      // visible rows. These outing poses never enter a player record.
+      const draw = townVisit.state.trade?.draw;
+      if (draw?.people) draw.people = draw.people.map(row => {
+        const person = row.radius ? row : firstPose({...row, townPerson: true}, row.position ?? row.target, peopleGrid);
+        return followRoutine(person, {...draw.at, task: 'walk'}, dt, {pace: 3, radius: person.radius,
+          car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
+          returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
+            {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, draw.at]});
+      });
       const townRows = wallTownRows(view.wallTown, {partOfDay, seconds: context.seconds, seed: context.seed,
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
         lamps: townVisit.state.notice?.lamps ?? 1}, driver ?? carPosition, townVisit.state.escort?.id,
-      townVisit.state.notice?.search, state.cast);
+      townVisit.state.notice?.search, state.cast, draw);
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
         ...townRows.map(row => ({...row, townPerson: true,
           ...(townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
@@ -182,6 +192,8 @@ export const peoplePart = {
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
       if (row.absent || !Object.hasOwn(STORY_FIGURES, row.figure)) return [];
       if (row.townPerson) {
+        const drawn = townVisit.state.trade?.draw?.people?.find(person => person.id === row.id);
+        if (drawn) return [drawn];
         let person = state.cast.find(item => item.id === row.id);
         if (!person || townVisit.waitSeconds) person = firstPose(row,
           townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.target, peopleGrid);
@@ -194,11 +206,8 @@ export const peoplePart = {
         const notice = townVisit.state.notice?.people[row.id];
         const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
-        const draw = townVisit.state.trade?.draw;
-        const drawn = draw?.ids.includes(row.id);
-        const aim = drawn ? {...draw.at, task: 'walk'} : target;
-        if (!drawn && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
-        return [followRoutine(person, aim, dt, {pace: drawn ? 3 : notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
+        if (notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
+        return [followRoutine(person, target, dt, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];

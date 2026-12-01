@@ -17,7 +17,8 @@ const local = (town, x, z, rise = 0) => {
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
 
 // Pure schedules, including sleepers and people outside the town. Only the live
-// selection below is put through the mover. No renderer owns this clock.
+// selection below is put through the mover, plus a firecracker's temporary cast.
+// No renderer owns this clock.
 export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1} = {}) {
   const part = isDay(partOfDay) ? 'day' : partOfDay;
   const playing = townBandPlaying(part, darkSeconds);
@@ -58,12 +59,13 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
   });
 }
 
-export function wallTownRows(town, timing, driver, escortId = null, search = null, cast = []) {
+export function wallTownRows(town, timing, driver, escortId = null, search = null, cast = [], draw = null) {
   const searching = timing.lamps >= 3 && timing.partOfDay === 'dark';
   const required = id => id === escortId || searching && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(id);
   return wallTownSchedule(town, timing).map(row => ({...row,
     ...(searching && search?.at && required(row.id) ? {target: {...search.at, task: 'walk'}, pace: 5} : {}),
-    position: cast.find(p => p.id === row.id)?.position ?? row.target,
+    awake: row.awake || !!draw?.ids.includes(row.id),
+    position: draw?.people?.find(p => p.id === row.id)?.position ?? cast.find(p => p.id === row.id)?.position ?? row.target,
   })).filter(row => (row.awake || near(row.position, driver) < 6) && (near(row.position, driver) < 95 || required(row.id)))
     .sort((a, b) => (required(a.id) ? required(b.id) ? 0 : -1 : required(b.id) ? 1 : near(a.position, driver) - near(b.position, driver)) || a.id.localeCompare(b.id))
     .slice(0, TOWN_PEOPLE_LIMIT).sort((a, b) => a.id.localeCompare(b.id));
