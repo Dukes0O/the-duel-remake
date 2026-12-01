@@ -1967,3 +1967,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 WALL-TOWN-NOTICE janitor: read-only audit candidates remain advisory; current assets kept. Recycled this lane's generated build, QA scratch and superseded build log; retained the eight pictures and check reports for Claude. STATUS lists idle unmerged branches and sizes.
 - 2026-11-30 20:10 merge WALL-TOWN-NOTICE (Codex Sol, saves, lane tier and one review): Ratchet notices, remembers and lights its lamps; optional open.wallTown v1; Claude reviewed two changed assertions; the room camera inside Ratchet is WALL-ROOM-CAMERA
 - 2026-11-30 20:35 merge WALL-ROOM-CAMERA (Codex Astra, rule 23): the room camera finds Ratchet's rooms; the view inside is a wall until WALL-ROOM-CUTAWAY
+
+30 November 2026 ? WALL-ROOM-CUTAWAY lane janitor: audited this lane; retained Claude's three room shots, recycled own build/temp output; no original assets or other lanes changed.

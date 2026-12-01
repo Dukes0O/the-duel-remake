@@ -81,5 +81,22 @@ export async function run(context) {
     result.file = await context.screenshot(id);
     report.rooms.push(result);
   }
+  // Check the production height hook upstairs without taking another shot.
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, state = app.duel.state, town = state.arena.worldJob.wallTown;
+    const room = town.rooms.find(row => row.id === 'ratchet/flat-tyre');
+    const x = town.origin.x + room.at[0], z = town.origin.z + room.at[1];
+    Object.assign(state.fighter, app.duel.course.nearest(x, z), {x, z, y: room.floor + room.loft, groundY: room.floor + room.loft});
+    app.duel.step(1 / 120);
+  }));
+  await new Promise(resolve => setTimeout(resolve, 900));
+  await context.evaluate(source(() => {
+    const town = window.__render.scene.getObjectByName('Ratchet');
+    const set = town.userData.cutawaySets.get('ratchet/flat-tyre');
+    const loft = set.parts.find(p => p.side === 'ceiling' && p.height === set.row.floor + set.row.loft);
+    const geometry = town.getObjectByName('Ratchet/' + loft.kind).geometry;
+    if (!geometry.index.array.subarray(0, geometry.drawRange.count).includes(loft.start)) throw Error('Loft floor hidden upstairs');
+  }));
+  report.loftFloorVisible = true;
   await writeFile(join(context.outputDir, 'draw-counts.json'), JSON.stringify(report, null, 2) + '\n');
 }

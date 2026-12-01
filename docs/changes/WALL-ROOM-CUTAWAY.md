@@ -1,0 +1,15 @@
+# WALL-ROOM-CUTAWAY
+- Fifteen rooms cut away their roof, south wall and attached dress within the existing material batches; floors/far walls stay.
+- Flat Tyre overhead decking clears downstairs and remains upstairs; exterior walks stay drawn. No state, solids, openings, saves or pay changed.
+- Drawing hook: scablands-scene passes existing fighter height only for an installed town/on foot; decision recorded in the card question.
+- Base code `7b0c05055`: requested rule-23 set plus cutaway check, 13 suites passed (804 core assertions).
+- Final code tree based on `a4c5dfc73`: cutaway check passed; 5 affected/guard suites passed after the height/deck fix.
+- Replay fingerprints unchanged: 306 race checks/34 cases, 12 combat checks/4 encounters; 65 world-composition checks. No signatures regenerated.
+- `test-under-the-wall` and `test-wall-room-camera` unchanged and passed; manifest-await passed; final board/hygiene set passed (5 suites, 549 board checks). No existing assertions changed.
+- `npm run build` passed on final code; existing large-chunk/dynamic-import warnings only.
+- Browser: look-wall-room-cutaway passed, memory-only, eight cars, 3 shots, 0 warnings/errors; upstairs floor visible.
+- Evidence: `.evidence/wall-room-cutaway/look-wall-room-cutaway/` (flat-tyre.png, wash-house.png, armoury.png, draw-counts.json).
+- Town colour-pass draws before/after: Flat Tyre 11/11; wash-house 10/10; armoury 11/11. Whole scene: 55/55, 58/58, 588/588.
+- Round-3 exterior mesh attributes byte-identical; 12 town batches before/after (+3 at night). First sandbox Chrome disconnected before shots; isolated retry passed.
+- No new sound cue or event. Claude review owed; switch remains dev. No push, merge or live-folder work.
+- **Removed:** active-room occlusion by merged roofs/walls/signs; original exterior geometry retained and restored outside.

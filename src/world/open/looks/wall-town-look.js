@@ -68,7 +68,8 @@ export function buildWallTown(town) {
   for (const row of town.platforms) {
     const owner = town.rooms.find(room => row.id.startsWith(room.id + '/'));
     // The Flat Tyre's loft (and ground floor when below it) is also a ceiling.
-    setRoom(owner, row.roof ? 'roof' : 'ceiling', row.y);
+    const roomDeck = owner && ['floor', 'loft', 'cellar'].some(name => row.id === owner.id + '/' + name);
+    setRoom(row.roof || roomDeck ? owner : null, row.roof ? 'roof' : 'ceiling', row.y);
     plate(row);
   }
   setRoom(null);
@@ -313,7 +314,7 @@ export function buildWallTown(town) {
   group.userData.updateLamps = record => { lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1)); };
   wear.follow(wearFloor); grain.follow(wearFloor);
   for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
-  let lastCutaway = '';
+  let lastCutaway = '', lastRoom = null;
   group.userData.cutawaySets = cutawaySets;
   group.userData.updateRoom = (id, feet) => {
     const room = cutawaySets.get(id)?.row;
@@ -324,7 +325,10 @@ export function buildWallTown(town) {
     const key = room ? room.id + '/' + side + '/' + cutawaySets.get(id).ceilings.map(y => y > (feet ?? room.floor) + .6).join(',') : '';
     if (key === lastCutaway) return;
     lastCutaway = key;
+    const previousRoom = lastRoom;
+    lastRoom = room?.id ?? null;
     for (const {geometry, ranges} of cutawayBatches) {
+      if (!ranges.some(range => range.room && (range.room === lastRoom || range.room === previousRoom))) continue;
       const indices = geometry.index.array;
       let count = 0;
       for (const range of ranges) if (!hidden(range)) {

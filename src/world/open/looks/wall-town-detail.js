@@ -223,6 +223,7 @@ export function dressTown(town, {add, box, beam, setRoom}) {
       }
     }
     if (row.id === 'ratchet/buggy-line') {
+      setRoom(row, 'roof');
       // Pitched entrance canopy, with exposed king-post trusses. Its ridge is
       // outside the roof footprint, so the old roof remains a service deck.
       const ridge = y + h + 1.35, eave = y + h - .35, endX = x + w / 2;
@@ -248,6 +249,7 @@ export function dressTown(town, {add, box, beam, setRoom}) {
         beam('steel', [px, eave - .12, z], [px, ridge - .1, z], .065);
       }
     }
+    setRoom(row);
     for (const side of [-1, 1]) {
       const face = side < 0 ? 'north' : 'south';
       for (let dx = -w / 2 + .15; dx < w / 2; dx += 3.1) {
@@ -524,11 +526,16 @@ export function dressTown(town, {add, box, beam, setRoom}) {
     box('wood', 163, floor + .85, z, 3, .12, 1.2);
     for (const dx of [-1.15, 1.15]) box('steel', 163 + dx, floor + .43, z, .07, .8, .9);
   }
+  setRoom(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'ceiling', floor + 4);
   for (const x of [156, 160, 164]) {box('wood', x, floor + 4.32, -20, 1.7, .55, 3); cloth(x, floor + 4.62, -18.6, 1.45, .4, 1);}
+  setRoom(null);
   panel('steel', 55.05, floor + 1.35, 40.3, 1.5, 2.65, Math.PI / 2, 0x665f51);
   box('steel', 55.04, floor + 1.2, 39.65, .13, .17, .2);
+  setRoom(town.rooms.find(row => row.id === 'ratchet/armoury'), 'roof');
   for (const x of [52.98, 55.02]) box('steel', x, floor + 3.77, 47, .12, .35, 2.1);
   for (const z of [45.98, 48.02]) box('steel', 54, floor + 3.77, z, 2.1, .35, .12);
+
+  setRoom(null);
 
   // One atlas, one draw for hand-painted signs. No new downloaded asset.
   let signs = null;
