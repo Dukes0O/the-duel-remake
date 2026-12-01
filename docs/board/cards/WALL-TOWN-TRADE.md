@@ -54,3 +54,9 @@ keeps its bytes. The lane tier, every suite naming the home raid rule, the open 
 independent review, and `look-wall-town-people` extended with a sale at the Flat Tyre for Claude's drive.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- Pack at his own gate with F, in a repeatable basket menu showing each carried amount and the stores left. Scrap comes from his home store. Unused goods return there at the gate or when the outing ends; after town entry the basket survives a save in town v2.
+- Two tags let him rest in the Flat Tyre loft until dark, with the count settled. He wakes in the same dark, can leave, and passes the night only at his own hearth. No ledger night or new dawn is made here.
+- The next real home raid consumes Magpie's oldest sold power food. A seeded draw selects one rider; fire peppers give buggy speed, stink garlic keeps people away, and the other foods use their existing power rules where applicable. Test rides consume none.

@@ -1,0 +1,7 @@
+# WALL-TOWN-TRADE choices for Claude
+
+- Prices without a number: salt, seed, tyres and scrap by weight have no amount on the page. Options: withhold them, or use one scrap per portion/seed/tyre/kilogram. Pick: one, labelled in the shop; all printed prices stay exact. Round purchase prices up and sale prices down after the word, lamp and want multipliers.
+- Basket before first town entry: options are creating town memory at packing, or keeping the first basket in outing state and returning it when the outing ends. Pick: outing state until entry, then town v2, so an old town save remains byte-for-byte unchanged until a visit. The existing leave hook returns the first basket.
+- The card needs the existing people/home rule hooks and the home simulation adapter for meals, purchased rides, raid food and shared use input. Pick: extend those named hooks; leave the renderer and room camera alone. Naked Necks use the existing hen breed table and coop limits.
+- Jinx's kite: fetch it on the roof (by ladder or jump), or use a bought fan belt to lift it down from the armoury yard. Ma accepts a dozen handed over together or twelve sold that visit. Chain's second tag can be bought from him or Magpie after his offer. Every ask has a refusal.
+- Power foods: the existing fast food is fire peppers, not rocket carrots. Use its burst speed, garlic's exclusion radius, spinach's shove, beans' hop, beets' armour and carrots' longer sight. One seeded rider consumes the oldest pending food at the next real raid.
