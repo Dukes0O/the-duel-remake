@@ -1232,7 +1232,9 @@ console.log(`PASS drive 7: actual counts and refunds, scout camera and flamer, p
   const retryApp = new App();
   retryApp.audio.unlock = () => {};
   retryApp.profile = {...retryApp.profile, wasteland: {...retryApp.profile.wasteland, discoveredGate: true}};
-  assert(retryApp._saveProfile()); retryApp.duel.featureFlags = flags;
+  assert(retryApp._saveProfile());
+  retryApp.duel.featureFlags = {enabled: id => id === 'road-riders' || flags.enabled(id)};
+  assert(retryApp.visitWasteland()); retryApp.advance(8);
   const definition = night2Job(theftSeed, {saved: createLedger({...night2Opening(theftSeed), embers: 3}), washFight: true});
   assert(retryApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition}));
   const run = chapter(theftSeed, retryApp.duel);
