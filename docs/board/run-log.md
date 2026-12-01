@@ -1977,3 +1977,5 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 WALL-ROOM-DRESS lane janitor: audited this lane; recycled own raw evidence, downloads, temp and generated builds; retained the one room sheet and recipe. Audit candidates remain advisory; no original assets or other lanes changed; STATUS lists idle branches and sizes.
 - 2026-11-30 22:20 merge WALL-ROOM-DRESS (Codex Astra, rule 23): Ratchet's fifteen rooms and the loft dressed from the design's Inside column; Claude's verdict passed; Sump's shack rubble and the shed roof go to WALL-TOWN-POLISH
 - 2026-11-30 22:50 merge WALL-TOWN-POLISH (Codex Astra, rule 23): Sump's shack clear of the old Nest, one pitched shed roof, cot frames and blankets, varied crate wear; draws unchanged
+
+- 1 December 2026, NIGHT-1-FIX-7 janitor: lane audit advisory (915.6 MiB tracked); no uncertain removals or target changes; other lanes skipped; own generated output recycled, two review pictures kept.

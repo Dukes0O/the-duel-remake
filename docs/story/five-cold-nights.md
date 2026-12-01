@@ -1057,7 +1057,8 @@ With a pie, Auntie Solder is Friendly from the first night. Without one she is S
 - *If you came by the Wash or the Boneyard road,* nobody is against you. From the gate tower, far off on the salt
   road, there are people walking with no light.
   > *I can count about a dozen people out there, with carts and no fire. I wonder where they're going.*
-- *If you came by the bridge,* you were followed. Two ash throwers come over the fence for the lamp.
+- *If you came by the bridge,* you were followed. Two Ash Men come over the fence for the lamp. One goes to smother
+  it, and the other throws ash at your brand.
   > **Auntie Solder:** You've brought company with you. I'd have liked a day's notice, so I could hide the ladle.
 
   Fire turns them. If the lamp is alight at dawn, the mark is "Tin Town saw you hold the gate" and Auntie Solder is
