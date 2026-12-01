@@ -38,3 +38,19 @@ small set, the build, and the `look-wall-town` scenario extended with Bonnet Str
 Rows at dusk, for Claude's drive.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- Counts: 26 existing routine residents, 0 Ratchet residents before; 26 + 40 = 66 after (story visitors vary).
+- Ratchet: 11 named adults/children, Jinx's five followers, eight workers, six stallholders covering eight stalls,
+  three outside traders, three washing mothers, four additional guards. Chain and Dunk make six guards in all.
+- All 40 have deterministic day/dusk/dark plans. Only the nearest 12 awake townspeople within the existing 95 m
+  drawing range enter the live mover/cast; sleeping people remain scheduled in their homes. Eight cars add no people
+  slots. Reuse existing figures and the routine rule; no figure-look or renderer changes.
+- Traders leave at dusk. Workers leave the Works for the bar; two sing with Bill. Families and children have supper
+  in the Rows and sleep in the dark. Stallholders sleep after the last song, six minutes into dark. Ma Clutch closes
+  then. Nan sleeps in her bus; Magpie above her shed; Dunk on his chair. Sump moves shack/counting house/ledge.
+- Four posts by day; Stores guard absent for the full four-minute dusk. Two lamp guards make 90-second district
+  legs at night. Chain counts at dusk, then the relief guard keeps the gate. Three wash-house workers by day.
+- Checks: extend test-under-the-wall for schedules, visit tag, escort, wait and one gate/eggs/Ma Clutch/dusk path;
+  rule 23 set plus every older routine/people suite; build; look-wall-town day street and dusk Rows, memory only.
