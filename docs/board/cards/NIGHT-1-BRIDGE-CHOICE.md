@@ -41,5 +41,6 @@ sooner); the rule 23 small set; the build; the `night-1-look` scenario once, mem
 - Two riders shoot crossbows and two throw ash sacks. Their armour is 65% of the existing difficulty-scaled rider armour; ram force against the player is 4%, 12% and 25% on Easy, Medium and Hard. The same native contacts still jolt the pot.
 - Cues reuse `combat.blast` (or its recorded take) for wrecks; `gate.latch` for Clinker's taking and the start of the walk; and `night.one.grey` for the loss of fire. Native rider cues have `night.one.*` aliases under story-choices, so they sound without the separate road-riders switch. The walk uses the existing pot presentation.
 - Checks add native fight outcomes, timing, taking, carry and car lock to `test-night-1`; the Easy proof reports both answers and checks the gamble near six wins in ten. Older suites found by job and file references will also run.
+- Assertion review requested: `test-p4-audio` now excludes exactly the five new Night 1 aliases from its historical pre-P4 projection, following its existing later-cue lists. Its old bank and catalog hashes remain unchanged, and new strict comparisons check every field of each alias against its source. Nothing in the old bank is exempted or loosened.
 
 ## Claude answers
