@@ -102,6 +102,17 @@ function stepFighterInFixedTime(duel, dt) {
     : home?.burst?.active ? {...footInput, burst: true, burstStrength: home.burst.strength ?? 1} : footInput;
   while (transition.fighterStepRemainder + 1e-10 >= FIGHTER_STEP_SECONDS) {
     const fighter = state.fighter, wasOnRoof = state.boarding?.phase === 'roof';
+    // Climbing consumes one input press on a fixed tick, before movement.
+    // Doing it after the frame's batch loses different movement at each FPS.
+    const climb = state.input.interact && !transition.needsRelease && !fighter.knockedDown
+      ? wallTownClimb(state.arena?.worldJob?.wallTown, fighter) : null;
+    if (climb) {
+      const p = climb.position, pose = duel.course.nearest(p.x, p.z);
+      Object.assign(fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});
+      transition.needsRelease = true;
+      transition.heldSeconds = 0;
+      duel.emit({arenaTell: {id: 'deck-climb', targetId: 'player', seconds: 0, cue: climb.cue, position: {...p}}});
+    }
     if (fighter.bailTumbleSeconds > 0) {
       fighter.bailTumbleSeconds = Math.max(0,
         fighter.bailTumbleSeconds - FIGHTER_STEP_SECONDS);
@@ -180,16 +191,6 @@ export function stepFootTransition(duel, dt) {
 
   if (state.onFoot) {
     stepFighterInFixedTime(duel, dt);
-    const climb = held && !transition.needsRelease && !state.fighter.knockedDown
-      ? wallTownClimb(state.arena?.worldJob?.wallTown, state.fighter) : null;
-    if (climb) {
-      const p = climb.position, pose = duel.course.nearest(p.x, p.z);
-      Object.assign(state.fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});
-      transition.needsRelease = true;
-      transition.heldSeconds = 0;
-      duel.emit({arenaTell: {id: 'deck-climb', targetId: 'player', seconds: 0, cue: climb.cue, position: {...p}}});
-      return true;
-    }
     const home = state.arena?.worldJob?.open?.parts.home;
     if (home?.tower || home?.ladderAvailable) { transition.heldSeconds = 0; return true; }
     // One press of F climbs onto the stopped tanker; it wins over getting

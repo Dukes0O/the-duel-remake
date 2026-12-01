@@ -4,6 +4,7 @@ import {Course} from '../src/course.js';
 import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
+import {stepFootTransition} from '../src/onfoot-transition.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {scablandsNaturalHeightAt, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsInteriorAt,
   scablandsGroundEdit, getScablandsSiteInteriors} from '../src/world/scablands-ground.js';
@@ -166,6 +167,29 @@ for (const flags of [[], ['under-the-wall'], ['home-ground'], ['under-the-wall',
   if (flags.length !== 2) assert.deepEqual(scablandsGroundEdit.siteGround.toSave(), baseline);
 }
 // A normal event tears down the outing's lease without reading a player profile.
+const climbRuns = [30, 60, 144].map(fps => {
+  const game = new Duel({seed: 42});
+  game.featureFlags = {enabled: name => ['story-choices', 'home-ground', 'under-the-wall', 'combat-armor', 'on-foot'].includes(name)};
+  game.state.wastelandGateDiscovered = true;
+  game.startArenaEvent({venueId: 'scablands', mode: 'world-job', job: {id: 'climb-check',
+    steps: [{kind: 'roam'}], open: {world: sampleWorld('first-night')}}});
+  const state = game.state, ground = state.arena.worldJob.wallTown;
+  const p = ground.climbs.find(link => link.id === 'children-ladder').from;
+  Object.assign(state, {status: 'racing', paused: false, onFoot: true, fighterInput: {forward: true},
+    footTransition: {heldSeconds: 0, needsRelease: false, fighterStepRemainder: 0}});
+  state.input.interact = true;
+  state.fighter = createFighter(game.course, state, {...game.course.nearest(p.x, p.z), height: p.y, yaw: Math.PI});
+  let count = 0;
+  game.emit = event => { if (event.arenaTell?.id === 'deck-climb') count++; };
+  for (let frame = 0; frame < fps / 2; frame++) stepFootTransition(game, 1 / fps);
+  assert.equal(count, 1, 'held interaction climbs only once');
+  assert.equal(state.fighter.steps, 60);
+  const {x, y, z} = state.fighter;
+  return {x, y, z};
+});
+assert.deepEqual(climbRuns[1], climbRuns[0], 'moving climb repeats at 30 and 60 FPS');
+assert.deepEqual(climbRuns[2], climbRuns[0], 'moving climb repeats at 30 and 144 FPS');
+
 const duel = new Duel({seed: 42});
 duel.featureFlags = {enabled: () => false};
 duel.state.wastelandGateDiscovered = true;

@@ -1,0 +1,13 @@
+# WALL-TOWN-GROUND
+- Built Ratchet behind `under-the-wall` + `home-ground`: quarry, 31 buildings (15 enterable), district routes, room openings, drain, roof road, Ledge and named hooks.
+- Claude accepted the measured layout, 15/31 count and existing cues on the card; the switch-count assertion rises by one, with no tolerance loosened.
+- Rule 23 set on `e26ff8272` plus Claude's docs: 20 suites passed, including every older Rats' Nest suite, core and all three guards; no lane tier owed.
+- Ground acceptance: 104 production foot walks, eight hatch climbs, both directions through every opening and district route; off-state geometry and ground exact.
+- Independent review found a frame-rate-dependent moving climb. Fixed in the fixed movement tick; reviewer confirmed equal positions, 60 steps and one climb at 30/60/144 FPS.
+- Final fix: town acceptance, on-foot transitions and all three guards passed on the code in this commit; build passed. Racing 306/306, combat 12/12 and world 65/65 fingerprints unchanged.
+- `look-wall-town` passed on `e26ff8272`: four actual outing views, Performance, memory-only saves, no browser issues. No frame check applies; Claude's hand drive and WALL-TOWN-LOOK remain.
+- Cues: existing `vehicle.landing` for climbs and `open.door` for room access; no new sound asset.
+- Evidence: integration `.evidence/2026-11-30/WALL-TOWN-GROUND/` until Claude's review; no look sheet required by this card.
+- Cockpit T-124 and the board are In Review. No saves, pay, dependencies or released rules changed.
+- Board validation: 545 checks passed; repository placement passed. Audit found no unused modules; only this lane's generated scratch and builds were recycled.
+- **Removed:** none; the old Nest stays intact with the switch off. This adds ground; people, noticing, trade, locks and final art are later cards.

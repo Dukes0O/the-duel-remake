@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-11-30T23:52:12.025Z
+Observed at: 2026-12-01T00:09:26.209Z
 
-Observation commit: 0cec3eea3ed8bff78eb8b11166cfdfda05a06dcd
+Observation commit: e26ff827259b2b1b8700e2851aea52c6d10f4621
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 0cec3eea3ed8bff78eb8b11166cfdfda05a06dcd
+Integration HEAD: e26ff827259b2b1b8700e2851aea52c6d10f4621
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -40,7 +40,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/bowl-hud | 10 | unknown | true | false | unknown |
 | codex/bowl-rivals-2 | 10 | unknown | true | false | unknown |
 | codex/car-art-bully | 24 | unknown | false | false | unknown |
-| codex/crew-story-join | 24 | unknown | true | false | unknown |
+| codex/crew-story-join | 25 | unknown | true | false | unknown |
 | codex/mule-rails | 24 | unknown | true | false | unknown |
 | codex/perf-high-night | 46 | unknown | false | false | unknown |
 | codex/qa-arena-shove-baseline | 25 | unknown | true | false | unknown |
@@ -84,16 +84,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | unavailable | unavailable | 250,000,000 B |
+| Build `dist/` | 774,266,257 B | -23 B | 250,000,000 B |
 | Wasteland models | 463,949,056 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 126,411,844 B | +206,364 B | 20,000,000 B |
-| Added bytes in last merge | 671,265 B | -911,772 B | 5,000,000 B |
+| Review `looks/` | 126,411,844 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 671,265 B | +0 B | 5,000,000 B |
 | All `public/` | 761,503,910 B | +0 B | unavailable |
-| Git objects | 1,176,829,952 B | +2,075,648 B | unavailable |
-| Lane folders | 0 | -2 | unavailable |
+| Git objects | 1,177,071,616 B | +0 B | unavailable |
+| Lane folders | 0 | +0 | unavailable |
 
 ## Backups
 

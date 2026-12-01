@@ -1033,7 +1033,7 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Codex Astra, laptop lane, 30 November 2026"
     needs: []
     locks: ["rats-nest", "feature-flags"]

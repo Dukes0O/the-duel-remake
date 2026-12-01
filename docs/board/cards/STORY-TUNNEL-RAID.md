@@ -39,7 +39,7 @@ in `docs/story/under-the-wall.md`. It is a feature, not a mission.
   own survey, a test hole with the drill rig, two bearings for the door. He raises the barn, hauls a hundred tonnes by
   night, bores, digs the last metre and hangs the door.
 - **Inside is a town.** Ratchet, the Road Rats' town in an old quarry behind the yard the land has today: five
-  districts and a ledge, thirty buildings (fourteen to go into, each with more than one way in), about forty people
+  districts and a ledge, thirty-one buildings (fifteen to go into, each with more than one way in), about forty people
   with a day each, twelve of them named, with shops that buy as well as sell.
 - **Nine rules make it free** (its section 13): how he is dressed, where he is, how one person notices him, what each
   person remembers, what each of four parts of the town thinks of him, the lamps on the bell post, prices and what the
@@ -72,7 +72,7 @@ hand before the next begins, and Kyle and Gratian try slice 1 before slice 3 is 
 | # | Card | Model | What it builds (sections of the page) | Needs first |
 | --- | --- | --- | --- | --- |
 | | **Slice 1. A town to walk into** | | | |
-| 1 | **WALL-TOWN-GROUND** | Astra | Section 12's ground: the quarry behind the Nest, its rock walls, the east bank and the wall of wrecks, the back door, the five districts and the Ledge, thirty buildings as solids, fourteen rooms with their ways in, the drain and the roofs' plank road. With the switch off the land is as today | The open land's buildings and rooms (done) |
+| 1 | **WALL-TOWN-GROUND** | Astra | Section 12's ground: the quarry behind the Nest, its rock walls, the east bank and the wall of wrecks, the back door, the five districts and the Ledge, thirty-one buildings as solids, fifteen rooms with their ways in, the drain and the roofs' plank road. With the switch off the land is as today | The open land's buildings and rooms (done) |
 | 2 | **WALL-TOWN-PEOPLE** | Sol | Forty people on the routine rule through the three parts of the day; the twelve named people's places and greetings (section 15); the gate, Chain, the tag, being walked out; waiting at a place for the next part of the day | 1 |
 | 3 | **WALL-TOWN-NOTICE** *(save)* | Sol | Section 13's rules for dress, place, noticing, memory, the four groups' words and the lamps, and the drawing on the post. The town's record | 2 |
 | 4 | **WALL-TOWN-TRADE** *(save)* | Sol | Shops, stock, prices and what moves them; selling; what he sells them coming back at his fence (a raider on a power food, through the home raid rule); the things heard; the first three asks (Ma Clutch, Jinx, Chain) | 3 |
