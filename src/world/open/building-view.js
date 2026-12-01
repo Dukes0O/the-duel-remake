@@ -173,6 +173,12 @@ export function roomCamera(row, floor) {
     target: {x: p.x, y: floor + .65, z: p.z}, side: 'south'};
 }
 
+// The outing supplies Ratchet's translated rooms only while under-the-wall is on.
+export function roomCameraFor(id, floor, town) {
+  const row = BUILDINGS.find(row => row.id === id) ?? town?.rooms.find(row => row.id === id);
+  return roomCamera(row, floor);
+}
+
 export function createBuildingView() {
   const group = new THREE.Group(), unit = new THREE.BoxGeometry();
   const palette = {iron, wood, sheet: 0x89604c, roof: 0x696b60, brass, soot: 0x383434, floor: 0x483d34};
