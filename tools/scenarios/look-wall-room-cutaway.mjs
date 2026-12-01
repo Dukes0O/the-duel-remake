@@ -1,4 +1,4 @@
-// Three production room cameras, memory-only saves, eight drawn cars.
+// All fifteen production room cameras, memory-only saves, eight drawn cars.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
@@ -46,8 +46,9 @@ export async function run(context) {
     } finally {for (const [n, data] of saved) n.userData = data;}
     window.__wallTownCars = 7;
   }));
-  const report = {card: 'WALL-ROOM-CUTAWAY', memoryOnly: true, cars: 8, rooms: []};
-  for (const id of ['flat-tyre', 'wash-house', 'armoury']) {
+  const report = {card: 'WALL-ROOM-DRESS', memoryOnly: true, cars: 8, rooms: []};
+  const rooms = await context.evaluate("window.__qaApp.duel.state.arena.worldJob.wallTown.rooms.map(row => row.id.slice(8))");
+  for (const id of rooms) {
     await context.evaluate(source(id => {
       const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
       const town = job.wallTown, row = town.rooms.find(row => row.id === 'ratchet/' + id);

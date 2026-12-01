@@ -30,3 +30,11 @@ an opening; the renderer never writes race state. With `under-the-wall` off noth
 beside a credited photograph of its kind where one helps.
 
 ## Claude answers
+
+## Builder's check and drawing choices
+
+`node tools/test-wall-room-dress.mjs` checks the named geometry in all fifteen rooms, the eight rocket crates,
+forty fireworks in ten stacks, six buggies, three cots and triangle clearance through every opening.
+The existing cutaway scenario now captures all fifteen production room cameras, with eight drawn cars.
+Furniture uses the town's worn steel, grain, tin and photo-projected salvage kit; stable names address merged ranges.
+No game events or sound cues are added. The three existing camp identities label the loot-store crates; see the question.
