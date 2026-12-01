@@ -72,6 +72,8 @@ export function talkScreen(scene, state, facts = []) {
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
+    ...(scene.choiceHeading ? {choiceHeading: scene.choiceHeading} : {}),
+    ...(scene.choiceHint ? {choiceHint: scene.choiceHint} : {}),
     ...(scene.walking ? {walking: true} : {}),
     thoughts: state.phase === 'thoughts' ? scene.thoughts.slice(0, state.index + 1) : [],
     stocks: Object.fromEntries(['embers', 'gas'].filter(key => Number.isFinite(scene.stocks?.[key])).map(key => [key, scene.stocks[key]]))};

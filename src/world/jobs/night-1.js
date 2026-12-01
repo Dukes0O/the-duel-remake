@@ -12,7 +12,7 @@ import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot, night1RoadAt} from './night-1-rule.js';
-import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO} from '../../story/night-1-guidance.js';
+import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
 const hot = EVERBURN_JOBS[0].steps[0];
 const place = (id, p, radius = 25) => ({id, position: night2Point(p.x, p.z), radius});
@@ -64,6 +64,8 @@ export const NIGHT_1_WAYS = [
   {id: 'boneyard', name: 'The Boneyard road, by the South Ford', points: [...bone, ...boneHome]},
 ];
 const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene: scene?.choices ? {...scene,
+  ...(id === 'gate' ? {choiceHeading: scene.choiceHeading ?? NIGHT_1_ROAD_HEADING,
+    choiceHint: scene.choiceHint ?? NIGHT_1_ROAD_HINT} : {}),
   choices: scene.choices.map(choice => ({...choice, detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))} : scene,
   ...(next ? {then: next} : {})});
 const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p, radius: p.radius, then: next, what});

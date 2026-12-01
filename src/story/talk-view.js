@@ -1,5 +1,4 @@
 import {missionSkull} from './mission-board-look.js';
-import {NIGHT_1_ROAD_HINT} from './night-1-guidance.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -256,7 +255,8 @@ export function mountTalkView(stage, send) {
       for (const name of ['pointerleave', 'blur']) button.addEventListener(name, () => { if (held < 0 && selected === index) preview(-1); });
       return button;
     });
-    const grouped = page.options.some(option => option.kind === 'ask');
+    const grouped = root.dataset.scene !== 'mission-board/read' &&
+      page.options.some(option => option.kind === 'ask' || option.kind === 'say');
     const nodes = [];
     let previousKind;
     page.options.forEach((option, index) => {
@@ -264,9 +264,9 @@ export function mountTalkView(stage, send) {
         const speaker = page.history.findLast(line => line.speaker !== 'you')?.speaker;
         nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
           ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
-          : root.dataset.scene === 'gate' ? 'Choose your road' : 'Choose what to do'));
-        if (option.kind === 'say' && root.dataset.scene === 'gate')
-          nodes.push(create('p', 'story-option-guidance', NIGHT_1_ROAD_HINT));
+          : page.choiceHeading ?? 'Choose what to do'));
+        if (option.kind === 'say' && page.choiceHint)
+          nodes.push(create('p', 'story-option-guidance', page.choiceHint));
       }
       previousKind = option.kind;
       nodes.push(optionButtons[index]);

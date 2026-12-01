@@ -161,6 +161,7 @@ drawingView.update({...options});
 assert.equal(speech.hidden, true, 'a choice without spoken history invents no speaker');
 // Headings are outside the choice buttons, so keys and native focus keep their indices.
 const grouped = {...options, walking: false, history: [{speaker: 'cinder', words: 'Choose a road.'}],
+  choiceHeading: 'Choose your road', choiceHint: 'If you take another road, Cinder will guide you along it.',
   options: [{kind: 'ask', words: 'Which road?'}, {kind: 'say', words: 'East', detail: 'Start the drive.'}]};
 drawingView.update(grouped, null, 'gate');
 const choices = body.children[3];

@@ -2,6 +2,7 @@
 export const NIGHT_1_GATE_PROMPT = 'Stop and hold F to get out. Carry the pot to the hearth.';
 export const NIGHT_1_HEARTH_PROMPT = 'Carry the pot to the hearth.';
 export const NIGHT_1_ROAD_HINT = 'This is your plan. If you take another road, Cinder will guide you along it.';
+export const NIGHT_1_ROAD_HEADING = 'Choose your road';
 export const NIGHT_1_CHOICE_DETAILS = {
   east: 'Start the drive on the fast road. The Ash Men will see the pot at the bridge.',
   wash: 'Start the drive through the Wash. Stay hidden, but rough ground cools the pot.',
