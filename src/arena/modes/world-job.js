@@ -1840,7 +1840,10 @@ function enterWorldNight1(duel, worldJob) {
     while (!duel.state.combatWrecking && applyArmorDamage(duel, duel.state, 'fixed', {amount: duel.state.maxArmor}) > 0) { /* Finish the wreck. */ }
     duel.state.speedMph = 0;
   }
-  if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
+  if (step?.id === 'walk-bridge-home') {
+    if (!duel.state.onFoot) placeWorldFighter(duel);
+    night2Cue(duel, 'gate.latch');
+  }
 }
 
 export function retryWorldNight1(duel) {

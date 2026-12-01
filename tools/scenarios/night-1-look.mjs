@@ -122,7 +122,6 @@ export async function run(context) {
     snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
-    await shot('clinker-surround', specimen('surround', car), null);
     await shot('clinker-taking', specimen('bridge-lost', car), null);
     const walking = specimen('walk-bridge-home', car);
     walking.night1.pot = {...walking.night1.pot, lumps: 1};
@@ -130,7 +129,8 @@ export async function run(context) {
     await shot('bridge-walk-pot', walking, {...car, x: car.x + 3}, -.25);
     await shot('bridge-walk-pot-overhead', walking, {...car, x: car.x + 3}, -.25, null, 'overhead');
     await shot('bridge-four-riders', specimen('escape-bridge', car), null, -.18,
-      {position: {x: car.x + 35, y: car.y + 25, z: car.z + 30}, target: car, fov: 55});
+      {position: [car.x + 35, car.y + 25, car.z + 30], target: [car.x, car.y, car.z]});
+    await shot('clinker-surround', specimen('surround', car), null);
     const ledger = structuredClone(specimen('dot-oven').night1.ledger);
     ledger.stocks.embers = 3; ledger.marks = ['held-town-gate', 'dot-oven-lit'];
     ledger.encounters = {cinder: 'She gave you the last of the Everburn\'s fire.', dot: 'You met at Dot\'s Diner.', moss: 'Bess will be ready to go when you are.'};
