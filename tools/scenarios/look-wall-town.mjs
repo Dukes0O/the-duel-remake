@@ -1,4 +1,4 @@
-// One memory-only outing, seven views of the actual installed town. No art stand.
+// One memory-only outing, district views of the actual installed town. No art stand.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
@@ -8,10 +8,11 @@ export const PICTURES = [
   {name: 'rim', from: [-48, 12, -83], to: [70, -5, -2]},
   {name: 'bonnet-street', from: [32, -4.76, -16], to: [160, -4.7, -16]},
   {name: 'stores-gate', from: [84, -4.76, 5], to: [76, -4.6, 45]},
-  {name: 'rows', from: [34, -4.5, -51], to: [35, -4.5, -40]},
-  {name: 'works', from: [157, -3.8, -58], to: [133, -4, -59]},
+  {name: 'gate-yard', from: [11, -4.9, 8], to: [-18, -4, 33]},
+  {name: 'rows', from: [30, -3.8, -54], to: [65, -3.8, -30]},
+  {name: 'works', from: [174, -1.8, -29], to: [137, -3.2, -59]},
   {name: 'quarry', from: [88, -4.5, -70], to: [94, -1, -79]},
-  {name: 'ledge', from: [154, 5, 64], to: [138, 4.9, 71]},
+  {name: 'ledge', from: [117, 5, 61], to: [139, 5, 71]},
 ];
 
 export async function run(context) {
@@ -82,7 +83,7 @@ export async function run(context) {
       after.apply(this, args);
     };
   }));
-  const report = {card: 'WALL-TOWN-LOOK', memoryOnly: true, cars: 8, pictures: []};
+  const report = {card: 'WALL-TOWN-LOOK-2', memoryOnly: true, cars: 8, pictures: []};
   for (const quality of ['performance', 'high']) {
     await context.evaluate(source(quality => {
       const select = document.querySelector('#graphics-quality');
