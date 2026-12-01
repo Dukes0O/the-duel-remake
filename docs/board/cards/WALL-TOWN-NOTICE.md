@@ -65,3 +65,4 @@ record (`git grep -l "ledger\|open-record" -- tools`), the build, one independen
 - The old immediate escort assertions are replaced: darkness or an empty basket cannot reveal an unseen person. The route still must walk him all the way out; new sight/approach checks prove when it begins. Claude's rule 18 review of these assertions is owed.
 - A saved pending departure closes an outing ended with Quit on the next outing, before a new visit. See `docs/board/questions/WALL-TOWN-NOTICE.md`; no App handler or new save clock.
 - Review found that Friendly Ratchet groups could enter unrelated market casts. Mark these four groups local-only and exclude them in the named `story/threads/cast.js` hook, while keeping their ledger IDs valid.
+- The lane exposed the old hens import guard refusing Ratchet's existing roof helper. The `test-home-hens-look.mjs` hook now allows this exact drawing import and still forbids simulation imports. Claude's assertion review is owed.

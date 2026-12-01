@@ -105,11 +105,15 @@ async function sources(dir) {
   }
   return found;
 }
-// HOME-GROUND-2 places these parts on his ground: the ground's drawing is the one game file that imports them.
+// HOME-GROUND-2 places the hens. Ratchet reuses only the roof's corrugated surface.
+// Rules and saves must still never import these drawing helpers.
 for (const file of await sources(new URL('src/', root).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
   if (file.endsWith('home-hens-look.js')) continue;
-  const imports = /from\s+['"][^'"]*home-hens-look\.js['"]/.test(await readFile(file, 'utf8'));
-  assert.ok(!imports || /[\\/]looks[\\/]home-ground-look\.js$/.test(file), `${file} imports the hens' look; only the ground's drawing may`);
+  const source = await readFile(file, 'utf8');
+  const imports = /from\s+['"][^'"]*home-hens-look\.js['"]/.test(source);
+  const townRoof = /[\\/]looks[\\/]wall-town-look\.js$/.test(file);
+  if (townRoof) assert.match(source, /import\s*\{corrugatedSurface\}\s*from\s*['"][^'"]*home-hens-look\.js['"]/, 'Ratchet imports only the named roof helper');
+  assert.ok(!imports || townRoof || /[\\/]looks[\\/]home-ground-look\.js$/.test(file), `${file} imports the hens' look; only the two ground drawings may`);
 }
 
 // ---- The scenario's pictures and what it sends to the page. -------------------------------------------------------------------

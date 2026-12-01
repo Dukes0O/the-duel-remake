@@ -336,8 +336,15 @@ try {
     step(); step();
     step(0, {jobEvents: [{type: 'talkChoice', scene: state.challenge.scene, id: 'wrong'}]});
     assert.equal(state.people.spanner.step, 3); assert(state.people.spanner.bell); assert.equal(state.failed.spanner, 'tag');
+    const outside = {x: origin.x - 100, z: origin.z, y: town.floor};
+    let walkedWorld = structuredClone(world);
+    const walkedOut = stepWallTownNotice(structuredClone(state), structuredClone(visit),
+      {world: walkedWorld, view: {...view, fighter: {position: outside}, jobEvents: []}, seconds: 300}, 0, cast);
+    for (const choice of walkedOut.choices) walkedWorld = applyEffects(walkedWorld, choice).world;
     world = structuredClone(world); state = undefined;
-    step(0, {fighter: {position: {x: origin.x - 100, z: origin.z, y: town.floor}}, jobEvents: []});
+    step(0, {fighter: {position: outside}, jobEvents: []});
+    assert.deepEqual(world.open.wallTown, walkedWorld.open.wallTown, 'Quit and walking out leave exactly the same town record');
+    assert.deepEqual(world.ledger.words, walkedWorld.ledger.words, 'Quit and walking out leave the same group words');
     assert.equal(world.open.wallTown.memories.spanner.word, 'The liar', 'Quit and reload remembers the liar'); assert.equal(world.open.wallTown.lamps, 3);
     visit = {}; cast = []; view.fighter = {position: feet}; step(0); step(0, {fighter: {position: {x: origin.x - 100, z: origin.z, y: town.floor}}});
     assert.equal(world.open.wallTown.lamps, 2, 'quiet visit lowers one');
