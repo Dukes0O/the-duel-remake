@@ -32,3 +32,12 @@ proved without driving; `test-night-1-easy` with the break-out held to about six
 small set; the build; the `night-1-look` scenario once, memory-only.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- During the break-out, a sack costs 25 heat units on Easy and 35 on Medium or Hard; the ordinary crossing keeps its 50-unit cost. Falls still rotate every two seconds. Burned banks stay burned, including across the surround talk.
+- The loan flamer may fire again four seconds after a burst starts, leaving one second after its three-second flame. This applies only to Night 1 bridge driving. Easy must bring a live pot across in at least six of ten seeded child-pace break-out attempts; report the actual count.
+- Clinker's opening stops and levels the car at the road's entrance marker, facing along the bridge. Other Night 1 talks stop the car in place.
+- Dot's oven moves five metres outward from her doorstep, on the road side of the bus. Close talk cameras stay within four metres of the speaker. Visible questions and answers use consecutive numbers, recalculated when a question opens.
+- The reviewed visual difference requested by drive 8 is the East Road poles at along 900 and 960 metres moving twelve metres farther from the road. The road and markers stay fixed; do not regenerate signatures unless their guard detects this difference.
+- The route labels move above the foot equipment panel. These hooks are `src/combat-hud.js` and `src/combat-hud.css`, as needed for acceptance 5. Existing cues cover the fixes: `world.barricade.burn`, `weapon.flame.start`, `weapon.flame.end`, `world.bridge.ash`, `night.one.grey`, `story.talk.line`, `story.talk.choose`, and `night.one.oven`.
