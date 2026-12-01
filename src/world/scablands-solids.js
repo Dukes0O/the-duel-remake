@@ -282,14 +282,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // scablands-folk.py: seven roots at (index - 3) * 1.65 m.
     // The town is place 0 (no turn), and the folk kit is its second asset,
     // drawn 18 m east of its centre. These figures have no movement clock.
-    setTownPeople(enabled) {
+    setTownPeople(enabled, auntieVisible = true) {
       const town = LAND.at('tin-town');
       this.townPeople = enabled ? Array.from({length: 7}, (_, i) => make({
         id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
         x: town.x + 18 + (i - 3) * 1.65, z: town.z,
         base: scablandsSurfaceHeightAt(town.x, town.z),
         halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
-      })) : [];
+      })).filter((_, i) => i !== 0 || auntieVisible) : [];
     },
     setBrandLamps(places) {
       this.brandLamps = places.map(({id, position}) => make({id: `town-lamp-${id}`,

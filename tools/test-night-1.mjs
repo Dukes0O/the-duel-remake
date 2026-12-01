@@ -738,7 +738,7 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
   const model = worldHudModel({worldJob: w, player: {...home, z: home.z - 120}, onFoot: false});
   assert.equal(model.prompt, NIGHT_1_GATE_PROMPT);
   assert.equal(model.target.id, w.job.steps[w.job.stepIndex].place.id);
-  assert.equal(onFootHint({state: {arena: {worldJob: w}, footTransition: {}, status: 'racing', mode: 'wasteland'}, featureFlags: {enabled: () => true}}), NIGHT_1_GATE_PROMPT);
+  assert.equal(onFootHint({state: {arena: {mode: 'world-job', worldJob: w}, footTransition: {}, combat: {}, wastelandGateDiscovered: true, status: 'racing', mode: 'wasteland'}, featureFlags: {enabled: () => true}}), NIGHT_1_GATE_PROMPT);
   const hearth = w.job.steps[w.job.stepIndex];
   for (const [x, z] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
     assert(stepJob(w.job, {onFoot: true, player: {position: {...hearth.place.position, x: hearth.place.position.x + x, z: hearth.place.position.z + z}}}).stepIndex !== w.job.stepIndex,

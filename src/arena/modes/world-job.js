@@ -460,7 +460,8 @@ export function initializeWorldJob(duel, definition) {
   }
   if (duel.featureFlags?.enabled('story-choices') === true) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    worldJob.solidGrid.setTownPeople(true);
+    worldJob.solidGrid.setTownPeople(true, definition.id !== NIGHT_2_ID &&
+      !(definition.steps[0]?.brand && definition.steps[0]?.auntie));
   }
   if (definition.storyPeople?.length) {
     worldJob.storyPeople = createStoryPeople(definition.storyPeople);

@@ -1,4 +1,4 @@
-import {NIGHT_1_GATE_PROMPT} from '../story/night-1-guidance.js';
+import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
@@ -254,7 +254,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const night1Handoff = worldJob?.night1 && step?.id === 'walk-hearth';
   if (night1Handoff) {
     next.target = markerOf(step.place, places);
-    next.line = onFoot ? 'Carry the pot to the hearth.' : NIGHT_1_GATE_PROMPT;
+    next.line = onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT;
   }
   const position = markerOf(player, places);
   const target = next.target;
@@ -320,7 +320,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
-    prompt: night1Handoff ? (onFoot ? 'Carry the pot to the hearth.' : NIGHT_1_GATE_PROMPT) : worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT) : worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,

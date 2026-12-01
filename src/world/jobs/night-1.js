@@ -145,7 +145,7 @@ export function restartNight1Road(worldJob) {
   const previous = worldJob.night1;
   if (!previous?.route || !previous.roadStart) return false;
   worldJob.night1 = {...createNight1(worldJob.definition), ...structuredClone(previous.roadStart),
-    route: previous.route, roadStart: structuredClone(previous.roadStart)};
+    route: previous.route, plannedRoute: previous.plannedRoute, roadStart: structuredClone(previous.roadStart)};
   worldJob.job = createJob(worldJob.definition);
   worldJob.job.stepIndex = worldJob.job.steps.findIndex(step => step.id === previous.route + '-road');
   enterNight1(worldJob);

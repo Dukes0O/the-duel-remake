@@ -1,3 +1,4 @@
+import {missionBoardMarkup} from '../../src/story/mission-board-ui.js';
 // One memory-only look: the actual view and HUD, with a frozen full-board record.
 // This is an art fixture, not a claim that all these offers open in one sitting.
 import {writeFile} from 'node:fs/promises';
@@ -87,5 +88,20 @@ export async function run(context) {
   const after = await context.evaluate('window.__qaApp.duel.state.arena.worldJob.open.world.missionBoard');
   if (JSON.stringify(after) !== JSON.stringify(fixture)) throw Error('Drawing changed the mission record');
   report.recordUnchanged = true;
+  const labelled = missionBoardMarkup({wasteland: {version: 1, discoveredGate: true}}, {enabled: id => ['mission-board', 'story-choices'].includes(id)},
+    value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])));
+  await context.evaluate(source(markup => {
+    const style = document.querySelector('#mission-look-ui');
+    style.textContent = 'body > details{display:none!important} #labelled-note-specimen{position:fixed;inset:4% 15%;z-index:100;background:#e9dec1;color:#201b17;padding:24px;overflow:auto} #labelled-note-specimen article[data-mission-note]:not([data-mission-note="night-1"]){display:none} #labelled-note-specimen svg{width:18px;height:20px}';
+    const root = document.createElement('section'); root.id = 'labelled-note-specimen'; root.innerHTML = markup; document.body.append(root);
+    const note = root.querySelector('[data-mission-note="night-1"]');
+    const fields = [...note.querySelectorAll('p')].map(node => node.textContent);
+    for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:'])
+      if (fields.filter(line => line.startsWith(label)).length !== 1) throw Error('Missing note label: ' + label);
+    if (note.querySelectorAll('svg').length !== 2) throw Error('Night 1 needs two skull icons');
+  }, labelled));
+  await context.screenshot('night-1-labelled-note');
+  await context.evaluate("document.querySelector('#labelled-note-specimen').remove()");
+
   await writeFile(join(context.outputDir, 'mission-board.json'), JSON.stringify(report, null, 2) + '\n');
 }
