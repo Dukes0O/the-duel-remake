@@ -70,7 +70,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   pot = cooled.pot;
   const events = [...cooled.events, ...burning.events, ...ash.events.filter(e => e.type === 'bridgeAshFall')];
   if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
-    text: 'Easy, the pot is losing heat at this speed.'});
+    text: 'Slow down. The pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
   const stuckSeconds = moved || !here || view.onFoot ? 0 : (state.stuckSeconds ?? 0) + dt;

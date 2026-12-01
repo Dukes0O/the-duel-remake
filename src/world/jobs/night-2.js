@@ -122,7 +122,7 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
     talk('wash-fight-won', 'camp-won'),
     drive('wash-drive-home', sites.carHome, 'Drive back to Tin Town.'),
     walk('wash-walk-to-cut', sites.westCut, returnOnFoot),
-    walk('wash-walk-to-gap', sites.westGap, 'Walk back through the west opening.'),
+    walk('wash-walk-to-gap', sites.westGap, 'Walk back into town through the opening in the west fence.'),
     walk('wash-walk-home', sites.hearthApproach, 'Walk back to the hearth.'),
   ] : [];
 
@@ -135,13 +135,13 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
       walk('walk-to-gate', sites.gateTalk, 'Walk to the gate.'),
       talk('gate', 'gate'),
       talk('gift', 'gate'), talk('salt', 'salt'), talk('theft', 'hearth'),
-      walk('reach-store', sites.storeApproach, 'Go to the store. Look for Dace with the stolen embers.'),
+      walk('reach-store', sites.storeApproach, 'Go to the store and look for Dace. He has the stolen embers.'),
       {id: 'chase', kind: 'night-2-action', action: 'chase',
-        what: 'Catch Dace before the Wash. Follow the west alleys or cut him off by the gate.'},
+        what: 'Catch Dace before he reaches the Wash. Follow him through the west alleys, or run round by the gate to cut him off.'},
       talk('caught', 'caught'), talk('take-dace-to-rell', 'rell-at-gate'), talk('send-away', 'rell-at-gate'),
       talk('escaped', 'camp-escape'), talk('watch', 'gate'),
-      walk('walk-watch-post', sites.watchPost, 'Walk to the watch by the pump.'), talk('whistle', 'scout'),
-      {id: 'scout', kind: 'night-2-action', action: 'scout', what: 'Turn the Ash scout with fire. Drive him out of the gate.', lentWeapon: 'cinders-hand-flamer'},
+      walk('walk-watch-post', sites.watchPost, 'Walk to the watch post by the pump.'), talk('whistle', 'scout'),
+      {id: 'scout', kind: 'night-2-action', action: 'scout', what: 'Use fire to drive the Ash scout back out through the gate.', lentWeapon: 'cinders-hand-flamer'},
       talk('scout-stopped', 'scout'), talk('scout-downed', 'scout'), talk('scout-escaped', 'scout'),
       talk('inside', 'gate'), talk('lamp', 'gate'),
       {id: 'light-pump', kind: 'onfoot', brand: true, hearth: sites.hearth,
@@ -177,7 +177,7 @@ const memoryLines = {
   'dace-secret': 'You and Dace have a secret.',
   'dace-sent-away': 'You sent Dace away.',
   'changed-mind-in-night': 'You changed your mind in the night.',
-  'wash-car-towed-at-dawn': 'Your car will be towed in at dawn. Bess leaves late.',
+  'wash-car-towed-at-dawn': 'Your car will be towed in at dawn, so Bess leaves late.',
   'wash-camp-taken': LEDGER_MARK_LINES['wash-camp-taken'],
 };
 

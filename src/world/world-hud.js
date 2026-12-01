@@ -215,10 +215,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   if (worldJob?.night1 && step?.kind === 'night-1-drive') {
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
     next.line = step.what;
-    if (step.escape) next.line = 'Drive the four riders off and cross the far end within ' +
+    if (step.escape) next.line = 'Drive off the four riders and get across the bridge within ' +
       Math.max(0, Math.ceil(75 - (job.stepState.elapsed ?? 0))) + ' seconds.';
-    if (job.stepState.coolingFast) next.line = 'Easy, the pot is losing heat at this speed.';
-    if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
+    if (job.stepState.coolingFast) next.line = 'Slow down. The pot is losing heat at this speed.';
+    if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground cools the pot faster, so drive gently here.';
     const pot = job.stepState.pot ?? worldJob.night1.pot;
     const dust = pot.lumps > 0 && finitePoint(player) && step.braziers?.some(brazier =>
       !pot.scoopedBraziers.includes(brazier.id) && Math.hypot(pointOf(player).x - pointOf(brazier).x,
@@ -282,7 +282,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     const nearFire = step.braziers?.some(brazier =>
       Math.hypot(pointOf(player).x - pointOf(brazier).x, pointOf(player).z - pointOf(brazier).z) <= 60);
     if (nearFire && worldJob?.night1) {
-      next.line = 'The pot is out. Go back to Cinder for her kept lump.';
+      next.line = 'The fire in the pot has gone out. Go back to Cinder at the yard. She has kept one lump back.';
     } else if (nearFire) {
       const seconds = EMBER_SCOOP.seconds === 3 ? 'three' : String(EMBER_SCOOP.seconds);
       next.line = `Stop beside the fire for ${seconds} seconds to relight the pot.`;
