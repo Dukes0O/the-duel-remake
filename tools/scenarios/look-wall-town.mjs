@@ -10,7 +10,7 @@ export const PICTURES = [
   {name: 'bonnet-street', from: [32, -4.76, -16], to: [160, -4.7, -16]},
   {name: 'stores-gate', from: [84, -4.76, 5], to: [76, -4.6, 45]},
   {name: 'ledge', from: [105, -2, 41], to: [138, 3.2, 71]},
-  {name: 'rows-dusk', part: 'dusk', from: [20, -4.76, -50], to: [70, -4.5, -39]},
+  {name: 'rows-dusk', part: 'dusk', from: [24, -6.1, -40], to: [36, -6.1, -40]},
 ];
 
 export async function run(context) {
@@ -49,10 +49,10 @@ export async function run(context) {
       job.open.daySeconds = picture.part === 'dusk' ? 1000 : 300;
       job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
         townVisit: {tag: {hung: true}, admitted: true}};
-      if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0], z: town.origin.z + picture.from[2],
+      if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0] - (picture.name === 'rows-dusk' ? 3 : 0), z: town.origin.z + picture.from[2],
         y: town.floor, groundY: town.floor});
       app.advance(.05);
-      const point = p => [town.origin.x + p[0], p[1], town.origin.z + p[2]];
+      const point = p => [town.origin.x + p[0], picture.name === 'rows-dusk' ? town.floor + 1.2 : p[1], town.origin.z + p[2]];
       app.inspectionCamera = {position: point(picture.from), target: point(picture.to)};
       const people = job.open.parts.people.cast.filter(row => townIds.includes(row.id));
       if (!people.length) throw Error('Ratchet has no live people');

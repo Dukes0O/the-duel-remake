@@ -1,0 +1,15 @@
+# WALL-TOWN-PEOPLE
+- Added Ratchet's routines, exact page greetings, visit-only hung tags (two carried scrap), dusk returns, physical escorts and tunnel/gate waits.
+- Counts: 26 existing routine residents before; 66 scheduled after, including 40 Ratchet residents. Ratchet's live cast stays at most 12, including nearby sleepers drawn at rest; eight cars add no slots.
+- Ratchet awake: day 40, dusk 37, late dark 4; three traders leave, families sleep, the Works empty, the band stops six minutes into dark, two lamp guards take 90 seconds per district.
+- Cues: greeting open.talk.hail; tag open.scrap.paid; return open.pen.chain; escort open.encounter.leave; wait open.routine.home; band open.market.voices; bonnet/Works home.fence.hammer. No new assets or cue registrations.
+- d2fdeff0b: core 804 checks, board 548, board-lines/boarding and manifest-await 1115 passed; initial audio failure was sandbox access to installed FFmpeg, then passed with access restored.
+- 612aff041: 14 suites passed; older suites: test-home-ground, test-open-mall-road-toll, test-open-missions, test-open-roam, test-open-routines, test-open-somebody-elses-flag (plus open-roam-start); audio and hygiene passed too.
+- 1ffa12357: final four suites passed: town rules, 306 replay checks, 12 combat replay checks, 65 world-composition checks; only these were rerun after the final fixes (rule 23).
+- Build: npm run build passed on 1ffa12357; existing large-chunk/dynamic-import warnings only.
+- Look: memory-only look-wall-town passed on 1ffa12357 with the final QA camera adjustment: five pictures, zero errors/warnings. Pictures: .evidence/wall-town-people/.
+- Fingerprints: no pins regenerated; released/off-state guards remain exact. Audio FIELD: 797e1c5a53423d2cacf2317b084aa4fffb9785a1dee353d828a1a4624823f038.
+- Assertions: added town rules only; no older assertion changed. New look count uses the town roster, excluding existing prisoners. Claude review is due with the card.
+- Decisions and future memory/trade hooks: docs/board/questions/WALL-TOWN-PEOPLE.md. Tags never enter the player record; no save shape change.
+- Removed: none; this is behind under-the-wall. WALL-TOWN-NOTICE and WALL-TOWN-TRADE own recognition and trading.
+- Cleanup: recycled generated builds and private browser temp; kept only the requested pictures and their reports. Cockpit sync stays with the laptop integrator; this lane cannot write outside its folder.
