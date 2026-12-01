@@ -9,4 +9,5 @@
 - Integration: use the existing people part for visit rules and `waitSeconds`; add only the named cargo view hook
   to world-job.js so packed baskets reach it. Reuse threadFootPosition for the physical walk out. No save shape changes.
 - Clock: the land clock stops at dark. Keep a visit-local dark elapsed timer for the last song and guard rounds;
-  waiting in dark goes to next dawn locally, without banking a hearth or changing saved day/progress.
+  the host accepts `waitUntilDawn` only when wallTown exists. This advances the existing clock to dawn, without
+  banking a hearth, granting rewards or changing the save shape. `daySeconds` exposes the host clock to the part.
