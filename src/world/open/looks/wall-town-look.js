@@ -1,16 +1,20 @@
-// The ground slice: built surfaces and openings, shared with the walking model.
-// WALL-TOWN-LOOK owns the later material and art rounds.
+// Ratchet round 1. All supports and openings still come from the ground slice.
+// These meshes never supply collision or change the town record.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createScrapWear} from '../../scrap-look.js';
+import {createGrainWear} from './dace-look-kit.js';
+import {corrugatedSurface} from './home-hens-look.js';
+import {dressTown, townWreck} from './wall-town-detail.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
-  rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x495b59, cloth: 0x8d8560};
+  rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x495b59, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
 
 export function buildWallTown(town) {
   const group = new THREE.Group(); group.name = 'Ratchet';
   const batches = Object.fromEntries(Object.keys(COLORS).map(id => [id, []]));
   const {origin, floor} = town;
-  const add = (kind, geometry) => batches[kind].push(geometry);
+  const add = (kind, geometry) => { batches[kind].push(geometry); return geometry; };
   const box = (kind, x, y, z, w, h, d) => add(kind, new THREE.BoxGeometry(w, h, d).translate(x, y, z));
   const beam = (kind, a, b, wide = .07) => {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), direction = end.clone().sub(start);
@@ -37,15 +41,11 @@ export function buildWallTown(town) {
   for (const row of town.solids) {
     const x = row.x - origin.x, z = row.z - origin.z;
     if (row.kind === 'wreck') {
-      box('rust', x, row.base + .42, z, row.halfX * 2, .72, row.halfZ * 2);
-      box('steel', x, row.base + .95, z - .2, row.halfX * 1.6, .55, row.halfZ * 1.1);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        const wheel = new THREE.CylinderGeometry(.34, .34, .2, 8).rotateZ(Math.PI / 2);
-        wheel.translate(x + sx * 1.04, row.base + .32, z + sz * 1.35); add('black', wheel);
-      }
+      add('wreck', townWreck(x, row.base, z, row.halfX * 2, row.height, row.halfZ * 2, Math.round(z + row.base)));
       continue;
     }
-    const kind = row.kind === 'rock' ? 'rock' : row.id.includes('armoury') ? 'block'
+    const owner = town.buildings.find(building => row.id === building.id || row.id.startsWith(building.id + '/'));
+    const kind = row.kind === 'rock' ? 'rock' : owner?.style === 'bus' ? 'steel' : row.id.includes('armoury') ? 'block'
       : row.id.includes('show-night') ? 'steel' : row.id.includes('house-of-doors') ? 'wood' : 'tin';
     box(kind, x, row.base + row.height / 2, z, row.halfX * 2, row.height, row.halfZ * 2);
   }
@@ -111,14 +111,15 @@ export function buildWallTown(town) {
     if (row.existing) continue;
     const [x, z] = row.at, [w, d, h] = row.size, y = row.floor;
     if (row.style === 'bus') {
-      for (let i = 0; i < 5; i++) for (const side of [-1, 1])
-        box('glass', x - w / 2 + 1 + i * 1.7, y + 2, z + side * (d / 2 + .02), 1.1, .8, .05);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1])
-        box('black', x + sx * (w / 2 - 1.4), y + .5, z + sz * d / 2, .9, .9, .25);
+      for (let i = 0; i < 5; i++) for (const side of [-1, 1]) {
+        const dx = -w / 2 + 1 + i * 1.7, face = side < 0 ? 'north' : 'south';
+        if (row.ways?.some(way => way.side === face && Math.abs(way.offset - dx) < way.width / 2 + .6)) continue;
+        box('glass', x + dx, y + 2, z + side * (d / 2 + .02), 1.1, .8, .05);
+      }
     }
     if (row.style === 'stalls') for (let i = 0; i < 8; i++) {
       const sx = x - w / 2 + 3 + i * 6;
-      box('cloth', sx, y + 2.9, z - 4, 5.7, .1, 3.2);
+      box('tin', sx, y + 2.9, z - 4, 5.7, .1, 3.2);
       box('wood', sx, y + .8, z - 4, 5.5, 1.6, 1);
       for (const side of [-1, 1]) beam('wood', [sx + side * 2.75, y, z - 5.3], [sx + side * 2.75, y + 3, z - 5.3]);
     }
@@ -149,21 +150,52 @@ export function buildWallTown(town) {
   beam('rust', [167, floor, -59], [167, floor + 12, -59], .3);
   beam('rust', [167, floor + 12, -59], [157, floor + 11, -59], .2);
   beam('black', [158, floor + 11, -59], [158, floor + 4, -59], .05);
-  box('rust', 158, floor + 3.3, -59, 2, 1.4, 4.4);
+  add('wreck', townWreck(158, floor + 2.6, -59, 2, 1.4, 4.4, 7));
   // The back doorway is an opening in rock, with a steel frame at the old rim.
   for (const z of [-18, -14]) box('steel', 24, floor + 1.6, z, .25, 3.2, .25);
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
+  const details = dressTown(town, {add, box, beam});
+  const wear = createScrapWear({paint: .45, dustTop: 1.1});
+  const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
+  const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
+  const tin = corrugatedSurface();
+  const wreckMap = typeof document === 'undefined' ? null : new THREE.TextureLoader().load('/assets/textures/rats-nest-wrecks.jpg');
+  if (wreckMap) {wreckMap.flipY = false; wreckMap.colorSpace = THREE.SRGBColorSpace;}
   for (const [kind, parts] of Object.entries(batches)) if (parts.length) {
-    // Keep normals and positions only: all these pieces use one solid material.
-    for (const part of parts) { part.deleteAttribute('uv'); }
-    const geometry = mergeGeometries(parts.map(part => part.index ? part.toNonIndexed() : part));
-    const material = new THREE.MeshStandardMaterial({color: COLORS[kind], roughness: .94, side: THREE.DoubleSide});
+    // All geometry has the same attributes before merging. UVs on tin are in metres.
+    for (const part of parts) {
+      const positions = part.attributes.position, normals = part.attributes.normal;
+      if (!normals) part.computeVertexNormals();
+      if (!part.attributes.uv) part.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(positions.count * 2), 2));
+      if (!part.attributes.color) {
+        const colors = new Float32Array(positions.count * 3); colors.fill(1);
+        part.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      }
+      if (kind === 'tin') for (let i = 0; i < positions.count; i++) {
+        const n = part.attributes.normal, x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+        part.attributes.uv.setXY(i, (Math.abs(n.getX(i)) > .5 ? z : x) / .912,
+          (Math.abs(n.getY(i)) > .5 ? z : y - floor) / 3);
+      }
+    }
+    const converted = parts.map(part => part.index ? part.toNonIndexed() : part);
+    const geometry = mergeGeometries(converted);
+    for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
+    const material = new THREE.MeshStandardMaterial({color: COLORS[kind], vertexColors: true, roughness: .94, side: THREE.DoubleSide});
+    if (kind === 'rock') {material.flatShading = true; material.color.set(0xb2a18d);}
+    if (kind === 'tin') {Object.assign(material, tin); material.color.set(0xffffff);}
+    else if (kind === 'wreck') {material.map = wreckMap; material.color.set(0xffffff);}
+    else if (kind === 'sign') {material.map = details.signs; material.color.set(0xffffff);}
+    else if (['steel', 'rust'].includes(kind)) wear.apply(material);
+    else grain.apply(material);
     const mesh = new THREE.Mesh(geometry, material); mesh.name = 'Ratchet/' + kind;
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
     for (const part of parts) part.dispose();
   }
   group.position.set(origin.x, .015, origin.z);
-  group.userData.dispose = () => group.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
+  wear.follow(wearFloor); grain.follow(wearFloor);
+  group.userData.draws = group.children.filter(child => child.isMesh).length;
+  group.userData.dispose = () => { wreckMap?.dispose(); details.signs?.dispose();
+    group.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); }); };
   return group;
 }

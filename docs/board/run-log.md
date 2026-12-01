@@ -1,5 +1,7 @@
 # Wasteland run log
 
+30 November (WALL-TOWN-LOOK lane sweep): read-only audit of 6,011 tracked files, no unused module candidates; asset/export candidates left to their owners. Sizes and idle branches are in STATUS; targets unchanged. Own raw evidence, QA and build output recycled; one 468 KB sheet and its review retained. Cockpit sync stays with integration under the lane-only brief.
+
 30 November (MISSION-BOARD-RULES lane sweep): read-only audit of 5,965 tracked files; advisory candidates left to their owners, no assets or branches removed. Size targets unchanged; idle branches and sizes in STATUS. Own QA and build output recycled; no raw evidence retained. Cockpit sync stays with integration under the lane-only brief.
 
 29 November (SHIPS-SCENE lane sweep): audit candidates remain advisory; no runtime asset or branch removed. Sizes and idle branches recorded in STATUS; temporary questions folded into current docs, own raw captures, QA scratch and build output recycled. One 425 KB review sheet retained.
@@ -1956,3 +1958,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 10:45 merge QA-MENU-FIRST-FRAME (Codex Sol): the menu camera waits for finite inputs on an unsized first frame; 40 cold loads clean
 - 2026-11-30 WALL-TOWN-GROUND janitor: no module candidates; advisory asset candidates unchanged. Recycled this lane's generated build and scratch; kept the four views and check logs for Claude. Idle unmerged branches are listed on STATUS.
 - 2026-11-30 17:35 merge WALL-TOWN-GROUND (Codex Astra, rule 23): Ratchet's ground behind under-the-wall, 31 buildings, 15 rooms, drain, roofs, Ledge; 104 foot walks and 8 climbs proved; Claude's look at the grey ground passed
+- 2026-11-30 18:35 merge WALL-TOWN-LOOK (Codex Astra, rule 23): Ratchet's look round 1 and the figure dressing factory; Claude's verdict: better than grey, not passed as art; round 2 is WALL-TOWN-LOOK-2

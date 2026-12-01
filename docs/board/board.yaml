@@ -1040,8 +1040,8 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-PEOPLE.md"
 
-  - id: WALL-TOWN-LOOK
-    title: "Under the wall, slice 1: Ratchet's look, round 1: rock walls, the street, the Rows, the Works, the Stores and the House of Doors"
+  - id: WALL-TOWN-LOOK-2
+    title: "Ratchet's look, round 2: cut-rock quarry walls, real buildings and bus homes, the town's own light at night"
     owner: "codex"
     model: "astra"
     lane: "ART"
@@ -1051,7 +1051,7 @@ tasks:
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
-    details: "docs/board/cards/WALL-TOWN-LOOK.md"
+    details: "docs/board/cards/WALL-TOWN-LOOK-2.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
