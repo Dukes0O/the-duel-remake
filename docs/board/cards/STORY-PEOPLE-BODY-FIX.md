@@ -61,3 +61,17 @@ accepted for this card, with a follow-up.
 Keep shared released crew assets unchanged. Rebuild the faulty story body from its existing photographs with the
 photo/hull kit and the same rig. Correct the shared Walker clothing recipe and rebuild its dependent story families.
 Keep the existing cast, clothes, actions and collision rules. No new sound event is added.
+
+## Builder handoff
+
+The repaired cast and open Walker hems are in the lane. The retained comparison and review are
+`docs/board/looks/story-people/body-fix-round-1.jpg` and `body-fix-round-1-review.md` (32 figures including Dot and
+Night 1 Clinker). The independent code reviewer confirmed the final complete outfits: Clinker 7,948 triangles,
+six draws; Auntie 4,468 triangles, five draws. Draw counts are unchanged for every profile. The art reviewer found
+no remaining body-connection blocker; Clinker's coat texture and orange tabs remain later outfit polish.
+
+Assertion review owed at Claude's next check-in under rule 23: the new deformed-mesh assertions cover head/neck
+contact, planted boots, duplicate draws, the existing 8,000-triangle budget and frozen story state. The named sheet
+joins the existing 500 KB and paired-review checks. No tolerance or old assertion is loosened; Night 2's loader
+fixture now loads the story folk path. `CREW-BODY-RECIPE` owns removing the story-only bodies after the shared
+recipe matches. The change note lists the new files. Claude's in-game look and release decision remain his.

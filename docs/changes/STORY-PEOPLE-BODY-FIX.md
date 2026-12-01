@@ -1,0 +1,14 @@
+# STORY-PEOPLE-BODY-FIX
+- Cause: old crew recipe detached the reduced head, repeated photographed arms/faces and wrapped boots poorly; Walker plates were capped clothing tubes.
+- Rebuilt Cinder, Jax and folk from the original photographs and rig; opened and folded Walker clothing, refitted Clinker's accessories and rebuilt dependent town/open-land figures.
+- Rule 23: `story-choices` stays dev; renderer and assets only, no save/pay/race changes or new sound event.
+- Tested code: `0a983629d` plus final `story/folk.glb` blob `e5a7f8ca4c035dcfcd3ce62aaaba64d8a5d92953`; later changes are sheet/docs/board only.
+- Small set and affected checks: all 12 suites passed across the initial run and completion runs (core 804; Blender 455; story people; Night 2 and its two companions; hygiene and its rules; review evidence; three guards).
+- After the final folk rebuild: story people, Blender output and all three guards passed again (5/5); ordinary replay 306, combat replay 12, world composition 65 checks. No fingerprint changed.
+- `npm.cmd run build` passed (2.63 s); built folk blob matches source. Existing chunk-size/dynamic-import warnings remain. Review evidence needed installed FFmpeg outside the sandbox; passed without code changes.
+- Independent code review clear after final outfit budget check: Clinker 7,948 triangles/6 draws, Auntie 4,468/5. Every profile's draws unchanged; zero added figure draws at eight cars.
+- Look: 32 front/side/back before/after figure sets beside sources; one 467,997-byte sheet and review retained. Body faults cleared; Clinker material polish remains. No browser/frame run (rule 23/art round); Claude's in-game verdict owed.
+- Assertions: new posed-geometry, grounded-boot, single-draw, existing triangle-budget and frozen-state checks; sheet added to unchanged 500 KB/review-note checks. Night 2 fixture loads the new folk path. Claude's written review owed under rule 23; nothing loosened.
+- New repair files: `tools/blender/story-bodies.py`; `public/assets/models/wasteland/story/cinder.glb`, `jax.glb`, `folk.glb`; `tools/art/story-people-body-sheet.py`; `docs/board/looks/story-people/body-fix-round-1.jpg` and `body-fix-round-1-review.md`.
+- Handoff: board 566 checks, hygiene and final sheet review passed; Cockpit task T-125 is In Review. Read-only janitor audit found advisory candidates only; no shared asset deleted or size target changed.
+- **Removed:** faulty story bodies and capped Walker hems replaced in the loaded assets; `CREW-BODY-RECIPE` removes the three story-only GLBs and their recipe after the shared crew bodies match. This note and the card leave in the merge.
