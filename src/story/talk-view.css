@@ -105,7 +105,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 }
 .story-thoughts:has(.story-note) { grid-template-columns: minmax(0, 1fr); width: min(46ch, 84%); bottom: 14%; padding: 16px }
 .story-note {
-  position: relative; margin: 0; padding: 1.8em 1.7em 1.2em; color: #28251e;
+  position: relative; margin: 0; padding: 1.8em 1.7em 1.2em; color: #28251e; font: inherit;
   background: var(--grain), linear-gradient(92deg, transparent 49.5%, #77684922 50%, #fff4ce44 50.5%, transparent 51%),
     linear-gradient(175deg, #dfd0ad, #d5c39c 75%, #b9a77f);
   border: 1px solid #97835d; box-shadow: 3px 5px 0 #100e0c66;

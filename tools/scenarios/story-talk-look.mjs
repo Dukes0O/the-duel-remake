@@ -101,7 +101,7 @@ export async function run(context) {
                 const style = getComputedStyle(tab);
                 if (parseFloat(style.fontSize) < parseFloat(getComputedStyle(root).fontSize) ||
                     !style.fontFamily.includes(scene === 'radio-look' ? 'VT323' : 'Special Elite'))
-                  throw Error('Wrong answer type: ' + scene);
+                  throw Error('Wrong answer type: ' + scene + ' ' + style.fontSize + ' ' + style.fontFamily);
                 if (tab.scrollHeight > tab.clientHeight + 1 || tab.scrollWidth > tab.clientWidth + 1)
                   throw Error('Clipped answer: ' + tab.textContent);
               }
