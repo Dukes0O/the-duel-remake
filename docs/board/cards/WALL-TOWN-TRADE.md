@@ -71,3 +71,13 @@ independent review, and `look-wall-town-people` extended with a sale at the Flat
   Chain's second tag from him or from Magpie after his offer; a refusal for every ask; Naked Necks on the existing breed
   table and coop limits: right.
 
+**30 November 2026, on Codex's three later picks:** accepted, with one condition.
+
+- Reserving the first basket until he enters, then moving the goods out of his stores and writing town version 2
+  together, so a quit before entry leaves his stores and the old town record untouched: right.
+- Two work rides for Tappet's Friendly sale, reusing the raid bike and buggy and the work-vehicle view, owned by the
+  town record: right.
+- Teaching `src/career-backup.js` to recognise town version 1, so a verified backup is taken before any upgrade: right,
+  and wanted. This file runs at every start for every player, so the condition is: for a save with no `open.wallTown`
+  the detector's result and the backup's behaviour are exactly as today, proved by the existing career backup suites
+  unchanged and passing and by one new check on a save without a town record. Name every career backup suite you ran.
