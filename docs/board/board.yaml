@@ -1064,6 +1064,29 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/STORY-PEOPLE-BODY-FIX.md"
 
+  - id: ENGINE-SOUND-NITRO
+    title: "The engine sound drops to idle at top speed after nitro and stays there until the car stops"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["engine-audio"]
+    details: "docs/board/cards/ENGINE-SOUND-NITRO.md"
+
+  - id: NIGHT-1-COMBAT
+    title: "Night 1's fights: weapons that hit, barricades and riders that take damage, riders who chase, no stray voice line"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["night-1", "world-weapons"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-COMBAT.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

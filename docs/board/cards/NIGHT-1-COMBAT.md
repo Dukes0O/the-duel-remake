@@ -1,0 +1,32 @@
+# NIGHT-1-COMBAT
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+Codex's card (Sol: combat rules). Kyle, 1 December 2026, playing Night 1: "the crossbow does not hit its target. It just
+shoots off into the distance, into the air ... when I drive up to the bridge, I can't blow up the barricades, nor can I
+blow up the cars that are waiting for me on the other side. The weapons don't cause any damage ... It appears once I
+crossed the girder bridge, the adversaries kind of stop to block me, but they don't really do anything. They don't
+chase." And: firing the crossbow as he entered Tin Town played a voice line, something like "keep your wheels on the
+road". Behind `story-choices` (rule 23), in the open Scablands world job.
+
+1. **Find the causes before changing anything:** why the car's weapons (the crossbow first, then each weapon in the
+   player's loadout) fly over targets in the Scablands world job when they hit in races (aim height against the land's
+   ground, the target list the world job gives the weapons, or the targets' bodies), and why the bridge's barricades and
+   the riders' cars take no damage. Write each cause on the card.
+2. **Weapons work in the world job as in races:** they aim at and hit the riders, their cars and anything breakable on
+   the way (the bridge's barricades and fences that the design lets him break), and deal the same damage.
+3. **The riders fight:** after the bridge, riders who block also chase, ram and shoot by the riders' existing rules,
+   and give up or are wrecked as they do in NIGHT-1-BRIDGE-CHOICE's fight. No rider stands still in his way doing
+   nothing.
+4. **The voice line:** find which cue played when the crossbow fired in Tin Town and why; a weapon fires only its own
+   sound, and voice lines play only for their own events.
+
+Keep NIGHT-1-BRIDGE-CHOICE's balance (Easy wins the break-out about 6 or 7 in 10): if working weapons make it easier,
+retune the riders and report the numbers. The renderer never writes race state. Never weaken a test.
+
+**Checks:** grow `tools/test-night-1.mjs` with each cause's fix proved without driving (a crossbow bolt hitting a rider
+on the Scablands ground, barricade damage, riders chasing after the bridge, the crossbow's sound alone);
+`test-night-1-easy` with the break-out's rate reported; every older suite naming the weapons in the world job
+(`git grep -l "world-job" -- tools` that also name a weapon); `test-p4-audio`; the rule 23 small set; the build.
+
+## Claude answers
