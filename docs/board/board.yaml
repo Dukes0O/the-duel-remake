@@ -1099,6 +1099,17 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-MARKERS.md"
 
+  - id: CREW-BODY-RECIPE
+    title: "The shared crew recipe gets Cinder's fix: head on the neck, one pair of arms, one face, real boots, for every crew body"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: ["STORY-PEOPLE-BODY-FIX"]
+    locks: ["story-people", "crew-art"]
+    details: "docs/board/cards/CREW-BODY-RECIPE.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
