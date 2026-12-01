@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
-import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery} from '../src/world/jobs/night-1-rule.js';
+import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT} from '../src/world/jobs/night-1-rule.js';
+import {stepFootTransition} from '../src/onfoot-transition.js';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob, worldJobHitTargets} from '../src/arena/modes/world-job.js';
@@ -74,7 +75,9 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
         tick(w, {carPosition: NIGHT_1_SITES.bridge.position, speedKmh: 0}, 6);
       } else if (step.escape && escapeLost) tick(w, {carPosition: NIGHT_1_SITES.bridge.position, combatWrecking: true});
       else for (const point of step.path) {
-        tick(w, {player: {position: point.position}, carPosition: point.position, speedKmh: 0});
+        if (step.escape) w.job.stepState.elapsed = 50;
+        tick(w, {player: {position: point.position}, carPosition: point.position, speedKmh: 0,
+          ...(step.escape ? {riderFight: {outcome: 'won'}} : {})});
         if (w.job.steps[w.job.stepIndex] !== step) break;
       }
     } else if (step.id === 'light-gate') {
@@ -124,6 +127,61 @@ const east = tellNight1({route: 'east'}); assert.equal(east.ledger.feud, 'Raidin
 const half = tellNight1({route: 'east', surround: 'tip-half'}); assert.equal(half.pot.lumps, 3); assert(half.ledger.marks.includes('ash-took-fire'));
 const escape = tellNight1({route: 'east', surround: 'break-out'}); assert.equal(escape.pot.lumps, 6);
 const lost = tellNight1({route: 'east', surround: 'break-out', escapeLost: true}); assert.equal(lost.pot.lumps, 1); assert(lost.carUnavailable);
+assert(lost.ledger.marks.includes('ash-took-fire') && lost.ledger.marks.includes('night-1-car-at-dawn'));
+assert(!escape.ledger.marks.includes('ash-took-fire'), 'winning gives Old Smoke no fire');
+assert(createNight2(night2Job(1, {saved: half.ledger})).ledger.marks.includes('ash-took-fire'), 'Night 2 keeps the earlier-attack hook');
+{
+  const w = world();
+  w.night1.pot.lumps = 5;
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'surround');
+  enterNight1(w); talk(w, 'tip-half');
+  assert.equal(w.night1.pot.lumps, 2, 'Clinker also takes the odd lump');
+  const step = w.job.steps.find(s => s.escape), end = step.path.at(-1).position;
+  const ready = {elapsed: NIGHT_1_BREAKOUT.minimumSeconds, index: step.path.length};
+  const view = {carPosition: end, riderFight: {outcome: 'won'}};
+  assert(!stepNight1Drive(step, {...ready, elapsed: 49}, view).complete, 'clearing the markers cannot skip the second minute');
+  assert(!stepNight1Drive(step, ready, {...view, riderFight: {outcome: null}}).complete, 'all four riders must be beaten');
+  assert(!stepNight1Drive(step, ready, {...view, carPosition: step.bridgeStart}).complete, 'victory still needs the far end');
+  assert(stepNight1Drive(step, ready, view).complete);
+  const timeout = stepNight1Drive(step, {...ready, elapsed: NIGHT_1_BREAKOUT.deadlineSeconds}, view);
+  assert.equal(timeout.goto, 'bridge-lost');
+  assert(timeout.events.some(e => e.lost));
+}
+// Native roster, deadline wreck, taking, pot presentation and the car lock use
+// rule steps, not another scripted drive or a real player's storage.
+{
+  const definition = night1Job(7), escape = definition.steps.find(s => s.escape);
+  definition.steps = [{...escape, carStart: {...escape.bridgeStart, heading: Math.atan2(escape.bridgeAsh.tx, escape.bridgeAsh.tz)}},
+    ...definition.steps.filter(s => s !== escape)];
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: definition, cpuDifficulty: 'easy'}));
+  prepareWorldJobControls(duel);
+  const w = duel.state.arena.worldJob, s = duel.state;
+  assert.equal(s.opponents.length, 4);
+  assert(s.opponents.every(car => car.roadRider && car.armor > 0));
+  assert.equal(s.opponents.filter(car => car.weaponLoadout.includes('crossbow')).length, 2);
+  assert.equal(s.opponents.filter(car => car.weaponLoadout.includes('ash-sack')).length, 2);
+  w.job.stepState.elapsed = 75;
+  stepWorldJob(duel, 0);
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'bridge-lost');
+  assert(s.combatWrecking && s.armor === 0, 'timing out really wrecks the car');
+  assert.equal(w.night1.pot.lumps, 1);
+  for (let i = 0; i < 20 && w.job.steps[w.job.stepIndex].kind === 'talk'; i++) {
+    w.talkAction = {type: 'advance'}; stepWorldJob(duel, 0);
+  }
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'walk-bridge-home');
+  assert(s.onFoot && s.fighter, 'the driver gets out beside the actual wreck');
+  assert.equal(night1Carry(w).tool, 'ember-pot');
+  const before = JSON.stringify(w.night1);
+  worldHudModel({worldJob: w}); night1Carry(w);
+  assert.equal(JSON.stringify(w.night1), before, 'HUD and hands do not change the chapter');
+  s.combatWrecking = false; s.fighter.x = escape.bridgeStart.x; s.fighter.z = escape.bridgeStart.z;
+  s.input = {interact: true}; s.footTransition.needsRelease = false;
+  stepFootTransition(duel, 10);
+  assert(s.onFoot, 'even a repaired car cannot be entered before dawn');
+  assert(!recoverNight1Bridge(duel), 'R cannot restore the lost car during the walk');
+}
 const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.stocks.embers, east.ledger.stocks.embers - 1);
 for (const route of ['east', 'wash', 'boneyard']) {
   const earlyOut = tellNight1({route, out: true});

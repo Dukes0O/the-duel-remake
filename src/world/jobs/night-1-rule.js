@@ -9,7 +9,7 @@ export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [],
 // The larger land takes longer than the old delivery. Six lumps have half an hour
 // of quiet heat; rough ground still costs more, and knocks keep their full cost.
 export const NIGHT_1_POT_RULE = Object.freeze({...EMBER_RULE, coldPerSecond: 100 / 1800, roughPerMetre: .0003});
-export const NIGHT_1_BREAKOUT = Object.freeze({easyAsh: 25, ash: 35, flameCooldown: 4});
+export const NIGHT_1_BREAKOUT = Object.freeze({easyAsh: 25, ash: 35, flameCooldown: 4, minimumSeconds: 50, deadlineSeconds: 75});
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
@@ -99,12 +99,14 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const stalled = onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
   const elapsed = (state.elapsed ?? 0) + dt;
   const surrounded = onBridge && (stalled >= 6 || view.combatWrecking);
-  const escapeLost = step.escape && (view.combatWrecking || elapsed >= 60);
+  const escapeLost = step.escape && (view.combatWrecking || !pot.lumps || elapsed >= NIGHT_1_BREAKOUT.deadlineSeconds);
+  const escapeWon = step.escape && view.riderFight?.outcome === 'won' && elapsed >= NIGHT_1_BREAKOUT.minimumSeconds;
   let destination;
-  if (!pot.lumps && !step.reserveTrip) destination = 'return-yard';
-  else if (escapeLost) destination = 'walk-bridge-home';
+  if (escapeLost) destination = 'bridge-lost';
+  else if (!pot.lumps && !step.reserveTrip && !step.escape) destination = 'return-yard';
   else if (surrounded && !step.escape) destination = 'surround';
-  const complete = Boolean(destination) || index >= points.length && (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
+  const complete = Boolean(destination) || index >= points.length && (!step.escape || escapeWon && gap(here, points.at(-1)) <= 14) &&
+    (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
   return {state: {...state, burntBarricades: burning.burntBarricades, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
     stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, offBridge: step.bridge && !onBridge, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},

@@ -4,8 +4,10 @@ import {Duel} from '../src/game.js';
 import {night1Job} from '../src/world/jobs/night-1.js';
 import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
+import {worldPose} from '../src/arena/arena-floor.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
+const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
 function run(route, seed, steadyKmh = null) {
   const bridgeChoice = ['break-out', 'tip-half'].includes(route);
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
@@ -21,17 +23,20 @@ function run(route, seed, steadyKmh = null) {
     definition.steps = [{...greeting, then: 'surround', carStart: {x: bank.x - Math.sin(heading) * 8,
       z: bank.z - Math.cos(heading) * 8, heading}}, ...definition.steps.filter(step => step !== greeting)];
   }
-  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: 'easy', job: definition}));
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: difficulty, job: definition}));
   let carried = null, elapsed = 0, lastDrive, watch, reverse = 0, grace = 0, side = 1;
   let nextFlame = 0, brokeOut = false;
+  let fightGoal, nextDecision = 0, fightSeconds = 0;
+  const sightings = [];
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
     const exit = crossing.path.at(-1).position, plan = crossing.bridgeAsh;
     const pastExit = here && (here.x - exit.x) * plan.tx + (here.z - exit.z) * plan.tz >= -14;
     if (!step || step.id === 'walk-hearth' || bridgeChoice && step.id === 'east-home' && pastExit) return {ok: carried !== false && w.night1.pot.lumps > 0 && (route !== 'break-out' || brokeOut), lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed,
-      ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
-    if (step.id === 'return-yard' || step.id === 'walk-bridge-home') return {ok: false, step: step.id, lumps: w.night1.pot.lumps, elapsed, lastDrive};
+      fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
+    if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, fightSeconds, lastDrive,
+      riders: state.opponents.map(car => ({armor: car.armor, phase: car.roadRider?.phase}))};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
       if (screen?.phase === 'options') {
@@ -45,7 +50,20 @@ function run(route, seed, steadyKmh = null) {
       const index = job.stepState.index ?? 0, next = step.path[index] ?? step.path.at(-1);
       // Water Road's race driver follows a known road with current car hands,
       // at the child's seeded road pace. Unexpected blockages are noticed late.
-      const target = next.position, ground = scablandsDriveAt(at.x, at.z);
+      let target = next.position;
+      const ground = scablandsDriveAt(at.x, at.z);
+      if (step.escape) {
+        fightSeconds = job.stepState.elapsed ?? 0;
+        const foes = state.opponents.filter(car => car.roadRider?.phase === 'fighting' && !car.combatWrecking)
+          .map(car => worldPose(duel, car));
+        sightings.push({at: elapsed, foes});
+        while (sightings.length > 1 && sightings[1].at <= elapsed - child.seeLateSec) sightings.shift();
+        if (elapsed >= nextDecision) {
+          fightGoal = sightings[0].foes.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+          nextDecision = elapsed + .6;
+        }
+        if (w.riderFight?.outcome !== 'won' && fightGoal) target = fightGoal;
+      }
       const gap = Math.hypot(target.x - at.x, target.z - at.z);
       lastDrive = {step: step.id, index, x: at.x, z: at.z, speed, gap, target, lumps: w.night1.pot.lumps, heat: w.night1.pot.ember, rate: w.night1.pot.rate, armor: state.armor, feet: state.groundHeight, airborne: state.airborne};
       let kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
@@ -60,8 +78,10 @@ function run(route, seed, steadyKmh = null) {
         brokeOut = true;
         const fence = step.barriers.some(bank => !job.stepState.burntBarricades?.includes(bank.id) &&
           Math.hypot(bank.position.x - at.x, bank.position.z - at.z) < 9);
-        if (fence && elapsed >= nextFlame && duel.fireWeapon('flamethrower'))
+        const bearing = wrap(Math.atan2(target.x - at.x, target.z - at.z) - worldPose(duel, state).heading);
+        if ((fence || fightGoal && gap < 22 && Math.abs(bearing) < .45) && elapsed >= nextFlame && duel.fireWeapon('flamethrower'))
           nextFlame = elapsed + 4 + child.seeLateSec;
+        if (fightGoal && w.riderFight?.outcome !== 'won') kmh = Math.min(kmh, gap < 10 ? 8 : 25);
       }
       const turn = wrap(Math.atan2(target.x - at.x, target.z - at.z) - at.heading - (state.headingError || 0));
       if (Math.abs(turn) > .65) kmh = Math.min(kmh, 22);
@@ -86,10 +106,13 @@ function run(route, seed, steadyKmh = null) {
 for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_ROUTE.split(',') : ['east', 'wash', 'boneyard', 'break-out', 'tip-half'])) {
   const results = Array.from({length:seedCount}, (_, i) => run(route, i + 1));
   const wins = results.filter(r => r.ok).length;
-  console.log(JSON.stringify({route,wins,total:seedCount,averageLumps: results.reduce((sum, result) => sum + result.lumps, 0) / seedCount,
+  console.log(JSON.stringify({route,difficulty,wins,total:seedCount,averageLumps: results.reduce((sum, result) => sum + result.lumps, 0) / seedCount,
     feuds: [...new Set(results.map(result => result.feud))], results}));
   if (['break-out', 'tip-half'].includes(route)) assert(results.every(result => result.feud === 'Raiding'), 'both bridge answers keep the feud from Clinker seeing the pot');
-  assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
+  if (route === 'break-out' && difficulty === 'easy') {
+    assert(wins / seedCount >= .6 && wins / seedCount <= .7, 'break-out: about six in ten declared Easy profiles win');
+    assert(results.filter(r => r.ok).every(r => r.fightSeconds >= 50 && r.fightSeconds <= 75), 'winning takes about a minute');
+  } else if (difficulty === 'easy') assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
 }
 for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   const result = run('wash', 1, kmh);
