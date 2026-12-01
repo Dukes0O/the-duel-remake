@@ -53,7 +53,7 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
 }
 
 export function wallTownRows(town, timing, driver, escortId = null) {
-  return wallTownSchedule(town, timing).filter(row => row.awake && (near(row.target, driver) < 95 || row.id === escortId))
+  return wallTownSchedule(town, timing).filter(row => (row.awake || near(row.target, driver) < 6) && (near(row.target, driver) < 95 || row.id === escortId))
     .sort((a, b) => (a.id === escortId ? -1 : b.id === escortId ? 1 : near(a.target, driver) - near(b.target, driver)) || a.id.localeCompare(b.id))
     .slice(0, TOWN_PEOPLE_LIMIT).sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -148,9 +148,11 @@ export function stepWallTownVisit(previous = {}, context, dt) {
     }
   }
   const playing = townBandPlaying(part, state.darkSeconds);
-  if (playing && !previous.bandPlaying) cue('band');
-  if (playing && near(feet, local(town, 157, -13)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('bonnet');
-  if (isDay(part) && near(feet, local(town, 135, -58)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('works');
+  const listener = feet || view.carPosition;
+  state.bandNearby = playing && near(listener, local(town, 157, -13)) < 40;
+  if (state.bandNearby && !previous.bandNearby) cue('band');
+  if (state.bandNearby && Math.floor(seconds / 4) !== previous.beat) cue('bonnet');
+  if (isDay(part) && near(listener, local(town, 135, -58)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('works');
   state.beat = Math.floor(seconds / 4);
   state.bandPlaying = playing;
   return {state, requests, choices, events, waitSeconds, waitUntilDawn, ownsUse: !!state.talk || !!state.escort};

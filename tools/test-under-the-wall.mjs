@@ -191,10 +191,10 @@ try {
       assert.notEqual(pose(0).place, pose(DISTRICT_SECONDS).place, 'one district every ninety seconds');
     }
     assert.equal(wallTownSchedule(town, {partOfDay: 'day'}).filter(row => row.place === 'wash-house').length, 3);
-    for (const carCount of [0, 8]) {
-      const rows = wallTownRows(town, {partOfDay: 'day'}, world(108, -16));
-      assert.ok(rows.length <= TOWN_PEOPLE_LIMIT, 'same people budget with ' + carCount + ' cars');
-    }
+    assert.equal(wallTownSchedule(town).filter(row => ['gate', 'back-door', 'stores-gate', 'armoury'].includes(row.place)).length, 4, 'four day posts');
+    const dunk = wallTownSchedule(town, {partOfDay: 'dark', darkSeconds: 361}).find(row => row.id === 'dunk');
+    assert.ok(wallTownRows(town, {partOfDay: 'dark', darkSeconds: 361}, dunk.target).some(row => row.id === 'dunk'), 'sleeping Dunk remains visible on his chair');
+    assert.ok(wallTownRows(town, {partOfDay: 'day'}, world(108, -16)).length <= TOWN_PEOPLE_LIMIT);
     for (const cue of Object.values(WALL_TOWN_CUES)) assert.ok(SOUND_BANK[cue], cue + ' registered');
 
     let visitWorld = {...sampleWorld('first-night'), scrap: 7};
@@ -221,6 +221,9 @@ try {
     assert.equal(greeted.requests[0].scene.lines[0].words, "Sit down wherever you like. It's fizz or pie, and the pie has got something in it today. Don't ask me what.");
     assert.equal(greeted.state.cast.find(row => row.id === 'ma-clutch').task, 'stand', 'speaker faces driver');
     assert.equal(JSON.stringify(visitWorld), before, 'greeting changes no world state');
+    const eightCars = peoplePart.step({...peoplePart.begin(), townVisit: session}, {world: visitWorld, seed: 1, seconds: 300,
+      view: {...view, interact: false, jobEvents: [], actors: Array.from({length: 8}, (_, i) => ({id: 'car-' + i})), fighter: {position: ma.target}}}, 1 / 60);
+    assert.ok(eightCars.state.cast.filter(row => WALL_TOWN_PEOPLE.some(town => town.id === row.id)).length <= TOWN_PEOPLE_LIMIT, 'eight cars do not raise the town people budget');
     visit({partOfDay: 'dusk', interact: true, jobEvents: []});
     const returned = visit({interact: false, jobEvents: [{type: 'talkChoice', scene: 'ratchet/return', id: 'return'}]});
     assert.equal(session.tag, null); assert.equal(visitWorld.scrap, 5, 'tag is returned, not refunded');

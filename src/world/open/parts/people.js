@@ -179,6 +179,7 @@ export const peoplePart = {
       if (row.townPerson) {
         let person = state.cast.find(item => item.id === row.id);
         if (!person || townVisit.waitSeconds || townVisit.waitUntilDawn) person = firstPose(row, row.target, peopleGrid);
+        if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
         if (active?.person === row.id) return [faceDriver(person, driver, dt)];
         const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} : row.target;
         return [followRoutine(person, target, dt, {pace: row.pace, radius: person.radius,
