@@ -475,6 +475,9 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
         if (carArrow.style.transform !== rotation) carArrow.style.transform = rotation;
       }
       const walkingRoutes = chapter?.routes ?? [];
+      // A top-aligned story route must not retain the brand pointer's inline bottom edge.
+      townPointer.style.bottom = chapter ? 'auto' : `${BRAND_RULE.footMarkerBottomPixels}px`;
+      alternativePointer.style.bottom = chapter ? 'auto' : `${BRAND_RULE.footMarkerBottomPixels + 45}px`;
       const [firstWalk, secondWalk] = walkingRoutes;
       const walkPointer = route => {
         const bearing = Math.atan2(route.point.x - state.fighter.x, route.point.z - state.fighter.z) - state.fighter.yaw;

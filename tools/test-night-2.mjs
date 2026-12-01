@@ -866,7 +866,16 @@ function inspectWashHud(duel, check) {
   const raceHud = createHudScreen({app, ui, text: (key, value) => {ui[key].textContent = String(value);},
     time: String, credits: String, clamp: value => Math.max(0, Math.min(1, value)), routeMap: {update() {}}});
   const combatHud = createCombatHud({root: element(), app});
-  const refresh = () => {raceHud(duel.state); combatHud.update(duel.state);};
+  const refresh = () => {
+    const before = JSON.stringify(duel.state);
+    raceHud(duel.state); combatHud.update(duel.state);
+    if (duel.state.onFoot && duel.state.arena.worldJob.night2) {
+      const host = created[0];
+      assert.equal(host.querySelector('.combat-foot-town').style.bottom, 'auto', 'the primary route drops its old inline bottom edge');
+      assert.equal(host.querySelector('.night-2-alternative-route').style.bottom, 'auto', 'the alternate route drops its old inline bottom edge');
+    }
+    assert.equal(JSON.stringify(duel.state), before, 'drawing both HUDs leaves the simulation unchanged');
+  };
   try { check({refresh, ui, nodes: created}); }
   finally {
     combatHud.dispose();
