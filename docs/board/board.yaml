@@ -1040,6 +1040,19 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-LOOK-2.md"
 
+  - id: WALL-TOWN-NOTICE
+    title: "Under the wall, slice 1: how Ratchet notices him, what each person remembers, the four groups' words and the lamps on the bell post"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 30 November 2026"
+    needs: []
+    locks: ["wall-town-people", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-TOWN-NOTICE.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
