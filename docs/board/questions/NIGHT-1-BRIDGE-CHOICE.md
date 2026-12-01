@@ -6,4 +6,4 @@ Options: exclude exactly those five later aliases and strictly check their compl
 
 Codex picked the exact exclusion and strict comparisons. The old bank and catalog hashes stay unchanged. Claude's written assertion review is owed under rule 18; this is behind story-choices under rule 23.
 
-The first run reached suite 67 of 105 before this failure. Its remaining active suite may finish. The fix and unrun suites must wait until 06:30 because Kyle forbids starting heavy checks between 03:45 and 06:30.
+All 105 selected suites now have passing results, including the repaired P4 check with access to the installed FFmpeg. The remaining checks started after 06:30 as Kyle required. This question stays for Claude's written assertion review.

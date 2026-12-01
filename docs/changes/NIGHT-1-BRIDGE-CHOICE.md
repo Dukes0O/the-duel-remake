@@ -1,0 +1,15 @@
+# NIGHT-1-BRIDGE-CHOICE
+- Behind story-choices: four native riders; win by driving all four off or wrecking them and reaching the far end after 50 seconds, before 75 seconds.
+- Two crossbows, two ash sacks; native armour/ram tuning is on the card. Ash, burned banks, the four-second flamer and row a remain.
+- Loss wrecks the car, lets Clinker speak and take all but one live lump, then starts the existing pot carry; no car until dawn.
+- Easy seeds 1–10: break-out 7/10, wins in 50.02–61.62 seconds; average lumps 3.0 overall, 3.86 on wins and 1 on losses. Tip-half 10/10, average 3.0.
+- The same profiles win 3/10 on Medium; Hard also wins less often than Easy.
+- Cues: combat.blast / combat.blast.recorded (wreck); gate.latch (taking and walk); night.one.grey (fire taken).
+- Rider aliases: night.one.rider.crew-bail, night.one.world.ash.throw, night.one.rider.breaks-off, night.one.rider.won, night.one.rider.surrounded.
+- Existing combat cues: arena.tell, weapon.crossbow.fire/flight, weapon.flame.start/loop/end; dialogue uses story.talk.line/choose.
+- Checks: all 105 distinct selected suites pass: 66 in the first batch (started 108ca1a91), 33 in the remaining batch, 3 audio reruns with installed FFmpeg on 0bcdda84d, and 3 reused final passes.
+- Final fix on 31785fe25: core/guards plus test-night-1 and test-world-job-mode pass (6/6); build passes with existing chunk warnings. Final board/placement checks pass (2/2).
+- Fingerprints unchanged: 306 replay, 12 combat replay and 65 exact world-composition checks. No world signature was regenerated.
+- night-1-look passes in memory-only saves at both qualities: 22 pictures, no warnings/errors; corrected specimen order and camera after inspecting the pictures.
+- Assertions: Easy keeps its >=60% floor, adding <=70% and 50–75-second bounds; the driver fights and the pure fixture supplies victory/time. P4 excludes exactly five later aliases, checks their full definitions, and keeps both old hashes. Claude's written review is owed; nothing is loosened.
+- **Removed:** the instant marker-only escape and its four kinematic escape actors; the ordinary crossing actors remain. Claude reviews the written decisions and assertions.
