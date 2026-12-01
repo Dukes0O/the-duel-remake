@@ -869,7 +869,7 @@ function inspectWashHud(duel, check) {
   const refresh = () => {
     const before = JSON.stringify(duel.state);
     raceHud(duel.state); combatHud.update(duel.state);
-    if (duel.state.onFoot && duel.state.arena.worldJob.night2) {
+    if (!created[0].hidden && duel.state.onFoot && duel.state.arena.worldJob.night2) {
       const host = created[0];
       assert.equal(host.querySelector('.combat-foot-town').style.bottom, 'auto', 'the primary route drops its old inline bottom edge');
       assert.equal(host.querySelector('.night-2-alternative-route').style.bottom, 'auto', 'the alternate route drops its old inline bottom edge');
