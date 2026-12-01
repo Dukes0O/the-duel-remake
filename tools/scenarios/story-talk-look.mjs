@@ -4,12 +4,23 @@ import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {run as talkRun} from './story-talk.mjs';
 import {NIGHT_2_SCENES} from '../../src/story/scenes/night-2.js';
+import {NIGHT_1_SCENES} from '../../src/story/scenes/night-1.js';
+import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
+import {night2DawnMarkup, ledgerReplayMarkup} from '../../src/story/ledger-ui.js';
+import {createLedger} from '../../src/story/ledger.js';
+import {night1Page} from '../../src/world/jobs/night-1.js';
 
-const base = 'aa229982a';
+const base = 'a3b03e6cc';
+const cinder = NIGHT_1_SCENES.gate;
+let cinderTalk = startTalk(cinder);
+while (cinderTalk.phase !== 'options') cinderTalk = actOnTalk(cinder, cinderTalk, {type: 'advance'}).state;
 const gate = NIGHT_2_SCENES.gate;
 const answerPage = (options, history = gate.lines) => ({phase: 'options', line: null, history,
   thoughts: [], options, stocks: {embers: 4}});
 const specimens = [
+  {id: 'note', scene: 'note', page: talkScreen(NIGHT_1_SCENES.note, startTalk(NIGHT_1_SCENES.note))},
+  {id: 'wash-thought', scene: 'tracks', page: talkScreen(NIGHT_1_SCENES.tracks, startTalk(NIGHT_1_SCENES.tracks))},
+  {id: 'cinder', scene: 'gate', page: talkScreen(cinder, cinderTalk)},
   {id: 'four-answers', scene: 'gate', page: answerPage(gate.choices)},
   {id: 'answers', scene: 'gate', page: answerPage([...gate.questions.filter(q => !q.needs), ...gate.choices])},
   {id: 'thoughts', scene: 'gate', page: {phase: 'thoughts', line: null, history: gate.lines,
@@ -73,6 +84,7 @@ export async function run(context) {
         }, css, view);
         for (const specimen of specimens) {
           const bounds = await call(({page, scene}, look) => {
+            const unchanged = JSON.stringify(page);
             window.__talkLook.update(page, {x: .5, y: .43}, scene);
             const root = document.querySelector('#talk-look-stand .story-talk');
             if (page.phase === 'options') root.querySelectorAll('.story-options button')[3]?.focus();
@@ -96,17 +108,58 @@ export async function run(context) {
               if ((root.querySelectorAll('.story-radio-tab').length > 0) !== (scene === 'radio-look'))
                 throw Error('Wrong delivery trim: ' + scene);
               const speech = root.querySelector('.story-speech');
+              const last = page.history.findLast(line => line.speaker !== 'you');
+              if (page.phase === 'options' && last && (speech.hidden || !speech.textContent.includes(last.words)))
+                throw Error('The last spoken line is missing above the answers');
+              if (scene === 'note' && (root.querySelector('.story-note')?.textContent !== page.thoughts[0] ||
+                  root.querySelector('.story-note-signature')?.textContent !== 'Hollis')) throw Error('The note lost its words or signature');
               if (!speech.hidden) {
                 const plate = speech.getBoundingClientRect();
+                if (plate.top < 0 || plate.bottom > innerHeight || speech.scrollHeight > speech.clientHeight + 1)
+                  throw Error('The retained speech is clipped');
                 if (b.left < plate.right && b.right > plate.left && b.top < plate.bottom && b.bottom > plate.top)
                   throw Error('Answers cover the speaker plate');
               }
             }
-            return {x: b.x, y: b.y, width: b.width, height: b.height};
+            if (JSON.stringify(page) !== unchanged) throw Error('Drawing changed the talk page');
+            const panels = [panel, root.querySelector('.story-speech'), root.querySelector('.story-inner-voice')]
+              .filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect());
+            const x = Math.min(...panels.map(p => p.left)), y = Math.min(...panels.map(p => p.top));
+            return {x, y, width: Math.max(...panels.map(p => p.right)) - x, height: Math.max(...panels.map(p => p.bottom)) - y};
           }, specimen, look);
           const name = `${specimen.id}-${width}-${look}`;
           await context.screenshot(name);
           captures.push({name, bounds, width, height});
+        }
+        const ledger = createLedger({seed: 29});
+        ledger.stocks.embers = 3;
+        ledger.encounters = {cinder: 'She gave you the last of the Everburn\'s fire.'};
+        const pages = [
+          ['first-telling', night2DawnMarkup({page: night1Page(ledger)}, String)],
+          ['replay', ledgerReplayMarkup({differences: [{slot: 'stocks', key: 'embers', kept: 3, played: 2},
+            {slot: 'marks', key: 'dot-oven-lit', kept: false, played: true}], confirming: false}, String)],
+          ['replay-confirm', ledgerReplayMarkup({differences: [{slot: 'stocks', key: 'embers', kept: 3, played: 2}], confirming: true}, String)],
+        ];
+        for (const [id, markup] of pages) {
+          const bounds = await call((markup, look) => {
+            window.__talkLook.update(null);
+            const host = document.createElement('div'); host.id = 'ledger-look-stand';
+            Object.assign(host.style, {position: 'fixed', inset: '0', display: 'flex', zIndex: 101});
+            host.innerHTML = look === 'before' ? markup.replace(' story-tin-ledger', '') : markup;
+            document.body.append(host);
+            const panel = host.querySelector('.story-replay,.story-ledger'), b = panel.getBoundingClientRect();
+            if (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth || panel.scrollWidth > panel.clientWidth + 1)
+              throw Error('The ledger leaves the viewport');
+            for (const button of host.querySelectorAll('button')) {
+              const box = button.getBoundingClientRect();
+              if (box.bottom > innerHeight || box.top < 0) throw Error('The ledger choice is off screen');
+            }
+            return {x: b.x, y: b.y, width: b.width, height: b.height};
+          }, markup, look);
+          const name = `${id}-${width}-${look}`;
+          await context.screenshot(name);
+          captures.push({name, bounds, width, height});
+          await call(() => document.querySelector('#ledger-look-stand').remove());
         }
         if (look === 'after') fits.push(await call(texts => {
           const stand = document.querySelector('#talk-look-stand');

@@ -5,21 +5,24 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 source = Path(sys.argv[1])
-target = Path('docs/board/looks/story-talk/round-2.jpg')
+target = Path('docs/board/looks/story-talk/round-3.jpg')
 layout = json.loads((source / 'look-layout.json').read_text(encoding='utf-8'))
-rows = [('four-answers', 'Night Two / four answers, fourth weighed'),
-        ('answers', 'Night Two / seven answers, fourth weighed'),
+rows = [('note', "Night One / Hollis's note"),
+        ('wash-thought', 'Night One / the Wash camp thought'),
+        ('cinder', 'Night One / Cinder and eight answers'),
         ('thoughts', 'Night Two / thoughts'),
-        ('radio-answers', 'Radio answer delivery specimen / fourth weighed')]
+        ('first-telling', 'What people remember / first telling'),
+        ('replay', 'What people remember / replay comparison'),
+        ('replay-confirm', 'What people remember / confirmation')]
 
-sheet = Image.new('RGB', (2560, 4200), '#171c1d')
+sheet = Image.new('RGB', (2560, 11000), '#171c1d')
 draw = ImageDraw.Draw(sheet)
 font = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 20)
 small = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 16)
 title = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 27)
-draw.text((24, 16), 'STORY TALK / ROUND 2', font=title, fill='#f2cd78')
-draw.text((24, 52), 'Round 1 (left) and round 2 (right). Same text and frozen review world; each round uses its own view and CSS.', font=font, fill='#e1e4e3')
-draw.text((24, 81), 'Radio answers are a delivery specimen, not a Night Two gameplay path. Insets show the whole window; crops retain readable type.', font=small, fill='#b4b8bc')
+draw.text((24, 16), 'STORY TALK / ROUND 3', font=title, fill='#f2cd78')
+draw.text((24, 52), 'Round 2 with intervening fixes (left) and round 3 (right). Same authored words and frozen review world.', font=font, fill='#e1e4e3')
+draw.text((24, 81), 'Matched drawing specimens, not completion drives. Insets show the whole window; crops show the words and material.', font=small, fill='#b4b8bc')
 y = 120
 for section, width in enumerate([1280, 1920]):
     for index, (scene, label) in enumerate(rows):
@@ -33,7 +36,7 @@ for section, width in enumerate([1280, 1920]):
             crop = image.crop((max(0, bounds['x'] - 9), max(0, bounds['y'] - 9),
                                min(image.width, bounds['x'] + bounds['width'] + 22),
                                min(image.height, bounds['y'] + bounds['height'] + 24)))
-            draw.text((x, y + 30), 'ROUND 1' if look == 'before' else 'ROUND 2', font=small, fill='#cbd0cd')
+            draw.text((x, y + 30), 'ROUND 2 + FIXES' if look == 'before' else 'ROUND 3', font=small, fill='#cbd0cd')
             image.thumbnail((214, 121), Image.Resampling.LANCZOS)
             sheet.paste(image, (x, y + 57))
             crop.thumbnail((1220, 340), Image.Resampling.LANCZOS)
