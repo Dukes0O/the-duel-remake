@@ -81,6 +81,10 @@ export function buildWallTown(town) {
     // The Flat Tyre's loft (and ground floor when below it) is also a ceiling.
     const roomDeck = owner && ['floor', 'loft', 'cellar'].some(name => row.id === owner.id + '/' + name);
     setRoom(row.roof || roomDeck ? owner : null, row.roof ? 'roof' : 'ceiling', row.y);
+    // The loft balcony crosses the tyre-shop camera, outside that room's shell.
+    // Hide its drawing with the near wall; its walking plate stays in the town.
+    if (row.id === 'ratchet/flat-tyre/loft-window/balcony')
+      setRoom(town.rooms.find(room => room.id === 'ratchet/tyre-shop'), 'south');
     plate(row);
   }
   setRoom(null);
@@ -99,6 +103,7 @@ export function buildWallTown(town) {
   setRoom(null);
   // A sloping walking plane under treads keeps the existing foot mover smooth.
   for (const row of town.ramps) {
+    setRoom(row.id === 'loft-road' ? town.rooms.find(room => room.id === 'ratchet/tyre-shop') : null, 'south');
     const a = local(row.from), b = local(row.to), dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
     const nx = dz / length * row.width / 2, nz = -dx / length * row.width / 2;
     const points = [[a[0] - nx, a[1], a[2] - nz], [a[0] + nx, a[1], a[2] + nz],
@@ -117,6 +122,7 @@ export function buildWallTown(town) {
         beam('rust', [x, y, z], [x, y + 1.05, z], .04);
       }
     }
+    setRoom(null);
   }
   for (const row of town.climbs) {
     const a = local(row.from), b = local(row.to);

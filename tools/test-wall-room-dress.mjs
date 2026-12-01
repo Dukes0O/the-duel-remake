@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createWallTown} from '../src/world/open/wall-town-ground.js';
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
+import {roomCamera} from '../src/world/open/building-view.js';
 
 const required = {
   'chain-hut': ['tag-tally', 'pen-key'],
@@ -84,6 +85,16 @@ for (const way of town.ways) {
   }
 }
 assert.equal(JSON.stringify(town), original, 'dressing does not write town/race state');
+// The existing loft road and balcony pass through the tyre-shop camera.
+// They must be cut away as drawing only while this room is active.
+const tyreRoom = town.rooms.find(r => r.id === 'ratchet/tyre-shop'), view = roomCamera(tyreRoom, tyreRoom.floor);
+const eye = new THREE.Vector3(view.position.x, view.position.y, view.position.z);
+const target = new THREE.Vector3(view.target.x, view.target.y, view.target.z);
+const sight = new THREE.Raycaster(eye, target.clone().sub(eye).normalize(), .001, 1);
+drawing.userData.updateRoom(tyreRoom.id, tyreRoom.floor);
+assert.equal(sight.intersectObjects(meshes, false).length, 0, 'near loft walkway no longer fills the tyre-shop camera');
+drawing.userData.updateRoom(null);
+assert(sight.intersectObjects(meshes, false).length > 0, 'the same walkway drawing returns outside');
 assert.equal(drawing.children.filter(n => n.isMesh).length, 12, 'reuse the existing twelve mesh batches');
 drawing.userData.dispose();
 console.log(`Room dress: 15 furnished rooms, 8 rocket crates, 40 fireworks in ten stacks, ${probes} clear opening probes; no town writes or added batches.`);

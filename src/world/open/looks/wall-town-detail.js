@@ -781,8 +781,18 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
           tyre(x + dx, y + .55, z + 1.5, .5);
           ring('steel', dx + .5, .7, 1.5, .35, .06);
         }
-        // Reuse the town's photo-projected wreck kit for a salvaged cab body.
-        add('wreck', townWreck(x - 4.1, y + .03, z + .4, 1.4, .7, 1.2, 2));
+        // A full-sized salvaged bonnet, cut from the existing photographed kit.
+        // Scaling a whole wreck to shelf size would make it read as a toy car.
+        const hood = townWreck(0, 0, 0, 1.7, 1.1, 3.8, 2), p = hood.attributes.position;
+        const indices = [];
+        for (let i = 0; i < hood.index.count; i += 3) {
+          const face = [hood.index.getX(i), hood.index.getX(i + 1), hood.index.getX(i + 2)];
+          if (face.reduce((n, v) => n + p.getZ(v), 0) / 3 > .9 && face.reduce((n, v) => n + p.getY(v), 0) / 3 > .45) indices.push(...face);
+        }
+        hood.setIndex(indices);
+        const cut = hood.toNonIndexed(); hood.dispose();
+        cut.translate(0, -.45, -1.4).rotateX(-.8).translate(x - 4.1, y + .65, z + .4);
+        add('wreck', cut);
       });
       object('seller-book', () => {table(3.9, 2.2); book(3.9, 1, 2.2, 0x7b6858, true);});
     }
@@ -801,9 +811,17 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
     }
     if (id === 'nan-bus') {
       object('stove', () => {
-        cuboid('black', 3.6, .6, -.9, 1, 1.05, .9); cuboid('steel', 3.6, 1.15, -.9, 1.12, .08, 1.04);
-        ring('rust', 3.6, .58, -.43, .27, .035);
+        const profile = [[.33, .16], [.42, .24], [.47, .5], [.45, .78], [.34, 1.05], [.37, 1.12]];
+        add('steel', tint(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 16).translate(x + 3.6, y, z - .9), 0x5c645d));
+        for (const up of [.24, .78]) ring('rust', 3.6, up, -.9, up === .24 ? .42 : .45, .025, true);
+        add('black', new THREE.CylinderGeometry(.38, .38, .06, 16).translate(x + 3.6, y + 1.13, z - .9));
+        cuboid('black', 3.6, .58, -.43, .44, .4, .04);
+        for (const dx of [-.24, .24]) cuboid('rust', 3.6 + dx, .58, -.39, .035, .45, .025);
+        for (const up of [.36, .8]) cuboid('steel', 3.6, up, -.39, .5, .035, .025);
+        line('steel', [3.7, .61, -.35], [3.86, .61, -.35], .025);
+        for (const dx of [-.3, .3]) for (const dz of [-.3, .3]) line('black', [3.6 + dx * 1.3, .04, -.9 + dz * 1.3], [3.6 + dx, .3, -.9 + dz], .04);
         tube('rust', x + 3.85, y + 2.1, z - 1.2, .1, 1.8);
+        for (const up of [1.35, 2.2, 2.9]) tube('steel', x + 3.85, y + up, z - 1.2, .115, .06);
       });
       object('soup-pot', () => {
         tube('steel', x + 3.5, y + 1.42, z - .85, .29, .45, .33);

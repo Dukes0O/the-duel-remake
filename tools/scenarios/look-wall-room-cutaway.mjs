@@ -99,5 +99,6 @@ export async function run(context) {
     if (!geometry.index.array.subarray(0, geometry.drawRange.count).includes(loft.start)) throw Error('Loft floor hidden upstairs');
   }));
   report.loftFloorVisible = true;
+  report.loftFile = await context.screenshot('flat-tyre-loft');
   await writeFile(join(context.outputDir, 'draw-counts.json'), JSON.stringify(report, null, 2) + '\n');
 }
