@@ -1634,7 +1634,7 @@ function applyRequests(duel, worldJob, requests) {
       if (worldJob.night2 && step?.kind === 'rider-fight') continue;
       const chapter = duel.state.onFoot && worldJob.night2;
       if (chapter && step?.brand && request.place) night2BrandRoute(chapter, fighter, request.place);
-      const walking = chapter && (step?.kind === 'reach' || step?.brand || step?.action === 'board');
+      const walking = chapter && (step?.kind === 'reach' || step?.brand || ['board', 'chase'].includes(step?.action));
       const waypoint = walking && worldJob.night2.routes[0]?.point;
       const place = waypoint ? {...waypoint, y: scablandsSurfaceHeightAt(waypoint.x, waypoint.z), radius: 1.1}
         : walking ? null : request.place;
@@ -1790,7 +1790,7 @@ function night2Cue(duel, cue) {
 }
 
 function enterNight2(duel, worldJob) {
-  const {scout, riders = []} = enterNight2Step(worldJob);
+  const {scout, riders = []} = enterNight2Step(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   if (step?.id === 'wash-walk-to-cut' && !duel.state.onFoot) {
     placeWorldFighter(duel);

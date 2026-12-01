@@ -14,7 +14,8 @@ export function selectFirstPersonPresentation(entry, {time = 0} = EMPTY, out = {
   const weapons = entry?.weapons || EMPTY;
   const now = Math.max(0, finite(time));
   out.crewId = crewMember(fighter.crewId) ? fighter.crewId : 'rook';
-  out.weapon = weapons.selected === 'shock-charge' ? 'shock-charge' : weapons.selected === 'wrench' ? 'wrench' : 'rpg';
+  out.weapon = weapons.selected === 'hand-flamer' && entry?.night2 ? 'hand-flamer'
+    : ['shock-charge', 'wrench'].includes(weapons.selected) ? weapons.selected : 'rpg';
   out.lowered = weapons.lowered === true;
   // HOME-GROUND-2: while he builds on his own ground he holds a hammer, or a wrench for the gate's hinges, and `strike` is
   // how far through a blow he is (src/world/open/parts/home.js). The launcher is on his back meanwhile.

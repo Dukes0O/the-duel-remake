@@ -55,6 +55,33 @@ function hammerAsset() {
   return {scene, animations: []};
 }
 
+// The grip sits in the existing right-hand wrench socket. A fuel bottle,
+// pressure dial and shielded burner distinguish Cinder's flamer from the RPG.
+function handFlamerAsset() {
+  const scene = new THREE.Group();
+  scene.name = 'Cinder hand flamer';
+  const steel = new THREE.MeshStandardMaterial({color: 0x62594b, roughness: .78, metalness: .7});
+  const tank = new THREE.MeshStandardMaterial({color: 0x8c4c2c, roughness: .83, metalness: .45});
+  const rubber = new THREE.MeshStandardMaterial({color: 0x292722, roughness: .94});
+  const dial = new THREE.MeshStandardMaterial({color: 0xd4c5a0, roughness: .7});
+  const add = (name, geometry, material, x, y, z, rx = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name; mesh.position.set(x, y, z); mesh.rotation.x = rx; scene.add(mesh); return mesh;
+  };
+  add('Flamer grip', new THREE.BoxGeometry(.045, .15, .05), rubber, 0, 0, 0);
+  add('Flamer fuel bottle', new THREE.CylinderGeometry(.065, .065, .23, 12), tank, .035, .055, .13);
+  add('Flamer bottle valve', new THREE.TorusGeometry(.035, .009, 6, 12), steel, .035, .2, .13, Math.PI / 2);
+  add('Flamer pressure dial', new THREE.CylinderGeometry(.031, .031, .016, 12), dial, -.045, .13, .06, Math.PI / 2);
+  add('Flamer dial needle', new THREE.BoxGeometry(.004, .032, .003), rubber, -.045, .137, .05).rotation.z = -.6;
+  add('Flamer burner tube', new THREE.CylinderGeometry(.018, .022, .38, 12), steel, 0, .11, -.18, Math.PI / 2);
+  add('Flamer burner guard', new THREE.CylinderGeometry(.043, .035, .12, 12, 1, true), steel, 0, .11, -.37, Math.PI / 2);
+  const hose = new THREE.CatmullRomCurve3([[.035, -.04, .13], [.08, -.12, .07], [.065, -.06, -.07], [0, .11, -.09]]
+    .map(p => new THREE.Vector3(...p)));
+  add('Flamer fuel hose', new THREE.TubeGeometry(hose, 12, .012, 6, false), rubber, 0, 0, 0);
+  add('Flamer trigger guard', new THREE.TorusGeometry(.041, .006, 6, 12), steel, 0, .015, -.04).rotation.y = Math.PI / 2;
+  return {scene, animations: []};
+}
+
 export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader().loadAsync(
   `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`)} = {}) {
   const group = new THREE.Group();
@@ -111,6 +138,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     Promise.resolve().then(() => {
       if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
       if(kind === 'hammer') return hammerAsset();
+      if(kind === 'hand-flamer') return handFlamerAsset();
       if(kind !== 'shock-charge') return loadAsset(kind,id);
       const scene=new THREE.Group(), metal=new THREE.MeshStandardMaterial({color:0x252c31,metalness:.8,roughness:.4});
       const coil=new THREE.Mesh(new THREE.TorusGeometry(.055,.014,6,16),metal);
@@ -168,7 +196,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     if (shownHands !== hands || shownTool !== tool) {
       if (shownHands) shownHands.model.visible = false;
       if (shownTool) shownTool.model.visible = false;
-      hands.model.getObjectByName(`${['shock-charge', 'hammer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
+      hands.model.getObjectByName(`${['shock-charge', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
       shownHands = hands;
       shownTool = tool;
     }
@@ -177,7 +205,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const busy = selected.action !== 'idle';
     const clip = busy ? selected.aim && selected.action !== 'repair'
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
-      : ['wrench', 'hammer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
+      : ['wrench', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
     if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);

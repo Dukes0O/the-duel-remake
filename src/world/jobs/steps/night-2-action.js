@@ -4,5 +4,5 @@ export function stepNight2Action(step, state, view) {
   const outcome = step.action === 'chase' && view.onFoot && evidence?.contact
     ? 'caught' : evidence?.arrival;
   return {state, complete: Boolean(outcome), events: outcome ? [{type: 'night2Outcome', outcome}] : [],
-    requests: step.action === 'board' ? [{type: 'marker', place: evidence?.marker}] : []};
+    requests: ['board', 'chase'].includes(step.action) ? [{type: 'marker', place: evidence?.marker}] : []};
 }

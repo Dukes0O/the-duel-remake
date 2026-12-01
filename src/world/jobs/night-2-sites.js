@@ -17,9 +17,9 @@ const camp = place('wash-camp', Math.round(gate.x - Math.sqrt(600 ** 2 - (250 - 
 const gateTalk = place('gate-talk', gate.x - .35, gate.z - 9.4, 2.4);
 const gateEye = {...gateTalk.position, y: gateTalk.position.y + 1.62};
 const gateView = {
-  position: gateEye,
-  target: {x: gate.x, y: gateEye.y + 15.4 * Math.tan(8.4 * Math.PI / 180), z: gate.z + 6},
-  fov: 48,
+  position: {...gateEye, z: gate.z - 2.5, y: gateEye.y + .6},
+  target: {x: gate.x, y: gateEye.y + .3, z: gate.z + 6},
+  fov: 55,
 };
 const gateOutside = place('gate-outside', gate.x, gate.z + 14, 3);
 const westGap = place('west-gap', 5914, 0, 4);

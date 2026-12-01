@@ -933,6 +933,9 @@ export class App {
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;
     if(!definition)return false;
+    if (job.night2) return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+      job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
+        washFight: definition.steps.some(step => step.id === 'wash-fight')})});
     if (definition.id === OPEN_ROAM_ID) {
       if (result?.openSaveIssue && !this._settleArenaResult({result}, state)) return false;
       if (result?.openExit?.to === 'gas-run') return this.gasRun(result.openExit.road);

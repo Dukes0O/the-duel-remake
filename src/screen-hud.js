@@ -359,7 +359,9 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       text('penalty-time','');
       text('lap-number',arena.modeLabel);
       text('lap-time',worldJob ? '' : arena.scoreText);
-      text('stage-label',arena.worldJob ? `${arena.modeLabel.toUpperCase()} · STEP ${s.arena.worldJob.job.stepIndex+1}` : `${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||'medium').toUpperCase()} · SCRAPDOME`);
+      const jobHeading = s.arena?.worldJob?.night2 ? arena.modeLabel.toUpperCase()
+        : `${arena.modeLabel.toUpperCase()} · STEP ${(s.arena?.worldJob?.job.stepIndex ?? 0)+1}`;
+      text('stage-label',arena.worldJob ? jobHeading : `${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||'medium').toUpperCase()} · SCRAPDOME`);
       text('stage-objective',arena.worldJob ? '' : arena.ambush ? arena.enemyText : arena.convoy ? arena.scoreText : s.arena.mode === 'warlord' ?
         'FIRST TO THREE WRECKS' : arena.bounty ? 'HUNT THE BEACON · SURVIVE WITH THE BOUNTY' :
           arena.fuel ? `BRING FUEL TO YOUR ${arena.fuelColorName ?? 'MATCHING'} DEPOT` : 'WRECK THEM MORE THAN THEY WRECK YOU');

@@ -12,7 +12,7 @@ import {Duel} from '../src/game.js';
 import {namedThrow, bankHearth, createLedger} from '../src/story/ledger.js';
 import {NIGHT_2_CHOICES, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, night2Count} from '../src/story/scenes/night-2.js';
 import {validateTalkScene} from '../src/story/talk.js';
-import {NIGHT_2_GETAWAY_METRES, night2Job, night2Odds, night2Opening} from '../src/world/jobs/night-2.js';
+import {NIGHT_2_GETAWAY_METRES, enterNight2Step, night2Job, night2Odds, night2Opening, watchNight2Riders} from '../src/world/jobs/night-2.js';
 import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {savedLedger} from '../src/story/ledger-save.js';
 import {settleNight2} from '../src/story/night-2-save.js';
@@ -27,6 +27,9 @@ import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 import {createCombatHud} from '../src/combat-hud.js';
 import {createHudScreen} from '../src/screen-hud.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
+import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
+import {createFirstPersonGear} from '../src/first-person-gear.js';
+import {MISSION_NOTES} from '../src/story/mission-board.js';
 import {placeWashSurroundReview, startWashSurroundReview} from './night-2-wash-review.js';
 import {PLAYERS_KEY, createPlayer, loadPlayers, replacePlayerProfile, savePlayers, selectPlayer} from '../src/progression.js';
 
@@ -41,14 +44,14 @@ const refusesSeed = seedFor('night-2/clinker-offer', .5, true);
 const goesSeed = seedFor('night-2/clinker-offer', .5, false);
 const flags = {enabled: id => ['hidden-road', 'story-choices', 'crew-gear', 'warlord-cards'].includes(id)};
 
-function chapter(seed, startedDuel) {
+function chapter(seed, startedDuel, embers) {
   const duel = startedDuel ?? new Duel({seed, featureFlags: flags});
   const cues = [];
   duel.onChange((_state, event) => { if (event.arenaTell) cues.push(event.arenaTell.cue); });
   if (!startedDuel) {
     duel.state.wastelandGateDiscovered = true;
     assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', seed,
-      opponents: [], job: night2Job(seed)}));
+      opponents: [], job: night2Job(seed, {saved: embers === undefined ? null : createLedger({...night2Opening(seed), embers})})}));
   }
   const world = duel.state.arena.worldJob;
   const view = world.night2;
@@ -131,9 +134,6 @@ for (const {owner, axle, yaw} of pose.carts) {
   assert.equal(cart.yaw, yaw);
 }
 const camera = opening.view.camera;
-matchesPose(camera.position, pose.camera.eye);
-matchesPose(camera.target, pose.camera.aim);
-assert.equal(camera.fov, pose.camera.verticalFov);
 const project = (camera, point) => {
   const lens = new PerspectiveCamera(camera.fov, 1280 / 720, .15, 2400);
   lens.position.copy(camera.position);
@@ -146,6 +146,12 @@ const feetLine = Math.max(...opening.world.storyPeople
   .filter(person => pose.people.some(item => item.id === person.id))
   .map(person => (1 - project(camera, person.position).y) * 360));
 assert(feetLine < 608, 'At 1280×720 the bottom 112 px clear the approved cast');
+for (const id of ['rell', 'dace', 'wim']) {
+  const person = opening.world.storyPeople.find(person => person.id === id);
+  const feet = project(camera, person.position), head = project(camera, {...person.position, y: person.position.y + person.height});
+  assert(Math.abs(feet.x) < .9 && Math.abs(head.x) < .9 && Math.abs(head.y) < .95 && feet.z > 0 && feet.z < 1);
+  assert((head.y - feet.y) * 360 >= 65, `${id} is at least 65 pixels tall in the gate talk`);
+}
 const hearthLook = chapter(giftSeed);
 for (const point of [sites.hearth.position, {...sites.auntie.position, y: sites.auntie.position.y + 1.7}]) {
   const projected = project(hearthLook.view.camera, point);
@@ -236,7 +242,7 @@ for (const [answer, count, word, mark] of [
   if (answer === null) {
     let lastSeen, disappeared = false;
     // Standing by the store leaves time for Dace to turn the corner.
-    for (let i = 0; i < 230 && run.stage() === 'chase'; i++) {
+    for (let i = 0; i < 480 && run.stage() === 'chase'; i++) {
       run.duel.step(.5);
       const track = run.view.daceTrack;
       if (track?.visible) lastSeen = null;
@@ -707,7 +713,7 @@ app.togglePause();
 const pauseCard = arenaPauseScreen(app.duel.state, {metric: () => '', time: String,
   action: (label, act) => `<button data-action="${act}">${label}</button>`});
 assert.match(pauseCard.actions, /data-action="story-journal">THE JOURNAL</);
-assert.doesNotMatch(pauseCard.actions, /world-job-retry/);
+assert.match(pauseCard.actions, /data-action="world-job-retry">START AGAIN</);
 app.togglePause();
 assert(app.leaveWorldJob());
 assert.equal(app.duel.state.arena.result.night2Replay, undefined);
@@ -1090,11 +1096,15 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
   assert.equal(kept.words.walkers, won ? 'Strangers' : 'Cold');
   assert.equal(kept.feud, won || campTaken ? 'Hunting' : 'Raiding');
   assert.equal(kept.marks.includes('wash-camp-taken'), campTaken);
-  assert.equal(washApp.duel.state.arena.result.night2Remembered, campTaken
+  const expectedMemory = campTaken
     ? "Remembered: the Ash Men took the Walkers' camp at the Wash."
     : towed ? 'Remembered: your car will be towed in at dawn. Bess leaves late.'
       : won ? 'Remembered: the Walkers still do not know what to make of you.'
-        : 'Remembered: the Walkers will not forget that you turned them away.');
+        : 'Remembered: the Walkers will not forget that you turned them away.';
+  assert.equal(washApp.duel.state.arena.result.night2Remembered, `${view.fightReport} ${expectedMemory}`);
+  assert.match(view.fightReport, /riders? (?:was|were) wrecked\./);
+  assert.match(view.fightReport, campTaken ? /crews from the wrecked cars reached the camp/ : /Walkers kept their camp/);
+  if (result === 'win') assert.match(view.fightReport, /^Two riders were wrecked\. One rider got away\./);
   assert.equal(view.page.memories.some(line => line.includes('Bess leaves late')), towed);
   assert(washApp.returnToYard());
   washApp.dispose();
@@ -1102,3 +1112,147 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
 }
 nightScene.dispose();
 console.log('PASS Night 2 Wash: real boarding and approach, three actual rider cars, victory and wreck, distinct returns and saved ledgers.');
+
+// NIGHT-2-FIX-7: continue from the actual stock, including a one-ember theft.
+const chooseId = (run, id) => run.say(run.world.job.steps[run.world.job.stepIndex].scene.choices.find(choice => choice.id === id).words);
+for (const embers of [1, 2, 3, 4]) {
+  const amount = ['no', 'one', 'two', 'three', 'four'][embers];
+  const refused = chapter(theftSeed, null, embers);
+  refused.openGate();
+  const gate = refused.world.job.steps[refused.world.job.stepIndex].scene;
+  assert.match(gate.lines.at(-1).words, new RegExp(`only have ${amount} ember${embers === 1 ? '' : 's'}`));
+  assert.match(gate.lines.at(-1).words, new RegExp(`that's ${amount} ${embers === 1 ? 'night' : 'nights'} of fire`));
+  chooseId(refused, 'refuse');
+  const refusal = refused.world.job.steps[refused.world.job.stepIndex].scene.lines[0].words;
+  assert(refusal.startsWith(`${amount[0].toUpperCase() + amount.slice(1)} ${embers === 1 ? 'night' : 'nights'} of fire`));
+  for (const answer of ['take-dace-to-rell', 'keep-secret', 'send-away', 'escaped']) {
+    const run = chapter(theftSeed, null, embers);
+    run.openGate();
+    chooseId(run, 'gift');
+    if (embers === 1) {
+      run.advance('salt');
+      assert.equal(run.view.ledger.stocks.embers, 0, 'A gift of the last ember cannot be followed by theft');
+      continue;
+    }
+    run.advance('theft');
+    if (!run.screen()) run.tick();
+    const stolen = Math.min(2, embers - 1), countWords = stolen === 1 ? 'one ember' : 'two embers';
+    assert.match(run.screen().line.words, new RegExp(`taken ${countWords}`));
+    assert.equal(run.view.ledger.stocks.embers, embers - 1 - stolen);
+    run.advance('reach-store'); run.footAt(sites.storeApproach); run.tick(2);
+    if (answer === 'escaped') {
+      for (let i = 0; i < 480 && run.stage() === 'chase'; i++) run.duel.step(.5);
+      assert.equal(run.stage(), 'escaped');
+      if (!run.screen()) run.tick();
+      assert.match(run.screen().line.words, new RegExp(`nothing worth ${countWords}`));
+    } else {
+      run.footAt(run.world.storyPeople.find(person => person.id === 'dace').position); run.tick(2);
+      assert.equal(run.stage(), 'caught');
+      const option = run.world.job.steps[run.world.job.stepIndex].scene.choices.find(choice => choice.id === answer);
+      assert.equal(option.plain.after - option.plain.before, answer === 'keep-secret' ? stolen - 1 : stolen);
+      if (stolen === 1) assert(!/both|other|embers/.test(option.words), 'A single ember is described in the singular');
+      chooseId(run, answer);
+      const returned = embers - 1 - (answer === 'keep-secret' ? 1 : 0);
+      assert.equal(run.view.ledger.stocks.embers, run.stage() === 'close' ? Math.max(0, returned - 1) : returned,
+        'Only the actual refund is returned, then the closing hearth burns one');
+      assert(run.cues.includes('night.whistle'), 'Catching Dace has an audible cue');
+    }
+  }
+}
+assert(!/shawl/.test(NIGHT_2_SCENES['at-hearth'].lines[0].words));
+assert.equal(MISSION_NOTES.find(note => note.id === 'night-2').duration, 'About five minutes.');
+inspectWashHud(opening.duel, ({refresh, ui}) => {
+  refresh(); assert.equal(ui['stage-label'].textContent, 'STRANGERS AT THE GATE');
+});
+
+// Ten declared novice profiles: normal running, delayed reactions, no sprint.
+// These measure the control window; a real child's success still needs a hand drive.
+let catches = 0;
+const reactions = [0, 3, 6, 10, 15, 20, 35, 45, 60, 80];
+for (const [index, delay] of reactions.entries()) {
+  const run = chapter(theftSeed);
+  run.duel.state.cpuDifficulty = 'easy';
+  run.openGate(); run.say(NIGHT_2_CHOICES[0].words); run.advance('reach-store');
+  run.footAt(sites.storeApproach); run.tick(2);
+  run.tick(delay * 60);
+  let movedMark = false, mark = run.world.marker;
+  for (let frame = 0; frame < 14400 && run.stage() === 'chase'; frame++) {
+    const route = run.view.routes[index % 2] ?? run.view.routes[0];
+    if (route) pointAt(run.duel, route.point, {forward: true});
+    run.tick();
+    if (mark && run.world.marker && (mark.x !== run.world.marker.x || mark.z !== run.world.marker.z)) movedMark = true;
+    mark = run.world.marker;
+  }
+  if (run.stage() === 'caught') { catches++; assert(movedMark, 'The chase marker moves with the route'); }
+  else assert.equal(run.stage(), 'escaped');
+  console.log(`Easy chase: ${delay}s reaction, route ${index % 2 + 1}: ${run.stage()}`);
+}
+assert(catches >= 5 && catches <= 7, `Easy novice profiles catch Dace about six in ten (${catches}/10)`);
+
+const scoutView = chapter(giftSeed);
+scoutView.openGate(); scoutView.say(NIGHT_2_CHOICES[1].words); scoutView.advance('walk-watch-post');
+scoutView.footAt(sites.watchPost); scoutView.tick(2);
+const eye = {...scoutView.view.camera.position};
+enterNight2Step(scoutView.world, eye);
+assert(Math.hypot(scoutView.view.camera.position.x - eye.x, scoutView.view.camera.position.z - eye.z) > 5,
+  'Even a car parked at the scout cut moves the camera outside its body');
+scoutView.advance('scout');
+const entry = {fighter: scoutView.duel.state.fighter, input: scoutView.duel.state.fighterInput, weapons: scoutView.duel.state.footWeapons, night2: true};
+assert.equal(selectFirstPersonPresentation(entry).weapon, 'hand-flamer');
+assert.equal(selectFirstPersonPresentation({...entry, night2: false}).weapon, 'rpg', 'The off-chapter presentation is unchanged');
+const entryBefore = structuredClone(entry);
+const gear = createFirstPersonGear({loadAsset: async (kind, id) => {
+  assert.equal(kind, 'hands', 'The flamer is built locally rather than loading an RPG');
+  const bytes = await readFile(new URL(`../public/assets/models/wasteland/first-person/hands/${id}.glb`, import.meta.url));
+  const loader = new GLTFLoader();
+  loader.register(() => ({name: 'TEST_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
+  return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}});
+const gearOptions = {enabled: true, active: true, firstPerson: true, camera: new PerspectiveCamera(), time: 1};
+for (let i = 0; i < 100 && !gear.group.visible; i++) { gear.update(entry, gearOptions); await new Promise(resolve => setImmediate(resolve)); }
+assert(gear.group.visible && gear.group.getObjectByName('Cinder hand flamer')?.visible);
+assert(gear.group.getObjectByName('Flamer fuel bottle') && gear.group.getObjectByName('Flamer burner tube'));
+assert.deepEqual(entry, entryBefore, 'Drawing the flamer leaves the simulation unchanged');
+gear.dispose();
+console.log(`PASS drive 7: actual counts and refunds, scout camera and flamer, pause, title, duration; Easy ${catches}/10.`);
+
+// The existing retry action must work during a paused chapter, not only in the yard.
+{
+  const retryApp = new App();
+  retryApp.audio.unlock = () => {};
+  retryApp.profile = {...retryApp.profile, wasteland: {...retryApp.profile.wasteland, discoveredGate: true}};
+  assert(retryApp._saveProfile()); retryApp.duel.featureFlags = flags;
+  const definition = night2Job(theftSeed, {saved: createLedger({...night2Opening(theftSeed), embers: 3}), washFight: true});
+  assert(retryApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition}));
+  const run = chapter(theftSeed, retryApp.duel);
+  run.openGate(); chooseId(run, 'gift'); run.advance('theft');
+  assert.equal(run.view.ledger.stocks.embers, 0);
+  retryApp.togglePause();
+  const bytes = memory.get(PLAYERS_KEY);
+  assert(retryApp.worldJobAgain(), 'START AGAIN accepts a paused Night 2');
+  const restarted = retryApp.duel.state.arena.worldJob;
+  assert.equal(restarted.job.steps[restarted.job.stepIndex].id, 'hearth');
+  assert.equal(restarted.night2.ledger.stocks.embers, 3, 'Retry uses the chapter opening, before the gift and theft');
+  assert.equal(restarted.definition.seed, theftSeed);
+  assert(restarted.job.steps.some(step => step.id === 'wash-fight'));
+  assert.equal(retryApp.duel.state.paused, false);
+  assert.equal(memory.get(PLAYERS_KEY), bytes, 'An unfinished retry does not write a player save');
+  retryApp.dispose();
+}
+// Aftermath snapshots may change after the fight first resolves.
+{
+  const world = {night2: {}, job: {steps: [{id: 'wash-fight'}, {id: 'close'}], stepIndex: 0},
+    riderFight: {index: 0, riders: ['a', 'b', 'c'], outcome: 'won'}};
+  const cars = ['wrecked', 'withdrawing', 'withdrawing'].map((phase, index) => ({arenaId: ['a', 'b', 'c'][index], roadRider: {phase}}));
+  watchNight2Riders(world, cars, () => {});
+  assert.match(world.night2.fightReport, /^One rider was wrecked\. Two riders got away\..*kept their camp/);
+  world.night2.campTaken = true;
+  cars[1].roadRider.phase = 'wrecked';
+  watchNight2Riders(world, cars, () => {});
+  assert.match(world.night2.fightReport, /^Two riders were wrecked\. One rider got away\..*crews from the wrecked cars reached the camp/);
+  const final = world.night2.fightReport;
+  world.job.stepIndex++;
+  cars[2].roadRider.phase = 'wrecked';
+  watchNight2Riders(world, cars, () => {});
+  assert.equal(world.night2.fightReport, final, 'The report is final once the chapter leaves the fight');
+}

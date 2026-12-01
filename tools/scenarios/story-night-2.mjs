@@ -153,7 +153,12 @@ export const pageFunctions = {
   },
   advanceChase: () => {
     const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
-    for (let i = 0; i < 24 && world.job.steps[world.job.stepIndex]?.id === 'chase'; i++) app.advance(5, .1);
+    for (let i = 0; i < 48 && world.job.steps[world.job.stepIndex]?.id === 'chase'; i++) app.advance(5, .1);
+  },
+  scoutGear: () => {
+    const gear = window.__render.scene.getObjectByName('First-person hands and gear');
+    return gear?.visible && gear.userData.assetStatus === 'ready' && gear.userData.presentation.weapon === 'hand-flamer' &&
+      gear.getObjectByName('Cinder hand flamer')?.visible;
   },
   escapeCamp: () => {
     const {camera, scene} = window.__render;
@@ -336,8 +341,11 @@ export async function run(context) {
   await advance('watch', 4);
   await wait('step', 'walk-watch-post');
   await evaluate('at', sites.watchPost);
+  await wait('step', 'whistle', 'lines');
+  await context.screenshot('night-2-scout-watch');
   await advance('whistle', 1);
   await wait('step', 'scout');
+  await wait('scoutGear');
   await context.screenshot('night-2-scout');
   // The journal opens from the pause card, and Esc goes back to the card.
   await wait('pause');
