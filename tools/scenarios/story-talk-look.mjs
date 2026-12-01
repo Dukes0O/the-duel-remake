@@ -129,7 +129,10 @@ export async function run(context) {
               .filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect());
             const x = Math.min(...panels.map(p => p.left)), y = Math.min(...panels.map(p => p.top));
             return {x, y, width: Math.max(...panels.map(p => p.right)) - x, height: Math.max(...panels.map(p => p.bottom)) - y};
-          }, specimen, look);
+          }, specimen, look).catch(async error => {
+            await context.screenshot(`${specimen.id}-${width}-${look}-failed`);
+            throw error;
+          });
           const name = `${specimen.id}-${width}-${look}`;
           await context.screenshot(name);
           captures.push({name, bounds, width, height});

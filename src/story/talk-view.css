@@ -168,6 +168,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   position: relative; left: auto; bottom: auto; transform: none; flex-shrink: 1;
   max-height: none; margin: 0; box-sizing: border-box;
 }
+.story-talk[data-phase="options"] .story-options:has(.story-radio-tab) { width: min(1100px, 94%) }
 .story-talk[data-phase="options"] .story-inner-voice {
   position: relative; top: auto; left: auto; transform: none; flex-shrink: 0;
   width: min(60ch, 84%); box-sizing: border-box; margin: 0; padding: .4em .8em;
