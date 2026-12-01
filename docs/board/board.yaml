@@ -1087,6 +1087,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-COMBAT.md"
 
+  - id: NIGHT-1-MARKERS
+    title: "Night 1 from Kyle's play: no moving red rings, a small fixed circle at a brazier, a pot that never vanishes when he gets out"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: ["NIGHT-1-PLAY-FIX"]
+    locks: ["night-1"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-MARKERS.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

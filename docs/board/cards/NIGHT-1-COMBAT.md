@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**For Codex's cloud** (Kyle, 1 December 2026: cards go to Codex's cloud, not laptop lanes, so the laptop stays free for play): build on `codex/<card>` from `origin/integration/wasteland` and open a pull request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). List the browser scenarios and laptop-only checks under "For Claude to run"; Claude runs them at the merge.
+
 Codex's card (Sol: combat rules). Kyle, 1 December 2026, playing Night 1: "the crossbow does not hit its target. It just
 shoots off into the distance, into the air ... when I drive up to the bridge, I can't blow up the barricades, nor can I
 blow up the cars that are waiting for me on the other side. The weapons don't cause any damage ... It appears once I

@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**For Codex's cloud** (Kyle, 1 December 2026: cards go to Codex's cloud, not laptop lanes, so the laptop stays free for play): build on `codex/<card>` from `origin/integration/wasteland` and open a pull request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). List the browser scenarios and laptop-only checks under "For Claude to run"; Claude runs them at the merge.
+
 Codex's card (Sol). Kyle, 1 December 2026, playing Night 1: "When accelerating up to max speed, the sound of the engine
 appears to have hit max speed. But then when we use the nitro and max out the nitro, and then you come back down from
 the nitro to max speed, the engine sound drops back to an idle, or sounds basically like an idle or a very slow cruise.
