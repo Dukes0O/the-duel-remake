@@ -1,0 +1,14 @@
+# WALL-TOWN-LOOK-2
+- Replaced smooth quarry dress with three ledged faces; added roof wings/eaves, bus cabs and clutter, varied doors and town night light.
+- Drawing only; no solid, opening, support, rule, save, assertion or world-signature change. No new game event or sound cue.
+- Code checked: `7c25f6974`; later changes are the sheet recipe caption, review evidence, lessons and board/status notes.
+- Rule 23 command from the brief, jobs 2: all 12 selected suites passed (core, replays, combat replays, world composition, under-the-wall, review evidence, manifest await, board and hygiene).
+- Fingerprints unchanged: 306 race checks / 34 cases; 12 combat checks / four encounters; 65 world-composition checks / 32 events.
+- Unchanged under-the-wall: 104 walks, eight hatch climbs, 15 rooms, 16 closed buildings and exact off-state passed.
+- `npm run build` passed; existing chunk-size and mixed-import warnings only.
+- `look-wall-town` passed: both qualities, day/dusk/night, 48 captures, memory-only, eight parked cars, no console issues. No frame check (rule 9).
+- Sheet: `docs/board/looks/under-the-wall/round-2.jpg`, 481,219 bytes; credited district photographs, R1/R2 views and review beside it.
+- Matched daylight scene draws R1/R2: rim 566/566, Bonnet 490/490, Stores 72/72; night town light adds up to three draws, guard bulb one per guard.
+- Independent review passed after clipping two roof-wing/bridge overlaps; 5,577 route probes clear, GLB lamp pose/toggle/disposal and shader hooks checked.
+- Claude's art verdict pending; provisional resemblance 3/5. PEOPLE owns placement; guards inherit town drawing phase. Feature remains dev.
+- **Removed:** replaced R1 quarry skin and uniform door dress in place; superseded raw captures and local build output recycled. Historical R1 sheet kept for comparison.

@@ -58,7 +58,7 @@ def sheet():
     title = ImageFont.truetype(font_path, 30)
     small = ImageFont.truetype(font_path, 16)
     draw.text((14, 10), 'RATCHET / UNDER THE WALL / ROUND 2', font=title, fill='#e5d9be')
-    draw.text((14, 51), 'Real photographs | Round 1 at the same camera | Round 2: Performance and High, day / dusk / night', font=font, fill='#c3c5c0')
+    draw.text((14, 51), 'Real photographs | Round 1 (Gate Yard and Rows cameras widened in R2) | Round 2: Performance and High, day / dusk / night', font=font, fill='#c3c5c0')
     for r, (view, reference, label) in enumerate(rows):
         top = 92 + r * row_h
         draw.text((14, top), label, font=font, fill='#e5d9be')
