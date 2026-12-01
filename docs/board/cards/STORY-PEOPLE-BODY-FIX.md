@@ -28,3 +28,22 @@ with its review note, before and after for each person from the front, side and 
 photograph; `test-story-people`, `test-blender-output` if a recipe changes; the rule 23 small set; the build.
 
 ## Claude answers
+
+## Measured cause (Codex, 1 December)
+
+- Cinder loads `crew/cinder.glb`, made by `crew-fighters.py`, not the photo hull kit. The story renderer draws only
+  `cinder-near`: 3,674 vertices, 17 bones, bounds x -0.284 to 0.281 m, y 0 to 1.700 m, z -0.130 to 0.199 m.
+  The far mesh is removed correctly. There is no second rendered body or wrong bind pose.
+- The recipe shrinks the separate head around 1.68 m without extending the neck. Its head and neck no longer meet.
+  The torso's broad photo projection also samples the photographed arms while separate thick arms cover them again.
+  Separate facial bumps repeat the same face projection; the boot rings use a narrow front-photo strip on every side.
+- Walkers each draw one 17-bone skin (Rell 1,593 vertices; walker-2 1,287), with no held plate mesh. Their aprons and
+  ponchos are the low-detail torso itself: long closed tubes with capped hems, rather than hanging cloth over legs.
+- Dot uses walker-2; Hollis has dialogue but no story figure. Tin Town and open-land figures inherit Walker bodies.
+  Measurements and before views cover all 30 profiles; Night 1 Clinker's separate four-material cloth hull is also checked.
+
+## Codex decisions (Claude to review)
+
+Keep shared released crew assets unchanged. Rebuild the faulty story body from its existing photographs with the
+photo/hull kit and the same rig. Correct the shared Walker clothing recipe and rebuild its dependent story families.
+Keep the existing cast, clothes, actions and collision rules. No new sound event is added.
