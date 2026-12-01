@@ -3,6 +3,7 @@ import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import {mountTalkView} from '../src/story/talk-view.js';
+import {EMBER_NOTE} from '../src/story/ember-lines.js';
 
 // Native EventTargets and a small document let the game request capture before
 // the mounted conversation receives the browser's later pointerlockchange.
@@ -124,6 +125,33 @@ for (const [code, key] of [['Digit1', '1'], ['Numpad1', '1'], ['', '1']]) {
   assert.deepEqual(actions.at(-1), {action: {type: 'select', index: 0}, page: options});
 }
 openView.dispose();
+
+// The choice page's retained line is drawing only: input receives the original page.
+const drawingActions = [], drawingView = mountTalkView(stage, (...args) => drawingActions.push(args));
+const choicePage = {...options, history: [{speaker: 'cinder', words: 'Drive gently.'}, {speaker: 'you', words: 'Which road?'}]};
+const snapshot = JSON.stringify(choicePage);
+drawingView.update(choicePage, null, 'gate');
+const drawingRoot = stage.children.at(-1), body = drawingRoot.children[0];
+const speech = body.children[0], thoughtBox = body.children[1];
+assert.equal(speech.hidden, false, 'the last spoken line remains at a choice');
+assert.equal(speech.children[1].textContent, 'Drive gently.', 'the player question does not replace the speaker');
+press('keydown', 'Digit1', '1');
+press('keyup', 'Digit1', '1');
+assert.equal(drawingActions.at(-1)[1], choicePage, 'drawing does not replace the page used by the rule');
+assert.equal(JSON.stringify(choicePage), snapshot, 'drawing and preview leave the public page unchanged');
+drawingView.update(null);
+assert.doesNotThrow(() => drawingView.update(null), 'later frames after a spoken choice closes remain safe');
+const notePage = {phase: 'thoughts', line: null, history: [], thoughts: [EMBER_NOTE.text], options: [], stocks: {}};
+drawingView.update(notePage, null, 'note');
+const note = thoughtBox.children[0];
+assert.equal(note.className, 'story-note');
+assert.equal(note.children.map(child => child.textContent).join(''), EMBER_NOTE.text, 'the written note keeps every authored character');
+assert.equal(note.children[1].textContent, 'Hollis', 'the existing signature sits at the foot');
+drawingView.update({...notePage}, null, 'tracks');
+assert.equal(thoughtBox.children[0].className, 'story-cloud', 'only the note step uses paper');
+drawingView.update({...options});
+assert.equal(speech.hidden, true, 'a choice without spoken history invents no speaker');
+drawingView.dispose();
 app._bindKeys();
 
 // Leave the foreign interface, then capture and release through ordinary game input.

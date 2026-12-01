@@ -1053,19 +1053,6 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-2-FIX-7.md"
 
-  - id: STORY-TALK-LOOK-3
-    title: "Story talk, round 3: notes and thoughts on the wasteland look, the speaker's line kept above the answers, one look for What people remember"
-    owner: "codex"
-    model: "astra"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 1 December 2026"
-    needs: []
-    locks: ["story-talk-look"]
-    flag: "story-choices"
-    details: "docs/board/cards/STORY-TALK-LOOK-3.md"
-
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

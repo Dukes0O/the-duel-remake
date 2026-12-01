@@ -7,6 +7,13 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+STORY-TALK-LOOK-3, 1 December: a choice page can omit the current line even though its spoken history remains.
+Retain the last non-player line in the drawing only, and flow speech, weighed thought and answers together.
+Test the complete radio grid too: a fixed percentage height can force scrolling while wider columns fit.
+Scope paper-note selectors to the talk view; the Story Wall already has a `.story-note` with its own font.
+Move an existing signature into a footer without changing its text. Check repeated empty frames after closing
+the talk, and hide both temporary-save and performance QA panels in matched screenshots.
+
 WALL-TOWN-POLISH, 30 November: an old site's ground marks can cross a new room even after its old
 building is hidden. Trim the old wall skin, rubble and mark triangles at the room and doorway;
 keep generating seeded pieces in order so removing one does not move the rest. For stacks beside

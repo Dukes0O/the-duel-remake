@@ -1,5 +1,7 @@
 # Wasteland run log
 
+1 December (STORY-TALK-LOOK-3 lane sweep): audited 6,036 tracked files (960 MB); one module and 1,142 asset candidates remain advisory and with their owners. No assets or branches removed; targets unchanged, sizes and idle branches in STATUS. Own scratch recycled; requested scenario pictures retained in .evidence/story-talk-look-3. Cockpit sync stays with integration under the lane-only brief.
+
 30 November (WALL-TOWN-POLISH lane sweep): audited 6,033 files (960 MB); one module and 1,142 asset candidates remain advisory and with their owners. No assets or branches removed; targets unchanged, sizes and idle branches in STATUS. Own QA and build scratch recycled; requested captures retained in .evidence/wall-town-polish for Claude. Cockpit sync stays with integration under the lane-only brief.
 
 30 November (WALL-TOWN-LOOK-2 lane sweep): audited 6,016 tracked files (958 MB); one module and 1,142 asset candidates are advisory and left to their owners. Size targets unchanged; idle branches and sizes in STATUS. Own raw evidence, QA and build output recycled; retained the 481 KB sheet and review. Cockpit sync stays with integration under the lane-only brief.
@@ -1977,3 +1979,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 WALL-ROOM-DRESS lane janitor: audited this lane; recycled own raw evidence, downloads, temp and generated builds; retained the one room sheet and recipe. Audit candidates remain advisory; no original assets or other lanes changed; STATUS lists idle branches and sizes.
 - 2026-11-30 22:20 merge WALL-ROOM-DRESS (Codex Astra, rule 23): Ratchet's fifteen rooms and the loft dressed from the design's Inside column; Claude's verdict passed; Sump's shack rubble and the shed roof go to WALL-TOWN-POLISH
 - 2026-11-30 22:50 merge WALL-TOWN-POLISH (Codex Astra, rule 23): Sump's shack clear of the old Nest, one pitched shed roof, cot frames and blankets, varied crate wear; draws unchanged
+- 2026-12-01 00:45 merge STORY-TALK-LOOK-3 (Codex Astra, rule 23): Hollis's note on signed paper, thoughts in charcoal, the speaker's line above the answers, the replay page on the tin plate; Claude's verdict passed

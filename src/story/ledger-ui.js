@@ -84,7 +84,7 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
     '<tbody>' + (rows || '<tr><td colspan="2">The two tellings leave the same marks.</td></tr>') + '</tbody></table>';
   const controls = confirming ? button('cancel', 'Go back') + button('replace', 'Keep this time')
     : button('keep', 'Keep how it stands') + button('review', 'Keep this time');
-  return '<section class="yard-home-panel story-replay" role="dialog" aria-modal="true" aria-labelledby="ledger-title"' +
+  return '<section class="yard-home-panel story-replay story-tin-ledger" role="dialog" aria-modal="true" aria-labelledby="ledger-title"' +
     (confirming ? ' aria-describedby="ledger-replay-warning"' : '') + '>' +
     '<h3 id="ledger-title">What people remember</h3>' +
     '<div class="story-replay-comparison yard-home-intro" role="region" aria-label="Compare tellings" tabindex="0">' +

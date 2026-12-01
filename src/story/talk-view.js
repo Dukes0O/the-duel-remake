@@ -73,8 +73,11 @@ export function mountTalkView(stage, send) {
   history.hidden = true;
   recall.setAttribute('aria-expanded', 'false');
   controls.append(next, recall);
-  root.append(speech, thoughts, options, hint, stocks, controls, history);
+  const body = create('div', 'story-talk-body');
+  body.append(speech, thoughts, hint, options);
+  root.append(body, stocks, controls, history);
   let current = null, held = -1, selected = -1, restoreFocus = null;
+  let drawnLine = null;
   const stockCounters = new Map();
 
   function preview(index) {
@@ -185,16 +188,28 @@ export function mountTalkView(stage, send) {
     root.classList.remove('recalling');
     root.dataset.phase = page.phase;
     root.dataset.walking = String(page.walking === true);
-    speech.hidden = !page.line;
-    speech.classList.toggle('radio', page.line?.radio === true);
-    speech.classList.toggle('low', page.line?.low === true);
-    if (page.line) {
-      spokenBy.textContent = (page.line.radio ? 'Radio · ' : '') + speakerName(page.line.speaker);
-      words.textContent = page.line.words;
+    // The rule's current line is empty at a choice. Keep its last spoken words
+    // in the drawing only; the page passed back with an input stays untouched.
+    drawnLine = page.line ?? (page.phase === 'options' ? page.history.findLast(line => line.speaker !== 'you') : null);
+    speech.hidden = !drawnLine;
+    speech.classList.toggle('radio', drawnLine?.radio === true);
+    speech.classList.toggle('low', drawnLine?.low === true);
+    if (drawnLine) {
+      spokenBy.textContent = (drawnLine.radio ? 'Radio · ' : '') + speakerName(drawnLine.speaker);
+      words.textContent = drawnLine.words;
     }
     next.hidden = page.phase === 'options';
     recall.disabled = !page.history.length;
-    thoughts.replaceChildren(...page.thoughts.map(text => create('p', 'story-cloud', text)));
+    thoughts.replaceChildren(...page.thoughts.map(text => {
+      // Hollis signs the authored note in its last word. Move that same text
+      // to the foot of the scrap, without inventing a label or changing a line.
+      if (root.dataset.scene === 'note' && text.endsWith(' Hollis')) {
+        const note = create('p', 'story-note');
+        note.append(doc.createTextNode(text.slice(0, -6)), create('span', 'story-note-signature', text.slice(-6)));
+        return note;
+      }
+      return create('p', 'story-cloud', text);
+    }));
     history.replaceChildren(...page.history.map(line => {
       const li = create('li', '');
       li.append(create('b', '', speakerName(line.speaker)), doc.createTextNode(' ' + line.words));
@@ -259,7 +274,7 @@ export function mountTalkView(stage, send) {
       root.dataset.turn = String(++turn);
       draw(page);
     }
-    if (!page?.line || page.line.radio) return;
+    if (!page || !drawnLine || page.phase === 'options' || drawnLine.radio) return;
     const w = root.clientWidth, h = root.clientHeight;
     const at = point ?? {x: .5, y: .5};
     const pos = speechPlacement({x: at.x * w, y: at.y * h}, w, h, speech.offsetWidth, speech.offsetHeight);

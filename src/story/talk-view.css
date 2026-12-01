@@ -23,6 +23,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-talk button { color: inherit; font: inherit }
 .story-talk button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .story-talk button:active { transform: none }
+.story-talk-body { position: absolute; inset: 0 }
 .story-speech {
   position: absolute; box-sizing: border-box; max-width: min(36ch, 78vw); width: max-content;
   padding: 0 1.1em 1.15em; border: 3px solid var(--frame); border-radius: 3px 6px 2px 4px;
@@ -87,7 +88,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 }
 .story-cloud small { color: inherit; font: 400 .9em/1.4 'Special Elite', 'Courier New', monospace }
 .story-options .story-option-ask { border-radius: 2px; border-left-width: 5px; background-color: #969b9f }
-.story-options .story-option-say, .story-thoughts .story-cloud { border-radius: 26px; border: 2px solid var(--frame); font-style: italic }
+.story-options .story-option-say { border-radius: 26px; border: 2px solid var(--frame); font-style: italic }
 .story-question-mark { font-weight: bold; font-style: normal }
 .story-options button:is(:focus-visible, .weighing) { background: #202625; color: #f4e9c9; border-color: #d6a758 }
 .story-options button:is(:focus-visible, .weighing)::before { content: '\203a'; position: absolute; left: .35em; top: .65em; color: #ffcc72 }
@@ -96,6 +97,26 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   margin: 0; padding: .65em 1.25em; text-align: center; border: 2px solid var(--frame);
   background: var(--grain), var(--face); box-shadow: 2px 3px 0 #141a19aa;
 }
+/* Thoughts have no speaker or metal casing. Keep the pale words on a quiet dark field. */
+.story-thoughts .story-cloud, .story-inner-voice {
+  color: #eee5d0; background: linear-gradient(100deg, #202625f5, #202625e8);
+  border: 0; border-left: 2px solid #a69b80; border-radius: 0;
+  box-shadow: none; font-style: italic; text-align: left;
+}
+.story-thoughts:has(.story-note) { grid-template-columns: minmax(0, 1fr); width: min(46ch, 84%); bottom: 14%; padding: 16px }
+.story-talk .story-note {
+  position: relative; margin: 0; padding: 1.8em 1.7em 1.2em; color: #28251e; font: inherit;
+  background: var(--grain), linear-gradient(92deg, transparent 49.5%, #77684922 50%, #fff4ce44 50.5%, transparent 51%),
+    linear-gradient(175deg, #dfd0ad, #d5c39c 75%, #b9a77f);
+  border: 1px solid #97835d; box-shadow: 3px 5px 0 #100e0c66;
+  clip-path: polygon(0 1%, 26% 0, 58% 1%, 99% 0, 100% 94%, 97% 100%, 63% 99%, 31% 100%, 0 98%);
+}
+.story-talk .story-note::before {
+  content: ''; position: absolute; top: 0; left: 46%; width: 34px; height: 15px;
+  background: linear-gradient(#242a2b 0 45%, #8e9393 46% 60%, #454b4b 61%);
+  border: 1px solid #262b29; box-shadow: 1px 3px 3px #28251e55;
+}
+.story-talk .story-note-signature { display: block; margin-top: .8em; text-align: right }
 .story-stocks { position: absolute; left: 3%; top: 4%; display: flex; gap: 1px }
 .story-stock { display: flex; align-items: baseline; gap: .65em; padding: .35em .8em; color: #f4e4c3; background: #22251fe8; border-bottom: 2px solid #d99846; font: 500 clamp(15px, 1.35vw, 21px)/1.38 Georgia, serif }
 .story-stock small { display: block; color: #e8bd7f; font: 800 .62em/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em }
@@ -131,6 +152,29 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 }
 .story-talk[data-scene="gate"][data-phase="options"] .story-talk-controls { top: 4%; bottom: auto }
 
+/* Flow these panels together: a newly shown answer or weighed thought cannot cover speech. */
+.story-talk[data-phase="options"] .story-talk-body {
+  top: 11%; bottom: 10%; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; gap: 12px;
+}
+.story-talk[data-scene="gate"][data-phase="options"] .story-talk-body { bottom: 8px }
+.story-talk[data-phase="options"] .story-speech {
+  position: relative; top: auto!important; left: auto!important; right: auto; margin: 0;
+  max-width: min(64ch, 88%); max-height: 38%; overflow: auto; flex-shrink: 0;
+}
+.story-talk[data-phase="options"] .story-speech::after { display: none }
+.story-talk[data-phase="options"] .story-thoughts { display: none }
+.story-talk[data-phase="options"] .story-options {
+  position: relative; left: auto; bottom: auto; transform: none; flex-shrink: 1;
+  max-height: none; margin: 0; box-sizing: border-box;
+}
+.story-talk[data-phase="options"] .story-options:has(.story-radio-tab) { width: min(1100px, 94%) }
+.story-talk[data-phase="options"] .story-inner-voice {
+  position: relative; top: auto; left: auto; transform: none; flex-shrink: 0;
+  width: min(60ch, 84%); box-sizing: border-box; margin: 0; padding: .4em .8em;
+}
+.story-talk[data-scene="gate"][data-phase="options"] .story-options { bottom: auto }
+
 /* STORY-NIGHT-2-FLOW: the end of a night stays in the world. One line of what people remember at the top, Continue at the foot. */
 .story-dawn-active .modal-layer { background: none; backdrop-filter: none; pointer-events: none }
 /* Keep the conversation intact so it can return when the Night 1 page closes. */
@@ -147,7 +191,7 @@ body:has(.night-one-dawn) .story-talk { display: none }
 .story-dawn button:hover { background: #465344 }
 .story-dawn button:focus-visible { outline: 3px solid #f3c565; outline-offset: 2px }
 .night-one-dawn { justify-content: center; gap: 16px; padding: 24px 0; box-sizing: border-box }
-.night-one-dawn .story-ledger {
+.night-one-dawn .story-ledger, .yard-home-panel.story-replay.story-tin-ledger {
   box-sizing: border-box; width: min(720px, 90vw); max-height: calc(100% - 130px); overflow-y: auto;
   margin: 0; padding: 22px 30px; pointer-events: auto; color: #101211;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.08' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E"), linear-gradient(#c3c7ca, #b4b8bc);
@@ -155,11 +199,20 @@ body:has(.night-one-dawn) .story-talk { display: none }
   box-shadow: inset 0 0 0 2px #303638, 0 0 0 3px #252a2b, 5px 7px 0 #111716b3;
   font: 400 clamp(16px, 1.35vw, 20px)/1.45 'Special Elite', 'Courier New', monospace;
 }
-.night-one-dawn .story-ledger h3 { margin: 0 0 16px; color: #101211; font: 400 27px/1.2 'Black Ops One', sans-serif }
+.night-one-dawn .story-ledger h3, .story-tin-ledger h3 { margin: 0 0 16px; color: #101211; font: 400 27px/1.2 'Black Ops One', sans-serif }
 .night-one-dawn .story-ledger h4 { margin: 16px 0 6px; color: #252a2b; font: inherit; font-weight: bold }
 .night-one-dawn .story-ledger p, .night-one-dawn .story-ledger li { color: #101211 }
 .night-one-dawn .story-ledger ul { margin: 0; padding-left: 22px }
 .night-one-dawn .story-ledger .ledger-tonight { border-color: #695027 }
+.yard-home-panel.story-replay.story-tin-ledger { width: min(920px, 94vw); max-height: calc(100% - 48px); margin: auto }
+.story-tin-ledger .story-replay-comparison { font: inherit }
+.story-tin-ledger th { background: #74797d; color: #101211 }
+.story-tin-ledger th, .story-tin-ledger tr + tr td { border-bottom-color: #74797d }
+.story-tin-ledger td + td, .story-tin-ledger th + th { border-inline-start-color: #74797d }
+.story-tin-ledger .story-replay-warning { color: #513019; padding-left: .7em; border-left: 3px solid #795231 }
+.story-tin-ledger footer button { color: #f4e9c9; background: #252a2b; border: 2px solid #74797d; font: inherit }
+.story-tin-ledger footer button:hover { background: #3b4142 }
+.story-tin-ledger :is(button,.story-replay-comparison):focus-visible { outline-color: #695027 }
 .night-one-dawn footer { margin: 0 }
 .night-one-dawn .story-dawn-note, .night-one-dawn .story-dawn-issue { margin: 0 }
 @keyframes story-dawn-in { from { opacity: 0; transform: translateY(-6px) } }
