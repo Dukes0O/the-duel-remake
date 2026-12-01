@@ -472,6 +472,9 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
     assert.equal(pushOutOfSolids(x, z, 2.5, grid, scablandsSurfaceHeightAt(x, z)).hit, null, 'the last forty metres into the diner stop clear its walls');
   }
   assert(bone.path.every(p => p.position.x <= bone.path.at(-2).position.x + .01), 'no marker leads past the diner approach into the wreck field');
+  const homeRoad = w.job.steps.find(s => s.id === 'bone-home');
+  assert(homeRoad.path.length > 20, 'the home road follows the connecting bend, rather than cutting across the wreck field');
+  assert(homeRoad.path.some(p => Math.hypot(p.position.x - 3886.09, p.position.z - 3043.81) < 1), 'the home road includes the Boneyard road bend');
   for (let count = 1; count <= 6; count++) {
     const arrived = world();
     arrived.night1.pot = {...freshNight1Pot(), lumps: count, ember: 1};

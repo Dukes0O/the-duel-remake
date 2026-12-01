@@ -55,10 +55,11 @@ const mallBeyond = {x: LAND.yard.x + (mallStart.x - LAND.yard.x) / mallLength * 
 const dinerRoad = boneRoad.slice(0, -1);
 const dinerAlong = nearestOnLine(dinerRoad, dinerAt.x, dinerAt.z).along;
 const bone = [gateBeyond, mallBeyond, ...sliceLine(dinerRoad, 0, dinerAlong).slice(2), dinerStop];
+const boneHome = roadWay(dinerStop, home.position).slice(1);
 export const NIGHT_1_WAYS = [
   {id: 'east', name: 'The East Road and the Girder Bridge', points: [...east.points, home.position]},
   {id: 'wash', name: 'The Wash (rough)', points: wash},
-  {id: 'boneyard', name: 'The Boneyard road, by the South Ford', points: [...bone, ...ROAD_NET.road('tin-road').points, home.position]},
+  {id: 'boneyard', name: 'The Boneyard road, by the South Ford', points: [...bone, ...boneHome]},
 ];
 const talk = (id, next, scene = scenes[id]) => ({id, kind: 'talk', scene, ...(next ? {then: next} : {})});
 const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p, radius: p.radius, then: next, what});
@@ -109,8 +110,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
       reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', 'Get out and walk the lump to the oven.'),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
-      drive('bone-home', [...ROAD_NET.road('mall-boneyard-road').points.filter(p => p.x > dinerAt.x),
-        ...ROAD_NET.road('tin-road').points.slice(1), home.position], 'walk-hearth', {stopAtDestination: true}),
+      drive('bone-home', boneHome, 'walk-hearth', {stopAtDestination: true}),
       drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The pot is out. Drive back to Cinder at the yard.', reserveTrip: true}),
       talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true}),
       reach('walk-hearth', town.hearthFront, 'hearth', 'Carry the pot from the gate to the hearth on foot.'),

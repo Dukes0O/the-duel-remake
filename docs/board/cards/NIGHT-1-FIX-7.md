@@ -62,3 +62,4 @@ small set; the build; the `night-1-look` scenario once, memory-only. One scripte
 - Checks before code: the card's rule 23 set, every older suite naming the changed jobs/files, night-1-look once with memory-only saves, and the build. No replay or world-signature update is intended.
 
 - Check follow-up: stop beside the diner's north wall, not in Dot's doorway; the new approach exposed that collision. Arrival uses night.whistle, which is enabled by story-choices alone. Market Day and Easy drivers keep the same assertions and now select among retained questions.
+- Check follow-up: the road home from Dot now follows the road network's connecting bend, which the old two-point leg cut across. The flag story's assertion now keeps the asked question disabled and verifies the signing answer keeps its slot. No threshold changes.
