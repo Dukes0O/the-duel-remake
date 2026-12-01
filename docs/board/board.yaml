@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: WALL-ROOM-CAMERA
-    title: "The room camera finds Ratchet's fifteen rooms, so standing inside one draws without an error"
-    owner: "codex"
-    model: "astra"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex Astra, laptop lane, 30 November 2026"
-    needs: []
-    locks: ["renderer-rooms"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-ROOM-CAMERA.md"
-
   - id: WALL-TOWN-TRADE
     title: "Under the wall, slice 1: packing at his gate, Ratchet's shops, prices, selling, the things heard and the first three asks"
     owner: "codex"
@@ -1060,7 +1047,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: ["WALL-ROOM-CAMERA"]
+    needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-ROOM-CUTAWAY.md"

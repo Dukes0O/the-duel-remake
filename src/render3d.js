@@ -30,8 +30,7 @@ import {createFirstPersonGear} from './first-person-gear.js';
 import * as THREE from 'three';
 import {directionalCameraPose} from './camera-views.js';
 import {drawRoadDirt} from './paint-finish-look.js';
-import {BUILDINGS} from './world/open/content/buildings.js';
-import {roomCamera} from './world/open/building-view.js';
+import {roomCameraFor} from './world/open/building-view.js';
 import {DRIVE as DUST_GROUNDS} from './world/scablands-regions.js';
 import {onFootCameraPose, projectOnFootAim} from './onfoot-camera.js';
 import {homeCameraPose, homeBuildCameraPose, stepHomeLift} from './world/open/home-camera.js';
@@ -1157,8 +1156,7 @@ export function attachRenderer(host, app) {
     const openLand = !menu && st.arena?.worldJob?.serviceSheds && st.arena.worldJob.open;
     const buildings = openLand?.parts?.buildings;
     if (buildings?.inside && st.onFoot) {
-      const room = BUILDINGS.find(row => row.id === buildings.inside);
-      const pose = roomCamera(room, st.fighter.groundY ?? st.fighter.y);
+      const pose = roomCameraFor(buildings.inside, st.fighter.groundY ?? st.fighter.y, st.arena.worldJob.wallTown);
       camera.position.copy(pose.position);
       lookTarget.copy(pose.target);
       camera.fov = 52;

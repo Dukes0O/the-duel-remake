@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
+import {roomCamera} from '../../src/world/open/building-view.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
 export const PICTURES = [
@@ -72,6 +73,27 @@ export async function run(context) {
     await new Promise(resolve => setTimeout(resolve, 2500));
     const file = await context.screenshot(picture.name);
     report.pictures.push({name: picture.name, file, camera});
+  }
+  // Use the production room camera, with no inspection camera masking a lookup failure.
+  for (const id of ['flat-tyre', 'wash-house']) {
+    const row = await context.evaluate(source(id => {
+      const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
+      const row = job.wallTown.rooms.find(row => row.id === 'ratchet/' + id);
+      app.inspectionCamera = null;
+      state.onFoot = true;
+      Object.assign(state.fighter, {x: row.origin.x + row.at[0], z: row.origin.z + row.at[1],
+        y: row.floor, groundY: row.floor});
+      app.advance(.05);
+      if (job.open.parts.buildings.inside !== row.id) throw Error('Room entry failed: ' + row.id);
+      return row;
+    }, id));
+    const expected = roomCamera(row, row.floor);
+    await context.waitFor(source(pose => {
+      const camera = window.__render.camera;
+      return camera.fov === 52 && ['x', 'y', 'z'].every(axis => Math.abs(camera.position[axis] - pose.position[axis]) < .001);
+    }, expected), id + ' room camera', 10000);
+    const name = id + '-room';
+    report.pictures.push({name, file: await context.screenshot(name), camera: expected});
   }
   await writeFile(join(context.outputDir, 'look-wall-town.json'), JSON.stringify(report, null, 2) + '\n');
 }
