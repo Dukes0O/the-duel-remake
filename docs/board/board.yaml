@@ -1027,6 +1027,19 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
+  - id: NIGHT-1-FIX-8
+    title: "Night 1 from drive 8: a bridge break-out that can be done, the car at rest for Clinker, Dot's oven reachable, numbering, close talks, the pole"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 1 December 2026"
+    needs: []
+    locks: ["night-1", "story-talk"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-FIX-8.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"
