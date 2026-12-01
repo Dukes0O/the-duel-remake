@@ -1,0 +1,15 @@
+# NIGHT-2-FIX-7
+- Changed: catchable Dace, moving chase guidance, actual ember counts/refunds, complete fight reports, scout flamer/camera, nearer gate view, paused retry, plain title and five-minute board note.
+- Decisions: Dace runs at 3.6 m/s; no catch roll or hiding event. Return only stolen stock; no theft after the last ember is given. Keep the crew camp-taking rule. Remove the unshown shawl reference.
+- Cues: catching Dace reuses `night.whistle`; existing `crew.flamer.start`, `crew.flamer.stop`, `rider.breaks-off`, `rider.won`, `rider.surrounded`, `rider.crew-bail`, `night.ash-man.down`, `night.camp.taken`, `luck.kind`, `luck.unkind`, `town.gate.bell` remain.
+- Changed assertions: gate camera pins become cast framing and minimum 65 px figure-height checks; the approved cast pins stay. Pause must offer START AGAIN and THE JOURNAL separately. Dawn retains its exact memory after the new fight report.
+- Changed timing: unattended chase limit 115/120 s becomes 240 s because Dace now runs below the player's pace; escape and honest last-seen assertions stay.
+- Added checks: low-stock theft/refunds and three-ember night count, distinct routes/moving marker/HUD, outside scout cut, loaded flamer without state changes, paused retry without saving, and late aftermath reports. Easy caught Dace in 6/10 declared reaction profiles; Claude's hand drive is still owed.
+- Checks on `37e8aecc3`: required rule 23 set plus 115 older job/file readers, 129 runs; 125 passed first. Hub-only imports excluded under AGENTS 11.
+- All 129 covered checks now pass: tool-access reruns on `fa9f50fc4`; Night 2 on `6e0aa3e2b` after its fixtures awaited GLTF and entered the Wasteland with riders enabled. No assertion was loosened.
+- Browser on `37e8aecc3`: memory-only `story-night-2` passed, 14 pictures, zero warnings/errors; first Chrome launch closed before capture, same-commit retry passed with a disposable lane-local profile.
+- `npm run build` on `37e8aecc3`: passed. Guards passed again on `fa9f50fc4`: 306 race replay, 12 combat replay and 65 scene checks; no baselines regenerated. Production code is unchanged after `37e8aecc3`.
+- Review: independent reviewer found three faults (cascading counts, inactive retry action, early report); fixed and confirmed with no remaining code findings.
+- Save review: no faults; 27 historical fixtures plus one forged fixture passed 1,145 preservation checks and 12 damaged/partial probes. No save shape, storage or credit change.
+- Removed: uncatchable pace, stale chase ring, phantom ember returns, unseen shawl wording, distant gate/scout fallback cuts and Night 2's corner step count; no runtime asset removed.
+- Handoff: final board/hygiene checks passed; status refreshed; generated output recycled; 14 scenario PNG pictures kept for Claude.

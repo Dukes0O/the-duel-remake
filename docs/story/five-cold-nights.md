@@ -190,8 +190,10 @@ scarce. Who helps, and what it costs, comes from this ledger.
 with four handcarts, salt rakers from beyond the ships. She is proud, practical and dry. **Dace**, her sister's boy,
 fourteen, quick and hungry. **Wim**, six, who says what she sees.
 
-**Where things stand.** You carried the pot in last night. Night 2 always starts with 4 embers, the Ash Men Watching
-and nobody on the road knowing your name. The hearth is banked at the close of the night, and that burns one ember.
+**Where things stand.** You carried the pot in last night. Played on its own, Night 2 starts with 4 embers, the Ash Men
+Watching and nobody on the road knowing your name. After Night 1, it uses the actual store and the facts already kept
+in the journal. The four-ember lines below are the standalone telling; spoken counts follow the actual stock.
+The hearth is banked at the close of the night, and that burns one ember.
 
 **How the lines are written** (Kyle, 19 November 2026). Every line is a whole sentence that a person would say out
 loud, and each line has one job: what is happening, what it costs, or who this person is. The stakes are said plainly
@@ -308,7 +310,15 @@ Dace, and does not know there was another.
 
 > **Auntie Solder:** Wake up! Somebody has taken two embers out of the store in the night, and my good ladle with them!
 
-Embers 3 to 1. **The chase, on foot, about a minute and a half.** Dace runs through the alleys for the open west side
+Embers 3 to 1 in the standalone telling. Dace takes at most two embers from what remains after the gift. If only one
+remains, the theft and Rell's account say one, and caught choices return only one. Keeping the secret leaves that
+single ember with Dace. If the gift leaves none, Dace keeps watch instead of stealing embers that are not there.
+
+**The chase, on foot.** Dace runs at 3.6 m/s, below the player's normal 4.5 m/s run, so following him can catch him.
+Late starts and losing the trail can still let him reach the Wash. The map follows him while he is in sight and keeps
+his last seen position when he is hidden. The floor marker and HUD follow the primary route; the way round by the
+gate stays distinct while inside town, and joins the chase outside. A short whistle (`night.whistle`) confirms the
+catch; there is no hiding event. Dace runs through the alleys for the open west side
 of the fence and the Wash camp. You can follow him through the alleys or run round by the gate to cut him off; the
 arrow gives both ways with their metres. The lamps are dark, so he is a shape between the shacks. (Lit lamps would
 show him. That is one reason to light lamps on later nights.)
@@ -393,7 +403,7 @@ beside it.
 practice for the raids to come. Back at the hearth, Wim is asleep against Auntie Solder's stool, and Auntie has put her
 own shawl over the child and is pretending she has not.
 
-> **Auntie Solder:** Don't say a word about the shawl. The child was cold, that's all.
+> **Auntie Solder:** The child was cold, that's all.
 
 **Later.** The Walkers tend lamps: in a raid they relight one smothered lamp without you. There are eleven more people
 to keep safe when the Ash Men come. Auntie Solder comes round the first time a Walker mends something of hers.
@@ -437,6 +447,10 @@ how a player finds the dark camp. On a still, freezing night a shout carries tha
 the Walkers: they stay Cold, and nothing says whether they then go with Clinker. Claude's pick: they stay Cold and
 walk on at dawn, with no throw of luck. This needs a line on Day 3, not a change tonight.
 
+**The fight report.** Dawn says how many riders were wrecked, got away or stayed when you left. It also says whether
+their crews took the camp. Both can be true: you can wreck a rider and still lose the camp to its crew. The report
+includes what happened during the aftermath, and becomes final when the chapter leaves the fight.
+
 ### How the chapter closes, on every branch
 
 Auntie Solder banks the hearth for the night, which burns one ember, and then says the count of what is left.
@@ -461,7 +475,9 @@ the page **What people remember** is the story's journal, opened from the pause 
 
 ### What it takes to play
 
-About fifteen minutes: three or four minutes of talk, and one or two short pieces of action on foot or by car.
+About five minutes per branch; recent drives took two to five minutes. The pause screen offers START AGAIN and
+THE JOURNAL as separate buttons. Starting again restores the chapter's opening stock and seed, without banking
+the unfinished telling or changing the player's saved journal.
 
 ## 5. How you can lose, and what losing costs
 
