@@ -60,10 +60,17 @@ export async function run(context) {
           const near = app.duel.course.nearest(feet.x, feet.z);
           Object.assign(s.fighter, {s: near.s, lateral: near.lateral});
         }
-        const at = feet ?? world.storyPeople[0].position;
+        const at = feet ?? world.specimenCar ?? world.storyPeople[0].position;
         const car = world.specimenCar ?? {x: at.x + 10, z: at.z - 10};
         const near = app.duel.course.nearest(car.x, car.z);
         Object.assign(s, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
+        if (world.job.steps[world.job.stepIndex]?.escape) {
+          s.opponents = []; s.opponentCount = 0;
+          s.arena.participants = s.arena.participants.filter(p => p.id === 'player');
+          delete s.arena.worldJob.riderFight;
+          app.duel.step(1 / 60);
+          if (s.opponents.length !== 4) throw Error('The bridge needs four native riders');
+        }
         app.inspectionCamera = inspection; app.setFootCamera(footMode);
         app.onFrame?.(s); window.__render.renderFrame();
       }, world, feet, pitch, inspection, footMode);
@@ -74,7 +81,7 @@ export async function run(context) {
         const people = scene.getObjectByName('Wasteland story people');
         if (look?.userData.loadError || people?.userData.loadError) throw Error(look?.userData.loadError || people?.userData.loadError);
         return look?.userData.assetStatus === 'ready' &&
-          ${feet && ['dot-oven', 'walk-hearth', 'light-gate'].includes(world.job.steps[world.job.stepIndex].id)
+          ${feet && ['dot-oven', 'walk-hearth', 'walk-bridge-home', 'light-gate'].includes(world.job.steps[world.job.stepIndex].id)
             ? footMode === 'overhead' ? "scene.getObjectByName('Night 1 overhead carried tool')?.visible" : "scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'"
             : world.storyPeople.some(person => person.id === 'clinker') ? "!!scene.getObjectByName('story-person-clinker')" : 'true'};
       })()`, name + ' assets', 90000); } catch (error) {
@@ -116,6 +123,14 @@ export async function run(context) {
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
     await shot('clinker-surround', specimen('surround', car), null);
+    await shot('clinker-taking', specimen('bridge-lost', car), null);
+    const walking = specimen('walk-bridge-home', car);
+    walking.night1.pot = {...walking.night1.pot, lumps: 1};
+    walking.night1.carUnavailable = true;
+    await shot('bridge-walk-pot', walking, {...car, x: car.x + 3}, -.25);
+    await shot('bridge-walk-pot-overhead', walking, {...car, x: car.x + 3}, -.25, null, 'overhead');
+    await shot('bridge-four-riders', specimen('escape-bridge', car), null, -.18,
+      {position: {x: car.x + 35, y: car.y + 25, z: car.z + 30}, target: car, fov: 55});
     const ledger = structuredClone(specimen('dot-oven').night1.ledger);
     ledger.stocks.embers = 3; ledger.marks = ['held-town-gate', 'dot-oven-lit'];
     ledger.encounters = {cinder: 'She gave you the last of the Everburn\'s fire.', dot: 'You met at Dot\'s Diner.', moss: 'Bess will be ready to go when you are.'};

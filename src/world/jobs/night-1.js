@@ -101,7 +101,11 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('east-home', [...after, home.position], 'walk-hearth', {stopAtDestination: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
       drive('escape-bridge', bridgePath.slice(2), 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
-        waitingActors: riders}),
+        waitingActors: [], what: 'Drive the four riders off, then cross the far end of the bridge.'}),
+      talk('bridge-lost', 'walk-bridge-home', {lines: [
+        {speaker: 'clinker', words: "Your car is finished, and the fire is mine now. I am leaving you one lump, so you can carry it home and tell them who took the rest."},
+        {speaker: 'clinker', words: "You will have to walk from here. They can tow your car home at dawn."},
+      ]}),
       reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Walk the pot to Tin Town. Your car will be towed in at dawn.'),
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)).map((p, i, points) =>
         i === points.length - 1 ? {...p, radius: 7} : p), 'tracks'),
@@ -194,7 +198,7 @@ export function enterNight1(worldJob, carAt) {
       z: bridge.z - Math.cos(yaw) * 60 - Math.sin(yaw) * 4.2};
     cast = [{...person('clinker', at), yaw: yaw + Math.PI}];
   }
-  else if (step.id === 'surround') {
+  else if (['surround', 'bridge-lost'].includes(step.id)) {
     // Clinker speaks at the driver's window, on the same floor as the car.
     const car = carAt ?? {...night2Point(exit.x, exit.z), heading: 0}, yaw = car.heading || 0;
     const at = {x: car.x - Math.cos(yaw) * 1.9, z: car.z + Math.sin(yaw) * 1.9};
@@ -245,8 +249,9 @@ export function routeNight1(worldJob, previous, next) {
     record(chapter, 'took-half', [mark('ash-took-fire')]);
   }
   if (arrived?.lost) {
-    chapter.pot = {...chapter.pot, lumps: 1}; chapter.carUnavailable = true;
+    chapter.pot = {...chapter.pot, lumps: 1, ember: 100, out: false}; chapter.carUnavailable = true;
     record(chapter, 'took-rest', [mark('ash-took-fire'), mark('night-1-car-at-dawn')]);
+    next.events.push({type: 'night1Cue', cue: 'gate.latch'}, {type: 'night1Cue', cue: 'night.one.grey'});
   }
   if (step.id === 'reserve') {
     chapter.pot = {...freshNight1Pot(), lumps: 1};

@@ -1,6 +1,6 @@
 import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {night1Recovery, NIGHT_1_BREAKOUT} from '../../world/jobs/night-1-rule.js';
-import {reserveRoadRiders, startRoadFight, updateRoadFight, roadRiderGoal,
+import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
 import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMuleRail} from './home-mule.js';
@@ -603,6 +603,7 @@ export function prepareWorldJobControls(duel) {
   const worldJob=duel.state.arena?.mode==='world-job'?duel.state.arena.worldJob:null;
   if(!worldJob)return false;
   const step=worldJob.job.steps[worldJob.job.stepIndex];
+  if (worldJob.night1 && step?.escape) startNight1BridgeFight(duel, worldJob, step);
   if (worldJob.night1 && step?.bridge && duel.state.combat?.cooldowns) {
     const burst = duel.state.combat.flameBursts?.find(burst => burst.ownerId === 'player');
     // The native burst lasts three seconds. Preserve a second of cooling after it.
@@ -1827,12 +1828,28 @@ function enterWorldNight1(duel, worldJob) {
     Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, yawVelocity: 0});
   }
   enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
+  if (step?.escape) {
+    // Replace the crossing's kinematic look cars with four native combat cars.
+    worldJob.actors = worldJob.actors.filter(actor => !actor.id.startsWith('night-1-rider-'));
+    startNight1BridgeFight(duel, worldJob, step);
+  }
+  if (step?.id === 'bridge-lost') {
+    // The deadline has the same physical wreck and sound as a combat defeat.
+    duel.state.invulnerableSec = 0;
+    duel.state.combat.shield = 0;
+    while (!duel.state.combatWrecking && applyArmorDamage(duel, duel.state, 'fixed', {amount: duel.state.maxArmor}) > 0) { /* Finish the wreck. */ }
+    duel.state.speedMph = 0;
+  }
   if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'walk-bridge-home' && !duel.state.onFoot) placeWorldFighter(duel);
 }
 
 export function retryWorldNight1(duel) {
   const world = duel.state.arena?.worldJob;
   if (!world?.night1) return false;
+  if (world.checkpointRoad?.id === 'night-1-breakout')
+    applyCheckpointRoadRequest(duel, world, {type: 'checkpointRoad', action: 'clear', id: 'night-1-breakout'});
+  delete world.riderFight;
+  delete world.completedRiderFights;
   if (!restartNight1Road(world)) {
     world.night1 = createNight1(world.definition);
     world.job = createJob(world.definition);
@@ -2345,7 +2362,7 @@ export function stepWorldJob(duel, dt) {
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
   const view = {player: playerView, onFoot: !!state.onFoot, ...(truckWater?.hit ? {waterOnCar: true} : {}),
-    ...(currentStep?.kind === 'rider-fight' ? {riderFight:worldJob.riderFight} : {}),
+    ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],
       playerFlaming:state.onFoot ? state.fighter?.flaming === true && state.footWeapons?.selected === 'hand-flamer' :

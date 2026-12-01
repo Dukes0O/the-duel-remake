@@ -30,6 +30,7 @@ const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const validPoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.z);
 const RIDER_PREFIX = 'road-rider/';
 const key = (stepIndex, id) => RIDER_PREFIX + stepIndex + '/' + id;
+const fightCue = (duel, cue) => duel.state.arena?.worldJob?.night1 ? 'night.one.' + cue : cue;
 
 // Each enemy is built by the native arena roster, with its normal car, armour, weapons and contact pipeline.
 // Reserve future-step cars out of the physical field until the job reaches them.
@@ -316,7 +317,7 @@ function crewBail(duel, world, car, goal) {
     world.actors.push({id:car.jobId+'/crew/'+index,riderCrew:true,steps:0,x,y:scablandsActorHeightAt(x,z,car.groundHeight),z,yaw,
       health:1,approachSpeed:R.crewMps,approachTarget:run});
   }
-  duel.emit({arenaTell:{id:car.arenaId,cue:'rider.crew-bail',position:point(duel,car)}});
+  duel.emit({arenaTell:{id:car.arenaId,cue:fightCue(duel, 'rider.crew-bail'),position:point(duel,car)}});
 }
 
 // STORY-NIGHT-2-FLOW: on a step with a crew goal, the crews run for it. A hit from the player's car (the ambush rule: its middle
@@ -389,7 +390,7 @@ export function throwRiderAsh(duel,car) {
   const position={x:aim.x,y:scablandsActorHeightAt(aim.x,aim.z,target.groundHeight),z:aim.z};
   fight.ash.push({ownerId:car.arenaId,from:{x:at.x,y:car.groundHeight,z:at.z},position,remaining:R.ashFlightSec});
   rider.ashWait=R.ashCooldownSec;
-  duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:R.ashFlightSec,cue:'world.ash.throw',position:point(duel,car)}});
+  duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:R.ashFlightSec,cue:fightCue(duel, 'world.ash.throw'),position:point(duel,car)}});
   return true;
 }
 
@@ -410,7 +411,7 @@ export function updateRoadFight(duel, world, dt) {
     } else if (!fight.outcome && rider.phase==='fighting' && !rider.fightToEnd && car.armor<=car.maxArmor*R.retreatFraction) {
       rider.phase='withdrawing';
       car.arenaTellSec=0;
-      duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:'rider.breaks-off',sourceId:car.arenaId,position:point(duel,car)}});
+      duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:fightCue(duel, 'rider.breaks-off'),sourceId:car.arenaId,position:point(duel,car)}});
     }
   }
   // The rider laying siege breaks off last, once every other rider is wrecked or gone.
@@ -420,7 +421,7 @@ export function updateRoadFight(duel, world, dt) {
       if (!rider.circle || rider.phase!=='fighting') continue;
       rider.phase='withdrawing';
       car.arenaTellSec=0;
-      duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:'rider.breaks-off',sourceId:car.arenaId,position:point(duel,car)}});
+      duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:fightCue(duel, 'rider.breaks-off'),sourceId:car.arenaId,position:point(duel,car)}});
     }
   }
   if (fight.outcome) return;
@@ -447,7 +448,7 @@ export function updateRoadFight(duel, world, dt) {
   }
   duel.emit({riderFight:{id:step.id,outcome,smothered:[...fight.smothered]}});
   const cue=outcome==='won' ? 'rider.won' : outcome==='surrounded' ? 'rider.surrounded' : null;
-  if (cue) duel.emit({arenaTell:{id:step.id,cue,position:point(duel,duel.state)}});
+  if (cue) duel.emit({arenaTell:{id:step.id,cue:fightCue(duel, cue),position:point(duel,duel.state)}});
   if (fight.checkpointStep) return {type:'riderFight', id:step.id, outcome,
     wrecks:cars.filter(car => car.combatWrecking && arenaParticipant(duel,car)?.lastHitBy === 'player').length};
 }
@@ -484,6 +485,37 @@ function addCheckpointCars(duel, world, vehicles, group, phase) {
     }
     return id;
   });
+}
+
+// NIGHT-1-BRIDGE-CHOICE: borrow the native road roster without requiring the
+// separate road-riders switch. Night 1 itself requires story-choices.
+export function startNight1BridgeFight(duel, world, step) {
+  if (!world.night1 || !step?.escape || world.riderFight?.index === world.job.stepIndex) return;
+  const car = worldPose(duel, duel.state), plan = step.bridgeAsh;
+  const vehicles = [-65, -35, 40, 75].map((ahead, i) => {
+    const side = i % 2 ? -4 : 4;
+    const x = car.x + plan.tx * ahead + plan.tz * side;
+    const z = car.z + plan.tz * ahead - plan.tx * side;
+    return {start: {x, z, y: scablandsActorHeightAt(x, z, duel.state.groundHeight),
+      heading: Math.atan2(car.x - x, car.z - z)},
+    home: {x: step.bridgeCentre.x + plan.tx * 450, z: step.bridgeCentre.z + plan.tz * 450}};
+  });
+  world.checkpointRoad = {id: 'night-1-breakout', cars: []};
+  const ids = addCheckpointCars(duel, world, vehicles, 'ash-men', 'fighting');
+  world.checkpointRoad.cars = ids;
+  world.riderFight = {index: world.job.stepIndex, targetId: 'player', riders: ids,
+    ash: [], smothered: [], heldSec: 0, elapsed: 0, outcome: null};
+  for (const id of ids) {
+    const riderCar = arenaActor(duel, id);
+    riderCar.maxArmor *= diff(duel).armor * .65;
+    riderCar.armor = riderCar.maxArmor;
+    const weapon = ids.indexOf(id) % 2 ? 'ash-sack' : 'crossbow';
+    riderCar.weaponLoadout = [weapon];
+    riderCar.openMissionRamDamageScale = {easy: .04, medium: .12, hard: .25}[duel.state.cpuDifficulty] ?? .12;
+    Object.assign(riderCar.roadRider, {targetId: 'player', weapon, approach: true});
+    arenaParticipant(duel, riderCar).targetId = 'player';
+  }
+  duel.state.opponentCount = duel.state.opponents.length;
 }
 
 function startCheckpointFight(duel, world, request) {

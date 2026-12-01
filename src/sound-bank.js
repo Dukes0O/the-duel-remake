@@ -1351,6 +1351,9 @@ export const CAR_VOICES = {
 for (const [id, source] of Object.entries({'night.one.grey': 'world.ember.out', 'night.one.lamp': 'world.lamp.lighting', 'night.one.oven': 'world.forge.catch'})) {
   SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
 }
+for (const source of ['rider.crew-bail', 'world.ash.throw', 'rider.breaks-off', 'rider.won', 'rider.surrounded']) {
+  SOUND_BANK['night.one.' + source] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', loop: false};
+}
 
 // MISSION-BOARD-RULES: a nail tap, paper from a pin, and the Yard's quiet bell.
 for (const [id, source, volume] of [

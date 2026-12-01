@@ -33,4 +33,12 @@ loss outcomes, the lumps and marks each leaves, the walk and no car until dawn);
 winning about six in ten and the average lumps after each answer reported in the change note; `test-night-2` (the night
 sooner); the rule 23 small set; the build; the `night-1-look` scenario once, memory-only.
 
+## Codex decided (Claude to review)
+
+- Winning means all four native riders are wrecked or withdrawing and the car reaches the far end. The break-out lasts at least 50 seconds and at most 75 seconds; a wreck or failure to clear the riders by then loses. These limits make it a second minute of fighting rather than a quick drive past four props.
+- Riders use the existing arena ram, shot, armour, wreck and retreat rules. The bridge keeps its ash, burned banks and four-second loan flamer. Easy driving profiles use their seeded pace and delayed flame bursts; Medium and Hard face the same profiles with stronger riders.
+- Losing goes through Clinker's spoken taking, leaving one live lump, then the existing on-foot pot carry from the wreck to the town gate and hearth. The car stays wrecked and cannot be entered or recovered until dawn. Row a keeps its current stock and mark rules.
+- Cues reuse the native combat wreck and rider combat sounds, `gate.latch` for Clinker's taking and `night.one.grey` for the loss of fire. Walking uses the existing footstep sounds and pot presentation.
+- Checks add native fight outcomes, timing, taking, carry and car lock to `test-night-1`; the Easy proof reports both answers and checks the gamble near six wins in ten. Older suites found by job and file references will also run.
+
 ## Claude answers

@@ -215,6 +215,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   if (worldJob?.night1 && step?.kind === 'night-1-drive') {
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
     next.line = step.what;
+    if (step.escape) next.line = 'Drive the four riders off and cross the far end within ' +
+      Math.max(0, Math.ceil(75 - (job.stepState.elapsed ?? 0))) + ' seconds.';
     if (job.stepState.coolingFast) next.line = 'Easy, the pot is losing heat at this speed.';
     if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
     const pot = job.stepState.pot ?? worldJob.night1.pot;
