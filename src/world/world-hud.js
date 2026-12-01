@@ -208,14 +208,25 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       next.line = 'Out by the town gate, then after him.';
     }
   }
-  if (worldJob?.night1 && step?.kind === 'night-1-hearth') next.line = 'EMBERS ' + (job.stepState.placed ?? 0) + '. Enough for ' + (job.stepState.placed ?? 0) + ' nights.';
+  if (worldJob?.night1 && step?.kind === 'night-1-hearth') {
+    const count = job.stepState.placed ?? 0;
+    next.line = count ? 'You have put ' + count + (count === 1 ? ' ember' : ' embers') + ' into the hearth.' : 'Tip the red lumps gently into the hearth.';
+  }
   if (worldJob?.night1 && step?.kind === 'night-1-drive') {
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
     next.line = step.what;
+    if (job.stepState.coolingFast) next.line = 'Easy, the pot is losing heat at this speed.';
     if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground. Drive gently. The pot cools faster here.';
+    const pot = job.stepState.pot ?? worldJob.night1.pot;
+    const dust = pot.lumps > 0 && finitePoint(player) && step.braziers?.some(brazier =>
+      !pot.scoopedBraziers.includes(brazier.id) && Math.hypot(pointOf(player).x - pointOf(brazier).x,
+        pointOf(player).z - pointOf(brazier).z) <= 60);
+    if (dust && !step.reserveTrip) next.line = job.stepState.scoopTime > 0
+      ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
-    const fell = finitePoint(here) && Math.hypot(here.x - crossing.bridgeCentre.x, here.z - crossing.bridgeCentre.z) < 180 &&
+    const fell = (step.bridge || step.reserveTrip) && finitePoint(here) && Math.hypot(here.x - crossing.bridgeCentre.x, here.z - crossing.bridgeCentre.z) < 180 &&
       !onNight1Bridge(crossing, here);
+    if (job.stepState.stuckSeconds >= 6) next.line = 'Press R to put the car back on the road. The pot keeps its lumps.';
     if (job.stepState.offBridge || fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
     if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
@@ -268,7 +279,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   if (step?.ember && job.stepState.out && finitePoint(player)) {
     const nearFire = step.braziers?.some(brazier =>
       Math.hypot(pointOf(player).x - pointOf(brazier).x, pointOf(player).z - pointOf(brazier).z) <= 60);
-    if (nearFire) {
+    if (nearFire && worldJob?.night1) {
+      next.line = 'The pot is out. Go back to Cinder for her kept lump.';
+    } else if (nearFire) {
       const seconds = EMBER_SCOOP.seconds === 3 ? 'three' : String(EMBER_SCOOP.seconds);
       next.line = `Stop beside the fire for ${seconds} seconds to relight the pot.`;
       if (job.stepState.scoopBrazier && job.stepState.scoopTime > 0 &&
@@ -427,8 +440,10 @@ export function brazierArrow(ember, car, knowledge) {
 export function worldMapFrame({state, course, model, knowledge, picture, canvas}) {
   const worldJob = state.arena.worldJob, car = worldMapCar(state, course);
   const data = worldJobMapData(course, state);
-  const target = model?.target ? {id: model.target.id, name: model.target.name, x: model.target.x, z: model.target.z} : null;
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+  // The road arrow follows markers; the map measures to the named destination.
+  const destination = worldJob?.night1 && step?.kind === 'night-1-drive' ? markerOf(step.path.at(-1), SCABLANDS_PLACES) : model?.target;
+  const target = destination ? {id: destination.id, name: destination.name, x: destination.x, z: destination.z} : null;
   const awaitingPickup = worldJob?.definition?.id === 'everburn-hot-delivery' && step?.pickup && !worldJob.job.stepState.loaded;
   const actors = awaitingPickup ? [] : (data?.marks ?? []).filter(mark => mark.kind !== 'player');
   const dace = step?.id === 'chase' ? worldJob.night2?.daceTrack : null;
@@ -440,7 +455,13 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
 // The ways to the job's place, each with its numbers (src/world/scablands-ways.js). From the job's own starting place when it has one
 // (what is known before setting off), otherwise from the car.
 export function worldMapWays({worldJob, car, target, land = LAND}) {
-  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => describeWay(w, w.points)), target};
+  if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => {
+    const way = describeWay(w, w.points);
+    // Different survey crossings can name the same bridge. List it once per way.
+    way.crossings = way.crossings.filter((crossing, i, all) =>
+      all.findIndex(other => other.name === crossing.name && other.under === crossing.under) === i);
+    return {...way, chosen: w.id === worldJob.night1.route};
+  }), target, destinationName: 'Tin Town gate'};
   if (!target) return {start: null, ways: []};
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex], origin = step?.origin?.position ?? step?.origin;
   const start = origin && Number.isFinite(origin.x) ? {x: origin.x, z: origin.z} : {x: car.x, z: car.z}, end = {x: target.x, z: target.z};
@@ -541,10 +562,10 @@ export function waysMarkup(result, targetName, knowledge, {hotDelivery = false} 
     const learnt = dangers.length ? `<ul class="world-hud-learnt">${dangers.map(line => `<li>${escapeText(line)}</li>`).join('')}</ul>` : '';
     return `<h3>WHAT YOU KNOW</h3><ol>${items}</ol>${learnt}`;
   }
-  const heading = `<h3>WAYS TO ${escapeText((targetName ?? 'THE MARKED PLACE').toUpperCase())}</h3>`;
+  const heading = `<h3>WAYS TO ${escapeText((result.destinationName ?? targetName ?? 'THE MARKED PLACE').toUpperCase())}</h3>`;
   const items = result.ways.map((way, index) => {
     const lines = wayLines(way).map(line => `<li>${escapeText(line)}</li>`).join('');
-    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong> <em>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
+    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong>${way.chosen ? ' <span>You chose this road.</span>' : ''} <em>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
   }).join('');
   const learnt = [...knowledge.barricades.values()].map(item => `A barricade of the ${item.who}`)
     .concat([...knowledge.crossings.values()].map(item => `${item.name} is held by the ${item.who}`), [...knowledge.sights.values()].map(() => "The furnace's sight, as far as the ground allows"));

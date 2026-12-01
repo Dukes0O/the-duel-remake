@@ -23,7 +23,7 @@ export function missionBoardMarkup(profile, flags, escapeHTML) {
     const rows = missionBoardList(board, status);
     if (!rows.length) return '';
     const cards = rows.map(row => {
-      const fresh = !board.entries[row.id].seen ? ' ? New pin' : '';
+      const fresh = !board.entries[row.id].seen ? ' \u00b7 New pin' : '';
       const lines = [...missionNoteWords(row), ...missionBriefing(row, facts)];
       const pick = status === 'filed' ? '' : status === 'carried'
         ? actionButton('mission-board-return', 'Put this note back', row.id)

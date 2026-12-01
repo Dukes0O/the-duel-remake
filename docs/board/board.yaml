@@ -1027,19 +1027,6 @@ tasks:
     needs: []
     details: "docs/board/cards/STORY-TUNNEL-RAID.md"
 
-  - id: NIGHT-1-FIX-7
-    title: "Night 1 from drive 7: START AGAIN retries, the relight promise, getting unstuck, steady answer numbers, a drain that warns"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Codex Sol, laptop lane, 1 December 2026"
-    needs: []
-    locks: ["night-1", "story-talk"]
-    flag: "story-choices"
-    details: "docs/board/cards/NIGHT-1-FIX-7.md"
-
   - id: NIGHT-2-FIX-7
     title: "Night 2 from drive 7: a chase that can be won, the ember counts said right, a fight and its result that agree"
     owner: "codex"

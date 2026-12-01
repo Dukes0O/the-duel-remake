@@ -118,8 +118,9 @@ export function ledgerPageMarkup(page, escapeHTML) {
     const supplies = (page.tonight?.supplies ? '<p class="ledger-tonight">' : '<p>') +
       (page.night === 1 ? 'You have ' : '') + page.embers + (page.embers === 1 ? ' ember' : ' embers') +
       (page.gas == null ? '' : ' and ' + page.gas + ' gas') + ' in store. ' +
-      (page.night === 1 ? 'That is enough for ' : 'Enough for ') + page.nights + (page.nights === 1 ? ' night.' : ' nights.') + '</p>';
-    const people = page.people.map(({name, last}) => '<strong>' + escapeHTML(name) + '</strong> ' + escapeHTML(last));
+      (page.nights === 0 ? 'There are no more nights of fire in store.' :
+        (page.night === 1 ? 'That is enough for ' : 'Enough for ') + page.nights + (page.nights === 1 ? ' night.' : ' nights.')) + '</p>';
+    const people = page.people.map(({name, last}) => '<strong>' + escapeHTML(name) + '</strong>: ' + escapeHTML(last));
     const news = page.consequences.map(({text, because}) => escapeHTML(text) + ' ' + escapeHTML(because));
     content = supplies + (page.saltScrap ? '<p class="ledger-tonight">Salt blocks worth 10 scrap.</p>' : '') +
       section('Promises and debts', page.obligations.map(escapeHTML), page.tonight?.obligations) +

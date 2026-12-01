@@ -929,6 +929,7 @@ export class App {
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job});
   }
   worldJobAgain(){
+    if (this.duel.state.arena?.worldJob?.night1) return this.restart();
     this.leaveWorldJob();
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;

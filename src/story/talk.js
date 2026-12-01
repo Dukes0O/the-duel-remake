@@ -48,8 +48,8 @@ export function startTalk(scene) {
 function options(scene, state, facts) {
   const known = new Set([...facts, ...state.asked]);
   const available = option => (option.needs ?? []).every(key => known.has(key));
-  const questions = (scene.questions ?? []).filter(q => (scene.fixedQuestions || !state.asked.includes(q.id)) && available(q));
-  return [...questions.map(option => ({kind: 'ask', option: scene.fixedQuestions && state.asked.includes(option.id)
+  const questions = (scene.questions ?? []).filter(q => available(q));
+  return [...questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
     ? {...option, disabled: 'You have already asked this.'} : option})),
     ...scene.choices.filter(available).map(option => ({kind: 'say', option}))];
 }
@@ -64,7 +64,9 @@ function plainChange(change) {
 export function talkScreen(scene, state, facts = []) {
   const line = ['lines', 'answer'].includes(state.phase) ? state.history.at(-1) : null;
   const choices = state.phase === 'options' ? options(scene, state, facts).map(({kind, option}) => ({
-    kind, words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
+    kind, ...(scene.questions?.some(q => q.needs?.length) || scene.choices?.some(c => c.needs?.length)
+      ? {number: [...(scene.questions ?? []), ...scene.choices].findIndex(candidate => candidate.id === option.id) + 1} : {}),
+    words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
     ...(option.detail ? {detail: option.detail} : {}),
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];

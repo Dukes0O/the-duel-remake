@@ -124,6 +124,14 @@ for (const [code, key] of [['Digit1', '1'], ['Numpad1', '1'], ['', '1']]) {
   assert.equal(actions.length, before + 1, 'releasing the number selects the visible answer');
   assert.deepEqual(actions.at(-1), {action: {type: 'select', index: 0}, page: options});
 }
+const numbered = {...options, options: [{words: 'Which road?', number: 1, disabled: 'You have already asked this.'},
+  {words: 'I will be going.', number: 3}]};
+openView.update(numbered);
+const beforeNumbered = actions.length;
+press('keydown', 'Digit2', '2'); press('keyup', 'Digit2', '2');
+assert.equal(actions.length, beforeNumbered, 'an unavailable question leaves its number unused');
+press('keydown', 'Digit3', '3'); press('keyup', 'Digit3', '3');
+assert.deepEqual(actions.at(-1), {action: {type: 'select', index: 1}, page: numbered}, 'the printed number selects the right answer');
 openView.dispose();
 
 // The choice page's retained line is drawing only: input receives the original page.

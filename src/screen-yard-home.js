@@ -70,8 +70,12 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const claimed = Object.values(career?.territories || {}).filter(territory => territory.claimed).length;
   const canFight = !!arenaMarkup && warlordsAvailable;
   // With the Water Road on, the next step is its open chapter and that chapter's one button.
-  const story = ledgerAvailable ? {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
-    button: button('Night 1 · Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  const ledger = ledgerAvailable ? savedLedger(profile) : null;
+  const story = ledgerAvailable ? ledger?.night >= 2 ? {
+    text: ledger.night === 2 ? 'There are people at the gate. Meet them for Night 2.' : 'Read the mission board and see what people remember before you go out again.',
+    button: ledger.night === 2 ? button('Night 2 \u00b7 Strangers at the gate', 'story-night-2') : button('Read the mission board', 'yard-cards'),
+  } : {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
+    button: button('Night 1 \u00b7 Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
@@ -100,7 +104,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   else if (panel === 'armory') content = armoryMarkup;
   else if (panel === 'career') content = careerContent;
   else {
-    const homeCopy = canFight ? `The Scrapdome is open. ${fightCopy}` :
+    const homeCopy = ledgerAvailable ? fightCopy : canFight ? `The Scrapdome is open. ${fightCopy}` :
       arenaMarkup ? 'The Scrapdome is open. Warlord fights are coming later.' : 'Warlord fights and the arena are coming later.';
     const gear = featureFlags?.enabled('gear-find') === true;
     const dig = featureFlags?.enabled('the-dig') === true;

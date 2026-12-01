@@ -881,6 +881,15 @@ The two gate throwers enter by the gate, within ten seconds of the lamp. Dark la
 a lit gate lamp asks the player to hold it until dawn. Existing cues remain night.one.grey, night.one.lamp,
 night.one.oven, gate.latch for recovery and the brand fight's cues. No new event needs a new cue.
 
+Drive 7 fixes: START AGAIN uses the road retry from the pause card. R returns a stuck car to its last road marker,
+facing the next; the Wash stays in the Wash, and the reserve crossing keeps its bridge recovery. After six seconds
+without two metres of movement, the HUD offers R. Dust feeds surviving heat only; an empty pot goes back to Cinder.
+The warning is "Easy, the pot is losing heat at this speed." when steady loss at the current speed would take a
+whole lump in under a minute. Drain rates stay as above. The warning reuses night.one.grey, recovery gate.latch,
+and gate arrivals night.whistle. At Raiding, one arrival smothers the lamp and one throws ash.
+Every talk keeps asked questions disabled in place; gated questions reserve their number so later answers keep theirs.
+The map measures to its named destination, marks the chosen road, and lists each crossing once.
+
 ### Scene 1. The yard's back gate, late afternoon
 
 Hollis's note stands as it is written. Cinder is at the back gate beside her brazier, with the pot.
@@ -1048,7 +1057,8 @@ With a pie, Auntie Solder is Friendly from the first night. Without one she is S
 - *If you came by the Wash or the Boneyard road,* nobody is against you. From the gate tower, far off on the salt
   road, there are people walking with no light.
   > *I can count about a dozen people out there, with carts and no fire. I wonder where they're going.*
-- *If you came by the bridge,* you were followed. Two ash throwers come over the fence for the lamp.
+- *If you came by the bridge,* you were followed. Two Ash Men come over the fence for the lamp. One goes to smother
+  it, and the other throws ash at your brand.
   > **Auntie Solder:** You've brought company with you. I'd have liked a day's notice, so I could hide the ladle.
 
   Fire turns them. If the lamp is alight at dawn, the mark is "Tin Town saw you hold the gate" and Auntie Solder is

@@ -1980,3 +1980,6 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-11-30 22:20 merge WALL-ROOM-DRESS (Codex Astra, rule 23): Ratchet's fifteen rooms and the loft dressed from the design's Inside column; Claude's verdict passed; Sump's shack rubble and the shed roof go to WALL-TOWN-POLISH
 - 2026-11-30 22:50 merge WALL-TOWN-POLISH (Codex Astra, rule 23): Sump's shack clear of the old Nest, one pitched shed roof, cot frames and blankets, varied crate wear; draws unchanged
 - 2026-12-01 00:45 merge STORY-TALK-LOOK-3 (Codex Astra, rule 23): Hollis's note on signed paper, thoughts in charcoal, the speaker's line above the answers, the replay page on the tin plate; Claude's verdict passed
+
+- 1 December 2026, NIGHT-1-FIX-7 janitor: lane audit advisory (915.6 MiB tracked); no uncertain removals or target changes; other lanes skipped; own generated output recycled, two review pictures kept.
+- 2026-12-01 01:10 merge NIGHT-1-FIX-7 (Codex Sol, rule 23): Night 1 from drive 7, START AGAIN retries, recover on every road, steady answer numbers, a cooling warning, lumps counted as embers, a man for the lamp when Raiding, the words; Easy 10 of 10, to judge on the next drive

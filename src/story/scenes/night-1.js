@@ -68,8 +68,9 @@ export const NIGHT_1_SCENES = {
 };
 export function night1Arrival(count, reserve = false) {
   if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
-  return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${countWord(Math.max(0, count - 1))}.`));
+  return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
 }
 export function night1Closing(count) {
+  if (!count) return scene(auntie("I've banked the hearth for tonight, but there are no embers left in store. We will need more fire before tomorrow night."));
   return scene(auntie(`I've banked the hearth for tonight, so there ${count === 1 ? 'is' : 'are'} ${countWord(count)} ${count === 1 ? 'ember' : 'embers'} left, and that's ${countWord(count)} ${count === 1 ? 'night' : 'nights'} of fire. I'll count them again tomorrow, in case I've got it wrong.`));
 }
