@@ -60,3 +60,9 @@ independent review, and `look-wall-town-people` extended with a sale at the Flat
 - Pack at his own gate with F, in a repeatable basket menu showing each carried amount and the stores left. Scrap comes from his home store. The first basket reserves goods until town entry; quitting beforehand leaves stores intact. After town entry the saved basket returns its unused goods at the home gate.
 - Two tags let him rest in the Flat Tyre loft until dark, with the count settled. He wakes in the same dark, can leave, and passes the night only at his own hearth. No ledger night or new dawn is made here.
 - The next real home raid consumes Magpie's oldest sold power food. A seeded draw selects one rider; fire peppers give buggy speed, stink garlic keeps people away, and the other foods use their existing power rules where applicable. Test rides consume none.
+
+## Assertions for Claude's written review
+
+- `test-under-the-wall`: tag fees and bribes spend packed scrap, so the career wallet stays unchanged; the carried-tin fixture becomes a real basket. A paid tag is checked by its one balance deduction, since the saved town record also emits a choice. F at Ma now opens her shop rather than the greeting it replaces.
+- `test-town-vehicles`: the exact registered vehicle list adds the two Friendly Ratchet purchases. Existing vehicle ids, dimensions and rules keep their assertions.
+- Added checks cover deferred v1 migration and byte preservation, verified backup, prices, store conservation, asks, loft time, raid food, and every firecracker target within the existing visible-cast limit. No tolerance or replay fingerprint was loosened.

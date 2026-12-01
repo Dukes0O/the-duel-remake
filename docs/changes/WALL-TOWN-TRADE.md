@@ -1,0 +1,15 @@
+# WALL-TOWN-TRADE
+Adds gate packing, the seven shops, word/lamp/want prices, fair trade, heard lines, three optional asks, Friendly rides/hens, raid food and firecrackers behind under-the-wall.
+Save: optional town v2; verified backup recognizes v1, whose original bytes remain unchanged until entry; migration preserves the old fields and adds trade state. No enclosing save version changes; fixtures and memory only.
+Independent code/save review approved through 9a48ca9ac; fixes cover backup detection, ask reopening, distinct tag visits, equipped kit, rides, sleeping firecracker targets and their current clock/lamps. No required finding remains.
+Own checks PASS on 9a48ca9ac: prices, asks, migration/round-trip, continuous pack/tag/sale/word/dusk-return/home journey, 26 moving firecracker targets with visible cap 12, 104 production walks, 8 climbs, off-state exact.
+Lane on 59054c99f: 127 suites passed (51 + 75 continuation + hygiene fixture check); PowerShell access and in-lane Git fixture discovery corrected without changing assertions. Focused post-fix selection on a0eae35ce: 36/36 PASS.
+All 48 older raid/open-record/ledger suites PASS (34 lane-covered, 14 additional on a0eae35ce); npm run build PASS on 9a48ca9ac. Long suites not named by the card remain with the night run.
+Fingerprints on a0eae35ce unchanged: replay 306 checks/34 cases, combat 12 checks/4 encounters, world composition 65 checks/32 events. No fixture was re-recorded.
+Final clock fix on 9a48ca9ac: own suite plus all 20 affected, non-night suites PASS; already-passed smoke/guards were retained, not repeated. Durable trade/save rules moved into docs/story/under-the-wall.md.
+Browser on 59054c99f: look-wall-town-people PASS, nine pictures, zero warnings/errors, real UI egg sale; .evidence/wall-town-trade/look-wall-town-people/. Inspection camera avoids the base room-camera fault owned by WALL-ROOM-CAMERA; no camera code edited.
+Cues: pack/wear home.load.on; return/kite home.load.off; sale/purchase/ask done/ride home.order.filled; heard story.talk.line; ask offered open.talk.hail; refusal open.encounter.leave; crackers raider.fireworks; warning night.whistle; loft/yard open.routine.home.
+Cues continued: pie/raider food home.eat; raider food reuses home.power.spinach, home.power.sight, home.power.iron, home.power.stink where defined; existing tag/notice/raid cues retained. No new sound asset.
+Changed assertions: packed scrap replaces wallet/cargo stand-ins; Ma's shop replaces her greeting; exact work-ride id list adds two purchases. Reasons and Claude's written-review request are on the card; no tolerance loosened.
+Removed: carried-tin/wallTownCargo stand-ins for Ratchet admission, tag fees and bribes; replaced by the basket. No world signature regenerated.
+Handover docs: board 549 checks PASS; repository hygiene PASS (sizes advisory); STATUS refreshed; board review/waiting_on claude. Generated build, fixture scratch and superseded reports recycled; nine pictures and passing evidence retained.
