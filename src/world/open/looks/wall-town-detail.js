@@ -27,7 +27,7 @@ export function townWreck(x, y, z, width, height, depth, seed = 0) {
   return geometry;
 }
 
-export function dressTown(town, {add, box, beam}) {
+export function dressTown(town, {add, box, beam, setRoom}) {
   const {floor, origin} = town;
   const tint = (geometry, colour) => {
     const c = new THREE.Color(colour), data = [];
@@ -168,6 +168,7 @@ export function dressTown(town, {add, box, beam}) {
   // home a construction history. Keep all of the ground card's ways clear.
   for (const row of town.buildings) {
     if (row.existing) continue;
+    setRoom(row);
     const [x, z] = row.at, [w, d, h] = row.size, y = row.floor, bus = isTownBus(row);
     const obstructs = (side, offset, half = .15) => row.ways?.some(way => way.side === side && Math.abs(way.offset - offset) < way.width / 2 + half);
     // Frame the actual holes, including the shed's broad open end. The lintel
@@ -222,6 +223,7 @@ export function dressTown(town, {add, box, beam}) {
       }
     }
     if (row.id === 'ratchet/buggy-line') {
+      setRoom(row, 'roof');
       // Pitched entrance canopy, with exposed king-post trusses. Its ridge is
       // outside the roof footprint, so the old roof remains a service deck.
       const ridge = y + h + 1.35, eave = y + h - .35, endX = x + w / 2;
@@ -247,6 +249,7 @@ export function dressTown(town, {add, box, beam}) {
         beam('steel', [px, eave - .12, z], [px, ridge - .1, z], .065);
       }
     }
+    setRoom(row);
     for (const side of [-1, 1]) {
       const face = side < 0 ? 'north' : 'south';
       for (let dx = -w / 2 + .15; dx < w / 2; dx += 3.1) {
@@ -435,6 +438,7 @@ export function dressTown(town, {add, box, beam}) {
     }
   }
 
+  setRoom(null);
   // Washing lines sag between real posts; cloth carries folds, hems and pegs.
   for (const [ax, az, bx, bz] of [[27, -53, 40, -53], [64, -48, 85, -48], [-38, -58, -14, -58]]) {
     for (const [x, z] of [[ax, az], [bx, bz]]) beam('wood', [x, floor, z], [x, floor + 2.6, z], .065);
@@ -522,11 +526,16 @@ export function dressTown(town, {add, box, beam}) {
     box('wood', 163, floor + .85, z, 3, .12, 1.2);
     for (const dx of [-1.15, 1.15]) box('steel', 163 + dx, floor + .43, z, .07, .8, .9);
   }
+  setRoom(town.rooms.find(row => row.id === 'ratchet/flat-tyre'), 'ceiling', floor + 4);
   for (const x of [156, 160, 164]) {box('wood', x, floor + 4.32, -20, 1.7, .55, 3); cloth(x, floor + 4.62, -18.6, 1.45, .4, 1);}
+  setRoom(null);
   panel('steel', 55.05, floor + 1.35, 40.3, 1.5, 2.65, Math.PI / 2, 0x665f51);
   box('steel', 55.04, floor + 1.2, 39.65, .13, .17, .2);
+  setRoom(town.rooms.find(row => row.id === 'ratchet/armoury'), 'roof');
   for (const x of [52.98, 55.02]) box('steel', x, floor + 3.77, 47, .12, .35, 2.1);
   for (const z of [45.98, 48.02]) box('steel', 54, floor + 3.77, z, 2.1, .35, .12);
+
+  setRoom(null);
 
   // One atlas, one draw for hand-painted signs. No new downloaded asset.
   let signs = null;
@@ -547,10 +556,13 @@ export function dressTown(town, {add, box, beam}) {
     signs = new THREE.CanvasTexture(canvas); signs.colorSpace = THREE.SRGBColorSpace;
   }
   function sign(index, x, y, z, w, yaw = 0) {
+    setRoom(town.rooms.find(row => Math.abs(x - row.at[0]) <= row.size[0] / 2 + .5 &&
+      Math.abs(z - row.at[1]) <= row.size[1] / 2 + .5));
     add('wood', new THREE.BoxGeometry(w + .12, .68, .12).rotateY(yaw).translate(x, y, z));
     const g = new THREE.PlaneGeometry(w, .56), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (index + 1 - uv.getY(i)) / labels.length);
     g.rotateY(yaw).translate(x + Math.sin(yaw) * .067, y, z + Math.cos(yaw) * .067); add('sign', g);
+    setRoom(null);
   }
   sign(0, 151.85, floor + 3.1, -16, 5.8, -Math.PI / 2);
   sign(1, 72, floor + 3.12, -7.12, 4.5, Math.PI);

@@ -1040,18 +1040,18 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-TOWN-TRADE.md"
 
-  - id: WALL-ROOM-CUTAWAY
-    title: "Ratchet's rooms get the room cutaway, so the inside of the Flat Tyre and the rest can be seen from within"
+  - id: WALL-ROOM-DRESS
+    title: "Ratchet's fifteen rooms dressed from the design's Inside column: the bar, the armoury's crates, the fireworks box and the rest"
     owner: "codex"
     model: "astra"
     lane: "ART"
-    size: "S"
+    size: "M"
     status: "building"
     claimed_by: "Codex Astra, laptop lane, 30 November 2026"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
-    details: "docs/board/cards/WALL-ROOM-CUTAWAY.md"
+    details: "docs/board/cards/WALL-ROOM-DRESS.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
