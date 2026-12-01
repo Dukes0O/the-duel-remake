@@ -1906,3 +1906,8 @@ Kyle: "go ahead with the first four audit changes".
 - **29 November 2026. Night 1 is built, and the Preview starts at the story.** Told that Night 1 of Five Cold Nights was
   written but never built, and that a fresh Preview player must find the hidden gate before the story shows, Kyle: "Yes,
   both." Cards STORY-NIGHT-1 and PREVIEW-STORY-START. To reverse: Kyle says so.
+
+- **30 November 2026. The rest of Five Cold Nights waits until Nights 1 and 2 are played.** Asked when to cut the cards
+  for Day 3, Day 4 and Night 5 (all written in full in `docs/story/five-cold-nights.md`), Kyle: "After we play 1 and 2."
+  Claude drives Nights 1 and 2 by hand first; Kyle and Gratian then play both from the Preview; their findings are
+  cured; then the three chapters are carded. To reverse: Kyle says so.
