@@ -23,3 +23,19 @@ with `round-3-review.md`, round 2 beside each; `test-story-talk`, `test-story-ui
 small set; the build. No sound cue.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- Hollis's note uses a clipped, folded paper scrap, with its existing final name at the foot. The note step and
+  existing signature identify it in the drawing; no scene or saved data changes.
+- Thoughts use pale italic Special Elite on charcoal, with a quiet pencil-like edge and no speaker plate or rivets.
+  Paper is #d5c39c, paper ink #28251e, charcoal #202625, thought text #eee5d0, steel #b4b8bc, and rim #74797d.
+- The options page draws the last non-player line from its existing history. A vertical stack keeps that line,
+  the weighed thought and the answer grid separate. Words stay left aligned and retain their current type size.
+- The replay uses the first telling's steel face, rim and title type. Its two columns, warning and buttons keep
+  their words, actions and keyboard handling. No new game event or sound cue.
+- Round 3 compares the current pre-change drawing (round 2 plus intervening fixes) with the new drawing at 720p
+  and 1080p: note, thought, Cinder's full answer grid, first telling and replay. The existing look scenario and
+  sheet recipe cover these specimens; the ordinary story-talk and night-1-look scenarios still run once.
+- The design keeps Kyle's tin and radio choices. Paper is reserved for a written note; thoughts have no metal
+  frame. These material differences identify how the words reach the player without adding labels.
