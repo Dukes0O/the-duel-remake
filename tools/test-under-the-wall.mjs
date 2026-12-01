@@ -17,6 +17,13 @@ import {wallTownEnabled, wallTownClimb} from '../src/world/open/wall-town-ground
 import {RATS_NEST_LAYOUT, ratsNestGround, buildRatsNest} from '../src/world/open/looks/rats-nest-look.js';
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
 import {pipeMouths} from '../src/world/open/pipe-rule.js';
+import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS} from '../src/world/open/content/wall-town-people.js';
+import {wallTownSchedule, wallTownRows, townBandPlaying, stepWallTownVisit, WALL_TOWN_CUES} from '../src/world/open/wall-town-people-rule.js';
+import {peoplePart} from '../src/world/open/parts/people.js';
+import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {DUSK_START, DARK_START} from '../src/world/open/day-rule.js';
+import {SOUND_BANK} from '../src/sound-bank.js';
 
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 let walks = 0, climbs = 0;
@@ -152,6 +159,111 @@ try {
   assert.equal(scablandsGroundEdit.siteGround.wallTown, town, 'home edits preserve town support');
   assert.notEqual(scablandsGroundEdit.siteGround, shape);
   assert.equal(getScablandsSiteInteriors().length, 6, 'home edits preserve drain and cellar');
+
+  check('Ratchet schedules and visit', () => {
+    assert.equal(WALL_TOWN_PEOPLE.length, 40);
+    assert.equal(new Set(WALL_TOWN_PEOPLE.map(row => row.id)).size, 40);
+    const namedPlaces = {
+      chain: ['gate', 'chain-hut', 'chain-hut'], 'ma-clutch': ['flat-tyre', 'flat-tyre', 'flat-tyre'],
+      magpie: ['magpie-shed', 'magpie-shed', 'magpie-shed'], spanner: ['counting-house', 'flat-tyre', 'home-6'],
+      dunk: ['armoury', 'armoury', 'armoury'], tappet: ['tappet-office', 'flat-tyre', 'home-7'],
+      'bonnet-bill': ['flat-tyre', 'band', 'home-8'], jinx: ['rattlings-den', 'nan-bus', 'nan-bus'],
+      'nan-sprocket': ['nan-bus', 'nan-bus', 'nan-bus'], lug: ['gate-yard', 'flat-tyre', 'home-9'],
+      sump: ['sump-shack', 'house-of-doors', 'house-of-doors'],
+    };
+    for (const [index, partOfDay] of ['day', 'dusk', 'dark'].entries()) {
+      const schedule = wallTownSchedule(town, {partOfDay, darkSeconds: 361});
+      for (const [id, places] of Object.entries(namedPlaces)) assert.equal(schedule.find(row => row.id === id).place, places[index], id + '/' + partOfDay);
+      assert.equal(schedule.filter(row => row.leaves && row.awake).length, index ? 0 : 3);
+      assert.ok(schedule.every(row => Number.isFinite(row.target.x) && Number.isFinite(row.target.z)));
+      if (index) assert.equal(schedule.filter(row => row.place === 'buggy-line' || row.place === 'tyre-shop' || row.place === 'tappet-office').length, 0, 'Works empty');
+      if (index === 2) assert.equal(schedule.filter(row => row.id.startsWith('rattling-') && row.awake).length, 0);
+    }
+    assert.equal(wallTownSchedule(town, {clockSec: 541}).find(row => row.id === 'sump').place, 'counting-house');
+    for (const time of [0, 120, 239]) assert.equal(wallTownSchedule(town, {partOfDay: 'dusk', seconds: DUSK_START + time})
+      .find(row => row.id === 'ratchet-stores-guard').place, 'pie');
+    assert.equal(townBandPlaying('dusk'), true);
+    assert.equal(townBandPlaying('dark', 359), true);
+    assert.equal(townBandPlaying('dark', 360), false);
+    for (const id of ['ratchet-stores-guard', 'ratchet-lamp-guard']) {
+      const pose = darkSeconds => wallTownSchedule(town, {partOfDay: 'dark', darkSeconds}).find(row => row.id === id);
+      assert.deepEqual(pose(0).target, pose(5 * DISTRICT_SECONDS).target, 'five-district round repeats');
+      assert.notEqual(pose(0).place, pose(DISTRICT_SECONDS).place, 'one district every ninety seconds');
+    }
+    assert.equal(wallTownSchedule(town, {partOfDay: 'day'}).filter(row => row.place === 'wash-house').length, 3);
+    for (const carCount of [0, 8]) {
+      const rows = wallTownRows(town, {partOfDay: 'day'}, world(108, -16));
+      assert.ok(rows.length <= TOWN_PEOPLE_LIMIT, 'same people budget with ' + carCount + ' cars');
+    }
+    for (const cue of Object.values(WALL_TOWN_CUES)) assert.ok(SOUND_BANK[cue], cue + ' registered');
+
+    let visitWorld = {...sampleWorld('first-night'), scrap: 7};
+    const gate = town.spots['guard-gate'];
+    const view = {openRoam: true, wallTown: town, partOfDay: 'day', daySeconds: 300,
+      wallTownCargo: {eggs: 12}, onFoot: true, fighter: {position: gate}, peopleGrid: grid, interact: true};
+    let session = {};
+    const visit = patch => {
+      Object.assign(view, patch);
+      const out = stepWallTownVisit(session, {world: visitWorld, view, seconds: 300}, 1 / 60);
+      session = out.state;
+      for (const choice of out.choices) visitWorld = applyEffects(visitWorld, choice).world;
+      return out;
+    };
+    assert.equal(visit({}).requests[0].id, 'ratchet/gate');
+    visit({interact: false, jobEvents: [{type: 'talkChoice', scene: 'ratchet/gate', id: 'tag'}]});
+    assert.equal(visitWorld.scrap, 5); assert.deepEqual(session.tag, {hung: true});
+    assert.equal(visit({}).choices.length, 0, 'one tag payment per visit');
+    const before = JSON.stringify(visitWorld);
+    const ma = wallTownSchedule(town).find(row => row.id === 'ma-clutch');
+    const greeted = peoplePart.step({...peoplePart.begin(), townVisit: session}, {world: visitWorld, seed: 1, seconds: 300,
+      view: {...view, interact: true, jobEvents: [], fighter: {position: ma.target}}}, 1 / 60);
+    assert.equal(greeted.requests.find(row => row.type === 'talk')?.id, 'ratchet/greet/ma-clutch');
+    assert.equal(greeted.requests[0].scene.lines[0].words, "Sit down wherever you like. It's fizz or pie, and the pie has got something in it today. Don't ask me what.");
+    assert.equal(greeted.state.cast.find(row => row.id === 'ma-clutch').task, 'stand', 'speaker faces driver');
+    assert.equal(JSON.stringify(visitWorld), before, 'greeting changes no world state');
+    visit({partOfDay: 'dusk', interact: true, jobEvents: []});
+    const returned = visit({interact: false, jobEvents: [{type: 'talkChoice', scene: 'ratchet/return', id: 'return'}]});
+    assert.equal(session.tag, null); assert.equal(visitWorld.scrap, 5, 'tag is returned, not refunded');
+    assert.ok(returned.events.some(row => row.cue === WALL_TOWN_CUES.returned));
+    assert.equal(returned.requests[0].scene.lines[0].words, "That makes eleven in and eleven out, so I'll be able to sleep tonight.");
+    session = {tag: {hung: true}, admitted: true};
+    assert.ok(visit({partOfDay: 'dark', fighter: {position: world(108, -16)}, jobEvents: []}).requests.some(row => row.type === 'threadFootPosition'));
+    assert.equal(session.escort.id, 'ratchet-lamp-guard');
+    let walked = world(108, -16), escort = {tag: {hung: true}, admitted: true}, elapsed = 0;
+    while (elapsed < 180) {
+      const out = stepWallTownVisit(escort, {world: visitWorld, seconds: DARK_START + elapsed,
+        view: {...view, fighter: {position: walked}, partOfDay: 'dark', jobEvents: []}}, .1);
+      escort = out.state;
+      const moved = out.requests.find(row => row.type === 'threadFootPosition');
+      if (moved) { assert.ok(near(walked, moved.place) <= .280001, 'escort walks, never teleports'); walked = moved.place; }
+      if (out.events.some(row => row.type === 'wallTownWalkedOut')) break;
+      elapsed += .1;
+    }
+    assert.ok(elapsed < 180, `escort actually reaches the outside of the gate: ${walked.x - origin.x},${walked.z - origin.z},y=${walked.y},leg=${escort.escort?.leg}`);
+    assert.equal(escort.tag, null); assert.ok(walked.x < origin.x - 48);
+    session = {};
+    const refused = visit({partOfDay: 'day', interact: true, wallTownCargo: {}, fighter: {position: gate}});
+    assert.equal(refused.requests[0].scene.lines[0].words, "I'm not letting you in with nothing to sell. This is a market, and nobody comes here just to look round.");
+    session = {};
+    assert.ok(visit({interact: false, fighter: {position: world(108, -16)}}).state.escort, 'empty basket walked out');
+    session = {};
+    assert.ok(!visit({interact: true, wallTownCargo: {eggs: 1}, fighter: {position: gate}}).state.tag, 'offer alone does not grant a tag');
+
+    let open = beginOpenLand({id: 'ratchet-wait', open: {world: visitWorld, dayClock: true}});
+    open.daySeconds = 300;
+    open.parts.people = {...peoplePart.begin(), townVisit: {talk: 'ratchet/gate'}};
+    const waitView = {...view, fighter: {position: gate}, partOfDay: 'day', interact: false,
+      jobEvents: [{type: 'talkChoice', scene: 'ratchet/gate', id: 'wait'}]};
+    open = stepOpenLand(open, waitView, 0, [peoplePart]).open;
+    assert.equal(open.partOfDay, 'dusk'); assert.equal(open.daySeconds, DUSK_START);
+    open.daySeconds = DARK_START;
+    open.parts.people = {...peoplePart.begin(), townVisit: {talk: 'ratchet/wait'}};
+    const tunnel = {...town.spots['tunnel-door-1'], y: town.floor - 4};
+    open = stepOpenLand(open, {...waitView, fighter: {position: tunnel}, jobEvents: [{type: 'talkChoice', scene: 'ratchet/wait', id: 'wait'}]}, 0, [peoplePart]).open;
+    assert.equal(open.partOfDay, 'dawn'); assert.equal(open.daySeconds, 0);
+    assert.equal(open.world.ledger.night, visitWorld.ledger.night, 'waiting grants no hearth banking');
+    assert.ok(!Object.hasOwn(open.world.open, 'townVisit'), 'tag is never saved');
+  });
 } finally { release(); }
 assert.equal(scablandsGroundEdit.siteGround, null);
 assert.equal(getScablandsSiteInteriors().length, 0);

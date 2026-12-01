@@ -2401,6 +2401,7 @@ export function stepWorldJob(duel, dt) {
       openRoam, peopleGrid: openRoam ? worldJob.solidGrid : undefined,
       campSiteState: worldJob.open.parts.sites,
       serviceSheds: worldJob.serviceSheds, wallTown: worldJob.wallTown,
+      ...(worldJob.wallTown ? {wallTownCargo: worldJob.definition.open.wallTownCargo} : {}),
       car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt},
       fieldPatched: worldJob.fieldPatched,
       people: worldJob.storyPeople, playerName: worldJob.definition.open.playerName, marketSiteState: worldJob.open.parts.sites,
