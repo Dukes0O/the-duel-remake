@@ -182,7 +182,8 @@ export function stepWallTownVisit(previous = {}, context, dt) {
   requests.push(...noticed.requests); choices.push(...noticed.choices); events.push(...noticed.events);
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
-    scheduledPeople: wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec, seed: world.seed})}, dt, townRecord);
+    scheduledPeople: wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
+      darkSeconds: state.darkSeconds, seed: world.seed, lamps: townRecord?.lamps ?? 1})}, dt, townRecord);
   state.trade = trade.state;
   if (trade.record && JSON.stringify(trade.record) !== JSON.stringify(townRecord)) choices.push({id: 'wall/trade', effects: [{type: 'wallTown', record: trade.record}]});
   requests.push(...trade.requests); choices.push(...trade.choices); events.push(...trade.events);

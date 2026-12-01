@@ -518,21 +518,58 @@ try {
     assert.equal(open.world.ledger.night, visitWorld.ledger.night, 'waiting grants no hearth banking');
     assert.ok(!Object.hasOwn(open.world.open, 'townVisit'), 'tag is never saved');
   });
+check('one continuous packed egg outing returns its proceeds home', () => {
+  let saved = sampleWorld('first-night');
+  saved.open.home = {...newHome('Journey'), eggs: 2, scrap: 2, pieces: [{kind:'gate',i:8,j:0,axis:'x'}]};
+  const town = {origin: {x:10000,z:10000},floor:0, spots:{'guard-gate':{x:9961,y:0,z:10029}},roomAt:()=>null};
+  const gate = pieceInLand(gateOf(saved.open.home));
+  let session = {};
+  const view = {wallTown:town,onFoot:true,fighter:{position:gate},partOfDay:'day',daySeconds:300,jobEvents:[]};
+  const step=(patch={},dt=0)=>{
+    Object.assign(view,patch);
+    const out=stepWallTownVisit(session,{world:saved,view,seconds:view.daySeconds},dt);
+    session=out.state;
+    for(const choice of out.choices) saved=applyEffects(saved,choice).world;
+    return out;
+  };
+  const choose=(id)=>step({interact:false,jobEvents:[{type:'talkChoice',scene:session.trade?.menu?.scene??session.talk,id}]});
+  step({interact:true}); assert.equal(session.trade.menu.kind,'pack');
+  for(const id of ['eggs','eggs','scrap','scrap']) choose('pack/'+id);
+  assert.equal(saved.open.home.eggs,2);assert.equal(saved.open.home.scrap,2);
+  choose('leave');
+  step({interact:true,jobEvents:[],fighter:{position:town.spots['guard-gate']}});
+  assert.equal(session.talk,'ratchet/gate'); choose('tag');
+  assert(session.tag);assert.equal(saved.open.home.eggs,0);assert.equal(saved.open.home.scrap,0);
+  step({interact:true,jobEvents:[],fighter:{position:{x:10164,y:0,z:9982}}});
+  assert.equal(session.trade.menu.kind,'shop/flat-tyre');choose('sell/eggs');choose('leave');
+  const heard=step({interact:false,jobEvents:[],fighter:{position:{x:10026,y:0,z:9984}}},3);
+  assert(heard.requests.some(r=>r.lineId?.startsWith('ratchet/answer/')));
+  step({interact:true,jobEvents:[],partOfDay:'dusk',daySeconds:1000,fighter:{position:town.spots['guard-gate']}});
+  assert.equal(session.talk,'ratchet/return');choose('return');assert.equal(session.tag,null);
+  step({interact:false,jobEvents:[],fighter:{position:{x:9944,y:0,z:10029}}});
+  assert.equal(saved.open.wallTown.trade.basket.scrap,3);
+  step({fighter:{position:gate}});
+  assert.equal(saved.open.home.eggs,1);assert.equal(saved.open.home.scrap,3);
+  assert.equal(saved.open.wallTown.trade.basket.eggs,0);assert.equal(saved.open.wallTown.trade.basket.scrap,0);
+  assert.equal(saved.open.wallTown.trade.tagReturns,1);
+});
 check('firecrackers wake and move the entire sleeper cluster within the visible cast limit', () => {
-  const at = world(66, -27.3), timing = {partOfDay: 'dark', darkSeconds: 400, seconds: 1600};
+  const at = world(66, -27.3), timing = {partOfDay: 'dark', darkSeconds: 400.1, seconds: 1600};
   const scheduled = wallTownSchedule(town, timing);
   const ids = townFirecrackerTargets(scheduled, at);
   assert(ids.length > TOWN_PEOPLE_LIMIT);
   assert(scheduled.filter(p => ids.includes(p.id) && !p.awake).length > TOWN_PEOPLE_LIMIT);
   const visitWorld = sampleWorld('first-night');
   visitWorld.open.wallTown = newTownRecord();
-  const draw = {at, ids, people: scheduled.filter(p => ids.includes(p.id)), left: 20};
+  visitWorld.open.wallTown.trade.basket = {firecrackers: 1};
   const context = {world: visitWorld, seed: 0, seconds: 1600, view: {openRoam: true, wallTown: town,
-    partOfDay: 'dark', daySeconds: 1600, onFoot: true, fighter: {position: world(66, -36)},
+    partOfDay: 'dark', daySeconds: 1600, onFoot: true, fighter: {position: world(66, -35.3), yaw: 0},
+    jobEvents: [{type: 'talkChoice', scene: 'ratchet/trade/basket', id: 'throw'}],
     peopleGrid: {near: () => []}}};
   const before = JSON.stringify(visitWorld);
   const out = peoplePart.step({...peoplePart.begin(), townVisit: {part: 'dark', darkSeconds: 400,
-    trade: {draw}}}, context, .1);
+    trade: {menu: {kind: 'basket', person: 'you', scene: 'ratchet/trade/basket'}}}}, context, .1);
+  assert.deepEqual(out.state.townVisit.trade.draw.ids, ids, 'production throw uses the current late-dark roster');
   const moved = out.state.townVisit.trade.draw.people;
   assert.equal(moved.length, ids.length);
   for (const person of moved) {
