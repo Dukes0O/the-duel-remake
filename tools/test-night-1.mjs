@@ -1,3 +1,4 @@
+import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
 import {sweepObstacle} from '../src/collision.js';
@@ -761,4 +762,51 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
   for (const solid of grid.townPeople) assert(sweepObstacle({x: solid.x, y: solid.y, z: solid.z - 6}, {x: solid.x, y: solid.y, z: solid.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}));
   assert(w.storyPeople.every(person => person.action === 'stand'));
   grid.setTownPeople(false); assert.equal(grid.townPeople.length, 0, 'the released game keeps its off-switch behaviour');
+}
+
+// Exercise the real vehicle contact handler too, from all four sides at walking pace.
+{
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
+  const state = duel.state, w = state.arena.worldJob;
+  const cinder = w.storyPeople.find(person => person.id === 'cinder');
+  const grid = createJobSolidGrid({near: () => []});
+  grid.setStoryPeople([cinder]); w.solidGrid = grid;
+  const before = JSON.stringify(cinder);
+  for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    const start = duel.course.nearest(cinder.position.x - dx * 6, cinder.position.z - dz * 6);
+    const end = duel.course.nearest(cinder.position.x + dx * 6, cinder.position.z + dz * 6);
+    Object.assign(state, {prevS: start.s, prevLateral: start.lateral, s: end.s, lateral: end.lateral,
+      headingError: Math.atan2(dx, dz) - duel.course.at(end.s).heading, speedMph: 3 / 1.609344,
+      groundHeight: cinder.position.y, prevGroundHeight: cinder.position.y,
+      pushVelocity: 0, yawVelocity: 0, slipAngle: 0});
+    duel._staticContacts(state, true);
+    const stopped = duel.course.worldAt(state.s, state.lateral);
+    assert((stopped.x - cinder.position.x) * dx + (stopped.z - cinder.position.z) * dz < 0,
+      'the actual car stops before Cinder, without passing through');
+    assert.equal(JSON.stringify(cinder), before, 'car contact cannot harm or knock down Cinder');
+  }
+}
+
+// A heat warning on the same tick must not erase Cinder's road-change radio line.
+{
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
+  const state = duel.state, w = state.arena.worldJob;
+  w.night1.route = w.night1.plannedRoute = 'east';
+  w.job.stepIndex = w.job.steps.findIndex(step => step.id === 'east-road');
+  const here = NIGHT_1_WAYS.find(way => way.id === 'wash').points.find(p =>
+    night1RoadAt(p, 'east', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home) === 'wash' &&
+    ['river-bed', 'scab-plates'].includes(scablandsDriveAt(p.x, p.z).id));
+  assert(here, 'the radio fixture enters the Wash on ground that can cool the pot at speed');
+  const at = duel.course.nearest(here.x, here.z);
+  Object.assign(state, {s: at.s, lateral: at.lateral, prevS: at.s, prevLateral: at.lateral,
+    speedMph: 200, countdown: 0, status: 'racing'});
+  enterNight1(w, here);
+  stepWorldJob(duel, 0);
+  assert.equal(w.night1.route, 'wash');
+  assert(w.job.events.some(event => event.type === 'night1Cooling'), 'the same tick also raises a heat warning');
+  assert.equal(state.callout, 'Cinder (radio): ' + NIGHT_1_ROAD_RADIO.wash);
 }

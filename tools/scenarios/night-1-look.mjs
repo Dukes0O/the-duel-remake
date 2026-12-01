@@ -41,7 +41,7 @@ export async function run(context) {
     const app = window.__qaApp;
     if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition})) throw Error('Night 1 look failed to start');
     const style = document.createElement('style');
-    style.textContent = '.qa-temporary-saves { display: none !important }'; document.head.append(style);
+    style.textContent = '.qa-temporary-saves, body > details { display: none !important }'; document.head.append(style);
   }, definition);
   await context.waitFor('window.__qaApp.visualReady && !!window.__render.scene.getObjectByName("Carry it in")', 'the Night 1 scene', 90000);
   await call(context, () => window.__qaApp.stop());
@@ -72,7 +72,9 @@ export async function run(context) {
           if (s.opponents.length !== 4) throw Error('The bridge needs four native riders');
         }
         app.inspectionCamera = inspection; app.setFootCamera(footMode);
-        app.onFrame?.(s); window.__render.renderFrame();
+        app.onFrame?.(s);
+        document.querySelector('[data-world-map-close]')?.click();
+        window.__render.renderFrame();
       }, world, feet, pitch, inspection, footMode);
       try { await context.waitFor(`(() => {
         window.__render.renderFrame();
@@ -128,6 +130,7 @@ export async function run(context) {
       const prompt = document.querySelector('.world-hud-prompt');
       if (!prompt.checkVisibility() || !prompt.textContent.includes('Stop and hold F') || parseFloat(getComputedStyle(prompt).fontSize) < 20)
         throw Error('The gate must show the large exit instruction');
+      if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
     });
     await shot('dot-oven-road-side', specimen('dot-oven'),
       {...oven, z: oven.z - 5, heading: 0});

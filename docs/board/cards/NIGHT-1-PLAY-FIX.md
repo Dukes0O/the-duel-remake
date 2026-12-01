@@ -32,4 +32,10 @@ note's fields, the headings, the switch of road and its radio line, solid people
 `test-night-1-easy`; `test-story-talk`; the rule 23 small set; the build; the `night-1-look` and `look-mission-board`
 scenarios once, memory-only.
 
+## Browser assertions for Claude to review
+
+- `story-night-2`: still requires exactly seven full-size, unclipped choice buttons. Count and inspect buttons rather than the new headings.
+- `story-talk-look`: keep every choice button's font and clipping checks; headings are separate content. Thought checks are unchanged.
+- No count, font threshold, clipping tolerance, replay fingerprint or world signature was loosened or regenerated.
+
 ## Claude answers
