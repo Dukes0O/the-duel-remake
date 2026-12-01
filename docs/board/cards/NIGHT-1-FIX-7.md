@@ -49,3 +49,14 @@ separators); `test-night-1-easy` (six in ten held); `test-story-talk`, `test-sto
 small set; the build; the `night-1-look` scenario once, memory-only. One scripted way through by one road.
 
 ## Claude answers
+
+## Codex decided (Claude to review)
+
+- Follow section 13: dust refills a surviving lump's heat, never revives grey lumps. An empty pot goes back to Cinder for her kept lump; its callout says so.
+- Every red lump shown on arrival is one ember at the hearth. Keep the existing one-ember nightly burn and protected reserve; say ?none left? at zero.
+- R recovers to the last reached road marker, facing the next one; retain the bridge's deck recovery. Prompt after six seconds with less than two metres of movement.
+- Keep drain rates. Warn when steady cooling at the current speed and ground would consume a full lump in under a minute; use ?Easy, the pot is losing heat at this speed.? and reuse night.one.grey once per fast stretch.
+- Keep every available asked question in its original slot, disabled and marked as asked. Remove its redundant question tag.
+- Keep the two gate arrivals from section 13; one smothers the lamp and one throws ash. Trigger them from Raiding, and never promise company while Watching.
+- Show each map way once, mark the chosen way, and name the distance to the next marked place. The corner shows only the night's name.
+- Checks before code: the card's rule 23 set, every older suite naming the changed jobs/files, night-1-look once with memory-only saves, and the build. No replay or world-signature update is intended.
