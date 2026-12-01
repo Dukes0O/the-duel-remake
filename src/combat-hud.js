@@ -441,6 +441,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     stage.classList.toggle('combat-upgraded', active);
     stage.classList.toggle('on-foot', onFoot);
     host.classList.toggle('on-foot', onFoot);
+    host.classList.toggle('night-2-routes', !!state.arena?.worldJob?.night2);
     host.classList.toggle('story-arrows', (app._switches?.() ?? app.duel?.featureFlags)?.enabled?.('story-choices') === true);
     drawLampProgress(state);
     if (!active) return;

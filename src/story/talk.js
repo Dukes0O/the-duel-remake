@@ -63,9 +63,9 @@ function plainChange(change) {
 
 export function talkScreen(scene, state, facts = []) {
   const line = ['lines', 'answer'].includes(state.phase) ? state.history.at(-1) : null;
-  const choices = state.phase === 'options' ? options(scene, state, facts).map(({kind, option}) => ({
+  const choices = state.phase === 'options' ? options(scene, state, facts).map(({kind, option}, index) => ({
     kind, ...(scene.questions?.some(q => q.needs?.length) || scene.choices?.some(c => c.needs?.length)
-      ? {number: [...(scene.questions ?? []), ...scene.choices].findIndex(candidate => candidate.id === option.id) + 1} : {}),
+      ? {number: index + 1} : {}),
     words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
     ...(option.detail ? {detail: option.detail} : {}),
     ...(option.disabled ? {disabled: option.disabled} : {}),

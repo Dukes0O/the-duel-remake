@@ -26,7 +26,8 @@ const dinerAt = NIGHT_1_DINER.people[0].home;
 const diner = place('dot-diner', dinerAt, 12);
 // Park before the diner's north wall rather than steering into Dot's doorway.
 const dinerStop = night2Point(dinerAt.x, dinerAt.z + 30);
-const oven = place('dot-oven', {x: dinerAt.x + 1.5, z: dinerAt.z}, 2.5);
+const dinerFront = {x: -Math.cos(NIGHT_1_DINER.heading), z: Math.sin(NIGHT_1_DINER.heading)};
+const oven = place('dot-oven', {x: dinerAt.x + dinerFront.x * 5, z: dinerAt.z + dinerFront.z * 5}, 2.5);
 const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 5, z: town.gate.z - 5}, 3.5), name: 'Tin Town gate lamp'};
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
 export const NIGHT_1_ID = 'story-night-1';
@@ -108,7 +109,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
-      reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', 'Get out and walk the lump to the oven.'),
+      reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', 'Get out and walk to the marked oven outside the diner, on the road side.'),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
       drive('bone-home', boneHome, 'walk-hearth', {stopAtDestination: true}),
       drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The pot is out. Drive back to Cinder at the yard.', reserveTrip: true}),
@@ -159,6 +160,7 @@ export function enterNight1(worldJob, carAt) {
       if (points) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
     }
     step.pot = structuredClone(chapter.pot);
+    if (step.bridge) job.stepState.burntBarricades = [...(chapter.burntBridgeBanks ?? [])];
     if (step.pathRadius) step.path.forEach(p => {p.radius = step.pathRadius;});
     if (step.stopAtDestination) step.path.at(-1).radius = 12;
     if (step.id === 'return-yard') step.reserveTrip = true;
@@ -208,7 +210,7 @@ export function enterNight1(worldJob, carAt) {
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
   worldJob.solidGrid?.setCamp(NIGHT_1_DINER.solids);
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
-  chapter.camera = step.kind === 'talk' && focus ? {position: {...focus, x: focus.x + 4, z: focus.z + 5, y: focus.y + 2},
+  chapter.camera = step.kind === 'talk' && focus ? {position: {...focus, x: focus.x + 2.2, z: focus.z + 3, y: focus.y + 1.8},
     target: {...focus, y: focus.y + 1.4}, fov: 48} : null;
   if (step.id === 'walkers') chapter.camera = town.tower;
   if (step.id === 'tracks') {
@@ -221,6 +223,8 @@ export function enterNight1(worldJob, carAt) {
 export function routeNight1(worldJob, previous, next) {
   const chapter = worldJob.night1;
   const step = worldJob.job.steps[previous];
+  if (step.bridge) chapter.burntBridgeBanks = [...new Set([...(chapter.burntBridgeBanks ?? []),
+    ...(next.stepState.burntBarricades ?? []), ...next.events.filter(event => event.type === 'burn').map(event => event.id)])];
   // Copy the pot on every tick, including the final tick of a drive.
   const arrived = next.events.find(e => e.type === 'night1Drive');
   if (arrived) chapter.pot = arrived.pot;

@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 import {night1Job, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
 import {freshNight1Pot, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery} from '../src/world/jobs/night-1-rule.js';
 import {App} from '../src/app.js';
-import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest} from '../src/arena/modes/world-job.js';
+import {Duel} from '../src/game.js';
+import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob, worldJobHitTargets} from '../src/arena/modes/world-job.js';
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createNight1Bridge} from '../src/world/night-1-bridge.js';
@@ -282,8 +283,26 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert.equal(w.night1.pie, undefined, 'retry removes outcomes from the abandoned road');
   assert.equal(app.duel.state.paused, false);
   const crossingIndex = w.job.steps.findIndex(s => s.id === 'cross-bridge');
+  // Arriving at speed opens Clinker's talk with a stationary, level car on the road.
+  const approach = w.job.steps[w.job.stepIndex];
+  const entrance = approach.path.at(-1).position, poseAtEntrance = app.duel.course.nearest(entrance.x, entrance.z);
+  Object.assign(app.duel.state, {s: poseAtEntrance.s, lateral: poseAtEntrance.lateral, speedMph: 62,
+    terrainPitch: 1.5, terrainRoll: .4, tumble: {time: 1}});
+  w.job.stepState.index = approach.path.length - 1;
+  stepWorldJob(app.duel, .016);
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'bridge');
+  assert.equal(app.duel.state.speedMph, 0);
+  assert.equal(app.duel.state.tumble, null);
+  const parked = app.duel.course.groundAt(app.duel.state.s, app.duel.state.lateral);
+  const entry = w.job.steps[crossingIndex].bridgeStart;
+  assert(Math.hypot(parked.x - entry.x, parked.z - entry.z) < .1, 'Clinker stops the car before the deck');
   w.job.stepIndex = crossingIndex; w.job.stepState = {};
   enterNight1(w);
+  app.duel.state.combat.cooldowns.flamethrower = 11;
+  app.duel.state.combat.flameBursts = [{ownerId: 'player', age: 2}];
+  prepareWorldJobControls(app.duel);
+  assert.equal(app.duel.state.combat.cooldowns.flamethrower, 2, 'one second of fire and one of cooling remain');
+  app.duel.state.combat.flameBursts = [];
   const cross = w.job.steps[crossingIndex], p = cross.path[0].position;
   assert(cross.path.every(p => p.radius >= 14), 'markers cover the width of the deck');
   const ahead = cross.path[1].position;
@@ -538,4 +557,71 @@ assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf
   /s\.arena\.worldJob\.night1 \? arena\.modeLabel\.toUpperCase\(\)/, 'the Night 1 corner omits the internal step number');
 assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
 
+// Drive 8: actual flame contacts must clear each bank once and survive a talk.
+{
+  const w = world();
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'cross-bridge');
+  enterNight1(w);
+  const cross = w.job.steps[w.job.stepIndex], bank = cross.barriers[0];
+  const hit = {id: bank.id, kind: 'barricade', burnable: true, flame: true};
+  const first = tick(w, {carPosition: bank.position, thingsHit: [hit], speedKmh: 0}, .1);
+  assert(first.events.some(e => e.type === 'burn' && e.id === bank.id));
+  assert(tick(w, {carPosition: bank.position, thingsHit: [hit]}, .1).events.every(e => e.type !== 'burn'));
+  tick(w, {carPosition: bank.position, speedKmh: 0}, 6);
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'surround');
+  talk(w, 'break-out');
+  assert(w.job.stepState.burntBarricades.includes(bank.id), 'a burned bank stays gone after the surround');
+  const secondBank = cross.barriers[1];
+  const second = tick(w, {carPosition: secondBank.position,
+    thingsHit: [{...hit, id: secondBank.id}]}, .1);
+  assert(second.events.some(e => e.type === 'burn' && e.id === secondBank.id), 'a second burn catches');
+  const escape = w.job.steps[w.job.stepIndex];
+  const falling = cross.bridgeAsh.gaps[0];
+  const easy = stepNight1Drive(escape, {}, {carPosition: falling, difficulty: 'easy'}, .1);
+  const normal = stepNight1Drive(cross, {}, {carPosition: falling, difficulty: 'easy'}, .1);
+  assert(easy.state.pot.ember > normal.state.pot.ember, 'break-out ash leaves more time than crossing ash');
+}
+// Every side connects to the oven through the actual diner's collision grid.
+{
+  const definition = night1Job(29), cross = definition.steps.find(step => step.id === 'cross-bridge');
+  const bank = cross.barriers[0].position, heading = Math.atan2(cross.bridgeAsh.tx, cross.bridgeAsh.tz);
+  definition.steps = [{...cross, carStart: {x: bank.x - Math.sin(heading) * 7,
+    z: bank.z - Math.cos(heading) * 7, heading}}, ...definition.steps.filter(step => step !== cross)];
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: definition, cpuDifficulty: 'easy'}));
+  assert(duel.fireWeapon('flamethrower'));
+  for (let tick = 0; tick < 240; tick++) duel.step(1 / 60);
+  assert(duel.state.arena.worldJob.job.stepState.burntBarricades.includes(cross.barriers[0].id),
+    'the real car flame clears the fence collision target');
+  assert(duel.fireWeapon('flamethrower'), 'the real flamer fires a second burst after four seconds');
+  assert(!worldJobHitTargets(duel).some(target => target.id === cross.barriers[0].id), 'the burned fence cannot catch another hit');
+}
+// Every side connects to the oven through the actual diner's collision grid.
+{
+  const grid = createJobSolidGrid({near: () => []});
+  grid.setCamp(NIGHT_1_DINER.solids);
+  const oven = NIGHT_1_SITES.oven.position, origin = NIGHT_1_DINER;
+  const clear = (x, z) => {
+    const out = pushOutOfSolids(x, z, .45, grid);
+    return Math.hypot(out.x - x, out.z - z) < .01;
+  };
+  const reachable = new Set(), queue = [[0, 0]];
+  const key = (x, z) => x + ',' + z;
+  for (let i = 0; i < queue.length; i++) {
+    const [x, z] = queue[i];
+    if (reachable.has(key(x, z)) || Math.abs(x) > 35 || Math.abs(z) > 35 || !clear(oven.x + x, oven.z + z)) continue;
+    reachable.add(key(x, z));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) queue.push([x + dx, z + dz]);
+  }
+  for (const [dx, dz] of [[20, 0], [-20, 0], [0, 20], [0, -20]]) {
+    assert(reachable.has(key(Math.round(origin.x + dx - oven.x), Math.round(origin.z + dz - oven.z))),
+      'the oven is reachable from side ' + dx + ',' + dz);
+  }
+  for (const id of ['note', 'gate', 'dot']) {
+    const w = world(); w.job.stepIndex = w.job.steps.findIndex(s => s.id === id); enterNight1(w);
+    const head = w.storyPeople[0].position, eye = w.night1.camera.position;
+    assert(Math.hypot(eye.x - head.x, eye.z - head.z) < 4, id + ' opens at talking distance');
+  }
+}
 console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay, retry, recovery, words, maps and Night 2 stock.');

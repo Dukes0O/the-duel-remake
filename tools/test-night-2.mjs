@@ -11,7 +11,7 @@ import {pageFunctions, pageSource} from './scenarios/story-night-2.mjs';
 import {Duel} from '../src/game.js';
 import {namedThrow, bankHearth, createLedger} from '../src/story/ledger.js';
 import {NIGHT_2_CHOICES, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, night2Count} from '../src/story/scenes/night-2.js';
-import {validateTalkScene} from '../src/story/talk.js';
+import {validateTalkScene, startTalk, actOnTalk, talkScreen} from '../src/story/talk.js';
 import {NIGHT_2_GETAWAY_METRES, enterNight2Step, night2Job, night2Odds, night2Opening, watchNight2Riders} from '../src/world/jobs/night-2.js';
 import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {savedLedger} from '../src/story/ledger-save.js';
@@ -32,6 +32,27 @@ import {createFirstPersonGear} from '../src/first-person-gear.js';
 import {MISSION_NOTES} from '../src/story/mission-board.js';
 import {placeWashSurroundReview, startWashSurroundReview} from './night-2-wash-review.js';
 import {PLAYERS_KEY, createPlayer, loadPlayers, replacePlayerProfile, savePlayers, selectPlayer} from '../src/progression.js';
+
+// Rell's hidden follow-up never leaves an empty key between questions and answers.
+{
+  const scene = NIGHT_2_SCENES.gate;
+  let state = startTalk(scene);
+  const options = () => {
+    while (state.phase !== 'options') state = actOnTalk(scene, state, {type: 'advance'}).state;
+    const page = talkScreen(scene, state);
+    assert.deepEqual(page.options.map((option, i) => option.number ?? i + 1), page.options.map((_, i) => i + 1));
+    return page;
+  };
+  const initial = options();
+  assert.equal(initial.options.length, 7, 'three questions lead straight into four answers');
+  state = actOnTalk(scene, state, {type: 'select', index: 2}).state;
+  assert.equal(options().options.length, 8, 'asking about Dace opens a fourth question with consecutive answers');
+  const css = await readFile(new URL('../src/combat-hud.css', import.meta.url), 'utf8');
+  assert.match(css, /\.night-2-routes \.combat-foot-town\{bottom:auto;top:calc\(50% \+ 64px\)/,
+    'the route lines sit below the aiming point, above the foot equipment');
+  assert.match(css, /\.night-2-routes \.night-2-alternative-route\{top:calc\(50% \+ 108px\)/,
+    'the second route has its own line');
+}
 
 const seedFor = (name, chance, outcome) => {
   for (let seed = 1; seed < 10_000; seed++)

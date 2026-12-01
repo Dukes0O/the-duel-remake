@@ -143,8 +143,10 @@ export function telegraphCandidates(seed, {road = ROAD_NET.road('east-road'), ra
   const add = (id, length, pointAt, offset) => {
     const poles = [];
     for (let along = 0; along <= length; along += 60) {
-      const point = pointAt(along), x = point.x + Math.cos(point.heading) * offset;
-      const z = point.z - Math.sin(point.heading) * offset;
+      // Drive 8: these two poles stood on the line from the yard to the East Road.
+      const verge = offset + (id === 'east-road' && (along === 900 || along === 960) ? 12 : 0);
+      const point = pointAt(along), x = point.x + Math.cos(point.heading) * verge;
+      const z = point.z - Math.sin(point.heading) * verge;
       const state = rng.float(), lean = rng.float();
       poles.push({id: `${id}:${poles.length}`, x, z, y: scablandsSurfaceHeightAt(x, z),
         heading: point.heading, along, state: state < .04 ? 'down' : state < .16 ? 'leaning' : 'upright',
