@@ -1911,3 +1911,19 @@ Kyle: "go ahead with the first four audit changes".
   for Day 3, Day 4 and Night 5 (all written in full in `docs/story/five-cold-nights.md`), Kyle: "After we play 1 and 2."
   Claude drives Nights 1 and 2 by hand first; Kyle and Gratian then play both from the Preview; their findings are
   cured; then the three chapters are carded. To reverse: Kyle says so.
+
+- **1 December 2026. Kyle played Night 1: simple prose, plain labels, people who look and act like people.** Kyle, on
+  the board's note: "little truncated sentences ... not sentences ... force too much interpretation back onto the
+  reader. Simple prose avoids that." A note shows its facts as labelled fields ("Mission time: about 15 minutes",
+  "Danger: Risky" with two skulls) and describes the task in prose. On the words: "getting to the point is really what
+  you're missing here"; a line says the thing plainly ("Each lump you deliver keeps the town warm for another night.",
+  "The embers lose heat the longer you take and the bumpier the road.", "If I take the fast road, I'll be seen. If I
+  take the slow road, I can stay hidden."). "We need another huge upgrade ... a full scale, entire review of making the
+  prose simple and direct." On the choices: questions and roads must be told apart in words, not only by shape;
+  "Can the pot be fed?" means nothing to a player; what picking a road does, and what happens if he changes his mind,
+  must be clear. Claude's decision on the last: the road chosen at the gate is his plan, and the game follows the road
+  he actually drives. On the people: Cinder's figure has extra arms over her own, a head not joined to the neck, a
+  garbled face, background showing between arm and body and hooves for feet; the Walkers hold flat plates and a shawl
+  that is a solid plate; "I don't think you should be able to just drive through people." Still people must look human,
+  even if moving people are not yet perfect. At Tin Town he did not know he had to get out and carry the pot. Cards
+  NIGHT-1-PLAY-FIX, STORY-PEOPLE-BODY-FIX, and a full prose review of the story (Claude). To reverse: Kyle says so.

@@ -1038,6 +1038,32 @@ tasks:
     locks: ["night-check"]
     details: "docs/board/cards/QA-NIGHT-POOL.md"
 
+  - id: NIGHT-1-PLAY-FIX
+    title: "Night 1 from Kyle's play: a board note with labelled facts, choices that say what they are, the road you drive, solid people, the walk to the hearth"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Sol, laptop lane, 1 December 2026"
+    needs: []
+    locks: ["night-1", "story-talk", "mission-board"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-PLAY-FIX.md"
+
+  - id: STORY-PEOPLE-BODY-FIX
+    title: "Story people who look human when they stand still: Cinder's extra arms, loose head, garbled face, hooves; the Walkers' plates"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex Astra, laptop lane, 1 December 2026"
+    needs: []
+    locks: ["story-people"]
+    flag: "story-choices"
+    details: "docs/board/cards/STORY-PEOPLE-BODY-FIX.md"
+
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"
     owner: "claude"

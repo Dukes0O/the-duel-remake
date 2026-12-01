@@ -1,0 +1,30 @@
+# STORY-PEOPLE-BODY-FIX
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+Codex's card (Astra: figures). From Kyle's first play of Night 1, 1 December 2026, with his screenshots: Cinder at the
+yard's back gate has a second, larger pair of arms over her own, her head floats above the neck, her face is garbled,
+the top of her head is broken, background colour shows between an arm and her body, and her feet are hooves. The
+Walkers at Tin Town hold flat plates in front of them, and one wears a shawl that is a solid plate. Kyle: still people
+must look human, even if their movement is not yet perfect. "If her body is like this, others might be as well."
+
+1. **Find the cause before changing anything:** which model and which kit draw Cinder (`src/world/story-people-view.js`,
+   the story figures' GLBs and recipes under `tools/blender/`), and why two arm sets, a loose head and hooves appear:
+   a doubled mesh, a wrong bind pose, a skin weight fault, a texture atlas error, or a look added over the old body.
+   Measure: bone positions, which meshes are drawn, their bounds. Write the cause on the card.
+2. **Fix it at the cause** for every story person built the same way (Cinder, Hollis if drawn, Dot, Clinker, Moss,
+   Auntie, Rell, Dace, the Walkers, the open land's named people), so each stands as one body: head on the neck, one
+   pair of arms close to the body, a readable face, real boots, no gaps.
+3. **The plates:** find what the Walkers hold (signs, shields, carried goods or a fallback box) and the shawl; draw what
+   they are meant to be, or remove them.
+4. Gritty, never toy-like (Kyle). Reuse the photo model kit (`tools/blender/photo_model.py`) and the hull kit as the
+   existing figures do. Moving people may stay imperfect; standing ones must read as people.
+
+The renderer never writes race state. Keep the draw counts at eight cars within a few draws and name them.
+
+**Checks:** a figure check that every story person's meshes are drawn once, the head is within a few centimetres of the
+neck and both feet touch the ground; one sheet `docs/board/looks/story-people/body-fix-round-1.jpg` (500 KB at most)
+with its review note, before and after for each person from the front, side and back at talking distance, beside a
+photograph; `test-story-people`, `test-blender-output` if a recipe changes; the rule 23 small set; the build.
+
+## Claude answers
