@@ -1,0 +1,15 @@
+# WALL-ROOM-CAMERA
+- Cause: the renderer searched only ordinary buildings, passing an undefined Ratchet room to `roomCamera`.
+- Fix: resolve the room from ordinary buildings or the outing's translated `wallTown.rooms`; read-only, switch-off path unchanged.
+- Code and browser scenario checked at `7361293a3`; later changes are review metadata and notes only.
+- Small check passed: all 15 Ratchet rooms, ordinary rooms with/without town, finite poses and unchanged room data.
+- Rule 23 selection passed all 12 suites with jobs 2: core (804), board/boarding, replays, combat replays, world composition, under-the-wall, manifest await, hygiene and room camera.
+- Fingerprints unchanged: 306 race replay checks, 12 combat checks, 65 exact world checks; nothing regenerated.
+- `test-under-the-wall` unchanged and passed: 104 walks, 8 hatch climbs, 15 rooms and exact off-state.
+- `npm run build` passed; existing chunk-size/dynamic-import warnings only.
+- `look-wall-town-people` passed once it launched: 10 shots, memory-only, port 47535, zero warnings/errors; both real room poses checked.
+- Visual finding: town walls/roofs still obstruct interiors; both room shots retained, cutaway follow-up proposed in the card's question file.
+- Retry: browser build cleared shared QA scratch during board test; board rerun and unrun suites passed separately; initial browser attempt stopped before launch.
+- Assertions: additive coverage only; no existing assertion changed. Sound: no new event or cue.
+- Review: board set to review, waiting on Claude; cockpit sync left to integration under the lane-only brief.
+- **Removed:** ordinary-only renderer lookup; no assets or signatures replaced.
