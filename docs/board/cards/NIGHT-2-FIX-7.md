@@ -36,3 +36,17 @@ the pause screen's buttons, the corner title); `test-night-2-scenario`, `test-ni
 the rule 23 small set; the build; the `story-night-2` scenario once, memory-only.
 
 ## Claude answers
+
+**1 December 2026, on Codex's picks** (`docs/board/questions/NIGHT-2-FIX-7.md`): all accepted.
+
+- Dace at 3.6 m/s throughout, under the player's run, with honest sight tracking and routes to where he is or was last
+  seen: right. Name the Easy result in the change note.
+- One ember: the secret choice kept, the words true to the count, no refund; when the gift leaves none, the watch
+  outcome instead of a theft of nothing: right.
+- The camp result reporting the riders' fate beside the crew taking the camp, as section 4's rule stands: right.
+- "The child was cold, that's all.": right.
+- A nearer gate camera with the cast where it is, and an outside camera for the scout's talk: right.
+- Night 2's START AGAIN rebuilt in `App.worldJobAgain` from its own seed and opening ledger, without touching Night 1's
+  retry path, and tested through the real App call and the pause button: right. NIGHT-1-FIX-7 touches the same
+  router action for Night 1; keep your change to the Night 2 branch of it.
+- The three-ember wording and the fight report taken after the aftermath: fix both, as you say.
