@@ -29,7 +29,8 @@ import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {createKnowledge} from '../src/world/scablands-map.js';
 import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
-import {ROAD_NET} from '../src/world/scablands-road.js';
+import {ROAD_NET, distanceToRoad} from '../src/world/scablands-road.js';
+import {telegraphCandidates} from '../src/world/scablands-things.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 assert.equal(night1Job(1).yard, true, 'Cinder starts beside the existing solid yard gate');
 for (const scene of Object.values(NIGHT_1_SCENES)) validateTalkScene(scene);
@@ -622,6 +623,14 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
     const w = world(); w.job.stepIndex = w.job.steps.findIndex(s => s.id === id); enterNight1(w);
     const head = w.storyPeople[0].position, eye = w.night1.camera.position;
     assert(Math.hypot(eye.x - head.x, eye.z - head.z) < 4, id + ' opens at talking distance');
+  }
+}
+for (const seed of [1, 29, 1989]) {
+  const poles = telegraphCandidates(seed).find(line => line.id === 'east-road').poles;
+  for (const along of [900, 960]) {
+    const pole = poles.find(pole => pole.along === along);
+    assert(distanceToRoad(pole.x, pole.z, ROAD_NET.road('east-road').points) > 30,
+      'the drive 8 poles stand well outside the driving line');
   }
 }
 console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay, retry, recovery, words, maps and Night 2 stock.');

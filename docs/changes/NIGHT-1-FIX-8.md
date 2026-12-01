@@ -1,0 +1,15 @@
+# NIGHT-1-FIX-8
+- Burned bridge banks persist through the surround; native flame contacts clear solids and a second burst catches. Clinker's opening stops and levels the car before the deck.
+- Break-out sacks cost 25 heat on Easy and 35 otherwise; the ordinary crossing keeps 50. The bridge flamer restarts after four seconds, including three seconds of flame.
+- Dot's oven is five metres out on the road side, reachable around all sides; talks begin close; visible answers are consecutive; Night 2 route labels sit above foot equipment.
+- Drive 8's reviewed pole difference: East Road poles at along 900/960 move 12 m outward; roads and markers stay fixed. No world signature was regenerated.
+- Easy: east, Wash and Boneyard each 10/10; break-out from the surround with six lumps 10/10, 14.3–15.0 s, six still red. The six-in-ten minimum versus measured ten is referred to Claude in the question file.
+- Checks: the rule 23 set plus every older tools suite naming the jobs/files selected 77 suites, starting on 0219f49e4; 76 passed, with one new Night 2 assertion mistakenly inspecting a hidden HUD.
+- Follow-up on fbe64647b: core, arsenal-wave3 and corrected Night 2 passed 3/3. Final Night 1 pole-clearance and story-talk-input fixture checks also passed on that source with those test-only additions.
+- Guards passed unchanged: 306 race replay, 12 combat replay and 65 world-composition checks. The HUD fix was loaded before these guards ran.
+- Browser: night-1-look passed in Performance/High, memory-only, 14 pictures, no warnings/errors; its first run found the inline-bottom layout fault, fixed in fa9dbefcc. Pictures remain in .evidence/night-1-fix-8/.
+- Build: npm run build passed with the final HUD source; only existing chunk-size and mixed-import warnings. No frame check applies behind the dev switch.
+- Changed assertions: talk's reserved key 3 becomes visible key 2; the input fixture uses key 2 and rejects absent key 3. These implement the requested consecutive numbering; disabled-question and hidden-effect checks remain. Easy's 60% floor is unchanged, with a new break-out case.
+- Cues reused: weapon.flame.start, weapon.flame.loop, weapon.flame.end, world.bridge.ash, night.one.grey, story.talk.line, story.talk.choose, story.thought, night.one.oven and gate.latch. No new cue or runtime dependency was added.
+- **Removed:** the reserved hidden-question number gap, recurring burned banks and old oven position were replaced in place; no old suite or asset was removed. The board waits on Claude's code, number and assertion review; no push or merge was made.
+- Final metadata checks passed 2/2 (board and repository hygiene); STATUS and the read-only sweep are complete. Generated output was recycled except 14 scenario pictures. Cockpit sync is left to integration under the lane-only instruction.
