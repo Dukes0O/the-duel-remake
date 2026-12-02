@@ -23,3 +23,5 @@ the look stand). Round 2 answers the director's verdict on round 1: the Walker s
 - From a car the chase view is higher than the 1.2 m of this picture, and the stack may then fall below the skyline. The
   dark top against pale dust should still show, and I have not seen it.
 - Everything in round 1's "Not right yet" that is not about the stones still stands.
+
+Claude accepted round 2 at merge `85704d03f`.

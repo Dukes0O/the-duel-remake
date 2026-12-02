@@ -20,3 +20,5 @@ Not fixed here, as in round 1: the highest slopes stay open meadow.
 Frame check not run by this card (the Director runs it with the screen off).
 The pale sun-facing side of the nearest firs seen from above is in the middle
 column too (the existing fir lighting), not new.
+
+Round 2 passed the before-and-after look. The recorded verdict is in `bd01aaddf^:docs/changes/ARDENNES-FAR-FOREST-LIGHT.md`.

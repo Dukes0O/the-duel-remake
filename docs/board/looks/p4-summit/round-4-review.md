@@ -53,3 +53,4 @@ review tool's black frames (QA-REVIEW-BLACK-FRAMES). Summit is not ready to go
 live tonight: the Gallery still fails the signature-moment checks and the pit
 choice still misses its settled targets (SUMMIT-PIT-BALANCE).
 
+Claude accepted the finishing views for release on 15 October. See the final verdict in `bd01aaddf^:docs/board/cards/P4-FINISH-SUMMIT.md`.

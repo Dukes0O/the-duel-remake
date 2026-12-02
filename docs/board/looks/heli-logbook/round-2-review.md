@@ -61,3 +61,5 @@ door kestrel path is removed from the recipe; there is one tail motif.
 Raw round 2 browser pictures, temporary original outputs and their QA
 bundle are recycled after these observations and the sheet are saved.
 Parent's gate logs and prior compact round sheets remain untouched.
+
+Claude accepted round 2. The original verdict is in `bd01aaddf^:docs/board/cards/HELI-LOGBOOK.md`.

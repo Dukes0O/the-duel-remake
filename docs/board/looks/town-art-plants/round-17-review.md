@@ -12,3 +12,5 @@ Self-review: resemblance 4/5, readability 4/5, grounding 5/5, scene consistency 
 ## Removed
 
 - Deleted the superseded round-16 sheet and review note, as requested. Temporary round-17 renders and Blender logs are removed after checks; source photos and the prior accepted models remain.
+
+Claude accepted round 17. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-PLANTS.md`.

@@ -31,3 +31,5 @@ required before this candidate can pass the card.
 The GLB was re-imported for the matched front, mayor and driver renders. Its
 largest file, triangle and draw-call figures are recorded in
 `docs/changes/TOWN-ART-VANE.md`.
+
+Claude accepted round 3. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-VANE.md`.

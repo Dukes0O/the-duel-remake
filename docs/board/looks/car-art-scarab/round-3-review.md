@@ -30,3 +30,5 @@ the round-three sheet with the daylight reference, with extra attention to
 whether the rust is dark and oily enough, the paddles read as real sand tyres,
 the four coil-overs and rear engine remain legible, and the low dust belongs on
 the vehicle. No browser or in-game look verdict is claimed.
+
+Claude accepted round 3. The original verdict is in `bd01aaddf^:docs/board/cards/CAR-ART-SCARAB.md`.

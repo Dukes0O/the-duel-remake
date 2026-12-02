@@ -33,3 +33,5 @@ The five changes have a clear independent code review. Camera overrides are
 restored after each picture; captures verify unchanged race/profile/storage.
 Claude approved the two Summit scene/ground expectation entries; the lane
 records every changed field and checks the merged result before handoff.
+
+Claude accepted round 3. The original verdict is in `bd01aaddf^:docs/board/cards/SUMMIT-FINISH-AREA.md`.
