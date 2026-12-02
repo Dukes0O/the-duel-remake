@@ -122,7 +122,6 @@ import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
-import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl/bowl-save.js';
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
@@ -239,7 +238,8 @@ export class App {
       get difficulty() { return app._raceSettings.difficulty; },
       _switches: () => this._switches(),
       returnToMenu: () => this.returnToMenu(),
-      _saveProfile: () => this._saveProfile(),
+      _saveProfile: progress => progress ? this._saveBowlProgress(progress) : this._saveProfile(),
+      readDurablePlayers: readWarlordRegistry,
       _refreshPlayer: () => this._refreshPlayer(),
       _refreshPlayers: () => this._refreshPlayers(),
       selectPlayer: id => this.selectPlayer(id),
@@ -249,10 +249,6 @@ export class App {
       _resetKeyboardInput: () => { this.keys = {}; this._resetKeyboardInput(); },
       _showNightCue: id => this._showNightCue(id),
       _prepareBowlRace: car => this._prepareBowlRace(car),
-      _bowlFoundForDriver: () => this._bowlFoundForDriver(),
-      _bowlSchoolForDriver: () => this._bowlSchoolForDriver(),
-      _rememberBowlSchool: () => this._rememberBowlSchool(),
-      _flushBowlSchool: id => this._flushBowlSchool(id),
     });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
@@ -306,16 +302,12 @@ export class App {
       const bowlCue = event.bowlCaption?.cue ?? event.bowlScore?.cue;
       if (bowlCue) this._showNightCue(bowlCue);
       if (event.bowlSchool) {
-        if (event.bowlSchool.type === 'tick') this._recordBowlSchoolTick(state, event.bowlSchool);
+        if (event.bowlSchool.type === 'tick') this._bowl.recordSchoolTick(state, event.bowlSchool);
         this._showNightCue(event.bowlSchool.cue);
       }
       const secret = event.bowlSecretFound;
       if (secret && state === this.duel.state && state.playerId === this.player?.id && genuineSecretFind(this.duel, secret)) {
-        this._pendingSecrets ??= new Map();
-        const ids = this._pendingSecrets.get(state.playerId) ?? new Set();
-        ids.add(secret.kind);
-        this._pendingSecrets.set(state.playerId, ids);
-        state.bowlSecretSavePending = !this._flushBowlSecrets(state.playerId);
+        this._bowl.recordSecret(state, secret.kind);
         this._showNightCue('bowl.secret.cheer');
       }
       for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint])
@@ -335,7 +327,7 @@ export class App {
       if(event.bowlRex?.cue)this._showNightCue(event.bowlRex.cue); // BOWL-REX-FIGHT: each thing the Scrapasaurus does has its sound
       if(event.stageLoaded!=null){
         startArenaTrickShow(this.duel, this.duel.course.def.tricks && !this.duel.course.def.bowl &&
-      this.duel.featureFlags.enabled('arena-tricks') ? this._bowlFoundForDriver() : []);
+      this.duel.featureFlags.enabled('arena-tricks') ? this._bowl.foundTricksForDriver() : []);
         this._resetKeyboardInput();this._stageStartCrashes=state.majorCrashes;this._markedRaceKey=null;this.driftNotice=null;this.checkpointNotice=null;if(!state.bowlNight){this._startGhostStage(state);this._startLapTelemetry(state);}}
       if(event.go){this._markActiveRace(state);this.ghostRecorder?.observe(state);this.grandPrixLapRecorder?.observe(state);this.lapTelemetryRecorder?.observe(state);}
       if(event.qualifyingFlyingStart)this.lapTelemetryRecorder?.armQualifying(state);
@@ -1409,80 +1401,6 @@ export class App {
       if(saved.saved){this._saveGhostStore();result.ghostRecorded=true;}
     }
     this.ghostRecorder=null;this.ghostPose=null;this.ghostStatus='none';
-  }
-  _bowlFoundForDriver() {
-    const id = this.player.id;
-    this._flushBowlSecrets(id);
-    return [...new Set([...foundBowlTricks(this.profile), ...(this._pendingSecrets?.get(id) ?? [])])];
-  }
-  _flushBowlSecrets(id) {
-    const pending = this._pendingSecrets?.get(id);
-    if (!pending?.size) return true;
-    const durable = readWarlordRegistry();
-    if (durable.status !== 'ready' || durable.registry.activePlayerId !== id || this.player.id !== id) return false;
-    const owner = durable.registry.players.find(player => player.id === id);
-    if (!owner) return false;
-    let updated = owner.profile;
-    for (const kind of pending) {
-      const edit = recordBowlSecret(updated, kind);
-      if (!edit.ok) return false;
-      updated = edit.profile;
-    }
-    const next = replacePlayerProfile(durable.registry, id, updated);
-    if (updated !== owner.profile && !savePlayers(next)) return false;
-    if (this.profileSaved === false) {
-      // A different unsaved edit remains in memory. Absorb only the discoveries.
-      for (const kind of foundBowlTricks(updated)) this.profile = recordBowlSecret(this.profile, kind).profile;
-    } else {
-      this.players = next;
-      this.player = activePlayer(next);
-      this.profile = this.player.profile;
-      this._rememberWarlordOwner();
-    }
-    this._pendingSecrets.delete(id);
-    return true;
-  }
-  _bowlSchoolForDriver() {
-    const id = this.player.id;
-    this._flushBowlSchool(id);
-    const record = bowlSchoolRecord(this.profile), pending = this._pendingBowlSchool?.get(id);
-    return pending ? {offered: true, completed: [...new Set([...record.completed, ...pending.completed])]} : record;
-  }
-  _rememberBowlSchool(completed = []) {
-    const id = this.player.id;
-    this._pendingBowlSchool ??= new Map();
-    const pending = this._pendingBowlSchool.get(id);
-    this._pendingBowlSchool.set(id, {offered: true, completed: [...new Set([...(pending?.completed ?? []), ...completed])]});
-    return this._flushBowlSchool(id);
-  }
-  _flushBowlSchool(id) {
-    const pending = this._pendingBowlSchool?.get(id);
-    if (!pending) return true;
-    const durable = readWarlordRegistry();
-    if (durable.status !== 'ready' || durable.registry.activePlayerId !== id || this.player.id !== id) return false;
-    const owner = durable.registry.players.find(player => player.id === id);
-    if (!owner) return false;
-    const edit = recordBowlSchool(owner.profile, pending);
-    if (!edit.ok) return false;
-    const updated = edit.changed ? replacePlayerProfile(durable.registry, id, edit.profile) : durable.registry;
-    if (edit.changed && !savePlayers(updated)) return false;
-    if (this.profileSaved === false) this.profile = recordBowlSchool(this.profile, bowlSchoolRecord(edit.profile)).profile;
-    else {
-      this.players = updated;
-      this.player = activePlayer(updated);
-      this.profile = this.player.profile;
-      this._rememberWarlordOwner();
-    }
-    this._pendingBowlSchool.delete(id);
-    return true;
-  }
-  _recordBowlSchoolTick(state, message) {
-    const run = this.showNightRun(), night = state.bowlNight;
-    if (!night?.school || !run?.school || run.runId !== this.runId || state !== this.duel.state ||
-        state.playerId !== run.playerId || message.playerId !== run.playerId ||
-        message.lesson !== night.event?.lesson || !night.school.completed.includes(message.lesson)) return false;
-    state.bowlSchoolSavePending = !this._rememberBowlSchool(night.school.completed);
-    return !state.bowlSchoolSavePending;
   }
   _saveProfile(){
     // Preserve other local players if another tab added or updated one.
@@ -2884,6 +2802,19 @@ export class App {
   leaveTurnShow(...args) { return this._bowl.leaveTurnShow(...args); }
   _endTurnShow(...args) { return this._bowl._endTurnShow(...args); }
   _turnHandoffKey(...args) { return this._bowl._turnHandoffKey(...args); }
+  _saveBowlProgress({registry, changed, mergeUnsaved}) {
+    if (changed && !savePlayers(registry)) return false;
+    if (this.profileSaved === false) {
+      // Keep unrelated unsaved edits in the session.
+      this.profile = mergeUnsaved(this.profile);
+    } else {
+      this.players = registry;
+      this.player = activePlayer(registry);
+      this.profile = this.player.profile;
+      this._rememberWarlordOwner();
+    }
+    return true;
+  }
   _prepareBowlRace(car) {
     this.helpVisible = false;
     this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -3160,11 +3091,7 @@ export class App {
     this.keys = {};
     this._resetKeyboardInput();
     const st = this.duel.state;
-    const bowlRun = this.showNightRun();
-    if (st.bowlNight && bowlRun && bowlRun.runId === this.runId && st.playerId === bowlRun.playerId) {
-      this._flushBowlSchool(bowlRun.playerId);
-    }
-    delete st.bowlSchoolSavePending;
+    this._bowl.flushSchoolOnMenuReturn(st);
     if(st.arena?.worldJob?.definition?.kind==='town-job')void this._townJob?.settle(st.arena.worldJob); // TOWN-HAUL-JOB: every way out saves the town
     cleanupWorldJobLoan(this.duel);
     this.duel.clearDeep();this.deepAudio.stop();

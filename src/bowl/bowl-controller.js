@@ -1,7 +1,8 @@
 import {getEquippedDriverId} from '../drivers.js';
-import {getUpgradeLevels, isCarUnlocked} from '../progression.js';
+import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
 import {BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
+import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
 import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
   settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
 
@@ -17,6 +18,8 @@ class BowlController {
     this._turnShowLeft = false;
     this._turnPassing = false;
     this._showNightMessage = '';
+    this._pendingSecrets = new Map();
+    this._pendingBowlSchool = new Map();
   }
 
   showNightAvailable() {
@@ -35,7 +38,7 @@ class BowlController {
       if (won.has(night)) return {night, state: 'won'};
       return {night, state: night === 1 || won.has(night - 1) ? 'open' : 'locked'};
     });
-    const school = host._bowlSchoolForDriver();
+    const school = this._bowlSchoolForDriver();
     return {
       nights, lent: !isCarUnlocked(host.profile, SHOW_TRUCK), level: host.cpuDifficulty,
       message: this._showNightMessage || '', offerSchool: !won.size && !school.offered,
@@ -50,7 +53,7 @@ class BowlController {
     const host = this.host;
     if (!this.showNightAvailable() || this._turnShow || host.duel.state.bowlNight ||
         (host.duel.state.status !== 'menu' && !host.isYardHomeActive())) return false;
-    return host._rememberBowlSchool();
+    return this._rememberBowlSchool();
   }
 
   startBowlSchool({from = 'menu'} = {}) {
@@ -59,7 +62,7 @@ class BowlController {
     if (host.duel.state.status !== 'menu' && !host.isYardHomeActive()) return false;
     if (host.duel.state.status !== 'menu') host.returnToMenu();
     if (!this._launchBowlNight(1, {from, school: true})) return false;
-    host.duel.state.bowlSchoolSavePending = !host._rememberBowlSchool();
+    host.duel.state.bowlSchoolSavePending = !this._rememberBowlSchool();
     return true;
   }
 
@@ -85,17 +88,17 @@ class BowlController {
     const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
     host._prepareBowlRace(SHOW_TRUCK);
     const started = host.duel.startBowlNight({
-      night, owned, foundTricks: host._bowlFoundForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
+      night, owned, foundTricks: this.foundTricksForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
       playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
-      seed: 1989, eventIndex, turn, school: school ? host._bowlSchoolForDriver() : null,
+      seed: 1989, eventIndex, turn, school: school ? this._bowlSchoolForDriver() : null,
     });
     if (!started) return false;
     this._bowlRun = {
       runId: host.runId, playerId: host.player.id, night, from: from === 'yard' ? 'yard' : 'menu',
       settled: null, turn: !!turn, school,
     };
-    if (!school) host.duel.state.bowlSchoolSavePending = !host._flushBowlSchool(host.player.id);
+    if (!school) host.duel.state.bowlSchoolSavePending = !this._flushBowlSchool(host.player.id);
     return true;
   }
 
@@ -280,6 +283,102 @@ class BowlController {
     e.preventDefault();
     this.beginTurn();
     return true;
+  }
+
+  recordSecret(state, kind) {
+    const id = state.playerId;
+    const pending = this._pendingSecrets.get(id) ?? new Set();
+    pending.add(kind);
+    this._pendingSecrets.set(id, pending);
+    state.bowlSecretSavePending = !this._flushBowlSecrets(id);
+  }
+
+  foundTricksForDriver() {
+    const id = this.host.player.id;
+    this._flushBowlSecrets(id);
+    return [...new Set([...foundBowlTricks(this.host.profile), ...(this._pendingSecrets.get(id) ?? [])])];
+  }
+
+  _durableBowlOwner(id) {
+    const {status, registry} = this.host.readDurablePlayers();
+    if (status !== 'ready' || registry.activePlayerId !== id || this.host.player.id !== id) return null;
+    const owner = registry.players.find(player => player.id === id);
+    return owner ? {registry, owner} : null;
+  }
+
+  _flushBowlSecrets(id) {
+    const pending = this._pendingSecrets.get(id);
+    if (!pending?.size) return true;
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    let updated = owner.profile;
+    for (const kind of pending) {
+      const edit = recordBowlSecret(updated, kind);
+      if (!edit.ok) return false;
+      updated = edit.profile;
+    }
+    const saved = this.host._saveProfile({
+      registry: replacePlayerProfile(registry, id, updated),
+      changed: updated !== owner.profile,
+      mergeUnsaved: profile => foundBowlTricks(updated)
+        .reduce((current, kind) => recordBowlSecret(current, kind).profile, profile),
+    });
+    if (!saved) return false;
+    this._pendingSecrets.delete(id);
+    return true;
+  }
+
+  _bowlSchoolForDriver() {
+    const id = this.host.player.id;
+    this._flushBowlSchool(id);
+    const record = bowlSchoolRecord(this.host.profile), pending = this._pendingBowlSchool.get(id);
+    return pending ? {offered: true, completed: [...new Set([...record.completed, ...pending.completed])]} : record;
+  }
+
+  _rememberBowlSchool(completed = []) {
+    const id = this.host.player.id;
+    const pending = this._pendingBowlSchool.get(id);
+    this._pendingBowlSchool.set(id, {
+      offered: true, completed: [...new Set([...(pending?.completed ?? []), ...completed])],
+    });
+    return this._flushBowlSchool(id);
+  }
+
+  _flushBowlSchool(id) {
+    const pending = this._pendingBowlSchool.get(id);
+    if (!pending) return true;
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    const edit = recordBowlSchool(owner.profile, pending);
+    if (!edit.ok) return false;
+    const saved = this.host._saveProfile({
+      registry: edit.changed ? replacePlayerProfile(registry, id, edit.profile) : registry,
+      changed: edit.changed,
+      mergeUnsaved: profile => recordBowlSchool(profile, bowlSchoolRecord(edit.profile)).profile,
+    });
+    if (!saved) return false;
+    this._pendingBowlSchool.delete(id);
+    return true;
+  }
+
+  recordSchoolTick(state, message) {
+    const host = this.host;
+    const run = this.showNightRun(), night = state.bowlNight;
+    if (!night?.school || !run?.school || run.runId !== host.runId || state !== host.duel.state ||
+        state.playerId !== run.playerId || message.playerId !== run.playerId ||
+        message.lesson !== night.event?.lesson || !night.school.completed.includes(message.lesson)) return false;
+    state.bowlSchoolSavePending = !this._rememberBowlSchool(night.school.completed);
+    return !state.bowlSchoolSavePending;
+  }
+
+  flushSchoolOnMenuReturn(state) {
+    const run = this.showNightRun();
+    if (state.bowlNight && run && run.runId === this.host.runId && state.playerId === run.playerId) {
+      this._flushBowlSchool(run.playerId);
+    }
+    delete state.bowlSchoolSavePending;
   }
 
   clearRun() {
