@@ -1055,7 +1055,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 2 December 2026"
     needs: []
     locks: ["night-1", "world-weapons"]
     flag: "story-choices"
