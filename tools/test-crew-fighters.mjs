@@ -7,6 +7,9 @@ import {createRiggedFighterFigures} from '../src/rigged-fighter.js';
 // Asset structure and observable rendering behavior only. Likeness, matched
 // fidelity rounds and measured frame cost require the separate visual review.
 const CREW = ['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk'];
+// Exported POSITION counts on integration before the connected-body repair (near, far).
+const vertexBudget = {rook:[4511,1654], nell:[3961,1620], jax:[4160,1591], odessa:[3537,1536],
+  cinder:[3674,1520], dune:[3448,1452], wren:[4151,1673], tusk:[4294,1740]};
 const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up',
   'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const checks = [];
@@ -106,8 +109,11 @@ for (const id of CREW) {
       const triangles = level.reduce((sum, mesh) => sum +
         (mesh.geometry.index?.count || mesh.geometry.attributes.position.count) / 3, 0);
       assert.ok(triangles > 0 && triangles <= limit, `${id}: ${detail} has ${triangles} triangles; limit ${limit}`);
-      assert.ok(level.reduce((sum, mesh) => sum + primitiveCount(mesh), 0) <= 2,
-        `${id}: ${detail} exceeds two visible material primitives`);
+      assert.equal(level.reduce((sum, mesh) => sum + primitiveCount(mesh), 0), 1,
+        `${id}: ${detail} draws the whole photographed body once`);
+      const vertices = level.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
+      assert.ok(vertices <= vertexBudget[id][detail === 'near' ? 0 : 1],
+        `${id}: ${detail} exceeds its pre-repair vertex budget with ${vertices} vertices`);
       for (const mesh of level) {
         assert.ok(mesh.skeleton?.bones.length, `${id}: mesh is not bound to a skeleton`);
         for (const attribute of Object.values(mesh.geometry.attributes))

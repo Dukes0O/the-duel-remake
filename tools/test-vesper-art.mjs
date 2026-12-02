@@ -15,9 +15,9 @@ const RECIPE = 'tools/blender/vesper-blackiron.py';
 const CONFIG = 'tools/art/vesper-fit.json';
 const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const SOURCES = Object.freeze({
-  [SOURCE]: '364de3fd43de474eb4ef0fd12b859940f067549b02f2922b432d3a0c422170ca',
-  // Re-recorded 27 November 2026: QA-EVIDENCE-MIDNIGHT-AGAIN (c6c9b71b8) changed only where the recipe reads the evidence day.
-  'tools/blender/crew-fighters.py': '5576a296d97149d2218bab8acdd67dc5fa5fbd9bd794417123b3361591b0beb5',
+  [SOURCE]: 'c596df97c84ce75cccb44d352fa3bb04100bcb37b6230b628157ca890c88882e',
+  // CREW-BODY-RECIPE fits Vesper's costume on the repaired shared Odessa body.
+  'tools/blender/crew-fighters.py': 'f96bf74e2a4e0a60287972f1b2ae23c14ef1fb4ef817823284a2dcdb0ccb3e18',
   'public/assets/reference/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
   'public/assets/reference/CREDITS.md': '1062f54070340b87c10ec40b1d528f17845d723ac313b446b9bd4d2ecae863ad',
 });

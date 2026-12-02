@@ -10,10 +10,10 @@ import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
 const WALKERS = '/assets/models/wasteland/town/story-walkers.glb';
 // Story repairs have their own exports: released fighters and vehicle drivers
 // continue to load the shared crew and Scablands assets.
-const FOLK = '/assets/models/wasteland/story/folk.glb';
+const FOLK = '/assets/models/wasteland/scablands/folk.glb';
 const NIGHT_1_CLINKER = '/assets/models/wasteland/night-1/clinker.glb';
-const CINDER = '/assets/models/wasteland/story/cinder.glb';
-const JAX = '/assets/models/wasteland/story/jax.glb';
+const CINDER = '/assets/models/wasteland/crew/cinder.glb';
+const JAX = '/assets/models/wasteland/crew/jax.glb';
 const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
