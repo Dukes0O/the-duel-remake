@@ -889,3 +889,11 @@ the game.
 - A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left
   unseeded it becomes a sheet coloured like the photograph's backdrop. After a rebuild, count the faces near the
   body's middle line between ankle and hip and sample their colour against the trousers (Cinder, 2 December).
+- A studio photograph has a floor shadow round the boots, and a mask made by distance from the backdrop takes it for
+  the figure: every crew sole grew a flap of floor 4 to 9 cm wide. The shadow is the backdrop's own mix of colour at
+  62 percent of its brightness or more; a boot is darker or browner. Leave such pixels out of the lowest 20 cm, then
+  measure the gap between the soles against the gap between the boot shafts (CREW-BODY-RECIPE, 2 December).
+- One continuous surface is right for a person who only stands. A person who raises the arms needs the arms and the
+  trunk carved as separate solids that meet at the shoulder, or a web of skin follows each arm from the hip. Look at
+  `aim` and `fire`, never only at the standing pose, and measure the outline's width at the waist in both. A flat dark
+  costume on a body with no air between arm and trunk turns the figure into a drum (Rook and Vesper, 2 December).

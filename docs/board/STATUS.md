@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-02T20:51:43.299Z
+Observed at: 2026-12-02T20:55:28.737Z
 
-Observation commit: 7994d1f25663de6e3d9cb58f1537ec377db9ba40
+Observation commit: 1e52d5c4861de1c42a1b21b1eef2de9ed97405a4
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 7994d1f25663de6e3d9cb58f1537ec377db9ba40
+Integration HEAD: 1e52d5c4861de1c42a1b21b1eef2de9ed97405a4
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -37,7 +37,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/perf-high-night | 48 | unknown | false | false | unknown |
 | codex/tunnel-trial | 26 | unknown | false | false | unknown |
 | codex/wild-art-city | 26 | unknown | false | false | unknown |
-| codex/wild-art-desert | 26 | unknown | false | false | unknown |
+| codex/wild-art-desert | 27 | unknown | false | false | unknown |
 | codex/wild-art-waste | 26 | unknown | false | false | unknown |
 | codex/ww-art-mule | 27 | unknown | false | false | unknown |
 
@@ -52,7 +52,7 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 48 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 26 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 26 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
-| codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 26 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
+| codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 27 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
 | codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 26 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
 | codex/ww-art-mule | unknown | 2026-11-05T00:56:46-07:00 | 27 | last commit 2026-11-05T00:56:46-07:00 | docs/board/cards/WW-ART-MULE.md, docs/board/looks/ww-art-mule/round-1-review.md, docs/board/looks/ww-art-mule/round-1.jpg, docs/changes/WW-ART-MULE.md, public/assets/models/wasteland/scablands/mule.glb |
 
@@ -62,16 +62,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 775,242,386 B | +3,684 B | 250,000,000 B |
+| Build `dist/` | 775,242,386 B | +0 B | 250,000,000 B |
 | Wasteland models | 465,474,052 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 129,344,476 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 695,936 B | -586,013 B | 5,000,000 B |
+| Review `looks/` | 129,666,893 B | +322,417 B | 20,000,000 B |
+| Added bytes in last merge | 1,082,407 B | +386,471 B | 5,000,000 B |
 | All `public/` | 763,028,906 B | +0 B | unavailable |
-| Git objects | 1,221,668,864 B | +17,597,440 B | unavailable |
-| Lane folders | 5 | +1 | unavailable |
+| Git objects | 1,221,726,208 B | +57,344 B | unavailable |
+| Lane folders | 5 | +0 | unavailable |
 
 ## Backups
 
@@ -79,7 +79,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 7994d1f25663de6e3d9cb58f1537ec377db9ba40
+- Local integration/wasteland: 1e52d5c4861de1c42a1b21b1eef2de9ed97405a4
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -87,6 +87,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 7994d1f25663de6e3d9cb58f1537ec377db9ba40.
+- Remote origin/integration/wasteland: behind local; cached commit 7994d1f25663de6e3d9cb58f1537ec377db9ba40.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.
