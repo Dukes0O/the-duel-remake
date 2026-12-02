@@ -6,6 +6,8 @@ Observation commit: d09efe7b1d661656f694d11a4d753c7040a7c364
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
+Cloud lane observation for `codex/app-split-lessons`: `ead67aa1c`, 2026-12-02T19:36:20Z. The integration and laptop inventory below come from the last published snapshot.
+
 Integration HEAD: d09efe7b1d661656f694d11a4d753c7040a7c364
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).

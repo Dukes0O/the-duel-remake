@@ -1120,7 +1120,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (cloud), 2 December 2026"
     needs: ["APP-SPLIT-BOWL"]
     locks: ["busy-game-files"]
