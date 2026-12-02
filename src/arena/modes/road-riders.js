@@ -524,7 +524,7 @@ export function startNight1Pursuit(duel, world, id, vehicles) {
   const level = duel.state.cpuDifficulty;
   startNight1Riders(duel, world, id, vehicles, {pursuitMph: mph[level] ?? mph.medium,
     shotRange: shotRange[level] ?? shotRange.medium});
-  duel.emit({arenaTell: {id, cue: 'night.one.rider.approaching', position: point(duel, duel.state)}});
+  duel.emit({arenaTell: {id, cue: 'arena.tell', position: point(duel, duel.state)}});
 }
 
 function startNight1Riders(duel, world, id, vehicles, pursuit = {}) {

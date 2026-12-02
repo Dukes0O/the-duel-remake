@@ -2,9 +2,9 @@ import {targetFor, targetIdentity, actorForTarget} from './arsenal/targeting.js'
 import {steerHarpoon, harpoonTravelStep, hitHarpoon} from './arsenal/harpoon.js';
 import {contactZone, sweepObstacle} from './collision.js';
 import {point, aimPoint, predictedPoint, burst, arsenalEnabled, boltLaunchSpeed} from './combat-weapons.js';
-import {applyArmorDamage, armorDamageFor, combatArmorEnabled} from './combat-armor.js';
+import {applyArmorDamage, combatArmorEnabled} from './combat-armor.js';
 import {combatCarGround} from './combat-actors.js';
-import {night1BarrierBody, night1BarrierDistance, night1Barricades, night1Combat} from './world/jobs/night-1-combat.js';
+import {night1BridgeBodies, night1Combat} from './world/jobs/night-1-combat.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {tickCombatScoring} from './combat-scoring.js';
 import {damageRaider} from './raiders.js';
@@ -262,6 +262,7 @@ export function stepProjectiles(duel, dt) {
   const live = [];
   const modernProjectiles = state.mode === 'wasteland' && wastelandRulesActive(state);
   const night = night1Combat(duel);
+  const bridgeBanks = night ? night1BridgeBodies(duel) : [];
   for (const projectile of combat.projectiles) {
     if (projectile.crewGearShot) {
       if (stepGearProjectile(duel, projectile, dt)) live.push(projectile);
@@ -383,18 +384,16 @@ export function stepProjectiles(duel, dt) {
         }
       }
     }
-    if (night && !projectile.enemy && !projectile.raid && ['crossbow', 'harpoon'].includes(projectile.kind)) {
-      let bank = null;
-      for (const barrier of night1Barricades(duel)) {
-        const approach = sweepObstacle(old, projectile, night1BarrierBody(barrier), 0,
+    if (bridgeBanks.length && (projectile.kind === 'crossbow' || projectile.kind === 'harpoon')) {
+      let bankContact = false;
+      for (const bank of bridgeBanks) {
+        const approach = sweepObstacle(old, projectile, bank, 0,
           {halfWidth: .04, halfLength: .04, height: .08});
-        if (approach && approach.t < firstContact) {firstContact = approach.t; bank = barrier;}
+        if (approach && approach.t < firstContact) {firstContact = approach.t; bankContact = true;}
       }
-      if (bank) {
+      if (bankContact) {
         const at = {x: old.x + (projectile.x - old.x) * firstContact,
           y: old.y + (projectile.y - old.y) * firstContact, z: old.z + (projectile.z - old.z) * firstContact};
-        reportWorldJobThingHit(duel, {id: bank.id, kind: 'barricade', hitId: projectile.id,
-          weapon: projectile.kind, damage: armorDamageFor(projectile.kind, {level: projectile.level})});
         burst(combat, at, 'spark');
         continue;
       }
@@ -472,13 +471,6 @@ export function stepProjectiles(duel, dt) {
       combat.blastSound = T.bomb.soundCooldown;
     }
     if (projectile.kind === 'bomb') {
-      if (night && !projectile.enemy) {
-        for (const bank of night1Barricades(duel)) {
-          const distanceFraction = night1BarrierDistance(projectile, bank) / bombRadius;
-          if (distanceFraction < 1) reportWorldJobThingHit(duel, {id: bank.id, kind: 'barricade',
-            hitId: projectile.id, weapon: 'bomb', damage: armorDamageFor('bomb', {level: projectile.level, distanceFraction})});
-        }
-      }
       const thrower = projectile.enemy
         ? state.opponents[projectile.sourceIndex] || state.rival
         : state;

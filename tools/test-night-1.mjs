@@ -15,7 +15,8 @@ import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobC
   worldJobHitTargets, worldJobPilotGoal} from '../src/arena/modes/world-job.js';
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
-import {createNight1Bridge} from '../src/world/night-1-bridge.js';
+import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
+import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
@@ -42,7 +43,6 @@ import {telegraphCandidates} from '../src/world/scablands-things.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {stepProjectiles} from '../src/combat-projectiles.js';
 import {armorDamageFor} from '../src/combat-armor.js';
-import {stepCombat} from '../src/combat.js';
 import {worldPose} from '../src/arena/arena-floor.js';
 import {EngineAudio} from '../src/audio.js';
 import {readFightSubtitle} from '../src/fight-voices.js';
@@ -149,6 +149,14 @@ assert(createNight2(night2Job(1, {saved: half.ledger})).ledger.marks.includes('a
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'surround');
   enterNight1(w); talk(w, 'tip-half');
   assert.equal(w.night1.pot.lumps, 2, 'Clinker also takes the odd lump');
+  const last = world();
+  last.night1.pot.lumps = 1;
+  last.job.stepIndex = last.job.steps.findIndex(s => s.id === 'surround');
+  enterNight1(last);
+  assert.match(last.job.steps[last.job.stepIndex].scene.lines[0].words, /Keep it/);
+  talk(last, 'tip-half');
+  assert.equal(last.night1.pot.lumps, 1);
+  assert(!last.night1.ledger.marks.includes('ash-took-fire'));
   const step = w.job.steps.find(s => s.escape), end = step.path.at(-1).position;
   const ready = {elapsed: NIGHT_1_BREAKOUT.minimumSeconds, index: step.path.length};
   const view = {carPosition: end, riderFight: {outcome: 'won'}};
@@ -629,29 +637,31 @@ assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf
   /s\.arena\.worldJob\.night1 \? arena\.modeLabel\.toUpperCase\(\)/, 'the Night 1 corner omits the internal step number');
 assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
 
-// Drive 8: actual flame contacts must clear each bank once and survive a talk.
+// Night 1 shows a warning on the deck before the same patch begins to fall.
 {
   const w = world();
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'cross-bridge');
   enterNight1(w);
-  const cross = w.job.steps[w.job.stepIndex], bank = cross.barriers[0];
-  const hit = {id: bank.id, kind: 'barricade', burnable: true, flame: true};
-  const first = tick(w, {carPosition: bank.position, thingsHit: [hit], speedKmh: 0}, .1);
-  assert(first.events.some(e => e.type === 'burn' && e.id === bank.id));
-  assert(tick(w, {carPosition: bank.position, thingsHit: [hit]}, .1).events.every(e => e.type !== 'burn'));
-  tick(w, {carPosition: bank.position, speedKmh: 0}, 6);
-  assert.equal(w.job.steps[w.job.stepIndex].id, 'surround');
-  talk(w, 'break-out');
-  assert(w.job.stepState.burntBarricades.includes(bank.id), 'a burned bank stays gone after the surround');
-  const secondBank = cross.barriers[1];
-  const second = tick(w, {carPosition: secondBank.position,
-    thingsHit: [{...hit, id: secondBank.id}]}, .1);
-  assert(second.events.some(e => e.type === 'burn' && e.id === secondBank.id), 'a second burn catches');
-  const escape = w.job.steps[w.job.stepIndex];
-  const falling = cross.bridgeAsh.gaps[0];
-  const easy = stepNight1Drive(escape, {}, {carPosition: falling, difficulty: 'easy'}, .1);
-  const normal = stepNight1Drive(cross, {}, {carPosition: falling, difficulty: 'easy'}, .1);
-  assert(easy.state.pot.ember > normal.state.pot.ember, 'break-out ash leaves more time than crossing ash');
+  const cross = w.job.steps[w.job.stepIndex], plan = cross.bridgeAsh, patch = plan.gaps[0];
+  const view = {carPosition: patch, speedKmh: 10};
+  const warning = stepNight1Drive(cross, {}, view, .999);
+  assert(warning.events.some(event => event.type === 'bridgeAshWarning' && /Cinder/.test(event.text)));
+  assert(!warning.events.some(event => event.type === 'bridgeAshFall'));
+  const before = bridgeAshFall(warning.state.bridgeAsh, plan);
+  assert.equal(before.warning, true);
+  const drawing = createDeckAshWarning(scablandsSurfaceHeightAt);
+  drawing.update(before);
+  assert(drawing.mesh.visible);
+  const easy = stepNight1Drive(cross, warning.state, {...view, difficulty: 'easy'}, .001);
+  const medium = stepNight1Drive(cross, warning.state, {...view, difficulty: 'medium'}, .001);
+  const after = bridgeAshFall(easy.state.bridgeAsh, plan);
+  assert.equal(after.warning, false);
+  assert.equal(after.fall, before.fall);
+  assert.equal(easy.state.pot.ember - medium.state.pot.ember, 25);
+  assert(easy.events.some(event => event.type === 'bridgeAshFall'));
+  drawing.update(after);
+  assert(!drawing.mesh.visible);
+  drawing.dispose();
 }
 // Every side connects to the oven through the actual diner's collision grid.
 {
@@ -664,10 +674,10 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: definition, cpuDifficulty: 'easy'}));
   assert(duel.fireWeapon('flamethrower'));
   for (let tick = 0; tick < 240; tick++) duel.step(1 / 60);
-  assert(duel.state.arena.worldJob.job.stepState.burntBarricades.includes(cross.barriers[0].id),
-    'the real car flame clears the fence collision target');
+  assert(duel.state.arena.worldJob.solidGrid.barricades.some(bank => bank.id === cross.barriers[0].id),
+    'the real car flame leaves the bridge bank standing');
   assert(duel.fireWeapon('flamethrower'), 'the real flamer fires a second burst after four seconds');
-  assert(!worldJobHitTargets(duel).some(target => target.id === cross.barriers[0].id), 'the burned fence cannot catch another hit');
+  assert(!worldJobHitTargets(duel).some(target => target.id === cross.barriers[0].id), 'an ash bank cannot catch fire');
 }
 // Every side connects to the oven through the actual diner's collision grid.
 {
@@ -872,29 +882,36 @@ function combatFixture(id) {
   const {position: bank, id} = step.barriers[0], {tx, tz} = step.bridgeAsh;
   place(state, {x: bank.x - tx * 15, z: bank.z - tz * 15}, Math.atan2(tx, tz));
   stepWorldJob(duel, 0); // Install the bridge's real collision rows.
-  for (let shot = 1; shot <= 2; shot++) {
-    state.combat.cooldowns.crossbow = 0;
-    assert(duel.fireWeapon('crossbow'));
-    for (let i = 0; i < 10; i++) stepProjectiles(duel, 1 / 60);
-    assert(state.worldJobThingsHit.some(hit => hit.id === id && hit.damage === armorDamageFor('crossbow')));
-    stepWorldJob(duel, 0);
-    assert.equal(worldJob.job.stepState.barricadeDamage[id], shot * armorDamageFor('crossbow'));
-    assert.equal(worldJob.solidGrid.barricades.some(solid => solid.id === id), shot === 1);
-  }
-  assert(worldJob.night1.burntBridgeBanks.includes(id));
+  assert(duel.fireWeapon('crossbow'));
+  for (let i = 0; i < 10; i++) stepProjectiles(duel, 1 / 60);
+  assert.equal(state.combat.projectiles.length, 0, 'the bolt stops at the solid ash bank');
+  assert(state.combat.bursts.some(burst => burst.kind === 'spark' && Math.hypot(burst.x - bank.x, burst.z - bank.z) < 4));
+  assert(worldJob.solidGrid.barricades.some(solid => solid.id === id));
   assert(!worldJobHitTargets(duel).some(target => target.id === id));
 }
 
-for (const weapon of ['bomb', 'harpoon', 'rockets', 'flamethrower', 'mortar']) {
-  const {duel, state, step, place} = combatFixture('cross-bridge');
-  const {position: bank, id} = step.barriers[0], {tx, tz} = step.bridgeAsh;
-  const range = {bomb: 40, flamethrower: 8}[weapon] ?? 15;
-  place(state, {x: bank.x - tx * range, z: bank.z - tz * range}, Math.atan2(tx, tz));
+{
+  const {duel, state, worldJob, step, place} = combatFixture('east-road');
+  place(state, step.path.at(-1).position);
+  worldJob.job.stepState.index = step.path.length - 1;
+  state.speedMph = 194 / 1.609344;
+  worldJob.lastKmh = 194;
   stepWorldJob(duel, 0);
-  assert(duel.fireWeapon(weapon), weapon + ' fires at the bridge');
-  for (let i = 0; i < 120 && !state.worldJobThingsHit.some(hit => hit.id === id); i++) stepCombat(duel, 1 / 60);
-  assert(state.worldJobThingsHit.some(hit => hit.id === id && (hit.damage > 0 || hit.flame)),
-    weapon + ' reaches the actual bank');
+  assert.equal(worldJob.job.steps[worldJob.job.stepIndex].id, 'bridge');
+  assert.equal(worldJob.lastKmh, 0, 'the authored stop clears recorded road speed');
+  const pot = structuredClone(worldJob.night1.pot);
+  worldJob.talkAction = {type: 'advance'};
+  stepWorldJob(duel, 0);
+  stepWorldJob(duel, 0);
+  assert.deepEqual(worldJob.night1.pot, pot, 'the talk stop does not jolt the pot');
+  const cross = worldJob.job.steps[worldJob.job.stepIndex];
+  assert.equal(cross.id, 'cross-bridge');
+  const nearBank = cross.path[0].position;
+  const model = here => worldHudModel({worldJob, player: here});
+  assert.equal(model(nearBank).line, 'An ash bank blocks the right side. Pass it on the left.');
+  assert.doesNotMatch(model(cross.bridgeStart).line, /back on the bridge/);
+  const centre = NIGHT_1_SITES.bridge.position;
+  assert.match(model({...centre, y: centre.y - 8}).line, /back on the bridge/);
 }
 
 {
@@ -990,4 +1007,4 @@ for (const weapon of ['bomb', 'harpoon', 'rockets', 'flamethrower', 'mortar']) {
   assert.deepEqual(calls, ['weapon.crossbow.fire']);
   assert.equal(readFightSubtitle(state), null, 'the shot at Tin Town does not open a crew caption');
 }
-console.log('PASS Night 1 combat: native shots, bank damage, pursuit, road risks and isolated fire cue.');
+console.log('PASS Night 1 combat: native shots, bridge hazards, pursuit, road risks and isolated fire cue.');

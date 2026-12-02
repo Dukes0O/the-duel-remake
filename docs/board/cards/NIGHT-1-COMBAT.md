@@ -48,6 +48,7 @@ on the Scablands ground, barricade damage, riders chasing after the bridge, the 
 - The waiting cars have no native combat participant, and the native road-fight hook runs only on the break-out branch. The normal crossing and the road beyond therefore have no continuing native pursuit.
 - The crew voice router treats a weaponFired event as a crew-callout trigger. Rook's cue is crew.rook.callout, "Road is clear. Keep your wheels under you." The danger filter suppresses it by the bank and lets it through at Tin Town.
 - The dispatch baseline won the Easy break-out in 7 of 10 child-pace drives.
+- The harpoon and ordinary rocket pod originally launched level with the car. Mortar needed a native target. The flame path used a generic fence segment and marked every authored blocker burnable. The hand-drive ruling below supersedes damage to the two ash banks. They remain solid and stop direct shots.
 
 ## Claude answers
 

@@ -1,5 +1,5 @@
 import {NIGHT_1_ID, followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
-import {night1Recovery, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
+import {belowNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, startNight1Pursuit, endNight1RoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {night1Combat} from '../../world/jobs/night-1-combat.js';
@@ -1840,6 +1840,7 @@ function enterWorldNight1(duel, worldJob) {
   } else if (step?.kind === 'talk') {
     Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, yawVelocity: 0});
   }
+  if (step?.kind === 'talk') worldJob.lastKmh = 0;
   enterNight1(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
   if (step?.escape) startNight1BridgeFight(duel, worldJob, step);
   if (step?.id === 'bridge-lost') {
@@ -1921,7 +1922,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh) {
       direction: {x: Math.sin(heading), z: Math.cos(heading)}, night1Scavengers: true});
     chapter.scavengersSpawned = true;
     duel._storyCallout('Scavengers are coming for the pot. Keep moving.', 5);
-    night2Cue(duel, 'night.one.rider.approaching');
+    night2Cue(duel, 'arena.tell');
   }
   const scavengers = world.waveZones?.[scavengerId]?.raiders ?? [];
   if (scavengers.length) runDownRaiders(duel, world, car);
@@ -1941,7 +1942,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh) {
 
 function playNight1Danger(duel, event) {
   if (event.type !== 'night1Danger') return;
-  duel._storyCallout(event.text, 5);
+  duel._storyCallout(event.text, 5, true);
   night2Cue(duel, event.cue);
 }
 
@@ -1955,7 +1956,7 @@ export function recoverNight1Bridge(duel) {
   const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
   if (!world?.night1 || step?.kind !== 'night-1-drive' || state.onFoot || state.paused || state.status !== 'racing') return false;
   const crossing = world.job.steps.find(step => step.id === 'cross-bridge'), car = position(duel, state);
-  const byBridge = step.bridge || step.reserveTrip && Math.hypot(car.x - crossing.bridgeCentre.x, car.z - crossing.bridgeCentre.z) <= 180;
+  const byBridge = step.bridge || step.reserveTrip && belowNight1Bridge(crossing, car);
   const recoveryStep = byBridge && !step.bridge ? crossing : step;
   placeNight1Car(duel, night1Recovery(recoveryStep, world.job.stepState, byBridge && !step.bridge ? car : null));
   world.lastKmh = 0;
@@ -2592,7 +2593,7 @@ export function stepWorldJob(duel, dt) {
     for (const event of next.events) if (event.type === 'escortStolen') playTownStepEvent(duel, worldJob, currentStep, event, point);
   }
   if (next.events.some(event => event.type === 'burn') && (currentStep?.ember || currentStep?.gasLoad)) {
-    const burnt = worldJob.night1 ? worldJob.night1.burntBridgeBanks ?? [] : next.stepState.burntBarricades ?? [];
+    const burnt = next.stepState.burntBarricades ?? [];
     worldJob.solidGrid.setBarricades((currentStep.barriers ?? []).filter(barrier => !burnt.includes(barrier.id)));
   }
   // The moment a step began its closing lines: the scene times the furnace's sighting after Job 3's catch from it.
@@ -2621,7 +2622,14 @@ export function stepWorldJob(duel, dt) {
   }
   for (const event of next.events) {
     if (worldJob.night1) playNight1Danger(duel, event);
-    if (worldJob.night1 && event.type === 'burn') night2Cue(duel, 'world.fence.snap');
+    if (worldJob.night1 && event.type === 'bridgeAshWarning') {
+      if (!worldJob.night1.bridgeAshWarned) {
+        worldJob.night1.bridgeAshWarned = true;
+        duel._storyCallout(event.text, EMBER_CAPTION_SECONDS, true);
+        duel.emit({talkRadio: true});
+      }
+      continue;
+    }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
     if (event.type === 'night1Cooling') {
       if (!roadLine) duel._storyCallout(event.text, 4, true);
@@ -2854,9 +2862,8 @@ export function reportWorldJobThingHit(duel, hit) {
   state.worldJobThingsHit ??= [];
   const step = worldJob.job?.steps[worldJob.job.stepIndex];
   const loadContact = step?.bellows && (hit.actorId ?? hit.id) === step.targetId;
-  const bankContact = worldJob.night1 && hit.kind === 'barricade' && Number.isFinite(hit.damage);
   if (state.worldJobThingsHit.some(item => item.id === hit.id &&
-      (!(loadContact || bankContact) || item.hitId === hit.hitId && item.flame === hit.flame))) return false;
+      (!loadContact || item.hitId === hit.hitId && item.flame === hit.flame))) return false;
   state.worldJobThingsHit.push({...hit});
   return true;
 }
@@ -2889,14 +2896,10 @@ export function worldJobHitTargets(duel) {
     }
   }
   for (const barrier of step?.barriers ?? []) {
-    if (worldJob.job.stepState.burntBarricades?.includes(barrier.id)) continue;
+    if ((worldJob.night1 && barrier.burnable === false) || worldJob.job.stepState.burntBarricades?.includes(barrier.id)) continue;
     const at = barrier.position ?? barrier;
-    const ends = barrier.breakable ? [-1, 1].map(side => ({
-      x: at.x + Math.cos(barrier.heading) * barrier.halfWidth * side,
-      z: at.z - Math.sin(barrier.heading) * barrier.halfWidth * side,
-    })) : barricadeEnds(at, barrier.heading);
     targets.push({id: barrier.id, kind: 'barricade', position: at,
-      segment: ends, halfDepth: barrier.breakable ? barrier.halfDepth : .7, burnable: true});
+      segment: barricadeEnds(at, barrier.heading), halfDepth: .7, burnable: true});
   }
   return targets;
 }

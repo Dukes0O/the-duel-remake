@@ -100,13 +100,14 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const banks = [-1, 1].map((side, i) => {
     const p = bridgePoint(side * 35, side * 4);
     return {id: 'night-1-ash-bank-' + i, position: night2Point(p.x, p.z), heading: Math.atan2(tx, tz),
-      halfWidth: 4, halfDepth: 2, height: 1.5, breakable: true, health: 24};
+      halfWidth: 4, halfDepth: 2, height: 1.5, burnable: false, openSide: i === 0 ? 'left' : 'right'};
   });
   const pursuit = [-1, 1].map((side, index) => ({
     start: {...place('rider-post', bridgePoint(96 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
     home: bridgePoint(128, side * 22),
   }));
-  const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz},
+  const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
+    warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are dropping ash on the deck. Watch for the patch ahead and cross just after the ash falls.'},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
@@ -190,14 +191,14 @@ export function enterNight1(worldJob, carAt) {
       if (points) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
     }
     step.pot = structuredClone(chapter.pot);
-    if (step.bridge) {
-      job.stepState.burntBarricades = [...(chapter.burntBridgeBanks ?? [])];
-      job.stepState.barricadeDamage = {...chapter.bridgeBankDamage};
-    }
     if (step.pathRadius) step.path.forEach(p => {p.radius = step.pathRadius;});
     if (step.stopAtDestination) step.path.at(-1).radius = 12;
     if (step.id === 'return-yard') step.reserveTrip = true;
   }
+  if (step.id === 'surround' && chapter.pot.lumps === 1) step.scene = {...step.scene,
+    lines: [{speaker: 'clinker', words: 'There is only one lump in that pot. Keep it, and tell Tin Town who let you pass.'}],
+    choices: step.scene.choices.map(choice => choice.id === 'tip-half' ? {...choice,
+      words: 'Keep the lump and drive on.', detail: 'Clinker lets you keep the last lump.'} : choice)};
   if (step.scene?.choices) step.scene = {...step.scene, choices: step.scene.choices.map(choice => ({...choice,
     detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))};
   if (step.id === 'dot') step.scene = {...step.scene, choices: step.scene.choices.map(c =>
@@ -290,7 +291,7 @@ export function followNight1Road(worldJob, here) {
 export function routeNight1(worldJob, previous, next) {
   const chapter = worldJob.night1;
   const step = worldJob.job.steps[previous];
-  const warnedAboutAsh = () => next.events.push({type: 'night1Danger', cue: 'night.one.rider.approaching',
+  const warnedAboutAsh = () => next.events.push({type: 'night1Danger', cue: 'arena.tell',
     text: 'The Ash Men saw you. They will come looking.'});
   if (next.events.some(event => event.type === 'night1ScoutSaw') && !chapter.washScoutSaw) {
     const before = chapter.ledger.feud;
@@ -300,12 +301,6 @@ export function routeNight1(worldJob, previous, next) {
       warnedAboutAsh();
     }
   }
-  if (step.bridge) chapter.burntBridgeBanks = [...new Set([...(chapter.burntBridgeBanks ?? []),
-    ...(next.stepState.burntBarricades ?? []), ...next.events.filter(event => event.type === 'burn').map(event => event.id)])];
-  if (step.bridge) chapter.bridgeBankDamage = {
-    ...chapter.bridgeBankDamage, ...next.stepState.barricadeDamage,
-    ...Object.fromEntries(next.events.filter(event => event.type === 'night1BankHit').map(event => [event.id, event.damage])),
-  };
   // Copy the pot on every tick, including the final tick of a drive.
   const arrived = next.events.find(e => e.type === 'night1Drive');
   if (arrived) chapter.pot = arrived.pot;
@@ -327,7 +322,7 @@ export function routeNight1(worldJob, previous, next) {
   }
   if (step.id === 'tracks') record(chapter, 'wash', [mark('know-wash')]);
   if (step.id === 'moss') record(chapter, 'moss', [{type: 'met', person: 'moss', text: 'He looks after Big Bess, the town tanker.'}]);
-  if (step.id === 'surround' && chosen.id === 'tip-half') {
+  if (step.id === 'surround' && chosen.id === 'tip-half' && chapter.pot.lumps > 1) {
     chapter.pot = {...chapter.pot, lumps: Math.floor(chapter.pot.lumps / 2)};
     record(chapter, 'took-half', [mark('ash-took-fire')]);
   }

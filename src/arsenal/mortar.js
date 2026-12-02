@@ -6,8 +6,7 @@ import {targetFor, targetIdentity, actorForTarget} from './targeting.js';
 import {setCarMortarHop} from './car-effects.js';
 import {isConvoyRig} from '../arena/modes/convoy-raid.js';
 import {convoyBlastDistance} from '../arena/convoy.js';
-import {night1BoltTarget, night1Combat, night1Barricades, night1BarrierDistance} from '../world/jobs/night-1-combat.js';
-import {reportWorldJobThingHit} from '../arena/modes/world-job.js';
+import {night1BoltTarget, night1Combat} from '../world/jobs/night-1-combat.js';
 import {carFighterTargets, splashCarFighter} from '../crew-gear/contacts.js';
 
 export const MORTAR_RULES = Object.freeze({
@@ -71,12 +70,6 @@ export function stepMortars(duel, dt) {
     shell.age += dt;
     if (shell.age + EPS < shell.lifetime) continue;
     const owner = actorForTarget(duel, shell.ownerId);
-    if (owner === duel.state) for (const bank of night1Barricades(duel)) {
-      const share = 1 - night1BarrierDistance(shell, bank) / shell.radius;
-      if (share > 0) reportWorldJobThingHit(duel, {id: bank.id, kind: 'barricade', hitId: shell.id,
-        weapon: 'mortar', damage: MORTAR_RULES.damage * share *
-          (1 + Math.max(0, Math.min(3, shell.level)) * COMBAT_TUNING.armor.upgradePerLevel)});
-    }
     if (owner === duel.state && night1Combat(duel)) {
       for (const {fighter, raider} of carFighterTargets(duel, shell))
         splashCarFighter(duel, fighter, shell, shell.radius, raider);
