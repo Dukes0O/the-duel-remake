@@ -8,8 +8,8 @@ const texture = (file, size, transparent, maxBytes, grid = null) => ({
 });
 
 export const BATCH_A_ART = Object.freeze([
-  { file: 'public/assets/reference/wasteland-art-direction.png', wide: true,
-    transparent: false, maxBytes: 8_000_000, credits: 'public/assets/reference/CREDITS.md' },
+  { file: 'tools/blender/references/shared/wasteland-art-direction.png', wide: true,
+    transparent: false, maxBytes: 8_000_000, credits: 'tools/blender/references/shared/CREDITS.md' },
   texture('scrap-plating.png', 1024, false, 4_500_000),
   texture('scrapyard-dirt.png', 1024, false, 4_500_000),
   texture('fire-flipbook.png', 2048, true, 12_000_000, [8, 8]),

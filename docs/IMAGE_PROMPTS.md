@@ -4,7 +4,7 @@ The images were generated with the built-in image generator during this remake. 
 
 ## Car, building, and landscape reference sheet
 
-File: `public/assets/reference/redline-horizons-art-direction.png`.
+File: `tools/blender/references/shared/redline-horizons-art-direction.png`.
 
 The full reference-sheet prompt is recorded in [ASSET_PIPELINE.md](ASSET_PIPELINE.md). The sheet guides the wedge body, rear louvers, spoiler, tail lamps, weathered service-station palette, and warm canyon art direction.
 
@@ -23,7 +23,7 @@ Visual inspection: suitable warm rock texture with fine cracks and sediment deta
 
 Mode: built-in image generation, three fresh images without input references. Generated originals remain in the Codex generated-images folder. The following copies are in the repository. No external image API, Blender rendering, or image-processing edits were used.
 
-### Environment reference — `public/assets/reference/expanded-scenes.png`
+### Environment reference — `tools/blender/references/shared/expanded-scenes.png`
 
 Used as the modeling and lighting reference for the Pacific coast lighthouse and blue fuel canopy, harbor warehouse windows and lamps, alpine granite, helmeted driver, and roadside flocks. It is a reference image, not a prerendered game background.
 
@@ -67,7 +67,7 @@ Full prompt:
 
 ## Earned vehicle reference — 19 September 2026
 
-Mode: built-in image generation, fresh image. Original retained. Copy: `public/assets/reference/unlock-vehicles.png`. Used as modeling reference for four original runtime vehicles and exported GLBs; the bitmap is not presented as a finished 3D asset.
+Mode: built-in image generation, fresh image. Original retained. Copy: `tools/blender/references/shared/unlock-vehicles.png`. Used as modeling reference for four original runtime vehicles and exported GLBs; the bitmap is not presented as a finished 3D asset.
 
 Full prompt:
 

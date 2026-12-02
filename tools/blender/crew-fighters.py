@@ -97,7 +97,7 @@ def digest(path):
 
 
 def atlas_for(name, cfg):
-    source_path = root / f'public/assets/reference/wasteland-crew-{cfg["sheet"]}.png'
+    source_path = root / f'tools/blender/references/shared/wasteland-crew-{cfg["sheet"]}.png'
     source = bpy.data.images.load(str(source_path), check_existing=True)
     width, height = source.size
     pixels = np.empty(width * height * 4, dtype=np.float32)

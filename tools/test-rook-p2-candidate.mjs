@@ -176,9 +176,9 @@ test('optional face-paint input requires an exact ignored source hash and isolat
   const plan=JSON.parse(accepted.stdout);
   assert.equal(plan.glb[0],join(output,'paint-test','painted','rook-p2-candidate.glb'));
   for(const invalid of [base,[...base,'--face-paint-sha256','0'.repeat(64)],
-    [...base.slice(0,-1),'public/assets/reference/wasteland-crew-1.png',
+    [...base.slice(0,-1),'tools/blender/references/shared/wasteland-crew-1.png',
       '--face-paint-sha256',expected],
-    [...base.slice(0,-1),'art-build/crew/rook-p2/../../../public/assets/reference/wasteland-crew-1.png',
+    [...base.slice(0,-1),'art-build/crew/rook-p2/../../../tools/blender/references/shared/wasteland-crew-1.png',
       '--face-paint-sha256',expected]]){
     const result=run(invalid);
     assert.notEqual(result.status,0,'missing/wrong hash or unsafe input rejected before Blender and writes');
@@ -210,7 +210,7 @@ test('face-paint calibration validates source identity and ordered landmarks bef
   const wrongSourcePath=join(fixtures,'wrong-source.json');
   writeFileSync(wrongSourcePath,JSON.stringify(wrongSource));
   for(const path of [malformed,wrongOrder,wrongSourcePath,
-    'public/assets/reference/wasteland-crew-1.png','../outside.json']){
+    'tools/blender/references/shared/wasteland-crew-1.png','../outside.json']){
     assert.notEqual(run(path).status,0,`${path}: malformed, nonmonotonic, mismatched or unsafe calibration rejected`);
   }
 });
@@ -274,7 +274,7 @@ test('optional garment paint rejects missing or unsafe input and invalid panel c
     assert.notEqual(run(bad).status,0,'missing/wrong hash or unsafe calibration rejected');
   const unsafe=spawnSync('python',[script,'--root',root,'--stage','candidate',
     '--output-dir','art-build/crew/rook-p2/garment-test/painted',
-    '--garment-paint','public/assets/reference/wasteland-crew-1.png',
+    '--garment-paint','tools/blender/references/shared/wasteland-crew-1.png',
     '--garment-paint-sha256',sourceHash,'--paths-only'],
   {cwd:root,encoding:'utf8',timeout:10000});
   assert.notEqual(unsafe.status,0,'runtime/public input is rejected');
@@ -379,7 +379,7 @@ test('candidate rebuild exports bounded skinned near/far Rook, painted atlas and
   assert.equal(manifest.stage,'candidate');
   assert.equal(manifest.sourceSha256,fileHash('tools/blender/rook-p2-source.json'));
   assert.equal(manifest.landmarksSha256,fileHash('tools/blender/rook-p2-landmarks.json'));
-  assert.equal(manifest.referenceSha256,fileHash('public/assets/reference/wasteland-crew-1.png'));
+  assert.equal(manifest.referenceSha256,fileHash('tools/blender/references/shared/wasteland-crew-1.png'));
   assert.equal(manifest.animationDonor.path,'public/assets/models/wasteland/crew/rook.glb');
   assert.equal(manifest.animationDonor.sha256,frozen[manifest.animationDonor.path]);
   assert.deepEqual([...manifest.animationDonor.clipNames].sort(),[...clips].sort());

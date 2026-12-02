@@ -86,6 +86,8 @@ try {
     ['raw audio source in public', 'public/assets/audio/engine-source.wav', 'RAW SOURCE'],
     ['raw tire source in public', 'public/assets/audio/tire-squeal.wav', 'RAW SOURCE'],
     ['loose Wasteland photo', 'public/assets/models/wasteland/yard/source.PNG', 'SOURCE'],
+    ['shared reference in public', 'public/assets/reference/nested/credits.md', 'REFERENCE'],
+    ['shared reference in mixed-case public folder', 'public/assets/Reference/sheet.png', 'REFERENCE'],
     ['Blender source in public', 'public/assets/models/source.blend', 'BLENDER'],
     ['Blender script in public', 'public/assets/models/source.py', 'SOURCE'],
     ['raw review evidence in docs', 'docs/board/looks/race-capture.png', 'RAW CAPTURE'],
@@ -176,6 +178,21 @@ try {
     same(report.failures, [], 'size alone creates no placement failures');
     check(report.targets && typeof report.targets === 'object', 'size target results are reported');
     check(JSON.stringify(report.targets).includes(path), 'advisory result identifies the large runtime file');
+  });
+
+  test('art and ordinary files use separate advisory limits', () => {
+    const root = fixture('art-size-target');
+    put(root, 'tools/size-targets.json', JSON.stringify({artSourceFileBytes: 8, ordinaryTrackedFileBytes: 2}));
+    const small = 'tools/blender/references/shared/small.png';
+    const large = 'tools/blender/references/shared/large.png';
+    const ordinary = 'tools/recipe.txt';
+    put(root, small, Buffer.alloc(8));
+    put(root, large, Buffer.alloc(9));
+    put(root, ordinary, 'abc');
+    const {failures, targets} = inspectRepository(root, [small, large, ordinary]);
+    same(failures, [], 'size limits are advisory');
+    same(targets.advisory.oversizedArtSourceFiles, [{path: large, bytes: 9}], 'only art above its target is reported');
+    same(targets.advisory.oversizedOrdinaryFiles, [{path: ordinary, bytes: 3}], 'other files keep the ordinary target');
   });
 
   test('one round summary JPG has a valid review home', () => {

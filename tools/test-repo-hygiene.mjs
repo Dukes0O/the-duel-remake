@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_TARGETS = Object.freeze({
-  schema: 1, mergeAddedBytes: 5_000_000, ordinaryTrackedFileBytes: 2_000_000,
+  schema: 1, mergeAddedBytes: 5_000_000, ordinaryTrackedFileBytes: 2_000_000, artSourceFileBytes: 8_000_000,
   buildBytes: 250_000_000, wastelandAssetBytes: 60_000_000,
   runtimeFileBytes: 8_000_000, lookSheetBytes: 500_000, lookDirectoryBytes: 20_000_000,
 });
@@ -72,6 +72,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     if (name.startsWith('.claude/') && (['.htm', '.html', '.jpg', '.jpeg', '.png'].includes(extension) ||
         /(?:prompt|instructions)[^/]*\.(?:md|txt)$/i.test(name)))
       failures.push(`${name}: local Claude scratch must stay out of Git`);
+    if (name.toLowerCase().startsWith('public/assets/reference/'))
+      failures.push(`${name}: keep shared reference art in tools/blender/references/shared/`);
     let bytes;
     try { bytes = statSync(join(root, name)).size; } catch { continue; }
     fileSizes.push({ path: name, bytes });
@@ -120,7 +122,10 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     wastelandAssetBytes: folderBytes(root, 'public/assets/models/wasteland'),
     lookDirectoryBytes: folderBytes(root, 'docs/board/looks'),
     oversizedRuntimeFiles: fileSizes.filter(file => file.path.startsWith('public/') && file.bytes > settings.runtimeFileBytes),
-    oversizedOrdinaryFiles: fileSizes.filter(file => !file.path.startsWith('public/') && file.bytes > settings.ordinaryTrackedFileBytes),
+    oversizedOrdinaryFiles: fileSizes.filter(file => !file.path.startsWith('public/') &&
+      !file.path.startsWith('tools/blender/references/') && file.bytes > settings.ordinaryTrackedFileBytes),
+    oversizedArtSourceFiles: fileSizes.filter(file => file.path.startsWith('tools/blender/references/') &&
+      file.bytes > settings.artSourceFileBytes),
     oversizedLookSheets: fileSizes.filter(file => file.path.startsWith('docs/board/looks/') && file.path.endsWith('.jpg') && file.bytes > settings.lookSheetBytes),
   };
   return { failures, targets: { limits: settings, advisory } };

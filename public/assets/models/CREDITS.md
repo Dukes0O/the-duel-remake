@@ -56,7 +56,7 @@ gantry and mountain skydeck. They were authored with Blender 4.5.9 LTS using
 The same evaluated meshes are exported to `src/generated/course-landmarks.json`
 for the game; no third-party model or commercial game asset is included.
 
-The generated art board at `public/assets/reference/course-expansion.png` was
+The generated art board at `tools/blender/references/shared/course-expansion.png` was
 created with the built-in image tool. It is a visual target, not a screenshot
 of the game. The prompt brief, source/export contract and iteration notes are
 in `docs/COURSE_EXPANSION.md`. Existing landscape materials and their credits

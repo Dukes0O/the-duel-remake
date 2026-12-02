@@ -4,7 +4,7 @@
   "frame": "camera-local-x-right-y-up-negative-z-forward",
   "parentRecipe": {
     "path": "tools/blender/first-person-p1-source.json",
-    "sha256": "65efc6cbe282906a05a87a0ea8682cc4b1c4079ef34cb812bacb20f5ee1f2a95"
+    "sha256": "c37165dd6fa5e1c2735763058e921135312a41026a351f506e2c499ae3d24c10"
   },
   "selectedPaintSha256": "785c80bb03380c6454607e5fba687b633e47642cac0a1b58d7176afdf9a64b3b",
   "selectedClothSha256": "e4a286ebc7a4b07f0645c63f0eb0a66db93fd9bfcec0f213a0671f5e56bca3ac",

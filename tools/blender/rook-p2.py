@@ -910,7 +910,7 @@ def build_candidate(args, paths, paint=None, garment_paint=None):
     source = json.loads(source_path.read_text(encoding='utf-8'))
     landmarks = json.loads(landmark_path.read_text(encoding='utf-8'))
     reference = (root / landmarks['reference']['path']).resolve()
-    if not within(reference, root / 'public' / 'assets' / 'reference') or sha(reference) != landmarks['reference']['sha256']:
+    if not within(reference, root / 'tools' / 'blender' / 'references' / 'shared') or sha(reference) != landmarks['reference']['sha256']:
         raise ValueError('Approved reference changed')
     donor = root / 'public/assets/models/wasteland/crew/rook.glb'
     output = Path(paths['glb'][0]).parent
@@ -1238,7 +1238,7 @@ def build(args, paths):
     source = json.loads(source_path.read_text(encoding='utf-8'))
     landmarks = json.loads(landmark_path.read_text(encoding='utf-8'))
     reference = (root / landmarks['reference']['path']).resolve()
-    if not within(reference, root / 'public' / 'assets' / 'reference'):
+    if not within(reference, root / 'tools' / 'blender' / 'references' / 'shared'):
         raise ValueError('Landmark reference is outside the approved local reference folder')
     if sha(reference) != landmarks['reference']['sha256']:
         raise ValueError('Approved reference changed')

@@ -9,7 +9,7 @@ This pass improves Pacific Canyon's shoreline and lighthouse without changing dr
 - `pacific-coast.js` builds fractured shoreline rock groups and animated foam in spatial cells. Their placement uses no Course random numbers and changes no feature lists. Rocks stay outside both the road recovery corridor and shortcut buffers.
 - `coast-lighthouse.js` replaces Pacific's old simple tower with a tapered plaster shaft, fitted windows, a stone foot, balcony rail, glazed lantern and segmented roof. Detail is merged into six material draws. The existing solid footprint and approximate height stay unchanged.
 - Pacific water gains subdued layered swells and broken whitecaps. No new bitmap files or downloads are added. Other routes retain their previous coast construction.
-- Reference: the coastal panel in `public/assets/reference/expanded-scenes.png`. The pass takes its rocky headland, surf and weathered lighthouse cues; it does not add the concept's cottage or change road geometry to copy the composition.
+- Reference: the coastal panel in `tools/blender/references/shared/expanded-scenes.png`. The pass takes its rocky headland, surf and weathered lighthouse cues; it does not add the concept's cottage or change road geometry to copy the composition.
 
 The visual-only rocks cannot become reachable invisible obstacles. Geometry tests check every rock vertex against road/shortcut clearance and actual rendered terrain, all three curated route seeds, lighthouse bounds, resource counts, seeded state and disposal. The complete-scene signature changes only for Pacific Canyon; eight other event signatures must remain unchanged.
 

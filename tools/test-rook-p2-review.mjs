@@ -105,8 +105,8 @@ async function sheetFixture(mutate=()=>{}){
   await writeFile(candidate,readFileSync(baseline));await writeFile(picture,tinyPng);
   const candidateAsset={path:rel(candidate),sha256:sha(readFileSync(candidate))};
   const pictureAsset={path:rel(picture),sha256:sha(tinyPng)};
-  const reference={path:'public/assets/reference/wasteland-crew-1.png',
-    sha256:sha(readFileSync(join(root,'public/assets/reference/wasteland-crew-1.png'))),
+  const reference={path:'tools/blender/references/shared/wasteland-crew-1.png',
+    sha256:sha(readFileSync(join(root,'tools/blender/references/shared/wasteland-crew-1.png'))),
     crops:[{view:'front',crop:[0,40,207,710]},
       {view:'side',crop:[210,40,340,710]},
       {view:'back',crop:[343,40,534,710]}]};

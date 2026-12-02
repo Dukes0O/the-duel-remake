@@ -1145,7 +1145,7 @@ Crusher reference views generated with OpenAI image generation on 6 November 202
 
 Generated with OpenAI ImageGen on 6 November 2026. The four 712 � 532 JPEG crops are the recipe's measured source photos; the GLB embeds compact 256 � 192 copies.
 
-- `town-food-soup-front.jpg`, `town-food-soup-left.jpg`, and `town-food-soup-overhead.jpg` are crops from the same four-panel source image at `C:/Users/kyleb/.codex/generated_images/01a1b3f5-90cc-7872-8aec-da2a7366dbd4/exec-04cac48c-f574-4d7d-b93a-0007bca6fe14.png`.
+- `town-food-soup-front.jpg`, `town-food-soup-left.jpg`, and `town-food-soup-overhead.jpg` are crops from the same four-panel source image at `exec-04cac48c-f574-4d7d-b93a-0007bca6fe14.png`.
 - Prompt:
 
   ```text

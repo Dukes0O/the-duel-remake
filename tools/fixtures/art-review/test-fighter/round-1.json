@@ -2,7 +2,7 @@
   "assetHash": "bf65a1c3eb07b5c23cd196901783cfe2e397b9fe90b332e6e0027f7af102c6c8",
   "observationCommit": "a76d79d5e283bfefa0b16e10cb783aeb5cadd3fb",
   "reference": {
-    "path": "public/assets/reference/wasteland-crew-1.png",
+    "path": "tools/blender/references/shared/wasteland-crew-1.png",
     "subject": "left Rook triplet",
     "motionReference": false
   },
@@ -158,7 +158,7 @@
       "time": 0.25,
       "view": "front",
       "yaw": 0,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         0,
         40,
@@ -174,7 +174,7 @@
       "time": 0.25,
       "view": "side",
       "yaw": 1.5707963267948966,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         210,
         40,
@@ -190,7 +190,7 @@
       "time": 0.25,
       "view": "back",
       "yaw": 3.141592653589793,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         343,
         40,
@@ -206,7 +206,7 @@
       "time": 0.25,
       "view": "front",
       "yaw": 0,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         0,
         40,
@@ -222,7 +222,7 @@
       "time": 0.25,
       "view": "side",
       "yaw": 1.5707963267948966,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         210,
         40,
@@ -238,7 +238,7 @@
       "time": 0.25,
       "view": "back",
       "yaw": 3.141592653589793,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         343,
         40,
@@ -254,7 +254,7 @@
       "time": 1,
       "view": "front",
       "yaw": 0,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         0,
         40,
@@ -270,7 +270,7 @@
       "time": 1,
       "view": "side",
       "yaw": 1.5707963267948966,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         210,
         40,
@@ -286,7 +286,7 @@
       "time": 1,
       "view": "back",
       "yaw": 3.141592653589793,
-      "reference": "public/assets/reference/wasteland-crew-1.png",
+      "reference": "tools/blender/references/shared/wasteland-crew-1.png",
       "crop": [
         343,
         40,

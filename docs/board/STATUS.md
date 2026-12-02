@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-02T22:06:42.398Z
+Observed at: 2026-12-02T23:32:27.943Z
 
-Observation commit: 97c0dd498234a223f03257612a04184366813e96
+Observation commit: 7bb4fe33e288d05c0516504a62d9d528fe98bf38
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 97c0dd498234a223f03257612a04184366813e96
+Integration HEAD: 7bb4fe33e288d05c0516504a62d9d528fe98bf38
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -62,16 +62,17 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 571,394,229 B | -203,418,620 B | 250,000,000 B |
-| Wasteland models | 262,046,072 B | -203,427,980 B | 60,000,000 B |
+| Build `dist/` | 538,970,653 B | -32,423,576 B | 250,000,000 B |
+| Wasteland models | 262,046,072 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
-| Largest ordinary tracked file | 3,822,567 B | +1,964,214 B | 2,000,000 B |
+| Largest ordinary tracked file | 1,858,353 B | -1,964,214 B | 2,000,000 B |
+| Largest art source file | 3,822,567 B | unavailable | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 105,366,806 B | -45 B | 20,000,000 B |
-| Added bytes in last merge | 2,113,606 B | +137,124 B | 5,000,000 B |
-| All `public/` | 559,600,932 B | -203,427,974 B | unavailable |
-| Git objects | 1,223,852,032 B | +208,896 B | unavailable |
-| Lane folders | 3 | +0 | unavailable |
+| Review `looks/` | 105,366,806 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 2,812,127 B | +698,521 B | 5,000,000 B |
+| All `public/` | 527,177,356 B | -32,423,576 B | unavailable |
+| Git objects | 1,188,245,504 B | -35,606,528 B | unavailable |
+| Lane folders | 0 | -3 | unavailable |
 
 ## Backups
 
@@ -79,7 +80,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 97c0dd498234a223f03257612a04184366813e96
+- Local integration/wasteland: 84a6e584d8ebaed747c1791c984966a398ea8434
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -87,6 +88,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 97c0dd498234a223f03257612a04184366813e96.
+- Remote origin/integration/wasteland: matches local; cached commit 84a6e584d8ebaed747c1791c984966a398ea8434.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.

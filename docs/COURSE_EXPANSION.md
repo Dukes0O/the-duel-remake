@@ -48,7 +48,7 @@ and buildings stay solid. See `PHYSICS_EXPANSION.md` for the complete tests.
 ## Reference and Blender workflow
 
 Generation mode: built-in image generation. Retained reference:
-`public/assets/reference/course-expansion.png`. It is original concept art,
+`tools/blender/references/shared/course-expansion.png`. It is original concept art,
 not a borrowed game asset or a claim of the final rendered quality.
 
 Prompt brief used for the six-panel board:
