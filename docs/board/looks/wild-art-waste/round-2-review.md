@@ -2,7 +2,7 @@
 
 Sheet: `round-2.jpg` (476,821 bytes): the five animals changed since round 1, in the same
 layout (photograph beside close views, then 1:1 crops of what a 1080p frame shows from a car
-and from the town's camera). The scorpion passed in round 1 and is on `round-1.jpg`, unchanged.
+and from the town's camera). The scorpion passed in round 1 and is on `round-1.jpg` in Git at `7793ba922`, unchanged.
 The goat and dog were built once this round; the chicken and vulture twice and the monitor
 three times, each looked at and fixed before this sheet was counted.
 

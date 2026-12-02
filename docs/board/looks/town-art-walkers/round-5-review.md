@@ -11,3 +11,5 @@ The rebuilt 13-person GLB is 765,924 bytes. `tools/test-blender-output.mjs` pass
 - Whether the trader's photo-carved pack and required accessory overlap, and whether the pack is clear from front and overhead.
 - Trader mask islands and the remaining people’s four-view masks for gaps between legs, under arms and coat hems; the sources use pale even grounds and separated feet, but round 5 did not add individual measured polygon cuts to every older source photo.
 - The children's and trader's head outlines from all sides for disconnected shards.
+
+Claude accepted round 5. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-WALKERS.md`.

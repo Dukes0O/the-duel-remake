@@ -12,3 +12,5 @@ Browser scenario: three pictures, zero warnings/errors. No save or rule changes.
 
 Reproduce: `node tools/browser-harness.mjs scenario deep-achievements`.
 Picture: `round-2.jpg`, actual 1280 by 900 garage screenshot.
+
+Claude recorded a pass for the round 2 shelf on 25 October. The entry is in `7793ba922:docs/board/run-log.md`.

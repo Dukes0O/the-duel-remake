@@ -20,3 +20,4 @@ I checked the exported model against the photos at the same orthographic cameras
 - Replaced the old simple steel notice plate and paper shape with the photo-faced board panel, grounded timber posts, pitched tin roof and photographed standing crate.
 - No passed building or earlier round sheet was removed.
 
+Claude accepted round 19. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-SERVICES.md`.

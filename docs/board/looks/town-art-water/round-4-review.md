@@ -39,3 +39,5 @@ texture `CREDITS.md`.
 
 The builder submits round 4 for Claude's art review. This is not the Director's
 art acceptance or a beta verdict.
+
+Claude accepted round 4. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-WATER.md`.
