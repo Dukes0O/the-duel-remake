@@ -1124,3 +1124,53 @@ tasks:
   # with owner claude-cloud, each on its own cloud/<card> branch.
 
   # Claude's drive of the merged batch, 27 November 2026 (docs/board/looks/drive-2026-11-27.md).
+
+  # From the audit of 2 December 2026, agreed by Claude and Codex: a smaller ships collision file, then three cards on
+  # src/app.js, one at a time (each needs the one before it and holds busy-game-files). The Story follows once Night 1
+  # has settled; it has no card yet.
+  - id: SHIPS-OUTLINES-PACK
+    title: "Deck Town's collision file at about half its size: the same 26,574 boxes, stored as millimetres from each cell's corner"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "deck-town"
+    details: "docs/board/cards/SHIPS-OUTLINES-PACK.md"
+
+  - id: APP-SPLIT-BOWL
+    title: "Show Night's 23 methods leave app.js for their own file; nothing a player sees, hears or saves changes"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["busy-game-files"]
+    flag: "titan-bowl"
+    details: "docs/board/cards/APP-SPLIT-BOWL.md"
+
+  - id: APP-SPLIT-LESSONS
+    title: "The driving lessons' 16 methods leave app.js for their own file, built the way APP-SPLIT-BOWL did"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["APP-SPLIT-BOWL"]
+    locks: ["busy-game-files"]
+    flag: "driving-lessons"
+    details: "docs/board/cards/APP-SPLIT-LESSONS.md"
+
+  - id: APP-PROFILE-STORE
+    title: "The save path in one file that can be tested alone: the durable read, the write and the retry's owner record; settlement stays in app.js"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["APP-SPLIT-LESSONS"]
+    locks: ["busy-game-files"]
+    details: "docs/board/cards/APP-PROFILE-STORE.md"
