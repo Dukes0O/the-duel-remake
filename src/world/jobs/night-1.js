@@ -101,28 +101,28 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('east-home', [...after, home.position], 'walk-hearth', {stopAtDestination: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
       drive('escape-bridge', bridgePath.slice(2), 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
-        waitingActors: [], what: 'Drive the four riders off, then cross the far end of the bridge.'}),
+        waitingActors: [], what: 'Drive off the four riders, then get across the bridge.'}),
       talk('bridge-lost', 'walk-bridge-home', {lines: [
-        {speaker: 'clinker', words: "Your car is finished, and the fire is mine now. I am leaving you one lump, so you can carry it home and tell them who took the rest."},
-        {speaker: 'clinker', words: "You will have to walk from here. They can tow your car home at dawn."},
+        {speaker: 'clinker', words: "Your car is wrecked, and the fire is mine now. I am leaving you one lump, so you can carry it home and tell them who took the rest."},
+        {speaker: 'clinker', words: "You will have to walk from here. Your people can tow your car home at dawn."},
       ]}),
-      reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Walk the pot to Tin Town. Your car will be towed in at dawn.'),
+      reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Carry the pot to Tin Town on foot. Your car will be towed in at dawn.'),
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)).map((p, i, points) =>
         i === points.length - 1 ? {...p, radius: 7} : p), 'tracks'),
       talk('tracks'), drive('wash-home', wash.slice(Math.floor(wash.length / 2)), 'walk-hearth', {stopAtDestination: true}),
       drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
-      reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', 'Get out and walk to the marked oven outside the diner, on the road side.'),
+      reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
       drive('bone-home', boneHome, 'walk-hearth', {stopAtDestination: true}),
-      drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The pot is out. Drive back to Cinder at the yard.', reserveTrip: true}),
+      drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
       talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true}),
-      reach('walk-hearth', town.hearthFront, 'hearth', 'Carry the pot from the gate to the hearth on foot.'),
+      reach('walk-hearth', town.hearthFront, 'hearth', 'Get out of the car and carry the pot to the hearth.'),
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', then: 'count', what: 'Tip the red lumps gently into the hearth.'}, talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
       {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth: town.hearth, places: [lamp], then: 'walkers',
-        lentWeapon: 'cinders-hand-flamer', what: 'Carry a brand to the gate lamp and stand in its circle.'},
+        lentWeapon: 'cinders-hand-flamer', what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
       talk('walkers'), talk('close', 'done'),
     ]};
 }
@@ -237,13 +237,13 @@ export function routeNight1(worldJob, previous, next) {
   const chosen = next.events.find(e => e.type === 'talkChoice');
   if (step.id === 'gate') {
     chapter.route = chosen.id;
-    record(chapter, 'cinder', [{type: 'met', person: 'cinder', text: "She gave you the last of the Everburn's fire."}]);
+    record(chapter, 'cinder', [{type: 'met', person: 'cinder', text: "She gave you the last of the Everburn's fire to carry."}]);
     chapter.roadStart = structuredClone({ledger: chapter.ledger, journal: chapter.journal});
   }
   if (step.id === 'bridge') record(chapter, 'seen', [{type: 'feud', by: 1}, mark('ash-saw-pot'),
-    {type: 'met', person: 'clinker', text: 'You met at the Girder Bridge.'}]);
+    {type: 'met', person: 'clinker', text: 'He saw you on the Girder Bridge.'}]);
   if (step.id === 'tracks') record(chapter, 'wash', [mark('know-wash')]);
-  if (step.id === 'moss') record(chapter, 'moss', [{type: 'met', person: 'moss', text: 'Bess will be ready to go when you are.'}]);
+  if (step.id === 'moss') record(chapter, 'moss', [{type: 'met', person: 'moss', text: 'He looks after Big Bess, the town tanker.'}]);
   if (step.id === 'surround' && chosen.id === 'tip-half') {
     chapter.pot = {...chapter.pot, lumps: Math.floor(chapter.pot.lumps / 2)};
     record(chapter, 'took-half', [mark('ash-took-fire')]);
@@ -257,7 +257,7 @@ export function routeNight1(worldJob, previous, next) {
     chapter.pot = {...freshNight1Pot(), lumps: 1};
     record(chapter, 'reserve', [mark('night-1-reserve')]);
   }
-  if (step.id === 'dot') record(chapter, 'met-dot', [{type: 'met', person: 'dot', text: "You met at Dot's Diner."}]);
+  if (step.id === 'dot') record(chapter, 'met-dot', [{type: 'met', person: 'dot', text: "You met her at her diner on the Boneyard road."}]);
   if (step.id === 'dot' && chosen.id === 'give-dot') chapter.dotGift = true;
   if (step.id === 'dot-oven') {
     chapter.pot = {...chapter.pot, lumps: chapter.pot.lumps - 1, ember: 100}; chapter.pie = true;
@@ -268,7 +268,7 @@ export function routeNight1(worldJob, previous, next) {
     {type: 'promise', id: 'dot-ember', person: 'dot', due: 4, text: 'You promised Dot an ember by the fourth night.'}]);
   if (step.id === 'dot' && chosen.id === 'pass-dot') record(chapter, 'dot-passed', [mark('passed-dot-oven')]);
   if (step.id === 'walk-hearth') {
-    record(chapter, 'auntie', [{type: 'met', person: 'auntie-solder', text: 'She was keeping soup over a cold hearth.'}]);
+    record(chapter, 'auntie', [{type: 'met', person: 'auntie-solder', text: 'She was stirring cold soup over a cold hearth.'}]);
 
     if (chapter.pie) record(chapter, 'pie', [{type: 'word', person: 'auntie-solder', set: 'Friendly'}]);
   }

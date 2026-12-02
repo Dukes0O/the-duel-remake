@@ -139,7 +139,7 @@ const profile = {...roundTrip, wasteland: {...roundTrip.wasteland, discoveredGat
 const render = (panel, qa) => yardHomeScreen({panel, profile, featureFlags: switches(qa), playerName: 'Tester', escapeHTML: s => String(s).replace(/</g, '&lt;')});
 assert.ok(render('cards', true).includes('data-action="yard-ledger"'));
 assert.ok(!render('cards', false).includes('data-action="yard-ledger"'));
-assert.match(render('ledger', true), /Enough for 3 nights/);
+assert.match(render('ledger', true), /That is enough for 3 nights\./);
 assert.match(render('ledger', true), /Dace! You’re on the fence tonight/);
 assert.doesNotMatch(render('ledger', true), /Friendly|Watching|walkers-watch|night-2\/watch/);
 assert.doesNotMatch(render('ledger', false), /id="ledger-title"/);

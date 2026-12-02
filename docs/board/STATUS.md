@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-01T20:04:44.204Z
+Observed at: 2026-12-02T18:33:49.782Z
 
-Observation commit: 0a983629d2c4e91a86be6f11c212f5e890aaed1c
+Observation commit: b70e14eff84e0272b73f64db8922bf1a1b44e40c
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 0a983629d2c4e91a86be6f11c212f5e890aaed1c
+Integration HEAD: b70e14eff84e0272b73f64db8922bf1a1b44e40c
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -31,38 +31,17 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 
 | Branch | Age (days) | Dirty | Merged | Removable | Folder |
 | --- | --- | --- | --- | --- | --- |
-| codex/batch-3 | 25 | unknown | true | false | unknown |
-| codex/board-lines | 25 | unknown | true | false | unknown |
-| codex/bowl-art-rex | 25 | unknown | false | false | unknown |
-| codex/bowl-batch3-fix | 9 | unknown | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix |
-| codex/bowl-course | 25 | unknown | true | false | unknown |
-| codex/bowl-freestyle-nights | 9 | unknown | true | false | unknown |
-| codex/bowl-hud | 10 | unknown | true | false | unknown |
-| codex/bowl-rivals-2 | 10 | unknown | true | false | unknown |
-| codex/car-art-bully | 25 | unknown | false | false | unknown |
-| codex/crew-story-join | 25 | unknown | true | false | unknown |
-| codex/mule-rails | 25 | unknown | true | false | unknown |
-| codex/night-1-play-fix | 0 | unknown | false | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix |
-| codex/perf-high-night | 47 | unknown | false | false | unknown |
-| codex/qa-arena-shove-baseline | 26 | unknown | true | false | unknown |
-| codex/qa-drive-lesson-run-board | 26 | unknown | true | false | unknown |
-| codex/qa-ski-finish-timeout | 26 | unknown | true | false | unknown |
-| codex/rail-lines | 25 | unknown | true | false | unknown |
-| codex/rail-region | 24 | unknown | true | false | unknown |
-| codex/rail-steps | 25 | unknown | true | false | unknown |
-| codex/skin-waste | 26 | unknown | true | false | unknown |
-| codex/story-people-body-fix | 0 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/story-people-body-fix |
-| codex/town-art-works | 22 | unknown | true | false | unknown |
-| codex/tunnel-trial | 25 | unknown | false | false | unknown |
-| codex/wild-art-city | 25 | unknown | false | false | unknown |
-| codex/wild-art-desert | 25 | unknown | false | false | unknown |
-| codex/wild-art-waste | 25 | unknown | false | false | unknown |
-| codex/ww-art-crew | 25 | unknown | true | false | unknown |
-| codex/ww-art-dam | 25 | unknown | true | false | unknown |
-| codex/ww-art-mule | 26 | unknown | false | false | unknown |
-| codex/ww-art-rail | 24 | unknown | true | false | unknown |
-| codex/ww-art-whites | 24 | unknown | true | false | unknown |
-| codex/ww-boss | 25 | unknown | true | false | unknown |
+| codex/bowl-art-rex | 26 | unknown | false | false | unknown |
+| codex/bowl-batch3-fix | 10 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix |
+| codex/car-art-bully | 26 | unknown | false | false | unknown |
+| codex/night-1-play-fix | 0 | false | false | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix |
+| codex/perf-high-night | 48 | unknown | false | false | unknown |
+| codex/story-people-body-fix | 0 | false | false | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/story-people-body-fix |
+| codex/tunnel-trial | 26 | unknown | false | false | unknown |
+| codex/wild-art-city | 26 | unknown | false | false | unknown |
+| codex/wild-art-desert | 26 | unknown | false | false | unknown |
+| codex/wild-art-waste | 26 | unknown | false | false | unknown |
+| codex/ww-art-mule | 27 | unknown | false | false | unknown |
 
 ## Unmerged branches for idle review
 
@@ -70,15 +49,16 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 
 | Branch | Card | Last commit | Age (days) | Activity | Holds |
 | --- | --- | --- | ---: | --- | --- |
-| codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 25 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
-| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 25 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/night-1-play-fix | NIGHT-1 | 2026-12-01T12:46:04-07:00 | 0 | last commit 2026-12-01T12:46:04-07:00 | docs/board/questions/NIGHT-1-PLAY-FIX.md, src/arena/modes/world-job.js, src/onfoot-hints.js, src/sim-scablands.js, src/story/mission-board-look.js |
-| codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 47 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
-| codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 25 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
-| codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 25 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
-| codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 25 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
-| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 25 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
-| codex/ww-art-mule | unknown | 2026-11-05T00:56:46-07:00 | 26 | last commit 2026-11-05T00:56:46-07:00 | docs/board/cards/WW-ART-MULE.md, docs/board/looks/ww-art-mule/round-1-review.md, docs/board/looks/ww-art-mule/round-1.jpg, docs/changes/WW-ART-MULE.md, public/assets/models/wasteland/scablands/mule.glb |
+| codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 26 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
+| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 26 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
+| codex/night-1-play-fix | NIGHT-1 | 2026-12-01T13:07:39-07:00 | 0 | last commit 2026-12-01T13:07:39-07:00 | docs/board/STATUS.md, docs/board/board.yaml, docs/board/cards/NIGHT-1-PLAY-FIX.md, docs/board/questions/NIGHT-1-PLAY-FIX.md, docs/board/run-log.md |
+| codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 48 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
+| codex/story-people-body-fix | unknown | 2026-12-01T13:05:04-07:00 | 0 | last commit 2026-12-01T13:05:04-07:00 | docs/ART_LINE.md, docs/board/STATUS.md, docs/board/board.yaml, docs/board/cards/STORY-PEOPLE-BODY-FIX.md, docs/board/looks/story-people/body-fix-round-1-review.md |
+| codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 26 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
+| codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 26 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
+| codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 26 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
+| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 26 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
+| codex/ww-art-mule | unknown | 2026-11-05T00:56:46-07:00 | 27 | last commit 2026-11-05T00:56:46-07:00 | docs/board/cards/WW-ART-MULE.md, docs/board/looks/ww-art-mule/round-1-review.md, docs/board/looks/ww-art-mule/round-1.jpg, docs/changes/WW-ART-MULE.md, public/assets/models/wasteland/scablands/mule.glb |
 
 ## Size targets
 
@@ -86,16 +66,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | unavailable | unavailable | 250,000,000 B |
-| Wasteland models | 465,464,552 B | +0 B | 60,000,000 B |
+| Build `dist/` | 773,705,337 B | +0 B | 250,000,000 B |
+| Wasteland models | 463,949,056 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 129,342,880 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 295,260 B | +0 B | 5,000,000 B |
-| All `public/` | 763,019,406 B | +0 B | unavailable |
-| Git objects | 1,198,930,944 B | +151,552 B | unavailable |
-| Lane folders | 0 | +0 | unavailable |
+| Review `looks/` | 128,872,626 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 1,006,437 B | +0 B | 5,000,000 B |
+| All `public/` | 761,503,910 B | +0 B | unavailable |
+| Git objects | 1,201,295,360 B | +37,515,264 B | unavailable |
+| Lane folders | 3 | +3 | unavailable |
 
 ## Backups
 
@@ -103,7 +83,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: b73a01f32c283c5b6e745684da4c12c156756e56
+- Local integration/wasteland: b70e14eff84e0272b73f64db8922bf1a1b44e40c
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -111,8 +91,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit b73a01f32c283c5b6e745684da4c12c156756e56.
+- Remote origin/integration/wasteland: matches local; cached commit b70e14eff84e0272b73f64db8922bf1a1b44e40c.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.
-Issue: codex/bowl-batch3-fix: Git inspection failed (status): fatal: detected dubious ownership in repository at 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix' 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix/.git' is owned by: 	Kyle_Laptop/kyleb (S-1-5-21-3145047164-4149896009-1733930501-1001) but the current user is: 	Kyle_Laptop/CodexSandboxOffline (S-1-5-21-3145047164-4149896009-1733930501-1003) To add an exception for this directory, call:  	git config --global --add safe.directory C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix
-Issue: codex/night-1-play-fix: Git inspection failed (status): fatal: detected dubious ownership in repository at 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix' 'C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix/.git' is owned by: 	Kyle_Laptop/kyleb (S-1-5-21-3145047164-4149896009-1733930501-1001) but the current user is: 	Kyle_Laptop/CodexSandboxOffline (S-1-5-21-3145047164-4149896009-1733930501-1003) To add an exception for this directory, call:  	git config --global --add safe.directory C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix

@@ -649,10 +649,10 @@ pot.finish(3);
 
 const asked = chapter(11);
 asked.openGate();
-asked.say("Who's the boy staring at our hearth?");
-asked.say('Dace, can I have a word with you?');
+asked.say('Who is the boy staring at our hearth?');
+asked.say('Dace, can I talk to you?');
 asked.say('Where are you going?');
-asked.say('Why not just take a light from our hearth?');
+asked.say('Why do you need an ember? Why not just take a flame from our hearth?');
 asked.say(NIGHT_2_CHOICES[0].words);
 assert.equal(asked.view.ledger.stocks.embers, 3);
 assert(asked.view.ledger.marks.includes('know-south-ford'));
@@ -1134,7 +1134,7 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
   assert.equal(kept.marks.includes('wash-camp-taken'), campTaken);
   const expectedMemory = campTaken
     ? "Remembered: the Ash Men took the Walkers' camp at the Wash."
-    : towed ? 'Remembered: your car will be towed in at dawn. Bess leaves late.'
+    : towed ? 'Remembered: your car will be towed in at dawn, so Bess leaves late.'
       : won ? 'Remembered: the Walkers still do not know what to make of you.'
         : 'Remembered: the Walkers will not forget that you turned them away.';
   assert.equal(washApp.duel.state.arena.result.night2Remembered, `${view.fightReport} ${expectedMemory}`);
@@ -1196,7 +1196,7 @@ for (const embers of [1, 2, 3, 4]) {
   }
 }
 assert(!/shawl/.test(NIGHT_2_SCENES['at-hearth'].lines[0].words));
-assert.equal(MISSION_NOTES.find(note => note.id === 'night-2').duration, 'About five minutes.');
+assert.equal(MISSION_NOTES.find(note => note.id === 'night-2').duration, 'About 5 minutes.');
 inspectWashHud(opening.duel, ({refresh, ui}) => {
   refresh(); assert.equal(ui['stage-label'].textContent, 'STRANGERS AT THE GATE');
 });

@@ -29,6 +29,9 @@ road". Behind `story-choices` (rule 23), in the open Scablands world job.
    road's two scavengers on foot who come for the pot when the car slows among the wrecks. The note's and Cinder's
    danger says what each road holds; the feud's rise shows in one plain line at once. Easy about six in ten for each.
    Kyle: "there should always be risk, and right now there's no risk."
+   The words that say a road is safe change with it, in `src/story/scenes/night-1.js`: Cinder's answer to "What is the
+   Wash like?" ("Nobody watches it, so nobody will see you"), the Wash choice's two lines ("nobody will see me there"),
+   and her Boneyard answer and choice line, which should name the scavengers. Keep each a plain, full sentence.
 
 Keep NIGHT-1-BRIDGE-CHOICE's balance (Easy wins the break-out about 6 or 7 in 10): if working weapons make it easier,
 retune the riders and report the numbers. The renderer never writes race state. Never weaken a test.

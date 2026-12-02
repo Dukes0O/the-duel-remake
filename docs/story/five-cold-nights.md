@@ -186,6 +186,8 @@ scarce. Who helps, and what it costs, comes from this ledger.
 
 ## 4. One chapter in full: Night 2, Strangers at the gate
 
+*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices. The words as played are in `src/story/scenes/night-2.js`.*
+
 **People in it.** Auntie Solder and Cinder, as they are. New: **Rell**, who leads the Walkers, eleven people on foot
 with four handcarts, salt rakers from beyond the ships. She is proud, practical and dry. **Dace**, her sister's boy,
 fourteen, quick and hungry. **Wim**, six, who says what she sees.
@@ -434,7 +436,7 @@ how a player finds the dark camp. On a still, freezing night a shout carries tha
 > **Clinker:** Cold out here, isn't it? The fire-keepers shut you out. Old Smoke keeps a fire for everyone, as long as
 > everyone comes to him. Come and be warm, and bring what you know about the footpaths.
 >
-> *Their camp is dark and cold, and one of the riders keeps circling it with its headlights on, so that nobody can slip
+> *Their camp is dark and cold, and one rider keeps driving round it with the headlights on, so that nobody can slip
 > away.*
 
 | | You do | What happens |
@@ -871,6 +873,8 @@ ships' watch calling the riders early, and with a full tank.
 - Whether you paid Clinker is the first thing Old Smoke says to you.
 
 ## 13. Night 1 in full: Carry it in
+
+*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices. The words as played are in `src/story/scenes/night-1.js`.*
 
 This is the night that begins the ledger. Written on the recommendations of section 11 and under the rules of section
 2: bubbles, thoughts, and nothing shown that a person standing there would not know.

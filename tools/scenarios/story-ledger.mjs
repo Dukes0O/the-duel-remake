@@ -37,7 +37,7 @@ export async function run(context) {
   await context.waitFor('document.querySelector(".story-ledger")', 'What people remember', 30000);
   await context.evaluate(`(() => {
     const words = document.querySelector('.story-ledger').innerText;
-    for (const text of ['Enough for 3 nights', 'two nights’ watch', 'Rell', 'on the fence tonight'])
+    for (const text of ['That is enough for 3 nights', 'two nights’ watch', 'Rell', 'on the fence tonight'])
       if (!words.includes(text)) throw Error('Missing: ' + text);
     if (/Friendly|Watching|Word on the road|night-2\\/watch/.test(words)) throw Error('A hidden fact reached the wall.');
   })()`);

@@ -8,7 +8,7 @@ const note = (id, who, where, text) => Object.freeze({id, who, where, spoken: fa
 
 export const EMBER_NOTE_ID = 'story.ember.hollis.note';
 export const EMBER_NOTE = note(EMBER_NOTE_ID, 'Hollis (a note, never spoken)', 'The Story Wall, opening note',
-  'Driver, the forge at Tin Town has gone cold, and no forge means no boiler parts. A woman named Cinder is at the back gate with a pot of fire and a bad attitude. I like her. Go and see. Hollis');
+  "Driver, Tin Town's forge has gone cold, and without a forge nobody can make boiler parts. A woman named Cinder is waiting at the back gate of our yard with a pot of fire. She has a bad attitude, and I like her. Go and talk to her. Hollis");
 
 export const EMBER_CAPTIONS = Object.freeze({
   'story.ember.cinder.pickup.1': line('Cinder', 'Job 1 pickup', 'Tin Town needs fire for its forge, so it can mend its pump.'),

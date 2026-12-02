@@ -93,7 +93,7 @@ assert.deepEqual([chase.startLineId, ...[].concat(chase.afterStartLineId)], ['st
   'the chase starts with Old Smoke\'s first line, then Cinder\'s instruction, then Old Smoke\'s second line');
 assert.equal(chase.what, 'Stop the furnace before it reaches Tin Town. Hit a door while it glows.', 'the job\'s line on screen names Tin Town');
 assert.equal(EMBER_NOTE.id, EMBER_NOTE_ID);
-assert.equal(EMBER_NOTE.text, 'Driver, the forge at Tin Town has gone cold, and no forge means no boiler parts. A woman named Cinder is at the back gate with a pot of fire and a bad attitude. I like her. Go and see. Hollis');
+assert.equal(EMBER_NOTE.text, "Driver, Tin Town's forge has gone cold, and without a forge nobody can make boiler parts. A woman named Cinder is waiting at the back gate of our yard with a pot of fire. She has a bad attitude, and I like her. Go and talk to her. Hollis");
 assert.equal(EMBER_NOTE.spoken, false, 'Hollis\'s note is never spoken');
 assert.deepEqual(storyLineKeys().includes('ember'), true, 'the Everburn registers its story');
 assert.equal(storyLetter('ember'), EMBER_NOTE, 'the note is available as the story letter');

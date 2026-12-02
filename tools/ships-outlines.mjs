@@ -1,6 +1,7 @@
 // Model-derived collision for SHIPS-SCENE. Run with --write after changing its fit or GLB.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createShipsArt, SHIPS_ASSET} from '../src/world/ships-scene.js';
@@ -28,11 +29,10 @@ function clip(points, axis, value, above) {
   return output;
 }
 
-// Clip the actual skin into one-metre cells. A long hull or a hollow tower is
+// Clip the actual skin into cells. A long hull or a hollow tower is
 // never replaced with one large invisible box. Thin faces keep their thickness.
-export function shipsOutline(art) {
+function* outlineRoots(art) {
   art.group.updateMatrixWorld(true);
-  const rows = [];
   for (const root of art.group.children) {
     if (root.userData.noSolid || root.userData.plate) continue;
     const cells = new Map(), origin = root.position, cell = root.name === 'lighthouse' ? .5 : 1;
@@ -68,19 +68,75 @@ export function shipsOutline(art) {
             }
       }
     });
+    const rows = [];
     for (const [key, b] of [...cells].sort(([a], [b]) => a.localeCompare(b))) {
       if (b[4] - b[1] < .015) continue; // Horizontal deck skins are floors, not walls.
       rows.push([root.name, key, ...b.map((v, i) => (i < 3 ? Math.floor(v * 1000) : Math.ceil(v * 1000)) / 1000 || 0)]);
     }
+    yield {name: root.name, cell, rows};
   }
-  return rows;
+}
+
+export function shipsOutline(art) {
+  return Array.from(outlineRoots(art)).flatMap(root => root.rows);
+}
+
+function packBox([, key, ...bounds], cellMm) {
+  const [part, x, y, z] = key.split(/[/,]/).map(Number);
+  const corner = [x * cellMm, y * cellMm, z * cellMm];
+  // Keep the millimetres from outward rounding, including offsets past a cell edge.
+  const offsets = bounds.map((metres, i) => Math.round(metres * 1000) - corner[i % 3]);
+  return [part, x, y, z, ...offsets];
+}
+
+// This function is emitted into the generated module.
+function decodeOutlines(roots) {
+  const rows = [];
+  for (const [name, cell, boxes] of roots) {
+    const cellMm = cell * 1000;
+    for (let i = 0; i < boxes.length; i += 10) {
+      const part = boxes[i];
+      const x = boxes[i + 1], y = boxes[i + 2], z = boxes[i + 3];
+      const xMm = x * cellMm, yMm = y * cellMm, zMm = z * cellMm;
+      rows.push([name, `${part}/${x},${y},${z}`,
+        (xMm + boxes[i + 4]) / 1000, (yMm + boxes[i + 5]) / 1000, (zMm + boxes[i + 6]) / 1000,
+        (xMm + boxes[i + 7]) / 1000, (yMm + boxes[i + 8]) / 1000, (zMm + boxes[i + 9]) / 1000]);
+    }
+  }
+  return Object.freeze(rows);
+}
+
+function outlinesSource(roots) {
+  const lines = [
+    '// Collision skin from ships.glb and ships-scene.js. Rebuild: node tools/ships-outlines.mjs --write',
+    '// Each root stores its name, cell size in metres, and a flat list of boxes.',
+    '// Box: part, cell x/y/z, then west/bottom/north/east/top/south in mm from the cell corner.',
+    decodeOutlines.toString(),
+    '',
+    'export const SHIPS_OUTLINES = decodeOutlines([',
+  ];
+  const boxesPerLine = 5;
+  for (const {name, cell, rows} of roots) {
+    const cellMm = cell * 1000;
+    lines.push(`  [${JSON.stringify(name)}, ${cell}, [`);
+    for (let i = 0; i < rows.length; i += boxesPerLine) {
+      const boxes = rows.slice(i, i + boxesPerLine).map(row => packBox(row, cellMm).join(','));
+      lines.push(`    ${boxes.join(', ')},`);
+    }
+    lines.push('  ]],');
+  }
+  lines.push(']);', '');
+  return lines.join('\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--write')) {
-  const rows = shipsOutline(await loadShipsArt());
-  writeFileSync(new URL('../src/world/ships-outlines.js', import.meta.url),
-    '// Collision skin from ships.glb and ships-scene.js. Rebuild: node tools/ships-outlines.mjs --write\n' +
-    '// [root, cell, west, bottom, north, east, top, south], relative to the placed root.\n' +
-    'export const SHIPS_OUTLINES = Object.freeze([\n' + rows.map(r => '  ' + JSON.stringify(r) + ',').join('\n') + '\n]);\n');
+  const roots = Array.from(outlineRoots(await loadShipsArt()));
+  const rows = roots.flatMap(root => root.rows);
+  const source = outlinesSource(roots);
+  const decoded = await import('data:text/javascript,' + encodeURIComponent(source));
+  if (!isDeepStrictEqual(decoded.SHIPS_OUTLINES, rows)) {
+    throw new Error('Packed Deck Town collision cells differ from the fitted GLB skin');
+  }
+  writeFileSync(new URL('../src/world/ships-outlines.js', import.meta.url), source);
   console.log(`Deck Town: ${rows.length} model-derived collision cells.`);
 }
