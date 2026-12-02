@@ -1134,8 +1134,9 @@ tasks:
     model: "sol"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (cloud), since 2 December 2026"
+    waiting_on: "claude"
     needs: []
     locks: []
     flag: "deck-town"
