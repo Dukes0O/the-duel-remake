@@ -8,7 +8,7 @@ import {racingLineFor,buildSpeedProfile} from './race-lines.js';
 import {unstuckInput} from './demo-unstuck.js';
 import {intelLevel,recordIntelLap,purchaseIntel} from './intel-levels.js';
 import {CUPS, normalizeCups, cupStandings, beginCup, recordCupRace, abandonCup} from './grand-prix-cups.js';
-import {isSavedCarId, settleCup} from './progression.js';
+import {settleCup} from './progression.js';
 import {isSummitAttack} from './summit-attack.js';
 import {velocity as audioActorVelocity} from './combat-weapons.js';
 import {hash32,validYetiSeed,isYetiGrandPrixInput} from './yeti.js';
@@ -99,7 +99,11 @@ import { Course } from './course.js';
 import { seedFromUrl } from './rng.js';
 import { DRIVE, COURSE, CARS, DEFAULT_CPU_DIFFICULTY, steeringYawAuthority, steerForYaw, TYRE_SLIP, tyreSlipSteering, launchScale } from './config.js';
 import { EngineAudio } from './audio.js';
-import { loadPlayers, savePlayers, PLAYERS_KEY, playerName, activePlayer, createPlayer, selectPlayer, replacePlayerProfile, settleRace, settlePoliceFine, purchaseUpgrade, unlockCar, getUpgradeLevels, isCarUnlocked, CPU_REWARDS } from './progression.js';
+import {
+  matchesSaveOwner, readPlayerRegistry, retryProfileSource, saveSessionProfile,
+  validPlayerRegistry, verifiedSaveOwner, writeOwnedProfile,
+} from './profile-store.js';
+import { loadPlayers, savePlayers, activePlayer, createPlayer, selectPlayer, replacePlayerProfile, settleRace, settlePoliceFine, purchaseUpgrade, unlockCar, getUpgradeLevels, isCarUnlocked, CPU_REWARDS } from './progression.js';
 import {loadLeaderboard,saveLeaderboard,recordFinish,mergeLeaderboards} from './leaderboard.js';
 import {LapTelemetryRecorder,LapTelemetryStore,telemetryRoute} from './lap-telemetry.js';
 import {courseFingerprint} from './track-analysis.js';
@@ -123,41 +127,6 @@ import {courseHasWinterSurfaces} from './race-surfaces.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
 
-// Reward recovery must use durable evidence, never loadPlayers' synthesized
-// fallback. Validate every profile before savePlayers normalizes the registry.
-function validWarlordRegistry(registry) {
-  const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-  if (!record(registry) || registry.version !== 2 || !Array.isArray(registry.players) ||
-      registry.players.length === 0) return false;
-  const ids = new Set(), names = new Set();
-  for (const player of registry.players) {
-    const profile = player?.profile, name = playerName(player?.name);
-    const carsValid = profile?.version === 1 && profile.unlockedCars === undefined ||
-      Array.isArray(profile?.unlockedCars) && profile.unlockedCars.every(isSavedCarId);
-    const careerValid = profile?.version === 1 && profile.wasteland === undefined ||
-      record(profile?.wasteland) && profile.wasteland.version === 1;
-    if (!record(player) || typeof player.id !== 'string' || !/^[\w-]{1,80}$/.test(player.id) ||
-        ids.has(player.id) || !name || name !== player.name || names.has(name.toLowerCase()) ||
-        !record(profile) || ![1, 2].includes(profile.version) ||
-        !Number.isSafeInteger(profile.credits) || profile.credits < 0 ||
-        !carsValid || !careerValid) return false;
-    ids.add(player.id); names.add(name.toLowerCase());
-  }
-  return ids.has(registry.activePlayerId);
-}
-function readWarlordRegistry() {
-  try {
-    const storage = globalThis.localStorage;
-    if (!storage || typeof storage.getItem !== 'function') return {status: 'invalid'};
-    const raw = storage.getItem(PLAYERS_KEY);
-    if (raw === null) return {status: 'absent'};
-    if (typeof raw !== 'string' || !validWarlordRegistry(JSON.parse(raw))) return {status: 'invalid'};
-    return {status: 'ready', registry: loadPlayers({getItem: key => key === PLAYERS_KEY ? raw : null})};
-  } catch { return {status: 'invalid'}; }
-}
-function gasSaveOwnerMatches(owner, verified) {
-  return !!owner && owner.id === verified?.ownerId && JSON.stringify(owner.profile) === verified.snapshot;
-}
 const warlordHold = (profile, id) => {
   const hold = profile?.wasteland?.territories?.[id]?.hold;
   return Number.isSafeInteger(hold) ? Math.max(0, Math.min(100, hold)) : 0;
@@ -235,7 +204,7 @@ export class App {
       _switches: () => this._switches(),
       returnToMenu: () => this.returnToMenu(),
       _saveProfile: progress => progress ? this._saveBowlProgress(progress) : this._saveProfile(),
-      readDurablePlayers: readWarlordRegistry,
+      readDurablePlayers: readPlayerRegistry,
       _refreshPlayer: () => this._refreshPlayer(),
       _refreshPlayers: () => this._refreshPlayers(),
       selectPlayer: id => this.selectPlayer(id),
@@ -1292,43 +1261,25 @@ export class App {
     }
     this.ghostRecorder=null;this.ghostPose=null;this.ghostStatus='none';
   }
-  _saveProfile(){
-    // Preserve other local players if another tab added or updated one.
-    const retrying = this.profileSaved === false;
-    const durable = retrying ? readWarlordRegistry() : null;
-    if (retrying && this._gasSaveOwner?.ownerId === this.player.id) {
-      // Earnings carried back to the yard still belong to the verified save.
-      const registry = durable.registry;
-      if (!registry || !gasSaveOwnerMatches(activePlayer(registry), this._gasSaveOwner)) return false;
-      const candidate = replacePlayerProfile(registry, this.player.id, this.profile);
-      if (!savePlayers(candidate)) return false;
-      this._gasSaveOwner = null;
-      this._adoptWarlordRegistry(candidate, true);
-      return true;
-    }
-    const fresh = retrying
-      ? durable.status === 'ready' ? durable.registry : this.players
-      : loadPlayers();
-    const players = new Map(this.players.players.map(player => [player.id, player]));
-    for (const player of fresh.players) {
-      if (!retrying || player.id !== this.player.id) players.set(player.id, player);
-    }
-    this.players=replacePlayerProfile({...this.players,players:[...players.values()]},this.player.id,this.profile);
-    this.player=activePlayer(this.players);this.profile=this.player.profile;
-    // Keep session-only edits local, but never overwrite unproved durable data.
-    this.profileSaved = retrying && durable.status === 'invalid'
-      ? false : savePlayers(this.players);
-    if(this.profileSaved)this._rememberWarlordOwner();
-    this._syncHiddenRoadDiscovery();return this.profileSaved;
+  _saveProfile() {
+    const {players, saved, clearGasOwner} = saveSessionProfile({
+      players: this.players, ownerId: this.player.id, profile: this.profile,
+      retrying: this.profileSaved === false, gasOwner: this._gasSaveOwner,
+    });
+    if (!players) return false;
+    if (clearGasOwner) this._gasSaveOwner = null;
+    this.players = players;
+    this.player = activePlayer(players);
+    this.profile = this.player.profile;
+    this.profileSaved = saved;
+    if (saved) this._rememberWarlordOwner();
+    this._syncHiddenRoadDiscovery();
+    return saved;
   }
   _rememberWarlordOwner() {
     if (this.profileSaved === false) return;
-    const durable = readWarlordRegistry();
-    const owner = durable.registry?.players.find(player => player.id === this.player.id);
-    const snapshot = JSON.stringify(this.profile);
-    if (owner && durable.registry.activePlayerId === this.player.id &&
-        JSON.stringify(owner.profile) === snapshot)
-      this._warlordVerifiedOwner = {ownerId: this.player.id, snapshot};
+    const verified = verifiedSaveOwner(this.player.id, this.profile);
+    if (verified) this._warlordVerifiedOwner = verified;
   }
   _refreshPlayer(){
     if(this.profileSaved===false)return;
@@ -1634,7 +1585,7 @@ export class App {
       }
       const verified = this._warlordVerifiedOwner;
       if (this.profileSaved === false &&
-          (verified?.ownerId !== owner.id || verified.snapshot !== JSON.stringify(owner.profile))) {
+          !matchesSaveOwner(owner, verified)) {
         result.openSaveIssue = 'Your saved progress has changed. The open land is still in this run.';
         return false;
       }
@@ -1661,12 +1612,12 @@ export class App {
     }
     if (keepGasResult && result.settlementSaved) return false;
     const trip = keepGasResult ? runDefinition.routineRun : null;
-    const gasRegistry = keepGasResult ? readWarlordRegistry().registry : null;
+    const gasRegistry = keepGasResult ? readPlayerRegistry().registry : null;
     const owner = gasRegistry && activePlayer(gasRegistry);
     const verified = this.profileSaved === false && this._gasSaveOwner?.ownerId === this._runPlayerId
       ? this._gasSaveOwner : this._warlordVerifiedOwner;
     if (owner && (owner.id !== this._runPlayerId ||
-        (this.profileSaved === false && !gasSaveOwnerMatches(owner, verified)))) {
+        (this.profileSaved === false && !matchesSaveOwner(owner, verified)))) {
       result.routineSaveIssue = job.gasSettlementPending
         ? 'Your saved progress changed. Your earnings are kept for this session.'
         : 'Your saved progress changed during the run. Return to the yard.';
@@ -1763,7 +1714,7 @@ export class App {
       this._refreshPlayer();
       result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
     } else if (action === 'replace' && replay.confirming) {
-      const durable = readWarlordRegistry();
+      const durable = readPlayerRegistry();
       const registry = durable.registry;
       const owner = registry?.players.find(player => player.id === this._runPlayerId);
       if (durable.status !== 'ready' || !owner || registry.activePlayerId !== owner.id) {
@@ -1775,14 +1726,14 @@ export class App {
         // Keep live earnings from a failed save only when the stored owner is
         // still the last verified copy, just as in Warlord settlement.
         const verified = this._warlordVerifiedOwner;
-        if (verified?.ownerId !== owner.id || verified.snapshot !== JSON.stringify(owner.profile)) {
+        if (!matchesSaveOwner(owner, verified)) {
           replay.issue = 'Your progress could not be saved with this telling. Try again.';
           return false;
         }
         profile = this.profile;
         const live = {...registry, players: registry.players.map(player =>
           player.id === owner.id ? {...player, profile} : player)};
-        if (!validWarlordRegistry(live)) {
+        if (!validPlayerRegistry(live)) {
           replay.issue = 'Your progress could not be saved with this telling. Try again.';
           return false;
         }
@@ -1825,7 +1776,7 @@ export class App {
     if (!result || event?.result !== result || state !== this.duel.state ||
         !this.runId || result.settlementSaved ||
         this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId) return false;
-    const durable = readWarlordRegistry();
+    const durable = readPlayerRegistry();
     if (!result.settlementRetryable) {
       const verified = this._warlordVerifiedOwner?.ownerId === this.player.id
         ? this._warlordVerifiedOwner : null;
@@ -1841,21 +1792,11 @@ export class App {
     const pending = this._fuelSettlementRetry;
     if (!pending || pending.state !== state || pending.result !== result ||
         pending.runId !== this.runId || pending.ownerId !== this.player.id) return false;
-    let registry, profile;
-    if (durable.status === 'ready') {
-      registry = durable.registry;
-      const owner = registry.players.find(player => player.id === pending.ownerId);
-      if (!owner || registry.activePlayerId !== pending.ownerId) return false;
-      if (pending.unsaved && JSON.stringify(owner.profile) !== pending.ownerSnapshot) return false;
-      profile = pending.unsaved ? this.profile : owner.profile;
-      registry = replacePlayerProfile(registry, pending.ownerId, profile);
-      if (!validWarlordRegistry(registry)) return false;
-    } else if (durable.status === 'absent' && pending.registryWasAbsent &&
-        this.players.activePlayerId === pending.ownerId && validWarlordRegistry(this.players)) {
-      profile = this.profile;
-      registry = replacePlayerProfile(this.players, pending.ownerId, profile);
-      if (!validWarlordRegistry(registry)) return false;
-    } else return false;
+    const source = retryProfileSource(durable, this.players, this.profile, pending);
+    if (!source) return false;
+    const {profile} = source;
+    const registry = replacePlayerProfile(source.registry, pending.ownerId, profile);
+    if (!validPlayerRegistry(registry)) return false;
     const settled = settleArenaResult(profile, {runId: pending.runId,
       ownerPlayerId: pending.ownerId, activePlayerId: this.player.id,
       arena: state.arena, cpuDifficulty: state.cpuDifficulty || this.cpuDifficulty});
@@ -1871,14 +1812,12 @@ export class App {
     }
     // WATER-HOOKS: a won story game adds its mark to the same write.
     const water = this._water?.settle(settled.profile, {runId: pending.runId, won: result.winnerId === 'player'});
-    const candidate = replacePlayerProfile(registry, pending.ownerId, water?.profile ?? settled.profile);
-    // Rebase on durable progress each time, and expose nothing until one write succeeds.
-    if (!savePlayers(candidate)) {
-      this._adoptWarlordRegistry(registry, false);
+    const write = writeOwnedProfile(registry, pending.ownerId, water?.profile ?? settled.profile);
+    this._adoptWarlordRegistry(write.players, write.saved);
+    if (!write.saved) {
       result.hold = warlordHold(this.profile, state.arena.mode === 'convoy-raid' ? 'tollkeeper' : 'kettle');
       return false;
     }
-    this._adoptWarlordRegistry(candidate, true);
     Object.assign(result, {scrapEarned: settled.scrapEarned,
       scrapBalance: this.profile.wasteland.scrap, holdAdded: settled.holdAdded,
       hold: settled.hold, settlementSaved: true, settlementRetryable: false});
@@ -1899,7 +1838,7 @@ export class App {
       return false;
     if (result.settlementSaved) return false;
     if (result.settlementRetryable) return this._retryWarlordResult(state, result);
-    const durable = readWarlordRegistry();
+    const durable = readPlayerRegistry();
     const verified = this._warlordVerifiedOwner?.ownerId === this.player.id
       ? this._warlordVerifiedOwner : null;
     this._warlordSettlementRetry = {state, result, runId: this.runId, ownerId: this.player.id,
@@ -1912,32 +1851,21 @@ export class App {
     return this._writeWarlordResult(state, result, durable);
   }
   _retryWarlordResult(state, result) {
-    return this._writeWarlordResult(state, result, readWarlordRegistry());
+    return this._writeWarlordResult(state, result, readPlayerRegistry());
   }
   _writeWarlordResult(state, result, durable) {
     const pending = this._warlordSettlementRetry;
     if (!pending || pending.state !== state || pending.result !== result ||
         pending.runId !== this.runId || pending.ownerId !== this.player.id) return false;
-    let registry, profile;
-    if (durable.status === 'ready') {
-      registry = durable.registry;
-      const owner = registry.players.find(player => player.id === pending.ownerId);
-      if (!owner || registry.activePlayerId !== pending.ownerId) return false;
-      // Genuine unsaved local work can only use the old durable owner when it
-      // is still identical. Conflicting owner progress is never guessed away.
-      if (pending.unsaved && JSON.stringify(owner.profile) !== pending.ownerSnapshot) return false;
-      profile = pending.unsaved ? this.profile : owner.profile;
-      const local = {...registry, players: registry.players.map(player =>
-        player.id === pending.ownerId ? {...player, profile} : player)};
-      if (!validWarlordRegistry(local)) return false;
-      registry = replacePlayerProfile(registry, pending.ownerId, profile);
-    } else if (durable.status === 'absent' && pending.registryWasAbsent &&
-        this.players.activePlayerId === pending.ownerId && validWarlordRegistry(this.players)) {
-      profile = this.profile;
-      registry = {...this.players, players: this.players.players.map(player =>
-        player.id === pending.ownerId ? {...player, profile} : player)};
-      if (!validWarlordRegistry(registry)) return false;
-    } else return false;
+    const source = retryProfileSource(durable, this.players, this.profile, pending);
+    if (!source) return false;
+    const {profile} = source;
+    // Warlord recovery validates the raw session profile before normalization.
+    const local = {...source.registry, players: source.registry.players.map(player =>
+      player.id === pending.ownerId ? {...player, profile} : player)};
+    if (!validPlayerRegistry(local)) return false;
+    const registry = durable.status === 'ready'
+      ? replacePlayerProfile(source.registry, pending.ownerId, profile) : local;
     const settled = settleWarlordResult(profile, {runId: pending.runId,
       ownerPlayerId: pending.ownerId, activePlayerId: this.player.id,
       arena: state.arena, car: state.car, cpuDifficulty: state.cpuDifficulty,
@@ -1951,15 +1879,12 @@ export class App {
       }
       return false;
     }
-    const candidate = replacePlayerProfile(registry, pending.ownerId, settled.profile);
-    // Do not expose a partial reward. The single existing registry write is
-    // synchronous; no mutation enters App until its complete result is known.
-    if (!savePlayers(candidate)) {
-      this._adoptWarlordRegistry(registry, false);
+    const write = writeOwnedProfile(registry, pending.ownerId, settled.profile);
+    this._adoptWarlordRegistry(write.players, write.saved);
+    if (!write.saved) {
       result.hold = warlordHold(this.profile, state.arena.warlordId);
       return false;
     }
-    this._adoptWarlordRegistry(candidate, true);
     this._presentWarlordSettlement(state, result, settled);
     return true;
   }
