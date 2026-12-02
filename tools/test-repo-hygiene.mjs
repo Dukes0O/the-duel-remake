@@ -37,6 +37,7 @@ function walk(root, base = '') {
   const found = [];
   for (const entry of readdirSync(join(root, base), { withFileTypes: true })) {
     const name = base ? `${base}/${entry.name}` : entry.name;
+    if (name === '.claude/worktrees') continue;
     if (entry.isDirectory() && !SKIP_FOLDERS.has(entry.name)) found.push(...walk(root, name));
     else if (entry.isFile()) found.push(name);
   }
@@ -65,6 +66,9 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
   for (const path of files) {
     const name = path.replaceAll('\\', '/');
     const extension = extname(name).toLowerCase();
+    if (name.startsWith('.claude/') && (['.htm', '.html', '.jpg', '.jpeg', '.png'].includes(extension) ||
+        /(?:prompt|instructions)[^/]*\.(?:md|txt)$/i.test(name)))
+      failures.push(`${name}: local Claude scratch must stay out of Git`);
     let bytes;
     try { bytes = statSync(join(root, name)).size; } catch { continue; }
     fileSizes.push({ path: name, bytes });
