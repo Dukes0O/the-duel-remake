@@ -174,6 +174,46 @@ assert.equal(drawingActions.at(-1)[0].index, 1, 'a heading cannot offset the foc
 press('keydown', 'Digit2', '2'); press('keyup', 'Digit2', '2');
 assert.equal(drawingActions.at(-1)[0].index, 1, 'number keys keep the decision index');
 drawingView.dispose();
+
+// MISSION-BOARD-READ (Kyle, 2 December 2026: summaries first, the detail after a note is chosen). At the board a
+// number, a click or Enter puts the note in his hand and takes nothing; F, Enter or the sheet's button takes it;
+// Escape goes back one step, from the note to the board and from the board to the street.
+const boardActions = [], boardView = mountTalkView(stage, action => boardActions.push(action));
+const slip = (id, op) => ({id, title: id, stock: 0, op, summary: 'One sentence.', time: 'About 15 minutes.', fresh: false});
+const boardPage = {phase: 'options', line: null, thoughts: [], history: [], stocks: {}, news: [], options: [
+  {words: 'Take The white kiosk.', detail: 'Read the cream card.\nWhere: Your gate.\nDanger: Low.', danger: 1, note: slip('kiosk', 'take')},
+  {words: 'Put back Clean water.', detail: 'Read the plan.\nWhere: Your ground.', danger: 1, note: slip('water', 'return')},
+  {words: 'Leave the board.', note: slip('leave', 'leave')}]};
+boardView.update(boardPage, null, 'mission-board/read');
+const boardRoot = stage.children.at(-1), boardBody = boardRoot.children[0];
+const boardNotes = boardBody.children[3].children.filter(node => node.className.startsWith('story-board-note'));
+const sheet = boardBody.children.at(-1);
+assert.equal(boardNotes.length, 3, 'two notes and the tag for leaving');
+assert(!boardNotes[0].children.some(node => node.textContent?.includes('Where:')), 'a note on the board keeps its facts for his hand');
+assert.equal(sheet.hidden, true);
+press('keydown', 'Digit1', '1'); press('keyup', 'Digit1', '1');
+assert.equal(boardActions.length, 0, 'a number puts the note in his hand and takes nothing');
+assert.equal(sheet.hidden, false);
+assert.equal(boardRoot.dataset.note, 'kiosk');
+assert(sheet.children.some(node => node.children?.[0]?.textContent === 'Where:'), 'the note in his hand shows its labelled facts');
+press('keydown', 'Escape', 'Escape');
+assert.equal(sheet.hidden, true, 'Escape puts the note back on the board');
+assert.equal(boardActions.length, 0);
+boardNotes[1].dispatchEvent(new Event('click'));
+assert.equal(boardRoot.dataset.note, 'water', 'a click opens the note');
+assert.equal(boardActions.length, 0, 'a click takes nothing');
+press('keydown', 'KeyF', 'f');
+assert.deepEqual(boardActions, [{type: 'select', index: 1}], 'F does what the open note offers');
+boardView.update({...boardPage}, null, 'mission-board/read');
+assert.equal(sheet.hidden, true, 'the board is redrawn with nothing in his hand');
+press('keydown', 'KeyF', 'f');
+assert.equal(boardActions.length, 1, 'F with no note in his hand does nothing');
+press('keydown', 'Digit3', '3'); press('keyup', 'Digit3', '3');
+assert.deepEqual(boardActions.at(-1), {type: 'select', index: 2}, 'the tag for leaving needs no second step');
+press('keydown', 'Escape', 'Escape');
+assert.deepEqual(boardActions.at(-1), {type: 'select', index: 2}, 'Escape at the board leaves it');
+assert.equal(boardActions.length, 3);
+boardView.dispose();
 app._bindKeys();
 
 // Leave the foreign interface, then capture and release through ordinary game input.

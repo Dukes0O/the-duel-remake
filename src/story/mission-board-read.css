@@ -1,0 +1,231 @@
+/* MISSION-BOARD-READ (Kyle, 2 December 2026: "The board doesn't look like a board", and "The player should only see
+   high level summaries first, then selecting one will produce the broader detail").
+   Reading the board in Tin Town is looking at the board: a riveted tin plate with a stencilled head, notes of paper,
+   card, sacking and scratched tin hung on nails, his pocket along the foot. Each note on the plate is a title, one
+   sentence, its danger and its time. A note he picks comes off the plate into his hand, where all of it is read.
+   Everything here is scoped to the board's scene or to its own class names; the shared talk screen is not touched. */
+.story-board-head, .story-board-news, .story-board-how, .story-board-hand { display: none }
+
+.story-talk[data-scene="mission-board/read"] {
+  --rust: #7a4426; --paper: #e3d6b4; --card: #cfae7e; --sack: #b9a77c; --tin: #b9bfbf; --paint: #8b2a1f;
+  background: radial-gradient(ellipse at 50% 45%, #0b0d0d99, #0b0d0dd9);
+}
+.story-talk[data-scene="mission-board/read"] :is(.story-speech, .story-thoughts, .story-inner-voice, .story-talk-controls) { display: none }
+
+/* The plate: grey steel, rust creeping in from its edges, a rivet every hand's width, the hazard stripe along its foot. */
+.story-talk[data-scene="mission-board/read"] .story-talk-body {
+  inset: 3.5% 3% 4.5%; display: grid; box-sizing: border-box;
+  grid-template: "head" auto "news" auto "notes" minmax(0, 1fr) "how" auto / minmax(0, 1fr);
+  gap: 10px; padding: 0 30px 34px; align-items: stretch; justify-content: stretch;
+  border: 3px solid #1d2121; border-radius: 3px 5px 2px 4px;
+  background:
+    repeating-linear-gradient(-55deg, #d6a629 0 16px, #1b1d1b 16px 32px) left bottom / 100% 18px no-repeat,
+    linear-gradient(98deg, #7a442677, transparent 9%, transparent 93%, #7a442666),
+    linear-gradient(183deg, transparent 72%, #6a3b2238 88%, #4d2c1b55),
+    radial-gradient(ellipse at 22% 58%, #7a442630, transparent 28%), radial-gradient(ellipse at 81% 30%, #5b62632e, transparent 34%),
+    var(--grain), linear-gradient(176deg, #8d9496, #747b7d 55%, #62696a);
+  box-shadow: inset 0 0 0 2px #a9afb0, inset 0 0 60px #1b1f1f88, 6px 9px 0 #0b0e0ecc, 0 20px 50px #000a;
+}
+/* A line of rivets above the stripe. */
+.story-talk[data-scene="mission-board/read"] .story-talk-body::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 20px; height: 14px; pointer-events: none;
+  background: radial-gradient(circle at 16px 7px, #d9dbdb 0 1.5px, #5d6263 2.5px 4px, #23282a 5px, transparent 6px) 48px 0 / 96px 100% repeat-x;
+}
+.story-talk[data-scene="mission-board/read"] .story-board-head {
+  grid-area: head; display: block; margin: 0 -30px; padding: 14px 34px 9px; text-align: center;
+  color: #e9dcae; border-bottom: 3px solid #101313; box-shadow: 0 2px 0 #9aa0a055;
+  background: radial-gradient(circle at 16px 12px, #d9dbdb 0 1.5px, #5d6263 2.5px 4px, #0c0f0f 5px, transparent 6px) 0 0 / 96px 100% repeat-x,
+    linear-gradient(#171b1b, #232828 70%, #1a1e1e);
+  font: 400 clamp(26px, 2.7vw, 40px)/1.1 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .09em; text-transform: uppercase;
+  text-shadow: 0 0 1px #000, 2px 2px 0 #0008;
+}
+/* The news is chalked on the plate under the head; how to read it is chalked along the foot. */
+.story-talk[data-scene="mission-board/read"] :is(.story-board-news:not([hidden]), .story-board-how) {
+  display: block; margin: 0; padding: 0 6px; color: #f1ede0; opacity: .92;
+  font: 400 clamp(14px, 1.15vw, 17px)/1.3 'Special Elite', 'Courier New', monospace; text-shadow: 0 0 2px #fff6, 1px 1px 0 #0007;
+}
+.story-talk[data-scene="mission-board/read"] .story-board-news:not([hidden]) { grid-area: news; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
+.story-talk[data-scene="mission-board/read"] .story-board-how { grid-area: how; padding-right: 240px; opacity: .8 }
+
+/* The notes hang three to a row; his pocket is the strip under them. */
+.story-talk[data-scene="mission-board/read"][data-phase="options"] .story-options {
+  grid-area: notes; position: relative; left: auto; bottom: auto; transform: none; width: auto; max-height: none;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start;
+  gap: 2.4vh 22px; padding: 8px 26px 0; margin: 0; overflow: visible;
+}
+.story-board-note {
+  position: relative; display: flex; flex-direction: column; gap: .5em; box-sizing: border-box; min-height: 21vh; overflow: hidden;
+  margin: 0; padding: 31px 16px 11px; text-align: left; cursor: pointer; color: #28251e; border: 1px solid #8d7a55; border-radius: 1px 3px 2px 4px;
+  font: 400 clamp(13px, 1.12vw, 17px)/1.34 'Special Elite', 'Courier New', monospace;
+  background: var(--grain), linear-gradient(91deg, transparent 49.4%, #6f61441f 50%, #fff6d640 50.6%, transparent 51.2%),
+    linear-gradient(174deg, #ebdfbf, var(--paper) 70%, #c8b88f);
+  box-shadow: 3px 5px 0 #0c0f0f99, 0 10px 14px #0005; transform: rotate(-.7deg); transition: transform .12s ease-out, box-shadow .12s ease-out;
+}
+.story-board-note:nth-of-type(2n) { transform: rotate(.6deg) }
+.story-board-note:nth-of-type(3n) { transform: rotate(-.25deg) translateY(3px) }
+/* The nail. */
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note::before {
+  content: ''; position: absolute; top: 6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #c7c2b4 0 1.5px, #7b5b45 2.5px 4px, #3a2a22 5.5px); box-shadow: 1px 2px 2px #0008;
+}
+.story-board-note.stock-1 {
+  border-color: #8a6b42; border-radius: 6px 2px 5px 2px;
+  background: var(--grain), linear-gradient(170deg, #dcbd8d, var(--card) 65%, #b8935f);
+}
+/* Sacking: a coarse weave and a frayed edge. */
+.story-board-note.stock-2 {
+  border: 2px dashed #7c6e49; border-radius: 0;
+  background: repeating-linear-gradient(0deg, #6b5d3a26 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #6b5d3a26 0 1px, transparent 1px 4px),
+    linear-gradient(175deg, #cbbb90, var(--sack) 70%, #a39164);
+}
+/* A scrap of tin with the words scratched in. */
+.story-board-note.stock-3 {
+  color: #1c2020; border-color: #5f6667; border-radius: 0 9px 0 2px;
+  background: repeating-linear-gradient(97deg, transparent 0 13px, #ffffff24 13px 14px, transparent 14px 31px), var(--grain),
+    linear-gradient(168deg, #cfd4d3, var(--tin) 60%, #979d9d);
+}
+.story-talk[data-scene="mission-board/read"] .story-board-note .story-option-key {
+  position: absolute; top: 5px; left: 7px; min-width: 1.5em; margin: 0; padding: 0 .2em; text-align: center;
+  color: #efe6cc; background: #23282a; border-radius: 2px; font: 700 .8em/1.55 system-ui, sans-serif;
+}
+/* The title is the heavy line: stencilled, underlined in the note's own ink. */
+.story-board-title {
+  display: block; padding-bottom: .22em; border-bottom: 2px solid currentColor;
+  font: 400 1.14em/1.18 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .03em; text-transform: uppercase;
+}
+.story-board-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden }
+/* The foot of a note: its danger in red paint, and how long it takes. */
+.story-board-foot { display: flex; align-items: center; justify-content: space-between; gap: .8em; margin-top: auto; font-size: .88em }
+.story-board-time { margin-left: auto; opacity: .85 }
+.story-board-note .mission-danger, .story-board-hand .mission-danger { display: inline-flex; gap: 3px; color: var(--paint) }
+.story-board-note .mission-danger svg { width: 17px; height: 19px }
+/* A new pin: a red stamp at the corner. */
+.story-board-new {
+  position: absolute; top: 7px; right: 9px; padding: 0 .45em; transform: rotate(4deg); color: var(--paint); border: 2px solid var(--paint); border-radius: 2px;
+  font: 700 .72em/1.5 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase;
+}
+/* The note he points at lifts off the plate and hangs straight. */
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note:is(:hover, :focus-visible, .weighing) {
+  color: #28251e; border-color: #d6a758; transform: rotate(0) translateY(-4px) scale(1.03); z-index: 2;
+  box-shadow: 6px 10px 0 #0c0f0faa, 0 16px 22px #0007, 0 0 0 2px #f2cd78; outline: 0;
+}
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.stock-3:is(:hover, :focus-visible, .weighing) { color: #1c2020 }
+
+/* His pocket: a leather tab sewn to the plate, and under it the notes he carries, each a short slip. */
+.story-board-pocket {
+  grid-column: 1 / -1; align-self: end; margin: 0 0 -1.4vh; padding: 3px 10px; width: max-content;
+  color: #e7dcc0; background: #3b2a1e; border: 1px dashed #a88f63; border-radius: 4px 4px 0 0;
+  font: 700 11px/1.5 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+}
+.story-board-note.story-board-return { min-height: 0; padding: 29px 14px 9px; transform: rotate(.4deg); box-shadow: 0 -4px 0 #3b2a1e inset, 3px 5px 0 #0c0f0f99 }
+.story-board-return .story-board-what { display: none }
+.story-board-return .story-board-title { border-bottom: 0; padding-bottom: 0 }
+
+/* Leaving is a small tin tag wired to the plate's lower corner. */
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-leave {
+  position: absolute; right: 0; bottom: -30px; min-height: 0; width: auto; padding: 6px 16px 6px 12px; flex-direction: row; align-items: center; gap: .6em;
+  transform: rotate(-1.5deg); border-radius: 14px 2px 2px 14px; color: #1c2020; border-color: #5f6667;
+  background: var(--grain), linear-gradient(168deg, #cfd4d3, var(--tin) 60%, #979d9d);
+}
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-leave::before { display: none }
+.story-talk[data-scene="mission-board/read"] .story-board-leave .story-option-key { position: static }
+.story-board-leave .story-board-title { font-size: 1em; border-bottom: 0; padding-bottom: 0 }
+
+/* A note in his hand: the plate falls back into shadow and the sheet is held up large, every line of it. */
+.story-talk[data-scene="mission-board/read"][data-note] .story-talk-body::before {
+  content: ''; position: absolute; inset: 0; z-index: 4; background: #0b0d0db8;
+}
+.story-talk[data-scene="mission-board/read"][data-note] .story-options { pointer-events: none }
+.story-talk[data-scene="mission-board/read"] .story-board-hand:not([hidden]) {
+  position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(.4deg);
+  display: flex; flex-direction: column; gap: .62em; box-sizing: border-box; width: min(680px, 62%); max-height: 92%; overflow: auto; padding: 34px 30px 20px;
+  color: #28251e; border: 1px solid #8d7a55; border-radius: 2px 4px 3px 6px;
+  font: 400 clamp(15px, 1.28vw, 19px)/1.42 'Special Elite', 'Courier New', monospace;
+  background: var(--grain), linear-gradient(91deg, transparent 49.4%, #6f61441f 50%, #fff6d640 50.6%, transparent 51.2%),
+    linear-gradient(174deg, #ebdfbf, var(--paper) 70%, #c8b88f);
+  box-shadow: 7px 11px 0 #0c0f0fcc, 0 26px 44px #000c;
+}
+.story-talk[data-scene="mission-board/read"] .story-board-hand.stock-1 { border-color: #8a6b42; background: var(--grain), linear-gradient(170deg, #dcbd8d, var(--card) 65%, #b8935f) }
+.story-talk[data-scene="mission-board/read"] .story-board-hand.stock-2 {
+  border: 2px dashed #7c6e49; border-radius: 0;
+  background: repeating-linear-gradient(0deg, #6b5d3a26 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #6b5d3a26 0 1px, transparent 1px 4px),
+    linear-gradient(175deg, #cbbb90, var(--sack) 70%, #a39164);
+}
+.story-talk[data-scene="mission-board/read"] .story-board-hand.stock-3 {
+  color: #1c2020; border-color: #5f6667;
+  background: repeating-linear-gradient(97deg, transparent 0 13px, #ffffff24 13px 14px, transparent 14px 31px), var(--grain),
+    linear-gradient(168deg, #cfd4d3, var(--tin) 60%, #979d9d);
+}
+/* The hole the nail left. */
+.story-board-hand::before {
+  content: ''; position: absolute; top: 10px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle, #15191a 0 2.5px, #6f61446b 3.5px 5px, transparent 5.5px);
+}
+.story-board-hand h3 {
+  margin: 0 0 .1em; padding-bottom: .25em; border-bottom: 3px solid currentColor;
+  font: 400 1.42em/1.15 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .03em; text-transform: uppercase;
+}
+.story-board-hand p { margin: 0 }
+.story-board-hand p b { font: 700 .86em/1 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px }
+.story-board-hand p:has(.mission-danger) { color: var(--paint) }
+.story-board-hand .mission-danger { margin-left: .5em; vertical-align: -3px }
+.story-board-hand .mission-danger svg { width: 18px; height: 20px }
+.story-board-hand-keys { display: flex; flex-wrap: wrap; gap: 12px; margin-top: .5em; padding-top: .8em; border-top: 1px dashed currentColor }
+.story-board-hand-keys button {
+  display: inline-flex; align-items: center; gap: .7em; padding: 9px 16px; cursor: pointer; color: #efe6cc; background: #23282a; border: 2px solid #0f1212; border-radius: 2px;
+  box-shadow: 2px 3px 0 #0008; font: 700 .86em/1.3 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+}
+.story-board-hand-keys .story-board-do { background: #7d241a; border-color: #4d140e }
+.story-board-hand-keys button:is(:hover, :focus-visible) { outline: 3px solid #f2cd78; outline-offset: 2px }
+.story-board-hand-keys .story-option-key { padding: 0 .45em; color: #23282a; background: #efe6cc; border-radius: 2px; font: 700 .9em/1.5 system-ui, sans-serif }
+@media (prefers-reduced-motion: reduce) { .story-board-note { transition: none } }
+
+/* The Yard's list of the same notes: a strip of the same tin. Each note is a slip with its title, one sentence and
+   danger; opening the slip shows the rest. The buttons are stamped tags. */
+.yard-home-intro[data-mission-board] {
+  padding: 12px 16px 20px; color: #1c2020; border: 2px solid #1d2121; border-radius: 3px;
+  background: repeating-linear-gradient(-55deg, #d6a629 0 12px, #1b1d1b 12px 24px) left bottom / 100% 8px no-repeat,
+    linear-gradient(98deg, #7a442655, transparent 8%, transparent 94%, #7a442644), linear-gradient(176deg, #8d9496, #747b7d 55%, #62696a);
+  box-shadow: inset 0 0 0 1px #a9afb0;
+}
+.yard-home-intro[data-mission-board] > h3 {
+  margin: -12px -16px 10px; padding: 9px 16px 7px; color: #e9dcae; background: #1b2020; border-bottom: 2px solid #101313;
+  font: 400 19px/1.2 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+}
+.yard-home-intro[data-mission-board] h4 { margin: 10px 0 0; color: #f1ede0; font: 700 11px/1.5 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-shadow: 1px 1px 0 #0007 }
+.yard-home-intro[data-mission-board] > p, .yard-home-intro[data-mission-board] section > p { color: #f1ede0; text-shadow: 1px 1px 0 #0007 }
+.yard-home-intro[data-mission-board] section { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; align-items: start }
+.yard-home-intro[data-mission-board] section > h4 { grid-column: 1 / -1 }
+.yard-home-intro[data-mission-board] [data-mission-note] {
+  position: relative; padding: 18px 13px 11px; color: #28251e; border: 1px solid #8d7a55; border-radius: 1px 3px 2px 4px;
+  font: 400 13.5px/1.4 'Special Elite', 'Courier New', monospace;
+  background: linear-gradient(174deg, #ebdfbf, #e3d6b4 70%, #c8b88f); box-shadow: 2px 4px 0 #0c0f0f99;
+}
+.yard-home-intro[data-mission-board] [data-mission-note]::before {
+  content: ''; position: absolute; top: 4px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #c7c2b4 0 1.5px, #7b5b45 2.5px 3.5px, #3a2a22 5px);
+}
+.yard-home-intro[data-mission-board] [data-mission-note].stock-1 { background: linear-gradient(170deg, #dcbd8d, #cfae7e 65%, #b8935f) }
+.yard-home-intro[data-mission-board] [data-mission-note].stock-2 { border: 2px dashed #7c6e49; background: repeating-linear-gradient(0deg, #6b5d3a26 0 1px, transparent 1px 4px), linear-gradient(175deg, #cbbb90, #b9a77c 70%, #a39164) }
+.yard-home-intro[data-mission-board] [data-mission-note].stock-3 { color: #1c2020; border-color: #5f6667; background: linear-gradient(168deg, #cfd4d3, #b9bfbf 60%, #979d9d) }
+.yard-home-intro[data-mission-board] summary { display: block; cursor: pointer; list-style: none }
+.yard-home-intro[data-mission-board] summary::-webkit-details-marker { display: none }
+.yard-home-intro[data-mission-board] summary:focus-visible { outline: 3px solid #f2cd78; outline-offset: 3px }
+.yard-home-intro[data-mission-board] .mission-note-title {
+  display: block; margin-bottom: 5px; padding-bottom: 3px; border-bottom: 2px solid currentColor;
+  font: 400 14.5px/1.2 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .03em; text-transform: uppercase;
+}
+.yard-home-intro[data-mission-board] .mission-note-what { display: block }
+.yard-home-intro[data-mission-board] .mission-note-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px }
+.yard-home-intro[data-mission-board] .mission-note-more { font: 700 10.5px/1.6 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: underline }
+.yard-home-intro[data-mission-board] details[open] .mission-note-more, .yard-home-intro[data-mission-board] details[open] .mission-note-what { display: none }
+.yard-home-intro[data-mission-board] details p { margin: 6px 0 0 }
+.yard-home-intro[data-mission-board] details p b { font: 700 11px/1 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 2px }
+.yard-home-intro[data-mission-board] .mission-danger { display: inline-flex; gap: 2px; color: #8b2a1f; vertical-align: -3px }
+.yard-home-intro[data-mission-board] .mission-danger svg { width: 14px; height: 16px }
+.yard-home-intro[data-mission-board] button {
+  margin: 8px 8px 0 0; padding: 5px 11px; cursor: pointer; color: #efe6cc; background: #23282a; border: 1px solid #0f1212; border-radius: 2px;
+  box-shadow: 1px 2px 0 #0008; font: 700 12px/1.4 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase;
+}
+.yard-home-intro[data-mission-board] button:hover { background: #3a4142 }
+.yard-home-intro[data-mission-board] button:focus-visible { outline: 3px solid #f2cd78; outline-offset: 2px }

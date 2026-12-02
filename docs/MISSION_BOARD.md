@@ -35,9 +35,19 @@ Each note says, in plain whole sentences a twelve-year-old reads in one go:
 | Might lead to | One line, no spoilers: "Old Smoke won't like it." |
 | Danger | One to three skulls drawn on the note, and a word: quiet, risky, dangerous |
 
-F on a note picks it: the note is unpinned and goes in his pocket (shown at the top of the screen while it is his), the
-place is marked on his map, and the person who asked is told. He can carry up to three. F at the board on a carried
-note puts it back.
+**Reading the board** (Kyle, 2 December 2026: "The player should only see high level summaries first, then selecting
+one will produce the broader detail"). F at the board shows the board's face seen close: the riveted tin plate, its
+stencilled head "Work in Tin Town", any news chalked under the head, and the notes hanging on their nails. A note on
+the plate shows only its title, its one sentence ("What" above), its skulls and its time. The notes he carries are
+short slips in a pocket strip along the foot, and a small tin tag at the lower corner leaves the board.
+
+Choosing a note (its number, a click, or Enter on it) takes it into his hand: the plate falls into shadow and the whole
+note is read large, each fact with its label in bold and underlined. There, F or "Take this note" picks it: the note is
+unpinned and goes in his pocket (shown at the top of the screen while it is his), the place is marked on his map, and
+the person who asked is told. He can carry up to three. A carried note opened the same way offers "Pin this note
+back". Escape or "Back to the board" hangs the note up again, and Escape at the board leaves it. Nothing is held in
+his hands while he reads. The Yard's list shows the same short slips on a strip of the same tin; a click on a slip
+opens the rest of it.
 
 ## 3. The progressive reveal
 
@@ -113,7 +123,8 @@ adapter supplies the enabled switch, and open effects carry the board record. Ma
 the board is active. The view draws its own riveted plate, angle-iron posts, corrugated hood and shaded lamp.
 Its six slots read the pinned record; silver fresh pins become rusty heads once seen. Paper, card, sacking and tin
 use code-drawn surfaces. Carried notes sit above the rear-view mirror, with the current instruction to their left.
-F reads the board and accepts the pointed or focused note in its dialogue. No shared core file changed.
+F reads the board; the reading screen is drawn by the talk view with the board's own styles in
+`src/story/mission-board-read.css` (section 2, "Reading the board").
 `board.pin`, `board.take` and `board.new` alias
 the existing hammer, paper and Yard bell sounds behind `mission-board`.
 

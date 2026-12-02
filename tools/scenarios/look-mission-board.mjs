@@ -1,4 +1,5 @@
-import {missionBoardMarkup} from '../../src/story/mission-board-ui.js';
+import {missionBoardScene} from '../../src/world/open/parts/mission-board.js';
+import {startTalk, talkScreen} from '../../src/story/talk.js';
 // One memory-only look: the actual view and HUD, with a frozen full-board record.
 // This is an art fixture, not a claim that all these offers open in one sitting.
 import {writeFile} from 'node:fs/promises';
@@ -15,6 +16,24 @@ export async function run(context) {
   await context.waitFor(roam('control', 'wasteland-visit'), 'yard button', 90000);
   await context.evaluate(roam('control', 'wasteland-visit', true));
   await context.waitFor('window.__qaApp.isYardHomeActive()', 'yard', 90000);
+  // MISSION-BOARD-READ: the Yard's list of the same notes, on its strip of tin. A slip is short until it is opened.
+  await context.waitFor(roam('control', 'yard-cards'), 'yard board button', 30000);
+  await context.evaluate(roam('control', 'yard-cards', true));
+  await context.waitFor("document.querySelector('[data-mission-board] [data-mission-note]')", 'yard list', 30000);
+  const yard = await context.evaluate(source(() => {
+    const slips = [...document.querySelectorAll('[data-mission-board] [data-mission-note]')];
+    if (slips.some(slip => slip.querySelector('details').open)) throw Error('A Yard slip starts closed');
+    if (slips.some(slip => !slip.querySelector('summary .mission-note-title') || !slip.querySelector('summary svg'))) throw Error('A Yard slip needs its title and danger');
+    const first = slips[0];
+    first.querySelector('details').open = true;
+    const labels = [...first.querySelectorAll('details > p b')].map(node => node.textContent);
+    for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:'])
+      if (labels.filter(text => text === label).length !== 1) throw Error('Missing Yard label: ' + label);
+    first.scrollIntoView({block: 'center'});
+    return {slips: slips.length, opened: first.dataset.missionNote, labels};
+  }));
+  await new Promise(resolve => setTimeout(resolve, 400));
+  await context.screenshot('yard-strip');
   await context.evaluate(source(() => {
     const app = window.__qaApp;
     const quality = document.querySelector('#graphics-quality'); quality.value = 'performance';
@@ -48,7 +67,7 @@ export async function run(context) {
     frame();
   }, fixture, BOARD_PLACE));
   await context.waitFor("window.__qaApp.visualReady && window.__render.scene.getObjectByName('tin-town-mission-board')?.visible", 'live board drawing', 120000);
-  const report = {card: 'MISSION-BOARD-LOOK', memoryOnly: true, quality: 'performance', pictures: [], fixture};
+  const report = {card: 'MISSION-BOARD-LOOK', memoryOnly: true, quality: 'performance', pictures: [], fixture, yard};
   const place = async (distance, dusk) => context.evaluate(source((at, distance, dusk) => {
     const app = window.__qaApp, land = window.__render.scene.getObjectByName('The Scablands');
     const y = land.userData.drawnGroundHeightAt(at.x, at.z);
@@ -88,20 +107,52 @@ export async function run(context) {
   const after = await context.evaluate('window.__qaApp.duel.state.arena.worldJob.open.world.missionBoard');
   if (JSON.stringify(after) !== JSON.stringify(fixture)) throw Error('Drawing changed the mission record');
   report.recordUnchanged = true;
-  const labelled = missionBoardMarkup({wasteland: {version: 1, discoveredGate: true}}, {enabled: id => ['mission-board', 'story-choices'].includes(id)},
-    value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])));
-  await context.evaluate(source(markup => {
-    const style = document.querySelector('#mission-look-ui');
-    style.textContent = 'body > details{display:none!important} #labelled-note-specimen{position:fixed;inset:4% 15%;z-index:100;background:#e9dec1;color:#201b17;padding:24px;overflow:auto} #labelled-note-specimen article[data-mission-note]:not([data-mission-note="night-1"]){display:none} #labelled-note-specimen svg{width:18px;height:20px}';
-    const root = document.createElement('section'); root.id = 'labelled-note-specimen'; root.innerHTML = markup; document.body.append(root);
-    const note = root.querySelector('[data-mission-note="night-1"]');
-    const fields = [...note.querySelectorAll('p')].map(node => node.textContent);
+  // MISSION-BOARD-READ: the board being read, as the game draws it. The scene is the rule's own, built from the frozen
+  // record; no rule tick runs, so nothing is taken. First the plate with its short notes, then one note in his hand.
+  const scene = missionBoardScene(fixture, {});
+  const page = talkScreen(scene, startTalk(scene));
+  await context.evaluate(source(page => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob.job;
+    app.inspectionCamera = null;
+    job.steps = [{kind: 'talk', id: 'mission-board/read'}]; job.stepIndex = 0;
+    job.stepState = {...job.stepState, screen: page};
+  }, page));
+  await context.waitFor("document.querySelector('.story-talk:not([hidden])')?.dataset.scene === 'mission-board/read'", 'board being read', 30000);
+  await new Promise(resolve => setTimeout(resolve, 600));
+  report.read = await context.evaluate(source(() => {
+    const root = document.querySelector('.story-talk'), body = root.querySelector('.story-talk-body');
+    const notes = [...root.querySelectorAll('.story-board-take')], pocket = [...root.querySelectorAll('.story-board-return')];
+    if (notes.length !== 6 || pocket.length !== 3 || !root.querySelector('.story-board-leave')) throw Error('The board needs six notes, three in the pocket and a way to leave');
+    for (const hidden of ['.story-speech', '.story-talk-controls']) if (root.querySelector(hidden).getClientRects().length) throw Error('Talk plate drawn on the board: ' + hidden);
+    const inside = body.getBoundingClientRect();
+    const rows = [...notes, ...pocket].map(node => {
+      const box = node.getBoundingClientRect();
+      if (node.scrollHeight > node.clientHeight + 1 || box.bottom > inside.bottom || box.right > inside.right || box.left < inside.left)
+        throw Error('A note does not fit on the board: ' + node.textContent);
+      // A note on the board is short: its title, one sentence, its danger and its time, and none of the labelled facts.
+      if (/Where:|What it changes:|asks,/.test(node.textContent)) throw Error('A note on the board shows more than its summary');
+      return {words: node.querySelector('.story-board-title').textContent, height: Math.round(box.height)};
+    });
+    if (body.scrollHeight > body.clientHeight + 1) throw Error('The board scrolls');
+    return rows;
+  }));
+  await context.screenshot('board-read');
+  report.inHand = await context.evaluate(source(() => {
+    const root = document.querySelector('.story-talk');
+    root.querySelector('.story-board-take').click();
+    const sheet = root.querySelector('.story-board-hand');
+    if (sheet.hidden || root.dataset.note !== 'night-1') throw Error('Choosing a note did not put it in his hand');
+    const labels = [...sheet.querySelectorAll('p b')].map(node => node.textContent);
     for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:'])
-      if (fields.filter(line => line.startsWith(label)).length !== 1) throw Error('Missing note label: ' + label);
-    if (note.querySelectorAll('svg').length !== 2) throw Error('Night 1 needs two skull icons');
-  }, labelled));
-  await context.screenshot('night-1-labelled-note');
-  await context.evaluate("document.querySelector('#labelled-note-specimen').remove()");
+      if (labels.filter(text => text === label).length !== 1) throw Error('Missing note label: ' + label);
+    if (sheet.querySelectorAll('svg').length !== 2) throw Error('Night 1 needs two skull icons');
+    if (sheet.scrollHeight > sheet.clientHeight + 1) throw Error('The note in his hand scrolls');
+    return {labels, buttons: [...sheet.querySelectorAll('button')].map(node => node.textContent)};
+  }));
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await context.screenshot('note-in-hand');
+  const afterRead = await context.evaluate('window.__qaApp.duel.state.arena.worldJob.open.world.missionBoard');
+  if (JSON.stringify(afterRead) !== JSON.stringify(fixture)) throw Error('Reading the board changed the mission record');
 
   await writeFile(join(context.outputDir, 'mission-board.json'), JSON.stringify(report, null, 2) + '\n');
 }

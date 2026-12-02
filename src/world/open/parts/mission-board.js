@@ -2,19 +2,26 @@ import {missionBriefing} from '../../../story/mission-board-briefing.js';
 import {BOARD_CUES, BOARD_THIN, changeMissionNote, missionBoardList, missionNote, missionNoteWords,
   refreshMissionBoard} from '../../../story/mission-board.js';
 import {BOARD_PLACE, missionPlace} from '../../../story/mission-board-places.js';
+import {noteStock} from '../../../story/mission-board-look.js';
 import {LAND} from '../../scablands-names.js';
 
 const sceneId = 'mission-board/read';
 const distance = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const cue = id => ({type: 'homeCue', cue: id});
-function boardScene(board, facts) {
+// Exported for the look scenario, which photographs this same scene with a frozen full board.
+export function missionBoardScene(board, facts) {
   const pinned = missionBoardList(board, 'pinned'), carried = missionBoardList(board, 'carried');
-  return {id: sceneId, title: 'The board in Tin Town',
-    lines: [...board.notices.map(words => ({speaker: 'you', words})),
-      {speaker: 'you', words: (pinned.length < 6 ? BOARD_THIN + ' ' : '') + 'Point to a note and press F to take it or put it back.'}],
-    choices: [...carried.map(row => ({id: 'return/' + row.id, words: `Put back ${row.title}.`, danger: row.danger, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join('\n')})),
-      ...pinned.map(row => ({id: 'take/' + row.id, words: `Take ${row.title}.`, danger: row.danger, detail: [...missionNoteWords(row), ...missionBriefing(row, facts)].join('\n')})),
-      {id: 'leave', words: 'Leave the board.'}]};
+  const words = row => [...missionNoteWords(row), ...missionBriefing(row, facts)].join('\n');
+  const note = (row, op) => ({id: op + '/' + row.id, words: op === 'take' ? `Take ${row.title}.` : `Put back ${row.title}.`,
+    danger: row.danger, detail: words(row), note: {id: row.id, title: row.title, stock: noteStock(row.id), op,
+      summary: row.what, time: row.duration, fresh: board.entries[row.id]?.seen === false}});
+  // MISSION-BOARD-READ: the board is read as a board. Its news is one chalked line, and the notes hang in their rows:
+  // the pinned ones first, then the ones in his pocket. A note on the board shows its title, its one sentence and its
+  // danger; the whole note is read after he picks it (Kyle, 2 December 2026: "high level summaries first").
+  return {id: sceneId, title: 'The board in Tin Town', lines: [],
+    news: [...board.notices, ...(pinned.length < 6 ? [BOARD_THIN] : [])],
+    choices: [...pinned.map(row => note(row, 'take')), ...carried.map(row => note(row, 'return')),
+      {id: 'leave', words: 'Leave the board.', note: {id: 'leave', title: 'Leave the board', stock: 3, op: 'leave'}}]};
 }
 export const missionBoardPart = {
   id: 'missionBoard',
@@ -72,7 +79,7 @@ export const missionBoardPart = {
     }
     if (near && !view.missionActive && !view.homeTalking && !state.reading && view.interact && !previous.held) {
       state.reading = true;
-      requests.push({type: 'talk', id: sceneId, speaker: 'you', radio: true, threadPriority: true, scene: boardScene(board, facts)});
+      requests.push({type: 'talk', id: sceneId, speaker: 'you', radio: true, threadPriority: true, scene: missionBoardScene(board, facts)});
       for (const entry of Object.values(board.entries)) if (entry.status === 'pinned') entry.seen = true;
     }
     state.prompt = near && !state.reading ? 'Press F to read the board in Tin Town.' : '';
