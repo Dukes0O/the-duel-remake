@@ -428,7 +428,7 @@ test('nullable native ghost ground fields do not become invented zero-height wit
 
 test('failed lesson save keeps one session reward, preserves durable progress and retry persists it once',async()=>{
   const {finishDriveLesson}=await import('../src/lessons/drive-lesson-save.js');
-  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+  const source=await readFile(new URL('../src/lessons/drive-lesson-controller.js',import.meta.url),'utf8');
   const method=(name,next,...dependencies)=>{
     const start=source.indexOf('  '+name+'('),end=source.indexOf('  '+next+'(',start);
     assert.ok(start>=0&&end>start);
@@ -442,9 +442,10 @@ test('failed lesson save keeps one session reward, preserves durable progress an
   const run={state,ownerId:'kyle',plan:{car:state.car,difficulty:state.difficulty,driverId:state.driverId},lesson};
   const profile={credits:100,unlockedCars:[state.car],upgrades:{[state.car]:{brakes:1}}};
   let durable=JSON.stringify(profile),canSave=false,writes=0;
-  const radio=[],host={duel:{state,drivingLesson:run},player:{id:'kyle'},_runPlayerId:'kyle',profile,
-    audio:{context:null},_refreshPlayer(){},_sayDriveLesson:id=>radio.push(id),
+  const radio=[],app={duel:{state,drivingLesson:run},player:{id:'kyle'},runPlayerId:'kyle',profile,
+    audio:{context:null},_refreshPlayer(){},profileForLessonPass(){return null;},
     _saveProfile(){writes++;this.profileSaved=canSave;if(canSave)durable=JSON.stringify(this.profile);return canSave;}};
+  const host={host:app,get profile(){return app.profile;},_sayDriveLesson:id=>radio.push(id)};
   const response={driveLessonAnswer:{result:'passed',radio:'drive.radio.v2.corner.pass',cones:[]}};
   event.call(host,state,response);
   assert.equal(host.profile.upgrades[state.car].brakes,2);assert.equal(run.rewarded,true);assert.equal(run.saved,false);

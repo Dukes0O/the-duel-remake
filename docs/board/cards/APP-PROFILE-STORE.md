@@ -26,12 +26,12 @@ player sees and reports story outcomes), `_fuelSettlementRetry`, `_warlordSettle
 
 To a new file, `src/profile-store.js`, as plain functions with no state of their own in this card:
 
-1. **The durable read:** `validWarlordRegistry` and `readWarlordRegistry` (lines 132 to 161). Its three answers stay
+1. **The durable read:** `validWarlordRegistry` and `readWarlordRegistry` (lines 128 to 157). Its three answers stay
    three: `absent` (nothing saved yet), `invalid` (something saved that cannot be trusted) and `ready`. `absent` and
    `invalid` are never merged into one.
-2. **The owner record:** making the snapshot (`{ownerId, snapshot}`, as `_rememberWarlordOwner` does at line 1441) and
-   checking it (`gasSaveOwnerMatches`, line 162).
-3. **The write:** the body of `_saveProfile` (line 1405). The function takes what it needs (the session's players, the
+2. **The owner record:** making the snapshot (`{ownerId, snapshot}`, as `_rememberWarlordOwner` does at line 1324) and
+   checking it (`gasSaveOwnerMatches`, line 158).
+3. **The write:** the body of `_saveProfile` (line 1295). The function takes what it needs (the session's players, the
    active player's id, the profile, whether this is a retry, the gas-run owner record) and returns what `App` then
    assigns (the players, whether the save succeeded, whether the gas-run owner is cleared). It never reads or sets a
    field on `App`.

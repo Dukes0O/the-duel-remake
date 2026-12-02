@@ -210,7 +210,7 @@ Lesson 1 is `corner` in `src/lessons/drive-lessons.js`. Its roads are
 `DRIVE_LESSON_CORNERS` (Panorama Ridge, Tremblant Woods, Ardennes Forest after
 LESSONS-MORE-ROADS). The instructor drives every row in the player's own car
 and the board lists a row when the player owns that course (`ownedCourseIds` in
-`src/app.js`).
+`src/lessons/drive-lesson-controller.js`).
 
 **Row to add (required), lesson 1, "Kogane Pass, the hairpins":**
 
@@ -257,7 +257,7 @@ Maple Hairpin. The course itself is unchanged, as for Summit Run.)
   story step is done when "Beat me" is passed on the **Kogane row**. The
   completion record from `driveLessonCompletion` in `src/lessons/drive-lesson-ui.js`
   gains `courseId`, and the app (next to the existing `finishDriveLesson`
-  call, `src/app.js` about line 573) writes the story mark.
+  call in `src/lessons/drive-lesson-controller.js`, through `_storyLessonPass` in `src/app.js`) writes the story mark.
 
 ### 8.2 The delivery (Supplies for the Summit)
 
