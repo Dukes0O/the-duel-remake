@@ -9,6 +9,7 @@ import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup, ledgerReplayMarkup} from '../../src/story/ledger-ui.js';
 import {createLedger} from '../../src/story/ledger.js';
 import {night1Page} from '../../src/world/jobs/night-1.js';
+import {missionSkull} from '../../src/story/mission-board-look.js';
 
 const base = 'a3b03e6cc';
 const cinder = NIGHT_1_SCENES.gate;
@@ -32,8 +33,11 @@ const specimens = [
 export async function run(context) {
   const currentCss = await readFile('src/story/talk-view.css', 'utf8');
   const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
-  const currentView = await readFile('src/story/talk-view.js', 'utf8');
-  const oldView = execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'});
+  // The view is evaluated in the page as plain text, where an import cannot run: its one import, the danger skull, is
+  // given as a value instead (the import came with NIGHT-1-PLAY-FIX; the view at the base commit has none).
+  const plain = text => text.replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';');
+  const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
+  const oldView = plain(execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'}));
   const call = (fn, ...args) => context.evaluate('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
   let captured = false;
   const captures = [], fits = [];

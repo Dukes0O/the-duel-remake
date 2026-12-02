@@ -17,7 +17,12 @@
 // Pictures are saved as .evidence/hand-drive/<name>.jpg under the folder the tool is run from, and are deleted after the review.
 // Two sessions driving at once: each gives its own Chrome a port of its own, HAND_DRIVE_PORT=9341 before every command (the
 // default, 9333, belongs to whoever started first). Never save a source file the page loads while a drive is running: the
-// page reloads and the drive is lost (MACHINE-ROADS, 19 November 2026).
+// page reloads and the drive is lost (MACHINE-ROADS, 19 November 2026). For the same reason never serve a drive from the
+// integration folder: another session's merge there saves source files (Night 1, 2 December 2026). Use your own worktree.
+// Learnt on Night 1: a talk's buttons do not take a key or a click while the tool's pause is on, so answer with an eval
+// that unpauses (app.togglePause()) and clicks the button from a setTimeout of half a second; a road car reaches 190 km/h
+// in two seconds and turns about 110 degrees a second at walking pace, so steer with taps of 50 to 300 ms and print the
+// car's place and heading after each one; steering is reversed while the car still rolls backwards.
 import {spawn} from 'node:child_process';
 import {writeFile, readFile, rm, mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
