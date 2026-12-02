@@ -15,7 +15,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 if args.round != 2:
     parser.error('this lane submits round 2')
 root = Path(args.root).resolve()
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 out = root / 'public/assets/models/wasteland/town/sanitation.glb'
 evidence = root / '.qa-dist/town-art-sanitation/round-2'
 sheet = root / 'docs/board/looks/town-art-sanitation/round-2.jpg'

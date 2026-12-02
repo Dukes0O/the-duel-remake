@@ -23,7 +23,7 @@ blend = root / 'art-build/town/outposts.blend'
 sheet = root / 'docs/board/looks/town-art-outposts/round-15.jpg'
 render = Path(a.render_dir)
 render = render if render.is_absolute() else root / render
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 if a.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(out)], 'evidence': [str(render)], 'summary': str(sheet)}))
     raise SystemExit(0)

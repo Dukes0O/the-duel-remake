@@ -19,7 +19,7 @@ root = Path(args.root).resolve()
 script = root / 'tools/blender/rattler-photo.py'
 blend = root / 'art-build/cars/rattler-photo.blend'
 glb = root / 'public/assets/models/wasteland/cars/rattler.glb'
-textures = root / 'public/assets/models/wasteland/cars/textures'
+textures = root / 'tools/blender/references/cars'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir
 if args.paths_only:

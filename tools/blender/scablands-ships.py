@@ -78,7 +78,7 @@ root = Path(args.root).resolve()
 out = root / 'public/assets/models/wasteland/scablands/ships.glb'
 sheet = root / f'docs/board/looks/ww-art-ships/round-{args.round}.jpg'
 raw = root / f'.qa-dist/ships-round-{args.round}'
-tex = root / 'public/assets/models/wasteland/scablands/textures'
+tex = root / 'tools/blender/references/scablands'
 inputs = {
     'rusted-steel': tex / 'dam-rust.jpg',
     'galvanised-tin': tex / 'dam-steel.jpg',

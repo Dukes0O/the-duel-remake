@@ -13,7 +13,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 out = root / 'public/assets/models/wasteland/scablands/sea-camp.glb'
 blend = root / 'art-build/sea-camp/sea-camp.blend'
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 render = Path(args.render_dir)
 render = render if render.is_absolute() else root / render
 if args.paths_only:

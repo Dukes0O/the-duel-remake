@@ -1,6 +1,6 @@
 # Wasteland town texture credits
 
-The inventory lists all 612 image files in this folder once, in filename order. Each row points to its credit details, a dedicated credit file, or the Git commit that introduced the project image and its rebuild recipe. Dates in Git references identify the recorded addition, not an inferred generation date. Shared prompts and source details follow the inventory.
+The inventory lists all 598 image files in this folder once, in filename order. Each row points to its credit details, a dedicated credit file, or the Git commit that introduced the project image and its rebuild recipe. Dates in Git references identify the recorded addition, not an inferred generation date. Shared prompts and source details follow the inventory.
 
 ## Texture inventory
 
@@ -18,19 +18,14 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `bench-rear.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
 | `bench-side.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
 | `bench-top.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
-| `big-wheel-frame.jpg` | The Duel project image; source record: Git `02a71e9fd` (2026-11-07). |
 | `big-wheel-front.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
 | `big-wheel-rear.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
 | `big-wheel-round8-seat-front.png` | [big-wheel-CREDITS.md](big-wheel-CREDITS.md) |
 | `big-wheel-round8-seat-side.png` | [big-wheel-CREDITS.md](big-wheel-CREDITS.md) |
 | `big-wheel-round8-side.png` | [big-wheel-CREDITS.md](big-wheel-CREDITS.md) |
-| `big-wheel-seat-front.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
-| `big-wheel-seat-rear.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
-| `big-wheel-seat-side.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
 | `big-wheel-seat-top.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
 | `big-wheel-side.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
 | `big-wheel-top.jpg` | [Big wheel earlier orthographic JPEG sources](#source-66) |
-| `big-wheel.jpg` | [TOWN-ART-FUN round 2 references](#source-34) |
 | `bleached-plank.jpg` | [bleached-plank.jpg](#source-10) |
 | `borer-reference.jpg` | [TOWN-ART-BORER photo reference](#source-4) |
 | `borer-round3-head-front.png` | [Town service reference photos (TOWN-ART-SERVICES round 4)](#source-43) |
@@ -43,27 +38,23 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `borer-round5-tube-side.png` | [TOWN-ART-BORER round 5 shell photos](#source-5) |
 | `borer-round5-tube-top.png` | [TOWN-ART-BORER round 5 shell photos](#source-5) |
 | `brick-red-orange.jpg` | [Prompts](#source-2) |
-| `broken-glass.jpg` | [Town art credits](../CREDITS.md) |
-| `bus-face-left.jpg` | [Town art credits](../CREDITS.md) |
-| `bus-face-right.jpg` | [Town art credits](../CREDITS.md) |
-| `bus-red-paint.jpg` | [Town art credits](../CREDITS.md) |
-| `bus-side-left.jpg` | [Town art credits](../CREDITS.md) |
-| `bus-side-right.jpg` | [Town art credits](../CREDITS.md) |
+| `broken-glass.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `bus-face-left.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `bus-face-right.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `bus-red-paint.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `bus-side-left.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `bus-side-right.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `canvas-cream.jpg` | [canvas-cream.jpg](#source-17) |
 | `canvas-patched-cream.jpg` | [canvas-tan.jpg](#source-18) |
 | `canvas-tan.jpg` | [canvas-tan.jpg](#source-18) |
 | `charred-wood.jpg` | [Wasteland town stage textures](#source-3) |
 | `chicken-coop-top.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
-| `chicken-run-front.jpg` | The Duel project image; source record: Git `2ca5b1396` (2026-11-07). |
 | `chicken-run-front.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
 | `chicken-run-photo-front.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
 | `chicken-run-photo-rear.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
 | `chicken-run-photo-side.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
-| `chicken-run-rear.jpg` | The Duel project image; source record: Git `2ca5b1396` (2026-11-07). |
 | `chicken-run-rear.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
-| `chicken-run-side.jpg` | The Duel project image; source record: Git `2ca5b1396` (2026-11-07). |
 | `chicken-run-side.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
-| `chicken-run-top.jpg` | The Duel project image; source record: Git `2ca5b1396` (2026-11-07). |
 | `chicken-run-top.png` | The Duel project image; source record: Git `f06c34908` (2026-11-07); recipe: [town-food.py](../../../../../../tools/blender/town-food.py). |
 | `clay-wet-red-brown.jpg` | [Prompts](#source-2) |
 | `container-white.jpg` | [container-white.jpg](#source-13) |
@@ -71,13 +62,13 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `conveyor-rear.jpg` | [TOWN-ART-PLANTS conveyor references (round 13)](#source-58) |
 | `conveyor-side.jpg` | [TOWN-ART-PLANTS conveyor references (round 13)](#source-58) |
 | `conveyor-top.jpg` | [TOWN-ART-PLANTS conveyor references (round 13)](#source-58) |
-| `corrugated-tin.jpg` | [Town art credits](../CREDITS.md) |
+| `corrugated-tin.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `crane-truck-boom.jpg` | [TOWN-ART-MACHINES-2 crane-truck references (round 12)](#source-59) |
 | `crane-truck-front.jpg` | [TOWN-ART-MACHINES-2 crane-truck references (round 12)](#source-59) |
 | `crane-truck-overhead.jpg` | [TOWN-ART-MACHINES-2 crane-truck references (round 12)](#source-59) |
 | `crane-truck-rear.jpg` | [TOWN-ART-MACHINES-2 crane-truck references (round 12)](#source-59) |
 | `crane-truck-side.jpg` | [TOWN-ART-MACHINES-2 crane-truck references (round 12)](#source-59) |
-| `crushed-car-wall.jpg` | [Town art credits](../CREDITS.md) |
+| `crushed-car-wall.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `crusher-front-grid.jpg` | The Duel project image; source record: Git `382b4c0e9` (2026-11-06). |
 | `crusher-front.jpg` | The Duel project image; source record: Git `382b4c0e9` (2026-11-06); recipe: [town-plants.py](../../../../../../tools/blender/town-plants.py). |
 | `crusher-overhead-grid.jpg` | The Duel project image; source record: Git `382b4c0e9` (2026-11-06). |
@@ -108,12 +99,12 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `drill-rig-side.jpg` | [TOWN-ART-MACHINES-2, round 32 drill rig references](#source-33) |
 | `drill-rig-top.jpg` | [TOWN-ART-MACHINES-2, round 32 drill rig references](#source-33) |
 | `drill-rig-views-source.png` | [TOWN-ART-MACHINES-2, round 32 drill rig references](#source-33) |
-| `drive-in-above.jpg` | [Town art credits](../CREDITS.md) |
+| `drive-in-above.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `drive-in-film-still.jpg` | [drive-in-round11-CREDITS.md](drive-in-round11-CREDITS.md) |
-| `drive-in-front.jpg` | [Town art credits](../CREDITS.md) |
-| `drive-in-rear.jpg` | [Town art credits](../CREDITS.md) |
+| `drive-in-front.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `drive-in-rear.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `drive-in-rusty-sedan.jpg` | [drive-in-round11-CREDITS.md](drive-in-round11-CREDITS.md) |
-| `drive-in-side.jpg` | [Town art credits](../CREDITS.md) |
+| `drive-in-side.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `faded-yellow-steel.jpg` | [faded-yellow-steel.jpg](#source-9) |
 | `fire-engine-front.jpg` | [TOWN-ART-TRUCKS-1, round 7: fire-engine photo sources](#source-29) |
 | `fire-engine-overhead.jpg` | [TOWN-ART-TRUCKS-1, round 7: fire-engine photo sources](#source-29) |
@@ -182,7 +173,7 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `guard-post-wall-top.jpg` | [TOWN-ART-SAFETY guard post references](#source-54) |
 | `handcart-side.jpg` | [works-CREDITS.md](works-CREDITS.md) |
 | `handcart-top.jpg` | [works-CREDITS.md](works-CREDITS.md) |
-| `heap-wrecks.jpg` | [Town art credits](../CREDITS.md) |
+| `heap-wrecks.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `helipad-front.jpg` | [helipad-CREDITS.md](helipad-CREDITS.md) |
 | `helipad-rear.jpg` | [helipad-CREDITS.md](helipad-CREDITS.md) |
 | `helipad-side.jpg` | [helipad-CREDITS.md](helipad-CREDITS.md) |
@@ -233,16 +224,16 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `machine-yard-shed-top.jpg` | [machine-yard-CREDITS.md](machine-yard-CREDITS.md) |
 | `machines2-dusty-rubber.jpg` | [TOWN-ART-MACHINES-2 round 4](#source-27) |
 | `machines2-dusty-steel.jpg` | [TOWN-ART-MACHINES-2 round 4](#source-27) |
-| `market-hall-front-stalls.jpg` | [Town art credits](../CREDITS.md) |
-| `market-hall-front-stalls.png` | [Town art credits](../CREDITS.md) |
-| `market-hall-front.jpg` | [Town art credits](../CREDITS.md) |
-| `market-hall-front.png` | [Town art credits](../CREDITS.md) |
-| `market-hall-rear.jpg` | [Town art credits](../CREDITS.md) |
-| `market-hall-rear.png` | [Town art credits](../CREDITS.md) |
-| `market-hall-side.jpg` | [Town art credits](../CREDITS.md) |
-| `market-hall-side.png` | [Town art credits](../CREDITS.md) |
-| `market-hall-top.jpg` | [Town art credits](../CREDITS.md) |
-| `market-hall-top.png` | [Town art credits](../CREDITS.md) |
+| `market-hall-front-stalls.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-front-stalls.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-front.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-front.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-rear.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-rear.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-side.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-side.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-top.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `market-hall-top.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `mixer-drum-side.jpg` | [mixer-truck-photo-credit.md](mixer-truck-photo-credit.md) |
 | `mixer-truck-front.jpg` | [mixer-truck-photo-credit.md](mixer-truck-photo-credit.md) |
 | `mixer-truck-rear.jpg` | [mixer-truck-photo-credit.md](mixer-truck-photo-credit.md) |
@@ -343,10 +334,10 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `pump-station-rear.jpg` | [Additional generated plant and kiln references](#source-67) |
 | `pump-station-side.jpg` | [Additional generated plant and kiln references](#source-67) |
 | `pump-station-top.jpg` | [Additional generated plant and kiln references](#source-67) |
-| `radar-above.jpg` | [Town art credits](../CREDITS.md) |
-| `radar-front.jpg` | [Town art credits](../CREDITS.md) |
-| `radar-rear.jpg` | [Town art credits](../CREDITS.md) |
-| `radar-side.jpg` | [Town art credits](../CREDITS.md) |
+| `radar-above.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `radar-front.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `radar-rear.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `radar-side.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `radio-mast-front.jpg` | [radio-mast-CREDITS.md](radio-mast-CREDITS.md) |
 | `radio-mast-rear.jpg` | [radio-mast-CREDITS.md](radio-mast-CREDITS.md) |
 | `radio-mast-side.jpg` | [radio-mast-CREDITS.md](radio-mast-CREDITS.md) |
@@ -371,7 +362,7 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `salvage-shed-side.jpg` | [works-CREDITS.md](works-CREDITS.md) |
 | `salvage-shed-top.jpg` | [works-CREDITS.md](works-CREDITS.md) |
 | `sand-pale-fine.jpg` | [Prompts](#source-2) |
-| `sanitation-reed-clump.png` | [Town art credits](../CREDITS.md) |
+| `sanitation-reed-clump.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `sawmill-bark.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
 | `sawmill-blade.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
 | `sawmill-front.jpg` | [sawmill-CREDITS.md](sawmill-CREDITS.md) |
@@ -392,7 +383,7 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `scrap-coaster-side.jpg` | [scrap-coaster-CREDITS.md](scrap-coaster-CREDITS.md) |
 | `scrap-coaster-top.jpg` | [scrap-coaster-CREDITS.md](scrap-coaster-CREDITS.md) |
 | `scrap-coaster.jpg` | [TOWN-ART-FUN round 2 references](#source-34) |
-| `scrapdome-brush-sign.jpg` | [Town art credits](../CREDITS.md) |
+| `scrapdome-brush-sign.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `scrapyard-car-blue-side.jpg` | [scrapyard-cars-round4-CREDITS.md](scrapyard-cars-round4-CREDITS.md) |
 | `scrapyard-car-blue-top.jpg` | [scrapyard-cars-round4-CREDITS.md](scrapyard-cars-round4-CREDITS.md) |
 | `scrapyard-car-brown-side.jpg` | [scrapyard-cars-round4-CREDITS.md](scrapyard-cars-round4-CREDITS.md) |
@@ -400,7 +391,6 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `scrapyard-car-red-side.jpg` | [scrapyard-cars-round4-CREDITS.md](scrapyard-cars-round4-CREDITS.md) |
 | `scrapyard-car-red-top.jpg` | [scrapyard-cars-round4-CREDITS.md](scrapyard-cars-round4-CREDITS.md) |
 | `scrapyard-front.jpg` | [Scrapyard orthographic photos (round 2)](#source-39) |
-| `scrapyard-overhead.jpg` | [Scrapyard orthographic photos (round 2)](#source-39) |
 | `searchlight-front.jpg` | [TOWN-ART-SAFETY searchlight references](#source-55) |
 | `searchlight-rear.jpg` | [TOWN-ART-SAFETY searchlight references](#source-55) |
 | `searchlight-side.jpg` | [TOWN-ART-SAFETY searchlight references](#source-55) |
@@ -423,7 +413,6 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `stall-rear.jpg` | [stall-CREDITS.md](stall-CREDITS.md) |
 | `stall-side.jpg` | [stall-CREDITS.md](stall-CREDITS.md) |
 | `statue-above-r16.jpg` | [TOWN-ART-FUN statue references (round 15)](#source-57) |
-| `statue-above.jpg` | [TOWN-ART-FUN statue references (round 15)](#source-57) |
 | `statue-front.jpg` | [TOWN-ART-FUN statue references (round 15)](#source-57) |
 | `statue-rear.jpg` | [TOWN-ART-FUN statue references (round 15)](#source-57) |
 | `statue-side.jpg` | [TOWN-ART-FUN statue references (round 15)](#source-57) |
@@ -453,12 +442,12 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `tavern-truck-side.jpg` | [Tavern and crashed truck references (TOWN-ART-FUN round 5)](#source-44) |
 | `tavern-truck-top.jpg` | [Tavern and crashed truck references (TOWN-ART-FUN round 5)](#source-44) |
 | `test-pit-top.jpg` | [works-CREDITS.md](works-CREDITS.md) |
-| `ticket-booth.jpg` | [Town art credits](../CREDITS.md) |
+| `ticket-booth.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `timber-weathered-logs.jpg` | [Prompts](#source-2) |
 | `timber.jpg` | [TOWN-ART-WATER materials](#source-6) |
 | `tin-corrugated-rust.jpg` | [Prompts](#source-2) |
 | `tin.jpg` | [red-oxide.jpg](#source-15) |
-| `tire-rubber.jpg` | [Town art credits](../CREDITS.md) |
+| `tire-rubber.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `toll-bank-front.jpg` | [toll-bank-CREDITS.md](toll-bank-CREDITS.md) |
 | `toll-bank-rear.jpg` | [toll-bank-CREDITS.md](toll-bank-CREDITS.md) |
 | `toll-bank-side.jpg` | [toll-bank-CREDITS.md](toll-bank-CREDITS.md) |
@@ -477,7 +466,6 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `town-food-soup-front.jpg` | [TOWN-ART-FOOD soup kitchen photo references](#source-36) |
 | `town-food-soup-left.jpg` | [TOWN-ART-FOOD soup kitchen photo references](#source-36) |
 | `town-food-soup-overhead.jpg` | [TOWN-ART-FOOD soup kitchen photo references](#source-36) |
-| `town-food-soup-rear.jpg` | [TOWN-ART-FOOD soup kitchen photo references](#source-36) |
 | `town-food-steel.jpg` | [TOWN-ART-FOOD materials](#source-25) |
 | `town-hall-front.jpg` | [Town Hall orthographic reference views (round 2)](#source-37) |
 | `town-hall-rear.jpg` | [Town Hall orthographic reference views (round 2)](#source-37) |
@@ -485,18 +473,16 @@ The inventory lists all 612 image files in this folder once, in filename order. 
 | `town-hall-side.jpg` | [Town Hall orthographic reference views (round 2)](#source-37) |
 | `town-safety-clinic-views.png` | The Duel project image; source record: Git `d5ce53872` (2026-11-07). |
 | `town-safety-clinic.jpg` | The Duel project image; source record: Git `63409dc3e` (2026-11-06); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
-| `town-safety-fence-chain-alpha.png` | [Town art credits](../CREDITS.md) |
-| `town-safety-fence-chain.jpg` | [Town art credits](../CREDITS.md) |
-| `town-safety-fence-wood.jpg` | [Town art credits](../CREDITS.md) |
+| `town-safety-fence-chain-alpha.png` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `town-safety-fence-chain.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `town-safety-fence-wood.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `town-safety-fire-station.jpg` | [TOWN-ART-SAFETY fire station references](#source-53) |
 | `town-safety-gate-front.jpg` | The Duel project image; source record: Git `15299adec` (2026-11-07); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
 | `town-safety-gate-rear.jpg` | The Duel project image; source record: Git `15299adec` (2026-11-07); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
 | `town-safety-gate-side.jpg` | The Duel project image; source record: Git `15299adec` (2026-11-07); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
 | `town-safety-gate-top.jpg` | The Duel project image; source record: Git `15299adec` (2026-11-07); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
-| `town-safety-gate.jpg` | The Duel project image; source record: Git `63409dc3e` (2026-11-06). |
-| `town-safety-guard-post.jpg` | The Duel project image; source record: Git `63409dc3e` (2026-11-06). |
-| `town-safety-wall-scrap.jpg` | [Town art credits](../CREDITS.md) |
-| `town-safety-wall-steel.jpg` | [Town art credits](../CREDITS.md) |
+| `town-safety-wall-scrap.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
+| `town-safety-wall-steel.jpg` | [Town art credits](../../../../public/assets/models/wasteland/town/CREDITS.md) |
 | `town-safety-watchtower.jpg` | The Duel project image; source record: Git `63409dc3e` (2026-11-06); recipe: [town-safety.py](../../../../../../tools/blender/town-safety.py). |
 | `town-services-brick.jpg` | [town-services-brick.jpg](#source-28) |
 | `town-trucks-2-ambulance-front.jpg` | [TOWN-ART-TRUCKS-2, round 2: ambulance and Mrs Vane's trucks](#source-35) |
@@ -1040,7 +1026,7 @@ Prompt: Photorealistic seamless square close-up of old red-brown fired brick mas
 
 ### TOWN-ART-TRUCKS-1, round 7: fire-engine photo sources
 
-Generated with OpenAI built-in image generation on 6 November 2026. These four source photographs are also committed in this texture folder, read by the Blender recipe and embedded as JPEG pictures in `trucks-1.glb`. The original fire-engine design uses no third-party photography, logos or maker names.
+Generated with OpenAI built-in image generation on 6 November 2026. These four source photographs are also committed in this source folder, read by the Blender recipe and embedded as JPEG pictures in `trucks-1.glb`. The original fire-engine design uses no third-party photography, logos or maker names.
 
 Side-view prompt:
 
@@ -1071,7 +1057,7 @@ Use case: photorealistic-natural. Asset type: single orthographic modeling refer
 ### TOWN-ART-TRUCKS-1, round 8
 
 Reuses the four round 7 fire-engine photographs above. They were moved from
-`.evidence/town-art-trucks-1/` into this runtime texture folder so the model
+`.evidence/town-art-trucks-1/` into this source folder so the model
 recipe can rebuild from committed source images. No new runtime picture was
 generated for this round.
 
@@ -1131,7 +1117,6 @@ Generated with OpenAI ImageGen on 9 November 2026. The truck reference was gener
 Generated with the built-in ImageGen tool, 6 November 2026. Original development references; compressed JPEGs are stored here for recipe rebuilds and the review sheet.
 
 - `fountain-front.jpg`, `fountain-side.jpg`, `fountain-above.jpg`: three-panel prompt based on the round-1 fountain reference: ?Same improvised bonnet fountain, strict front, side and overhead views, plain pale background, flat overcast light; rusted faded green car bonnet with true pressed outline and curved dip, exhaust outlets and central can, dark reflective water and thin bright streams; every part connected.?
-- `big-wheel.jpg`: ?Tall precarious steel big wheel assembled from truck axles and welded salvage, twelve worn car seats hanging on paired steel hangers; central axle, spokes, inner and outer rim; rotated with seats hanging down; plain pale studio background, flat overcast documentary photo.?
 - `tavern.jpg`: ?Tall leaning two-storey roadside tavern from rusted corrugated panels, timber, truck doors and salvage signs; large sign, damaged entrance, pickup crashed through the right wall and visibly interlocked; front view, plain pale background, flat overcast documentary photo.?
 - `scrap-coaster.jpg`: ?Welded scaffold roller coaster with thick steel beams meeting at joints, one steep drop and an improbable full vertical loop; three-car scrap train at the drop; whole ride, plain pale background, flat overcast documentary photo.?
 
@@ -1160,7 +1145,7 @@ Crusher reference views generated with OpenAI image generation on 6 November 202
 
 Generated with OpenAI ImageGen on 6 November 2026. The four 712 � 532 JPEG crops are the recipe's measured source photos; the GLB embeds compact 256 � 192 copies.
 
-- `town-food-soup-front.jpg`, `town-food-soup-left.jpg`, `town-food-soup-rear.jpg`, and `town-food-soup-overhead.jpg` are crops from the same four-panel source image at `C:/Users/kyleb/.codex/generated_images/01a1b3f5-90cc-7872-8aec-da2a7366dbd4/exec-04cac48c-f574-4d7d-b93a-0007bca6fe14.png`.
+- `town-food-soup-front.jpg`, `town-food-soup-left.jpg`, and `town-food-soup-overhead.jpg` are crops from the same four-panel source image at `C:/Users/kyleb/.codex/generated_images/01a1b3f5-90cc-7872-8aec-da2a7366dbd4/exec-04cac48c-f574-4d7d-b93a-0007bca6fe14.png`.
 - Prompt:
 
   ```text
@@ -1547,7 +1532,7 @@ Hydrant-side.jpg, hydrant-front.jpg, hydrant-rear.jpg and hydrant-top.jpg are in
 
 ### TOWN-ART-FUN statue references (round 15)
 
-`statue-side.jpg`, `statue-front.jpg`, `statue-rear.jpg` and `statue-above.jpg` were generated as separate original reference images with OpenAI ImageGen on 7 November 2026. Each reference shows the stern scrap figure and square plinth; the plaque is removed from the carved masks and modeled as a separate blank board. The above image was rotated 180 degrees to put the front edge at the top, matching `carve_object`'s plan-view convention. Side and rear images were resized to 1024 pixels wide; front and above are 1024 pixels wide. Original PNGs remain in the Codex generated-images collection. No third-party source material was used.
+`statue-side.jpg`, `statue-front.jpg` and `statue-rear.jpg` were generated as separate original reference images with OpenAI ImageGen on 7 November 2026. Each reference shows the stern scrap figure and square plinth; the plaque is removed from the carved masks and modeled as a separate blank board. Side and rear images were resized to 1024 pixels wide; the front is 1024 pixels wide. Original PNGs remain in the Codex generated-images collection. No third-party source material was used.
 
 `statue-above-r16.jpg` is a straight-down orthographic product render of the standing exported statue, used to replace the earlier high-angle generated plan photo. It was rendered from the round-16 candidate in Blender 4.5.13 and measured on a 100-pixel grid. The side, front and rear references are unchanged.
 
@@ -1623,13 +1608,12 @@ All artwork is generated and edited for this game; no third-party image sources 
 
 Generated with OpenAI image generation for TOWN-ART-FUN, 7 November 2026.
 Each image is a separate single-view orthographic reference. The wheel photos
-show the bare wheel frame. The seat photos show one seat from four views.
+show the bare wheel frame. The retained seat photo shows the seat from above.
 
 Wheel: `big-wheel-side.jpg`, `big-wheel-front.jpg`, `big-wheel-rear.jpg`,
 `big-wheel-top.jpg`.
 
-Seat: `big-wheel-seat-side.jpg`, `big-wheel-seat-front.jpg`,
-`big-wheel-seat-rear.jpg`, `big-wheel-seat-top.jpg`.
+Seat: `big-wheel-seat-top.jpg`.
 
 <a id="source-67"></a>
 

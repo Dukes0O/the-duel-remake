@@ -23,7 +23,7 @@ import numpy as np
 sys.path.insert(0, str(root / 'tools/blender'))
 from photo_carve import carve_object
 
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.context.scene.unit_settings.system = 'METRIC'
@@ -226,7 +226,7 @@ def traced_photo_part(photo_name, photo_path, rect, tolerance=34, minimum=90):
     return photo, loops
 
 timber_photo, timber_loops = traced_photo_part(
-    'timber', root/'public/assets/models/wasteland/scablands/textures/sea-magnet-big-timber.jpg',
+    'timber', root/'tools/blender/references/scablands/sea-magnet-big-timber.jpg',
     (28, 35, 1420, 1060), tolerance=38, minimum=120)
 timber_scale = 3.0 / (1390 - 54)
 def timber_world(px, py, depth):
@@ -245,7 +245,7 @@ for index, x in enumerate((-1.62, 1.62), 1):
 bpy.data.objects.remove(timber_object, do_unlink=True)
 
 prop_photo, prop_loops = traced_photo_part(
-    'steel prop', root/'public/assets/models/wasteland/scablands/textures/sea-magnet-big-prop.jpg',
+    'steel prop', root/'tools/blender/references/scablands/sea-magnet-big-prop.jpg',
     (18, 20, 1525, 1005), tolerance=34, minimum=100)
 def prop_world(px, py, depth):
     # The image's diagonal runs from a foot beyond the track to an inboard

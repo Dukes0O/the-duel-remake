@@ -13,7 +13,7 @@
 Generated with the built-in Codex image generator, 5 November 2026. The
 source photo is not retained here; only comparison crops appear on the look
 sheets. Runtime material pictures and their prompts are credited beside the
-assets in `public/assets/models/wasteland/town/textures/CREDITS.md`.
+assets in `tools/blender/references/town/CREDITS.md`.
 
 ## Machine reference photo (crop source; original not kept here)
 

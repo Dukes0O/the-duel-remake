@@ -28,7 +28,7 @@ from photo_carve import carve_object
 from hull_model import tyre
 from photo_model import Mesh, Photo, lathe, slab, trace
 
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0

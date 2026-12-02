@@ -15,6 +15,7 @@ parser.add_argument('--paths-only', action='store_true')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
 models = args.root.resolve() / 'public/assets/models/wasteland'
 town = models / 'town'
+town_photos = args.root.resolve() / 'tools/blender/references/town'
 if args.paths_only:
     print(json.dumps({'blend':[], 'glb':[str(town/'story-walkers.glb')]}))
     raise SystemExit(0)
@@ -98,7 +99,7 @@ def smoothstep(x):
     return x*x*(3-2*x)
 
 def load_photo(source, view):
-    img = bpy.data.images.load(str(town / 'textures' / (source+'-'+view+'.jpg')))
+    img = bpy.data.images.load(str(town_photos / (source+'-'+view+'.jpg')))
     width,height = img.size
     rgba = np.empty((height,width,4),dtype=np.float32)
     img.pixels.foreach_get(rgba.ravel())
@@ -141,7 +142,7 @@ def sample(photo, x, y, dace):
 def dace_depth():
     # Face and chest depth come from the teenager's independent profile.
     # Its nose faces image left. The front/rear photos alone paint the skin.
-    img=bpy.data.images.load(str(town/'textures/story-dace-side.jpg'))
+    img=bpy.data.images.load(str(town_photos/'story-dace-side.jpg'))
     width,height=img.size
     rgba=np.empty((height,width,4),dtype=np.float32)
     img.pixels.foreach_get(rgba.ravel())

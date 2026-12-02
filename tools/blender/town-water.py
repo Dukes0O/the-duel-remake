@@ -28,11 +28,11 @@ import town_base as town
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 materials = town.make_materials({
-    'weathered-plank': root / 'public/assets/models/wasteland/town/textures/town-water-timber.jpg',
-    'galvanised-tin': root / 'public/assets/models/wasteland/town/textures/town-water-corrugated.jpg',
-    'rusted-steel': root / 'public/assets/models/wasteland/town/textures/town-water-tin.jpg',
-    'cracked-concrete': root / 'public/assets/models/wasteland/town/textures/town-water-concrete.jpg',
-    'sand': root / 'public/assets/models/wasteland/town/textures/town-water-earth.jpg',
+    'weathered-plank': root / 'tools/blender/references/town/town-water-timber.jpg',
+    'galvanised-tin': root / 'tools/blender/references/town/town-water-corrugated.jpg',
+    'rusted-steel': root / 'tools/blender/references/town/town-water-tin.jpg',
+    'cracked-concrete': root / 'tools/blender/references/town/town-water-concrete.jpg',
+    'sand': root / 'tools/blender/references/town/town-water-earth.jpg',
 })
 mat = materials
 # Tower framing gets a separate darkened copy; the well keeps its round-3 wood.
@@ -47,7 +47,7 @@ dark_timber_image.pixels.foreach_set(dark_timber_pixels); dark_timber_image.pack
 dark_timber.node_tree.nodes.get('Image Texture').image = dark_timber_image
 # Keep one sharp tin photo for both galvanized sheets and worn steel fittings.
 rust_material = mat['rusted-steel']
-rust_image = bpy.data.images.load(str(root / 'public/assets/models/wasteland/town/textures/town-water-tin.jpg'), check_existing=False)
+rust_image = bpy.data.images.load(str(root / 'tools/blender/references/town/town-water-tin.jpg'), check_existing=False)
 rust_pixels = __import__('numpy').empty(len(rust_image.pixels), dtype='float32')
 rust_image.pixels.foreach_get(rust_pixels)
 rust_pixels[0::4] *= .62; rust_pixels[1::4] *= .43; rust_pixels[2::4] *= .30
@@ -70,7 +70,7 @@ def solid(name, color, roughness=.88, metallic=0):
     return material
 mat['dirty-water'] = solid('Town / dirty brown water',(.20,.105,.045),.34,.08)
 mat['reservoir-water'] = solid('Town / dark reservoir water',(.035,.065,.055),.18,.08)
-water_image = bpy.data.images.load(str(root / 'public/assets/models/wasteland/town/textures/town-water.jpg'), check_existing=False)
+water_image = bpy.data.images.load(str(root / 'tools/blender/references/town/town-water.jpg'), check_existing=False)
 water_image.scale(512,512)
 water_pixels = __import__('numpy').empty(len(water_image.pixels), dtype='float32')
 water_image.pixels.foreach_get(water_pixels)

@@ -32,7 +32,7 @@ from hull_model import tyre
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 mat = town.make_materials({
     'weathered-plank': textures / 'town-food-plank.jpg',
     'rusted-steel': textures / 'town-food-steel.jpg',
