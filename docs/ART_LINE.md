@@ -897,3 +897,22 @@ the game.
   trunk carved as separate solids that meet at the shoulder, or a web of skin follows each arm from the hip. Look at
   `aim` and `fire`, never only at the standing pose, and measure the outline's width at the waist in both. A flat dark
   costume on a body with no air between arm and trunk turns the figure into a drum (Rook and Vesper, 2 December).
+
+### Falling ash, and a warning on a deck (NIGHT-1-BRIDGE-LOOK, 2 December)
+
+- **A thing drawn at the rule's height can lie under the drawn ground.** The Girder Bridge's planks are drawn 6 to
+  50 cm above the floor the rules use (the drawn bridge is tipped to lie between its two ends). A warning patch placed
+  on the rule's floor passed every check and no pixel of it reached the screen. Place a mark on the drawn surface
+  (`drawnDeckHeight` in `src/world/night-1-bridge.js`), and prove it with a count of the pixels it changes
+  (`drawnPixels` in `tools/scenarios/night-1-look.mjs`: the view drawn with the thing and without it).
+- **Smoke, dust and falling ash have no straight edge** (Kyle: "raining ash shouldn't have clean crisp edges"). A box
+  of faces shows its sides and its lid from inside and from the open air. Fade every border by a pattern, let a sheet
+  go as it nears the eye, stand several thin sheets one behind another across the line of sight, and darken the
+  colour: pale grey on a pale sky reads as mist however thick it is.
+- **A warning is the thing itself arriving.** The ash is tipped from the truss and takes the warning second to reach
+  the deck, with a dark dusting already on the planks. A coloured rectangle on the road reads as paint.
+- **A shader that fails to compile draws nothing and stops nothing.** `out` is a reserved word in the browser's
+  shader language; the loose flakes were never drawn until the look scenario listed the console error. Read the
+  scenario's `report.json` issues after adding a shader.
+- **A heap in code:** a fine grid, a rounded-square foot, lumps from a fixed pattern, flat-shaded faces, dark at the
+  foot and pale at the top, one lump in nine nearly black. A smooth pale mound reads as a pillow.
