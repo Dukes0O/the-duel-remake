@@ -1,5 +1,6 @@
 """Assemble matched, full-frame game captures for the crew release review."""
 import argparse
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -37,7 +38,15 @@ def main():
                 frame = ImageOps.contain(source.convert('RGB'), (width-4, height), Image.Resampling.LANCZOS)
             sheet.paste(frame, (i*width+(width-frame.width)//2, top+29+(height-frame.height)//2))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(args.output, quality=88, optimize=True)
+    # Keep every comparison in frame while meeting the board's 500 KB cap.
+    while True:
+        for quality in (88, 78, 68, 58):
+            encoded = BytesIO()
+            sheet.save(encoded, format='JPEG', quality=quality, optimize=True)
+            if encoded.tell() <= 500_000:
+                args.output.write_bytes(encoded.getvalue())
+                return
+        sheet = sheet.resize((sheet.width*4//5, sheet.height*4//5), Image.Resampling.LANCZOS)
 
 if __name__ == '__main__':
     main()

@@ -8,8 +8,7 @@ import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
 
 const WALKERS = '/assets/models/wasteland/town/story-walkers.glb';
-// Story repairs have their own exports: released fighters and vehicle drivers
-// continue to load the shared crew and Scablands assets.
+// Story people share the repaired bodies with arena fighters and vehicle drivers.
 const FOLK = '/assets/models/wasteland/scablands/folk.glb';
 const NIGHT_1_CLINKER = '/assets/models/wasteland/night-1/clinker.glb';
 const CINDER = '/assets/models/wasteland/crew/cinder.glb';
