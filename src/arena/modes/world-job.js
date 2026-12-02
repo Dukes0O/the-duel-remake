@@ -1886,17 +1886,17 @@ export function retryWorldNight1(duel) {
 function night1RoadCombatView(duel, world, step, car, ground, kmh) {
   const chapter = world.night1, state = duel.state;
   const road = world.checkpointRoad?.id;
+  const east = step.eastPursuit;
   if ((road === 'night-1-breakout' && !step.escape) ||
-      (road === 'night-1-east-pursuit' && (!step.pursuit || state.combatWrecking)) ||
+      (road === 'night-1-east-pursuit' && (!east || state.combatWrecking)) ||
       (road === 'night-1-wash-pursuit' && (!step.washDanger || state.combatWrecking))) endNight1RoadFight(duel, world);
-  const bridgeExit = step.id === 'cross-bridge' &&
-    (car.x - step.bridgeCentre.x) * step.bridgeAsh.exitX +
-    (car.z - step.bridgeCentre.z) * step.bridgeAsh.exitZ >= step.pursuitStart;
-  if (step.pursuit && (bridgeExit || step.id === 'east-home') && !state.combatWrecking &&
-      !chapter.eastPursuit && chapter.ledger.feud === 'Raiding' &&
+  if (east && !state.combatWrecking && !chapter.eastPursuit && chapter.ledger.feud === 'Raiding' &&
       !chapter.visitedSteps.includes('escape-bridge')) {
-    startNight1Pursuit(duel, world, 'night-1-east-pursuit', step.pursuit);
-    chapter.eastPursuit = true;
+    const {pursuitStart, direction} = east;
+    if ((car.x - pursuitStart.x) * direction.tx + (car.z - pursuitStart.z) * direction.tz >= 0) {
+      startNight1Pursuit(duel, world, 'night-1-east-pursuit', east.pursuit);
+      chapter.eastPursuit = true;
+    }
   }
   const wash = step.washDanger, washRule = NIGHT_1_ROAD_RISK.wash;
   const scoutId = 'night-1-wash-scout', scavengerId = 'night-1-scavengers';

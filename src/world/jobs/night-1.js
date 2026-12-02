@@ -81,7 +81,8 @@ const reach = (id, p, next, what) => ({id, kind: 'reach', onFoot: true, place: p
 const driveName = id => id === 'return-yard' ? 'Cinder at the yard' : id === 'boneyard-road' ? "Dot's Diner"
   : id.includes('bridge') || id === 'east-road' ? 'The Girder Bridge' : id === 'wash-road' ? 'The Wash camp' : 'Tin Town gate';
 const drive = (id, points, next, extra = {}) => ({id, kind: 'night-1-drive', ember: EMBER_RULE,
-  path: points.map((p, i) => ({...place(id + '-' + i, point(p), p.radius ?? 35), name: p.name ?? driveName(id)})), destination: home, radius: 12,
+  path: points.map((p, i) => ({...place(id + '-' + i, point(p), p.radius ?? extra.pathRadius ?? 35),
+    name: p.name ?? driveName(id), ...(p.bankLane ? {bankLane: true} : {})})), destination: home, radius: 12,
   braziers: hot.braziers, then: next, what: 'Carry the fire to Tin Town.', ...extra});
 export function night1Job(seed, {dotFriend = false} = {}) {
   const before = sliceLine(east.points, 0, along - 145).slice(1);
@@ -89,6 +90,11 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const dx = exit.x - entry.x, dz = exit.z - entry.z, length = Math.hypot(dx, dz), tx = dx / length, tz = dz / length;
   const bridgePoint = (along, side = 0) => ({x: bridge.x + tx * along + tz * side, z: bridge.z + tz * along - tx * side});
   const bridgePath = [bridgePoint(-65, 4.5), bridgePoint(-35, 4.5), bridgePoint(0), bridgePoint(35, -4.5), bridgePoint(65, -4.5), exit];
+  // The fight can end before the first bank. Approach each remaining bank
+  // in its open lane and stay there until the rear of the car has cleared it.
+  const bankLane = (along, side) => ({...bridgePoint(along, side), radius: 5, bankLane: true});
+  const escapePath = [bridgePoint(-65, 4.5), bankLane(-47, 4.5), bankLane(-25, 4.5), bridgePoint(0),
+    bankLane(23, -4.5), bankLane(45, -4.5), bridgePoint(65, -4.5), exit];
   // Short sections follow the deck's grade all the way across. Sampling the
   // outside edge finds the river bed, so take each height on the centreline.
   const rails = [-1, 1].flatMap(side => Array.from({length: 8}, (_, i) => {
@@ -106,6 +112,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
     start: {...place('rider-post', bridgePoint(96 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
     home: bridgePoint(128, side * 22),
   }));
+  const eastPursuit = {pursuit, pursuitStart: bridgePoint(132), direction: {tx, tz}};
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
     warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are dropping ash on the deck. Watch for the patch ahead and cross just after the ash falls.'},
     bridgeStart: entry, barriers: banks, rails,
@@ -115,10 +122,10 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       {...talk('note'), carStart: hot.carStart},
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},
       drive('east-road', before, 'bridge'), talk('bridge'),
-      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, pursuit, pursuitStart: 132, pathRadius: 14}),
-      drive('east-home', [...after, home.position], 'walk-hearth', {pursuit, stopAtDestination: true, townArrival: true}),
+      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, eastPursuit, pathRadius: 14}),
+      drive('east-home', [...after, home.position], 'walk-hearth', {eastPursuit, stopAtDestination: true, townArrival: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
-      drive('escape-bridge', bridgePath.slice(2), 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
+      drive('escape-bridge', escapePath, 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
         what: 'Drive off the four riders, then get across the bridge.'}),
       talk('bridge-lost', 'walk-bridge-home', {lines: [
         {speaker: 'clinker', words: "Your car is wrecked, and the fire is mine now. I am leaving you one lump, so you can carry it home and tell them who took the rest."},
@@ -191,7 +198,6 @@ export function enterNight1(worldJob, carAt) {
       if (points) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
     }
     step.pot = structuredClone(chapter.pot);
-    if (step.pathRadius) step.path.forEach(p => {p.radius = step.pathRadius;});
     if (step.stopAtDestination) step.path.at(-1).radius = 12;
     if (step.id === 'return-yard') step.reserveTrip = true;
   }

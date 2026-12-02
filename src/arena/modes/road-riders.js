@@ -22,6 +22,7 @@ import {scablandsActorHeightAt} from '../../world/scablands-ground.js';
 import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
+import {night1BridgeLaneGoal} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -264,7 +265,12 @@ export function roadRiderGoal(duel,car,dt) {
     speedMph = Math.min(speedMph, rider.pursuitMph);
     boost = false;
   }
-  const goal=reachableGoal(duel,car,{...brain,speedMph,boost});
+  const authored = {...brain,speedMph,boost};
+  const world = duel.state.arena.worldJob;
+  const lane = world.checkpointRoad?.id === 'night-1-breakout'
+    ? night1BridgeLaneGoal(world.job.steps[world.riderFight.index], me, authored) : authored;
+  if (lane !== authored) {lane.speedMph = Math.min(speedMph, R.swerveMph); lane.boost = false;}
+  const goal=reachableGoal(duel,car,lane);
   const turn=wrapHeading(Math.atan2(goal.x-me.x,goal.z-me.z)-me.heading);
   if (!car._arenaUTurn && Math.abs(turn) < R.turnRadians) return goal;
   // The arena pilot normally takes its U-turn speed from the floor limit.

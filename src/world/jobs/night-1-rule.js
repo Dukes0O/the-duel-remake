@@ -139,7 +139,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
       dz = previous ? p.z - previous.z : next.z - p.z;
     const length = Math.hypot(dx, dz), forward = ((here.x - p.x) * dx + (here.z - p.z) * dz) / (length || 1);
     const across = Math.abs((here.x - p.x) * dz - (here.z - p.z) * dx) / (length || 1);
-    if (forward <= 0 || across > 35) break;
+    if (forward <= 0 || across > 35 || points[index].bankLane && forward < 25 && across > points[index].radius) break;
     index++;
   }
   const stalled = onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;

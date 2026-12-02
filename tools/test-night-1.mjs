@@ -17,6 +17,7 @@ import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/wor
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
+import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
@@ -662,6 +663,14 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   drawing.update(after);
   assert(!drawing.mesh.visible);
   drawing.dispose();
+  const escape = w.job.steps.find(step => step.escape), bank = escape.barriers[0].position;
+  const {exitX: tx, exitZ: tz} = escape.bridgeAsh;
+  const side = point => (point.x - bank.x) * tz - (point.z - bank.z) * tx;
+  for (const direction of [1, -1]) {
+    const from = {x: bank.x - tx * 20 * direction, z: bank.z - tz * 20 * direction};
+    const goal = {x: bank.x + tx * 20 * direction, z: bank.z + tz * 20 * direction};
+    assert(side(night1BridgeLaneGoal(escape, from, goal)) > 8, 'both ways around the first bank use its open half');
+  }
 }
 // Every side connects to the oven through the actual diner's collision grid.
 {
