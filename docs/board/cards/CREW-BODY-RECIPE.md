@@ -24,3 +24,11 @@ GLBs (`git grep -l "crew/" -- tools`), the replay and world guards, the build. F
 the sheet `docs/board/looks/crew/body-round-1.jpg` with its review note.
 
 ## Claude answers
+
+**2 December 2026, at STORY-PEOPLE-BODY-FIX's merge.** The story-only files that card added, for step 2 to remove
+once the shared bodies match: `tools/blender/story-bodies.py`; `public/assets/models/wasteland/story/cinder.glb`,
+`jax.glb` and `folk.glb`; the three paths in `src/world/story-people-view.js`; their row in
+`tools/test-blender-output.mjs`. If STORY-PEOPLE-OUTFITS merged first, `folk.glb` is already gone. Carry two things
+into `crew-fighters.py`: the air between a figure's legs must be seeded in the mask's fill (Cinder had a grey sheet
+there, `docs/ART_LINE.md`, "Connected standing people"), and the body checks in `tools/test-story-people.mjs` stay.
+The sheet tool `tools/art/story-people-body-sheet.py` writes the old sheet's name; give the crew sheet its own.

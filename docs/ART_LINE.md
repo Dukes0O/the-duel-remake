@@ -876,3 +876,16 @@ the game.
   hooks. Turn both bounce and glow off by day; keep unlit landmarks unlit. Attach carried lamps to the hand bone.
 - District cameras and cost cameras serve different purposes. If a district camera moves, label that comparison;
   only unchanged cameras support before/after draw counts. Use a photograph of that district's construction type.
+
+### Connected standing people (STORY-PEOPLE-BODY-FIX, 1 December)
+
+- Measure the posed mesh, not its head anchor: a correct bone position can still leave the head above the neck.
+- A broad torso projection can paint photographed arms beneath separate arm meshes. Fit a continuous photo hull
+  and wrap one face through front, side and rear views; inspect the boots from those same views.
+- An apron or poncho is hanging cloth, not a capped body tube. Open its hem and overlap rear clothing with trouser
+  hips. Inspect back views for waist gaps after shortening a rear apron.
+- Refit inherited goggles, scarves and coat panels when replacing the body beneath them. Budget the complete
+  dressed person, including retained accessories, against the triangle limit.
+- A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left
+  unseeded it becomes a sheet coloured like the photograph's backdrop. After a rebuild, count the faces near the
+  body's middle line between ankle and hip and sample their colour against the trousers (Cinder, 2 December).
