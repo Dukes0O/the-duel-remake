@@ -2801,7 +2801,7 @@ export class App {
   passTurnKeyboard(...args) { return this._bowl.passTurnKeyboard(...args); }
   leaveTurnShow(...args) { return this._bowl.leaveTurnShow(...args); }
   _endTurnShow(...args) { return this._bowl._endTurnShow(...args); }
-  _turnHandoffKey(...args) { return this._bowl._turnHandoffKey(...args); }
+  _turnHandoffKey(...args) { return this._bowl?._turnHandoffKey(...args) ?? false; }
   _saveBowlProgress({registry, changed, mergeUnsaved}) {
     if (changed && !savePlayers(registry)) return false;
     if (this.profileSaved === false) {
