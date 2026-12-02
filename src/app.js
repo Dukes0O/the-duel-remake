@@ -1,13 +1,9 @@
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
-import {DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS,buildInstructorRun,chooseDriveLessonStep,suggestedDriveLessonRun,DRIVE_LESSON_STEPS} from './lessons/drive-lessons.js';
-import {finishDriveLesson,driveLessonAccess} from './lessons/drive-lesson-save.js';
-import {DRIVE_RADIO_LINES} from './lessons/drive-radio-lines.js';
+import {createDriveLessonController} from './lessons/drive-lesson-controller.js';
 import {createRadioChain} from './lessons/radio-voice.js';
-import {mountDriveLessonUi,driveLessonCompletion,settleDriveLessonPreparation,driveLessonGhostPose,driveLessonBoardModel,DRIVE_LESSON_VIEW} from './lessons/drive-lesson-ui.js';
-// DRIVE-LESSONS-VIEW-2: each lesson's course rows (lesson 1's are DRIVE_LESSON_CORNERS).
-const DRIVE_LESSON_TABLES=Object.freeze({corner:DRIVE_LESSON_CORNERS,line:DRIVE_LINE_ROWS,gears:DRIVE_GEAR_ROWS,snow:DRIVE_SNOW_ROWS});
+import {mountDriveLessonUi, driveLessonBoardModel} from './lessons/drive-lesson-ui.js';
 import {racingLineFor,buildSpeedProfile} from './race-lines.js';
 import {unstuckInput} from './demo-unstuck.js';
 import {intelLevel,recordIntelLap,purchaseIntel} from './intel-levels.js';
@@ -249,6 +245,27 @@ export class App {
       _resetKeyboardInput: () => { this.keys = {}; this._resetKeyboardInput(); },
       _showNightCue: id => this._showNightCue(id),
       _prepareBowlRace: car => this._prepareBowlRace(car),
+    });
+    this._driveLesson = createDriveLessonController({
+      get duel() { return app.duel; },
+      get player() { return app.player; },
+      get profile() { return app.profile; },
+      set profile(profile) { app.profile = profile; },
+      get audio() { return app.audio; },
+      get runPlayerId() { return app._runPlayerId; },
+      _switches: () => this._switches(),
+      _refreshPlayer: () => this._refreshPlayer(),
+      _saveProfile: () => this._saveProfile(),
+      returnToMenu: () => this.returnToMenu(),
+      getRaceChoices: () => this.getRaceChoices(),
+      courseRefused: (car, courseId, stage) => this._airOnlyRefused(car, courseId) || this._fireClosedRefused(stage),
+      prepareRace: ownerId => this._prepareDriveLessonRace(ownerId),
+      _resetKeyboardInput: () => { this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0; },
+      setRacePaint: car => this._setDriveLessonPaint(car),
+      clearGhostPose: () => { this.ghostPose = null; },
+      lessonStarted: (lessonId, courseId) => this._storyLessonStarted(lessonId, courseId),
+      profileForLessonPass: (result, completion) => this._storyLessonPass?.(result, completion),
+      lessonPassSaved: result => this._storyLessonSaid(result),
     });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
@@ -552,185 +569,53 @@ export class App {
     }
   }
 
-  drivingLessonsAvailable(){
-    return this._switches().enabled('driving-lessons')===true;
+  get driveLessonCourse() { return this._driveLesson.driveLessonCourse; }
+  set driveLessonCourse(value) { this._driveLesson.driveLessonCourse = value; }
+  get driveLessonCourses() { return this._driveLesson.driveLessonCourses; }
+  set driveLessonCourses(value) { this._driveLesson.driveLessonCourses = value; }
+  get driveLessonMarkers() { return this._driveLesson.driveLessonMarkers; }
+  set driveLessonMarkers(value) { this._driveLesson.driveLessonMarkers = value; }
+  get driveLessonMessage() { return this._driveLesson.driveLessonMessage; }
+  set driveLessonMessage(value) { this._driveLesson.driveLessonMessage = value; }
+  get driveLessonBriefing() { return this._driveLesson.driveLessonBriefing; }
+  set driveLessonBriefing(value) { this._driveLesson.driveLessonBriefing = value; }
+  get driveLessonBoardOpen() { return this._driveLesson.driveLessonBoardOpen; }
+  set driveLessonBoardOpen(value) { this._driveLesson.driveLessonBoardOpen = value; }
+  get driveLessonRadioText() { return this._driveLesson.driveLessonRadioText; }
+  set driveLessonRadioText(value) { this._driveLesson.driveLessonRadioText = value; }
+  get _driveLessonUi() { return this._driveLesson._driveLessonUi; }
+  set _driveLessonUi(value) { this._driveLesson._driveLessonUi = value; }
+  get _driveLessonPreparing() { return this._driveLesson._driveLessonPreparing; }
+  set _driveLessonPreparing(value) { this._driveLesson._driveLessonPreparing = value; }
+
+  drivingLessonsAvailable(...args) { return this._driveLesson.drivingLessonsAvailable(...args); }
+  driveLessonProps(...args) { return this._driveLesson.driveLessonProps(...args); }
+  driveLessonBoardProps(...args) { return this._driveLesson.driveLessonBoardProps(...args); }
+  openDrivingLessons(...args) { return this._driveLesson.openDrivingLessons(...args); }
+  startLesson(...args) { return this._driveLesson.startLesson(...args); }
+  nextLessonAttempt(...args) { return this._driveLesson.nextLessonAttempt(...args); }
+  chooseLessonStep(...args) { return this._driveLesson.chooseLessonStep(...args); }
+  lessonEscape(...args) { return this._driveLesson.lessonEscape(...args); }
+  lessonRunKey(...args) { return this._driveLesson.lessonRunKey(...args); }
+  leaveLesson(...args) { return this._driveLesson.leaveLesson(...args); }
+  retryLessonSave(...args) { return this._driveLesson.retryLessonSave(...args); }
+  playDriveLessonCue(...args) { return this._driveLesson.playDriveLessonCue(...args); }
+  getDriveLessonGhost(...args) { return this._driveLesson.getDriveLessonGhost(...args); }
+  _driveLessonEvent(...args) { return this._driveLesson._driveLessonEvent(...args); }
+  _clearDriveLesson(...args) { return this._driveLesson._clearDriveLesson(...args); }
+  _sayDriveLesson(...args) { return this._driveLesson._sayDriveLesson(...args); }
+
+  _prepareDriveLessonRace(ownerId) {
+    this._runPlayerId = ownerId; this.runId = null; this._cupRace = null;
+    this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = this.lapTelemetryRecorder = null;
+    this.ghostStatus = 'none'; this.autopilot = false;
+    this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
   }
-  driveLessonProps(){
-    const run=this.duel.drivingLesson,choices=this.getRaceChoices();
-    return {corners:DRIVE_LESSON_CORNERS,courses:COURSE,cars:Object.entries(CARS).filter(([,car])=>!car.workshop).map(([id,car])=>({id,name:car.name})),
-      ownedCourseIds:COURSE.filter(course=>isCourseUnlocked(this.profile,course)).map(course=>course.id),
-      ownedCarIds:this.profile.unlockedCars,playerId:this.player?.id,progress:this.profile.drivingLessons,
-      courseId:this.driveLessonCourse,carId:choices.car,difficulty:choices.difficulty,
-      briefing:this.driveLessonBriefing===true,runPlayerId:run?.ownerId,lesson:run?.ownerId===this.player?.id?run.lesson:null,lessonSaveFailed:run?.rewarded===true&&run.saved===false};
-  }
-  // DRIVE-LESSONS-VIEW-2: the instructor board's props: the above plus lessons 2 to 4 (their rows, which course each is set to, and
-  // whether each is open). The helipad's rows are lesson 1 alone and keep using driveLessonProps (a later card brings lessons 2 to 4 to the pad).
-  driveLessonBoardProps(){
-    const engineCurve=this._switches().enabled('engine-curve')===true;
-    return {...this.driveLessonProps(),lessonRows:{line:DRIVE_LINE_ROWS,gears:DRIVE_GEAR_ROWS,snow:DRIVE_SNOW_ROWS},courseIds:this.driveLessonCourses,engineCurve,
-      lessonAccess:Object.fromEntries(['line','gears','snow'].map(id=>[id,driveLessonAccess(this.profile.drivingLessons,id,{engineCurve})]))};
-  }
-  openDrivingLessons(){
-    if(!this.drivingLessonsAvailable()||this.duel.state.status!=='menu'||!this.player?.id)return false;
-    this.driveLessonBoardOpen=true;this.driveLessonMessage='';this._driveLessonUi?.update();return true;
-  }
-  async startLesson({courseId,lessonId='corner',car,difficulty}={}){
-    this._refreshPlayer();
-    const stageIndex=COURSE.findIndex(row=>row.id===courseId);
-    if(this._driveLessonPreparing||!this.drivingLessonsAvailable()||this.duel.state.status!=='menu'||!this.driveLessonBoardOpen||
-      !Object.hasOwn(DRIVE_LESSON_TABLES,lessonId)||!DRIVE_LESSON_TABLES[lessonId].some(row=>row.courseId===courseId)||!this.player?.id||
-      !isCarUnlocked(this.profile,car)||!['casual','pro'].includes(difficulty))return false;
-    if(this._airOnlyRefused(car,courseId)||this._fireClosedRefused(COURSE[stageIndex]))return false;
-    const ownerId=this.player.id,driverId=getEquippedDriverId(this.profile),upgrades=getUpgradeLevels(this.profile,car);
-    if(this.profile.drivingLessons!=null&&this.profile.drivingLessons.version!==1)return false;
-    // DRIVE-LESSONS-VIEW-2: a later lesson must be open (the gearbox needs the engine curve); a lesson already done can be retaken.
-    const engineCurve=this._switches().enabled('engine-curve')===true;
-    if(lessonId!=='corner'&&(lessonId==='gears'&&!engineCurve||!driveLessonAccess(this.profile.drivingLessons,lessonId,{engineCurve}).open&&this.profile.drivingLessons?.done?.[lessonId]!==true))return false;
-    const token={};this._driveLessonPreparing=token;this.driveLessonMessage=`Instructor is driving the ${{corner:'corner',line:'esses',gears:'stretch',snow:'snow corner'}[lessonId]}…`;this._driveLessonUi?.update();
-    let baseline;
-    try{baseline=await buildInstructorRun({courseId,car,upgrades,difficulty,driverId,seed:1989,lessonId});}
-    catch(error){if(this._driveLessonPreparing===token){this._driveLessonPreparing=null;console.warn('Driving lesson instructor failed', {courseId, car, lessonId, difficulty}, error);this.driveLessonMessage=`The instructor can't drive this lesson in the ${CARS[car].name} yet. Try another car.`;this._driveLessonUi?.update();}return false;}
-    this._refreshPlayer();
-    if(this._driveLessonPreparing!==token||!this.drivingLessonsAvailable()||!this.driveLessonBoardOpen||
-      this.duel.state.status!=='menu'||this.player?.id!==ownerId||
-      !isCarUnlocked(this.profile,car)||getEquippedDriverId(this.profile)!==driverId||
-      JSON.stringify(getUpgradeLevels(this.profile,car))!==JSON.stringify(upgrades)||
-      this._airOnlyRefused(car,courseId)||this._fireClosedRefused(COURSE[stageIndex])||
-      lessonId==='gears'&&this._switches().enabled('engine-curve')!==true){
-      settleDriveLessonPreparation(this,token,'Lesson setup changed. Choose the corner again.');
-      this._driveLessonUi?.update();return false;
-    }
-    this._driveLessonPreparing=null;this.driveLessonBoardOpen=false;this.driveLessonMessage='';
-    this._runPlayerId=ownerId;this.runId=null;this._cupRace=null;
-    this.ghostRecorder=this.ghostRecord=this.ghostPose=this.grandPrixLapRecorder=this.lapTelemetryRecorder=null;
-    this.ghostStatus='none';this.autopilot=false;this.keys={};this._resetKeyboardInput();this._stepAccumulator=0;
-    const plan={...baseline,driverId,ownerId,retake:this.profile.drivingLessons?.done?.[lessonId]===true};
-    this.audio.unlock();this.audio.setPaused(false);
-    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});this._racePaintCar=car;
-    this.driveLessonBriefing=true;
-    this.duel.startCampaign({seed:1989,mode:'timetrial',car,difficulty,driverId,playerId:ownerId,
-      startStage:stageIndex,upgrades,opponentCount:0,lesson:plan});
-    this._sayDriveLesson(DRIVE_LESSON_VIEW[lessonId].intro);
-    // Brian's note on the Kogane lesson's opening card: words only, so it does not talk over his recorded intro.
-    if(this._storyOn()&&lessonId==='corner'&&courseId==='kogane-pass'&&['invite','lesson'].includes(this.koganeStepNow()))this._storySay('story.kogane.brian.intro',{quiet:true});
-    this._driveLessonUi?.update();return true;
-  }
-  // Enter, R and the highlighted button: start the suggested run. A run in progress is left with Esc, not skipped.
-  nextLessonAttempt(){
-    const run=this.duel.drivingLesson;
-    if(!run||!this.drivingLessonsAvailable()||this.player?.id!==run.ownerId||this._runPlayerId!==run.ownerId||
-      this.duel.state.playerId!==run.ownerId)return false;
-    if(!this.driveLessonBriefing&&run.lesson.phase==='driving')return false;
-    return this.chooseLessonStep(suggestedDriveLessonRun(run.lesson));
-  }
-  // Start any of the four runs from the opening screen or after a run (Kyle, 28 October): the run in hand is dropped unscored.
-  chooseLessonStep(id){
-    const run=this.duel.drivingLesson;
-    if(!run||!this.drivingLessonsAvailable()||this.player?.id!==run.ownerId||this._runPlayerId!==run.ownerId||
-      this.duel.state.playerId!==run.ownerId||!chooseDriveLessonStep(run.lesson,id))return false;
-    this.driveLessonBriefing=false;
-    if(run.saved!==false)this.driveLessonMessage=''; // the last pass's "saved" note does not follow the next run
-    if(id==='watch')run.watchClip=null; // watching again shows the late brake first
-    this.keys={};this._resetKeyboardInput();this._stepAccumulator=0;this.audio.setPaused(false);
-    const started=this.duel.resetDriveLessonAttempt();this._driveLessonUi?.update();return started;
-  }
-  // Esc during a run goes back to the opening screen with the car at the start line; Esc on that screen or after a run leaves the lesson.
-  lessonEscape(){
-    const run=this.duel.drivingLesson;
-    if(!run||this.driveLessonBriefing||run.lesson.phase!=='driving')return this.leaveLesson();
-    if(this.player?.id!==run.ownerId||this._runPlayerId!==run.ownerId||this.duel.state.playerId!==run.ownerId||
-      !chooseDriveLessonStep(run.lesson,run.lesson.stage))return this.leaveLesson();
-    this.driveLessonBriefing=true;
-    this.driveLessonRadioText='';this._driveLessonRadioEpoch=(this._driveLessonRadioEpoch||0)+1;
-    this._driveLessonVoice?.stop();this._driveLessonVoice=null;this._driveLessonRadioChain?.keyOff();
-    this.keys={};this._resetKeyboardInput();this._stepAccumulator=0;
-    this.duel.resetDriveLessonAttempt();this._driveLessonUi?.update();return true;
-  }
-  // The keys 1 to 4 on the opening screen and after a run start that run.
-  lessonRunKey(code){
-    const run=this.duel.drivingLesson,pick=/^(?:Digit|Numpad)([1-4])$/.exec(code);
-    if(!run||!pick||!(this.driveLessonBriefing||run.lesson.phase==='result'))return false;
-    return this.chooseLessonStep(DRIVE_LESSON_STEPS[pick[1]-1].id);
-  }
-  leaveLesson(){
-    if(this.duel.drivingLesson){this._clearDriveLesson();this.returnToMenu();}
-    else{this._driveLessonPreparing=null;this.driveLessonBoardOpen=false;this.driveLessonMessage='';}
-    this._driveLessonUi?.update();return true;
-  }
-  _clearDriveLesson(){
-    this.driveLessonBriefing=false;
-    this._driveLessonPreparing=null;this.driveLessonBoardOpen=false;this.driveLessonMessage='';
-    this.driveLessonRadioText='';this._driveLessonRadioEpoch=(this._driveLessonRadioEpoch||0)+1;
-    this._driveLessonVoice?.stop();this._driveLessonVoice=null;this._driveLessonRadioChain?.dispose();this._driveLessonRadioChain=null;
-    this._driveLessonRadioQueue=Promise.resolve();
-    if(this.duel.drivingLesson?.lesson.id==='snow')delete this.duel.state.tyre; // the winter run's tyres do not outlast the lesson
-    delete this.duel.drivingLesson;this.ghostPose=null;this.driveLessonMarkers=null;
-  }
-  _driveLessonEvent(state,event){
-    const run=this.duel.drivingLesson;
-    if(!run||state!==this.duel.state||this.player?.id!==run.ownerId||this._runPlayerId!==run.ownerId||state.playerId!==run.ownerId)return;
-    const response=event.driveLessonAnswer;
-    if(!response)return;
-    if(response.radio&&response.result!=='passed'&&!this.driveLessonBriefing)
-      this._sayDriveLesson(event.driveLessonReset&&run.lesson.stage==='watch'&&run.watchClip==='late'?'drive.radio.v2.corner.watch-late':response.radio);
-    if(this.audio.context&&!this.audio.muted)for(const cone of response.cones||[])this.audio._playCue?.(cone.cue);
-    const completion=response.result==='passed'?driveLessonCompletion(run,state,this.player.id):null;
-    if(completion&&(!run.rewarded||completion.marginSeconds>(run.rewardMargin??Infinity))){
-      this._refreshPlayer();
-      if(!driveLessonCompletion(run,state,this.player.id))return;
-      const result=finishDriveLesson(this.profile,completion.id,completion.marginSeconds,completion.carId,{engineCurve:completion.id==='gears'}); // a gearbox lesson can only have run on the engine curve
-      if(result.ok){
-        // STORY-KOGANE-HOOKS: passing "Beat me" on the Kogane row also marks the story's lesson step (a bare host has no story).
-        const story=this._storyLessonPass?.(result,completion);
-        this.profile=story?.profile??result.profile;run.saved=this._saveProfile();run.rewarded=true;run.reward=result.reward??run.reward;run.rewardMargin=completion.marginSeconds;
-        this.driveLessonMessage=run.saved?'Lesson progress and reward saved.':
-          'Lesson passed for this session. Progress and reward could not be saved. Keep the game open and retry saving; your last saved progress is unchanged.';
-        // Brian's recorded pass line only when the reward is new; the caption that points on to the helipad always follows.
-        if(run.saved&&response.radio&&!story?.skipPassLine)this._sayDriveLesson(response.radio);
-        if(run.saved&&story)this._storyLessonSaid(result);
-      }
-      else this.driveLessonMessage=result.reason;
-      if(this.audio.context&&!this.audio.muted)this.audio._playCue?.('interface.win');
-    }
-    this._driveLessonUi?.update();
-  }
-  retryLessonSave(){
-    const run=this.duel.drivingLesson,state=this.duel.state;
-    if(!run?.rewarded||run.saved!==false||this._runPlayerId!==this.player?.id||
-      !driveLessonCompletion(run,state,this.player?.id))return false;
-    run.saved=this._saveProfile();
-    this.driveLessonMessage=run.saved?'Lesson progress and reward saved.':
-      'Still unable to save. Progress and reward are available only in this session. Keep the game open and retry saving.';
-    if(run.saved)this._sayDriveLesson('drive.radio.v2.'+run.lesson.id+'.pass');
-    this._driveLessonUi?.update();return run.saved;
-  }
-  _sayDriveLesson(id){
-    if(!DRIVE_RADIO_LINES[id])return;
-    this._driveLessonVoice?.stop();this._driveLessonVoice=null;
-    this._driveLessonRadioChain?.keyOff();
-    this._driveLessonRadioEpoch=(this._driveLessonRadioEpoch||0)+1;
-    this.driveLessonRadioText=DRIVE_RADIO_LINES[id].text;
-    const epoch=this._driveLessonRadioEpoch;
-    this._driveLessonRadioQueue=Promise.resolve().then(async()=>{
-      await this.audio._loadCueBuffers?.();
-      if(epoch!==(this._driveLessonRadioEpoch||0)||!this.duel.drivingLesson||!this.audio.context||this.audio.muted||this.audio.paused)return;
-      this.audio._syncMixer?.();
-      const target=this.audio.mixer?.output(id)||this.audio.buses?.voice||this.audio.master;
-      const chain=this._driveLessonRadioChain??=createRadioChain(this.audio.context,target);
-      chain.keyOn();
-      await new Promise(resolve=>{
-        this._driveLessonVoice=this.audio._playCue(id,{destination:chain.input,onEnd:()=>{if(epoch===this._driveLessonRadioEpoch)chain.keyOff();resolve();}});
-        if(!this._driveLessonVoice){chain.keyOff();resolve();}
-      });
-    }).catch(()=>{});
-  }
-  // DRIVE-LESSONS-VIEW-2: the lesson's own cues (the cone's knock, the shift lights' ticks).
-  playDriveLessonCue(id){if(this.audio.context&&!this.audio.muted)this.audio._playCue?.(id);}
-  getDriveLessonGhost(){
-    const run=this.duel.drivingLesson;
-    if(!run||run.ownerId!==this.player?.id||run.ownerId!==this.duel.state.playerId||run.lesson.phase!=='driving'||!run.lesson.attempt||!['follow','beat'].includes(run.lesson.stage))return null;
-    const lead=run.lesson.stage==='follow'?1:0;
-    return driveLessonGhostPose(run.plan.instructor.poses,run.lesson.attempt.elapsedSeconds+lead,this.duel.state.car,this.duel.course);
+  _setDriveLessonPaint(car) {
+    this._racePaint = getPaintAppearance(this.profile, car, {muddyHollowEnabled: true,
+      yetiEnabled: this._switches().enabled('yeti'), labEnabled: this._switches().enabled('lab'),
+      deepEnabled: this._switches().enabled('the-deep'), wastelandTownEnabled: this._switches().enabled('wasteland-town')});
+    this._racePaintCar = car;
   }
 
   // ---- The Kogane Invitation (STORY-KOGANE-HOOKS; docs/story/kogane-invitation.md) --------------------------------
@@ -831,6 +716,11 @@ export class App {
   }
   // The finished-step chime (interface.bonus), once per step.
   _storyBonus(){if(this.audio.context&&!this.audio.muted)this.audio._playCue?.('interface.bonus');}
+  // The Kogane opening caption is quiet so Brian's recorded lesson intro can play.
+  _storyLessonStarted(lessonId, courseId) {
+    if (this._storyOn() && lessonId === 'corner' && courseId === 'kogane-pass' &&
+        ['invite', 'lesson'].includes(this.koganeStepNow())) this._storySay('story.kogane.brian.intro', {quiet: true});
+  }
   // "Beat me" passed: only on the Kogane row of the first lesson, and only while the switch is on, the story's lesson step is marked
   // (in the same profile change as the lesson's own reward). Null for every other pass.
   _storyLessonPass(result,completion){
@@ -842,8 +732,7 @@ export class App {
   _storyLessonSaid(result){
     this._storyBonus();
     // The caption waits for the recorded line, and is dropped if the player leaves the lesson first (leaving ends the lesson's radio epoch).
-    const epoch=this._driveLessonRadioEpoch;
-    if(result.reward!=null)(this._driveLessonRadioQueue??Promise.resolve()).then(()=>{if(epoch===this._driveLessonRadioEpoch&&this.duel.drivingLesson)this._storySay('story.kogane.brian.pass');});
+    if (result.reward != null) this._driveLesson.afterRadio(() => this._storySay('story.kogane.brian.pass'));
     else this._storySay('story.kogane.brian.pass');
   }
   // The next time the main menu opens after the win, Ana calls (once; her mark rises as she starts).
