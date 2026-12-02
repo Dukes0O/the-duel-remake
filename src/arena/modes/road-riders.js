@@ -539,9 +539,11 @@ function startNight1Riders(duel, world, id, vehicles, pursuit = {}) {
   world.checkpointRoad.cars = ids;
   world.riderFight = {index: world.job.stepIndex, targetId: 'player', riders: ids,
     ash: [], smothered: [], heldSec: 0, elapsed: 0, outcome: null};
+  // The Easy breakout leaves time to steer around both solid banks after the fight.
+  const armorScale = id === 'night-1-breakout' && duel.state.cpuDifficulty === 'easy' ? .30 : .65;
   for (const [index, riderId] of ids.entries()) {
     const riderCar = arenaActor(duel, riderId);
-    riderCar.maxArmor *= diff(duel).armor * .65;
+    riderCar.maxArmor *= diff(duel).armor * armorScale;
     riderCar.armor = riderCar.maxArmor;
     const weapon = index % 2 ? 'ash-sack' : 'crossbow';
     riderCar.weaponLoadout = [weapon];
