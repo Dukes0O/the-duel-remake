@@ -28,7 +28,7 @@ Cutout prompt:
 > centered on a transparent square. Remove water, wall, stones, sky and ground;
 > no added soil or other subject.
 
-- `textures/sanitation-reed-clump.png`: 512 px alpha cutout for the crossed reed
+- `tools/blender/references/town/sanitation-reed-clump.png`: 512 px alpha cutout for the crossed reed
   cards; transparent pixels use a 50% alpha threshold to remove edge fringe.
 
 # Drive-in screen photo references
@@ -88,12 +88,12 @@ The market hall reference photos were generated with OpenAI image generation
 on 7 November 2026. They depict an original fictional structure. No third-party
 images, real-world brands, logos or marks are used.
 
-- `textures/market-hall-side.jpg`: long-side elevation, with the 2 m storage
+- `tools/blender/references/town/market-hall-side.jpg`: long-side elevation, with the 2 m storage
   door used to set the model scale.
-- `textures/market-hall-front.jpg` and `market-hall-rear.jpg`: matching empty
+- `tools/blender/references/town/market-hall-front.jpg` and `market-hall-rear.jpg`: matching empty
   gable-end elevations, with roof-top pixel rows recorded in the recipe.
-- `textures/market-hall-top.jpg`: straight-down roof view.
-- `textures/market-hall-front-stalls.jpg`: matching front view with five
+- `tools/blender/references/town/market-hall-top.jpg`: straight-down roof view.
+- `tools/blender/references/town/market-hall-front-stalls.jpg`: matching front view with five
   separate stalls and goods, used for the stall and goods pieces.
 
 The same five references are retained as full-resolution PNG originals beside
@@ -123,14 +123,14 @@ generation on 7 November 2026. Each is one dead-on view of an original
 fictional 8 m run on plain grey ground. The generated photos are retained as
 compressed JPEGs and traced into the corresponding modular models.
 
-- `textures/town-safety-fence-wood.jpg`: weathered timber post-and-rail fence.
-- `textures/town-safety-fence-chain.jpg`: sagging chain-link mesh on rusted
+- `tools/blender/references/town/town-safety-fence-wood.jpg`: weathered timber post-and-rail fence.
+- `tools/blender/references/town/town-safety-fence-chain.jpg`: sagging chain-link mesh on rusted
   posts.
-- `textures/town-safety-fence-chain-alpha.png`: transparent, downsampled
+- `tools/blender/references/town/town-safety-fence-chain-alpha.png`: transparent, downsampled
   derivative of the chain-link photo for the see-through mesh surface.
-- `textures/town-safety-wall-scrap.jpg`: salvaged sheet metal, car panels and
+- `tools/blender/references/town/town-safety-wall-scrap.jpg`: salvaged sheet metal, car panels and
   doors assembled into a wall.
-- `textures/town-safety-wall-steel.jpg`: corrugated steel sheets on a frame.
+- `tools/blender/references/town/town-safety-wall-steel.jpg`: corrugated steel sheets on a frame.
 
 Prompt set: one straight 8 m timber fence run, one straight 8 m sagging
 chain-link fence run, one straight 8 m wall of salvaged sheet and car parts,

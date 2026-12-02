@@ -23,7 +23,7 @@ import numpy as np
 sys.path.insert(0, str(root / 'tools/blender'))
 from photo_carve import carve_object
 
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.context.scene.unit_settings.system = 'METRIC'

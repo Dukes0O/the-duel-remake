@@ -72,14 +72,14 @@ def repeat_photo(path):
     image.filepath = str(path)
     return image
 
-face_image = repeat_photo(root / 'public/assets/models/wasteland/scablands/textures/sea-water-front-face.jpg')
+face_image = repeat_photo(root / 'tools/blender/references/scablands/sea-water-front-face.jpg')
 nodes = surge_mat.node_tree.nodes
 bsdf = nodes.get('Principled BSDF')
 tex = nodes.new('ShaderNodeTexImage'); tex.image = face_image; tex.extension = 'REPEAT'
 surge_mat.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
 
 spray_source = bpy.data.images.load(
-    str(root / 'public/assets/models/wasteland/scablands/textures/sea-water-front-spray.jpg'),
+    str(root / 'tools/blender/references/scablands/sea-water-front-spray.jpg'),
     check_existing=False)
 spray_source.scale(512, 512)
 sw, sh = spray_source.size

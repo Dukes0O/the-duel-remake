@@ -31,7 +31,7 @@ JPEGs used as repeating material pictures. `dam-face-projection.jpg` is a
 2048 x 750 baked crop from
 the original photographic dam reference, kept outside the repository at
 `~/.codex/generated_images/wasteland-dam-reference.png`. The Blender recipe
-embeds the JPEGs in `dam.glb`; these source pictures stay beside the model so
+embeds the JPEGs in `dam.glb`; these source pictures stay here so
 it can be rebuilt. No licensed source art is used.
 
 ## `dam-concrete.jpg`
@@ -107,25 +107,10 @@ edges. No objects, gear, pool, scene, text, or watermark.
 
 ## Ships in the Sand photo projections
 
-The following three crops are original Codex ImageGen photographs made on
+The following two crops are original Codex ImageGen photographs made on
 2026-11-05. They are cropped and JPEG-compressed from the generated reference
 photographs. The model embeds them from this folder so its Blender recipe can
 rebuild the projection materials. No third-party source art is used.
-
-### `ships-hull-photo.jpg`
-
-Use: 2048 x 384 front-side photo projection on the hulls of the three
-maintained stranded freighters.
-
-Prompt: Photorealistic daylight modeling reference: a huge 70-metre rusted
-coastal freighter aground on a dry salt sea bed, low car-height three-quarter
-side view. Whole vessel fills frame: long narrow hull with true curved bow and
-stern, deep keel, visible propeller, three deck levels with ladders, aft chart
-room, large faded dark blue-grey paint patches over dark brown-black rust,
-distinct repair plates, trailing anchor chain. Old but maintained. Tiny
-ordinary car for scale, dusty mid-tone ground, bright overcast light, natural
-photographic proportions, no water, no broken hull, no illustration, no text,
-no watermark.
 
 ### `lighthouse-stone-photo.jpg`
 
@@ -164,7 +149,7 @@ appearance.
   old wooden animal carrier, 40 centimetres long. Three orderly rows of small
   dark round ventilation holes through weathered faded brown boards. Flat
   overcast daylight, pale background, no perspective, people, text or objects.”
-- `ww-ash-hat-side.jpg` and `ww-ash-hat-top.jpg`: Codex ImageGen photograph
+- `ww-ash-hat-side.jpg`: Codex ImageGen photograph
   sheet of one worn small felt hat, cropped to the side and overhead views.
   Prompt: “Two dead-on views of the same small battered felt hat: side and
   directly above. Slightly too small, old, dusty, faded charcoal-brown felt,

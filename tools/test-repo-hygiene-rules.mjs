@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectRepository } from './test-repo-hygiene.mjs';
 import { discoverSuites, selectPlan } from './run-tests.mjs';
 
 // CLEAN-01: all scanned paths belong to throwaway fixtures. No game save,
@@ -84,6 +85,7 @@ try {
   for (const [label, path, contents] of [
     ['raw audio source in public', 'public/assets/audio/engine-source.wav', 'RAW SOURCE'],
     ['raw tire source in public', 'public/assets/audio/tire-squeal.wav', 'RAW SOURCE'],
+    ['loose Wasteland photo', 'public/assets/models/wasteland/yard/source.PNG', 'SOURCE'],
     ['Blender source in public', 'public/assets/models/source.blend', 'BLENDER'],
     ['Blender script in public', 'public/assets/models/source.py', 'SOURCE'],
     ['raw review evidence in docs', 'docs/board/looks/race-capture.png', 'RAW CAPTURE'],
@@ -112,6 +114,25 @@ try {
     check(Array.isArray(report.failures), 'failure list is machine readable');
     check(report.failures.some(failure => String(failure).replaceAll('\\', '/').includes(path)),
       `failure identifies ${path}`);
+  });
+
+  test('a runtime texture allowlist matches the exact Wasteland path', () => {
+    const root = fixture('runtime-texture');
+    const approved = 'public/assets/models/wasteland/yard/runtime.webp';
+    const other = 'public/assets/models/wasteland/cars/runtime.webp';
+    put(root, approved);
+    put(root, other);
+    const allowlist = new Set([approved]);
+    same(inspectRepository(root, [approved], allowlist).failures, [], 'approved consumer path passes');
+    check(inspectRepository(root, [other], allowlist).failures.some(entry => entry.includes(other)),
+      'the same filename in another folder still fails');
+  });
+
+  test('Blender reference photos and credits have a permanent home', () => {
+    const root = fixture('blender-references');
+    put(root, 'tools/blender/references/yard/photo.png');
+    put(root, 'tools/blender/references/yard/CREDITS.md');
+    same(run(hygieneTool, root).report.failures, [], 'source photo and credit pass placement');
   });
 
   test('Claude scratch is ignored and force-added scratch fails placement', () => {

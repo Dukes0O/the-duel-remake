@@ -24,7 +24,7 @@ output = (root / '.qa-dist/art-candidates' / f'town-trucks-1{args.candidate_suff
           if args.export_only else root / 'public/assets/models/wasteland/town/trucks-1.glb')
 blend = root / 'art-build/town-trucks-1.blend'
 evidence = root / '.evidence/town-art-trucks-1'
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(output)], 'evidence': [str(evidence)]}))
     raise SystemExit(0)

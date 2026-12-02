@@ -76,7 +76,7 @@ def illustration(evidence, dest):
     image_at(sheet, evidence / 'story-illustration.png', 0, 116, (1600, 900))
     label(draw, (LEFT, 1040), 'The source vehicle', 25, True)
     label(draw, (RIGHT, 1040), 'The playable asset', 25, True)
-    side = Path('public/assets/models/wasteland/scablands/textures/big-bess-side.jpg')
+    side = Path('tools/blender/references/scablands/big-bess-side.jpg')
     # Keep the full side profile. The colored band behind it is the image's studio background.
     with Image.open(side) as source:
         fit = ImageOps.contain(source.convert('RGB'), (752, 291), Image.Resampling.LANCZOS)

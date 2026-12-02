@@ -181,7 +181,7 @@ for mat in bpy.data.materials:
         scale.inputs['Scale'].default_value=.7
         links.new(coord.outputs['Object'],scale.inputs[0])
         pic=nodes.new('ShaderNodeTexImage')
-        pic.image=bpy.data.images.load(str(root/'public/assets/models/wasteland/town/textures/rusted-steel.jpg'),check_existing=True)
+        pic.image=bpy.data.images.load(str(root/'tools/blender/references/town/rusted-steel.jpg'),check_existing=True)
         pic.projection='BOX'
         pic.projection_blend=.18
         links.new(scale.outputs['Vector'],pic.inputs['Vector'])

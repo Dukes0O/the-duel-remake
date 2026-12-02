@@ -128,8 +128,8 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
 2. **Get photos first.** Generate dead-on photos of one original object from the
    side, front, rear and straight above, all showing the same object, in flat
    light on a plain pale background with an even floor. Parts stand clearly
-   apart. No logos or real makers' names. Keep them in the model's `textures`
-   folder, credited: `.evidence` is deleted when the lane closes.
+   apart. No logos or real makers' names. Keep measured and generated source images with their credits in
+   `tools/blender/references/<family>/`. Only game-loaded assets belong in `public/`.
 3. **Measure on a grid.** Run `python tools/photo_grid.py photo.jpg .evidence/grid.png`
    for each photo and read off the ground, the ends, the centre line, each wheel's
    centre and radius, and each lamp. Do not read numbers by eye. All of an

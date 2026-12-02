@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-02T22:15:29.919Z
+Observed at: 2026-12-02T22:32:46.903Z
 
-Observation commit: 97c0dd498234a223f03257612a04184366813e96
+Observation commit: 7bb4fe33e288d05c0516504a62d9d528fe98bf38
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 97c0dd498234a223f03257612a04184366813e96
+Integration HEAD: 7bb4fe33e288d05c0516504a62d9d528fe98bf38
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -62,16 +62,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 774,821,989 B | +9,140 B | 250,000,000 B |
-| Wasteland models | 465,474,052 B | +0 B | 60,000,000 B |
+| Build `dist/` | 571,413,896 B | +19,667 B | 250,000,000 B |
+| Wasteland models | 262,046,072 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
-| Largest ordinary tracked file | 1,858,353 B | +0 B | 2,000,000 B |
+| Largest ordinary tracked file | 3,822,567 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 105,366,851 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 2,113,606 B | +137,124 B | 5,000,000 B |
-| All `public/` | 763,028,906 B | +0 B | unavailable |
-| Git objects | 1,185,478,656 B | -38,164,480 B | unavailable |
-| Lane folders | 0 | -3 | unavailable |
+| Review `looks/` | 105,673,034 B | +306,228 B | 20,000,000 B |
+| Added bytes in last merge | 2,812,127 B | +698,521 B | 5,000,000 B |
+| All `public/` | 559,600,932 B | +0 B | unavailable |
+| Git objects | 1,186,361,344 B | -37,490,688 B | unavailable |
+| Lane folders | 3 | +0 | unavailable |
 
 ## Backups
 

@@ -1343,6 +1343,8 @@ export function attachRenderer(host, app) {
     firstPersonOptions.enabled=armoredField;
     firstPersonOptions.active=!menu&&st.onFoot&&st.status==='racing'&&!st.arena?.worldJob?.night2?.holstered;
     if(st.arena?.worldJob?.night1&&!firstPersonEntry.night1Carry)firstPersonOptions.active=false;
+    // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
+    if(talk&&townStep.id==='mission-board/read')firstPersonOptions.active=false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
