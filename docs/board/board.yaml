@@ -1067,8 +1067,9 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (cloud), since 2 December 2026"
+    waiting_on: "claude"
     needs: []
     locks: ["night-1", "world-weapons"]
     flag: "story-choices"
