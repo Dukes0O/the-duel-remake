@@ -1044,7 +1044,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 2 December 2026"
     needs: []
     locks: ["engine-audio"]
     details: "docs/board/cards/ENGINE-SOUND-NITRO.md"
