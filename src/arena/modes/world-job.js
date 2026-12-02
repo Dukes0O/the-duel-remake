@@ -2056,7 +2056,9 @@ export function stepWorldJob(duel, dt) {
   if (worldJob.night1 && !state.onFoot && !state.paused) {
     roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
     if (roadLine) {
-      duel._callout('Cinder (radio): ' + roadLine, 6);
+      // The world job's screen draws only the caption queue, never state.callout: a plain _callout here was never seen
+      // (Claude's hand drive, 2 December 2026).
+      duel._storyCallout('Cinder (radio): ' + roadLine, 6, true, true);
       duel.emit({talkRadio: true});
     }
   }
@@ -2550,7 +2552,7 @@ export function stepWorldJob(duel, dt) {
   for (const event of next.events) {
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
     if (event.type === 'night1Cooling') {
-      if (!roadLine) duel._callout(event.text, 4);
+      if (!roadLine) duel._storyCallout(event.text, 4, true);
       night2Cue(duel, event.cue);
     }
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',

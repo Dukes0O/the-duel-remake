@@ -45,3 +45,21 @@ shows only near it, the pot drawn on the car or in the hands at every step when 
 starts the carry; `test-night-1-easy`; the rule 23 small set; the build. For Claude to run: the `night-1-look` scenario.
 
 ## Claude answers
+
+**2 December 2026: Claude's hand drive of the merged game.** Four more for this card, items 8 to 11, each measured.
+
+8. **A missed marker can never be made up, and the drive back to the yard cannot end without it.** `stepNight1Drive`
+   (`src/world/jobs/night-1-rule.js`) moves to the next marker only within 25 m of it, or on passing it within 35 m to
+   one side, and a drive step ends only when every marker is passed (Tin Town alone has the gate's latch). On the drive
+   back to the yard after the pot went out I cut the bend at the Halfway Camp: marker 26 of 58 at (2019, 1197) stayed
+   the target for the next 2.3 km, and stopping beside Cinder at (58, 35) did nothing. The top line still read "Go back
+   to Cinder at the yard" and the night could not go on. Wanted: a car that comes back within 25 m of any later marker
+   carries on from that marker, on every Night 1 drive, and the drive back ends when the car reaches Cinder, as the
+   drive to Tin Town ends at its gate. Dot, the bridge and the night's marks still count (item 4).
+9. **R on the drive back.** Standing against the yard's wall for 6.5 seconds on that step showed no "Press R" line and
+   R did nothing. Item 6's rule covers the drive back too.
+10. **The first line after the road is chosen** is "Stop beside the brazier for three seconds to feed the pot with kiln
+    dust", with the pot at 99 and the brazier beside the car. Say the brazier's line only when the pot's top lump is
+    below 70. Otherwise the line is "Carry the fire to Tin Town."
+11. **The map that opens after the choice** does not mark the road he chose, and "12.7 km" breaks its unit onto a
+    second line. Mark the chosen road with the words "Your plan" and keep each distance on one line.
