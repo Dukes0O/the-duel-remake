@@ -1091,7 +1091,8 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), 2026-12-02"
     needs: ["STORY-PEOPLE-BODY-FIX"]
     locks: ["story-people", "crew-art"]
     details: "docs/board/cards/CREW-BODY-RECIPE.md"
