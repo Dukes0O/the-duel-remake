@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-02T18:56:58.436Z
+Observed at: 2026-12-02T19:08:40.615Z
 
-Observation commit: d365f302a664b20025d71a12015a70185e3a6c4f
+Observation commit: d09efe7b1d661656f694d11a4d753c7040a7c364
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: d365f302a664b20025d71a12015a70185e3a6c4f
+Integration HEAD: d09efe7b1d661656f694d11a4d753c7040a7c364
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -34,9 +34,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/bowl-art-rex | 26 | unknown | false | false | unknown |
 | codex/bowl-batch3-fix | 10 | true | true | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/bowl-batch3-fix |
 | codex/car-art-bully | 26 | unknown | false | false | unknown |
-| codex/night-1-play-fix | 0 | false | true | true | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/night-1-play-fix |
 | codex/perf-high-night | 48 | unknown | false | false | unknown |
-| codex/story-people-body-fix | 0 | false | false | false | C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/story-people-body-fix |
 | codex/tunnel-trial | 26 | unknown | false | false | unknown |
 | codex/wild-art-city | 26 | unknown | false | false | unknown |
 | codex/wild-art-desert | 26 | unknown | false | false | unknown |
@@ -52,7 +50,6 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 26 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 26 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 48 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
-| codex/story-people-body-fix | unknown | 2026-12-02T11:53:17-07:00 | 0 | last commit 2026-12-02T11:53:17-07:00 | docs/ART_LINE.md, docs/board/board.yaml, docs/board/cards/STORY-PEOPLE-BODY-FIX.md, docs/board/looks/story-people/body-fix-round-1-review.md, docs/board/looks/story-people/body-fix-round-1.jpg |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 26 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 26 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 26 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
@@ -65,16 +62,16 @@ Targets are advisory. Change compares with the previous status observation when 
 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
-| Build `dist/` | 775,236,148 B | +1,530,811 B | 250,000,000 B |
-| Wasteland models | 465,474,052 B | +1,524,996 B | 60,000,000 B |
+| Build `dist/` | 775,238,702 B | +2,554 B | 250,000,000 B |
+| Wasteland models | 465,474,052 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 2,288,190 B | +0 B | 2,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 129,344,476 B | +471,850 B | 20,000,000 B |
-| Added bytes in last merge | 2,388,511 B | +1,001,325 B | 5,000,000 B |
-| All `public/` | 763,028,906 B | +1,524,996 B | unavailable |
-| Git objects | 1,203,394,560 B | +425,984 B | unavailable |
-| Lane folders | 4 | +0 | unavailable |
+| Review `looks/` | 129,344,476 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 12,784,115 B | +10,395,604 B | 5,000,000 B |
+| All `public/` | 763,028,906 B | +0 B | unavailable |
+| Git objects | 1,203,638,272 B | +243,712 B | unavailable |
+| Lane folders | 2 | -2 | unavailable |
 
 ## Backups
 
@@ -82,7 +79,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: d365f302a664b20025d71a12015a70185e3a6c4f
+- Local integration/wasteland: d09efe7b1d661656f694d11a4d753c7040a7c364
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -90,6 +87,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: behind local; cached commit 5fe484db5c7b70cf551cb6624910840ee50f230d.
+- Remote origin/integration/wasteland: matches local; cached commit d09efe7b1d661656f694d11a4d753c7040a7c364.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.

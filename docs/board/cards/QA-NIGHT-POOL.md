@@ -13,3 +13,5 @@ two back to back would take more than a night, so the trial runs one night at a 
 - Then close the card and write the choice in `docs/OPERATIONS.md` beside the night check.
 
 ## Nights
+- 2 December 2026, daytime, at the APP-SPLIT-BOWL merge: `bowl-night-pay` failed its hidden-resize drawing check with two browsers at
+  once, and passed alone ten minutes later on the same files. A load failure of the kind this card counts.

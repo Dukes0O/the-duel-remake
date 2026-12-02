@@ -15,7 +15,7 @@ so rule 23 does not apply: the lane tier runs before the merge and the change ge
 
 ## What moves
 
-The 16 methods from `drivingLessonsAvailable` (line 538) to `getDriveLessonGhost` (line 712), about 173 lines, move to
+The 16 methods from `drivingLessonsAvailable` (line 555) to `getDriveLessonGhost` (line 729), about 173 lines, move to
 a new file, `src/lessons/drive-lesson-controller.js`, with the state they own: `driveLessonCourse`,
 `driveLessonCourses`, `driveLessonMarkers`, `driveLessonMessage`, `driveLessonBriefing`, `driveLessonBoardOpen`,
 `driveLessonRadioText`, `_driveLessonUi`, `_driveLessonPreparing`, `_driveLessonVoice`, `_driveLessonRadioEpoch`,
