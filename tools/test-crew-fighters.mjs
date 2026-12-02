@@ -54,6 +54,30 @@ function readGlb(id) {
   assert.ok(json && binary, `${id}: GLB needs JSON and embedded geometry`);
   return {bytes, json, binary};
 }
+// Slice each triangle at shin height. A studio-coloured web can span the
+// centreline even when all three of its vertices lie outside the opening.
+function checkLegOpening(geometry, id) {
+  const positions = geometry.attributes.position;
+  const indices = geometry.index.array;
+  let left = false, right = false;
+  for (let i = 0; i < indices.length; i += 3) {
+    const crossings = [];
+    for (let edge = 0; edge < 3; edge++) {
+      const a = indices[i + edge], b = indices[i + (edge + 1) % 3];
+      const ya = positions.getY(a), yb = positions.getY(b);
+      if ((ya < .45) === (yb < .45)) continue;
+      const t = (.45 - ya) / (yb - ya);
+      crossings.push(positions.getX(a) + t * (positions.getX(b) - positions.getX(a)));
+    }
+    if (!crossings.length) continue;
+    const onLeft = Math.max(...crossings) < -.01;
+    const onRight = Math.min(...crossings) > .01;
+    assert.ok(onLeft || onRight, id + ': studio between the shins must remain open');
+    left ||= onLeft;
+    right ||= onRight;
+  }
+  assert.ok(left && right, id + ': both lower legs cross the slice');
+}
 async function parseAsset(bytes) {
   // Node has no browser image decoder. Inspect embedded PNG dimensions below,
   // and substitute only texture decoding while loading real skins and clips.
@@ -115,6 +139,7 @@ for (const id of CREW) {
       assert.ok(vertices <= vertexBudget[id][detail === 'near' ? 0 : 1],
         `${id}: ${detail} exceeds its pre-repair vertex budget with ${vertices} vertices`);
       for (const mesh of level) {
+        checkLegOpening(mesh.geometry, id);
         assert.ok(mesh.skeleton?.bones.length, `${id}: mesh is not bound to a skeleton`);
         for (const attribute of Object.values(mesh.geometry.attributes))
           assert.ok(Array.from(attribute.array).every(Number.isFinite), `${id}: non-finite geometry`);
