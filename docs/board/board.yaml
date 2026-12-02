@@ -1120,7 +1120,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), 2 December 2026"
     needs: ["APP-SPLIT-BOWL"]
     locks: ["busy-game-files"]
     flag: "driving-lessons"
