@@ -516,6 +516,8 @@ export function createScablandsScene(course,options={}){
   group.add(ashColumn);
   let deckAshWarning;
   const ashFloors = [];
+  // Night 1: the fall is drawn 14 m tall, so that its thinning top is well above the windscreen.
+  const NIGHT_1_ASH_HEIGHT = 14;
   let yard=null;
   let retired=false;
   let ironLine=null;
@@ -1168,11 +1170,14 @@ export function createScablandsScene(course,options={}){
         group.add(deckAshWarning.mesh);
       }
       deckAshWarning?.update(ash);
-      ashColumn.visible = Boolean(ash && !ash.warning);
+      // NIGHT-1-BRIDGE-LOOK: on Night 1 the ash comes down in the open air onto the deck. Its first dust is seen for
+      // the warning second, in the air above the stretch, before the fall itself; the fall is tall and has no straight edge.
+      ashColumn.visible = Boolean(ash && (worldJob.night1 || !ash.warning));
       if (ashColumn.visible) {
+        ashColumn.userData.setOpen(!!worldJob.night1, ash.warning ? 0 : 1);
         const count = scablandsFloorsAt(ash.x, ash.z, ashFloors);
         const bottom = worldJob.night1 ? ashFloors[0] : ashFloors[count - 1];
-        const height = worldJob.night1 ? BRIDGE_ASH.drawHeight : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
+        const height = worldJob.night1 ? NIGHT_1_ASH_HEIGHT : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
         ashColumn.position.set(ash.x, bottom + height / 2, ash.z);
         ashColumn.rotation.y = Math.atan2(ash.tx, ash.tz);
         ashColumn.scale.set(ash.halfWidth * 2, height, ash.halfLength * 2);
