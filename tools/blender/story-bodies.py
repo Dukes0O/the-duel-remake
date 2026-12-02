@@ -79,6 +79,11 @@ def build(identity, directory):
             seeds += {'cinder':[(310,55),(310,167)],
                       'rook':[(340,45),(340,181)],
                       'jax':[(310,44),(310,179)]}[name]
+        if name == 'cinder' and index in (0,2):
+            # The air between her trouser legs is enclosed too (hips above,
+            # floor shadow below). Unseeded it became a sheet of studio grey
+            # between her legs, 790 cm2 from 0.30 to 0.70 m (measured 2 Dec).
+            seeds.append((sole-round(.45/scale), axis-left))
         queue = deque(seeds)
         while queue:
             y,x = queue.popleft()
