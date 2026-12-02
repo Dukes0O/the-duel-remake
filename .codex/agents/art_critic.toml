@@ -4,7 +4,7 @@ model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """
 You judge how the game looks. Input: the card, the shot list, and screenshots from this round and
-the previous round (if any), plus public/assets/reference/ art direction boards.
+the previous round (if any), plus tools/blender/references/shared/ art direction boards.
 Score every shot from 1 to 5 on each rubric item in SPEC.md 10.1: art direction match, reads at
 racing speed, grounded, materials and lighting, motion and timing, doesn't hide road/HUD/rival,
 frame cost. For every score below 4, say exactly what is wrong, where in the image, and the most

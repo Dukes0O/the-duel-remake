@@ -3,7 +3,7 @@
   "blender": "4.5.13 LTS",
   "seconds": 32.51877230001264,
   "reference": {
-    "path": "public/assets/reference/rustwall-gate.png",
+    "path": "tools/blender/references/shared/rustwall-gate.png",
     "sha256": "305c4c991cfdcf44a5590486d91165a1357357ae295508a1710fe99edf04113f"
   },
   "assets": {

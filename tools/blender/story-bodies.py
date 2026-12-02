@@ -46,7 +46,7 @@ def build(identity, directory):
     name = 'rook' if identity == 'folk' else identity
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sheet, height, crown, sole, crops = MEASURES[name]
-    source = Photo(root / f'public/assets/reference/wasteland-crew-{sheet}.png').rgb()
+    source = Photo(root / f'tools/blender/references/shared/wasteland-crew-{sheet}.png').rgb()
     scale = height / (sole-crown)
     views = []
     for index, (left, right, axis) in enumerate(crops):

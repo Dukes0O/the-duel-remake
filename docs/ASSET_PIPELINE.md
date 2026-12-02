@@ -4,13 +4,13 @@ The remake uses 3D vehicle and environment meshes. Its ten playable cars compris
 
 The ninth model is authored directly in `src/koenigsegg-vehicle.js`, using the [manufacturer's Jesko Absolut reference](https://www.koenigsegg.com/model/jesko-absolut) for its long tail, twin vertical fins and rear aero discs. It is original editable geometry, not a downloaded commercial model, texture or logo. The browser review led to a second pass on its carbon roof, dark glazing, fitted light recesses and visible rear cover/diffuser. It measures about 2.11 × 4.97 × 1.25 metres, uses 73,559 triangles and 66 vehicle mesh draws, and supports steering, lighting, paint, impact damage and crushing. No duplicate GLB or temporary raster reference was created for this car; its code factory is the retained source.
 
-The current earned-car source is `src/unlock-vehicles.js`. Run `npm run assets:unlocks` to rebuild `public/assets/models/unlocks/` and its manifest. See `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver/damage contract. The vehicle reference is `public/assets/reference/unlock-vehicles.png`; exact prompts for it and the asphalt, brick and gravel maps are in `docs/IMAGE_PROMPTS.md`.
+The current earned-car source is `src/unlock-vehicles.js`. Run `npm run assets:unlocks` to rebuild `public/assets/models/unlocks/` and its manifest. See `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver/damage contract. The vehicle reference is `tools/blender/references/shared/unlock-vehicles.png`; exact prompts for it and the asphalt, brick and gravel maps are in `docs/IMAGE_PROMPTS.md`.
 
 ## Asset catalog
 
 | File | Purpose | Source |
 | --- | --- | --- |
-| `public/assets/reference/redline-horizons-art-direction.png` | Art direction: matching car views, service station, canyon | Built-in image generator; prompt below |
+| `tools/blender/references/shared/redline-horizons-art-direction.png` | Art direction: matching car views, service station, canyon | Built-in image generator; prompt below |
 | `public/assets/textures/red-sandstone.png` | Runtime sandstone surface color | Built-in image generator; exact prompt in `docs/IMAGE_PROMPTS.md` |
 | `src/classic-vehicles.js` | Separate Falcone and Stuttgart starter bodies | Original runtime factories and portable exports |
 | `src/unlock-vehicles.js` | Distinct Rally, Muscle, Prototype and Monster bodies | Original runtime factories and portable exports |
@@ -69,7 +69,7 @@ To rebuild a painted candidate in an isolated checkout, place a verified copy of
 
 GFX-01-P2 tested explicit control meshes, fitted garment layers, a twelve-clip rig, authored UV charts and hash-verified image paint on Rook only. Its final ignored painted GLB is SHA-256 `32628d4c751b389eb573b3bb9e5f4559778ed3254dcdd85739015f4899883350`: **7,500 near / 1,833 far triangles**, one material family and three embedded 1024-square maps. The Director's and independent review of [round 10](board/looks/crew-p2/round-10-review.md) both scored likeness/readability/grounding/consistency **3/3/3/3**, frame cost unmeasured. The actual game still reads the hair as a cap and the cloth, hands and boots as simple forms. No trial GLB or texture was promoted. The reviewed runtime Rook, other seven crew GLBs and existing crew generator remain unchanged. GFX-01-P3 owns the Rook body likeness gate of at least four before any other crew body conversion. GFX-02-P1 can prove Rook first-person hands independently; all-eight hand conversion has its own gate.
 
-The clean structural source is `tools/blender/rook-p2-source.json`, measured reference pixels are in `tools/blender/rook-p2-landmarks.json`, paint transforms are in `tools/blender/rook-p2-paint-calibration.json` and `tools/blender/rook-p2-garment-calibration.json`, and the exporter is `tools/blender/rook-p2.py`. The reference is `public/assets/reference/wasteland-crew-1.png`. In an isolated checkout, the following command rebuilds the **structural candidate with deterministic test paint**, not the reviewed painted trial:
+The clean structural source is `tools/blender/rook-p2-source.json`, measured reference pixels are in `tools/blender/rook-p2-landmarks.json`, paint transforms are in `tools/blender/rook-p2-paint-calibration.json` and `tools/blender/rook-p2-garment-calibration.json`, and the exporter is `tools/blender/rook-p2.py`. The reference is `tools/blender/references/shared/wasteland-crew-1.png`. In an isolated checkout, the following command rebuilds the **structural candidate with deterministic test paint**, not the reviewed painted trial:
 
 ```powershell
 blender -b --python tools/blender/rook-p2.py -- --root . --stage candidate --output-dir art-build/crew/rook-p2
@@ -356,7 +356,7 @@ Do not hand-edit the generated file. Increment the affected course's `layoutVers
 
 ## Reference image prompt
 
-Mode: built-in image generation. Saved original: `public/assets/reference/redline-horizons-art-direction.png`.
+Mode: built-in image generation. Saved original: `tools/blender/references/shared/redline-horizons-art-direction.png`.
 
 ```text
 Use case: stylized-concept
@@ -370,7 +370,7 @@ Style: premium automotive visualization and environment concept art, physically 
 
 ### Expanded scene reference
 
-`public/assets/reference/expanded-scenes.png` guides the coast lighthouse, station trim, harbor warehouses, driver and chickens. Generated `alpine-granite.png` and alpha `pine-bough.png` are used directly by the renderer. Import these images into Blender as material references; model in metres, +Y up and +Z forward for the current game adapter. Falcone Heritage retains the former F42 sport version of the licensed concept body. Aurora shares that source with original carbon aero and gold-wheel materials; neither is a separately scanned vehicle. The other six cars retain their separate original bodies and matching portable exports.
+`tools/blender/references/shared/expanded-scenes.png` guides the coast lighthouse, station trim, harbor warehouses, driver and chickens. Generated `alpine-granite.png` and alpha `pine-bough.png` are used directly by the renderer. Import these images into Blender as material references; model in metres, +Y up and +Z forward for the current game adapter. Falcone Heritage retains the former F42 sport version of the licensed concept body. Aurora shares that source with original carbon aero and gold-wheel materials; neither is a separately scanned vehicle. The other six cars retain their separate original bodies and matching portable exports.
 
 ## Models from photos (Claude, 6 November 2026)
 

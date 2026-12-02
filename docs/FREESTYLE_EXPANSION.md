@@ -32,7 +32,7 @@ The quarry contains three jump sizes, twelve empty salvage cars in three lanes, 
 
 ## Art direction and reference
 
-The original [reference board](../public/assets/reference/titan-freestyle.png) was generated with the image-generation tool in **generate** mode. It is art direction, not a gameplay screenshot. This pass reuses existing original truck, salvage, rock and mountain assets. New dirt hills and modular structures are authored in code so driving and rendering use the same definitions. No commercial game assets were copied and no new Blender mesh pass is claimed for this update.
+The original [reference board](../tools/blender/references/shared/titan-freestyle.png) was generated with the image-generation tool in **generate** mode. It is art direction, not a gameplay screenshot. This pass reuses existing original truck, salvage, rock and mountain assets. New dirt hills and modular structures are authored in code so driving and rendering use the same definitions. No commercial game assets were copied and no new Blender mesh pass is claimed for this update.
 
 Official inspiration: Monster Jam Showdown distinguishes freestyle tricks such as wheelies, flips and donuts in its [freestyle trailer](https://www.monsterjam.com/en-us/news/monster-jam-showdown-freestyle-video-game-trailer/). That informed an open, retry-friendly practice layout. This version implements jumps, crawling, crushing and recovery; it does not claim dedicated wheelie, bicycle or player-controlled backflip scoring.
 

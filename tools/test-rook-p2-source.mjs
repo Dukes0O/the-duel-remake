@@ -105,7 +105,7 @@ test('neutral Rook has explicit connected control meshes with bounded near and f
 test('Rook landmarks identify the actual approved reference and all three measured views', () => {
   const data=json('rook-p2-landmarks.json');
   assert.equal(data.version,1);assert.equal(data.height,1.83);
-  assert.equal(data.reference.path,'public/assets/reference/wasteland-crew-1.png');
+  assert.equal(data.reference.path,'tools/blender/references/shared/wasteland-crew-1.png');
   const bytes=readFileSync(join(root,data.reference.path));
   assert.equal(data.reference.sha256,createHash('sha256').update(bytes).digest('hex'));
   assert.equal(data.reference.width,bytes.readUInt32BE(16));

@@ -1457,7 +1457,7 @@ for kind,builder in [('wall',wall),('wash',wash)]:
         bpy.context.scene.render.filepath=str(path);bpy.ops.render.render(write_still=True)
         capture['path']=path.relative_to(root).as_posix();capture['sha256']=digest(path)
 
-reference='public/assets/reference/rustwall-gate.png'
+reference='tools/blender/references/shared/rustwall-gate.png'
 manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_counter()-started,
               reference=dict(path=reference,sha256=digest(root/reference)),assets=assets,captures=captures,budgets=budgets,
               source=dict(path='tools/blender/rustwall.py',sha256=digest(Path(__file__))),
@@ -1465,7 +1465,7 @@ manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_
               wash=dict(prototypeTriangles=144,observedBanks=179,observedTriangles=25776,
                         normalizedBounds=[[-1,0,-1],[1,1,1]],referenceNote='No wash close-up in reference; isolated module is a geometry review, actual course placement is captured separately.'))
 if args.p2:
-    context_path='public/assets/reference/wasteland-art-direction.png'
+    context_path='tools/blender/references/shared/wasteland-art-direction.png'
     manifest['phase']='EGG-02-P2'
     manifest['contextReference']=dict(path=context_path,sha256=digest(root/context_path),
                                       crop=[1010,15,1470,310],scope='environment-context')

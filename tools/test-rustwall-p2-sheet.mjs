@@ -92,7 +92,7 @@ test('P2 sheet records five camera matches and one honestly labeled canyon conte
     assert.equal(wash.label, 'WASH SOURCE MODULE AND GAME JOINED BANK NO CAMERA MATCH');
     assert.deepEqual(wash.columnLabels, ['REFERENCE ENVIRONMENT CONTEXT', 'BLENDER SOURCE MODULE',
       'HIGH GAME JOINED BANK', 'PERFORMANCE GAME JOINED BANK']);
-    assert.equal(wash.reference, 'public/assets/reference/wasteland-art-direction.png');
+    assert.equal(wash.reference, 'tools/blender/references/shared/wasteland-art-direction.png');
     assert.deepEqual(wash.crop, [1010, 15, 1470, 310]);
     assert.deepEqual(report.contextReference, {path: wash.reference,
       sha256: hash(readFileSync(join(root, wash.reference))), crop: wash.crop,

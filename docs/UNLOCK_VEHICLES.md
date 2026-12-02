@@ -1,6 +1,6 @@
 # Earned vehicle models
 
-Four original 3D models extend the two starter cars and the two concept-body variants, Falcone Heritage and Aurora GTR. Heritage costs 1,800 credits and preserves the previous F42's sport body, red finish and handling without replacing the current redesign. Its own car ID keeps ownership, tuning, paint, records and ghosts separate. The four original models' shapes and details follow the generated [vehicle reference sheet](../public/assets/reference/unlock-vehicles.png). Their actual game geometry is built in `src/unlock-vehicles.js`; the same builder exports the Blender-ready GLBs.
+Four original 3D models extend the two starter cars and the two concept-body variants, Falcone Heritage and Aurora GTR. Heritage costs 1,800 credits and preserves the previous F42's sport body, red finish and handling without replacing the current redesign. Its own car ID keeps ownership, tuning, paint, records and ghosts separate. The four original models' shapes and details follow the generated [vehicle reference sheet](../tools/blender/references/shared/unlock-vehicles.png). Their actual game geometry is built in `src/unlock-vehicles.js`; the same builder exports the Blender-ready GLBs.
 
 | Vehicle | Shape and visible hardware | Width × length × height | Tire radius |
 | --- | --- | --- | --- |

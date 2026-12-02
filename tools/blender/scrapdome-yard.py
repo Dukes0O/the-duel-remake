@@ -525,6 +525,6 @@ if not args.skip_renders:
 manifest={'round':args.round,'source':'tools/blender/scrapdome-yard.py',
           'asset':{'path':output.relative_to(root).as_posix(),'sha256':digest(output)},
           'triangles':triangles,'materialDraws':3,'captures':captures,
-          'reference':'public/assets/reference/wasteland-art-direction.png'}
+          'reference':'tools/blender/references/shared/wasteland-art-direction.png'}
 (evidence/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
 print('SCRAPDOME_RESULT '+json.dumps({'triangles':triangles,'draws':3,'bytes':output.stat().st_size}))
