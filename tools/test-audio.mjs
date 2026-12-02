@@ -1693,7 +1693,7 @@ for (const car of ['falcone_f42', 'titan_monster']) {
   const job = EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk');
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car, difficulty: 'casual', seed, job}));
   const {course} = duel;
-  const {s, lateral} = course.nearest(-5500, -4000); // A clear northbound straight on the western flats.
+  const {s, lateral} = course.nearest(-5500, -4000); // A clear southbound straight on the western flats.
   Object.assign(st, {s, lateral, headingError: wrapHeading(-course.at(s).heading), status: 'racing', countdown: 0});
   const {audio, context} = await makeAudio();
   duel.onChange((state, event) => audio.event(event, state, course));
