@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 import os
+import struct
 import sys
 from pathlib import Path
 
@@ -250,6 +251,26 @@ for name, build in builders.items():
     build()
     assets[name]=current
 
+def index_triangles(group):
+    vertices = []
+    indices = []
+    lookup = {}
+    positions, normals = group['positions'], group['normals']
+    for start in range(0, len(positions), 3):
+        vertex = positions[start:start + 3] + normals[start:start + 3]
+        # Python numeric keys treat -0.0 and 0.0 as equal. Their bits differ.
+        key = struct.pack('>6d', *vertex)
+        if key not in lookup:
+            lookup[key] = len(vertices) // 6
+            for value in vertex:
+                # Shorten integer spellings while preserving negative zero.
+                if value.is_integer() and (value or math.copysign(1, value) > 0):
+                    value = int(value)
+                vertices.append(value)
+        indices.append(lookup[key])
+    return {'vertices': vertices, 'indices': indices}
+
+
 # Export evaluated, bevelled triangles grouped by material. Each browser model
 # uses the same local coordinates as its native Blender source, converted Z→Y.
 export={'revision':options.revision,'materials':materials,'assets':{}}
@@ -267,7 +288,7 @@ for name, collection in assets.items():
                 group['positions'].extend(round(value,5) for value in (v.x,v.z,-v.y))
                 group['normals'].extend(round(value,5) for value in (n.x,n.z,-n.y))
         evaluated.to_mesh_clear()
-    export['assets'][name]=groups
+    export['assets'][name] = {material: index_triangles(group) for material, group in groups.items()}
 destination.parent.mkdir(parents=True,exist_ok=True)
 destination.write_text(json.dumps(export,separators=(',',':')),encoding='utf-8')
 
@@ -293,4 +314,4 @@ for name, collection in assets.items():collection.hide_render=name!='lodge';coll
 native.parent.mkdir(parents=True,exist_ok=True)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(native))
-print('LANDMARK_EXPORT',destination,'triangles',sum(len(g['positions'])//9 for a in export['assets'].values() for g in a.values()))
+print('LANDMARK_EXPORT',destination,'triangles',sum(len(g['indices'])//3 for a in export['assets'].values() for g in a.values()))
