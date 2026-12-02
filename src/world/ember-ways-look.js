@@ -214,26 +214,30 @@ export function createAshFall() {
   group.name = 'Ash falling under the Girder Bridge';
   // Four walls and two sheets through the middle, each a face one unit wide and one tall. `wide` says which of the
   // box's sides a face runs along (0 its x, 1 its z), so that streaks keep their size in metres whatever the box.
-  const positions = [], uvs = [], wide = [], normals = [], index = [];
-  const face = (ax, az, bx, bz) => {
+  const positions = [], uvs = [], wide = [], normals = [], index = [], layer = [];
+  const face = (ax, az, bx, bz, extra = 0) => {
     const q = positions.length / 3, alongZ = Math.abs(bz - az) > Math.abs(bx - ax) ? 1 : 0;
     positions.push(ax, -.5, az, bx, -.5, bz, bx, .5, bz, ax, .5, az);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1); wide.push(alongZ, alongZ, alongZ, alongZ);
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1); wide.push(alongZ, alongZ, alongZ, alongZ); layer.push(extra, extra, extra, extra);
     for (let i = 0; i < 4; i++) normals.push(alongZ ? 1 : 0, 0, alongZ ? 0 : 1);
     index.push(q, q + 1, q + 2, q, q + 2, q + 3);
   };
   face(-.5, -.5, .5, -.5); face(.5, -.5, .5, .5); face(.5, .5, -.5, .5); face(-.5, .5, -.5, -.5);
+  // Night 1 only (`layer` above 0, drawn when the fall is open): seven more sheets across the fall, a few metres
+  // apart and none of them square to it, so that a driver coming along the deck sees one soft sheet behind another.
+  for (let k = 1; k <= 7; k++) { const z = -.5 + k / 8, lean = (k % 2 ? .035 : -.03) * (1 + k % 3 * .4); face(-.5, z - lean, .5, z + lean, k); }
   face(-.5, 0, .5, 0); face(0, -.5, 0, .5);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('wide', new THREE.Float32BufferAttribute(wide, 1));
+  geometry.setAttribute('layer', new THREE.Float32BufferAttribute(layer, 1));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setIndex(index);
   const scale = new THREE.Vector3(1, 1, 1);
   const make = skirt => new THREE.ShaderMaterial({
     uniforms: {uNoise: {value: scrapNoise()}, uTime: {value: 0}, uScale: {value: scale}, uSkirt: {value: skirt}, uOpen: {value: 0}, uAmount: {value: 1}},
-    vertexShader: `attribute float wide;uniform vec3 uScale;uniform float uSkirt;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
+    vertexShader: `attribute float wide;attribute float layer;uniform float uOpen;varying float vLayer;uniform vec3 uScale;uniform float uSkirt;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
       void main(){
         vUp=uv.y;vAcross=uv.x;
         // A face seen edge-on is let go, so that its streaks do not crowd into a dark line.
@@ -245,15 +249,20 @@ export function createAshFall() {
         // The cloud at the foot spreads beyond the fall.
         p.xz*=1.0+uSkirt*(1.0-vUp);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+        // The extra sheets belong to the open fall, and none of them to the cloud at its foot.
+        vLayer=layer;
+        if(layer>.5&&(uOpen<.5||uSkirt>.01))gl_Position=vec4(2.0,2.0,2.0,1.0);
       }`,
     fragmentShader: `
-      uniform sampler2D uNoise;uniform float uTime;uniform float uSkirt;uniform float uOpen;uniform float uAmount;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
+      uniform sampler2D uNoise;uniform float uTime;uniform float uSkirt;uniform float uOpen;varying float vLayer;uniform float uAmount;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
       void main(){
         float fall=uTime*.9;
-        float streak=texture2D(uNoise,vec2(vMetres.x*.11,vMetres.y*.016+fall)).b;
-        float clump=texture2D(uNoise,vec2(vMetres.x*.045+.3,vMetres.y*.03+fall*.6)).r;
+        // Each sheet reads its own part of the pattern, so that no two fall alike.
+        float own=vLayer*.173;
+        float streak=texture2D(uNoise,vec2(vMetres.x*.11+own,vMetres.y*.016+fall+own*.7)).b;
+        float clump=texture2D(uNoise,vec2(vMetres.x*.045+.3+own*1.9,vMetres.y*.03+fall*.6)).r;
         // Ragged at its sides, thick under the deck, thinning as it nears the bed.
-        float side=smoothstep(0.0,mix(.16,.42,uOpen),min(vAcross,1.0-vAcross)+(clump-.5)*mix(.12,.40,uOpen));
+        float side=smoothstep(0.0,mix(.16,.30,uOpen),min(vAcross,1.0-vAcross)+(clump-.5)*mix(.12,.34,uOpen));
         // Tipped from the deck in separate pours a few metres wide, each swaying, with clear air between them.
         float pour=texture2D(uNoise,vec2(vMetres.x*.022+.11,uTime*.013+vUp*.05)).r;
         float gap=smoothstep(.50,.63,pour+(clump-.5)*.18)*mix(.55,1.0,vUp);
@@ -264,7 +273,9 @@ export function createAshFall() {
         // In the open air the fall has no lid and no wall: its top thins into the sky, and a sheet at the eye is let go.
         float lid=1.0-smoothstep(.46,.97,vUp+(clump-.5)*.34);
         float eye=smoothstep(1.2,5.0,vNear);
-        body*=mix(1.0,lid*eye*.82,uOpen);
+        // In the open the pours run together (less clear air between them), and each of the many sheets is thinner.
+        body=mix(body,smoothstep(.10,.62,streak*.5+clump*.75)*side*mix(.55,1.0,gap),uOpen);
+        body*=mix(1.0,lid*eye*mix(.62,.50,step(.5,vLayer)),uOpen);
         foot*=mix(1.0,eye*smoothstep(0.0,.07,vUp),uOpen);
         float alpha=mix(body,foot*.8,step(.01,uSkirt))*uAmount;
         vec3 colour=mix(vec3(.10,.095,.09),vec3(.36,.34,.31),clump*.7+streak*.3);
