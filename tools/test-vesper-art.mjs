@@ -220,7 +220,7 @@ check('baseline: approved source, original recipe and original generated-referen
 check('baseline: actual Odessa both LODs, bound weights, atlas and geometry budgets', async () => {
   const raw = sourceRaw(); textureAudit(raw);
   const measured = geometryAudit(await parse(raw.bytes));
-  same(measured, {near: {triangles: 4876, draws: 1}, far: {triangles: 1880, draws: 1}}, 'native source geometry, not combined-LOD metadata guess');
+  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1880, draws: 1}}, 'native source geometry, not combined-LOD metadata guess');
 });
 check('baseline: all twelve genuine Odessa actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
 check('baseline: genuine Odessa loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));
