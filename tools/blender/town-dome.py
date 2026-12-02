@@ -27,7 +27,7 @@ import town_base as town
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
-texdir = root / 'public/assets/models/wasteland/town/textures'
+texdir = root / 'tools/blender/references/town'
 def photo_material(name, filename, color=(.32,.25,.18), metal=0):
     """One independently repeating, credited picture per material."""
     image=bpy.data.images.load(str((texdir/filename).resolve()),check_existing=False)

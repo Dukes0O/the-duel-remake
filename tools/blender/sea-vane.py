@@ -14,7 +14,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 glb = root / 'public/assets/models/wasteland/scablands/mrs-vane.glb'
 blend = root / 'art-build/scablands/mrs-vane.blend'
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 render_dir = Path(args.render_dir) if args.render_dir else None
 if render_dir and not render_dir.is_absolute():
     render_dir = root / render_dir

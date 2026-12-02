@@ -1,7 +1,7 @@
 """Carve the Wasteland town walkers from four-view photographic turnarounds.
 
 Run: blender -b -t 4 --python-exit-code 1 --python tools/blender/town-walkers.py -- --root . --render-dir .qa-dist/town-walkers
-The four small photo sets are rebuild inputs in the adjacent textures folder.
+The four small photo sets are rebuild inputs in tools/blender/references/town/.
 """
 import argparse
 import json
@@ -19,7 +19,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 script = root / 'tools/blender/town-walkers.py'
 glb = root / 'public/assets/models/wasteland/town/walkers.glb'
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 blend = root / 'art-build/town/walkers.blend'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir

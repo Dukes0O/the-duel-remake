@@ -7,7 +7,7 @@ parser.add_argument('--render-dir',default='.qa-dist/ww-art-sea')
 parser.add_argument('--through',choices=['old-gear','gear-whole','harbour-wall','causeway','harbour-gate','harbour-ramp','causeway-arch','iron-mule-gear'],default='causeway-arch')
 parser.add_argument('--paths-only',action='store_true')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
-root=Path(args.root).resolve(); textures=root/'public/assets/models/wasteland/scablands/textures'
+root=Path(args.root).resolve(); textures=root/'tools/blender/references/scablands'
 glb=root/'public/assets/models/wasteland/scablands/sea-works.glb'
 blend=root/'art-build/sea-works/sea-works.blend'
 if args.paths_only:

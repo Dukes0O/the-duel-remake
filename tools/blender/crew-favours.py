@@ -19,7 +19,7 @@ glb = root / 'public/assets/models/wasteland/scablands/crew-favours.glb'
 blend = root / 'art-build/crew-favours/crew-favours.blend'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(glb)]}))
     raise SystemExit(0)

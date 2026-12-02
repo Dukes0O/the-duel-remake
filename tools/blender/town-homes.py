@@ -146,7 +146,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import town_base as town
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
 out.parent.mkdir(parents=True,exist_ok=True);blend.parent.mkdir(parents=True,exist_ok=True)
-texture_dir=root/'public/assets/models/wasteland/town/textures'
+texture_dir=root/'tools/blender/references/town'
 materials=town.make_materials({
     'galvanised-tin':str(texture_dir/'rusted-corrugated-tin.jpg'),
     'rusted-steel':str(texture_dir/'faded-yellow-steel.jpg'),

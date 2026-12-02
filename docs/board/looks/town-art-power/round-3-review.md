@@ -2,7 +2,7 @@
 
 ## Reference set
 
-Round 3 photo inputs are generated with OpenAI ImageGen and stored in `public/assets/models/wasteland/town/textures/`. The GLB embeds the one packed atlas for runtime use. The comparison sheet shows each reference beside the exported GLB's overhead and driver-seat views.
+Round 3 photo inputs are generated with OpenAI ImageGen and stored in `tools/blender/references/town/`. The GLB embeds the one packed atlas for runtime use. The comparison sheet shows each reference beside the exported GLB's overhead and driver-seat views.
 
 Prompts:
 

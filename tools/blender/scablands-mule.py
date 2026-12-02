@@ -44,7 +44,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 recipe = root / 'tools/blender/scablands-mule.py'
 glb = root / 'public/assets/models/wasteland/scablands/mule.glb'
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir
 if args.paths_only:

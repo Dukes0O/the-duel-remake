@@ -35,7 +35,7 @@ def rows(index):
 # At the Nest gate the player also sees the end of the scrapyard extrusion.
 # The Rattler's photographed grille and tailgate supply the salvaged fascia there.
 atlas = Image.new('RGB', (1024, 1536))
-photos = ROOT / 'public/assets/models/wasteland/cars/textures'
+photos = ROOT / 'tools/blender/references/cars'
 for col, (face, crop) in enumerate([('front', (311, 545, 1008, 982)), ('rear', (155, 495, 1246, 859))]):
     photo = Image.open(photos / f'rattler-{face}.jpg').crop(crop)
     photo = ImageEnhance.Brightness(photo).enhance(.70)

@@ -18,6 +18,9 @@ const ROOT_FILES = new Set([
 const SKIP_FOLDERS = new Set(['.git', 'node_modules', 'dist', 'dist-next', 'dist-previous',
   '.qa-dist', '.preview-dist', '.qa-blender', '.qa-art', '.evidence', 'art-build', '.lanes']);
 const RAW_EVIDENCE = new Set(['.png', '.webm', '.mp4', '.wav', '.mp3', '.flac', '.ogg']);
+const SOURCE_IMAGES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.hdr']);
+// For each exact repository path added here, name its game loader or glTF consumer.
+const WASTELAND_RUNTIME_TEXTURES = new Set([]);
 const IMAGE_EVIDENCE = new Set(['.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff']);
 const AUDIO_SOURCES = new Set(['.flac', '.mp3', '.ogg', '.wav']);
 const SOURCE_ASSETS = new Set(['.blend', '.blend1', '.py', '.psd', '.kra', '.xcf', '.svgz', '.exr']);
@@ -57,7 +60,7 @@ function folderBytes(root, name) {
   } catch { return null; }
 }
 
-export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root)) {
+export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root), runtimeTextures = WASTELAND_RUNTIME_TEXTURES) {
   const failures = [];
   let settings = DEFAULT_TARGETS;
   try { settings = { ...DEFAULT_TARGETS, ...JSON.parse(readFileSync(join(root, 'tools/size-targets.json'), 'utf8')) }; }
@@ -76,6 +79,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     if (!name.includes('/') && !ROOT_FILES.has(name)) failures.push(`${name}: unexpected repository-root file`);
     if (name.startsWith('.evidence/') || name.startsWith('art-build/') || name.startsWith('.qa-dist/'))
       failures.push(`${name}: generated or review output must stay out of Git`);
+    if (name.startsWith('public/assets/models/wasteland/') && SOURCE_IMAGES.has(extension) && !runtimeTextures.has(name))
+      failures.push(`${name}: keep Blender source images in tools/blender/references/`);
     if (name.startsWith('public/') && (SOURCE_ASSETS.has(extension) || ['.mp4', '.webm'].includes(extension)))
       failures.push(`${name}: source or review asset is in the runtime public folder`);
     if (name.startsWith('public/assets/audio/') && (/(?:-source|tire-squeal)\.(?:wav|mp3|ogg|flac)$/.test(name)))
@@ -105,9 +110,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     const keptAudio = name.startsWith('audio-src/') && AUDIO_SOURCES.has(extension);
     // The Night 2 trial keeps one original painting outside the game until its laptop look.
     const keptPlate = name === 'tools/art/story-plates/night-2-painting.jpg';
-    // Original image-tool inputs to the Night 1 model recipe, not review captures.
-    const keptNight1Source = /^tools\/blender\/references\/night-1\/(?:oven-(?:front|rear|side|top)|clinker-(?:front|rear|side|left))\.jpg$/.test(name);
-    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptNight1Source && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
+    const keptBlenderSource = name.startsWith('tools/blender/references/') && SOURCE_IMAGES.has(extension);
+    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptBlenderSource && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
       failures.push(`${name}: raw capture belongs in ignored .evidence, not the repository`);
   }
   const advisory = {

@@ -136,7 +136,7 @@ def apron():
     # Reuse the worn leather on the salvaged seat, keeping only the hide.
     from PIL import Image, ImageEnhance, ImageOps
     from tempfile import TemporaryDirectory
-    with Image.open(town / 'textures/big-wheel-seat-top.jpg') as im:
+    with Image.open(args.root.resolve() / 'tools/blender/references/town/big-wheel-seat-top.jpg') as im:
         w,h = im.size
         grain = im.crop((int(.23*w),int(.17*h),int(.78*w),int(.39*h)))
         leather = ImageOps.colorize(ImageEnhance.Contrast(ImageOps.grayscale(grain)).enhance(1.35),
