@@ -1,0 +1,296 @@
+import {getEquippedDriverId} from '../drivers.js';
+import {getUpgradeLevels, isCarUnlocked} from '../progression.js';
+import {BOWL_SOUND_CUES} from './bowl-lines.js';
+import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
+import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
+  settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
+
+export function createBowlController(host) {
+  return new BowlController(host);
+}
+
+class BowlController {
+  constructor(host) {
+    this.host = host;
+    this._bowlRun = null;
+    this._turnShow = null;
+    this._turnShowLeft = false;
+    this._turnPassing = false;
+    this._showNightMessage = '';
+  }
+
+  showNightAvailable() {
+    return this.host._switches().enabled('titan-bowl') === true;
+  }
+
+  // A driver who has no Titan borrows the show's truck for the race only.
+  showNightChoices() {
+    if (!this.showNightAvailable()) return null;
+    const host = this.host;
+    host._refreshPlayer();
+    const savedWins = host.profile.bowl?.nightsWon;
+    const won = new Set((Array.isArray(savedWins) ? savedWins : []).filter(Number.isSafeInteger));
+    const nights = [1, 2, 3, 4, 5].map(night => {
+      if (!bowlNightPlayable(night)) return {night, state: 'later'};
+      if (won.has(night)) return {night, state: 'won'};
+      return {night, state: night === 1 || won.has(night - 1) ? 'open' : 'locked'};
+    });
+    const school = host._bowlSchoolForDriver();
+    return {
+      nights, lent: !isCarUnlocked(host.profile, SHOW_TRUCK), level: host.cpuDifficulty,
+      message: this._showNightMessage || '', offerSchool: !won.size && !school.offered,
+    };
+  }
+
+  clearShowNightMessage() {
+    this._showNightMessage = '';
+  }
+
+  skipBowlSchoolOffer() {
+    const host = this.host;
+    if (!this.showNightAvailable() || this._turnShow || host.duel.state.bowlNight ||
+        (host.duel.state.status !== 'menu' && !host.isYardHomeActive())) return false;
+    return host._rememberBowlSchool();
+  }
+
+  startBowlSchool({from = 'menu'} = {}) {
+    const host = this.host;
+    if (!this.showNightAvailable() || this._turnShow) return false;
+    if (host.duel.state.status !== 'menu' && !host.isYardHomeActive()) return false;
+    if (host.duel.state.status !== 'menu') host.returnToMenu();
+    if (!this._launchBowlNight(1, {from, school: true})) return false;
+    host.duel.state.bowlSchoolSavePending = !host._rememberBowlSchool();
+    return true;
+  }
+
+  showNightRun() {
+    const run = this._bowlRun;
+    return run && run.playerId === this.host.player.id ? run : null;
+  }
+
+  startShowNight(night, {from = 'menu', cpuDifficulty} = {}) {
+    if (this._turnShow) return false;
+    const entry = this.showNightChoices()?.nights.find(item => item.night === night);
+    if (!entry || !['open', 'won'].includes(entry.state)) return false;
+    const host = this.host;
+    if (host.duel.state.status !== 'menu' && !host.isYardHomeActive()) return false;
+    if (host.duel.state.status !== 'menu') host.returnToMenu();
+    return this._launchBowlNight(night, {from, cpuDifficulty});
+  }
+
+  // One run for the active player, either a whole night or one Turn Show go.
+  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false} = {}) {
+    const host = this.host;
+    host._refreshPlayer();
+    const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
+    host._prepareBowlRace(SHOW_TRUCK);
+    const started = host.duel.startBowlNight({
+      night, owned, foundTricks: host._bowlFoundForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
+      playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
+      cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
+      seed: 1989, eventIndex, turn, school: school ? host._bowlSchoolForDriver() : null,
+    });
+    if (!started) return false;
+    this._bowlRun = {
+      runId: host.runId, playerId: host.player.id, night, from: from === 'yard' ? 'yard' : 'menu',
+      settled: null, turn: !!turn, school,
+    };
+    if (!school) host.duel.state.bowlSchoolSavePending = !host._flushBowlSchool(host.player.id);
+    return true;
+  }
+
+  continueShowNight() {
+    const host = this.host;
+    if (!this.showNightRun() || this._bowlRun.runId !== host.runId) return false;
+    host._resetKeyboardInput();
+    return host.duel.continueBowlNight();
+  }
+
+  leaveShowNight(to = 'menu') {
+    const host = this.host;
+    if (!host.duel.state.bowlNight) return false;
+    host.returnToMenu();
+    if (to === 'yard' && host.wastelandUnlocked()) host.visitWasteland({arrived: true});
+    return true;
+  }
+
+  // Save the purse and records once for the run that earned them.
+  _settleShowNight(result, state) {
+    const host = this.host;
+    const run = this._bowlRun;
+    if (!run || run.settled || run.runId !== host.runId || state !== host.duel.state ||
+        state.playerId !== host.player.id || run.playerId !== host.player.id ||
+        result?.playerId !== host.player.id) return false;
+    host._refreshPlayer();
+    const {profile, ...outcome} = settleShowNight(host.profile, result);
+    let saved = true;
+    if (outcome.changed) {
+      host.profile = profile;
+      saved = host._saveProfile();
+    }
+    run.settled = {...outcome, saved};
+    if (outcome.purse > 0) host._showNightCue('bowl.purse');
+    return true;
+  }
+
+  _showNightCue(id) {
+    const cue = BOWL_SOUND_CUES[id];
+    const audio = this.host.audio;
+    if (!cue || audio?.muted || audio?.context?.state !== 'running') return;
+    try { audio._playCue(cue); } catch { /* A missing sound is harmless. */ }
+  }
+
+  // Two to four players share the keyboard. Each go starts with its driver
+  // active and saves only to that driver's profile.
+  turnShowChoices(pickedIds = []) {
+    if (!this.showNightAvailable()) return null;
+    const host = this.host;
+    if (host.duel.state.status === 'menu') host._refreshPlayers();
+    const players = host.players.players.map(player => ({id: player.id, name: player.name}));
+    const picked = (Array.isArray(pickedIds) ? pickedIds : []).filter(id => players.some(player => player.id === id));
+    const profiles = picked.map(id => host.players.players.find(player => player.id === id).profile);
+    return {players, picked, nights: turnShowNights(profiles), level: host.cpuDifficulty};
+  }
+
+  turnShowView() {
+    const show = this._turnShow;
+    if (!show) return null;
+    return {show, turn: currentTurn(show), board: turnScoreboard(show), lastGo: show.goes.at(-1) ?? null};
+  }
+
+  startTurnShow(night, playerIds, {cpuDifficulty} = {}) {
+    if (!this.showNightAvailable() || this._turnShow) return false;
+    const host = this.host;
+    if (host.duel.state.status !== 'menu' && !host.isYardHomeActive()) return false;
+    if (host.duel.state.status !== 'menu') host.returnToMenu();
+    host._refreshPlayers();
+    const ids = Array.isArray(playerIds) ? playerIds : [];
+    const players = ids.map(id => host.players.players.find(player => player.id === id)).filter(Boolean)
+      .map(player => ({id: player.id, name: player.name, profile: player.profile}));
+    if (players.length !== ids.length) return false;
+    const created = createTurnShow({
+      night, players, hostId: host.player.id,
+      cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
+    });
+    if (!created.ok) return false;
+    this._turnShow = created.show;
+    return this._handOver();
+  }
+
+  _handOver() {
+    const host = this.host;
+    const turn = currentTurn(this._turnShow);
+    if (!turn || this._turnShow.phase !== 'handoff') return false;
+    if (host.duel.state.status !== 'menu') {
+      this._turnPassing = true;
+      try { host.returnToMenu(); } finally { this._turnPassing = false; }
+    }
+    if (host.player.id !== turn.playerId && !host.selectPlayer(turn.playerId)) {
+      this._endTurnShow();
+      return false;
+    }
+    host._resetKeyboardInput();
+    host._showNightCue('bowl.turn.up');
+    return true;
+  }
+
+  beginTurn() {
+    const host = this.host;
+    const show = this._turnShow, turn = currentTurn(show);
+    if (!turn || show.phase !== 'handoff' || host.duel.state.status !== 'menu') return false;
+    if (host.player.id !== turn.playerId && !host.selectPlayer(turn.playerId)) return false;
+    const started = beginGo(show);
+    if (!started.ok) return false;
+    if (!this._launchBowlNight(show.night, {
+      cpuDifficulty: show.cpuDifficulty, eventIndex: turn.eventIndex, turn: {driver: turn.name},
+    })) return false;
+    this._turnShow = started.show;
+    return true;
+  }
+
+  _recordTurnGo(result, state) {
+    const host = this.host;
+    const show = this._turnShow, run = this._bowlRun, turn = currentTurn(show);
+    if (!show || show.phase !== 'driving' || !run?.turn || run.runId !== host.runId ||
+        state !== host.duel.state || !turn || state.playerId !== turn.playerId ||
+        host.player.id !== turn.playerId || run.playerId !== turn.playerId) return false;
+    const recorded = recordGo(show, {...result, lent: state.bowlNight.lent === true});
+    if (!recorded.ok) return false;
+    this._turnShow = recorded.show;
+    host._refreshPlayer();
+    const {profile, ...outcome} = settleTurnGo(host.profile, recorded.show, recorded.go, host.player.id);
+    let saved = true;
+    if (outcome.changed) {
+      host.profile = profile;
+      saved = host._saveProfile();
+    }
+    this._turnShow = noteSettled(this._turnShow, recorded.go.index, {...outcome, saved});
+    if (outcome.purse > 0) host._showNightCue('bowl.purse');
+    return true;
+  }
+
+  passTurnKeyboard() {
+    const host = this.host;
+    const show = this._turnShow;
+    if (!show || show.phase !== 'result' || host.duel.state.status !== 'bowl_break') return false;
+    const passed = passKeyboard(show);
+    if (!passed.ok) return false;
+    this._turnShow = passed.show;
+    if (passed.show.phase === 'handoff') return this._handOver();
+    this._turnPassing = true;
+    try { host.returnToMenu(); } finally { this._turnPassing = false; }
+    this._selectTurnHost();
+    host._showNightCue('bowl.turn.winner');
+    return true;
+  }
+
+  leaveTurnShow() {
+    if (!this._turnShow) return false;
+    if (this.host.duel.state.status !== 'menu') {
+      this.host.returnToMenu();
+      return true;
+    }
+    this._endTurnShow();
+    return true;
+  }
+
+  _selectTurnHost() {
+    const host = this.host;
+    const hostId = this._turnShow?.hostId;
+    if (hostId && host.player.id !== hostId && host.duel.state.status === 'menu') host.selectPlayer(hostId);
+  }
+
+  _endTurnShow() {
+    if (!this._turnShow) return;
+    this._selectTurnHost();
+    this._turnShow = null;
+  }
+
+  // A fresh press starts the go without holding that key down for driving.
+  _turnHandoffKey(e) {
+    if (this._turnShow?.phase !== 'handoff' || this.host.duel.state.status !== 'menu') return false;
+    if (e.repeat) {
+      // A key still held from the last screen cannot press READY either.
+      e.preventDefault();
+      return true;
+    }
+    if (['Tab', 'Escape', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+      'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(e.code)) return true;
+    if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && e.target?.closest?.('button')) return true;
+    e.preventDefault();
+    this.beginTurn();
+    return true;
+  }
+
+  clearRun() {
+    this._bowlRun = null;
+    if (this._turnShow && !this._turnPassing) this._turnShowLeft = true;
+  }
+
+  finishMenuReturn() {
+    if (this._turnShowLeft) {
+      this._turnShowLeft = false;
+      this._endTurnShow();
+    }
+  }
+}

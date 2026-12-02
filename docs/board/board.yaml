@@ -1146,7 +1146,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "in_progress"
+    status: "building"
     claimed_by: "Codex (cloud), 2 December 2026"
     needs: []
     locks: ["busy-game-files"]

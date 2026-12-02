@@ -120,13 +120,10 @@ import {INPUT_CONTEXTS,keyboardAction,heldInput,gamepadEdgeActions,carGamepadDri
   footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
-import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl/bowl-night.js'; // BOWL-HOOKS
+import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl/bowl-save.js';
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
-import {BOWL_SOUND_CUES} from './bowl/bowl-lines.js';
-import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo, settleTurnGo, turnScoreboard,
-  turnShowNights} from './bowl/bowl-turns.js'; // BOWL-TURNS
 import {courseHasWinterSurfaces} from './race-surfaces.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
@@ -229,6 +226,34 @@ export class App {
     this._recoverInterruptedRace();
     this.cameraMode = 'chase';
     this.audio = new EngineAudio({flags: raceFlags});
+    const app = this;
+    this._bowl = createBowlController({
+      get duel() { return app.duel; },
+      get player() { return app.player; },
+      get players() { return app.players; },
+      get profile() { return app.profile; },
+      set profile(profile) { app.profile = profile; },
+      get audio() { return app.audio; },
+      get runId() { return app.runId; },
+      get cpuDifficulty() { return app.cpuDifficulty; },
+      get difficulty() { return app._raceSettings.difficulty; },
+      _switches: () => this._switches(),
+      returnToMenu: () => this.returnToMenu(),
+      _saveProfile: () => this._saveProfile(),
+      _refreshPlayer: () => this._refreshPlayer(),
+      _refreshPlayers: () => this._refreshPlayers(),
+      selectPlayer: id => this.selectPlayer(id),
+      visitWasteland: options => this.visitWasteland(options),
+      wastelandUnlocked: () => this.wastelandUnlocked(),
+      isYardHomeActive: () => this.isYardHomeActive(),
+      _resetKeyboardInput: () => { this.keys = {}; this._resetKeyboardInput(); },
+      _showNightCue: id => this._showNightCue(id),
+      _prepareBowlRace: car => this._prepareBowlRace(car),
+      _bowlFoundForDriver: () => this._bowlFoundForDriver(),
+      _bowlSchoolForDriver: () => this._bowlSchoolForDriver(),
+      _rememberBowlSchool: () => this._rememberBowlSchool(),
+      _flushBowlSchool: id => this._flushBowlSchool(id),
+    });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
     // only while a helicopter visit runs. The session's radio events are the
@@ -2839,201 +2864,46 @@ export class App {
       arriveHiddenRoadVisitAtOnce(this.duel);
     return started;
   }
-  // ---- Show Night (BOWL-HOOKS; src/bowl/bowl-night.js) ----
-  // The way in from the yard and the menu. The show's truck is lent to a player
-  // who has no Titan: it is this race's car only, and nothing adds it to a save.
-  showNightAvailable(){return this._switches().enabled('titan-bowl')===true;}
-  showNightChoices(){
-    if(!this.showNightAvailable())return null;
-    this._refreshPlayer();
-    const won=new Set((Array.isArray(this.profile.bowl?.nightsWon)?this.profile.bowl.nightsWon:[]).filter(Number.isSafeInteger));
-    const nights=[1,2,3,4,5].map(night=>({night,state:!bowlNightPlayable(night)?'later':won.has(night)?'won':night===1||won.has(night-1)?'open':'locked'}));
-    const school = this._bowlSchoolForDriver();
-    return {nights,lent:!isCarUnlocked(this.profile,SHOW_TRUCK),level:this.cpuDifficulty,message:this._showNightMessage||'',
-      offerSchool: !won.size && !school.offered};
-  }
-  clearShowNightMessage(){this._showNightMessage='';}
-  skipBowlSchoolOffer() {
-    if (!this.showNightAvailable() || this._turnShow || this.duel.state.bowlNight ||
-        (this.duel.state.status !== 'menu' && !this.isYardHomeActive())) return false;
-    return this._rememberBowlSchool();
-  }
-  startBowlSchool({from = 'menu'} = {}) {
-    if (!this.showNightAvailable() || this._turnShow) return false;
-    if (this.duel.state.status !== 'menu' && !this.isYardHomeActive()) return false;
-    if (this.duel.state.status !== 'menu') this.returnToMenu();
-    if (!this._launchBowlNight(1, {from, school: true})) return false;
-    this.duel.state.bowlSchoolSavePending = !this._rememberBowlSchool();
-    return true;
-  }
-  showNightRun(){return this._bowlRun&&this._bowlRun.playerId===this.player.id?this._bowlRun:null;}
-  startShowNight(night,{from='menu',cpuDifficulty}={}){
-    if(this._turnShow)return false; // BOWL-TURNS: one show at a time, one driver at a time
-    const entry=this.showNightChoices()?.nights.find(item=>item.night===night);
-    if(!entry||!['open','won'].includes(entry.state))return false;
-    if(this.duel.state.status!=='menu'&&!this.isYardHomeActive())return false;
-    if(this.duel.state.status!=='menu')this.returnToMenu();
-    return this._launchBowlNight(night,{from,cpuDifficulty});
-  }
-  // One Show Night run for the active player: a whole night, or one Turn Show go (eventIndex and turn).
-  _launchBowlNight(night,{from='menu',cpuDifficulty,eventIndex=0,turn=null,school=false}={}){
-    this._refreshPlayer();
-    this.helpVisible=false;
-    const owned=isCarUnlocked(this.profile,SHOW_TRUCK);
-    this.runId=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    this._runPlayerId=this.player.id;this._markedRaceKey=null;
-    this.ghostRecorder=this.ghostRecord=this.ghostPose=this.grandPrixLapRecorder=null;this.lapTelemetryRecorder=null;this.ghostStatus='none';
-    this._racePaint=getPaintAppearance(this.profile,SHOW_TRUCK,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
-    this._racePaintCar=SHOW_TRUCK;this._raceRoof=getRoadRoofLook(this.profile,SHOW_TRUCK,{yetiEnabled:this._switches().enabled('yeti')});
-    this.audio.unlock();this.audio.setPaused(false);
-    this.keys={};this._resetKeyboardInput();this._stepAccumulator=0;
-    const started=this.duel.startBowlNight({night,owned,foundTricks:this._bowlFoundForDriver(),upgrades:getUpgradeLevels(this.profile,SHOW_TRUCK),
-      playerId:this.player.id,driverId:getEquippedDriverId(this.profile),difficulty:this._raceSettings.difficulty,
-      cpuDifficulty:['easy','medium','hard'].includes(cpuDifficulty)?cpuDifficulty:this.cpuDifficulty,seed:1989,
-      eventIndex,turn,school:school?this._bowlSchoolForDriver():null});
-    if(!started)return false;
-    this._bowlRun={runId:this.runId,playerId:this.player.id,night,from:from==='yard'?'yard':'menu',settled:null,turn:!!turn,school};
-    if (!school) this.duel.state.bowlSchoolSavePending = !this._flushBowlSchool(this.player.id);
-    return true;
-  }
-  continueShowNight(){
-    if(!this.showNightRun()||this._bowlRun.runId!==this.runId)return false;
-    this.keys={};this._resetKeyboardInput();
-    return this.duel.continueBowlNight();
-  }
-  leaveShowNight(to='menu'){
-    if(!this.duel.state.bowlNight)return false;
-    this.returnToMenu();
-    if(to==='yard'&&this.wastelandUnlocked())this.visitWasteland({arrived:true});
-    return true;
-  }
-  // The purse and the night's records, saved once for the run that won them.
-  _settleShowNight(result,state){
-    const run=this._bowlRun;
-    if(!run||run.settled||run.runId!==this.runId||state!==this.duel.state||state.playerId!==this.player.id||
-      run.playerId!==this.player.id||result?.playerId!==this.player.id)return false;
-    this._refreshPlayer();
-    const {profile,...outcome}=settleShowNight(this.profile,result);
-    let saved=true;
-    if(outcome.changed){this.profile=profile;saved=this._saveProfile();}
-    run.settled={...outcome,saved};
-    if(outcome.purse>0)this._showNightCue('bowl.purse');
-    return true;
-  }
-  _showNightCue(id){
-    const cue=BOWL_SOUND_CUES[id];
-    if(!cue||this.audio?.muted||this.audio?.context?.state!=='running')return;
-    try{this.audio._playCue(cue);}catch{/* a missing sound is not a fault */}
-  }
-  // ---- Turn Show (BOWL-TURNS; src/bowl/bowl-turns.js) ----
-  // Two to four named players share the keyboard. Each go makes its driver the
-  // active player, starts only after that player presses a key, and saves into
-  // that player's own profile. Only one player drives at a time.
-  turnShowChoices(pickedIds=[]){
-    if(!this.showNightAvailable())return null;
-    if(this.duel.state.status==='menu')this._refreshPlayers();
-    const players=this.players.players.map(player=>({id:player.id,name:player.name}));
-    const picked=(Array.isArray(pickedIds)?pickedIds:[]).filter(id=>players.some(player=>player.id===id));
-    const profiles=picked.map(id=>this.players.players.find(player=>player.id===id).profile);
-    return {players,picked,nights:turnShowNights(profiles),level:this.cpuDifficulty};
-  }
-  turnShowView(){
-    const show=this._turnShow;
-    if(!show)return null;
-    return {show,turn:currentTurn(show),board:turnScoreboard(show),lastGo:show.goes.at(-1)??null};
-  }
-  startTurnShow(night,playerIds,{cpuDifficulty}={}){
-    if(!this.showNightAvailable()||this._turnShow)return false;
-    if(this.duel.state.status!=='menu'&&!this.isYardHomeActive())return false;
-    if(this.duel.state.status!=='menu')this.returnToMenu();
-    this._refreshPlayers();
-    const ids=Array.isArray(playerIds)?playerIds:[];
-    const players=ids.map(id=>this.players.players.find(player=>player.id===id)).filter(Boolean)
-      .map(player=>({id:player.id,name:player.name,profile:player.profile}));
-    if(players.length!==ids.length)return false;
-    const created=createTurnShow({night,players,hostId:this.player.id,
-      cpuDifficulty:['easy','medium','hard'].includes(cpuDifficulty)?cpuDifficulty:this.cpuDifficulty});
-    if(!created.ok)return false;
-    this._turnShow=created.show;
-    return this._handOver();
-  }
-  // The pass-the-keyboard screen: the duel waits at the menu and the next driver becomes the active player.
-  _handOver(){
-    const turn=currentTurn(this._turnShow);
-    if(!turn||this._turnShow.phase!=='handoff')return false;
-    if(this.duel.state.status!=='menu'){this._turnPassing=true;try{this.returnToMenu();}finally{this._turnPassing=false;}}
-    if(this.player.id!==turn.playerId&&!this.selectPlayer(turn.playerId)){this._endTurnShow();return false;}
-    this.keys={};this._resetKeyboardInput();
-    this._showNightCue('bowl.turn.up');
-    return true;
-  }
-  // The next driver's key press (or the READY button): the go starts with its countdown.
-  beginTurn(){
-    const show=this._turnShow,turn=currentTurn(show);
-    if(!turn||show.phase!=='handoff'||this.duel.state.status!=='menu')return false;
-    if(this.player.id!==turn.playerId&&!this.selectPlayer(turn.playerId))return false;
-    const started=beginGo(show);
-    if(!started.ok)return false;
-    if(!this._launchBowlNight(show.night,{cpuDifficulty:show.cpuDifficulty,eventIndex:turn.eventIndex,
-      turn:{driver:turn.name}}))return false;
-    this._turnShow=started.show;
-    return true;
-  }
-  // A finished go goes on the scoreboard and into its driver's save, and no one else's.
-  _recordTurnGo(result,state){
-    const show=this._turnShow,run=this._bowlRun,turn=currentTurn(show);
-    if(!show||show.phase!=='driving'||!run?.turn||run.runId!==this.runId||state!==this.duel.state||
-      !turn||state.playerId!==turn.playerId||this.player.id!==turn.playerId||run.playerId!==turn.playerId)return false;
-    const recorded=recordGo(show,{...result,lent:state.bowlNight.lent===true});
-    if(!recorded.ok)return false;
-    this._turnShow=recorded.show;
-    this._refreshPlayer();
-    const {profile,...outcome}=settleTurnGo(this.profile,recorded.show,recorded.go,this.player.id);
-    let saved=true;
-    if(outcome.changed){this.profile=profile;saved=this._saveProfile();}
-    this._turnShow=noteSettled(this._turnShow,recorded.go.index,{...outcome,saved});
-    if(outcome.purse>0)this._showNightCue('bowl.purse');
-    return true;
-  }
-  // The result card's button: the keyboard goes to the next player, or the show ends on its scoreboard.
-  passTurnKeyboard(){
-    const show=this._turnShow;
-    if(!show||show.phase!=='result'||this.duel.state.status!=='bowl_break')return false;
-    const passed=passKeyboard(show);
-    if(!passed.ok)return false;
-    this._turnShow=passed.show;
-    if(passed.show.phase==='handoff')return this._handOver();
-    this._turnPassing=true;try{this.returnToMenu();}finally{this._turnPassing=false;}
-    this._selectTurnHost();
-    this._showNightCue('bowl.turn.winner');
-    return true;
-  }
-  // Leave the show (any time) or close its scoreboard. Goes already played stay saved.
-  leaveTurnShow(){
-    if(!this._turnShow)return false;
-    if(this.duel.state.status!=='menu'){this.returnToMenu();return true;}
-    this._endTurnShow();
-    return true;
-  }
-  _selectTurnHost(){
-    const host=this._turnShow?.hostId;
-    if(host&&this.player.id!==host&&this.duel.state.status==='menu')this.selectPlayer(host);
-  }
-  _endTurnShow(){
-    if(!this._turnShow)return;
-    this._selectTurnHost();
-    this._turnShow=null;
-  }
-  // Keys on the pass-the-keyboard screen: a fresh press starts the go, and nothing is held for driving.
-  _turnHandoffKey(e){
-    if(this._turnShow?.phase!=='handoff'||this.duel.state.status!=='menu')return false;
-    // A key still held from the last screen repeats: it must not press READY for the next player either.
-    if(e.repeat){e.preventDefault();return true;}
-    if(['Tab','Escape','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code))return true;
-    if(['Enter','NumpadEnter','Space'].includes(e.code)&&e.target?.closest?.('button'))return true; // the focused button acts
-    e.preventDefault();
-    this.beginTurn();
-    return true;
+  showNightAvailable(...args) { return this._bowl.showNightAvailable(...args); }
+  showNightChoices(...args) { return this._bowl.showNightChoices(...args); }
+  clearShowNightMessage(...args) { return this._bowl.clearShowNightMessage(...args); }
+  skipBowlSchoolOffer(...args) { return this._bowl.skipBowlSchoolOffer(...args); }
+  startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }
+  showNightRun(...args) { return this._bowl.showNightRun(...args); }
+  startShowNight(...args) { return this._bowl.startShowNight(...args); }
+  continueShowNight(...args) { return this._bowl.continueShowNight(...args); }
+  leaveShowNight(...args) { return this._bowl.leaveShowNight(...args); }
+  _settleShowNight(...args) { return this._bowl._settleShowNight(...args); }
+  _showNightCue(...args) { return this._bowl._showNightCue(...args); }
+  turnShowChoices(...args) { return this._bowl.turnShowChoices(...args); }
+  turnShowView(...args) { return this._bowl.turnShowView(...args); }
+  startTurnShow(...args) { return this._bowl.startTurnShow(...args); }
+  beginTurn(...args) { return this._bowl.beginTurn(...args); }
+  _recordTurnGo(...args) { return this._bowl._recordTurnGo(...args); }
+  passTurnKeyboard(...args) { return this._bowl.passTurnKeyboard(...args); }
+  leaveTurnShow(...args) { return this._bowl.leaveTurnShow(...args); }
+  _endTurnShow(...args) { return this._bowl._endTurnShow(...args); }
+  _turnHandoffKey(...args) { return this._bowl._turnHandoffKey(...args); }
+  _prepareBowlRace(car) {
+    this.helpVisible = false;
+    this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    this._runPlayerId = this.player.id;
+    this._markedRaceKey = null;
+    this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null;
+    this.lapTelemetryRecorder = null;
+    this.ghostStatus = 'none';
+    this._racePaint = getPaintAppearance(this.profile, car, {
+      muddyHollowEnabled: true, yetiEnabled: this._switches().enabled('yeti'),
+      labEnabled: this._switches().enabled('lab'), deepEnabled: this._switches().enabled('the-deep'),
+      wastelandTownEnabled: this._switches().enabled('wasteland-town'),
+    });
+    this._racePaintCar = car;
+    this._raceRoof = getRoadRoofLook(this.profile, car, {yetiEnabled: this._switches().enabled('yeti')});
+    this.audio.unlock();
+    this.audio.setPaused(false);
+    this.keys = {};
+    this._resetKeyboardInput();
+    this._stepAccumulator = 0;
   }
   _clearHiddenRoadInput() {
     this.keys = {};
@@ -3306,8 +3176,8 @@ export class App {
     const wasVisit = !!st.hiddenRoadVisit || !!st.bowlNight; // a Show Night ran on its own seed, car and mode
     st.hiddenRoadJourney = null; st.hiddenRoadVisit = null;
     st.muddyHollowDeparture = null; st.arena = null;
-    delete st.bowlNight; this._bowlRun = null; // BOWL-HOOKS: leaving ends the night and hands the show truck back
-    if (this._turnShow && !this._turnPassing) this._turnShowLeft = true; // BOWL-TURNS: leaving a go leaves the show
+    delete st.bowlNight; // Leaving the night hands the show truck back.
+    this._bowl.clearRun();
     if (wasVisit) this._applyRaceSettings(this._raceSettings);
     st.driverId=getEquippedDriverId(this.profile);
     this.ghostRecorder=null;this.ghostRecord=null;this.ghostPose=null;this.grandPrixLapRecorder=null;this.lapTelemetryRecorder=null;this.ghostStatus='none';
@@ -3320,7 +3190,7 @@ export class App {
     this._storyRace = null; this._storyPending = null; this._water?.clear(); this._waterStartLine = null; // the story's race ends with the race (quitting grants nothing)
     this.duel.emit({ menu: true });
     this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
-    if (this._turnShowLeft) { this._turnShowLeft = false; this._endTurnShow(); }
+    this._bowl.finishMenuReturn();
     if (townFlight) this.visitWasteland();
   }
   get footCameraMode() {
