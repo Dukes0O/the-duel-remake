@@ -5,6 +5,7 @@ import {night1Job} from '../src/world/jobs/night-1.js';
 import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {worldPose} from '../src/arena/arena-floor.js';
+import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
 const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
@@ -62,7 +63,7 @@ function run(route, seed, steadyKmh = null) {
           fightGoal = sightings[0].foes.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
           nextDecision = elapsed + .6;
         }
-        if (w.riderFight?.outcome !== 'won' && fightGoal) target = fightGoal;
+        if (w.riderFight?.outcome !== 'won' && fightGoal) target = night1BridgeLaneGoal(step, at, fightGoal);
       }
       const gap = Math.hypot(target.x - at.x, target.z - at.z);
       lastDrive = {step: step.id, index, x: at.x, z: at.z, speed, gap, target, lumps: w.night1.pot.lumps, heat: w.night1.pot.ember, rate: w.night1.pot.rate, armor: state.armor, feet: state.groundHeight, airborne: state.airborne};
@@ -76,10 +77,9 @@ function run(route, seed, steadyKmh = null) {
       const stopping = atLast && gap < 10;
       if (step.escape) {
         brokeOut = true;
-        const fence = step.barriers.some(bank => !job.stepState.burntBarricades?.includes(bank.id) &&
-          Math.hypot(bank.position.x - at.x, bank.position.z - at.z) < 9);
         const bearing = wrap(Math.atan2(target.x - at.x, target.z - at.z) - worldPose(duel, state).heading);
-        if ((fence || fightGoal && gap < 22 && Math.abs(bearing) < .45) && elapsed >= nextFlame && duel.fireWeapon('flamethrower'))
+        if (fightGoal && target === fightGoal && gap < 22 && Math.abs(bearing) < .45 &&
+            elapsed >= nextFlame && duel.fireWeapon('flamethrower'))
           nextFlame = elapsed + 4 + child.seeLateSec;
         if (fightGoal && w.riderFight?.outcome !== 'won') kmh = Math.min(kmh, gap < 10 ? 8 : 25);
       }

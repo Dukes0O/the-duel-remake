@@ -1,5 +1,5 @@
 import {createNight1Look} from './night-1-look.js';
-import {createNight1Bridge} from './night-1-bridge.js';
+import {createDeckAshWarning, createNight1Bridge} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -514,6 +514,7 @@ export function createScablandsScene(course,options={}){
   const ashColumn = createAshFall();
   ashColumn.visible = false;
   group.add(ashColumn);
+  let deckAshWarning;
   const ashFloors = [];
   let yard=null;
   let retired=false;
@@ -1162,8 +1163,13 @@ export function createScablandsScene(course,options={}){
       }
       const ash = emberStep?.bridgeAsh && !worldJob.job.done ?
         bridgeAshFall(worldJob.job.stepState?.bridgeAsh, emberStep.bridgeAsh) : null;
-      ashColumn.visible = Boolean(ash);
-      if (ash) {
+      if (ash?.warning && !deckAshWarning) {
+        deckAshWarning = createDeckAshWarning(scablandsSurfaceHeightAt);
+        group.add(deckAshWarning.mesh);
+      }
+      deckAshWarning?.update(ash);
+      ashColumn.visible = Boolean(ash && !ash.warning);
+      if (ashColumn.visible) {
         const count = scablandsFloorsAt(ash.x, ash.z, ashFloors);
         const bottom = worldJob.night1 ? ashFloors[0] : ashFloors[count - 1];
         const height = worldJob.night1 ? BRIDGE_ASH.drawHeight : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
@@ -1274,6 +1280,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
+    deckAshWarning?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();

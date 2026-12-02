@@ -4,9 +4,9 @@ export const NIGHT_1_HEARTH_PROMPT = 'Carry the pot to the hearth.';
 export const NIGHT_1_ROAD_HINT = 'This is your plan. If you take another road, Cinder will guide you along it.';
 export const NIGHT_1_ROAD_HEADING = 'Choose your road';
 export const NIGHT_1_CHOICE_DETAILS = {
-  east: 'Start the drive on the fast road. The Ash Men will see the pot at the bridge.',
-  wash: 'Start the drive through the Wash. Stay hidden, but rough ground cools the pot.',
-  boneyard: "Start the longer drive past Dot's diner. You can stop to help her.",
+  east: 'Start on the fast road. The Ash Men watch the bridge and can follow.',
+  wash: 'Start through the Wash. Keep to the stones and keep your dust down.',
+  boneyard: "Start past Dot's diner. Keep moving by the wrecks so the scavengers cannot reach you.",
   'tip-half': 'Give Clinker half your remaining lumps and drive on.',
   'break-out': 'Fight the four riders and cross the bridge before time runs out.',
   'give-dot': 'Get out and carry one lump to the oven. Bring a pie to Tin Town.',
@@ -15,6 +15,6 @@ export const NIGHT_1_CHOICE_DETAILS = {
 };
 export const NIGHT_1_ROAD_RADIO = {
   east: 'You are on the East Road now; follow it towards Tin Town.',
-  wash: 'You have turned into the Wash; follow it towards Tin Town.',
-  boneyard: "You have taken the Boneyard road; it goes past Dot's diner.",
+  wash: 'You have turned into the Wash. Keep to the stones and hold a steady pace.',
+  boneyard: "You have taken the Boneyard road. Keep moving when you reach the wrecks.",
 };

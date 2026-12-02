@@ -2,7 +2,7 @@ import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guida
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
-import {onNight1Bridge} from './jobs/night-1-rule.js';
+import {belowNight1Bridge} from './jobs/night-1-rule.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -227,10 +227,14 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (dust && !step.reserveTrip) next.line = job.stepState.scoopTime > 0
       ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
-    const fell = (step.bridge || step.reserveTrip) && finitePoint(here) && Math.hypot(here.x - crossing.bridgeCentre.x, here.z - crossing.bridgeCentre.z) < 180 &&
-      !onNight1Bridge(crossing, here);
+    const fell = (step.bridge || step.reserveTrip) && belowNight1Bridge(crossing, here);
+    const bank = step.bridge && finitePoint(here) && step.barriers.find(({position}) => {
+      const dx = position.x - here.x, dz = position.z - here.z;
+      return Math.hypot(dx, dz) <= 80 && dx * step.bridgeAsh.exitX + dz * step.bridgeAsh.exitZ >= -2;
+    });
+    if (bank) next.line = `An ash bank blocks the ${bank.openSide === 'left' ? 'right' : 'left'} side. Pass it on the ${bank.openSide}.`;
     if (job.stepState.stuckSeconds >= 6) next.line = 'Press R to put the car back on the road. The pot keeps its lumps.';
-    if (job.stepState.offBridge || fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
+    if (fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
     if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
   const chapter = worldJob?.night2;
@@ -259,7 +263,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const position = markerOf(player, places);
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
-    (step.barriers ?? []).some(barrier => !(job.stepState.burntBarricades ?? []).includes(barrier.id) &&
+    (step.barriers ?? []).some(barrier => (!worldJob.night1 || barrier.burnable !== false) &&
+      !(job.stepState.burntBarricades ?? []).includes(barrier.id) &&
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
   if (nearbyFence && !job.stepState.out) next.line = 'Burn the fence: get close and press 4.';
   // Slow Ride's blocks burn the same way, and the flame reaches 9 m: say so while one stands near (Claude flamed one
@@ -716,7 +721,10 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (doc.createElement && !landCanvas) landCanvas = createPictureCanvas(land, doc);
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
       const actor = state.onFoot && state.fighter ? state.fighter : state;
-      const point = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
+      const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
+      // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
+      const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
+        ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
       const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
         found: profile?.world?.found ?? []});
       line.textContent = model.line;

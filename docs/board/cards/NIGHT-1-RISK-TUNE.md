@@ -1,0 +1,52 @@
+# NIGHT-1-RISK-TUNE
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**For Codex's cloud** (Kyle, 1 December 2026): build on `codex/night-1-risk-tune` from
+`origin/integration/wasteland` and open a pull request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md`
+section 15). List the browser scenarios and laptop-only checks under "For Claude to run".
+
+Codex's card (Sol: rules and numbers). From the merge review of NIGHT-1-COMBAT on 2 December 2026: the dangers now
+exist, and a player who simply drives meets none of them. Kyle, 1 December: "there should always be risk, and right
+now there's no risk." Behind `story-choices` (rule 23). The design is `docs/story/five-cold-nights.md` section 13,
+"Risk on every road": a danger he can feel, see coming, and avoid by playing well; Easy about six in ten for each
+road's danger; losing a lump to it is part of the night, not the end of it.
+
+Measured on the merged code (the independent reader's short runs, and Claude's hand drive of the bridge):
+
+1. **The East Road's two riders never reach him.** They appear 27 to 39 m behind the car and are held to 42 mph on
+   Easy. Flat out from rest, on Easy and on Medium, they never came closer than 27.2 m, did no damage and turned back
+   after 6.2 s and 6.6 s. Against a standing car they do fight (26 of 121 armour in 30 s on Easy). Claude's ruling:
+   they come out from beside the road ahead of him as he leaves the bridge, so that he sees them and must pass them;
+   they hold his pace for at least 20 seconds of road; he loses them by a clean, fast run (no crash and no stop for
+   those 20 seconds) or by wrecking them. The turn-back rule (an 80 m gap held for 2.5 s) may stay as the measure of
+   "lost them" once the 20 seconds are up.
+2. **The Boneyard's scavengers cannot be met by a moving car.** They appear 6 m from the car, and only when it is
+   under 30 km/h within 100 m of the wrecks; they run at 14 km/h. A car holding 20 or 28 km/h lost nothing, and a
+   stopped car lost two lumps in 0.93 s. Claude's ruling: they step out from behind wrecks 25 to 40 m ahead when the
+   car comes among the wrecks at any speed, where he sees them come; they run at about 22 km/h; a scavenger takes a
+   lump only after he has had his hands on the car for 1.5 seconds (a line on the screen and a sound say so when the
+   hands go on); each takes one lump at most. He keeps the pot by holding his speed past them, steering round them or
+   running them down.
+3. **The bridge's ash cannot be answered.** Each of the three stretches is 32 to 51 m long, the warning is one second
+   and the falls step along the deck at about 90 km/h; a car at 60 km/h in the middle of a stretch needs 1.5 s to
+   leave it. Claude took two falls in four seconds at a child's pace. For Night 1 only (Hot Delivery's river bed
+   keeps its own plan and its replays do not move): the deck's falls land on stretches of 12 to 16 m, the warning is
+   1.5 seconds, and between two falls there is always a dry stretch he can stop in. (Making the warning visible is
+   Claude's card, NIGHT-1-BRIDGE-LOOK.)
+4. **The Wash** was not driven by hand yet; Claude drives it and adds what he finds here.
+
+**Acceptance, each reported as wins and mean lumps in ten Easy child-pace drives** (`tools/test-night-1-easy.mjs`,
+whose driver neither dodges nor hurries): on each road the danger is met in at least eight drives of ten, costs the
+pot or the car something in three to five of them, and red fire comes home in six to eight. The break-out keeps its
+six or seven in ten. Report the numbers; never loosen the existing bounds to pass.
+
+**Checks to add, none of them a drive:** a crossbow bolt, a mortar shell, a rocket and a splash each hitting a
+scavenger on foot on the Scablands ground (`night1BoltTarget`, the mortar's spot, the rocket's pitch: none has a check
+today); the Medium ash loss on the deck and in the break-out (50 and 35); the top line reading "Press R to put the
+car back on the bridge" through the screen's own caller with the car's floor below the deck (Claude's fix at the
+merge in `src/world/world-hud.js` has only a hand check); and in `tools/test-night-1.mjs` the assertion "the burned
+fence cannot catch another hit", which is now true whatever the code does, is removed or given a case that can fail.
+The rule 23 small set, `test-night-1`, `test-night-1-easy`, `test-road-riders`, the build.
+
+## Claude answers

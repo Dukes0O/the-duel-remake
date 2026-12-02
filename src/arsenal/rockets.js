@@ -1,4 +1,4 @@
-import {point, velocity} from '../combat-actors.js';
+import {combatCarGround, point, velocity} from '../combat-actors.js';
 import {sweepObstacle} from '../collision.js';
 import {COMBAT_TUNING} from '../wasteland-tuning.js';
 import {applyArmorDamage, armorDamageFor, combatShielded} from '../combat-armor.js';
@@ -6,6 +6,7 @@ import {combatOwnerId, outOfPlay, hostile} from '../combat-teams.js';
 import {targetFor, targetIdentity, actorForTarget} from './targeting.js';
 import {carFighterTargets, fighterObstacle, splashCarFighter} from '../crew-gear/contacts.js';
 import {bellowsWeaponTarget, reportWorldJobThingHit} from '../arena/modes/world-job.js';
+import {night1BridgeBodies, night1BoltTarget, night1Combat} from '../world/jobs/night-1-combat.js';
 
 export const ROCKET_RULES = Object.freeze({
   count: 4, spacing: .12, bearings: [-1.5, -.5, .5, 1.5],
@@ -113,6 +114,12 @@ function spawnRocket(duel, volley, slot) {
     shot.vx = dx * ROCKET_RULES.speed; shot.vz = dz * ROCKET_RULES.speed;
     if (target) duel.emit({arsenalCue: 'weapon.rockets.lock', actor: owner, projectile: shot, target});
   }
+  if (night1Combat(duel) && owner === duel.state && !shot.seekerTargetId) {
+    const victim = seekerTarget(duel, owner);
+    const aim = night1BoltTarget(duel, at, bearing, ROCKET_RULES.range) ?? (victim ? point(duel, victim) : null);
+    if (aim) shot.vy = (aim.y - shot.y) * (shot.vx * dx + shot.vz * dz) /
+      Math.max(3, Math.hypot(aim.x - shot.x, aim.z - shot.z));
+  }
   combat.projectiles.push(shot);
   volley.shotIds.push(shot.id);
   volley.fired++;
@@ -196,7 +203,7 @@ function defaultDamage(duel, actor, amount, shot, hitPosition) {
   });
 }
 function body(duel, actor) {
-  const ground = duel.course.groundAt(actor.s, actor.lateral);
+  const ground = combatCarGround(duel, actor);
   const spec = duel._vehicleSpec(actor);
   return {...ground, y: ground.y + (actor.airHeight || 0),
     halfX: spec.halfWidth, halfZ: spec.halfLength,
@@ -250,6 +257,7 @@ export function stepRocketPod(duel, shot, dt, {damageCar = defaultDamage,
   for (const target of carFighterTargets(duel, shot)) consider(fighterObstacle(target));
   const bellows = owner === duel.state && bellowsWeaponTarget(duel);
   if (bellows) consider(bellows.obstacle);
+  for (const bank of night1BridgeBodies(duel)) consider(bank);
   if (duel._obstacles) {
     const a = duel.course.nearest(from.x, from.z), b = duel.course.nearest(to.x, to.z, a.s);
     for (const obstacle of duel._obstacles(Math.min(a.s, b.s) - 3,

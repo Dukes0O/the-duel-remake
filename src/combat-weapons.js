@@ -21,6 +21,7 @@ import {startWaterCannon} from './arsenal/water-cannon.js';
 import {targetFor, targetIdentity} from './arsenal/targeting.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {warlordFight} from './warlords/index.js';
+import {night1BoltTarget, night1Combat} from './world/jobs/night-1-combat.js';
 
 const cpuCooldowns = new WeakMap();
 const boltLaunchSpeeds = new WeakMap();
@@ -87,22 +88,24 @@ export function createCombat(levels) {
 }
 
 // Range checks and production share the native lead and launch direction.
-function crossbowAim(duel, actor, target, at, level, straightShot, lead) {
-  const goal = straightShot ? {x: at.x + Math.sin(at.heading + (actor.headingError || 0)) * 100,
+function crossbowAim(duel, actor, target, at, level, straightShot, lead, object) {
+  const goal = object ?? (straightShot ? {x: at.x + Math.sin(at.heading + (actor.headingError || 0)) * 100,
     y: at.y + T.crossbow.aimHeightOffset, z: at.z + Math.cos(at.heading + (actor.headingError || 0)) * 100}
-    : aimPoint(duel, target);
+    : aimPoint(duel, target));
   const speed = T.crossbow.baseSpeed + T.crossbow.speedPerLevel * level;
   let aimX = goal.x, aimZ = goal.z;
+  let aimY = goal.y;
   if (!straightShot && lead) {
     const travel = Math.min(T.crossbow.leadTime,
       Math.hypot(goal.x - at.x, goal.z - at.z) / speed);
     const predicted = predictedPoint(duel, target, travel);
     aimX = predicted.x;
     aimZ = predicted.z;
+    if (night1Combat(duel)) aimY = predicted.y + (target.airHeight || 0) + duel._vehicleSpec(target).height / 2;
   }
   const dx = aimX - at.x, dz = aimZ - at.z;
   const length = Math.hypot(dx, dz) || 1;
-  return {goal, speed, dx: dx / length, dz: dz / length, length};
+  return {goal, aimY, speed, dx: dx / length, dz: dz / length, length};
 }
 
 function relocate(actor, pose) {
@@ -260,6 +263,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
       !WEAPONS[weapon]) return false;
   if (!enemy && state.onFoot) return false;
   const arsenal = arsenalEnabled(duel);
+  const nightBolt = weapon === 'crossbow' && night1Combat(duel);
   let straightShot = false;
   const rearHazard = ['oil', 'smoke', 'caltrops'].includes(weapon);
   const waveTwo = ['rockets', 'flamethrower', 'magnet'].includes(weapon);
@@ -282,7 +286,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
     const origin = point(duel, actor);
     const level = enemy ? 0 : combat.levels.crossbow || 0;
     const carry = enemy ? null : velocity(actor, origin);
-    target = targetFor(duel, actor, enemy ? {range: T.cpu.attackRange, origin} : {
+    target = targetFor(duel, actor, enemy ? {range: actor.roadRider?.shotRange ?? T.cpu.attackRange, origin} : {
       origin,
       rangeForTarget: candidate => {
         const {dx, dz, speed} = crossbowAim(duel, actor, candidate, origin, level, false, true);
@@ -296,6 +300,9 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
 
   const at = point(duel, actor);
   const level = enemy ? 0 : combat.levels[weapon] || 0;
+  const object = nightBolt && !enemy ? night1BoltTarget(duel, at,
+    at.heading + (actor.headingError || 0), (T.crossbow.baseSpeed + T.crossbow.speedPerLevel * level) * T.crossbow.lifetime) : null;
+  if (nightBolt && !enemy && (object || !target)) straightShot = true;
   if (rearHazard) {
     const hazard = weapon === 'oil' ? deployOil(duel, actor) :
       weapon === 'caltrops' ? deployCaltrops(duel, actor, level) : deploySmoke(duel, actor);
@@ -378,7 +385,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         dz = Math.cos(angle);
         speed = T.bomb.launchSpeed;
       } else {
-        const aim = crossbowAim(duel, actor, target, at, level, straightShot, enemy || modernProjectile);
+        const aim = crossbowAim(duel, actor, target, at, level, straightShot, enemy || modernProjectile, object);
         const {goal, length} = aim;
         ({dx, dz, speed} = aim);
         if (enemy) {
@@ -394,12 +401,16 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
           dz = dz * Math.cos(error) - dx * Math.sin(error);
           dx = x;
         }
-        vy = (goal.y - at.y - T.crossbow.aimHeightOffset) / length * speed;
+        if (nightBolt) {
+          const closingSpeed = speed + dx * carryX + dz * carryZ;
+          vy = (straightShot && !object ? 0 : aim.aimY - at.y) /
+            Math.max(T.projectileSpawnOffset, length - T.projectileSpawnOffset) * closingSpeed;
+        } else vy = (goal.y - at.y - T.crossbow.aimHeightOffset) / length * speed;
       }
       const projectile = {
         id: ++combat.serial, kind: weapon, enemy, level,
         x: at.x + dx * T.projectileSpawnOffset,
-        y: at.y + T.projectileSpawnHeight,
+        y: at.y + (nightBolt ? 0 : T.projectileSpawnHeight),
         z: at.z + dz * T.projectileSpawnOffset,
         vx: dx * speed + carryX,
         vz: dz * speed + carryZ,
