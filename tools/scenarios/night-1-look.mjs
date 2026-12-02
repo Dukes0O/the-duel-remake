@@ -9,6 +9,8 @@ import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
 // How many pixels of the picture a named thing changes: the view is drawn with it and without it and the two are
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
+// It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
+// aim the eye so that the thing is ahead and in the open.
 function drawnPixels(name) {
   const {renderer, scene} = window.__render, node = scene.getObjectByName(name);
   if (!node) throw Error(name + ' is not in the scene');
