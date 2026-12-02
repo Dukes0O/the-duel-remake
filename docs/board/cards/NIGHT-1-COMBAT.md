@@ -41,4 +41,12 @@ on the Scablands ground, barricade damage, riders chasing after the bridge, the 
 `test-night-1-easy` with the break-out's rate reported; every older suite naming the weapons in the world job
 (`git grep -l "world-job" -- tools` that also name a weapon); `test-p4-audio`; the rule 23 small set; the build.
 
+## Causes measured on the dispatched revision
+
+- The crossing has two waiting job cars at 100 health and zero native opponents. The lock-on list is empty, so the crossbow launches straight at two metres above its sampled floor with no vertical correction. That is above the low bridge bank and can miss a descending road or a low vehicle. Native car sweeps and rockets also ask for the default surface, without selecting the actor's floor at a crossing.
+- The bank supplies a segment and no radius. The generic projectile observer tests a radius, and the drive rule accepts only flame contacts. Bomb and cannon splash did not report bank damage.
+- The waiting cars have no native combat participant, and the native road-fight hook runs only on the break-out branch. The normal crossing and the road beyond therefore have no continuing native pursuit.
+- The crew voice router treats a weaponFired event as a crew-callout trigger. Rook's cue is crew.rook.callout, "Road is clear. Keep your wheels under you." The danger filter suppresses it by the bank and lets it through at Tin Town.
+- The dispatch baseline won the Easy break-out in 7 of 10 child-pace drives.
+
 ## Claude answers

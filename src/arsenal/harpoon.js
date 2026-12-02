@@ -5,6 +5,7 @@ import {combatOwnerId, outOfPlay} from '../combat-teams.js';
 import {carEffect, setCarEffect, carSteering, addCarSidewaysPush} from './car-effects.js';
 import {targetFor, targetIdentity, actorForTarget} from './targeting.js';
 import {isConvoyRig} from '../arena/modes/convoy-raid.js';
+import {night1BoltTarget, night1Combat} from '../world/jobs/night-1-combat.js';
 
 const RANGE = 50, SPEED = 70, CONE = 4 * Math.PI / 180;
 const angleDifference = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -22,17 +23,24 @@ export function shouldUseHarpoon(duel, owner) {
 export function launchHarpoon(duel, owner, enemy, level) {
   const combat = duel.state.combat, at = point(duel, owner);
   if (combat.projectiles.length >= COMBAT_TUNING.projectileLimit) return null;
-  const target = targetFor(duel, owner, {range: RANGE, origin: at});
+  const night = night1Combat(duel);
+  const heading = at.heading + (owner.headingError || 0);
+  const object = night && !enemy && night1BoltTarget(duel, at, heading, RANGE, {includeRaiders: false});
+  const target = !object && targetFor(duel, owner, {range: RANGE, origin: at});
   if (enemy && !target) return null;
   const now = target && point(duel, target);
-  const lead = target && predictedPoint(duel, target, Math.hypot(now.x - at.x, now.z - at.z) / SPEED);
-  const bearing = lead ? Math.atan2(lead.x - at.x, lead.z - at.z) : at.heading + (owner.headingError || 0);
+  const lead = object || (target && predictedPoint(duel, target, Math.hypot(now.x - at.x, now.z - at.z) / SPEED));
+  const bearing = lead ? Math.atan2(lead.x - at.x, lead.z - at.z) : heading;
   const dx = Math.sin(bearing), dz = Math.cos(bearing), carry = velocity(owner, at);
+  const aimHeight = object?.y ?? (lead && lead.y + COMBAT_TUNING.pointHeight + (target?.airHeight || 0));
+  const pitch = night && lead
+    ? (aimHeight - at.y) * (SPEED + dx * carry.x + dz * carry.z) /
+      Math.max(3, Math.hypot(lead.x - at.x, lead.z - at.z) - COMBAT_TUNING.projectileSpawnOffset) : 0;
   const projectile = {id: ++combat.serial, kind: 'harpoon', enemy, level,
     x: at.x + dx * COMBAT_TUNING.projectileSpawnOffset,
-    y: at.y + COMBAT_TUNING.projectileSpawnHeight,
+    y: at.y + (night ? 0 : COMBAT_TUNING.projectileSpawnHeight),
     z: at.z + dz * COMBAT_TUNING.projectileSpawnOffset,
-    vx: dx * SPEED + carry.x, vz: dz * SPEED + carry.z, vy: 0, age: 0,
+    vx: dx * SPEED + carry.x, vz: dz * SPEED + carry.z, vy: pitch, age: 0,
     travelled: 0, attackerId: targetIdentity(duel, owner),
     ownerId: combatOwnerId(duel, owner), targetId: target ? targetIdentity(duel, target) : null};
   projectile.launchBearing = Math.atan2(projectile.vx, projectile.vz);

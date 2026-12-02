@@ -29,6 +29,8 @@ const profile = {...createProfile(), wasteland: {...createProfile().wasteland, d
 
 assert.equal(condition('night-1', null, {gate: false}), false);
 assert.equal(condition('night-1'), true);
+assert(missionNoteWords(missionNote('night-1')).includes(
+  'Danger: Risky on the East Road, rough in the Wash, scavengers on the Boneyard road.'));
 assert.equal(condition('night-2'), true, 'Night 2 can be taken to skip Night 1; no false prerequisite');
 assert.equal(condition('scablands'), true);
 assert.equal(condition('ground'), false);

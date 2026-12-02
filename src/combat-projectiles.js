@@ -2,7 +2,9 @@ import {targetFor, targetIdentity, actorForTarget} from './arsenal/targeting.js'
 import {steerHarpoon, harpoonTravelStep, hitHarpoon} from './arsenal/harpoon.js';
 import {contactZone, sweepObstacle} from './collision.js';
 import {point, aimPoint, predictedPoint, burst, arsenalEnabled, boltLaunchSpeed} from './combat-weapons.js';
-import {applyArmorDamage, combatArmorEnabled} from './combat-armor.js';
+import {applyArmorDamage, armorDamageFor, combatArmorEnabled} from './combat-armor.js';
+import {combatCarGround} from './combat-actors.js';
+import {night1BarrierBody, night1BarrierDistance, night1Barricades, night1Combat} from './world/jobs/night-1-combat.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {tickCombatScoring} from './combat-scoring.js';
 import {damageRaider} from './raiders.js';
@@ -259,6 +261,7 @@ export function stepProjectiles(duel, dt) {
   tickCombatScoring(duel);
   const live = [];
   const modernProjectiles = state.mode === 'wasteland' && wastelandRulesActive(state);
+  const night = night1Combat(duel);
   for (const projectile of combat.projectiles) {
     if (projectile.crewGearShot) {
       if (stepGearProjectile(duel, projectile, dt)) live.push(projectile);
@@ -304,7 +307,7 @@ export function stepProjectiles(duel, dt) {
     }
 
     const nearest = duel.course.nearest(projectile.x, projectile.z);
-    let floor = duel.course.groundAt(nearest.s, nearest.lateral).y;
+    let floor = duel.course.groundAt(nearest.s, nearest.lateral, night ? old.y - T.pointHeight : undefined).y;
     let target = null;
     let raiderTarget = null;
     let fighterTarget = null;
@@ -320,8 +323,7 @@ export function stepProjectiles(duel, dt) {
       let approach;
       if (modernProjectiles) {
         const stoppedRig = isConvoyRig(duel, actor) && actor.speedMph === 0;
-        const from = duel.course.groundAt(stoppedRig ? actor.s : actor.prevS ?? actor.s,
-          stoppedRig ? actor.lateral : actor.prevLateral ?? actor.lateral);
+        const from = combatCarGround(duel, actor, !stoppedRig);
         // Bolts must cross the car's body, from its base to its actual roof.
         // Keep the existing hit band for bombs and RPGs.
         const halfHeight = projectile.kind === 'crossbow'
@@ -381,6 +383,22 @@ export function stepProjectiles(duel, dt) {
         }
       }
     }
+    if (night && !projectile.enemy && !projectile.raid && ['crossbow', 'harpoon'].includes(projectile.kind)) {
+      let bank = null;
+      for (const barrier of night1Barricades(duel)) {
+        const approach = sweepObstacle(old, projectile, night1BarrierBody(barrier), 0,
+          {halfWidth: .04, halfLength: .04, height: .08});
+        if (approach && approach.t < firstContact) {firstContact = approach.t; bank = barrier;}
+      }
+      if (bank) {
+        const at = {x: old.x + (projectile.x - old.x) * firstContact,
+          y: old.y + (projectile.y - old.y) * firstContact, z: old.z + (projectile.z - old.z) * firstContact};
+        reportWorldJobThingHit(duel, {id: bank.id, kind: 'barricade', hitId: projectile.id,
+          weapon: projectile.kind, damage: armorDamageFor(projectile.kind, {level: projectile.level})});
+        burst(combat, at, 'spark');
+        continue;
+      }
+    }
     const contact = !!target || !!raiderTarget || !!fighterTarget || !!fortTarget;
     const rpgLifetime = (Number.isInteger(projectile.targetIndex) || projectile.homeTower === true) &&
       Number.isFinite(projectile.lifetimeSeconds)
@@ -437,7 +455,7 @@ export function stepProjectiles(duel, dt) {
       projectile.y = old.y + (projectile.y - old.y) * firstContact;
       projectile.z = old.z + (projectile.z - old.z) * firstContact;
       const impactGround = duel.course.nearest(projectile.x, projectile.z);
-      floor = duel.course.groundAt(impactGround.s, impactGround.lateral).y;
+      floor = duel.course.groundAt(impactGround.s, impactGround.lateral, night ? old.y - T.pointHeight : undefined).y;
     }
 
     burst(combat, {
@@ -454,6 +472,13 @@ export function stepProjectiles(duel, dt) {
       combat.blastSound = T.bomb.soundCooldown;
     }
     if (projectile.kind === 'bomb') {
+      if (night && !projectile.enemy) {
+        for (const bank of night1Barricades(duel)) {
+          const distanceFraction = night1BarrierDistance(projectile, bank) / bombRadius;
+          if (distanceFraction < 1) reportWorldJobThingHit(duel, {id: bank.id, kind: 'barricade',
+            hitId: projectile.id, weapon: 'bomb', damage: armorDamageFor('bomb', {level: projectile.level, distanceFraction})});
+        }
+      }
       const thrower = projectile.enemy
         ? state.opponents[projectile.sourceIndex] || state.rival
         : state;

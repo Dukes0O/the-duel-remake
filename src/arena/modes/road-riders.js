@@ -21,6 +21,7 @@ import {targetFor} from '../../arsenal/targeting.js';
 import {scablandsActorHeightAt} from '../../world/scablands-ground.js';
 import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
+import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -259,6 +260,10 @@ export function roadRiderGoal(duel,car,dt) {
     speedMph=Math.min(speedMph,tune.openingChargeMph);
     boost=false;
   }
+  if (rider.pursuitMph) {
+    speedMph = Math.min(speedMph, rider.pursuitMph);
+    boost = false;
+  }
   const goal=reachableGoal(duel,car,{...brain,speedMph,boost});
   const turn=wrapHeading(Math.atan2(goal.x-me.x,goal.z-me.z)-me.heading);
   if (!car._arenaUTurn && Math.abs(turn) < R.turnRadians) return goal;
@@ -401,14 +406,21 @@ export function updateRoadFight(duel, world, dt) {
   const step=fight.checkpointStep ?? world.job.steps[fight.index];
   stepAsh(duel,world,step,dt);
   const cars=fight.riders.map(id=>arenaActor(duel,id)).filter(Boolean);
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
   stepRiderCrew(duel,world,step,dt);
   for (const car of cars) {
     const rider=car.roadRider;
     rider.ashWait=Math.max(0,rider.ashWait-dt);
+    if (rider.pursuitMph && rider.phase === 'fighting') {
+      const target = arenaActor(duel, rider.targetId);
+      const outsidePursuit = target && dist(worldPose(duel, car), worldPose(duel, target)) > pursuit.outrunMetres;
+      rider.outpacedSeconds = outsidePursuit ? (rider.outpacedSeconds ?? 0) + dt : 0;
+    }
     if (car.combatWrecking && rider.phase!=='wrecked') {
       rider.phase='wrecked'; crewBail(duel,world,car,step?.crewGoal);
       car.arenaTellSec=0;
-    } else if (!fight.outcome && rider.phase==='fighting' && !rider.fightToEnd && car.armor<=car.maxArmor*R.retreatFraction) {
+    } else if (!fight.outcome && rider.phase==='fighting' && !rider.fightToEnd &&
+        (car.armor<=car.maxArmor*R.retreatFraction || rider.outpacedSeconds >= pursuit.outrunSeconds)) {
       rider.phase='withdrawing';
       car.arenaTellSec=0;
       duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:fightCue(duel, 'rider.breaks-off'),sourceId:car.arenaId,position:point(duel,car)}});
@@ -491,6 +503,7 @@ function addCheckpointCars(duel, world, vehicles, group, phase) {
 // separate road-riders switch. Night 1 itself requires story-choices.
 export function startNight1BridgeFight(duel, world, step) {
   if (!world.night1 || !step?.escape || world.riderFight?.index === world.job.stepIndex) return;
+  endNight1RoadFight(duel, world);
   const car = worldPose(duel, duel.state), plan = step.bridgeAsh;
   const vehicles = [-65, -35, 40, 75].map((ahead, i) => {
     const side = i % 2 ? -4 : 4;
@@ -500,22 +513,43 @@ export function startNight1BridgeFight(duel, world, step) {
       heading: Math.atan2(car.x - x, car.z - z)},
     home: {x: step.bridgeCentre.x + plan.tx * 450, z: step.bridgeCentre.z + plan.tz * 450}};
   });
-  world.checkpointRoad = {id: 'night-1-breakout', cars: []};
+  startNight1Riders(duel, world, 'night-1-breakout', vehicles);
+}
+
+export function startNight1Pursuit(duel, world, id, vehicles) {
+  if (world.checkpointRoad || !vehicles?.length) return;
+  // On the open road a clean drive can pull away. The bridge breakout has
+  // its own four-car fight and keeps the unrestricted rammer pace.
+  const {mph, shotRange} = NIGHT_1_ROAD_RISK.pursuit;
+  const level = duel.state.cpuDifficulty;
+  startNight1Riders(duel, world, id, vehicles, {pursuitMph: mph[level] ?? mph.medium,
+    shotRange: shotRange[level] ?? shotRange.medium});
+  duel.emit({arenaTell: {id, cue: 'night.one.rider.approaching', position: point(duel, duel.state)}});
+}
+
+function startNight1Riders(duel, world, id, vehicles, pursuit = {}) {
+  world.checkpointRoad = {id, cars: []};
   const ids = addCheckpointCars(duel, world, vehicles, 'ash-men', 'fighting');
   world.checkpointRoad.cars = ids;
   world.riderFight = {index: world.job.stepIndex, targetId: 'player', riders: ids,
     ash: [], smothered: [], heldSec: 0, elapsed: 0, outcome: null};
-  for (const id of ids) {
-    const riderCar = arenaActor(duel, id);
+  for (const [index, riderId] of ids.entries()) {
+    const riderCar = arenaActor(duel, riderId);
     riderCar.maxArmor *= diff(duel).armor * .65;
     riderCar.armor = riderCar.maxArmor;
-    const weapon = ids.indexOf(id) % 2 ? 'ash-sack' : 'crossbow';
+    const weapon = index % 2 ? 'ash-sack' : 'crossbow';
     riderCar.weaponLoadout = [weapon];
     riderCar.openMissionRamDamageScale = {easy: .04, medium: .12, hard: .25}[duel.state.cpuDifficulty] ?? .12;
-    Object.assign(riderCar.roadRider, {targetId: 'player', weapon, approach: true});
+    Object.assign(riderCar.roadRider, {targetId: 'player', weapon, approach: true, ...pursuit});
     arenaParticipant(duel, riderCar).targetId = 'player';
   }
   duel.state.opponentCount = duel.state.opponents.length;
+}
+
+export function endNight1RoadFight(duel, world) {
+  if (!world.checkpointRoad?.id.startsWith('night-1-')) return;
+  clearCheckpointRoad(duel, world);
+  delete world.riderFight;
 }
 
 function startCheckpointFight(duel, world, request) {

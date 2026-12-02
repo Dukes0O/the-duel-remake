@@ -70,6 +70,10 @@ export function createFightVoices({enabled, audible, play, duration}) {
   function update(next) {
     follow(next);
     if (!enabled() || !playing(state)) {clear(); return;}
+    if (state.arena?.worldJob?.night1) {
+      queue = queue.filter(id => !id.startsWith('crew.'));
+      if (active?.id.startsWith('crew.')) clearActive();
+    }
     if (roadDanger(state, course)) {
       queue = queue.filter(id => id !== 'crew.rook.callout');
       if (active?.id === 'crew.rook.callout') clearActive();
@@ -101,7 +105,8 @@ export function createFightVoices({enabled, audible, play, duration}) {
       if (event?.stageLoaded != null) {clear(); seen.clear(); return;}
       update(next);
       if (!enabled() || !playing(state) || !event) return;
-      if (playerAction(event, state) && !walkingTheTown(state) && !(state.crewId === 'rook' && roadDanger(state, course)))
+      if (playerAction(event, state) && !state.arena?.worldJob?.night1 && !walkingTheTown(state) &&
+          !(state.crewId === 'rook' && roadDanger(state, course)))
         enqueue(`crew.${state.crewId}.callout`, 'crew');
       if (event.raiderWarning) enqueue('raider.toll', `raider:${event.zone ?? 'warning'}`);
     },

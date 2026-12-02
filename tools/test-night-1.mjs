@@ -6,11 +6,13 @@ import {onFootHint} from '../src/onfoot-hints.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {night1Job, followNight1Road, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
-import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT} from '../src/world/jobs/night-1-rule.js';
+import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery,
+  NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../src/world/jobs/night-1-rule.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
-import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob, worldJobHitTargets} from '../src/arena/modes/world-job.js';
+import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
+  worldJobHitTargets, worldJobPilotGoal} from '../src/arena/modes/world-job.js';
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createNight1Bridge} from '../src/world/night-1-bridge.js';
@@ -38,6 +40,12 @@ import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
 import {ROAD_NET, distanceToRoad} from '../src/world/scablands-road.js';
 import {telegraphCandidates} from '../src/world/scablands-things.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
+import {stepProjectiles} from '../src/combat-projectiles.js';
+import {armorDamageFor} from '../src/combat-armor.js';
+import {stepCombat} from '../src/combat.js';
+import {worldPose} from '../src/arena/arena-floor.js';
+import {EngineAudio} from '../src/audio.js';
+import {readFightSubtitle} from '../src/fight-voices.js';
 assert.equal(night1Job(1).yard, true, 'Cinder starts beside the existing solid yard gate');
 for (const scene of Object.values(NIGHT_1_SCENES)) validateTalkScene(scene);
 for (const cue of NIGHT_1_CUES) assert.equal(SOUND_BANK[cue].flag, 'story-choices');
@@ -810,3 +818,153 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
   assert(w.job.events.some(event => event.type === 'night1Cooling'), 'the same tick also raises a heat warning');
   assert.equal(state.callout, 'Cinder (radio): ' + NIGHT_1_ROAD_RADIO.wash);
 }
+
+// NIGHT-1-COMBAT. Use the native world-job entry point and its actual
+// crossing, then isolate weapon updates from driving.
+function combatFixture(id) {
+  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-choices': true,
+    arsenal: true, 'arsenal-wave3': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
+    opponents: [], job: night1Job(29)}));
+  const state = duel.state, worldJob = state.arena.worldJob;
+  const atStep = next => {
+    worldJob.job.stepIndex = worldJob.job.steps.findIndex(step => step.id === next);
+    worldJob.job.stepState = {};
+    enterNight1(worldJob);
+    return worldJob.job.steps[worldJob.job.stepIndex];
+  };
+  const place = (actor, at, heading = 0) => {
+    const {s, lateral} = duel.course.nearest(at.x, at.z);
+    const floor = at.y ?? scablandsSurfaceHeightAt(at.x, at.z);
+    Object.assign(actor, {s, lateral, prevS: s, prevLateral: lateral, groundHeight: floor, prevGroundHeight: floor,
+      speedMph: 0, headingError: heading - duel.course.at(s).heading, airHeight: 0});
+  };
+  state.status = 'racing';
+  return {duel, state, worldJob, step: atStep(id), atStep, place};
+}
+
+{
+  const {duel, state, worldJob, step, place} = combatFixture('cross-bridge');
+  const {position: bank, id} = step.barriers[0], {tx, tz} = step.bridgeAsh;
+  place(state, {x: bank.x - tx * 15, z: bank.z - tz * 15}, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0); // Install the bridge's real collision rows.
+  for (let shot = 1; shot <= 2; shot++) {
+    state.combat.cooldowns.crossbow = 0;
+    assert(duel.fireWeapon('crossbow'));
+    for (let i = 0; i < 10; i++) stepProjectiles(duel, 1 / 60);
+    assert(state.worldJobThingsHit.some(hit => hit.id === id && hit.damage === armorDamageFor('crossbow')));
+    stepWorldJob(duel, 0);
+    assert.equal(worldJob.job.stepState.barricadeDamage[id], shot * armorDamageFor('crossbow'));
+    assert.equal(worldJob.solidGrid.barricades.some(solid => solid.id === id), shot === 1);
+  }
+  assert(worldJob.night1.burntBridgeBanks.includes(id));
+  assert(!worldJobHitTargets(duel).some(target => target.id === id));
+}
+
+for (const weapon of ['bomb', 'harpoon', 'rockets', 'flamethrower', 'mortar']) {
+  const {duel, state, step, place} = combatFixture('cross-bridge');
+  const {position: bank, id} = step.barriers[0], {tx, tz} = step.bridgeAsh;
+  const range = {bomb: 40, flamethrower: 8}[weapon] ?? 15;
+  place(state, {x: bank.x - tx * range, z: bank.z - tz * range}, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  assert(duel.fireWeapon(weapon), weapon + ' fires at the bridge');
+  for (let i = 0; i < 120 && !state.worldJobThingsHit.some(hit => hit.id === id); i++) stepCombat(duel, 1 / 60);
+  assert(state.worldJobThingsHit.some(hit => hit.id === id && (hit.damage > 0 || hit.flame)),
+    weapon + ' reaches the actual bank');
+}
+
+{
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const {tx, tz} = step.bridgeAsh, exit = step.path.at(-1).position;
+  place(state, exit, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  const pair = [...state.opponents];
+  assert.equal(pair.length, 2);
+  assert(pair.every(car => car.roadRider.phase === 'fighting'));
+  atStep('east-home');
+  const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
+  place(state, clear, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  assert.deepEqual(state.opponents, pair, 'the crossing riders stay in the native roster beyond the bridge');
+  const car = pair[0], before = worldPose(duel, car);
+  const goal = worldJobPilotGoal(duel, car, 1 / 60);
+  assert(goal.speedMph > 0 && Math.hypot(goal.x - before.x, goal.z - before.z) > 10);
+  place(car, {x: clear.x + tx * 28, z: clear.z + tz * 28}, Math.atan2(-tx, -tz));
+  place(pair[1], {x: clear.x + tx * 120, z: clear.z + tz * 120});
+  const armor = car.armor;
+  assert(duel.fireWeapon('crossbow'));
+  for (let i = 0; i < 15; i++) stepProjectiles(duel, 1 / 60);
+  assert.equal(car.armor, armor - armorDamageFor('crossbow'), 'a bolt hits a native rider on the real Scablands floor');
+  assert(duel.fireWeapon('harpoon'));
+  for (let i = 0; i < 30; i++) stepProjectiles(duel, 1 / 60);
+  assert.equal(car.armor, armor - armorDamageFor('crossbow') - armorDamageFor('harpoon'));
+  car.armor = car.maxArmor * .01;
+  stepWorldJob(duel, 0);
+  assert.equal(car.roadRider.phase, 'withdrawing', 'the normal rider rule drives a damaged rider away');
+  const {outrunMetres, outrunSeconds} = NIGHT_1_ROAD_RISK.pursuit;
+  place(pair[1], {x: clear.x - tx * (outrunMetres + 10), z: clear.z - tz * (outrunMetres + 10)});
+  stepWorldJob(duel, outrunSeconds);
+  assert.equal(pair[1].roadRider.phase, 'withdrawing', 'a driver who makes a gap can outrun the other rider');
+}
+
+{
+  const {duel, state, step, worldJob, place, atStep} = combatFixture('wash-road');
+  const {wash} = NIGHT_1_ROAD_RISK;
+  place(state, step.washDanger.sand);
+  state.speedMph = (wash.bogAbove + 4) / 1.609344;
+  const inSand = stepNight1Drive(step, {}, {carPosition: step.washDanger.sand, speedKmh: wash.bogAbove + 4,
+    groundRegion: 'river-bed', softGround: true}, 1 / 60);
+  assert.equal(inSand.state.bogSeconds, wash.bogSeconds);
+  assert(inSand.state.pot.ember < 100 - wash.bogHeatPerSecond / 60);
+  worldJob.job.stepState = inSand.state;
+  prepareWorldJobControls(duel);
+  assert(state.speedMph * 1.609344 <= wash.crawlKmh);
+  atStep('wash-road');
+  worldJob.night1.route = 'wash';
+  place(state, {x: 2676, z: 2262}); // The stones on the near side of the real bend.
+  state.speedMph = (wash.dustAbove + 4) / 1.609344;
+  stepWorldJob(duel, wash.dustSeconds / 2);
+  assert.equal(worldJob.night1.ledger.feud, 'Watching');
+  stepWorldJob(duel, wash.dustSeconds / 2);
+  assert.equal(worldJob.night1.ledger.feud, 'Raiding');
+  assert.equal(worldJob.job.events.filter(event => event.type === 'night1Danger' && /saw you/.test(event.text)).length, 1);
+  stepWorldJob(duel, wash.dustSeconds);
+  assert(!worldJob.job.events.some(event => event.type === 'night1ScoutSaw'), 'the scout sees the pot once');
+  const camp = atStep('wash-home');
+  place(state, camp.path[0].position);
+  stepWorldJob(duel, 0);
+  assert.equal(state.opponents.length, 2, 'the sighting brings two real riders at the camp');
+}
+
+{
+  const {duel, state, step, worldJob, place} = combatFixture('bone-home');
+  place(state, step.scavengers);
+  stepWorldJob(duel, 1 / 60);
+  const zone = state.raids.zones.find(zone => zone.night1Scavengers);
+  assert.equal(zone.raiders.length, 2);
+  const at = worldPose(duel, state);
+  for (const raider of zone.raiders) Object.assign(raider, {x: at.x, z: at.z});
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.pot.lumps, 4);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.pot.lumps, 4, 'each scavenger takes one lump');
+}
+
+{
+  const {duel, state, place} = combatFixture('east-home');
+  place(state, NIGHT_1_SITES.home.position);
+  state.crewId = 'rook';
+  const calls = [];
+  const audio = new EngineAudio({flags: {enabled: () => true}});
+  audio.context = {state: 'running', currentTime: 1};
+  audio.cueBuffers['crew.rook.callout'] = {duration: 3};
+  audio._syncMixer = () => {};
+  audio._playCue = id => {calls.push(id); return null;};
+  duel.onChange((next, event) => { if (event.weaponFired) audio.event(event, next, duel.course); });
+  assert(duel.fireWeapon('crossbow'));
+  assert.deepEqual(calls, ['weapon.crossbow.fire']);
+  assert.equal(readFightSubtitle(state), null, 'the shot at Tin Town does not open a crew caption');
+}
+console.log('PASS Night 1 combat: native shots, bank damage, pursuit, road risks and isolated fire cue.');

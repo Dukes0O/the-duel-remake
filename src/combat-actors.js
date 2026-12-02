@@ -7,11 +7,19 @@ import {DRIVE} from './config.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {footMoveDirection} from './onfoot.js';
 import {carAlongPush} from './arsenal/car-effects.js';
+import {night1Combat} from './world/jobs/night-1-combat.js';
 
 const T = COMBAT_TUNING;
 
+export function combatCarGround(duel, actor, previous = false) {
+  const s = previous ? actor.prevS ?? actor.s : actor.s;
+  const lateral = previous ? actor.prevLateral ?? actor.lateral : actor.lateral;
+  const height = previous ? actor.prevGroundHeight ?? actor.groundHeight : actor.groundHeight;
+  return duel.course.groundAt(s, lateral, night1Combat(duel) ? height : undefined);
+}
+
 export function point(duel, actor, out) {
-  const at = duel.course.groundAt(actor.s, actor.lateral);
+  const at = combatCarGround(duel, actor);
   if (!out) return {...at, y: at.y + T.pointHeight + (actor.airHeight || 0)};
   Object.assign(out, at);
   out.y = at.y + T.pointHeight + (actor.airHeight || 0);
@@ -56,7 +64,8 @@ export function predictedPoint(duel, actor, seconds) {
   const along = (Math.cos(headingError) * speed + carAlongPush(actor)) /
     Math.max(T.predictionCurveFloor, 1 - frame.curvature * actor.lateral);
   const lateral = Math.sin(headingError) * speed + (actor.pushVelocity || 0);
-  return duel.course.groundAt(actor.s + along * seconds, actor.lateral + lateral * seconds);
+  return duel.course.groundAt(actor.s + along * seconds, actor.lateral + lateral * seconds,
+    night1Combat(duel) ? actor.groundHeight : undefined);
 }
 
 export function burst(combat, at, kind = 'blast') {
