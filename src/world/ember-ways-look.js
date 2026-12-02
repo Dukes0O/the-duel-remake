@@ -204,10 +204,11 @@ export function createMistGeometry(corners, groundAt, lift = .1, strips = 8) {
 // The fall fills the box the rule gives (the scene sets the group's place, turn and scale: x is the opening's width, y
 // the drop from the deck to the bed, z the opening's length). Its walls and two sheets through its middle carry falling
 // streaks; a low skirt at its foot is the cloud where it lands. `update(seconds)` runs it.
-// `setOpen(open, amount)` is for Night 1, where the ash comes down in the open air onto the deck and is seen from
-// inside it (Kyle, 2 December 2026: "raining ash shouldn't have clean crisp edges"): every border of every sheet then
-// fades raggedly, a sheet close to the eye is let go, and loose flakes drift down through the fall and out beyond its
-// sides, thinning as they go. `amount` 0 is the first dust before a fall (flakes only), 1 the fall itself. Under the
+// `setOpen(open, front, landed)` is for Night 1, where the ash is tipped from the truss in the open air onto the deck
+// and is seen from inside it (Kyle, 2 December 2026: "raining ash shouldn't have clean crisp edges"): every border of
+// every sheet then fades raggedly, more sheets stand across the fall, a sheet close to the eye is let go, and loose
+// flakes drift down through the fall and out beyond its sides, thinning as they go. `front` is how far down the ash
+// has come (0 at the truss, 1 at the deck) through the warning second; `landed` draws the cloud at its foot. Under the
 // bridge on Hot Delivery `open` stays 0 and the drawing is as it was.
 export function createAshFall() {
   const group = new THREE.Group();
@@ -236,7 +237,7 @@ export function createAshFall() {
   geometry.setIndex(index);
   const scale = new THREE.Vector3(1, 1, 1);
   const make = skirt => new THREE.ShaderMaterial({
-    uniforms: {uNoise: {value: scrapNoise()}, uTime: {value: 0}, uScale: {value: scale}, uSkirt: {value: skirt}, uOpen: {value: 0}, uAmount: {value: 1}},
+    uniforms: {uNoise: {value: scrapNoise()}, uTime: {value: 0}, uScale: {value: scale}, uSkirt: {value: skirt}, uOpen: {value: 0}, uFront: {value: 1}, uLanded: {value: 1}},
     vertexShader: `attribute float wide;attribute float layer;uniform float uOpen;varying float vLayer;uniform vec3 uScale;uniform float uSkirt;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
       void main(){
         vUp=uv.y;vAcross=uv.x;
@@ -246,15 +247,15 @@ export function createAshFall() {
         vNear=-centre.z;
         vMetres=vec2(uv.x*mix(uScale.x,uScale.z,wide),vUp*uScale.y);
         vec3 p=position;
-        // The cloud at the foot spreads beyond the fall.
-        p.xz*=1.0+uSkirt*(1.0-vUp);
+        // The cloud at the foot spreads beyond the fall (on the open deck by a metre or two, not by the fall's own width).
+        p.xz*=1.0+uSkirt*(1.0-vUp)*mix(1.0,.14,uOpen);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
         // The extra sheets belong to the open fall, and none of them to the cloud at its foot.
         vLayer=layer;
         if(layer>.5&&(uOpen<.5||uSkirt>.01))gl_Position=vec4(2.0,2.0,2.0,1.0);
       }`,
     fragmentShader: `
-      uniform sampler2D uNoise;uniform float uTime;uniform float uSkirt;uniform float uOpen;varying float vLayer;uniform float uAmount;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
+      uniform sampler2D uNoise;uniform float uTime;uniform float uSkirt;uniform float uOpen;varying float vLayer;uniform float uFront;uniform float uLanded;varying vec2 vMetres;varying float vUp;varying float vAcross;varying float vFacing;varying float vNear;
       void main(){
         float fall=uTime*.9;
         // Each sheet reads its own part of the pattern, so that no two fall alike.
@@ -270,15 +271,17 @@ export function createAshFall() {
         // The cloud where it lands: low, and rolling outward.
         float roll=texture2D(uNoise,vec2(vMetres.x*.05-uTime*.04,vMetres.y*.09+uTime*.02)).r;
         float foot=(1.0-smoothstep(0.0,.34,vUp))*smoothstep(.18,.62,roll)*side;
-        // In the open air the fall has no lid and no wall: its top thins into the sky, and a sheet at the eye is let go.
-        float lid=1.0-smoothstep(.46,.97,vUp+(clump-.5)*.34);
+        // In the open air the fall has no lid and no wall: its top thins away among the truss's ties, and a sheet at
+        // the eye is let go. The pours run together, in streaks, and each of the many sheets is thinner than a wall.
+        float lid=1.0-smoothstep(.60,.99,vUp+(clump-.5)*.30);
         float eye=smoothstep(1.2,5.0,vNear);
-        // In the open the pours run together (less clear air between them), and each of the many sheets is thinner.
-        body=mix(body,smoothstep(.10,.62,streak*.5+clump*.75)*side*mix(.55,1.0,gap),uOpen);
-        body*=mix(1.0,lid*eye*mix(.62,.50,step(.5,vLayer)),uOpen);
-        foot*=mix(1.0,eye*smoothstep(0.0,.07,vUp),uOpen);
-        float alpha=mix(body,foot*.8,step(.01,uSkirt))*uAmount;
-        vec3 colour=mix(vec3(.10,.095,.09),vec3(.36,.34,.31),clump*.7+streak*.3);
+        // Tipped from the truss, the ash takes the warning second to reach the deck: nothing is drawn below its ragged front.
+        float front=smoothstep(0.0,.16,vUp-(1.0-uFront)+(streak-.5)*.22);
+        float pouring=smoothstep(.30,.64,streak*.95+clump*.34)*side*mix(.6,1.0,gap);
+        body=mix(body,pouring*lid*eye*front*mix(.86,.70,step(.5,vLayer)),uOpen);
+        foot*=mix(1.0,eye*smoothstep(0.0,.07,vUp)*uLanded,uOpen);
+        float alpha=mix(body,foot*.8,step(.01,uSkirt));
+        vec3 colour=mix(vec3(.10,.095,.09),vec3(.36,.34,.31),clump*.7+streak*.3)*mix(1.0,.46,uOpen);
         gl_FragColor=vec4(colour,min(1.0,alpha*1.15)*smoothstep(.06,.38,vFacing));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -291,7 +294,7 @@ export function createAshFall() {
   for (const mesh of [fall, skirt]) { mesh.frustumCulled = false; mesh.renderOrder = 2; group.add(mesh); }
   // Loose flakes. Each has a place in the unit box (thick at its middle, thinning to nothing a little way outside it),
   // and its own speed, sway and size. A fixed sequence places them, so that the fall is drawn the same every time.
-  const flakeCount = 3200, flakeAt = new Float32Array(flakeCount * 3), flakeSeed = new Float32Array(flakeCount * 4);
+  const flakeCount = 6000, flakeAt = new Float32Array(flakeCount * 3), flakeSeed = new Float32Array(flakeCount * 4);
   let sequence = 20261202;
   const next = () => (sequence = (Math.imul(sequence, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let i = 0; i < flakeCount; i++) {
@@ -304,22 +307,23 @@ export function createAshFall() {
   flakeGeometry.setAttribute('position', new THREE.BufferAttribute(flakeAt, 3));
   flakeGeometry.setAttribute('seed', new THREE.BufferAttribute(flakeSeed, 4));
   const flakeMaterial = new THREE.ShaderMaterial({
-    uniforms: {uTime: {value: 0}, uScale: {value: scale}, uAmount: {value: 1}, uPixels: {value: 800}},
-    vertexShader: `attribute vec4 seed;uniform float uTime;uniform vec3 uScale;uniform float uAmount;uniform float uPixels;varying float vFade;varying float vShade;
+    uniforms: {uTime: {value: 0}, uScale: {value: scale}, uFront: {value: 1}, uPixels: {value: 800}},
+    vertexShader: `attribute vec4 seed;uniform float uTime;uniform vec3 uScale;uniform float uFront;uniform float uPixels;varying float vFade;varying float vShade;
       void main(){
         // 0 at the deck, 1 at the top: each flake falls at its own pace and starts again above.
-        float up=fract(seed.x-uTime*(.15+seed.y*.13));
+        float up=fract(seed.x-uTime*(.30+seed.y*.26));
         vec3 p=vec3(position.x,up-.5,position.z);
         // It sways as it falls, by a hand's width either way, whatever the size of the fall.
         p.x+=sin(uTime*(.7+seed.z)+seed.w*6.283)*.28/max(uScale.x,1.0);
         p.z+=cos(uTime*(.6+seed.w)+seed.z*6.283)*.28/max(uScale.z,1.0);
         vec4 eye=modelViewMatrix*vec4(p,1.0);
-        // Thinning beyond the fall's sides, at its top and where it lands, and let go close to the eye.
-        float out=max(abs(position.x),abs(position.z))*2.0;
-        vFade=smoothstep(0.0,.10,up)*(1.0-smoothstep(.62,1.0,up))*(1.0-smoothstep(.85,1.7,out))*smoothstep(.6,3.0,-eye.z)
-          *mix(.55,1.0,uAmount);
+        // Thinning beyond the fall's sides, at its top and where it lands, let go close to the eye, and none below
+        // the front of ash that is still on its way down.
+        float beyond=max(abs(position.x),abs(position.z))*2.0;
+        vFade=smoothstep(0.0,.10,up)*(1.0-smoothstep(.62,1.0,up))*(1.0-smoothstep(.85,1.7,beyond))*smoothstep(2.0,7.0,-eye.z)
+          *smoothstep(0.0,.12,up-(1.0-uFront));
         vShade=seed.y;
-        gl_PointSize=min(40.0,(.05+seed.z*.10)*uPixels/max(-eye.z,.5));
+        gl_PointSize=min(7.0,(.035+seed.z*.075)*uPixels/max(-eye.z,.5));
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader: `varying float vFade;varying float vShade;
@@ -327,7 +331,7 @@ export function createAshFall() {
         float d=length(gl_PointCoord-.5)*2.0;
         float alpha=(1.0-smoothstep(.2,1.0,d))*vFade*.8;
         if(alpha<.012)discard;
-        gl_FragColor=vec4(mix(vec3(.12,.115,.11),vec3(.44,.42,.39),vShade),alpha);
+        gl_FragColor=vec4(mix(vec3(.022,.021,.02),vec3(.11,.105,.098),vShade),alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -346,12 +350,15 @@ export function createAshFall() {
     fallMaterial.uniforms.uTime.value = seconds; skirtMaterial.uniforms.uTime.value = seconds;
     flakeMaterial.uniforms.uTime.value = seconds;
   };
-  group.userData.setOpen = (open, amount = 1) => {
+  // `open`: the fall is in the open air (Night 1, on the deck). `front` is how far down its leading edge has come
+  // (0 at the truss, 1 at the deck, more once it lies there); `landed` says the ash has reached the deck.
+  group.userData.setOpen = (open, front = 1.3, landed = true) => {
     for (const material of [fallMaterial, skirtMaterial]) {
       material.uniforms.uOpen.value = open ? 1 : 0;
-      material.uniforms.uAmount.value = open ? amount : 1;
+      material.uniforms.uFront.value = front;
+      material.uniforms.uLanded.value = landed ? 1 : 0;
     }
-    flakeMaterial.uniforms.uAmount.value = amount;
+    flakeMaterial.uniforms.uFront.value = front;
     flakes.visible = !!open;
   };
   group.userData.dispose = () => {

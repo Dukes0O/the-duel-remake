@@ -65,6 +65,9 @@
 .world-map-open .race-callout{z-index:9;top:auto;bottom:8px;width:auto;max-width:min(76vw,52rem);padding:8px 22px 10px;background:#191914f6;border:1px solid #e4d4b277;border-left:4px solid #e69a38;border-radius:4px;box-shadow:0 .5rem 1.5rem #000a}
 .in-race.world-map-open .race-callout{top:auto}
 .world-map-open .race-callout>b{font-size:24px;letter-spacing:0}
+/* NIGHT-1-BRIDGE-LOOK: on Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch. */
+.in-race:not(.world-map-open) .race-callout.bridge-line{top:calc(90px + 30vw / 3.2 + 6px);width:auto;max-width:min(92vw,64rem);padding:5px 16px 6px;background:#191914e6;border-left:4px solid #e69a38;border-radius:4px}
+.in-race:not(.world-map-open) .race-callout.bridge-line>b{font-size:clamp(15px,1.45vw,21px);letter-spacing:0;white-space:nowrap;text-shadow:none}
 
 .night-2-dace-marker {
   position: absolute;

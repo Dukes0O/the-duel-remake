@@ -7,6 +7,34 @@ import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
 const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
+// How many pixels of the picture a named thing changes: the view is drawn with it and without it and the two are
+// compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
+function drawnPixels(name) {
+  const {renderer, scene} = window.__render, node = scene.getObjectByName(name);
+  if (!node) throw Error(name + ' is not in the scene');
+  const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+  const grab = () => {
+    window.__render.renderFrame({presentationSeconds: 12.7});
+    const data = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    return data;
+  };
+  const differ = (a, b) => {
+    let count = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) count++;
+    return count;
+  };
+  const shown = grab(), again = grab(), original = renderer.render;
+  renderer.render = function (current, camera) {
+    if (current !== scene) return original.call(this, current, camera);
+    const was = node.visible;
+    node.visible = false;
+    try { return original.call(this, current, camera); } finally { node.visible = was; }
+  };
+  let hidden;
+  try { hidden = grab(); } finally { renderer.render = original; }
+  return {visible: node.visible, count: differ(shown, hidden), noise: differ(shown, again), pixels: width * height};
+}
 function specimen(id, car) {
   const definition = night1Job(29), job = createJob(definition);
   const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
@@ -155,6 +183,32 @@ export async function run(context) {
     walking.night1.carUnavailable = true;
     await shot('bridge-walk-pot', walking, {...car, x: car.x + 3}, -.25);
     await shot('bridge-walk-pot-overhead', walking, {...car, x: car.x + 3}, -.25, null, 'overhead');
+    // NIGHT-1-BRIDGE-LOOK: the deck in the warning second and in the fall, and an ash bank, each proved to be on the
+    // screen (the first warning patch passed every check and was never seen: it lay under the drawn planks). The eye
+    // is a driver's, 2.6 m above the deck and looking along it.
+    const deckView = async (name, elapsed, object, least, place) => {
+      const world = specimen('cross-bridge', car), step = world.job.steps[world.job.stepIndex], plan = step.bridgeAsh;
+      const gap = plan.gaps[Math.floor(elapsed / 2) % plan.gaps.length];
+      const to = place?.(step) ?? gap, back = place ? 24 : gap.halfLength + 14;
+      const eye = {x: to.x - plan.tx * back, z: to.z - plan.tz * back};
+      world.specimenCar = {x: eye.x - plan.tx * 12, z: eye.z - plan.tz * 12};
+      world.job.stepState = {...world.job.stepState, bridgeAsh: {started: true, elapsed}};
+      // No riders left over from the break-out specimen of the quality before.
+      await call(context, () => {
+        const s = window.__qaApp.duel.state;
+        s.opponents = []; s.opponentCount = 0;
+        s.arena.participants = s.arena.participants.filter(p => p.id === 'player');
+        delete s.arena.worldJob.riderFight;
+      });
+      await shot(name, world, null, -.18, {position: [eye.x, car.y + 2.6, eye.z], target: [to.x, car.y + 1.2, to.z]});
+      const seen = await call(context, drawnPixels, object);
+      if (!seen.visible || seen.count - seen.noise < least)
+        throw Error(`${name}: "${object}" changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${least} are needed`);
+      snapshots.push({quality, name, seen});
+    };
+    await deckView('bridge-ash-warning', 2.7, 'Night 1 ash warning on the deck', 12000);
+    await deckView('bridge-ash-fall', 3.5, 'Ash falling under the Girder Bridge', 80000);
+    await deckView('bridge-ash-bank', 0.2, 'Night 1 ash banks', 4000, step => step.barriers[1].position);
     await shot('bridge-four-riders', specimen('escape-bridge', car), null, -.18,
       {position: [car.x + 35, car.y + 25, car.z + 30], target: [car.x, car.y, car.z]});
     await shot('clinker-surround', specimen('surround', car), null);

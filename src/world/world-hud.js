@@ -856,6 +856,8 @@ export function createWorldHud({host, app = null, picture = null}) {
         brazierPointer.setAttribute('aria-label', `Nearest known brazier, ${Math.round(pointer.distance)} metres away`);
       }
       lastFrame = frame;
+      // On Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch.
+      caption?.classList.toggle('bridge-line', !!(worldJob?.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridgeAsh));
       if (worldJob?.night1 && !night1Maps.has(worldJob) && worldJob.job.steps[worldJob.job.stepIndex]?.id === 'gate' && worldJob.job.stepState.screen?.phase === 'options') {
         night1Maps.add(worldJob); setMapOpen(true);
       }
@@ -879,7 +881,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     dispose() {
       if (disposed) return;
       if (captionPlace) captionPlace = moveMapCaption(caption, map, captionPlace);
-      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); host.classList?.remove('world-minimap-on'); root.remove();
+      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); caption?.classList.remove('bridge-line'); host.classList?.remove('world-minimap-on'); root.remove();
     },
   };
 }

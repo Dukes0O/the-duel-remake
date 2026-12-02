@@ -114,7 +114,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   }));
   const eastPursuit = {pursuit, pursuitStart: bridgePoint(132), direction: {tx, tz}};
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
-    warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are dropping ash on the deck. Watch for the patch ahead and cross just after the ash falls.'},
+    warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,

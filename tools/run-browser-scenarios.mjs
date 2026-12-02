@@ -59,7 +59,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/world/jobs/night-1.js','src/first-person-night-1.js',
-    'src/world/night-1-presentation.js','src/story/ledger-ui.js','src/story/talk-view.css']},
+    'src/world/night-1-presentation.js','src/story/ledger-ui.js','src/story/talk-view.css','src/world/night-1-bridge.js',
+    'src/world/ember-ways-look.js']},
   {prefixes:['look-deck-town'], paths:['src/world/ships-layout.js','src/world/ships-solids.js']},
   {prefixes:['look-home-fix-d'], paths:['src/world/open/home-rule.js','src/world/open/home-vane-rule.js','src/world/open/parts/home.js']},
   {prefixes:['look-mission-board'], paths:['src/world/open/parts/mission-board.js','src/story/mission-board-read.css',
