@@ -159,6 +159,15 @@ export function night1Page(ledger) {
     people: page.people.map(person => person.name === 'Moss' ? {...person, last: 'You met him by the hearth.'} : person),
     memories: Object.entries(NIGHT_1_MARKS).filter(([id]) => ledger.marks.includes(id)).map(([, text]) => text)};
 }
+// A speaker turns to face the car (story-people-view's attendTo), so the talk's camera stands on the car's side of the
+// speaker, 2.4 to 3.7 m away and a little to one side. A fixed offset showed the speaker's back whenever the car stood
+// on the other side: Cinder at the yard gate and Clinker on the bridge (Claude's hand drive, 2 December 2026).
+export function talkCamera(focus, listener) {
+  const dx = listener.x - focus.x, dz = listener.z - focus.z, far = Math.hypot(dx, dz);
+  const ux = far ? dx / far : 0, uz = far ? dz / far : 1, out = Math.min(3.7, Math.max(2.4, far * .6)), side = out * .3;
+  return {position: {...focus, x: focus.x + ux * out + uz * side, z: focus.z + uz * out - ux * side, y: focus.y + 1.8},
+    target: {...focus, y: focus.y + 1.4}, fov: 48};
+}
 export function enterNight1(worldJob, carAt) {
   const chapter = worldJob.night1, job = worldJob.job, step = job.steps[job.stepIndex];
   if (!step) {chapter.completed = true; chapter.page = night1Page(chapter.ledger); return;}
@@ -227,8 +236,7 @@ export function enterNight1(worldJob, carAt) {
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
   worldJob.solidGrid?.setCamp(NIGHT_1_DINER.solids);
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
-  chapter.camera = step.kind === 'talk' && focus ? {position: {...focus, x: focus.x + 2.2, z: focus.z + 3, y: focus.y + 1.8},
-    target: {...focus, y: focus.y + 1.4}, fov: 48} : null;
+  chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? hot.carStart) : null;
   if (step.id === 'walkers') chapter.camera = town.tower;
   if (step.id === 'tracks') {
     const p = NIGHT_1_SITES.washTracks.position;
