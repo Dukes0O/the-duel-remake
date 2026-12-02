@@ -81,7 +81,8 @@ export const pageFunctions = {
   },
   gateChoicesClear: () => {
     const options = document.querySelector('.story-talk[data-scene="gate"] .story-options');
-    if (!options || options.children.length !== 7) throw Error('The gate should show seven options.');
+    const buttons = options ? [...options.querySelectorAll('button')] : [];
+    if (buttons.length !== 7) throw Error('The gate should show seven options.');
     const box = options.getBoundingClientRect();
     // STORY-TALK-LOOK-2: full-size steel tabs may cover feet; the speaker's plate must stay clear.
     if (innerWidth !== 1280 || innerHeight !== 720 || box.top < 0 || box.left < 0 ||
@@ -89,7 +90,7 @@ export const pageFunctions = {
       throw Error('Gate choices are clipped: ' + JSON.stringify({viewport: [innerWidth, innerHeight], box}));
     const root = options.closest('.story-talk');
     const size = parseFloat(getComputedStyle(root).fontSize);
-    for (const button of options.children) {
+    for (const button of buttons) {
       if (parseFloat(getComputedStyle(button).fontSize) < size ||
           button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1)
         throw Error('Gate answer is small or clipped: ' + button.textContent);

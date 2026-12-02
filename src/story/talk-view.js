@@ -1,3 +1,4 @@
+import {missionSkull} from './mission-board-look.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -79,14 +80,14 @@ export function mountTalkView(stage, send) {
   body.append(speech, thoughts, hint, options);
   root.append(body, stocks, controls, history);
   let current = null, held = -1, selected = -1, restoreFocus = null;
-  let drawnLine = null;
+  let drawnLine = null, optionButtons = [];
   const stockCounters = new Map();
 
   function preview(index) {
     const option = current?.options[index];
-    if (selected >= 0) options.children[selected]?.classList.remove('weighing');
+    if (selected >= 0) optionButtons[selected]?.classList.remove('weighing');
     selected = option ? index : -1;
-    if (selected >= 0) options.children[selected]?.classList.add('weighing');
+    if (selected >= 0) optionButtons[selected]?.classList.add('weighing');
     hint.textContent = option?.thought ?? '';
     hint.hidden = !option?.thought;
     for (const [stock, counter] of stockCounters) {
@@ -154,7 +155,7 @@ export function mountTalkView(stage, send) {
     if (event.code === 'Enter' || event.code === 'Space' || boardKey) {
       if (doc.activeElement === recall) toggleHistory();
       else if (current.phase === 'options') {
-        const focused = [...options.children].indexOf(doc.activeElement);
+        const focused = optionButtons.indexOf(doc.activeElement);
         if (focused >= 0) choose(focused);
         else if (boardKey && selected >= 0) choose(selected);
       } else advance();
@@ -218,7 +219,7 @@ export function mountTalkView(stage, send) {
       li.append(create('b', '', speakerName(line.speaker)), doc.createTextNode(' ' + line.words));
       return li;
     }));
-    options.replaceChildren(...page.options.map((option, index) => {
+    optionButtons = page.options.map((option, index) => {
       const button = create('button', 'story-cloud story-option-' + option.kind);
       button.type = 'button';
       // A radio aside does not turn a face-to-face conversation into a radio call.
@@ -232,7 +233,19 @@ export function mountTalkView(stage, send) {
       const number = option.number ?? index + 1;
       if (number <= 10) button.append(create('small', 'story-option-key', String(number % 10)));
       button.append(doc.createTextNode(option.words));
-      if (option.detail) button.append(create('small', 'story-option-detail', option.detail));
+      if (option.detail) {
+        const detail = create('small', 'story-option-detail');
+        for (const line of option.detail.split('\n')) {
+          const field = create('span', 'story-option-field', line);
+          if (line.startsWith('Danger:') && option.danger) {
+            const icons = create('span', 'mission-danger');
+            icons.innerHTML = missionSkull.repeat(option.danger);
+            field.append(icons);
+          }
+          detail.append(field);
+        }
+        button.append(detail);
+      }
       if (option.disabled) {
         button.disabled = true;
         button.append(create('small', 'story-option-detail', option.disabled));
@@ -241,7 +254,24 @@ export function mountTalkView(stage, send) {
       for (const name of ['pointerenter', 'focus']) button.addEventListener(name, () => { if (held < 0) preview(index); });
       for (const name of ['pointerleave', 'blur']) button.addEventListener(name, () => { if (held < 0 && selected === index) preview(-1); });
       return button;
-    }));
+    });
+    const grouped = root.dataset.scene !== 'mission-board/read' &&
+      page.options.some(option => option.kind === 'ask' || option.kind === 'say');
+    const nodes = [];
+    let previousKind;
+    page.options.forEach((option, index) => {
+      if (grouped && option.kind !== previousKind) {
+        const speaker = page.history.findLast(line => line.speaker !== 'you')?.speaker;
+        nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
+          ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
+          : page.choiceHeading ?? 'Choose what to do'));
+        if (option.kind === 'say' && page.choiceHint)
+          nodes.push(create('p', 'story-option-guidance', page.choiceHint));
+      }
+      previousKind = option.kind;
+      nodes.push(optionButtons[index]);
+    });
+    options.replaceChildren(...nodes);
     stocks.replaceChildren();
     stockCounters.clear();
     const amounts = {...page.stocks};

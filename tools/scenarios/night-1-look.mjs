@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, createNight1, enterNight1, night1Page, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createJob} from '../../src/world/jobs/job-engine.js';
-import {startTalk, talkScreen} from '../../src/story/talk.js';
+import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
 const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
@@ -41,7 +41,7 @@ export async function run(context) {
     const app = window.__qaApp;
     if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition})) throw Error('Night 1 look failed to start');
     const style = document.createElement('style');
-    style.textContent = '.qa-temporary-saves { display: none !important }'; document.head.append(style);
+    style.textContent = '.qa-temporary-saves, body > details { display: none !important }'; document.head.append(style);
   }, definition);
   await context.waitFor('window.__qaApp.visualReady && !!window.__render.scene.getObjectByName("Carry it in")', 'the Night 1 scene', 90000);
   await call(context, () => window.__qaApp.stop());
@@ -72,7 +72,9 @@ export async function run(context) {
           if (s.opponents.length !== 4) throw Error('The bridge needs four native riders');
         }
         app.inspectionCamera = inspection; app.setFootCamera(footMode);
-        app.onFrame?.(s); window.__render.renderFrame();
+        app.onFrame?.(s);
+        document.querySelector('[data-world-map-close]')?.click();
+        window.__render.renderFrame();
       }, world, feet, pitch, inspection, footMode);
       try { await context.waitFor(`(() => {
         window.__render.renderFrame();
@@ -105,6 +107,31 @@ export async function run(context) {
       await context.screenshot(quality + '-' + name);
     }
     for (const id of ['note', 'gate', 'dot']) await shot(id + '-close', specimen(id), null);
+    const gateOptions = specimen('gate');
+    const gateStep = gateOptions.job.steps[gateOptions.job.stepIndex];
+    let gateTalk = startTalk(gateStep.scene);
+    while (gateTalk.phase !== 'options') gateTalk = actOnTalk(gateStep.scene, gateTalk, {type: 'advance'}).state;
+    gateOptions.job.stepState = {talk: gateTalk, screen: talkScreen(gateStep.scene, gateTalk)};
+    await shot('gate-options-labelled', gateOptions, null);
+    const choices = await call(context, () => {
+      const root = document.querySelector('.story-talk');
+      const headings = [...root.querySelectorAll('.story-option-heading')].map(node => node.textContent);
+      const roads = [...root.querySelectorAll('.story-option-say')];
+      if (headings.join('|') !== 'Ask Cinder|Choose your road' || roads.length !== 3 || roads.some(node => !node.querySelector('.story-option-detail')))
+        throw Error('Gate questions and decisions need headings and play details');
+      const box = root.querySelector('.story-options').getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight) throw Error('Road choices leave the screen');
+      return {headings, roads: roads.map(node => node.textContent)};
+    });
+    snapshots.push({quality, name: 'gate-options-labelled', choices});
+    const handoff = specimen('walk-hearth', NIGHT_1_SITES.home.position);
+    await shot('gate-hearth-handoff', handoff, null);
+    await call(context, () => {
+      const prompt = document.querySelector('.world-hud-prompt');
+      if (!prompt.checkVisibility() || !prompt.textContent.includes('Stop and hold F') || parseFloat(getComputedStyle(prompt).fontSize) < 20)
+        throw Error('The gate must show the large exit instruction');
+      if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
+    });
     await shot('dot-oven-road-side', specimen('dot-oven'),
       {...oven, z: oven.z - 5, heading: 0});
     const routes = specimen('dot-oven');

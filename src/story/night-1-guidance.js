@@ -1,0 +1,20 @@
+// Screen labels and new play guidance. Existing dialogue and letters stay authored in scenes.
+export const NIGHT_1_GATE_PROMPT = 'Stop and hold F to get out. Carry the pot to the hearth.';
+export const NIGHT_1_HEARTH_PROMPT = 'Carry the pot to the hearth.';
+export const NIGHT_1_ROAD_HINT = 'This is your plan. If you take another road, Cinder will guide you along it.';
+export const NIGHT_1_ROAD_HEADING = 'Choose your road';
+export const NIGHT_1_CHOICE_DETAILS = {
+  east: 'Start the drive on the fast road. The Ash Men will see the pot at the bridge.',
+  wash: 'Start the drive through the Wash. Stay hidden, but rough ground cools the pot.',
+  boneyard: "Start the longer drive past Dot's diner. You can stop to help her.",
+  'tip-half': 'Give Clinker half your remaining lumps and drive on.',
+  'break-out': 'Fight the four riders and cross the bridge before time runs out.',
+  'give-dot': 'Get out and carry one lump to the oven. Bring a pie to Tin Town.',
+  'promise-dot': 'Keep the fire now. Promise Dot an ember by the fourth night.',
+  'pass-dot': 'Keep every remaining lump for Tin Town and drive on.',
+};
+export const NIGHT_1_ROAD_RADIO = {
+  east: 'You are on the East Road now; follow it towards Tin Town.',
+  wash: 'You have turned into the Wash; follow it towards Tin Town.',
+  boneyard: "You have taken the Boneyard road; it goes past Dot's diner.",
+};

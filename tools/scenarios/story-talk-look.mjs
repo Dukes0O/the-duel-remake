@@ -100,7 +100,8 @@ export async function run(context) {
                 !page.line && panel.scrollHeight > panel.clientHeight + 1)
               throw Error('Clipped specimen: ' + scene + ' ' + JSON.stringify({box: b.toJSON(), text: text.toJSON()}));
             if (look === 'after') {
-              for (const tab of panel.children) {
+              const tabs = page.phase === 'options' ? panel.querySelectorAll('button') : panel.children;
+              for (const tab of tabs) {
                 const style = getComputedStyle(tab);
                 if (parseFloat(style.fontSize) < parseFloat(getComputedStyle(root).fontSize) ||
                     !style.fontFamily.includes(scene === 'radio-look' ? 'VT323' : 'Special Elite'))

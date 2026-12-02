@@ -1,4 +1,4 @@
-import {NIGHT_1_ID, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
+import {NIGHT_1_ID, followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {night1Recovery, NIGHT_1_BREAKOUT} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
@@ -457,6 +457,11 @@ export function initializeWorldJob(duel, definition) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.solidGrid.setBrandLamps(definition.steps[0].places ?? []);
     if (definition.steps[0].auntie) worldJob.solidGrid.setPeople([definition.steps[0].auntie]);
+  }
+  if (duel.featureFlags?.enabled('story-choices') === true) {
+    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    worldJob.solidGrid.setTownPeople(true, definition.id !== NIGHT_2_ID &&
+      !(definition.steps[0]?.brand && definition.steps[0]?.auntie));
   }
   if (definition.storyPeople?.length) {
     worldJob.storyPeople = createStoryPeople(definition.storyPeople);
@@ -2047,6 +2052,14 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
 export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  let roadLine = null;
+  if (worldJob.night1 && !state.onFoot && !state.paused) {
+    roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
+    if (roadLine) {
+      duel._callout('Cinder (radio): ' + roadLine, 6);
+      duel.emit({talkRadio: true});
+    }
+  }
   const talkStep = worldJob.job.steps[worldJob.job.stepIndex];
   if (worldJob.definition.routineRun?.passenger && !worldJob.passengerAboard) {
     worldJob.passengerAboard = true;
@@ -2536,7 +2549,10 @@ export function stepWorldJob(duel, dt) {
   }
   for (const event of next.events) {
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
-    if (event.type === 'night1Cooling') { duel._callout(event.text, 4); night2Cue(duel, event.cue); }
+    if (event.type === 'night1Cooling') {
+      if (!roadLine) duel._callout(event.text, 4);
+      night2Cue(duel, event.cue);
+    }
     if (currentStep?.gasLoad && event.type === 'gasRaid') duel.emit({arenaTell:{id:event.id, cue:'world.ashmen.horn',
       seconds:0, position:currentStep.gasRaids.find(raid => raid.id === event.id)?.place.position}});
     if (currentStep?.gasLoad && event.type === 'gasLeak') duel.emit({arenaTell:{id:'gas-leak', cue:'world.bess.leak',

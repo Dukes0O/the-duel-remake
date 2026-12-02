@@ -159,6 +159,20 @@ drawingView.update({...notePage}, null, 'tracks');
 assert.equal(thoughtBox.children[0].className, 'story-cloud', 'only the note step uses paper');
 drawingView.update({...options});
 assert.equal(speech.hidden, true, 'a choice without spoken history invents no speaker');
+// Headings are outside the choice buttons, so keys and native focus keep their indices.
+const grouped = {...options, walking: false, history: [{speaker: 'cinder', words: 'Choose a road.'}],
+  choiceHeading: 'Choose your road', choiceHint: 'If you take another road, Cinder will guide you along it.',
+  options: [{kind: 'ask', words: 'Which road?'}, {kind: 'say', words: 'East', detail: 'Start the drive.'}]};
+drawingView.update(grouped, null, 'gate');
+const choices = body.children[3];
+assert.equal(choices.children[0].textContent, 'Ask Cinder');
+assert.equal(choices.children[2].textContent, 'Choose your road');
+assert(choices.children[3].textContent.includes('If you take another road'));
+choices.children.at(-1).focus();
+press('keydown', 'Enter', 'Enter');
+assert.equal(drawingActions.at(-1)[0].index, 1, 'a heading cannot offset the focused decision');
+press('keydown', 'Digit2', '2'); press('keyup', 'Digit2', '2');
+assert.equal(drawingActions.at(-1)[0].index, 1, 'number keys keep the decision index');
 drawingView.dispose();
 app._bindKeys();
 

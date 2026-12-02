@@ -18,7 +18,11 @@ export function scablandsContactObstacles(duel, car, start, end, base) {
   const out = duel._scablandsObstacles ??= [];
   out.length = 0;
   for (const obstacle of base) out.push(obstacle);
-  for (const solid of (duel.state.arena?.worldJob?.solidGrid ?? duel.course.solidGrid ?? SOLID_GRID).near(start.x, start.z, end.x, end.z, 6)) out.push(solid);
+  const grid = duel.state.arena?.worldJob?.solidGrid ?? duel.course.solidGrid ?? SOLID_GRID;
+  for (const solid of grid.near(start.x, start.z, end.x, end.z, 6)) out.push(solid);
+  // The old town crowd has no foot-route clock. Stop cars against its bodies
+  // without putting new obstacles across the town's established walks.
+  for (const solid of grid.townPeople ?? []) out.push(solid);
   return out;
 }
 

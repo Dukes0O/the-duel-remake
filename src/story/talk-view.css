@@ -222,3 +222,11 @@ body:has(.night-one-dawn) .story-talk { display: none }
 /* Home Ground conversations leave the walking picture and mouse available. */
 .story-talk[data-walking="true"] { pointer-events: none }
 .story-talk[data-walking="true"] :is(button,.story-recall) { pointer-events: auto }
+
+/* Questions and decisions keep their shapes and keys, with a written heading. */
+.story-option-heading { grid-column: 1 / -1; margin: .25em 0 0; color: #f3eddf; font-size: 1.05em; text-shadow: 0 2px 4px #000 }
+.story-option-guidance { grid-column: 1 / -1; margin: 0; color: #f3eddf; text-shadow: 0 2px 4px #000 }
+.story-talk[data-scene="gate"] .story-options:has(.story-option-guidance) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.story-option-field { display: block; white-space: normal }
+.story-option-detail .mission-danger { display: inline-flex; gap: 3px; margin-left: .4em }
+.story-option-detail .mission-danger svg { width: 14px; height: 16px }

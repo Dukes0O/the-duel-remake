@@ -216,3 +216,18 @@ lookJob.open.parts.missionBoard.on = false;
 assert.deepEqual(worldHudModel({worldJob: lookJob}).pocket, []);
 lookView.update(lookJob, {}, 67); assert.equal(lookView.group.visible, false); lookView.dispose();
 console.log('Mission board: conditions, limits, return, tear-down, Yard/town, save and switch isolation passed.');
+
+// Description and each fact retain the authored words and have their own line.
+for (const note of MISSION_NOTES) {
+  const words = missionNoteWords(note);
+  assert.equal(words[0], note.text);
+  for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:']) assert.equal(words.filter(line => line.startsWith(label)).length, 1);
+  assert(!words.some(line => line.includes('☠')), 'skulls use vector icons instead of font glyphs');
+}
+const labelled = missionBoardMarkup(profile, flags, esc);
+assert(labelled.includes('Where:') && labelled.includes('Mission time:') && labelled.includes('What it changes:'));
+assert(labelled.includes('<svg'), 'the Yard notes use skull icons');
+const townNote = scene.choices.find(choice => choice.id.startsWith('take/'));
+assert(townNote, 'the fixture offers a pinned note');
+assert(townNote.detail.includes('\nWhere:') && townNote.detail.includes('\nDanger:'), 'town notes retain separate fact lines');
+assert.equal(townNote.danger, missionNote(townNote.id.slice(5)).danger);

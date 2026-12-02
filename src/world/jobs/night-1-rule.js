@@ -3,6 +3,7 @@ import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './e
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
 import {burnBarricades} from './barricade.js';
+import {distanceToRoad} from '../scablands-road.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
 export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [], joltCount: 0});
@@ -10,6 +11,16 @@ export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [],
 // of quiet heat; rough ground still costs more, and knocks keep their full cost.
 export const NIGHT_1_POT_RULE = Object.freeze({...EMBER_RULE, coldPerSecond: 100 / 1800, roughPerMetre: .0003});
 export const NIGHT_1_BREAKOUT = Object.freeze({easyAsh: 25, ash: 35, flameCooldown: 4, minimumSeconds: 50, deadlineSeconds: 75});
+// Shared approaches do not choose a road. The wide gap between the thresholds
+// keeps a driver on one road while crossing a junction or cutting a corner.
+export function night1RoadAt(here, route, ways, yard, home) {
+  if (!here || !route || gap(here, yard) < 350 || gap(here, home) < 300) return null;
+  const distances = ways.map(way => ({id: way.id, distance: distanceToRoad(here.x, here.z, way.points)}));
+  const current = distances.find(way => way.id === route);
+  const nearby = distances.filter(way => way.id !== route).sort((a, b) => a.distance - b.distance);
+  return current?.distance >= 45 && nearby[0]?.distance <= 18 && (nearby[1]?.distance ?? Infinity) >= 45
+    ? nearby[0].id : null;
+}
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
@@ -105,7 +116,10 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   if (escapeLost) destination = 'bridge-lost';
   else if (!pot.lumps && !step.reserveTrip && !step.escape) destination = 'return-yard';
   else if (surrounded && !step.escape) destination = 'surround';
-  const complete = Boolean(destination) || index >= points.length && (!step.escape || escapeWon && gap(here, points.at(-1)) <= 14) &&
+  // Entering the town approach latches arrival even if the car keeps moving.
+  // The following foot step owns the pot until it reaches the hearth.
+  const townArrival = step.townArrival && gap(here, step.destination) <= 45;
+  const complete = Boolean(destination) || townArrival || index >= points.length && (!step.escape || escapeWon && gap(here, points.at(-1)) <= 14) &&
     (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
   return {state: {...state, burntBarricades: burning.burntBarricades, pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,

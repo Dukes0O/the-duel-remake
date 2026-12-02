@@ -166,6 +166,7 @@ export function changeMissionNote(record, id, operation) {
 }
 
 export function missionNoteWords(row) {
-  return [row.text ?? row.what, `${row.asker} asks, "${row.voice}"`, row.where, row.duration,
-    row.worth, row.lead, `${'☠'.repeat(row.danger)} ${['', 'Low danger.', 'Risky.', 'Dangerous.'][row.danger]}`, ...(row.detail ? [row.detail] : [])];
+  return [row.text ?? row.what, `${row.asker} asks, "${row.voice}"`, `Where: ${row.where}`, `Mission time: ${row.duration}`,
+    `Danger: ${['', 'Low.', 'Risky.', 'Dangerous.'][row.danger]}`,
+    `What it changes: ${row.worth} ${row.lead}`, ...(row.detail ? [row.detail] : [])];
 }
