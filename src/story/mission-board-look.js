@@ -5,5 +5,5 @@ export const missionSkull = '<svg viewBox="0 0 24 26" aria-hidden="true"><path f
 export function pocketMarkup(rows) {
   return '<span class="mission-pocket-label">In your pocket</span>' + rows.map(row =>
     `<article class="mission-pocket-note stock-${noteStock(row.id)}" aria-label="${escape(row.title + '. ' + row.where)}"><strong>${escape(row.title)}</strong>` +
-    `<small class="mission-danger" aria-label="${['', 'Quiet', 'Risky', 'Dangerous'][row.danger]}">${missionSkull.repeat(row.danger)}</small></article>`).join('');
+    `<small class="mission-danger" aria-label="${['', 'Low danger', 'Risky', 'Dangerous'][row.danger]}">${missionSkull.repeat(row.danger)}</small></article>`).join('');
 }

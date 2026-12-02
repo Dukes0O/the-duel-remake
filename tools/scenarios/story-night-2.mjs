@@ -450,7 +450,7 @@ export async function run(context) {
   await evaluate('choose', "I can't.");
   await advance('refuse', 4);
   await wait('step', 'refuse', 'options');
-  await evaluate('choose', 'The Dead Mall still has a roof.');
+  await evaluate('choose', 'Go to the Dead Mall.');
   await advance('tell-mall', 1);
   await wait('step', 'tower', 'lines');
   await wait('towerLights');

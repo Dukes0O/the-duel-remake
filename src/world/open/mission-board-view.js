@@ -65,7 +65,7 @@ function noteTexture(row) {
     ctx.font = '18px monospace'; wrap(ctx, row.worth, 28, y, 328, 24);
     for (let i = 0; i < row.danger; i++) skull(ctx, 43 + i * 33, 438, 27);
     ctx.fillStyle = '#702f24'; ctx.font = 'bold 18px monospace';
-    ctx.fillText(['', 'QUIET', 'RISKY', 'DANGEROUS'][row.danger], 150, 444);
+    ctx.fillText(['', 'LOW', 'RISKY', 'DANGEROUS'][row.danger], 150, 444);
     // Torn fibres, without covering the live copy.
     ctx.fillStyle = '#554a3938';
     for (let i = 0; i < 65; i++) ctx.fillRect(grain(i + 90) * w, h - grain(i + 160) * 9, 2, 9);

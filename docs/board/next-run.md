@@ -7,6 +7,15 @@ off until Claude has driven it by hand and Kyle has tried it, and (16 November) 
 Kyle, 16 November: the changes to how we check are made; build again, and look back in a few days to see whether more
 of each day now goes into play and pictures.
 
+## For the Codex director, 1 December 2026
+
+Kyle played Night 1 and asked that Codex's cards go to Codex's cloud rather than laptop lanes, so the laptop stays free
+for play. Ready for the cloud, in this order: **ENGINE-SOUND-NITRO** (a released fault: the engine drops to idle at top
+speed after nitro; lane tier and one review), **NIGHT-1-COMBAT** (weapons that hit in the Scablands, riders who fight;
+after NIGHT-1-PLAY-FIX merges), **NIGHT-1-MARKERS** (no moving rings, a pot that never vanishes; after
+NIGHT-1-PLAY-FIX). Each card says what to list for Claude to run. NIGHT-1-PLAY-FIX and STORY-PEOPLE-BODY-FIX are in
+laptop lanes already; the words of Nights 1 and 2 are being rewritten by Claude's prose session.
+
 ## Overnight, 29 to 30 November 2026 (Kyle: "we're now ready for overnight run for you two")
 
 **Codex, six laptop lanes running** (each card's own model; a capacity stop is retried later on the same model, never

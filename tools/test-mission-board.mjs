@@ -222,7 +222,7 @@ for (const note of MISSION_NOTES) {
   const words = missionNoteWords(note);
   assert.equal(words[0], note.text);
   for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:']) assert.equal(words.filter(line => line.startsWith(label)).length, 1);
-  assert(!words.some(line => line.includes('?')), 'skulls use vector icons instead of font glyphs');
+  assert(!words.some(line => line.includes('☠')), 'skulls use vector icons instead of font glyphs');
 }
 const labelled = missionBoardMarkup(profile, flags, esc);
 assert(labelled.includes('Where:') && labelled.includes('Mission time:') && labelled.includes('What it changes:'));

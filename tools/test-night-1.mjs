@@ -226,7 +226,7 @@ for (const route of ['east', 'wash', 'boneyard']) for (const held of route === '
   assert.match(closing.lines.at(-1).words, /there is one ember left/);
   if (!held) {
     assert.equal(closing.lines[0].speaker, 'auntie-solder');
-    assert.equal(closing.lines[0].words, "That's the last one. I'm not letting that go anywhere.");
+    assert.equal(closing.lines[0].words, "That's our last ember. I'm keeping it right here in the hearth.");
   }
   assert(!JSON.stringify(seenScenes.find(s => s.id === 'count').scene).includes("by morning we'll have zero"));
   const keptReserve = settleNight1(old, reserve); assert(keptReserve.ok);
@@ -273,7 +273,7 @@ assert.equal(keepNight1Replay({...older2,story:{...older2.story,ledger:{...prior
 const wall = yardHomeScreen({profile: {wasteland:{discoveredGate:true}}, panel:'cards', escapeHTML:String, featureFlags:{enabled:id=>id==='story-choices'}});
 assert(wall.includes('Night 1 \u00b7 Carry it in'));
 assert(wall.indexOf('story-night-1') < wall.indexOf('story-night-2')); assert(!wall.includes('Night 1 is still to come'));
-assert(night1Page(wash.ledger).memories.includes('You know the Wash.'));
+assert(night1Page(wash.ledger).memories.includes('You know the way through the Wash.'));
 // The hand model and HUD project the same held item without changing the job.
 const look = world();
 const overheadCarry = createNight1WorldCarry();
@@ -312,7 +312,7 @@ const beside = look.storyPeople[0];
 assert(Math.cos(beside.yaw - Math.atan2(car.x - beside.position.x, car.z - beside.position.z)) > .99, 'Clinker faces the surrounded driver');
 const page = night1Page({...wash.ledger, marks: [...wash.ledger.marks, 'held-town-gate']});
 const markup = night2DawnMarkup({page}, String);
-assert(markup.includes('night-one-dawn') && markup.includes('Tin Town saw you hold the gate.'));
+assert(markup.includes('night-one-dawn') && markup.includes('Tin Town saw you defend the gate.'));
 assert.match(readFileSync(new URL('../src/story/talk-view.css', import.meta.url), 'utf8'),
   /body:has\(\.night-one-dawn\) \.story-talk\s*\{\s*display:\s*none\s*\}/,
   'every talk plate is hidden while the Night 1 result is present');
@@ -529,7 +529,7 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
         warned = true;
         assert(!stepNight1Drive(road, next.state, input, 1).events.some(e => e.type === 'night1Cooling'), 'warn once per fast stretch');
         w.job.stepState = next.state;
-        assert.equal(worldHudModel({worldJob: w, player: here}).line, 'Easy, the pot is losing heat at this speed.');
+        assert.equal(worldHudModel({worldJob: w, player: here}).line, 'Slow down. The pot is losing heat at this speed.');
       }
     }
     assert(warned);
@@ -573,7 +573,7 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
   assert.match(night1Closing(0).lines[0].words, /no embers left/);
   const page = night1Page({...createLedger({seed: 29, night: 2, embers: 0}), encounters: {cinder: 'She gave you fire.'}});
   const markup = night2DawnMarkup({page}, String);
-  assert.match(markup, /no more nights of fire/);
+  assert.match(markup, /There are no nights of fire left in store\./);
   assert.match(markup, /Cinder<\/strong>: She gave you fire/);
   const pause = arenaPauseScreen({arena: {mode: 'world-job', worldJob: w}}, {metric: () => '', action: label => label, time: () => ''});
   assert(pause.actions.includes('START AGAIN') && pause.actions.includes('BACK TO THE YARD'));

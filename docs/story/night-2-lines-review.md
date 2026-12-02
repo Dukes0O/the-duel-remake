@@ -108,7 +108,7 @@ only see blankets on those carts for about six", which keeps the point that the 
 | Refuse, choice | "Say nothing" | "Say nothing" |
 | Refuse: the Dead Mall | **Rell:** That's worth knowing. That's worth more than you think. | **Rell:** A roof is worth knowing about, and it's worth more to us than you'd think. We'll rest at the Wash tonight and make for the Mall in the morning. |
 | Refuse: the tower | **Clinker:** Cold, are you? Shut out by the fire-keepers? Old Smoke keeps a fire for everyone. He just keeps it himself. Come and be warm. And bring what you know about the footpaths. | **Clinker:** Cold out here, isn't it? The fire-keepers shut you out. Old Smoke keeps a fire for everyone, as long as everyone comes to him. Come and be warm, and bring what you know about the footpaths. |
-| Refuse: the tower, thought | (new thought) | *Their camp is dark and cold, and one of the riders keeps circling it with its headlights on, so that nobody can slip away.* |
+| Refuse: the tower, thought | (new thought) | *Their camp is dark and cold, and one rider keeps driving round it with the headlights on, so that nobody can slip away.* |
 | Refuse: the tower, choice | "Watch" | "Stay on the tower and watch" |
 | Refuse: the tower, choice | "Carry one ember out to them, now" | "Carry one ember out to the Walkers now" |
 | Tower: they refuse Clinker, thought | *Rell spits in the sand and walks for the Mall.* | *Rell spits in the sand at Clinker's feet, and the Walkers pull their carts away from the riders, out into the dark.* |
