@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import meshes from './generated/course-landmarks.json' with { type:'json' };
+import meshes from './course-landmark-data.js';
 
 function landmarkMaterial(name,spec){
   // Blender's neutral studio light is softer than the game's combined sun,

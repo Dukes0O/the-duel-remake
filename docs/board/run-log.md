@@ -303,3 +303,4 @@
 - 2026-12-02 13:48 merge APP-SPLIT-LESSONS (Codex Sol, cloud, pull request 134): the driving lessons' 16 methods and 13 fields in src/lessons/drive-lesson-controller.js; app.js 3,560 to 3,450 lines; no assertion changed; the independent reader compared all 16 bodies and found no difference a player could see, hear or save
 - 2026-12-02 13:56 merge audit/doc-and-scratch-hygiene (Kyle and Codex, Claude reviewed): decisions.md 1,929 to 117 lines of standing rules; retention rules in AGENTS.md; .claude scratch kept out of Git
 - 2026-12-02 13:56 merge audit/phase-2-doc-pruning (Kyle and Codex, Claude reviewed); janitor: 216 files, 25.98 MB removed (191 superseded look files, 10 merged change notes, 15 old check reports); run log kept from 19 November
+- 2026-12-02 13:58 merge audit/compact-course-landmarks (Kyle and Codex, Claude reviewed): course-landmarks.json 2,288,190 to 1,858,353 bytes, all 29 groups identical; under the 2 MB target
