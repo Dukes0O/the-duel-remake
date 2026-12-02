@@ -114,6 +114,30 @@ try {
       `failure identifies ${path}`);
   });
 
+  test('Claude scratch is ignored and force-added scratch fails placement', () => {
+    const root = fixture('claude-scratch');
+    git(root, 'init', '--quiet');
+    git(root, 'config', 'core.ignoreCase', 'false');
+    put(root, '.gitignore', readFileSync(join(projectRoot, '.gitignore')));
+    const scratch = ['crew-voices.html', 'evening-art.jpg', 'nested/proof.PNG', 'sheet.JPEG',
+      'new-session-prompt.md', 'next-instructions.md', 'nested/Session-Prompt.TXT'].map(name => '.claude/' + name);
+    for (const path of scratch) put(root, path);
+    put(root, '.claude/launch.json', '{}');
+    put(root, '.claude/skills/example/SKILL.md', '# Maintained skill');
+    same(git(root, 'check-ignore', '--', ...scratch).split(/\r?\n/).sort(), [...scratch].sort(),
+      'the repository ignore rules cover each kind of scratch');
+    const visible = git(root, 'ls-files', '--others', '--exclude-standard', '--', '.claude').split(/\r?\n/);
+    same(visible.sort(), ['.claude/launch.json', '.claude/skills/example/SKILL.md'], 'configuration stays visible');
+    same(run(hygieneTool, root).report.failures, [], 'local ignored files do not fail placement');
+    git(root, 'add', '--force', '--', ...scratch);
+    // Placement must still reject the staged blob after its working copy is removed.
+    rmSync(join(root, scratch[0]));
+    const { status, report } = run(hygieneTool, root);
+    same(status, 1, 'tracked scratch fails placement');
+    for (const path of scratch) check(report.failures.includes(path + ': local Claude scratch must stay out of Git'),
+      path + ' is identified even after a forced add');
+  });
+
   test('a kept audio take has a valid home in audio-src', () => {
     const root = fixture('kept-audio');
     put(root, 'audio-src/voices/gatekeeper-welcome.mp3', 'kept voice take');
