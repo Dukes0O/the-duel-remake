@@ -886,3 +886,6 @@ the game.
   hips. Inspect back views for waist gaps after shortening a rear apron.
 - Refit inherited goggles, scarves and coat panels when replacing the body beneath them. Budget the complete
   dressed person, including retained accessories, against the triangle limit.
+- A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left
+  unseeded it becomes a sheet coloured like the photograph's backdrop. After a rebuild, count the faces near the
+  body's middle line between ankle and hip and sample their colour against the trousers (Cinder, 2 December).
