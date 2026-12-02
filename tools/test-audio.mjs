@@ -14,6 +14,7 @@ import { App } from '../src/app.js';
 import { CARS, COURSE } from '../src/config.js';
 import {KOGANE_PASS} from '../src/circuits/kogane-pass.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
+import {wrapHeading} from '../src/offroad-physics.js';
 
 let checks = 0,
   commands = 0;
@@ -1681,6 +1682,44 @@ check(
 }
 
 console.log(seamRows.join('\n'));
+
+// ENGINE-SOUND-NITRO: the Scablands floor limits sustained speed, but a full
+// charge can still push the automatic box through several higher gears.
+for (const car of ['falcone_f42', 'titan_monster']) {
+  const seed = 1989, dt = 1 / 120;
+  const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-everburn': true, arsenal: true}});
+  const st = duel.state;
+  st.wastelandGateDiscovered = true;
+  const job = EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk');
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car, difficulty: 'casual', seed, job}));
+  const {course} = duel;
+  const {s, lateral} = course.nearest(-5500, -4000); // A clear northbound straight on the western flats.
+  Object.assign(st, {s, lateral, headingError: wrapHeading(-course.at(s).heading), status: 'racing', countdown: 0});
+  const {audio, context} = await makeAudio();
+  duel.onChange((state, event) => audio.event(event, state, course));
+  const pitch = audio.samples.loadHigh.source.playbackRate;
+  const step = boost => {
+    duel.setInput({throttle: 1, boost});
+    context.advance(dt);
+    duel._drive(dt);
+    audio.update(st, {course});
+    assert.equal(st.groundRegion, 'flats', 'the drive stays on the same surface');
+  };
+
+  for (let tick = 0; tick < 25 * 120; tick++) step(false);
+  const top = {speed: st.speedMph, gear: st.gear, revs: st.revs, pitch: pitch.value};
+  for (let tick = 0; tick < 10 * 120 && st.boost > 0; tick++) step(true);
+  check(st.boost === 0 && st.gear > top.gear && st.speedMph > top.speed,
+    `${car}: a full nitro pull drains the charge and takes a higher gear`);
+  for (let tick = 0; tick < 120; tick++) step(false);
+  const pitchDifference = () => Math.abs(12 * Math.log2(pitch.value / top.pitch));
+  check(Math.abs(st.revs - top.revs) < .08 && pitchDifference() < 1.5,
+    `${car}: revs and recorded-engine pitch return to the top-speed range within a second`);
+  for (let tick = 0; tick < 10 * 120; tick++) step(false);
+  check(st.gear === top.gear && Math.abs(st.revs - top.revs) < .03 && pitchDifference() < .6,
+    `${car}: the engine stays at its pre-nitro gear and pitch once speed settles`);
+}
+
 {
   const course = {def:KOGANE_PASS,length:4684,closed:false};
   const levels = {};

@@ -2,7 +2,7 @@
 import { DRIVE, BOOST, launchScale, boostLaunch, steeringYawAuthority, TYRE_SLIP, tyreSlipSteering, stepTyreSlip, tyreSlipGrip, tyreSlipScrub, tyreSlipAngle } from './config.js';
 import { stepDrift, breakDrift } from './drift-scoring.js';
 import {homeFlatbedYawAuthority} from './config.js';
-import { enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
+import { ENGINE_CURVE, enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
 import { offroadCapability, QUARRY_ROAD_CAR, wrapHeading, limitClimb, slopeSpeedDelta, terrainAttitude } from './offroad-physics.js';
 import { sampleMountainSupport } from './mountain-support.js';
 import { clamp } from './sim-common.js';
@@ -19,6 +19,9 @@ import {FIELD, nitroLocked} from './race-field.js';
 import {avalancheDriftAt} from './summit-avalanche.js';
 import {stepPitService,limitPitSpeed} from './pit-lane.js';
 import {bowlGroundTricksAllowed, carriedSteer, landBowlTricks, stepBowlTricks, tricksEnabled} from './bowl/bowl-tricks.js';
+
+const AUTO_UP_REVS = .96;
+const NITRO_RECOVERY_REVS = 1;
 
 export function _surface(distance, lateral) {
   const halfWidth = this.course.roadHalfWidthAt?.(distance) ?? DRIVE.roadHalfWidth;
@@ -105,7 +108,11 @@ export function _drive(dt) {
   const crawl = car.homeFlatbedCrawl;
   const crawlShare = crawl ? Math.max(0,Math.min(1,(crawl.untilMph-Math.abs(s.speedMph))/(crawl.untilMph-crawl.fullMph))) : 0;
   const braking = crawlShare ? car.braking * (1+(crawl.brakeScale-1)*crawlShare) : car.braking;
-  if(stepPitService(this,s,dt)){if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;return;}
+  if (stepPitService(this, s, dt)) {
+    delete s._nitroUpshiftGear;
+    if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;
+    return;
+  }
   // A Grand Prix slipstream lifts top speed and push; it is exactly 1 elsewhere.
   const towTop = s.field ? 1 + FIELD.towTopSpeed * s.field.tow : 1, towPush = s.field ? 1 + FIELD.towAccel * s.field.tow : 1;
   let accelerationShare = (arsenalEnabled(this) ? carAcceleration(s) : 1) * towPush;
@@ -114,6 +121,7 @@ export function _drive(dt) {
   // A crash that knocked the car loose: it slides and spins until the tyres
   // bite, and the driver has no control meanwhile (docs/CRASH_PHYSICS.md).
   if (s.knock) {
+    delete s._nitroUpshiftGear;
     if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;
     // The Pipe's shove uses the Scablands floor and flight rules, including
     // the landing hit. The knock still supplies the sideways motion.
@@ -142,6 +150,7 @@ export function _drive(dt) {
   const brake = showFlight ? 0 : showGround ? s.input.brake * .22 : s.input.brake;
   const steer = showFlight ? carriedSteer(s) : s.input.steer;
   const previousGear = s.gear;
+  const speedBeforeDrive = s.speedMph, wasBoosting = s.boosting;
   // S / Down / LT brakes first, then backs up after a deliberate hold at
   // rest. This works in both transmissions; Q/E still shift forward gears.
   // Signed speed preserves the chassis heading while travelling backwards.
@@ -155,13 +164,19 @@ export function _drive(dt) {
   const road = this._roadGrip(s.s, s.lateral, car);
   const seaFloor = road.kind === 'sea-floor';
   if (seaFloor) accelerationShare *= road.accelerationShare;
-  if (this._gripCourse !== this.course) { this._gripCourse = this.course; this._gripKind = 'asphalt'; }
+  if (this._gripCourse !== this.course) {
+    this._gripCourse = this.course;
+    this._gripKind = 'asphalt';
+    delete s._nitroUpshiftGear;
+  }
   if (road.kind !== this._gripKind) { this._gripKind = road.kind; this.emit({ surfaceChanged: { kind: road.kind, cue: road.cue } }); }
   const gmax = reversing ? DRIVE.reverseMaxMph : car.gears[s.gear] * nitroSpeedShare;
   s.revs = gmax ? Math.abs(s.speedMph) / gmax : 0;
   if (!reversing && d.autoShift) {
+    const recoveringNitro = s._nitroUpshiftGear !== undefined && !wasBoosting && brake === 0 &&
+      !(s.input.boost && s.boost > 0);
     if (s.engineCurve === true) s.gear = autoShiftGear({ gears: car.gears, gear: s.gear, revs: s.revs });
-    else if (s.revs > 0.96 && s.gear < car.gears.length - 1) s.gear++;
+    else if (s.revs > (recoveringNitro ? NITRO_RECOVERY_REVS : AUTO_UP_REVS) && s.gear < car.gears.length - 1) s.gear++;
     else if (s.revs < 0.55 && s.gear > 0) s.gear--;
   } else if (!reversing) {
     if (s.input.shiftUp && s.gear < car.gears.length - 1) s.gear++;
@@ -201,9 +216,10 @@ export function _drive(dt) {
       * (reversing ? brake > 0 && throttle === 0 ? .2 : 1 : throttle > 0 ? .2 : 1);
     s.speedMph = Math.sign(s.speedMph) * Math.max(0, Math.abs(s.speedMph) - turnDrag);
   }
-  if (s.gear !== previousGear) this.emit({ shift: s.gear });
-
-  const wasBoosting = s.boosting;
+  if (s.gear !== previousGear) {
+    if (d.autoShift && wasBoosting && s.gear > previousGear) s._nitroUpshiftGear ??= previousGear;
+    this.emit({ shift: s.gear });
+  }
   // Terrain can be below an airborne vehicle without touching it. Delay mud,
   // water and their entry latch until the tyres have ground contact.
   const surface = this._drivingSurface(s.s, s.lateral, car, !s.airborne);
@@ -325,7 +341,27 @@ export function _drive(dt) {
     s.speedMph=Math.sign(s.speedMph)*Math.max(0,Math.abs(s.speedMph)-waterLoss);
   }
   if (seaFloor) s.speedMph = Math.sign(s.speedMph) * Math.min(Math.abs(s.speedMph), car.topSpeed * road.topShare);
+  const gearBeforeRecovery = s.gear, gearBeforeNitroUpshift = s._nitroUpshiftGear;
+  if (gearBeforeNitroUpshift !== undefined) {
+    // A surface can settle above the ordinary downshift point after nitro.
+    // Undo the extra upshifts under redline. Keep the wider shift band while
+    // speed falls, so the next tick won't immediately shift back up.
+    const recoveryInterrupted = !s.boosting && (brake > 0 || s.speedMph > speedBeforeDrive);
+    if (!d.autoShift || s.gear < gearBeforeNitroUpshift || recoveryInterrupted) {
+      delete s._nitroUpshiftGear;
+    } else if (!s.boosting) {
+      if (s.gear > gearBeforeNitroUpshift && s.gear === previousGear) {
+        const lowerGearRevs = s.speedMph / (car.gears[s.gear - 1] * nitroSpeedShare);
+        const limit = s.engineCurve === true ? ENGINE_CURVE.autoDownMaxRevs : NITRO_RECOVERY_REVS;
+        if (lowerGearRevs <= limit) s.gear--;
+      }
+      const backInShiftBand = s.gear === gearBeforeNitroUpshift && s.speedMph <= car.gears[s.gear] * nitroSpeedShare * AUTO_UP_REVS;
+      const settled = s.speedMph === speedBeforeDrive && s.gear === previousGear;
+      if (backInShiftBand || settled) delete s._nitroUpshiftGear;
+    }
+  }
   s.revs = Math.abs(s.speedMph) / (s.gear < 0 ? DRIVE.reverseMaxMph : car.gears[s.gear]);
+  if (s.gear !== gearBeforeRecovery) this.emit({ shift: s.gear });
   limitPitSpeed(this.course,s);
   // Once this outward nitro jump has left the lip, ground drag below it
   // cannot slow it. Trick keys stay free and releasing nitro costs no range.
