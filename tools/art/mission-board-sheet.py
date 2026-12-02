@@ -12,7 +12,7 @@ small = ImageFont.truetype('C:/Windows/Fonts/consola.ttf', 14)
 # Round 2 (MISSION-BOARD-READ): the board being read. The board in the land is unchanged from round 1.
 frames = [
     ('board-read', 'THE BOARD BEING READ / each note: title, one sentence, danger, time'),
-    ('note-in-hand', 'A CHOSEN NOTE / the whole note, labels in bold; F takes it, Escape hangs it up'),
+    ('note-in-hand', 'A CHOSEN NOTE / the whole note, labels in bold; F takes it, B hangs it up'),
     ('yard-strip', 'THE YARD / the same short slips; the first one opened'),
     ('day-near', 'THE BOARD IN TIN TOWN / unchanged, 4.3 m'),
 ]

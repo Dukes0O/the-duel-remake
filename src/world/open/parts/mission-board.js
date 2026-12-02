@@ -18,7 +18,8 @@ export function missionBoardScene(board, facts) {
   // MISSION-BOARD-READ: the board is read as a board. Its news is one chalked line, and the notes hang in their rows:
   // the pinned ones first, then the ones in his pocket. A note on the board shows its title, its one sentence and its
   // danger; the whole note is read after he picks it (Kyle, 2 December 2026: "high level summaries first").
-  return {id: sceneId, title: 'The board in Tin Town', lines: [],
+  // The plate fills the screen, so he stands still while he reads (walking: false).
+  return {id: sceneId, title: 'The board in Tin Town', lines: [], walking: false,
     news: [...board.notices, ...(pinned.length < 6 ? [BOARD_THIN] : [])],
     choices: [...pinned.map(row => note(row, 'take')), ...carried.map(row => note(row, 'return')),
       {id: 'leave', words: 'Leave the board.', note: {id: 'leave', title: 'Leave the board', stock: 3, op: 'leave'}}]};

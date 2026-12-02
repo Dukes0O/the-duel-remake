@@ -13,7 +13,7 @@
 .story-talk[data-scene="mission-board/read"] :is(.story-speech, .story-thoughts, .story-inner-voice, .story-talk-controls) { display: none }
 
 /* The plate: grey steel, rust creeping in from its edges, a rivet every hand's width, the hazard stripe along its foot. */
-.story-talk[data-scene="mission-board/read"] .story-talk-body {
+.story-talk.story-talk[data-scene="mission-board/read"] .story-talk-body {
   inset: 3.5% 3% 4.5%; display: grid; box-sizing: border-box;
   grid-template: "head" auto "news" auto "notes" minmax(0, 1fr) "how" auto / minmax(0, 1fr);
   gap: 10px; padding: 0 30px 34px; align-items: stretch; justify-content: stretch;
@@ -53,33 +53,33 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start;
   gap: 2.4vh 22px; padding: 8px 26px 0; margin: 0; overflow: visible;
 }
-.story-board-note {
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note {
   position: relative; display: flex; flex-direction: column; gap: .5em; box-sizing: border-box; min-height: 21vh; overflow: hidden;
   margin: 0; padding: 31px 16px 11px; text-align: left; cursor: pointer; color: #28251e; border: 1px solid #8d7a55; border-radius: 1px 3px 2px 4px;
-  font: 400 clamp(13px, 1.12vw, 17px)/1.34 'Special Elite', 'Courier New', monospace;
+  font: 400 clamp(16px, 1.35vw, 21px)/1.36 'Special Elite', 'Courier New', monospace;
   background: var(--grain), linear-gradient(91deg, transparent 49.4%, #6f61441f 50%, #fff6d640 50.6%, transparent 51.2%),
     linear-gradient(174deg, #ebdfbf, var(--paper) 70%, #c8b88f);
   box-shadow: 3px 5px 0 #0c0f0f99, 0 10px 14px #0005; transform: rotate(-.7deg); transition: transform .12s ease-out, box-shadow .12s ease-out;
 }
-.story-board-note:nth-of-type(2n) { transform: rotate(.6deg) }
-.story-board-note:nth-of-type(3n) { transform: rotate(-.25deg) translateY(3px) }
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note:nth-of-type(2n) { transform: rotate(.6deg) }
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note:nth-of-type(3n) { transform: rotate(-.25deg) translateY(3px) }
 /* The nail. */
 .story-talk[data-scene="mission-board/read"] .story-options button.story-board-note::before {
   content: ''; position: absolute; top: 6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%;
   background: radial-gradient(circle at 38% 34%, #c7c2b4 0 1.5px, #7b5b45 2.5px 4px, #3a2a22 5.5px); box-shadow: 1px 2px 2px #0008;
 }
-.story-board-note.stock-1 {
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.stock-1 {
   border-color: #8a6b42; border-radius: 6px 2px 5px 2px;
   background: var(--grain), linear-gradient(170deg, #dcbd8d, var(--card) 65%, #b8935f);
 }
 /* Sacking: a coarse weave and a frayed edge. */
-.story-board-note.stock-2 {
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.stock-2 {
   border: 2px dashed #7c6e49; border-radius: 0;
   background: repeating-linear-gradient(0deg, #6b5d3a26 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #6b5d3a26 0 1px, transparent 1px 4px),
     linear-gradient(175deg, #cbbb90, var(--sack) 70%, #a39164);
 }
 /* A scrap of tin with the words scratched in. */
-.story-board-note.stock-3 {
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.stock-3 {
   color: #1c2020; border-color: #5f6667; border-radius: 0 9px 0 2px;
   background: repeating-linear-gradient(97deg, transparent 0 13px, #ffffff24 13px 14px, transparent 14px 31px), var(--grain),
     linear-gradient(168deg, #cfd4d3, var(--tin) 60%, #979d9d);
@@ -104,41 +104,41 @@
   position: absolute; top: 7px; right: 9px; padding: 0 .45em; transform: rotate(4deg); color: var(--paint); border: 2px solid var(--paint); border-radius: 2px;
   font: 700 .72em/1.5 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase;
 }
-/* The note he points at lifts off the plate and hangs straight. */
-.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note:is(:hover, :focus-visible, .weighing) {
-  color: #28251e; border-color: #d6a758; transform: rotate(0) translateY(-4px) scale(1.03); z-index: 2;
-  box-shadow: 6px 10px 0 #0c0f0faa, 0 16px 22px #0007, 0 0 0 2px #f2cd78; outline: 0;
-}
-.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.stock-3:is(:hover, :focus-visible, .weighing) { color: #1c2020 }
-
 /* His pocket: a leather tab sewn to the plate, and under it the notes he carries, each a short slip. */
 .story-board-pocket {
   grid-column: 1 / -1; align-self: end; margin: 0 0 -1.4vh; padding: 3px 10px; width: max-content;
   color: #e7dcc0; background: #3b2a1e; border: 1px dashed #a88f63; border-radius: 4px 4px 0 0;
   font: 700 11px/1.5 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
 }
-.story-board-note.story-board-return { min-height: 0; padding: 29px 14px 9px; transform: rotate(.4deg); box-shadow: 0 -4px 0 #3b2a1e inset, 3px 5px 0 #0c0f0f99 }
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.story-board-return { min-height: 0; padding: 29px 14px 9px; transform: rotate(.4deg); box-shadow: 0 -4px 0 #3b2a1e inset, 3px 5px 0 #0c0f0f99 }
 .story-board-return .story-board-what { display: none }
 .story-board-return .story-board-title { border-bottom: 0; padding-bottom: 0 }
 
 /* Leaving is a small tin tag wired to the plate's lower corner. */
-.story-talk[data-scene="mission-board/read"] .story-options button.story-board-leave {
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.story-board-leave {
   position: absolute; right: 0; bottom: -30px; min-height: 0; width: auto; padding: 6px 16px 6px 12px; flex-direction: row; align-items: center; gap: .6em;
   transform: rotate(-1.5deg); border-radius: 14px 2px 2px 14px; color: #1c2020; border-color: #5f6667;
   background: var(--grain), linear-gradient(168deg, #cfd4d3, var(--tin) 60%, #979d9d);
 }
-.story-talk[data-scene="mission-board/read"] .story-options button.story-board-leave::before { display: none }
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.story-board-leave::before { display: none }
 .story-talk[data-scene="mission-board/read"] .story-board-leave .story-option-key { position: static }
 .story-board-leave .story-board-title { font-size: 1em; border-bottom: 0; padding-bottom: 0 }
+
+/* The note he points at lifts off the plate and hangs straight. */
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note:is(:hover, :focus-visible, .weighing) {
+  border-color: #d6a758; transform: rotate(0) translateY(-4px) scale(1.03); z-index: 2;
+  box-shadow: 6px 10px 0 #0c0f0faa, 0 16px 22px #0007, 0 0 0 2px #f2cd78; outline: 0;
+}
+.story-talk[data-scene="mission-board/read"] .story-options button.story-board-note.story-board-leave:is(:hover, :focus-visible, .weighing) { transform: rotate(-1.5deg) translateY(-2px); box-shadow: 3px 5px 0 #0c0f0faa, 0 0 0 2px #f2cd78 }
 
 /* A note in his hand: the plate falls back into shadow and the sheet is held up large, every line of it. */
 .story-talk[data-scene="mission-board/read"][data-note] .story-talk-body::before {
   content: ''; position: absolute; inset: 0; z-index: 4; background: #0b0d0db8;
 }
-.story-talk[data-scene="mission-board/read"][data-note] .story-options { pointer-events: none }
+.story-talk[data-scene="mission-board/read"][data-note] .story-options, .story-talk[data-scene="mission-board/read"][data-note] .story-options button { pointer-events: none }
 .story-talk[data-scene="mission-board/read"] .story-board-hand:not([hidden]) {
   position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(.4deg);
-  display: flex; flex-direction: column; gap: .62em; box-sizing: border-box; width: min(680px, 62%); max-height: 92%; overflow: auto; padding: 34px 30px 20px;
+  display: flex; flex-direction: column; gap: .62em; box-sizing: border-box; width: min(680px, 62%); max-height: 92%; overflow: hidden; padding: 34px 30px 20px;
   color: #28251e; border: 1px solid #8d7a55; border-radius: 2px 4px 3px 6px;
   font: 400 clamp(15px, 1.28vw, 19px)/1.42 'Special Elite', 'Courier New', monospace;
   background: var(--grain), linear-gradient(91deg, transparent 49.4%, #6f61441f 50%, #fff6d640 50.6%, transparent 51.2%),
@@ -165,20 +165,21 @@
   margin: 0 0 .1em; padding-bottom: .25em; border-bottom: 3px solid currentColor;
   font: 400 1.42em/1.15 'Black Ops One', 'Special Elite', sans-serif; letter-spacing: .03em; text-transform: uppercase;
 }
+.story-board-hand-text { display: flex; flex-direction: column; gap: .62em; min-height: 0; overflow-y: auto; padding-right: 4px }
 .story-board-hand p { margin: 0 }
 .story-board-hand p b { font: 700 .86em/1 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px }
 .story-board-hand p:has(.mission-danger) { color: var(--paint) }
 .story-board-hand .mission-danger { margin-left: .5em; vertical-align: -3px }
 .story-board-hand .mission-danger svg { width: 18px; height: 20px }
-.story-board-hand-keys { display: flex; flex-wrap: wrap; gap: 12px; margin-top: .5em; padding-top: .8em; border-top: 1px dashed currentColor }
-.story-board-hand-keys button {
+.story-board-hand-keys { display: flex; flex: none; flex-wrap: wrap; gap: 12px; margin-top: .3em; padding-top: .8em; border-top: 1px dashed currentColor }
+.story-talk[data-scene="mission-board/read"] .story-board-hand-keys button {
   display: inline-flex; align-items: center; gap: .7em; padding: 9px 16px; cursor: pointer; color: #efe6cc; background: #23282a; border: 2px solid #0f1212; border-radius: 2px;
   box-shadow: 2px 3px 0 #0008; font: 700 .86em/1.3 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
 }
-.story-board-hand-keys .story-board-do { background: #7d241a; border-color: #4d140e }
+.story-talk[data-scene="mission-board/read"] .story-board-hand-keys .story-board-do { background: #7d241a; border-color: #4d140e }
 .story-board-hand-keys button:is(:hover, :focus-visible) { outline: 3px solid #f2cd78; outline-offset: 2px }
 .story-board-hand-keys .story-option-key { padding: 0 .45em; color: #23282a; background: #efe6cc; border-radius: 2px; font: 700 .9em/1.5 system-ui, sans-serif }
-@media (prefers-reduced-motion: reduce) { .story-board-note { transition: none } }
+@media (prefers-reduced-motion: reduce) { .story-talk[data-scene="mission-board/read"] .story-options button.story-board-note { transition: none } }
 
 /* The Yard's list of the same notes: a strip of the same tin. Each note is a slip with its title, one sentence and
    danger; opening the slip shows the rest. The buttons are stamped tags. */

@@ -29,7 +29,7 @@ export async function run(context) {
     const labels = [...first.querySelectorAll('details > p b')].map(node => node.textContent);
     for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:'])
       if (labels.filter(text => text === label).length !== 1) throw Error('Missing Yard label: ' + label);
-    first.scrollIntoView({block: 'center'});
+    first.scrollIntoView({block: 'start'});
     return {slips: slips.length, opened: first.dataset.missionNote, labels};
   }));
   await new Promise(resolve => setTimeout(resolve, 400));
@@ -134,6 +134,11 @@ export async function run(context) {
       return {words: node.querySelector('.story-board-title').textContent, height: Math.round(box.height)};
     });
     if (body.scrollHeight > body.clientHeight + 1) throw Error('The board scrolls');
+    // The note he points at keeps its own paper and ink (the talk screen's own choices turn dark when pointed at).
+    notes[4].classList.add('weighing');
+    const pointed = getComputedStyle(notes[4]);
+    if (pointed.backgroundColor === 'rgb(32, 38, 37)' || !pointed.backgroundImage.includes('gradient') || pointed.color === 'rgb(244, 233, 201)')
+      throw Error('A pointed-at note lost its paper or its ink');
     return rows;
   }));
   await context.screenshot('board-read');
@@ -146,7 +151,10 @@ export async function run(context) {
     for (const label of ['Where:', 'Mission time:', 'Danger:', 'What it changes:'])
       if (labels.filter(text => text === label).length !== 1) throw Error('Missing note label: ' + label);
     if (sheet.querySelectorAll('svg').length !== 2) throw Error('Night 1 needs two skull icons');
-    if (sheet.scrollHeight > sheet.clientHeight + 1) throw Error('The note in his hand scrolls');
+    const text = sheet.querySelector('.story-board-hand-text');
+    if (text.scrollHeight > text.clientHeight + 1) throw Error('The Night 1 note in his hand scrolls');
+    const buttons = sheet.querySelector('.story-board-hand-keys').getBoundingClientRect(), held = sheet.getBoundingClientRect();
+    if (buttons.bottom > held.bottom || buttons.top < held.top) throw Error('The sheet does not show its two buttons');
     return {labels, buttons: [...sheet.querySelectorAll('button')].map(node => node.textContent)};
   }));
   await new Promise(resolve => setTimeout(resolve, 300));

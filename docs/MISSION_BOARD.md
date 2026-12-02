@@ -45,7 +45,8 @@ Choosing a note (its number, a click, or Enter on it) takes it into his hand: th
 note is read large, each fact with its label in bold and underlined. There, F or "Take this note" picks it: the note is
 unpinned and goes in his pocket (shown at the top of the screen while it is his), the place is marked on his map, and
 the person who asked is told. He can carry up to three. A carried note opened the same way offers "Pin this note
-back". Escape or "Back to the board" hangs the note up again, and Escape at the board leaves it. Nothing is held in
+back". B or "Back to the board" hangs the note up again, and B at the board leaves it (Escape pauses the game, as in
+every conversation). Nothing is held in
 his hands while he reads. The Yard's list shows the same short slips on a strip of the same tin; a click on a slip
 opens the rest of it.
 

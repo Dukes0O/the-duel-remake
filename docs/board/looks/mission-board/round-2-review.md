@@ -12,7 +12,8 @@ What the sheet shows, at 1440 by 900 on Performance in a private memory-only Chr
   three carried notes, the tin tag for leaving and the hazard stripe. A note shows its title, one sentence, its red
   skulls and its time, and nothing else. No speech plate, no grey boxes, nothing scrolls.
 - **A chosen note.** The plate falls into shadow and the note is held up large: the whole text, who asks, and each fact
-  with its label in bold and underlined. One red button takes it (F) and one dark button hangs it back up (Escape).
+  with its label in bold and underlined. One red button takes it (F) and one dark button hangs it back up (B).
+  Escape pauses the game, as in every conversation.
 - **The Yard.** The same short slips on a strip of the same tin; "Read the note" opens a slip, and the buttons are
   stamped tags.
 - **The board in Tin Town** is unchanged from round 1.
