@@ -515,6 +515,7 @@ export function createScablandsScene(course,options={}){
   ashColumn.visible = false;
   group.add(ashColumn);
   let deckAshWarning, ashBanks, drawnDeck;
+  const noBanks = [], deckWay = {x: 0, z: 0};
   // The planks are drawn a little above the floor the rules use (the bridge is tipped to lie between its two ends),
   // so Night 1's patch, fall and banks stand on the drawn deck, where they can be seen.
   const drawnDeckAt = () => drawnDeck ??= (deck => deck ? drawnDeckHeight(deck) : scablandsSurfaceHeightAt)(
@@ -1209,10 +1210,11 @@ export function createScablandsScene(course,options={}){
       braziers.setYardPotLoaded(Boolean(emberStep?.pickup&&worldJob?.job?.stepState?.loaded));
       gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt);
       // NIGHT-1-BRIDGE-LOOK: Night 1's banks on the deck are heaps of ash, not the Ash Men's scrap barricades.
-      const banks=worldJob?.night1&&emberStep?.bridgeAsh?(emberStep.barriers??[]).filter(barrier=>barrier.burnable===false):[];
+      const banks=worldJob?.night1&&emberStep?.bridgeAsh?(emberStep.barriers??noBanks).filter(barrier=>barrier.burnable===false):noBanks;
       if(banks.length&&!ashBanks){ashBanks=createAshBanks();group.add(ashBanks.group);}
       if(ashBanks){ashBanks.group.visible=banks.length>0;
-        if(banks.length)ashBanks.update(banks,emberStep.bridgeCentre,{x:emberStep.bridgeAsh.exitX,z:emberStep.bridgeAsh.exitZ},drawnDeckAt());}
+        if(banks.length){deckWay.x=emberStep.bridgeAsh.exitX;deckWay.z=emberStep.bridgeAsh.exitZ;
+          ashBanks.update(banks,emberStep.bridgeCentre,deckWay,drawnDeckAt());}}
       barricades.forEach((rig,index)=>{
         const barrier=(stepNow?.gasLoad?stepNow:emberStep)?.barriers?.[index],burnt=worldJob?.job?.stepState?.burntBarricades?.includes(barrier?.id);
         rig.visible=Boolean(barrier)&&!banks.includes(barrier);rig.children[0].visible=!burnt;rig.children[1].visible=Boolean(burnt);

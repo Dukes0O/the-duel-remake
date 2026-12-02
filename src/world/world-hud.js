@@ -714,7 +714,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       active = state?.arena?.mode === 'world-job' && ['countdown', 'racing'].includes(state.status);
       root.hidden = !active;
       host.classList?.toggle('world-minimap-on', active);
-      if (!active) { setMapOpen(false); return; }
+      if (!active) { setMapOpen(false); caption?.classList.remove('bridge-line'); return; }
       const began = clock();
       // The picture of the land is made, a slice a frame, from the first frame of the first job; until it is whole the maps show what is done.
       if (!land.done) { const before = clock(); land.step(state.status === 'countdown' ? PICTURE_SLICE_COUNTDOWN_MS : PICTURE_SLICE_MS); stats.pictureMs += clock() - before; }

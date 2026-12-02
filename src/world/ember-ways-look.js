@@ -339,10 +339,12 @@ export function createAshFall() {
   });
   const flakes = new THREE.Points(flakeGeometry, flakeMaterial);
   flakes.name = 'Loose ash flakes'; flakes.frustumCulled = false; flakes.renderOrder = 2; flakes.visible = false;
-  // A flake's size is in metres: the drawing's height in pixels and the camera's own lens turn that into pixels.
+  // A flake's size is in metres: the height in pixels of the picture being drawn (the mirror's own, when the mirror
+  // is being drawn) and the camera's own lens turn that into pixels.
   const drawn = new THREE.Vector2();
   flakes.onBeforeRender = (renderer, scene, camera) => {
-    flakeMaterial.uniforms.uPixels.value = renderer.getDrawingBufferSize(drawn).y * .5 * camera.projectionMatrix.elements[5];
+    const height = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(drawn).y;
+    flakeMaterial.uniforms.uPixels.value = height * .5 * camera.projectionMatrix.elements[5];
   };
   group.add(flakes);
   group.userData.update = seconds => {
@@ -352,8 +354,9 @@ export function createAshFall() {
   };
   // `open`: the fall is in the open air (Night 1, on the deck). `front` is how far down its leading edge has come
   // (0 at the truss, 1 at the deck, more once it lies there); `landed` says the ash has reached the deck.
+  const sheets = [fallMaterial, skirtMaterial];
   group.userData.setOpen = (open, front = 1.3, landed = true) => {
-    for (const material of [fallMaterial, skirtMaterial]) {
+    for (const material of sheets) {
       material.uniforms.uOpen.value = open ? 1 : 0;
       material.uniforms.uFront.value = front;
       material.uniforms.uLanded.value = landed ? 1 : 0;
