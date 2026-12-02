@@ -16,16 +16,18 @@ asked.
 1. **The speaker stays in view while the player chooses.** Claude's ruling on the layout: with choices up she stands
    whole in the left third of the picture (the talk's camera turns to put her there), and the plate, the questions and
    the decisions fill the right two thirds, questions above decisions as now. Her face is never under a plate or a
-   button. With no choices up, nothing changes.
+   button. With no choices up the plate sits clear above her head at every camera distance: close to Dot at the
+   diner (`dot-close` in `night-1-look`) its lower edge lies over the top of her head.
 2. **Every talk that uses the shared view gets the same room** (Night 2 and the town's talks), or the change note says
    why one does not.
-3. **Hollis's note** at the start of Night 1 covered Cinder from neck to shins before the camera fix. Check it after
-   the fix. If a paper note still covers a person, move the note to the side she is not on.
+3. **Hollis's note** at the start of Night 1 covers Cinder from neck to shins, before the camera fix and after it
+   (`note-close` in `night-1-look`). A paper note never lies over a person: it sits in the right two thirds as the
+   choices do, with her whole in the left third.
 
 The renderer never writes race state. Never weaken a test; a changed assertion goes in the change note with its reason.
 No new sound.
 
-**Checks:** grow `tools/browser-scenarios/story-talk-look.mjs`: with choices up, the speaker's head anchor
+**Checks:** grow `tools/scenarios/story-talk-look.mjs`: with choices up, the speaker's head anchor
 (`story-bubble-<id>`) lies outside every plate and button rectangle and inside the left third, at each size the
 scenario already checks; `test-story-talk`, `test-story-talk-input`, `test-night-1`, the Night 2 suites; the rule 23
 small set; the build. For Claude to run: `story-talk-look`, `night-1-look`, `story-night-2`, and a look at the gate's

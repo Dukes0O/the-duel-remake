@@ -46,7 +46,7 @@ starts the carry; `test-night-1-easy`; the rule 23 small set; the build. For Cla
 
 ## Claude answers
 
-**2 December 2026: Claude's hand drive of the merged game.** Four more for this card, items 8 to 11, each measured.
+**2 December 2026: Claude's hand drive of the merged game.** Five more for this card, items 8 to 12, each measured.
 
 8. **A missed marker can never be made up, and the drive back to the yard cannot end without it.** `stepNight1Drive`
    (`src/world/jobs/night-1-rule.js`) moves to the next marker only within 25 m of it, or on passing it within 35 m to
@@ -63,3 +63,7 @@ starts the carry; `test-night-1-easy`; the rule 23 small set; the build. For Cla
     below 70. Otherwise the line is "Carry the fire to Tin Town."
 11. **The map that opens after the choice** does not mark the road he chose, and "12.7 km" breaks its unit onto a
     second line. Mark the chosen road with the words "Your plan" and keep each distance on one line.
+12. **At Tin Town's gate the same sentence shows twice** (`gate-hearth-handoff` in `night-1-look`; I did not reach the
+    gate by hand): "Stop and hold F to get out. Carry the pot to the hearth." is the top line and the large prompt at
+    once, and the large prompt lies over the bottom of the rear-view mirror. Keep the large prompt, clear of the
+    mirror, and let the top line read "You are at Tin Town."
