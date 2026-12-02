@@ -43,3 +43,8 @@ Walker 1 before and after, from the front, side and back at talking distance, ea
 Claude gives the verdict on the sheet and then looks at each in the game.
 
 ## Claude answers
+
+**2 December 2026, from the hand drive.** Night 1's talk camera now faces the speaker, so Clinker is seen from the front
+on the bridge. A pale sand-coloured flat shape shows behind the right edge of his coat and between his boots
+(`night-1/clinker.glb`). Measure what it is before changing it (Cinder's was a sheet of studio grey between her legs)
+and remove it under item 3.

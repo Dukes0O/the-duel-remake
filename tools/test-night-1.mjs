@@ -5,7 +5,7 @@ import {sweepObstacle} from '../src/collision.js';
 import {onFootHint} from '../src/onfoot-hints.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {night1Job, followNight1Road, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
+import {night1Job, followNight1Road, talkCamera, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
 import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery,
   NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../src/world/jobs/night-1-rule.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
@@ -813,10 +813,33 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
   Object.assign(state, {s: at.s, lateral: at.lateral, prevS: at.s, prevLateral: at.lateral,
     speedMph: 200, countdown: 0, status: 'racing'});
   enterNight1(w, here);
+  const shown = [];
+  duel.onStoryCaption = (line, urgent, _state, fixedTime) => shown.push({line, urgent, fixedTime});
   stepWorldJob(duel, 0);
   assert.equal(w.night1.route, 'wash');
   assert(w.job.events.some(event => event.type === 'night1Cooling'), 'the same tick also raises a heat warning');
   assert.equal(state.callout, 'Cinder (radio): ' + NIGHT_1_ROAD_RADIO.wash);
+  // The world job's screen draws only the caption queue, never state.callout, so the line must be sent there too.
+  assert.deepEqual(shown, [{line: 'Cinder (radio): ' + NIGHT_1_ROAD_RADIO.wash, urgent: true, fixedTime: 6}],
+    "Cinder's radio line reaches the screen's captions, alone, for six seconds");
+}
+
+// A speaker turns to face the car, so the talk's camera stands on the car's side of the speaker, never behind her.
+{
+  const focus = {x: 57, y: 2, z: 39};
+  for (const car of [{x: 38, z: 23}, {x: 80, z: 60}, {x: 57, z: 10}, {x: 59, z: 40}]) {
+    const {position, target} = talkCamera(focus, car), far = Math.hypot(car.x - focus.x, car.z - focus.z);
+    const along = ((position.x - focus.x) * (car.x - focus.x) + (position.z - focus.z) * (car.z - focus.z)) / far;
+    assert(along > 2.39 && (far < 5 || along < far), "the camera stands on the car's side, short of a distant car");
+    assert(Math.hypot(position.x - focus.x, position.z - focus.z) <= 3.9, 'and within four metres of the speaker');
+    assert.deepEqual(target, {...focus, y: focus.y + 1.4});
+  }
+  const w = world();
+  w.job.stepIndex = w.job.steps.findIndex(step => step.id === 'gate');
+  enterNight1(w, {x: 38.6, z: 23.1});
+  const cinder = w.storyPeople.find(p => p.id === 'cinder').position, cam = w.night1.camera.position;
+  assert((cam.x - cinder.x) * (38.6 - cinder.x) + (cam.z - cinder.z) * (23.1 - cinder.z) > 0,
+    "at the yard gate the camera is on the car's side of Cinder");
 }
 
 // NIGHT-1-COMBAT. Use the native world-job entry point and its actual
