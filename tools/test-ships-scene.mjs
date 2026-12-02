@@ -56,6 +56,7 @@ setScablandsIronLine(false);
 
 const art = await loadShipsArt();
 assert.deepEqual(shipsOutline(art), SHIPS_OUTLINES, 'collision cells match the actual fitted GLB skin');
+assert.ok(readFileSync(new URL('../src/world/ships-outlines.js', import.meta.url)).byteLength < 900_000, 'packed collision file is under 900,000 bytes');
 const grid = createJobSolidGrid({near: () => []}); grid.setOpenSolids('deck-town', shipsSolids());
 assert.ok(pushOutOfSolids(SHIPS_LIGHTHOUSE.x, SHIPS_LIGHTHOUSE.z + 1.2, .35, grid, 24).hit,
   'the drawn lamp pedestal is solid');

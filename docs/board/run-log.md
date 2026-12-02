@@ -1993,3 +1993,4 @@ WW-ART-RAIL Wednesday and the coal heap merged, card still open: both pass (roun
 - 2026-12-01 10:25 merge QA-NIGHT-1-DEC (Codex Sol): the frame report check reads each scenario's own measures; the browser pool's size is QA-NIGHT-POOL (Claude, a night at a time)
 - 2026-12-01 20:00 merge STORY-PROSE-1 (Claude's prose session, Kyle approved): Nights 1 and 2 in plain prose; all 158 lines read afterwards and one more fixed
 - 2026-12-02 board: audit of 2 December (Claude and Codex agreed) carded for Codex's cloud as SHIPS-OUTLINES-PACK, APP-SPLIT-BOWL, APP-SPLIT-LESSONS and APP-PROFILE-STORE; janitor: 25 merged branches deleted on GitHub (2 left) and 101 on the laptop, 8 finished lane folders removed (8.2 GB)
+- 2026-12-02 11:34 merge SHIPS-OUTLINES-PACK (Codex Sol, cloud): Deck Town collision file 1,581,618 to 889,648 bytes, all 26,574 boxes identical; behind deck-town
