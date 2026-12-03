@@ -129,6 +129,10 @@ def atlas_for(name, views, crown, sole):
 # Empty pixels enclosed by a sleeve and the torso in each front crop (sheet coordinates).
 ARM_AIR = {'rook':(45,181), 'nell':(594,687), 'jax':(1058,1193), 'odessa':(1607,1727),
            'cinder':(55,167), 'dune':(603,708), 'wren':(1074,1183), 'tusk':(1536,1696)}
+# Inner sleeve seams measured in the front crops, including the clothed
+# armpits where the studio is hidden. A low glove/hook gap is not an armpit.
+ARM_SEAMS = {'rook':(55,174), 'nell':(55,145), 'jax':(60,179), 'odessa':(65,166),
+             'cinder':(59,163), 'dune':(66,168), 'wren':(55,152), 'tusk':(78,210)}
 
 
 def photograph_body(name, sheet, crown, sole, height, crops, source_path, directory, target):
@@ -208,15 +212,16 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
     centre = crops[0][2]-crops[0][0]
     columns = np.arange(front.mask.shape[1])
     boundaries, armpits = [], []
-    for sign, seed in zip((-1,1), ARM_AIR[name]):
-        previous = seed-crops[0][0]
+    for sign, seam in zip((-1,1), ARM_SEAMS[name]):
+        previous = seam
         line = np.full(front.mask.shape[0],previous,dtype=float)
         pit = None
         for row in range(top,bottom+1):
             edges = np.diff(np.r_[False,~front.mask[row],False].astype(int))
             gaps = [(a,b-1) for a,b in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1))
                     if a>0 and b<len(columns)
-                    and .10*unit < sign*((a+b-1)/2-centre)*scale < .28*unit]
+                    and .10*unit < sign*((a+b-1)/2-centre)*scale < .28*unit
+                    and abs((a+b-1)/2-previous)*scale < .05*unit]
             if gaps:
                 a,b = min(gaps,key=lambda ab:abs((ab[0]+ab[1])/2-previous))
                 previous = b+1 if sign<0 else a-1
@@ -224,10 +229,10 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
             line[row]=previous
         pit = pit if pit is not None else sole-round(1.32*unit/scale)
         line[:top]=line[top]
-        # Continue the first measured armpit edge upward into the shoulder.
-        line[top:pit]=line[pit]
         boundaries.append(line)
-        armpits.append(pit)
+        # Touching sleeves can conceal the armpit all the way to the wrist.
+        # That cannot extend the shoulder overlap down the ribs.
+        armpits.append(min(pit,sole-round(1.32*unit/scale)))
     parts = []
     trunk = front.mask.copy()
     for sign,line,pit in zip((-1,1),boundaries,armpits):
@@ -235,10 +240,12 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
         for row in range(top,bottom+1):
             # A full voxel of empty space below the armpit. Shoulder caps
             # overlap slightly, but there are no shared arm/trunk vertices.
+            # Cut one centre step from each side of the line: two steps leave
+            # a whole empty voxel without taking it all from a narrow wrist.
             separation = voxel/scale if row>=pit else -.012/scale
             outside = sign*(columns-line[row]) > separation
             arm[row] = front.mask[row] & outside
-            trunk[row] &= sign*(columns-line[row]) <= 0
+            trunk[row] &= sign*(columns-line[row]) <= (-voxel/scale if row>=pit else 0)
         parts.append(('arm'+('.L' if sign<0 else '.R'),arm,700))
     parts.insert(0,('trunk',trunk,target-1400))
     # Each row can contain two legs or a torso and two arms. Round each of

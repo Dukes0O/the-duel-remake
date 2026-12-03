@@ -1081,8 +1081,9 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (cloud), since 2 December 2026; round 2 on pull request 136 after Claude's review (the card, Claude answers)"
+    status: "review"
+    waiting_on: "claude"
+    claimed_by: "Codex (laptop), 2 December 2026; round 2 on pull request 136, rebuilt with Blender 4.5.13"
     needs: ["STORY-PEOPLE-BODY-FIX"]
     locks: ["story-people", "crew-art"]
     details: "docs/board/cards/CREW-BODY-RECIPE.md"
