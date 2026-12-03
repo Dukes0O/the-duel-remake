@@ -1,12 +1,5 @@
 # WALL-KEPT
 
-## Save decision before round 1
-
-The card says the counting house's sixty scrap joins the packed scrap and goes home through `returnTownBasket`. Packed scrap is already written to `open.wallTown.trade.basket.scrap` in version 2. The kickoff says to stop if the card would change a field already saved. Does that instruction allow an explicit gameplay update to this balance when the player takes the box?
-
-- Proposed pick if approved. Preserve the entire version 2 trade basket on migration. Credit its existing scrap balance once when the box is taken and use the existing basket return.
-- Additive alternative. Keep the sixty in the new Kept record and settle it separately when the basket returns. Claude would need to decide whether it is spendable in Ratchet before the player goes home.
-
-## Apron at dusk
-
-Section 13's place table allows only a jacket in the Works at dusk. The dress description says that being there at night gives an apron away. Proposed pick. Use the place table for dusk and allow an apron in the Works by day.
+- The loot store has a padlocked door, but the page names a key only for the armoury. Give the loot store a second key on Sump's wall or leave its padlock for a later card. Pick the second spare so the front door works, keeping the sheet and drain routes independent.
+- The Hook pin, fuel tap and wrench have no stated hold times. Make them quick interactions or give each a longer hold. Pick two seconds each for the hand drive.
+- The town has no exhaustive historical raid list. Use the camps Ratchet's current story names, then let later story cards supply further camp marks. Pick the Glasshouse, Mall Road and the player's home panels, with Marigold's cart and glass still waiting for the truck.
