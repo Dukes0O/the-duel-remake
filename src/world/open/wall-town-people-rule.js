@@ -1,7 +1,7 @@
 import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, WALL_TOWN_LINES, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
-import {routinePose, followRoutine} from './routine-rule.js';
+import {routinePose, followRoutine, createRoutineRouteStep} from './routine-rule.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {stepWallTownNotice} from './wall-town-notice-rule.js';
 import {stepWallTownTrade, townAskReady} from './wall-town-trade-rule.js';
@@ -95,7 +95,7 @@ export function townWaitPlace(town, feet, part) {
 }
 
 // Visit state stays in the people part, never in world/open or a player record.
-export function stepWallTownVisit(previous = {}, context, dt) {
+export function stepWallTownVisit(previous = {}, context, dt, routeStep = createRoutineRouteStep(context.seconds)) {
   const {world, view, seconds} = context, town = view.wallTown;
   if (!town) return {state: previous, requests: [], events: [], choices: []};
   const part = view.partOfDay ?? 'day', feet = view.onFoot && view.fighter?.position;
@@ -145,10 +145,10 @@ export function stepWallTownVisit(previous = {}, context, dt) {
       events.push({type: 'wallTownWalkedOut'});
     } else {
       const moved = followRoutine({id: 'ratchet-escort-driver', position: feet, yaw: view.fighter.yaw ?? 0,
-        distance: 0, returnRoute: previous.returnRoute}, route[leg], dt,
+        distance: 0, returnRoute: previous.returnRoute, failedReturn: previous.failedReturn}, route[leg], dt,
       {pace: 2.8, radius: .35, grid: view.peopleGrid, routeGrid: view.peopleGrid,
-        returnBounds: route, routeExact: true});
-      state.returnRoute = moved.returnRoute; state.escort = {...state.escort, leg};
+        returnBounds: route, routeExact: true, routeStep});
+      state.returnRoute = moved.returnRoute; state.failedReturn = moved.failedReturn; state.escort = {...state.escort, leg};
       requests.push({type: 'threadFootPosition', place: moved.position});
     }
   }

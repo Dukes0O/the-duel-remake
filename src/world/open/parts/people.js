@@ -10,7 +10,7 @@ import {NIGHT_2_SITES} from '../../jobs/night-2-sites.js';
 import {scablandsActorHeightAt} from '../../scablands-ground.js';
 import {stepMover, FOOT_GRADE} from '../../scablands-movers.js';
 import {isTrue} from '../facts.js';
-import {followRoutine, routinePose} from '../routine-rule.js';
+import {createRoutineRouteStep, followRoutine, routinePose} from '../routine-rule.js';
 import {DRY_PUMP_CAST, PEOPLE, LIGHTS_CAST, TOLL_CAST} from '../content/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../content/people-town.js';
 import {TALK_TABLES} from '../content/talk-tables.js';
@@ -87,7 +87,9 @@ export const peoplePart = {
     const driver = fighter?.position;
     let {active, asked, heard} = state;
     const choices = [], events = [];
-    const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, {...context, townPeople: state.cast, townSpinach: view.homePowers?.superSpinach}, dt) : null;
+    const routeStep = createRoutineRouteStep(context.seconds);
+    const walkRoutine = (person, target, options) => followRoutine(person, target, dt, {...options, routeStep});
+    const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, {...context, townPeople: state.cast, townSpinach: view.homePowers?.superSpinach}, dt, routeStep) : null;
     if (townVisit) { choices.push(...townVisit.choices); events.push(...townVisit.events); }
     for (const event of jobEvents) {
       if (active && event.type === 'openTalkClosed' && typeof event.scene === 'string' &&
@@ -167,7 +169,7 @@ export const peoplePart = {
       const draw = townVisit.state.trade?.draw;
       if (draw?.people) draw.people = draw.people.map(row => {
         const person = row.radius ? row : firstPose({...row, townPerson: true}, row.position ?? row.target, peopleGrid);
-        return followRoutine(person, {...draw.at, task: 'walk'}, dt, {pace: 3, radius: person.radius,
+        return walkRoutine(person, {...draw.at, task: 'walk'}, {pace: 3, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, draw.at]});
@@ -207,7 +209,7 @@ export const peoplePart = {
         const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
         if (notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
-        return [followRoutine(person, target, dt, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
+        return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
@@ -231,7 +233,7 @@ export const peoplePart = {
         if (Math.hypot(person.position.x - row.vaneRoute[leg].x, person.position.z - row.vaneRoute[leg].z) < .5) leg++;
         if (leg >= row.vaneRoute.length) { crispDone = true; return []; }
         target = {...row.vaneRoute[leg], task: 'walk'};
-        const moved = active?.person === row.id ? faceDriver(person, driver, dt) : followRoutine(person, target, dt,
+        const moved = active?.person === row.id ? faceDriver(person, driver, dt) : walkRoutine(person, target,
           {pace: STORY_FIGURES[row.figure].pace, radius: person.radius, car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true});
         return [{...moved, vaneLeg: leg}];
       }
@@ -244,7 +246,7 @@ export const peoplePart = {
         }
         if (leg === 3 && !row.homeArrived && (row.id === row.homeFolk || row.id === 'marigold'))
           events.push({type: 'homeFolkArrived', id: row.homeFolk});
-        const moved = active?.person === row.id ? faceDriver(person, driver, dt) : followRoutine(person, target, dt,
+        const moved = active?.person === row.id ? faceDriver(person, driver, dt) : walkRoutine(person, target,
           {pace: STORY_FIGURES[row.figure].pace * 1.15, radius: person.radius, car: carPosition, grid: peopleGrid,
             returnBounds: leg === 0 ? townEdges : row.homeRoute, routeGrid: peopleGrid, routeExact: true});
         if (!row.vaneQueue && row.homeFolk === 'finch' && row.homeArrived && partOfDay !== 'dark') {
@@ -261,7 +263,7 @@ export const peoplePart = {
       if (!person || row.elevation !== undefined || row.home === 'ships-in-sand' ||
           stageAt(row) && stageAt(row) !== state.staged?.[row.id]) return [firstPose(row, target, peopleGrid)];
       if (active?.person === row.id) return [faceDriver(person, driver, dt)];
-      return [followRoutine(person, target, dt, {
+      return [walkRoutine(person, target, {
         pace: STORY_FIGURES[row.figure].pace * 1.15, radius: person.radius, car: carPosition, grid: peopleGrid,
         returnBounds: plan.kind === 'post' && !stageAt(row) ? townEdges : null,
       })];
@@ -301,7 +303,7 @@ export const peoplePart = {
         break;
       }
     }
-    return {state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {}),
+    return {routeStep, state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {}),
       ...(townVisit ? {townVisit: townVisit.state} : {})}, choices, requests, events,
     ...(townVisit ? {waitSeconds: townVisit.waitSeconds} : {})};
   },

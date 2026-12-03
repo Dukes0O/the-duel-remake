@@ -50,11 +50,13 @@ export function brandSites(land = LAND) {
 
 // Choose alley waypoints only. The existing foot mover owns every actual step.
 // Cache a route on the actor so a moving player does not rebuild it each frame.
-export function brandAshAim(actor, goal, entries, grid, {exact = false} = {}) {
+export function brandAshAim(actor, goal, entries, grid, {exact = false, limits} = {}) {
   const r=BRAND_RULE, gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  let samplesLeft = limits?.samples ?? Infinity;
   const clear=(a,b)=>{
     const parts=Math.max(1,Math.ceil(gap(a,b)/r.alleySampleMetres));
     for(let i=1;i<=parts;i++) {
+      if (samplesLeft-- <= 0) return false;
       const x=a.x+(b.x-a.x)*i/parts,z=a.z+(b.z-a.z)*i/parts;
       if(pushOutOfSolids(x,z,r.ashRadiusMetres,grid,scablandsSurfaceHeightAt(x,z)).hit)return false;
     }
@@ -82,7 +84,15 @@ export function brandAshAim(actor, goal, entries, grid, {exact = false} = {}) {
       starts.sort((a,b)=>gap(point(a),actor)-gap(point(b),actor));
       const queue=starts,previous=new Map(starts.map(node=>[key(node),null]));
       let end,finish;
-      for(let index=0;index<queue.length;index++) {
+      for(let index=0;index<queue.length && index<(limits?.cells ?? Infinity) && samplesLeft>0;index++) {
+        if (limits) {
+          // Give a town walk a chance to reach a distant post within its cell budget.
+          // Ash keeps the original breadth-first order.
+          let nearest = index;
+          for (let candidate = index + 1; candidate < queue.length; candidate++)
+            if (gap(point(queue[candidate]), goal) < gap(point(queue[nearest]), goal)) nearest = candidate;
+          [queue[index], queue[nearest]] = [queue[nearest], queue[index]];
+        }
         const node=queue[index],here=point(node);
         // A lamp is itself solid. A clear nearby stop is enough to smother it.
         const distance=gap(here,goal);
@@ -108,7 +118,7 @@ export function brandAshAim(actor, goal, entries, grid, {exact = false} = {}) {
         while(index>0&&!clear(here,route[index]))index--;
         here=route[index];smooth.push(here);route.splice(0,index+1);
       }
-      kept={goal:{...goal},route:smooth};
+      kept={goal:{...goal},route:samplesLeft < 0 ? [] : smooth};
     }
     actor.brandAlley=kept;
   }
