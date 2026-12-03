@@ -5,3 +5,5 @@
 - Shift counter: keep `autoShiftCooldown` in race state, subtract fixed-step `dt`, set to 0.5 after an automatic shift, and clear at gear resets. It gates kick-down only; the base automatic rules stay unchanged.
 - Road proof: pin every-step road traces from the gearbox before round 1, for all 19 cars, including nitro, a four-second lift and throttle again. Compare round 1 too, so its three changed cars are visible.
 - Reset hooks outside sim-driving: update the existing gear-reset sites in game, crash, arena and Bowl code. This is required by the card's race-state counter rule; no save shape changes.
+
+- Road lift stimulus: pick a one-second nitro pulse over a full charge. The full-charge control stays too fast through a four-second lift to expose the unwanted downshift. The pulse reaches the affected speed band during the lift.
