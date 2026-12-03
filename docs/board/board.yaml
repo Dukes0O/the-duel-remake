@@ -1094,18 +1094,14 @@ tasks:
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
-  - id: GEARBOX-KICKDOWN-PULL
-    title: "After ENGINE-SOUND-NITRO the kick-down slows the car above a floor's limit: Scrapdome jumps are lower; the gear may change the sound, never the speed"
-    owner: "codex"
-    model: "sol"
+  - id: GEARBOX-KICKDOWN-DRIVE
+    title: "Drive the heard kick-down by hand: F42 and Titan through a nitro burn on the Scablands flats, the Banshee at the Scrapdome ramp"
+    owner: "claude"
     lane: "SIM"
     size: "S"
-    status: "building"
-    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 3 December 2026; starting commit 8c660308c; a round 2, if needed, is a second cloud kickoff on the same branch"
-    priority: "high"
+    status: "ready"
     needs: []
-    locks: ["engine-audio"]
-    details: "docs/board/cards/GEARBOX-KICKDOWN-PULL.md"
+    details: "docs/board/cards/GEARBOX-KICKDOWN-DRIVE.md"
 
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"

@@ -11,6 +11,7 @@ import {fieldHudMarkup, presentField} from './screen-field.js';
 import {gripReadout} from './race-surfaces.js';
 import {pitView} from './pit-lane.js';
 import {nitroLocked} from './race-field.js';
+import {heardGear} from './sim-driving.js';
 const escapeText = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 // GP-PASSING-2: the nitro label. Nitro is locked on lap 1 until the first braking zone's apex.
 // The router renames the label to `nitro-label` at startup and writes it through this function.
@@ -111,7 +112,9 @@ export function hudMarkup() {
     </section>`;
 }
 export function speedGearPresentation(s) {
-  return [String(speedKph(s.speedMph)).padStart(3,'0'), s.gear===-1?'R':s.gear+1];
+  // The number shows the gear the player hears (the automatic kick-down, GEARBOX-KICKDOWN-PULL), as the rev counter does.
+  const gear=heardGear(s);
+  return [String(speedKph(s.speedMph)).padStart(3,'0'), gear===-1?'R':gear+1];
 }
 export function presentJumpHeight(readout, s, app, ui, text) {
   const jumpHeight=readout.update(s,app.duel.course);
