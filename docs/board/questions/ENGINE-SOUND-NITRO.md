@@ -8,4 +8,4 @@
 
 - Road lift stimulus: pick a 0.65-second nitro pulse after ten seconds of acceleration over a full charge at top speed. The full-charge control stays too fast through a four-second lift; the measured McLaren pulse ends in 6th at 0.884, exposing the unwanted shift to 5th during the lift.
 
-- Kick-down landing: recalculate revs immediately for the new lower gear before applying throttle. Keeping the old higher gear's revs for that pull lifts the F42 above 0.96 on the landing step, makes it upshift, then holds it in 3rd at 0.693. Pick the lower gear's actual revs so the settled no-hunting rule holds; leave ordinary shifts alone.
+- Settled acceptance conflicts with the literal rule: the F42's 3rd-gear equilibrium is 93.522853 mph, above the 91.2 mph maximum for entering 2nd at 0.96 revs. Recomputing landed revs before the pull was tried and still gives this equilibrium. Options: widen the limit, change ground drag/pull, or preserve Claude's explicit rule and report its failing acceptance. Pick the last: neither physics nor the 0.96 limit is authorized to change. Keep the failing tests. The independent reviewer confirms the conflict.
