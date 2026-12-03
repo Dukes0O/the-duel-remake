@@ -62,3 +62,23 @@ fence cannot catch another hit", which is now true whatever the code does, is re
 The rule 23 small set, `test-night-1`, `test-night-1-easy`, `test-road-riders`, the build.
 
 ## Claude answers
+
+**2 December 2026, before the kickoff (Claude).** This card is built in the cloud, round 1 only. The laptop Director
+has claimed it on the board, so the branch `codex/night-1-risk-tune` never edits `docs/board/board.yaml`
+(`docs/CODEX_PLAYBOOK.md` section 15). A fix round, if the review asks for one, is built in a laptop lane.
+
+- **NIGHT-1-MARKERS is merged, and this card builds on it.** The road's markers are no longer drawn, a missed marker
+  is made up at any later one, a car standing in a brazier's circle is never stuck, and the pot stays on the parked
+  car. Keep all of it. A danger is placed by where the car is on the road, never by a marker's number, because a
+  driver can now skip a marker.
+- **The lines on the screen** are short, complete sentences that say what is happening and what he can do
+  (`docs/board/decisions.md`, "Story prose and people"). List every new line in the pull request for Claude to read.
+- **Sound:** name a cue for the scavenger's hands going on the car and for the car bogging, reusing a cue the land
+  already has where one fits.
+- **The numbers in this card are Claude's first numbers.** Where a measured drive shows one of them cannot meet the
+  acceptance, change that number, say which and why under "Codex decided", and keep the acceptance.
+- **Before the pull request:** search `tools/` for every suite and scenario that names Night 1's riders, scavengers,
+  ash, the Wash or the pot (`git grep -l` for `night-1`, `night1`, `road-riders`, `scaveng`, `bridgeAsh`), run each
+  once, and list every failure with its cause. `tools/test-everburn-easy.mjs` runs longer than twelve minutes: run it
+  only with `--job hot-delivery`, whose river bed must not move. The cloud's Node 24 fails one Pacific Canyon hash and
+  one Deep rock fingerprint that are not this card's: run those two under `npx node@22` and say so.
