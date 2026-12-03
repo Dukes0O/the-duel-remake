@@ -1175,6 +1175,8 @@ tasks:
   # Foundations before more story (Kyle, 3 December 2026): docs/board/plan-2026-12-03-foundations.md.
   # Order is by `needs`. `model` names the Codex model. `cloud` says whether Codex's cloud may build the card;
   # "no" means a laptop lane. Nothing here was dispatched: on this occasion Kyle's Codex director allocates them.
+  # Kyle's three tries (LAMP-TRY, CTRL-HARDWARE-SITTING, PEOPLE-TRIAL-VERDICT) get waiting_on "kyle" only when the
+  # card before each is done, so that the Cockpit never shows a task as blocked on him while the building goes on.
   - id: LAMP-WALK-SOLIDS
     title: "Night 1: what a walker bumps into is made by a tool from what is drawn, and sized for a person"
     owner: "codex"
@@ -1256,7 +1258,6 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [LAMP-PLAY]
     locks: []
     flag: "story-choices"
@@ -1684,7 +1685,6 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [CTRL-RELEASE]
     locks: []
     details: "docs/board/cards/CTRL-HARDWARE-SITTING.md"
@@ -1954,7 +1954,6 @@ tasks:
     lane: "ART"
     size: "S"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [PEOPLE-TRIAL]
     locks: []
     details: "docs/board/cards/PEOPLE-TRIAL-VERDICT.md"
