@@ -289,12 +289,12 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   }
 
   const scene = 'ratchet/kept';
-  if (choices.length) {
-    const conversations = WALL_TOWN_PEOPLE.filter(person => nearbyTownAsk(next,
-      {...visit, notice: {...notice, worn: dress}}, context, person.id, world.open.home));
-    choices.unshift(...conversations.map(person => ({id: 'talk/' + person.id, words: 'Talk to ' + person.name + '.',
-      run: () => events.push({type: 'wallTownTalk', person: person.id})})));
-  }
+  const conversations = WALL_TOWN_PEOPLE.filter(person => nearbyTownAsk(next,
+    {...visit, notice: {...notice, worn: dress}}, context, person.id, world.open.home))
+    .map(person => ({id: 'talk/' + person.id, words: 'Talk to ' + person.name + '.',
+      run: () => events.push({type: 'wallTownTalk', person: person.id})}));
+  const hasThings = choices.length > 0;
+  choices.unshift(...conversations);
   const selection = view.jobEvents?.find(e => e.type === 'talkChoice' && e.scene === scene);
   if (selection || view.jobEvents?.some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === scene))
     state.menu = false;
@@ -319,7 +319,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       }
     }
   } else if (!selection && !state.menu && !previous.held && view.interact && !view.homeTalking &&
-      !visit.talk && !visit.trade?.menu && !visit.escort && !notice.challenge && choices.length) {
+      !visit.talk && !visit.trade?.menu && !visit.escort && !notice.challenge && hasThings) {
     state.menu = true;
     requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [], choices: [
       ...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'},
@@ -327,5 +327,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   }
   state.held = !!view.interact;
   state.carrying = kept.cargo.length > 0;
-  return {record: next, state, actions, requests, events, effects, ownsUse: !!(state.menu || state.work || previous.work || selection)};
+  return {record: next, state, actions, requests, events, effects,
+    conversations: conversations.map(({id, words}) => ({id, words})),
+    ownsUse: !!(state.menu || state.work || previous.work || selection)};
 }

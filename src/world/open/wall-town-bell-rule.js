@@ -58,7 +58,7 @@ export function townPenOptions(record, words, view, ransomOnly = false) {
     .map(([id, [question]]) => option('ask/' + id, question)));
   if (bell.knownDoor && bell.questions.includes('tunnel') && view.wallTownTunnelTrade)
     options.push(option('tunnel', SUMP_ENDINGS.tunnel[0]));
-  if (townSpannerHasList(record)) options.push(option('list', 'Read Spanner’s list'));
+  if (townSpannerHasList(record)) options.push(option('list', "Read Spanner's list."));
   options.push(option('silence', SUMP_ENDINGS.silence[0]));
   if (['Friendly', 'Sworn'].includes(words['ratchet-market']) && !bell.countedMissing &&
       kept.fireworks.reduce((sum, n) => sum + n, 0) + bell.fireworksBought === 40 && !kept.taken.some(id => ['whistler', 'rockets', 'book', 'scrap'].includes(id)))
@@ -69,7 +69,8 @@ export function townPenOptions(record, words, view, ransomOnly = false) {
 export function stepTownBell(previous, record, context, dt) {
   const {world, view, feet, dress, words, place, part, seen, trigger, caught} = context;
   const town = view.wallTown, night = world.ledger.night;
-  const state = {remaining: 0, ...previous};
+  const restoring = !previous && !!record.bell.pen;
+  const state = {remaining: record.bell.pen?.remaining ?? 0, ...previous};
   const requests = [], choices = [], events = [];
   const next = {...record, bell: structuredClone(record.bell)};
   const bell = next.bell;
@@ -103,11 +104,12 @@ export function stepTownBell(previous, record, context, dt) {
   if (!bell.prisoner || bell.freed.includes(bell.prisoner) && !bell.freed.includes(prisoner))
     bell.prisoner = prisoner;
 
-  const started = !state.inPen && !!trigger && state.remaining <= 0;
-  if (started || state.remaining > 0 && seen && !state.hidden && !state.inPen) {
+  const started = !restoring && !state.inPen && !!trigger && state.remaining <= 0;
+  if (started || !restoring && state.remaining > 0 && seen && !state.hidden && !state.inPen) {
     state.remaining = TOWN_BELL_SECONDS;
     state.shout = started ? trigger : state.shout;
   } else state.remaining = Math.max(0, state.remaining - dt);
+  if (bell.pen) bell.pen.remaining = state.remaining;
   if (started) {
     requests.push(townGateChainRequest(town, true));
     bell.night = night;
@@ -133,6 +135,51 @@ export function stepTownBell(previous, record, context, dt) {
 
   const sump = words => line('sump', words);
   const penOptions = () => townPenOptions(next, words, view, state.ransomOnly);
+  const penTalk = stage => {
+    bell.pen.stage = stage;
+    const lines = stage === 'opening'
+      ? [...(bell.knownDoor ? SUMP_OPEN : [SUMP_NO_DOOR]), ...(bell.pen.pumpkin ? [SUMP_PUMPKIN] : [])].map(sump)
+      : stage === 'list' ? SPANNER_LIST.map(words => line('you', words))
+        : stage.startsWith('ask/') ? [sump(SUMP_QUESTIONS[stage.slice(4)][1])] : [];
+    talk(PEN, lines, penOptions());
+  };
+  const buyMenu = () => {
+    state.buying = true;
+    bell.pen.stage = 'buying';
+    const max = Math.min(Math.floor((home?.scrap ?? 0) / 6), next.kept.fireworks.reduce((sum, n) => sum + n, 0));
+    talk('ratchet/fireworks', [sump(SUMP_ENDINGS.fireworks[1])],
+      [...Array.from({length: max}, (_, index) => option(String(index + 1), String(index + 1) + (index ? ' crates' : ' crate'))),
+        option('back', 'Back')]);
+  };
+  const exitPen = ending => {
+    bell.pen.stage = 'exit/' + ending;
+    state.released = true;
+    state.inPen = false;
+    state.buying = false;
+    if (ending === 'fireworks') move(gate);
+    else sendHome();
+  };
+  if (restoring) {
+    const {stage, ransomOnly, friends} = bell.pen;
+    Object.assign(state, {ransomOnly, friends: friends.slice(), creep: stage === 'creep',
+      inPen: !stage.startsWith('exit/') && stage !== 'creep'});
+    requests.push(townGateChainRequest(town, state.remaining > 0));
+    if (stage.startsWith('exit/')) {
+      if (stage === 'exit/tunnel') talk(PEN, [sump(SUMP_ENDINGS.tunnel[1])], []);
+      exitPen(stage.slice(5));
+    } else if (state.creep) move(surfacePoint(town, 11.8, -28));
+    else {
+      move(pen);
+      if (stage === 'buying') buyMenu();
+      else penTalk(stage);
+    }
+    // A restored stage is shown before any old input or catch can act on it.
+    return {state, record: next, choices, events, requests, started, caught: state.inPen};
+  }
+  if (state.released) {
+    bell.pen = null;
+    state.released = false;
+  }
   const catchPlayer = () => {
     if (state.inPen) return;
     state.ransomOnly ||= state.creep;
@@ -144,9 +191,10 @@ export function stepTownBell(previous, record, context, dt) {
     next.trade = {...next.trade, basket: {...next.trade.basket, scrap: 0}};
     cue('taken');
     move(pen);
-    const opening = bell.knownDoor ? SUMP_OPEN : [SUMP_NO_DOOR];
-    talk(PEN, [...opening, ...(wallTownPumpkinPassed(view) ? [SUMP_PUMPKIN] : [])].map(sump), penOptions());
-    state.friends = (view.wallTownParty ?? view.homeRaidParty ?? []).filter(id => id !== 'slack');
+    state.friends = [...new Set((view.wallTownParty ?? view.homeRaidParty ?? []).filter(id => id !== 'slack'))];
+    bell.pen = {stage: 'opening', ransomOnly: !!state.ransomOnly, friends: state.friends.slice(), remaining: state.remaining,
+      pumpkin: wallTownPumpkinPassed(view)};
+    penTalk('opening');
     events.push({type: 'wallTownFriendsTaken', people: state.friends});
   };
 
@@ -159,34 +207,29 @@ export function stepTownBell(previous, record, context, dt) {
       if (id.startsWith('ask/')) {
         const question = id.slice(4);
         bell.questions.push(question);
-        talk(PEN, [sump(SUMP_QUESTIONS[question][1])], penOptions());
+        penTalk('ask/' + question);
       } else if (id === 'list') {
-        talk(PEN, SPANNER_LIST.map(words => line('you', words)), penOptions());
+        penTalk('list');
       } else if (id === 'ransom') {
         spendHome(townRansom(home?.scrap ?? 0));
         bell.ending = id;
-        state.inPen = false;
         if (bell.knownDoor) events.push({type: 'wallTownTunnelBlocked', door: bell.knownDoor});
-        sendHome();
+        exitPen(id);
       } else if (id === 'tunnel') {
         bell.ending = id;
-        state.inPen = false;
         events.push({type: 'wallTownTunnelTrade', door: bell.knownDoor});
         talk(PEN, [sump(SUMP_ENDINGS.tunnel[1])], []);
-        sendHome();
+        exitPen(id);
       } else if (id === 'silence') {
         bell.ending = id;
         state.inPen = false;
         state.creep = true;
+        bell.pen.stage = 'creep';
         move(surfacePoint(town, 11.8, -28));
         const friend = view.wallTownFinchAway || state.friends.includes('finch') ? 'slack' : 'finch';
         events.push({type: 'wallTownPenHelp', friend});
       } else {
-        const max = Math.min(Math.floor((home?.scrap ?? 0) / 6), next.kept.fireworks.reduce((sum, n) => sum + n, 0));
-        state.buying = true;
-        talk('ratchet/fireworks', [sump(SUMP_ENDINGS.fireworks[1])],
-          [...Array.from({length: max}, (_, index) => option(String(index + 1), String(index + 1) + (index ? ' crates' : ' crate'))),
-            option('back', 'Back')]);
+        buyMenu();
       }
     } else if (state.buying && picked('ratchet/fireworks')) {
       const count = Number(picked('ratchet/fireworks'));
@@ -204,12 +247,11 @@ export function stepTownBell(previous, record, context, dt) {
         next.kept = {...next.kept, fireworks, left: {...next.kept.left, fireworks: (next.kept.left.fireworks ?? 0) + count}};
         bell.fireworksBought += count;
         bell.ending = 'fireworks';
-        state.inPen = false;
-        move(gate);
-      } else talk(PEN, [], penOptions());
+        exitPen('fireworks');
+      } else penTalk('menu');
     }
     if (state.inPen && !view.homeTalking && view.interact && !previous?.held && !requests.some(row => row.type === 'talk'))
-      talk(PEN, [], penOptions());
+      penTalk('menu');
     state.held = !!view.interact;
     return {state, record: next, choices, events, requests, started, caught};
   }
@@ -222,6 +264,7 @@ export function stepTownBell(previous, record, context, dt) {
   const key = bell.debtPaid || next.kept.keys.includes('pen');
   const noneCarried = next.kept.cargo.length === 0 && next.asks.bonnet !== 'carried' && !view.wallTownCarrying && !view.carrying;
   const options = [];
+  const finishCreep = () => { state.creep = false; bell.pen = null; };
   const actions = new Map();
   const offer = (id, label, action) => { options.push(option(id, label)); actions.set(id, action); };
   const freePrisoner = () => {
@@ -230,7 +273,7 @@ export function stepTownBell(previous, record, context, dt) {
     choices.push({id: 'ratchet/pen/free/' + bell.prisoner, effects: [{type: 'word', person: 'ratchet-rows', by: 1}]});
   };
   if (view.onFoot && (state.remaining > 0 || state.creep || state.shout)) {
-    if (near(36, 79) && feet.y < town.floor - 2) offer('drain', 'The drain', () => {
+    if (near(36, 79) && feet.y < town.floor - 2) offer('drain', 'Go out through the drain.', () => {
       if (state.creep && seen) { state.ransomOnly = true; catchPlayer(); return; }
       if (state.leading) freePrisoner();
       if (next.kept.cargo.length) {
@@ -238,46 +281,50 @@ export function stepTownBell(previous, record, context, dt) {
         for (const kind of record.kept.cargo) next.kept.left[kind] = (next.kept.left[kind] ?? 0) + 1;
       }
       move(south);
+      finishCreep();
     });
-    if (near(-39, 29) && (state.remaining === 0 || context.gateGuardAway) && next.kept.cargo.length <= 1) {
-      for (const vehicle of ['bike', 'buggy']) offer(vehicle, 'Leave on a Rat’s ' + vehicle, () => {
+    if (!bell.vehicle && near(-39, 29) && (state.remaining === 0 || context.gateGuardAway) && next.kept.cargo.length <= 1) {
+      for (const vehicle of ['bike', 'buggy']) offer(vehicle, "Leave on a Rat's " + vehicle + '.', () => {
         bell.vehicle = vehicle;
         next.trade = {...next.trade, rides: {...next.trade.rides, [vehicle]: next.trade.rides[vehicle] + 1}};
         const cargo = carry().pop();
         if (cargo) next.kept.left = {...next.kept.left, [cargo]: (next.kept.left[cargo] ?? 0) + 1};
         move(gate);
+        finishCreep();
         events.push({type: 'wallTownVehicleKept', vehicle, at: gate});
       });
     }
     if (place === 'market' && noneCarried && (view.homePowers?.jumpingBeans || next.trade.basket.jumpingBeans > 0))
-      offer('wall', 'Over the east wall', () => {
+      offer('wall', 'Jump over the east wall.', () => {
         if (!view.homePowers?.jumpingBeans) next.trade = {...next.trade, basket: {...next.trade.basket, jumpingBeans: next.trade.basket.jumpingBeans - 1}};
         move(surfacePoint(town, 182, -23));
+        finishCreep();
       });
-    if (sworn && state.remaining > 0) offer('bed', 'Under a bed', () => {
+    if (sworn && state.remaining > 0) offer('bed', 'Wait under a bed.', () => {
       state.hidden = true;
       state.bed = feet;
       bell.held.push(...carry().splice(0));
+      finishCreep();
     });
-    if (state.remaining > 0 || state.creep) offer('hands', 'Hands in the air', catchPlayer);
+    if (state.remaining > 0 || state.creep) offer('hands', 'Put your hands in the air.', catchPlayer);
   }
   if (view.onFoot && free && (town.roomAt ? town.roomAt(feet)?.id === 'ratchet/counting-house' : near(88, 29, 6)) && ['day', 'dawn'].includes(part) && bell.prisoner === 'tinker' && (home?.scrap ?? 0) >= 30)
-    offer('debt', 'Pay the tinker’s debt (30 scrap)', () => {
+    offer('debt', "Pay the tinker's debt of 30 scrap.", () => {
       spendHome(30); bell.debtPaid = true; freePrisoner();
     });
-  if (view.onFoot && free && (town.roomAt ? town.roomAt(feet)?.id === 'ratchet/chain-hut' : near(-34, 35, 4)) && !key) offer('key', 'Take the pen key', () => {
+  if (view.onFoot && free && (town.roomAt ? town.roomAt(feet)?.id === 'ratchet/chain-hut' : near(-34, 35, 4)) && !key) offer('key', 'Take the pen key.', () => {
     next.kept = {...next.kept, keys: [...next.kept.keys, 'pen']};
   });
   if (view.onFoot && near(1, -24, 5)) {
-    if (free && key && !state.leading) offer('lead', 'Lead them out', () => { state.leading = true; });
+    if (free && key && !state.leading) offer('lead', 'Lead them out.', () => { state.leading = true; });
     if (townSpannerHasList(next))
-      offer('list', 'Read Spanner’s list', () => talk('ratchet/pen/list', SPANNER_LIST.map(words => line('you', words)), []));
+      offer('list', "Read Spanner's list.", () => talk('ratchet/pen/list', SPANNER_LIST.map(words => line('you', words)), []));
   }
   if (view.onFoot && state.leading && near(36, 79) && !actions.has('drain'))
-    offer('drain', 'Lead them through the drain', () => { freePrisoner(); move(south); });
+    offer('drain', 'Lead them through the drain.', () => { freePrisoner(); move(south); });
   const door = view.wallTownOwnDoor;
   if (view.onFoot && typeof door?.id === 'string' && /^[a-z0-9/-]+$/.test(door.id) && door.at && distance(feet, door.at) < 3)
-    offer('door', 'Through your door', () => {
+    offer('door', 'Go out through your own door.', () => {
       if (seen) bell.knownDoor = door.id;
       if (state.leading) freePrisoner();
       events.push({type: 'wallTownTunnelExit', door: door.id, known: seen});
@@ -285,12 +332,13 @@ export function stepTownBell(previous, record, context, dt) {
       events.push({type: 'wallTownRunHook', door: door.id}, {type: 'wallTownChaseHook', door: door.id},
         {type: 'wallTownFightHook', door: door.id});
       if (door.exit) move(door.exit);
+      finishCreep();
     });
   const selected = picked(EXIT);
   if (selected && previous?.menu) actions.get(selected)?.();
   state.menu = !selected && previous?.menu && !(view.jobEvents ?? []).some(event =>
     event.scene === EXIT && ['openTalkClosed', 'openTalkSkipped'].includes(event.type));
-  if (options.length && !selected && !state.menu && view.interact && !previous?.held && !view.homeTalking) {
+  if (options.length && !selected && !state.menu && view.interact && !previous?.held && !view.homeTalking && !context.useBusy) {
     state.menu = true;
     talk(EXIT, [], [...options, option('leave', 'Leave.')]);
     const hidingLine = townHidingLine(words[group], state.remaining > 0);

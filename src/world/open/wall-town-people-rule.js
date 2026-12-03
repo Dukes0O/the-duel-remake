@@ -107,6 +107,15 @@ export function townWaitPlace(town, feet, part) {
 
 // Visit state stays in the people part, never in world/open or a player record.
 export function stepWallTownVisit(previous = {}, context, dt, routeStep = createRoutineRouteStep(context.seconds)) {
+  const routed = (context.view.jobEvents ?? []).flatMap(event => {
+    if (event.scene !== 'ratchet/escape') return [event];
+    if (event.type === 'talkChoice') return event.id.startsWith('kept/') ? [
+      {...event, scene: 'ratchet/kept', id: event.id.slice(5)}, {...event, id: 'leave'},
+    ] : [event, {...event, scene: 'ratchet/kept', id: 'leave'}];
+    return ['openTalkClosed', 'openTalkSkipped'].includes(event.type)
+      ? [event, {...event, scene: 'ratchet/kept'}] : [event];
+  });
+  context = {...context, view: {...context.view, jobEvents: routed}};
   const {world, view, seconds} = context, town = view.wallTown;
   if (!town) return {state: previous, requests: [], events: [], choices: []};
   const part = view.partOfDay ?? 'day', feet = view.onFoot && view.fighter?.position;
@@ -170,7 +179,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
     }
   }
   const tap = feet && view.interact && !previous.held && !view.homeTalking;
-  if (!state.talk && !state.escort && !previous.notice?.bell?.remaining && !previous.notice?.bell?.inPen && tap && !previous.kept?.work && !previous.kept?.menu) {
+  if (!world.open.wallTown?.bell?.pen && !state.talk && !state.escort && !previous.notice?.bell?.remaining && !previous.notice?.bell?.inPen && tap && !previous.kept?.work && !previous.kept?.menu) {
     if (atGate && isDay(part) && !state.tag && !(world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && cargo.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});

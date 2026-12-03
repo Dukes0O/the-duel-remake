@@ -262,7 +262,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const {world, view} = context, town = view.wallTown;
   const feet = view.onFoot ? view.fighter?.position : view.carPosition;
   const sitting = world.open.home?.raids?.sittings ?? 0;
-  const inside = feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
+  const inside = !!world.open.wallTown?.bell?.pen || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
     Math.abs(feet.z - town.origin.z) <= 80 && feet.y >= town.floor - 5;
   let record = world.open.wallTown;
   const choices = [], events = [], requests = [];
@@ -323,8 +323,10 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   } else if (!inside) state.bell = null;
   state.inside = !!inside;
   record.lamps = townAskTomorrow(record, world.ledger.night, view.daySeconds ?? view.clockSec ?? 0, inside);
-  if (inside && context.keptActions && !previous?.bell?.hidden && !previous?.bell?.inPen) {
+  let keptResult;
+  if (inside && context.keptActions && (!record.bell.pen || record.bell.pen.stage === 'creep') && !previous?.bell?.hidden && !previous?.bell?.inPen) {
     const result = context.keptActions(record, state);
+    keptResult = result;
     record = result.record;
     for (const [index, entry] of result.actions.entries())
       action(entry, 'kept/' + (view.daySeconds ?? context.seconds) + '/' + index);
@@ -335,7 +337,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     let shout = null, caught = false;
     const part = view.partOfDay ?? 'day', place = townPlace(town, feet);
     const people = scheduled.map(row => ({...row, ...(context.townPeople?.find(p => p.id === row.id) ?? {})}));
-    const seenBy = (state.bell?.hidden || state.bell?.inPen ? [] : people).filter(row => townSees(row, feet, {town, grid: view.peopleGrid, part,
+    const penHeld = record.bell.pen && record.bell.pen.stage !== 'creep';
+    const seenBy = (penHeld || state.bell?.hidden || state.bell?.inPen ? [] : people).filter(row => townSees(row, feet, {town, grid: view.peopleGrid, part,
       inLamp: near(feet, town.spots.bell) <= 15 || people.some(p => p.lamp && near(feet, p.position ?? p.target) <= 15)}));
     const desired = view.wallTownDress;
     const chairDuty = townDunkOnDuty(record.asks, world.ledger.night, (view.daySeconds ?? view.clockSec ?? 0) + (visit.darkSeconds ?? 0));
@@ -379,7 +382,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const bang = shot || blasts.some(id => !(previous?.blasts ?? []).includes(id));
     state.shot = view.wallTownShot; state.blasts = blasts;
     const noise = view.wallTownNoise ?? (bang ? 'bang' : running ? 'run' : !view.onFoot && Math.abs(view.player?.speed ?? 0) > 1 ? 'engine' : null);
-    for (const person of state.bell?.inPen || state.bell?.hidden ? [] : people) {
+    for (const person of penHeld || state.bell?.inPen || state.bell?.hidden ? [] : people) {
       const id = person.id, group = townGroup(id), groupWord = words[group] ?? 'Strangers';
       const old = state.people[id] ?? {}, position = person.position ?? person.target;
       const visible = seenBy.some(p => p.id === id);
@@ -405,7 +408,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       const walkOut = notice.step >= 2 && near(position, feet) <= 2.5 && townGuard(id) && dress === 'own' &&
         place === 'market' && ['day', 'dawn'].includes(part) && !['Friendly', 'Sworn'].includes(words['ratchet-market']);
       if (walkOut && !visit.escort) { townMarketEscort(visit, requests); notice.step = 0; notice.passed = true; notice.spoken = true; state.caught = true; }
-      if (!state.bell?.remaining && !state.bell?.menu && notice.step === 2 && near(position, feet) <= 2.5 && !townChild(id) && !notice.passed && !notice.spoken && !state.challenge && !visit.talk && !view.homeTalking) {
+      if (!keptResult?.ownsUse && !state.bell?.remaining && !state.bell?.menu && notice.step === 2 && near(position, feet) <= 2.5 && !townChild(id) && !notice.passed && !notice.spoken && !state.challenge && !visit.talk && !view.homeTalking) {
         notice.spoken = true;
         if (group === TOWN_GROUPS[3]) {
           const scene = 'ratchet/challenge/' + id;
@@ -448,7 +451,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
           } else {
             notice.bell = true;
             notice.shout ??= {...position};
-            if (!state.bell?.remaining && !state.challenge && !view.homeTalking && view.interact && !state.stopHeld &&
+            if (!keptResult?.ownsUse && !state.bell?.remaining && !state.challenge && !view.homeTalking && view.interact && !state.stopHeld &&
                 near(position, feet) < 3 && near(position, town.spots.bell) >= 1.5 &&
                 !state.bribe && id !== 'spanner' && record.trade?.basket.scrap >= 5) {
               const scene = 'ratchet/stop-runner/' + id;
@@ -469,6 +472,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const gateGuardAway = view.wallTownGateGuardAway ?? !people.some(person => townGuard(person.id) &&
       person.awake && near(person.position ?? person.target, town.spots['guard-gate']) <= 6);
     const bell = stepTownBell(state.bell, record, {...context, words, feet, place, part, dress, gateGuardAway,
+      useBusy: !!visit.talk || !!visit.escort || !!visit.trade?.menu || !!keptResult?.state.work,
       entered: !previous?.inside, seen: seenBy.length > 0, trigger: bang || noise === 'bang' && previous?.noise !== 'bang' ? feet : shout, caught}, dt);
     state.noise = noise;
     if (bell.started) {
@@ -478,6 +482,21 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     if (bell.caught) state.caught = true;
     state.bell = bell.state;
     record = bell.record;
+    const menu = bell.requests.find(row => row.id === 'ratchet/escape');
+    if (menu && keptResult) {
+      const keptMenu = requests.find(row => row.id === 'ratchet/kept');
+      const keptChoices = (keptMenu?.scene.choices ?? []).filter(row => row.id !== 'leave' && !row.id.startsWith('talk/'));
+      menu.scene.choices = [
+        ...keptResult.conversations.map(row => ({...row, id: 'kept/' + row.id})),
+        ...menu.scene.choices.filter(row => row.id !== 'leave'),
+        ...keptChoices.map(row => ({...row, id: 'kept/' + row.id})), {id: 'leave', words: 'Leave.'},
+      ];
+      keptResult.state.menu = true;
+    }
+    if (bell.requests.some(row => row.type === 'talk')) {
+      for (let index = requests.length - 1; index >= 0; index--)
+        if (requests[index].type === 'talk') requests.splice(index, 1);
+    }
     if (bell.requests.some(request => request.type === 'talk')) state.challenge = null;
     requests.push(...bell.requests);
     choices.push(...bell.choices);
@@ -527,7 +546,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   if (record.lamps !== beforeLamps) cue(record.lamps > beforeLamps ? 'lampUp' : 'lampDown');
   state.lamps = record.lamps;
   if (JSON.stringify(record) !== JSON.stringify(world.open.wallTown)) choices.push({id: 'ratchet/record', effects: [{type: 'wallTown', record}]});
-  return {state, choices, events, requests, ownsUse: !!(state.challenge || state.bell?.menu || state.bell?.inPen || state.bell?.hidden)};
+  return {state, choices, events, requests, ownsUse: !!(state.challenge || state.bell?.menu || state.bell?.inPen ||
+    state.bell?.hidden || record.bell.pen || requests.some(row => row.type === 'talk'))};
 }
 
 export function townNoticeTarget(person, notice, town, driver, people) {
