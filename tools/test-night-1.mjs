@@ -1037,7 +1037,9 @@ console.log('PASS Night 1 combat: native shots, bridge hazards, pursuit, road ri
   look.update(w, {}, outside, 0);
   assert.equal(circle.visible, true);
   const vertex = circle.geometry.attributes.position;
-  assert(Math.abs(Math.hypot(vertex.getX(0) - fire.x, vertex.getZ(0) - fire.z) - EMBER_SCOOP.radius) < .001);
+  const outerRadius = Math.max(...Array.from({length: vertex.count}, (_, i) =>
+    Math.hypot(vertex.getX(i) - fire.x, vertex.getZ(i) - fire.z)));
+  assert(Math.abs(outerRadius - EMBER_SCOOP.radius) < .001);
   const first = stepNight1Drive(road, {pot: {...freshNight1Pot(), ember: 60}}, stopped, 3);
   assert.equal(first.state.pot.ember, 100);
   assert(first.events.some(event => event.type === 'emberRelit'));

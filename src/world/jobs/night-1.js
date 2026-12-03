@@ -25,8 +25,9 @@ const entry = roadPointFrom(east, bridge.x, bridge.z, -145);
 const exit = roadPointFrom(east, bridge.x, bridge.z, 145);
 export const NIGHT_1_DINER = townOutpostWorld(null, {rows: OUTPOSTS_WORLD.filter(r => r.id === 'dot-diner')}).outposts[0];
 const dinerAt = NIGHT_1_DINER.people[0].home;
-const dotWindow = thingPoint(NIGHT_1_DINER, -2.58, .6);
-const dinerDoor = thingPoint(NIGHT_1_DINER, -2.63, -1.5);
+// Road-facing side of the outpost model, just outside its sheet metal.
+const dotWindow = thingPoint(NIGHT_1_DINER, -2.02, .6);
+const dinerDoor = thingPoint(NIGHT_1_DINER, -2.02, -1.5);
 const diner = place('dot-diner', dinerAt, 12);
 // Park before the diner's north wall rather than steering into Dot's doorway.
 const dinerStop = night2Point(dinerAt.x, dinerAt.z + 30);

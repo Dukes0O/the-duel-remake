@@ -580,7 +580,7 @@ export function waysMarkup(result, targetName, knowledge, {hotDelivery = false} 
   const heading = `<h3>WAYS TO ${escapeText((result.destinationName ?? targetName ?? 'THE MARKED PLACE').toUpperCase())}</h3>`;
   const items = result.ways.map((way, index) => {
     const lines = wayLines(way).map(line => `<li>${escapeText(line)}</li>`).join('');
-    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong>${way.chosen ? ' <span>Your plan</span>' : ''} <em>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
+    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong>${way.chosen ? ' <span>Your plan</span>' : ''} <em${way.chosen !== undefined ? ' class="night-one-way-distance"' : ''}>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
   }).join('');
   const learnt = [...knowledge.barricades.values()].map(item => `A barricade of the ${item.who}`)
     .concat([...knowledge.crossings.values()].map(item => `${item.name} is held by the ${item.who}`), [...knowledge.sights.values()].map(() => "The furnace's sight, as far as the ground allows"));

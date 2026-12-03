@@ -45,6 +45,8 @@ function specimen(id, car) {
   const definition = night1Job(29), job = createJob(definition);
   const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
   job.stepIndex = job.steps.findIndex(step => step.id === id);
+  if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(id))
+    world.night1.route = world.night1.plannedRoute = 'boneyard';
   enterNight1(world, car);
   const step = job.steps[job.stepIndex];
   if (step.kind === 'talk') {
@@ -171,6 +173,16 @@ export async function run(context) {
         throw Error('The handoff overlaps the mirror');
       if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
     });
+    const road = specimen('wash-home');
+    const fire = road.job.steps[road.job.stepIndex].braziers[0].position;
+    road.specimenCar = {...fire, x: fire.x + 10};
+    await shot('brazier-stop-pot-on-car', road, {...fire, x: fire.x + 6, heading: Math.PI / 2});
+    await call(context, () => {
+      const scene = window.__render.scene;
+      if (!scene.getObjectByName("Cinder's ember pot")?.visible) throw Error('The pot must stay on the parked car');
+      if (!scene.getObjectByName('Night 1 brazier stop circle')?.visible) throw Error('The nearby brazier needs a fixed stop circle');
+    });
+    await shot('dot-diner-closed', specimen('wash-home', NIGHT_1_SITES.diner.position), null);
     await shot('dot-oven-road-side', specimen('dot-oven'),
       {...oven, z: oven.z - 5, heading: 0});
     const routes = specimen('dot-oven');

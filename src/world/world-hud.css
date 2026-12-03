@@ -128,4 +128,4 @@
 .world-hud-prompt.night-one-handoff { top: max(26%, calc(104px + 9.375vw)); left: 50%; transform: translateX(-50%); max-width: min(82vw, 760px); padding: 16px 24px; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.4; text-align: center; letter-spacing: 0 }
 [data-mission-note] .mission-danger { display: inline-flex; vertical-align: middle; margin: 0 .25em }
 
-.world-hud-way em { white-space: nowrap; }
+.night-one-way-distance { white-space: nowrap; }
