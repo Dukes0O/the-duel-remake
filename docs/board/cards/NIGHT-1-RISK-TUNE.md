@@ -135,3 +135,37 @@ East Road 9 wins, cost in 10, 3.7 lumps; the Wash 9, 10 and 2.1; the Boneyard 10
 
 Still Claude's after the merge: the hand drive of the three roads and the break-out, and the `night-1-look`
 scenario.
+
+**3 December 2026, at the review of round 2 (branch `codex/night-1-risk-tune` at `a3e187c00`): not merged. The next
+step is Claude's: a hand drive of the three roads on this branch, then a design answer written here, then one more
+Codex round.** Round 2 did what the ruling above asked, in three passes for each road, and its table is in
+`docs/changes/NIGHT-1-RISK-TUNE.md` on the branch. Everything passes except four bounds of
+`tools/test-night-1-easy.mjs`, which stay in the test as they are.
+
+| Road (kept pass) | Plain driver: met, cost, red fire home; mean lumps | Driver who does what the line says |
+| --- | --- | --- |
+| The Wash (bog costs 90 heat on Easy) | 10, 10, 8; 1.4 | 10, 0, 10; 4.0 (meets the bounds) |
+| The East Road (30 s of matched pace, shots within 18 m, hit heat times 3) | 10, 10, **10**; 4.4 | 10, **6**, 10; 4.9 |
+| The Boneyard (three scavengers, one second of hands, 8 heat a grab) | 10, **0**, **10**; 5.0 | 10, 0, 10; 5.0 |
+
+What the measurements show, and why a fourth pass of numbers would not cure it:
+
+- **The Boneyard.** The plain driver passes the wrecks at 67 to 86 km/h and the scavengers run at 22 km/h. Nobody
+  on foot comes within 2.4 m of the car, however many there are and however short the hands-on time. The danger
+  needs a way to act on a moving car that a driver who steers for the gap avoids. This is a design question.
+- **The East Road.** The plain driver comes home with 4.4 lumps of five: on Easy the riders take about half a lump
+  from a driver who does nothing. Red fire lost in two to four drives means they must take most of the pot from
+  him and almost nothing from a driver who holds the clean pace. Hit heat alone did not do it in three passes.
+  The six costs of the second driver are the ash on the bridge (25 heat on Easy, which the card counts as a cost);
+  the riders cost him in two drives, which is inside the bound. The answer here must say whether the bridge's ash
+  is counted with the riders or beside them.
+- **Claude's own safety bound** (no drive from three or more lumps to none inside ten seconds, one lump an event at
+  most) means no single place may take the pot. A road that loses the night has to cost along a stretch.
+- **The Wash** meets its bounds with one bog at 90 heat, five times the 16 to 18 suggested above. The plain driver
+  already arrives with about two lumps at 12 heat, so the Wash wears the pot down along its whole length and the
+  other two roads do not. The hand drive should say whether 90 at one place reads as fair.
+
+Round 2 also corrected how the test observes a cost (the game replaces its job object each step), added the second
+driver, both safety bounds and the checks of each new number, and loosened no bound. Its code is ready to build on.
+For Claude to run on the branch, beside the hand drive: the browser scenarios `night-1-look`, `road-riders`,
+`everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.

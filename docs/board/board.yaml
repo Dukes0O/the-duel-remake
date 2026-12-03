@@ -1086,8 +1086,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "building"
-    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 5f37df6bb; round 1 is pull request 144; the fix round is in a laptop lane (codex exec, Sol) from 2 December, on the same branch"
+    status: "ready"
+    waiting_on: "claude"
     needs: []
     locks: ["night-1"]
     flag: "story-choices"
@@ -1112,7 +1112,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "building"
-    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 800184c85; round 1 only, a fix round goes to a laptop lane"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 800184c85; round 1 is pull request 148; the fix round is in a laptop lane (codex exec, Sol) from 3 December, on the same branch"
     needs: ["WALL-KEPT-SAVES"]
     locks: ["wall-town", "open-record"]
     flag: "under-the-wall"
