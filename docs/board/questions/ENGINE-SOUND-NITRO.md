@@ -7,3 +7,5 @@
 - Reset hooks outside sim-driving: update the existing gear-reset sites in game, crash, arena and Bowl code. This is required by the card's race-state counter rule; no save shape changes.
 
 - Road lift stimulus: pick a 0.65-second nitro pulse after ten seconds of acceleration over a full charge at top speed. The full-charge control stays too fast through a four-second lift; the measured McLaren pulse ends in 6th at 0.884, exposing the unwanted shift to 5th during the lift.
+
+- Kick-down landing: recalculate revs immediately for the new lower gear before applying throttle. Keeping the old higher gear's revs for that pull lifts the F42 above 0.96 on the landing step, makes it upshift, then holds it in 3rd at 0.693. Pick the lower gear's actual revs so the settled no-hunting rule holds; leave ordinary shifts alone.
