@@ -235,7 +235,10 @@ export class App {
       clearGhostPose: () => { this.ghostPose = null; },
       lessonStarted: (lessonId, courseId) => this._storyLessonStarted(lessonId, courseId),
       profileForLessonPass: (result, completion) => this._storyLessonPass?.(result, completion),
-      lessonPassSaved: result => this._storyLessonSaid(result),
+      lessonPassSaved: () => this._storyLessonSaid(),
+      lessonEnded: () => {
+        if (this.storyCaption?.id?.startsWith('story.kogane.brian.')) this._storyRadio?.leave();
+      },
     });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
@@ -691,19 +694,17 @@ export class App {
     if (this._storyOn() && lessonId === 'corner' && courseId === 'kogane-pass' &&
         ['invite', 'lesson'].includes(this.koganeStepNow())) this._storySay('story.kogane.brian.intro', {quiet: true});
   }
-  // "Beat me" passed: only on the Kogane row of the first lesson, and only while the switch is on, the story's lesson step is marked
-  // (in the same profile change as the lesson's own reward). Null for every other pass.
+  // "Your turn" passed: only on the Kogane row of the first lesson, and only while the switch is on, the story's lesson step is marked
+  // in the same profile change as the driving lesson pass.
   _storyLessonPass(result,completion){
-    if(!this._storyAvailable()||completion.id!=='corner'||completion.courseId!=='kogane-pass')return null;
+    if(!this._storyAvailable()||completion.stage!=='your-turn'||completion.id!=='corner'||completion.courseId!=='kogane-pass')return null;
     const marked=markKoganeLesson(result.profile);
-    return marked.ok&&marked.changed?{profile:marked.profile,skipPassLine:result.reward==null}:null;
+    return marked.ok&&marked.changed?{profile:marked.profile}:null;
   }
-  // The chime and Brian's caption once the mark is saved. When the lesson's reward is new his recorded line plays first and the caption follows it.
-  _storyLessonSaid(result){
+  // The chime and Brian's caption once the story pass is saved.
+  _storyLessonSaid(){
     this._storyBonus();
-    // The caption waits for the recorded line, and is dropped if the player leaves the lesson first (leaving ends the lesson's radio epoch).
-    if (result.reward != null) this._driveLesson.afterRadio(() => this._storySay('story.kogane.brian.pass'));
-    else this._storySay('story.kogane.brian.pass');
+    this._storySay('story.kogane.brian.pass');
   }
   // The next time the main menu opens after the win, Ana calls (once; her mark rises as she starts).
   storyMenuOpened(){

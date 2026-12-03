@@ -73,7 +73,7 @@ export function driveLessonBoardModel(props = {}) {
   if (model.gold) cornerRow.name += ' \u2605 Gold';
   if (!props.lessonRows) return model;
   // With all four lessons listed, every finished lesson shows its best margin in its own row, lesson 1 too.
-  if (completed && bestMargin != null) cornerRow.name += ` (best ${seconds(bestMargin)} faster)`;
+  if (bestMargin != null) cornerRow.name += ` (best ${seconds(bestMargin)} faster)`;
   const byId = {corner: {id: 'corner', courses, selected, start, reason, completed, bestMargin, gold: driveLessonGold(bestMargin), row: cornerRow}};
   for (const id of LATER) {
     const table = rows(props.lessonRows[id]);
@@ -98,7 +98,7 @@ export function driveLessonBoardModel(props = {}) {
     const info = DRIVE_LESSON_VIEW[id];
     const bestMargin = compatible && Number.isFinite(margin) && margin > 0 ? margin : null;
     // A finished lesson shows its best margin in its own row ("Best: ..." for lesson 1 sits under the list).
-    const row = {group: 'Driving', id, name: info.n + ' ' + info.title + (done && bestMargin != null ? ` (best ${seconds(bestMargin)} faster)` : ''),
+    const row = {group: 'Driving', id, name: info.n + ' ' + info.title + (bestMargin != null ? ` (best ${seconds(bestMargin)} faster)` : ''),
       open: !!go, done: !!go && done, note: why};
     if (driveLessonGold(bestMargin)) row.name += ' ★ Gold';
     byId[id] = {id, courses: lessonCourses, selected: choice, start: go, reason: why, completed: done, bestMargin, gold: driveLessonGold(bestMargin), row};
@@ -143,7 +143,8 @@ function currentLesson(props) {
       || !Object.hasOwn(info.stages, lesson.stage) || !['ready', 'driving', 'result'].includes(lesson.phase)) return null;
   return lesson;
 }
-const passed = lesson => lesson?.phase === 'result' && lesson.stage === 'beat' && lesson.done === true && lesson.lastAttempt?.passed === true && lesson.lastAttempt?.finished === true;
+const scoredRunPassed = lesson => lesson?.phase === 'result' && lesson.lastAttempt?.passed === true &&
+  lesson.lastAttempt?.finished === true && (lesson.stage === 'beat' || lesson.stage === 'your-turn' && lesson.done === true);
 // All helpers below only read the native plan and observations.
 export function driveLessonTarget(lesson, s, mph) {
   const corner = rows(lesson?.instructor?.corners).find(c => s <= c.turnOutS);
@@ -211,7 +212,7 @@ export function driveLessonBriefingMarkup(props = {}) {
 // A mark shows what this visit has done: a finished practice run, or a passed scored run with its best margin.
 const runMark = (run, step) => !run?.done ? ''
   : step.rule === 'none' ? 'Done'
-    : 'Passed' + (run.margin > 0 ? `, best ${seconds(run.margin)} faster` : '') + (driveLessonGold(run.margin) ? ', Gold' : '');
+    : 'Passed' + (run.margin > 0 ? `, best ${seconds(run.margin)} faster` : '') + (step.id === 'beat' && driveLessonGold(run.margin) ? ', Gold' : '');
 function runPicker(lesson) {
   const suggested = suggestedDriveLessonRun(lesson);
   return `<div class="drive-lesson-runs" role="group" aria-label="Choose a run">${DRIVE_LESSON_STEPS.map((step, i) => {
@@ -252,12 +253,12 @@ export function driveLessonResultMarkup(props = {}) {
   if (!lesson || lesson.phase !== 'result' || !lesson.lastAttempt) return '';
   const result = lesson.lastAttempt;
   return `<section class="drive-lesson-result" aria-label="Attempt result" aria-live="polite">
-    <h2>${passed(lesson) ? 'Lesson passed' : result.passed ? 'Run passed' : lesson.failed ? 'Try again' : 'Practice complete'}</h2>
+    <h2>${scoredRunPassed(lesson) && lesson.stage === 'your-turn' ? 'Lesson passed' : result.passed ? 'Run passed' : lesson.failed ? 'Try again' : 'Practice complete'}</h2>
     <p>${result.finished ? 'You ' + seconds(result.elapsedSeconds) : 'Did not finish'}. Instructor ${seconds(lesson.instructor.timeSec)}</p>
     ${runPicker(lesson)}
     <div class="drive-lesson-results-scroll"><table><thead><tr><th>Corner</th><th>Braking</th><th>Speed / target</th><th>Tyres</th></tr></thead><tbody>${rows(result.corners).map(c => `<tr><th>${escape(c.name)}</th><td>${c.checks?.brake == null ? 'n/a' : c.checks.brake ? '✓' : '✗'} ${c.kind === 'flat' ? 'No brake needed' : c.kind === 'lift' ? 'Lift only' : c.brakeDeltaM == null ? 'No brake press' : Math.abs(c.brakeDeltaM).toFixed(0) + ' m ' + (c.brakeDeltaM > 0 ? 'late' : 'early')}</td><td>${c.checks?.speed ? '✓' : '✗'} ${c.minMph == null ? 'Not reached' : speedKph(c.minMph) + ' / ' + formatSpeed(c.targetMph)}</td><td>${c.checks?.quiet ? '✓ Quiet' : '✗ Slid'} / ${(c.screechSeconds ?? 0).toFixed(1)} s</td></tr>`).join('')}</tbody></table></div><p class="drive-lesson-advice">${escape(driveLessonDisplayAdvice(result.corners))}</p>
     ${driveLessonGold(lesson.bestMargin) ? '<p>Gold</p>' : ''}
-    ${passed(lesson) && props.lessonSaveFailed ? '<button type="button" data-drive-action="retry-save">Retry save</button>' : ''}
+    ${props.lessonSaveFailed ? '<button type="button" data-drive-action="retry-save">Retry save</button>' : ''}
     <button type="button" data-drive-action="leave">Leave lesson</button></section>`;
 }
 
@@ -278,7 +279,7 @@ export function bindDriveLessonUi(root, readProps, callbacks = {}) {
     const props = readProps();
     if (action === 'leave') callbacks.onLeave?.();
     else if (action.startsWith('step:') && STEP_IDS.has(action.slice(5)) && currentLesson(props)) callbacks.onStep?.(action.slice(5));
-    else if (action === 'retry-save' && props.lessonSaveFailed === true && passed(currentLesson(props) ?? {})) callbacks.onRetrySave?.();
+    else if (action === 'retry-save' && props.lessonSaveFailed === true && currentLesson(props)?.phase === 'result') callbacks.onRetrySave?.();
     else if (action.startsWith('start:')) {
       const model = driveLessonBoardModel(props), start = (model.byId?.[action.slice(6)] ?? (action === 'start:corner' ? model : null))?.start;
       if (start && !props.lesson) callbacks.onStart?.({...start});
@@ -420,9 +421,11 @@ export function driveLessonCompletion(run,state,playerId){
   const lesson=run?.lesson;
   if(!playerId||run?.ownerId!==playerId||run.state!==state||state?.playerId!==playerId||
     run.plan?.car!==state.car||run.plan?.difficulty!==state.difficulty||run.plan?.driverId!==state.driverId||
-    !lesson||!Object.hasOwn(DRIVE_LESSON_VIEW,lesson.id)||!passed(lesson)||
-    !Number.isFinite(lesson.bestMargin)||lesson.bestMargin<=0)return null;
-  return {id:lesson.id,courseId:run.plan.courseId,carId:state.car,marginSeconds:lesson.bestMargin};
+    !lesson||!Object.hasOwn(DRIVE_LESSON_VIEW,lesson.id)||!scoredRunPassed(lesson))return null;
+  const {stage} = lesson;
+  const marginSeconds = stage === 'beat' ? lesson.bestMargin : null;
+  if (stage === 'beat' && (!Number.isFinite(marginSeconds) || marginSeconds <= 0)) return null;
+  return {id:lesson.id,courseId:run.plan.courseId,carId:state.car,stage,marginSeconds};
 }
 
 

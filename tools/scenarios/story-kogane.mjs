@@ -1,6 +1,6 @@
 // STORY-KOGANE-FINISH: the whole Kogane Invitation played in the real game, one picture at each moment.
 // Memory-only saves, private port, 1280x720, no frame timing. Start: a new player who owns Kogane Pass and has Brian's
-// helicopter carry lesson done. Then: the menu and its Story button, Daichi's letter, Brian's Hairpin Lesson (Beat me,
+// helicopter carry lesson done. Then: the menu and its Story button, Daichi's letter, Brian's Hairpin Lesson (Your turn,
 // driven by the instructor's own faster recorded run), the helipad board, the delivery, the Night version found,
 // Race Daichi on Easy (the test driver on the racing line), the results with the new car, the garage with the plaque,
 // the menu with Ana's call and the front door. Run:
@@ -197,30 +197,30 @@ export async function run(context) {
   fact(note === 'story.kogane.brian.intro', 'Brian\'s intro note shows as words on the opening card');
   if (stop(5)) return finish();
 
-  // 5. Beat me, driven by the instructor's faster recorded run.
+  // 5. Your turn, driven by the instructor's faster recorded run.
   await context.evaluate(bundle);
   await app(`app.stop()`); // the run is stepped by hand from its first tick
-  await click('.drive-lesson-briefing [data-drive-action="step:beat"]');
-  await context.waitFor(`window.__qaApp.duel.drivingLesson?.lesson.stage === 'beat' && window.__qaApp.duel.drivingLesson.lesson.phase === 'driving'`, 'Beat me running', 15_000);
+  await click('.drive-lesson-briefing [data-drive-action="step:your-turn"]');
+  await context.waitFor(`window.__qaApp.duel.drivingLesson?.lesson.stage === 'your-turn' && window.__qaApp.duel.drivingLesson.lesson.phase === 'driving'`, 'Your turn running', 15_000);
   await context.evaluate(`(async () => { const a = window.__qaApp, r = a.duel.drivingLesson, s = a.duel.state;
     window.__proof = await window.__storyQa.buildLessonDemonstration({lessonId: 'corner', courseId: r.plan.courseId, car: s.car, difficulty: s.difficulty, pace: r.plan.instructor.pace}, 'fast');
     window.__proofAt = 0;
-    window.__beatDrive = stopS => { const d = a.duel;
+    window.__lessonDrive = stopS => { const d = a.duel;
       for (; window.__proofAt < window.__proof.instructor.inputs.length && r.lesson.phase === 'driving' && d.state.s < stopS; window.__proofAt++) {
         d.setInput(window.__proof.instructor.inputs[window.__proofAt]); d.step(1 / 120); }
       a._driveLessonUi?.update(); a.onFrame?.(d.state, 0); window.__render?.renderFrame?.();
       return {phase: r.lesson.phase, s: d.state.s}; }; })()`);
-  const half = await context.evaluate(`window.__beatDrive(window.__qaApp.duel.drivingLesson.plan.corner.startS + 520)`);
-  await shot('05-lesson-beat-run', 'Beat me, part way round the hairpins at dusk');
-  const done = await context.evaluate(`window.__beatDrive(Infinity)`);
-  if (done.phase !== 'result') throw Error('Beat me did not reach its result: ' + JSON.stringify({...done, state: await context.evaluate(`[window.__proofAt, window.__proof.instructor.inputs.length, window.__qaApp.duel.drivingLesson.plan.corner.finishS, window.__qaApp.duel.state.status, window.__qaApp.duel.drivingLesson.lesson.attempt?.elapsedSeconds]`)}));
-  report.beatDrive = {...done, inputs: await context.evaluate(`[window.__proofAt, window.__proof.instructor.inputs.length, window.__qaApp.duel.drivingLesson.plan.corner.finishS, window.__qaApp.duel.drivingLesson.lesson.lastAttempt ?? null]`)};
+  const half = await context.evaluate(`window.__lessonDrive(window.__qaApp.duel.drivingLesson.plan.corner.startS + 520)`);
+  await shot('05-lesson-your-turn', 'Your turn, part way round the hairpins at dusk');
+  const done = await context.evaluate(`window.__lessonDrive(Infinity)`);
+  if (done.phase !== 'result') throw Error('Your turn did not reach its result: ' + JSON.stringify({...done, state: await context.evaluate(`[window.__proofAt, window.__proof.instructor.inputs.length, window.__qaApp.duel.drivingLesson.plan.corner.finishS, window.__qaApp.duel.state.status, window.__qaApp.duel.drivingLesson.lesson.attempt?.elapsedSeconds]`)}));
+  report.lessonDrive = {...done, inputs: await context.evaluate(`[window.__proofAt, window.__proof.instructor.inputs.length, window.__qaApp.duel.drivingLesson.plan.corner.finishS, window.__qaApp.duel.drivingLesson.lesson.lastAttempt ?? null]`)};
   await context.waitFor(`!!document.querySelector('.drive-lesson-result')`, 'the lesson result', 20_000);
   await context.waitFor(`window.__qaApp.storyCaption?.id === 'story.kogane.brian.pass'`, 'Brian\'s pass caption', 12_000).catch(() => report.notes.push('Brian\'s pass caption did not show within 12 s'));
-  await shot('06-lesson-passed', 'Beat me result, Brian\'s caption pointing on to the helipad');
+  await shot('06-lesson-passed', 'Your turn result, Brian\'s caption pointing on to the helipad');
   const passed = await app(`({step: app.koganeStepNow(), credits: app.profile.credits, rewarded: app.profile.drivingLessons?.rewarded?.corner === true, k: app.profile.story?.kogane, run: app.duel.drivingLesson?.lesson.done})`);
-  fact(passed.run === true && passed.step === 'supplies' && passed.k?.lesson === true, 'Beat me passed: the story moves to the supplies step');
-  fact(passed.rewarded === true, 'the lesson\'s own reward is paid');
+  fact(passed.run === true && passed.step === 'supplies' && passed.k?.lesson === true, 'Your turn passed: the story moves to the supplies step');
+  fact(passed.rewarded === false && passed.credits === credits0, 'Your turn unlocks the story before the challenge reward');
   report.lessonCredits = passed.credits - credits0;
   if (stop(7)) return finish();
 

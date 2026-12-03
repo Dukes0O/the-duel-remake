@@ -104,11 +104,11 @@ function deliver(app) {
 }
 
 // A lesson that has been won, as the lesson machinery leaves it (the same shape tools/test-drive-lesson-run.mjs uses).
-function passLesson(app, {reward = true} = {}) {
+function passLesson(app, stage = 'your-turn') {
   const run = app.duel.drivingLesson;
-  Object.assign(run.lesson, {stage: 'beat', phase: 'result', done: true, streak: 3, bestMargin: .4,
+  Object.assign(run.lesson, {stage, phase: 'result', done: stage === 'your-turn' || run.lesson.done, bestMargin: stage === 'beat' ? .4 : 0,
     lastAttempt: {finished: true, passed: true}});
-  app._driveLessonEvent(app.duel.state, {driveLessonAnswer: {result: 'passed', radio: 'drive.radio.v2.corner.pass', cones: []}});
+  app._driveLessonEvent(app.duel.state, {driveLessonAnswer: {result: stage === 'beat' ? 'challenge-won' : 'passed', radio: stage === 'beat' ? 'drive.radio.v2.corner.pass' : null, cones: []}});
   return run;
 }
 
@@ -134,15 +134,18 @@ function passLesson(app, {reward = true} = {}) {
   ok(caption(app) === 'story.kogane.brian.intro', 'Brian\'s note shows on the opening card (words only)');
   ok(app._storyRadioNow().keyed === false, 'and the radio stays off, so it does not talk over his recorded intro');
   const creditsBefore = app.profile.credits;
-  passLesson(app);
-  ok(saved(app).story.kogane.lesson === true, 'passing "Beat me" on the Kogane row marks the lesson');
-  ok(saved(app).drivingLessons.rewarded.corner === true, 'the lesson\'s own reward is paid as before (once)');
+  passLesson(app, 'beat');
+  ok(app.storyProps().step === 'lesson', 'an early Beat me win leaves the story at the lesson');
+  ok(saved(app).drivingLessons.rewarded.corner === true, 'Beat me pays the lesson reward once');
   ok(app.profile.upgrades.falcone_f42.brakes === 1 || app.profile.credits > creditsBefore, 'a free brake level or the credits');
+  ok(bonuses(app) === 0, 'the challenge has no story chime');
+  const rewarded = structuredClone(app.profile.drivingLessons.rewarded);
+  passLesson(app);
+  ok(saved(app).story.kogane.lesson === true && saved(app).drivingLessons.done.corner === true, 'Your turn saves both lesson marks');
+  same(app.profile.drivingLessons.rewarded, rewarded, 'passing leaves rewards as they were');
   ok(bonuses(app) === 1, 'one chime for the finished step');
-  await flush(() => caption(app) === 'story.kogane.brian.pass');
-  ok(caption(app) === 'story.kogane.brian.pass', 'Brian\'s caption points on to the helipad');
+  ok(caption(app) === 'story.kogane.brian.pass', "Brian's caption points on to the helipad");
   ok(koganeStep(app.profile) === 'supplies' && app.storyProps().steps[1].state === 'open', 'the supplies part opens');
-  // Passing again changes nothing: no second chime, no second reward.
   passLesson(app);
   ok(bonuses(app) === 1, 'passing again makes no second chime');
   app.returnToMenu();
@@ -310,15 +313,14 @@ function passLesson(app, {reward = true} = {}) {
 
 // ---- 3. the lesson mark: the Kogane row only, and only with the switch on ------------------------------------------------
 {
-  const result = (reward = {kind: 'brakes'}) => ({ok: true, reward, profile: createProfile()});
+  const result = () => ({ok: true, reward: null, profile: createProfile()});
   const app = freshApp();
-  const kogane = {id: 'corner', courseId: 'kogane-pass', carId: 'falcone_f42', marginSeconds: .4};
+  const kogane = {id: 'corner', courseId: 'kogane-pass', carId: 'falcone_f42', stage: 'your-turn', marginSeconds: null};
   ok(app._storyLessonPass(result(), kogane)?.profile.story.kogane.lesson === true, 'switch on, Kogane row: marked');
   ok(app._storyLessonPass(result(), {...kogane, courseId: 'panorama-ridge'}) === null, 'another row of the lesson: not marked');
   ok(app._storyLessonPass(result(), {...kogane, courseId: 'tremblant-snow'}) === null, 'and another');
   ok(app._storyLessonPass(result(), {...kogane, id: 'line'}) === null, 'another lesson on the Kogane road: not marked');
-  ok(app._storyLessonPass(result(null), kogane)?.skipPassLine === true, 'a reward already taken skips Brian\'s "earned your reward" line');
-  ok(app._storyLessonPass(result(), kogane)?.skipPassLine === false, 'a new reward keeps it');
+  ok(app._storyLessonPass(result(), {...kogane, stage: 'beat'}) === null, 'the gold challenge does not mark the story');
   const off = freshApp({story: false});
   ok(off._storyLessonPass(result(), kogane) === null, 'switch off, Kogane row: not marked');
   const noSkyline = freshApp();
@@ -334,6 +336,7 @@ function passLesson(app, {reward = true} = {}) {
   ok(quiet.openDrivingLessons() && await quiet.startLesson({courseId: 'kogane-pass', car: 'falcone_f42', difficulty: 'casual'}), 'the lesson starts (switch off)');
   ok(caption(quiet) === null, 'no caption with the switch off');
   passLesson(quiet);
+  passLesson(quiet, 'beat');
   ok(saved(quiet).drivingLessons.rewarded.corner === true && !Object.hasOwn(saved(quiet), 'story'), 'the lesson\'s own reward, and no story field with the switch off');
   ok(bonuses(quiet) === 0, 'no story chime');
   // And an early Kogane lesson with the switch off does not start the chain when it is switched on later.
@@ -361,14 +364,13 @@ function passLesson(app, {reward = true} = {}) {
   app.dispose();
   ok(app._storyThanks === null && app.untimed.length >= 1, 'closing the game cancels it');
 
-  // Brian's pass caption waits for his recorded line; leaving the lesson first drops it.
+  // Brian's pass caption belongs to the lesson and clears on leaving it.
   app = freshApp({edit: profile => ({...profile, story: {version: 1, kogane: {read: true}}})});
   ok(app.openDrivingLessons() && await app.startLesson({courseId: 'kogane-pass', car: 'falcone_f42', difficulty: 'casual'}), 'the Kogane lesson starts');
   passLesson(app);
-  ok(saved(app).story.kogane.lesson === true, 'passed');
+  ok(saved(app).story.kogane.lesson === true && caption(app) === 'story.kogane.brian.pass', 'passed and captioned');
   app.returnToMenu();
-  await flush(() => caption(app) === 'story.kogane.brian.pass');
-  ok(caption(app) !== 'story.kogane.brian.pass', 'leaving the lesson before the recorded line ends drops the caption');
+  ok(caption(app) !== 'story.kogane.brian.pass', 'leaving the lesson clears the caption');
 }
 
 // ---- 4. a newer game's story: no story anywhere ------------------------------------------------------------------------------
