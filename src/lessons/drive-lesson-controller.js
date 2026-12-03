@@ -270,8 +270,8 @@ class DriveLessonController {
     this.driveLessonMessage = run.saved ? 'Lesson progress saved.' :
       'Progress from this run is available for this session. Keep the game open and retry saving.';
     if (run.saved) {
-      if (run.pendingRewardRadio) this._sayDriveLesson(run.pendingRewardRadio);
       if (run.pendingStoryPass) this.host.lessonPassSaved();
+      else if (run.pendingRewardRadio) this._sayDriveLesson(run.pendingRewardRadio);
       run.pendingRewardRadio = null;
       run.pendingStoryPass = false;
     }

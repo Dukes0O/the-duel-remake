@@ -12,6 +12,8 @@ const memory = new Map();
 globalThis.localStorage = {getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)), removeItem: k => memory.delete(k)};
 
 const {App} = await import('../src/app.js');
+const {buildLessonDemonstration} = await import('../src/lessons/drive-lessons.js');
+const {DRIVE_RADIO_LINES} = await import('../src/lessons/drive-radio-lines.js');
 const {COURSE} = await import('../src/config.js');
 const {createFeatureFlags} = await import('../src/feature-flags.js');
 const {createProfile, normalizeProfile, loadPlayers, isCarUnlocked} = await import('../src/progression.js');
@@ -106,8 +108,8 @@ function deliver(app) {
 // A lesson that has been won, as the lesson machinery leaves it (the same shape tools/test-drive-lesson-run.mjs uses).
 function passLesson(app, stage = 'your-turn') {
   const run = app.duel.drivingLesson;
-  Object.assign(run.lesson, {stage, phase: 'result', done: stage === 'your-turn' || run.lesson.done, bestMargin: stage === 'beat' ? .4 : 0,
-    lastAttempt: {finished: true, passed: true}});
+  Object.assign(run.lesson, {stage, phase: 'result', done: true, bestMargin: stage === 'beat' ? Math.max(.4, run.lesson.bestMargin) : 0,
+    lastAttempt: {finished: true, passed: true, lessonPassed: !run.lesson.done}});
   app._driveLessonEvent(app.duel.state, {driveLessonAnswer: {result: stage === 'beat' ? 'challenge-won' : 'passed', radio: stage === 'beat' ? 'drive.radio.v2.corner.pass' : null, cones: []}});
   return run;
 }
@@ -134,20 +136,33 @@ function passLesson(app, stage = 'your-turn') {
   ok(caption(app) === 'story.kogane.brian.intro', 'Brian\'s note shows on the opening card (words only)');
   ok(app._storyRadioNow().keyed === false, 'and the radio stays off, so it does not talk over his recorded intro');
   const creditsBefore = app.profile.credits;
-  passLesson(app, 'beat');
-  ok(app.storyProps().step === 'lesson', 'an early Beat me win leaves the story at the lesson');
-  ok(saved(app).drivingLessons.rewarded.corner === true, 'Beat me pays the lesson reward once');
-  ok(app.profile.upgrades.falcone_f42.brakes === 1 || app.profile.credits > creditsBefore, 'a free brake level or the credits');
-  ok(bonuses(app) === 0, 'the challenge has no story chime');
-  const rewarded = structuredClone(app.profile.drivingLessons.rewarded);
-  passLesson(app);
-  ok(saved(app).story.kogane.lesson === true && saved(app).drivingLessons.done.corner === true, 'Your turn saves both lesson marks');
-  same(app.profile.drivingLessons.rewarded, rewarded, 'passing leaves rewards as they were');
+  const run = app.duel.drivingLesson;
+  const car = app.duel.state.car;
+  const fast = await buildLessonDemonstration({lessonId: 'corner', courseId: 'kogane-pass', car,
+    difficulty: 'casual', pace: run.plan.instructor.pace}, 'fast');
+  let writes = 0;
+  const save = app._saveProfile.bind(app);
+  app._saveProfile = () => { writes++; return save(); };
+  ok(app.chooseLessonStep('beat'), 'choose Beat me directly from the briefing');
+  for (const input of fast.instructor.inputs) {
+    if (run.lesson.phase !== 'driving') break;
+    app.duel.setInput(input);
+    app.duel.step(1 / 120);
+  }
+  ok(run.lesson.lastAttempt?.lessonPassed === true && run.lesson.done, 'the native Beat me win passes the lesson');
+  const passed = saved(app);
+  ok(writes === 1 && passed.story.kogane.lesson === true && passed.drivingLessons.done.corner === true &&
+    passed.drivingLessons.rewarded.corner === true && passed.drivingLessons.best.corner > 0,
+  'one save records both passes, best margin and the reward');
+  ok(app.profile.upgrades[car].brakes === 1 || app.profile.credits > creditsBefore, 'a free brake level or the credits');
   ok(bonuses(app) === 1, 'one chime for the finished step');
   ok(caption(app) === 'story.kogane.brian.pass', "Brian's caption points on to the helipad");
+  same(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.shared.beat'].text, 'the reward line does not play over the story caption');
   ok(koganeStep(app.profile) === 'supplies' && app.storyProps().steps[1].state === 'open', 'the supplies part opens');
-  passLesson(app);
-  ok(bonuses(app) === 1, 'passing again makes no second chime');
+  passLesson(app, 'beat');
+  ok(writes === 1 && bonuses(app) === 1, 'a later Beat me win adds no save or story chime');
+  same(saved(app), passed, 'a later Beat me win pays nothing more and keeps the saved story');
+  app._saveProfile = save;
   app.returnToMenu();
 
   // Supplies for the Summit, through the app's own helicopter session.
@@ -320,14 +335,18 @@ function passLesson(app, stage = 'your-turn') {
   ok(app._storyLessonPass(result(), {...kogane, courseId: 'panorama-ridge'}) === null, 'another row of the lesson: not marked');
   ok(app._storyLessonPass(result(), {...kogane, courseId: 'tremblant-snow'}) === null, 'and another');
   ok(app._storyLessonPass(result(), {...kogane, id: 'line'}) === null, 'another lesson on the Kogane road: not marked');
-  ok(app._storyLessonPass(result(), {...kogane, stage: 'beat'}) === null, 'the gold challenge does not mark the story');
+  const challenge = {...kogane, stage: 'beat', marginSeconds: .4};
+  ok(app._storyLessonPass(result(), challenge)?.profile.story.kogane.lesson === true, 'a Beat me win can mark the Kogane row');
+  ok(app._storyLessonPass(result(), {...challenge, courseId: 'panorama-ridge'}) === null, 'a Beat me win on another row cannot mark the story');
   const off = freshApp({story: false});
   ok(off._storyLessonPass(result(), kogane) === null, 'switch off, Kogane row: not marked');
   const noSkyline = freshApp();
   noSkyline.duel.featureFlags = createFeatureFlags({storage: null, qa: false, overrides: {...PARTNERS, 'nissan-skyline': false, 'kogane-invitation': true}});
   ok(noSkyline._storyLessonPass(result(), kogane) === null, 'switch on but a partner switch off: not marked');
   const done = {...createProfile(), story: {version: 1, kogane: {lesson: true}}};
-  ok(app._storyLessonPass({ok: true, reward: null, profile: done}, kogane) === null, 'a second pass changes nothing');
+  const finished = {ok: true, reward: null, profile: done};
+  ok(app._storyLessonPass(finished, kogane) === null, 'a second Your turn pass changes nothing');
+  ok(app._storyLessonPass(finished, challenge) === null, 'a second Beat me win changes nothing');
   const later = {...createProfile(), story: {version: 2, kogane: {}, extra: 1}};
   ok(app._storyLessonPass({ok: true, reward: null, profile: later}, kogane) === null, 'a story from a newer game is not written');
 

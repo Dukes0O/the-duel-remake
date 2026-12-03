@@ -695,10 +695,10 @@ export class App {
     if (this._storyOn() && lessonId === 'corner' && courseId === 'kogane-pass' &&
         ['invite', 'lesson'].includes(this.koganeStepNow())) this._storySay('story.kogane.brian.intro', {quiet: true});
   }
-  // "Your turn" passed: only on the Kogane row of the first lesson, and only while the switch is on, the story's lesson step is marked
-  // in the same profile change as the driving lesson pass.
-  _storyLessonPass(result,completion){
-    if(!this._storyAvailable()||completion.stage!=='your-turn'||completion.id!=='corner'||completion.courseId!=='kogane-pass')return null;
+  // Either scored pass on the Kogane row marks the story step in the same profile change.
+  _storyLessonPass(result, completion) {
+    if (!this._storyAvailable() || completion.id !== 'corner' || completion.courseId !== 'kogane-pass' ||
+        (completion.stage !== 'your-turn' && completion.stage !== 'beat')) return null;
     const marked=markKoganeLesson(result.profile);
     return marked.ok&&marked.changed?{profile:marked.profile}:null;
   }

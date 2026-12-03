@@ -92,16 +92,18 @@ export function finishDriveLesson(profile, id, marginSeconds, carId, options) {
   // A lesson that is already done can be retaken whatever the order says; a new one must be open.
   const access = driveLessonAccess(profile.drivingLessons, id, options);
   if (!lessons.done[id] && !access.open) return failure(profile, access.reason);
+  const firstPass = lessons.done[id] !== true;
+  const passed = firstPass ? {...lessons, done: {...lessons.done, [id]: true}} : lessons;
   if (stage === 'your-turn') {
-    const changed = lessons.done[id] !== true;
-    const finished = changed ? {...profile, drivingLessons: {...lessons, done: {...lessons.done, [id]: true}}} : profile;
-    return {ok: true, changed, profile: finished, reason: '', reward: null};
+    const finished = firstPass ? {...profile, drivingLessons: passed} : profile;
+    return {ok: true, changed: firstPass, profile: finished, reason: '', reward: null};
   }
 
   const best = Math.max(lessons.best[id] ?? 0, marginSeconds);
-  const changed = lessons.best[id] !== best;
-  const challenge = changed ? {...lessons, best: {...lessons.best, [id]: best}} : lessons;
-  const finished = changed ? {...profile, drivingLessons: challenge} : profile;
-  const granted = payDriveLessonReward(finished, challenge, id, carId);
+  const improved = best !== lessons.best[id];
+  const challenge = improved ? {...passed, best: {...passed.best, [id]: best}} : passed;
+  const changed = firstPass || improved;
+  const recorded = changed ? {...profile, drivingLessons: challenge} : profile;
+  const granted = payDriveLessonReward(recorded, challenge, id, carId);
   return {...granted, changed: changed || granted.changed};
 }

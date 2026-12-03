@@ -27,7 +27,7 @@ export const DRIVE_LESSON_STEPS = Object.freeze([
   Object.freeze({id: 'watch', title: 'Watch me', rule: 'none', whatCounts: 'Watch the instructor. Nothing is scored.', line: false, ghost: false}),
   Object.freeze({id: 'follow', title: 'Follow me', rule: 'none', whatCounts: 'Practise with every guide. Nothing is scored.', line: true, ghost: true, ghostLeadSeconds: 1}),
   Object.freeze({id: 'your-turn', title: 'Your turn', rule: 'clean-and-checks-or-faster', whatCounts: 'Pass the lesson with a clean run that hits every brake zone or beats my time.', line: true, ghost: false}),
-  Object.freeze({id: 'beat', title: 'Beat me', rule: 'clean-and-faster', whatCounts: 'Win the reward with a clean run faster than the instructor. A second faster earns gold.', line: false, ghost: true}),
+  Object.freeze({id: 'beat', title: 'Beat me', rule: 'clean-and-faster', whatCounts: 'Pass the lesson and win the reward with a clean run faster than the instructor. A second faster earns gold.', line: false, ghost: true}),
 ]);
 export const GEAR_LESSON = Object.freeze({greenMarkRevs: .5, lightsRevs: .9, limiterRevs: 1,
   instructorUpRevs: .96, apexRevs: .75, downCapRevs: .92, shiftEverySec: .25,
@@ -79,7 +79,7 @@ export function createDriveLesson(id, {corner, instructor, retake = false} = {})
     previous = c.turnOutS;
   }
   return {id, corner: {...corner}, instructor, stage: retake ? 'your-turn' : 'watch', phase: 'ready',
-    done: false, failed: false, bestMargin: 0, gold: false, attempt: null, lastAttempt: null,
+    done: retake === true, failed: false, bestMargin: 0, gold: false, attempt: null, lastAttempt: null,
     runs: {}, retake: retake === true};
 }
 export const driveLessonStep = lesson => DRIVE_LESSON_STEPS.find(step => step.id === lesson.stage);
@@ -164,7 +164,7 @@ function finishAttempt(lesson, reason, cones) {
   const success = scored && finished && clean && (lesson.stage === 'beat' ? faster : faster || rows.every(row => row.passed));
   lesson.lastAttempt = {elapsedSeconds: a.elapsedSeconds, screechSeconds: a.screechSeconds,
     firstBrakeS: a.firstBrakeS, cones: [...a.cones], rules: rows.flatMap(row => Object.values(row.checks).filter(v => v !== null)),
-    corners: rows, advice: driveLessonAdvice(rows), clean, finished, passed: success, endReason: reason,
+    corners: rows, advice: driveLessonAdvice(rows), clean, finished, passed: success, lessonPassed: success && !lesson.done, endReason: reason,
     progressM: Math.max(0, Math.min(a.previous.s, lesson.corner.finishS) - lesson.corner.startS),
     instructorSeconds: lesson.instructor.timeSec, timeLostSeconds: finished ? rounded(a.elapsedSeconds - lesson.instructor.timeSec) : null};
   const radio = driveLessonResultRadio(lesson, rows, {reason, success, clean, faster});
@@ -179,9 +179,8 @@ function finishAttempt(lesson, reason, cones) {
     lesson.runs[lesson.stage] = {done: true, margin: success && faster ? Math.max(before, rounded(margin)) : before};
   }
   if (success) {
-    if (lesson.stage === 'beat') return {result: 'challenge-won', radio, cones};
     lesson.done = true;
-    return {result: 'passed', radio, cones};
+    return {result: lesson.stage === 'beat' ? 'challenge-won' : 'passed', radio, cones};
   }
   lesson.failed = scored && !success;
   return {result: lesson.failed ? 'retry' : 'running', radio, cones};

@@ -765,9 +765,10 @@ counts in this step.
    line under the strip says exactly that: "Pass the lesson with a clean run
    that hits every brake zone or beats my time."
 4. **Beat me.** The painted line goes; the brake zones, target box, ghost and
-   live gap stay. One clean run faster than the instructor wins the lesson's
-   once-only reward; a second or more faster earns the gold mark. It does not
-   decide the pass.
+   live gap stay. One clean run faster than the instructor passes the lesson
+   and wins its once-only reward. Finish at least a second faster to earn gold.
+   The result says "Lesson passed" the first time either scored run passes the
+   lesson. Later successful runs say "Run passed".
 
 Esc keeps Leave lesson. Enter starts the next run from the start; the result
 card names the step that comes next.
