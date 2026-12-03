@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-Codex's card (Astra: physics). Found by the night check of 3 December 2026 (commit `1f4f5d1a7`), suite
+Codex's card, built in Codex's cloud on Sol (the cloud environment builds only on Sol). Found by the night check of 3 December 2026 (commit `1f4f5d1a7`), suite
 `tools/test-arena-ramp-side.mjs`. The cause is ENGINE-SOUND-NITRO (merge `9d83fcd41`, 2 December): the suite passes on
 the commit before that merge and fails on the merge itself. Not released yet: the live game (30 November) does not have
 the new gearbox. It must be cured before the next release.

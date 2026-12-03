@@ -1097,10 +1097,11 @@ tasks:
   - id: GEARBOX-KICKDOWN-PULL
     title: "After ENGINE-SOUND-NITRO the kick-down slows the car above a floor's limit: Scrapdome jumps are lower; the gear may change the sound, never the speed"
     owner: "codex"
-    model: "astra"
+    model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 3 December 2026; starting commit 8c660308c; a round 2, if needed, is a second cloud kickoff on the same branch"
     priority: "high"
     needs: []
     locks: ["engine-audio"]
