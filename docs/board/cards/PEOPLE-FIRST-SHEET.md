@@ -19,3 +19,49 @@ Compare those twelve with the strips, and take any that is clothing off the list
 **From PEOPLE-CHECKS-TRUE (3 December 2026).** The arm list in that suite is not yet true: on every body Claude probed,
 the "drift" is the arm's own hand and shoulder, and no point without arm weight moves. Do not show Kyle arm faults
 from the suite until PEOPLE-CHECKS-TRUE has merged; until then, the sheet names only what the strips show.
+
+**From CAST-LIST (3 December 2026).** Codex asked for the sex, age and build of 58 characters. Answered from the written
+story, with the page each answer comes from; nothing is read from a borrowed body. The answers are in
+`src/world/cast.js` as of the merge.
+
+**Two corrections to the list as it was built.** Gasket is a woman ("has been blamed for that all her life", "Her id
+is `gasket`": `docs/story/threads/market-day.md`). Bern is a woman ("my sister Bern", "she's": 
+`docs/story/threads/radio-hill-voice.md`). Both were entered as men. Bern is also a main character: she is in Radio
+Hill Voice, Market Day and the open Scablands. The other ten without the mark each appear on one page only, and keep
+no mark.
+
+**Wick.** Two different people. `wick` is the lamp trimmer of the Deck Folk in Lights on the Whites, a grown person
+who "also keeps the galley" and calls Sprat "the child"; the story gives Wick no sex and no age, and both stay empty.
+Maud Tarn's grandchild in The Far Side is a child of about nine at Highwater, beyond the mountains, whose lines use no
+pronoun on purpose. That child is not in the cast list yet and enters it under a separate id, `wick-tarn`, with The
+Far Side's other people.
+
+**Agnes, Bram and Tolly.** The story calls them "the woodcutters of the Sawpit" and gives none of the three a sex, an
+age or a relation to the others. All three stay empty.
+
+**What the story states** (entered in the cast list):
+
+| Character | Detail | Where |
+|---|---|---|
+| bern | a woman; main | radio-hill-voice.md, market-day.md |
+| chain | large ("A large man with a slate") | under-the-wall.md |
+| finch | small ("small enough to get through that drain") | open-scablands.md |
+| gasket | a woman | market-day.md |
+| jinx | nine | under-the-wall.md |
+| marigold | old ("I'm too old"), wide ("too wide for a drain") | burned-camp.md, open-scablands.md |
+| miss-quill | very old in Year 22 | the-sea-works.md |
+| mr-pell | small ("Little fellow with a ledger") | iron-mule.md |
+| mr-penny | about seventy | dry-pump.md |
+| nan-sprocket | old ("old Nan Sprocket") | under-the-wall.md |
+| old-smoke | old ("an old man sits on its step") | burned-camp.md |
+| slack | thin and small ("twelve, thin") | runaway.md |
+| spanner | about thirteen | under-the-wall.md |
+| tally | about fifty | stranded-hauler.md |
+
+Ages given "in Year 22" come from `docs/story/the-sea-works.md` section 3, the page that lists who is where by then.
+The crew (Cinder, Jax, Nell, Odessa and the others) are "grey" by Year 22 and have no age written for the years the
+game is played in.
+
+**Every other age and build is not written anywhere.** Those fields stay empty in the cast list. Claude writes each one when
+that character's own body is designed (this card's sheet, then `PEOPLE-REBUILD`), with the picture in front of
+Kyle, and enters it here and in the story page in the same commit.

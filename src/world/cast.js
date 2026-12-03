@@ -1,0 +1,230 @@
+export const PROFILES = Object.freeze([
+  // Name, figure, standing height (metres), shoulder width multiplier, walking pace (m/s).
+  ['rell', 'rell', 1.78, 1.13, 1.23],
+  ['dace', 'dace', 1.58, .88, 1.52],
+  ['wim', 'walker-kid-a', 1.16, .97, 1.08],
+  ['walker-1', 'walker-a', 1.75, .99, 1.29],
+  ['walker-2', 'walker-b', 1.63, 1.05, 1.18],
+  ['walker-3', 'walker-c', 1.83, 1.02, 1.36],
+  ['walker-4', 'walker-vane', 1.69, .94, 1.26],
+  ['walker-5', 'walker-e', 1.73, 1.07, 1.22],
+  ['walker-6', 'walker-f', 1.61, 1, 1.15],
+  ['walker-7', 'walker-g', 1.81, .98, 1.41],
+  ['walker-8', 'walker-h', 1.68, .94, 1.32],
+  ['auntie-solder', 'auntie-solder', 1.70, 1, 1.16],
+  ['cinder', 'cinder', 1.70, 1, 1.4],
+  ['clinker', 'clinker', 1.85, 1.11, 1.37],
+
+  // The Glasshouse, Radio Hill and the Road Rats (OPEN-FIGURES-2).
+  ['marigold', 'marigold', 1.64, 1.21, 1.09, 'open-figures-2'],
+  ['finch', 'finch', 1.44, .87, 1.46, 'open-figures-2'],
+  ['grower-1', 'grower-1', 1.79, 1.04, 1.25, 'open-figures-2'],
+  ['grower-2', 'grower-2', 1.61, 1.01, 1.16, 'open-figures-2'],
+  ['grower-3', 'grower-3', 1.72, .97, 1.31, 'open-figures-2'],
+  ['hetty', 'hetty', 1.69, .96, 1.21, 'open-figures-2'],
+  ['bern', 'bern', 1.64, 1.08, 1.18, 'open-figures-2'],
+  ['sump', 'sump', 1.81, 1.24, 1.12, 'open-figures-2'],
+  ['road-rat-lamp', 'road-rat-lamp', 1.76, .95, 1.24, 'open-figures-2'],
+  ['road-rat-lookout', 'road-rat-lookout', 1.85, 1.06, 1.37, 'open-figures-2'],
+
+  // Tin Town, appended to preserve the other figures’ gait phases.
+  ['odessa', 'odessa', 1.74, 1.24, 1.17],
+  ['moss', 'moss', 1.89, .94, 1.08],
+  ['tin-cook', 'tin-cook', 1.62, 1.08, 1.18],
+  ['tin-porter', 'tin-porter', 1.80, 1.04, 1.34],
+  ['tin-child', 'tin-child', 1.24, .92, 1.42],
+  ['jax', 'jax', 1.86, 1, 1.30],
+].map(Object.freeze));
+
+// A body ID belongs to one named person. Some of these IDs reserve a body
+// that has yet to be made. A stand-in has its own ID and never claims that slot.
+const character = (sex, age, build, clothes, main = false) => ({sex, age, build, clothes, main});
+
+const characters = {
+  // Five Cold Nights, the crew and their later appearances.
+  'auntie-solder': character('female', 'older', 'broad', 'Leather smith’s apron and raised welding visor', true),
+  bo: character('male', 9, null, null, true),
+  cinder: character('female', null, null, 'Dark coat and salvage armour', true),
+  clinker: character('male', null, null, 'Long coat', true),
+  dace: character('male', 14, 'slight', 'Blue-grey clothes with a patched knee and hip satchel', true),
+  dot: character('female', null, null, 'Flour-dusted apron', true),
+  dune: character('male', null, null, 'Hood and salvage armour', true),
+  hollis: character('male', 'about 72 in Year 22', null, null, true),
+  jax: character('male', null, null, 'Dark coat and salvage armour', true),
+  'miss-quill': character('female', 'very old in Year 22', 'thin and upright', 'Light coat with chalk on one sleeve', true),
+  moss: character('male', null, null, null, true),
+  nell: character('female', null, null, 'Rust-coloured coat and salvage armour', true),
+  odessa: character('female', null, null, 'Ochre coat and salvage armour', true),
+  'old-smoke': character('male', 'old', null, null, true),
+  rell: character('female', null, null, 'Rust coat, scarf and canvas pack', true),
+  rook: character('male', null, null, 'Blue-grey coat and salvage armour', true),
+  tusk: character('male', null, null, 'Brown coat and salvage armour', true),
+  vesper: character('female', 'about 48 in Year 22', null, 'Dark armour with red trim', true),
+  wim: character('female', 6, null, 'Mustard work jacket', true),
+  wren: character('female', null, null, 'Tan coat and salvage armour', true),
+
+  // The open Scablands threads and Home Ground.
+  agnes: character(null, null, null, null),
+  bern: character('female', null, null, null, true),
+  bram: character(null, null, null, null),
+  'captain-imre': character('male', 'very old in Year 22', null, null, true),
+  fathom: character('male', 60, null, null),
+  finch: character('male', 12, 'small', null, true),
+  gasket: character('female', null, null, null, true),
+  hetty: character('female', null, null, 'Coat of seat covers', true),
+  kedge: character('male', null, 'big', null),
+  lug: character('male', null, null, null, true),
+  marigold: character('female', 'old', 'wide', null, true),
+  'miss-pell': character('female', null, null, null),
+  'mr-crisp': character('male', 'over 70 in Year 22', null, null, true),
+  'mr-pell': character('male', null, 'small', null, true),
+  'mr-penny': character('male', 'about 70', null, null, true),
+  'mrs-vane': character('female', null, null, null, true),
+  'nan-tallow': character('female', null, null, null, true),
+  'old-tam': character('male', 'older than anyone knows in Year 22', null, null, true),
+  parrot: character('female', null, null, null),
+  pim: character('male', 'old in Year 22', null, null, true),
+  slack: character('male', 'about 12', 'thin and small', null, true), // Nat is Slack’s own name.
+  sprat: character('female', 11, 'smallest of the sounding crew', null),
+  sump: character('male', null, null, null, true),
+  'sumps-rider': character('male', null, null, null),
+  tally: character('female', 'about 50', null, null, true),
+  'the-tollkeeper': character('male', null, null, null, true),
+  tolly: character(null, null, null, null),
+  wick: character(null, null, null, null, true),
+
+  // Ratchet's named townspeople. Workers, guards and the other Rattlings are crowd figures.
+  'bonnet-bill': character('male', null, null, null, true),
+  chain: character('male', null, 'large', null, true),
+  dunk: character('male', null, null, null, true),
+  jinx: character('female', 9, null, null),
+  'ma-clutch': character('female', null, null, null, true),
+  magpie: character('female', null, null, null, true),
+  'nan-sprocket': character('female', 'old', null, null, true),
+  spanner: character('female', 'about 13', null, null, true),
+  tappet: character('male', null, null, null, true),
+
+  // Other named figures called for by the written story.
+  brian: character('male', null, null, null, true),
+  'clinkers-boy': character('male', 10, null, null, true),
+  'baron-blackiron': character('male', null, null, null, true),
+  isolde: character('female', 'about 83 in Year 22', null, null, true),
+};
+
+export const CAST = Object.freeze(Object.fromEntries(Object.entries(characters).map(
+  ([id, entry]) => [id, Object.freeze({...entry, body: id})],
+)));
+
+export const STORY_SOURCES = Object.freeze({
+  walkers: '/assets/models/wasteland/town/story-walkers.glb',
+  folk: '/assets/models/wasteland/scablands/folk.glb',
+  night1Clinker: '/assets/models/wasteland/night-1/clinker.glb',
+  tin: '/assets/models/wasteland/town/open-figures.glb',
+  'open-figures-2': '/assets/models/wasteland/scablands/open-figures-2.glb',
+  crew: '/assets/models/wasteland/crew/',
+});
+
+const body = (source, node = null, donor = null) => Object.freeze({source, node, donor});
+const {walkers, folk, night1Clinker, tin, crew} = STORY_SOURCES;
+
+// A figure ID is a posing profile. Its current body can differ from the
+// canonical body, including when the same profile is used as a guest's stand-in.
+const legacyFigureBodies = Object.freeze({
+  'auntie-solder': 'auntie-solder-folk',
+  clinker: 'clinker-folk',
+  moss: 'moss-town',
+  odessa: 'odessa-town',
+});
+const dressedTinBodies = {
+  'moss-town': body(tin, 'skin-moss', 'walker-4'),
+  'odessa-town': body(tin, 'skin-odessa', 'walker-7'),
+  'tin-cook': body(tin, 'skin-tin-cook', 'walker-2'),
+  'tin-porter': body(tin, 'skin-tin-porter', 'walker-5'),
+  'tin-child': body(tin, 'skin-tin-child', 'wim'),
+};
+const crewBodies = Object.fromEntries(['cinder', 'dune', 'jax', 'nell', 'odessa', 'rook', 'tusk', 'vesper', 'wren']
+  .map(id => [id, body(crew + id + '.glb')]));
+export const CAST_BODIES = Object.freeze({
+  ...Object.fromEntries(PROFILES.filter(([id]) => !Object.hasOwn(legacyFigureBodies, id)).map(
+    ([id, asset, , , , family]) => [id, body(family ? STORY_SOURCES[family] : walkers, 'skin-' + asset)],
+  )),
+  ...dressedTinBodies,
+  ...crewBodies,
+  'auntie-solder-folk': body(folk, 'auntie-solder_root', 'rook'),
+  'clinker-folk': body(folk, 'ash-man-raider-1_root', 'rook'),
+  'moss-folk': body(folk, 'moss_root', 'rook'),
+  'cinder-procedural': body('src/world/ember-pot.js#createCinderFigure'),
+  clinker: body(night1Clinker),
+  brian: body('/assets/models/lab/brian.glb'),
+});
+
+export function storyBodyId(figure, night1 = false) {
+  if (night1 && figure === 'clinker') return CAST.clinker.body;
+  return Object.hasOwn(legacyFigureBodies, figure) ? legacyFigureBodies[figure] : CAST[figure]?.body ?? figure;
+}
+
+// Use the actual drawn body here, even when it is an already-dressed copy
+// of another body. The donor above records shared geometry beneath the clothes.
+export const CAST_STAND_INS = Object.freeze([
+  ['dot', 'walker-2', 'Night 1 diner window and doorstep, the open diner outpost, Market Day'],
+  ['dot', 'hetty', 'Mall Road Toll at the diner'],
+  ['clinker', 'clinker-folk', 'Night 2 Walkers’ camp, Dry Pump and Runaway'],
+  ['auntie-solder', 'auntie-solder-folk', 'Tin Town folk, Everburn forge, Nights 1–2 and open Scablands'],
+  ['captain-imre', 'walker-1', 'Runaway at the ships and the Home Ground Filter House shore'],
+  ['captain-imre', 'walker-3', 'Deck Town outpost'],
+  ['captain-imre', 'walker-4', 'Market Day'],
+  ['mr-penny', 'walker-3', 'Dry Pump and Home Ground, including the Filter House'],
+  ['mr-penny', 'walker-8', 'Market Day'],
+  ['gasket', 'walker-6', 'Bus Ring and Market Day'],
+  ['gasket', 'walker-3', 'Runaway at the Bus Ring'],
+  ['gasket', 'sump', 'Somebody Else’s Flag when the Bus Ring brings the rope'],
+  ['pim', 'walker-1', 'Rail Halt outpost'],
+  ['pim', 'walker-7', 'Home Ground’s Iron Mule halt'],
+  ['moss', 'moss-town', 'Night 1 hearth, open Tin Town and Home Ground hens delivery'],
+  ['moss', 'moss-folk', 'Tin Town’s static Scablands folk'],
+  ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
+  ['cinder', 'cinder-procedural', 'Hot Delivery at the yard gate while the crew model loads'],
+  ['odessa', 'odessa-town', 'Open Tin Town forge-shed'],
+  ['bo', 'wim', 'Miss Quill’s school outpost'],
+  ['miss-quill', 'walker-6', 'School outpost'],
+  ['old-tam', 'walker-8', 'Hermit Camp outpost'],
+  ['lug', 'road-rat-lamp', 'Market Day'],
+  ['lug', 'road-rat-lookout', 'Ratchet gate, Home Ground and Timber Road'],
+  ['old-smoke', 'clinker-folk', 'Market Day'],
+  ['mrs-vane', 'walker-4', 'Market Day'],
+  ['nan-tallow', 'moss-town', 'Dry Pump at Tin Town and Mall Road Toll'],
+  ['sumps-rider', 'road-rat-lookout', 'Mall Road Toll'],
+  ['slack', 'clinker-folk', 'Dry Pump at the Dead Mall'],
+  ['slack', 'tin-child', 'Runaway, Home Ground and Raid Out'],
+  ['fathom', 'walker-1', 'Lights on the Whites'],
+  ['sprat', 'tin-child', 'Lights on the Whites'],
+  ['kedge', 'walker-3', 'Lights on the Whites'],
+  ['wick', 'tin-cook', 'Lights on the Whites'],
+  ['tally', 'marigold', 'Stranded Hauler'],
+  ['parrot', 'road-rat-lookout', 'Radio Hill Voice at the Pocket'],
+  ['miss-pell', 'hetty', 'Somebody Else’s Flag'],
+  ['mr-crisp', 'walker-3', 'Home Ground at the Vane kiosk and Collection Day'],
+  ['mr-pell', 'walker-2', 'Home Ground and Iron Mule'],
+  ['the-tollkeeper', 'walker-2', 'Home Ground at the deeds cabinet'],
+  ['rook', 'clinker-folk', 'Home Ground crew visit and Raid Out'],
+  ['wren', 'dace', 'Home Ground crew visit and Raid Out'],
+  ['agnes', 'auntie-solder-folk', 'Timber Road sawpit'],
+  ['bram', 'dace', 'Timber Road sawpit'],
+  ['tolly', 'finch', 'Timber Road sawpit'],
+  ['chain', 'road-rat-lookout', 'Ratchet gate'],
+  ['ma-clutch', 'tin-cook', 'Ratchet’s Flat Tyre'],
+  ['magpie', 'walker-2', 'Ratchet’s Market'],
+  ['spanner', 'dace', 'Ratchet counting house'],
+  ['dunk', 'road-rat-lookout', 'Ratchet armoury'],
+  ['tappet', 'grower-1', 'Ratchet Works'],
+  ['bonnet-bill', 'walker-3', 'Ratchet band'],
+  ['jinx', 'wim', 'Ratchet Rattlings'],
+  ['nan-sprocket', 'auntie-solder-folk', 'Ratchet Rows'],
+].map(([id, body, where]) => Object.freeze({id, body, where})));
+
+const standInPairs = new Set(CAST_STAND_INS.map(({id, body}) => id + '/' + body));
+
+export function allowsCastBody(id, body) {
+  // Named identities are stable. Unnamed extras can reuse a stock figure.
+  return !Object.hasOwn(CAST, id) || CAST[id].body === body || standInPairs.has(id + '/' + body);
+}
