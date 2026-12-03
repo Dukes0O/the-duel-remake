@@ -96,6 +96,42 @@ check('headless regeneration source and original GFX-00 source remain available'
   }
 });
 for (const id of CREW) {
+  check(`${id}: raised arms never stretch a triangle edge beyond 1.6 times rest`, async () => {
+    const asset = await parseAsset(readGlb(id).bytes);
+    const skins = meshes(asset.scene);
+    const failures = [];
+    for (const name of ['aim', 'fire', 'reload', 'repair', 'enter']) {
+      const clip = asset.animations.find(item => item.name === name);
+      assert.ok(clip?.duration > 0, `${id}: missing ${name}`);
+      const mixer = new THREE.AnimationMixer(asset.scene);
+      mixer.clipAction(clip).play();
+      mixer.setTime(clip.duration / 2);
+      asset.scene.updateMatrixWorld(true);
+      for (const mesh of skins) {
+        mesh.skeleton.update();
+        const rest = mesh.geometry.attributes.position;
+        const posed = Array.from({length: rest.count}, (_, i) => mesh.getVertexPosition(i, new THREE.Vector3()));
+        const indices = mesh.geometry.index.array;
+        let maximum = 0, stretched = 0;
+        const a = new THREE.Vector3(), b = new THREE.Vector3();
+        for (let i = 0; i < indices.length; i += 3) {
+          for (let edge = 0; edge < 3; edge++) {
+            const u = indices[i + edge], v = indices[i + (edge + 1) % 3];
+            const length = a.fromBufferAttribute(rest, u).distanceTo(b.fromBufferAttribute(rest, v));
+            const moved = posed[u].distanceTo(posed[v]);
+            const ratio = length > 1e-10 ? moved / length : moved > 1e-10 ? Infinity : 1;
+            maximum = Math.max(maximum, ratio);
+            if (ratio > 1.6) stretched++;
+          }
+        }
+        const label = `${id}/${detailOf(mesh)}/${name}`;
+        console.log(`EDGE ${label}: max=${maximum.toFixed(4)} stretched=${stretched}`);
+        if (stretched) failures.push(`${label}: ${maximum.toFixed(4)}x (${stretched} edges)`);
+      }
+      mixer.stopAllAction(); mixer.uncacheRoot(asset.scene);
+    }
+    assert.deepEqual(failures, [], failures.join('; '));
+  });
   check(`${id}: self-contained rig, both geometry budgets and 1024 texture set`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/crew/${id}.blend`)), `${id}: SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/`);
     const {bytes, json, binary} = readGlb(id);
