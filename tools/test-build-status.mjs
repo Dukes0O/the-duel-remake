@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { main as runTests } from './run-tests.mjs';
+import { collectStatus, renderStatus } from './build-status.mjs';
 
 // TRACK-01, SPEC 0.5/0.6. All inspected repositories, builds and evidence are
 // throwaway fixtures. No game, browser, real save or live checkout is opened.
@@ -167,7 +168,7 @@ try {
     const f = fixture('factory-manifests');
     put(join(f.root, 'src/feature-flags.js'), "throw Error('feature game source must not execute');\nexport const FEATURE_STATES = Object.freeze({ 'hidden-road': 'dev', crew: 'beta', ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])), arena: 'on' });\n");
     for (const [file, flag, state, order] of [['alpha', 'fixture-on', 'on', 2], ['zeta', 'fixture-dev', 'dev', 0]]) {
-      put(join(f.root, 'src/circuits/' + file + '.js'), "throw Error('circuit game source must not execute');\nexport const manifest = Object.freeze({ id: '" + file + "', flag: '" + flag + "', state: '" + state + "', price: 1600, grandPrix: true, releaseOrder: " + order + ", driver: Object.freeze({ car: 'falcone_f42', driverId: 'club', controller: 'racing-line', skill: .95 }) });\n");
+      put(join(f.root, 'src/circuits/' + file + '.js'), "throw Error('circuit game source must not execute');\nexport const manifest = Object.freeze({ id: '" + file + "', flag: '" + flag + "', state: '" + state + "', price: 1600, grandPrix: true, releaseOrder: " + order + ", name: 'Fixture, West // loop', kind: 'circuit', slot: 9, lit: true, driver: Object.freeze({ car: 'falcone_f42', driverId: 'club', controller: 'racing-line', skill: .95 }) });\n");
     }
     put(join(f.root, 'src/circuits/helper.js'), "export function helper() { throw Error('helper must not execute'); }\n");
     const before = snapshot(f.home, new Set([f.statusPath]));
@@ -182,14 +183,72 @@ try {
     ['invalid state', "flag: 'fixture', state: 'unknown', releaseOrder: 0"],
     ['computed state', "flag: 'fixture', state: chooseState(), releaseOrder: 0"],
     ['missing flag', "state: 'dev', releaseOrder: 0"],
+    ['duplicate flag field', "flag: 'fixture', flag: 'other', state: 'dev', releaseOrder: 0"],
+    ['computed extra field', "flag: 'fixture', state: 'dev', releaseOrder: 0, name: chooseName()"],
   ]) await test('factory manifest ' + label + ' stays visibly unknown', () => {
     const f = fixture('factory-invalid-' + label.replaceAll(' ', '-'));
-    put(join(f.root, 'src/feature-flags.js'), 'export const FEATURE_STATES = Object.freeze({ ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])) });\n');
+    put(join(f.root, 'src/feature-flags.js'), "export const FEATURE_STATES = Object.freeze({ crew: 'beta', ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])) });\n");
     put(join(f.root, 'src/circuits/fixture.js'), "export const manifest = Object.freeze({ id: 'fixture', " + header + ", price: 1, grandPrix: true, driver: Object.freeze({ car: 'falcone_f42', driverId: 'club', controller: 'racing-line', skill: .95 }) });\n");
+    put(join(f.root, 'src/circuits/valid.js'), "export const manifest = Object.freeze({ id: 'valid', flag: 'valid', state: 'on', releaseOrder: 1, price: 1, grandPrix: true, driver: Object.freeze({}) });\n");
     const result = report(f);
-    same(result.features, {}, 'malformed source does not invent a feature state');
-    check(result.issues.some(issue => /Circuit manifest\b/i.test(issue)), 'malformed manifest issue is visible');
+    same(result.features, { crew: 'beta', valid: 'on' }, 'only the malformed manifest loses its switch');
+    check(result.markdown.includes('| valid | on |'), 'readable circuit switch is still rendered');
+    check(result.issues.includes('Circuit manifest fixture.js has unknown or malformed literal metadata.'),
+      'issue names the malformed file');
   });
+
+  for (const field of ['id', 'flag', 'releaseOrder']) await test('duplicate circuit ' + field, () => {
+    const f = fixture('factory-duplicate-' + field);
+    put(join(f.root, 'src/feature-flags.js'), 'export const FEATURE_STATES = Object.freeze({ ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])) });\n');
+    for (const [index, name] of ['alpha', 'zeta'].entries()) {
+      const id = field === 'id' ? 'shared' : name;
+      const flag = field === 'flag' ? 'shared' : name;
+      const order = field === 'releaseOrder' ? 0 : index;
+      put(join(f.root, 'src/circuits', name + '.js'),
+        `export const manifest = Object.freeze({ id: '${id}', flag: '${flag}', state: '${index ? 'dev' : 'on'}', price: 1, grandPrix: true, releaseOrder: ${order}, driver: Object.freeze({}) });\n`);
+    }
+    const result = report(f);
+    same(result.features, { [field === 'flag' ? 'shared' : 'alpha']: 'on' }, 'first readable switch survives a duplicate');
+    check(result.issues.includes('Circuit manifest zeta.js has a duplicate id, flag or releaseOrder.'),
+      'duplicate issue names the second file');
+  });
+
+  await test('helper variant requires plain switch metadata without executing source', () => {
+    const f = fixture('factory-variants');
+    put(join(f.root, 'src/feature-flags.js'), 'export const FEATURE_STATES = Object.freeze({ ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])) });\n');
+    for (const [file, state] of [['valid', "'dev'"], ['computed', 'chooseState()']]) {
+      put(join(f.root, 'src/circuits', file + '.js'), `
+import {reverseVariant} from '../circuit-variants.js';
+throw Error('variant game source must not execute');
+export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
+  // Options are read at the top level.
+  id: '${file}', state: ${state}, releaseOrder: 1,
+  placements: (definition, {spans}) => [{id: 'decoration', state: 'on', rows: spans([1, 2])}],
+});
+`);
+    }
+    const result = report(f);
+    same(result.features, { valid: 'dev' }, 'only the literal variant switch survives');
+    same(result.issues.filter(issue => issue.startsWith('Circuit manifest ')),
+      ['Circuit manifest computed.js has unknown or malformed literal metadata.'], 'computed option issue names the variant');
+  });
+
+  await test('checkout lists the full circuit catalog and story switches', async () => {
+    const { CIRCUIT_MANIFESTS } = await import('../src/circuit-manifests.js');
+    const result = collectStatus({ root: projectRoot });
+    const markdown = renderStatus(result, projectRoot);
+    const circuits = Object.fromEntries(CIRCUIT_MANIFESTS.map(({ flag, state }) => [flag, state]));
+    for (const [flag, state] of Object.entries(circuits)) {
+      same(result.features[flag], state, 'checkout circuit switch matches its manifest: ' + flag);
+      check(markdown.includes(`| ${flag} | ${state} |`), 'checkout circuit switch is rendered: ' + flag);
+    }
+    same(result.issues.filter(issue => issue.startsWith('Circuit manifest')), [], 'checkout has no circuit issues');
+    for (const [flag, state] of Object.entries({ 'eifel-crown': 'dev', 'kogane-pass': 'on', 'story-choices': 'dev' })) {
+      same(result.features[flag], state, 'checkout switch is read: ' + flag);
+      check(markdown.includes(`| ${flag} | ${state} |`), 'checkout switch is rendered: ' + flag);
+    }
+  });
+
   await test('unknown feature spread is not evaluated or accepted', () => {
     const f = fixture('factory-unknown-spread');
     put(join(f.root, 'src/feature-flags.js'), 'export const FEATURE_STATES = Object.freeze({ ...chooseCatalog() });\n');
