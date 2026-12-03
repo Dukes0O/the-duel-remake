@@ -1754,6 +1754,8 @@ console.log(seamRows.join('\n'));
       rig.run(25);
       const top = snapshot(st), topPitch = rig.pitch();
       rig.burn();
+      expect(st.boost === 0 && st.gear + 1 > top.gear && st.speedMph > top.mph,
+        `${car}/${curve}: a full nitro charge drains and takes a higher gear`);
       let low = Infinity, longest = 0, streak = 0, maxStepShifts = 0;
       const limit = curve ? ENGINE_CURVE.autoDownMaxRevs : .96;
       for (let n = 0; n < 1200; n++) {
