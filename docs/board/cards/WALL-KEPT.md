@@ -144,3 +144,15 @@ with `new Function`); the independent save review; Claude's hand play of slices 
   existing return. Do not stop again for a value that play changes: write the pick and carry on.
 - **The apron at dusk: your pick is approved.** The place table rules. An apron belongs in the Works by day only; at
   dusk and in the dark it gives him away there. In the Market and the bar an apron still belongs by day and at dusk.
+
+**3 December 2026, on the three picks in `docs/board/questions/WALL-KEPT.md` (branch at `db253fbe1`): all three
+accepted.**
+
+1. **The loot store's padlock: a second spare key on Sump's wall.** The page's table puts "the spare keys" in the
+   House of Doors, so a spare for the loot store belongs with the armoury's. Getting it means getting onto the Ledge
+   first, which keeps the sheet and the drain the easier ways in, as the page means.
+2. **The Hook pin, the fuel tap and the wrench: two seconds each.** Claude judges them in the hand drive with the
+   other times.
+3. **The camps in the loot store: the Glasshouse, Mall Road and his own home panels,** with Marigold's cart and glass
+   waiting for the truck. Later story cards add camp marks to the same list.
+
