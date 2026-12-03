@@ -1058,7 +1058,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 295242865; round 1 only, a fix round goes to a laptop lane"
     needs: ["NIGHT-1-PLAY-FIX"]
     locks: ["night-1"]
     flag: "story-choices"
@@ -1094,7 +1095,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 295242865; round 1 only, a fix round goes to a laptop lane"
     needs: []
     locks: ["onfoot-balance"]
     details: "docs/board/cards/QA-ONFOOT-ROCKET.md"
@@ -1147,7 +1149,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 295242865; round 1 only, a fix round goes to a laptop lane"
     needs: []
     locks: ["wall-town", "open-record"]
     flag: "under-the-wall"
