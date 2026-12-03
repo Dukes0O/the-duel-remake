@@ -60,10 +60,13 @@ try {
   check(inputApp._footPointer.lookX === 12 && inputApp._footPointer.lookY === -7,
     'mouse look works over the live canvas before locking or firing a round');
   mouse('mousedown', 2);
-  check(requests === 1 && inputApp._footPointer.aim && !inputApp._footPointer.fire,
-    'right-click alone activates aim and tries to capture the mouse without shooting');
+  check(requests === 1 && !inputApp._footPointer.aim && !inputApp._footPointer.fire,
+    'right-click asks for mouse capture without aiming or firing');
   assert.match(inputApp.footMouseHint, /unavailable.*picture/);
+  mouse('mouseup', 2);
+  mouse('mousedown', 2);
   mouse('mousedown', 0);
+  assert.equal(requests, 1, 'Ordinary aim and fire still work if capture was refused.');
   check(inputApp._footPointer.aim && inputApp._footPointer.fire,
     'left-click fires while the right mouse button remains held');
   mouse('mouseup', 0);
@@ -80,13 +83,19 @@ try {
   };
   assert.deepEqual(measured([400], canvas), [400,-400]);
   assert.deepEqual(measured([100,100,100,100], canvas), [400,-400]);
+  inputApp._footPointer.capture = null; // Start a fresh request after testing the refused-capture fallback.
   let pending = 0; canvas.requestPointerLock = () => { pending++; };
   mouse('mousedown', 0); mouse('mousedown', 2);
   assert.equal(pending, 1, 'Clicks during the same pending request keep the original gesture.');
+  assert.equal(inputApp._footPointer.fire || inputApp._footPointer.aim, false,
+    'Buttons stay idle while the capture request is pending.');
+  mouse('mouseup', 0); mouse('mouseup', 2);
   document.dispatchEvent(new Event('pointerlockerror'));
   assert.match(inputApp.footMouseHint, /unavailable.*picture/);
   mouse('mousedown', 0);
-  assert.equal(pending, 2);
+  assert.equal(pending, 1, 'A refused request leaves the on-canvas controls usable.');
+  assert.equal(inputApp._footPointer.fire, true);
+  mouse('mouseup', 0);
   document.pointerLockElement = canvas;
   document.dispatchEvent(new Event('pointerlockchange'));
   assert.equal(inputApp.footMouseHint, 'Esc frees the mouse');
@@ -110,6 +119,18 @@ try {
   assert.equal(document.pointerLockElement, null);
   check(freeing.defaultPrevented && inputApp.duel.state.paused === false,
     'Esc while the picture holds the mouse frees it and the game keeps running');
+  canvas.requestPointerLock = () => {
+    document.pointerLockElement = canvas;
+    document.dispatchEvent(new Event('pointerlockchange'));
+  };
+  assert(mouse('mousedown', 0).defaultPrevented);
+  assert.equal(inputApp._footPointer.fire, false, 'The click after Esc only captures the mouse.');
+  mouse('mouseup', 0);
+  mouse('mousedown', 0);
+  assert.equal(inputApp._footPointer.fire, true, 'The next click reaches the fighter.');
+  mouse('mouseup', 0);
+  window.dispatchEvent(key('Escape'));
+  canvas.requestPointerLock = () => { pending++; };
   window.dispatchEvent(key('Escape'));
   check(inputApp.duel.state.paused === false, 'the same press, arriving again just after the release, does not pause');
   inputApp._footPointerReleasedAt = -Infinity;
@@ -152,8 +173,13 @@ try {
       inputApp._footPointer.lookX === look,
     'returning to the menu keeps stale onFoot state from capturing or accepting mouse input');
   inputApp.duel.state.status = 'racing';
+  document.pointerLockElement = canvas;
+  document.dispatchEvent(new Event('pointerlockchange'));
   mouse('mousedown', 2); mouse('mousedown', 0);
+  assert(inputApp._footPointer.aim && inputApp._footPointer.fire);
   window.dispatchEvent(new Event('blur'));
+  document.pointerLockElement = null;
+  document.dispatchEvent(new Event('pointerlockchange'));
   check(!inputApp._footPointer.aim && !inputApp._footPointer.fire && inputApp.duel.state.paused,
     'losing focus clears both held buttons and pauses');
   inputApp._inputEvents.abort(); inputApp.duel.state.paused = false;

@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: SAVE-POINTS-RULE lane check, Codex Director, 15:43
 
 ## Questions with no card
 

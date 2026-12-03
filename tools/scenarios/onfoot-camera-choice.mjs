@@ -92,7 +92,11 @@ export async function run(c){
     })()`);
     const point=await c.evaluate(`(()=>{const r=document.querySelector('#view3d canvas').getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};})()`);
     const mouse=(type,button)=>c.command('Input.dispatchMouseEvent',{type,button,clickCount:1,...point});
-    await mouse('mousePressed','right');await c.waitFor('!!document.pointerLockElement','overhead aim pointer lock',10000);await c.evaluate('window.__qaApp.advance(.81)');await capture(`${quality}-overhead-aim`);
+    await mouse('mousePressed', 'left');
+    await c.waitFor('!!document.pointerLockElement', 'overhead mouse capture', 10000);
+    await mouse('mouseReleased', 'left');
+    await mouse('mousePressed', 'right');
+    await c.evaluate('window.__qaApp.advance(.81)');await capture(`${quality}-overhead-aim`);
     report.frames[quality]=await c.evaluate(`(async()=>{const times=[];let last=null;for(let i=0;i<121;i++){const t=await new Promise(requestAnimationFrame);if(last!==null)times.push(t-last);last=t;}const sorted=[...times].sort((a,b)=>a-b);return{times,p95:sorted[113],draws:window.__render.renderer.info.render.calls,triangles:window.__render.renderer.info.render.triangles};})()`);
     await mouse('mousePressed','left');await c.evaluate('window.__qaApp.advance(.1)');await mouse('mouseReleased','left');
     report.checks[quality].shot=await c.evaluate(`(()=>{const s=window.__qaApp.duel.state;if(s.footWeapons.ammo!==2||!s.combat.projectiles.some(p=>p.kind==='rpg'))throw Error('Overhead shot failed');return{ammo:s.footWeapons.ammo};})()`);await capture(`${quality}-overhead-fire`);await mouse('mouseReleased','right');

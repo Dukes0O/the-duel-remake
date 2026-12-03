@@ -45,6 +45,7 @@ import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
 import {BRAND_RULE, brandSwingReady} from '../../world/jobs/brand-rule.js';
+import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
@@ -1530,11 +1531,11 @@ export function applyBrandRequest(duel, worldJob, request) {
 export function brandCombatView(state, worldJob) {
   const fighter = state.onFoot && state.fighter;
   const attacking = !!fighter && !fighter.knockedDown && state.fighterInput?.fire === true;
-  const swing = attacking && brandSwingReady(state);
+  const swing = attacking && brandSwingReady(state, night1Carry(worldJob)?.tool);
   const brandSwing = swing && !worldJob.brandSwingHeld;
   worldJob.brandSwingHeld = attacking;
   const handFlamerHits = [];
-  if (attacking && !swing && fighter.flaming && state.footWeapons?.selected === 'hand-flamer') {
+  if (!worldJob.night1 && attacking && !swing && fighter.flaming && state.footWeapons?.selected === 'hand-flamer') {
     // The aim is judged on the flat: a man is within reach by his distance over the ground and within the cone by the
     // way the walker faces. The view is tilted down about 22 degrees when nothing moves it, and a cone 17.5 degrees
     // either side measured in three dimensions against a flat distance could then never hold anyone (Claude's hand play,

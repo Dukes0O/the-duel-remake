@@ -10,7 +10,7 @@ import {scablandsActorHeightAt, scablandsActorFeet, scablandsSurfaceHeightAt} fr
 import {stepMover, FOOT_GRADE} from './world/scablands-movers.js';
 import {sweepObstacle} from './collision.js';
 import {actorBody} from './vehicle-knock.js';
-import {launchRaider, stepRaiderFlights} from './raider-flight.js';
+import {launchRaider, raiderImpact, stepRaiderFlights} from './raider-flight.js';
 
 // Course geometry is untouched. These three small camps exist only in flagged
 // Wasteland simulation state, so ordinary races retain their original route.
@@ -273,9 +273,10 @@ export function damageRaider(duel, raider, amount,
   raider.knockdownRemaining = T.knockdownSeconds;
   if (raceCamp(duel, raider)) {
     raider.outForRace = !temporary;
-    if (temporary || !launchRaider(duel, raider, {impact, speedMps})) startCampFall(duel, raider, impact);
+    if (temporary && source === 'car' && duel.featureFlags?.enabled('raider-flight-seen')) raiderImpact(duel);
+    if (temporary || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
   } else if (raider.ambushKey && owner === 'player') {
-    launchRaider(duel, raider, {impact, speedMps});
+    launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'});
   }
   const combat = duel.state.combat;
   // Count the physical down once, separately from the first eligible foot XP.

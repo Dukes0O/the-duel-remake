@@ -1,5 +1,45 @@
 # MENU-AMOUNTS
 
+## Back to Codex, round 2
+
+Claude's review of `c7f8f7d8b` on 3 December 2026, with a second reviewer who read every batch path. The amounts
+phase, its bounds, the single write for each batch, the kept cargo and the escape menu's order are right and stay as
+they are. Five things keep it from merging. Build them on the same branch, `codex/menu-amounts`.
+
+1. **A batch never takes more presses than the game took before.** Kyle asked for amounts because one press for each
+   thing was slow. Before this card one press of F at a nest box or a coop gathered every egg there. Now it takes F,
+   a move to the row with Tab or the mouse, one press of Up for each egg (54 eggs, 54 presses), Confirm, the same
+   again for dark eggs, and "Leave the nests." Put right:
+   - When an amounts menu opens, the first row's amount has the focus, so Up, Down and Enter work at once.
+   - Every row gets an **All** button beside the up arrow, and End sets the most and Home sets none on the focused
+     row. Holding Up or Down repeats, as now.
+   - A row that only takes what is lying there (gathering eggs and dark eggs, taking kept cargo) **starts at the
+     most**. Rows that spend or give something away (buying, selling, packing the basket, lunch tins) start at zero.
+   - The egg menu closes itself when its last row is emptied, and the spoken line that gave the count gathered and
+     the count in the store comes back. F and then Enter gathers every egg at a nest: two presses.
+2. **Ma Clutch's delivery and the fifth-trade bonus, in one batch.** In `wall-town-trade-rule.js` the unit that brings
+   `eggDelivered` to 12 calls `done('ma-clutch')`, which raises the market's word on the local `ledger`, and then
+   `fair()` reads `ledger.words` for the same unit. With the market at Strangers, the ask accepted, and that unit also
+   the fifth trade, repeated single trades give Strangers, then Friendly, then Sworn; the batch appears to stop at
+   Friendly, so the rest of the batch and everything after it is priced differently. This was found by reading.
+   Write the test at that boundary first (trades at 4 of 5, word Strangers, ask accepted, a batch that crosses 12
+   eggs), compared with the same trades made one at a time. If it fails, `fair` reads the words as they stood before
+   that unit's `done`. If it passes, say so in the change note with the numbers and keep the test.
+3. **Bikes and buggies.** Each single purchase started a ride (`state.ride` with a new id). A batch of n raises
+   `t.rides[goods]` by n and starts one ride. Either each one is started as n single purchases would, or the row's
+   most is 1; say which in the change note and test it against single purchases.
+4. **The row says what the confirm will move.** A price can change inside a batch, so the row shows the total for the
+   chosen amount beside it ("3 for 42 scrap", "sell 12 for 30 scrap"), worked out by the same rule that makes the
+   trade.
+5. **Tidy:** `gatherCoop` in `home-rule.js` is now used by a test only. Use it for the batch or remove it and the
+   test's use of it. The prompt "Press F to gather the eggs from the coop." stays true after item 1.
+
+**Checks for this round:** the card's eight suites, the four guards once, `test-browser-scenarios` and
+`npm run build`. List each changed assertion in the change note with its reason.
+
+**For Claude to run, after this round:** `story-talk-look`, `open-home-ground`, `look-wall-town-people`, the laptop
+suites named in round 1's note, and the hens by hand: F and Enter at a nest.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: rules and their tests in the talk's own files.

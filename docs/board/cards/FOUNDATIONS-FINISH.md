@@ -11,6 +11,8 @@ Claude has played it by hand on the merged game and Kyle has tried what he asked
 
 - the click that worked with nothing in the hand (LAMP-HANDS), in every released place on foot;
 - a man hit by a car, with `raider-flight-seen` on, in a race and in the arena;
+  the look of 3 December (`tools/scenarios/raider-flight-seen.mjs`) passed; still to judge at the wheel: by day the words
+  "RAIDER DOWN / +STYLE" sit over the place where a rocket man bursts, and the daylight sparks are pale;
 - the belt in the three released arena fights on foot, with `belt` on;
 - harm and its consequences, with `people-harm` on;
 - save points, with `save-points` on, through the four walked sequences;

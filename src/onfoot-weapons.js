@@ -5,6 +5,7 @@ import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {HOME_TOWER, HOME_BRACING} from './world/open/content/home-ground.js';
 import {crewPerks} from './crew.js';
 import {brandSwingReady} from './world/jobs/brand-rule.js';
+import {night1Carry} from './world/night-1-presentation.js';
 import {wrenchLimit} from './world/open/service-rule.js';
 import {isFound, stageOf, wordOf} from './world/open/open-record.js';
 import {CAMP_SITES} from './world/open/content/sites.js';
@@ -282,24 +283,21 @@ function stepWrench(duel, weapons, fighter, input, dt, hit) {
 }
 
 export function stepFootWeapons(duel, dt) {
-  const state = duel.state;
-  if (!brandSwingReady(state) || !state.fighterInput?.fire) return stepFootWeaponInput(duel, dt);
-  // Let normal weapon upkeep stop a flame, but reserve this attack for the brand.
-  const input = state.fighterInput;
-  state.fighterInput = {...input, fire:false};
-  try {
-    return stepFootWeaponInput(duel, dt);
-  } finally {
-    state.fighterInput = input;
-  }
+  const {state} = duel, job = state.arena?.worldJob;
+  // Carry in Night 1 is also the source for the hand model and HUD.
+  const heldItem = job?.night1 ? night1Carry(job)?.tool
+    : brandSwingReady(state) ? 'burning-brand' : state.footWeapons?.selected;
+  stepHeldFootItem(duel, dt, heldItem);
 }
 
-function stepFootWeaponInput(duel, dt) {
+export function stepHeldFootItem(duel, dt, heldItem) {
   const state = duel.state, fighter = state.fighter, weapons = state.footWeapons;
   if (!state.onFoot || !fighter || !weapons || !combatArmorEnabled(duel) ||
       state.status !== 'racing' || state.paused || !(dt > 0)) return;
-  const input = state.fighterInput;
   const job = state.arena?.worldJob;
+  // Hidden gear still needs upkeep such as stopping a flame or ending a repair.
+  const input = heldItem === weapons.selected ? state.fighterInput
+    : {...state.fighterInput, fire: false, aim: !job?.night1 && state.fighterInput.aim};
   if (job?.open && job.job.steps[job.job.stepIndex]?.kind === 'roam' && duel.featureFlags?.enabled('story-choices'))
     weapons.lowered = openWeaponLowered(duel, fighter, weapons, input, job.open.world);
   else if (weapons.lowered !== undefined) delete weapons.lowered;
@@ -320,7 +318,7 @@ function stepFootWeaponInput(duel, dt) {
     weapons.lastHealth !== null && fighter.health < weapons.lastHealth - EPSILON ||
     state.armor < weapons.lastArmor - EPSILON;
   const direction = aimDirection(fighter);
-  const signatureSelected = stepSignatureGear(duel, dt);
+  const signatureSelected = stepSignatureGear(duel, dt, input);
   if (!signatureSelected && weapons.selected === 'rpg' && !fighter.knockedDown &&
       !(fighter.bailTumbleSeconds > 0)) {
     advanceLock(duel, fighter, weapons, input, dt, direction);

@@ -54,10 +54,14 @@ export async function run(context) {
       y: Math.round(rect.top + rect.height / 2)};
   })()`);
   await context.command('Input.dispatchMouseEvent',
-    {type: 'mousePressed', button: 'right', clickCount: 1,
+    {type: 'mousePressed', button: 'left', clickCount: 1,
       x: point.x, y: point.y});
   await context.waitFor(`document.pointerLockElement ===
     document.querySelector('#view3d canvas')`, 'fighter aim lock', 10_000);
+  await context.command('Input.dispatchMouseEvent',
+    {type: 'mouseReleased', button: 'left', clickCount: 1, x: point.x, y: point.y});
+  await context.command('Input.dispatchMouseEvent',
+    {type: 'mousePressed', button: 'right', clickCount: 1, x: point.x, y: point.y});
   await context.evaluate('window.__qaApp.advance(.81)');
   await context.command('Input.dispatchMouseEvent',
     {type: 'mousePressed', button: 'left', clickCount: 1,

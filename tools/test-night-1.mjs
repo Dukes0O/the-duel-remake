@@ -9,10 +9,12 @@ import {night1Job, followNight1Road, talkCamera, NIGHT_1_WAYS, createNight1, ent
 import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery,
   NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../src/world/jobs/night-1-rule.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
+import {stepFootWeapons} from '../src/onfoot-weapons.js';
+import {initializeCrewGear} from '../src/crew-gear/signature.js';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
-  worldJobHitTargets, worldJobPilotGoal} from '../src/arena/modes/world-job.js';
+  worldJobHitTargets, worldJobPilotGoal, brandCombatView} from '../src/arena/modes/world-job.js';
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
@@ -886,6 +888,48 @@ function combatFixture(id) {
   };
   state.status = 'racing';
   return {duel, state, worldJob, step: atStep(id), atStep, place};
+}
+
+{
+  const {duel, state, step, worldJob, atStep, place} = combatFixture('light-gate');
+  const here = {x: step.hearth.position.x + 8, y: step.hearth.position.y, z: step.hearth.position.z};
+  place(state, here);
+  state.fighter = {...here, crewId: 'cinder', yaw: 0, pitch: 0, health: 100};
+  Object.assign(state, {crewId: 'cinder', onFoot: true, armor: 40});
+  initializeCrewGear(duel);
+  const {footWeapons: weapons, crewGear} = state;
+  const armor = state.armor, rocketAmmo = weapons.ammo, fuel = crewGear.ammo;
+  const press = fire => {
+    duel.setFighterInput({fire, aim: true});
+    stepFootWeapons(duel, 1 / 120);
+    return brandCombatView(state, worldJob);
+  };
+
+  weapons.selected = 'rpg';
+  assert.equal(press(true).brandSwing, false, 'Empty hands do not swing');
+  assert.equal(weapons.ammo, rocketAmmo, 'Empty hands cannot fire a hidden rocket launcher');
+  assert.equal(state.combat.projectiles.length, 0);
+  worldJob.job.stepState = {brandsUsed: 1, brandSeconds: 90};
+  weapons.selected = 'hand-flamer';
+  assert.equal(press(false).brandSwing, false);
+  const swing = press(true);
+  assert.deepEqual(swing, {brandSwing: true, handFlamerHits: []}, 'The brand swings even with nobody in reach');
+  assert.equal(state.fighter.flaming, false, 'The hidden flamer produces no flame');
+  assert.equal(crewGear.ammo, fuel, 'A brand swing spends no flamer fuel');
+  assert.equal(press(true).brandSwing, false, 'Holding fire cannot repeat a brand swing');
+  const cue = stepNight1Lamp(step, worldJob.job.stepState, swing, 1 / 120).events.find(event => event.type === 'night1Cue');
+  assert.equal(cue?.cue, 'world.brand.swing');
+  assert.equal(SOUND_BANK[cue.cue].flag, 'story-choices');
+
+  worldJob.job.stepState.brandSeconds = 0;
+  press(false);
+  assert.equal(press(true).brandSwing, true, 'The spent brand is still in hand');
+  weapons.selected = 'wrench';
+  atStep('walk-hearth');
+  press(false);
+  press(true);
+  assert.equal(state.armor, armor, 'Carrying the pot cannot repair a nearby car');
+  assert.equal(weapons.repairing, false);
 }
 
 {

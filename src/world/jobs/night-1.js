@@ -151,7 +151,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', then: 'count', what: 'Tip the red lumps gently into the hearth.'}, talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
       {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth: town.hearth, places: [lamp], then: 'walkers',
-        lentWeapon: 'cinders-hand-flamer', what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
+        what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
       talk('walkers'), talk('close', 'done'),
     ]};
 }
@@ -165,7 +165,7 @@ const mark = id => ({type: 'mark', id});
 export function createNight1(definition) {
   const opening = {seed: definition.seed >>> 0, night: 1, embers: 0};
   return {opening, ledger: createLedger(opening), journal: [], pot: freshNight1Pot(),
-    route: null, plannedRoute: null, visitedSteps: [], lamps: {}, routes: [], props: {}, night: false, evening: .05, holstered: true};
+    route: null, plannedRoute: null, visitedSteps: [], lamps: {}, routes: [], props: {}, night: false, evening: .05};
 }
 export function restartNight1Road(worldJob) {
   const previous = worldJob.night1;

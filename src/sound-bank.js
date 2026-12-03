@@ -702,6 +702,8 @@ export const SOUND_BANK = {
       rise: {endFrequency: 1800, seconds: BRAND_RULE.lampSeconds * .9}}]}),
   'world.brand.catch': cue('impacts', {priority: 70, limit: 2, volume: .5,
     layers: [{...noise(600, .5, .4, 'lowpass'), endFrequency: 1800, attack: .12}, tone(220, .4, .12, 'triangle', .05, 440)]}),
+  'world.brand.swing': cue('impacts', {flag: 'story-choices', priority: 70, limit: 2, volume: .45,
+    layers: [{...noise(1450, .24, .5, 'bandpass'), endFrequency: 600, attack: .035}]}),
   'world.brand.out': cue('impacts', {priority: 78, limit: 1, volume: .6,
     layers: [{...noise(900, .6, .6, 'lowpass'), endFrequency: 200, attack: .02}, tone(180, .5, .2, 'sine', 0, 70)]}),
   'rider.breaks-off': cue('vehicle', {flag:'road-riders', priority: 60, limit: 2, volume: .5,
@@ -939,6 +941,8 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
+  layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
   aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3};
 SOUND_BANK['raider.fireworks'] = cue('impacts', {flag: 'raider-flight', priority: 75, limit: 4, volume: .9,

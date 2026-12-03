@@ -328,10 +328,18 @@ function withMouse(run, press) {
   try {
     Object.assign(globalThis, {window: win, document: doc, Element: Canvas});
     input._bindKeys();
-    const event = new Event('mousedown', {cancelable: true});
-    Object.defineProperties(event, {button: {value: 0}, target: {value: new Canvas()}});
-    win.dispatchEvent(event);
-    assert(event.defaultPrevented && input._footPointer.fire, 'The canvas press reaches the fighter input');
+    const canvas = new Canvas();
+    const mouse = type => {
+      const event = new Event(type, {cancelable: true});
+      Object.defineProperties(event, {button: {value: 0}, target: {value: canvas}});
+      win.dispatchEvent(event);
+      return event;
+    };
+    assert(mouse('mousedown').defaultPrevented && !input._footPointer.fire,
+      'The first canvas press only captures the mouse');
+    mouse('mouseup');
+    assert(mouse('mousedown').defaultPrevented && input._footPointer.fire,
+      'The next canvas press reaches the fighter input');
     input._applyInput(1 / 60);
     assert(run.duel.state.fighterInput.fire);
     press();
