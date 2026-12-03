@@ -5,8 +5,11 @@ import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {PLAYERS_KEY, activePlayer, loadPlayers, replacePlayerProfile, savePlayers} from '../src/progression.js';
 import {EMBER_JOBS, emberRuns} from '../src/story/ember-save.js';
+import {bankHearth, createLedger} from '../src/story/ledger.js';
 import {savedLedger} from '../src/story/ledger-save.js';
+import {settleNight2} from '../src/story/night-2-save.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
+import {night2Opening} from '../src/world/jobs/night-2.js';
 import {daySecondsOf, outingAvailable} from '../src/world/open/day-rule.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from '../src/world/open/open-save.js';
@@ -226,4 +229,18 @@ test('a v2 fixture reads its place and only a hearth bank resets it and starts d
   assert.equal(dawn.ledger.night, world.ledger.night + 1);
   assert.equal(daySecondsOf(dawn), 0);
   assert.equal(dawn.open.savePointId, null);
+});
+
+test('banking the first telling of Night 2 also leaves the last save at the hearth', () => {
+  const before = profileOf(memoryStorage(currentFixture));
+  const opening = night2Opening(savedLedger(before).seed), ledger = createLedger(opening);
+  const profile = {...before, story: {...before.story, ledger: {version: 1, ...ledger},
+    open: {...before.story.open, day: {night: ledger.night, seconds: time}}}};
+  const chapter = {completed: true, opening, ledger: bankHearth(ledger).ledger, journal: []};
+  const banked = settleNight2(profile, chapter, {flags});
+  assert(banked.ok && banked.changed, banked.reason);
+  assert.equal(savedOpenRecord(profile).savePointId, pointId);
+  assert.equal(savedOpenRecord(banked.profile).savePointId, null);
+  assert.equal(daySecondsOf(worldForProfile(banked.profile)), 0);
+  assert.equal(banked.profile.wasteland.scrap, profile.wasteland.scrap);
 });
