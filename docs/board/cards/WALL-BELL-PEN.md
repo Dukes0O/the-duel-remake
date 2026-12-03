@@ -109,3 +109,34 @@ the screen; Claude's hand play of slices 1 and 2 together.
 **Before the kickoff (Claude).** Built in the cloud, round 1 only. Never pause for an answer: write a question to
 `docs/board/questions/WALL-BELL-PEN.md`, push it and carry on with your pick. Stop only if a field that is already
 saved would be removed, renamed or retyped; a value that play changes is not a change to the save.
+
+**3 December 2026, at the review of round 1 (pull request 149 at `a5122d722`): not merged yet. One fix round, in a
+laptop lane.** The independent save review ran the code. What it proved holds: the migration from 4 to 5 only adds
+`bell`; every older record keeps its bytes until he enters; 62 bell states read back the same after a save and a
+load; a catch takes the scrap in his basket and what he carried and nothing else; the ransom for stores of 0, 9, 10,
+299, 300, 301 and 5000 scrap is 0, 0, 1, 29, 30, 30 and 30 and is charged once; the debt is 30 once; the fireworks
+are 6 a crate, charged and delivered once; what a Sworn district keeps for him comes back once. The lines are the
+page's. Four things are left.
+
+1. **A Rat's vehicle can be taken again and again in one bell.** With the gate guard away and the bell ringing,
+   choosing the bike at the gate, walking back in and choosing it again gave `trade.rides.bike` 4. The page gives
+   him one of theirs, his to keep: once, ever. The offer in `stepTownBell` never reads `bell.vehicle`. A check that
+   fails first: the same step four times, and a bike then a buggy.
+2. **Two menus on one tap.** By day in the counting house with the tinker held, and at the drain with a crate while
+   the bell rings, one step asks for `ratchet/kept` and `ratchet/escape` together, and the game shows the bell's
+   menu and drops the kept one: the door, the window and every kept choice cannot be reached while the bell's menu
+   has something to offer. This card settled it before code ("The talk key gives one menu"). One menu that lists
+   the person first, then the bell's choices, then the kept ones. Prove it through the people part's own step.
+3. **A save and a load in the pen put him outside it with nothing said and nothing paid.** The pen is held in the
+   sitting only. Save that he is in the pen, which stage of Sump's talk he has reached, and whether he chose to say
+   nothing and is on the creep, so that a load puts him back where he was with the same choices. Add the field to
+   the version 5 record before it ever ships (no new version). If this cannot be made safe in this round (a load
+   must never leave him unable to play on), say why in the questions file and leave the pen in the sitting.
+4. **The new choices are labels and the rest of the game uses sentences.** Write each as a short sentence with a
+   full stop, as the kept and trade menus do: "Read Spanner's list.", "Go out through the drain.", "Leave on a
+   Rat's bike.", "Jump over the east wall.", "Put your hands in the air.", "Pay the tinker's debt of 30 scrap.",
+   "Take the pen key.", "Lead them out.", "Lead them through the drain.", "Go out through your own door."
+
+Accepted as built: the pumpkin line waits behind `wallTownPumpkinPassed` until the toll story saves that fact; his
+"pocket" is the scrap in the town basket, and the land's own scrap is never touched; crates taken from him when he
+is caught count as missing, so the fireworks are not offered afterwards, as the page says.
