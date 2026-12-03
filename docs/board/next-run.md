@@ -38,6 +38,8 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | --- | --- | --- | --- |
 | NIGHT-1-MARKERS (merged 2 December) | Sol | Kyle's play of Night 1: no moving rings, braziers that work every time, a pot that never vanishes, a missed marker that can be made up | `night-1` |
 | WALL-KEPT (merged 2 December) | Sol | Under the Wall, slice 2, first card: the Works and the Stores, the apron and the armband, carrying, taking and spoiling. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-KEPT-SAVES | Sol | What the save review of WALL-KEPT left: an old town record settled when he next enters, one backup and not one at every start, the two-crate allowance counted by the morning, checks that can fail. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-PEOPLE-PATHS | Sol | In Ratchet at dusk one game step takes seconds, because the townspeople repeat a failed path search. Found at the merge of WALL-KEPT and measured on the code before it | `open-routines` |
 | QA-ONFOOT-ROCKET (merged 2 December) | Sol | The on-foot balance check failed because its drive waited longer for the rocket lock than Rook needs | `onfoot-balance` |
 | QA-STATUS-SWITCHES (merged 2 December) | Sol | The status page listed no switches, because the tool could not read every circuit file | the status tool |
 
@@ -46,7 +48,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | Chain | Order | Why they cannot run together |
 | --- | --- | --- |
 | Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE, then the Story's move out of `src/app.js` (no card yet; Claude cuts it once Night 1 has settled) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
-| Under the Wall, slice 2 | WALL-KEPT, then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
+| Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES, then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
 | Story people | CREW-BODY-RECIPE (pull request 136, in a laptop lane), then STORY-PEOPLE-OUTFITS (round 1 in the cloud; the laptop rebuilds the models, because the cloud's Blender is an older version) | Both hold `story-people` |
 | Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
 
@@ -55,7 +57,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 - **Claude must drive it:** Ratchet (slices 1 and 2 of Under the Wall, together, before either is shown and before
   slice 3); Home Ground's chapters 11 to 14; Night 1 as far as Tin Town's gate, now that NIGHT-1-MARKERS is merged (the brazier's circle and the pot on the parked car seen in play, the three new sounds heard);
   Night 2.
-- **Claude must look or listen:** NIGHT-1-WASH-LOOK, STORY-TALK-ROOM (in a laptop lane now), the outfits' sheet,
+- **Claude must look or listen:** NIGHT-1-WASH-LOOK, WALL-KEPT-LOOK (the apron and the crate), STORY-TALK-ROOM (in a laptop lane now), the outfits' sheet,
   BOWL-SOUND, BOWL-FINISH, EVERBURN-FURNACE-LOOK.
 - **It needs a browser, a frame check or Windows:** QA-STANDING-BROWSER, QA-RESCUE-FINISH-FLAKY,
   QA-REVIEW-RUNUP-START, WILD-FRAMES, EARN-FRAMES, QA-FIRE-VIEW-FRAMES, QA-FACTORY-RECYCLE-JUNCTION and every release.

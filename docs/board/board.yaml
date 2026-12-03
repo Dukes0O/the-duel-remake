@@ -1094,3 +1094,37 @@ tasks:
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
+  - id: WALL-KEPT-SAVES
+    title: "Under the Wall: what the save review of WALL-KEPT left; an old town record settled on entry and not written before, one backup, the crate allowance by the morning count, checks that can fail"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-KEPT-SAVES.md"
+
+  - id: WALL-PEOPLE-PATHS
+    title: "Ratchet at dusk: one game step takes seconds because the townspeople repeat a failed path search; a small fixed amount of path work in a step"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["open-routines"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-PEOPLE-PATHS.md"
+
+  - id: WALL-KEPT-LOOK
+    title: "The works apron reads as an apron and a carried crate as a crate with its mark"
+    owner: "claude"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-KEPT-LOOK.md"
