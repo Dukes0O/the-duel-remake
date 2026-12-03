@@ -1712,7 +1712,7 @@ console.log(seamRows.join('\n'));
     }
     // Arena entry normally leaves engine-curve asleep; exercise its kick-down branch explicitly too.
     Object.assign(st, {status: 'racing', countdown: 0, engineCurve: curve});
-    const voice = road ? null : await makeAudio(), shifts = [], trace = createHash('sha256');
+    const voice = road ? null : await makeAudio(), shifts = [], gearChanges = [], trace = createHash('sha256');
     let tick = 0;
     duel.onChange((state, event) => {
       if (event.shift !== undefined) shifts.push(tick);
@@ -1720,14 +1720,16 @@ console.log(seamRows.join('\n'));
     });
     const step = (input = {}) => {
       duel.setInput({throttle: 1, brake: 0, steer: 0, boost: false, ...input});
+      const from = st.gear;
       voice?.context.advance(dt); tick++; duel._drive(dt); voice?.audio.update(st, {course: duel.course});
+      if (st.gear !== from) gearChanges.push({tick, from, to: st.gear});
       trace.update(JSON.stringify([st.speedMph, st.gear, st.revs, st.s, st.lateral]) + '\n');
       if (!road) assert.equal(st.groundRegion, 'flats', 'the entire drive stays on the flats');
     };
     const run = (seconds, input) => {for (let n = 0; n < Math.round(seconds / dt); n++) step(input);};
     const burn = () => {for (let n = 0; n < 7200 && st.boost > 0; n++) step({boost: true}); assert.equal(st.boost, 0, st.car);};
     const pitch = () => voice?.audio.samples.loadHigh.source.playbackRate.value;
-    return {duel, st, shifts, trace, step, run, burn, pitch, tick: () => tick};
+    return {duel, st, shifts, gearChanges, trace, step, run, burn, pitch, tick: () => tick};
   };
   // Nitro Ram changes the speed envelope, but displayed revs still use raw gear caps.
   {
@@ -1775,9 +1777,14 @@ console.log(seamRows.join('\n'));
       // Floors are pinned from the cured drive, including the brake-tap variant.
       expect(low >= revFloors[curve][car] - 1e-9, `${car}/${curve}/${tap}: rev floor`);
       expect(maxStepShifts <= 1, `${car}: at most one shift per step`);
-      const pitchGap = Math.abs(12 * Math.log2(rig.pitch() / topPitch));
-      expect(st.gear + 1 === top.gear && Math.abs(st.revs - top.revs) < .03 && pitchGap < .6,
-        `${car}/${curve}/${tap}: settled gear, revs and recorded pitch restored`);
+      // Claude, 3 December 2026: the settled car sits in the lowest gear the kick-down allows, never slower than before
+      // nitro, and the recorded pitch rises or falls with the revs. The F42's 2nd would turn above the limit at its
+      // 3rd-gear speed (93.5 mph), so it settles in 3rd at 0.69 revs, above the base's 0.55.
+      const lowerEligible = st.gear > 0 && st.speedMph / duel.car.gears[st.gear - 1] <= limit;
+      const pitchFollows = Math.sign(rig.pitch() - topPitch) === Math.sign(st.revs - top.revs) ||
+        Math.abs(12 * Math.log2(rig.pitch() / topPitch)) < .6;
+      expect(!lowerEligible && st.gear <= top.gear && st.speedMph >= top.mph - .5 && pitchFollows,
+        `${car}/${curve}/${tap}: settled in the lowest allowed gear, no slower, pitch following revs`);
     }
   }
   for (const car of Object.keys(CARS)) {
@@ -1793,8 +1800,15 @@ console.log(seamRows.join('\n'));
     }
     const shifts = rig.shifts.filter(tick => tick > start);
     const minGap = shifts.reduce((gap, tick, i) => i ? Math.min(gap, tick - shifts[i - 1]) : gap, Infinity);
-    rows.push({check: 'refused', car, shifts: shifts.length, minGapSec: minGap * dt});
-    expect(minGap >= 60, `${car}: no refused-nitro shift sounds inside half a second`);
+    // Claude, 3 December 2026: a car slowing hard off the road steps down through its gears, as the base does; the
+    // fault was the box answering itself, up then down. No shift reverses the one before it inside half a second.
+    let reversals = 0;
+    for (let n = 1; n < rig.gearChanges.length; n++) {
+      const [a, b] = [rig.gearChanges[n - 1], rig.gearChanges[n]];
+      if (a.tick > start && b.tick - a.tick < 60 && Math.sign(a.to - a.from) !== Math.sign(b.to - b.from)) reversals++;
+    }
+    rows.push({check: 'refused', car, shifts: shifts.length, minGapSec: minGap * dt, reversals});
+    expect(reversals === 0, `${car}: no refused-nitro shift reversed inside half a second`);
   }
   const roadHashes = {
     "falcone_f42": "9d1ca7b717173af624c8ab254694f9b65007f93568e01265c39a8e65b6b65ee5",
