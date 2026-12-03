@@ -77,12 +77,13 @@ export async function run(c) {
   await picture('panorama-jesko-your-turn');
   const result=await c.evaluate('window.viewDrive()');
   assert.equal(result.result.passed,true,'native clean student meets corner checks');
+  assert.equal(await c.evaluate('window.__qaApp.profile.drivingLessons.done.corner'),true,'Your turn records the lesson pass');
   assert.match(await c.evaluate('document.querySelector(".drive-lesson-advice").textContent'),/^Clean on every corner/);
   await picture('panorama-jesko-result-corner-table');
   await c.evaluate('window.__qaApp.nextLessonAttempt();window.viewDrive(20000,window.__qaApp.duel.drivingLesson.plan.instructor.corners[0].brakeS-30)');
   assert.equal(await c.evaluate('window.__qaApp.duel.drivingLesson.lesson.stage'),'beat');
   await picture('panorama-jesko-beat-gap');
-  await evaluate(c,()=>{const a=window.__qaApp;a.leaveLesson();a.profile.drivingLessons.done.corner=true;a.profile.drivingLessons.best.corner=1.2;a._saveProfile();a.openDrivingLessons();});
+  await evaluate(c,()=>{const a=window.__qaApp;a.leaveLesson();a.profile.drivingLessons.best.corner=1.2;a._saveProfile();a.openDrivingLessons();});
   assert.match(await c.evaluate('document.querySelector(".drive-lesson-board").textContent'),/Gold/);
   await picture('board-gold');
   await start('harbour-lights','line','falcone_f42');

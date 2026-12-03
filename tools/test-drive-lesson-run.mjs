@@ -1,5 +1,6 @@
-import {DRIVE_RADIO_LINES} from '../src/lessons/drive-radio-lines.js';
 import {readFile} from 'node:fs/promises';
+import {DRIVE_RADIO_LINES} from '../src/lessons/drive-radio-lines.js';
+import {createDriveLessonController} from '../src/lessons/drive-lesson-controller.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildInstructorRun, buildLessonDemonstration, suggestedDriveLessonRun} from '../src/lessons/drive-lessons.js';
@@ -60,13 +61,17 @@ test('native App: Watch replay, any run from the menu, one winning run, once-onl
       assert.equal(app.nextLessonAttempt(), true); assert.equal(run.lesson.stage, 'your-turn');
       assert.equal(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.shared.your-turn'].text);
       assert.equal(app.getDriveLessonGhost(), null);
-      assert.equal((await drive('fast')).passed, true); assert.equal(run.lesson.done, false); assert.deepEqual(app.profile, before);
+      assert.equal((await drive('fast')).passed, true); assert.equal(run.lesson.done, true);
+      const passed = finishDriveLesson(before, 'corner', null, state.car, {stage: 'your-turn'}).profile;
+      assert.deepEqual(app.profile, passed);
+      assert.equal(run.saved, true);
+      assert.equal(run.lesson.gold, false);
       assert.equal(app.nextLessonAttempt(), true); assert.equal(run.lesson.stage, 'beat');
       assert.equal(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.shared.beat'].text);
       assert.equal((await drive('fast')).passed, true); assert.equal(run.lesson.done, true);
       assert.equal(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.corner.pass'].text);
-      assert.equal(run.saved, true); assert.equal(run.rewarded, true);
-      const expected = finishDriveLesson(before, 'corner', run.lesson.bestMargin, state.car);
+      assert.equal(run.saved, true); assert.equal(app.profile.drivingLessons.rewarded.corner, true);
+      const expected = finishDriveLesson(passed, 'corner', run.lesson.bestMargin, state.car, {stage: 'beat'});
       assert.deepEqual(app.profile, expected.profile);
       const paid = structuredClone(app.profile);
       for (let tick = 0; tick < 120; tick++) app.duel.step(1 / 120);
@@ -96,31 +101,35 @@ test('native App: Watch replay, any run from the menu, one winning run, once-onl
     });
   } finally { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } }
 });
-test('completion requires the current owner, state, car, driver, difficulty and finished Beat me win', () => {
+test('completion requires the current owner, state, car, driver, difficulty and a finished scored run', () => {
   const state = {playerId: 'kyle', car: 'falcone', driverId: 'club', difficulty: 'pro'};
-  const lesson = {id: 'snow', stage: 'beat', phase: 'result', done: true, bestMargin: 1.2, lastAttempt: {passed: true, finished: true}};
+  const lesson = {id: 'snow', stage: 'beat', phase: 'result', done: false, bestMargin: 1.2, lastAttempt: {passed: true, finished: true}};
   const run = {ownerId: 'kyle', state, plan: {car: 'falcone', driverId: 'club', difficulty: 'pro', courseId: 'tremblant-snow'}, lesson};
-  assert.deepEqual(driveLessonCompletion(run, state, 'kyle'), {id: 'snow', courseId: 'tremblant-snow', carId: 'falcone', marginSeconds: 1.2});
+  assert.deepEqual(driveLessonCompletion(run, state, 'kyle'), {id: 'snow', courseId: 'tremblant-snow', carId: 'falcone', stage: 'beat', marginSeconds: 1.2});
   for (const changed of [{ownerId: 'other'}, {state: {...state}}, {plan: {...run.plan, car: 'other'}},
     {plan: {...run.plan, driverId: 'other'}}, {plan: {...run.plan, difficulty: 'casual'}},
-    ...[{stage: 'your-turn'}, {done: false}, {bestMargin: 0}, {lastAttempt: {passed: false, finished: true}},
+    ...[{stage: 'your-turn'}, {stage: 'follow'}, {bestMargin: 0}, {lastAttempt: {passed: false, finished: true}},
       {lastAttempt: {passed: true, finished: false}}].map(change => ({lesson: {...lesson, ...change}}))])
     assert.equal(driveLessonCompletion({...run, ...changed}, state, 'kyle'), null);
   const props = {playerId: 'kyle', runPlayerId: 'kyle', lesson: {...lesson, instructor: {timeSec: 40}}};
   assert.doesNotMatch(driveLessonPanelMarkup(props), /How this lesson works|Skip|step-strip|Leave lesson|data-drive-action/, 'nothing to press while driving');
   assert.match(driveLessonPanelMarkup(props), /Esc: back to the lesson menu/);
-  assert.match(driveLessonResultMarkup(props), /One clean run faster/, 'the run buttons carry the one-line descriptions');
+  assert.match(driveLessonResultMarkup(props), /Win the reward with a clean run faster/, 'the run buttons carry the one-line descriptions');
   for (const id of ['watch', 'follow', 'your-turn', 'beat']) assert.match(driveLessonResultMarkup(props), new RegExp(`data-drive-action="step:${id}"`));
-  assert.match(driveLessonResultMarkup(props), /Lesson passed/);
+  assert.match(driveLessonResultMarkup(props), /<h2>Run passed<\/h2>/);
+  Object.assign(lesson, {stage: 'your-turn', done: true, bestMargin: 0});
+  assert.deepEqual(driveLessonCompletion(run, state, 'kyle'), {id: 'snow', courseId: 'tremblant-snow', carId: 'falcone', stage: 'your-turn', marginSeconds: null});
+  assert.match(driveLessonResultMarkup({...props, lesson: {...lesson, instructor: {timeSec: 40}}}), /<h2>Lesson passed<\/h2>/);
 });
 test('the opening screen and the result screen both offer the four runs with marks, the highlighted one and no old controls', () => {
   const props = run(); props.briefing = true;
   Object.assign(props.lesson, {stage: 'watch', phase: 'driving', instructor: {timeSec: 7.31, corners: [{name: 'The Cutting', targetMph: 55}]},
-    runs: {watch: {done: true, margin: 0}, 'your-turn': {done: true, margin: 1.25}}});
+    runs: {watch: {done: true, margin: 0}, 'your-turn': {done: true, margin: 1.25}, beat: {done: true, margin: 1.5}}});
   for (const markup of [driveLessonBriefingMarkup(props), driveLessonResultMarkup({...props, lesson: {...props.lesson, phase: 'result'}})]) {
     for (const [i, title] of ['Watch me', 'Follow me', 'Your turn', 'Beat me'].entries())
       assert.match(markup, new RegExp(`data-drive-action="step:[a-z-]+"[^>]*aria-keyshortcuts="${i + 1}"[^>]*><strong>${i + 1} ${title}</strong>`));
-    assert.match(markup, /Done<\/em>/); assert.match(markup, /Passed, best 1\.25 s faster, Gold<\/em>/);
+    assert.match(markup, /Done<\/em>/); assert.match(markup, /Passed, best 1\.25 s faster<\/em>/);
+    assert.match(markup, /Passed, best 1\.50 s faster, Gold<\/em>/);
     assert.equal((markup.match(/drive-lesson-suggested/g) ?? []).length, 1, 'one highlighted run');
     assert.match(markup, /data-drive-action="step:follow"[^>]*drive-lesson-suggested/, 'the first run not done is highlighted');
     assert.match(markup, /data-drive-action="leave"/);
@@ -428,14 +437,6 @@ test('nullable native ghost ground fields do not become invented zero-height wit
 
 test('failed lesson save keeps one session reward, preserves durable progress and retry persists it once',async()=>{
   const {finishDriveLesson}=await import('../src/lessons/drive-lesson-save.js');
-  const source=await readFile(new URL('../src/lessons/drive-lesson-controller.js',import.meta.url),'utf8');
-  const method=(name,next,...dependencies)=>{
-    const start=source.indexOf('  '+name+'('),end=source.indexOf('  '+next+'(',start);
-    assert.ok(start>=0&&end>start);
-    return Function('finishDriveLesson','driveLessonCompletion','return ({'+source.slice(start,end)+'}).'+name)(...dependencies);
-  };
-  const event=method('_driveLessonEvent','retryLessonSave',finishDriveLesson,driveLessonCompletion);
-  const retry=method('retryLessonSave','_sayDriveLesson',finishDriveLesson,driveLessonCompletion);
   const state={playerId:'kyle',car:'falcone_f42',difficulty:'pro',driverId:'club'};
   const lesson={id:'corner',stage:'beat',phase:'result',done:true,streak:3,bestMargin:.4,
     lastAttempt:{finished:true,passed:true}};
@@ -445,18 +446,19 @@ test('failed lesson save keeps one session reward, preserves durable progress an
   const radio=[],app={duel:{state,drivingLesson:run},player:{id:'kyle'},runPlayerId:'kyle',profile,
     audio:{context:null},_refreshPlayer(){},profileForLessonPass(){return null;},
     _saveProfile(){writes++;this.profileSaved=canSave;if(canSave)durable=JSON.stringify(this.profile);return canSave;}};
-  const host={host:app,get profile(){return app.profile;},_sayDriveLesson:id=>radio.push(id)};
-  const response={driveLessonAnswer:{result:'passed',radio:'drive.radio.v2.corner.pass',cones:[]}};
-  event.call(host,state,response);
-  assert.equal(host.profile.upgrades[state.car].brakes,2);assert.equal(run.rewarded,true);assert.equal(run.saved,false);
+  const host = createDriveLessonController(app);
+  host._sayDriveLesson = id => radio.push(id);
+  const response={driveLessonAnswer:{result:'challenge-won',radio:'drive.radio.v2.corner.pass',cones:[]}};
+  host._driveLessonEvent(state,response);
+  assert.equal(app.profile.upgrades[state.car].brakes,2);assert.equal(app.profile.drivingLessons.rewarded.corner,true);assert.equal(run.saved,false);
   assert.equal(JSON.parse(durable).upgrades[state.car].brakes,1,'failed storage retains the last durable career');
   assert.match(host.driveLessonMessage,/this session|could not be saved/);assert.deepEqual(radio,[],'no durable success line before save');
-  event.call(host,state,response);assert.equal(host.profile.upgrades[state.car].brakes,2);assert.equal(writes,1,'duplicate event never pays or saves twice');
-  canSave=true;assert.equal(retry.call(host),true);assert.equal(run.saved,true);
+  host._driveLessonEvent(state,response);assert.equal(app.profile.upgrades[state.car].brakes,2);assert.equal(writes,1,'duplicate event never pays or saves twice');
+  canSave=true;assert.equal(host.retryLessonSave(),true);assert.equal(run.saved,true);
   const reloaded=JSON.parse(durable);
   assert.equal(reloaded.upgrades[state.car].brakes,2);assert.equal(reloaded.drivingLessons.rewarded.corner,true);
-  assert.equal(finishDriveLesson(reloaded,'corner',.5,state.car).profile.upgrades[state.car].brakes,2,'retake after successful reload cannot pay again');
-  assert.deepEqual(radio,['drive.radio.v2.corner.pass']);assert.equal(retry.call(host),false);
+  assert.equal(finishDriveLesson(reloaded,'corner',.5,state.car,{stage:'beat'}).profile.upgrades[state.car].brakes,2,'retake after successful reload cannot pay again');
+  assert.deepEqual(radio,['drive.radio.v2.corner.pass']);assert.equal(host.retryLessonSave(),false);
 });
 
 

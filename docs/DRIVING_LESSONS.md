@@ -759,11 +759,15 @@ counts in this step.
 3. **Your turn.** Guides on, no ghost. It passes when the run is **clean** (no
    wall hit, never off the road for more than 1 s, less than 0.3 s of screech
    in total) **and** either every corner's checks are met or you beat the
-   instructor's time. The line under the strip says exactly that: "Clean run,
-   and hit every brake zone or beat my time."
+   instructor's time. A passed "Your turn" passes the lesson and is saved
+   then: the next lesson, the boards and the Kogane story open on it (since
+   3 December 2026, because "Beat me" could not be won on the keyboard). The
+   line under the strip says exactly that: "Pass the lesson with a clean run
+   that hits every brake zone or beats my time."
 4. **Beat me.** The painted line goes; the brake zones, target box, ghost and
-   live gap stay. One clean run faster than the instructor passes the lesson;
-   a second or more faster earns the gold mark.
+   live gap stay. One clean run faster than the instructor wins the lesson's
+   once-only reward; a second or more faster earns the gold mark. It does not
+   decide the pass.
 
 Esc keeps Leave lesson. Enter starts the next run from the start; the result
 card names the step that comes next.

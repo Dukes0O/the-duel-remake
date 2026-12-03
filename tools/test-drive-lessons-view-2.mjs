@@ -149,7 +149,7 @@ test('the host runs lessons 2 and 3: access, forced manual box restored afterwar
       assert.deepEqual(driveLessonBoardModel(props).rows.map(row => row.open), [true, false, false, false]);
       // Lessons 1 and 2 done through the real save API.
       for (const id of ['corner', 'line']) {
-        const done = finishDriveLesson(app.profile, id, .5, car, {engineCurve: true});
+        const done = finishDriveLesson(app.profile, id, null, car, {stage: 'your-turn', engineCurve: true});
         assert.equal(done.ok, true, done.reason); app.profile = done.profile;
       }
       assert.equal(app._saveProfile(), true);
@@ -223,7 +223,7 @@ test('lesson 3 on Pro: the limiter cannot blow the engine in the lesson, and Pro
       assert.equal(app._saveProfile(), true);
       assert.equal(app.purchaseCourse('tremblant-woods').ok, true);
       for (const id of ['corner', 'line']) {
-        const done = finishDriveLesson(app.profile, id, .5, 'falcone_f42', {engineCurve: true});
+        const done = finishDriveLesson(app.profile, id, null, 'falcone_f42', {stage: 'your-turn', engineCurve: true});
         assert.equal(done.ok, true, done.reason); app.profile = done.profile;
       }
       assert.equal(app._saveProfile(), true);
