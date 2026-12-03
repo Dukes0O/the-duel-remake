@@ -263,6 +263,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const feet = view.onFoot ? view.fighter?.position : view.carPosition;
   const sitting = world.open.home?.raids?.sittings ?? 0;
   const savedPen = world.open.wallTown?.bell?.pen;
+  if (!feet && savedPen?.stage === 'creep') return {state: previous, choices: [], events: [], requests: []};
   const inside = savedPen && savedPen.stage !== 'creep' || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
     Math.abs(feet.z - town.origin.z) <= 80 && feet.y >= town.floor - 5;
   let record = world.open.wallTown;
@@ -292,8 +293,11 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       'stall-theft', 'market-broken', 'buggy-spoiled', 'works-broken', 'washing-taken', 'home-broken', 'child-frightened'].includes(entry.kind)) state.noticed = true;
   };
   const pending = (!previous || migrating) && record.departure;
+  // A loaded creep inside Ratchet is still on the visit that ended in the pen.
+  const resumingCreep = pending && inside && savedPen?.stage === 'creep';
   if (pending) Object.assign(state, pending, {failed: {...pending.failed}});
-  if (pending || !inside && previous?.inside) {
+  if (resumingCreep && pending.tag) visit.tag ??= {hung: true};
+  if ((pending && !resumingCreep) || !inside && previous?.inside) {
     if (!state.caught && (pending ? pending.tag : visit.tag && !visit.tag.owned)) {
       action({kind: 'tag-missing'}, 'tag-missing');
       if (record.trade) record = {...record, trade: {...record.trade, tagMissed: true}};
@@ -311,7 +315,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const {departure, ...closed} = record;
     record = closed;
   }
-  if (inside && !previous?.inside) {
+  if (inside && !previous?.inside && !resumingCreep) {
     record = {...record, visits: record.visits + 1, lastVisitSitting: sitting, lastSitting: sitting};
     Object.assign(state, {used: {}, vouched: {}, failed: {}, people: {}, bribe: false, noticed: false, newLad: false, cartChecked: false, cargoChecked: false, caught: false});
   }
