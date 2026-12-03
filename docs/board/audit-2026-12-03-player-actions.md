@@ -52,8 +52,8 @@ of them are marked with a star (*).
    lines name keys.
 8. **The game reads one controller and expects an ordinary game pad.** As the
    code stands, a wheel's pedals would not accelerate or brake the car. With
-   the wheel and joystick both plugged in, only the first would be read. The
-   screen that learns a control exists and passes its tests, but no screen
+   the wheel and joystick both plugged in, only the first would be read. A
+   setup screen for controls exists and passes its tests, but no screen
    opens it.
 9. **A browser cannot give the wheel road feel in the ordinary way.** The wheel
    can still centre itself through Thrustmaster's own Windows settings.
@@ -350,8 +350,8 @@ C for the camera and P for pause are the same everywhere.
 - Helicopter lift is a rate: a control held up keeps the helicopter climbing.
 - The game shows no message when a controller is plugged in or pulled out, and
   never makes a controller shake.
-- A screen that learns a control ("move it left and right now") exists and
-  passes its tests. It learns four digging-machine levers and nothing else,
+- A setup screen for controls ("move it left and right now") exists and
+  passes its tests. It records four digging-machine levers and nothing else,
   and no screen in the game opens it. MACHINES.md says it "also helps the
   helicopter"; the helicopter code does not read it.
 
@@ -373,8 +373,8 @@ reasoned from the code and not tested.
 **What a browser allows** (web research, 3 December).
 
 - A browser can read both devices. Each appears as its own controller with its
-  own levers and buttons. The browser does not know either layout, so a game
-  has to learn each control by asking the player to move it.
+  own levers and buttons. The browser has no record of either layout, so a
+  game has to ask the player to move each control and record which one moved.
 - The browser's ordinary controller feature offers a shake and nothing else.
   Chrome's own engineers have written that wheel forces are not planned. A
   second browser feature could in principle send forces to a wheel, but the
