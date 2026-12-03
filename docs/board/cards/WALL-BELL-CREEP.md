@@ -4,7 +4,15 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 Codex's card (Sol: rules and saves). What the second independent save review of WALL-BELL-PEN left (pull request
 149, merged on 3 December 2026). Behind `under-the-wall` (`dev`), with `home-ground`. It touches saved state, so it
-keeps one independent review, which Claude arranges at the merge. A laptop lane or the cloud may build it.
+keeps one independent review, which Claude arranges at the merge.
+
+**For Codex's cloud:** the laptop Director claims this card on the board before the kickoff. Build on
+`codex/wall-bell-creep` from `origin/integration/wasteland` at the kickoff's starting commit or newer, never edit
+`docs/board/board.yaml` on the branch, and open one pull request into `integration/wasteland`
+(`docs/CODEX_PLAYBOOK.md` section 15). Round 1 only: a fix round is built in a laptop lane. The cloud's Node 24 fails
+`tools/test-world-composition.mjs` and `tools/test-deep-look-zone.mjs` on any base: run those two under `npx node@22`.
+Never pause for an answer: write a question to `docs/board/questions/WALL-BELL-CREEP.md`, push it and carry on with
+your pick.
 
 ## The fault
 
