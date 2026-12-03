@@ -65,7 +65,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-1.png",
+        "path": "tools/blender/references/shared/wasteland-crew-1.png",
         "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058",
         "crop": [
           0,
@@ -147,7 +147,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-1.png",
+        "path": "tools/blender/references/shared/wasteland-crew-1.png",
         "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058",
         "crop": [
           510,
@@ -197,7 +197,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-1.png",
+        "path": "tools/blender/references/shared/wasteland-crew-1.png",
         "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058",
         "crop": [
           1015,
@@ -247,7 +247,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-1.png",
+        "path": "tools/blender/references/shared/wasteland-crew-1.png",
         "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058",
         "crop": [
           1517,
@@ -305,7 +305,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-2.png",
+        "path": "tools/blender/references/shared/wasteland-crew-2.png",
         "sha256": "34e1a95a7b1a7984e2ba00db55740a3dc437b48174b521513dd4d673932b80a9",
         "crop": [
           0,
@@ -355,7 +355,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-2.png",
+        "path": "tools/blender/references/shared/wasteland-crew-2.png",
         "sha256": "34e1a95a7b1a7984e2ba00db55740a3dc437b48174b521513dd4d673932b80a9",
         "crop": [
           510,
@@ -405,7 +405,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-2.png",
+        "path": "tools/blender/references/shared/wasteland-crew-2.png",
         "sha256": "34e1a95a7b1a7984e2ba00db55740a3dc437b48174b521513dd4d673932b80a9",
         "crop": [
           1010,
@@ -455,7 +455,7 @@
         "aim-reload": 2.2
       },
       "reference": {
-        "path": "public/assets/reference/wasteland-crew-2.png",
+        "path": "tools/blender/references/shared/wasteland-crew-2.png",
         "sha256": "34e1a95a7b1a7984e2ba00db55740a3dc437b48174b521513dd4d673932b80a9",
         "crop": [
           1490,
@@ -492,11 +492,11 @@
   ],
   "toolReferences": [
     {
-      "path": "public/assets/reference/wasteland-rpg.png",
+      "path": "tools/blender/references/shared/wasteland-rpg.png",
       "sha256": "5b03e9598c972b44e556e6bea6fcb3e1971a89bd2b9380c25b39b6df17c09bea"
     },
     {
-      "path": "public/assets/reference/wasteland-wrench.png",
+      "path": "tools/blender/references/shared/wasteland-wrench.png",
       "sha256": "fb1c7e39a5319195e77ca444a2753750f24704970500835625398dd332d0f0c3"
     }
   ]

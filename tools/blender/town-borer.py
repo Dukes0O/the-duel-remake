@@ -18,7 +18,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent)); import town_base as tow
 from photo_model import Mesh, Photo, slab, trace
 from photo_carve import carve_object, lift_if_dark
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.preferences.filepaths.save_version=0
-tex=root/'public/assets/models/wasteland/town/textures'
+tex=root/'tools/blender/references/town'
 m=town.make_materials({'rusted-steel':tex/'stages-rusted-steel.jpg','galvanised-tin':tex/'faded-yellow-steel.jpg','faded-hand-paint':tex/'faded-yellow-steel.jpg','iron-dark':tex/'tire-rubber.jpg','sand':tex/'dirt.jpg'})
 steel=m['rusted-steel']; tin=m['galvanised-tin']; paint=m['rusted-steel']; dark=m['iron-dark']; glass=m['dirty-glass']; sand=m['sand']
 for mat in m.values(): mat.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=min(.3,mat.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value)

@@ -21,7 +21,7 @@ blend = root / 'art-build/rail/rail-trains.blend'
 glb = root / 'public/assets/models/wasteland/rail/rail-trains.glb'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir
-textures = root / 'public/assets/models/wasteland/rail/textures'
+textures = root / 'tools/blender/references/rail'
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(glb)], 'evidence': []}))
     raise SystemExit(0)
@@ -672,7 +672,7 @@ objects['the-2-15-van'] = van
 
 # Wednesday is one closed, photo-carved body, with her measured wheels and rods
 # as separate round and flat parts. The original generated photos are retained
-# in the texture folder and also supply the coal heap picture.
+# in tools/blender/references/rail/ and also supply the coal heap picture.
 wed_side = Photo(textures / 'wednesday-side.jpg')
 wed_front = Photo(textures / 'wednesday-front.jpg')
 wed_rear = Photo(textures / 'wednesday-rear.jpg')

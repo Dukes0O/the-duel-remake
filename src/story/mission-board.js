@@ -20,7 +20,8 @@ export const MISSION_NOTES = Object.freeze([
     "Tin Town's hearth has been cold for eleven days. Cinder has the last of the Everburn's fire in a pot at the back gate of the Scrapdome yard. Drive the pot to Tin Town before the fire goes out. Each lump of fire that arrives still hot keeps the town warm for one more night.",
     'Cinder', 'Keep the fire hot for me. A whole town is waiting for that pot.', 'The back gate of the Scrapdome yard, where Cinder is waiting.',
     "Tin Town's hearth will burn again.", 'Old Smoke will hear that someone carried fire to Tin Town.', 2, f => f.gate,
-    {action: 'story-night-1', place: 'scrapdome', done: f => (f.ledger?.night ?? 0) >= 2}),
+    {action: 'story-night-1', place: 'scrapdome', done: f => (f.ledger?.night ?? 0) >= 2,
+      dangerText: 'Risky on the East Road, rough in the Wash, scavengers on the Boneyard road.'}),
   note('night-2', 'Night 2, Strangers at the gate', "Meet the strangers waiting outside Tin Town's gate.",
     "A group of strangers is waiting in the cold outside Tin Town's gate. Go and talk to them, then decide whether to share the town's fire with them.",
     'Auntie Solder', 'Someone is ringing the gate bell. Come and see who it is. We may be able to spare a little warmth.', "Tin Town's gate.",
@@ -167,6 +168,6 @@ export function changeMissionNote(record, id, operation) {
 
 export function missionNoteWords(row) {
   return [row.text ?? row.what, `${row.asker} asks, "${row.voice}"`, `Where: ${row.where}`, `Mission time: ${row.duration}`,
-    `Danger: ${['', 'Low.', 'Risky.', 'Dangerous.'][row.danger]}`,
+    `Danger: ${row.dangerText ?? ['', 'Low.', 'Risky.', 'Dangerous.'][row.danger]}`,
     `What it changes: ${row.worth} ${row.lead}`, ...(row.detail ? [row.detail] : [])];
 }

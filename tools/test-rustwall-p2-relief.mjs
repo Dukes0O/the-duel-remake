@@ -1,3 +1,4 @@
+import {verifiedRustwallDonors} from './rustwall-donors.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -11,6 +12,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const donorPaths = verifiedRustwallDonors(root);
 const probeDir = join(root, 'art-build/rustwall-p2');
 const protectedTiles = new Set([0, 2, 3, 4, 5, 8, 9, 13]);
 const loader = new GLTFLoader();
@@ -112,8 +114,8 @@ test('P2 source-car relief probe preserves car atlases and exports padded, raise
   const manifest = JSON.parse(readFileSync(join(probeDir, 'relief-probe.json'), 'utf8'));
   assert.deepEqual(manifest.uvRegion, [260, 132, 507, 379]);
   assert.equal(manifest.sources.length, 2);
+  assert.deepEqual(manifest.sources.map(source => join(root, source.path)), donorPaths, 'both reviewed local donor cars');
   for (const source of manifest.sources) {
-    assert.ok(source.path.startsWith('public/assets/models/'), 'real local source car');
     assert.equal(hash(readFileSync(join(root, source.path))), source.sha256);
   }
   assert.equal(hash(readFileSync(join(root, manifest.sourceRenderPath))), manifest.sourceRenderSha256,

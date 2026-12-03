@@ -28,15 +28,16 @@ if '--paths-only' in sys.argv:
     print(json.dumps({'blend':[],'glb':[],'evidence':[str(output)],'summary':[]}))
     raise SystemExit(0)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
+
 import bpy
 from mathutils import Vector
 
 
 def main():
     args,root,output = arguments()
-    car_file = root / 'public/assets/models/classics' / f'{args.car}.glb'
-    if not car_file.exists():
-        car_file = root / 'public/assets/models/unlocks' / f'{args.car}.glb'
+    car_file = vehicle_donor(root, args.car)
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=str(car_file))

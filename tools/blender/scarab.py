@@ -21,7 +21,7 @@ out = root / 'public/assets/models/wasteland/cars/scarab.glb'
 blend = root / 'art-build/cars/scarab.blend'
 evidence = root / '.evidence/2026-11-05/CAR-ART-SCARAB/round-3'
 sheet = root / 'docs/board/looks/car-art-scarab/round-3.jpg'
-texture_dir = root / 'public/assets/models/wasteland/cars/textures'
+texture_dir = root / 'tools/blender/references/cars'
 reference = root / '.qa-dist/scarab-reference.png'
 if args.paths_only:
     print(json.dumps({'blend':[str(blend)],'glb':[str(out)],'evidence':[str(evidence)],'summary':[str(sheet)]}))

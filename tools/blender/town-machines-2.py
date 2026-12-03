@@ -13,7 +13,7 @@ eevee_engine='BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in bpy.types.RenderSet
 def game_vector(point):return Vector((point[0],-point[2],point[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent));import town_base as town
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
-tx=root/'public/assets/models/wasteland/town/textures'
+tx=root/'tools/blender/references/town'
 m=town.make_materials({'rusted-steel':tx/'machines2-dusty-steel.jpg','galvanised-tin':tx/'machines2-dusty-steel.jpg','iron-dark':tx/'machines2-dusty-steel.jpg','faded-hand-paint':tx/'yellow-green-paint.jpg','sand':tx/'dirt.jpg'})
 def shade_picture(material_name,value,saturation,tint=(1,1,1)):
  mat=m[material_name];image=next(node.image for node in mat.node_tree.nodes if node.type=='TEX_IMAGE');pixels=np.empty(image.size[0]*image.size[1]*4,dtype=np.float32);image.pixels.foreach_get(pixels);pixels=pixels.reshape((image.size[1],image.size[0],4));rgb=pixels[:,:,:3];lum=rgb[:,:,0:1]*.30+rgb[:,:,1:2]*.59+rgb[:,:,2:3]*.11;rgb[:]=np.clip((lum+(rgb-lum)*saturation)*value*np.asarray(tint,dtype=np.float32)[None,None,:],0,1);image.pixels.foreach_set(pixels.ravel());image.pack()
@@ -123,7 +123,7 @@ def articulated_loader():
  from photo_model import Photo as LoaderPhoto, Mesh as LoaderMesh, slab as photo_slab, trace as photo_trace
  from photo_carve import carve_object
  from hull_model import tyre as photo_tyre
- loader_textures=project_root/'public/assets/models/wasteland/town/textures'
+ loader_textures=project_root/'tools/blender/references/town'
  side=LoaderPhoto(loader_textures/'loader-side.jpg');front_photo=LoaderPhoto(loader_textures/'loader-front.jpg');rear_photo=LoaderPhoto(loader_textures/'loader-rear.jpg');top=LoaderPhoto(loader_textures/'loader-top.jpg')
  # Measured on the current full loader-side photo: silhouette x=58..748,
  # ground y=400; rear/front tyre centres x=160/540 at y=321, radius 80 px.
@@ -249,7 +249,7 @@ def basic_family():
  from photo_model import Photo, Mesh as PhotoMesh, lathe
  from photo_carve import carve_object
  from hull_model import tyre
- mixer_textures=project_root/'public/assets/models/wasteland/town/textures'
+ mixer_textures=project_root/'tools/blender/references/town'
  side_photo=Photo(mixer_textures/'mixer-truck-side.jpg')
  front_photo=Photo(mixer_textures/'mixer-truck-front.jpg')
  rear_photo=Photo(mixer_textures/'mixer-truck-rear.jpg')
@@ -437,7 +437,7 @@ def basic_family():
  from photo_model import Photo as RollerPhoto
  from hull_model import tyre as photo_tyre
  from photo_carve import carve_object
- roller_textures=project_root/'public/assets/models/wasteland/town/textures'
+ roller_textures=project_root/'tools/blender/references/town'
  # Round 22 uses new bare-body views. The drum, yoke and canopy remain
  # separately built pieces, outside the body carve.
  roller_target_length,roller_width,roller_height=4.5,2.0,2.2
@@ -592,7 +592,7 @@ def basic_family():
  from photo_model import Photo as PaverPhoto
  from photo_carve import carve_object
  paver=empty('paver',(0,0,0),root)
- paver_textures=project_root/'public/assets/models/wasteland/town/textures'
+ paver_textures=project_root/'tools/blender/references/town'
  paver_length,paver_width,paver_height=8.0,4.8,3.8
  paver_table={
   'photos':{'side':'paver-side.jpg','front':'paver-front.jpg','rear':'paver-rear.jpg','top':'paver-top.jpg'},
@@ -728,7 +728,7 @@ def basic_family():
  from photo_model import Photo as DrillPhoto, Mesh as DrillMesh, trace as drill_trace, slab as drill_slab
  from photo_carve import carve_object
  from hull_model import tyre as drill_tyre
- drill_textures=project_root/'public/assets/models/wasteland/town/textures'
+ drill_textures=project_root/'tools/blender/references/town'
  drill_side=DrillPhoto(drill_textures/'drill-rig-side.jpg');drill_front=DrillPhoto(drill_textures/'drill-rig-front.jpg')
  drill_rear=DrillPhoto(drill_textures/'drill-rig-rear.jpg');drill_top=DrillPhoto(drill_textures/'drill-rig-top.jpg')
  drill_length,drill_width,drill_height=7.2,2.70,2.95
@@ -828,7 +828,7 @@ def basic_family():
  from photo_carve import carve_object
  from hull_model import tyre
  crane=empty('crane-truck',(0,0,0),root)
- crane_textures=project_root/'public/assets/models/wasteland/town/textures'
+ crane_textures=project_root/'tools/blender/references/town'
  crane_length,crane_width,crane_height=8.4,2.70,3.55
  crane_side=Photo(crane_textures/'crane-truck-side.jpg')
  crane_front=Photo(crane_textures/'crane-truck-front.jpg')
@@ -1053,7 +1053,7 @@ def basic_family():
  from photo_carve import carve_object
  from hull_model import tyre
  pipes=empty('pipe-truck',(0,0,0),root)
- pipe_textures=project_root/'public/assets/models/wasteland/town/textures'
+ pipe_textures=project_root/'tools/blender/references/town'
  pipe_side=Photo(pipe_textures/'pipe-truck-side.jpg')
  pipe_front=Photo(pipe_textures/'pipe-truck-front.jpg')
  pipe_rear=Photo(pipe_textures/'pipe-truck-rear.jpg')

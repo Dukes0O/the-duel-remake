@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "units": "metres",
   "frame": "camera-local-x-right-y-up-negative-z-forward",
-  "reference": {"path": "public/assets/reference/wasteland-crew-1.png", "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058", "crop": [0, 40, 510, 675]},
-  "rpgArmReference": {"path": "public/assets/reference/wasteland-rpg.png", "sha256": "5b03e9598c972b44e556e6bea6fcb3e1971a89bd2b9380c25b39b6df17c09bea", "crop": [790, 338, 1536, 1024]},
+  "reference": {"path": "tools/blender/references/shared/wasteland-crew-1.png", "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058", "crop": [0, 40, 510, 675]},
+  "rpgArmReference": {"path": "tools/blender/references/shared/wasteland-rpg.png", "sha256": "5b03e9598c972b44e556e6bea6fcb3e1971a89bd2b9380c25b39b6df17c09bea", "crop": [790, 338, 1536, 1024]},
   "hands": {
     "R": {
       "landmarks": {

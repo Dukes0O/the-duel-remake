@@ -11,7 +11,9 @@ Keep the current Three.js game and its deterministic simulation. Extend the scen
 | `npc-yielding.js` | Shared NPC stopping plan, contact envelope and responsibility | Traffic, rival and police callers preserve player-caused impacts and police catches |
 | `progression.js`, `leaderboard.js` | Careers, rewards, records and local players | Scene changes must not change saves or settlement rules |
 | `app.js` | Input, audio, fixed-step simulation and menus | Coordinates gameplay; does not build scenery |
+| `profile-store.js` | Durable player registry reads, owner snapshots and writes | Each mode owns settlement and its result |
 | `src/bowl/bowl-controller.js` | Show Night, Turn Show, and pending Trick School and discovery records | Uses a named host object for App services and profile writes |
+| `src/lessons/drive-lesson-controller.js` | Driving lesson preparation, runs, results and radio timing | Uses a named App host for race setup, profile writes and story callbacks |
 | `keyboard-steering.js` | Brief-keypress shaping and held-direction history | Keyboard only; raw physics, gamepad and autopilot inputs bypass it |
 | `world.js` | Ordered scene composition and graph disposal | Calls feature builders in a stable order |
 | `world-surfaces.js` | Terrain, road and shoulder meshes and surface textures | Samples the existing course geometry |

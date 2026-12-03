@@ -11,3 +11,5 @@
 - Triangle count: 10,044 for the coaster; below 14,000. Family GLB: 5,684,840 bytes; below 8 MB.
 
 The sheet pairs four source views with imported-GLB renders and shows both three-quarter angles plus the 45-degree mayor view. A camera up-vector fault rolled the reverse three-quarter shot in the first render; the corrected view now keeps the coaster upright and fully in frame. Claude should judge the side-face opening cuts and the double-layer look from oblique angles. This remains a candidate; the round does not claim an art pass or game integration.
+
+Claude accepted round 25. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-FUN.md`.

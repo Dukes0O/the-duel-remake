@@ -1,6 +1,6 @@
 # WW-ART-MULE round 2 (Claude session, 27 November 2026)
 
-Sheet: `round-2.jpg`. 32,666 triangles, 1.96 MB. Round 1's sheet and review are beside it.
+Sheet: `round-2.jpg`. 32,666 triangles, 1.96 MB. Round 1's sheet and review are in Git at `7793ba922`.
 
 **What changed from round 1, and whether it is better.**
 

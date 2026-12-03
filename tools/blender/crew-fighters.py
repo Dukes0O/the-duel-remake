@@ -292,7 +292,7 @@ def build(name, cfg):
     scene.world.color = (.23,.23,.23)
     sheet, crown, sole, height, wide, panels = cfg
     scale = height/1.83
-    source = root / f'public/assets/reference/wasteland-crew-{sheet}.png'
+    source = root / f'tools/blender/references/shared/wasteland-crew-{sheet}.png'
     with TemporaryDirectory(dir=blend_dir) as directory:
         body, views = photograph_body(name,sheet,crown,sole,height,panels,source,Path(directory),4200)
         texture, surface_texture, crops = atlas_for(name,views,crown,sole)

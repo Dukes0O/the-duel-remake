@@ -17,3 +17,5 @@ All three Deep browser scenarios passed with zero warnings or errors.
 
 Round 1's functional verdict was passed by Claude, relayed by Kyle. Round 2's
 chart look awaits Claude's verdict. No bitmap game art or ramp camera changed.
+
+Claude recorded a pass for the round 2 chart on 25 October. The entry is in `7793ba922:docs/board/run-log.md`.

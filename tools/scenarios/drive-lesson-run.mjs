@@ -57,7 +57,8 @@ export async function run(context){
     const otherId=a.player.id;
     if(!a.driveLessonProps().ownedCourseIds.includes('pacific-canyon')||
       a.driveLessonProps().ownedCourseIds.includes('panorama-ridge'))throw Error('Second player inherited another course');
-    if(a.startLesson.constructor.name!=='AsyncFunction')throw Error('Real instructor factory host missing');
+    // APP-SPLIT-LESSONS: the lesson's own async method lives in the controller; App's startLesson hands back its promise.
+    if(a._driveLesson?.startLesson.constructor.name!=='AsyncFunction')throw Error('Real instructor factory host missing');
     return{ownerId,otherId};})()`);
   await context.waitFor(`!!document.querySelector('.drive-lesson-board [data-drive-action="start:corner"]')`,'new player can start without buying a course');
   const board = await context.evaluate(`(()=>{

@@ -347,6 +347,6 @@ body.data.calc_loop_triangles()
     'poses':[{'clip':c,'time':t,'views':['front','side','back']} for c,t in [('idle',.25),('walk',.25),('knockdown',1)]],
     'triangles':len(body.data.loop_triangles), 'materials':len(body.data.materials),
     'axis':'Blender Z-up/-Y-forward; export_yup converts once to Three Y-up/+Z-forward',
-    'reference':'public/assets/reference/wasteland-crew-1.png; left Rook figure triplet'
+    'reference':'tools/blender/references/shared/wasteland-crew-1.png; left Rook figure triplet'
 },indent=2)+'\n')
 print('GFX-00 export and matched Blender renders complete.')

@@ -17,7 +17,7 @@ from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent));import town_base as town
 
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
-texture_dir=root/'public/assets/models/wasteland/town/textures'
+texture_dir=root/'tools/blender/references/town'
 wear_photo=texture_dir/'machine-wear.jpg';paint_photo=texture_dir/'yellow-green-paint.jpg';soil_photo=texture_dir/'wet-brown-earth.jpg'
 for source in (wear_photo,paint_photo,soil_photo):
  if not source.exists():raise FileNotFoundError(source)

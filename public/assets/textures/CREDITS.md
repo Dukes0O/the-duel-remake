@@ -14,7 +14,7 @@ It supplies natural lighting and car reflections. The visible sky and 3D landsca
 
 ## Generated material maps
 
-`alpine-granite.png` and `pine-bough.png` were generated for this game on 19 September 2026. They are used as a repeating granite map and transparent needle spray. Full prompts and use are recorded in `docs/IMAGE_PROMPTS.md`. `public/assets/reference/expanded-scenes.png` guides the new scene models and lighting.
+`alpine-granite.png` and `pine-bough.png` were generated for this game on 19 September 2026. They are used as a repeating granite map and transparent needle spray. Full prompts and use are recorded in `docs/IMAGE_PROMPTS.md`. `tools/blender/references/shared/expanded-scenes.png` guides the new scene models and lighting.
 
 `mountain-meadow.png` and `meadow-grass.png` were also generated on 19 September 2026. They supply the alpine/coastal turf and alpha-tested verge grass. Full prompts are in `docs/IMAGE_PROMPTS.md`.
 

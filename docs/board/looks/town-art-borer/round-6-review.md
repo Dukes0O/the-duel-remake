@@ -12,3 +12,5 @@ The tube is rounded with `round: 2.2`. The radial cutter photo mask removes the 
 | Frame cost | 4 | Blender reports 30,146 triangles and 3,432,024 bytes, within the 40,000 triangle and 4 MB limits. |
 
 The comparison sheet pairs generated references with the exported GLB for side, front and above, then shows road and mayor views. Claude should inspect the remaining dark cap silhouette above the cutter, the hub and moved shoes, and confirm rail height and coupling contact from the side. This asset is not wired into the game; no browser or in-game look check applies.
+
+Claude accepted round 6. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-BORER.md`.

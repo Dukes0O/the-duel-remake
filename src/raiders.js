@@ -497,6 +497,7 @@ export function stepRaiders(duel, dt = 0) {
         raider.knockdownRemaining = 0;
       }
     }
+    if (zone.night1Scavengers) continue;
     collectSalvage(duel, zone);
     if (duel.course.def.scablands && dt > 0 && !zone.ambushWave && !zone.raiders.some(raider => raider.ambushKey)) {
       const car = !state.finished && !state.crushed && !state.combatWrecking ? point(duel, state) : null;

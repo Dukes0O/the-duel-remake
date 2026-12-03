@@ -80,7 +80,11 @@ import bpy
 from mathutils import Vector, Matrix
 from math import sin, cos, pi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
 from photo_model import Photo
+
+if not args.clay_only and not args.skip_renders:
+    titan_donor = vehicle_donor(root, 'titan_monster')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
@@ -125,13 +129,13 @@ copper = glowing(mat('Bright torn copper',(.95,.5,.2),.2,.3),(1,.48,.12),4)
 # reference's colours. Every tile has a bare, bright steel edge and a dark weld seam, so a panel's border reads as cut
 # and worn steel from the truck. A panel's UVs fill one tile, so the edge lands on the panel's own edge.
 import numpy as np
-textures = root/'public/assets/models/wasteland'
+textures = root/'tools/blender/references'
 def photo_rgb(name):
     return Photo(textures/name).rgb().astype(np.float32)
-flaking=[photo_rgb('cars/textures/longhaul-rusted-paint.jpg'), photo_rgb('scablands/textures/dam-rust.jpg')]
-deep_rust=photo_rgb('cars/textures/oily-rust.jpg')
-milled=photo_rgb('town/textures/plate-steel-mill.jpg')
-grain=photo_rgb('cars/textures/faded-paint-rust.jpg').mean(axis=2)
+flaking=[photo_rgb('cars/longhaul-rusted-paint.jpg'), photo_rgb('scablands/dam-rust.jpg')]
+deep_rust=photo_rgb('cars/oily-rust.jpg')
+milled=photo_rgb('town/plate-steel-mill.jpg')
+grain=photo_rgb('cars/faded-paint-rust.jpg').mean(axis=2)
 tile_px=256
 texture_rng=np.random.default_rng(707)
 def crop(picture, size=tile_px):
@@ -663,7 +667,7 @@ for loc,power,color in [((9,21,10),8200,(1,.92,.82)),((-9,11,5),5400,(.85,.90,1)
     light.rotation_euler=aim(loc,(0,5,-2))
 # Review-only scale reference from the actual game's truck.
 before=set(scene.objects)
-bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/unlocks/titan_monster.glb'))
+bpy.ops.import_scene.gltf(filepath=str(titan_donor))
 new=set(scene.objects)-before
 anchor=group('review-only Titan')
 for obj in new:

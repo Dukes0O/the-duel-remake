@@ -24,7 +24,7 @@ blend = root / 'art-build/rail/whites.blend'
 glb = root / 'public/assets/models/wasteland/rail/whites.glb'
 render_dir = Path(args.render_dir)
 render_dir = render_dir if render_dir.is_absolute() else root / render_dir
-textures = root / 'public/assets/models/wasteland/rail/textures'
+textures = root / 'tools/blender/references/rail'
 
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(glb)]}))

@@ -31,13 +31,13 @@ from hull_model import View, occupancy, carve_hull
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 mat = town.make_materials({
-    'rusted-steel': root / 'public/assets/models/wasteland/town/textures/rusted-steel.jpg',
-    'galvanised-tin': root / 'public/assets/models/wasteland/town/textures/rusted-corrugated-tin.jpg',
-    'cracked-concrete': root / 'public/assets/models/wasteland/town/textures/town-water-concrete.jpg',
-    'sand': root / 'public/assets/models/wasteland/town/textures/town-water-earth.jpg',
-    'weathered-plank': root / 'public/assets/models/wasteland/town/textures/town-water-timber.jpg',
+    'rusted-steel': root / 'tools/blender/references/town/rusted-steel.jpg',
+    'galvanised-tin': root / 'tools/blender/references/town/rusted-corrugated-tin.jpg',
+    'cracked-concrete': root / 'tools/blender/references/town/town-water-concrete.jpg',
+    'sand': root / 'tools/blender/references/town/town-water-earth.jpg',
+    'weathered-plank': root / 'tools/blender/references/town/town-water-timber.jpg',
 })
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 reference = Photo(textures / 'power-windmill-reference.jpg')
 refmat = reference.material(.94)
 photo_solid = tidy(~reference.sky([(5, 5), (reference.w - 6, 5),

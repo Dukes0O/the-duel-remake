@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[2]
 folder = args.folder.resolve()
 output = root / 'docs/board/looks/story-people/body-fix-round-1.jpg'
 cast = list(json.loads((folder / 'after/measurements.json').read_text()))
-town = root / 'public/assets/models/wasteland/town/textures'
+town = root / 'tools/blender/references/town'
 resample = Image.Resampling.LANCZOS
 background, ink, muted = '#e6e1d7', '#262725', '#55574f'
 font = lambda size: ImageFont.truetype('arial.ttf', size)
@@ -36,7 +36,7 @@ def photograph(name):
     if name == 'clinker-night-1':
         return Image.open(root / 'tools/blender/references/night-1/clinker-front.jpg').convert('RGB')
     sheet = 2 if name == 'cinder' else 1
-    photo = Image.open(root / f'public/assets/reference/wasteland-crew-{sheet}.png').convert('RGB')
+    photo = Image.open(root / f'tools/blender/references/shared/wasteland-crew-{sheet}.png').convert('RGB')
     return photo.crop((1014,60,1222,650) if name == 'jax' else (0,40,214,650))
 
 width, cell, row = 2400, 600, 188

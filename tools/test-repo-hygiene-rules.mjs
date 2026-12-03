@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectRepository } from './test-repo-hygiene.mjs';
 import { discoverSuites, selectPlan } from './run-tests.mjs';
 
 // CLEAN-01: all scanned paths belong to throwaway fixtures. No game save,
@@ -84,6 +85,12 @@ try {
   for (const [label, path, contents] of [
     ['raw audio source in public', 'public/assets/audio/engine-source.wav', 'RAW SOURCE'],
     ['raw tire source in public', 'public/assets/audio/tire-squeal.wav', 'RAW SOURCE'],
+    ['loose Wasteland photo', 'public/assets/models/wasteland/yard/source.PNG', 'SOURCE'],
+    ['portable export in public', 'public/assets/models/unlocks/titan_monster.glb', 'DONOR'],
+    ['classic manifest in public', 'public/assets/models/classics/manifest.json', '{}'],
+    ['unlock manifest in public', 'public/assets/models/unlocks/manifest.json', '{}'],
+    ['shared reference in public', 'public/assets/reference/nested/credits.md', 'REFERENCE'],
+    ['shared reference in mixed-case public folder', 'public/assets/Reference/sheet.png', 'REFERENCE'],
     ['Blender source in public', 'public/assets/models/source.blend', 'BLENDER'],
     ['Blender script in public', 'public/assets/models/source.py', 'SOURCE'],
     ['raw review evidence in docs', 'docs/board/looks/race-capture.png', 'RAW CAPTURE'],
@@ -114,12 +121,64 @@ try {
       `failure identifies ${path}`);
   });
 
+  test('a runtime texture allowlist matches the exact Wasteland path', () => {
+    const root = fixture('runtime-texture');
+    const approved = 'public/assets/models/wasteland/yard/runtime.webp';
+    const other = 'public/assets/models/wasteland/cars/runtime.webp';
+    put(root, approved);
+    put(root, other);
+    const allowlist = new Set([approved]);
+    same(inspectRepository(root, [approved], allowlist).failures, [], 'approved consumer path passes');
+    check(inspectRepository(root, [other], allowlist).failures.some(entry => entry.includes(other)),
+      'the same filename in another folder still fails');
+  });
+
+  test('Blender reference photos and credits have a permanent home', () => {
+    const root = fixture('blender-references');
+    put(root, 'tools/blender/references/yard/photo.png');
+    put(root, 'tools/blender/references/yard/CREDITS.md');
+    same(run(hygieneTool, root).report.failures, [], 'source photo and credit pass placement');
+  });
+
+  test('Claude scratch is ignored and force-added scratch fails placement', () => {
+    const root = fixture('claude-scratch');
+    git(root, 'init', '--quiet');
+    git(root, 'config', 'core.ignoreCase', 'false');
+    put(root, '.gitignore', readFileSync(join(projectRoot, '.gitignore')));
+    const scratch = ['crew-voices.html', 'evening-art.jpg', 'nested/proof.PNG', 'sheet.JPEG',
+      'new-session-prompt.md', 'next-instructions.md', 'nested/Session-Prompt.TXT'].map(name => '.claude/' + name);
+    for (const path of scratch) put(root, path);
+    put(root, '.claude/launch.json', '{}');
+    put(root, '.claude/skills/example/SKILL.md', '# Maintained skill');
+    same(git(root, 'check-ignore', '--', ...scratch).split(/\r?\n/).sort(), [...scratch].sort(),
+      'the repository ignore rules cover each kind of scratch');
+    const visible = git(root, 'ls-files', '--others', '--exclude-standard', '--', '.claude').split(/\r?\n/);
+    same(visible.sort(), ['.claude/launch.json', '.claude/skills/example/SKILL.md'], 'configuration stays visible');
+    same(run(hygieneTool, root).report.failures, [], 'local ignored files do not fail placement');
+    git(root, 'add', '--force', '--', ...scratch);
+    // Placement must still reject the staged blob after its working copy is removed.
+    rmSync(join(root, scratch[0]));
+    const { status, report } = run(hygieneTool, root);
+    same(status, 1, 'tracked scratch fails placement');
+    for (const path of scratch) check(report.failures.includes(path + ': local Claude scratch must stay out of Git'),
+      path + ' is identified even after a forced add');
+  });
+
   test('a kept audio take has a valid home in audio-src', () => {
     const root = fixture('kept-audio');
     put(root, 'audio-src/voices/gatekeeper-welcome.mp3', 'kept voice take');
     const { status, report } = run(hygieneTool, root);
     same(status, 0, 'SPEC 0.9 kept audio passes placement');
     same(report.failures, [], 'audio in audio-src is a kept source, not a raw capture');
+  });
+
+  test('runtime vehicles and their armor kits keep their public homes', () => {
+    const root = fixture('runtime-vehicle-models');
+    for (const name of ['car-concept.glb', 'unlocks/nissan_skyline_gtr_r34.glb',
+      'unlocks/mcmurtry_speirling.glb', 'wasteland/kits/titan_monster.glb']) {
+      put(root, 'public/assets/models/' + name, 'RUNTIME MODEL');
+    }
+    same(run(hygieneTool, root).report.failures, [], 'runtime GLBs pass placement');
   });
 
   test('size targets report without blocking a lane', () => {
@@ -131,6 +190,21 @@ try {
     same(report.failures, [], 'size alone creates no placement failures');
     check(report.targets && typeof report.targets === 'object', 'size target results are reported');
     check(JSON.stringify(report.targets).includes(path), 'advisory result identifies the large runtime file');
+  });
+
+  test('art and ordinary files use separate advisory limits', () => {
+    const root = fixture('art-size-target');
+    put(root, 'tools/size-targets.json', JSON.stringify({artSourceFileBytes: 8, ordinaryTrackedFileBytes: 2}));
+    const small = 'tools/blender/references/shared/small.png';
+    const large = 'tools/blender/references/shared/large.png';
+    const ordinary = 'tools/recipe.txt';
+    put(root, small, Buffer.alloc(8));
+    put(root, large, Buffer.alloc(9));
+    put(root, ordinary, 'abc');
+    const {failures, targets} = inspectRepository(root, [small, large, ordinary]);
+    same(failures, [], 'size limits are advisory');
+    same(targets.advisory.oversizedArtSourceFiles, [{path: large, bytes: 9}], 'only art above its target is reported');
+    same(targets.advisory.oversizedOrdinaryFiles, [{path: ordinary, bytes: 3}], 'other files keep the ordinary target');
   });
 
   test('one round summary JPG has a valid review home', () => {

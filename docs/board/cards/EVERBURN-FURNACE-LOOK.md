@@ -53,7 +53,7 @@ Sheet: `docs/board/looks/everburn-furnace/round-2.jpg`, note `round-2-review.md`
 ### Round 3 photo requests (Claude)
 
 Claude's session has no image tool; Codex's built-in one makes these, one call per view (ART_LINE, "Photos and
-masks"). Keep them in `public/assets/models/wasteland/scablands/textures/` as `old-smoke-side.jpg`, `-front.jpg`,
+masks"). Keep them in `tools/blender/references/scablands/` as `old-smoke-side.jpg`, `-front.jpg`,
 `-rear.jpg`, `-top.jpg`, credited in that folder's `CREDITS.md`. Every request starts with the same description:
 
 > A photograph of one original post-apocalyptic vehicle: a heavy six-wheeled scrap truck, about 8 m long, 4 m wide

@@ -61,6 +61,13 @@ function plainChange(change) {
   return {stock: change.stock, before: change.before, after: change.after};
 }
 
+// MISSION-BOARD-READ: a choice that is a note on the board says which note, what it is written on and what F does.
+function boardNote(note) {
+  return {id: String(note.id ?? ''), title: String(note.title ?? ''), stock: Number(note.stock) || 0,
+    op: ['take', 'return', 'leave'].includes(note.op) ? note.op : 'leave',
+    summary: String(note.summary ?? ''), time: String(note.time ?? ''), fresh: note.fresh === true};
+}
+
 export function talkScreen(scene, state, facts = []) {
   const line = ['lines', 'answer'].includes(state.phase) ? state.history.at(-1) : null;
   const choices = state.phase === 'options' ? options(scene, state, facts).map(({kind, option}, index) => ({
@@ -69,11 +76,13 @@ export function talkScreen(scene, state, facts = []) {
     words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
     ...(option.detail ? {detail: option.detail} : {}),
     ...(Number.isInteger(option.danger) ? {danger: option.danger} : {}),
+    ...(option.note ? {note: boardNote(option.note)} : {}),
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
     ...(scene.choiceHeading ? {choiceHeading: scene.choiceHeading} : {}),
     ...(scene.choiceHint ? {choiceHint: scene.choiceHint} : {}),
+    ...(Array.isArray(scene.news) ? {news: scene.news.map(String)} : {}),
     ...(scene.walking ? {walking: true} : {}),
     thoughts: state.phase === 'thoughts' ? scene.thoughts.slice(0, state.index + 1) : [],
     stocks: Object.fromEntries(['embers', 'gas'].filter(key => Number.isFinite(scene.stocks?.[key])).map(key => [key, scene.stocks[key]]))};

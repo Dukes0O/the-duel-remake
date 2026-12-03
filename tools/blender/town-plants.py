@@ -22,7 +22,7 @@ from photo_carve import carve_object, save_mask
 from hull_model import tyre
 
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
-tex=root/'public/assets/models/wasteland/town/textures'
+tex=root/'tools/blender/references/town'
 mats=town.make_materials({'rusted-steel':tex/'faded-yellow-steel.jpg','galvanised-tin':tex/'rusted-corrugated-tin.jpg',
  'faded-hand-paint':tex/'yellow-green-paint.jpg','sand':tex/'wet-brown-earth.jpg','iron-dark':tex/'tire-rubber.jpg'})
 for material in mats.values():
@@ -1176,7 +1176,7 @@ for material in bpy.data.materials:
   elif previous!=image:node.image=previous;deduplicated+=1
 print(f'IDENTICAL TEXTURE IMAGES REUSED {deduplicated}')
 # Keep the family GLB within its 8 MB card budget. Full-resolution source
-# photos stay in textures/; only the embedded copies are resampled slightly.
+# photos stay in tools/blender/references/town/; only the embedded copies are resampled slightly.
 embedded_images={node.image for material in bpy.data.materials if material.use_nodes
                  for node in material.node_tree.nodes if node.type=='TEX_IMAGE' and node.image}
 for image in embedded_images:

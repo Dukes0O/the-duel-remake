@@ -4,13 +4,13 @@ The remake uses 3D vehicle and environment meshes. Its ten playable cars compris
 
 The ninth model is authored directly in `src/koenigsegg-vehicle.js`, using the [manufacturer's Jesko Absolut reference](https://www.koenigsegg.com/model/jesko-absolut) for its long tail, twin vertical fins and rear aero discs. It is original editable geometry, not a downloaded commercial model, texture or logo. The browser review led to a second pass on its carbon roof, dark glazing, fitted light recesses and visible rear cover/diffuser. It measures about 2.11 × 4.97 × 1.25 metres, uses 73,559 triangles and 66 vehicle mesh draws, and supports steering, lighting, paint, impact damage and crushing. No duplicate GLB or temporary raster reference was created for this car; its code factory is the retained source.
 
-The current earned-car source is `src/unlock-vehicles.js`. Run `npm run assets:unlocks` to rebuild `public/assets/models/unlocks/` and its manifest. See `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver/damage contract. The vehicle reference is `public/assets/reference/unlock-vehicles.png`; exact prompts for it and the asphalt, brick and gravel maps are in `docs/IMAGE_PROMPTS.md`.
+The current earned-car source is `src/unlock-vehicles.js`. Run `npm run assets:unlocks` to rebuild `art-build/vehicle-exports/unlocks/` and its manifest. See `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver/damage contract. The vehicle reference is `tools/blender/references/shared/unlock-vehicles.png`; exact prompts for it and the asphalt, brick and gravel maps are in `docs/IMAGE_PROMPTS.md`.
 
 ## Asset catalog
 
 | File | Purpose | Source |
 | --- | --- | --- |
-| `public/assets/reference/redline-horizons-art-direction.png` | Art direction: matching car views, service station, canyon | Built-in image generator; prompt below |
+| `tools/blender/references/shared/redline-horizons-art-direction.png` | Art direction: matching car views, service station, canyon | Built-in image generator; prompt below |
 | `public/assets/textures/red-sandstone.png` | Runtime sandstone surface color | Built-in image generator; exact prompt in `docs/IMAGE_PROMPTS.md` |
 | `src/classic-vehicles.js` | Separate Falcone and Stuttgart starter bodies | Original runtime factories and portable exports |
 | `src/unlock-vehicles.js` | Distinct Rally, Muscle, Prototype and Monster bodies | Original runtime factories and portable exports |
@@ -35,7 +35,7 @@ From the repository root:
 npm run assets:export
 ```
 
-This runs both maintained car exporters, using the project's existing Three.js dependency and GLTFExporter. It replaces only the six original car exports and their manifests. The licensed Heritage/Aurora source stays unchanged. No account, API key, external exporter or additional package is needed.
+This runs both maintained car exporters, using the project's existing Three.js dependency and GLTFExporter. It writes the six portable GLBs and their manifests to the ignored `art-build/vehicle-exports/classics/` and `art-build/vehicle-exports/unlocks/` directories. Run it before a Blender recipe that uses these donors. The licensed Heritage/Aurora source stays unchanged. No account, API key, external exporter or additional package is needed.
 
 The exporters strip live animation references from object metadata. Wheel and brake-light names remain in the models for later rigging. Exported axes use metres, +Y up and +Z forward. Each manifest records the exported model bounds. Ground clearance starts near zero at the tires.
 
@@ -69,7 +69,7 @@ To rebuild a painted candidate in an isolated checkout, place a verified copy of
 
 GFX-01-P2 tested explicit control meshes, fitted garment layers, a twelve-clip rig, authored UV charts and hash-verified image paint on Rook only. Its final ignored painted GLB is SHA-256 `32628d4c751b389eb573b3bb9e5f4559778ed3254dcdd85739015f4899883350`: **7,500 near / 1,833 far triangles**, one material family and three embedded 1024-square maps. The Director's and independent review of [round 10](board/looks/crew-p2/round-10-review.md) both scored likeness/readability/grounding/consistency **3/3/3/3**, frame cost unmeasured. The actual game still reads the hair as a cap and the cloth, hands and boots as simple forms. No trial GLB or texture was promoted. The reviewed runtime Rook, other seven crew GLBs and existing crew generator remain unchanged. GFX-01-P3 owns the Rook body likeness gate of at least four before any other crew body conversion. GFX-02-P1 can prove Rook first-person hands independently; all-eight hand conversion has its own gate.
 
-The clean structural source is `tools/blender/rook-p2-source.json`, measured reference pixels are in `tools/blender/rook-p2-landmarks.json`, paint transforms are in `tools/blender/rook-p2-paint-calibration.json` and `tools/blender/rook-p2-garment-calibration.json`, and the exporter is `tools/blender/rook-p2.py`. The reference is `public/assets/reference/wasteland-crew-1.png`. In an isolated checkout, the following command rebuilds the **structural candidate with deterministic test paint**, not the reviewed painted trial:
+The clean structural source is `tools/blender/rook-p2-source.json`, measured reference pixels are in `tools/blender/rook-p2-landmarks.json`, paint transforms are in `tools/blender/rook-p2-paint-calibration.json` and `tools/blender/rook-p2-garment-calibration.json`, and the exporter is `tools/blender/rook-p2.py`. The reference is `tools/blender/references/shared/wasteland-crew-1.png`. In an isolated checkout, the following command rebuilds the **structural candidate with deterministic test paint**, not the reviewed painted trial:
 
 ```powershell
 blender -b --python tools/blender/rook-p2.py -- --root . --stage candidate --output-dir art-build/crew/rook-p2
@@ -309,7 +309,7 @@ notes remain immutable; raw candidates may be consumed after final gates.
 
 The former renderer built the first-iteration procedural coupe immediately, then replaced it after the licensed GLB finished loading. That visible swap was an active fallback path, not a stale career save. The player, rival and ghost now share `src/vehicle-assets.js`. Six original models are immediately available; Heritage and Aurora share one source download, with separate sport and GT trim. While it loads, the previous car is hidden and the race clock waits for the selected model's first draw. Failure offers a retry, and the loader clears a failed import promise so retry can make a new request. Switching back to an original model works without the import. No vehicle-loading action clears browser storage, player profiles, records or paint ownership.
 
-The following tracked first-iteration files were removed after checking all runtime references: `public/assets/models/cinder-gt.glb`, `public/assets/models/desert-service-station.glb`, `tools/export-assets.mjs` and `tools/blender/build_assets.py`. Neither GLB had a runtime consumer; current stations already come from the live environment mesh factories. Both removed scripts rebuilt only those retired prototypes. They remain recoverable through Git history. `assets:export` now rebuilds the current six original cars. The licensed Heritage/Aurora GLB, its license/credits, current original model exports and reference images are retained.
+The following tracked first-iteration files were removed after checking all runtime references: `public/assets/models/cinder-gt.glb`, `public/assets/models/desert-service-station.glb`, `tools/export-assets.mjs` and `tools/blender/build_assets.py`. Neither GLB had a runtime consumer; current stations already come from the live environment mesh factories. Both removed scripts rebuilt only those retired prototypes. They remain recoverable through Git history. `assets:export` now rebuilds the current six original cars. The licensed Heritage/Aurora GLB, its credits and reference images are retained. The original car exports can be regenerated on demand.
 
 The unused sport/Stuttgart/high-detail branches were also removed from `src/vehicles.js`. Its traffic/police sedan retains exactly the same 39-node geometry, transforms and material values: the measured before/after SHA-256 was `c903126c66e6e52d2c537351be7173d51f5301c48d5c737f82168d5cae386145`. Shared damage helpers remain in place for all eight playable vehicles. `node tools/test-vehicle-assets.mjs` checks all model routes, coalesced loading, absent placeholders, failed-import retry and preservation of race clocks while waiting; render readiness and vehicle paint/grounding suites cover the shared contracts.
 
@@ -356,7 +356,7 @@ Do not hand-edit the generated file. Increment the affected course's `layoutVers
 
 ## Reference image prompt
 
-Mode: built-in image generation. Saved original: `public/assets/reference/redline-horizons-art-direction.png`.
+Mode: built-in image generation. Saved original: `tools/blender/references/shared/redline-horizons-art-direction.png`.
 
 ```text
 Use case: stylized-concept
@@ -370,7 +370,7 @@ Style: premium automotive visualization and environment concept art, physically 
 
 ### Expanded scene reference
 
-`public/assets/reference/expanded-scenes.png` guides the coast lighthouse, station trim, harbor warehouses, driver and chickens. Generated `alpine-granite.png` and alpha `pine-bough.png` are used directly by the renderer. Import these images into Blender as material references; model in metres, +Y up and +Z forward for the current game adapter. Falcone Heritage retains the former F42 sport version of the licensed concept body. Aurora shares that source with original carbon aero and gold-wheel materials; neither is a separately scanned vehicle. The other six cars retain their separate original bodies and matching portable exports.
+`tools/blender/references/shared/expanded-scenes.png` guides the coast lighthouse, station trim, harbor warehouses, driver and chickens. Generated `alpine-granite.png` and alpha `pine-bough.png` are used directly by the renderer. Import these images into Blender as material references; model in metres, +Y up and +Z forward for the current game adapter. Falcone Heritage retains the former F42 sport version of the licensed concept body. Aurora shares that source with original carbon aero and gold-wheel materials; neither is a separately scanned vehicle. The other six cars retain their separate original bodies and matching portable exports.
 
 ## Models from photos (Claude, 6 November 2026)
 
@@ -391,7 +391,7 @@ Two faces in the same place flicker, so the underside of a shell needs a real ga
 
 Flat parts come apart at an angle on a cab, bonnet or wing. Use `tools/blender/hull_model.py` instead, with the fire truck in `tools/blender/town-trucks-1.py` as the worked example (`docs/board/looks/town-art-trucks-1/round-9.jpg`):
 
-1. Generate dead-on photos of one object: side, front, rear and overhead. Keep them in the model's `textures` folder, not in `.evidence`.
+1. Generate dead-on photos of one object: side, front, rear and overhead. Keep measured and generated source images and their credits in `tools/blender/references/<family>/`. Only game-loaded assets belong in `public/`.
 2. Measure each photo by hand: where the ground is, where the subject starts and ends, and each wheel's centre and radius. Give each view a `pick` function from metres to pixels.
 3. Trim what is not the body from each mask: ground shadow, thin mirrors, and anything you will build as its own moving part.
 4. Keep only voxels above the frame, with room cut for the wheels. Let `carve_hull` do the rest.

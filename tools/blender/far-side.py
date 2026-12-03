@@ -40,8 +40,8 @@ ONLY = [n for n in options.only.split(',') if n]
 BUILD = root / 'art-build/far-side'
 OUT = (BUILD / 'far-side-trial.glb') if ONLY else root / options.out
 NATIVE = BUILD / 'far-side.blend'
-TOWN_TEX = root / 'public/assets/models/wasteland/town/textures'
-SCAB_TEX = root / 'public/assets/models/wasteland/scablands/textures'
+TOWN_TEX = root / 'tools/blender/references/town'
+SCAB_TEX = root / 'tools/blender/references/scablands'
 BUDGET, MAX_BYTES = 60000, 3 * 1024 * 1024
 PARTS = ['highwater-mill', 'highwater-house', 'highwater-barn', 'maud-cart', 'top-pond-bank', 'top-pond-gate',
          'prudence', 'prudence-gallery', 'tunnel-ring', 'tunnel-portal', 'spoil-heap', 'goat-fourteen', 'sheep',

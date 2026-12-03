@@ -20,7 +20,7 @@ root = Path(args.root).resolve()
 glb = root / 'public/assets/models/wasteland/scablands/old-smoke.glb'
 blend = root / 'art-build/scablands/old-smoke.blend'
 masks = root / '.evidence/old-smoke-masks'
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(glb)], 'evidence': [str(masks)]}))
     raise SystemExit(0)

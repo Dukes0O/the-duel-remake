@@ -1,13 +1,22 @@
-"""Assemble matched, full-frame game captures for the crew release review."""
+"""Assemble matched game pictures of the crew bodies for the release review.
+
+python tools/art/crew-body-sheet.py FOLDER --output docs/board/looks/crew/round-N.jpg
+
+FOLDER/before and FOLDER/after each hold game-high-<fighter>-idle-<view>.png for
+the nine crew, as the `crew-fighters` browser scenario writes them: the game's
+own on-foot fighter, High quality, one camera 5 m away. Vesper is photographed
+by the same scenario as Rook's candidate (GFX_CREW_ONLY=rook with
+GFX_ROOK_CANDIDATE set to a copy of vesper.glb) and her three pictures renamed.
+"""
 import argparse
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parents[2]
 CAST = ('rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk', 'vesper')
-COLUMNS = (('talk', 'before'), ('talk', 'after'), ('arena', 'before'), ('arena', 'after'))
+VIEWS = ('front', 'side', 'back')
+COLUMNS = tuple((version, view) for version in ('before', 'after') for view in VIEWS)
 
 def font(size):
     for name in ('DejaVuSans.ttf', 'arial.ttf'):
@@ -19,24 +28,24 @@ def font(size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('folder', type=Path, help='before/ and after/ each contain <fighter>-talk.png and <fighter>-arena.png')
-    parser.add_argument('--output', type=Path, default=ROOT / 'docs/board/looks/crew/body-round-1.jpg')
+    parser.add_argument('folder', type=Path, help='before/ and after/ each contain game-high-<fighter>-idle-<view>.png')
+    parser.add_argument('--output', type=Path, required=True, help='the round sheet, docs/board/looks/crew/round-N.jpg')
     args = parser.parse_args()
-    width, height = 480, 270
-    row_height = height + 35
-    sheet = Image.new('RGB', (4*width, 80+len(CAST)*row_height), '#e6e1d7')
+    width, height, margin = 216, 288, 96
+    row_height = height + 6
+    sheet = Image.new('RGB', (margin + len(COLUMNS)*width + 12, 76 + len(CAST)*row_height), '#e6e1d7')
     pen = ImageDraw.Draw(sheet)
-    title, label = font(27), font(19)
-    pen.text((12, 6), 'Crew bodies at talking distance and in the arena', font=title, fill='#202322')
-    for i, (scene, version) in enumerate(COLUMNS):
-        pen.text((i*width+12, 49), f'{scene.title()} · {version}', font=label, fill='#313831')
+    title, label = font(25), font(17)
+    pen.text((12, 8), 'Crew bodies in the game: released (before) and repaired (after)', font=title, fill='#202322')
+    for i, (version, view) in enumerate(COLUMNS):
+        pen.text((margin + i*width + (12 if i >= len(VIEWS) else 0) + 8, 48), f'{version}, {view}', font=label, fill='#313831')
     for row, fighter in enumerate(CAST):
-        top = 80 + row*row_height
-        pen.text((12, top), fighter.title(), font=label, fill='#202322')
-        for i, (scene, version) in enumerate(COLUMNS):
-            with Image.open(args.folder / version / f'{fighter}-{scene}.png') as source:
-                frame = ImageOps.contain(source.convert('RGB'), (width-4, height), Image.Resampling.LANCZOS)
-            sheet.paste(frame, (i*width+(width-frame.width)//2, top+29+(height-frame.height)//2))
+        top = 76 + row*row_height
+        pen.text((10, top + height//2 - 10), fighter.title(), font=label, fill='#202322')
+        for i, (version, view) in enumerate(COLUMNS):
+            with Image.open(args.folder / version / f'game-high-{fighter}-idle-{view}.png') as source:
+                frame = source.convert('RGB').resize((width, height), Image.Resampling.LANCZOS)
+            sheet.paste(frame, (margin + i*width + (12 if i >= len(VIEWS) else 0), top))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # Keep every comparison in frame while meeting the board's 500 KB cap.
     while True:

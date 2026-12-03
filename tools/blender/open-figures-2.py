@@ -19,6 +19,7 @@ parser.add_argument('--sheet', type=Path)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
 models = root / 'public/assets/models/wasteland'
+town_photos = root / 'tools/blender/references/town'
 output = models / 'scablands/open-figures-2.glb'
 sheet = root / 'docs/board/looks/open-people/round-4.jpg'
 if args.paths_only:
@@ -82,7 +83,7 @@ def texture_atlas(photo):
             clothes = ImageEnhance.Color(strip.crop((250, 0, WIDTH, ROW))).enhance(.46)
             strip.paste(clothes, (250, 0))
             # Abrasion follows the arm and leg UV islands and fades into the fabric.
-            soil = Image.open(models / 'town/textures/dirt.jpg').convert('RGB')
+            soil = Image.open(town_photos / 'dirt.jpg').convert('RGB')
             for x, y, w, h in [(500,190,100,35),(753,190,100,35),(631,105,90,56),(883,105,90,56)]:
                 patch = strip.crop((x,y,x+w,y+h))
                 mask = Image.new('L', (w,h))
@@ -96,7 +97,7 @@ def texture_atlas(photo):
             strip.paste(ImageOps.colorize(ImageOps.grayscale(torso), '#201e19', '#a2977f'), (252,0))
         if name == 'marigold':
             # Arm UV panels run up from each cuff. Work earth into both sleeves.
-            soil = Image.open(models / 'town/textures/dirt.jpg').convert('RGB')
+            soil = Image.open(town_photos / 'dirt.jpg').convert('RGB')
             for x in (500, 753):
                 patch = strip.crop((x, 186, x + 113, 252))
                 strip.paste(Image.blend(patch, ImageOps.fit(soil, patch.size), .64), (x, 186))
@@ -105,7 +106,7 @@ def texture_atlas(photo):
             strip.paste(ImageEnhance.Color(ImageEnhance.Brightness(hair).enhance(1.35)).enhance(.28), (0, 156))
         atlas.paste(strip, (0, HEIGHT - (idx + 1) * ROW))
     for n, (source, factors) in enumerate(swatches.values()):
-        photo = Image.open(models / 'town/textures' / (source + '.jpg')).convert('RGB')
+        photo = Image.open(town_photos / (source + '.jpg')).convert('RGB')
         if source == 'big-wheel-seat-top':
             w,h = photo.size
             photo = photo.crop((w//3,h//3,2*w//3,2*h//3))

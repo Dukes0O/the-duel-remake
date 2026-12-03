@@ -20,7 +20,7 @@ The six pictures in `round-1.jpg` use the same truck and gate on each side. The 
 
 The truck is `public/assets/models/wasteland/scablands/big-bess.glb`, exported by `tools/blender/big-bess-photo.py` and loaded by `src/world/scablands-scene.js`. The photo-backed materials store 0.90 roughness. The trial paints the two material maps into their original UV coordinates, leaves the tyre areas matte and applies the game's 0.84 body tint in both renders. The new bytes include both maps and the glTF metadata. The source's first five images and all its geometry bytes were verified identical. An in-game run must measure the cost of sampling these maps.
 
-The Node stage exports `createTinTownGate` and `createTinTownShacks` from the game. The stage uses the existing central Tin Town GLB, the Scablands Gravel Road textures and the existing Zwartkops Curve Sunset HDR. Credits for the four original vehicle views are in `public/assets/models/wasteland/scablands/textures/CREDITS.md`. The road and HDR credits are in `public/assets/textures/CREDITS.md`. The road impressions, study lighting and physical-material masks are original work for this card.
+The Node stage exports `createTinTownGate` and `createTinTownShacks` from the game. The stage uses the existing central Tin Town GLB, the Scablands Gravel Road textures and the existing Zwartkops Curve Sunset HDR. Credits for the four original vehicle views are in `tools/blender/references/scablands/CREDITS.md`. The road and HDR credits are in `public/assets/textures/CREDITS.md`. The road impressions, study lighting and physical-material masks are original work for this card.
 
 ## Reproduce the comparison
 

@@ -1,5 +1,5 @@
 import {createNight1Look} from './night-1-look.js';
-import {createNight1Bridge} from './night-1-bridge.js';
+import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -514,7 +514,15 @@ export function createScablandsScene(course,options={}){
   const ashColumn = createAshFall();
   ashColumn.visible = false;
   group.add(ashColumn);
+  let deckAshWarning, ashBanks, drawnDeck;
+  const noBanks = [], deckWay = {x: 0, z: 0};
+  // The planks are drawn a little above the floor the rules use (the bridge is tipped to lie between its two ends),
+  // so Night 1's patch, fall and banks stand on the drawn deck, where they can be seen.
+  const drawnDeckAt = () => drawnDeck ??= (deck => deck ? drawnDeckHeight(deck) : scablandsSurfaceHeightAt)(
+    crossings.made.find(item => item.crossing.kind === 'bridge')?.mesh);
   const ashFloors = [];
+  // Night 1: the ash is tipped from the top of the truss (5.4 m above the deck) and its thinning top is lost among the ties.
+  const NIGHT_1_ASH_HEIGHT = 7;
   let yard=null;
   let retired=false;
   let ironLine=null;
@@ -1162,11 +1170,23 @@ export function createScablandsScene(course,options={}){
       }
       const ash = emberStep?.bridgeAsh && !worldJob.job.done ?
         bridgeAshFall(worldJob.job.stepState?.bridgeAsh, emberStep.bridgeAsh) : null;
-      ashColumn.visible = Boolean(ash);
-      if (ash) {
+      const onDeck = !!(ash && worldJob.night1);
+      if (onDeck && !deckAshWarning) {
+        deckAshWarning = createDeckAshWarning(drawnDeckAt());
+        group.add(deckAshWarning.mesh);
+      }
+      // The share of the warning second that has passed: the ash comes down from the truss in that time.
+      const ashShare = ash?.warning ? Math.min(1, (worldJob.job.stepState.bridgeAsh.elapsed % BRIDGE_ASH.fallSeconds) /
+        emberStep.bridgeAsh.warningSeconds) : 1;
+      deckAshWarning?.update(onDeck ? ash : null, ashShare);
+      // NIGHT-1-BRIDGE-LOOK: on Night 1 the ash comes down in the open air onto the deck. For the warning second its
+      // ragged front is seen coming down from the truss; then it lies on the stretch. No straight edge anywhere.
+      ashColumn.visible = Boolean(ash && (worldJob.night1 || !ash.warning));
+      if (ashColumn.visible) {
+        ashColumn.userData.setOpen(onDeck, ash.warning ? ashShare : 1.3, !ash.warning);
         const count = scablandsFloorsAt(ash.x, ash.z, ashFloors);
-        const bottom = worldJob.night1 ? ashFloors[0] : ashFloors[count - 1];
-        const height = worldJob.night1 ? BRIDGE_ASH.drawHeight : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
+        const bottom = onDeck ? drawnDeckAt()(ash.x, ash.z) : ashFloors[count - 1];
+        const height = worldJob.night1 ? NIGHT_1_ASH_HEIGHT : count > 1 ? ashFloors[0] - bottom : BRIDGE_ASH.drawHeight;
         ashColumn.position.set(ash.x, bottom + height / 2, ash.z);
         ashColumn.rotation.y = Math.atan2(ash.tx, ash.tz);
         ashColumn.scale.set(ash.halfWidth * 2, height, ash.halfLength * 2);
@@ -1189,9 +1209,15 @@ export function createScablandsScene(course,options={}){
       braziers.group.visible=Boolean(emberStep);
       braziers.setYardPotLoaded(Boolean(emberStep?.pickup&&worldJob?.job?.stepState?.loaded));
       gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt);
+      // NIGHT-1-BRIDGE-LOOK: Night 1's banks on the deck are heaps of ash, not the Ash Men's scrap barricades.
+      const banks=worldJob?.night1&&emberStep?.bridgeAsh?(emberStep.barriers??noBanks).filter(barrier=>barrier.burnable===false):noBanks;
+      if(banks.length&&!ashBanks){ashBanks=createAshBanks();group.add(ashBanks.group);}
+      if(ashBanks){ashBanks.group.visible=banks.length>0;
+        if(banks.length){deckWay.x=emberStep.bridgeAsh.exitX;deckWay.z=emberStep.bridgeAsh.exitZ;
+          ashBanks.update(banks,emberStep.bridgeCentre,deckWay,drawnDeckAt());}}
       barricades.forEach((rig,index)=>{
         const barrier=(stepNow?.gasLoad?stepNow:emberStep)?.barriers?.[index],burnt=worldJob?.job?.stepState?.burntBarricades?.includes(barrier?.id);
-        rig.visible=Boolean(barrier);rig.children[0].visible=!burnt;rig.children[1].visible=Boolean(burnt);
+        rig.visible=Boolean(barrier)&&!banks.includes(barrier);rig.children[0].visible=!burnt;rig.children[1].visible=Boolean(burnt);
         if(barrier){const at=barrier.position;rig.position.set(at.x,at.y,at.z);rig.rotation.y=barrier.heading+Math.PI;
           rig.scale.set((barrier.halfWidth ?? 6)/6,(barrier.height ?? 2)/2,(barrier.halfDepth ?? .7)/.7);}
       });
@@ -1274,6 +1300,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
+    deckAshWarning?.dispose(); ashBanks?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync,statSync} from 'node:fs';
 import * as THREE from 'three';
-import meshes from '../src/generated/course-landmarks.json' with {type:'json'};
+import meshes from '../src/course-landmark-data.js';
 import {SET_PIECE_BOUNDS} from '../src/course-set-pieces.js';
 import {addCourseLandmarks} from '../src/course-landmarks.js';
 import {COURSE} from '../src/config.js';

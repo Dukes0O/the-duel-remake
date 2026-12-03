@@ -88,8 +88,9 @@ function fixture(name) {
   put(join(root, 'package.json'), '{"type":"module"}\n');
   put(join(root, 'src/feature-flags.js'), "export const FEATURE_STATES = Object.freeze({ 'hidden-road': 'dev', crew: 'beta', arena: 'on' });\n");
   put(join(root, 'source.txt'), 'unchanged source\n');
-  put(join(root, 'tools/size-targets.json'), JSON.stringify({ buildBytes: 100, wastelandAssetBytes: 100, runtimeFileBytes: 100, ordinaryTrackedFileBytes: 100, lookSheetBytes: 100, lookDirectoryBytes: 100, mergeAddedBytes: 100 }));
+  put(join(root, 'tools/size-targets.json'), JSON.stringify({ buildBytes: 100, wastelandAssetBytes: 100, runtimeFileBytes: 100, ordinaryTrackedFileBytes: 100, artSourceFileBytes: 800, lookSheetBytes: 100, lookDirectoryBytes: 100, mergeAddedBytes: 100 }));
   put(join(root, 'public/assets/models/wasteland/rustwall/wall.glb'), 'fixture wall');
+  put(join(root, 'tools/blender/references/shared/board.png'), Buffer.alloc(600));
   put(join(root, 'docs/board/looks/fixture.jpg'), 'fixture review sheet');
   put(join(root, 'dist/fixture.bin'), '12345');
   git(root, 'add', '.');
@@ -154,6 +155,10 @@ try {
     check(/observ/i.test(result.markdown), 'page labels its observation commit explicitly');
     check(/backup/i.test(result.markdown), 'page includes backup state');
     same(result.sizes.rows.find(row => row.key === 'buildBytes').current, 5, 'build size is measured in bytes');
+    const art = result.sizes.rows.find(row => row.key === 'artSourceFileBytes');
+    same([art.label, art.current, art.target], ['Largest art source file', 600, 800], 'reference art has its own row and target');
+    check(result.sizes.rows.find(row => row.key === 'ordinaryTrackedFileBytes').current < 600,
+      'reference art is excluded from the ordinary file maximum');
     check(result.markdown.includes('## Size targets'), 'status reports size targets');
   });
 

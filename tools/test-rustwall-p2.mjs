@@ -1,5 +1,7 @@
+import {verifiedRustwallDonors} from './rustwall-donors.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {basename, dirname} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -277,11 +279,14 @@ test('P2 wall records real source-car provenance for its welded visible hulks', 
   const sources = hulks.userData.sources;
   assert.ok(Array.isArray(sources) && sources.length === 2,
     'exported hulk batch identifies both actual production source cars');
-  for (const id of ['falcone_f42', 'banshee_muscle']) {
-    const source = sources.find(item => item.path?.includes(`${id}.glb`));
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  for (const sourcePath of verifiedRustwallDonors(root)) {
+    const id = basename(sourcePath, '.glb');
+    // Shipped walls record the source's original directory. Resolve its family and filename in the donor cache.
+    const suffix = '/' + basename(dirname(sourcePath)) + '/' + basename(sourcePath);
+    const source = sources.find(item => item.path?.endsWith(suffix));
     assert.ok(source, `${id} source is recorded`);
     assert.match(source.sha256 || '', /^[a-f0-9]{64}$/);
-    const sourcePath = new URL(`../${source.path}`, import.meta.url);
     assert.equal(source.sha256, createHash('sha256').update(readFileSync(sourcePath)).digest('hex'),
       `${id} provenance matches the exact production source bytes`);
     assert.equal(source.weldThresholdMetres, .0001);
@@ -465,6 +470,7 @@ test('P2 wall skyline varies by section and upper braces have real ground paths'
 
 test('P2 cheap stamped car keeps a round visible tire face in the isolated production-path export', async () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
+  verifiedRustwallDonors(root);
   const blender = process.env.BLENDER_BIN ||
     'C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe';
   execFileSync(blender, ['-b', '--python-exit-code', '1', '--python',
