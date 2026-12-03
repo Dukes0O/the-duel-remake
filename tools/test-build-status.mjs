@@ -213,13 +213,39 @@ try {
       'duplicate issue names the second file');
   });
 
-  await test('checkout lists real readable circuit and story switches', () => {
+  await test('helper variant requires plain switch metadata without executing source', () => {
+    const f = fixture('factory-variants');
+    put(join(f.root, 'src/feature-flags.js'), 'export const FEATURE_STATES = Object.freeze({ ...Object.fromEntries(CIRCUIT_MANIFESTS.map(manifest => [manifest.flag, manifest.state])) });\n');
+    for (const [file, state] of [['valid', "'dev'"], ['computed', 'chooseState()']]) {
+      put(join(f.root, 'src/circuits', file + '.js'), `
+import {reverseVariant} from '../circuit-variants.js';
+throw Error('variant game source must not execute');
+export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
+  // Options are read at the top level.
+  id: '${file}', state: ${state}, releaseOrder: 1,
+  placements: (definition, {spans}) => [{id: 'decoration', state: 'on', rows: spans([1, 2])}],
+});
+`);
+    }
+    const result = report(f);
+    same(result.features, { valid: 'dev' }, 'only the literal variant switch survives');
+    same(result.issues.filter(issue => issue.startsWith('Circuit manifest ')),
+      ['Circuit manifest computed.js has unknown or malformed literal metadata.'], 'computed option issue names the variant');
+  });
+
+  await test('checkout lists the full circuit catalog and story switches', async () => {
+    const { CIRCUIT_MANIFESTS } = await import('../src/circuit-manifests.js');
     const result = collectStatus({ root: projectRoot });
     const markdown = renderStatus(result, projectRoot);
+    const circuits = Object.fromEntries(CIRCUIT_MANIFESTS.map(({ flag, state }) => [flag, state]));
+    for (const [flag, state] of Object.entries(circuits)) {
+      same(result.features[flag], state, 'checkout circuit switch matches its manifest: ' + flag);
+      check(markdown.includes(`| ${flag} | ${state} |`), 'checkout circuit switch is rendered: ' + flag);
+    }
+    same(result.issues.filter(issue => issue.startsWith('Circuit manifest')), [], 'checkout has no circuit issues');
     for (const [flag, state] of Object.entries({ 'eifel-crown': 'dev', 'kogane-pass': 'on', 'story-choices': 'dev' })) {
       same(result.features[flag], state, 'checkout switch is read: ' + flag);
       check(markdown.includes(`| ${flag} | ${state} |`), 'checkout switch is rendered: ' + flag);
-      check(!result.issues.some(issue => issue.includes('Circuit manifest ' + flag + '.js ')), 'readable switch has no circuit issue: ' + flag);
     }
   });
 

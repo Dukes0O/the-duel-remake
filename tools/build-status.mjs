@@ -193,10 +193,76 @@ function fullRun(root, integration, now) {
 
 const CIRCUIT_FIELDS = new Set(['id', 'flag', 'state', 'price', 'grandPrix', 'releaseOrder']);
 
+function variantOptions(source, offset, invalid) {
+  // Nested placement callbacks can contain commas and objects. Only read options at the call’s top level.
+  const tokens = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\r\n]|\\[^\r\n])*'|"(?:[^"\\\r\n]|\\[^\r\n])*"|[{}()[\]]|,|[^{}()[\],"'\/\x60]+|\/(?![/*])/y;
+  const closing = { '{': '}', '[': ']', '(': ')' };
+  const stack = ['}'];
+  const comments = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\r\n]|\\[^\r\n])*'|"(?:[^"\\\r\n]|\\[^\r\n])*"/g;
+  const options = new Map();
+  const readOption = end => {
+    const option = source.slice(offset, end).replace(comments, token => token.startsWith('/') ? ' ' : token).trim();
+    if (!option) return;
+    const property = /^(\w+)\s*:\s*([\s\S]+)$/.exec(option);
+    if (!property || options.has(property[1])) throw invalid();
+    options.set(property[1], property[2]);
+  };
+
+  tokens.lastIndex = offset;
+  for (let token; (token = tokens.exec(source));) {
+    const value = token[0];
+    if (Object.hasOwn(closing, value)) stack.push(closing[value]);
+    else if (value === '}' || value === ')' || value === ']') {
+      if (stack.pop() !== value) throw invalid();
+      if (stack.length === 0) {
+        readOption(token.index);
+        if (!/^\s*\)/.test(source.slice(tokens.lastIndex))) throw invalid();
+        return options;
+      }
+    } else if (value === ',' && stack.length === 1) {
+      readOption(token.index);
+      offset = tokens.lastIndex;
+    }
+  }
+  throw invalid();
+}
+
+function variantMetadata(source, invalid) {
+  const light = /^const\s+variant\s*=\s*lightVariant\(\s*\w+\s*,\s*parentManifest\s*,\s*\{/m.exec(source);
+  const reverse = /^export\s+const\s+\{\s*definition\s*,\s*manifest\s*\}\s*=\s*reverseVariant\(\s*\w+\s*,\s*parentManifest\s*,\s*\{/m.exec(source);
+  const exportsLight = /^export\s+const\s+manifest\s*=\s*variant\.manifest\s*;/m.test(source);
+  const call = exportsLight ? light : reverse;
+  const helper = exportsLight ? 'lightVariant' : 'reverseVariant';
+  const helpers = /^import\s+\{([^}\n]+)\}\s+from\s+['"]\.\.\/circuit-variants\.js['"]/m.exec(source);
+  if (!call || !helpers?.[1].split(',').some(name => name.trim() === helper)) throw invalid();
+
+  const options = variantOptions(source, call.index + call[0].length, invalid);
+  const allowed = exportsLight ? ['id', 'state', 'releaseOrder', 'name', 'look'] :
+    ['id', 'state', 'releaseOrder', 'name', 'scriptStart', 'placements', 'adjust'];
+  if ([...options.keys()].some(key => !allowed.includes(key))) throw invalid();
+  const id = /^(['"])([a-z][a-z0-9-]*)\1$/.exec(options.get('id'))?.[2];
+  const state = /^(['"])(dev|beta|on)\1$/.exec(options.get('state'))?.[2];
+  const order = options.get('releaseOrder');
+  const releaseOrder = /^(?:0|[1-9]\d*)$/.test(order) ? Number(order) : NaN;
+  if (!id || !state || !Number.isSafeInteger(releaseOrder)) throw invalid();
+  return { id, flag: id, state, releaseOrder };
+}
+
+function inheritsSummitSwitch(source, file, start) {
+  if (file !== 'summit-time-attack.js' || !start) return false;
+  const imported = /^import\s+\{[^}\n]*\bmanifest\s+as\s+(\w+)[^}\n]*\}\s+from\s+['"]\.\/summit-run\.js['"]/m.exec(source);
+  if (!imported) return false;
+  // Recognize the inherited flag and state in the Summit manifest's authored header.
+  const header = source.slice(start.index + start[0].length);
+  const fields = /^\s*id:\s*SUMMIT_ATTACK_ID\s*,\s*flag:\s*(\w+)\.flag\s*,\s*state:\s*(\w+)\.state\s*,/.exec(header);
+  return fields?.[1] === imported[1] && fields[2] === imported[1];
+}
+
 function circuitMetadata(source, file) {
   const invalid = () => Error('Circuit manifest ' + file + ' has unknown or malformed literal metadata.');
   const start = /^export\s+const\s+manifest\s*=\s*Object\.freeze\(\s*\{/m.exec(source);
-  if (!start) throw invalid();
+  if (inheritsSummitSwitch(source, file, start)) return null;
+  if (!start) return variantMetadata(source, invalid);
 
   // Read one field at a time so commas and comment markers inside strings stay literal.
   const trivia = /(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*/y;
@@ -243,6 +309,7 @@ function circuitFeatureEntries(root, issues) {
       const source = readFileSync(join(folder, file.name), 'utf8');
       if (!/^export\s+const\s+(?:manifest\b|\{[^}\n]*\bmanifest\b[^}\n]*\})/m.test(source)) continue;
       const fields = circuitMetadata(source, file.name);
+      if (!fields) continue;
       if (names.has(fields.flag) || ids.has(fields.id) || orders.has(fields.releaseOrder))
         throw Error('Circuit manifest ' + file.name + ' has a duplicate id, flag or releaseOrder.');
       names.add(fields.flag); ids.add(fields.id); orders.add(fields.releaseOrder); rows.push(fields);
