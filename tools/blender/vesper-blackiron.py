@@ -18,8 +18,8 @@ import sys
 from pathlib import Path
 
 SOURCE_PINS = (
-    ("public/assets/models/wasteland/crew/odessa.glb", "364de3fd43de474eb4ef0fd12b859940f067549b02f2922b432d3a0c422170ca"),
-    ("tools/blender/crew-fighters.py", "1f740899163bae332cab0e71e8dff37a9bad24de9117475e52e7106d6a897d9a"),
+    ("public/assets/models/wasteland/crew/odessa.glb", "5f4075a82b6ea674095035db0d6fc6d5a768aba30840bb252751fa11867e4768"),
+    ("tools/blender/crew-fighters.py", "19ad028ede4ebe6d9c451352448fef708343629d6106943db5e291c06ade466a"),
     ("tools/blender/references/shared/wasteland-crew-1.png", "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058"),
     ("tools/blender/references/shared/CREDITS.md", "9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2"),
 )

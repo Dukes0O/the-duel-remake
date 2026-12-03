@@ -186,6 +186,24 @@ export async function run(context) {
         const {png,...metrics}=result;
         evidence.captures.push({crew:id,quality,clip:'idle',time:.25,view,yaw,path,sha256:sha(Buffer.from(result.png.split(',')[1],'base64')),...metrics});
       }
+      // Rook's midpoint is captured with the action cases below. The other
+      // seven need the same raised-arm view to expose sleeve-to-hip webs.
+      if (id !== 'rook') {
+        const result = await context.evaluate(`(() => {
+          const r=window.__render,s=window.__qaApp.duel.state,review=window.__crewReview;
+          s.fighter.yaw=0;s.stageTimeSec=.5;s.fighterInput={aim:true};
+          Object.assign(s.footWeapons,{selected:'rpg',serial:0,repairing:false,lastFireAt:undefined});
+          r.renderFrame();const png=review.draw();
+          const active=review.rig.children.find(n=>n.visible&&n.userData.crewId==='${id}');
+          if(active?.userData.clip!=='aim'||Math.abs(active.userData.clipTime-.5)>.001)
+            throw Error('Invalid matched aim midpoint');
+          return {png,time:active.userData.clipTime};
+        })()`);
+        const path=`${relative}/game-${quality}-${id}-aim-front.png`;
+        const bytes=Buffer.from(result.png.split(',')[1],'base64');
+        await writeFile(join(root,path),bytes);context.screenshots.push(join(root,path));
+        evidence.captures.push({crew:id,quality,clip:'aim',time:result.time,view:'front',yaw:0,path,sha256:sha(bytes)});
+      }
     }
     const actionCases = [
       ['walk',{speed:4.5},{}],['sprint',{speed:7.5,locomotion:'sprint'},{sprint:true}],
@@ -207,7 +225,7 @@ export async function run(context) {
           const r=window.__render,s=window.__qaApp.duel.state,review=window.__crewReview;
           Object.assign(s.fighter,{crewId:'rook',x:0,y:0,z:0,yaw:0,groundY:0,speed:0,
             locomotion:'idle',airHeight:0,verticalSpeed:0,knockedDown:false,presentation:null},${JSON.stringify(fields)});
-          s.fighterInput=${JSON.stringify(input)};s.stageTimeSec=10;
+          s.fighterInput=${JSON.stringify(input)};s.stageTimeSec='${clip}'==='aim' ? .5 : 10;
           Object.assign(s.footWeapons,{selected:'rpg',serial:0,repairing:false,lastFireAt:undefined,nextFireAt:0});
           if('${clip}'==='fire'||'${clip}'==='reload')Object.assign(s.footWeapons,{serial:1,lastFireAt:'${clip}'==='fire'?9.9:9,nextFireAt:11.2});
           if('${clip}'==='repair')Object.assign(s.footWeapons,{selected:'wrench',repairing:true,repairSeconds:.25});
