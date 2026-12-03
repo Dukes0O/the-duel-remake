@@ -179,7 +179,7 @@ export const peoplePart = {
       const townRows = wallTownRows(view.wallTown, {partOfDay, seconds: context.seconds, seed: context.seed,
         night: world.ledger.night, asks: townVisit?.state.asks, extraSong: townVisit?.state.extraSong,
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
-        lamps: townVisit.state.notice?.lamps ?? 1}, driver ?? carPosition, townVisit.state.escort?.id,
+        lamps: townVisit.state.notice?.lamps ?? 1, bell: townVisit.state.notice?.bell?.remaining > 0}, driver ?? carPosition, townVisit.state.escort?.id,
       townVisit.state.notice?.search, state.cast, draw);
       if (townVisit.state.notice?.bell?.inPen) {
         const at = townPenChair(view.wallTown);

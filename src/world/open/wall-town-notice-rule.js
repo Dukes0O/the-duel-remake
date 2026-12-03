@@ -366,7 +366,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
           say(id, TOWN_ASK_WORDS['spanner-right'], 'spanner/right');
         }
         if (dress === 'jacket') { action({kind: 'challenge-passed', person: id}, 'pass-' + id); state.newLad = true; }
-      } else {
+      } else if (selected.id !== 'leave') {
         state.people[id] = {...npc, step: 3}; state.failed[id] = dress;
       }
       state.challenge = null;
@@ -395,6 +395,11 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       if (id === 'spanner' && record.asks.progress.spanner === 'done') { notice.bell = false; notice.step = Math.min(1, notice.step); }
       if (townChild(id) && old.tell && !old.reported && !old.passed) notice.step = 3;
       state.people[id] = notice;
+      if (notice.step < 3) {
+        notice.bell = false;
+        delete notice.shout;
+        delete notice.reachedBell;
+      }
       if (notice.step === 3 && old.step !== 3) state.noticed = true;
       if (notice.step > old.step || !old.step && notice.step) cue(notice.step >= 3 ? townChild(id) ? 'child' : 'sure' : 'look');
       const walkOut = notice.step >= 2 && near(position, feet) <= 2.5 && townGuard(id) && dress === 'own' &&
@@ -440,7 +445,18 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
               else caught = true;
               state.caught = true;
             }
-          } else { notice.bell = true; notice.shout ??= {...position}; }
+          } else {
+            notice.bell = true;
+            notice.shout ??= {...position};
+            if (!state.bell?.remaining && !state.challenge && !view.homeTalking && view.interact && !state.stopHeld &&
+                near(position, feet) < 3 && near(position, town.spots.bell) >= 1.5 &&
+                !state.bribe && id !== 'spanner' && record.trade?.basket.scrap >= 5) {
+              const scene = 'ratchet/stop-runner/' + id;
+              state.challenge = {person: id, scene};
+              requests.push({type: 'talk', id: scene, person: id, speaker: id, threadPriority: true,
+                scene: {lines: [], choices: [{id: 'bribe', words: 'Hold out five scrap.'}, {id: 'leave', words: 'Leave.'}]}});
+            }
+          }
           const atBell = notice.bell && near(position, town.spots.bell) < 1.5;
           notice.bellWait = atBell ? (notice.bellWait ?? 0) + dt : 0;
           if (atBell && !notice.reachedBell && (!record.kept?.spoiled.includes('wrench') || notice.bellWait >= 10)) {
@@ -449,6 +465,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
         }
       }
     }
+    state.stopHeld = !!view.interact;
     const gateGuardAway = view.wallTownGateGuardAway ?? !people.some(person => townGuard(person.id) &&
       person.awake && near(person.position ?? person.target, town.spots['guard-gate']) <= 6);
     const bell = stepTownBell(state.bell, record, {...context, words, feet, place, part, dress, gateGuardAway,

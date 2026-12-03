@@ -22,13 +22,15 @@ export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part ==
 // Pure schedules, including sleepers and people outside the town. Only the live
 // selection below is put through the mover, plus a firecracker's temporary cast.
 // No renderer owns this clock.
-export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1, asks, extraSong = 0, night} = {}) {
+export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1, asks, extraSong = 0, night, bell = false} = {}) {
   const part = isDay(partOfDay) ? 'day' : partOfDay;
   const playing = townBandPlaying(part, darkSeconds, townAskBandTime({asks}, extraSong));
   return WALL_TOWN_PEOPLE.map(source => {
     let plan = source.routine[part];
     if (lamps >= 3 && source.leaves || lamps >= 2 && part === 'day' && clockSec >= DUSK_START - 120 && source.id.includes('stallholder'))
       plan = source.leaves ? source.routine.dusk : source.routine.dark;
+    if (bell && (source.id === 'nan-sprocket' || source.id === 'jinx' || /rattling-|mother-/.test(source.id)))
+      plan = source.routine.dark;
     if (source.id === 'sump' && part === 'day' && clockSec >= 9 * 60)
       plan = {kind: 'post', at: [95, 31, 0], place: 'counting-house', task: 'inspect'};
     if (part === 'dark' && playing && ['ma-clutch', 'bonnet-bill', ...Array.from({length: 8}, (_, i) => 'ratchet-worker-' + (i + 1)),
@@ -193,7 +195,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   state.bandPlaying = playing;
   state.asks = world.open.wallTown?.asks;
   const schedule = wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
-    darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1, night: world.ledger.night, asks: world.open.wallTown?.asks, extraSong: state.extraSong});
+    darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1, night: world.ledger.night, asks: world.open.wallTown?.asks, extraSong: state.extraSong, bell: previous.notice?.bell?.remaining > 0});
   const sheltered = townDressShelter(town, feet);
   const ownsTag = previous.trade?.dress === 'tag' && (cargo.tag ?? 0) > 0;
   const addedTag = ownsTag && !state.tag;

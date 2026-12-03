@@ -1593,8 +1593,13 @@ check('a sure runner can be stopped before the bell, and a bang rings separately
     view: {...view, ...patch}}, 0, people);
   const walking = tick(previous, [{...runner, target: {...bellAt, z: -13}}]);
   assert.equal(walking.state.bell.remaining, 0);
-  const stopped = tick({...previous, challenge: {person: 'spanner', scene: 'ratchet/test'}}, [runner], {
-    jobEvents: [{type: 'talkChoice', scene: 'ratchet/test', id: townAnswer(world.seed, 0)}],
+  const witness = {...runner, id: 'ma-clutch', target: {...bellAt, z: -14}};
+  const aboutToRun = {inside: true, people: {'ma-clutch': {step: 3, bell: true, shout: feet}}};
+  world.open.wallTown.trade.basket.scrap = 5;
+  const offered = tick(aboutToRun, [witness], {interact: true});
+  assert.equal(offered.state.challenge?.scene, 'ratchet/stop-runner/ma-clutch');
+  const stopped = tick(offered.state, [{...witness, target: bellAt}], {
+    jobEvents: [{type: 'talkChoice', scene: offered.state.challenge.scene, id: 'bribe'}],
   });
   assert.equal(stopped.state.bell.remaining, 0);
   assert.equal(tick(previous, [runner]).state.bell.remaining, 300);
