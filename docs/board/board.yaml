@@ -1155,3 +1155,14 @@ tasks:
     needs: ["QA-STATUS-LANE-PATHS"]
     locks: []
     details: "docs/board/cards/QA-STATUS-SWITCHES.md"
+
+  - id: QA-WORLD-SIG-NODE-24
+    title: "The world-composition guard fails one Pacific Canyon hash on the cloud's Node 24 and passes on the laptop's Node 22"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["world-signatures"]
+    details: "docs/board/cards/QA-WORLD-SIG-NODE-24.md"
