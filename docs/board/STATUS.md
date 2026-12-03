@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-03T23:19:53.347Z
+Observed at: 2026-12-03T23:20:52.246Z
 
-Observation commit: 53fe909331d173f7150504bedb3e5691a4d1d761
+Observation commit: 31f0471f99bedcf1b437b1812379040a89653aa0
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 53fe909331d173f7150504bedb3e5691a4d1d761
+Integration HEAD: 31f0471f99bedcf1b437b1812379040a89653aa0
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -171,9 +171,9 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 107,343,226 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 278,203 B | -41,839 B | 5,000,000 B |
+| Added bytes in last merge | 278,203 B | +0 B | 5,000,000 B |
 | All `public/` | 479,050,879 B | +0 B | unavailable |
-| Git objects | 1,270,643,712 B | +7,334,912 B | unavailable |
+| Git objects | 1,270,925,312 B | +281,600 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -182,7 +182,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 53fe909331d173f7150504bedb3e5691a4d1d761
+- Local integration/wasteland: 31f0471f99bedcf1b437b1812379040a89653aa0
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -190,4 +190,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 53fe909331d173f7150504bedb3e5691a4d1d761.
+- Remote origin/integration/wasteland: matches local; cached commit 31f0471f99bedcf1b437b1812379040a89653aa0.
