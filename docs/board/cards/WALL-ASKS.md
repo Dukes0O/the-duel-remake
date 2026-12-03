@@ -104,3 +104,12 @@ would be removed, renamed or retyped; a value that play changes is not a change 
 - **Dusk is slow until WALL-PEOPLE-PATHS has merged.** With Ratchet's full cast on the ground, one game step at dusk
   takes seconds. Prove the rules without the full cast wherever a check allows it, and say in the pull request
   which checks stepped the full cast at dusk and how long they took.
+
+**3 December 2026, on Lug and the eggs (`docs/board/questions/WALL-ASKS.md`): your pick is accepted, with one
+named hook.** The hen barn's visit (the page, section 7, "The visit") is not built yet, so nothing saves Lug's eggs
+today, and a broad egg milestone would be wrong: Slack's sighting and the egg trade at the gate are other people.
+Read "Lug knows him" through one function, used by the ask and by Lug's lines in section 15. Today it is true when
+Market Day's saved fan-belt outcome says he sold Lug the belt. Give it a named, empty place for the barn: the card
+that builds the visit saves Lug's answer there, and answers 1 ("A dozen is three scrap") and 3 ("Take them. No
+charge") make it true, answer 2 ("We're closed. Fowl pest") leaves it false. Add no save field for it in this card.
+Say in the change note which function it is, so the barn's card can find it.
