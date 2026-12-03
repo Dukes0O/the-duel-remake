@@ -172,7 +172,7 @@ export function applyTownAsk(record, person, id, {world, view}, home) {
       else asks.magpieDue = world.ledger.night + 1;
       result.done = true; break;
     case 'unknown':
-      asks.progress.magpie = id; asks.magpieDue = record.visits + 3; break;
+      asks.progress.magpie = id; asks.magpieDue = record.visits + 3; result.done = true; break;
     case 'message':
       asks.nanMessage = 'outbound'; asks.progress[person] = 'accepted'; break;
     case 'deliver':

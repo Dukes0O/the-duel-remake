@@ -3,7 +3,7 @@ import {applyTownAsk, townAskInteraction, townAskWords} from './wall-town-asks-r
 import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_HEARD} from './content/wall-town-trade.js';
 import {TOWN_GOODS, TOWN_FOODS, PACK_GOODS, homeBasketCount, packTownBasket, returnTownBasket} from './wall-town-trade-record.js';
 import {townAction, townPriceMultiplier, readableTown} from './wall-town-notice-rule.js';
-import {gateOf, pieceInLand, upgradeHome} from './home-rule.js';
+import {buildInLand, gateOf, pieceInLand, upgradeHome} from './home-rule.js';
 import {HOME_BUILDS, layInterval} from './content/home-ground.js';
 import {WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
 import {DARK_START} from './day-rule.js';
@@ -60,8 +60,20 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   let home = world.open.home, basket = {...(record?.version >= 2 ? record.trade.basket : previous.basket ?? {})};
   if (inside && !previous.inside && previous.basket && !Object.values(basket).some(n => n > 0)) basket = {...previous.basket};
   // Before the first visit, packing reserves goods; entering commits it once.
-  const firstBasket = !world.open.wallTown?.trade;
-  if (firstBasket && home) for (const [id, n] of Object.entries(previous.basket ?? {})) if (n > 0 && PACK_GOODS.includes(id)) {
+  const waitingForV4 = world.open.wallTown?.version === 3;
+  const firstBasket = !world.open.wallTown?.trade || waitingForV4;
+  if (waitingForV4 && previous.basket && home) {
+    // Treat packing as a reservation until this old record is migrated on entry.
+    for (const id of PACK_GOODS) {
+      const saved = basket[id] ?? 0;
+      const delta = Math.min((previous.basket[id] ?? saved) - saved, homeBasketCount(home, id));
+      if (!delta) continue;
+      const packed = packTownBasket(upgradeHome(home), basket, id, delta);
+      home = packed.home;
+      basket = packed.basket;
+    }
+  }
+  if (firstBasket && !waitingForV4 && home) for (const [id, n] of Object.entries(previous.basket ?? {})) if (n > 0 && PACK_GOODS.includes(id)) {
     const amount = Math.min(n, homeBasketCount(home, id));
     const packed = packTownBasket(upgradeHome(home), {}, id, amount);
     home = packed.home;
@@ -107,12 +119,13 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   };
   const nearPerson = person => {
     if (!feet) return false;
-    if (person === 'desk') return inside && town.roomAt(feet)?.id === 'ratchet/sump-shack';
+    if (person === 'desk') return inside && town.roomAt(feet)?.id === 'ratchet/sump-shack' &&
+      near(feet, point(town, [-16, -6])) < 3;
     const actor = [...townPeople, ...(view.people ?? [])].find(row => row.id === person && row.task !== 'sleep');
     const at = actor?.position ?? actor?.target;
     if (!at || Math.abs(feet.y - at.y) >= 2 || near(feet, at) >= 3) return false;
     return person === 'finch' ? !inside && home?.folk?.some(row => row.id === 'finch' && row.arrived) &&
-      home.builds.some(row => row.kind === 'tower' && row.stage === 4) : inside;
+      home.builds.some(row => row.kind === 'tower' && row.stage === 4 && near(feet, buildInLand(row)) <= 5) : inside;
   };
   const askInteraction = person => asks && nearPerson(person) ? townAskInteraction(next, visit, context, person, home) : null;
   const askPeople = ['desk', 'finch', 'dunk', 'spanner', 'bonnet-bill', 'tappet', 'lug', 'magpie', 'nan-sprocket', 'ma-clutch', 'sump'];
@@ -389,7 +402,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       ]);
     }
   }
-  if (home && (record?.version !== 2 || !readableTown(record)) && (atHome && !previous.atHome && !state.menu || view.leaving || context.leave)) {
+  if (home && !waitingForV4 && (record?.version !== 2 || !readableTown(record)) && (atHome && !previous.atHome && !state.menu || view.leaving || context.leave)) {
     const returned = returnTownBasket(home, basket); home = returned.home; basket = returned.basket;
   }
   if (t && previous.borrowedTag && !inside && previous.inside) t.tagMissed = true;
@@ -398,7 +411,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     next.trade.basket = basket;
     if (next.departure) next.departure = {...next.departure, tag: !!visit.tag && !visit.tag.owned};
     record = next;
-  } else if (homeBasketAction && record?.version >= 2 && readableTown(record)) {
+  } else if (homeBasketAction && record?.version === 2 && readableTown(record)) {
     record = {...record, trade: {...record.trade, basket}};
   }
   if (home && home !== world.open.home && (!firstBasket || inside)) choices.push({id: 'wall/home-transfer', effects: [{type: 'home', record: home}]});

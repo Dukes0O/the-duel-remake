@@ -1,3 +1,4 @@
+import {startTimberRun} from '../src/world/open/home-timber-rule.js';
 import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
 import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
   townCellarOutcome, townSpannerHasList, townSpannerSawHen} from '../src/world/open/wall-town-asks-rule.js';
@@ -898,8 +899,11 @@ check('new asks gate choices, remember refusals and deliver their rewards', () =
   assert.equal(menu('lug'), null);
   session.ledger.words['ratchet-rows'] = 'Friendly';
   session.ledger.marks.push('market-day/rider-served');
-  const home = {...newHome('Journey'), builds: [{kind: 'hut', stage: 4, i: 1, j: 1}]};
-  assert.equal(choose('lug', 'work', home).home.folk[0].id, 'lug');
+  const home = {...newHome('Journey'), builds: [{kind: 'hut', stage: 4, i: 1, j: 1}, {kind: 'coop', stage: 4, i: 2, j: 1}]};
+  const lugHome = choose('lug', 'work', home).home;
+  assert.equal(lugHome.folk[0].id, 'lug');
+  lugHome.folk[0].arrived = true;
+  assert.equal(startTimberRun(lugHome, session.seed).friends[0].id, 'lug');
   assert.equal(menu('finch').line, 'finch-lug');
   choose('nan-sprocket', 'message');
   assert.equal(choose('finch', 'deliver').line, 'finch-answer');

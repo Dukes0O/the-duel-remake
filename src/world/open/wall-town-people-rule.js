@@ -1,7 +1,7 @@
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
-import {WALL_TOWN_PEOPLE, WALL_TOWN_LINES, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
+import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
 import {routinePose, followRoutine, createRoutineRouteStep} from './routine-rule.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
@@ -82,16 +82,15 @@ export function wallTownRows(town, timing, driver, escortId = null, search = nul
     .slice(0, TOWN_PEOPLE_LIMIT).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export function wallTownGreeting(id, {partOfDay = 'day', darkSeconds = 0, memory, lamps = 1} = {}) {
-  if (id === 'chain' || id === 'dunk' && !isDay(partOfDay) ||
-      id === 'bonnet-bill' && !townBandPlaying(partOfDay, darkSeconds)) return null;
-  const words = id === 'ma-clutch' && memory?.word === 'A friend' && lamps >= 2
-    ? ["They've put a second lamp up, so somebody has been at something. If it was you, I'd rather you had your pie and left by the yard."]
-    : id === 'jinx' && memory?.word === 'A friend'
-      ? ["You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't say.",
-        'My kite is on the roof of the place with the sleepy man. Can you jump?']
-      : WALL_TOWN_LINES[id];
-  return words ? {id: 'ratchet/greet/' + id, scene: {lines: words.map(words => ({speaker: id, words})), choices: [], autoAdvance: true}} : null;
+export function wallTownGreeting(id, {partOfDay = 'day', darkSeconds = 0, memory, extraSong = 0} = {}) {
+  let line;
+  if (id === 'bonnet-bill' && townBandPlaying(partOfDay, darkSeconds, extraSong)) line = 'bill-greet';
+  if (id === 'dunk' && isDay(partOfDay)) line = 'dunk-day';
+  if (!memory || memory.word === 'Never met') {
+    if (id === 'ma-clutch') line = 'ma-greet';
+    if (id === 'magpie') line = 'magpie-greet';
+  }
+  return line ? {id: 'ratchet/greet/' + id, scene: {lines: [{speaker: id, words: TOWN_ASK_WORDS[line]}], choices: [], autoAdvance: true}} : null;
 }
 
 export function townWaitPlace(town, feet, part) {
