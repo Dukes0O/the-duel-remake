@@ -1130,3 +1130,15 @@ tasks:
     locks: ["wall-town-look"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-KEPT-LOOK.md"
+
+  - id: WALL-ASKS
+    title: "Under the Wall, slice 2: what the other seven named people ask of him, and every line of the page in the game"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: ["WALL-KEPT-SAVES"]
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-ASKS.md"
