@@ -35,6 +35,7 @@ import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideGarlic, powerStrength} from '../home-rule.js';
 import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
+import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {townNoticeTarget, townSearchClimb} from '../wall-town-notice-rule.js';
 
@@ -175,6 +176,7 @@ export const peoplePart = {
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, draw.at]});
       });
       const townRows = wallTownRows(view.wallTown, {partOfDay, seconds: context.seconds, seed: context.seed,
+        night: world.ledger.night, asks: townVisit?.state.asks, extraSong: townVisit?.state.extraSong,
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
         lamps: townVisit.state.notice?.lamps ?? 1}, driver ?? carPosition, townVisit.state.escort?.id,
       townVisit.state.notice?.search, state.cast, draw);
@@ -294,7 +296,7 @@ export const peoplePart = {
         const homeTalk = (view.homeGround ? vaneTalk(vaneRows.find(row => row.id === person.id)?.talk, world) : null) ?? homeFolkTalk(rows.find(row => row.id === person.id)?.talk, muleGreeting(world.open.home, person.id));
         const townTalk = view.wallTown && vaneRows.find(row => row.id === person.id)?.townPerson ? wallTownGreeting(person.id,
           {partOfDay, darkSeconds: townVisit.state.darkSeconds,
-            memory: world.open.wallTown?.memories[person.id], lamps: townVisit.state.notice?.lamps ?? 1}) : null;
+            memory: world.open.wallTown?.memories[person.id], extraSong: townAskBandTime(world.open.wallTown, townVisit.state.extraSong)}) : null;
         const talk = townTalk ?? homeTalk ?? (thread ? {id: thread.scene, scene: runawayTalkScene(thread.scene, context)} : talkFor(rows.find(row => row.id === person.id), world,
           id => id === PARROT_TALK ? PARROT_SCENE : (view.checkpointsEnabled ? runawayTalkScene(id, context) : null) ?? haulerTalkScene(id, context) ?? lightsTalkScene(id, context) ?? TOWN_SCENES[id], heard));
         if (!talk) continue;

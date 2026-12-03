@@ -80,6 +80,7 @@ import {homeMachineOwnsUse} from '../home-rule.js';
 import {braceOffer, braceTarget, braceWorkPlace, sameBraceTarget, startBracing, transferBraceLoad, hammerBracing} from '../home-rule.js';
 import {brandAshAim} from '../../jobs/brand-sites.js';
 import {createJobSolidGrid} from '../../scablands-solids.js';
+import {WALL_TOWN_SAVE_VERSION} from '../wall-town-kept-record.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
 const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE_REACH = 3;
@@ -674,9 +675,16 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const townTrade = view.wallTown && world.open.wallTown?.version >= 2 && world.open.wallTown.trade;
+    const currentTown = view.wallTown && world.open.wallTown?.version === WALL_TOWN_SAVE_VERSION && world.open.wallTown;
+    const townTrade = currentTown?.trade;
+    const townAsks = currentTown?.asks;
     const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record, !!townTrade?.earlyRaid);
-    if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
+    if (due === 'real' && townAsks?.raidDiverted && !context.leave) {
+      choices.push({id: 'wall/diverted-raid', effects: [{type: 'wallTown', record: {...world.open.wallTown,
+        asks: {...townAsks, raidDiverted: false}}}]});
+      record = {...record, raids: {...record.raids,
+        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
+    } else if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
       if (due === 'real' && townTrade && (townTrade.earlyRaid || townTrade.foods.length)) {
         const food = townTrade.foods[0];

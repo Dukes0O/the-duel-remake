@@ -1,3 +1,5 @@
+import {nearbyTownAsk, settleDunkDuty, townDunkOnDuty} from './wall-town-asks-rule.js';
+import {WALL_TOWN_PEOPLE} from './content/wall-town-people.js';
 import {townGuard, townSees} from './wall-town-notice-rule.js';
 
 export const KEPT_BUILDINGS = Object.freeze(['armoury', 'show-night-box', 'loot-store', 'counting-house', 'house-of-doors']);
@@ -104,11 +106,14 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   const feet = view.onFoot && view.fighter?.position;
   const part = view.partOfDay ?? 'day', night = world.ledger.night;
   const seconds = view.daySeconds ?? view.clockSec ?? 0;
-  const next = {...record, kept: structuredClone(record.kept)};
+  let next = {...record, kept: structuredClone(record.kept)};
   const kept = next.kept, actions = settleTownCounts(kept, night, seconds);
+  next = settleDunkDuty(next, night, actions.length > 0);
+  const broomStarted = next.asks.dunkPlace === 'broom' && record.asks.dunkPlace !== 'broom';
   const state = {...previous};
   const requests = [], events = [], effects = [];
   const cue = name => events.push({type: 'homeCue', cue: KEPT_CUES[name]});
+  if (broomStarted) events.push({type: 'homeCue', cue: 'open.wash'});
   const say = (id, text) => requests.push({type: 'say', speaker: 'you', lineId: 'ratchet/kept/' + id, text});
   const move = place => requests.push({type: 'threadFootPosition', place, townKept: true});
   const find = (id, words = FIND_WORDS[id]) => {
@@ -119,7 +124,10 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   };
   const room = town.roomAt(feet);
   const roomId = room?.id.slice(8);
-  const dress = visit.tag && visit.tag.hung !== false ? 'tag' : notice.dress;
+  const chairDuty = townDunkOnDuty(next.asks, night, seconds + (visit.darkSeconds ?? 0));
+  const dress = chairDuty ? 'armband' : visit.tag && visit.tag.hung !== false ? 'tag' : notice.dress;
+  const availableKept = !chairDuty && kept.found.includes(WALL_ASKS_KEPT.dunkChair) && !kept.keys.includes('loot-store')
+    ? {...kept, keys: kept.keys.filter(id => id !== 'armoury')} : kept;
   const people = scheduled.map(row => ({...row, ...(context.townPeople?.find(person => person.id === row.id) ?? {})}));
   const witnesses = () => people.filter(person => townSees(person, feet, {town, grid: view.peopleGrid, part,
     inLamp: people.some(guard => guard.lamp && near(feet, guard.position ?? guard.target, 15))}));
@@ -149,7 +157,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       actions.push({kind: 'kept-open'});
     }
     if (!fromInside && !fromOutside) continue;
-    const id = way.id.slice(8), needs = townKeptWay(way, kept, dress);
+    const id = way.id.slice(8), needs = townKeptWay(way, availableKept, dress);
     if (opening) {
       offer('pass/' + id, 'Go through the opening.', () => move(fromInside
         ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.4} : way.outside : way.inside));
@@ -189,7 +197,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   const spinach = context.townSpinach > 0;
   const friend = view.wallTownFootFriend;
   const capacity = (spinach ? 2 : 1) + (friend ? 1 : 0);
-  const canCarry = kept.cargo.length < capacity && !kept.cargo.includes('whistler');
+  const canCarry = next.asks.bonnet !== 'carried' && kept.cargo.length < capacity && !kept.cargo.includes('whistler');
   const take = (id, words, kind) => {
     if (canCarry && !kept.taken.includes(id)) offer(id, words, () => {
       kept.taken.push(id);
@@ -222,7 +230,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     });
   }
   const atWhistler = near(feet, local(town, 138, 71, 11), 5);
-  if (atWhistler && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
+  if (atWhistler && canCarry && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
     offer('whistler', 'Lower the Whistler on the rope.', () => {
       kept.taken.push('whistler');
       kept.cargo.push('whistler');
@@ -281,6 +289,12 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   }
 
   const scene = 'ratchet/kept';
+  if (choices.length) {
+    const conversations = WALL_TOWN_PEOPLE.filter(person => nearbyTownAsk(next,
+      {...visit, notice: {...notice, worn: dress}}, context, person.id, world.open.home));
+    choices.unshift(...conversations.map(person => ({id: 'talk/' + person.id, words: 'Talk to ' + person.name + '.',
+      run: () => events.push({type: 'wallTownTalk', person: person.id})})));
+  }
   const selection = view.jobEvents?.find(e => e.type === 'talkChoice' && e.scene === scene);
   if (selection || view.jobEvents?.some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === scene))
     state.menu = false;
@@ -305,7 +319,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       }
     }
   } else if (!selection && !state.menu && !previous.held && view.interact && !view.homeTalking &&
-      !visit.talk && !visit.escort && !notice.challenge && choices.length) {
+      !visit.talk && !visit.trade?.menu && !visit.escort && !notice.challenge && choices.length) {
     state.menu = true;
     requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [], choices: [
       ...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'},

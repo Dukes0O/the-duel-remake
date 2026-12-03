@@ -1,3 +1,4 @@
+import {townAskBandTime} from './wall-town-asks-rule.js';
 import * as THREE from 'three';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {createStoryPeople, STORY_FIGURES} from '../jobs/story-people.js';
@@ -83,13 +84,13 @@ export function createSiteView({loadAsset}) {
         townNode.userData.updateLamps(world.open.wallTown);
         const kept = world.open.wallTown?.kept;
         const dress = worldJob.open.parts.people?.townVisit?.notice?.worn;
-        townNode.userData.updateRoom(worldJob.open.parts.buildings?.inside, here.y, kept);
-        townNode.userData.updateKeptDriver(kept, dress, here, drawnShift);
+        townNode.userData.updateRoom(worldJob.open.parts.buildings?.inside, here.y, kept, world.open.wallTown?.asks);
+        townNode.userData.updateKeptDriver(kept, dress, here, drawnShift, world.open.wallTown?.asks);
       }
       const state = worldJob.open.parts.sites ?? {};
       const phase = state.partOfDay ?? 'day';
       const night = phase === 'dusk' || phase === 'dark';
-      townNode?.userData.update(seconds, night, phase, worldJob.open.parts.people?.townVisit?.darkSeconds ?? 0, worldJob.open.parts.people?.townVisit?.extraSong ?? 0);
+      townNode?.userData.update(seconds, night, phase, worldJob.open.parts.people?.townVisit?.darkSeconds ?? 0, townAskBandTime(world.open.wallTown, worldJob.open.parts.people?.townVisit?.extraSong));
       const secondSet = world.ledger.made.includes('radio-hill/second-set');
       for (const camp of camps) {
         const {site, people, residents, cast} = camp;
