@@ -73,7 +73,9 @@ const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.ove
   // NIGHT-1-BRIDGE-CHOICE: exactly these later aliases leave the historical projection;
   // their complete definitions are checked below. The pre-P4 hash stays exact.
   'night.one.rider.crew-bail', 'night.one.world.ash.throw', 'night.one.rider.breaks-off',
-  'night.one.rider.won', 'night.one.rider.surrounded']);
+  'night.one.rider.won', 'night.one.rider.surrounded',
+  // LAMP-HANDS adds the swing when the Night 1 brand is in hand.
+  'world.brand.swing']);
 for (const source of ['rider.crew-bail', 'world.ash.throw', 'rider.breaks-off', 'rider.won', 'rider.surrounded']) {
   assert.deepEqual(SOUND_BANK['night.one.' + source], {...SOUND_BANK[source], aliasOf: source,
     flag: 'story-choices', loop: false}, 'the Night 1 alias keeps the complete native sound behind story-choices');
