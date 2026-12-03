@@ -63,7 +63,9 @@ the drawing, a door that is known (behind its hook), what the people who hid him
 pen and who has been brought out, the debt paid, Sump's questions asked, the ending chosen, and the Rat's vehicle
 he kept. Bump the town record's version with a migration from WALL-ASKS's version, never touching the enclosing
 open record or anything already saved. An old save keeps its bytes until he visits, and is settled once on the
-entry that migrates it (as WALL-KEPT-SAVES made the rule).
+entry that migrates it (as WALL-KEPT-SAVES made the rule). WALL-ASKS wrote that rule for "a record older than the
+current version", with no number in it: this bump inherits it, and its checks cover every older version from
+`WALL_TOWN_SAVE_VERSION`, never from a list.
 
 ## Settled before code (Claude)
 
@@ -74,6 +76,9 @@ entry that migrates it (as WALL-KEPT-SAVES made the rule).
 - The player is a pre-teen. The pen is a room with a lamp and a talk, and every ending lets him go on playing the
   same evening.
 - The renderer never writes state. A pure rule file imports no DOM, no Three.js and nothing from `src/app.js`.
+- The talk key gives one menu. Where a named person has something to say and a thing to use is also in reach, the
+  menu lists the person first (WALL-ASKS made it so in the kept buildings). The pen, the bell post and Chain's hut
+  follow it, and every new talk is proved through the people part's own step, never through one rule alone.
 - Path work stays inside `ROUTINE_ROUTE_RULE`'s budget: guards hunting in pairs walk with `followRoutine` and add
   no search of their own.
 
