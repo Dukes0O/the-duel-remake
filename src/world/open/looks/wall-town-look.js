@@ -382,6 +382,7 @@ export function buildWallTown(town) {
     const missing = new Set();
     if (kept) {
       if (kept.dresses.includes('apron')) missing.add('ratchet/buggy-line/apron-1');
+      if (kept.keys.includes('loot-store')) missing.add('ratchet/house-of-doors/spare-keys');
       if (kept.taken.includes('book')) missing.add('ratchet/counting-house/account-book');
       if (kept.taken.includes('scrap')) missing.add('ratchet/counting-house/scrap-box');
       if (kept.taken.includes('panels')) missing.add('ratchet/loot-store/own-tin-panels');

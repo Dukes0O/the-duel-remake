@@ -68,7 +68,7 @@ export function takeTownFirework(kept, stack, night, visit) {
   return true;
 }
 
-export const CAMP_CRATES = Object.freeze(['glasshouse', 'radio-hill', 'bus-ring']);
+export const CAMP_CRATES = Object.freeze(['glasshouse', 'mall-road']);
 const FIXTURES = Object.freeze([
   ['apron', 'Take the works apron and tool.', 132, -64.5],
   ['jacket', 'Take the jacket from the washing line.', 34, -53],
@@ -155,14 +155,17 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       find('map');
       for (const site of ['sumps-gate', 'the-pocket']) effects.push({type: 'find', site});
     }
-    if (!kept.keys.includes('loot-store')) offer('keys', 'Take the spare keys from the wall.', () => {
-      kept.keys = [...new Set([...kept.keys, 'armoury', 'loot-store'])];
-      cue('lock');
-    });
   }
   if (roomId === 'rattlings-den') find('chalk');
   if (roomId === 'flat-tyre' && feet.y < town.floor - 1) find('arch');
-  if (roomId === 'house-of-doors') find('doors');
+  if (roomId === 'house-of-doors') {
+    find('doors');
+    if (near(feet, local(town, 135, 67, 8), 3) && !kept.keys.includes('loot-store'))
+      offer('keys', 'Take the spare keys from the wall.', () => {
+        kept.keys = [...new Set([...kept.keys, 'armoury', 'loot-store'])];
+        cue('lock');
+      });
+  }
   if (kept.found.includes('doors') && roomId === 'house-of-doors' && near(feet, local(town, 144, 68, 8), 3)) {
     offer('slide', 'Slide down to the street.', () => move(local(town, 145, 59)));
   }

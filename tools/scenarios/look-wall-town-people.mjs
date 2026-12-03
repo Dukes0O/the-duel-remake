@@ -7,7 +7,7 @@ import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 import {roomCamera} from '../../src/world/open/building-view.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
-export async function lookKept(context) {
+async function lookKept(context) {
   const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
     const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
     const town = job.wallTown;
@@ -27,12 +27,18 @@ export async function lookKept(context) {
   const choose = async label => {
     await context.evaluate(interact);
     await context.waitFor(source(label => {
+      const app = window.__qaApp;
+      app.advance(.05);
       const talk = document.querySelector('.story-talk:not([hidden])');
-      const choice = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(button => button.textContent === label);
+      if (talk?.dataset.phase !== 'options') {
+        const next = talk?.querySelector('.story-talk-controls button');
+        if (next && !next.disabled) next.click();
+      }
+      const choice = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(button => button.textContent.includes(label));
       return talk?.dataset.phase === 'options' && !!choice && !choice.disabled;
     }, label), label, 15000);
     await context.evaluate(source(label => {
-      [...document.querySelectorAll('.story-options button')].find(button => button.textContent === label).click();
+      [...document.querySelectorAll('.story-options button')].find(button => button.textContent.includes(label)).click();
       window.__qaApp.advance(.15);
     }, label));
   };

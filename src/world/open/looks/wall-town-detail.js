@@ -1,3 +1,4 @@
+import {CAMP_CRATES} from '../wall-town-kept-rule.js';
 // Surface dress only. Never add these pieces to a collision or walking list.
 import * as THREE from 'three';
 import wrecks from './rats-nest-wrecks.json' with {type: 'json'};
@@ -950,8 +951,8 @@ function dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube,
         }
       });
       object('own-tin-panels', () => {for (let i = 0; i < 4; i++) cuboid('tin', -4.5 + i * .15, 1.05, 3.7, 2.4, 1.9, .06);});
-      // The three authored friendly camps, never a claim about a player's raid history.
-      for (const [i, camp] of ['glasshouse', 'radio-hill', 'bus-ring'].entries())
+      // Only the raids named for this slice have marked crates.
+      for (const [i, camp] of CAMP_CRATES.entries())
         crate('camp-crate-' + camp, 4, .05, -3.2 + i * 2.6, i, 1.5, 1.1);
     }
     if (id === 'counting-house') {

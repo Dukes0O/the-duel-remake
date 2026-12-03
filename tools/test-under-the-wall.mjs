@@ -490,6 +490,8 @@ try {
     const f = fixture(), shack = town.rooms.find(room => room.id === 'ratchet/sump-shack');
     f.move({...point(...shack.at), y: shack.floor});
     assert(f.kept.found.includes('map'));
+    assert.deepEqual(f.kept.keys, []);
+    f.move(point(135, 67, 8));
     f.select('keys');
     assert.deepEqual(f.kept.keys, ['armoury', 'loot-store']);
     for (const [id, at] of [['chalk', point(59, -40, 3.6)], ['arch', point(160, -16, -3)],
