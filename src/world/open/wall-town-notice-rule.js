@@ -262,7 +262,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const {world, view} = context, town = view.wallTown;
   const feet = view.onFoot ? view.fighter?.position : view.carPosition;
   const sitting = world.open.home?.raids?.sittings ?? 0;
-  const inside = !!world.open.wallTown?.bell?.pen || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
+  const savedPen = world.open.wallTown?.bell?.pen;
+  const inside = savedPen && savedPen.stage !== 'creep' || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
     Math.abs(feet.z - town.origin.z) <= 80 && feet.y >= town.floor - 5;
   let record = world.open.wallTown;
   const choices = [], events = [], requests = [];
@@ -275,6 +276,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const migrating = record && record.version < WALL_TOWN_SAVE_VERSION;
   if (migrating && !inside) return {state, choices, events, requests};
   record = calmTownAway(record ? migrateTown(record) : newTownRecord(sitting), sitting);
+  // A released player can walk out, including on the first step of an old save.
+  if (!inside && savedPen?.stage === 'creep') record = {...record, bell: {...record.bell, pen: null}};
   const beforeLamps = world.open.wallTown?.lamps ?? 1;
   let words = {...world.ledger.words};
   const action = (entry, id) => {
