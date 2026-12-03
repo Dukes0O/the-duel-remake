@@ -113,3 +113,41 @@ Market Day's saved fan-belt outcome says he sold Lug the belt. Give it a named, 
 that builds the visit saves Lug's answer there, and answers 1 ("A dozen is three scrap") and 3 ("Take them. No
 charge") make it true, answer 2 ("We're closed. Fowl pest") leaves it false. Add no save field for it in this card.
 Say in the change note which function it is, so the barn's card can find it.
+
+**3 December 2026, at the review of round 1 (pull request 148 at `7c096c7d6`): not merged yet. One fix round, in a
+laptop lane.** On the laptop the four guards, 54 suites that name what changed and the build pass on the merged
+result, and so do the career backup browser scenarios. The independent save review ran the code and found no
+blocking fault: nothing saved is lost, reset or retyped, the migration from 3 to 4 only adds `asks`, goods are
+conserved on entry from every version, and 79 ask states read back the same after a save and a load. The lines read
+well. Five things are left, and the first one fails the card's own look scenario.
+
+1. **Inside the counting house Spanner cannot be spoken to.** The kept rule opens its own menu on the talk key
+   wherever a kept thing is in reach, and in that room something always is: the door and the window ("Use this way
+   to open the door"), the account book, the scrap box, the roof ladder. `stepWallTownTrade` then sees
+   `context.keptOwnsUse` and never offers her. Cure: one menu. When a named person who has something to say is
+   within reach and the kept rule has choices too, the kept menu lists "Talk to Spanner." (her name) first, and
+   choosing it opens her talk. He must never be shut in a room because somebody in it has something to say. Prove it
+   through the people part's own step, with the talk key, standing on her post at (93, 27) and beside Dunk's chair:
+   the unit checks pass today because they call the trade rule without the kept rule in front of it.
+2. **A raid at home writes an old town record while he is away.** `homePart.step` in `src/world/open/parts/home.js`
+   empties `trade.foods` and clears `trade.earlyRaid` (the `wall/raid-food` choice) on a version 2 or 3 record. The
+   ruling at pull request 145 stands for every old version: nothing the game writes without his asking touches an
+   old record before he next enters Ratchet. An old record's food and early raid wait for that entry: the raid
+   neither reads nor writes them until then. The same for `wall/diverted-raid`. One check for each, failing first.
+3. **One rule for every old version at his own gate.** Version 2 writes `trade.basket` and nothing else when he
+   packs or carries back (the ruling at pull request 145). Version 3 now holds the pack in the sitting only, so a
+   save and a load forget it, and arriving home no longer returns the basket. Make version 3 follow version 2's
+   rule, and write it so that the next version bump inherits it: the test names "a record older than the current
+   version", never a number. Goods move once each way and the totals hold, across entry too.
+4. **Checks that are missing.** `tools/test-career-backup.mjs` loops town versions 1 and 2 only: add 3 (and write
+   the loop so the next version is included without an edit). Nothing drives `wall/raid-food`.
+5. **Spanner's hen, and an ask offered again.** The page's order (section 15, lines 938 to 940, and the table at
+   808): "Have you ever seen a hen?" is a question he asks, offered once he has asked whether she likes it here;
+   her answer is the ask, and after it "Offer to show her a hen." is offered. Today the question stays in the list
+   after her line has been said and then gets no reply. And when he leaves an ask open and comes back, or loads a
+   save, the answers return without the question's words: show the ask's words again whenever its answers are
+   offered, without a second copy in `asks.said` (the reader rejects a repeated id, rightly).
+
+Also extend the look scenario for item 1: the Spanner step stands on her post and chooses "Talk to Spanner." first.
+The browser cannot run in the lane; Claude runs it. One line was added that the page does not have, Magpie's "The
+lamps are going up. You should go.", for the page's direction that she warns him: it is accepted as written.
