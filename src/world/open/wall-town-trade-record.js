@@ -1,9 +1,10 @@
+import {newTownKept, WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
 import {HOME_CROPS} from './content/home-ground.js';
 
 export const TOWN_GOODS = Object.freeze({
   eggs: 'eggs', darkEggs: 'dark eggs', scrap: 'scrap', metal: 'scrap metal (kg)',
   ...Object.fromEntries(Object.entries(HOME_CROPS).map(([id, row]) => [id, row.name])),
-  fizz: 'fizz', pie: 'pie', song: 'song', jacket: 'jacket and goggles', apron: 'works apron',
+  fuel: 'fuel', fizz: 'fizz', pie: 'pie', song: 'song', jacket: 'jacket and goggles', apron: 'works apron',
   tag: "trader's tag", armband: "guard's armband", firecrackers: 'string of firecrackers',
   padlock: 'padlock with its key', panels: 'your tin panels', ownEggs: 'your eggs',
   fanBelt: 'fan belt', buggyPart: 'buggy part', dough: 'fried dough', salt: 'salt',
@@ -28,7 +29,10 @@ export function readableTownTrade(t) {
     object(t.rides) && count(t.rides.bike) && count(t.rides.buggy);
 }
 export function migrateTown(record) {
-  return record.version === 1 ? {...structuredClone(record), version: 2, trade: newTownTrade()} : structuredClone(record);
+  let next = structuredClone(record);
+  if (next.version === 1) next = {...next, version: 2, trade: newTownTrade()};
+  if (next.version === 2) next = {...next, version: WALL_TOWN_SAVE_VERSION, kept: newTownKept()};
+  return next;
 }
 
 export function homeBasketCount(home, id) {
