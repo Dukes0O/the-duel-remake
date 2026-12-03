@@ -1,3 +1,4 @@
+import {legacyHomeDiggerKeys} from './input-contexts.js';
 import {waterRacePace} from './story/water-easy.js';
 import {createDriveLesson,stepDriveLesson,DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS} from './lessons/drive-lessons.js';
 // DRIVE-LESSONS-VIEW-2: each lesson's course rows, the box the gearbox lesson forces, and the winter-tyre run's tyre.
@@ -952,8 +953,8 @@ export class Duel {
   setInput(partial) {
     if(this.state.deepJourney?.controlsLocked)partial={throttle:0,brake:0,steer:0,boost:false,shiftUp:false,shiftDown:false,interact:false};
     const input = this.state.input;
-    if (partial.homeDiggerKeys && this.state.arena?.worldJob?.vehicle?.id === 'excavator' && this.featureFlags.enabled('home-ground'))
-      input.homeDiggerKeys = Object.fromEntries(['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyE', 'KeyG'].map(key => [key, !!partial.homeDiggerKeys[key]]));
+    if (partial.homeDiggerActions && this.state.arena?.worldJob?.vehicle?.id === 'excavator' && this.featureFlags.enabled('home-ground'))
+      input.homeDiggerKeys = legacyHomeDiggerKeys(partial.homeDiggerActions);
     for (const key of ['throttle', 'brake', 'steer']) {
       if (Number.isFinite(partial[key])) input[key] = Math.max(key === 'steer' ? -1 : 0, Math.min(1, partial[key]));
     }

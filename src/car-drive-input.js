@@ -1,5 +1,4 @@
-import {heldInput} from './input-contexts.js';
-import {keyboardSteeringDirection} from './keyboard-steering.js';
+import {actionAmount, keyboardSteeringDirection, readHomeDiggerActions} from './input-contexts.js';
 
 // Combine the keyboard ramps with the controller values before they reach Duel.
 export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, throttle, homeDigger}) {
@@ -8,17 +7,17 @@ export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, thr
     ? {tyreSlip: true, car: duel.car, grip: duel.car.grip,
       traction: duel._drivingSurface(st.s, st.lateral).traction, course: duel.course}
     : undefined;
-  const keyboardSteer = steering.update(keyboardSteeringDirection(keys), dt, st.speedMph, tyreKeyboard);
-  const pressedThrottle = heldInput(context, 'throttle', keys);
-  const keyboardThrottle = arena ? (pressedThrottle ? 1 : 0) : throttle.update(pressedThrottle, dt);
+  const keyboard = {keys};
+  const amount = name => actionAmount(context, name, keyboard);
+  const keyboardSteer = steering.update(keyboardSteeringDirection(keys, context), dt, st.speedMph, tyreKeyboard);
+  const pressedThrottle = amount('throttle');
+  const keyboardThrottle = arena ? pressedThrottle : throttle.update(pressedThrottle, dt);
   return {
     throttle: pressedThrottle ? keyboardThrottle : pad.throttle,
-    brake: heldInput(context, 'brake', keys) ? 1 : pad.brake,
+    brake: amount('brake') || pad.brake,
     steer: keyboardSteer || pad.steer,
-    boost: heldInput(context, 'boost', keys) || pad.boost,
-    interact: !!(heldInput(context, 'interact', keys) || pad.interact),
-    ...(homeDigger
-      ? {homeDiggerKeys: Object.fromEntries(['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyE', 'KeyG'].map(key => [key, !!keys[key]]))}
-      : {}),
+    boost: amount('boost') > 0 || pad.boost,
+    interact: amount('interact') > 0 || !!pad.interact,
+    ...(homeDigger ? {homeDiggerActions: readHomeDiggerActions(context, keyboard)} : {}),
   };
 }

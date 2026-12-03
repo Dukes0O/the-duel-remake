@@ -262,7 +262,7 @@ test('the ash line has three versions, and the firetruck input context sprays wi
     assert.deepEqual(definition.steps[0].closing, [lineId]);
     assert.ok(definition.captions[lineId]);
   }
-  assert.equal(keyboardAction('firetruck', 'KeyH'), 'spray');
+  assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray is held, not dispatched on press');
   assert.equal(heldInput('firetruck', 'spray', {KeyH:true}), true);
   assert.equal(keyboardAction('car', 'KeyH'), 'help', 'every other car keeps H for help');
   assert.ok(INPUT_CONTEXTS.firetruck.gamepad.some(([button, action]) => button === 8 && action === 'help'));

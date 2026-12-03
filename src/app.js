@@ -115,9 +115,9 @@ import {normalizeLightingMood} from './lighting-moods.js';
 import {DEFAULT_RACE_SETTINGS,normalizeRaceSettings,raceSettingsChoices,raceSettingsStage} from './race-settings.js';
 import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
-import {createKeyboardSteering,createKeyboardThrottle,keyboardSteeringDirection} from './keyboard-steering.js';
+import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
-import {INPUT_CONTEXTS,keyboardAction,heldInput,gamepadEdgeActions,carGamepadDrive,
+import {INPUT_CONTEXTS,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
   footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -3048,6 +3048,13 @@ export class App {
     press(this.heliSession);
     this._heliEvents(this.heliSession.takeEvents());
   }
+  _resetReleasedCarInput() {
+    if (!keyboardSteeringDirection(this.keys)) {
+      this._keyboardSteering.reset();
+      this._arenaKeyboardSteering.reset();
+    }
+    if (!actionAmount('car', 'throttle', {keys: this.keys})) this._keyboardThrottle.reset();
+  }
   _resetKeyboardInput() {
     this._keyboardSteering.reset();
     this._arenaKeyboardSteering.reset();
@@ -3085,7 +3092,7 @@ export class App {
       throttle: this._keyboardThrottle,
       homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
     }));
-    if (context === 'firetruck') setJobVehicleSpray(this.duel, heldInput(context, 'spray', k)); // TOWN-FIRE-JOB: hold H to spray
+    if (context === 'firetruck') setJobVehicleSpray(this.duel, actionAmount(context, 'spray', {keys: k}) > 0); // TOWN-FIRE-JOB: hold H to spray
   }
 
   _readGamepad(dt = 1 / 120) {
@@ -3099,9 +3106,10 @@ export class App {
     if (pressed.some(Boolean)) this.audio.unlock();
     for (const action of gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)) this._inputAction(action);
     this._gamepadButtons = pressed;
-    if (this.activeInputContext() === 'heli') return {...neutral, pad};
-    return this.activeInputContext()==='foot' ?
-      footGamepadInput(pad,pressed,dt) : carGamepadDrive(pad, pressed);
+    const context = this.activeInputContext();
+    if (context === 'heli') return {...neutral, pad};
+    if (context === 'foot') return footGamepadInput(pad, pressed, dt);
+    return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
   }
 
   // Scripted full-stage driver: floors it, follows the racing line, dodges
@@ -3247,12 +3255,13 @@ export class App {
       this.audio.unlock();
       if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code));
       this.keys[e.code] = true;
-      if(!keyboardSteeringDirection(this.keys)){this._keyboardSteering.reset();this._arenaKeyboardSteering.reset();}
-      if(!heldInput('car','throttle',this.keys))this._keyboardThrottle.reset();
+      this._resetReleasedCarInput();
       if (preventCarKeyDefault(e.code, e.target instanceof Element && !!e.target.closest('button'))) e.preventDefault();
     },{signal});
-    window.addEventListener('keyup', (e) => { this.keys[e.code] = false;if(!keyboardSteeringDirection(this.keys)){this._keyboardSteering.reset();this._arenaKeyboardSteering.reset();}
-      if(!heldInput('car','throttle',this.keys))this._keyboardThrottle.reset(); },{signal});
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      this._resetReleasedCarInput();
+    }, {signal});
     window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true,signal });
     // Mouse events report each button in a chord; pointerdown only reports
     // the first button, losing left-click while right-click is already held.

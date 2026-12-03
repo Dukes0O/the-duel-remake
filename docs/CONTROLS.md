@@ -1,0 +1,33 @@
+# Controls
+
+Game code asks for a named action, such as throttle, brake or change camera.
+`src/input-contexts.js` owns the bindings. An action has an amount from 0
+to 1. A key gives 1 while held. A pedal or stick can give a partial amount.
+Actions such as shifting and firing happen once per press.
+
+## Car
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Throttle | W or Up | Right trigger |
+| Brake, then reverse when held at a stop | S or Down | Left trigger |
+| Steer left or right | Left or Right | Left stick |
+| Boost | Space | A |
+| Shift down or up in manual | Q or E | Left or right shoulder button |
+| Change camera | C | Y |
+| Fire weapon in slots 1 to 4 | 1, 2, 3, 4 | D-pad Up, Right, Down, Left |
+| Leave the car or use the vehicle's tool | Hold F | Hold X |
+| Pause | Esc or P | Start |
+| Help | H | Back |
+| Mute | M | |
+| Restart | Pause screen command | |
+
+The keyboard uses the existing steering and road throttle curves. Analog
+controls keep their existing response. A steering key takes priority over
+the stick while it supplies input. Opposing steering keys cancel each other.
+
+The Deep uses R or gamepad B to ping and U to surface. R also recovers the
+car at the Night 1 bridge. Work trucks use B to ring the bell. In the fire
+truck, hold H to spray water and use gamepad Back for help. The borrowed
+excavator uses I and K for the arm, J and L for the bucket, E to empty it,
+and G to change the job.
