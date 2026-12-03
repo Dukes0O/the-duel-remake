@@ -3,9 +3,10 @@
 For Kyle, from Claude. This is the plan from your notes of 3 December on
 Nights 1 and 2, from this conversation, and from the audit of what the player
 can do ([audit-2026-12-03-player-actions.md](audit-2026-12-03-player-actions.md)).
-It includes your answers of the same day to my questions. Nothing in it has
-been started and no card exists for it. Delete this page once its steps are
-on the board or turned down.
+It includes your answers of the same day to my questions, and I revised it
+later that day after Codex read it. Nothing in it has been started and no
+card exists for it. Delete this page once its steps are on the board or
+turned down.
 
 ## The plan in one view
 
@@ -23,17 +24,30 @@ in every new night. I propose to repair each one once, at its source.
 | 7 | New weapons | Bop gun, taser, rockets that say how to restock | Codex, from my design |
 | 8 | Save points away from Tin Town | A seven-minute drive back to Tin Town before anything is kept | Codex (Sol), from my design |
 
-**Three lines of work can run side by side**, because each is in different
-files:
+**The first thing you can try is Night 1's lamp, whole.** You walk past a
+villager who steps aside, reach the lamp from a side a person could reach it
+from, swing the brand you can see, take a hit, get your health back and
+finish lighting the lamp. It can be tried in one sitting. It is the place
+where solid things, hands and the fight meet, so a mistake in any of them
+is seen there before the same work is copied to every other night. It is made
+of the first piece of each of steps 1, 3 and 4, and it is about five cards.
 
-- **World:** step 1, then step 8, then step 4.
-- **Controls:** step 2, then step 3, then step 7.
+**Three lines of work run side by side**, because each is in different files:
+
+- **World and the fight:** Night 1's lamp first. Then step 1 on the other
+  places, step 8, and the rest of step 4.
+- **Controls:** step 2, then the belt of step 3, then step 7.
 - **People:** step 5, then step 6.
 
-Step 3 is built on the first part of step 2, so that the new controls are not
-written twice. Step 4 is built on step 3's rule that only the thing in the hand
-can be used, and on step 8, because a player thrown out of Tin Town needs
-somewhere else to save. Nothing else waits on anything else.
+What waits on what:
+
+- The belt of step 3 is built on the first part of step 2, so that the new
+  controls are not written twice. The small repair to the hands is built
+  without it.
+- In step 4, only the part about being thrown out of Tin Town is built after
+  step 8, because a player who is shut out needs somewhere else to save and
+  to end the day.
+- No other step depends on another.
 
 **Christmas is 22 days away and is the only date in the plan.** It belongs to
 step 2. The section "By Christmas" under step 2 says what has to be ready and
@@ -77,18 +91,40 @@ is carded I replace the two wrong lines with these, in your words.
 > wherever the character appears. Nobody is given another character's body
 > because it was convenient. (Kyle, 3 December 2026)
 
-The second replaces the whole sentence "Keep the current crew, first-person
-hands and Rustwall." Nothing in this plan changes Rustwall.
+The second replaces only the words about the crew in the sentence "Keep the
+current crew, first-person hands and Rustwall." "Keep Rustwall" stays on the
+page. The same sentence has the words "first-person hands". Those arms are
+rebuilt in step 6, after your note on the arms that carry the pot, so I would
+take those words out too. Tell me if you want the hands kept as they are.
+
+**Two more lines, both found by Codex.**
+
+- `SPEC.md` section 0.1, the row "Tone", was written on 23 September and
+  reads "Gritty, no blood ... No blood, injuries or gore". Section 0 is the
+  definition of the game, so its words must match yours. At carding I
+  replace the row with: "Gritty, about PG. Heavier explosions, scorched and
+  burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so
+  is a man who goes down when shot. No gratuitous gore. People can be
+  injured, and health can always be lost. (Kyle, 3 December 2026)"
+- The rules page has this line on the Night 2 chase: "some raiders disappear
+  into the dark and others burst into fireworks. A rocket raider can be sent
+  skyward." I traced it to your own words of 29 November: "maybe not all of
+  them explode. some might just go flying. others might explode." The line
+  stays. In step 4 those endings are kept, and your note of 3 December is
+  added to them: you must be able to see each one.
 
 **What I settle myself, and tell you afterwards.**
 
 - What "thrown out of Tin Town" means in play. I recommend that the gate is
   shut to the player until amends are made to the people who were hurt, and
   never for good, because Tin Town is where the story is told.
-- Who is a main character. It is a mark on the cast list of step 5.
+- Who is a main character. It is a mark on the cast list of step 5. Anyone a
+  later night needs is marked, so that no night can lose a person it needs.
 - Where the injured go for help and who tends them.
 - Where the save points stand.
 - What passes a driving lesson, once I have driven each one by hand.
+- How health comes back after a hit. I recommend that standing by a lit lamp
+  or a fire brings it back, so the lamps you have lit are your safe places.
 
 **Still waiting.** The card CREW-BODY-TRUE is ready for Codex to start. Under
 it Codex would repair crew bodies with the recipe that is on trial in step 6.
@@ -120,11 +156,17 @@ section 8 has the detail.
   puts the player to every spot the player is asked to reach or press F at. A
   "reach this spot" step also needs a clear way to the spot, so it can no
   longer complete through a wall.
+- **F needs a clear line.** Today F is judged by distance alone, so a lamp
+  can be worked through a wall. F also needs a clear line from the player to
+  the thing.
 - **No getting stuck.** A person who lands inside a solid thing is put down
   beside it.
-- **People.** Townspeople become solid to a walker. They were made passable
-  on 1 December to keep the footpaths clear, and the footpaths are now kept
-  clear by the reach check. Hens, goats and dogs stay passable and scatter.
+- **People.** Townspeople become solid to a walker, and a friendly one steps
+  aside when the player walks up, so a villager who stops in a doorway never
+  shuts it. Opponents do not step aside. Townspeople were made passable on 1
+  December to keep the footpaths clear, and the footpaths are now kept clear
+  because townspeople step aside. Hens, goats and dogs stay passable and
+  scatter.
 - **Cars keep their own list, untouched.**
 
 **Upstream: what changes in how things are made.**
@@ -152,12 +194,25 @@ section 8 has the detail.
   No test is loosened.
 - **Not affected:** cars, races, recorded replays, the arenas and saves.
 
-**Order.** Night 1 first, because it is the smallest and you have just played
-it. Then Night 2, Tin Town and the Mall, Home Ground, Ratchet, and the sites.
+**Three proofs in Night 1, before the same work is copied to any other
+place.** A way round a wall can exist on a map while a person still cannot
+use the place. Each proof is made by a walker in a test and by me in the
+game.
 
-**Proved when** I have walked Night 1 and Night 2 in the real game and bumped
-into each drawn thing, and no hand-written walking table is left for a
-converted place.
+1. Walk through every doorway at a walk and at a sprint without catching on
+   the frame.
+2. Work the lamp, and every other thing, only from a side a person could
+   reach it from. From behind a wall, F does nothing.
+3. Walk up to a villager who has stopped in a doorway. The villager steps
+   aside and you pass.
+
+**Order.** Night 1 first, as part of Night 1's lamp. When the three proofs
+hold and you have tried it, the same work is done on Night 2, Tin Town and
+the Mall, Home Ground, Ratchet, and the sites.
+
+**Proved when** the three proofs hold in Night 1; I have walked Night 1 and
+Night 2 in the real game and bumped into each drawn thing; and no
+hand-written walking table is left for a converted place.
 
 ## Step 2. Controls by name, two complete sets, courses that teach them, menus that stay put
 
@@ -217,7 +272,9 @@ The audit's sections 4 to 7 have the rest.
 - **2g. A real wheel in a car.** The wheel's angle goes to the steering with
   none of the keyboard's smoothing. A setting says how much rotation gives
   full steering. The car's physics do not change. In the helicopter, lift
-  follows the slider's position.
+  follows the slider's position. This is built before the courses of 2i,
+  where it is taught, and it is tested with the pretend wheel and joystick.
+  Only its tuning is left for the real ones.
 - **2h. The 11 recorded lines that name a key** are reworded to name the
   action and recorded again.
 - **2i. Short courses that teach the controls.** The setup screen offers a
@@ -234,10 +291,15 @@ The audit's sections 4 to 7 have the rest.
   joystick's course.
 - **2j. Driving lessons that can be passed on either set.** First I drive
   every lesson by hand on the keyboard, which is the card I owed, and find
-  out why a pass is out of reach. I recommend this repair: a clean run that
-  hits every braking point passes the lesson, and a run faster than Brian
-  earns gold. A lesson then teaches, and Brian's time is the prize, on the
-  keyboard and on the wheel alike.
+  out why a pass is out of reach. A lesson has four runs. The third, "Your
+  turn", already asks for what a lesson should ask: a clean run that hits
+  every brake zone, or one that beats Brian's time. Today that run does not
+  count, and only the fourth, "Beat me", passes the lesson. I recommend that
+  "Your turn" passes the lesson and opens the next part of the Kogane story,
+  and that "Beat me" stays as the run for gold. No new rule has to be
+  written. A lesson then teaches, and Brian's time is the prize, on the
+  keyboard and on the wheel alike. If my hand drive shows that "Your turn"
+  is also out of reach on the keys, its brake zones are what I look at next.
 
 **Running while aiming, and the layout I propose for the wheel and
 joystick.** The pedals are the legs and the joystick aims. Every control is
@@ -264,6 +326,8 @@ when the boxes are opened:
 
 - 2a for the car, on foot and the helicopter;
 - 2b and 2c for those three and for the driving lessons;
+- 2g: the wheel steering the car, the pedals, and the slider lifting the
+  helicopter, each tested with the pretend devices;
 - menus worked from either set;
 - the controls card and prompts for the car, on foot and the helicopter;
 - the courses for the wheel and for the joystick;
@@ -293,11 +357,16 @@ Thrustmaster's own Windows settings.
 
 - **The released game.** The car, the arena fights on foot, the helicopter,
   the driving lessons and the Scrapdome yard all change underneath. Keyboard
-  play has to stay exactly as it is, and the recorded replays prove that.
-  This part needs a release.
-- **What a driving lesson asks.** If the repair in 2j is right, passing
-  changes from "faster than Brian" to "clean and on every braking point".
-  Passes already saved are kept.
+  play has to stay exactly as it is. The recorded replays do not prove that
+  alone. They hand driving commands straight to the car and never press a
+  key, so they would pass with a broken key or a reversed pedal. A new check
+  presses the keys of a recorded drive, moves the pretend wheel and pedals,
+  and compares the commands that reach the car with the ones today's game
+  gives. This part needs a release.
+- **What a driving lesson asks.** If the repair in 2j is right, a lesson is
+  passed at "Your turn" and no longer only at "Beat me". Passes already saved
+  are kept. I check whether a "Your turn" run already saved can count as a
+  pass.
 - **The Lab.** Its lessons use dragging and clicking. Each thing that is
   dragged also gets steps left and right, so the wheel's buttons can work it.
 - **Tests.** 78 test files touch controls and 32 check the exact words of a
@@ -326,10 +395,11 @@ Thrustmaster's own Windows settings.
 key hints; the menu's stale camera tip; a dozen action names nothing uses;
 every hand-typed key name.
 
-**Proved when** I have played a race, a driving lesson, a fight on foot, a
-helicopter job and a trade in Ratchet twice over: once on the keyboard and
-mouse alone, and once on the pretend wheel and joystick alone. At Christmas
-you and Gratian do the same on the real ones.
+**Proved when** I have done all of this twice over, once on the keyboard and
+mouse alone and once on the pretend wheel and joystick alone: started at the
+menu, set up the controls, driven Brian's Hairpin Lesson and tried it again,
+then played a race, a fight on foot, a helicopter job and a trade in Ratchet.
+At Christmas you and Gratian do the same on the real ones.
 
 ## Step 3. Empty hands and one belt
 
@@ -337,7 +407,18 @@ you and Gratian do the same on the real ones.
 separate rules, one for each place, hide or lower it, and they disagree. That
 is why a click fired a flamer you could not see.
 
-**What gets built.**
+**Hands first, in Night 1's lamp.** One small card, built before the belt and
+without waiting for step 2:
+
+- The click that gives the mouse back to the game does nothing else.
+- The next click swings the brand you can see, with its sound. The hidden
+  flamer cannot fire.
+
+This is the first case of the rule that only the thing visibly in the hand
+can be used. It is written in the place where the belt is later added to it,
+so it is not written twice.
+
+**The belt, after the first part of step 2.**
 
 - **Hands are empty on foot.** One control draws, and the same control puts
   away.
@@ -353,7 +434,8 @@ is why a click fired a flamer you could not see.
   Ratchet have noticed, and a drawn weapon is added to that count.
 - **In an arena fight** the last weapon used comes out when you leave the
   car, because you leave the car there in order to fight.
-- **The click that gives the mouse back to the game never fires.**
+- **The click that gives the mouse back to the game never fires,** in every
+  place, as in Night 1.
 - **Rockets.** The count shows, the reload is seen in the hands, and the
   screen says where to get more.
 
@@ -394,13 +476,22 @@ view. Townspeople and named characters have no health at all.
 realism are fine, and gratuitous gore is not. A man who is shot goes down, as
 in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
 
+**Built in four parts,** so that the first fight does not wait for the rest.
+
+| Part | What | When |
+|---|---|---|
+| 4a | The first fight, at Night 1's lamp. Lighting the lamp stays the aim. The Ash Men are solid, they walk and strike, and you can be hurt | First, in Night 1's lamp |
+| 4b | The same fight rule in the other nights, and a man hit by a car | After you have tried 4a and said whether defending a lamp is worth playing |
+| 4c | Your own people: bumped, injured, tended, the warning and the failed mission | After 4b |
+| 4d | Thrown out of Tin Town | After step 8 |
+
 **Opponents.** One result for each way of hitting an Ash Man:
 
 | Hit by | What you see |
 |---|---|
 | The brand | A swing you can see. He goes down flat with a small pool of red, as the animals do |
 | The flamer | He thumps and poofs into an ash cloud |
-| The car | A burst of ash and dust and a thump at the hit. He is flung low and far along the car's path, in view, and bursts into a firework at the far end |
+| The car | Always a thump and a burst of ash and dust at the hit. Then one of the endings the Night 2 chase has today, each kept in view. Most men are flung low and far along the car's path and burst into a firework. Some tumble away into the dark. A man carrying rockets climbs ahead of the car and bursts in the sky where you can see it. Nobody goes straight up out of view, as the men you hit on Night 2 did |
 
 - **The Ash Men.** They are solid, they walk, and they strike at arm's
   length. The ash they throw is a sack you can see coming, and the sound
@@ -415,7 +506,7 @@ in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
 
 | Who | Hit by the car | Shot or beaten | Killed |
 |---|---|---|---|
-| An opponent | Flung far, with the firework | Goes down, as in the table above | Yes |
+| An opponent | Flung, as in the table above | Goes down, as in the table above | Yes |
 | One of your own people who is not a main character | Bumped out of the way, and may be injured | Injured. It takes several shots or blows. The person runs away and goes for medical help | Can be killed. The first killing brings a warning. The second gets you thrown out of Tin Town |
 | A main character (Cinder, Rell and the others marked on the cast list) | Bumped out of the way, never run down | Injured, and gets medical help | The mission is failed |
 
@@ -423,7 +514,8 @@ in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
   what are you doing? Do that again and you will be thrown out of Tin Town.
 - **Mission failed.** The screen goes dark red, fades to grey and reads "You
   have failed your mission." The player starts again from the last save.
-  Nothing done since that save is kept, and no character remembers it.
+  Nothing done since that save is kept, and no character remembers it. A
+  warning earned since that save is lost with the rest.
 
 **Upstream.**
 
@@ -445,10 +537,15 @@ in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
 - **A person the story needs may be injured and away.** I recommend that an
   injured main character still keeps a story appointment, bandaged. I check
   each night's steps against this.
-- **The count of killings is saved,** so quitting does not clear a warning.
-  This touches saves and gets an independent review.
-- **Thrown out of Tin Town.** The hearth in Tin Town is where the open land
-  is saved today, so this part waits for step 8.
+- **The count of killings and the warning are part of the one saved
+  record** of step 8. They are kept from the next save onward. Quitting
+  before a save undoes the killing and the warning together with everything
+  else since that save, which is the same rule as a failed mission. This
+  touches saves and gets an independent review.
+- **Thrown out of Tin Town (4d).** The hearth in Tin Town is where the open
+  land is saved and where a day ends today. A player who is shut out needs
+  both outside the gate, so this part alone waits for step 8. The amends can
+  be made from outside.
 - **A man hit by a car is in the released game.** That part needs a release
   and its frame check.
 - **What a brand earns** does not change.
@@ -457,7 +554,8 @@ in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
 **Proved when** I have done each of these by hand in the real game: fought
 Night 1's lamp and Night 2's scout and lost at least once on Medium; bumped a
 townsperson with the car; shot one; killed two; and killed a main character.
-Pictures of each result go to you.
+Pictures of each result go to you. Part 4a is proved first, by my play of
+Night 1's lamp and then by your try.
 
 ## Step 5. People seen close, and one body for each named character
 
@@ -478,18 +576,31 @@ the body given to it.
 **What gets built.**
 
 - **A camera stand in the real game.** It photographs each person at talking
-  distance, at rest and at the far point of every movement, and photographs
-  your own view of each thing you carry.
+  distance, at rest and in a strip of pictures through every movement,
+  because a trail half way through a swing does not show in a still taken at
+  the far point. It photographs your own view of each thing you pick up and
+  carry in the same way. The first strips are Clinker turning, Cinder raising
+  her arm, and the pot picked up and carried.
 - **Two measured checks.** Turning an arm must move no part of the hip or
   leg. No photograph's backdrop may show on a body.
 - **A cast list.** One entry for each named character: sex, age, build,
-  clothes, one body, and whether the character is a main character. The game takes the body from the list, so a
-  character cannot be given two, and a test fails when two named people
-  share one. Unnamed people in a crowd may share.
+  clothes, one body, and whether the character is a main character. The game
+  takes the body from the list, so a character cannot be given two. Unnamed
+  people in a crowd may share.
+- **Today's stand-ins, written down.** About 35 named characters borrow a
+  body today, and their own bodies are not made until step 6. Each borrowing
+  is entered on the cast list as a known exception: who borrows, and from
+  whom. A test fails on any sharing that is not on the list, so no new
+  borrowing gets in. An exception is deleted when its character gets a body.
+  The list may get shorter and never longer.
 
-**Upstream.** I judge every later people card from the stand before it is
-merged. A story's text names a character, and the body comes from the cast
-list.
+**Upstream.** A story's text names a character, and the body comes from the
+cast list. I judge every later people card from the stand's sheet. I ask for
+no exception to rule 23. A people card behind an off switch is merged on its
+own checks, which include the two measured checks. I judge its sheet on the
+merged game before the next batch of bodies is started and before anything
+is switched on. The crew's bodies and the first-person hands are in the
+released game, so their sheet is judged before their release.
 
 **Downstream.** The first sheet of today's cast will show more faults than
 the ones you named. It goes to you with a count of who needs a body. I expect
@@ -505,8 +616,10 @@ sides, and has to guess which part of the picture belongs to which limb. The
 guess holds while the person stands still and fails when a limb moves. After
 fourteen rounds of repair on the crew bodies this cause is still in place.
 
-**The trial.** Auntie Solder, Cinder and the arms that hold the pot are each
-built two ways.
+**The trial.** Cinder, Clinker and the arms that hold the pot are each built
+two ways. These are the three whose faults show in movement. Auntie Solder's
+fault is a man's body given to a woman, which is put right on the cast list,
+and she is first in the rebuild.
 
 | | A: carve from photographs, arms held out | B: a jointed body, dressed from photographs |
 |---|---|---|
@@ -517,17 +630,24 @@ built two ways.
 I expect B to win for people seen close. I do not know whether B keeps the
 gritty look, and the trial is how I find out. In the trial I also measure
 what one new character costs, because about 35 are needed. Pictures from the
-camera stand, side by side with today's, go to you with my pick.
+camera stand, side by side with today's, go to you with my pick. They are
+strips through each movement: Cinder raising her arm, Clinker turning, and
+the pot picked up and carried.
+
+**Two verdicts.** I give one pick for people seen at talking distance and one
+for your own arms seen from your own eyes, and you judge each alone. The
+better way for one may not be the better way for the other.
 
 **Whichever wins, the new bodies must keep** today's joint names, movements,
 hand grips and size limits. Then the game's code, the driver's seat in each
 car, the card art and the frame cost stay as they are.
 
-**The rebuild,** in the order the player meets people: Night 1's cast, the
-arms that carry, the Ash Men, Night 2's cast, then every character who
-borrows a body today.
+**The rebuild,** in the order the player meets people: Night 1's cast with
+Auntie Solder first, the arms that carry, the Ash Men, Night 2's cast, then
+every character who borrows a body today.
 
-**Upstream.** Six recipes become one. It is written into the art page
+**Upstream.** Six recipes become one for bodies and one for arms, and the two
+may turn out to be the same. Each is written into the art page
 (`docs/ART_LINE.md`) together with the first character made with it.
 
 **Downstream.**
@@ -545,9 +665,9 @@ old is kept beside the new.
 
 **Held until the verdict:** CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS.
 
-**Proved when** you have picked from the trial's pictures, and then, for
-each rebuilt person, the camera stand's sheet shows one whole person of the
-right sex whose limbs move alone.
+**Proved when** you have given both verdicts from the trial's pictures, and
+then, for each rebuilt person, the camera stand's sheet shows one whole
+person of the right sex whose limbs move alone.
 
 ## Step 7. New weapons
 
@@ -566,6 +686,39 @@ its look drawn in code.
 half an hour of finding things at the far end of the map, the player has a
 drive of about seven minutes back before anything is kept.
 
+**How the game saves today.** The open land is written once, when an outing
+ends. Scrap is paid at that moment, as the difference between what you
+carried at the start of the outing and at its end. At the hearth, at dusk or
+after dark, the day also ends: the town's work is settled and the next day
+starts at dawn.
+
+**One rule for what is kept.** The game holds one record of the open land.
+It is written at a save point and at the hearth, and at no other moment.
+After quitting, after a failed mission and after "Start in Tin Town", the
+player gets back exactly what that record holds.
+
+| What | Rule |
+|---|---|
+| Found things, scrap, the finished steps of a job | Kept from the save onward. A step and what it paid are written together or not at all |
+| Earned once | In the same write, the outing's starting mark is moved forward to what was just written. Without that, scrap earned before the save point would be paid a second time when the outing ends |
+| A job in progress | It stands at its last finished step where the job can be picked up there, and otherwise at its beginning. Either way, nothing gained inside the unfinished part is kept |
+| The time of day | At a save point the moment is kept and the day does not end. The day ends only at the hearth, as today |
+| Injuries, killings, the warning, being thrown out | In the same record. Kept from the next save onward, and undone with everything else by a failed mission or by quitting before a save |
+| "Start in Tin Town" | The player gets the same record back in a different place. A player who has been thrown out arrives outside the gate |
+| A player who has been thrown out | Saves and ends the day at a camp outside the gate, and makes amends from outside |
+
+**Walked before it is built.** The first card of this step is the design. It
+is proved on a career held in memory before any save point is built. Three
+sequences are walked:
+
+1. Collect a reward, pass a save point, quit, come back and finish the
+   outing. The reward is in the wallet once.
+2. Collect a reward, pass a save point and fail the mission. The reward is
+   still in the wallet once, and the part of the job after the save point is
+   played again.
+3. Get thrown out and choose "Start in Tin Town". You arrive outside the
+   gate, able to make amends and to end the day.
+
 **What gets built.**
 
 - **Save points at the major stops.** I propose Home Ground, Ratchet's gate,
@@ -574,7 +727,8 @@ drive of about seven minutes back before anything is kept.
 - **Two ways back in.** A player who quits at a save point and comes back is
   offered "Carry on from" that place, or "Start in Tin Town". As you said,
   the second is a free ride home.
-- **Mission failed** (step 4) starts again from the last save point.
+- **Mission failed** (step 4) starts again from the last save, whether that
+  was at a save point or at the hearth.
 
 **Upstream.** The card for a new place names its save point.
 
@@ -583,29 +737,27 @@ drive of about seven minutes back before anything is kept.
 - **Saves.** A career saved today opens exactly as before, at the hearth in
   Tin Town. The change gets an independent review. Checks use storage that
   lives in memory only, and no real player's save is read.
-- **A job in progress.** I recommend that a save point keeps what has been
-  found and earned, and that a job in progress starts again from its
-  beginning.
 - **The drive home can be skipped,** and any raiders on that road with it.
   That is intended.
-- **Step 4** uses a save point outside the gate for a player who has been
-  thrown out.
+- **Step 4d.** A player who has been thrown out saves and ends the day at
+  the camp outside the gate.
 
-**Proved when** I have saved at a far point, quit, and come back both ways.
+**Proved when** the three walked sequences pass as tests, and I have saved at
+a far point, quit, and come back both ways.
 
 ## Order
 
-| When | World | Controls | People |
+| When | World and the fight | Controls | People |
 |---|---|---|---|
-| First | Step 1 on Night 1 | 2a and 2b. My hand drive of every driving lesson | Step 5: camera stand and first sheet |
-| Next | Step 1 on Night 2, Tin Town, Home Ground. Step 8 | 2c, 2e, 2f, 2i, 2j; prompts for car, foot, helicopter | Step 5: cast list. Step 6: the trial |
-| By Christmas | Step 1 on Ratchet and the sites | A release of the controls, the courses and the lessons. The hardware sitting follows | Your pick from the trial |
-| After | Step 4 | 2g tuning, the Lab, 2d for the rest, 2h, the town builder. Step 3, then step 7 | Step 6: the rebuild |
+| First | Night 1's lamp, whole: step 1 on Night 1 with its three proofs, the hands (step 3), the first fight (4a). My play, then your try | 2a and 2b. My hand drive of every driving lesson | Step 5: camera stand and first sheet |
+| Next | Step 1 on Night 2, Tin Town, Home Ground. The fight rule in the other nights (4b). The save design, walked on a career held in memory | 2c and 2g, then 2e, 2f, 2i, 2j; prompts for car, foot, helicopter | Step 5: cast list with today's stand-ins. Step 6: the trial |
+| By Christmas | Step 1 on Ratchet and the sites. Step 8 built | A release of the controls, the courses and the lessons. The hardware sitting follows | Your two verdicts from the trial |
+| After | Your own people (4c). Thrown out (4d) | Wheel tuning, the Lab, 2d for the rest, 2h, the town builder. The belt of step 3, then step 7 | Step 6: the rebuild |
 
-In all this is roughly 45 cards. Every card is cut so that the game is
+In all this is roughly 50 cards. Every card is cut so that the game is
 better for that card alone. Nothing waits for the whole plan. No new night or
-place is carded until the first parts of steps 1 and 2 are merged, and cards
-already being built are finished as planned.
+place is carded until Night 1's lamp and the first part of step 2 are merged,
+and cards already being built are finished as planned.
 
 ## What could go wrong
 
@@ -618,7 +770,11 @@ already being built are finished as planned.
 | A newly solid thing blocks a route nobody checked | Every route is walked in the reach check. I walk each night by hand |
 | A person the story needs is injured, or the player is shut out of Tin Town with nothing to do | An injured main character keeps story appointments. The way back into Tin Town is always open through amends, and save points stand outside the gate |
 | The change to prompts collides with story work being built | It is made one area at a time, after that area's cards have been merged |
-| A keyboard player feels a difference after the controls change | The recorded replays must match exactly before the release |
+| A keyboard player feels a difference after the controls change | A new check presses the keys and compares the driving commands with today's. The recorded replays must also match exactly before the release |
+| A reward is paid twice, or a warning is dodged, by way of a save point | One record, written only at a save. The three sequences are walked on a career held in memory before a save point is built |
+| Defending Night 1's lamp turns out not to be worth playing | That is what the first try is for. The fight rule is copied to the other nights only after your try |
+| A villager blocks a doorway now that people are solid | Friendly townspeople step aside. It is the third proof in Night 1 |
+| The cast test fails from its first day on today's shared bodies | Today's stand-ins are listed as known exceptions, and the list may only get shorter |
 | The plan grows as your notes keep coming | New notes are sorted into these eight steps, or become a ninth |
 
 ## How each step is judged
@@ -714,3 +870,27 @@ belongs with `src/screen-results.js`. Saves: `settleOpenHearth` and
 `src/story/ledger-save.js`, version `OPEN_RECORD_VERSION`. Step 8 goes to
 Sol. When this page is deleted at carding, Kyle's answers move in his words to
 the cards and to the design pages that use them.
+
+**Added after Codex's review.** Replays: `tools/test-replays.mjs:105` calls
+`duel.setInput` with fixture rows, so no binding is exercised; the new check
+feeds key events and pad states through `_inputAction` and `_readGamepad` and
+compares the resulting input rows with rows recorded on today's code. Saves:
+`settleOpenWorld` (`src/world/open/open-save.js:147`) pays
+`world.scrap - atStart.scrap` and is called once per outing at
+`src/app.js:1596-1602` with `atStart: job.definition.open.world` and
+`savedAtStart: job.savedOpenAtStart`; a save point must replace both after a
+successful write. `bankOpenHearth` (`src/story/ledger-save.js:82`) needs dusk
+or dark, runs `runBankedRoutines` and sets the day to dawn; a save point
+calls `settleOpenWorld` alone, with `open.day` at the present seconds.
+Lessons: the comment at `src/lessons/drive-lessons.js:87` and the words at
+`src/story/story-ui.js:63` both say that passing needs "Beat me". Flight:
+`launchRaider` (`src/raider-flight.js:30`) gives a firework to two rocket
+men in three and to one other man in four, and sets `dx` and `dz` to zero
+for a rocket man who bursts (lines 61-62). F: interact prompts and
+`stepReach` judge distance; add a segment test against the walking grid.
+Governing text: `SPEC.md:51`, `docs/board/decisions.md:23` and `:113`.
+Rule 23: `docs/HOW_WE_WORK.md:53`; the camera stand is a browser scenario and
+so runs on the merged batch. Night 1's lamp is five cards: Claude's design
+note, the walking list with its three proofs (Astra), the hands (Sol), the
+first fight (Sol, with Astra for what is drawn), and Claude's play with
+pictures. The hands card takes the `input` lock before 2a starts.
