@@ -1903,7 +1903,8 @@ tasks:
     cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["people-checks"]
@@ -1916,7 +1917,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/CAST-LIST.md"
