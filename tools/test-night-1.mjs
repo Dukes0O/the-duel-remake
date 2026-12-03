@@ -1009,20 +1009,23 @@ function combatFixture(id) {
 
 {
   const {duel, state, step, worldJob, place} = combatFixture('bone-home');
-  place(state, step.scavengers);
+  place(state, {x: step.scavengers.x - 39, z: step.scavengers.z + 8}, Math.PI / 2);
   stepWorldJob(duel, 1 / 60);
   const zone = state.raids.zones.find(zone => zone.night1Scavengers);
-  assert.equal(zone.raiders.length, 2);
+  assert.equal(zone.raiders.length, 3, 'three scavengers emerge at the narrow wreck passage');
   const at = worldPose(duel, state);
   assert(zone.raiders.every(raider => Math.hypot(raider.x - at.x, raider.z - at.z) >= 25 &&
     Math.hypot(raider.x - at.x, raider.z - at.z) <= 40));
   for (const raider of zone.raiders) Object.assign(raider, {x: at.x, y: state.groundHeight, z: at.z});
-  stepWorldJob(duel, 1);
-  assert.equal(worldJob.night1.pot.lumps, 6, 'hands on the car for a second does not cost a lump');
+  const heat = worldJob.night1.pot.ember;
   stepWorldJob(duel, .5);
-  assert.equal(worldJob.night1.pot.lumps, 4);
+  assert.equal(worldJob.night1.pot.lumps, 6, 'half a second of hands on the car does not cost a lump');
+  assert(heat - worldJob.night1.pot.ember >= 24 && heat - worldJob.night1.pot.ember < 25,
+    'each initial grab shakes eight heat from the pot');
+  stepWorldJob(duel, .5);
+  assert.equal(worldJob.night1.pot.lumps, 3, 'each scavenger takes one lump after a full second');
   stepWorldJob(duel, 1 / 60);
-  assert.equal(worldJob.night1.pot.lumps, 4, 'each scavenger takes one lump');
+  assert.equal(worldJob.night1.pot.lumps, 3, 'each scavenger takes one lump at most');
 }
 
 for (const [id, expected] of [['cross-bridge', 50], ['escape-bridge', 35]]) {

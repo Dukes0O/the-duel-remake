@@ -1929,15 +1929,15 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
       Math.hypot(step.scavengers.x - car.x, step.scavengers.z - car.z) <= risk.range) {
     const heading = worldPose(duel, state).heading;
     const direction = {x: Math.sin(heading), z: Math.cos(heading)};
-    const ahead = {x: car.x + direction.x * risk.spawnAhead, z: car.z + direction.z * risk.spawnAhead};
-    spawnAmbush(duel, world, {key: scavengerId, n: 2, at: ahead, direction, night1Scavengers: true});
+    const ahead = {x: step.scavengers.x + risk.spawnOffset.x, z: step.scavengers.z + risk.spawnOffset.z};
+    spawnAmbush(duel, world, {key: scavengerId, n: risk.count, at: ahead, direction, night1Scavengers: true});
     chapter.scavengersSpawned = true;
     duel._storyCallout('Scavengers are coming for the pot. Keep moving.', 5);
     night2Cue(duel, 'arena.tell');
   }
   const scavengers = world.waveZones?.[scavengerId]?.raiders ?? [];
   if (scavengers.length) runDownRaiders(duel, world, car);
-  const night1ScavengerTakes = [];
+  const night1ScavengerTakes = [], night1ScavengerGrabs = [];
   for (const raider of scavengers) {
     if (raider.tookLump) continue;
     if (raider.knockedDown) {
@@ -1949,6 +1949,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
     const grabbing = Math.hypot(raider.x - car.x, raider.z - car.z) <= risk.grabRange &&
       Math.abs(raider.y - car.y) <= risk.grabRange;
     if (grabbing && !raider.grabTime && dt > 0) {
+      night1ScavengerGrabs.push(raider.id);
       duel._storyCallout('A scavenger has grabbed the car. Pull away to keep the pot.', 2, true);
       night2Cue(duel, 'world.ember.spark');
     }
@@ -1959,7 +1960,8 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
       night1ScavengerTakes.push(raider.id);
     }
   }
-  return {softGround: ground.soft, washScoutCanSee, washScoutSaw: chapter.washScoutSaw, night1ScavengerTakes};
+  return {softGround: ground.soft, washScoutCanSee, washScoutSaw: chapter.washScoutSaw,
+    night1ScavengerTakes, night1ScavengerGrabs};
 }
 
 function playNight1Danger(duel, event) {

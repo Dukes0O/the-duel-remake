@@ -69,7 +69,7 @@ function run(route, seed, steadyKmh = null, responsive = false) {
         const bin = Math.round(Math.hypot(at.x - step.scavengers.x, at.z - step.scavengers.z) / 10) * 10;
         const b = m.bins[bin] ??= {seconds: 0, speedSum: 0}; b.seconds += DT; b.speedSum += speed * DT;
       }
-      if (w.checkpointRoad?.id === 'night-1-east-pursuit') {
+      if (w.checkpointRoad?.id === 'night-1-east-pursuit' && state.opponents.some(c => c.roadRider?.phase === 'fighting')) {
         const m = measurements.chase;
         m.seconds += DT; m.speedSum += speed * DT; m.min = Math.min(m.min, speed); m.max = Math.max(m.max, speed);
         m.cleanLongest = Math.max(m.cleanLongest, w.riderFight?.cleanRun ?? 0);
@@ -94,8 +94,8 @@ function run(route, seed, steadyKmh = null, responsive = false) {
           const heading = Math.atan2(target.x - at.x, target.z - at.z);
           if (Math.hypot(nearest.x - at.x, nearest.z - at.z) < 45) {
             const side = (nearest.x - at.x) * Math.cos(heading) - (nearest.z - at.z) * Math.sin(heading) > 0 ? -1 : 1;
-            target = {x: at.x + Math.sin(heading) * 25 + Math.cos(heading) * side * 5,
-              z: at.z + Math.cos(heading) * 25 - Math.sin(heading) * side * 5};
+            target = {x: next.position.x + Math.cos(heading) * side * 3,
+              z: next.position.z - Math.sin(heading) * side * 3};
           }
         }
       }
@@ -118,7 +118,7 @@ function run(route, seed, steadyKmh = null, responsive = false) {
       if (steadyKmh !== null) kmh = steadyKmh;
       if (responsive) {
         if (response.sand) kmh = 55;
-        if (response.pursuit) kmh = Math.max(kmh, NIGHT_1_ROAD_RISK.pursuit.cleanAboveKmh + 10);
+        if (response.pursuit) kmh = Math.max(kmh, 95);
         if (response.scavengers) kmh = Math.max(kmh, 65);
         if (step.bridge && response.ash) {
           const ash = response.ash;
