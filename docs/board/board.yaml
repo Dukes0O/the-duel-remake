@@ -1272,7 +1272,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["raider-flight", "sound-bank"]
