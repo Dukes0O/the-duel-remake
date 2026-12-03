@@ -1,3 +1,4 @@
+import {actOnTalk, startTalk, talkScreen} from '../src/story/talk.js';
 import {stepTownBell, townPenOptions, townRansom, townSearchStart, TOWN_BELL_CUES} from '../src/world/open/wall-town-bell-rule.js';
 import {readableTownBell} from '../src/world/open/wall-town-bell-record.js';
 import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from '../src/world/open/content/wall-town-bell.js';
@@ -439,7 +440,9 @@ try {
     }
     const result = batch.select('send', 0, 2);
     assert.deepEqual(batch.kept.cargo, ['fireworks'], 'take the first two loads in the old drain order');
-    assert.equal(result.requests.find(row => row.id === 'ratchet/kept').scene.amounts.find(row => row.id === 'send').max, 1);
+    const refreshed = result.requests.find(row => row.id === 'ratchet/kept').scene;
+    const row = talkScreen(refreshed, startTalk(refreshed)).amounts.find(row => row.id === 'send');
+    assert.deepEqual([row.max, row.amount], [1, 1], 'a newly opened kept row starts at the available load');
     singles.select('send'); singles.select('send');
     assert.deepEqual(batch.kept, singles.kept);
   });
@@ -1263,6 +1266,43 @@ check('Ma can be supplied through sales, owned rides persist and Friendly shops 
   g.choose('buy/bike'); assert.equal(g.world.open.wallTown.trade.rides.bike, 1);
   assert.equal(g.state.ride.kind, 'bike'); assert(readableTown(g.world.open.wallTown));
 });
+function tradeRow(scene, id, amount) {
+  let state = startTalk(scene);
+  while (state.phase !== 'amounts') state = actOnTalk(scene, state, {type: 'advance'}).state;
+  for (let unit = 0; unit < amount; unit++)
+    state = actOnTalk(scene, state, {type: 'adjustAmount', id, by: 1}).state;
+  return talkScreen(scene, state).amounts.find(row => row.id === id);
+}
+
+check('Ma finishes her dozen on the fifth trade without losing either reputation increase', () => {
+  const setup = () => {
+    const f = tradeFixture({eggs: 4, scrap: 100});
+    const record = f.world.open.wallTown;
+    record.trades = 4;
+    Object.assign(record.trade, {eggSales: 11, eggDelivered: 11, eggVisit: record.visits});
+    record.trade.asks['ma-clutch'] = 'accepted';
+    f.world.ledger.words['ratchet-market'] = 'Strangers';
+    const scene = f.step({interact: true}).requests.find(row => row.id === 'ratchet/trade/shop/flat-tyre').scene;
+    return {f, scene};
+  };
+  const {f: batch, scene} = setup(), {f: singles} = setup();
+  assert.equal(tradeRow(scene, 'sell/eggs', 3).quote, '3 for 5 scrap');
+  batch.choose('sell/eggs', 3);
+  for (const scrap of [103, 104, 105]) {
+    singles.choose('sell/eggs');
+    assert.equal(singles.world.open.wallTown.trade.basket.scrap, scrap);
+  }
+  assert.deepEqual(batch.world.open.wallTown, singles.world.open.wallTown);
+  assert.deepEqual(batch.world.ledger, singles.world.ledger);
+  assert.equal(batch.world.open.wallTown.trade.eggDelivered, 14);
+  assert.equal(batch.world.open.wallTown.trades, 7);
+  assert.equal(batch.world.ledger.words['ratchet-market'], 'Sworn');
+  assert.equal(batch.world.open.wallTown.trade.basket.scrap, 105, 'the three units pay 3, 1 and 1 scrap');
+  batch.reload(); singles.reload();
+  assert.deepEqual(batch.world.open.wallTown, singles.world.open.wallTown, 'both reputation awards and the delivery persist with the batch');
+  assert.deepEqual(batch.world.ledger, singles.world.ledger);
+});
+
 check('batch buys respect a discount earned partway through and reject over-budget confirms', () => {
   const setup = () => {
     const f = tradeFixture({scrap: 6});
@@ -1272,7 +1312,8 @@ check('batch buys respect a discount earned partway through and reject over-budg
   };
   const f = setup(), singles = setup();
   const menu = f.step({interact: true}).requests.find(row => row.id === 'ratchet/trade/shop/flat-tyre');
-  assert.equal(menu.scene.amounts.find(row => row.id === 'buy/fizz').max, 5);
+  assert.equal(tradeRow(menu.scene, 'buy/fizz', 5).max, 5);
+  assert.equal(tradeRow(menu.scene, 'buy/fizz', 5).quote, '5 for 6 scrap');
   f.choose('buy/fizz', 6);
   assert.equal(f.world.open.wallTown.trade.basket.scrap, 6);
   f.choose('buy/fizz', 5);
@@ -1280,6 +1321,29 @@ check('batch buys respect a discount earned partway through and reject over-budg
   for (let n = 0; n < 5; n++) singles.choose('buy/fizz');
   assert.deepEqual(f.world.open.wallTown, singles.world.open.wallTown);
   assert.deepEqual(f.world.ledger, singles.world.ledger);
+});
+
+for (const kind of ['bike', 'buggy']) check(kind + ' purchases start one ride per confirm', () => {
+  const setup = () => {
+    const f = tradeFixture({scrap: 1000});
+    f.world.ledger.words['ratchet-works'] = 'Friendly';
+    const menu = f.step({interact: true, fighter: {position: {x: 10113, y: 0, z: 9964}}});
+    const row = menu.requests.find(row => row.id === 'ratchet/trade/shop/tappet').scene.amounts.find(row => row.id === 'buy/' + kind);
+    assert.equal(row.max, 1);
+    return f;
+  };
+  const limited = setup(), singles = setup();
+  limited.choose('buy/' + kind, 2);
+  assert.equal(limited.world.open.wallTown.trade.rides[kind], 0);
+  assert.equal(limited.state.ride, undefined);
+  for (let unit = 0; unit < 2; unit++) {
+    limited.choose('buy/' + kind, 1);
+    singles.choose('buy/' + kind);
+    assert.deepEqual(limited.state.ride, singles.state.ride);
+    assert.equal(limited.state.ride.id, unit + '/' + kind);
+  }
+  assert.deepEqual(limited.world.open.wallTown, singles.world.open.wallTown);
+  assert.deepEqual(limited.world.ledger, singles.world.ledger);
 });
 
 check('offered asks reopen, borrowed tags count once a visit, and owned kit cannot be sold while worn', () => {

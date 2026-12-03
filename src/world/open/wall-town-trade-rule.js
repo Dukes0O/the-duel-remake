@@ -7,7 +7,8 @@ import {gateOf, pieceInLand, upgradeHome} from './home-rule.js';
 import {HOME_BUILDS, layInterval} from './content/home-ground.js';
 import {WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
 import {DARK_START} from './day-rule.js';
-import {applyChoice, FRIEND_WORDS} from '../../story/ledger.js';
+import {amountPrice} from '../../story/talk.js';
+import {applyChoice} from '../../story/ledger.js';
 import {makeRng} from '../../rng.js';
 
 const near = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
@@ -140,18 +141,22 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     choices.push(choice);
     if (choice.effects.some(effect => effect.type === 'word')) ledger = applyChoice(ledger, choice).ledger;
   };
-  const fair = (person, memory) => {
+  const market = 'ratchet-market';
+  const maClutchWord = {id: 'wall/ma-clutch/word', effects: [{type: 'word', person: market, by: 1}]};
+  const fairTrade = (record, person, words) => townAction(record, {kind: 'fair-trade', person}, words);
+  const fairWord = (trades, effects) => ({id: 'wall/word/' + trades, effects});
+  const fair = (person, memory, words = ledger.words) => {
     const {version, trades, memories} = next;
-    const out = townAction({version, trades, memories}, {kind: 'fair-trade', person}, ledger.words);
+    const out = fairTrade({version, trades, memories}, person, words);
     next.trades = out.record.trades; next.memories = out.record.memories;
-    if (out.wordEffects.length) tradeChoice({id: 'wall/word/' + next.trades, effects: out.wordEffects});
+    if (out.wordEffects.length) tradeChoice(fairWord(next.trades, out.wordEffects));
     // Preserve a friendship when somebody buys another pie.
     if (memory?.word === 'A friend') next.memories[person] = memory;
   };
   const mark = id => choices.push({id: 'wall/' + id, effects: [{type: 'mark', id: 'wall/' + id}]});
   const done = id => {
     t.asks[id] = 'done'; next.memories[id] = {word: 'A friend'}; cue('done'); mark('ask/' + id);
-    if (id === 'ma-clutch') tradeChoice({id: 'wall/ma-clutch/word', effects: [{type: 'word', person: 'ratchet-market', by: 1}]});
+    if (id === 'ma-clutch') tradeChoice(maClutchWord);
     if (id === 'jinx') sayAsk('jinx', 'jinx-done');
   };
   if (t && home?.rats) t.magpie.eggs = home.rats.eggs;
@@ -163,46 +168,65 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   const shopAt = shop => near(feet, point(town, shop.at)) <= 3 && Math.abs(feet.y - town.floor) < 2.5;
   const equipped = id => id === 'tag' ? !!visit.tag?.owned : id === (state.dress ?? visit.notice?.worn);
   const stockAt = shop => townShopStock(shop, {...next, marketWord: ledger.words['ratchet-market']}, home, world.seed);
-  const priceFor = (shop, goods, selling, word = ledger.words[shop.group]) => goods === 'song' && !selling ? 2
-    : townTradePrice(selling ? sellingBase(shop, goods) : shop.sells[goods], word, next.lamps, !!t.shortages[goods], selling);
   const sellLimit = (shop, goods) => goods !== 'scrap' && Object.hasOwn(TOWN_GOODS, goods) &&
     (shop.buys === 'anything' || Object.hasOwn(shop.buys, goods)) ? Math.max(0, (basket[goods] ?? 0) - Number(equipped(goods))) : 0;
-  const buyLimit = (shop, goods) => {
+  const buyStock = (shop, goods) => {
     if (!stockAt(shop).includes(goods)) return 0;
-    let stock = goods === 'ownEggs' ? home.rats.eggs : goods === 'panels' ? t.magpie.panels : goods === 'timber' ? 1 : Infinity;
-    if (goods === 'hens') {
-      const room = (home?.builds.filter(row => row.kind === 'coop' && row.stage === 4).length ?? 0) * HOME_BUILDS.coop.hens;
-      stock = home ? Math.max(0, Math.min(basket.pie ?? 0, Math.floor((room - home.hens.length) / 2))) : 0;
-    }
-    let scrap = basket.scrap ?? 0, amount = 0;
-    let word = ledger.words[shop.group] ?? 'Strangers';
-    while (amount < stock) {
-      const price = priceFor(shop, goods, false, word);
-      if (price === null) break;
-      // A market discount can start after every fifth trade, up to Friendly.
-      const untilDiscount = shop.group === 'ratchet-market' && FRIEND_WORDS.indexOf(word) < FRIEND_WORDS.indexOf('Friendly')
-        ? 5 - (next.trades + amount) % 5 : Infinity;
-      const count = Math.min(stock - amount, Math.floor(scrap / price), untilDiscount);
-      amount += count;
-      scrap -= count * price;
-      if (!Number.isFinite(untilDiscount) || count < untilDiscount) break;
-      word = FRIEND_WORDS[FRIEND_WORDS.indexOf(word) + 1];
-    }
-    return amount;
+    if (goods === 'ownEggs') return home.rats.eggs;
+    if (goods === 'panels') return t.magpie.panels;
+    // Each purchase puts one ride in the yard for the player to take.
+    if (['bike', 'buggy', 'timber'].includes(goods)) return 1;
+    if (goods !== 'hens') return Infinity;
+    const room = (home?.builds.filter(row => row.kind === 'coop' && row.stage === 4).length ?? 0) * HOME_BUILDS.coop.hens;
+    return home ? Math.max(0, Math.min(basket.pie ?? 0, Math.floor((room - home.hens.length) / 2))) : 0;
   };
   const sellingBase = (shop, id) => shop.buys !== 'anything' ? shop.buys[id] :
     TOWN_FOODS.includes(id) ? 10 : worth(id) / (asks.magpieAlly && ['panels', 'ownEggs'].includes(id) ? 1 : 2);
+  const isEggDelivery = (shop, goods) => shop.id === 'flat-tyre' && ['eggs', 'darkEggs'].includes(goods);
+
+  // Quote only the intervals where a price can change. Confirmation uses these same prices.
+  function tradeQuote(shop, goods, selling) {
+    const prices = [];
+    const stock = selling ? sellLimit(shop, goods) : buyStock(shop, goods);
+    if (!stock) return {max: 0, prices};
+    const base = selling ? sellingBase(shop, goods) : shop.sells[goods];
+    let quotedLedger = ledger, max = 0, scrap = basket.scrap ?? 0;
+    let shortage = t.shortages[goods] ?? 0;
+    let untilDozen = selling && isEggDelivery(shop, goods) && t.asks['ma-clutch'] === 'accepted'
+      ? Math.max(1, 12 - (t.eggVisit === next.visits ? t.eggDelivered : 0)) : Infinity;
+    while (max < stock) {
+      const words = quotedLedger.words;
+      const price = goods === 'song' && !selling ? 2 : townTradePrice(base, words[shop.group], next.lamps, shortage > 0, selling);
+      if (price === null) break;
+      const untilFair = shop.group === market && !friendly(words[market]) ? 5 - (next.trades + max) % 5 : Infinity;
+      const count = Math.min(stock - max, selling ? Infinity : Math.floor(scrap / price),
+        selling && shortage > 0 ? shortage : Infinity, untilFair, untilDozen);
+      if (!count) break;
+      prices.push({count, price});
+      max += count;
+      if (selling) shortage = Math.max(0, shortage - count);
+      else scrap -= count * price;
+      if (count === untilDozen) {
+        quotedLedger = applyChoice(quotedLedger, maClutchWord).ledger;
+        untilDozen = Infinity;
+      } else untilDozen -= count;
+      if (count === untilFair) {
+        const trades = next.trades + max;
+        const {wordEffects} = fairTrade({trades: trades - 1, memories: {}}, shop.person, words);
+        if (wordEffects.length) quotedLedger = applyChoice(quotedLedger, fairWord(trades, wordEffects)).ledger;
+      }
+    }
+    return {max, prices};
+  }
   const menuShop = (shop, refresh = false) => {
     const options = [], amounts = [];
     for (const id of stockAt(shop)) {
-      const max = buyLimit(shop, id);
-      if (max) amounts.push({id: 'buy/' + id, max,
-        words: `Buy ${TOWN_GOODS[id]} · next for ${priceFor(shop, id, false)} scrap${id === 'hens' ? ' and a pie' : ''}`});
+      const quote = tradeQuote(shop, id, false);
+      if (quote.max) amounts.push({id: 'buy/' + id, ...quote, words: 'Buy ' + TOWN_GOODS[id], pies: id === 'hens'});
     }
     for (const id of Object.keys(basket)) {
-      const max = sellLimit(shop, id);
-      if (max) amounts.push({id: 'sell/' + id, max,
-        words: `Sell ${TOWN_GOODS[id]} · next for ${priceFor(shop, id, true)} scrap`});
+      const quote = tradeQuote(shop, id, true);
+      if (quote.max) amounts.push({id: 'sell/' + id, ...quote, words: 'Sell ' + TOWN_GOODS[id]});
     }
     if (askInteraction(shop.person)) options.push({id: 'chat', words: 'Talk to ' + ({'ma-clutch': 'Ma Clutch', tappet: 'Tappet', magpie: 'Magpie'}[shop.person] ?? 'the seller') + '.'});
     if (shop.id === 'flat-tyre' && townAskReady('ma-clutch', next)) options.push({id: 'ask', words: 'Listen to Ma Clutch.'});
@@ -281,10 +305,11 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
         const shop = TOWN_SHOPS.find(s => 'shop/' + s.id === menu.kind);
         if (shop && shopAt(shop) && shopOpen(shop)) {
           const [verb, goods] = id.split('/');
-          if (verb === 'buy' && validAmount && amount <= buyLimit(shop, goods)) {
+          const quote = ['buy', 'sell'].includes(verb) && validAmount ? tradeQuote(shop, goods, verb === 'sell') : null;
+          if (quote && amount <= quote.max && verb === 'buy') {
+            basket.scrap -= amountPrice(quote.prices, amount);
             for (let unit = 0; unit < amount; unit++) {
               const memory = next.memories[shop.person];
-              basket.scrap -= priceFor(shop, goods, false);
               if (goods === 'hens') {
                 basket.pie--;
                 home = {...home, hens: [...home.hens, ...['Neck', 'Nettle'].map(name =>
@@ -307,24 +332,24 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
               fair(shop.person, memory);
             }
             cue('purchase');
-          } else if (verb === 'sell' && validAmount && amount <= sellLimit(shop, goods)) {
+          } else if (quote && amount <= quote.max && verb === 'sell') {
+            basket.scrap = (basket.scrap ?? 0) + amountPrice(quote.prices, amount);
             for (let unit = 0; unit < amount; unit++) {
-              const memory = next.memories[shop.person];
+              const memory = next.memories[shop.person], words = ledger.words;
               basket[goods]--;
-              basket.scrap = (basket.scrap ?? 0) + priceFor(shop, goods, true);
               if (t.shortages[goods]) t.shortages[goods]--;
               if (shop.id === 'magpie') {
                 asks.magpieSales++;
                 if (TOWN_FOODS.includes(goods)) t.foods.push(goods);
               }
-              if (shop.id === 'flat-tyre' && ['eggs', 'darkEggs'].includes(goods)) {
+              if (isEggDelivery(shop, goods)) {
                 t.eggSales++;
                 if (t.eggVisit !== next.visits) { t.eggVisit = next.visits; t.eggDelivered = 0; }
                 t.eggDelivered++;
                 if (!t.heard.includes('pies/' + next.visits)) t.heard.push('pies/' + next.visits);
                 if (t.asks['ma-clutch'] === 'accepted' && t.eggDelivered >= 12) done('ma-clutch');
               }
-              fair(shop.person, memory);
+              fair(shop.person, memory, words);
             }
             cue('sale');
           } else if (id === 'chat') openNewAsk(shop.person);

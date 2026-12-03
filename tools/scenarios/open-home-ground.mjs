@@ -95,32 +95,9 @@ export const pageFunctions = {
     return talk ? {phase: talk.dataset.phase, words: talk.textContent} : null;
   },
   eggMenuReady: () => {
-    const row = document.querySelector('.story-talk:not([hidden]) [data-amount-id="eggs"]');
-    return !!row?.querySelector('[data-amount-control="more"]:not([aria-disabled="true"])');
-  },
-  gatherEggs: count => {
-    if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
-    const app = window.__qaApp, world = app.duel.state.arena.worldJob;
-    const talk = document.querySelector('.story-talk:not([hidden])');
-    const row = talk.querySelector('[data-amount-id="eggs"]');
-    const adjust = row.querySelector('[data-amount-control="more"]');
-    const confirm = row.querySelector('[data-amount-control="confirm"]');
-    adjust.focus();
-    for (let n = 0; n < count; n++) {
-      const page = world.job.stepState.screen;
-      // Each adjustment goes through the production rule. A render frame updates the button after the loop.
-      if (!app.duel.talkInput({type: 'adjustAmount', id: 'eggs', by: 1}, page)) throw Error('Egg amount input was rejected');
-      app.advance(.05);
-    }
-    const page = world.job.stepState.screen;
-    if (page.amounts.find(row => row.id === 'eggs').amount !== count) throw Error('The nest amount did not reach the expected count');
-    confirm.focus();
-    if (!app.duel.talkInput({type: 'confirmAmount', id: 'eggs'}, page)) throw Error('Egg confirmation was rejected');
-    app.advance(.05);
-    if (world.job.stepState.screen?.phase !== 'amounts') throw Error('Gathering closed the nest menu');
-    const leave = world.job.stepState.screen.options.findIndex(row => row.words === 'Leave the nests.');
-    app.duel.talkInput({type: 'select', index: leave}, world.job.stepState.screen);
-    app.advance(.1);
+    const talk = document.querySelector('.story-talk:not([hidden])[data-phase="amounts"]');
+    return !!talk?.querySelector('[data-amount-id] .story-amount-value:focus') &&
+      !!talk.querySelector('button.story-amount-summary[aria-disabled="false"]');
   },
   home: () => {
     const app = window.__qaApp, state = app.duel.state, job = state.arena?.worldJob, part = job?.open?.parts.home;
@@ -523,7 +500,8 @@ export async function run(context) {
   const before = (await home()).record;
   await tap('KeyF');
   await wait('eggMenuReady');
-  await evaluate('gatherEggs', before.boxes[0].eggs);
+  await tap('Enter');
+  await wait('hudShows', '.story-talk', false);
   now = await home();
   if (now.record.boxes[0].eggs !== 0 || now.record.eggs !== before.eggs + before.boxes[0].eggs)
     fail('The confirmed batch did not gather the eggs.', now.record);

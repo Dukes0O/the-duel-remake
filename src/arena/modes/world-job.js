@@ -74,7 +74,7 @@ import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
 import {ROUTINE_CUES} from '../../story/scenes/routine-offer.js';
 import {OPEN_TALK_HAIL} from '../../world/open/open-cues.js';
 import {WAITING_LINE} from '../../world/open/content/talk-town.js';
-import {refreshTalkAmounts, startTalk, talkScreen} from '../../story/talk.js';
+import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../../story/talk.js';
 import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
@@ -2033,6 +2033,7 @@ function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = fa
       return updated ?? {...row, max: 0};
     });
     scene = {...scene, amounts: [...amounts, ...fresh.values()]};
+    validateTalkScene(scene);
   }
   const talk = resume ? refreshTalkAmounts(scene, resume.state, resume.choice) :
     {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
@@ -2204,7 +2205,7 @@ export function stepWorldJob(duel, dt) {
         }
         // Let the owning land rule commit the choice and refresh the page in this tick.
         // The world clock stays paused and the view never sees a closed conversation.
-        resumeTalk = {id: talkStep.id, state: before, choice: chosen.id, rows: talkStep.scene.amounts};
+        resumeTalk = {id: talkStep.id, state: before, choice: chosen.amounts?.map(row => row.id) ?? [chosen.id], rows: talkStep.scene.amounts};
         closeOpenTalk(duel, worldJob, talkStep, false, true, true);
         dt = 0;
       }

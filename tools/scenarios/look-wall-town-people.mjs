@@ -69,8 +69,8 @@ async function lookKept(context) {
   await context.evaluate(source(() => {
     const app = window.__qaApp, job = app.duel.state.arena.worldJob;
     const row = document.querySelector('.story-talk:not([hidden]) [data-amount-id="fireworks/0"]');
-    row.querySelector('[data-amount-control="more"]').click();
-    app.advance(.05);
+    if (row.querySelector('.story-amount-value').textContent !== '1') throw Error('The crate should be ready to take');
+
     app.duel.talkInput({type: 'confirmAmount', id: 'fireworks/0'}, job.job.stepState.screen);
     app.advance(.05);
     const page = job.job.stepState.screen;

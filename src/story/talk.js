@@ -39,10 +39,10 @@ function enter(scene, state, phase, index = 0) {
     return enter(scene, state, phase === 'lines' ? 'thoughts' : 'options');
   }
   if (phase === 'thoughts' && !scene.thoughts?.[index]) phase = 'options';
-  if (phase === 'options') {
-    if (scene.amounts) phase = 'amounts';
-    else if (!scene.choices?.length) phase = 'done';
+  if (phase === 'options' && scene.amounts) {
+    return {...refreshTalkAmounts(scene, state), phase: 'amounts', index};
   }
+  if (phase === 'options' && !scene.choices?.length) phase = 'done';
   return {...state, phase, index};
 }
 
@@ -75,11 +75,22 @@ function boardNote(note) {
 }
 
 // The open-land rule supplies fresh limits after confirming. Keep other rows' selections in range.
-export function refreshTalkAmounts(scene, state, confirmed) {
-  validateTalkScene(scene);
+export function refreshTalkAmounts(scene, state, confirmed = []) {
   const amounts = Object.fromEntries((scene.amounts ?? []).map(row =>
-    [row.id, row.id === confirmed ? 0 : Math.min(row.max, state.amounts?.[row.id] ?? 0)]));
+    [row.id, confirmed.includes(row.id) ? 0 : Math.min(row.max, state.amounts?.[row.id] ?? (row.defaultMax ? row.max : 0))]));
   return {...state, amounts};
+}
+
+// A shop quotes consecutive units at one price until stock or reputation changes.
+export function amountPrice(prices, amount) {
+  let total = 0;
+  for (const {count, price} of prices) {
+    const units = Math.min(count, amount);
+    total += units * price;
+    amount -= units;
+    if (!amount) break;
+  }
+  return total;
 }
 
 export function talkScreen(scene, state, facts = []) {
@@ -95,7 +106,13 @@ export function talkScreen(scene, state, facts = []) {
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
     ...(state.phase === 'amounts' ? {
-      amounts: scene.amounts.map(({id, words, max}) => ({id, words, max, amount: state.amounts?.[id] ?? 0})),
+      amounts: scene.amounts.map(({id, words, max, prices, pies}) => {
+        const amount = state.amounts[id];
+        return {id, words, max, amount, ...(prices ? {
+          quote: `${amount} for ${amountPrice(prices, amount)} scrap${pies ? ` and ${amount} ${amount === 1 ? 'pie' : 'pies'}` : ''}`,
+        } : {})};
+      }),
+      ...(scene.confirmTogether ? {confirmTogether: scene.confirmTogether.words} : {}),
       amountSummary: scene.amountSummary ?? '',
       ...(scene.amountsAfterChoices ? {amountsAfterChoices: true} : {}),
     } : {}),
@@ -110,14 +127,26 @@ export function talkScreen(scene, state, facts = []) {
 export function actOnTalk(scene, state, action, facts = []) {
   if (action?.type === 'advance' && ['lines', 'answer', 'thoughts'].includes(state.phase))
     return {state: enter(scene, state, state.phase, state.index + 1)};
-  if (state.phase === 'amounts' && ['adjustAmount', 'confirmAmount'].includes(action?.type)) {
+  if (state.phase === 'amounts' && action?.type === 'confirmAmount') {
+    const choice = {stay: true, effects: [], asked: [], questionEffects: []};
+    if (scene.confirmTogether) {
+      const amounts = scene.amounts.filter(row => state.amounts[row.id] > 0 && state.amounts[row.id] <= row.max)
+        .map(({id}) => ({id, amount: state.amounts[id]}));
+      return amounts.length ? {state, choice: {...choice, id: scene.confirmTogether.id, amounts}} : {state};
+    }
+    const row = scene.amounts.find(row => row.id === action.id);
+    const amount = row && state.amounts[row.id];
+    return amount > 0 && amount <= row.max ? {state, choice: {...choice, id: row.id, amount}} : {state};
+  }
+  if (state.phase === 'amounts' && ['adjustAmount', 'setAmount'].includes(action?.type)) {
     const row = scene.amounts.find(row => row.id === action.id);
     if (!row) return {state};
-    const amount = state.amounts?.[row.id] ?? 0;
-    if (action.type === 'confirmAmount') return amount > 0 && amount <= row.max
-      ? {state, choice: {id: row.id, amount, stay: true, effects: [], asked: [], questionEffects: []}} : {state};
-    if (action.by !== 1 && action.by !== -1) return {state};
-    const value = Math.min(row.max, Math.max(0, amount + action.by));
+    const amount = state.amounts[row.id];
+    let value;
+    if (action.type === 'setAmount' && ['all', 'none'].includes(action.to)) value = action.to === 'all' ? row.max : 0;
+    else if (action.type === 'adjustAmount' && [1, -1].includes(action.by))
+      value = Math.min(row.max, Math.max(0, amount + action.by));
+    else return {state};
     return value === amount ? {state} : {state: {...state, amounts: {...state.amounts, [row.id]: value}}};
   }
   if (!['options', 'amounts'].includes(state.phase) || action?.type !== 'select' || !Number.isInteger(action.index)) return {state};

@@ -802,37 +802,41 @@ export const homePart = {
         cells.some(cell => cell && box.i === cell.i && box.j === cell.j));
     };
     const eggCount = (box, id) => id === 'darkEggs' ? box.darkEggs ?? 0 : box.eggs - (box.darkEggs ?? 0);
+    const eggAmounts = (boxes = eggBoxes()) => ['eggs', 'darkEggs'].map(id => ({id,
+      max: boxes.reduce((count, {box}) => count + eggCount(box, id), 0), defaultMax: true,
+      words: id === 'eggs' ? 'Gather eggs' : 'Gather dark eggs',
+    })).filter(row => row.max > 0);
     function showEggs() {
-      const boxes = eggBoxes();
-      const amounts = ['eggs', 'darkEggs'].map(id => ({id,
-        max: boxes.reduce((count, {box}) => count + eggCount(box, id), 0),
-        words: id === 'eggs' ? 'Gather eggs' : 'Gather dark eggs',
-      })).filter(row => row.max > 0);
-      next.eggMenu = eggKey;
-      requests.push({type: 'talk', id: eggScene, speaker: 'you', radio: true, scene: {
+      const amounts = eggAmounts();
+      next.eggMenu = amounts.length ? eggKey : null;
+      if (amounts.length) requests.push({type: 'talk', id: eggScene, speaker: 'you', radio: true, scene: {
         lines: [], walking: false, amounts, amountSummary: shedWords(record),
+        confirmTogether: {id: 'gather', words: 'Gather selected eggs'},
         choices: [{id: 'leave', words: 'Leave the nests.'}],
       }});
     }
     for (const event of view.jobEvents ?? []) {
       if (event.scene !== eggScene) continue;
       if (['openTalkClosed', 'openTalkSkipped'].includes(event.type) || event.id === 'leave') next.eggMenu = null;
-      if (event.type !== 'talkChoice' || !event.stay || !eggKey || state.eggMenu !== eggKey) continue;
-      const {id, amount} = event;
-      if (['eggs', 'darkEggs'].includes(id) && Number.isSafeInteger(amount) && amount > 0) {
-        catchUp();
-        const boxes = eggBoxes(), stock = boxes.reduce((sum, {box}) => sum + eggCount(box, id), 0);
-        if (amount <= stock) {
+      if (event.type !== 'talkChoice' || event.id !== 'gather' || !eggKey || state.eggMenu !== eggKey) continue;
+      catchUp();
+      const boxes = eggBoxes(), limits = eggAmounts(boxes);
+      const picked = event.amounts ?? [];
+      if (picked.length && new Set(picked.map(row => row.id)).size === picked.length &&
+          picked.every(({id, amount}) => Number.isSafeInteger(amount) && amount > 0 && amount <= limits.find(row => row.id === id)?.max)) {
+        for (const {id, amount} of picked) {
           let remaining = amount;
           for (const {box, index} of boxes) {
             const count = Math.min(remaining, eggCount(box, id));
             if (count) record = gatherBox(record, index, id, count);
             remaining -= count;
           }
-          record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
-          choices.push(choice(coop ? 'coop-gather' : 'gather', record));
-          events.push(cue(HOME_CUES.gather));
         }
+        const gathered = picked.reduce((count, row) => count + row.amount, 0);
+        record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
+        choices.push(choice(coop ? 'coop-gather' : 'gather', record));
+        events.push(cue(HOME_CUES.gather));
+        requests.push(say('gathered', words(gathered === 1 ? 'gatheredOne' : 'gathered', {count: gathered, store: record.eggs})));
       }
       showEggs();
     }

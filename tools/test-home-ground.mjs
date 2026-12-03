@@ -1222,10 +1222,10 @@ const memory = values => {
   const out = run(openLand({...world, open: {...world.open, home}}),
     viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {interact: true}), DT);
   const gathered = stepOpenLand(out.open, viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {
-    jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'eggs', amount: 1, stay: true}],
+    jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'gather', amounts: [{id: 'eggs', amount: 1}], stay: true}],
   }), 0, parts);
-  check(gathered.requests.some(request => request.scene?.amountSummary === 'Your shed holds one egg.'),
-    'the egg menu refreshes with the singular store count');
+  check(gathered.requests.some(request => request.text === 'You gathered one egg. You have 1 egg in your store.'),
+    'the gathered line gives the singular count and store total after confirmation');
 }
 
 // Four quarter turns still alternate a panel's two axes in the overhead view.

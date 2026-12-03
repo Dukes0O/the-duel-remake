@@ -823,9 +823,6 @@ export function coopBoxes(home) {
     return {i: row.i + x, j: row.j + z};
   }));
 }
-export function gatherCoop(home) {
-  return home.boxes.reduce((kept, box, index) => coopBoxes(home).some(cell => sameCell(box, cell)) ? gatherBox(kept, index) : kept, home);
-}
 export function shedWords(home) {
   const stored = [];
   if (home.eggs) stored.push(`${home.eggs === 1 ? 'one egg' : home.eggs + ' eggs'}${home.darkEggs ? ` (${home.darkEggs} dark brown)` : ''}`);

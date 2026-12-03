@@ -100,6 +100,11 @@ export function mountTalkView(stage, send) {
   root.append(body, stocks, controls, history);
   let current = null, held = -1, selected = -1, restoreFocus = null;
   const amountRows = new Map();
+  const confirmTogether = create('button', 'story-cloud story-amount-summary');
+  confirmTogether.type = 'button';
+  confirmTogether.addEventListener('click', () => {
+    if (confirmTogether.getAttribute('aria-disabled') !== 'true') sendAmount('confirmAmount');
+  });
   let drawnLine = null, optionButtons = [], opened = -1, handBack = null, handText = null;
   const readingBoard = () => root.dataset.scene === 'mission-board/read';
   // Kyle, 2 December 2026: "The player should only see high level summaries first, then selecting one will produce the
@@ -173,8 +178,14 @@ export function mountTalkView(stage, send) {
   function choose(index) {
     if (current?.options[index]) send({type: 'select', index}, current);
   }
-  function sendAmount(type, id, by) {
-    if (history.hidden && current?.phase === 'amounts') send({type, id, ...(by === undefined ? {} : {by})}, current);
+  function sendAmount(type, id, fields = {}) {
+    if (history.hidden && current?.phase === 'amounts') send({type, id, ...fields}, current);
+  }
+  function updateTogether() {
+    if (current.confirmTogether) {
+      confirmTogether.textContent = current.confirmTogether;
+      confirmTogether.setAttribute('aria-disabled', String(!current.amounts.some(row => row.amount > 0)));
+    }
   }
   function drawAmount(row) {
     let entry = amountRows.get(row.id);
@@ -182,30 +193,39 @@ export function mountTalkView(stage, send) {
       const node = create('div', 'story-cloud story-amount-row');
       node.dataset.amountId = row.id;
       const label = create('span', 'story-amount-label');
+      const quote = create('small', 'story-amount-quote');
+      const description = create('span', 'story-amount-description');
+      description.append(label, quote);
       const value = create('output', 'story-amount-value');
       value.setAttribute('aria-live', 'polite');
-      const buttons = ['less', 'more', 'confirm'].map((control, index) => {
-        const button = create('button', '', ['▼', '▲', 'Confirm'][index]);
+      value.tabIndex = 0;
+      const buttons = ['less', 'more', 'all', 'confirm'].map((control, index) => {
+        const button = create('button', '', ['▼', '▲', 'All', 'Confirm'][index]);
         button.type = 'button';
         button.dataset.amountControl = control;
         button.addEventListener('click', () => {
           if (button.getAttribute('aria-disabled') === 'true') return;
-          if (index === 2) sendAmount('confirmAmount', row.id);
-          else sendAmount('adjustAmount', row.id, index === 0 ? -1 : 1);
+          if (control === 'confirm') sendAmount('confirmAmount', row.id);
+          else if (control === 'all') sendAmount('setAmount', row.id, {to: 'all'});
+          else sendAmount('adjustAmount', row.id, {by: control === 'less' ? -1 : 1});
         });
         return button;
       });
-      node.append(label, buttons[0], value, buttons[1], buttons[2]);
-      entry = {node, label, value, buttons};
+      node.append(description, buttons[0], value, ...buttons.slice(1));
+      entry = {node, label, quote, value, buttons};
       amountRows.set(row.id, entry);
     }
-    const {node, label, value, buttons: [less, more, confirm]} = entry;
+    const {node, label, quote, value, buttons: [less, more, all, confirm]} = entry;
     label.textContent = row.words;
-    value.textContent = String(row.amount);
-    value.setAttribute('aria-label', 'Amount for ' + row.words);
+    quote.textContent = row.quote ?? '';
+    quote.hidden = !row.quote;
+    if (value.textContent !== String(row.amount)) value.textContent = String(row.amount);
+    confirm.hidden = !!current.confirmTogether;
+    value.setAttribute('aria-label', row.quote ? row.words + '. ' + row.quote : 'Amount for ' + row.words);
     for (const [button, verb, disabled] of [
       [less, 'Decrease amount for', row.amount === 0],
       [more, 'Increase amount for', row.amount === row.max],
+      [all, 'Set the most for', row.amount === row.max],
       [confirm, 'Confirm', row.amount === 0],
     ]) {
       button.setAttribute('aria-label', verb + ' ' + row.words);
@@ -248,7 +268,7 @@ export function mountTalkView(stage, send) {
     if (event.code === 'Tab') {
       // Keep native Tab and Shift+Tab within the conversation.
       // With a note in his hand, Tab stays on that note's two buttons.
-      const buttons = history.hidden ? [...(opened >= 0 ? boardHand : root).querySelectorAll('button')]
+      const buttons = history.hidden ? [...(opened >= 0 ? boardHand : root).querySelectorAll('button, .story-amount-value')]
         .filter(el => !el.disabled && el.offsetParent !== null) : [recall];
       const index = buttons.indexOf(doc.activeElement);
       if (buttons.length) {
@@ -263,8 +283,14 @@ export function mountTalkView(stage, send) {
     if (current.phase === 'amounts' && history.hidden) {
       const control = doc.activeElement?.closest('[data-amount-id]');
       if (control && ['ArrowUp', 'ArrowDown'].includes(event.code))
-        return sendAmount('adjustAmount', control.dataset.amountId, event.code === 'ArrowUp' ? 1 : -1);
-      if (control && !event.repeat && ['Enter', 'Space'].includes(event.code)) return doc.activeElement.click();
+        return sendAmount('adjustAmount', control.dataset.amountId, {by: event.code === 'ArrowUp' ? 1 : -1});
+      if (control && ['Home', 'End'].includes(event.code))
+        return sendAmount('setAmount', control.dataset.amountId, {to: event.code === 'End' ? 'all' : 'none'});
+      if (!event.repeat && ['Enter', 'Space'].includes(event.code)) {
+        if (control && doc.activeElement === amountRows.get(control.dataset.amountId)?.value)
+          return sendAmount('confirmAmount', control.dataset.amountId);
+        if (control || doc.activeElement === confirmTogether) return doc.activeElement.click();
+      }
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.code)) {
         options.scrollTop += event.code.endsWith('Up') ? -50 : 50;
         return;
@@ -436,6 +462,8 @@ export function mountTalkView(stage, send) {
     if (page.phase === 'amounts') {
       const summary = page.amountSummary ? [create('p', 'story-cloud story-amount-summary', page.amountSummary)] : [];
       const rows = [...summary, ...page.amounts.map(drawAmount)];
+      if (page.confirmTogether) rows.push(confirmTogether);
+      updateTogether();
       if (page.amountsAfterChoices) nodes.push(...rows);
       else nodes.unshift(...rows);
       for (const id of amountRows.keys()) if (!page.amounts.some(row => row.id === id)) amountRows.delete(id);
@@ -463,7 +491,7 @@ export function mountTalkView(stage, send) {
   function update(page, point, scene) {
     if (page !== current) {
       const opening = !current;
-      const sameAmounts = page?.phase === 'amounts' && current?.phase === 'amounts' && root.dataset.scene === scene;
+      const sameAmounts = page?.phase === 'amounts' && current?.phase === 'amounts' && root.dataset.scene === (scene ?? '');
       const onlyQuantity = sameAmounts && current.history.length === page.history.length &&
         current.amountSummary === page.amountSummary && JSON.stringify(current.options) === JSON.stringify(page.options) &&
         current.amounts.length === page.amounts.length && current.amounts.every((row, i) =>
@@ -487,9 +515,14 @@ export function mountTalkView(stage, send) {
       }
       root.dataset.scene = scene ?? '';
       root.dataset.turn = String(++turn);
-      if (onlyQuantity) page.amounts.forEach(drawAmount);
+      if (onlyQuantity) {
+        page.amounts.forEach(drawAmount);
+        updateTogether();
+      }
       else {
         draw(page);
+        if (page.phase === 'amounts' && !sameAmounts)
+          amountRows.get(page.amounts[0]?.id)?.value.focus();
         if (sameAmounts) {
           options.scrollTop = scroll;
           if (focused) (focused.isConnected ? focused : optionButtons[optionIndex] ?? root).focus({preventScroll: true});

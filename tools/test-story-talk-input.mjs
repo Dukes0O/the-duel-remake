@@ -281,20 +281,26 @@ console.log('Story input passed: late, already-held and foreign lock ownership, 
 
 // Quantity keys act on the focused row and send the immutable displayed page back.
 const quantityActions = [], quantityView = mountTalkView(stage, (action, page) => quantityActions.push({action, page}));
-const egg = {id: 'eggs', words: 'Gather eggs', max: 5, amount: 0};
+const egg = {id: 'eggs', words: 'Sell eggs', max: 5, amount: 0, quote: '0 for 0 scrap'};
 const quantityPage = {...options, phase: 'amounts', walking: false, amounts: [egg]};
 quantityView.update(quantityPage, null, 'eggs');
 const list = stage.children.at(-1).children[0].children[3];
 const row = list.children[0];
-const more = row.children[3];
-more.focus();
+const amount = row.children[2], all = row.children[4];
+assert.equal(document.activeElement, amount, 'the first quantity has focus as soon as the amounts page opens');
 assert(press('keydown', 'ArrowUp', 'ArrowUp').defaultPrevented);
 assert.deepEqual(quantityActions.at(-1), {action: {type: 'adjustAmount', id: 'eggs', by: 1}, page: quantityPage});
-const adjusted = {...quantityPage, amounts: [{...egg, amount: 2}]};
+const adjusted = {...quantityPage, amounts: [{...egg, amount: 2, quote: '2 for 5 scrap'}]};
 quantityView.update(adjusted, null, 'eggs');
 assert.equal(list.children[0], row, 'adjusting an amount keeps the row and its focused control');
-assert.equal(document.activeElement, more);
-row.children.at(-1).focus();
+assert.equal(document.activeElement, amount);
+assert.equal(row.children[0].children[1].textContent, '2 for 5 scrap', 'the row updates the quoted total');
+press('keydown', 'Home', 'Home');
+assert.deepEqual(quantityActions.at(-1).action, {type: 'setAmount', id: 'eggs', to: 'none'});
+press('keydown', 'End', 'End');
+assert.deepEqual(quantityActions.at(-1).action, {type: 'setAmount', id: 'eggs', to: 'all'});
+all.click();
+assert.deepEqual(quantityActions.at(-1).action, {type: 'setAmount', id: 'eggs', to: 'all'});
 press('keydown', 'Enter', 'Enter');
 assert.deepEqual(quantityActions.at(-1), {action: {type: 'confirmAmount', id: 'eggs'}, page: adjusted});
 quantityView.dispose();

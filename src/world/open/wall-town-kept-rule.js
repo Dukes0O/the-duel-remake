@@ -333,7 +333,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     state.menu = true;
     requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [],
       ...(amounts.length || refresh ? {walking: false,
-        amounts: amounts.map(({id, words, limit}) => ({id, words, max: limit()}))} : {}),
+        amounts: amounts.map(({id, words, limit}) => ({id, words, max: limit(), defaultMax: true}))} : {}),
       choices: [...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'}],
     }});
   }

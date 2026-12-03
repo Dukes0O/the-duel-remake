@@ -248,15 +248,18 @@ body:has(.night-one-dawn) .story-talk { display: none }
 
 .story-amount-row, .story-amount-summary { grid-column: 1 / -1 }
 .story-amount-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
   align-items: center; gap: .35em; padding: .35em .5em;
 }
+.story-amount-quote { display: block }
+.story-amount-quote[hidden] { display: none }
+.story-amount-value:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
 .story-amount-value { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums }
 .story-talk .story-amount-row button {
   position: relative; padding: .35em .55em; border: 2px solid var(--frame); background: var(--face)
 }
-.story-amount-row button[aria-disabled="true"] { opacity: .55; cursor: default }
+.story-options button[aria-disabled="true"] { opacity: .55; cursor: default }
 @media (max-width: 700px) {
   .story-talk[data-phase="amounts"] .story-talk-body { left: 4% }
-  .story-amount-label { grid-column: 1 / -1 }
+  .story-amount-description { grid-column: 1 / -1 }
 }

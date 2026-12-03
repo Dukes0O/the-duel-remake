@@ -20,7 +20,7 @@ import {AWAY_LONGEST, BOARD_WORDS, BOX_HOLDS, DAY_SECONDS, HEN_SETTLE_SECONDS, H
   MOSS_HENS, MOSS_HENS_ID, MOSS_TALK} from '../src/world/open/content/home-ground.js';
 import {awayFor, boardLines, boxInLand, boxRefusal, boxSlotInFront, build, refusal, buildBox, crateSpot, cratesLeft, facedThing, fenceClosed,
   gatherBox, giveHens, groundPoint, hensWaiting, homeSolids, liftBox, nameHen, newHome, newsBoardSpot, readableHome, ripen,
-  HOME_RECORD_VERSION, upgradeHome, markBuild, raiseBuild, buildInLand, coopBoxes, gatherCoop, roostAt} from '../src/world/open/home-rule.js';
+  HOME_RECORD_VERSION, upgradeHome, markBuild, raiseBuild, buildInLand, coopBoxes, roostAt} from '../src/world/open/home-rule.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {hammerSwing} from '../src/first-person-gear.js';
 import {footActionPresentation} from '../src/combat-hud.js';
@@ -180,7 +180,7 @@ const partOf = open => open.parts.home;
   equal(nameHen(homeOf(out.open), 0, '<b>'), homeOf(out.open), 'an odd name for a hen is refused');
 }
 
-const eggPick = amount => ({jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'eggs', amount, stay: true}]});
+const eggPick = amount => ({jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'gather', amounts: [{id: 'eggs', amount}], stay: true}]});
 
 // ---- In play: a box, the first egg before he leaves, gathering, the hen's name, the hammer. ---------------------
 {
@@ -448,10 +448,8 @@ const memory = values => {
   equal(cratesLeft(home), 1, 'the coop uses no old crates');
   const full = ripen(home, 12 * DAY_SECONDS).home;
   equal(full.boxes.map(box => box.eggs), [18, 18, 18, 18], 'every standalone and built-in nest holds eighteen eggs');
-  const gathered = gatherCoop(full);
-  equal([gathered.eggs, gathered.boxes.map(box => box.eggs)], [54, [18, 0, 0, 0]], 'gathering the coop empties all three nests and leaves the old crate alone');
   equal(liftBox(full, 1), full, 'a built-in nest cannot be picked up as a spare crate');
-  check(readableHome(full) && readableHome(gathered), 'full and gathered coop records can both be saved');
+  check(readableHome(full), 'the full coop record can be saved');
   const split = ripen(ripen(home, DAY_SECONDS).home, DAY_SECONDS).home;
   equal(split, ripen(home, 2 * DAY_SECONDS).home, 'the coop lays the same eggs over a split stretch');
   check(roostAt(home, 0, 'dusk') && roostAt(home, 1, 'dark'), 'hens have a place inside at dusk and in the dark');
@@ -470,7 +468,10 @@ const memory = values => {
   out = stepOpenLand(out.open, viewOf({...at, yaw: 0}, {}, eggPick(20)), 0, parts);
   equal(homeOf(out.open).boxes.map(box => box.eggs), [18, 0, 16, 18], 'a partial batch only empties the eggs selected from coop nests');
   out = stepOpenLand(out.open, viewOf({...at, yaw: 0}, {}, eggPick(34)), 0, parts);
-  equal(homeOf(out.open).eggs, 54, 'a second confirmation gathers the remaining coop eggs');
+  const gathered = homeOf(out.open);
+  equal([gathered.eggs, gathered.boxes.map(box => box.eggs)], [54, [18, 0, 0, 0]], 'gathering the coop empties all three nests and leaves the old crate alone');
+  check(readableHome(gathered), 'the gathered coop record can be saved');
+  check(!out.requests.some(row => row.id === 'home-ground/gather-eggs'), 'the coop menu closes when all nests are empty');
   equal(JSON.stringify(full), before, 'neither laying nor interaction mutates the input record');
   // Save a completed coop, a half-raised shed, a named flock, both loads and the truck through real profile storage.
   let kept = markBuild(full, {kind: 'shed', i: 13, j: 8, turn: 3, stage: 0});
@@ -516,8 +517,6 @@ const memory = values => {
   check(!readableHome({...upgraded, flatbed: {x: NaN, z: 1, yaw: 0}}), 'a flatbed without a finite position is rejected');
 }
 
-console.log(`Home hens: ${checks} checks passed.`);
-
 // Use the real outing adapter to verify that the save lands in the same tick as the refreshed page.
 {
   const game = new Duel({seed: 42, featureFlags: {enabled: id => ['story-choices', 'home-ground', 'on-foot'].includes(id)}});
@@ -533,30 +532,40 @@ console.log(`Home hens: ${checks} checks passed.`);
   Object.assign(state.fighter, {x, y, z, groundY: y, yaw: 0});
   const notifications = [], emit = game.emit.bind(game);
   game.emit = event => { notifications.push(event); emit(event); };
-  state.input.interact = true;
-  stepWorldJob(game, DT);
-  state.input.interact = false;
+  const openNest = () => {
+    state.input.interact = true;
+    stepWorldJob(game, DT);
+    state.input.interact = false;
+  };
+  openNest();
   const page = () => job.job.stepState.screen;
   const initial = page();
   equal(initial?.phase, 'amounts', 'the real nook opens directly on the quantity controls');
-  equal(initial.amounts.map(({id, max}) => [id, max]), [['eggs', 3], ['darkEggs', 2]], 'both egg types have independent limits');
+  equal(initial.amounts.map(({id, max, amount}) => [id, max, amount]), [['eggs', 3, 3], ['darkEggs', 2, 2]],
+    'both egg types start at their own limits');
   const act = action => {
     check(game.talkInput(action, page()), 'accepts input for the displayed page');
     stepWorldJob(game, 0);
   };
-  act({type: 'adjustAmount', id: 'eggs', by: 1});
-  act({type: 'adjustAmount', id: 'darkEggs', by: 1});
-  act({type: 'adjustAmount', id: 'darkEggs', by: 1});
+  act({type: 'setAmount', id: 'eggs', to: 'none'});
+  act({type: 'adjustAmount', id: 'darkEggs', by: -1});
   check(!game.talkInput({type: 'confirmAmount', id: 'darkEggs'}, initial), 'an old page cannot commit a transfer');
   equal(homeOf(job.open).eggs, 0, 'adjusting quantities does not save a transfer');
   const clock = job.open.seconds;
   act({type: 'confirmAmount', id: 'darkEggs'});
-  equal([homeOf(job.open).eggs, homeOf(job.open).darkEggs, homeOf(job.open).boxes[0].eggs], [2, 2, 3],
-    'the confirmed batch writes only the requested egg type to the outing');
-  equal(page().amounts.map(({id, max, amount}) => [id, max, amount]), [['eggs', 3, 1], ['darkEggs', 0, 0]],
-    'refresh preserves the other row and the emptied row keeps its place');
+  equal([homeOf(job.open).eggs, homeOf(job.open).darkEggs, homeOf(job.open).boxes[0].eggs], [1, 1, 4],
+    'a partial confirmation writes only the requested egg type to the outing');
+  equal(page().amounts.map(({id, max, amount}) => [id, max, amount]), [['eggs', 3, 0], ['darkEggs', 1, 0]],
+    'refresh keeps the deselected row at zero and clears the quantity gathered');
   equal(notifications.filter(event => event.talkOpened).length, 1, 'confirmation does not reopen the conversation');
   equal(job.open.seconds, clock, 'confirmation does not advance the open clock');
   act({type: 'select', index: 0});
   equal(job.job.steps[job.job.stepIndex].kind, 'roam', 'Leave restores the outing');
+  stepWorldJob(game, DT);
+  openNest();
+  act({type: 'confirmAmount', id: 'eggs'});
+  equal([homeOf(job.open).eggs, homeOf(job.open).darkEggs, homeOf(job.open).boxes[0].eggs], [5, 2, 0],
+    'opening and confirming once gathers both types from a mixed nest');
+  equal(job.job.steps[job.job.stepIndex].kind, 'roam', 'the final confirmation closes the nest menu');
 }
+console.log(`Home hens: ${checks} checks passed.`);

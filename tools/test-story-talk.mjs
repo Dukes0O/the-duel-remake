@@ -217,6 +217,10 @@ console.log('Story talk passed. Dialogue order, questions, hidden effects, branc
   assert.equal(talkScreen(scene, state).amounts[0].amount, 0);
   for (let i = 0; i < 3; i++) act({type: 'adjustAmount', id: 'eggs', by: 1});
   assert.equal(talkScreen(scene, state).amounts[1].amount, 0);
+  act({type: 'setAmount', id: 'scrap', to: 'all'});
+  assert.equal(talkScreen(scene, state).amounts[1].amount, 5);
+  act({type: 'setAmount', id: 'scrap', to: 'none'});
+  assert.equal(talkScreen(scene, state).amounts[1].amount, 0);
   assert.deepEqual(act({type: 'confirmAmount', id: 'eggs', amount: 50}).choice,
     {id: 'eggs', amount: 2, stay: true, effects: [], asked: [], questionEffects: []});
   assert.equal(act({type: 'select', index: 0}).state.phase, 'done');
