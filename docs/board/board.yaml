@@ -1146,3 +1146,27 @@ tasks:
     locks: ["wall-town"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
+
+  - id: WALL-FIRST-VISIT
+    title: "Ratchet's way in: Chain meets a trader at the gate, the car stays outside, a tagged stranger is asked and answers, and nine smaller faults from the hand play"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-FIRST-VISIT.md"
+
+  - id: WALL-WAY-IN-LOOK
+    title: "Ratchet's way in, drawn: the chain's day gap, a lamp and board over the back door, and a market street that is not bare"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-WAY-IN-LOOK.md"

@@ -30,3 +30,10 @@ resident at once, and the game draws the twelve nearest.
 **Checks:** `test-open-routines` with the raised arrival counts, `test-under-the-wall`, the `look-wall-town-people`
 scenario, the four guards if a solid moves (the town is in no world signature with the switch off: prove it), rule
 23's small set.
+
+**3 December 2026, from Claude's hand play of slices 1 and 2.** Chain's gate post comes first: it decides whether a
+player can get into Ratchet at all. On the second visit by day Chain stood 40 m west of `guard-gate`, out on the open
+ground below the cutting (`task: walk`, never arriving), and stayed there for minutes. Pressing F at the gate opened
+his talk and closed it at once with "We can talk when you come back." Moved to his post by hand, he stood and the gate
+worked. The player's car was parked outside the cutting when he was first seen out there, so the car did not block
+him. The rest of the way in is WALL-FIRST-VISIT (Sol) and WALL-WAY-IN-LOOK (Astra).
