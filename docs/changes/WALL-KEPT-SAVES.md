@@ -1,8 +1,15 @@
-# WALL-KEPT-SAVES
-
-- Version 1 and 2 town records keep their bytes away from Ratchet. Entry settles the saved departure once.
-- Startup reuses a verified backup when the career entries, archives and town records match. Existing backups are retained.
-- Ten memory-only starts with a version 2 town went from 12 copies (35,505 serialized bytes) on the base to one (2,957 bytes).
-- Spanner counts fireworks crates by morning across visits and reloads. Count rows retain their saved visit field.
-- The visit checks cover the scrap box, old departures, overdue counts and the shared crate allowance.
-- Claude arranges the independent save review before merge.
+# WALL-KEPT-SAVES, round 2
+- Old-record gate choices save only trade.basket; automatic old-record writes remain off away from Ratchet.
+- Red first: packing lost an egg (total 7); unpacking copied eggs (total 10). Both now conserve 8 eggs and 19 scrap through three returns and reload.
+- Search errors, including cursor comparison errors, now add a fresh verified copy and retain all earlier backups.
+- Unreadable-town starts reuse the same warning and bytes; ten starts keep one copy. Readable towns never reuse warned copies.
+- Main and the budget check share backupBeforeOriginBudget; real IndexedDB add/findBackup run over a memory-only database.
+- Round 1 assertions survived six broken-code variants in both backup suites; strengthened checks reject all six, plus missing append, broken startup reuse/call and cursor comparison handling.
+- Existing visit checks fail when automatic old writes, lost entry settlement, repeat scrap, retained counts or visit-specific crate allowances are introduced.
+- Checks on 0ee30ec5e plus the final collision-fixture strengthening: all nine required suites and 47 other matched/named suites PASS (Node 22.14).
+- Four guards PASS once (core 804, replays 306, combat 12, composition 65); npm run build PASS with existing chunk/import warnings.
+- Environment retries: hygiene fixtures needed a Git ceiling; full-check's disposable worktree needed pwsh outside the sandbox. Both PASS without assertion changes.
+- Changed assertions: replace the startup fake-store overwrite assertion with a forced real-store ID collision through the backup path and unchanged-row check. No old expectation loosened; other assertions are additions.
+- Claude: independent save review; career-backup, career-backup-failure, career-archive, career-archive-missing, career-origin-missing, career-writer-lock, career-tab-isolation, open-home-ground and look-wall-town; memory-only v2 gate drive.
+- Round 1 entry settlement and morning counts remain accepted; ten readable v2 starts retain one 2,957-byte copy.
+- Removed: duplicated origin-budget backup expression and startup fake-store checks; no saved field, backup, replay fingerprint or accepted round 1 behavior removed.

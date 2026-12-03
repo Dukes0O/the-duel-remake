@@ -72,8 +72,12 @@ export async function checkBackupIdentity(makeStorage, backup) {
   const towns = {towns: async () => [structuredClone(town)]};
   const first = await backup(source, store, towns);
   assert.equal((await backup(source, store, towns)).id, first.id, 'real cursor finds the same career');
-  await assert.rejects(store.save({...first, reason: 'collision'}, {append: true}), /duplicate id/,
-    'append rejects an existing id');
+  const collisionStore = {...store,
+    async findBackup() {return undefined;},
+    save(record, options) {return store.save({...record, id: first.id, reason: 'collision'}, options);},
+  };
+  await assert.rejects(backup(source, collisionStore, towns), /duplicate id/,
+    'the backup path appends and rejects an existing id');
   assert.deepEqual(await store.load(first.id), first, 'collision preserves original backup');
   let prior = first;
   for (const change of ['town', 'archives', 'entry', 'warning', 'warning-text', 'readable-again']) {
