@@ -1094,6 +1094,28 @@ tasks:
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
+  - id: GEARBOX-KICKDOWN-PULL
+    title: "After ENGINE-SOUND-NITRO the kick-down slows the car above a floor's limit: Scrapdome jumps are lower; the gear may change the sound, never the speed"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    priority: "high"
+    needs: []
+    locks: ["engine-audio"]
+    details: "docs/board/cards/GEARBOX-KICKDOWN-PULL.md"
+
+  - id: QA-SHADER-FREE-WATER-ROAD
+    title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
+    owner: "claude"
+    model: "sonnet"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
+
   - id: WALL-TAG-CAUGHT
     title: "Under the Wall: the guards take a borrowed gate tag at the catch, and a step with no position leaves every pen stage alone"
     owner: "codex"
