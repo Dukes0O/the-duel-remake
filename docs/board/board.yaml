@@ -1034,6 +1034,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "ready"
+    waiting_on: "claude"
     needs: []
     locks: ["story-people"]
     flag: "story-choices"

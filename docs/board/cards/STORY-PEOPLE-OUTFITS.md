@@ -54,3 +54,11 @@ tail of the plate still touches the top of her hood: the plate is placed 16 pixe
 (`story-bubble-dot`), and the hood of the `walker-2` figure rises above that anchor. Cinder at the gate has a clear
 gap. When Dot gets her own figure under item 2, set her anchor at the top of what she wears on her head, and check
 `dot-close`: clear background must show between the plate and her head.
+
+**2 December 2026, after CREW-BODY-RECIPE merged (`c807dec5c`): this card waits for Claude before any kickoff.** That
+merge rebuilt the Scablands folk on the shared crew recipe and removed two things this card names:
+`tools/blender/story-bodies.py` and `story/folk.glb`. Auntie Solder and Clinker's away-from-Night-1 figure are now
+made by `tools/blender/scablands-folk.py` and drawn from `scablands/folk.glb` (`FOLK` in
+`src/world/story-people-view.js`). Items 1 and 3 must be measured again on the rebuilt folk and rewritten to the
+files that exist, with a new picture of Auntie, Dot, Clinker and Walker 1 as they stand today. It also shares the
+lock `story-people` with CREW-BODY-TRUE, which the crew line cut at the same merge: that card goes first.

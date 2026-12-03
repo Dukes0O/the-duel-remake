@@ -52,7 +52,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | --- | --- | --- |
 | Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE, then the Story's move out of `src/app.js` (no card yet; Claude cuts it once Night 1 has settled) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
 | Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES, then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
-| Story people | CREW-BODY-RECIPE (pull request 136, in a laptop lane), then STORY-PEOPLE-OUTFITS (round 1 in the cloud; the laptop rebuilds the models, because the cloud's Blender is an older version) | Both hold `story-people` |
+| Story people | CREW-BODY-RECIPE (merged 2 December), then CREW-BODY-TRUE, then STORY-PEOPLE-OUTFITS (it waits for Claude to rewrite it against the rebuilt folk; round 1 in the cloud; the laptop rebuilds the models, because the cloud's Blender is an older version) | Both hold `story-people` |
 | Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
 
 **Stays on the laptop:**
