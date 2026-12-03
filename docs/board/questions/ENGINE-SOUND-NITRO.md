@@ -6,4 +6,4 @@
 - Road proof: pin every-step road traces from the gearbox before round 1, for all 19 cars, including nitro, a four-second lift and throttle again. Compare round 1 too, so its three changed cars are visible.
 - Reset hooks outside sim-driving: update the existing gear-reset sites in game, crash, arena and Bowl code. This is required by the card's race-state counter rule; no save shape changes.
 
-- Road lift stimulus: pick a one-second nitro pulse over a full charge. The full-charge control stays too fast through a four-second lift to expose the unwanted downshift. The pulse reaches the affected speed band during the lift.
+- Road lift stimulus: pick a 0.65-second nitro pulse after ten seconds of acceleration over a full charge at top speed. The full-charge control stays too fast through a four-second lift; the measured McLaren pulse ends in 6th at 0.884, exposing the unwanted shift to 5th during the lift.
