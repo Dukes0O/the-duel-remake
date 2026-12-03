@@ -3,16 +3,16 @@
   "id": "vesper",
   "source": {
     "path": "public/assets/models/wasteland/crew/odessa.glb",
-    "sha256": "62a60c88116e42ab8af5af218906a014f56d0f35feed7a8258d36da21705836d"
+    "sha256": "99c44d12f51f3cf7747ba6075f689d3347beffe37c5dc5d11f1bf8ec21dabc3c"
   },
   "provenance": [
     {
       "path": "public/assets/models/wasteland/crew/odessa.glb",
-      "sha256": "62a60c88116e42ab8af5af218906a014f56d0f35feed7a8258d36da21705836d"
+      "sha256": "99c44d12f51f3cf7747ba6075f689d3347beffe37c5dc5d11f1bf8ec21dabc3c"
     },
     {
       "path": "tools/blender/crew-fighters.py",
-      "sha256": "6b35a118ffb4e31a1a4892802f8f908b559155879461cee065b10aac5ce17f6f"
+      "sha256": "af16643f567a51e170aa36682802571a2d0c2d6ed9c7488534429b69324be45d"
     },
     {
       "path": "tools/blender/references/shared/wasteland-crew-1.png",

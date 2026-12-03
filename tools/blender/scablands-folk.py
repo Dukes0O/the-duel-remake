@@ -187,7 +187,20 @@ for rig,parts in wardrobe.items():
 def fit_ash_coat(parent, garment):
     """Seat the accepted story goggles, scarf and folds on the shared Rook hull."""
     mat = source_meshes[0].data.materials[0]
-    base = mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].links[0].from_node
+    # The shared crew now multiplies its atlas by the flank's vertex shadow.
+    # Follow that colour branch to its image, keeping the shadow and surface map.
+    pending = [mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].links[0].from_node]
+    seen = set()
+    base = None
+    while pending:
+        node = pending.pop()
+        if node.name in seen: continue
+        seen.add(node.name)
+        if node.type == 'TEX_IMAGE':
+            base = node
+            break
+        pending.extend(link.from_node for socket in node.inputs for link in socket.links)
+    if base is None: raise ValueError('Crew base colour has no photographed atlas')
     image = base.image
     pixels = np.empty(image.size[0]*image.size[1]*4,dtype=np.float32)
     image.pixels.foreach_get(pixels)
@@ -242,7 +255,7 @@ def fit_ash_coat(parent, garment):
         textile.filepath_raw = str(blend.parent/('ash-man-cloth-'+str(i)+'.png'))
         textile.save()
         textile.pack()
-        next(n for n in worn.node_tree.nodes if n.type=='TEX_IMAGE').image = textile
+        worn.node_tree.nodes[base.name].image = textile
         garment.data.materials[i] = worn
     uv = garment.data.uv_layers.active
     for face in garment.data.polygons:

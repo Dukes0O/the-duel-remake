@@ -281,6 +281,7 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
     materials = {v.name:v.photo.material(.92) for v in views}
     original = front.mask
     bodies = []
+    trunk_clearance = None
     for label,mask,budget in parts:
         front.mask = mask
         spans.clear()
@@ -289,18 +290,66 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
             spans.append(list(zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)-1)))
         solid,xs,ys,zs = occupancy(((-.48,.48),(0,height+.015),(-.31,.34)),voxel,
                                   [front.covers,side.covers,rounded])
+        x,y,z = np.meshgrid(xs,ys,zs,indexing='ij')
+        fx,fy = front.pick(x,y,z)
+        rows = np.clip(np.rint(fy).astype(int),0,len(mask)-1)
+        if label=='trunk':
+            # A 32 mm deep return on the rear of the flank stops a sightline
+            # through touching cloth. The arm will be recessed around it.
+            # Do not close any opening that the front photograph actually shows.
+            # Keep the return inside the rear quarter of the profile. The very
+            # back outline includes loose straps and single-row cloth folds;
+            # placing the band on that outline leaves disconnected slivers.
+            back_pixels=np.asarray(side_lo)*.75+np.asarray(side_hi)*.25
+            if name=='tusk':
+                back_pixels=np.asarray(side_hi)*.75+np.asarray(side_lo)*.25
+            # Remove single-row profile noise before carving a continuous flank.
+            back_pixels=np.median(np.lib.stride_tricks.sliding_window_view(
+                np.pad(back_pixels,4,mode='edge'),9),axis=1)
+            back_pixels=np.convolve(np.pad(back_pixels,8,mode='edge'),np.ones(17)/17,mode='valid')
+            rear = (back_pixels[rows]-(crops[1][2]-crops[1][0]))*scale
+            if name=='tusk': rear=-rear
+            for sign,line,pit in zip((-1,1),boundaries,armpits):
+                contact = np.zeros(len(mask),dtype=bool)
+                for row in range(pit,bottom+1):
+                    col=round(line[row])
+                    # The immediate neighbours distinguish touching cloth from
+                    # the traced edge of real air. A wider erosion also removes
+                    # narrow contact rows before voxel rounding can retain them.
+                    contact[row]=original[row,col-1:col+2].all()
+                flank = (contact[rows] & (sign*(fx-centre)>=0)
+                         & (sign*(fx-line[rows])*scale<=.020)
+                         & (z>=rear) & (z<=rear+.032))
+                solid |= flank
+            # Three centre steps reserve room for rounding and the distant
+            # reduction while retaining a full voxel between the final surfaces.
+            # Above the armpit the existing shoulder cap stays.
+            trunk_clearance=solid.copy()
+            for _ in range(3):
+                grown=trunk_clearance.copy()
+                for axis in range(3):
+                    grown |= np.roll(trunk_clearance,1,axis) | np.roll(trunk_clearance,-1,axis)
+                trunk_clearance=grown
+        else:
+            pit=armpits[0 if label=='arm.L' else 1]
+            solid &= ~(trunk_clearance & (rows>=pit))
         obj = carve_hull(name+'-'+label,views,materials,
                          largest_part(solid),xs,ys,zs,voxel,budget)
         # Newly exposed inner faces have no side photograph. Sample the nearest
         # front pixel belonging to this part, never the opposite sleeve or sky.
         pixels = np.column_stack(np.nonzero(mask))
+        shade = obj.data.color_attributes.new(name='Flank shadow',type='FLOAT_COLOR',domain='POINT')
         uv = obj.data.uv_layers.active
+        for item in shade.data: item.color=(1,1,1,1)
         for face in obj.data.polygons:
             p = face.center
             row = int(np.clip(round(sole-p.z/scale),0,len(mask)-1))
+            flank = (label=='trunk' and top<=row<=bottom and
+                     any(sign*(p.x-(line[row]-centre)*scale)>-voxel
+                         for sign,line in zip((-1,1),boundaries)))
             inner = (label=='arm.L' and face.normal.x>.35 or
                      label=='arm.R' and face.normal.x<-.35 or
-                     label=='trunk' and top<=row<=bottom and abs(face.normal.x)>.35)
+                     label=='trunk' and top<=row<=bottom and abs(face.normal.x)>.35 or flank)
             if not inner: continue
             face.material_index=0
             for loop in face.loop_indices:
@@ -308,6 +357,7 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
                 px,py = front.pick(v.x,v.z,-v.y)
                 nearest = pixels[np.argmin((pixels[:,0]-py)**2+(pixels[:,1]-px)**2)]
                 uv.data[loop].uv=front.photo.uv(float(nearest[1]),float(nearest[0]))
+                if flank: shade.data[obj.data.loops[loop].vertex_index].color=(.8,.8,.8,1)
         if label!='trunk':
             group = obj.vertex_groups.new(name='part_'+label)
             group.add(list(range(len(obj.data.vertices))),1,'REPLACE')
@@ -399,7 +449,13 @@ def build(name, cfg):
     shader.inputs['Roughness'].default_value = .86
     node = material.node_tree.nodes.new('ShaderNodeTexImage')
     node.image = texture
-    material.node_tree.links.new(node.outputs['Color'],shader.inputs['Base Color'])
+    shade_node = material.node_tree.nodes.new('ShaderNodeVertexColor')
+    shade_node.layer_name='Flank shadow'
+    multiply = material.node_tree.nodes.new('ShaderNodeMixRGB')
+    multiply.blend_type='MULTIPLY';multiply.inputs[0].default_value=1
+    material.node_tree.links.new(node.outputs['Color'],multiply.inputs[1])
+    material.node_tree.links.new(shade_node.outputs['Color'],multiply.inputs[2])
+    material.node_tree.links.new(multiply.outputs[0],shader.inputs['Base Color'])
     surface_node=material.node_tree.nodes.new('ShaderNodeTexImage');surface_node.image=surface_texture
     channels=material.node_tree.nodes.new('ShaderNodeSeparateColor')
     material.node_tree.links.new(surface_node.outputs['Color'],channels.inputs['Color'])
@@ -427,7 +483,12 @@ def build(name, cfg):
     bpy.context.view_layer.objects.active=far
     far.data.calc_loop_triangles()
     mod=far.modifiers.new('Distant silhouette topology','DECIMATE')
-    mod.ratio=min(1,1780/len(far.data.loop_triangles))
+    # Dune's extra flank UV seams need 20 fewer distant triangles to retain
+    # his original exported-vertex budget, without changing that assertion.
+    # Tusk retains the full distant triangle allowance so the short contact
+    # beside his broad shoulder survives reduction. Both vertex caps stay fixed.
+    far_target=1760 if name=='dune' else 2000 if name=='tusk' else 1780
+    mod.ratio=min(1,far_target/len(far.data.loop_triangles))
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
     armature=bpy.data.armatures.new(name+' skeleton')
@@ -624,6 +685,7 @@ def build(name, cfg):
     bpy.context.view_layer.objects.active=rig
     bpy.ops.export_scene.gltf(filepath=str(glb_path(name)),export_format='GLB',
         use_selection=True,export_yup=True,export_animations=True,
+        export_vertex_color='NAME',export_vertex_color_name='Flank shadow',export_all_vertex_colors=False,
         export_animation_mode='NLA_TRACKS',export_force_sampling=True,
         export_skins=True,export_materials='EXPORT',export_extras=True)
     far.hide_render=True;far.hide_set(True)
