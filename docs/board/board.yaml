@@ -1112,7 +1112,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "building"
-    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 3 December 2026; starting commit c6512eee0; round 1 only, a fix round goes to a laptop lane"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 3 December 2026; starting commit c6512eee0; round 1 is pull request 149; the fix round is in a laptop lane (codex exec, Sol) from 3 December, on the same branch"
     needs: ["WALL-ASKS"]
     locks: ["wall-town", "open-record"]
     flag: "under-the-wall"
