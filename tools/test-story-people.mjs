@@ -8,6 +8,7 @@ import {MARKET_FIGURES} from '../src/world/open/content/market-day-places.js';
 import {SAWPIT_PEOPLE} from '../src/world/open/content/home-timber.js';
 import {RAIDOUT_FRIENDS} from '../src/world/open/content/home-raidout.js';
 import {WALL_TOWN_PEOPLE} from '../src/world/open/content/wall-town-people.js';
+import {townNamed} from '../src/world/open/wall-town-notice-rule.js';
 import {flagPeople, FLAG_ID} from '../src/world/open/content/somebody-elses-flag-places.js';
 import {runawayPeople} from '../src/world/open/content/runaway-places.js';
 import {createJobSolidGrid} from '../src/world/scablands-solids.js';
@@ -74,7 +75,7 @@ const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
 const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
 for (const {id, figure} of [
   ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
-  ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => !row.name.startsWith('A ')),
+  ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
   ...Object.entries(MARKET_FIGURES).map(([id, figure]) => ({id, figure})),
   ...flagPeople(flag).filter(row => ['miss-pell', 'gasket'].includes(row.id)),
   ...runawayPeople(runaway('bus-ring')), ...runawayPeople(runaway('deck-folk')),
