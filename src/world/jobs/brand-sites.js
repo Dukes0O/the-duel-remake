@@ -5,7 +5,7 @@ import {LAND} from '../scablands-names.js';
 import {tinTownLayout, tinTownFence} from '../tin-town-shacks.js';
 import {forgePlan} from '../forge-look.js';
 import {tinTownGateFor} from '../tin-town-gate.js';
-import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
+import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {BRAND_RULE} from './brand-rule.js';
 import {pushOutOfSolids, SOLID_GRID} from '../scablands-solids.js';
 
@@ -49,16 +49,23 @@ export function brandSites(land = LAND) {
 }
 
 // Suspend before each collision sample. The caller supplies the current grid when resuming.
-export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits} = {}) {
+export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, grade} = {}) {
   const r=BRAND_RULE, gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   let samplesLeft = limits?.samples ?? Infinity;
   function* clear(a,b) {
-    const parts=Math.max(1,Math.ceil(gap(a,b)/r.alleySampleMetres));
+    const distance=gap(a,b);
+    const parts=Math.max(1,Math.ceil(distance/r.alleySampleMetres));
+    let y = a.y;
+    if (grade !== undefined && !Number.isFinite(y)) y = scablandsSurfaceHeightAt(a.x,a.z);
+    const rise = grade * distance / parts;
     for(let i=1;i<=parts;i++) {
       if (samplesLeft-- <= 0) return false;
       const x=a.x+(b.x-a.x)*i/parts,z=a.z+(b.z-a.z)*i/parts;
       const grid = yield;
-      if(pushOutOfSolids(x,z,r.ashRadiusMetres,grid,scablandsSurfaceHeightAt(x,z)).hit)return false;
+      const ground = grade === undefined ? scablandsSurfaceHeightAt(x,z) : scablandsActorHeightAt(x,z,y);
+      if (grade !== undefined && ground - y > rise) return false;
+      if(pushOutOfSolids(x,z,r.ashRadiusMetres,grid,ground).hit)return false;
+      y = ground;
     }
     return true;
   }

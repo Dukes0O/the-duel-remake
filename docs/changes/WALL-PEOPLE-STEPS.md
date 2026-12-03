@@ -1,6 +1,6 @@
 # WALL-PEOPLE-STEPS
 
-Ratchet and Tin Town share 200 solid lookups per cast step. Searches resume on later steps. A blocked route stays with its walker until the goal moves beyond the existing repath distance or the five-second retry expires. Counts below are before → after over 120 seconds. For the misses with a route inside the cap, the probe only establishes reachability from the listed position with fixed solids.
+Ratchet and Tin Town share 200 solid lookups per cast step. Searches resume on later steps. A blocked route stays with its walker until the goal moves beyond the existing repath distance or the five-second retry expires. The two search guards account for foot grade when routing around the drain. Counts below are before → after over 120 seconds. For the misses with a route inside the cap, the probe only establishes reachability from the listed position with fixed solids.
 
 | Transition | Ratchet starts, peak lookups, arrivals | Tin Town starts, peak lookups, arrivals |
 | --- | --- | --- |

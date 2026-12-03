@@ -77,7 +77,7 @@ export const ROUTINE_ROUTE_RULE = Object.freeze({
 
 export const createRoutineRouteStep = seconds => ({seconds, searches: 0, lookups: 0, started: []});
 
-export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds, routeGrid = SOLID_GRID, routeExact = false,
+export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds, routeGrid = SOLID_GRID, routeExact = false, routeGrade,
   routeStep = createRoutineRouteStep(0)}) {
   const from = person.position;
   const walk = (goal, amount) => {
@@ -106,7 +106,7 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
     if (!nearCar && !kept && room()) {
       if (!returnSearch && retry && separation(from, next) < amount * .1 && routeStep.searches < rule.searchesPerStep) {
         const goal = {...target};
-        const search = alleyRouteSearch(from, goal, returnBounds, {exact: routeExact, limits: rule});
+        const search = alleyRouteSearch(from, goal, returnBounds, {exact: routeExact, limits: rule, grade: routeGrade});
         search.next();
         // This continuation lives on the outing cast and never enters its record.
         returnSearch = {goal, search};
