@@ -355,7 +355,7 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
     for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
-      if (solid.id === moverId) continue;
+      if (moverId && solid.id === moverId) continue;
       body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
       const hit = sweepObstacle(point, point, solid, 0, body);
       if (hit?.inside) return hit;

@@ -72,6 +72,13 @@ function start(at) {
   const pose = course.nearest(at.x, at.z);
   return createFighter(course, state, {s: pose.s, lateral: pose.lateral});
 }
+for (const sprint of [false, true]) {
+  const fighter = start({x: stone.x + 2, z: stone.z});
+  fighter.yaw = -Math.PI / 2;
+  for (let tick = 0; tick < 120; tick++) stepFighter(course, state, fighter, {forward: true, sprint});
+  assert(fighter.contacts > 0 && fighter.x > stone.x + FIGHTER_RULES.radius,
+    'a real fighter stops before the track stone, even at a sprint');
+}
 const resting = start({x: tracks.x, z: tracks.z});
 Object.assign(resting, stone);
 stepFighter(course, state, resting);

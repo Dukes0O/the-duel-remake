@@ -259,12 +259,15 @@ function cutWalkingMesh(mesh, groundAt, occupied) {
   for (const {x, z, floor, hits} of crossings.values()) {
     hits.sort((a, b) => a[0] - b[0]);
     // Coincident triangles on a shared diagonal are one face crossing.
-    let start = null;
-    for (const hit of hits) {
-      if (start && hit[1] !== start[1]) {
-        occupy(x, z, start[0], hit[0], floor);
-        start = null;
-      } else if (!start) start = hit;
+    let depth = 0, start;
+    for (let i = 0; i < hits.length;) {
+      const y = hits[i][0];
+      let winding = 0;
+      do { winding += hits[i++][1]; } while (i < hits.length && hits[i][0] - y < 1e-8);
+      const next = Math.max(0, depth + Math.sign(winding));
+      if (!depth && next) start = y;
+      if (depth && !next) occupy(x, z, start, y, floor);
+      depth = next;
     }
   }
 }
