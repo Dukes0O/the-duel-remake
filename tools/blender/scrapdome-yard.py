@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import require_export
 from evidence_date import evidence_date  # the one evidence day, shared with tools/evidence-date.mjs
 
 args_parser = argparse.ArgumentParser()
@@ -111,7 +112,7 @@ def production_hulk(relative_path, hero=False, budgets=None, weld=False,
                     with_stats=False, ring_wheels=False):
     """Offline-decimated body, glass and four tires in shared car coordinates."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(root / relative_path))
+    bpy.ops.import_scene.gltf(filepath=str(require_export(root / relative_path)))
     imported = set(bpy.data.objects) - before
     bpy.context.view_layer.update()
     body = next(obj for obj in imported if obj.type == 'MESH' and obj.name == 'Lacquered body')
@@ -189,9 +190,9 @@ def production_hulk(relative_path, hero=False, budgets=None, weld=False,
     return (triangles,weld_stats) if with_stats else triangles
 
 if args.hero_probe:
-    source={'f42':'public/assets/models/classics/falcone_f42.glb',
-            'banshee':'public/assets/models/unlocks/banshee_muscle.glb',
-            'titan':'public/assets/models/unlocks/titan_monster.glb'}[args.probe_model]
+    source={'f42':'art-build/vehicle-exports/classics/falcone_f42.glb',
+            'banshee':'art-build/vehicle-exports/unlocks/banshee_muscle.glb',
+            'titan':'art-build/vehicle-exports/unlocks/titan_monster.glb'}[args.probe_model]
     probe_dir=evidence/('hulk-probe' if args.probe_model=='f42' else f'hulk-probe-{args.probe_model}')
     probe_dir.mkdir(parents=True,exist_ok=True)
     budgets=({'source':(1000000,1000000,1000000),'target1000':(750,180,16),
@@ -242,15 +243,15 @@ if args.hero_probe:
     sys.exit(0)
 
 hulk_templates = [production_hulk(path) for path in (
-    'public/assets/models/classics/falcone_f42.glb',
-    'public/assets/models/unlocks/banshee_muscle.glb',
-    'public/assets/models/unlocks/titan_monster.glb')]
+    'art-build/vehicle-exports/classics/falcone_f42.glb',
+    'art-build/vehicle-exports/unlocks/banshee_muscle.glb',
+    'art-build/vehicle-exports/unlocks/titan_monster.glb')]
 hero_templates = [production_hulk(path, True, (750,180,64), True, False, True) for path in (
-    'public/assets/models/classics/falcone_f42.glb',
-    'public/assets/models/unlocks/banshee_muscle.glb')]
+    'art-build/vehicle-exports/classics/falcone_f42.glb',
+    'art-build/vehicle-exports/unlocks/banshee_muscle.glb')]
 support_templates = [production_hulk(path, True, (300,60,64), True, False, True) for path in (
-    'public/assets/models/classics/falcone_f42.glb',
-    'public/assets/models/unlocks/banshee_muscle.glb')]
+    'art-build/vehicle-exports/classics/falcone_f42.glb',
+    'art-build/vehicle-exports/unlocks/banshee_muscle.glb')]
 
 class Mesh:
     def __init__(self, name):
@@ -525,6 +526,6 @@ if not args.skip_renders:
 manifest={'round':args.round,'source':'tools/blender/scrapdome-yard.py',
           'asset':{'path':output.relative_to(root).as_posix(),'sha256':digest(output)},
           'triangles':triangles,'materialDraws':3,'captures':captures,
-          'reference':'public/assets/reference/wasteland-art-direction.png'}
+          'reference':'tools/blender/references/shared/wasteland-art-direction.png'}
 (evidence/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
 print('SCRAPDOME_RESULT '+json.dumps({'triangles':triangles,'draws':3,'bytes':output.stat().st_size}))

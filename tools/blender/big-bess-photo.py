@@ -22,7 +22,7 @@ glb = root / 'public/assets/models/wasteland/scablands/big-bess.glb'
 evidence = root / '.evidence/2026-11-11/BIG-BESS-PHOTO'
 blend = root / 'art-build/scablands/big-bess.blend'
 masks = evidence / 'masks'
-textures = root / 'public/assets/models/wasteland/scablands/textures'
+textures = root / 'tools/blender/references/scablands'
 if args.paths_only:
     print(json.dumps({'blend': [str(blend)], 'glb': [str(glb)], 'evidence': [str(masks)]}))
     raise SystemExit(0)

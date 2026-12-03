@@ -2,7 +2,7 @@
 
 Sheet: `round-2.jpg` (456,491 bytes): the four animals changed since round 1, in the same
 layout (two photographs beside close views, then 1:1 crops of what a 1080p frame shows). The
-roadrunner and the collared lizard passed in round 1 and are on `round-1.jpg`, unchanged. Each
+roadrunner and the collared lizard passed in round 1 and are on `round-1.jpg` in Git at `7793ba922`, unchanged. Each
 of the four was built once or twice this round and looked at before the sheet was counted.
 
 ## Claude's verdict (builder and judge on this card)

@@ -1,4 +1,4 @@
-import {missionSkull} from './mission-board-look.js';
+import {missionSkull, noteStock} from './mission-board-look.js';
 import {missionBriefing} from './mission-board-briefing.js';
 import {savedLedger} from './ledger-save.js';
 import {savedOpenRecord} from '../world/open/open-save.js';
@@ -31,8 +31,19 @@ export function missionBoardMarkup(profile, flags, escapeHTML) {
         : actionButton('mission-board-take', 'Take this note', row.id);
       const start = status === 'pinned' ? '' : actionButton(row.action,
         row.id === 'memories' ? 'Read what people remember' : 'Go to this work');
-      return `<article data-mission-note="${row.id}"><h5>${escapeHTML(row.title)}${fresh}</h5>` +
-        lines.map(line => `<p>${escapeHTML(line)}${line.startsWith('Danger:') ? ' <span class="mission-danger">' + missionSkull.repeat(row.danger) + '</span>' : ''}</p>`).join('') + pick + start + '</article>';
+      // MISSION-BOARD-READ (Kyle, 2 December 2026): a slip shows its title, its one sentence, its danger and its time.
+      // Opening the slip shows the whole note, each fact with its label in bold.
+      const skulls = '<span class="mission-danger">' + missionSkull.repeat(row.danger) + '</span>';
+      const whole = lines.map(line => {
+        const label = /^([A-Z][A-Za-z ]{2,22}:) (.+)$/s.exec(line) ?? /^(.{2,24}?) (asks, .+)$/s.exec(line);
+        const words = label ? `<b>${escapeHTML(label[1])}</b> ${escapeHTML(label[2])}` : escapeHTML(line);
+        return `<p>${words}${line.startsWith('Danger:') ? ' ' + skulls : ''}</p>`;
+      }).join('');
+      return `<article data-mission-note="${row.id}" class="stock-${noteStock(row.id)}"><details>` +
+        `<summary><strong class="mission-note-title">${escapeHTML(row.title)}${fresh}</strong>` +
+        `<span class="mission-note-what">${escapeHTML(row.what)}</span>` +
+        `<span class="mission-note-foot">${skulls}<span>${escapeHTML(row.duration.replace(/\.$/, ''))}</span>` +
+        `<span class="mission-note-more">Read the note</span></span></summary>${whole}</details>` + pick + start + '</article>';
     }).join('');
     return `<section><h4>${title}</h4>${cards}</section>`;
   };

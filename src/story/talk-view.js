@@ -77,10 +77,72 @@ export function mountTalkView(stage, send) {
   recall.setAttribute('aria-expanded', 'false');
   controls.append(next, recall);
   const body = create('div', 'story-talk-body');
-  body.append(speech, thoughts, hint, options);
+  // MISSION-BOARD-READ: the board's head, its chalked news and the note in his hand. Styled in mission-board-read.css.
+  const boardHead = create('h2', 'story-board-head', 'Work in Tin Town'), boardNews = create('p', 'story-board-news');
+  const boardHow = create('p', 'story-board-how', 'Choose a note to read all of it. Press B to step back.');
+  const boardHand = create('aside', 'story-board-hand');
+  boardHand.setAttribute('aria-live', 'polite');
+  boardHand.setAttribute('aria-label', 'The note in your hand');
+  boardHand.hidden = true;
+  // The board's own parts come after the choices, so that the choices keep their place in the body.
+  body.append(speech, thoughts, hint, options, boardHead, boardNews, boardHow, boardHand);
   root.append(body, stocks, controls, history);
   let current = null, held = -1, selected = -1, restoreFocus = null;
-  let drawnLine = null, optionButtons = [];
+  let drawnLine = null, optionButtons = [], opened = -1, handBack = null, handText = null;
+  const readingBoard = () => root.dataset.scene === 'mission-board/read';
+  // Kyle, 2 December 2026: "The player should only see high level summaries first, then selecting one will produce the
+  // broader detail." The board shows each note's title, one sentence and danger; a chosen note is read in his hand.
+  const boardNoteAt = index => {
+    const note = readingBoard() ? current?.options[index]?.note : null;
+    return note && note.op !== 'leave' ? note : null;
+  };
+  const skulls = count => {
+    const icons = create('span', 'mission-danger');
+    icons.innerHTML = missionSkull.repeat(count);
+    return icons;
+  };
+  // A fact keeps its label in bold ("Where:", "Danger:"), and a spoken line the name of the one who asks.
+  function sheetLine(line, danger) {
+    const field = create('p', '');
+    const label = /^([A-Z][A-Za-z ]{2,22}:) (.+)$/s.exec(line), asks = /^(.{2,24}?) (asks, .+)$/s.exec(line);
+    if (label ?? asks) field.append(create('b', '', (label ?? asks)[1]), doc.createTextNode(' ' + (label ?? asks)[2]));
+    else field.textContent = line;
+    if (line.startsWith('Danger:') && danger) field.append(skulls(danger));
+    return field;
+  }
+  function closeNote(refocus) {
+    const was = opened;
+    opened = -1;
+    handBack = handText = null;
+    boardHand.hidden = true;
+    boardHand.replaceChildren();
+    delete root.dataset.note;
+    if (refocus) (optionButtons[was] ?? root).focus({preventScroll: true});
+  }
+  function openNote(index) {
+    const option = current?.options[index], note = boardNoteAt(index);
+    if (!note) return closeNote(false);
+    preview(-1);
+    opened = index;
+    boardHand.className = 'story-board-hand stock-' + note.stock;
+    const take = create('button', 'story-board-do', note.op === 'take' ? 'Take this note' : 'Pin this note back');
+    const back = create('button', 'story-board-back', 'Back to the board');
+    take.type = back.type = 'button';
+    take.append(create('small', 'story-option-key', 'F'));
+    back.append(create('small', 'story-option-key', 'B'));
+    take.addEventListener('click', () => choose(index));
+    back.addEventListener('click', () => closeNote(true));
+    handBack = back;
+    const keys = create('nav', 'story-board-hand-keys');
+    keys.append(take, back);
+    // A long note scrolls inside its sheet; its title and its two buttons stay in sight.
+    handText = create('div', 'story-board-hand-text');
+    handText.append(...(option.detail ?? '').split('\n').map(line => sheetLine(line, option.danger)));
+    boardHand.replaceChildren(create('h3', '', note.title), handText, keys);
+    boardHand.hidden = false;
+    root.dataset.note = note.id;
+    take.focus({preventScroll: true});
+  }
   const stockCounters = new Map();
 
   function preview(index) {
@@ -117,11 +179,13 @@ export function mountTalkView(stage, send) {
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code) ?? /^([0-9])$/.exec(event.key);
     const number = digit ? Number(digit[1]) || 10 : 0;
-    const index = number ? current.options.findIndex((option, i) => (option.number ?? i + 1) === number) : -1;
+    // With a note in his hand the numbers on the board behind it do nothing.
+    const index = number && opened < 0 ? current.options.findIndex((option, i) => (option.number ?? i + 1) === number) : -1;
     if (event.type === 'keyup') {
       if (index >= 0 && held === index && history.hidden) {
         held = -1;
-        choose(index);
+        if (boardNoteAt(index)) openNote(index);
+        else choose(index);
       }
       // The app's keyup clears drive/walk keys even when they were held before the conversation.
       return;
@@ -130,7 +194,9 @@ export function mountTalkView(stage, send) {
     if (current.walking && history.hidden && /^(?:Key[WASD]|Arrow(?:Up|Down|Left|Right)|ShiftLeft|ShiftRight)$/.test(event.code)) return;
     if (event.code === 'Tab') {
       // Keep native Tab and Shift+Tab within the conversation.
-      const buttons = history.hidden ? [...root.querySelectorAll('button')].filter(el => !el.disabled && el.offsetParent !== null) : [recall];
+      // With a note in his hand, Tab stays on that note's two buttons.
+      const buttons = history.hidden ? [...(opened >= 0 ? boardHand : root).querySelectorAll('button')]
+        .filter(el => !el.disabled && el.offsetParent !== null) : [recall];
       const index = buttons.indexOf(doc.activeElement);
       if (buttons.length) {
         event.preventDefault();
@@ -142,7 +208,21 @@ export function mountTalkView(stage, send) {
     event.stopImmediatePropagation();
     event.preventDefault();
     if (event.repeat) return;
+    // The board has no spoken lines to recall, and its notes must not vanish behind an empty list.
+    if (event.code === 'KeyR' && readingBoard()) return;
+    // At the board B steps back: from the note in his hand to the board, and from the board to the street.
+    // (Escape pauses the game here as in every conversation: the game takes that key before this screen sees it.)
+    if (event.code === 'KeyB' && readingBoard() && current.phase === 'options') {
+      if (opened >= 0) closeNote(true);
+      else choose(current.options.findIndex(option => option.note?.op === 'leave'));
+      return;
+    }
     if (event.code === 'KeyR' || event.code === 'Escape' && !history.hidden) return toggleHistory();
+    if (opened >= 0 && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.code)) {
+      const dy = event.code.startsWith('Page') ? handText.clientHeight * .8 : 50;
+      handText.scrollTop += event.code.endsWith('Up') ? -dy : dy;
+      return;
+    }
     if (!history.hidden) {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.code)) {
         const dy = event.code.startsWith('Page') ? history.clientHeight * .8 : 50;
@@ -155,9 +235,12 @@ export function mountTalkView(stage, send) {
     if (event.code === 'Enter' || event.code === 'Space' || boardKey) {
       if (doc.activeElement === recall) toggleHistory();
       else if (current.phase === 'options') {
+        if (opened >= 0) return doc.activeElement === handBack ? closeNote(true) : choose(opened);
         const focused = optionButtons.indexOf(doc.activeElement);
-        if (focused >= 0) choose(focused);
-        else if (boardKey && selected >= 0) choose(selected);
+        // At the board the note he points at wins over one that kept the focus when it was hung back up.
+        const at = readingBoard() && selected >= 0 ? selected : focused >= 0 ? focused : -1;
+        if (boardNoteAt(at)) openNote(at);
+        else if (at >= 0) choose(at);
       } else advance();
       return;
     }
@@ -220,7 +303,8 @@ export function mountTalkView(stage, send) {
       return li;
     }));
     optionButtons = page.options.map((option, index) => {
-      const button = create('button', 'story-cloud story-option-' + option.kind);
+      const button = create('button', option.note ? `story-board-note story-board-${option.note.op} stock-${option.note.stock}`
+        : 'story-cloud story-option-' + option.kind);
       button.type = 'button';
       // A radio aside does not turn a face-to-face conversation into a radio call.
       // The player's own questions have no delivery flag; only other voices decide the trim.
@@ -232,8 +316,21 @@ export function mountTalkView(stage, send) {
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       const number = option.number ?? index + 1;
       if (number <= 10) button.append(create('small', 'story-option-key', String(number % 10)));
-      button.append(doc.createTextNode(option.words));
-      if (option.detail) {
+      button.append(option.note ? create('strong', 'story-board-title', option.note.title) : doc.createTextNode(option.words));
+      if (option.note) {
+        // On the board a note is its title, its one sentence, its danger and how long it takes. The rest is read in his hand.
+        const note = option.note;
+        button.setAttribute('aria-label', note.op === 'leave' ? option.words
+          : `${note.fresh && note.op === 'take' ? 'New. ' : ''}${note.title}. ${note.summary} ${note.time}`);
+        if (note.fresh && note.op === 'take') button.append(create('em', 'story-board-new', 'New'));
+        if (note.summary) button.append(create('span', 'story-board-what', note.summary));
+        if (note.op !== 'leave') {
+          const foot = create('span', 'story-board-foot');
+          if (option.danger) foot.append(skulls(option.danger));
+          foot.append(create('span', 'story-board-time', note.time.replace(/\.$/, '')));
+          button.append(foot);
+        }
+      } else if (option.detail) {
         const detail = create('small', 'story-option-detail');
         for (const line of option.detail.split('\n')) {
           const field = create('span', 'story-option-field', line);
@@ -250,7 +347,7 @@ export function mountTalkView(stage, send) {
         button.disabled = true;
         button.append(create('small', 'story-option-detail', option.disabled));
       }
-      button.addEventListener('click', () => choose(index));
+      button.addEventListener('click', () => boardNoteAt(index) ? openNote(index) : choose(index));
       for (const name of ['pointerenter', 'focus']) button.addEventListener(name, () => { if (held < 0) preview(index); });
       for (const name of ['pointerleave', 'blur']) button.addEventListener(name, () => { if (held < 0 && selected === index) preview(-1); });
       return button;
@@ -269,9 +366,16 @@ export function mountTalkView(stage, send) {
           nodes.push(create('p', 'story-option-guidance', page.choiceHint));
       }
       previousKind = option.kind;
+      if (option.note?.op === 'return' && page.options[index - 1]?.note?.op !== 'return')
+        nodes.push(create('h3', 'story-board-pocket', 'In your pocket'));
       nodes.push(optionButtons[index]);
     });
     options.replaceChildren(...nodes);
+    boardNews.textContent = (page.news ?? []).join(' ');
+    boardNews.hidden = !page.news?.length;
+    // The board's parts belong to every conversation's page, so the page itself keeps them out of sight elsewhere.
+    boardHead.hidden = boardHow.hidden = !readingBoard();
+    closeNote(false);
     stocks.replaceChildren();
     stockCounters.clear();
     const amounts = {...page.stocks};

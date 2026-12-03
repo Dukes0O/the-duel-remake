@@ -41,3 +41,15 @@ docs/board/looks/**/*.webm
 docs/board/looks/**/*.wav
 docs/board/looks/**/*.mp4
 __pycache__/
+
+# Local Claude scratch and nested checkouts.
+/.claude/worktrees/
+/.claude/**/*.[hH][tT][mM]
+/.claude/**/*.[hH][tT][mM][lL]
+/.claude/**/*.[jJ][pP][gG]
+/.claude/**/*.[jJ][pP][eE][gG]
+/.claude/**/*.[pP][nN][gG]
+/.claude/**/*[pP][rR][oO][mM][pP][tT]*.[mM][dD]
+/.claude/**/*[pP][rR][oO][mM][pP][tT]*.[tT][xX][tT]
+/.claude/**/*[iI][nN][sS][tT][rR][uU][cC][tT][iI][oO][nN][sS]*.[mM][dD]
+/.claude/**/*[iI][nN][sS][tT][rR][uU][cC][tT][iI][oO][nN][sS]*.[tT][xX][tT]

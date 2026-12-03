@@ -5,8 +5,8 @@ These are today's rules, for a game on one laptop played by Kyle and his son Gra
 records) this page wins over the SPEC, the playbook and any card. The current plan is
 `docs/board/next-run.md`. `docs/README.md` lists every other page: `docs/board/board.yaml` for
 ownership, `docs/OPERATIONS.md` for folders, ports and release steps, `docs/CODEX_PLAYBOOK.md`
-for the workflow, `docs/FACTORY.md` for the production lines. Kyle's dated decisions behind these
-rules are in `docs/board/decisions.md`. Rule numbers are unchanged from earlier versions of this
+for the workflow, `docs/FACTORY.md` for the production lines. Kyle's standing product and
+creative rules are in `docs/board/decisions.md`. Rule numbers are unchanged from earlier versions of this
 page, because cards and notes cite them. Start from your task card and the files it names; old
 notes and history are evidence, not instructions.
 
@@ -116,7 +116,8 @@ notes and history are evidence, not instructions.
     lane tier prints the long suites it left to the night, so the builder sees them.
 12. **Merge as soon as it is green:** the builder's lane tier and build, and one review where
     rule 17 asks for one. Two clean lanes never wait for each other.
-13. **The night check** runs while Kyle sleeps, on a copy of one commit, and is sized by what
+13. **The night check** runs at 04:00 with a six-hour ceiling (Windows task "The Duel full check", Kyle 19 Nov), on a
+    copy of one commit. It is sized by what
     was merged since the last one (Kyle, 18 November 2026). The tool decides the size and the
     report says which it was and why; nobody chooses it by hand.
     - **No night check:** nothing was merged, or only docs, board, notes, art sheets or files no
@@ -260,10 +261,18 @@ notes and history are evidence, not instructions.
   it. Blender `.blend` files are rebuilt by `tools/blender/` and are not committed.
 - **One version of every binary.** Text history stays. Replace means remove, in the same
   change. Delete, do not archive: once a note's facts live in the current docs, delete it.
+- **Keep standing decisions current.** Put only Kyle's standing product and creative rules in
+  `docs/board/decisions.md`. This page governs how we work. While a card is active, its open
+  questions and answers stay in the card's own file (rule 16). Put a card's final implementation
+  rulings in `docs/changes/<id>.md` and the merge's commit message. Delete both files at the
+  merge. When a rule overrides text in
+  `SPEC.md`, `README.md` or `docs/board/decisions.md`, replace or delete the superseded text
+  in the same commit. Keep one current statement of the rule.
 - **Evidence is used once.** Screenshots, videos and logs go in the ignored
   `.evidence/<date>/<card>/` of the integration folder and are deleted after the review. Keep
-  the verdict, and one comparison sheet per round (JPG, 500 KB at most) with its review note
-  under `docs/board/looks/<family>/`.
+  the verdict. While a family is in review, keep one comparison JPG per round (500 KB at most)
+  with its review note under `docs/board/looks/<family>/`. When the family is complete, keep
+  only the final accepted sheet and its verdict. Remove intermediate sheets and round notes.
 - **Never discard what cannot be regenerated:** real player saves and their backups, Kyle's
   decisions and notes, licensed third-party files and their credits, the current game assets.
 - **Where files live.** `public/` holds only files the game loads. Compressed sounds go in

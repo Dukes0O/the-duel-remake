@@ -8,7 +8,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', required=True)
 parser.add_argument('--paths-only', action='store_true')
-parser.add_argument('--reference', default='public/assets/models/wasteland/town/textures/town-safety-watchtower.jpg')
+parser.add_argument('--reference', default='tools/blender/references/town/town-safety-watchtower.jpg')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(args.root).resolve()
 evidence = root / '.evidence/2026-11-07/TOWN-ART-SAFETY/round-5'
@@ -34,7 +34,7 @@ import numpy as np
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
-tex = root / 'public/assets/models/wasteland/town/textures'
+tex = root / 'tools/blender/references/town'
 materials = town.make_materials({
     'weathered-plank': tex / 'town-water-timber.jpg',
     'galvanised-tin': tex / 'town-water-corrugated.jpg',
@@ -583,7 +583,7 @@ attach(cone_obj,head_pivot)
 # Fire station: photo-carved body and two genuinely open drive-through bays.
 b=building('fire-station',(3,2))
 from photo_carve import carve_object, lift_if_dark, save_mask
-photo_root=root/'public/assets/models/wasteland/town/textures'
+photo_root=root/'tools/blender/references/town'
 station_table={
     'photos': {'side':'fire-station-side.jpg','front':'fire-station-front.jpg',
                'rear':'fire-station-rear.jpg','top':'fire-station-top.jpg'},
@@ -626,7 +626,7 @@ photo_slab(tower_mesh,'tower',tower_photo,tower_loops,tower_world,-.08,.08)
 tower_obj=tower_mesh.finish('fire-station:hose-tower-and-bell',{'tower':tower_photo.material()})
 tower_obj.parent=b
 
-# Keep the measured, full-resolution JPGs in the texture folder; pack smaller
+# Keep the measured, full-resolution JPGs in tools/blender/references/town/; pack smaller
 # copies in the family GLB so the completed safety family stays under 3 MiB.
 for photo in station_table['_photos'].values():
     photo.image.scale(768,512)
@@ -779,7 +779,7 @@ def photo_facade(name, image_path, crop, world_x, world_width, world_height, fro
     parent=parent or BUILDINGS[name.split('-photo-')[0]]
     return attach(result,parent)
 
-photo_root=root/'public/assets/models/wasteland/town/textures'
+photo_root=root/'tools/blender/references/town'
 photo_facade('clinic-photo-facade',photo_root/'town-safety-clinic.jpg',
              (60,190,970,820),-6.3,12.6,6.6,-6.72,parent=BUILDINGS['clinic'],floor_px=820)
 
@@ -899,7 +899,7 @@ import subprocess
 sheet_code=r'''from PIL import Image, ImageDraw, ImageFont, ImageOps
 from pathlib import Path
 import sys
-root=Path(sys.argv[1]);out=Path(sys.argv[2]);textures=root/'public/assets/models/wasteland/town/textures'
+root=Path(sys.argv[1]);out=Path(sys.argv[2]);textures=root/'tools/blender/references/town'
 pairs=[('SIDE','fire-station-side.jpg','fire-station-side.png'),('FRONT','fire-station-front.jpg','fire-station-front.png'),('REAR','fire-station-rear.jpg','fire-station-rear.png'),('STRAIGHT DOWN','fire-station-top.jpg','fire-station-above.png')]
 extras=[('THREE-QUARTER LEFT','fire-station-three-quarter-left.png'),('THREE-QUARTER RIGHT','fire-station-three-quarter-right.png'),("MAYOR'S VIEW","fire-station-mayor.png")]
 W,H=1600,2640;page=Image.new('RGB',(W,H),(43,43,40));d=ImageDraw.Draw(page);fonts=Path('C:/Windows/Fonts')
@@ -969,7 +969,7 @@ gate_sheet=root/'docs/board/looks/town-art-safety/round-8.jpg'
 sheet_code=r'''from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import sys
-root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'public/assets/models/wasteland/town/textures';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-8'
+root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'tools/blender/references/town';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-8'
 pairs=[('SIDE','town-safety-gate-side.jpg','gate-scrap-side.png'),('FRONT','town-safety-gate-front.jpg','gate-scrap-front.png'),('REAR','town-safety-gate-rear.jpg','gate-scrap-rear.png'),('STRAIGHT DOWN','town-safety-gate-top.jpg','gate-scrap-above.png')]
 extras=[('THREE-QUARTER LEFT','gate-scrap-three-quarter-left.png'),('THREE-QUARTER RIGHT','gate-scrap-three-quarter-right.png'),("MAYOR'S VIEW",'gate-scrap-mayor.png')]
 W,H=1600,2640;page=Image.new('RGB',(W,H),(43,43,40));d=ImageDraw.Draw(page);fonts=Path('C:/Windows/Fonts');title=ImageFont.truetype(str(fonts/'segoeuib.ttf'),25);label=ImageFont.truetype(str(fonts/'segoeuib.ttf'),17);small=ImageFont.truetype(str(fonts/'segoeui.ttf'),13)
@@ -1092,7 +1092,7 @@ if len(prop_results)==1:
     sheet_code=r'''from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import sys
-root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'public/assets/models/wasteland/town/textures';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-10'
+root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'tools/blender/references/town';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-10'
 props=[('HYDRANT','hydrant')]
 pairs=[('SIDE','side'),('FRONT','front'),('REAR','rear'),('STRAIGHT DOWN','above')]
 extras=[('THREE-QUARTER LEFT','three-quarter-left'),('THREE-QUARTER RIGHT','three-quarter-right'),("MAYOR'S VIEW",'mayor')]
@@ -1206,7 +1206,7 @@ for family in barrier_names:
 round12_sheet_code=r'''from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import sys
-root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'public/assets/models/wasteland/town/textures';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-12'
+root=Path(sys.argv[1]);out=Path(sys.argv[2]);tex=root/'tools/blender/references/town';ev=root/'.evidence/2026-11-07/TOWN-ART-SAFETY/round-12'
 families=[('fence-wood','WEATHERED TIMBER FENCE'),('fence-chain','SAGGING CHAIN-LINK FENCE'),('wall-scrap','SALVAGED SHEET AND CAR-DOOR WALL'),('wall-steel','CORRUGATED STEEL WALL')]
 W,H=1600,2360;page=Image.new('RGB',(W,H),(34,35,33));d=ImageDraw.Draw(page);fonts=Path('C:/Windows/Fonts')
 title=ImageFont.truetype(str(fonts/'segoeuib.ttf'),28);label=ImageFont.truetype(str(fonts/'segoeuib.ttf'),18);small=ImageFont.truetype(str(fonts/'segoeui.ttf'),14)

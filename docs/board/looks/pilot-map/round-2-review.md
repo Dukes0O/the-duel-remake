@@ -11,3 +11,5 @@ rear fuselage) so every letter shows.
   gear leg, readable N4471K on the fin and rear fuselage).
 - Known limits: the apron's texture still wraps radially at the very edge; the spires are clay-pillar
   smooth; the baked plane picture is 2048 squared, so very close views look soft.
+
+Claude accepted the round 2 mesa and wreck at merge `d640381b8`. The separate MAP-FINISH sheet is `look-1.jpg`.

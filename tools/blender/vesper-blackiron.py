@@ -19,9 +19,9 @@ from pathlib import Path
 
 SOURCE_PINS = (
     ("public/assets/models/wasteland/crew/odessa.glb", "364de3fd43de474eb4ef0fd12b859940f067549b02f2922b432d3a0c422170ca"),
-    ("tools/blender/crew-fighters.py", "5576a296d97149d2218bab8acdd67dc5fa5fbd9bd794417123b3361591b0beb5"),
-    ("public/assets/reference/wasteland-crew-1.png", "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058"),
-    ("public/assets/reference/CREDITS.md", "1062f54070340b87c10ec40b1d528f17845d723ac313b446b9bd4d2ecae863ad"),
+    ("tools/blender/crew-fighters.py", "1f740899163bae332cab0e71e8dff37a9bad24de9117475e52e7106d6a897d9a"),
+    ("tools/blender/references/shared/wasteland-crew-1.png", "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058"),
+    ("tools/blender/references/shared/CREDITS.md", "9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2"),
 )
 ACTIONS = ("idle", "walk", "sprint", "jump", "knockdown", "get-up",
            "aim", "fire", "reload", "repair", "enter", "exit")

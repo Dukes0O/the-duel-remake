@@ -7,12 +7,12 @@ the runtime image. Keep the original image output outside this repository.
 
 Batch A follows `SPEC.md` section 3.10. Only accepted runtime textures are
 checked into `public/assets/textures/`; clearly labeled non-runtime studies
-may be kept in `public/assets/reference/`.
+may be kept in `tools/blender/references/shared/`.
 The intake check reports planned images that are still absent; it fails when a
 present image has invalid dimensions, missing transparency, an excessive file
 size, or incomplete provenance.
 
-## `public/assets/models/wasteland/scablands/textures/dam-concrete.jpg`
+## `tools/blender/references/scablands/dam-concrete.jpg`
 
 Date: 2026-11-05  
 Tool: Codex ImageGen  
@@ -23,30 +23,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: seamless repeating albedo texture for a 3D dam model. Primary request: a square, tileable close photograph of weathered grey poured concrete from an old hydroelectric dam. Subject: cool neutral-grey concrete with fine aggregate, subtle horizontal lift-joint traces, sparse hairline cracks and dark mineral damp stains; photographic detail, realistic scale for a 2 metre repeat. Style/medium: sharp macro surface photography. Composition: flat orthographic surface filling the square, seamless on all four edges, no perspective. Lighting/mood: bright even overcast daylight, no cast shadows or glare. Materials/textures: specific concrete grain and worn cement, controlled contrast, no blur or noise-only pattern. Constraints: no writing, no border, no objects, no landscape, no recognizable large crack, no orange rust, no sandy color, no illustration, no watermark.
 
-## `public/assets/models/wasteland/scablands/textures/patience-white-painted-steel.jpg`
-
-Date: 2026-11-06  
-Tool: Codex ImageGen  
-Use: 1024 x 1024 repeating albedo tile for Patience's exposed chart-room roof,
-block ends and other white painted steel surfaces. The side-facing
-superstructure uses the full ship photo projection instead.
-
-Prompt:
-
-> Use case: photorealistic-natural. Create a seamless 1024 by 1024 square albedo tile from an orthographic close-up of a real ship's worn off-white painted steel superstructure. The paint is old ivory-grey, faded and chalky, with fine brush texture, thin rust drips from fasteners, scattered small chips exposing dark brown-black oxidized metal, and a few shallow panel seams. Chips are mostly 2 to 15 cm at true scale. No windows, doors, lettering, large objects, shadows, perspective or dramatic highlights. Uniform bright overcast daylight with flat diffuse illumination. Sharp photographic detail, specific paint and corrosion at more than one scale, no blurred noise. Make all four edges tile seamlessly. Opaque image, no border or watermark.
-
-## `public/assets/models/wasteland/scablands/textures/dam-salt-crust.jpg`
-
-Date: 2026-11-05  
-Tool: Codex ImageGen  
-Use: 512 x 512 repeating wet concrete and salt-crust albedo for the filling
-hall's back wall and localized marks.
-
-Prompt:
-
-> Use case: photorealistic-natural. Asset type: repeating albedo texture for the back wall of an abandoned dam filling hall. Primary request: a square close photograph of wet, salt-encrusted grey concrete, with unmistakable dark water running down and thick chalky white mineral crust. Subject: aged concrete, deep charcoal wet vertical streaks 5 to 20 cm wide, layered pale white salt deposits and crystals along the streak edges, damp olive-grey shadow at the bottom; no painted stripes. Style/medium: realistic macro surface photography, sharp detail at real scale. Composition: flat-on crop with even physical scale and seamless repeating edges, no perspective. Lighting/mood: bright even overcast daylight. Materials/textures: wet dark concrete and brittle white efflorescence, no blur, no noise-only effect. Constraints: no text, no objects, no landscape, no saturated green, no pink, no orange rust, no illustration, no watermark.
-
-## `public/assets/models/wasteland/scablands/textures/dam-face-projection.jpg`
+## `tools/blender/references/scablands/dam-face-projection.jpg`
 
 Date: 2026-11-05  
 Tool: Blender photo projection and JPEG bake from the original Codex ImageGen
@@ -104,7 +81,7 @@ here." A toy-like or cartoon result fails the consistency score outright.
    from a seed, or break the repeat with large-scale variation; mirrored
    tiling is not used.
 
-## public/assets/reference/wasteland-art-direction.png
+## tools/blender/references/shared/wasteland-art-direction.png
 
 Date: 2026-09-23
 Tool: Codex image generation
@@ -175,7 +152,7 @@ Targeted image edit prompt:
 
 Edited original outside repo: `exec-2473dc95-d136-4282-bf03-793688a8f121.png`. It is still 1254×1254. Edge differences are left/right 22.84 versus neighbor 12.87; top/bottom 22.37 versus neighbor 11.74. It is not a seamless 1024×1024 runtime texture.
 
-## public/assets/reference/wasteland-vfx-progression.png
+## tools/blender/references/shared/wasteland-vfx-progression.png
 
 Date: 2026-09-23
 Tool: Codex built-in image generation
@@ -185,7 +162,7 @@ Prompt:
 
 Inspection: 1942×809 opaque RGB PNG, 1,781,630 bytes. The four fire, four explosion, and four smoke stages read in order, with no readable text or logos. It has a dark background and only 12 reference frames, so it must not be treated as a transparent 8×8 runtime atlas. The copy in this repository is byte-identical to retained original `exec-cb8df296-fb8f-4e3a-81b6-1220a8ce2aab.png` in Codex generated images (SHA-256 `d021fa36eb0884f873e9b330b2a206c0ce45e05ac32732edbc8772ca264f5657`).
 
-## public/assets/reference/wasteland-muzzle-dust-study.png
+## tools/blender/references/shared/wasteland-muzzle-dust-study.png
 
 Date: 2026-09-23
 Tool: Codex built-in image generation and built-in image edit
@@ -243,7 +220,7 @@ Prompt:
 Targeted built-in edit prompt, which produced the retained source:
 > Use case: precise-object-edit. Asset type: final Wasteland 2×2 muzzle and dust VFX sheet. Input image 1 is the edit target. Preserve the four original effects, their cell order, colors, physical texture, clear alpha, and separation. Change only technical canvas layout: output an actual 1024×1024 transparent PNG with four exact 512×512 cells, each effect wholly inside its cell and at least 5% fully clear pixels in every cell. Do not add, remove or redraw content, grids, borders, backgrounds, checkerboards, text or watermarks. This must be the final sprite sheet itself, not a preview.
 
-Source: the retained 1254×1254 RGBA edit `exec-cfb31e09-116a-4c89-999b-d8e9abc4a15a.png` (SHA-256 `3e4961b10a912c047c511579f26d2e321e8869a6c9f95329c8eb90ce618a72ed`), also retained unchanged as `public/assets/reference/wasteland-muzzle-dust-study.png`. Local finishing used `tools/process-wasteland-art.py muzzle`: split at the source cell boundaries, taper alpha over the outer 36 source pixels of each cell, Lanczos resize each to 480², and center it with a 16-pixel transparent gutter inside each 512² output cell. There are no nontransparent pixels on the output sheet's outer edge. The four effects remain isolated and readable in the inspected dark-background preview; each cell has at least 56.79% fully clear pixels. Output: 745,228 bytes. The source remains unchanged.
+Source: the retained 1254×1254 RGBA edit `exec-cfb31e09-116a-4c89-999b-d8e9abc4a15a.png` (SHA-256 `3e4961b10a912c047c511579f26d2e321e8869a6c9f95329c8eb90ce618a72ed`), also retained unchanged as `tools/blender/references/shared/wasteland-muzzle-dust-study.png`. Local finishing used `tools/process-wasteland-art.py muzzle`: split at the source cell boundaries, taper alpha over the outer 36 source pixels of each cell, Lanczos resize each to 480², and center it with a 16-pixel transparent gutter inside each 512² output cell. There are no nontransparent pixels on the output sheet's outer edge. The four effects remain isolated and readable in the inspected dark-background preview; each cell has at least 56.79% fully clear pixels. Output: 745,228 bytes. The source remains unchanged.
 
 ## public/assets/textures/fire-flipbook.png
 
@@ -279,7 +256,7 @@ Source: retained 1254×1254 RGBA original `exec-8315a75b-8248-47a4-9318-ab4869c8
 
 All six planned Batch A runtime images are present. The earlier 12-stage opaque progression board remains a palette and timing reference only; none of its pixels were used to make these flipbooks. The built-in generator returned 1254×1254 despite explicit final-size prompts, so the approved local finishing produced exact runtime dimensions without modifying originals. The art-intake checker validates dimensions, alpha, provenance, and byte budgets. Independent in-game playback review remains useful for the effect pacing and the plating repeat scale.
 
-## public/assets/reference/wasteland-crew-1.png
+## tools/blender/references/shared/wasteland-crew-1.png
 
 Date: 2026-09-23
 Tool: Codex built-in image generation
@@ -289,7 +266,7 @@ Prompt:
 
 Inspection: 2067×761 opaque PNG, 2,189,018 bytes. All twelve views are visible in four groups. This is a design reference, not a runtime sprite sheet or exact model texture. The copy in this repository is byte-identical to retained original `exec-a2c39e38-5059-4abb-9659-3aeae35fb10c.png` (SHA-256 `af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058`).
 
-## public/assets/reference/wasteland-crew-2.png
+## tools/blender/references/shared/wasteland-crew-2.png
 
 Date: 2026-09-23
 Tool: Codex built-in image generation
@@ -308,7 +285,7 @@ The built-in calls generated new images without passing an edit target. These
 are modeling references only. No runtime code consumes them. Originals remain
 unchanged under Codex generated_images/01a0cc3f-15a5-7b73-9dbf-849ae16bbb56.
 
-## public/assets/reference/rustwall-gate.png
+## tools/blender/references/shared/rustwall-gate.png
 
 Date: 2026-09-23
 Timezone: PDT (2026-09-24 UTC)
@@ -321,7 +298,7 @@ Inspection: 1536×1024 opaque PNG, 2,961,831 bytes. PNG signature, chunk checksu
 
 Canonical modeling guidance from independent art review: Use the lower-left elevation as architecture authority, lower-right for depth and bracing, and top for atmosphere. Generated figures suggest only about 18-22 m of height. Build a metric blockout with a 35 m main wall, at least 400 m span and a separate 9 m wide by 7 m high opening. Add wall height above the opening and repeat modules laterally; do not uniformly enlarge people, cars or doorway. Provide explicit gate travel clearance.
 
-## public/assets/reference/wasteland-rpg.png
+## tools/blender/references/shared/wasteland-rpg.png
 
 Date: 2026-09-23
 Timezone: PDT (2026-09-24 UTC)
@@ -334,7 +311,7 @@ Inspection: 1536×1024 opaque PNG, 2,101,572 bytes. PNG signature, chunk checksu
 
 Canonical modeling guidance from independent art review: Use the upper-left side as geometry authority. Opposite side/top have small collar, sight and attachment differences; resolve one coherent model and render all later views from it. First-person arms are a Rook pose reference only. Verify actual finger contact, trigger alignment and wrist angles; each other crew member needs their own sleeves and gloves.
 
-## public/assets/reference/wasteland-wrench.png
+## tools/blender/references/shared/wasteland-wrench.png
 
 Date: 2026-09-23
 Timezone: PDT (2026-09-24 UTC)
@@ -407,7 +384,7 @@ Prompt (full procedural art brief):
 `rank-student.png`, `rank-private.png`, `rank-commercial.png`, `rank-mountain.png`, and `rank-chief.png`: original procedural paint textures for The Duel, 26 October 2026. Blender 4.5.13 LTS and NumPy, recipe `tools/blender/heli-logbook-paints.py`. No external source art or licensed marks. Original kestrel silhouettes are polygon coordinates in the recipe; the airframe is Claude's original Kestrel One. Round 2 candidates; Claude's paint review is pending. The Commercial and Chief kestrels moved to the tail boom at Claude's direction; the skid scuffs are original object-space shader marks, generated without external source art. Credits are recorded here because the game does not load a separate credits document from the texture folder.
 
 
-## `public/assets/models/wasteland/town/textures/town-water-timber.jpg`
+## `tools/blender/references/town/town-water-timber.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -417,7 +394,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a game model. Sharp close-up photograph of weathered sun-bleached grey-brown timber planks from a desert water tower brace; faded grain, dust in grain, worn edges, irregular small chips, dark nail marks at true hand scale. Flat orthographic surface, seamless square edges. Bright diffuse overcast daylight, even exposure. Avoid blur, noise-only pattern, objects, text, border, watermark.
 
-## `public/assets/models/wasteland/town/textures/town-water-tin.jpg`
+## `tools/blender/references/town/town-water-tin.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -427,7 +404,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a realistic game model. Sharp close photograph of the smooth curved galvanized steel wall of a neglected desert water tank, muted dusty zinc-grey sheet metal, broad riveted horizontal lap seams at realistic 2 metre scale, rows of small 2 cm rivets, restrained dark brown rust streaks below some fasteners, scratched and sun-worn edges. Flat orthographic surface view filling the square, seamless repeating edges, no perspective. Bright diffuse overcast daylight without glare. Avoid corrugations or ribs, white flat panels, orange saturation, blur, text, border, watermark.
 
-## `public/assets/models/wasteland/town/textures/town-water-corrugated.jpg`
+## `tools/blender/references/town/town-water-corrugated.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -437,7 +414,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a game model. Sharp close-up photograph of galvanized corrugated steel from a neglected desert water tank; dusty muted zinc-grey, clear 10 cm corrugations, rivet heads every 20 cm, restrained dark brown rust streaks below some rivets, scratched and worn edges. Orthographic macro, seamless edges, real scale. Bright diffuse overcast light without glare. Avoid white panels, orange saturation, blur, text, border, watermark.
 
-## `public/assets/models/wasteland/town/textures/town-water-concrete.jpg`
+## `tools/blender/references/town/town-water-concrete.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -447,7 +424,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a game model. Close photograph of old rough poured concrete from a rural settling basin, mid grey-brown cement, sharp exposed small aggregate, pores, irregular damp mineral stains and a waterline mark. Flat orthographic, seamless edges, realistic scale. Bright even overcast daylight. Avoid white concrete, smooth flat wall, large crack, blur, text, border, watermark.
 
-## `public/assets/models/wasteland/town/textures/town-water-earth.jpg`
+## `tools/blender/references/town/town-water-earth.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -457,7 +434,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a game model. Macro photograph of compacted dark umber soil from a hand-built reservoir bank; earthy clods, gritty gravel, compressed shovel marks, naturally darker damp patches, realistic scale. Top-down orthographic tile, seamless edges, diffuse overcast light, no hard shadows. Avoid sand-colored flat surface, plants, blur, text, border, watermark.
 
-## `public/assets/models/wasteland/town/textures/town-water.jpg`
+## `tools/blender/references/town/town-water.jpg`
 
 Date: 2026-11-06  
 Tool: Codex ImageGen  
@@ -467,7 +444,7 @@ Prompt:
 
 > Use case: photorealistic-natural. Asset type: square seamless color texture for a game model. Close top-down photograph of still murky reservoir water, deep olive-brown translucent water with small wind ripples, suspended sediment, subtle sky reflections, irregular natural color and sharp fine detail. Seamless square tile, soft bright overcast light. Avoid blue pool water, flat color, shores, objects, blur, text, border, watermark.
 
-## public/assets/models/wasteland/town/textures/town-services-brick.jpg
+## tools/blender/references/town/town-services-brick.jpg
 
 Date: 2026-11-06
 Tool: Codex ImageGen

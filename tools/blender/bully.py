@@ -10,7 +10,7 @@ origin is on the ground at the middle of the whole length, plough included, so t
 (`src/vehicle-sockets.js`) fits it without a change to the model.
 
 Every pixel number below was read from `tools/photo_grid.py` style grids over the photos, which are in
-`public/assets/models/wasteland/cars/textures/` (credits beside them).
+`tools/blender/references/cars/` (credits beside them).
 """
 import argparse
 import json
@@ -27,7 +27,7 @@ parser.add_argument('--assemble-sheet', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = Path(args.root).resolve()
 glb = root / 'public/assets/models/wasteland/cars/bully.glb'
-textures = root / 'public/assets/models/wasteland/cars/textures'
+textures = root / 'tools/blender/references/cars'
 evidence = root / '.evidence/2026-11-19/CAR-ART-BULLY'
 sheet = root / f'docs/board/looks/car-art-bully/round-{args.round}.jpg'
 if args.paths_only:

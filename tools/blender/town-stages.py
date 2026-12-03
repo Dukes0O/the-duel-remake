@@ -48,7 +48,7 @@ def reset():
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 def build():
     reset()
-    texture_dir=OUT.parent/'textures'
+    texture_dir=Path(__file__).resolve().parents[2]/'tools/blender/references/town'
     textures={
       'weathered-plank':('timber.jpg',(.68,.57,.43),0),
       'rusted-steel':('stages-rusted-steel.jpg',(.78,.72,.65),.25),

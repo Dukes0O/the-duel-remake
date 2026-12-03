@@ -143,7 +143,7 @@ dependency. The image tool still makes reference images and textures.
 
 | # | Family | Reference | Must include |
 | --- | --- | --- | --- |
-| 1 | Crew and fighters | `public/assets/reference/wasteland-crew-1.png`, `-2.png` | Rigged bodies per crew member, outfits as drawn, readable faces at 5 m; idle, walk, sprint, jump, knockdown, get up, aim, fire, reload, repair, enter and exit car |
+| 1 | Crew and fighters | `tools/blender/references/shared/wasteland-crew-1.png`, `-2.png` | Rigged bodies per crew member, outfits as drawn, readable faces at 5 m; idle, walk, sprint, jump, knockdown, get up, aim, fire, reload, repair, enter and exit car |
 | 2 | First-person view | Crew sheets and a new RPG and wrench reference | Hands, gloves and sleeves per crew member, the RPG and the wrench, with aim, recoil, reload and repair motion |
 | 3 | Hidden Road, Rustwall and gate | A new generated reference, plus the art direction board | Canyon wash, salt flat, wall, gate, towers, fires, figures on the wall |
 | 4 | Scrapdome yard and arena | `wasteland-art-direction.png`, middle panel | Car-hulk stacks, cranes, fences, arena bowl, lights |
@@ -983,7 +983,7 @@ Made by the art lane with Codex's built-in image tool, following `docs/IMAGE_PRO
 
 | # | File | Size | Transparent | Used for | Batch |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `public/assets/reference/wasteland-art-direction.png` | wide | no | Reference board | A |
+| 1 | `tools/blender/references/shared/wasteland-art-direction.png` | wide | no | Reference board | A |
 | 2 | `public/assets/textures/scrap-plating.png` | 1024² tileable | no | Kit plates | A |
 | 3 | `public/assets/textures/salt-flat.png` | 1024² tileable | no | Salt Flats ground | D |
 | 4 | `public/assets/textures/scrapyard-dirt.png` | 1024² tileable | no | Arena ground | A |
@@ -993,7 +993,7 @@ Made by the art lane with Codex's built-in image tool, following `docs/IMAGE_PRO
 | 8 | `public/assets/textures/smoke-flipbook.png` | 2048², 8×8 frames | yes | Smoke | A |
 | 9 | `public/assets/textures/muzzle-dust.png` | 1024², 2×2 | yes | Muzzle flash, dust | A |
 | 10 | `public/assets/textures/war-paint-stencils.png` | 2048², 6×4 | yes | 24 stencils | B |
-| 11 | `public/assets/reference/wasteland-crew-1.png`, `-2.png` | wide | no | Crew front/side/back sheets | C |
+| 11 | `tools/blender/references/shared/wasteland-crew-1.png`, `-2.png` | wide | no | Crew front/side/back sheets | C |
 | 12 | `public/assets/ui/crew-portraits.png` | 8 cells of 512×640 | yes | Menus, cards, posters | B |
 | 13 | `public/assets/reference/warlord-machines.png` | wide | no | Warlord kits | E |
 | 14 | `public/assets/ui/warlord-portraits.png` | 8 cells of 512×640 | yes | Ladder, story cards | E |

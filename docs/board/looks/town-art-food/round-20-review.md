@@ -19,3 +19,5 @@ the sides and roof. The exported chicken run has 1,458 triangles.
 - Check the three-quarter and mayor views for the coop's placement and scale.
 - The camera, browser and in-game look checks are Claude's; this lane did not
   run them.
+
+Claude accepted round 20. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-FOOD.md`.

@@ -985,7 +985,7 @@ def build_hands(name,cfg):
             captures.append(dict(path=path.relative_to(root).as_posix(),sha256=digest(path),crew=name,clip=clip,time=t,tool=tool))
     rig.animation_data.action=actions['idle'];scene.frame_set(16)
     bpy.ops.wm.save_as_mainfile(filepath=str(hands_blend(name)))
-    source=root/f'public/assets/reference/wasteland-crew-{cfg["sheet"]}.png'
+    source=root/f'tools/blender/references/shared/wasteland-crew-{cfg["sheet"]}.png'
     report=dict(id=name,triangles=triangles(mesh),draws=1,seconds=time.perf_counter()-started,clips=CLIPS,
         reference=dict(path=source.relative_to(root).as_posix(),sha256=digest(source),crop=cfg['crop']),
         files={p.name:digest(p) for p in [hands_glb(name),hands_blend(name),
@@ -1051,6 +1051,6 @@ manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_
     scriptSha256=digest(__file__),axis='Camera-local glTF: +X right, +Y up, -Z forward. Identity camera attachment; socket axes identity in rest pose.',
     camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
     materials='Authored padded 1024 islands for cloth, leather, skin and steel; seeded grain and localized wear. No reference image projection. Original sheets untouched.',
-    tools=tools,hands=hands,toolReferences=[dict(path='public/assets/reference/wasteland-'+name+'.png',sha256=digest(root/'public/assets/reference'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
+    tools=tools,hands=hands,toolReferences=[dict(path='tools/blender/references/shared/wasteland-'+name+'.png',sha256=digest(root/'tools/blender/references/shared'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
 (shots/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
 print('GFX-02 FIRST PERSON EXPORT COMPLETE',flush=True)

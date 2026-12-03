@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reference": {
-    "path": "public/assets/reference/wasteland-crew-1.png",
+    "path": "tools/blender/references/shared/wasteland-crew-1.png",
     "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058",
     "width": 2067,
     "height": 761

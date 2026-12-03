@@ -17,3 +17,5 @@ The exported `safety.glb` is **4,409,384 bytes**, within the 8 MB family limit. 
 3. The scrap and steel walls are unchanged from round 11.
 
 Please inspect the timber mask beside its photo and confirm the rail gaps remain open. Check the chain mesh from the mayor view, then in the game when these props are wired in.
+
+Claude accepted round 12. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-SAFETY.md`.

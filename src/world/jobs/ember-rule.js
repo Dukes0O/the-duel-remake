@@ -36,7 +36,8 @@ export function bridgeAshFall(state, plan) {
   if (!state?.started || state.done) return null;
   const fall = Math.floor(state.elapsed / BRIDGE_ASH.fallSeconds);
   return {...plan.gaps[fall % plan.gaps.length], tx:plan.tx, tz:plan.tz,
-    halfWidth:BRIDGE_ASH.deckHalfWidth, fall};
+    halfWidth:BRIDGE_ASH.deckHalfWidth, fall,
+    ...(plan.warningSeconds ? {warning: state.elapsed % BRIDGE_ASH.fallSeconds < plan.warningSeconds} : {})};
 }
 
 export function stepBridgeAsh(previous, plan, {car, loaded, inBed}, dt) {
@@ -47,22 +48,23 @@ export function stepBridgeAsh(previous, plan, {car, loaded, inBed}, dt) {
       return {state, events, loss:0};
     state.started = true;
     state.elapsed = 0;
-    events.push({type:'bridgeAshWarning',
-      text:"Rook: They're on the bridge with ash. Watch the gaps and go through the one that has just emptied."});
-    events.push({type:'bridgeAshFall'});
+    events.push({type:'bridgeAshWarning', text: plan.warningText ??
+      "Rook: They're on the bridge with ash. Watch the gaps and go through the one that has just emptied."});
+    if (!plan.warningSeconds) events.push({type:'bridgeAshFall'});
   }
   if ((car.x - plan.x) * plan.exitX + (car.z - plan.z) * plan.exitZ > BRIDGE_ASH.pastMetres) {
     state.done = true;
     return {state, events, loss:0};
   }
-  const oldFall = Math.floor(state.elapsed / BRIDGE_ASH.fallSeconds);
+  const landedFall = elapsed => Math.floor((elapsed - (plan.warningSeconds ?? 0)) / BRIDGE_ASH.fallSeconds);
+  const oldFall = landedFall(state.elapsed);
   state.elapsed += Math.max(0, dt);
   const ash = bridgeAshFall(state, plan);
-  for (let fall = oldFall + 1; fall <= ash.fall; fall++) events.push({type:'bridgeAshFall'});
+  for (let fall = oldFall + 1; fall <= landedFall(state.elapsed); fall++) events.push({type:'bridgeAshFall'});
   const dx = car.x - ash.x, dz = car.z - ash.z;
   const under = inBed && Math.abs(dx * ash.tx + dz * ash.tz) <= ash.halfLength &&
     Math.abs(dx * ash.tz - dz * ash.tx) <= ash.halfWidth;
-  const hit = dt > 0 && under && state.hitFall !== ash.fall;
+  const hit = dt > 0 && under && !ash.warning && state.hitFall !== ash.fall;
   if (hit) state.hitFall = ash.fall;
   return {state, events, loss:hit ? BRIDGE_ASH.loss : 0};
 }

@@ -53,6 +53,7 @@ const SIZE_ROWS = [
   ['Wasteland models', 'wastelandAssetBytes', 'public/assets/models/wasteland'],
   ['Largest runtime file', 'runtimeFileBytes', null],
   ['Largest ordinary tracked file', 'ordinaryTrackedFileBytes', null],
+  ['Largest art source file', 'artSourceFileBytes', null],
   ['Largest review sheet', 'lookSheetBytes', null],
   ['Review `looks/`', 'lookDirectoryBytes', 'docs/board/looks'],
   ['Added bytes in last merge', 'mergeAddedBytes', null],
@@ -111,11 +112,16 @@ function sizes(root) {
     }
   } catch { /* A first status has no prior measurement. */ }
   const tracked = (git(root, ['ls-files', '-z'], true) ?? '').split('\0').filter(Boolean);
-  const ordinary = tracked.filter(path => !path.startsWith('public/') && !path.startsWith('docs/board/looks/'));
-  const ordinaryMax = ordinary.reduce((max, path) => {
+  let ordinaryMax = 0, artSourceMax = 0;
+  for (const path of tracked) {
+    if (path.startsWith('public/') || path.startsWith('docs/board/looks/')) continue;
     const full = join(root, path);
-    return existsSync(full) && !lstatSync(full).isSymbolicLink() ? Math.max(max, statSync(full).size) : max;
-  }, 0);
+    if (!existsSync(full)) continue;
+    const stat = lstatSync(full);
+    if (!stat.isFile()) continue;
+    if (path.startsWith('tools/blender/references/')) artSourceMax = Math.max(artSourceMax, stat.size);
+    else ordinaryMax = Math.max(ordinaryMax, stat.size);
+  }
   const gitCount = git(root, ['count-objects', '-v'], true);
   const packKiB = Number(gitCount?.match(/^size-pack:\s*(\d+)$/m)?.[1]);
   const looseKiB = Number(gitCount?.match(/^size:\s*(\d+)$/m)?.[1]);
@@ -127,6 +133,7 @@ function sizes(root) {
       ? (lstatSync(full).isDirectory() ? directoryBytes(full) : statSync(full).size) : null;
     if (key === 'runtimeFileBytes') current = largestFile(join(root, 'public'));
     if (key === 'ordinaryTrackedFileBytes') current = ordinaryMax;
+    if (key === 'artSourceFileBytes') current = artSourceMax;
     if (key === 'lookSheetBytes') current = largestFile(join(root, 'docs/board/looks'), file => /\.(jpg|jpeg)$/i.test(file));
     if (key === 'mergeAddedBytes') current = lastMergeAddedBytes(root);
     if (key === 'gitObjectBytes') current = Number.isFinite(packKiB) && Number.isFinite(looseKiB) ? (packKiB + looseKiB) * 1024 : null;

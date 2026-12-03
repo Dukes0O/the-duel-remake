@@ -32,8 +32,8 @@ function reviewFixture() {
     family:'first-person-p2',round:1,scope:'Blender source module at authored camera',
     candidateSha256:sha,camera:clone(camera),
     references:{
-      crew:ref('public/assets/reference/wasteland-crew-1.png',[0,40,510,675]),
-      rpgArm:ref('public/assets/reference/wasteland-rpg.png',[790,338,1536,1024]),
+      crew:ref('tools/blender/references/shared/wasteland-crew-1.png',[0,40,510,675]),
+      rpgArm:ref('tools/blender/references/shared/wasteland-rpg.png',[790,338,1536,1024]),
     },
     tools:Object.fromEntries(['rpg','wrench'].map(tool => [tool,{
       path:`public/assets/models/wasteland/first-person/${tool}.glb`,
@@ -229,8 +229,8 @@ test('P2 optional cloth input is paired, hashed and isolated before any output',
     ['--p2-cloth-paint',cloth],
     ['--p2-cloth-paint-sha256',hash(readFileSync(cloth))],
     ['--p2-cloth-paint',cloth,'--p2-cloth-paint-sha256','0'.repeat(64)],
-    ['--p2-cloth-paint',join(root,'public/assets/reference/wasteland-rpg.png'),
-      '--p2-cloth-paint-sha256',hash(readFileSync(join(root,'public/assets/reference/wasteland-rpg.png')))],
+    ['--p2-cloth-paint',join(root,'tools/blender/references/shared/wasteland-rpg.png'),
+      '--p2-cloth-paint-sha256',hash(readFileSync(join(root,'tools/blender/references/shared/wasteland-rpg.png')))],
   ])assert.notEqual(run(bad).status,0,'incomplete, mismatched or public cloth input must reject');
   assert.equal(existsSync(out),false,'rejected input cannot write the candidate');
 });

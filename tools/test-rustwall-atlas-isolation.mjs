@@ -1,3 +1,4 @@
+import {verifiedRustwallDonors} from './rustwall-donors.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -13,12 +14,6 @@ const scratchHome = join(root, '.qa-dist');
 mkdirSync(scratchHome, {recursive: true});
 const scratch = mkdtempSync(join(scratchHome, 'rustwall-atlas-isolation-'));
 assert.ok(scratch.startsWith(scratchHome + sep), 'fixture stays within lane scratch');
-const protectedPaths = ['public/assets/models/wasteland/rustwall/wall.glb',
-  'public/assets/models/wasteland/rustwall/wash.glb',
-  'public/assets/models/classics/falcone_f42.glb',
-  'public/assets/models/unlocks/banshee_muscle.glb', 'tools/blender/rustwall.py'];
-const protectedHashes = protectedPaths.map(path => hash(readFileSync(join(root, path))));
-
 function png(bytes) {
   assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
   let width, height, channels, ended = false;
@@ -202,6 +197,12 @@ for mode in ('complete','interrupted'):
 
 let failures = 0;
 try {
+  const protectedPaths = [
+    'public/assets/models/wasteland/rustwall/wall.glb',
+    'public/assets/models/wasteland/rustwall/wash.glb',
+    'tools/blender/rustwall.py',
+  ].map(path => join(root, path)).concat(verifiedRustwallDonors(root));
+  const protectedHashes = protectedPaths.map(path => hash(readFileSync(path)));
   const fixture = join(scratch, 'fixture');
   mkdirSync(fixture);
   const harness = join(scratch, 'native.py');
@@ -275,7 +276,7 @@ try {
     }
   });
   check('runtime assets, source cars and recipe stay byte-identical during fixture execution', () => {
-    assert.deepEqual(protectedPaths.map(path => hash(readFileSync(join(root, path)))), protectedHashes);
+    assert.deepEqual(protectedPaths.map(path => hash(readFileSync(path))), protectedHashes);
   });
   for (const {name, run} of checks) {
     try { run(); }

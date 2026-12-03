@@ -349,7 +349,7 @@ copied into the game or the repository), the closest existing body named
 **The donor (settled here).** Tools and files checked: `tools/blender/` holds no
 car recipe (only `car-review.py`, which renders review pictures of a car, and
 `armor-kits.py` for the Mad Max kits), and the GLB files in
-`public/assets/models/classics` and `unlocks` are exports of the code builders
+`art-build/vehicle-exports/classics` and `unlocks` are exports of the code builders
 (`tools/export-classic-vehicles.mjs`, `tools/export-unlock-vehicles.mjs`), not
 art sources. So cars are built in code. The closest existing model is the
 **Stuttgart 959-S** (`stuttgart()` in `src/classic-vehicles.js`): a two-door coupe
@@ -528,7 +528,7 @@ four round rear lamps and separate boot wing.
 Use `src/mclaren-f1-vehicle.js` and
 `tools/test-mclaren-f1-vehicle.mjs` as the newer contract template for
 steering, lights, damage, exact reset and driver clearance, as the packet
-requires. `public/assets/models/classics/stuttgart_959s.glb` is an export,
+requires. `art-build/vehicle-exports/classics/stuttgart_959s.glb` is an export,
 not the editable source; `tools/export-classic-vehicles.mjs` produces it.
 `tools/art/car-review-export.mjs` and `tools/blender/car-review.py`
 provide review pictures, not a body-building recipe.

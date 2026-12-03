@@ -5,7 +5,7 @@ import argparse
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--captures', type=Path, required=True)
-parser.add_argument('--round', type=int, choices=[1, 2], default=1)
+parser.add_argument('--round', type=int, choices=[1, 2, 3], default=1)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 sources = root / 'tools/blender/references/night-1'
@@ -22,6 +22,30 @@ if args.round == 2:
         capture = ImageOps.contain(capture, (936, 527))
         sheet.paste(capture, (12 + col * 960, 100))
         draw.text((24 + col * 960, 625), quality.capitalize() + ' / Night 1 result', fill='#f1e4ca', font=font)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for quality in range(88, 29, -2):
+        sheet.save(out, quality=quality, optimize=True)
+        if out.stat().st_size <= 500_000:
+            break
+    else:
+        raise RuntimeError('Review sheet exceeds 500 KB')
+    print(f'{out}: {out.stat().st_size} bytes')
+    raise SystemExit(0)
+if args.round == 3:
+    # NIGHT-1-BRIDGE-LOOK: the Girder Bridge's ash in the warning second and in the fall, and an ash bank.
+    sheet = Image.new('RGB', (1920, 890), '#202626')
+    draw = ImageDraw.Draw(sheet)
+    title = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 30)
+    font = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 21)
+    draw.text((24, 18), 'NIGHT 1 / THE GIRDER BRIDGE: FALLING ASH, ITS WARNING, THE ASH BANKS', fill='#f1e4ca', font=title)
+    draw.text((24, 62), 'Round 3 | 2 December 2026 | Memory-only browser, 1280 x 720 | All pictures are our game', fill='#c2c8c3', font=font)
+    views = [('bridge-ash-warning', 'the warning second: a dark patch, ash coming down'),
+             ('bridge-ash-fall', 'the fall: ragged, soft, in streaks'), ('bridge-ash-bank', 'an ash bank and its drum')]
+    for row, quality in enumerate(['performance', 'high']):
+        for col, (name, label) in enumerate(views):
+            capture = ImageOps.contain(Image.open(args.captures / f'{quality}-{name}.png').convert('RGB'), (628, 353))
+            sheet.paste(capture, (6 + col * 640, 100 + row * 392))
+            draw.text((12 + col * 640, 458 + row * 392), quality.capitalize() + ' / ' + label, fill='#f1e4ca', font=font)
     out.parent.mkdir(parents=True, exist_ok=True)
     for quality in range(88, 29, -2):
         sheet.save(out, quality=quality, optimize=True)

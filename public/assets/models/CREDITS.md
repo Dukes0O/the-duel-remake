@@ -14,7 +14,7 @@ The original source GLB is retained for editing in Blender. `npm run assets:expo
 
 ## Original procedural models
 
-The six original playable cars are built in `src/classic-vehicles.js` and `src/unlock-vehicles.js`. Traffic and police sedans use `src/vehicles.js`. Current stations use the live environment mesh factories. The unused first-iteration Cinder coupe and station exports, and their obsolete builders, were removed; they remain recoverable in Git history. See `docs/ASSET_PIPELINE.md`.
+The six original playable cars are built in `src/classic-vehicles.js` and `src/unlock-vehicles.js`. For the Blender donors, run `npm run assets:export`. The GLBs and manifests are generated in `art-build/vehicle-exports/`. Traffic and police sedans use `src/vehicles.js`. Current stations use the live environment mesh factories. The unused first-iteration Cinder coupe and station exports, and their obsolete builders, were removed; they remain recoverable in Git history. See `docs/ASSET_PIPELINE.md`.
 
 ## The Falcone Sirena and its underwater models (SIRENA-ART)
 
@@ -56,7 +56,7 @@ gantry and mountain skydeck. They were authored with Blender 4.5.9 LTS using
 The same evaluated meshes are exported to `src/generated/course-landmarks.json`
 for the game; no third-party model or commercial game asset is included.
 
-The generated art board at `public/assets/reference/course-expansion.png` was
+The generated art board at `tools/blender/references/shared/course-expansion.png` was
 created with the built-in image tool. It is a visual target, not a screenshot
 of the game. The prompt brief, source/export contract and iteration notes are
 in `docs/COURSE_EXPANSION.md`. Existing landscape materials and their credits
@@ -193,4 +193,4 @@ netting are original project geometry with flat colours; no outside model, textu
 
 ## Wasteland town walkers
 
-`wasteland/town/walkers.glb` and its recipe `tools/blender/town-walkers.py` reuse the Quaternius **Universal Base Characters, Standard** figures, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). The recipe imports the existing standing models from `heli/people/`, applies low-poly reduction and town pivots, then adds the town's original outfit details. It does not include Quaternius source textures. Photo-cloth crops and their prompts are recorded in `wasteland/town/textures/CREDITS.md`.
+`wasteland/town/walkers.glb` and its recipe `tools/blender/town-walkers.py` reuse the Quaternius **Universal Base Characters, Standard** figures, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). The recipe imports the existing standing models from `heli/people/`, applies low-poly reduction and town pivots, then adds the town's original outfit details. It does not include Quaternius source textures. Photo-cloth crops and their prompts are recorded in `tools/blender/references/town/CREDITS.md`.

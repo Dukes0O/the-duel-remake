@@ -68,7 +68,7 @@ const blender = JSON.parse(await readFile(join(evidenceDir('test-fighter',1),'bl
 const rel = path => relative(root, resolve(root, path)).replaceAll('\\','/');
 const directory = dirname(output);
 await mkdir(directory,{recursive:true});
-const sourceReference = 'public/assets/reference/wasteland-crew-1.png';
+const sourceReference = 'tools/blender/references/shared/wasteland-crew-1.png';
 const rows = captures.captures.filter(item => item.quality === 'high').map(item => ({
   clip:item.clip, time:item.time, view:item.view, yaw:item.yaw,
   reference:sourceReference,
@@ -357,7 +357,7 @@ async function rustwallP2Sheet(round) {
     await verify(asset.path,asset.sha256);
     if(captures.assets[kind]?.sha256!==asset.sha256)throw Error('Rustwall P2 asset mismatch: '+kind);
   }
-  const contextPath='public/assets/reference/wasteland-art-direction.png';
+  const contextPath='tools/blender/references/shared/wasteland-art-direction.png';
   const contextCrop=[1010,15,1470,310];
   const contextSha=createHash('sha256').update(await readFile(join(root,contextPath))).digest('hex');
   sources[contextPath]=contextSha;

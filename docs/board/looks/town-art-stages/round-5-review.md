@@ -20,3 +20,5 @@ The larger finished site reads as a broad, one-storey industrial shed at road he
 - Confirm every prop remains inside its town cell in the game renderer.
 
 No browser or in-game look check was run in this lane.
+
+Claude accepted round 5. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-STAGES.md`.

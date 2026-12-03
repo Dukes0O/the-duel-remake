@@ -17,9 +17,9 @@ const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', '
 const SOURCES = Object.freeze({
   [SOURCE]: '364de3fd43de474eb4ef0fd12b859940f067549b02f2922b432d3a0c422170ca',
   // Re-recorded 27 November 2026: QA-EVIDENCE-MIDNIGHT-AGAIN (c6c9b71b8) changed only where the recipe reads the evidence day.
-  'tools/blender/crew-fighters.py': '5576a296d97149d2218bab8acdd67dc5fa5fbd9bd794417123b3361591b0beb5',
-  'public/assets/reference/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
-  'public/assets/reference/CREDITS.md': '1062f54070340b87c10ec40b1d528f17845d723ac313b446b9bd4d2ecae863ad',
+  'tools/blender/crew-fighters.py': '1f740899163bae332cab0e71e8dff37a9bad24de9117475e52e7106d6a897d9a',
+  'tools/blender/references/shared/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
+  'tools/blender/references/shared/CREDITS.md': '9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2',
 });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const checks = [];
@@ -214,7 +214,7 @@ async function lifecycle(bytes) {
 
 check('baseline: approved source, original recipe and original generated-reference rights are intact', () => {
   for (const [name, expected] of Object.entries(SOURCES)) eq(hash(required(name, 'Approved source')), expected, `${name}: approved checksum`);
-  const credits = readFileSync(path('public/assets/reference/CREDITS.md'), 'utf8');
+  const credits = readFileSync(path('tools/blender/references/shared/CREDITS.md'), 'utf8');
   ok(credits.includes('wasteland-crew-1.png') && credits.includes('original') && credits.includes('Codex'), 'original generated source rights; no CC0 donor attribution invented');
 });
 check('baseline: actual Odessa both LODs, bound weights, atlas and geometry budgets', async () => {

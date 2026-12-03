@@ -10,7 +10,7 @@ root = Path(args[args.index('--root') + 1]).resolve() if '--root' in args else P
 evidence = Path(args[args.index('--evidence') + 1]).resolve() if '--evidence' in args else root / '.evidence/2026-11-08/TOWN-ART-FUN/round-25'
 out = root / 'public/assets/models/wasteland/town/fun.glb'
 sheet = root / 'docs/board/looks/town-art-fun/round-25.jpg'
-textures = root / 'public/assets/models/wasteland/town/textures'
+textures = root / 'tools/blender/references/town'
 if '--paths-only' in args:
     print(json.dumps({'blend': [], 'glb': [str(out)], 'evidence': [str(evidence)], 'summary': [str(sheet)]}))
     raise SystemExit(0)
@@ -52,7 +52,7 @@ if '--review-only' in args:
     camera=bpy.data.objects.new('Tavern bounds camera',bpy.data.cameras.new('Tavern bounds camera'))
     scene.collection.objects.link(camera); scene.camera=camera; camera.data.type='ORTHO'
     evidence.mkdir(parents=True,exist_ok=True)
-    textures=root/'public/assets/models/wasteland/town/textures'
+    textures=root/'tools/blender/references/town'
     if '--coaster-only' in args:
         coaster_root=bpy.data.objects.get('scrap-coaster')
         train_root=bpy.data.objects.get('scrap-coaster:train')
@@ -442,7 +442,7 @@ from hull_model import tyre
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
-tex = root / 'public/assets/models/wasteland/town/textures'
+tex = root / 'tools/blender/references/town'
 mat = town.make_materials({
     'galvanised-tin': tex / 'corrugated-tin.jpg',
     'rusted-steel': tex / 'rusted-steel.jpg',
@@ -1304,7 +1304,7 @@ cart_table={
 }
 first_cart=carve_object('scrap-coaster:train-cart-1',tex,cart_table)
 for photo in cart_table['_photos'].values():
-    photo.image['credit']='OpenAI ImageGen, 8 November 2026; original reference paths in textures/scrap-coaster-CREDITS.md'
+    photo.image['credit']='OpenAI ImageGen, 8 November 2026; original reference paths in tools/blender/references/town/scrap-coaster-CREDITS.md'
 first_cart.parent=train; first_cart.rotation_euler[2]=math.pi/2; first_cart.location=(-1.58,0,0)
 for i,offset in ((2,0),(3,1.58)):
     copy=first_cart.copy(); copy.data=first_cart.data

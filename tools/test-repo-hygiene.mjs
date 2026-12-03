@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_TARGETS = Object.freeze({
-  schema: 1, mergeAddedBytes: 5_000_000, ordinaryTrackedFileBytes: 2_000_000,
+  schema: 1, mergeAddedBytes: 5_000_000, ordinaryTrackedFileBytes: 2_000_000, artSourceFileBytes: 8_000_000,
   buildBytes: 250_000_000, wastelandAssetBytes: 60_000_000,
   runtimeFileBytes: 8_000_000, lookSheetBytes: 500_000, lookDirectoryBytes: 20_000_000,
 });
@@ -18,6 +18,14 @@ const ROOT_FILES = new Set([
 const SKIP_FOLDERS = new Set(['.git', 'node_modules', 'dist', 'dist-next', 'dist-previous',
   '.qa-dist', '.preview-dist', '.qa-blender', '.qa-art', '.evidence', 'art-build', '.lanes']);
 const RAW_EVIDENCE = new Set(['.png', '.webm', '.mp4', '.wav', '.mp3', '.flac', '.ogg']);
+const PORTABLE_CARS = new Set([
+  'falcone_f42.glb', 'stuttgart_959s.glb', 'banshee_muscle.glb',
+  'dusthawk_rally.glb', 'titan_monster.glb', 'viper_proto.glb',
+]);
+
+const SOURCE_IMAGES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.hdr']);
+// For each exact repository path added here, name its game loader or glTF consumer.
+const WASTELAND_RUNTIME_TEXTURES = new Set([]);
 const IMAGE_EVIDENCE = new Set(['.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff']);
 const AUDIO_SOURCES = new Set(['.flac', '.mp3', '.ogg', '.wav']);
 const SOURCE_ASSETS = new Set(['.blend', '.blend1', '.py', '.psd', '.kra', '.xcf', '.svgz', '.exr']);
@@ -37,6 +45,7 @@ function walk(root, base = '') {
   const found = [];
   for (const entry of readdirSync(join(root, base), { withFileTypes: true })) {
     const name = base ? `${base}/${entry.name}` : entry.name;
+    if (name === '.claude/worktrees') continue;
     if (entry.isDirectory() && !SKIP_FOLDERS.has(entry.name)) found.push(...walk(root, name));
     else if (entry.isFile()) found.push(name);
   }
@@ -56,7 +65,7 @@ function folderBytes(root, name) {
   } catch { return null; }
 }
 
-export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root)) {
+export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root), runtimeTextures = WASTELAND_RUNTIME_TEXTURES) {
   const failures = [];
   let settings = DEFAULT_TARGETS;
   try { settings = { ...DEFAULT_TARGETS, ...JSON.parse(readFileSync(join(root, 'tools/size-targets.json'), 'utf8')) }; }
@@ -65,6 +74,18 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
   for (const path of files) {
     const name = path.replaceAll('\\', '/');
     const extension = extname(name).toLowerCase();
+    if (name.startsWith('.claude/') && (['.htm', '.html', '.jpg', '.jpeg', '.png'].includes(extension) ||
+        /(?:prompt|instructions)[^/]*\.(?:md|txt)$/i.test(name)))
+      failures.push(`${name}: local Claude scratch must stay out of Git`);
+    const lower = name.toLowerCase();
+    const filename = lower.split('/').at(-1);
+    if (lower.startsWith('public/assets/models/classics/') ||
+        lower === 'public/assets/models/unlocks/manifest.json' ||
+        (lower.startsWith('public/') && PORTABLE_CARS.has(filename) &&
+         lower !== 'public/assets/models/wasteland/kits/' + filename))
+      failures.push(`${name}: generate portable vehicle exports under art-build/vehicle-exports/`);
+    if (name.toLowerCase().startsWith('public/assets/reference/'))
+      failures.push(`${name}: keep shared reference art in tools/blender/references/shared/`);
     let bytes;
     try { bytes = statSync(join(root, name)).size; } catch { continue; }
     fileSizes.push({ path: name, bytes });
@@ -72,6 +93,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     if (!name.includes('/') && !ROOT_FILES.has(name)) failures.push(`${name}: unexpected repository-root file`);
     if (name.startsWith('.evidence/') || name.startsWith('art-build/') || name.startsWith('.qa-dist/'))
       failures.push(`${name}: generated or review output must stay out of Git`);
+    if (name.startsWith('public/assets/models/wasteland/') && SOURCE_IMAGES.has(extension) && !runtimeTextures.has(name))
+      failures.push(`${name}: keep Blender source images in tools/blender/references/`);
     if (name.startsWith('public/') && (SOURCE_ASSETS.has(extension) || ['.mp4', '.webm'].includes(extension)))
       failures.push(`${name}: source or review asset is in the runtime public folder`);
     if (name.startsWith('public/assets/audio/') && (/(?:-source|tire-squeal)\.(?:wav|mp3|ogg|flac)$/.test(name)))
@@ -101,9 +124,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     const keptAudio = name.startsWith('audio-src/') && AUDIO_SOURCES.has(extension);
     // The Night 2 trial keeps one original painting outside the game until its laptop look.
     const keptPlate = name === 'tools/art/story-plates/night-2-painting.jpg';
-    // Original image-tool inputs to the Night 1 model recipe, not review captures.
-    const keptNight1Source = /^tools\/blender\/references\/night-1\/(?:oven-(?:front|rear|side|top)|clinker-(?:front|rear|side|left))\.jpg$/.test(name);
-    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptNight1Source && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
+    const keptBlenderSource = name.startsWith('tools/blender/references/') && SOURCE_IMAGES.has(extension);
+    if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptBlenderSource && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
       failures.push(`${name}: raw capture belongs in ignored .evidence, not the repository`);
   }
   const advisory = {
@@ -112,7 +134,10 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     wastelandAssetBytes: folderBytes(root, 'public/assets/models/wasteland'),
     lookDirectoryBytes: folderBytes(root, 'docs/board/looks'),
     oversizedRuntimeFiles: fileSizes.filter(file => file.path.startsWith('public/') && file.bytes > settings.runtimeFileBytes),
-    oversizedOrdinaryFiles: fileSizes.filter(file => !file.path.startsWith('public/') && file.bytes > settings.ordinaryTrackedFileBytes),
+    oversizedOrdinaryFiles: fileSizes.filter(file => !file.path.startsWith('public/') &&
+      !file.path.startsWith('tools/blender/references/') && file.bytes > settings.ordinaryTrackedFileBytes),
+    oversizedArtSourceFiles: fileSizes.filter(file => file.path.startsWith('tools/blender/references/') &&
+      file.bytes > settings.artSourceFileBytes),
     oversizedLookSheets: fileSizes.filter(file => file.path.startsWith('docs/board/looks/') && file.path.endsWith('.jpg') && file.bytes > settings.lookSheetBytes),
   };
   return { failures, targets: { limits: settings, advisory } };

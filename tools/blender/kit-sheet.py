@@ -22,7 +22,7 @@ if out.exists():
     p.error(f'completed round sheet already exists: {out}')
 
 from PIL import Image, ImageDraw
-reference=Image.open(root/'public/assets/reference/wasteland-art-direction.png').convert('RGB')
+reference=Image.open(root/'tools/blender/references/shared/wasteland-art-direction.png').convert('RGB')
 reference=reference.crop((0,0,min(reference.width,1100),min(reference.height,350)))
 blender=Image.open(a.blender).convert('RGB')
 games=[]

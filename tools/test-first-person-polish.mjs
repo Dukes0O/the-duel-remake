@@ -149,7 +149,7 @@ test('R3 selected material is explicit, hash-matched and confined before any bui
   assert.notEqual(absent.status,0,'selected paint without a SHA must reject before writes');
   const mismatch=python([...args,'--p1-paint',input,'--p1-paint-sha256','0'.repeat(64)]);
   assert.notEqual(mismatch.status,0,'wrong selected paint hash must reject before writes');
-  const publicInput=join(root,'public/assets/reference/wasteland-rpg.png');
+  const publicInput=join(root,'tools/blender/references/shared/wasteland-rpg.png');
   const unsafe=python([...args,'--p1-paint',publicInput,
     '--p1-paint-sha256',sha256(readFileSync(publicInput))]);
   assert.notEqual(unsafe.status,0,'selected paint cannot read from public runtime/reference paths');
@@ -818,8 +818,8 @@ const clone = value => JSON.parse(JSON.stringify(value));
 
 function reviewFixture() {
   const candidateSha256 = baselineHashes.rook;
-  const crewRef = 'public/assets/reference/wasteland-crew-1.png';
-  const rpgRef = 'public/assets/reference/wasteland-rpg.png';
+  const crewRef = 'tools/blender/references/shared/wasteland-crew-1.png';
+  const rpgRef = 'tools/blender/references/shared/wasteland-rpg.png';
   const reference = (path, crop) => ({path, sha256: sha256(readFileSync(join(root, path))), crop});
   const blender = {family: 'first-person-p1', round: 1,
     scope: 'Blender source module at authored camera', candidateSha256,

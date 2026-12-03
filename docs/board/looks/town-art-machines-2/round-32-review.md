@@ -32,3 +32,5 @@ Please compare the four body views with the source photos, especially the front 
 - Lane tier and build: not run, as directed for this art card.
 - Browser checks: Claude runs. Race fingerprints: not applicable; no simulation code changed.
 - Submitted sheet: `round-32.jpg`, 212,349 bytes (500 KB maximum).
+
+Claude accepted round 32. The original verdict is in `bd01aaddf^:docs/board/cards/TOWN-ART-MACHINES-2.md`.
