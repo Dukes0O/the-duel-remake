@@ -8,8 +8,8 @@ import {selectFighterPresentation} from '../src/fighter-presentation.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 
 // Duel has no profile storage. These races never construct App or touch saves.
-function race() {
-  const duel = new Duel({seed: 1989});
+function race(featureFlags) {
+  const duel = new Duel({seed: 1989, featureFlags});
   duel.startCampaign({mode: 'wasteland', startStage: 0, opponentCount: 1, discoveredGate: true});
   const state = duel.state;
   Object.assign(state, {status: 'racing', countdown: 0, traffic: [], opponents: []});
@@ -65,6 +65,17 @@ test('60 km/h native drive flings a camper, leaves him down next lap, and scores
   assert.equal(SOUND_BANK['raider.down'].aliasOf, 'night.ash-man.down');
   assert.equal(SOUND_BANK['raider.down'].flag, 'wasteland2');
   assert.ok(state.combat.bursts.some(burst => burst.kind === 'raider-dust'));
+});
+
+test('a slow car hit in Preview still gives impact feedback and recovers', () => {
+  const duel = race({'raider-flight-seen': true}), raider = duel.state.raids.zones[0].raiders[0];
+  const thumps = [];
+  duel.onChange((_, event) => { if (event.arenaTell?.cue === 'raider.thump') thumps.push(event); });
+  driveInto(duel, raider, 15);
+  assert.equal(thumps.length, 1);
+  assert.ok(duel.state.combat.bursts.some(b => b.kind === 'raider-dust'));
+  stepRaiders(duel, 3);
+  assert.equal(raider.knockedDown, false);
 });
 
 test('15 km/h native drive is temporary and does not consume later foot XP', () => {
