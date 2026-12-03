@@ -1736,7 +1736,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["talk", "wall-town"]
@@ -1776,7 +1777,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["lessons"]
@@ -1887,6 +1889,19 @@ tasks:
     flag: "belt"
     details: "docs/board/cards/WEAPON-ROCKETS-RARE.md"
 
+  - id: PEOPLE-CHECKS-TRUE
+    title: "The two body checks measure what they name: an arm's own points are not body, and backdrop is a patch you could see"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
+    needs: []
+    locks: ["people-checks"]
+    details: "docs/board/cards/PEOPLE-CHECKS-TRUE.md"
+
   - id: PEOPLE-STAND
     title: "A camera stand in the real game: each person photographed close, at rest and through every movement"
     owner: "codex"
@@ -1907,7 +1922,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["story-people"]
