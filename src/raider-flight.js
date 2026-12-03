@@ -25,30 +25,47 @@ function tell(duel, cue, at) {
   duel.emit({arenaTell: {id: cue, cue, position: {x: at.x, y: at.y, z: at.z}}});
 }
 
+export function raiderImpact(duel) {
+  const car = point(duel, duel.state);
+  burst(duel.state.combat, {x: car.x, y: car.y, z: car.z}, 'raider-dust');
+  burst(duel.state.combat, {x: car.x, y: car.y, z: car.z}, 'raider-smoke');
+  tell(duel, 'raider.thump', car);
+}
+
 // The mode has already decided defeat and score. This owns only a detached
 // figure and effects: removing a wave or resyncing Home Ground cannot reset it.
-export function launchRaider(duel, raider, {impact, speedMps} = {}) {
+export function launchRaider(duel, raider, {impact, speedMps, carHit = true} = {}) {
   if (!duel.featureFlags?.enabled('raider-flight')) return null;
   if (raider.launch) return raider.launch;
   const combat = duel.state.combat;
   if (!combat) return null;
   const rng = effectRng(duel, raider, raider.launchCount ?? 0);
   const rocket = raider.weapon === 'rpg' || raider.weapon === 'rocket' || raider.rocketLauncher === true;
-  const fireworks = rng.chance(rocket ? 2 / 3 : 1 / 4);
+  const seen = carHit && duel.featureFlags.enabled('raider-flight-seen');
+  const fireworks = rng.chance(seen || rocket ? 2 / 3 : 1 / 4);
   const night = raiderFlightNight(duel.state);
   const body = actorBody(duel, duel.state);
   const car = point(duel, duel.state);
   const dx = impact?.x ?? body.vx ?? raider.x - car.x;
   const dz = impact?.z ?? body.vz ?? raider.z - car.z;
-  const yaw = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : raider.yaw || 0;
+  const yaw = seen ? body.heading : Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : raider.yaw || 0;
   const speed = speedMps ?? Math.hypot(body.vx, body.vz);
-  const distance = Math.min(80, 40 + Math.max(0, speed) * .8) * (night ? 1.45 : 1);
-  const duration = night ? 3.6 : 2.6;
+  let distance = Math.min(80, 40 + Math.max(0, speed) * .8) * (night ? 1.45 : 1);
+  let duration = night ? 3.6 : 2.6;
+  let shellInterval = .38;
+  if (seen) {
+    // A moving driver must still be behind the last shell. Bound the metres
+    // the car travels before the apex and between the five night shells.
+    duration = fireworks ? 2 * Math.min(.95, 12 / Math.max(1, speed)) : 1.65;
+    distance = fireworks ? (rocket ? 68 : 82) : (speed + 24) * duration;
+    shellInterval = Math.min(.26, 2 / Math.max(1, speed));
+    raiderImpact(duel);
+  }
   const figure = {x: raider.x, y: raider.y, z: raider.z, yaw, groundY: raider.y,
     crewId: raider.crewId || 'tusk', knockedDown: true, airHeight: 0,
     flightPose: {pitch: 0, roll: 0, flail: 0}};
   const shells = Array.from({length: fireworks ? night ? rng.int(3, 5) : 1 : 0}, (_, index) => ({
-    time: duration / 2 + index * .38, dx: index ? rng.range(-4, 4) : 0,
+    time: duration / 2 + index * shellInterval, dx: index ? rng.range(-4, 4) : 0,
     dy: index ? rng.range(-1, 4) : 0, dz: index ? rng.range(-4, 4) : 0,
     stars: Array.from({length: 24}, () => {
       const angle = rng.range(0, Math.PI * 2), up = rng.range(-.8, .95), velocity = rng.range(7, 14);
@@ -58,9 +75,10 @@ export function launchRaider(duel, raider, {impact, speedMps} = {}) {
     }),
   }));
   const flight = {figure, x: raider.x, y: raider.y, z: raider.z, yaw,
-    dx: fireworks && rocket ? 0 : Math.sin(yaw) * distance,
-    dz: fireworks && rocket ? 0 : Math.cos(yaw) * distance,
-    height: (night ? 30 : 20) + rng.range(0, 6), duration, age: 0,
+    dx: !seen && fireworks && rocket ? 0 : Math.sin(yaw) * distance,
+    dz: !seen && fireworks && rocket ? 0 : Math.cos(yaw) * distance,
+    ...(seen ? {seen: true} : {}),
+    height: seen ? (fireworks && rocket ? 7 : 3) + rng.range(0, 1) : (night ? 30 : 20) + rng.range(0, 6), duration, age: 0,
     fireworks, night, shells, fired: 0, smokeAt: .12, landed: false, hidden: false};
   raider.launch = flight;
   raider.launchCount = (raider.launchCount ?? 0) + 1;
@@ -94,7 +112,7 @@ export function stepRaiderFlights(duel, dt) {
   if (!combat?.raiderFlights) return;
   for (const flight of combat.raiderFlights) {
     if (flight.finished) continue;
-    const end = flight.fireworks ? flight.duration / 2 : flight.duration + .5;
+    const end = flight.fireworks ? flight.duration / 2 : flight.duration + (flight.seen ? 0 : .5);
     flight.age += dt;
     Object.assign(flight.figure, poseAt(duel, flight, Math.min(flight.age, end)));
     const pose = flight.figure.flightPose;
@@ -115,7 +133,7 @@ export function stepRaiderFlights(duel, dt) {
       tell(duel, 'raider.fireworks', at);
       flight.hidden = true;
     }
-    if (!flight.fireworks && flight.age >= flight.duration && !flight.landed) {
+    if (!flight.fireworks && !flight.seen && flight.age >= flight.duration && !flight.landed) {
       flight.landed = true;
       const at = poseAt(duel, flight, flight.duration);
       burst(combat, at, 'raider-dust');
@@ -123,11 +141,12 @@ export function stepRaiderFlights(duel, dt) {
     }
     if (!flight.fireworks && flight.age >= end) {
       flight.finished = true;
+      if (flight.seen) flight.hidden = true;
       delete flight.figure.flightPose;
     }
   }
   combat.raiderFlights = combat.raiderFlights.filter(flight => flight.fireworks
-    ? flight.fired < flight.shells.length : true);
+    ? flight.fired < flight.shells.length : !flight.hidden);
   // All particle positions and fading are simulation-owned, including on replay.
   for (const b of combat.bursts ?? []) if (b.kind === 'raider-fireworks') for (const star of b.stars) {
     star.x = star.vx * b.age; star.y = star.vy * b.age - 3 * b.age * b.age;

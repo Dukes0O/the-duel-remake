@@ -9,11 +9,12 @@ import {syncHomeGround} from '../src/arena/modes/home-ground.js';
 import {startHomeRaid, stepHomeRaid} from '../src/world/open/home-raid-rule.js';
 import {newHome, groundCentre} from '../src/world/open/home-rule.js';
 import {createCombatScene} from '../src/combat-scene.js';
+import {facingChaseView} from '../src/world-job-camera.js';
 import * as THREE from 'three';
 import {createRiggedFighterFigures} from '../src/rigged-fighter.js';
 
-function race(seed = 1989) {
-  const duel = new Duel({seed});
+function race(seed = 1989, featureFlags) {
+  const duel = new Duel({seed, featureFlags});
   duel.startCampaign({mode: 'wasteland', startStage: 0, opponentCount: 1, discoveredGate: true});
   Object.assign(duel.state, {status: 'racing', countdown: 0, traffic: [], opponents: []});
   return duel;
@@ -55,6 +56,72 @@ test('independent seeded endings have the specified mix and do not consume game 
   }
   assert.ok(counts.rpg > 720 && counts.rpg < 880, JSON.stringify(counts));
   assert.ok(counts.crossbow > 240 && counts.crossbow < 360, JSON.stringify(counts));
+});
+
+test('seen car hits give both weapons two seeded fireworks in three', () => {
+  const duel = race(1989, {'raider-flight-seen': true});
+  for (const weapon of ['rpg', 'crossbow']) {
+    let shells = 0;
+    for (let seed = 1; seed <= 1200; seed++) {
+      duel.course.seed = seed;
+      const actor = {...duel.state.raids.zones[0].raiders[0], weapon};
+      shells += Number(launchRaider(duel, actor).fireworks);
+    }
+    assert.ok(shells > 720 && shells < 880, weapon);
+  }
+});
+
+test('moving chase camera sees every flight and each timed burst', () => {
+  const duel = race(1989, {'raider-flight-seen': true}), state = duel.state;
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, .15, 2400);
+  const events = [];
+  duel.onChange((_, event) => { if (event.arenaTell) events.push(event.arenaTell); });
+  for (const night of [false, true]) for (const speed of [7, 60 / 3.6, 70]) {
+    state.arena = night ? {worldJob: {night2: {night}}} : null;
+    const ground = duel.course.groundAt(state.s, state.lateral);
+    const heading = ground.heading + .4;
+    state.headingError = .4;
+    state.speedMph = speed / .44704;
+    const sin = Math.sin(heading), cos = Math.cos(heading);
+    function inPicture(at, age) {
+      const view = facingChaseView({x: ground.x + age * speed * sin, y: ground.y,
+        z: ground.z + age * speed * cos}, heading, {back: 8.7, height: 3.65});
+      camera.position.copy(view.position);
+      camera.lookAt(view.target.x, view.target.y, view.target.z);
+      camera.updateMatrixWorld();
+      const ndc = new THREE.Vector3(at.x, at.y, at.z).project(camera);
+      assert.ok([ndc.x, ndc.y, ndc.z].every(n => Math.abs(n) <= 1), JSON.stringify({ndc, age, speed}));
+    }
+    for (const weapon of ['rpg', 'crossbow']) {
+      const endings = new Set();
+      for (let n = 0; n < 32 && endings.size < 2; n++) {
+        events.length = 0;
+        const actor = {...ground, x: ground.x + 2 * sin, z: ground.z + 2 * cos, id: n, weapon};
+        const flight = launchRaider(duel, actor);
+        assert.equal(launchRaider(duel, actor), flight);
+        assert.equal(events.filter(e => e.cue === 'raider.thump').length, 1);
+        assert.deepEqual(state.combat.bursts.slice(-2).map(b => [b.kind, b.x, b.z]),
+          [['raider-dust', ground.x, ground.z], ['raider-smoke', ground.x, ground.z]]);
+        endings.add(flight.fireworks);
+        for (let tick = 1; tick <= 240 && state.combat.raiderFlights.includes(flight); tick++) {
+          events.length = 0;
+          stepRaiderFlights(duel, 1 / 60);
+          if (!flight.hidden) inPicture(flight.figure, flight.age);
+          if (!flight.fireworks && tick <= 60) assert.equal(flight.hidden, false);
+          for (const e of events.filter(e => e.cue === 'raider.fireworks')) {
+            inPicture(e.position, flight.age);
+            if (weapon === 'rpg') {
+              const along = (e.position.x - actor.x) * sin + (e.position.z - actor.z) * cos;
+              assert.ok(along >= 25 && along <= 40);
+            }
+          }
+        }
+        assert.ok(flight.hidden);
+        assert.equal(flight.fired, flight.shells.length);
+      }
+      assert.equal(endings.size, 2);
+    }
+  }
 });
 
 test('night rockets vanish into three to five timed shells, even after their wave is removed', () => {

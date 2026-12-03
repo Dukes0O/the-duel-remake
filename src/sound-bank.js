@@ -939,6 +939,8 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
+  layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
   aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3};
 SOUND_BANK['raider.fireworks'] = cue('impacts', {flag: 'raider-flight', priority: 75, limit: 4, volume: .9,
