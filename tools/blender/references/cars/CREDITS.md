@@ -1,5 +1,7 @@
 # Rattler runtime texture credits
 
+For the original-car Blender donors, run `npm run assets:export`. The Falcone F42 used in the Rattler studies is generated in `art-build/vehicle-exports/classics/`.
+
 ## Round 8 shape photos
 
 Generated with OpenAI built-in image generation on 2026-11-06. These are four

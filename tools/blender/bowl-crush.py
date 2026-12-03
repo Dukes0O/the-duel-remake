@@ -21,6 +21,12 @@ if a.paths_only:
     print(json.dumps({'blend': [str(root / 'art-build/bowl-crush/bowl-crush.blend')], 'glb': [str(out)]}))
     raise SystemExit(0)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
+
+if a.render:
+    titan_donor = vehicle_donor(root, 'titan_monster')
+
 import bpy
 from mathutils import Vector
 
@@ -447,7 +453,7 @@ if a.render:
     dest.mkdir(parents=True,exist_ok=True)
     # Use the real Titan monster as a temporary review prop. It is excluded
     # from the obstacle export; it only gives Claude a trustworthy size cue.
-    bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/unlocks/titan_monster.glb'))
+    bpy.ops.import_scene.gltf(filepath=str(titan_donor))
     imported=set(bpy.context.selected_objects)
     titan_meshes=[o for o in imported if o.type=='MESH']
     if not titan_meshes:

@@ -37,16 +37,16 @@ The standalone developer page `/tools/vehicle-art-check.html` shows all eight ca
 Run:
 
 ```sh
-node tools/export-unlock-vehicles.mjs
+npm run assets:unlocks
 ```
 
 The command validates the model dimensions, four damage directions, exact resets, glazing intersections and driver poses. It also traces 141 camera sightlines to verify that front lamps, brake lamps, exhaust outlets and blank plates are not hidden behind body panels. These include 60 rays across the four rally auxiliary lamp faces, protecting against grille bars crossing the lenses. It then writes these files:
 
-- `public/assets/models/unlocks/dusthawk_rally.glb`
-- `public/assets/models/unlocks/banshee_muscle.glb`
-- `public/assets/models/unlocks/viper_proto.glb`
-- `public/assets/models/unlocks/titan_monster.glb`
-- `public/assets/models/unlocks/manifest.json`
+- `art-build/vehicle-exports/unlocks/dusthawk_rally.glb`
+- `art-build/vehicle-exports/unlocks/banshee_muscle.glb`
+- `art-build/vehicle-exports/unlocks/viper_proto.glb`
+- `art-build/vehicle-exports/unlocks/titan_monster.glb`
+- `art-build/vehicle-exports/unlocks/manifest.json`
 
 Import a GLB using Blender's glTF importer. Meshes, PBR materials, named wheel pivots, steering wheel and the driver are editable. The GLBs contain intact models; runtime damage shaders and animation logic remain in the game source. Changes made only in Blender are not automatically loaded by the procedural runtime: export those changes and add a matching loader before using a revised asset in the game.
 

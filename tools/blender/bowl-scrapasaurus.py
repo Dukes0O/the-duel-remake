@@ -80,7 +80,11 @@ import bpy
 from mathutils import Vector, Matrix
 from math import sin, cos, pi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
 from photo_model import Photo
+
+if not args.clay_only and not args.skip_renders:
+    titan_donor = vehicle_donor(root, 'titan_monster')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
@@ -663,7 +667,7 @@ for loc,power,color in [((9,21,10),8200,(1,.92,.82)),((-9,11,5),5400,(.85,.90,1)
     light.rotation_euler=aim(loc,(0,5,-2))
 # Review-only scale reference from the actual game's truck.
 before=set(scene.objects)
-bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/unlocks/titan_monster.glb'))
+bpy.ops.import_scene.gltf(filepath=str(titan_donor))
 new=set(scene.objects)-before
 anchor=group('review-only Titan')
 for obj in new:

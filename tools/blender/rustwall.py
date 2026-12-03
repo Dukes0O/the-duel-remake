@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import require_export
 from evidence_date import evidence_date  # the one evidence day, shared with tools/evidence-date.mjs
 
 p = argparse.ArgumentParser()
@@ -502,7 +503,7 @@ def welded_car_template(relative_path,body_target=750,trim_target=180,wheel_step
                         visible_wheels_only=False,normalized_height=2.35):
     """Read a production car only offline; return connected silhouette triangles in wall coordinates."""
     before=set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(root / relative_path))
+    bpy.ops.import_scene.gltf(filepath=str(require_export(root / relative_path)))
     imported=set(bpy.data.objects)-before
     bpy.context.view_layer.update()
     body=next(obj for obj in imported if obj.type=='MESH' and obj.name=='Lacquered body')
@@ -643,8 +644,8 @@ def guard(name,mat,position):
 
 def p2_facade(body,frames,relief):
     """Twelve unequal sections, eight recessed source-car salvage fields."""
-    high_paths=('public/assets/models/classics/falcone_f42.glb',
-                'public/assets/models/unlocks/banshee_muscle.glb')
+    high_paths=('art-build/vehicle-exports/classics/falcone_f42.glb',
+                'art-build/vehicle-exports/unlocks/banshee_muscle.glb')
     high=[welded_car_template(path) for path in high_paths]
     cheap=[welded_car_template(path,body_target=150,trim_target=0,wheel_steps=6,
         visible_wheels_only=True,normalized_height=1.65) for path in high_paths]
@@ -814,8 +815,8 @@ def wall():
     if args.p2:
         proof_dir=out if args.output_dir else root / 'art-build/rustwall-p2'
         proof_dir.mkdir(parents=True,exist_ok=True)
-        source_paths=('public/assets/models/classics/falcone_f42.glb',
-                      'public/assets/models/unlocks/banshee_muscle.glb')
+        source_paths=('art-build/vehicle-exports/classics/falcone_f42.glb',
+                      'art-build/vehicle-exports/unlocks/banshee_muscle.glb')
         cheap_templates=[welded_car_template(path,body_target=150,trim_target=0,wheel_steps=6,
                           visible_wheels_only=True,normalized_height=1.65) for path in source_paths]
         relief_path,relief_hash,relief_snapshots=p2_prepare_relief_atlas(
@@ -1190,8 +1191,8 @@ if args.p2_relief_probe:
     fresh();hulk_material=material('hulks')
     proof_dir=out if args.output_dir else root / 'art-build/rustwall-p2'
     proof_dir.mkdir(parents=True,exist_ok=True)
-    paths=('public/assets/models/classics/falcone_f42.glb',
-           'public/assets/models/unlocks/banshee_muscle.glb')
+    paths=('art-build/vehicle-exports/classics/falcone_f42.glb',
+           'art-build/vehicle-exports/unlocks/banshee_muscle.glb')
     templates=[welded_car_template(path,body_target=150,trim_target=0,wheel_steps=6,
                visible_wheels_only=True,normalized_height=1.65) for path in paths]
     source_path,source_hash,snapshots=p2_prepare_relief_atlas(hulk_material,templates,proof_dir,'probe')
@@ -1264,7 +1265,7 @@ if args.p2_relief_probe:
 if args.p2_wheel_probe:
     fresh();hulk_material=material('hulks')
     proof_dir=root / 'art-build/rustwall-p2';proof_dir.mkdir(parents=True,exist_ok=True)
-    template,source=welded_car_template('public/assets/models/classics/falcone_f42.glb',
+    template,source=welded_car_template('art-build/vehicle-exports/classics/falcone_f42.glb',
         body_target=150,trim_target=0,wheel_steps=6,visible_wheels_only=True,
         normalized_height=1.65)
     proof=Geometry()
@@ -1298,8 +1299,8 @@ if args.p2_wheel_probe:
 if args.p2_section_probe:
     fresh();steel_material=material('steel');hulk_material=material('hulks')
     proof_dir=root / 'art-build/rustwall-p2';proof_dir.mkdir(parents=True,exist_ok=True)
-    paths=('public/assets/models/classics/falcone_f42.glb',
-           'public/assets/models/unlocks/banshee_muscle.glb')
+    paths=('art-build/vehicle-exports/classics/falcone_f42.glb',
+           'art-build/vehicle-exports/unlocks/banshee_muscle.glb')
     sources=[welded_car_template(path) for path in paths]
     sources.extend(welded_car_template(path,body_target=150,trim_target=0,wheel_steps=6,
                                        visible_wheels_only=True,normalized_height=1.65)
@@ -1381,8 +1382,8 @@ if args.p2_hulk_probe:
     fresh();hulk_material=material('hulks');proof_dir=root / 'art-build/rustwall-p2'
     proof_dir.mkdir(parents=True,exist_ok=True)
     sources=[welded_car_template(path) for path in (
-        'public/assets/models/classics/falcone_f42.glb',
-        'public/assets/models/unlocks/banshee_muscle.glb')]
+        'art-build/vehicle-exports/classics/falcone_f42.glb',
+        'art-build/vehicle-exports/unlocks/banshee_muscle.glb')]
     proof=Geometry()
     for index,(template,_) in enumerate(sources):
         stamp_welded_car(proof,template,-4.0+8.0*index,0,-.15,5.4,2.2,.98,
