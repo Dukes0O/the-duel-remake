@@ -1,3 +1,4 @@
+import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
 import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
 import {deedPeopleRows, deedTarget} from '../home-deeds-rule.js';
@@ -180,6 +181,22 @@ export const peoplePart = {
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
         lamps: townVisit.state.notice?.lamps ?? 1}, driver ?? carPosition, townVisit.state.escort?.id,
       townVisit.state.notice?.search, state.cast, draw);
+      if (townVisit.state.notice?.bell?.inPen) {
+        const at = townPenChair(view.wallTown);
+        const sump = WALL_TOWN_PEOPLE.find(row => row.id === 'sump');
+        const captive = world.open.wallTown?.bell;
+        townRows.splice(0, townRows.length, {...sump, target: {...at, task: 'sit'}, position: at,
+          awake: true, pace: 0, fixedPenPose: true});
+        if (captive?.prisoner && !captive.freed.includes(captive.prisoner)) {
+          const figures = captive.prisoner === 'growers' ? ['marigold', 'grower-1', 'grower-2'] : ['walker-3'];
+          for (const [index, figure] of figures.entries()) {
+            const pen = townPenPlace(view.wallTown);
+            const position = {...pen, x: pen.x - 1 - index, z: pen.z - 3};
+            townRows.push({id: 'ratchet/prisoner/' + index, figure, position,
+              target: {...position, task: 'sit'}, awake: true, pace: 0, fixedPenPose: true});
+          }
+        }
+      }
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
         ...townRows.map(row => ({...row, townPerson: true,
           ...(townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
@@ -196,6 +213,7 @@ export const peoplePart = {
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
       if (row.absent || !Object.hasOwn(STORY_FIGURES, row.figure)) return [];
       if (row.townPerson) {
+        if (row.fixedPenPose) return [firstPose(row, row.target, peopleGrid)];
         const drawn = townVisit.state.trade?.draw?.people?.find(person => person.id === row.id);
         if (drawn) return [drawn];
         let person = state.cast.find(item => item.id === row.id);

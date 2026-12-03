@@ -71,7 +71,7 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
 }
 
 export function wallTownRows(town, timing, driver, escortId = null, search = null, cast = [], draw = null) {
-  const searching = timing.lamps >= 3 && timing.partOfDay === 'dark';
+  const searching = !!search || timing.lamps >= 3 && timing.partOfDay === 'dark';
   const required = id => id === escortId || searching && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(id);
   return wallTownSchedule(town, timing).map(row => ({...row,
     ...(searching && search?.at && required(row.id) ? {target: {...search.at, task: 'walk'}, pace: 5} : {}),
@@ -164,11 +164,11 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
         returnBounds: route, routeExact: true, routeStep});
       state.returnRoute = moved.returnRoute; state.returnSearch = moved.returnSearch;
       state.failedReturn = moved.failedReturn; state.escort = {...state.escort, leg};
-      requests.push({type: 'threadFootPosition', place: moved.position});
+      requests.push({type: 'threadFootPosition', place: moved.position, townKept: true});
     }
   }
   const tap = feet && view.interact && !previous.held && !view.homeTalking;
-  if (!state.talk && !state.escort && tap && !previous.kept?.work && !previous.kept?.menu) {
+  if (!state.talk && !state.escort && !previous.notice?.bell?.remaining && !previous.notice?.bell?.inPen && tap && !previous.kept?.work && !previous.kept?.menu) {
     if (atGate && isDay(part) && !state.tag && !(world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && cargo.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});
@@ -215,10 +215,13 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
     view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},
-    keptOwnsUse: kept?.ownsUse, dressSheltered: sheltered,
+    keptOwnsUse: kept?.ownsUse || noticed.ownsUse, dressSheltered: sheltered,
     scheduledPeople: wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
       darkSeconds: state.darkSeconds, seed: world.seed, lamps: townRecord?.lamps ?? 1, night: world.ledger.night, asks: townRecord?.asks, extraSong: state.extraSong})}, dt, townRecord);
   state.trade = trade.state;
+  const getaway = noticed.events.find(event => event.type === 'wallTownVehicleKept');
+  if (getaway) state.trade.ride = {id: 'escape/' + townRecord.visits + '/' + getaway.vehicle,
+    kind: getaway.vehicle, at: getaway.at};
   if (trade.record?.asks && state.gateLine) {
     if (!trade.record.asks.said.includes(state.gateLine)) trade.record.asks.said.push(state.gateLine);
     delete state.gateLine;

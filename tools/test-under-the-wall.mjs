@@ -1,3 +1,5 @@
+import {stepTownBell, townPenOptions, townRansom, townSearchStart, TOWN_BELL_CUES} from '../src/world/open/wall-town-bell-rule.js';
+import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS} from '../src/world/open/content/wall-town-bell.js';
 import {startTimberRun} from '../src/world/open/home-timber-rule.js';
 import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
 import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
@@ -1409,6 +1411,7 @@ for (const [person, name, part, seconds, at] of [
 
 function olderTown(version) {
   const record = {...newTownRecord(), version};
+  if (version < 5) delete record.bell;
   if (version < 4) delete record.asks;
   if (version < 3) delete record.kept;
   if (version < 2) delete record.trade;
@@ -1575,6 +1578,123 @@ check('round 2 original trade asks repeat their words after a real memory-only s
       assert.equal(f.world.open.wallTown.asks.said.filter(id => id === line).length, 1);
     }
   }
+});
+
+check('a sure runner can be stopped before the bell, and a bang rings separately', () => {
+  const origin = {x: 0, z: 0}, feet = {x: 103, y: 0, z: -16}, bellAt = {x: 103, y: 0, z: -10};
+  const town = {origin, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
+    spots: {bell: bellAt}, roomAt: () => null};
+  const world = sampleWorld('first-night');
+  world.open.wallTown = newTownRecord();
+  const runner = {id: 'spanner', target: bellAt, awake: true, yaw: Math.PI};
+  const previous = {inside: true, people: {spanner: {step: 3, bell: true, shout: feet}}};
+  const view = {wallTown: town, onFoot: true, partOfDay: 'dusk', fighter: {position: feet}};
+  const tick = (state, people, patch = {}) => stepWallTownNotice(state, {}, {world, seconds: 15,
+    view: {...view, ...patch}}, 0, people);
+  const walking = tick(previous, [{...runner, target: {...bellAt, z: -13}}]);
+  assert.equal(walking.state.bell.remaining, 0);
+  const stopped = tick({...previous, challenge: {person: 'spanner', scene: 'ratchet/test'}}, [runner], {
+    jobEvents: [{type: 'talkChoice', scene: 'ratchet/test', id: townAnswer(world.seed, 0)}],
+  });
+  assert.equal(stopped.state.bell.remaining, 0);
+  assert.equal(tick(previous, [runner]).state.bell.remaining, 300);
+  assert.equal(tick(previous, [], {wallTownBlasts: ['firework']}).state.bell.remaining, 300);
+  const market = {x: 167, y: 0, z: -17};
+  const escort = tick({inside: true, people: {chain: {step: 3}}}, [{...runner, id: 'chain', target: {...market, z: -15}}],
+    {fighter: {position: market}, partOfDay: 'day'});
+  assert(escort.requests.some(row => row.text === CHAIN_OUT));
+  assert.equal(escort.state.bell.remaining, 0);
+});
+
+check('bell, hiding, repayment and the pen endings', () => {
+  const town = {origin: {x: 0, z: 0}, floor: 0};
+  const rows = {'ratchet-rows': 'Sworn', 'ratchet-market': 'Friendly'};
+  const world = {ledger: {night: 5}, open: {home: {scrap: 440}}};
+  const record = newTownRecord();
+  record.kept.cargo.push('fireworks');
+  const base = {world, view: {wallTown: town, onFoot: true}, words: rows, place: 'rows',
+    feet: {x: 29, y: 0, z: -40}, part: 'dusk', dress: 'apron'};
+  const tick = (prior, next, patch = {}, dt = 0) =>
+    stepTownBell(prior, next, {...base, ...patch, view: {...base.view, ...patch.view}}, dt);
+  const select = (id, scene = 'ratchet/escape') => ({jobEvents: [{type: 'talkChoice', scene, id}]});
+  for (const cue of Object.values(TOWN_BELL_CUES)) assert(SOUND_BANK[cue], cue);
+  const ringing = tick(null, record, {trigger: {x: 83, z: 31}});
+  assert.equal(ringing.state.remaining, 300);
+  assert.equal(ringing.record.lamps, 3);
+  assert.equal(ringing.record.bell.night, 5);
+  assert.equal(ringing.record.bell.drawingDress, 'apron');
+  assert.equal(tick(ringing.state, ringing.record, {seen: true}, 1).state.remaining, 300);
+  const hiding = tick({...ringing.state, menu: true}, ringing.record, {view: select('bed')});
+  assert.equal(hiding.state.hidden, true);
+  assert.deepEqual(hiding.record.bell.held, ['fireworks']);
+  assert.deepEqual(hiding.record.kept.cargo, []);
+  const waited = tick(hiding.state, hiding.record, {}, 299);
+  assert.equal(waited.state.remaining, 1);
+  const morning = tick(waited.state, waited.record, {}, 1);
+  assert(!morning.state.hidden);
+  assert.equal(morning.record.lamps, 3);
+  const returnVisit = tick(null, morning.record, {entered: true});
+  assert.deepEqual(returnVisit.record.kept.cargo, ['fireworks']);
+  assert.deepEqual(returnVisit.record.bell.held, []);
+  const atGate = {x: -39, y: 0, z: 29};
+  const blocked = tick({...ringing.state, menu: true}, ringing.record, {feet: atGate, view: select('bike')});
+  assert.equal(blocked.record.bell.vehicle, null);
+  const ride = tick({...ringing.state, menu: true}, ringing.record, {
+    feet: atGate, gateGuardAway: true, view: select('bike'),
+  });
+  assert.equal(ride.record.bell.vehicle, 'bike');
+  assert.equal(ride.record.trade.rides.bike, 1);
+  assert.deepEqual(ride.record.kept.cargo, []);
+  const beans = structuredClone(ringing.record);
+  beans.trade.basket.jumpingBeans = 1;
+  const loaded = tick({...ringing.state, menu: true}, beans, {place: 'market', view: select('wall')});
+  assert.equal(loaded.record.trade.basket.jumpingBeans, 1);
+  beans.kept.cargo = [];
+  const over = tick({...ringing.state, menu: true}, beans, {place: 'market', view: select('wall')});
+  assert.equal(over.record.trade.basket.jumpingBeans, 0);
+  assert(over.requests.some(row => row.type === 'threadFootPosition' && row.place.x > 180));
+
+  const caught = tick(null, record, {caught: true});
+  assert(caught.state.inPen);
+  assert.equal(caught.record.trade.basket.scrap, 0);
+  assert.deepEqual(caught.record.kept.cargo, []);
+  assert.equal(caught.requests.find(row => row.id === 'ratchet/pen').scene.lines[0].words, SUMP_NO_DOOR);
+  let asked = caught;
+  for (const [id, [, answer]] of Object.entries(SUMP_QUESTIONS)) {
+    asked = tick(asked.state, asked.record, {view: select('ask/' + id, 'ratchet/pen')});
+    assert.equal(asked.requests.find(row => row.id === 'ratchet/pen').scene.lines[0].words, answer);
+  }
+  assert.equal(townRansom(140), 14);
+  assert.equal(townRansom(440), 30);
+  assert.equal(tick(asked.state, asked.record, {view: select('ransom', 'ratchet/pen')}).choices[0].effects[0].record.scrap, 410);
+  const silent = tick(asked.state, asked.record, {view: select('silence', 'ratchet/pen')});
+  const again = tick(silent.state, silent.record, {caught: true});
+  assert.deepEqual(again.requests.find(row => row.id === 'ratchet/pen').scene.choices.map(row => row.id), ['ransom']);
+  const found = {...asked.record, bell: {...asked.record.bell, knownDoor: 'east'}};
+  assert(!townPenOptions(found, rows, {}).some(row => row.id === 'tunnel'));
+  assert(townPenOptions(found, rows, {wallTownTunnelTrade: true}).some(row => row.id === 'tunnel'));
+  assert.equal(tick(asked.state, found, {view: {...select('tunnel', 'ratchet/pen'), wallTownTunnelTrade: true}}).record.bell.ending, 'tunnel');
+  const order = tick(asked.state, asked.record, {view: select('fireworks', 'ratchet/pen')});
+  const paid = tick(order.state, order.record, {view: select('3', 'ratchet/fireworks')});
+  assert.equal(paid.record.bell.ending, 'fireworks');
+  assert.equal(paid.record.kept.left.fireworks, 3);
+  assert.equal(paid.choices[0].effects[0].record.scrap, 422);
+  const debt = tick({menu: true}, asked.record, {feet: {x: 88, z: 29}, part: 'day', view: select('debt')});
+  assert(debt.record.bell.debtPaid);
+  assert.deepEqual(debt.record.bell.freed, ['tinker']);
+  const key = tick({menu: true}, asked.record, {feet: {x: -34, z: 35}, view: select('key')});
+  assert(key.record.kept.keys.includes('pen'));
+  const lead = tick({menu: true}, key.record, {feet: {x: 1, z: -24}, view: select('lead')});
+  const drain = tick({...lead.state, menu: true}, lead.record, {feet: {x: 36, y: -4, z: 79}, view: select('drain')});
+  assert.deepEqual(drain.record.bell.freed, ['tinker']);
+  const door = tick({menu: true}, asked.record, {seen: true, view: {...select('door'),
+    wallTownOwnDoor: {id: 'east', at: base.feet}}});
+  assert.equal(door.record.bell.knownDoor, 'east');
+  assert.equal(townSearchStart([{at: {x: 2, z: 0}, inspect: true}, {at: {x: 8, z: 0}, inspect: true}], {x: 9, z: 0}), 1);
+  const page = readFileSync(new URL('../docs/story/under-the-wall.md', import.meta.url), 'utf8')
+    .split('## 19. If he is caught')[1].split('## 20.')[0].replace(/\n>\s*/g, ' ').replace(/\s+/g, ' ');
+  for (const words of [CHAIN_OUT, SUMP_NO_DOOR, SUMP_PUMPKIN, ...SUMP_OPEN, ...Object.values(SUMP_QUESTIONS).flat(),
+    ...Object.values(SUMP_ENDINGS).flat()]) assert(page.includes(words), words);
 });
 
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }

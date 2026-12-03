@@ -152,7 +152,7 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, 0); setTimeout(frame, 200); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-ASKS', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-BELL-PEN', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
     const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
@@ -226,5 +226,29 @@ export async function run(context) {
     report.pictures.push({name, file: await context.screenshot(name), camera: expected});
   }
   report.pictures.push(...await lookKept(context));
+  for (const [name, inPen] of [['gate-chained', false], ['sump-in-the-pen', true]]) {
+    const camera = await context.evaluate(source((record, inPen) => {
+      const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
+      const town = job.wallTown;
+      const at = (x, y, z) => [town.origin.x + x, town.floor + y, town.origin.z + z];
+      record.lamps = 3;
+      record.bell.prisoner = 'tinker';
+      job.open.world.open.wallTown = record;
+      job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+        townVisit: {notice: {inside: true, bell: {remaining: 300, inPen}}}};
+      const [x, y, z] = inPen ? at(1, 0, -24) : at(-39, 0, 29);
+      Object.assign(state.fighter, {x, y, z, groundY: y});
+      app.advance(.05);
+      app.inspectionCamera = inPen ? {position: at(-1, 2.4, -22), target: at(3, 1, -25)} :
+        {position: at(-38, 2, 25), target: at(-45, 1, 29)};
+      app.onFrame(state, 0);
+      const mesh = window.__render.scene.getObjectByName(inPen ? 'Ratchet/Sump-chair' : 'Ratchet/gate-chain');
+      if (!mesh?.visible) throw Error('The bell fixture did not reach the renderer');
+      if (inPen && !job.open.parts.people.cast.some(row => row.id === 'sump' && row.task === 'sit'))
+        throw Error('Sump is missing from his chair');
+      return app.inspectionCamera;
+    }, newTownRecord(), inPen));
+    report.pictures.push({name, file: await context.screenshot(name), camera});
+  }
   await writeFile(join(context.outputDir, 'look-wall-town.json'), JSON.stringify(report, null, 2) + '\n');
 }

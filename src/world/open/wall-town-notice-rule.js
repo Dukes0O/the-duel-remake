@@ -11,6 +11,9 @@ import {newTownTrade, readableTownTrade, migrateTown} from './wall-town-trade-re
 import {newTownKept, readableTownKept, WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
 import {newTownAsks, readableTownAsks} from './wall-town-asks-record.js';
 
+import {newTownBell, readableTownBell} from './wall-town-bell-record.js';
+import {stepTownBell, townMarketEscort, townSearchStart, townGateChainRequest, wallTownDrawingDress} from './wall-town-bell-rule.js';
+
 export {WALL_TOWN_SAVE_VERSION};
 export const TOWN_DRESSES = Object.freeze(['own', 'tag', 'jacket', 'apron', 'armband']);
 export const TOWN_MEMORIES = Object.freeze(['Never met', 'A customer', 'The new lad', 'A friend', 'The liar', 'The one who did it']);
@@ -34,13 +37,14 @@ export function townGroup(id) {
 }
 export function newTownRecord(sitting = 0) {
   return {version: WALL_TOWN_SAVE_VERSION, memories: {}, lamps: 1, visits: 0,
-    lastSitting: sitting, lastVisitSitting: sitting, newLadVisits: 0, trades: 0, trade: newTownTrade(), kept: newTownKept(), asks: newTownAsks()};
+    lastSitting: sitting, lastVisitSitting: sitting, newLadVisits: 0, trades: 0, trade: newTownTrade(), kept: newTownKept(), asks: newTownAsks(), bell: newTownBell()};
 }
 export function readableTown(record) {
-  return object(record) && [1, 2, 3, WALL_TOWN_SAVE_VERSION].includes(record.version) &&
+  return object(record) && [1, 2, 3, 4, WALL_TOWN_SAVE_VERSION].includes(record.version) &&
     (record.version === 1 || readableTownTrade(record.trade)) &&
     (record.version < 3 || readableTownKept(record.kept)) &&
-    (record.version < 4 || readableTownAsks(record.asks)) && object(record.memories) &&
+    (record.version < 4 || readableTownAsks(record.asks)) &&
+    (record.version < 5 || readableTownBell(record.bell)) && object(record.memories) &&
     Object.entries(record.memories).every(([id, memory]) => (townNamed(id) || record.version >= 3 && memory?.word === 'The one who did it' &&
         WALL_TOWN_PEOPLE.some(person => person.id === id)) && object(memory) &&
       TOWN_MEMORIES.includes(memory.word) && (memory.word !== 'The liar' || TOWN_DRESSES.includes(memory.dress))) &&
@@ -274,6 +278,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const beforeLamps = world.open.wallTown?.lamps ?? 1;
   let words = {...world.ledger.words};
   const action = (entry, id) => {
+    if (entry.kind === 'counted-missing') record.bell.countedMissing = true;
     const changed = townAction(record, entry, words);
     record = changed.record;
     for (const effect of changed.wordEffects) {
@@ -294,7 +299,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       for (const [person, dress] of Object.entries(state.failed)) action({kind: 'challenge-failed', person, dress}, 'liar-' + person);
       if (Object.keys(state.failed).length) action({kind: 'liar-away'}, 'liar-away');
     }
-    if (!state.noticed) record = {...record, lamps: Math.max(1, record.lamps - 1)};
+    if (!state.noticed && !previous?.bell?.remaining) record = {...record, lamps: Math.max(1, record.lamps - 1)};
     if (state.newLad) {
       record = {...record, newLadVisits: record.newLadVisits + 1};
       if (record.newLadVisits % 3 === 0) action({kind: 'new-lad-visits'}, 'new-lad');
@@ -307,9 +312,18 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     record = {...record, visits: record.visits + 1, lastVisitSitting: sitting, lastSitting: sitting};
     Object.assign(state, {used: {}, vouched: {}, failed: {}, people: {}, bribe: false, noticed: false, newLad: false, cartChecked: false, cargoChecked: false, caught: false});
   }
+  if (!inside && previous?.bell?.remaining > 0) {
+    const remaining = Math.max(0, previous.bell.remaining - dt);
+    state.bell = {remaining, shout: previous.bell.shout};
+    if (!remaining) {
+      requests.push(townGateChainRequest(town, false));
+      record.lamps = 3;
+      events.push({type: 'wallTownBellStopped'});
+    }
+  } else if (!inside) state.bell = null;
   state.inside = !!inside;
   record.lamps = townAskTomorrow(record, world.ledger.night, view.daySeconds ?? view.clockSec ?? 0, inside);
-  if (inside && context.keptActions) {
+  if (inside && context.keptActions && !previous?.bell?.hidden && !previous?.bell?.inPen) {
     const result = context.keptActions(record, state);
     record = result.record;
     for (const [index, entry] of result.actions.entries())
@@ -318,9 +332,10 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     events.push(...result.events);
   }
   if (inside) {
+    let shout = null, caught = false;
     const part = view.partOfDay ?? 'day', place = townPlace(town, feet);
     const people = scheduled.map(row => ({...row, ...(context.townPeople?.find(p => p.id === row.id) ?? {})}));
-    const seenBy = people.filter(row => townSees(row, feet, {town, grid: view.peopleGrid, part,
+    const seenBy = (state.bell?.hidden || state.bell?.inPen ? [] : people).filter(row => townSees(row, feet, {town, grid: view.peopleGrid, part,
       inLamp: near(feet, town.spots.bell) <= 15 || people.some(p => p.lamp && near(feet, p.position ?? p.target) <= 15)}));
     const desired = view.wallTownDress;
     const chairDuty = townDunkOnDuty(record.asks, world.ledger.night, (view.daySeconds ?? view.clockSec ?? 0) + (visit.darkSeconds ?? 0));
@@ -364,7 +379,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const bang = shot || blasts.some(id => !(previous?.blasts ?? []).includes(id));
     state.shot = view.wallTownShot; state.blasts = blasts;
     const noise = view.wallTownNoise ?? (bang ? 'bang' : running ? 'run' : !view.onFoot && Math.abs(view.player?.speed ?? 0) > 1 ? 'engine' : null);
-    for (const person of people) {
+    for (const person of state.bell?.inPen || state.bell?.hidden ? [] : people) {
       const id = person.id, group = townGroup(id), groupWord = words[group] ?? 'Strangers';
       const old = state.people[id] ?? {}, position = person.position ?? person.target;
       const visible = seenBy.some(p => p.id === id);
@@ -375,6 +390,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       const resting = visit.trade?.loft && place === 'bar' && feet.y >= town.floor + 3;
       const notice = stepTownNotice(id === 'chain' && state.cargoChecked ? {...old, step: 3} : old, {visible: visible && !resting, heard: person.awake && townHears(noise, near(position, feet), visit.bandPlaying),
         questions, wary: groupWord === 'Wary', protected: !townNamed(id) && ['Friendly', 'Sworn'].includes(groupWord)}, approaching ? 0 : dt);
+      if (visible && !notice.passed && !state.bell?.shout && dress === wallTownDrawingDress(record)) notice.step = Math.max(1, notice.step);
       if (id === 'chain' && state.cargoChecked) notice.step = 3;
       if (id === 'spanner' && record.asks.progress.spanner === 'done') { notice.bell = false; notice.step = Math.min(1, notice.step); }
       if (townChild(id) && old.tell && !old.reported && !old.passed) notice.step = 3;
@@ -383,8 +399,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       if (notice.step > old.step || !old.step && notice.step) cue(notice.step >= 3 ? townChild(id) ? 'child' : 'sure' : 'look');
       const walkOut = notice.step >= 2 && near(position, feet) <= 2.5 && townGuard(id) && dress === 'own' &&
         place === 'market' && ['day', 'dawn'].includes(part) && !['Friendly', 'Sworn'].includes(words['ratchet-market']);
-      if (walkOut) { visit.escort ??= {id, leg: 0}; notice.step = 0; notice.passed = true; notice.spoken = true; state.caught = true; }
-      if (notice.step === 2 && near(position, feet) <= 2.5 && !townChild(id) && !notice.passed && !notice.spoken && !state.challenge && !visit.talk && !view.homeTalking) {
+      if (walkOut && !visit.escort) { townMarketEscort(visit, requests); notice.step = 0; notice.passed = true; notice.spoken = true; state.caught = true; }
+      if (!state.bell?.remaining && !state.bell?.menu && notice.step === 2 && near(position, feet) <= 2.5 && !townChild(id) && !notice.passed && !notice.spoken && !state.challenge && !visit.talk && !view.homeTalking) {
         notice.spoken = true;
         if (group === TOWN_GROUPS[3]) {
           const scene = 'ratchet/challenge/' + id;
@@ -419,22 +435,42 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
         } else if (groupWord !== 'Sworn') {
           if (!notice.shouted) { say(id, TOWN_ASK_WORDS['guard-sure'], 'sure/' + id); notice.shouted = true; }
           if (townGuard(id)) {
-            if (near(position, feet) <= 2.5) { visit.escort ??= {id, leg: 0}; state.caught = true; }
-          } else notice.bell = true;
+            if (near(position, feet) <= 2.5 && !visit.escort) {
+              if (place === 'market' && ['day', 'dawn'].includes(part) && !visit.tag) townMarketEscort(visit, requests);
+              else caught = true;
+              state.caught = true;
+            }
+          } else { notice.bell = true; notice.shout ??= {...position}; }
           const atBell = notice.bell && near(position, town.spots.bell) < 1.5;
           notice.bellWait = atBell ? (notice.bellWait ?? 0) + dt : 0;
           if (atBell && !notice.reachedBell && (!record.kept?.spoiled.includes('wrench') || notice.bellWait >= 10)) {
-            notice.reachedBell = true; events.push({type: 'wallTownBellReached', person: id});
+            notice.reachedBell = true; shout ??= notice.shout; events.push({type: 'wallTownBellReached', person: id});
           }
         }
       }
     }
+    const gateGuardAway = view.wallTownGateGuardAway ?? !people.some(person => townGuard(person.id) &&
+      person.awake && near(person.position ?? person.target, town.spots['guard-gate']) <= 6);
+    const bell = stepTownBell(state.bell, record, {...context, words, feet, place, part, dress, gateGuardAway,
+      entered: !previous?.inside, seen: seenBy.length > 0, trigger: bang || noise === 'bang' && previous?.noise !== 'bang' ? feet : shout, caught}, dt);
+    state.noise = noise;
+    if (bell.started) {
+      state.search = null;
+      state.noticed = true;
+    }
+    if (bell.caught) state.caught = true;
+    state.bell = bell.state;
+    record = bell.record;
+    if (bell.requests.some(request => request.type === 'talk')) state.challenge = null;
+    requests.push(...bell.requests);
+    choices.push(...bell.choices);
+    events.push(...bell.events);
     state.place = place;
   }
-  if (record.lamps >= 3 && view.partOfDay === 'dark') {
+  if (state.bell?.remaining > 0 || record.lamps >= 3 && view.partOfDay === 'dark') {
     const people = scheduled.map(row => ({...row, ...(context.townPeople?.find(p => p.id === row.id) ?? {})}));
     const route = townSearchRoute(town);
-    const search = {...state.search, index: state.search?.index ?? 0, dwell: state.search?.dwell ?? 0};
+    const search = {...state.search, index: state.search?.index ?? townSearchStart(route, state.bell?.shout), dwell: state.search?.dwell ?? 0};
     const stop = route[search.index % route.length];
     if (stop) {
       Object.assign(search, stop, {climb: stop.climb ?? null, building: stop.building ?? null, inspect: !!stop.inspect});
@@ -442,7 +478,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
           near(p.position ?? p.target, search.at) < (stop.inspect ? 2 : 1.5) &&
           Math.abs((p.position ?? p.target).y - search.at.y) < (stop.climb ? .1 : 1) && (!stop.climb || !p.townClimb));
       search.dwell = arrived.length === 2 ? search.dwell + dt : 0;
-      if (stop.inspect && arrived.length === 2 && (town.roomAt(feet)?.id === stop.building || view.wallTownHiddenDoor === stop.building) && !search.found) {
+      if (!state.bell?.hidden && stop.inspect && arrived.length === 2 && (town.roomAt(feet)?.id === stop.building || view.wallTownHiddenDoor === stop.building) && !search.found) {
         search.found = true; state.noticed = true; events.push({type: 'wallTownHidingFound', building: stop.building});
         cue('sure');
         for (const p of arrived) state.people[p.id] = {...state.people[p.id], step: 3};
@@ -474,7 +510,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   if (record.lamps !== beforeLamps) cue(record.lamps > beforeLamps ? 'lampUp' : 'lampDown');
   state.lamps = record.lamps;
   if (JSON.stringify(record) !== JSON.stringify(world.open.wallTown)) choices.push({id: 'ratchet/record', effects: [{type: 'wallTown', record}]});
-  return {state, choices, events, requests, ownsUse: !!state.challenge};
+  return {state, choices, events, requests, ownsUse: !!(state.challenge || state.bell?.menu || state.bell?.inPen || state.bell?.hidden)};
 }
 
 export function townNoticeTarget(person, notice, town, driver, people) {

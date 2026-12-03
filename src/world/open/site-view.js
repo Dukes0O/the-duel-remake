@@ -81,7 +81,7 @@ export function createSiteView({loadAsset}) {
       }
       if (townNode) {
         townNode.visible = distance(here, townPlan.origin) < 900;
-        townNode.userData.updateLamps(world.open.wallTown);
+        townNode.userData.updateLamps(world.open.wallTown, worldJob.open.parts.people?.townVisit?.notice?.bell);
         const kept = world.open.wallTown?.kept;
         const dress = worldJob.open.parts.people?.townVisit?.notice?.worn;
         townNode.userData.updateRoom(worldJob.open.parts.buildings?.inside, here.y, kept, world.open.wallTown?.asks);

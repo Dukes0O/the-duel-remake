@@ -2539,7 +2539,10 @@ export function stepWorldJob(duel, dt) {
         wallTownNoise: worldJob.definition.open.wallTownNoise,
         wallTownShot: state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
         wallTownBlasts: (state.combat?.bursts ?? []).filter(b => b.kind === 'blast' && b.age <= dt + 1e-6).map(b => b.id),
-        wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor} : {}),
+        wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor,
+        wallTownOwnDoor: worldJob.definition.open.wallTownOwnDoor,
+        wallTownTunnelTrade: worldJob.definition.open.wallTownTunnelTrade,
+        wallTownPumpkinPassed: worldJob.definition.open.wallTownPumpkinPassed} : {}),
       car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt},
       fieldPatched: worldJob.fieldPatched,
       people: worldJob.storyPeople, playerName: worldJob.definition.open.playerName, marketSiteState: worldJob.open.parts.sites,
@@ -2792,6 +2795,8 @@ export function stepWorldJob(duel, dt) {
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
       if (applyHomeMuleRequest(duel, worldJob, request)) {
         continue;
+      } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
+        applyRequests(duel, worldJob, [request]);
       } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
       } else if ((checkpointsEnabled || worldJob.wallTown && request.townKept) && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
