@@ -256,8 +256,8 @@ these before any lane starts, so builders never stop to ask:
 6. What stays exact: fingerprints, signatures, saves, other courses.
 7. The switch, and what turning it on changes (counts, lists, prices).
 8. Sound cues and loudness; art sources and the look target.
-9. How it is checked: the targeted tests, the full check, the drive-through
-   check, and Kyle's "go live".
+9. How it is checked: the card's own suites, the guards, the night check,
+   the drive-through check, and Claude's go-live (`docs/HOW_WE_WORK.md`).
 10. Water and trees (Kyle, 14 October 2026): where the course's lake or
     other body of water is (every new course has one, for the helicopter's
     fire bucket), and whether its forest can burn (`docs/HELI_FIRE.md`

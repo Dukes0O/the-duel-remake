@@ -1,11 +1,27 @@
 # The current plan (written 16 November 2026; the Everburn rows brought up to date 17 November, night)
 
-This page replaces every earlier run plan. The rules are in `AGENTS.md`. Kyle's direction is in
+This page replaces every earlier run plan. The rules are in `AGENTS.md` and `docs/HOW_WE_WORK.md`. Kyle's direction is in
 `docs/board/decisions.md`: draw in code before building model files, a boss needs a reason, a new world or story stays
 off until Claude has driven it by hand and Kyle has tried it, and (16 November) checks are sized to the card.
 
 Kyle, 16 November: the changes to how we check are made; build again, and look back in a few days to see whether more
 of each day now goes into play and pictures.
+
+## Kyle's holds and one-time plans (moved here from decisions.md, 2 December 2026)
+
+A hold stays until Kyle lifts it. Delete a line here when its work is done or Kyle has given the word.
+
+- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word.
+- **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
+  mechanics and art are built.
+- **The Everburn (EVERBURN-REMAKE):** Kyle tries the remade jobs before Gratian finds them.
+- **Five Cold Nights:** Claude drives Nights 1 and 2, then Kyle and Gratian play both. What they find is resolved before
+  Day 3, Day 4 and Night 5 are carded.
+- **The Dig:** on hold pending Kyle's decision.
+- **The mission board and Under the Wall:** the Director designs the board. Fable designs Under the Wall at high effort.
+- **The helicopter:** its story, and how players discover courses from the air, still need Kyle and Gratian.
+- **Blender model cards:** a new one waits for Claude's list of places where code-drawn work would help. Kyle exempted
+  the Bully and the desert and city wildlife on 19 November.
 
 ## For the Codex director, 1 December 2026
 

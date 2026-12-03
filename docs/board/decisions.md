@@ -1,8 +1,8 @@
 # Director decisions
 
 These are Kyle's standing decisions for the game. SPEC section 0 takes precedence over later SPEC text.
-The working rules, including checks, reviews and releases, are in [AGENTS.md](../../AGENTS.md).
-The [current plan](next-run.md) names the cards, owners and model for each job.
+The working rules, including checks, reviews and releases, are in [AGENTS.md](../../AGENTS.md) and [How we work](../HOW_WE_WORK.md).
+The [current plan](next-run.md) names the cards, owners and model for each job, and lists Kyle's holds.
 
 ## Keep these: fun that looks like a bug (Kyle, 24 October 2026)
 
@@ -27,7 +27,7 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 - Give the Bowl room for different approaches, big jumps and fights. Every vehicle admitted to the Monster Arena gets the freestyle tricks there and in the Bowl.
 - A tap starts a complete turn. Seven secret trick combinations are for players to discover and keep in their own records.
 - Leaving the arena stays a secret. Goals, event names, hints, tutorials and weapon descriptions must never give it away. The crowd can react after discovery and the gate can point home.
-- The tour takes nights 6 and 7 to the Titan Monster Arena. Hold round 3 until Gratian has played the existing nights and Kyle gives the word.
+- The tour takes nights 6 and 7 to the Titan Monster Arena.
 - In round 3 the truck can tow anything into the crowd, including cars and wrecked opponents. Award a large, unannounced scrap bonus for the latter. In Last Truck Rolling the stands count as play space. Only the car park is out.
 - The driver aims the missile with the mouse. The hit replay follows it about halfway, then the camera stops.
 - The Scrapasaurus gains an eye beam after the first box and bombs after the second. A tow hook can drag a bomb back into its legs.
@@ -36,14 +36,14 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 ## The story is rebuilt around choices (Kyle, 18 November 2026)
 
 - Give characters something to say and choices a consequence the player can meet later. Sharing embers might win a friend, attract more visitors or bring the next dangerous run forward.
-  Branches may be written ahead. Claude maps the choices and works a chapter in full. Kyle reads the design before the mechanics and art are built.
-- Keep the rejected Everburn jobs hidden. Parts can be reused. Kyle tries the remade jobs before Gratian finds them.
+  Branches may be written ahead.
+- Keep the rejected Everburn jobs hidden. Parts can be reused.
 - Five Cold Nights has five nights. Old Smoke can make peace. Someone can leave for good. After a replay, the player chooses which outcome stands.
-  A fresh Preview starts at the story. Claude drives Nights 1 and 2, then Kyle and Gratian play both. Resolve what they find before carding Day 3, Day 4 and Night 5.
+  A fresh Preview starts at the story.
 - Build crossing storylines. On the open Scablands, people walk around, buildings can be entered, and town offers washing and repairs. Hidden camps and side stories reward exploring.
   Show unexplored ground paler on the big map. Hidden places share the land's seed. Random skirmishes happen when the player leaves the scripted route to explore. Missions can suppress them.
 - A ransom can take scrap and even embers. Offer to teach an apprentice the gas run in a character's own words.
-  The Dig stays on hold pending Kyle’s decision. See [Five Cold Nights](../story/five-cold-nights.md) and [the open Scablands](../story/open-scablands.md).
+  See [Five Cold Nights](../story/five-cold-nights.md) and [the open Scablands](../story/open-scablands.md).
 
 ## Story prose and people (Kyle, 29 November and 1 December 2026)
 
@@ -56,8 +56,8 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 ## A mission board in Tin Town, and a tunnel under an enemy's wall (Kyle, 29 November 2026)
 
-- The Director designs the board. Offer a few missions at a time in Tin Town, with their value and possible rewards. Reveal more as the story and the player's ground allow.
-- Under the Wall is a later, open-ended mission. Fable designs it at high effort. The scout suggests possible sites. The player chooses one, builds a shed, hauls the borer there unseen and drills under the wall. A door hides the tunnel.
+- Offer a few missions at a time in Tin Town, with their value and possible rewards. Reveal more as the story and the player's ground allow.
+- Under the Wall is a later, open-ended mission. The scout suggests possible sites. The player chooses one, builds a shed, hauls the borer there unseen and drills under the wall. A door hides the tunnel.
 - The Rats' Nest is the front yard of Ratchet, a living town of about forty. The player can explore, speak, shop, sneak, get caught, steal fireworks, weapons or ammunition, sabotage buildings, then escape to the vehicles and face a chase in the Scablands.
 - This is the borer's first story job. It can smash through the side wall or bring buildings down. If the player destroys homes, everyone gets out and there is no reward.
   Sump's book shows the water company paying the Rats per raid. Peace with Sump is the player's to refuse.
@@ -96,7 +96,7 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 - Build land before jobs. The Scablands must be larger than the multi-kilometre courses. Give opponents and players terrain to cross or hide behind, open ground for battles and routes worth weighing.
   Buildings block travel unless they collapse, with a scrap cost to rebuild. A fixed-position tank or catapult tied to the Lab's parabola lesson is a later idea.
 - Earned cars can race in most places. Keep access the same on every difficulty setting: a limit that differs by difficulty "is adding difficulty without adding anything interesting" (Kyle, 17 November 2026). The Jesko can race on every course. The McMurtry is the exceptional top car flown to a top course.
-  Wildlife and joystick play matter to the helicopter. Its story and how players discover courses from the air still need Kyle and Gratian.
+  Wildlife and joystick play matter to the helicopter.
 - Give each boss a reason to fight. Recurring escort runs, feuds and skirmishes can lead into field battles and dome challenges. A machine gets photo-quality art only when [Feuds and Runs](../FEUDS_AND_RUNS.md) gives it minutes on screen.
 - In the released game the Wasteland is discovered from the Hidden Road in Mad Max Duel. Wasteland race rules apply if the player had discovered the gate when the race began.
   Leaving the course by the Hidden Road or the Titan's Muddy Hollow ridge pauses the race. Driving back resumes it. Entering the gate commits the departure. Muddy Hollow has no main-menu entry.
@@ -110,8 +110,6 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 - Draw fire, smoke, sparks, light, dust, water, weather and surface wear in game code. Use HTML for flat story art, portraits, maps, menus and Lab pictures.
   Build models for shapes players drive around. Use photo surfaces and avoid visible repeats on large ground. Judge the gritty look in the game renderer.
-- New Blender model cards wait for Claude's list of places where code-drawn work would help. Kyle exempted the Bully and the desert and city wildlife on 19 November.
 - Fit new art where it is needed. Keep the current crew, first-person hands and Rustwall. Nell, Odessa, Wren, Cinder and Vesper are women. Vesper Blackiron is the Baron's daughter.
-- Raiders use Bill's voice. A green release can ship voice lines without a prior listening session with Kyle. Ski radio stays on-screen text.
-- A round earns another while it improves the game. After two rounds without improvement, change the method. Claude plays by hand before Kyle tries it.
+- Raiders use Bill's voice. Ski radio stays on-screen text.
   See [the art line](../ART_LINE.md) and [Wasteland art](../WASTELAND_ART.md).
