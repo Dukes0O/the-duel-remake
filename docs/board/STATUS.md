@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-03T14:56:24.620Z
+Observed at: 2026-12-03T15:36:14.186Z
 
-Observation commit: ba391483b4807f831ce24a27d8f5a8d95aadcd5e
+Observation commit: 1cf5be060c97eb856b815ea887724417f94c7e94
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: ba391483b4807f831ce24a27d8f5a8d95aadcd5e
+Integration HEAD: 1cf5be060c97eb856b815ea887724417f94c7e94
 
 Integration source: clean (only the full-tier evidence ledger is excluded).
 
@@ -160,9 +160,9 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 107,343,226 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 460,188 B | -1,033,000 B | 5,000,000 B |
+| Added bytes in last merge | 320,042 B | -140,146 B | 5,000,000 B |
 | All `public/` | 479,050,879 B | +0 B | unavailable |
-| Git objects | 1,263,131,648 B | +267,264 B | unavailable |
+| Git objects | 1,263,302,656 B | +171,008 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -171,7 +171,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: ba391483b4807f831ce24a27d8f5a8d95aadcd5e
+- Local integration/wasteland: 1cf5be060c97eb856b815ea887724417f94c7e94
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -179,4 +179,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: behind local; cached commit 8c13092aabb654c979f099edf8a5b80ba41c97fc.
+- Remote origin/integration/wasteland: behind local; cached commit 2d2386a3897764cafaeaca7e0feaa50f1d9e559e.
