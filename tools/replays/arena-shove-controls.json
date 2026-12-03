@@ -38,52 +38,52 @@
     {
       "car": "falcone_f42",
       "course": "pacific-canyon",
-      "fingerprint": "db1e0b05878647683947cbe6c523feb8b1772c9e0a63acfef8b243fe31e17fd8"
+      "fingerprint": "ab1b2a02c880113019c45c2d12ea31eeca5aca7fb99d489ddbbc9e81e94aab26"
     },
     {
       "car": "stuttgart_959s",
       "course": "pacific-canyon",
-      "fingerprint": "62d840f0852af5d4ba1d6e5ca2da0a29d8c07aee97877a1e15bfb72cbe449b9f"
+      "fingerprint": "2477e3d0e6e161c360d2f561cbf9d9bb03d5ceacc2e2e006f82f59fd6cbe8e5b"
     },
     {
       "car": "falcone_heritage",
       "course": "pacific-canyon",
-      "fingerprint": "76efe7fecf9fc4cf66da5e30dedba405d516ec8f8764eea9535bac9e09cf2add"
+      "fingerprint": "cb1554fabc667c0bdc6e8973d908c932bf6c94326e92cc0695c875b7a36b7928"
     },
     {
       "car": "aurora_gt",
       "course": "pacific-canyon",
-      "fingerprint": "e31302f5da60d85dd9e727906d1acf2b2091081e1ca3a2abc6440ce8415393b4"
+      "fingerprint": "5fda59577d7c3d93c87e1f1fb42c17d32428d598034808574361e9312d961734"
     },
     {
       "car": "dusthawk_rally",
       "course": "pacific-canyon",
-      "fingerprint": "72f8c0563b8c34cd4348c432c05c424cda26fda154a9a28d4416fac95f06f6eb"
+      "fingerprint": "4568718c1e44e53d6f5b6bec7439c7ec3c7301816fd268c6b64453eea325865d"
     },
     {
       "car": "banshee_muscle",
       "course": "pacific-canyon",
-      "fingerprint": "c0f570e8a368f1b957e2c32b5e5b2985063b8b9c2255158a7217bf791d090eb7"
+      "fingerprint": "ab4a2b39309b57babbe4e6945da3916157d6c4b5b4ed05006cb9148bed47c747"
     },
     {
       "car": "viper_proto",
       "course": "pacific-canyon",
-      "fingerprint": "e5940fbb1b1eaa21284869c647cc078e44903db1436a3cc2b779c70e7a4d6df7"
+      "fingerprint": "ad0972f53ff2eec521aa7eb97cbcfea7409c2ee97ce9839a7e0668cc05d518ab"
     },
     {
       "car": "titan_monster",
       "course": "pacific-canyon",
-      "fingerprint": "d792a0f5686ac1efc8148eae7e7b7db3210e0c6861f6458ee77bc7d2c255f127"
+      "fingerprint": "987fbb57db76dccdbe57faddc26d28d8d5df25135f45699c9a9564cc88459a09"
     },
     {
       "car": "koenigsegg_jesko",
       "course": "pacific-canyon",
-      "fingerprint": "fe342370c0cd5b79b3f01acd6d122eed35df0f7ba6395d0b774ed9742c6b93e7"
+      "fingerprint": "8e26031ab933f338845c0f2db4163bb2768b262de0097d5b8ebc99b86d4ae89c"
     },
     {
       "car": "titan_monster",
       "course": "high-country",
-      "fingerprint": "a40e2019fa986422b0125253bac4c3a9f699f6e813332cbe0ec9d17fba2ee348"
+      "fingerprint": "98e4582a3d361247854e1bee50ff2e0986e87786299951aa2ba92c9c8295b921"
     }
   ]
 }

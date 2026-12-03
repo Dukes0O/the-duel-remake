@@ -84,7 +84,7 @@ function fixture(name) {
   git(root, 'config', 'user.name', 'Build status fixture');
   git(root, 'config', 'user.email', 'fixture@example.invalid');
   git(root, 'config', 'core.autocrlf', 'false');
-  put(join(root, '.gitignore'), 'dist/\ndocs/board/STATUS.md\ndocs/board/checks/full-tier.json\n');
+  put(join(root, '.gitignore'), 'dist/\n.lanes/\ndocs/board/STATUS.md\ndocs/board/checks/full-tier.json\n');
   put(join(root, 'package.json'), '{"type":"module"}\n');
   put(join(root, 'src/feature-flags.js'), "export const FEATURE_STATES = Object.freeze({ 'hidden-road': 'dev', crew: 'beta', arena: 'on' });\n");
   put(join(root, 'source.txt'), 'unchanged source\n');
@@ -371,12 +371,34 @@ try {
     git(pending, 'add', '.'); git(pending, 'commit', '-m', 'pending fixture work');
     put(join(pending, 'fresh-work.txt'), 'new uncommitted work\n');
     git(f.root, 'branch', 'codex/parked', git(pending, 'rev-parse', 'HEAD'));
+    const inside = join(f.root, '.lanes', 'inside-lane');
+    git(f.root, 'worktree', 'add', '-b', 'codex/inside', inside);
     for (const name of ['codex/gfx-01-p2', 'codex/egg-02-p1',
       'codex/gfx-01-p2-neutral-review', 'codex/bal-02', 'codex/notes-only'])
       git(f.root, 'branch', name, f.base);
     const before = snapshot(f.home);
     const result = report(f);
     const lane = name => result.lanes.find(row => row.branch === name);
+    const normalizedPath = value => value.replaceAll('\\', '/').toLowerCase();
+    const markdown = normalizedPath(result.markdown);
+    for (const path of [f.root, f.home]) {
+      check(!markdown.includes(normalizedPath(path)), 'written status omits the full fixture path');
+    }
+    const folderRows = result.markdown.split('## Lane branches\n')[1].split('\n## ')[0].split('\n');
+    for (const [branch, folder] of [
+      ['codex/inside', '.lanes/inside-lane'],
+      ['codex/merged-clean', 'outside clean-lane'],
+      ['codex/merged-dirty', 'outside dirty-lane'],
+      ['codex/pending', 'outside pending-lane'],
+      ['codex/parked', 'unknown'],
+    ]) {
+      check(folderRows.some(row => row.startsWith(`| ${branch} | `) && row.endsWith(`| ${folder} |`)),
+        `written status shows ${folder} for ${branch}`);
+    }
+    same(normalizedPath(lane('codex/inside').path), normalizedPath(inside),
+      'JSON retains the full inside worktree path');
+    same(normalizedPath(lane('codex/merged-clean').path), normalizedPath(clean),
+      'JSON retains the full outside worktree path');
     check(lane('codex/pending'), 'branch with unmerged work appears');
     same(lane('codex/pending').merged, false, 'pending lane is not merged');
     same(lane('codex/pending').removable, false, 'pending lane cannot be removed');

@@ -2,7 +2,7 @@
 import { DRIVE, BOOST, launchScale, boostLaunch, steeringYawAuthority, TYRE_SLIP, tyreSlipSteering, stepTyreSlip, tyreSlipGrip, tyreSlipScrub, tyreSlipAngle } from './config.js';
 import { stepDrift, breakDrift } from './drift-scoring.js';
 import {homeFlatbedYawAuthority} from './config.js';
-import { enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
+import { ENGINE_CURVE, enginePull, engineFitFor, autoShiftGear } from './engine-curve.js';
 import { offroadCapability, QUARRY_ROAD_CAR, wrapHeading, limitClimb, slopeSpeedDelta, terrainAttitude } from './offroad-physics.js';
 import { sampleMountainSupport } from './mountain-support.js';
 import { clamp } from './sim-common.js';
@@ -19,6 +19,9 @@ import {FIELD, nitroLocked} from './race-field.js';
 import {avalancheDriftAt} from './summit-avalanche.js';
 import {stepPitService,limitPitSpeed} from './pit-lane.js';
 import {bowlGroundTricksAllowed, carriedSteer, landBowlTricks, stepBowlTricks, tricksEnabled} from './bowl/bowl-tricks.js';
+
+const AUTO_UP_REVS = .96;
+const AUTO_SHIFT_PAUSE = .5;
 
 export function _surface(distance, lateral) {
   const halfWidth = this.course.roadHalfWidthAt?.(distance) ?? DRIVE.roadHalfWidth;
@@ -102,10 +105,14 @@ export function _tickDrift(dt) {
 
 export function _drive(dt) {
   const s = this.state, car = this.car, d = this.diff;
+  s.autoShiftCooldown = Math.max(0, s.autoShiftCooldown - dt);
   const crawl = car.homeFlatbedCrawl;
   const crawlShare = crawl ? Math.max(0,Math.min(1,(crawl.untilMph-Math.abs(s.speedMph))/(crawl.untilMph-crawl.fullMph))) : 0;
   const braking = crawlShare ? car.braking * (1+(crawl.brakeScale-1)*crawlShare) : car.braking;
-  if(stepPitService(this,s,dt)){if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;return;}
+  if (stepPitService(this, s, dt)) {
+    if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0;
+    return;
+  }
   // A Grand Prix slipstream lifts top speed and push; it is exactly 1 elsewhere.
   const towTop = s.field ? 1 + FIELD.towTopSpeed * s.field.tow : 1, towPush = s.field ? 1 + FIELD.towAccel * s.field.tow : 1;
   let accelerationShare = (arsenalEnabled(this) ? carAcceleration(s) : 1) * towPush;
@@ -142,11 +149,12 @@ export function _drive(dt) {
   const brake = showFlight ? 0 : showGround ? s.input.brake * .22 : s.input.brake;
   const steer = showFlight ? carriedSteer(s) : s.input.steer;
   const previousGear = s.gear;
+  const wasBoosting = s.boosting;
   // S / Down / LT brakes first, then backs up after a deliberate hold at
   // rest. This works in both transmissions; Q/E still shift forward gears.
   // Signed speed preserves the chassis heading while travelling backwards.
-  if (s.speedMph < 0) s.gear = -1;
-  else if (s.speedMph > 0 && s.gear < 0) s.gear = 0;
+  if (s.speedMph < 0) { s.gear = -1; s.autoShiftCooldown = 0; }
+  else if (s.speedMph > 0 && s.gear < 0) { s.gear = 0; s.autoShiftCooldown = 0; }
   if (s.gear >= 0 && s.speedMph === 0 && brake > .1 && throttle === 0) {
     s.reverseHoldSec += dt;
     if (s.reverseHoldSec + 1e-9 >= DRIVE.reverseHoldSec) s.gear = -1;
@@ -155,14 +163,32 @@ export function _drive(dt) {
   const road = this._roadGrip(s.s, s.lateral, car);
   const seaFloor = road.kind === 'sea-floor';
   if (seaFloor) accelerationShare *= road.accelerationShare;
-  if (this._gripCourse !== this.course) { this._gripCourse = this.course; this._gripKind = 'asphalt'; }
+  if (this._gripCourse !== this.course) {
+    this._gripCourse = this.course;
+    this._gripKind = 'asphalt';
+  }
   if (road.kind !== this._gripKind) { this._gripKind = road.kind; this.emit({ surfaceChanged: { kind: road.kind, cue: road.cue } }); }
+  // Sample the same surface used by the speed rules, before choosing a gear.
+  const surface = this._drivingSurface(s.s, s.lateral, car, !s.airborne);
+  if (nitroSpeedShare > 1) surface.speedLimit *= nitroSpeedShare;
   const gmax = reversing ? DRIVE.reverseMaxMph : car.gears[s.gear] * nitroSpeedShare;
   s.revs = gmax ? Math.abs(s.speedMph) / gmax : 0;
   if (!reversing && d.autoShift) {
     if (s.engineCurve === true) s.gear = autoShiftGear({ gears: car.gears, gear: s.gear, revs: s.revs });
-    else if (s.revs > 0.96 && s.gear < car.gears.length - 1) s.gear++;
+    else if (s.revs > AUTO_UP_REVS && s.gear < car.gears.length - 1) s.gear++;
     else if (s.revs < 0.55 && s.gear > 0) s.gear--;
+    const nitroWillBurn = !showFlight && !showGround && !(hazardsActive(this) && carEffect(s, 'disabled')) &&
+      s.input.boost && (s.practice || s.boost > 0) && s.speedMph >= (s.practice ? 0 : BOOST.minSpeedMph) &&
+      surface.boostAllowed && brake === 0 && !nitroLocked(s, s.field);
+    const groundLimit = Math.min(car.topSpeed * (arsenalEnabled(this) ? carTopSpeed(s) : 1) * road.topShare * towTop,
+      road.topSpeedMph ?? Infinity, surface.mainRoad ? Infinity : surface.speedLimit);
+    const downLimit = s.engineCurve === true ? ENGINE_CURVE.autoDownMaxRevs : AUTO_UP_REVS;
+    // Ground can hold the speed between the base shift points. Choose a lower
+    // gear without remembering how the car arrived here. The pause keeps a
+    // near-redline landing from answering a recent automatic shift.
+    if (s.gear === previousGear && s.gear > 0 && throttle > 0 && brake === 0 && !nitroWillBurn &&
+        s.autoShiftCooldown <= 1e-9 && s.speedMph >= groundLimit &&
+        s.speedMph / car.gears[s.gear - 1] <= downLimit) s.gear--;
   } else if (!reversing) {
     if (s.input.shiftUp && s.gear < car.gears.length - 1) s.gear++;
     if (s.input.shiftDown && s.gear > 0) s.gear--;
@@ -178,7 +204,7 @@ export function _drive(dt) {
   if (reversing) {
     if (throttle > 0) {
       s.speedMph = Math.min(0, s.speedMph + DRIVE.brakeAccel * braking * throttle * road.grip * dt);
-      if (s.speedMph === 0) { s.gear = 0; s.reverseHoldSec = 0; }
+      if (s.speedMph === 0) { s.gear = 0; s.reverseHoldSec = 0; s.autoShiftCooldown = 0; }
     } else if (brake > 0) s.speedMph -= seaFloor
       ? DRIVE.reverseAccel * brake * dt * road.accelerationShare
       : DRIVE.reverseAccel * brake * dt;
@@ -201,13 +227,12 @@ export function _drive(dt) {
       * (reversing ? brake > 0 && throttle === 0 ? .2 : 1 : throttle > 0 ? .2 : 1);
     s.speedMph = Math.sign(s.speedMph) * Math.max(0, Math.abs(s.speedMph) - turnDrag);
   }
-  if (s.gear !== previousGear) this.emit({ shift: s.gear });
-
-  const wasBoosting = s.boosting;
+  if (s.gear !== previousGear) {
+    if (d.autoShift) s.autoShiftCooldown = AUTO_SHIFT_PAUSE;
+    this.emit({ shift: s.gear });
+  }
   // Terrain can be below an airborne vehicle without touching it. Delay mud,
   // water and their entry latch until the tyres have ground contact.
-  const surface = this._drivingSurface(s.s, s.lateral, car, !s.airborne);
-  if (nitroSpeedShare > 1) surface.speedLimit *= nitroSpeedShare;
   if (surface.region) {
     // The ground a Scablands car is on: the camera shakes with it and the dust takes its colour (the renderer reads these), and a
     // change of ground is a sound cue (src/audio.js), at most one in half a second so that an edge never chatters.

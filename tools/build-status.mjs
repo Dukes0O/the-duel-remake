@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve, join } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseBoard } from './board.mjs';
 import { evidenceDate } from './evidence-date.mjs';
@@ -346,7 +346,18 @@ export function latestNight(root, now) {
   }
   return null;
 }
-export function renderStatus(report) {
+export function renderStatus(report, root = ROOT) {
+  const integrationFolder = resolve(root);
+  const laneFolder = path => {
+    if (!path) return 'unknown';
+    const folder = resolve(path);
+    // Windows relative() compares path components case-insensitively.
+    const pathFromIntegration = relative(integrationFolder, folder);
+    if (isAbsolute(pathFromIntegration) || pathFromIntegration === '..' || pathFromIntegration.startsWith('..' + sep)) {
+      return `outside ${basename(folder)}`;
+    }
+    return pathFromIntegration.split(sep).join('/') || '.';
+  };
   const lines = ['# Build status', '', `Observed at: ${report.time}`, '',
     `Observation commit: ${report.observationCommit}`, '',
     'This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.', '',
@@ -361,7 +372,7 @@ export function renderStatus(report) {
     ...Object.entries(report.features).map(([name, state]) => `| ${cell(name)} | ${cell(state)} |`), '',
     '## Lane branches', '', 'Age is whole days since the last branch commit. Removal candidates are suggestions only; this tool never removes a worktree.', '',
     '| Branch | Age (days) | Dirty | Merged | Removable | Folder |', '| --- | --- | --- | --- | --- | --- |',
-    ...report.lanes.map(row => `| ${cell(row.branch)} | ${row.ageDays} | ${cell(row.dirty)} | ${row.merged} | ${row.removable} | ${cell(row.path)} |`), '',
+    ...report.lanes.map(row => `| ${cell(row.branch)} | ${row.ageDays} | ${cell(row.dirty)} | ${row.merged} | ${row.removable} | ${cell(laneFolder(row.path))} |`), '',
     '## Unmerged branches for idle review', '', 'These branches stay in place. Uncommitted changes may be newer than the last commit, so their exact activity time is unknown. This tool never deletes a branch.', '',
     '| Branch | Card | Last commit | Age (days) | Activity | Holds |', '| --- | --- | --- | ---: | --- | --- |',
     ...report.lanes.filter(row => !row.merged).map(row => `| ${cell(row.branch)} | ${cell(row.card)} | ${cell(row.lastCommit)} | ${row.ageDays} | ${cell(row.activity)} | ${cell(row.holds)} |`), '',
@@ -439,7 +450,7 @@ export function main(args = process.argv.slice(2)) {
   }
   const report = collectStatus({ root, liveRoot, now, skipLanes: options.skipLanes });
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, renderStatus(report));
+  writeFileSync(target, renderStatus(report, root));
   console.log(json ? JSON.stringify(report) : `Wrote ${target}; full tier ${report.fullRun.status} for ${report.observationCommit}.`);
 }
 
