@@ -31,3 +31,22 @@ With the engine-curve branch explicitly exercised, round 1's brake-tap minima ar
 The reviewer checked `9c2a29a1c`, independently reproduced both acceptance conflicts above, and confirmed the Nitro Ram fix. No additional dependency, storage, reward, rendering or fixed-step timing defect was found. Review cannot approve while the F42 settled assertion and refused-nitro spacing assertion fail. Claude must reconcile the rule with those two requirements; the implementation does not widen the rule or change the assertions to pass.
 
 - Replay pins: ten arena-shove road controls include the entire state. Adding `autoShiftCooldown` moves their hashes. The measured generator removed only this new field and reproduced every old hash exactly. Re-record the complete hashes, retaining every field and assertion. No road race physics changed.
+
+## Results of the literal rule (`9c2a29a1c`)
+
+| Car / drive | Round 1 settled mph / gear / revs | After rule settled mph / gear / revs | Lowest revs before / after |
+| --- | --- | --- | --- |
+| F42, uninterrupted | 90.969364 / 2 / 0.957572255 | 93.522853 / 3 / 0.692761875 | 0.703869423 / 0.692761875 |
+| F42, brake tap | 94.884062 / 4 / 0.551651523 | 93.522853 / 3 / 0.692761875 | 0.549849011 / 0.692761875 |
+| Titan, uninterrupted | 77.388654 / 3 / 0.889524756 | 77.388654 / 3 / 0.889524756 | 0.829220729 / 0.795037842 |
+| Titan, brake tap | 78.895913 / 4 / 0.751389646 | 77.388654 / 3 / 0.889524756 | 0.751389646 / 0.795220077 |
+
+The every-step eligible-gear hold is at most one step (0.008333 s); all measured rev floors are pinned with a 1e-9 floating-point tolerance. The F42 still fails settled gear/revs/pitch in both drives. The Titan passes both drives. Both explicitly exercised engine-curve cars pass.
+
+Refused-nitro spacing still fails for Stuttgart, Aurora, Viper, Jesko, Enzo, McLaren, Bolide and Sirena. The shortest interval is Jesko's 0.058333 s. This includes permitted ordinary low-rev shifts; it is not a bypass of the kick-down timer.
+
+The road drive matches every pre-round-1 speed, gear, rev, progress and lateral step on all 19 cars. No lower gear can carry its car's road top speed; the single-gear McMurtry has no lower neighbour. The full 60-second post-nitro weave makes two descending shifts on each tested car, minimum gaps F42 1.9 s and Titan 1.175 s.
+
+Replay review of `a67256c41` independently verified both old and new hash sets for all ten arena-shove controls. Removing only the cooldown field exactly recovers every old pin. No assertion changed.
+
+- Four on-foot hint replay pins also include full state. All four old hashes match exactly after removing only the new cooldown field. Re-record only the active `discoveredFingerprints`; retain the historical fingerprint set and all assertions.
