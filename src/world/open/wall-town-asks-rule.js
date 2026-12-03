@@ -26,7 +26,10 @@ export function settleDunkDuty(record, night, countedMissing) {
   if (!duty || duty.night >= night) return record;
   const asks = {...record.asks, dunkDuty: null, progress: {...record.asks.progress}};
   if (record.kept.rockets < duty.rockets) asks.dunkPlace = 'broom';
-  if (countedMissing) asks.progress.dunk = 'offered';
+  if (countedMissing) {
+    asks.progress.dunk = 'offered';
+    asks.dunkFizz = false;
+  }
   return {...record, asks};
 }
 

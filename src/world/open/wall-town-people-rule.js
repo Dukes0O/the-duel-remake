@@ -119,7 +119,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   };
   const atGate = feet && near(feet, town.spots['guard-gate']) <= 3;
   const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3;
-  const cargo = world.open.wallTown?.trade?.basket ?? previous.trade?.basket ?? {};
+  const storedBasket = world.open.wallTown?.trade?.basket;
+  const cargo = (world.open.wallTown?.version === 3 ? previous.trade?.basket ?? storedBasket :
+    storedBasket ?? previous.trade?.basket) ?? {};
   const hasCargo = Object.entries(cargo).some(([id, n]) => id !== 'scrap' && n > 0);
   let waitSeconds = 0;
   if (state.talk) {
@@ -172,7 +174,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && cargo.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});
       const line = hasCargo ? 'chain-tag' : 'chain-refuse';
-      talk('gate', cargo && world.open.wallTown?.asks?.said.includes(line) ? [] : [TOWN_ASK_WORDS[line]], options);
+      talk('gate', world.open.wallTown?.asks?.said.includes(line) ? [] : [TOWN_ASK_WORDS[line]], options);
       if (!world.open.wallTown?.asks?.said.includes(line)) state.gateLine = line;
     } else if (atChain && state.tag && part === 'dusk') {
       talk('return', [], [{id: 'return', words: 'Hand back the tag.'}]);
