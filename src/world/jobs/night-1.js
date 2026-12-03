@@ -1,3 +1,4 @@
+import {NIGHT_1_WALK} from '../night-1-walk-outlines.js';
 import {townOutpostWorld} from '../../town/town-outpost-world.js';
 import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
 // Carry it in. Section 13's route graph and ledger, separate from presentation.
@@ -192,6 +193,15 @@ export function talkCamera(focus, listener) {
   return {position: {...focus, x: focus.x + ux * out + uz * side, z: focus.z + uz * out - ux * side, y: focus.y + 1.8},
     target: {...focus, y: focus.y + 1.4}, fov: 48};
 }
+export function night1WalkVisible(state, worldJob) {
+  const {night1, job} = worldJob;
+  const step = job.steps[job.stepIndex];
+  if (state === 'closed') return night1.route !== 'boneyard';
+  if (state === 'pie') return !!night1.pie && step?.id === 'give-dot';
+  const placed = step?.id === 'tip-hearth' ? job.stepState.placed ?? 0 : night1.ledger.stocks.embers;
+  return Number(state.slice(5)) < placed;
+}
+
 export function enterNight1(worldJob, carAt) {
   const chapter = worldJob.night1, job = worldJob.job, step = job.steps[job.stepIndex];
   if (!step) {chapter.completed = true; chapter.page = night1Page(chapter.ledger); return;}
@@ -260,6 +270,7 @@ export function enterNight1(worldJob, carAt) {
   worldJob.storyPeople = createStoryPeople(cast);
   worldJob.solidGrid?.setTownPeople?.(true);
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
+  // Cars keep their original diner, oven and door envelopes. Walkers use the drawing below.
   worldJob.solidGrid?.setCamp([...NIGHT_1_DINER.solids, {
     id: oven.id, kind: 'barricade', x: oven.position.x, z: oven.position.z, base: oven.position.y,
     halfX: .9, halfZ: .9, height: 2.25, verticalClearance: true,
@@ -267,6 +278,7 @@ export function enterNight1(worldJob, carAt) {
     id: 'dot-diner-door', kind: 'barricade', ...dinerDoor, base: NIGHT_1_DINER.base,
     halfX: .18, halfZ: .7, height: 3.3, heading: NIGHT_1_DINER.heading, verticalClearance: true,
   }]);
+  worldJob.solidGrid?.setWalkingCamp(NIGHT_1_WALK, state => night1WalkVisible(state, worldJob));
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
   chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? hot.carStart) : null;
   if (step.id === 'walkers') chapter.camera = town.tower;

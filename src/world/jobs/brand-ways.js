@@ -188,6 +188,7 @@ export function createBrandWays({places, around = [], grid = SOLID_GRID, reach =
 const kept = new WeakMap();
 export function brandWaysFor(step, grid = SOLID_GRID) {
   if (!step?.brand || !step.hearth || !step.places?.length) return null;
+  grid = grid.walking ?? grid;
   let ways = kept.get(step);
   if (!ways || ways.grid !== grid) {
     ways = {grid, ways: createBrandWays({places: [step.hearth, ...step.places], around: step.wayAround ?? step.ashEntries ?? [], grid,

@@ -47,6 +47,7 @@ choose which one to read; they do not override the spec or current board.
 | The Lab | [The Lab](LAB.md): hands-on experiments that open helicopter and car upgrades, tuning with tuned-lap bonuses, and a secret fan car |
 | Driving lessons | [Driving lessons](DRIVING_LESSONS.md): the instructor's lessons on the road, starting with braking for a sharp corner; needs TYRE-SLIP |
 | Car weapons | [Arsenal](ARSENAL.md): the new weapons and their shared systems, settled for build |
+| Walking and scenery | [On foot](ON_FOOT.md) covers what stops a walker and how to rebuild the shapes. |
 | Crew on foot | [Crew](CREW.md): signature gear, boarding and computer crews, settled for build |
 | Crashes and the Titan | [Crash physics](CRASH_PHYSICS.md), [Muddy Hollow](MUDDY_HOLLOW.md): the monster truck playground |
 | Career and vehicles | [Progression](PROGRESSION_V2.md), [unlocks](UNLOCK_VEHICLES.md), [classic vehicles](CLASSIC_VEHICLES.md), [drivers](DRIVERS.md), [earned cars and medal sheets](EARNED_CARS.md), [ghosts](GHOSTS.md) |

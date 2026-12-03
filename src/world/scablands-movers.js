@@ -3,7 +3,7 @@
 // stand in, along the nearest face. Pure and repeatable; nothing here reads the renderer.
 import {GROUND} from './scablands-ground-rules.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from './scablands-ground.js';
-import {pushOutOfSolids} from './scablands-solids.js';
+import {nearestFreeWalkPoint, pushOutOfSolids} from './scablands-solids.js';
 
 // A person on foot climbs up to 40 degrees (src/onfoot.js `maximumSlopeDegrees`); a truck grips what a car grips.
 export const FOOT_GRADE = Math.tan(40 * Math.PI / 180);
@@ -16,6 +16,15 @@ export function stepMover(from, to, {radius = .4, grade = TRUCK_GRADE, solids = 
   const ground = Number.isFinite(height) ? (px, pz) => scablandsActorHeightAt(px, pz, height) : scablandsSurfaceHeightAt;
   if (distance > 1e-6 && (ground(to.x, to.z) - ground(from.x, from.z)) / distance > grade) { x = from.x; z = from.z; blocked = 'steep'; }
   if (!solids) return {x, z, y: ground(x, z), blocked};
+  if (grade === FOOT_GRADE && grid?.walking) {
+    // A person uses the walking shapes. If the start is occupied, settle that
+    // overlap before taking another step, even if the intended step is zero.
+    const start = {...from, y: Number.isFinite(from.y) ? from.y : ground(from.x, from.z)};
+    const clear = nearestFreeWalkPoint(grid.walking, start, radius, moverId) ??
+      nearestFreeWalkPoint(grid.walking, {x, y: ground(x, z), z}, radius, moverId);
+    if (clear) return {x: clear.x, z: clear.z, y: ground(clear.x, clear.z), blocked: 'solid'};
+    return {x, z, y: ground(x, z), blocked};
+  }
   const pushed = pushOutOfSolids(x, z, radius, grid, Number.isFinite(height) ? ground(x, z) : undefined, moverId);
   if (pushed.hit) blocked = blocked || 'solid';
   return {x: pushed.x, z: pushed.z, y: ground(pushed.x, pushed.z), blocked};

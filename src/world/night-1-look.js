@@ -7,8 +7,8 @@ import {createFlameMaterial, createScrapWear} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {night1BrazierCircle} from './night-1-presentation.js';
-import {NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
-function closedSign() {
+import {night1WalkVisible, NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
+function closedTexture() {
   const canvas = globalThis.document?.createElement('canvas');
   if (!canvas) return null;
   canvas.width = 512;
@@ -28,10 +28,15 @@ function closedSign() {
   ctx.fillText('fire in Tin Town.', 256, 227);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function closedSign() {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .675),
-    new THREE.MeshStandardMaterial({map: texture, roughness: 1}));
+    new THREE.MeshStandardMaterial({map: closedTexture(), roughness: 1}));
   sign.name = "Closed tonight. Back when there's fire in Tin Town.";
   const at = sites.dinerDoor;
+  sign.userData.walkState = 'closed';
   sign.position.set(at.x, NIGHT_1_DINER.base + 2.3, at.z);
   sign.rotation.y = NIGHT_1_DINER.heading - Math.PI / 2;
   return sign;
@@ -42,10 +47,11 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   const diner = createTownOutpostsScene({outposts: [{...NIGHT_1_DINER, people: [], animals: []}], loadAsset});
   group.add(diner.group);
   const sign = closedSign();
-  if (sign) group.add(sign);
+  group.add(sign);
   const circle = new THREE.Mesh(new THREE.RingGeometry(.975, 1, 64),
     new THREE.MeshBasicMaterial({color: 0xffc26a, side: THREE.DoubleSide}));
   circle.name = 'Night 1 brazier stop circle';
+  circle.userData.walkThrough = 'mark on the ground';
   const unitCircle = circle.geometry.attributes.position.clone();
   const vertices = circle.geometry.attributes.position;
   circle.visible = false;
@@ -57,7 +63,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   const at = sites.oven.position;
   oven.position.set(at.x, at.y, at.z);
   group.add(oven);
-  group.userData.ready = Promise.resolve().then(() => loadAsset('/assets/models/wasteland/night-1/oven.glb')).then(asset => {
+  const ovenReady = Promise.resolve().then(() => loadAsset('/assets/models/wasteland/night-1/oven.glb')).then(asset => {
     if (disposed) { disposeFigureAsset(asset); return; }
     ovenAsset = asset;
     const model = ovenModel = asset.scene.clone(true);
@@ -65,6 +71,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
     oven.add(model);
     group.userData.assetStatus = 'ready';
   }).catch(error => { group.userData.loadError = String(error.message || error); });
+  group.userData.ready = Promise.all([ovenReady, diner.ready]);
   const red = new THREE.MeshStandardMaterial({color: 0xf4883b, emissive: 0xe84611, emissiveIntensity: 2});
   const coal = new THREE.Mesh(new THREE.DodecahedronGeometry(.075), red);
   const ovenGlow = new THREE.PointLight(0xff9a43, 0, 7); oven.add(ovenGlow);
@@ -73,11 +80,15 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   const flameMaterial = createFlameMaterial();
   for (let i = 0; i < 3; i++) {
     const tongue = new THREE.Mesh(new THREE.PlaneGeometry(.25, .4), flameMaterial);
+    tongue.name = 'Oven flame ' + (i + 1);
+    tongue.userData.walkThrough = 'flame';
     tongue.position.set((i - 1) * .17, .83, -.59); fire.add(tongue);
   }
   const smoke = createSmokeColumn({height: 3.2, foot: .23, top: 1.2, lean: .12, strength: .48});
+  smoke.userData.walkThrough = 'smoke';
   smoke.name = 'Smoke from the oven chimney'; smoke.position.set(0, 2.1, .56); oven.add(smoke);
   const pie = new THREE.Group(); pie.name = "Dot's pie on the sill"; oven.add(pie);
+  pie.userData.walkState = 'pie';
   pie.position.set(.40, .59, -.76);
   const tin = new THREE.MeshStandardMaterial({color: 0x59534c, metalness: .7, roughness: .7});
   const pastry = new THREE.MeshStandardMaterial({color: 0xc38b43, roughness: .97});
@@ -105,6 +116,8 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   const sand = new THREE.MeshStandardMaterial({color: 0x51483c, roughness: 1});
   for (const side of [-1, 1]) {
     const rut = new THREE.Mesh(new THREE.BoxGeometry(.12, .015, 8), sand);
+    rut.name = 'Wash wheel mark ' + (side < 0 ? 'left' : 'right');
+    rut.userData.walkThrough = 'mark on the ground';
     rut.position.set(sites.washTracks.position.x + side * .65, sites.washTracks.position.y + .025, sites.washTracks.position.z); tracks.add(rut);
   }
   for (let i = 0; i < 8; i++) {
@@ -116,6 +129,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
     const lump = coal.clone(); const a = i * 2.4;
     // The hearth stands beside the brand's pickup circle.
     const hearth = NIGHT_2_SITES.hearth.position;
+    lump.userData.walkState = 'coal-' + i;
     lump.position.set(hearth.x + Math.cos(a) * .3, hearth.y + .2, hearth.z + Math.sin(a) * .3);
     group.add(lump); return lump;
   });
@@ -124,7 +138,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
     if (!chapter) return;
     const step = worldJob.job.steps[worldJob.job.stepIndex];
     diner.update(here, seconds);
-    if (sign) sign.visible = chapter.route !== 'boneyard';
+    sign.visible = night1WalkVisible('closed', worldJob);
     const stop = night1BrazierCircle(step, here);
     circle.visible = Boolean(stop);
     if (stop && (stop.x !== circleAt?.x || stop.z !== circleAt?.z)) {
@@ -141,14 +155,13 @@ export function createNight1Look(loadAsset, groundHeightAt) {
     ovenGlow.intensity = chapter.pie ? 2.5 : 0;
     flameMaterial.uniforms.uTime.value = seconds;
     smoke.userData.update(seconds);
-    pie.visible = !!chapter.pie && step?.id === 'give-dot';
+    pie.visible = night1WalkVisible('pie', worldJob);
     wear.follow(pie);
-    const placed = step?.id === 'tip-hearth' ? worldJob.job.stepState.placed ?? 0 : chapter.ledger.stocks.embers;
-    hearthCoals.forEach((lump, i) => {lump.visible = i < placed;});
+    hearthCoals.forEach(lump => { lump.visible = night1WalkVisible(lump.userData.walkState, worldJob); });
   }, dispose() {
     disposed = true;
     diner.dispose();
-    sign?.material.map.dispose();
+    sign.material.map?.dispose();
     // Loaded geometry belongs to its asset; remove it before releasing local effects.
     if (ovenAsset) { ovenModel.removeFromParent(); disposeFigureAsset(ovenAsset); }
     const geometries = new Set(), materials = new Set();
