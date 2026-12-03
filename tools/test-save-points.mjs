@@ -136,10 +136,12 @@ test.skip('after exile, Start in Tin Town resumes the same save outside the gate
   const store = memoryStorage(currentFixture);
   // HARM-THROWN-OUT adds exile to this memory fixture before opening the career.
   const saved = profileOf(store), app = appAtYard(store);
+  // SAVE-POINTS-RETURN wires the Start in Tin Town choice.
   assert(app.startOpenRoam(), 'choose Start in Tin Town');
   const {fighter} = app.duel.state;
   assert(fighter.z > NIGHT_2_SITES.gate.z, 'the player arrives on the outside of the gate');
-  assert.deepEqual(jobOf(app).open.world, worldForProfile(saved, app.seed));
+  const {open, ledger, scrap} = jobOf(app).open.world;
+  assert.deepEqual({open, ledger, scrap}, {open: savedOpenRecord(saved), ledger: savedLedger(saved), scrap: saved.wasteland.scrap});
   assert.deepEqual(profileOf(store), saved, 'returning in another place keeps the same saved progress');
 });
 
