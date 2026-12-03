@@ -44,7 +44,8 @@ function run(route, seed, steadyKmh = null, responsive = false) {
     const exit = crossing.path.at(-1).position, plan = crossing.bridgeAsh;
     const pastExit = here && (here.x - exit.x) * plan.tx + (here.z - exit.z) * plan.tz >= -14;
     if (!step || step.id === 'walk-hearth' || bridgeChoice && step.id === 'east-home' && pastExit) return {ok: carried !== false && w.night1.pot.lumps > 0 && (route !== 'break-out' || brokeOut), lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed,
-      dangerMet, dangerCost, safety, measurements, fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
+      dangerMet, dangerCost, safety, measurements, heat: w.night1.pot.ember,
+      fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {jolts: w.night1.pot.joltCount} : {})};
     if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, dangerMet, dangerCost, safety, measurements, fightSeconds, lastDrive,
       riders: state.opponents.map(car => ({armor: car.armor, phase: car.roadRider?.phase}))};
     if (step.kind === 'talk') {
@@ -83,13 +84,15 @@ function run(route, seed, steadyKmh = null, responsive = false) {
         notices.push({at: elapsed, sand: nearNight1Sand(step, at) && !job.stepState.passedSand,
           pursuit: Boolean(w.night1.eastPursuit), scavengers: Boolean(w.night1.scavengersSpawned),
           ash: step.bridgeAsh ? bridgeAshFall(job.stepState.bridgeAsh, step.bridgeAsh) : null,
-          foes: (w.waveZones?.['night-1-scavengers']?.raiders ?? []).filter(r => !r.knockedDown)
-            .map(r => ({x: r.x, z: r.z}))});
+          foes: [...(w.waveZones?.['night-1-scavengers']?.raiders ?? []).filter(r => !r.knockedDown)
+            .map(r => ({x: r.x, z: r.z})),
+          ...state.opponents.filter(c => c.roadRider?.eastPursuit && c.roadRider.phase === 'fighting')
+            .map(c => worldPose(duel, c))]});
         while (notices.length > 1 && notices[1].at <= elapsed - child.seeLateSec) notices.shift();
         if (elapsed >= nextResponse && elapsed - notices[0].at >= child.seeLateSec) {
           response = notices[0]; nextResponse = elapsed + .6;
         }
-        if (response.scavengers && response.foes.length) {
+        if ((response.scavengers || response.pursuit) && response.foes.length) {
           const nearest = response.foes.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
           const heading = Math.atan2(target.x - at.x, target.z - at.z);
           if (Math.hypot(nearest.x - at.x, nearest.z - at.z) < 45) {
@@ -160,12 +163,15 @@ function run(route, seed, steadyKmh = null, responsive = false) {
     const armor = state.armor, ashHit = job.stepState.bridgeAsh?.hitFall;
     const before = {...w.night1.pot}, wasBogged = job.stepState.bogSeconds > 0;
     const takes = w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.tookLump).length ?? 0;
+    const holding = new Set(w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.grabTime > 0).map(r => r.id));
     duel.step(DT); elapsed += DT;
     const pot = w.night1.pot, driving = step.kind === 'night-1-drive';
-    const ashCost = job.stepState.bridgeAsh?.hitFall !== undefined && job.stepState.bridgeAsh.hitFall !== ashHit;
-    const bogCost = !wasBogged && job.stepState.bogSeconds > 0;
+    const after = w.job.stepState;
+    const ashCost = after.bridgeAsh?.hitFall !== undefined && after.bridgeAsh.hitFall !== ashHit;
+    const bogCost = !wasBogged && after.bogSeconds > 0;
     const grabCount = Math.max(0, (w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.tookLump).length ?? 0) - takes);
     const grabCost = grabCount > 0;
+    const grabStarts = w.waveZones?.['night-1-scavengers']?.raiders.some(r => r.grabTime > 0 && !holding.has(r.id));
     const pursuit = ['night-1-east-pursuit', 'night-1-wash-pursuit'].includes(w.checkpointRoad?.id);
     if (pursuit) dangerArmor += Math.max(0, armor - state.armor);
     const heatLoss = (before.lumps - pot.lumps) * 100 + before.ember - pot.ember;
@@ -177,21 +183,22 @@ function run(route, seed, steadyKmh = null, responsive = false) {
       if (!ashCost && heatLoss >= 10) measurements.pursuitHeat += heatLoss;
     }
     const dangerEvent = ashCost || bogCost || grabCost || pursuit && (state.armor < armor || heatLoss >= 10);
-    dangerCost ||= dangerEvent && (pot.lumps < before.lumps || heatLoss >= 10) || dangerArmor >= state.maxArmor / 4;
+    dangerCost ||= driving && (grabStarts && pot.lumps < before.lumps ||
+      dangerEvent && (pot.lumps < before.lumps || heatLoss >= 10) || dangerArmor >= state.maxArmor / 4);
     if (driving) {
       // Each scavenger's take is a separate event. Clinker's confiscation on
       // losing the break-out is its existing scripted ending, not a road hit.
-      const confiscated = job.steps[job.stepIndex]?.id === 'bridge-lost';
+      const confiscated = w.job.steps[w.job.stepIndex]?.id === 'bridge-lost';
       if (!confiscated && before.lumps - pot.lumps - grabCount > 1)
         safety.push({at: elapsed, lost: before.lumps - pot.lumps});
-      lumpHistory.push({at: elapsed, lumps: pot.lumps});
+      lumpHistory.push({at: elapsed - DT, lumps: before.lumps});
       while (lumpHistory.length && lumpHistory[0].at <= elapsed - 10) lumpHistory.shift();
       if (!pot.lumps && lumpHistory.some(p => p.lumps >= 3)) safety.push({at: elapsed, collapse: true});
-    } else lumpHistory.length = 0;
+    }
     if (route === 'east') {
-      dangerMet ||= Boolean(w.night1.eastPursuit || job.stepState.bridgeAsh?.started);
+      dangerMet ||= Boolean(w.night1.eastPursuit || after.bridgeAsh?.started);
     } else if (route === 'wash') {
-      dangerMet ||= Boolean(job.stepState.inSoftSand);
+      dangerMet ||= Boolean(after.inSoftSand);
     } else if (route === 'boneyard') {
       dangerMet ||= Boolean(w.night1.scavengersSpawned);
     }

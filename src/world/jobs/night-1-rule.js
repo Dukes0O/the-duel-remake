@@ -18,10 +18,11 @@ export const NIGHT_1_BREAKOUT = Object.freeze({ash: 35, flameCooldown: 4, minimu
 const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
-    outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65},
-  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12,
+    outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
+    matchSeconds: 30, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90},
+  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 90,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
-  boneyard: {range: 40, spawnAhead: 32, spawnOffset: {x: -8, z: 8}, count: 3,
+  boneyard: {range: 40, spawnOffset: {x: -8, z: 8}, count: 3,
     chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 1, grabHeat: 8},
 });
 // Shared approaches do not choose a road. The wide gap between the thresholds
@@ -37,9 +38,11 @@ export function night1RoadAt(here, route, ways, yard, home) {
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
+  const hitHeat = Math.min(loss.hit * 6 * (input.hitHeatScale ?? 1), input.hitHeatCap ?? Infinity);
   // emberLoss measures the whole pot (100 units). Each of six
   // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
-  let heat = pot.ember - loss.total * 6 - (input.ashLoss ?? 0) - (input.bogLoss ?? 0) - (input.grabLoss ?? 0);
+  let heat = pot.ember - (loss.cold + loss.rough) * 6 - hitHeat -
+    (input.ashLoss ?? 0) - (input.bogLoss ?? 0) - (input.grabLoss ?? 0);
   const events = [];
   while (heat <= 0 && pot.lumps > 0) {
     pot.lumps--;
@@ -48,7 +51,7 @@ export function coolNight1Pot(previous, input, dt) {
   }
   pot.ember = pot.lumps ? Math.max(0, heat) : 0;
   pot.out = !pot.lumps;
-  pot.rate = dt > 0 ? (loss.rough + loss.hit) * 6 / dt : 0;
+  pot.rate = dt > 0 ? (loss.rough * 6 + hitHeat) / dt : 0;
   if (loss.hit) pot.joltCount++;
   return {pot, events};
 }
@@ -117,8 +120,11 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit,
+    ...(view.night1EastPursuit && view.difficulty === 'easy' ? {
+      hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
+      hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap} : {}),
     grabLoss: (view.night1ScavengerGrabs?.length ?? 0) * NIGHT_1_ROAD_RISK.boneyard.grabHeat,
-    bogLoss: bogged ? washRule.bogHeat : 0, ashLoss: ash.loss > 0
+    bogLoss: bogged ? view.difficulty === 'easy' ? washRule.easyBogHeat : washRule.bogHeat : 0, ashLoss: ash.loss > 0
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];

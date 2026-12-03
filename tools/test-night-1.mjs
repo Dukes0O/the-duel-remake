@@ -937,6 +937,8 @@ function combatFixture(id) {
   const pair = [...state.opponents];
   assert.equal(pair.length, 2);
   assert(pair.every(car => car.roadRider.phase === 'fighting'));
+  assert(pair.every(car => car.roadRider.shotRange === NIGHT_1_ROAD_RISK.pursuit.easyEastShotRange),
+    'only the Easy East pursuit uses the closer shot range');
   atStep('east-home');
   const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
   place(state, clear, Math.atan2(tx, tz));
@@ -945,6 +947,13 @@ function combatFixture(id) {
   const car = pair[0], before = worldPose(duel, car);
   const goal = worldJobPilotGoal(duel, car, 1 / 60);
   assert(goal.speedMph > 0 && Math.hypot(goal.x - before.x, goal.z - before.z) > 10);
+  state.speedMph = 80;
+  worldJob.riderFight.elapsed = NIGHT_1_ROAD_RISK.pursuit.matchSeconds;
+  worldJob.riderFight.cleanRun = 0;
+  car.roadRider.approach = false;
+  assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= NIGHT_1_ROAD_RISK.pursuit.mph.easy,
+    'a hit resetting the clean timer cannot restart pace matching');
+  worldJob.riderFight.elapsed = 0;
   place(car, {x: clear.x + tx * 28, z: clear.z + tz * 28}, Math.atan2(-tx, -tz));
   place(pair[1], {x: clear.x + tx * 120, z: clear.z + tz * 120});
   const armor = car.armor;
@@ -968,6 +977,18 @@ function combatFixture(id) {
 }
 
 {
+  const {step} = combatFixture('east-home');
+  const view = {difficulty: 'easy', hitKmh: 200, severeHit: true};
+  const hit = stepNight1Drive(step, {}, {...view, night1EastPursuit: true}, 1 / 60);
+  const quiet = stepNight1Drive(step, {}, {difficulty: 'easy'}, 1 / 60);
+  assert(Math.abs(quiet.state.pot.ember - hit.state.pot.ember - 90) < 1e-8,
+    'an Easy East pursuit hit takes at most ninety heat');
+  assert.equal(hit.state.pot.lumps, 6, 'one capped hit cannot take two lumps');
+  const normal = stepNight1Drive(step, {}, view, 1 / 60);
+  assert.equal(normal.state.pot.lumps, 5, 'a hit outside the East pursuit keeps its existing rule');
+}
+
+{
   const {duel, state, step, worldJob, place, atStep} = combatFixture('wash-road');
   const {wash} = NIGHT_1_ROAD_RISK;
   place(state, step.washDanger.sand);
@@ -987,7 +1008,7 @@ function combatFixture(id) {
   const free = stepNight1Drive(step, inSand.state, inSandView, wash.bogSeconds);
   assert.equal(free.state.bogSeconds, 0);
   const noBog = stepNight1Drive({...step, washDanger: null}, {}, inSandView, 1 / 60);
-  assert.equal(noBog.state.pot.ember - inSand.state.pot.ember, wash.bogHeat);
+  assert.equal(noBog.state.pot.ember - inSand.state.pot.ember, wash.easyBogHeat);
   const stillInside = stepNight1Drive(step, free.state, inSandView, 1 / 60);
   assert.equal(stillInside.state.bogSeconds, 0, 'Easy cannot bog twice in one crossing');
   atStep('wash-road');
@@ -1005,6 +1026,7 @@ function combatFixture(id) {
   place(state, camp.path[0].position);
   stepWorldJob(duel, 0);
   assert.equal(state.opponents.length, 2, 'the sighting brings two real riders at the camp');
+  assert(state.opponents.every(car => car.roadRider.shotRange === 42), 'the Wash keeps its existing Easy shot range');
 }
 
 {

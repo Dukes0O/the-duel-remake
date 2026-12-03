@@ -262,7 +262,10 @@ export function roadRiderGoal(duel,car,dt) {
     boost=false;
   }
   if (rider.pursuitMph) {
-    const pace = rider.eastPursuit && duel.state.arena.worldJob.riderFight.cleanRun < NIGHT_1_ROAD_RISK.pursuit.cleanSeconds
+    const fight = duel.state.arena.worldJob.riderFight, pursuit = NIGHT_1_ROAD_RISK.pursuit;
+    const matching = rider.eastPursuit && (duel.state.cpuDifficulty === 'easy'
+      ? fight.elapsed < pursuit.matchSeconds : fight.cleanRun < pursuit.cleanSeconds);
+    const pace = matching
       ? Math.max(rider.pursuitMph, Math.abs(target.speedMph)) : rider.pursuitMph;
     speedMph = rider.eastPursuit && !opening ? pace : Math.min(speedMph, pace);
     boost = false;
@@ -534,10 +537,11 @@ export function startNight1Pursuit(duel, world, id, vehicles) {
   if (world.checkpointRoad || !vehicles?.length) return;
   // On the open road a clean drive can pull away. The bridge breakout has
   // its own four-car fight and keeps the unrestricted rammer pace.
-  const {mph, shotRange} = NIGHT_1_ROAD_RISK.pursuit;
+  const {mph, shotRange, easyEastShotRange} = NIGHT_1_ROAD_RISK.pursuit;
   const level = duel.state.cpuDifficulty;
   startNight1Riders(duel, world, id, vehicles, {pursuitMph: mph[level] ?? mph.medium,
-    shotRange: shotRange[level] ?? shotRange.medium, eastPursuit: id === 'night-1-east-pursuit'});
+    shotRange: id === 'night-1-east-pursuit' && level === 'easy' ? easyEastShotRange : shotRange[level] ?? shotRange.medium,
+    eastPursuit: id === 'night-1-east-pursuit'});
   duel.emit({arenaTell: {id, cue: 'arena.tell', position: point(duel, duel.state)}});
 }
 

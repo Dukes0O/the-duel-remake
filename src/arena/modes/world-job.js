@@ -1961,7 +1961,9 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
     }
   }
   return {softGround: ground.soft, washScoutCanSee, washScoutSaw: chapter.washScoutSaw,
-    night1ScavengerTakes, night1ScavengerGrabs};
+    night1ScavengerTakes, night1ScavengerGrabs,
+    night1EastPursuit: world.checkpointRoad?.id === 'night-1-east-pursuit' &&
+      state.opponents.some(car => car.roadRider?.phase === 'fighting')};
 }
 
 function playNight1Danger(duel, event) {
