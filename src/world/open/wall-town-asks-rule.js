@@ -83,8 +83,8 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
         if (pending && WORK_QUESTIONS.every(([id]) => asks.questions.includes(id))) {
           ask = 'tappet'; options.push(['tappet-help', 'Could I help?'], REFUSE);
         }
-        if (word !== 'A friend') options.push(['admire', 'Admire the work.']);
       }
+      if (word !== 'A friend' && day) options.push(['admire', 'Admire the work.']);
       break;
     case 'lug':
       if (view.wallTownLugSawEggs || world.ledger.marks.includes('market-day/rider-served')) {

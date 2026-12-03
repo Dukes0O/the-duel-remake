@@ -57,10 +57,10 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     draw: stepTownFirecrackers(previous.draw, townPeople, dt)};
   const feet = view.onFoot && view.fighter?.position, part = view.partOfDay ?? 'day';
   const inside = visit.notice?.inside;
-  let home = world.open.home, basket = {...(record?.version >= 2 ? record.trade.basket : previous.basket ?? {})};
-  if (inside && !previous.inside && previous.basket && !Object.values(basket).some(n => n > 0)) basket = {...previous.basket};
-  // Before the first visit, packing reserves goods; entering commits it once.
   const waitingForV4 = world.open.wallTown?.version === 3;
+  let home = world.open.home, basket = {...(record?.version >= 2 ? record.trade.basket : previous.basket ?? {})};
+  if (!waitingForV4 && inside && !previous.inside && previous.basket && !Object.values(basket).some(n => n > 0)) basket = {...previous.basket};
+  // Before the first visit, packing reserves goods; entering commits it once.
   const firstBasket = !world.open.wallTown?.trade || waitingForV4;
   if (waitingForV4 && previous.basket && home) {
     // Treat packing as a reservation until this old record is migrated on entry.

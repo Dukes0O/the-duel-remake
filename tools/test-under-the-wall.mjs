@@ -983,6 +983,9 @@ check('the barn and cellar hooks gate every answer and preserve its outcome', ()
 
 check('one continuous packed egg outing returns its proceeds home', () => {
   let saved = sampleWorld('first-night');
+  const {asks, ...version3} = {...newTownRecord(), version: 3};
+  saved.open.wallTown = version3;
+  const oldBytes = JSON.stringify(version3);
   saved.open.home = {...newHome('Journey'), eggs: 2, scrap: 2, pieces: [{kind:'gate',i:8,j:0,axis:'x'}]};
   const town = {origin: {x:10000,z:10000},floor:0, spots:{'guard-gate':{x:9961,y:0,z:10029}},roomAt:()=>null};
   const gate = pieceInLand(gateOf(saved.open.home));
@@ -999,6 +1002,7 @@ check('one continuous packed egg outing returns its proceeds home', () => {
   step({interact:true}); assert.equal(session.trade.menu.kind,'pack');
   for(const id of ['eggs','eggs','scrap','scrap']) choose('pack/'+id);
   assert.equal(saved.open.home.eggs,2);assert.equal(saved.open.home.scrap,2);
+  assert.equal(JSON.stringify(saved.open.wallTown), oldBytes);
   choose('leave');
   step({interact:true,jobEvents:[],fighter:{position:town.spots['guard-gate']}});
   assert.equal(session.talk,'ratchet/gate'); choose('tag');

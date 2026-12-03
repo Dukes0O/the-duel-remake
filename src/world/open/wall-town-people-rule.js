@@ -58,7 +58,7 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
     if (source.id === 'dunk' && asks?.dunkPlace === 'broom') {
       plan = {kind: 'post', at: [61, 34, 0], place: 'stores', task: 'sweep'};
     } else if (source.id === 'dunk' && townDunkOnDuty(asks, night, clockSec + darkSeconds) && part !== 'day') {
-      plan = source.routine.dark;
+      plan = {kind: 'post', at: [160, -20, 0], place: 'flat-tyre', task: 'sit'};
     }
     if (source.id === 'ratchet-relief-guard' && asks?.dunkPlace === 'broom') {
       plan = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day;
