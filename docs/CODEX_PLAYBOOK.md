@@ -341,6 +341,7 @@ it names. No card under a hold of Kyle's is started (`waiting_on: "kyle"`, or a 
 (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`), or the smaller set of rule 23 for a card behind
 an off switch; `npm run build`. A cause is measured before it is cured. A test's assertions change only because the card
 changed what is true, and each one is listed.
+Run the world-composition guard in the cloud with `npx node@22 tools/test-world-composition.mjs`.
 
 **A new browser scenario** gets its row in `SCENARIO_AREAS` (`tools/run-browser-scenarios.mjs`) in the same change, and its
 ready check waits for every button it clicks: on 25 November 2026 three open Scablands cards merged a scenario without
