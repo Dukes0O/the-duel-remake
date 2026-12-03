@@ -1272,7 +1272,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["raider-flight", "sound-bank"]
     flag: "raider-flight-seen"
@@ -1746,7 +1747,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["talk", "wall-town"]
     flag: "under-the-wall"
@@ -1785,7 +1787,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["lessons"]
     flag: "driving-lessons"
