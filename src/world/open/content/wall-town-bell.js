@@ -18,3 +18,10 @@ export const SUMP_ENDINGS = {
   silence: ['Say nothing'],
   fireworks: ["I'll buy the fireworks. Fair price.", "You want to buy them? I've been frightened of that box for six years, and nobody has ever once offered me money for it. Take the lot. I'll have the lads carry them for you, at arm's length."],
 };
+
+export const SPANNER_LIST = [
+  'The Show Night box and the Whistler. The Bowl.',
+  "Marigold's cart, its glass and the marked crate. The Glasshouse.",
+  'The marked road crate. Mall Road.',
+  'The tin panels and the eggs. Your fence.',
+];

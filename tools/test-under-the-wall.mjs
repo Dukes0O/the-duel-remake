@@ -1,5 +1,5 @@
 import {stepTownBell, townPenOptions, townRansom, townSearchStart, TOWN_BELL_CUES} from '../src/world/open/wall-town-bell-rule.js';
-import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS} from '../src/world/open/content/wall-town-bell.js';
+import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from '../src/world/open/content/wall-town-bell.js';
 import {startTimberRun} from '../src/world/open/home-timber-rule.js';
 import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
 import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
@@ -1664,6 +1664,10 @@ check('bell, hiding, repayment and the pen endings', () => {
   assert.equal(caught.record.trade.basket.scrap, 0);
   assert.deepEqual(caught.record.kept.cargo, []);
   assert.equal(caught.requests.find(row => row.id === 'ratchet/pen').scene.lines[0].words, SUMP_NO_DOOR);
+  const withList = structuredClone(caught.record);
+  withList.asks.questions.push('spanner-likes');
+  const list = tick(caught.state, withList, {view: select('list', 'ratchet/pen')});
+  assert.deepEqual(list.requests.find(row => row.id === 'ratchet/pen').scene.lines.map(row => row.words), SPANNER_LIST);
   let asked = caught;
   for (const [id, [, answer]] of Object.entries(SUMP_QUESTIONS)) {
     asked = tick(asked.state, asked.record, {view: select('ask/' + id, 'ratchet/pen')});

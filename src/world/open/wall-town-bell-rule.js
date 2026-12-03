@@ -1,6 +1,6 @@
 import {gateOf, groundCentre, pieceInLand} from './home-rule.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
-import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS} from './content/wall-town-bell.js';
+import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from './content/wall-town-bell.js';
 import {townHidingLine, townSpannerHasList} from './wall-town-asks-rule.js';
 
 export const TOWN_BELL_SECONDS = 300;
@@ -58,6 +58,7 @@ export function townPenOptions(record, words, view, ransomOnly = false) {
     .map(([id, [question]]) => option('ask/' + id, question)));
   if (bell.knownDoor && bell.questions.includes('tunnel') && view.wallTownTunnelTrade)
     options.push(option('tunnel', SUMP_ENDINGS.tunnel[0]));
+  if (townSpannerHasList(record)) options.push(option('list', 'Read Spanner’s list'));
   options.push(option('silence', SUMP_ENDINGS.silence[0]));
   if (['Friendly', 'Sworn'].includes(words['ratchet-market']) && !bell.countedMissing &&
       kept.fireworks.reduce((sum, n) => sum + n, 0) + bell.fireworksBought === 40 && !kept.taken.some(id => ['whistler', 'rockets', 'book', 'scrap'].includes(id)))
@@ -159,6 +160,8 @@ export function stepTownBell(previous, record, context, dt) {
         const question = id.slice(4);
         bell.questions.push(question);
         talk(PEN, [sump(SUMP_QUESTIONS[question][1])], penOptions());
+      } else if (id === 'list') {
+        talk(PEN, SPANNER_LIST.map(words => line('you', words)), penOptions());
       } else if (id === 'ransom') {
         spendHome(townRansom(home?.scrap ?? 0));
         bell.ending = id;
@@ -267,10 +270,8 @@ export function stepTownBell(previous, record, context, dt) {
   });
   if (view.onFoot && near(1, -24, 5)) {
     if (free && key && !state.leading) offer('lead', 'Lead them out', () => { state.leading = true; });
-    if (townSpannerHasList(next)) offer('list', 'Read Spanner’s list', () => {
-      requests.push({type: 'say', speaker: 'you', lineId: 'ratchet/pen/spanner-list',
-        text: "Spanner's list records what was taken and from whom."});
-    });
+    if (townSpannerHasList(next))
+      offer('list', 'Read Spanner’s list', () => talk('ratchet/pen/list', SPANNER_LIST.map(words => line('you', words)), []));
   }
   if (view.onFoot && state.leading && near(36, 79) && !actions.has('drain'))
     offer('drain', 'Lead them through the drain', () => { freePrisoner(); move(south); });
