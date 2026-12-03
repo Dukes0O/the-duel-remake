@@ -331,6 +331,29 @@ export function buildWallTown(town) {
   wear.follow(wearFloor); grain.follow(wearFloor);
   for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
   let lastCutaway = '', lastRoom = null, lastMissing = '';
+  const fixtures = new THREE.Group();
+  fixtures.name = 'Ratchet/Kept fittings';
+  group.add(fixtures);
+  const panels = new Map();
+  const sheet = new THREE.MeshStandardMaterial({color: COLORS.steel, roughness: .84});
+  for (const frame of town.keptFrames ?? []) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(frame.halfX * 2, frame.height, frame.halfZ * 2), sheet);
+    panel.name = frame.id + '/panel';
+    panel.position.set(frame.x - origin.x, frame.base + frame.height / 2, frame.z - origin.z);
+    panel.visible = false;
+    panels.set(frame.id, panel);
+    fixtures.add(panel);
+  }
+  for (const way of town.ways.filter(way => way.climb?.endsWith('/inside') &&
+    ['ratchet/armoury', 'ratchet/show-night-box'].includes(way.building))) {
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.8, .09, 1.8), sheet);
+    lid.name = way.id + '/panel';
+    lid.position.set(way.at.x - origin.x, way.at.y + .06, way.at.z - origin.z);
+    lid.visible = false;
+    panels.set(way.id, lid);
+    fixtures.add(lid);
+  }
+
   const load = new THREE.Group();
   load.name = 'Ratchet/carried load';
   const wood = new THREE.MeshStandardMaterial({color: 0x68513a, roughness: .9});
@@ -344,13 +367,13 @@ export function buildWallTown(town) {
   const whistler = new THREE.Mesh(new THREE.CylinderGeometry(.15, .22, 1.6, 10).rotateZ(Math.PI / 2), steel);
   load.add(whistler);
   load.visible = false;
-  group.add(load);
+  fixtures.add(load);
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(.37, .64), new THREE.MeshStandardMaterial({
     color: 0xa69878, roughness: 1, side: THREE.DoubleSide,
   }));
   apron.name = 'Ratchet/worn apron';
   apron.visible = false;
-  group.add(apron);
+  fixtures.add(apron);
   group.userData.updateKeptDriver = (kept, worn, here, drawnShift) => {
     const yaw = here.wallTownYaw;
     const onFoot = Number.isFinite(yaw);
@@ -380,6 +403,8 @@ export function buildWallTown(town) {
   }
   group.userData.updateRoom = (id, feet, kept) => {
     const missing = new Set();
+    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
+      !(id && way.startsWith(id + '/'));
     if (kept) {
       if (kept.dresses.includes('apron')) missing.add('ratchet/buggy-line/apron-1');
       if (kept.keys.includes('loot-store')) missing.add('ratchet/house-of-doors/spare-keys');
