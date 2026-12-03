@@ -313,62 +313,54 @@ check. Tonight's 03:45 to Record night/06:30 pause still applies.
 ## 15. Codex in its cloud
 
 Kyle, 18 November 2026: Codex builds from Claude's cards in its own cloud; Claude designs and merges on the laptop. The
-cards and rules reach the cloud through GitHub, where `integration/wasteland` is pushed after each merge batch.
+cards and rules reach the cloud through GitHub, where `integration/wasteland` is pushed after each merge batch. Kyle,
+27 November 2026: Claude and Codex passing work back and forth works worse in the cloud than on the laptop. So a cloud
+card is one whose work stays in its own files (looks, lines, isolated fixes). A card that shares files with another open
+card, or that needs Claude and Codex to hand work to each other, is built in a laptop lane or after the other card merges.
 
-**Start of a card.** Read `AGENTS.md`, then the card in `docs/board/cards/`, then the design page it names. Take only a
-card that `node tools/board.mjs` lists under CODEX CAN START NOW and that nobody has claimed. Cut `codex/<card>` from
+**Start of a card.** Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, then the card in `docs/board/cards/` and the design page
+it names. Take only a card that `node tools/board.mjs` lists under CODEX CAN START NOW, that nobody has claimed and that
+no hold of Kyle's covers (`waiting_on: "kyle"`, or a hold in `docs/board/decisions.md`). Cut `codex/<card>` from
 `origin/integration/wasteland`, and as the first commit set the card's `claimed_by` on the board to "Codex (cloud)" with
 the date, so that two sessions never build one card.
 
 **What a cloud cannot do, so does not try.**
 - Start a browser. Write the browser scenario the card asks for, prove that each string it sends to the page parses
   (`new Function`), and list it under "For Claude to run".
-- Run the laptop-only suites (`AGENTS.md`, "Gates") or a frame check. List them.
+- Run the laptop-only suites (`docs/HOW_WE_WORK.md`, "The merge") or a frame check. List them.
 - Listen, or look at a picture. Say plainly that nobody has.
 - Reach the Cockpit, the live game or any player's save.
 
 **What it does.** The card's own checks; every older suite that names what the card changed; the lane tier once
-(`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`); `npm run build`. A cause is measured before
-it is cured. A test's assertions change only because the card changed what is true, and each one is listed.
+(`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`), or the smaller set of rule 23 for a card behind
+an off switch; `npm run build`. A cause is measured before it is cured. A test's assertions change only because the card
+changed what is true, and each one is listed.
 
 **A new browser scenario** gets its row in `SCENARIO_AREAS` (`tools/run-browser-scenarios.mjs`) in the same change, and its
 ready check waits for every button it clicks: on 25 November 2026 three open Scablands cards merged a scenario without
 the row (`tools/test-browser-scenarios.mjs` then fails), and two clicked before the QA panel had its buttons.
 
-**Questions.** Never wait on a question. Write it to `docs/board/questions/<CARD>.md` on the branch (what needs deciding,
-the options, the pick), push, and carry on with the pick. Saves, money and pay, and a released course are the
-exceptions: stop there.
+**Questions** (Kyle, 25 November 2026: "we need a way to share issues between you two"). Never wait on a question, and
+never carry one in a chat. Write it to `docs/board/questions/<CARD>.md` on the branch (what needs deciding, the options,
+the pick), push at once, and carry on with the pick. Saves, money and pay, and a released course are the exceptions:
+stop there. Claude reads every `codex/*` branch's questions file at each laptop check-in and answers in the card's own
+file on `integration/wasteland`, under "Claude answers" with the date (rule 16). A building session merges
+`origin/integration/wasteland` into its branch before it carries on past a question, and removes the answered question in
+its next commit. A question only Kyle can settle (rule 18) is marked so, and Claude puts it to Kyle.
 
 **Handing over.** Write `docs/changes/<CARD>.md` (15 lines at most). Open one pull request into `integration/wasteland`
-whose text is: what was built; each check and its result, with the commit; "For Claude to run"; "Changed assertions";
-"Codex decided"; what is not right yet. The laptop reads the diff, runs what the cloud could not, and merges.
+when the card is finished, whose text is: what was built; each check and its result, with the commit; "For Claude to
+run"; "Changed assertions"; "Codex decided"; what is not right yet. The cloud builder finishes its turn there. The laptop
+reads the diff, runs what the cloud could not and the merge's checks (`docs/HOW_WE_WORK.md`, "The merge"), and merges.
+What is still not right becomes the next card on the board; it does not keep the pull request open.
 
-**The channel between Codex and Claude** (Kyle, 25 November 2026: "we need a way to share issues between you two").
-Nobody carries messages by hand, and nobody waits in a chat.
-- *Codex to Claude.* Write the question to `docs/board/questions/<CARD>.md` on the card's branch, push at once, and
-  open the pull request as a draft at once, so the branch is seen. Claude's laptop reads every `codex/*` branch's
-  questions file at each check-in, about every 20 minutes while the laptop session is open.
-- *Claude to Codex.* Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the
-  date (AGENTS rule 16), pushes, and leaves one line on the pull request that points there. A Codex session that is
-  building merges `origin/integration/wasteland` into its branch before it carries on past a question, and reads its
-  card's "Claude answers". The Codex director reads the board and the cards on `integration/wasteland`.
-- *An answered question* is taken out of the questions file in Codex's next commit. A question that only Kyle can
-  settle (AGENTS rule 18) is marked so, and Claude puts it to Kyle.
-- *A thing for Claude to run on the laptop* goes under "For Claude to run" in the pull request, never in a chat.
-
-**After handoff.** Claude reviews the pull request on the laptop and records any further work on the board. The cloud
-builder finishes its turn at handoff. The director reads the board for the next ready card. When Claude answers a
-question on an unfinished card, continue that card in its existing chat, branch and draft pull request.
-
-**Follow-up rounds (Kyle, 26 November 2026).** For a ready card that directly continues earlier work, find the cloud
-chat that built the previous round. Match it by the previous card, pull request or verdict the new card names. Check
-that the chat has not already received the new card. Reuse it once it is idle, with the new card's assigned model at
-High reasoning effort. Read the new card and verdict and cut its own branch from current `origin/integration/wasteland`
-after the previous round merges. Open a separate pull request for the new card. If the previous chat is unavailable,
-start a new one and include the previous verdict or pull request in its kickoff. Unrelated cards start their own chats.
+**Follow-up rounds (Kyle, 26 November 2026).** For a ready card that directly continues earlier work, reuse the cloud chat
+that built the previous round once it is idle, with the new card's model at High reasoning effort. The new card gets its
+own branch, cut from current `origin/integration/wasteland` after the previous round merges, and its own pull request. If
+that chat is unavailable, start a new one and include the previous verdict in its kickoff. Unrelated cards start their
+own chats.
 
 **The laptop's check-in (Kyle, 18 November 2026).** At each Wasteland check-in Claude fetches `origin` and looks at every
-`codex/*` branch. For each branch whose own card says `waiting_on: claude`, Claude reviews the diff independently, runs
-the checks listed under "For Claude to run", and records the verdict and any fixes on GitHub against the exact commit
-reviewed. If the branch has no pull request, the laptop opens it. A branch still `building` is left alone, except that
-its questions file is answered.
+`codex/*` branch. For a finished card, Claude reviews the diff independently, runs what is listed under "For Claude to
+run", records the verdict on GitHub against the exact commit reviewed, and merges when it works. A branch with no pull
+request gets one from the laptop. A branch still `building` is left alone, except that its questions file is answered.
