@@ -3272,16 +3272,18 @@ export class App {
       if (!canvas) return;
       e.preventDefault();
       const pointer = this._footPointer;
-      if (!document.pointerLockElement && pointer.capture !== 'requesting') {
+      if (!document.pointerLockElement && pointer.capture !== 'refused') {
+        if (pointer.capture === 'requesting') return;
         pointer.capture = 'requesting';
         const refused = () => { if (pointer.capture === 'requesting') pointer.capture = 'refused'; };
         try {
           if (canvas.requestPointerLock) canvas.requestPointerLock()?.catch?.(refused);
           else refused();
         } catch { refused(); }
+        return;
       }
-      if (e.button === 0) this._footPointer.fire = true;
-      if (e.button === 2) this._footPointer.aim = true;
+      if (e.button === 0) pointer.fire = true;
+      if (e.button === 2) pointer.aim = true;
     }, {signal});
     window.addEventListener('mouseup', e => {
       if (e.button === 0) this._footPointer.fire = false;

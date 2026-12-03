@@ -251,10 +251,10 @@ function tuskPush(duel, fighter, input) {
 
 // Called after the native fixed-time fighter movement. RPG and wrench keep
 // their existing path; this returns true only when signature fire is selected.
-export function stepSignatureGear(duel, dt) {
+export function stepSignatureGear(duel, dt, input = duel.state.fighterInput) {
   const state = duel.state, user = state.crewGear, fighter = state.fighter, weapons = state.footWeapons;
   if (!ready(duel) || !state.onFoot || !user || !fighter || !weapons || !(dt > 0)) return false;
-  const gear = signatureFor(user.crewId), input = state.fighterInput;
+  const gear = signatureFor(user.crewId);
   const motion = {x: user.lastX === null ? 0 : (fighter.x - user.lastX) / dt,
     z: user.lastZ === null ? 0 : (fighter.z - user.lastZ) / dt};
   // Retain actual fixed-step positions, not an intended input velocity.
