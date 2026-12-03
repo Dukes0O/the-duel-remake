@@ -34,18 +34,20 @@ export async function run(context) {
   await context.evaluate("document.querySelector('details.kit-shop > summary').click()");
   for (const {id, level, scrap} of upgrades) {
     const selector = JSON.stringify(`[data-weapon-upgrade="${id}"]`);
-    const scroll = await context.evaluate(`(() => {
+    const point = await context.evaluate(`(() => {
       const button = document.querySelector(${selector});
       button.scrollIntoView({block: 'center', behavior: 'instant'});
-      button.focus({preventScroll: true});
-      if (document.activeElement !== button) throw Error('Could not focus the upgrade');
-      return document.querySelector('.yard-home-content').scrollTop;
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      if (!button.contains(document.elementFromPoint(x, y))) throw Error('The upgrade is covered');
+      return {x, y, scroll: document.querySelector('.yard-home-content').scrollTop};
     })()`);
+    const {x, y, scroll} = point;
     assert.ok(scroll > 0, `${id} must start in a scrolled list`);
 
-    const enter = {key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13};
-    await context.command('Input.dispatchKeyEvent', {...enter, type: 'keyDown'});
-    await context.command('Input.dispatchKeyEvent', {...enter, type: 'keyUp'});
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await context.command('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1});
+    }
     const after = await context.evaluate(`(() => {
       const button = document.querySelector(${selector});
       const profile = window.__qaApp.profile.wasteland;
