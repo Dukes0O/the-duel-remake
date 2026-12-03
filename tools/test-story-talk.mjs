@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {Group, Object3D, Scene} from 'three';
+import {Group, Object3D, Scene, PerspectiveCamera, Vector3} from 'three';
 import {App} from '../src/app.js';
 import {pageFunctions, pageSource} from './scenarios/story-talk.mjs';
-import {createTalkSpeakerLookup, speechPlacement, talkCameraPose} from '../src/story/talk-view.js';
+import {createTalkSpeakerLookup, speechPlacement, talkCameraPose, talkRoomPose} from '../src/story/talk-view.js';
 import {registerSceneSystem, syncScene} from '../src/scene-systems.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {Duel} from '../src/game.js';
@@ -166,6 +166,24 @@ replacement.visible = true;
 assert.equal(findSpeaker('rell', 260), replacement.children[0]);
 const shot = talkCameraPose({x: 0, y: 0, z: 0}, {x: 0, y: 1.6, z: 4}, true);
 assert(shot.position.z < 0 && shot.position.x > 0 && shot.target.z === 4);
+for (const aspect of [1280 / 720, 1920 / 1080]) for (const onFoot of [true, false]) {
+  for (const distance of [0, .1, 2.4, 4, 100]) {
+    const head = {x: 0, y: 1.7, z: distance};
+    const pose = talkCameraPose({x: 0, y: 0, z: 0}, head, onFoot);
+    const before = JSON.stringify({pose, head});
+    const room = talkRoomPose(pose.position, head, aspect, 48);
+    assert.equal(JSON.stringify({pose, head}), before, 'framing never changes world positions');
+    const camera = new PerspectiveCamera(room.fov, aspect, .1, 1000);
+    camera.position.copy(pose.position);
+    camera.lookAt(room.target.x, room.target.y, room.target.z);
+    camera.updateMatrixWorld();
+    for (const [x, y] of [[0, 1.7], [0, 0], [-.4, .8], [.4, .8]]) {
+      const p = new Vector3(x, y, distance).project(camera);
+      assert(p.x > -1 && p.x < -1 / 3 && p.y > -1 && p.y < 1,
+        'head, feet and hands fit wholly inside the left third');
+    }
+  }
+}
 for (const onFoot of [true, false]) {
   const head = {x: 100, y: 2, z: 100};
   const close = talkCameraPose({x: 0, y: 0, z: 0}, head, onFoot);

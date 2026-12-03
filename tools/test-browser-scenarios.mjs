@@ -9,6 +9,27 @@ const root = resolve('browser runner mock project');
 const archive = resolve(suite.PROJECT_ROOT ?? root, '.evidence', 'FAC-07-pure');
 const turn = () => new Promise(setImmediate);
 
+test('Story talk look sends valid page programs at every specimen and size without a browser', async () => {
+  const {run} = await import('./scenarios/story-talk-look.mjs');
+  const outputDir = await mkdtemp(join(tmpdir(), 'duel-talk-room-'));
+  const shots = [];
+  const parse = source => { new Function('return (' + source + ')'); };
+  try {
+    await run({outputDir, command: async () => {}, navigate: async () => {},
+      waitFor: async source => parse(source),
+      evaluate: async source => { parse(source); return {x: 0, y: 0, width: 100, height: 100}; },
+      screenshot: async name => shots.push(name)});
+    const expected = [];
+    for (const width of [1280, 1920]) {
+      expected.push('speaker-room-' + width);
+      for (const look of ['before', 'after'])
+        for (const id of ['note', 'wash-thought', 'cinder', 'four-answers', 'answers', 'thoughts', 'radio-answers',
+          'first-telling', 'replay', 'replay-confirm']) expected.push(`${id}-${width}-${look}`);
+    }
+    assert.deepEqual(shots.sort(), expected.sort(), 'every specimen and size reached its capture');
+  } finally { await rm(outputDir, {recursive: true, force: true}); }
+});
+
 test('Iron Line look sends valid page programs without starting a browser', async () => {
   const {run} = await import('./scenarios/look-iron-line.mjs');
   const parse = source => { new Function(`return (${source})`); };

@@ -38,6 +38,17 @@ export function talkCameraPose(player, head, onFoot) {
     z: head.z - uz * reach - ux * side}, target: {x: head.x, y: head.y - .18, z: head.z}};
 }
 
+// Turn the existing camera towards the panels' side, leaving the person and
+// camera position alone. A close shot opens out enough to include hands and feet.
+export function talkRoomPose(position, head, aspect, fov) {
+  const dx = head.x - position.x, dz = head.z - position.z;
+  const distance = Math.hypot(dx, dz) || 1;
+  const wide = Math.max(fov, 58, 2 * Math.atan2(1.45, distance) * 180 / Math.PI);
+  const offset = distance * Math.tan(wide * Math.PI / 360) * aspect * 2 / 3;
+  return {target: {x: head.x - dz / distance * offset, y: head.y - .75,
+    z: head.z + dx / distance * offset}, fov: wide};
+}
+
 // Keep the bubble on-screen while the tail still points to the head. At the
 // very top of the picture there is more room beneath the speaker.
 export function speechPlacement(point, width, height, bubbleWidth, bubbleHeight) {
