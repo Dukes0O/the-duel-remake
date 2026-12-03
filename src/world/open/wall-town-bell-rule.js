@@ -1,3 +1,5 @@
+import {gateOf, groundCentre, pieceInLand} from './home-rule.js';
+import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS} from './content/wall-town-bell.js';
 import {townHidingLine, townSpannerHasList} from './wall-town-asks-rule.js';
 
@@ -74,6 +76,11 @@ export function stepTownBell(previous, record, context, dt) {
   const south = view.wallTownDrainOutside ?? point(town, 36, 112, -4);
   const gate = point(town, -58, 29);
   const pen = townPenPlace(town);
+  const sendHome = () => {
+    const fence = home?.pieces && gateOf(home);
+    const at = fence ? pieceInLand(fence) : home?.pieces ? groundCentre(home) : gate;
+    move({...at, y: scablandsActorHeightAt(at.x, at.z, at.y ?? town.floor)});
+  };
   const spendHome = amount => {
     if (amount && home && home.scrap >= amount)
       choices.push({id: 'ratchet/pen/payment', effects: [{type: 'home', record: {...home, scrap: home.scrap - amount}}]});
@@ -134,13 +141,14 @@ export function stepTownBell(previous, record, context, dt) {
     move(pen);
     const opening = bell.knownDoor ? SUMP_OPEN : [SUMP_NO_DOOR];
     talk(PEN, [...opening, ...(wallTownPumpkinPassed(view) ? [SUMP_PUMPKIN] : [])].map(sump), penOptions());
-    events.push({type: 'wallTownFriendsTaken', except: 'slack'});
+    state.friends = (view.wallTownParty ?? view.homeRaidParty ?? []).filter(id => id !== 'slack');
+    events.push({type: 'wallTownFriendsTaken', people: state.friends});
   };
 
   const picked = scene => view.jobEvents?.find(event => event.type === 'talkChoice' && event.scene === scene)?.id;
   if (caught && view.onFoot) catchPlayer();
   if (state.inPen) {
-    if (distance(feet, pen) > 2) move(pen);
+    if (distance(feet, pen) > 2 && !requests.some(row => row.type === 'threadFootPosition')) move(pen);
     const id = picked(PEN);
     if (penOptions().some(row => row.id === id)) {
       if (id.startsWith('ask/')) {
@@ -152,19 +160,20 @@ export function stepTownBell(previous, record, context, dt) {
         bell.ending = id;
         state.inPen = false;
         if (bell.knownDoor) events.push({type: 'wallTownTunnelBlocked', door: bell.knownDoor});
-        move(gate);
+        sendHome();
       } else if (id === 'tunnel') {
         bell.ending = id;
         state.inPen = false;
         events.push({type: 'wallTownTunnelTrade', door: bell.knownDoor});
         talk(PEN, [sump(SUMP_ENDINGS.tunnel[1])], []);
-        move(gate);
+        sendHome();
       } else if (id === 'silence') {
         bell.ending = id;
         state.inPen = false;
         state.creep = true;
         move(point(town, 11.8, -28));
-        events.push({type: 'wallTownPenHelp', friend: view.wallTownFinchAway ? 'slack' : 'finch'});
+        const friend = view.wallTownFinchAway || state.friends.includes('finch') ? 'slack' : 'finch';
+        events.push({type: 'wallTownPenHelp', friend});
       } else {
         const max = Math.min(Math.floor((home?.scrap ?? 0) / 6), next.kept.fireworks.reduce((sum, n) => sum + n, 0));
         state.buying = true;

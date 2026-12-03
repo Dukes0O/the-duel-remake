@@ -181,20 +181,25 @@ export const peoplePart = {
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
         lamps: townVisit.state.notice?.lamps ?? 1, bell: townVisit.state.notice?.bell?.remaining > 0}, driver ?? carPosition, townVisit.state.escort?.id,
       townVisit.state.notice?.search, state.cast, draw);
-      if (townVisit.state.notice?.bell?.inPen) {
+      const bell = townVisit.state.notice?.bell;
+      const pen = townPenPlace(view.wallTown);
+      const captive = world.open.wallTown?.bell;
+      if (bell?.inPen) {
         const at = townPenChair(view.wallTown);
         const sump = WALL_TOWN_PEOPLE.find(row => row.id === 'sump');
-        const captive = world.open.wallTown?.bell;
         townRows.splice(0, townRows.length, {...sump, target: {...at, task: 'sit'}, position: at,
           awake: true, pace: 0, fixedPenPose: true});
-        if (captive?.prisoner && !captive.freed.includes(captive.prisoner)) {
-          const figures = captive.prisoner === 'growers' ? ['marigold', 'grower-1', 'grower-2'] : ['walker-3'];
-          for (const [index, figure] of figures.entries()) {
-            const pen = townPenPlace(view.wallTown);
-            const position = {...pen, x: pen.x - 1 - index, z: pen.z - 3};
-            townRows.push({id: 'ratchet/prisoner/' + index, figure, position,
-              target: {...position, task: 'sit'}, awake: true, pace: 0, fixedPenPose: true});
-          }
+      }
+      if (bell?.inPen || bell?.leading || driver && Math.hypot(driver.x - pen.x, driver.z - pen.z) < 30) {
+        const figures = captive?.prisoner && !captive.freed.includes(captive.prisoner) ?
+          (captive.prisoner === 'growers' ? ['marigold', 'grower-1', 'grower-2'] : ['walker-3']) : [];
+        const friends = bell?.inPen ? bell.friends ?? [] : [];
+        for (const [index, figure] of [...figures, ...friends].entries()) {
+          const position = {...pen, x: pen.x - 1 - index % 4, z: pen.z - 3 - Math.floor(index / 4)};
+          const follows = bell?.leading && !bell.inPen && driver;
+          const target = follows ? {...driver, z: driver.z - 2 - index, task: 'walk'} : {...position, task: 'sit'};
+          townRows.push({id: 'ratchet/prisoner/' + index, figure, position, target,
+            awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true});
         }
       }
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
@@ -218,7 +223,7 @@ export const peoplePart = {
         if (drawn) return [drawn];
         let person = state.cast.find(item => item.id === row.id);
         if (!person || townVisit.waitSeconds) person = firstPose(row,
-          townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.target, peopleGrid);
+          townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.fromPen ? row.position : row.target, peopleGrid);
         if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
         if (active?.person === row.id) return [faceDriver(person, driver, dt)];
         const search = ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
