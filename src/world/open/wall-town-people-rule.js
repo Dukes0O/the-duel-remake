@@ -1,3 +1,5 @@
+import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
+import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, WALL_TOWN_LINES, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
@@ -20,9 +22,9 @@ export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part ==
 // Pure schedules, including sleepers and people outside the town. Only the live
 // selection below is put through the mover, plus a firecracker's temporary cast.
 // No renderer owns this clock.
-export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1} = {}) {
+export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec = 0, darkSeconds = 0, seed = 0, lamps = 1, asks, extraSong = 0, night} = {}) {
   const part = isDay(partOfDay) ? 'day' : partOfDay;
-  const playing = townBandPlaying(part, darkSeconds);
+  const playing = townBandPlaying(part, darkSeconds, townAskBandTime({asks}, extraSong));
   return WALL_TOWN_PEOPLE.map(source => {
     let plan = source.routine[part];
     if (lamps >= 3 && source.leaves || lamps >= 2 && part === 'day' && clockSec >= DUSK_START - 120 && source.id.includes('stallholder'))
@@ -52,6 +54,14 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
       if (lamps >= 3 && source.id === 'ratchet-lamp-guard') target.x += 1.2;
       return {...source, plan, target, place: ['gate-yard', 'market', 'works', 'rows', 'stores'][Math.floor((darkSeconds + phase) / districtSeconds) % districts.length],
         awake: true, lamp: true, pace};
+    }
+    if (source.id === 'dunk' && asks?.dunkPlace === 'broom') {
+      plan = {kind: 'post', at: [61, 34, 0], place: 'stores', task: 'sweep'};
+    } else if (source.id === 'dunk' && townDunkOnDuty(asks, night, clockSec + darkSeconds) && part !== 'day') {
+      plan = source.routine.dark;
+    }
+    if (source.id === 'ratchet-relief-guard' && asks?.dunkPlace === 'broom') {
+      plan = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day;
     }
     const target = routinePose({id: source.id, day: plan, resolveAt: p => local(town, ...p)}, seconds, seed);
     if (plan.rise) target.y = town.floor + plan.rise;
@@ -122,7 +132,10 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       }
       if (selected.id === 'return' && atChain && state.tag && part === 'dusk') {
         if (state.tag.owned) state.returnedOwnedTag = true; else state.returnedBorrowedTag = true;
-        state.tag = null; state.admitted = false; cue('returned'); talk('returned', WALL_TOWN_LINES.returned);
+        state.tag = null; state.admitted = false; cue('returned');
+        if (!world.open.wallTown?.asks?.said.includes('chain-return')) {
+          talk('returned', [TOWN_ASK_WORDS['chain-return']]); state.gateLine = 'chain-return';
+        } else state.talk = null;
       }
       if (selected.id === 'wait' && townWaitPlace(town, feet, part)) {
         waitSeconds = isDay(part) ? Math.max(0, DUSK_START - (view.daySeconds ?? view.clockSec ?? 0)) : part === 'dusk'
@@ -159,7 +172,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
     if (atGate && isDay(part) && !state.tag && !(world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && cargo.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});
-      talk('gate', hasCargo ? WALL_TOWN_LINES.chain : WALL_TOWN_LINES.refused, options);
+      const line = hasCargo ? 'chain-tag' : 'chain-refuse';
+      talk('gate', cargo && world.open.wallTown?.asks?.said.includes(line) ? [] : [TOWN_ASK_WORDS[line]], options);
+      if (!world.open.wallTown?.asks?.said.includes(line)) state.gateLine = line;
     } else if (atChain && state.tag && part === 'dusk') {
       talk('return', [], [{id: 'return', words: 'Hand back the tag.'}]);
     } else if (!world.open.wallTown?.kept?.cargo.length && townWaitPlace(town, feet, part) && !(atGate && world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
@@ -168,7 +183,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
         choices: [{id: 'wait', words: 'Wait for the next part of the day.'}]}});
     }
   }
-  const playing = townBandPlaying(part, state.darkSeconds, state.extraSong ?? 0);
+  const playing = townBandPlaying(part, state.darkSeconds, townAskBandTime(world.open.wallTown, state.extraSong));
   const listener = feet || view.carPosition;
   state.bandNearby = playing && near(listener, local(town, 157, -13)) < 40;
   if (state.bandNearby && !previous.bandNearby) cue('band');
@@ -176,8 +191,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   if (isDay(part) && near(listener, local(town, 135, -58)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('works');
   state.beat = Math.floor(seconds / 4);
   state.bandPlaying = playing;
+  state.asks = world.open.wallTown?.asks;
   const schedule = wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
-    darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1});
+    darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1, night: world.ledger.night, asks: world.open.wallTown?.asks, extraSong: state.extraSong});
   const sheltered = townDressShelter(town, feet);
   const ownsTag = previous.trade?.dress === 'tag' && (cargo.tag ?? 0) > 0;
   const addedTag = ownsTag && !state.tag;
@@ -201,8 +217,13 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
     view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},
     keptOwnsUse: kept?.ownsUse, dressSheltered: sheltered,
     scheduledPeople: wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
-      darkSeconds: state.darkSeconds, seed: world.seed, lamps: townRecord?.lamps ?? 1})}, dt, townRecord);
+      darkSeconds: state.darkSeconds, seed: world.seed, lamps: townRecord?.lamps ?? 1, night: world.ledger.night, asks: townRecord?.asks, extraSong: state.extraSong})}, dt, townRecord);
   state.trade = trade.state;
+  if (trade.record?.asks && state.gateLine) {
+    if (!trade.record.asks.said.includes(state.gateLine)) trade.record.asks.said.push(state.gateLine);
+    delete state.gateLine;
+  }
+  state.asks = trade.record?.asks ?? state.asks;
   if (trade.record && JSON.stringify(trade.record) !== JSON.stringify(townRecord)) choices.push({id: 'wall/trade', effects: [{type: 'wallTown', record: trade.record}]});
   requests.push(...trade.requests); choices.push(...trade.choices); events.push(...trade.events);
   return {state, requests, choices, events, waitSeconds: waitSeconds + trade.waitSeconds,

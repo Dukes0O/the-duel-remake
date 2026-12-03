@@ -175,6 +175,7 @@ export const peoplePart = {
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, draw.at]});
       });
       const townRows = wallTownRows(view.wallTown, {partOfDay, seconds: context.seconds, seed: context.seed,
+        night: world.ledger.night, asks: townVisit?.state.asks, extraSong: townVisit?.state.extraSong,
         clockSec: view.daySeconds ?? view.clockSec, darkSeconds: townVisit.state.darkSeconds,
         lamps: townVisit.state.notice?.lamps ?? 1}, driver ?? carPosition, townVisit.state.escort?.id,
       townVisit.state.notice?.search, state.cast, draw);

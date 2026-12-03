@@ -72,7 +72,29 @@ async function lookKept(context) {
       throw Error('The crate did not walk through the Market');
   }));
   const crate = await context.screenshot('market-carried-crate');
-  return [{name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
+  const asksFixture = newTownRecord();
+  asksFixture.memories.spanner = {word: 'The new lad'};
+  asksFixture.asks.dunkFizz = true;
+  await context.evaluate(source(record => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    job.open.world.open.wallTown = record;
+    job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+      townVisit: {notice: {dress: 'jacket'}}};
+  }, asksFixture));
+  await context.evaluate(put(93, 27, 0, 300));
+  await choose('Do you like it here?');
+  await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
+    'Spanner remembers the question', 15000);
+  const spanner = await context.screenshot('spanner-counting-house');
+  await context.evaluate(put(54, 39, 0, 1000));
+  await choose('Mind the chair.');
+  await context.waitFor(source(() => {
+    const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown;
+    return !!record.asks.dunkDuty && record.kept.keys.includes('armoury');
+  }), 'Dunk hands over the chair', 15000);
+  const chair = await context.screenshot('dunk-chair');
+  return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-chair', file: chair},
+    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
 }
 
 export const PICTURES = [
@@ -115,7 +137,7 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, 0); setTimeout(frame, 200); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-KEPT', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-ASKS', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
     const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;

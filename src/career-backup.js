@@ -148,7 +148,7 @@ export function needsCareerMigration(storage) {
         }) ||
         weaponLevelsNeedMigration(player.profile.wasteland.weapons) ||
         (isObject(player.profile.story?.open?.home) && player.profile.story.open.home.version < HOME_RECORD_VERSION) ||
-        (isObject(player.profile.story?.open?.wallTown) && [1, 2].includes(player.profile.story.open.wallTown.version)) ||
+        (isObject(player.profile.story?.open?.wallTown) && [1, 2, 3].includes(player.profile.story.open.wallTown.version)) ||
         has(player.profile, 'weapons')) ||
       loadPlayers(source).players.some(player => !player.profile.raceSettings);
   } catch { return true; }

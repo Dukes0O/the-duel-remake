@@ -1,3 +1,6 @@
+import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
+import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
+  townCellarOutcome, townSpannerHasList, townSpannerSawHen} from '../src/world/open/wall-town-asks-rule.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {Course} from '../src/course.js';
@@ -809,6 +812,128 @@ try {
     assert.equal(open.world.ledger.night, visitWorld.ledger.night, 'waiting grants no hearth banking');
     assert.ok(!Object.hasOwn(open.world.open, 'townVisit'), 'tag is never saved');
   });
+check('every spoken line of section 15 matches the game words', () => {
+  const chapter = readFileSync(new URL('../docs/story/under-the-wall.md', import.meta.url), 'utf8')
+    .split('## 15. The people, and every line')[1].split('## 16.')[0];
+  const clean = words => words.replace(/\*\([^)]*\)\*/g, '').replace(/\s+/g, ' ').trim();
+  const quotes = [...chapter.matchAll(/^> \*\*[^\n]*?:\*\* (.*(?:\n> (?!\*\*).+)*)/gm)]
+    .map(([, line]) => clean(line.replaceAll('\n> ', ' ')));
+  const table = chapter.split('\n').filter(line => line.startsWith('|'))
+    .flatMap(line => [...line.matchAll(/\*\*[^*]+:\*\* (.*?)(?: \| |$)/g)]
+      .map(([, text]) => clean(text.split(' If it is not:')[0]).replace(/[| ]+$/, '')));
+  assert.deepEqual(Object.values(TOWN_ASK_WORDS).sort(), [...quotes, ...table].sort());
+});
+
+check('version 3 persists byte for byte until entry and migrates without changing existing fields', () => {
+  const {asks, ...old} = {...newTownRecord(), version: 3};
+  old.kept.rockets = 7;
+  old.trade.basket.fizz = 1;
+  const bytes = JSON.stringify(old);
+  const session = sampleWorld('first-night');
+  session.open.wallTown = old;
+  const context = {world: session, seconds: 300, view: {wallTown: town, onFoot: true,
+    fighter: {position: world(-80, -80)}, partOfDay: 'day', daySeconds: 300}};
+  assert.equal(stepWallTownNotice(undefined, {}, context, 0, []).choices.length, 0);
+  assert.equal(JSON.stringify(session.open.wallTown), bytes);
+  const migrated = migrateTown(old);
+  const {asks: fresh, ...kept} = migrated;
+  assert.deepEqual({...kept, version: 3}, old);
+  assert(readableTown(JSON.parse(JSON.stringify(migrated))));
+  assert.deepEqual(fresh, asks);
+});
+
+check('new asks gate choices, remember refusals and deliver their rewards', () => {
+  const record = newTownRecord();
+  record.visits = 1;
+  const session = sampleWorld('first-night');
+  const context = {world: session, view: {partOfDay: 'day', daySeconds: 310}};
+  const visit = {notice: {worn: 'jacket'}, bandPlaying: true};
+  const menu = (person, home) => townAskInteraction(record, visit, context, person, home);
+  const choose = (person, id, home) => {
+    assert(menu(person, home)?.options.some(option => option.id === id), person + '/' + id);
+    return applyTownAsk(record, person, id, context, home);
+  };
+  assert.equal(menu('spanner'), null);
+  record.memories.spanner = {word: 'The new lad'};
+  choose('spanner', 'spanner-likes');
+  assert(townSpannerHasList(record));
+  choose('spanner', 'refuse');
+  assert(!menu('spanner').options.some(option => option.id === 'hen'));
+  record.visits++;
+  choose('spanner', 'hen');
+  assert.equal(townSpannerSawHen(record).memories.spanner.word, 'A friend');
+  assert.equal(townSpannerSawHen(record).asks.progress.spanner, 'done');
+
+  record.trade.basket.fizz = 1;
+  choose('dunk', 'fizz');
+  context.view.partOfDay = 'dusk'; context.view.daySeconds = DUSK_START;
+  choose('dunk', 'chair');
+  assert(record.kept.keys.includes('armoury'));
+  assert(record.kept.dresses.includes('armband'));
+  assert.equal(record.asks.dunkDuty.until, DUSK_START + 600);
+  assert.equal(settleDunkDuty(record, session.ledger.night + 1, false).asks.dunkPlace, 'chair');
+  const missing = structuredClone(record); missing.kept.rockets--;
+  assert.equal(settleDunkDuty(missing, session.ledger.night + 1, true).asks.dunkPlace, 'broom');
+
+  assert(!menu('bonnet-bill').options.some(option => option.id === 'bring'));
+  record.asks.songs = 3;
+  choose('bonnet-bill', 'bring'); choose('desk', 'lift-bonnet'); choose('bonnet-bill', 'bonnet');
+  assert(townBandPlaying('dark', 750, townAskBandTime(record)));
+  assert(!townBandPlaying('dark', 960, townAskBandTime(record)));
+  assert(townHears('run', 6, false));
+  assert(!townHears('run', 6, true));
+
+  assert.equal(menu('tappet'), null);
+  visit.notice.worn = 'apron';
+  choose('tappet', 'tappet-fast'); choose('tappet', 'tappet-break');
+  assert(!record.kept.found.includes(WALL_ASKS_KEPT.tappetPin));
+  choose('tappet', 'tappet-help');
+  assert(record.kept.found.includes(WALL_ASKS_KEPT.tappetPin));
+  for (const id of ['sump-raid', 'sump-fireworks', 'sump-doors', 'sump-nothing']) {
+    assert.equal(choose('sump', id).line, id);
+    assert(!menu('sump')?.options.some(option => option.id === id));
+  }
+
+  assert.equal(menu('lug'), null);
+  session.ledger.words['ratchet-rows'] = 'Friendly';
+  session.ledger.marks.push('market-day/rider-served');
+  const home = {...newHome('Journey'), builds: [{kind: 'hut', stage: 4, i: 1, j: 1}]};
+  assert.equal(choose('lug', 'work', home).home.folk[0].id, 'lug');
+  assert.equal(menu('finch').line, 'finch-lug');
+  choose('nan-sprocket', 'message');
+  assert.equal(choose('finch', 'deliver').line, 'finch-answer');
+  assert.equal(choose('nan-sprocket', 'reply').word, 1);
+});
+
+check('the barn and cellar hooks gate every answer and preserve its outcome', () => {
+  const session = sampleWorld('first-night');
+  const context = {world: session, view: {}};
+  for (const [person, hook, ids] of [
+    ['magpie', 'wallTownBarnStands', ['water-company', 'confessed', 'unknown']],
+    ['ma-clutch', 'wallTownCellarDoorStands', ['customers', 'trouble', 'silence']],
+  ]) for (const id of ids) {
+    const record = newTownRecord();
+    record.asks.magpieSales = 3;
+    const menu = () => townAskInteraction(record, {}, context, person);
+    context.view[hook] = false;
+    assert.equal(menu(), null);
+    context.view[hook] = true;
+    assert(menu().options.some(option => option.id === id));
+    applyTownAsk(record, person, id, context);
+    if (person === 'ma-clutch') assert.equal(townCellarOutcome(record), id);
+    else if (id === 'water-company') {
+      assert.equal(record.trade.basket.scrap, 15);
+      assert(record.asks.raidDiverted);
+    } else if (id === 'confessed') {
+      assert.equal(townAskTomorrow(record, session.ledger.night + 1, 0, true), 3);
+    } else {
+      record.visits += 3;
+      townAskTomorrow(record, session.ledger.night, 0, true);
+      assert.equal(record.asks.progress.magpie, 'confessed');
+    }
+  }
+});
+
 check('one continuous packed egg outing returns its proceeds home', () => {
   let saved = sampleWorld('first-night');
   saved.open.home = {...newHome('Journey'), eggs: 2, scrap: 2, pieces: [{kind:'gate',i:8,j:0,axis:'x'}]};

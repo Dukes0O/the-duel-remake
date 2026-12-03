@@ -675,8 +675,14 @@ export const homePart = {
       events.push(cue(HOME_CUES.mastCall));
     }
     const townTrade = view.wallTown && world.open.wallTown?.version >= 2 && world.open.wallTown.trade;
+    const townAsks = view.wallTown && world.open.wallTown?.asks;
     const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record, !!townTrade?.earlyRaid);
-    if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
+    if (due === 'real' && townAsks?.raidDiverted && !context.leave) {
+      choices.push({id: 'wall/diverted-raid', effects: [{type: 'wallTown', record: {...world.open.wallTown,
+        asks: {...townAsks, raidDiverted: false}}}]});
+      record = {...record, raids: {...record.raids,
+        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
+    } else if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
       if (due === 'real' && townTrade && (townTrade.earlyRaid || townTrade.foods.length)) {
         const food = townTrade.foods[0];
