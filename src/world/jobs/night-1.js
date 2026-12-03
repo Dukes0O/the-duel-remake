@@ -113,12 +113,13 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       halfWidth: 4, halfDepth: 2, height: 1.5, burnable: false, openSide: i === 0 ? 'left' : 'right'};
   });
   const pursuit = [-1, 1].map((side, index) => ({
-    start: {...place('rider-post', bridgePoint(96 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
-    home: bridgePoint(128, side * 22),
+    start: {...place('rider-post', bridgePoint(160 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
+    home: bridgePoint(175, side * 22),
   }));
-  const eastPursuit = {pursuit, pursuitStart: bridgePoint(132), direction: {tx, tz}};
+  const eastPursuit = {pursuit, pursuitStart: bridgePoint(115), direction: {tx, tz}};
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
-    warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
+    gaps: hot.bridgeAsh.gaps.map((gap, index) => ({...gap, halfLength: 6 + index})),
+    warningSeconds: 1.5, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,

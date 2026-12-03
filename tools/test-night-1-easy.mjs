@@ -29,14 +29,15 @@ function run(route, seed, steadyKmh = null) {
   let nextFlame = 0, brokeOut = false;
   let fightGoal, nextDecision = 0, fightSeconds = 0;
   const sightings = [];
+  let dangerMet = false, dangerCost = false;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
     const exit = crossing.path.at(-1).position, plan = crossing.bridgeAsh;
     const pastExit = here && (here.x - exit.x) * plan.tx + (here.z - exit.z) * plan.tz >= -14;
     if (!step || step.id === 'walk-hearth' || bridgeChoice && step.id === 'east-home' && pastExit) return {ok: carried !== false && w.night1.pot.lumps > 0 && (route !== 'break-out' || brokeOut), lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed,
-      fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
-    if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, fightSeconds, lastDrive,
+      dangerMet, dangerCost, fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
+    if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, dangerMet, dangerCost, fightSeconds, lastDrive,
       riders: state.opponents.map(car => ({armor: car.armor, phase: car.roadRider?.phase}))};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
@@ -99,15 +100,34 @@ function run(route, seed, steadyKmh = null) {
         steer: Math.max(-1, Math.min(1, -turn * 2)), boost: false, interact: false});
       carried = true;
     }
+    const armor = state.armor, ashHit = job.stepState.bridgeAsh?.hitFall;
     duel.step(DT); elapsed += DT;
+    if (route === 'east') {
+      dangerMet ||= Boolean(w.night1.eastPursuit || job.stepState.bridgeAsh?.started);
+      dangerCost ||= (job.stepState.bridgeAsh?.hitFall !== undefined && job.stepState.bridgeAsh.hitFall !== ashHit) ||
+        (w.checkpointRoad?.id === 'night-1-east-pursuit' && state.armor < armor);
+    } else if (route === 'wash') {
+      dangerMet ||= Boolean(job.stepState.inSoftSand);
+      dangerCost ||= job.stepState.bogSeconds > 0 || (w.checkpointRoad?.id === 'night-1-wash-pursuit' && state.armor < armor);
+    } else if (route === 'boneyard') {
+      dangerMet ||= Boolean(w.night1.scavengersSpawned);
+      dangerCost ||= Boolean(w.waveZones?.['night-1-scavengers']?.raiders.some(raider => raider.tookLump));
+    }
   }
-  const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), elapsed};
+  const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), lumps:w.night1.pot.lumps, dangerMet, dangerCost, elapsed};
 }
+const acceptance = [];
 for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_ROUTE.split(',') : ['east', 'wash', 'boneyard', 'break-out', 'tip-half'])) {
   const results = Array.from({length:seedCount}, (_, i) => run(route, i + 1));
   const wins = results.filter(r => r.ok).length;
-  console.log(JSON.stringify({route,difficulty,wins,total:seedCount,averageLumps: results.reduce((sum, result) => sum + result.lumps, 0) / seedCount,
+  const met = results.filter(r => r.dangerMet).length, cost = results.filter(r => r.dangerCost).length;
+  console.log(JSON.stringify({route,difficulty,wins,met,cost,total:seedCount,averageLumps: results.reduce((sum, result) => sum + result.lumps, 0) / seedCount,
     feuds: [...new Set(results.map(result => result.feud))], results}));
+  if (seedCount === 10 && difficulty === 'easy' && ['east', 'wash', 'boneyard'].includes(route)) {
+    if (met < 8) acceptance.push(route + ': danger met in ' + met + '/10, expected at least 8');
+    if (cost < 3 || cost > 5) acceptance.push(route + ': danger cost in ' + cost + '/10, expected 3–5');
+    if (wins < 6 || wins > 8) acceptance.push(route + ': red-fire arrival in ' + wins + '/10, expected 6–8');
+  }
   if (['break-out', 'tip-half'].includes(route)) assert(results.every(result => result.feud === 'Raiding'), 'both bridge answers keep the feud from Clinker seeing the pot');
   if (route === 'break-out' && difficulty === 'easy') {
     assert(wins / seedCount >= .6 && wins / seedCount <= .7, 'break-out: about six in ten declared Easy profiles win');
@@ -119,4 +139,5 @@ for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   console.log(JSON.stringify({steadyWashKmh: kmh, ...result}));
   assert(result.ok && result.lumps >= 3 && result.lumps <= 4, 'a steady Wash drive brings three or four lumps home');
 }
+assert.deepEqual(acceptance, [], 'Night 1 road risk acceptance');
 console.log('PASS Night 1 Easy proof.');

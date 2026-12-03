@@ -262,7 +262,9 @@ export function roadRiderGoal(duel,car,dt) {
     boost=false;
   }
   if (rider.pursuitMph) {
-    speedMph = Math.min(speedMph, rider.pursuitMph);
+    const pace = rider.eastPursuit && duel.state.arena.worldJob.riderFight.cleanRun < NIGHT_1_ROAD_RISK.pursuit.cleanSeconds
+      ? Math.max(rider.pursuitMph, Math.abs(target.speedMph)) : rider.pursuitMph;
+    speedMph = rider.eastPursuit && !opening ? pace : Math.min(speedMph, pace);
     boost = false;
   }
   const authored = {...brain,speedMph,boost};
@@ -413,13 +415,19 @@ export function updateRoadFight(duel, world, dt) {
   stepAsh(duel,world,step,dt);
   const cars=fight.riders.map(id=>arenaActor(duel,id)).filter(Boolean);
   const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  if (world.checkpointRoad?.id === 'night-1-east-pursuit') {
+    const player = duel.state;
+    const clean = !player.onFoot && !player.impactTimer && !player.combatWrecking &&
+      player.speedMph * 1.609344 >= pursuit.cleanAboveKmh;
+    fight.cleanRun = clean ? (fight.cleanRun ?? 0) + dt : 0;
+  }
   stepRiderCrew(duel,world,step,dt);
   for (const car of cars) {
     const rider=car.roadRider;
     rider.ashWait=Math.max(0,rider.ashWait-dt);
     if (rider.pursuitMph && rider.phase === 'fighting') {
       const target = arenaActor(duel, rider.targetId);
-      const outsidePursuit = target && dist(worldPose(duel, car), worldPose(duel, target)) > pursuit.outrunMetres;
+      const outsidePursuit = target && (!rider.eastPursuit || fight.cleanRun >= pursuit.cleanSeconds) && dist(worldPose(duel, car), worldPose(duel, target)) > pursuit.outrunMetres;
       rider.outpacedSeconds = outsidePursuit ? (rider.outpacedSeconds ?? 0) + dt : 0;
     }
     if (car.combatWrecking && rider.phase!=='wrecked') {
@@ -529,7 +537,7 @@ export function startNight1Pursuit(duel, world, id, vehicles) {
   const {mph, shotRange} = NIGHT_1_ROAD_RISK.pursuit;
   const level = duel.state.cpuDifficulty;
   startNight1Riders(duel, world, id, vehicles, {pursuitMph: mph[level] ?? mph.medium,
-    shotRange: shotRange[level] ?? shotRange.medium});
+    shotRange: shotRange[level] ?? shotRange.medium, eastPursuit: id === 'night-1-east-pursuit'});
   duel.emit({arenaTell: {id, cue: 'arena.tell', position: point(duel, duel.state)}});
 }
 

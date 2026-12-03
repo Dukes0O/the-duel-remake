@@ -18,10 +18,10 @@ export const NIGHT_1_BREAKOUT = Object.freeze({ash: 35, flameCooldown: 4, minimu
 const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
-    outrunMetres: 80, outrunSeconds: 2.5},
-  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeatPerSecond: 4,
-    crawlKmh: 8, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
-  boneyard: {range: 100, approachBelow: 30, chaseSpeed: 4, grabRange: 2.4},
+    outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65},
+  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12,
+    crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
+  boneyard: {range: 100, spawnAhead: 32, chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 1.5},
 });
 // Shared approaches do not choose a road. The wide gap between the thresholds
 // keeps a driver on one road while crossing a junction or cutting a corner.
@@ -85,6 +85,11 @@ export function night1Recovery(step, state, here) {
   // Recover at the last marker, facing forward through the crossing.
   return {...((state.index ?? 0) > 0 ? p : step.bridgeStart), heading: Math.atan2(step.bridgeAsh.tx, step.bridgeAsh.tz)};
 }
+export function nearNight1Sand(step, here) {
+  const wash = NIGHT_1_ROAD_RISK.wash;
+  return step.washDanger && gap(here, step.washDanger.sand) <= wash.noticeMetres + wash.sandRadius;
+}
+
 export function stepNight1Drive(step, state, view, dt = 0) {
   const here = view.carPosition ?? view.player?.position;
   let pot = state.pot ?? step.pot ?? freshNight1Pot();
@@ -92,9 +97,12 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const speed = Math.abs(view.speedKmh ?? 0);
   const driving = !view.onFoot && dt > 0;
   const softSand = wash && (view.softGround || gap(here, wash.sand) <= washRule.sandRadius && view.groundRegion === 'river-bed');
-  const bogged = driving && softSand && speed > washRule.bogAbove && !(state.bogSeconds > 0);
-  const bogRemaining = bogged ? washRule.bogSeconds : state.bogSeconds ?? 0;
-  const bogSeconds = bogged ? bogRemaining : Math.max(0, bogRemaining - dt);
+  const bogged = driving && softSand && speed > washRule.bogAbove && !(state.bogSeconds > 0) &&
+    !(view.difficulty === 'easy' && state.boggedThisCrossing);
+  const bogRemaining = state.bogSeconds ?? 0;
+  const bogSeconds = bogged ? washRule.bogSeconds : Math.max(0, bogRemaining - dt);
+  const bogEntryKmh = bogged ? speed : state.bogEntryKmh;
+  const boggedThisCrossing = Boolean(softSand && (bogged || state.boggedThisCrossing));
   const makingDust = driving && wash && gap(here, wash.scout) <= washRule.scoutRange &&
     speed >= washRule.dustAbove && view.washScoutCanSee;
   const dustSeconds = makingDust ? (state.dustSeconds ?? 0) + dt : 0;
@@ -102,18 +110,17 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const onBridge = onNight1Bridge(step, here);
   const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
-  const coolingFast = !step.reserveTrip && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
+  const coolingFast = !step.reserveTrip && bogSeconds === 0 && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
     kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit,
-    bogLoss: Math.min(bogRemaining, dt) * washRule.bogHeatPerSecond, ashLoss: ash.loss > 0
+    bogLoss: bogged ? washRule.bogHeat : 0, ashLoss: ash.loss > 0
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];
-  if (bogged) events.push({type: 'night1Danger', cue: 'world.ground.river-soft',
-    text: 'The wheels have dug into soft sand. Ease off and let the car crawl out.'});
+  if (bogged) events.push({type: 'night1Cue', cue: 'world.ground.river-soft'});
   if (scoutSaw) events.push({type: 'night1ScoutSaw'});
   for (const id of view.night1ScavengerTakes ?? []) {
     if (!(pot.lumps > 0)) break;
@@ -177,7 +184,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     (!step.stopAtDestination || speed < 1 && gap(here, points.at(-1)) <= points.at(-1).radius);
   const complete = Boolean(destination || townArrival || yardArrival || markersComplete);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
-  return {state: {...state, bogSeconds, dustSeconds,
+  return {state: {...state, bogSeconds, bogEntryKmh, boggedThisCrossing, inSoftSand: Boolean(softSand), passedSand: state.passedSand || state.inSoftSand && !softSand, dustSeconds,
     pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
     stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,

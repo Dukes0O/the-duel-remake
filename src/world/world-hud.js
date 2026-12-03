@@ -3,7 +3,7 @@ import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guida
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
-import {belowNight1Bridge} from './jobs/night-1-rule.js';
+import {belowNight1Bridge, nearNight1Sand, NIGHT_1_ROAD_RISK} from './jobs/night-1-rule.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -226,6 +226,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (dust && !step.reserveTrip) next.line = job.stepState.scoopTime > 0
       ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
+    if (!onFoot && !dust && (!job.stepState.passedSand || job.stepState.inSoftSand) && nearNight1Sand(step, here)) next.line =
+      'Soft sand ahead. Keep your speed under ' + NIGHT_1_ROAD_RISK.wash.bogAbove + ' km/h.';
+    if (!onFoot && job.stepState.bogSeconds > 0)
+      next.line = 'The wheels have dug into soft sand. Ease off and let the car crawl out.';
     const fell = (step.bridge || step.reserveTrip) && belowNight1Bridge(crossing, here);
     const bank = step.bridge && finitePoint(here) && step.barriers.find(({position}) => {
       const dx = position.x - here.x, dz = position.z - here.z;
@@ -599,6 +603,16 @@ export function moveMapCaption(caption, map, original = null) {
   return place;
 }
 
+export function worldHudFrameModel(duel, state, profile) {
+  const actor = state.onFoot && state.fighter ? state.fighter : state;
+  const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
+  // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
+  const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
+    ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
+  return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
+    found: profile?.world?.found ?? []});
+}
+
 export function createWorldHud({host, app = null, picture = null}) {
   const doc = host.ownerDocument;
   if (doc?.head && !doc.getElementById(STYLE_ID)) {
@@ -723,13 +737,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (!land.done) { const before = clock(); land.step(state.status === 'countdown' ? PICTURE_SLICE_COUNTDOWN_MS : PICTURE_SLICE_MS); stats.pictureMs += clock() - before; }
       if (doc.createElement && !landCanvas) landCanvas = createPictureCanvas(land, doc);
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
-      const actor = state.onFoot && state.fighter ? state.fighter : state;
-      const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
-      // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
-      const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
-        ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
-      const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-        found: profile?.world?.found ?? []});
+      const model = worldHudFrameModel(duel, state, profile);
       line.textContent = model.line;
       line.hidden = !model.line;
       const nextPocket = model.pocket.map(row => row.id).join('|');

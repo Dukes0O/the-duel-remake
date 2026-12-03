@@ -13,7 +13,7 @@ import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
   worldJobHitTargets, worldJobPilotGoal} from '../src/arena/modes/world-job.js';
-import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
+import {worldHudFrameModel, worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {bridgeAshFall, EMBER_SCOOP} from '../src/world/jobs/ember-rule.js';
@@ -44,6 +44,7 @@ import {ROAD_NET, distanceToRoad} from '../src/world/scablands-road.js';
 import {telegraphCandidates} from '../src/world/scablands-things.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {stepProjectiles} from '../src/combat-projectiles.js';
+import {stepMortars} from '../src/arsenal/mortar.js';
 import {armorDamageFor} from '../src/combat-armor.js';
 import {worldPose} from '../src/arena/arena-floor.js';
 import {EngineAudio} from '../src/audio.js';
@@ -407,6 +408,8 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   const beforeRecover = structuredClone(w.night1.pot);
   const fallenPose = app.duel.course.nearest(centre.x, centre.z);
   Object.assign(app.duel.state, {s: fallenPose.s, lateral: fallenPose.lateral, groundHeight: below.y});
+  assert.equal(worldHudFrameModel(app.duel, app.duel.state).line,
+    'Press R to put the car back on the bridge. The pot keeps its lumps.');
   assert(recoverNight1Bridge(app.duel));
   const car = app.duel.course.groundAt(app.duel.state.s, app.duel.state.lateral);
   assert(Math.hypot(car.x - p.x, car.z - p.z) < .1, 'R returns to the last bridge marker');
@@ -647,7 +650,7 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   enterNight1(w);
   const cross = w.job.steps[w.job.stepIndex], plan = cross.bridgeAsh, patch = plan.gaps[0];
   const view = {carPosition: patch, speedKmh: 10};
-  const warning = stepNight1Drive(cross, {}, view, .999);
+  const warning = stepNight1Drive(cross, {}, view, plan.warningSeconds - .001);
   assert(warning.events.some(event => event.type === 'bridgeAshWarning' && /Cinder/.test(event.text)));
   assert(!warning.events.some(event => event.type === 'bridgeAshFall'));
   const before = bridgeAshFall(warning.state.bridgeAsh, plan);
@@ -956,6 +959,10 @@ function combatFixture(id) {
   assert.equal(car.roadRider.phase, 'withdrawing', 'the normal rider rule drives a damaged rider away');
   const {outrunMetres, outrunSeconds} = NIGHT_1_ROAD_RISK.pursuit;
   place(pair[1], {x: clear.x - tx * (outrunMetres + 10), z: clear.z - tz * (outrunMetres + 10)});
+  state.speedMph = 55;
+  stepWorldJob(duel, outrunSeconds);
+  assert.equal(pair[1].roadRider.phase, 'fighting', 'a gap alone cannot end the first twenty seconds');
+  stepWorldJob(duel, NIGHT_1_ROAD_RISK.pursuit.cleanSeconds - outrunSeconds);
   stepWorldJob(duel, outrunSeconds);
   assert.equal(pair[1].roadRider.phase, 'withdrawing', 'a driver who makes a gap can outrun the other rider');
 }
@@ -966,12 +973,23 @@ function combatFixture(id) {
   place(state, step.washDanger.sand);
   state.speedMph = (wash.bogAbove + 4) / 1.609344;
   const inSand = stepNight1Drive(step, {}, {carPosition: step.washDanger.sand, speedKmh: wash.bogAbove + 4,
-    groundRegion: 'river-bed', softGround: true}, 1 / 60);
+    groundRegion: 'river-bed', softGround: true, difficulty: 'easy'}, 1 / 60);
   assert.equal(inSand.state.bogSeconds, wash.bogSeconds);
-  assert(inSand.state.pot.ember < 100 - wash.bogHeatPerSecond / 60);
+  assert(inSand.events.some(event => event.cue === 'world.ground.river-soft'));
   worldJob.job.stepState = inSand.state;
   prepareWorldJobControls(duel);
+  assert(state.speedMph * 1.609344 > wash.crawlKmh, 'entering sand does not drop speed in one frame');
+  worldJob.job.stepState.bogSeconds -= wash.slowSeconds;
+  prepareWorldJobControls(duel);
   assert(state.speedMph * 1.609344 <= wash.crawlKmh);
+  const inSandView = {carPosition: step.washDanger.sand, speedKmh: wash.bogAbove + 4,
+    groundRegion: 'river-bed', softGround: true, difficulty: 'easy'};
+  const free = stepNight1Drive(step, inSand.state, inSandView, wash.bogSeconds);
+  assert.equal(free.state.bogSeconds, 0);
+  const noBog = stepNight1Drive({...step, washDanger: null}, {}, inSandView, 1 / 60);
+  assert.equal(noBog.state.pot.ember - inSand.state.pot.ember, wash.bogHeat);
+  const stillInside = stepNight1Drive(step, free.state, inSandView, 1 / 60);
+  assert.equal(stillInside.state.bogSeconds, 0, 'Easy cannot bog twice in one crossing');
   atStep('wash-road');
   worldJob.night1.route = 'wash';
   place(state, {x: 2676, z: 2262}); // The stones on the near side of the real bend.
@@ -996,11 +1014,50 @@ function combatFixture(id) {
   const zone = state.raids.zones.find(zone => zone.night1Scavengers);
   assert.equal(zone.raiders.length, 2);
   const at = worldPose(duel, state);
-  for (const raider of zone.raiders) Object.assign(raider, {x: at.x, z: at.z});
-  stepWorldJob(duel, 1 / 60);
+  assert(zone.raiders.every(raider => Math.hypot(raider.x - at.x, raider.z - at.z) >= 25 &&
+    Math.hypot(raider.x - at.x, raider.z - at.z) <= 40));
+  for (const raider of zone.raiders) Object.assign(raider, {x: at.x, y: state.groundHeight, z: at.z});
+  stepWorldJob(duel, 1);
+  assert.equal(worldJob.night1.pot.lumps, 6, 'hands on the car for a second does not cost a lump');
+  stepWorldJob(duel, .5);
   assert.equal(worldJob.night1.pot.lumps, 4);
   stepWorldJob(duel, 1 / 60);
   assert.equal(worldJob.night1.pot.lumps, 4, 'each scavenger takes one lump');
+}
+
+for (const [id, expected] of [['cross-bridge', 50], ['escape-bridge', 35]]) {
+  const {step} = combatFixture(id);
+  const {x, z} = step.bridgeAsh.gaps[0];
+  const here = {x, z, y: scablandsSurfaceHeightAt(x, z)};
+  assert(onNight1Bridge(step, here));
+  const view = {carPosition: here, difficulty: 'medium'};
+  const dt = step.bridgeAsh.warningSeconds;
+  const sheltered = stepNight1Drive({...step, bridgeAsh: null, bridge: false}, {}, view, dt);
+  const exposed = stepNight1Drive(step, {}, view, dt);
+  assert.equal(sheltered.state.pot.ember - exposed.state.pot.ember, expected, id + ' Medium ash loss');
+}
+
+for (const weapon of ['crossbow', 'mortar', 'rockets', 'bomb']) {
+  const {duel, state, step, place} = combatFixture('bone-home');
+  place(state, step.scavengers);
+  stepWorldJob(duel, 0);
+  const raider = state.raids.zones.find(zone => zone.night1Scavengers).raiders[0];
+  const at = worldPose(duel, state);
+  const x = at.x + 24 * Math.sin(at.heading), z = at.z + 24 * Math.cos(at.heading);
+  Object.assign(raider, {x, z, y: scablandsSurfaceHeightAt(x, z)});
+  // The mortar and bolt use course heading plus heading error for this aim.
+  const health = raider.health;
+  assert(duel.fireWeapon(weapon), weapon + ' launches with a scavenger ahead');
+  if (weapon === 'bomb') {
+    // Put the live bomb just above the actual ground beside the target.
+    // The game still resolves the ground impact and the splash damage.
+    Object.assign(state.combat.projectiles[0], {x: x + 1, y: raider.y + .1, z, vx: 0, vy: -8, vz: 0});
+  }
+  for (let i = 0; i < 180 && raider.health === health; i++) {
+    stepProjectiles(duel, 1 / 60);
+    stepMortars(duel, 1 / 60);
+  }
+  assert(raider.health < health, weapon + ' damages a scavenger on Scablands ground');
 }
 
 {
