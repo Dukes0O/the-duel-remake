@@ -6,7 +6,11 @@ import {createJob} from '../../src/world/jobs/job-engine.js';
 import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
-const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
+const call = (context, fn, ...args) => {
+  const script = `(${fn.toString()})(...${JSON.stringify(args)})`;
+  new Function(script);
+  return context.evaluate(script);
+};
 // How many pixels of the picture a named thing changes: the view is drawn with it and without it and the two are
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
 // It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
@@ -160,6 +164,11 @@ export async function run(context) {
       const prompt = document.querySelector('.world-hud-prompt');
       if (!prompt.checkVisibility() || !prompt.textContent.includes('Stop and hold F') || parseFloat(getComputedStyle(prompt).fontSize) < 20)
         throw Error('The gate must show the large exit instruction');
+      const line = document.querySelector('.world-hud-line');
+      if (!line.textContent.includes('You are at Tin Town.')) throw Error('The top line must confirm arrival');
+      const mirror = document.querySelector('.rear-view-frame');
+      if (mirror?.checkVisibility() && prompt.getBoundingClientRect().top < mirror.getBoundingClientRect().bottom)
+        throw Error('The handoff overlaps the mirror');
       if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
     });
     await shot('dot-oven-road-side', specimen('dot-oven'),

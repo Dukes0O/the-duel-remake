@@ -1,3 +1,21 @@
+import {EMBER_SCOOP} from './jobs/ember-rule.js';
+import {night1BrazierAt, NIGHT_1_BRAZIER_NOTICE_METRES} from './jobs/night-1-rule.js';
+
+export function night1BrazierCircle(step, here) {
+  const brazier = night1BrazierAt(step, here, NIGHT_1_BRAZIER_NOTICE_METRES);
+  return brazier ? {...brazier.position, radius: EMBER_SCOOP.radius} : null;
+}
+
+export function night1CarPot(worldJob, onFoot) {
+  if (!worldJob?.night1 || worldJob.job.done) return null;
+  const step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (!step || worldJob.night1.carUnavailable || night1Carry(worldJob)?.tool === 'ember-pot' && onFoot) return null;
+  const tip = worldJob.job.steps.findIndex(item => item.id === 'tip-hearth');
+  if (worldJob.job.stepIndex > tip || step.id === 'tip-hearth') return null;
+  const pot = worldJob.job.stepState.pot ?? worldJob.night1.pot;
+  return {ember: pot.ember, max: 100, out: pot.lumps === 0, rate: pot.rate ?? 0, jolts: pot.joltCount ?? 0};
+}
+
 // Read-only hand and HUD choices. The job owns the pot, the brand and every clock.
 export function night1Carry(worldJob) {
   if (!worldJob?.night1) return null;

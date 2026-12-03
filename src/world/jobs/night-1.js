@@ -12,6 +12,7 @@ import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot, night1RoadAt} from './night-1-rule.js';
+import {thingPoint} from '../../town/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
 const hot = EVERBURN_JOBS[0].steps[0];
@@ -24,6 +25,8 @@ const entry = roadPointFrom(east, bridge.x, bridge.z, -145);
 const exit = roadPointFrom(east, bridge.x, bridge.z, 145);
 export const NIGHT_1_DINER = townOutpostWorld(null, {rows: OUTPOSTS_WORLD.filter(r => r.id === 'dot-diner')}).outposts[0];
 const dinerAt = NIGHT_1_DINER.people[0].home;
+const dotWindow = thingPoint(NIGHT_1_DINER, -2.58, .6);
+const dinerDoor = thingPoint(NIGHT_1_DINER, -2.63, -1.5);
 const diner = place('dot-diner', dinerAt, 12);
 // Park before the diner's north wall rather than steering into Dot's doorway.
 const dinerStop = night2Point(dinerAt.x, dinerAt.z + 30);
@@ -32,7 +35,7 @@ const oven = place('dot-oven', {x: dinerAt.x + dinerFront.x * 5, z: dinerAt.z + 
 const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 5, z: town.gate.z - 5}, 3.5), name: 'Tin Town gate lamp'};
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
 export const NIGHT_1_ID = 'story-night-1';
-export const NIGHT_1_SITES = {diner, oven, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
+export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
 const washBed = routeFor(HOT_DELIVERY_WAYS.find(w => w.id === 'river-bed').legs,
   {start: LAND.yard, destination: home.position, land: LAND, net: ROAD_NET});
 // Leave the gorge on the Steps' marked crossing. A straight arrow to town
@@ -83,7 +86,7 @@ const driveName = id => id === 'return-yard' ? 'Cinder at the yard' : id === 'bo
 const drive = (id, points, next, extra = {}) => ({id, kind: 'night-1-drive', ember: EMBER_RULE,
   path: points.map((p, i) => ({...place(id + '-' + i, point(p), p.radius ?? extra.pathRadius ?? 35),
     name: p.name ?? driveName(id), ...(p.bankLane ? {bankLane: true} : {})})), destination: home, radius: 12,
-  braziers: hot.braziers, then: next, what: 'Carry the fire to Tin Town.', ...extra});
+  braziers: hot.braziers, townGate: town.gateOutside, then: next, what: 'Carry the fire to Tin Town.', ...extra});
 export function night1Job(seed, {dotFriend = false} = {}) {
   const before = sliceLine(east.points, 0, along - 145).slice(1);
   const after = sliceLine(east.points, along + 145, 1e9).slice(1);
@@ -141,7 +144,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
       drive('bone-home', boneHome, 'walk-hearth', {scavengers: LAND.at('boneyard'), stopAtDestination: true, townArrival: true}),
-      drive('return-yard', [point(hot.pickup.place)], 'reserve', {what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
+      drive('return-yard', [point(hot.pickup.place)], 'reserve', {yardArrival: hot.pickup.place, what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
       talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
       reach('walk-hearth', {...town.hearth, radius: 4.5, name: 'Tin Town hearth'}, 'hearth', 'Get out of the car and carry the pot to the hearth.'),
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', then: 'count', what: 'Tip the red lumps gently into the hearth.'}, talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
@@ -195,7 +198,7 @@ export function enterNight1(worldJob, carAt) {
     if (carAt) step.pathStart = {...carAt};
     if (step.id === 'return-yard' && carAt) {
       const points = roadWay(carAt, point(hot.pickup.place));
-      if (points) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
+      if (points?.length > 1) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
     }
     step.pot = structuredClone(chapter.pot);
     if (step.stopAtDestination) step.path.at(-1).radius = 12;
@@ -256,7 +259,13 @@ export function enterNight1(worldJob, carAt) {
   worldJob.storyPeople = createStoryPeople(cast);
   worldJob.solidGrid?.setTownPeople?.(true);
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
-  worldJob.solidGrid?.setCamp(NIGHT_1_DINER.solids);
+  worldJob.solidGrid?.setCamp([...NIGHT_1_DINER.solids, {
+    id: oven.id, kind: 'barricade', x: oven.position.x, z: oven.position.z, base: oven.position.y,
+    halfX: .9, halfZ: .9, height: 2.25, verticalClearance: true,
+  }, {
+    id: 'dot-diner-door', kind: 'barricade', ...dinerDoor, base: NIGHT_1_DINER.base,
+    halfX: .18, halfZ: .7, height: 3.3, heading: NIGHT_1_DINER.heading, verticalClearance: true,
+  }]);
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
   chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? hot.carStart) : null;
   if (step.id === 'walkers') chapter.camera = town.tower;
@@ -312,7 +321,7 @@ export function routeNight1(worldJob, previous, next) {
   if (arrived) chapter.pot = arrived.pot;
   else if (next.stepIndex === previous && next.stepState.pot) chapter.pot = next.stepState.pot;
   if (next.stepIndex === previous) return;
-  if (step.townArrival) next.events.push({type: 'night1Cue', cue: 'night.one.lamp'});
+  if (step.townArrival && next.steps[next.stepIndex]?.id === 'walk-hearth') next.events.push({type: 'night1Cue', cue: 'night.one.lamp'});
   chapter.visitedSteps = [...new Set([...chapter.visitedSteps, step.id])];
   const chosen = next.events.find(e => e.type === 'talkChoice');
   if (step.id === 'gate') {

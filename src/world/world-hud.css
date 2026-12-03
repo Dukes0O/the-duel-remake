@@ -125,5 +125,7 @@
 .world-map-open .mission-pocket {display:none}
 @media(max-width:1100px) {.mission-pocket {gap:5px}.mission-pocket-note {padding:6px}.mission-pocket-note strong {font-size:12px}}
 
-.world-hud-prompt.night-one-handoff { top: 26%; left: 50%; transform: translateX(-50%); max-width: min(82vw, 760px); padding: 16px 24px; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.4; text-align: center; letter-spacing: 0 }
+.world-hud-prompt.night-one-handoff { top: max(26%, calc(104px + 9.375vw)); left: 50%; transform: translateX(-50%); max-width: min(82vw, 760px); padding: 16px 24px; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.4; text-align: center; letter-spacing: 0 }
 [data-mission-note] .mission-danger { display: inline-flex; vertical-align: middle; margin: 0 .25em }
+
+.world-hud-way em { white-space: nowrap; }
