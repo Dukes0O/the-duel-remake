@@ -1,6 +1,8 @@
 import {Duel} from '../src/game.js';
 import {App} from '../src/app.js';
 import {applySceneryArmorDamage} from '../src/combat-armor.js';
+import {crewRpgTiming} from '../src/crew-gear/gear.js';
+import {COMBAT_TUNING} from '../src/wasteland-tuning.js';
 
 // Paired, headless trajectories. Every policy replays the same seed and inputs
 // through the decision point; only the decision to stop differs thereafter.
@@ -107,8 +109,10 @@ function run(sample, policy, opportunity = null) {
         duel.setInput({interact: false});
         if (policy === 'rpg') {
           aimAtRival(duel);
+          const lockSeconds = crewRpgTiming(duel, state.fighter.crewId)?.lockSeconds ??
+            COMBAT_TUNING.foot.rpgLockSeconds;
           duel.setFighterInput({aim: true,
-            fire: !attempted && state.footWeapons.lockSeconds >= .8 - 1e-8});
+            fire: !attempted && state.footWeapons.lockSeconds >= lockSeconds - 1e-8});
         } else {
           duel.setFighterInput({aim: false, fire: true});
         }
