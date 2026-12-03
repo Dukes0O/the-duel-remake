@@ -119,7 +119,7 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
       }
       break;
     case 'sump':
-      if (newLad) { line = 'sump-greet'; options.push(...question(SUMP_QUESTIONS)); }
+      if (newLad && day) { line = 'sump-greet'; options.push(...question(SUMP_QUESTIONS)); }
       break;
     case 'finch':
       if (asks.nanMessage === 'outbound') options.push(['deliver', "Give Finch Nan's message."]);

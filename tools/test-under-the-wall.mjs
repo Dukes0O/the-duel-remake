@@ -889,6 +889,7 @@ check('new asks gate choices, remember refusals and deliver their rewards', () =
   assert(!record.kept.found.includes(WALL_ASKS_KEPT.tappetPin));
   choose('tappet', 'tappet-help');
   assert(record.kept.found.includes(WALL_ASKS_KEPT.tappetPin));
+  context.view.partOfDay = 'day';
   for (const id of ['sump-raid', 'sump-fireworks', 'sump-doors', 'sump-nothing']) {
     assert.equal(choose('sump', id).line, id);
     assert(!menu('sump')?.options.some(option => option.id === id));
@@ -903,6 +904,48 @@ check('new asks gate choices, remember refusals and deliver their rewards', () =
   choose('nan-sprocket', 'message');
   assert.equal(choose('finch', 'deliver').line, 'finch-answer');
   assert.equal(choose('nan-sprocket', 'reply').word, 1);
+});
+
+check('a jacket, the right answer, a fizz and Dunk’s chair leave one lamp at dawn', () => {
+  let session = sampleWorld('first-night');
+  session.open.wallTown = newTownRecord();
+  session.open.wallTown.trade.basket.fizz = 1;
+  const view = {wallTown: town, onFoot: true, daySeconds: 300, partOfDay: 'day',
+    fighter: {position: world(93, 27)}, peopleGrid: {near: () => []}};
+  const context = {world: session, view, seconds: 300};
+  const spanner = {id: 'spanner', awake: true, position: world(93, 27)};
+  const scene = 'ratchet/challenge/spanner';
+  view.jobEvents = [{type: 'talkChoice', scene, id: townAnswer(session.seed, 0, 1)}];
+  const notice = stepWallTownNotice({inside: true, dress: 'jacket', challenge: {person: 'spanner', scene}},
+    {}, context, 0, [spanner]);
+  for (const choice of notice.choices) session = applyEffects(session, choice).world;
+  context.world = session;
+  assert.equal(session.open.wallTown.memories.spanner.word, 'The new lad');
+  const dunk = {id: 'dunk', awake: true, position: world(54, 39), task: 'sit'};
+  context.townPeople = [dunk];
+  view.fighter.position = dunk.position;
+  const visit = {notice: {...notice.state, inside: true}};
+  let state;
+  const step = (interact, choice) => {
+    view.interact = interact;
+    view.jobEvents = choice ? [{type: 'talkChoice', scene: state.menu.scene, id: choice}] : [];
+    const out = stepWallTownTrade(state, visit, context, 0, session.open.wallTown);
+    state = out.state;
+    session.open.wallTown = out.record;
+    return out;
+  };
+  assert(step(true).requests.some(request => request.scene?.choices.some(choice => choice.id === 'fizz')));
+  step(false, 'fizz');
+  view.partOfDay = 'dusk'; view.daySeconds = DUSK_START;
+  assert(step(true).requests.some(request => request.scene?.choices.some(choice => choice.id === 'chair')));
+  step(false, 'chair');
+  assert(session.open.wallTown.kept.dresses.includes('armband'));
+  session.ledger.night++;
+  view.partOfDay = 'dawn'; view.daySeconds = 0;
+  const dawn = stepWallTownKept({}, session.open.wallTown, visit.notice, visit, context, [], 0);
+  assert.equal(dawn.record.lamps, 1);
+  assert.equal(dawn.record.asks.dunkPlace, 'chair');
+  assert.deepEqual(dawn.actions, []);
 });
 
 check('the barn and cellar hooks gate every answer and preserve its outcome', () => {
