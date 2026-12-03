@@ -188,7 +188,7 @@ export function _drive(dt) {
     // near-redline landing from answering a recent automatic shift.
     if (s.gear === previousGear && s.gear > 0 && throttle > 0 && brake === 0 && !nitroWillBurn &&
         s.autoShiftCooldown <= 1e-9 && s.speedMph >= groundLimit &&
-        s.speedMph / (car.gears[s.gear - 1] * nitroSpeedShare) <= downLimit) s.gear--;
+        s.speedMph / car.gears[s.gear - 1] <= downLimit) s.gear--;
   } else if (!reversing) {
     if (s.input.shiftUp && s.gear < car.gears.length - 1) s.gear++;
     if (s.input.shiftDown && s.gear > 0) s.gear--;

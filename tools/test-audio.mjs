@@ -10,6 +10,8 @@ import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {Duel} from '../src/game.js';
 import {Course} from '../src/course.js';
 import {ENGINE_CURVE} from '../src/engine-curve.js';
+import {setCarEffect} from '../src/arsenal/car-effects.js';
+import {NITRO_RULES} from '../src/arsenal/nitro-ram.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import { App } from '../src/app.js';
@@ -1727,6 +1729,15 @@ console.log(seamRows.join('\n'));
     const pitch = () => voice?.audio.samples.loadHigh.source.playbackRate.value;
     return {duel, st, shifts, trace, step, run, burn, pitch, tick: () => tick};
   };
+  // Nitro Ram changes the speed envelope, but displayed revs still use raw gear caps.
+  {
+    const rig = await makeDrive('falcone_f42');
+    Object.assign(rig.st, {speedMph: 120, gear: 2, autoShiftCooldown: 0});
+    setCarEffect(rig.st, 'nitro', {duration: NITRO_RULES.duration,
+      topSpeed: NITRO_RULES.topSpeed, acceleration: NITRO_RULES.acceleration});
+    rig.step();
+    expect(rig.st.gear === 2, 'Nitro Ram cannot kick down above the lower gear rev cap');
+  }
   const revFloors = {
     "false": {
         "falcone_f42": 0.692761874592287,
@@ -1823,13 +1834,16 @@ console.log(seamRows.join('\n'));
   }
   for (const car of ['falcone_f42', 'titan_monster']) {
     const rig = await makeDrive(car);
-    rig.run(25); rig.burn(); rig.run(10);
+    rig.run(25);
+    const unboostedGear = rig.st.gear;
+    rig.burn();
+    const descentShifts = rig.st.gear - unboostedGear;
     const before = rig.shifts.length;
     for (let n = 0; n < 7200; n++) rig.step({steer: .12 * Math.sin(2 * Math.PI * n / 480)});
     const shifts = rig.shifts.slice(before);
     const minGap = shifts.reduce((gap, tick, i) => i ? Math.min(gap, tick - shifts[i - 1]) : gap, Infinity);
     rows.push({check: 'weave-60s', car, shifts: shifts.length, minGapSec: minGap * dt});
-    expect(shifts.length <= 2 && minGap >= 60, `${car}: steady weave does not hunt`);
+    expect(shifts.length <= descentShifts && minGap >= 60, `${car}: steady weave does not hunt`);
   }
   console.log('Nitro checks: ' + JSON.stringify(rows));
   assert.deepEqual(failures, [], 'ENGINE-SOUND-NITRO checks');
