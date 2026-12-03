@@ -46,6 +46,8 @@ function castList(catalogue) {
     cast.set(id,row);
   }
   for (const id of Object.keys(STORY_FIGURES)) add(id,id);
+  // The first night is the reference appearance for Dot and Clinker.
+  add('dot',MARKET_FIGURES.dot);
   for (const row of [...PEOPLE,...LIGHTS_CAST,...DRY_PUMP_CAST,...TOLL_CAST,...SAWPIT_PEOPLE,...RAIDOUT_FRIENDS,
     ...TOWN_BACKGROUND,...WALKER_COMPANIONS,...WALL_TOWN_PEOPLE]) add(row.id,row.figure,row.routine);
   for (const [id,figure] of Object.entries({...MARKET_FIGURES,parrot:'road-rat-lookout','miss-pell':'hetty',
@@ -67,26 +69,26 @@ function rowsFor(id, person) {
   if (id === 'hands') return weapons.map(tool => ({kind:'hands', action:tool, label:tool.replaceAll('-',' ')}));
   const rows = [];
   if (person) {
-    const actions = new Set(['rest','turn','walk','talk','run','sit','sleep',...person.tasks]);
+    const actions = new Set(['rest','turn','walk','talk',...(id==='dot'?['wave']:[]),'run','sit','sleep',...person.tasks]);
     actions.delete('stand');
     for (const action of actions) rows.push({kind:'story',action,label:action==='talk'?'Talk':action});
   }
   if (crew.has(id)) {
-    for (const action of ['rest','turn',...(id==='cinder'?['raise-arm']:[]),'walk','sprint','aim','fire','reload','repair','jump','knockdown','get-up',...(id==='cinder'?[]:['enter']),'exit'])
-      rows.push({kind:'crew',action,label:action==='raise-arm'?'Raise arm / reach for the door':'Crew / '+action});
+    for (const action of ['rest','turn',...(id==='cinder'?['raise-arm']:[]),'walk','sprint','aim','fire',...(id==='cinder'?[]:['reload']),'repair','jump','knockdown','get-up','enter','exit'])
+      rows.push({kind:'crew',action,label:action==='raise-arm'?'Raise arm / reload':'Crew / '+action});
   }
   return rows;
 }
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
 
-function prepareCamera(at, night2, open) {
+function prepareCamera(at, night2, open, diner) {
   const app = window.__qaApp, s = app.duel.state;
   if (!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window,'localStorage')?.value)
     throw Error('Memory-only tab required');
   app.stop();
   const w = s.arena.worldJob;
-  window.peopleStand = {at, night1:w.night1, night2, open, w, app, s, api:window.__render};
+  window.peopleStand = {at, night1:w.night1, night2, open, diner, w, app, s, api:window.__render};
   app.setFootCamera('first-person');
   Object.assign(s, {onFoot:true, paused:false});
   Object.assign(s.fighter, at, {groundY:at.y,yaw:0,pitch:-.13});
@@ -98,6 +100,7 @@ function prepareCamera(at, night2, open) {
 async function setSubject(id, person, height, rows) {
   const q=window.peopleStand;
   q.id=id; q.height=height;
+  q.night1.route='boneyard';
   if (q.labModel) q.labModel.visible=id==='brian';
   if (id==='brian' && !q.labModel) {
     const {GLTFLoader,Box3}=window.P4KitsQa;
@@ -149,6 +152,12 @@ function setPose(kind, action, t) {
     p.yaw=action==='turn'?Math.PI*(t-.5):0;
     p.distance=t*p.height*(action==='run'?1.42:.86)*.96;
     p.workPhase=t;
+    Object.assign(p.position,at);
+    if (action==='wave') {
+      w.night1=q.night1; w.night1.route='wash';
+      p.action='stand'; Object.assign(p.position,q.diner.window);
+      Object.assign(f,q.diner.eye,{groundY:q.diner.eye.y});
+    }
     if (action==='talk') w.storySpeaker=id;
   } else if (kind==='lab') {
     w.night1=null; f.z+=3.3;
@@ -156,17 +165,17 @@ function setPose(kind, action, t) {
     w.night1=null;
     if (action==='turn') f.yaw=Math.PI*(t-.5);
     if (action==='raise-arm') {
-      // The authored reach for the door lifts the arm from the resting pose.
-      f.presentation={clip:'enter',startedAt:s.stageTimeSec-t*.99,duration:1};
+      // Start at rest, then follow the arm the production reload raises while both feet stay planted.
+      if (t>0) Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,lastFireAt:s.stageTimeSec-.23-2.2*t});
     }
     if (action==='walk'||action==='sprint') {f.speed=action==='walk'?3:7; f.locomotion=action;}
     if (action==='aim') s.fighterInput.aim=true;
     if (action==='jump') {f.airHeight=.03+Math.sin(Math.PI*t)*1.1; f.y+=f.airHeight; f.verticalSpeed=5.5*(1-2*t);}
     if (action==='knockdown') {f.knockedDown=true; f.knockdownRemaining=1-t;}
     if (['get-up','enter','exit'].includes(action)) f.presentation={clip:action,startedAt:s.stageTimeSec-t*.99,duration:1};
-    if (action==='repair') Object.assign(s.footWeapons,{selected:'wrench',repairing:true,repairSeconds:t*.95});
+    if (action==='repair') Object.assign(s.footWeapons,{selected:'wrench',repairing:true,repairSeconds:t*1.2});
     if (action==='fire'||action==='reload') Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,
-      lastFireAt:s.stageTimeSec-(action==='fire'?.21*t:.23+1.05*t)});
+      lastFireAt:s.stageTimeSec-(action==='fire'?.21*t:.23+2.2*t)});
   } else {
     // The Night 1 pickup changes the native view in one step. Photograph both sides of it.
     const before=t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
@@ -216,7 +225,7 @@ function ready() {
   }
   if (!q.actor?.visible) return false;
   if (kind==='hands') return group.userData.assetStatus==='ready' && group.userData.presentation.weapon===action;
-  if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?'enter':['rest','turn'].includes(action)?'idle':action);
+  if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?(t===0?'idle':'reload'):['rest','turn'].includes(action)?'idle':action);
   return true;
 }
 
@@ -226,6 +235,7 @@ function photograph(row, column, angle) {
   if (kind!=='hands') {
     const pos=actor.getWorldPosition(camera.position.clone()), h=q.height;
     const distance=Math.max(2.45,h*1.56);
+    if (action==='wave') angle=actor.rotation.y;
     camera.position.set(pos.x+Math.sin(angle)*distance,pos.y+h*.58,pos.z+Math.cos(angle)*distance);
     camera.lookAt(pos.x,pos.y+h*.5,pos.z);
     camera.fov=48; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -294,7 +304,8 @@ export async function run(context) {
   job.steps=[start,...job.steps.filter(s=>s!==start)];
   await call(job=>{if (!window.__qaApp._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})) throw Error('World job did not start');},job);
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'",'on foot in the Scablands',120000);
-  await call(prepareCamera,at,createNight2({seed:29}),beginOpenLand({open:{world:newWorld({seed:29})}}));
+  await call(prepareCamera,at,createNight2({seed:29}),beginOpenLand({open:{world:newWorld({seed:29})}}),
+    {window:NIGHT_1_SITES.dotWindow,eye:NIGHT_1_SITES.oven.position});
   const report={withoutCurrentBody:selection==='all'?absent:[],sheets:[]};
   for (const id of subjects) {
     const person=cast.get(id), rows=rowsFor(id,person);
