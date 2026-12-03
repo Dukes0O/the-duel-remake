@@ -184,6 +184,8 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-talk[data-scene="gate"][data-phase="options"] .story-speaker { margin-bottom: .3em }
 .story-talk[data-scene="gate"][data-phase="options"] .story-words { padding-block: .2em }
 .story-talk[data-scene="gate"][data-phase="options"] .story-inner-voice { line-height: 1.2 }
+/* The empty choices strip under the note keeps out of the speaker room as well. */
+.story-talk[data-scene="note"] .story-options { left: calc(100% / 3 + 12px); right: 2%; width: auto; transform: none; box-sizing: border-box }
 .story-talk[data-scene="note"] .story-thoughts:has(.story-note) {
   left: calc(100% / 3 + 12px); right: 2%; width: auto; bottom: 14%; transform: none; box-sizing: border-box;
 }

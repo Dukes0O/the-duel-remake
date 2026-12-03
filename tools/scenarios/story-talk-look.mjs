@@ -146,8 +146,10 @@ export async function run(context) {
             if (look === 'after') {
               if (page.phase === 'options' || scene === 'note') {
                 for (const node of root.querySelectorAll('.story-speech, .story-options, .story-note')) {
-                  if (node.checkVisibility() && node.getBoundingClientRect().left < innerWidth / 3)
-                    throw Error('A panel takes the speaker room: ' + scene);
+                  const room = node.getBoundingClientRect();
+                  // An empty panel has no area and covers nobody.
+                  if (node.checkVisibility() && room.width > 0 && room.height > 0 && room.left < innerWidth / 3)
+                    throw Error('A panel takes the speaker room: ' + scene + ' ' + node.className + ' ' + JSON.stringify(room.toJSON()));
                 }
               }
               const tabs = page.phase === 'options' ? panel.querySelectorAll('button') : panel.children;
