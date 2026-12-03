@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Held on 3 December 2026 until the verdict of `PEOPLE-TRIAL`.** Do not start this card. It would build bodies by the
+recipe that the trial is testing ([the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 6). After
+Kyle's verdict (`PEOPLE-TRIAL-VERDICT`), `PEOPLE-REBUILD` rewrites this card to the winning recipe or closes it.
+
 **For Codex's cloud** (Kyle, 1 December 2026): build on `codex/story-people-outfits` from
 `origin/integration/wasteland` and open a pull request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md`
 section 15). A cloud cannot render or look: write the recipes and the checks, and list the photographs it could not

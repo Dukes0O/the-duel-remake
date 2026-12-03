@@ -4,9 +4,14 @@ For Kyle, from Claude. This is the plan from your notes of 3 December on
 Nights 1 and 2, from this conversation, and from the audit of what the player
 can do ([audit-2026-12-03-player-actions.md](audit-2026-12-03-player-actions.md)).
 It includes your answers of the same day to my questions, and I revised it
-later that day after Codex read it. Nothing in it has been started and no
-card exists for it. Delete this page once its steps are on the board or
-turned down.
+later that day after Codex read it.
+
+**Carded on 3 December 2026.** The plan is on the board as 65 cards, listed
+under [The cards](#the-cards). Each card names its builder, its Codex model,
+whether Codex's cloud may build it, and the cards it comes after. This page
+stays as the shared design for those cards until the last one merges, and
+`FOUNDATIONS-FINISH` then deletes it. Nothing was dispatched: on this
+occasion Kyle's own Codex director allocates the cards.
 
 ## The plan in one view
 
@@ -80,8 +85,11 @@ released game and need a release with its full checks:
 | No new night or place until the first repairs are in | Agreed | Order |
 | New from you: save points | Save at major stops, not only in Tin Town. On coming back, choose the last save point or Tin Town | Step 8 |
 
-**Two lines for the rules page.** I have not changed that page. When the plan
-is carded I replace the two wrong lines with these, in your words.
+**Two lines for the rules page.** I have not changed that page, because only
+you add a rule to it. Say "make that a rule" and I replace the two wrong
+lines with these, in your words. Until then a builder follows the cards,
+which quote you, wherever a card and the rules page disagree on these two
+points.
 
 > People fly comically far. No gratuitous gore: a small pool of blood is
 > fine, and so is a man who goes down when shot, as in Bond 007 on the N64.
@@ -95,15 +103,15 @@ is carded I replace the two wrong lines with these, in your words.
 The second replaces only the words about the crew in the sentence "Keep the
 current crew, first-person hands and Rustwall." "Keep Rustwall" stays on the
 page. The same sentence has the words "first-person hands". Those arms are
-rebuilt in step 6, after your note on the arms that carry the pot, so I would
-take those words out too. Tell me if you want the hands kept as they are.
+rebuilt in step 6, after your note on the arms that carry the pot. Those
+words stay on the page until your verdict on the arms (`PEOPLE-TRIAL-VERDICT`).
 
 **Two more lines, both found by Codex.**
 
 - `SPEC.md` section 0.1, the row "Tone", was written on 23 September and
   reads "Gritty, no blood ... No blood, injuries or gore". Section 0 is the
-  definition of the game, so its words must match yours. At carding I
-  replace the row with: "Gritty, about PG. Heavier explosions, scorched and
+  definition of the game, so its words must match yours. On the same word
+  from you I replace the row with: "Gritty, about PG. Heavier explosions, scorched and
   burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so
   is a man who goes down when shot. No gratuitous gore. People can be
   injured, and health can always be lost. (Kyle, 3 December 2026)"
@@ -127,12 +135,11 @@ take those words out too. Tell me if you want the hands kept as they are.
 - How health comes back after a hit. I recommend that standing by a lit lamp
   or a fire brings it back, so the lamps you have lit are your safe places.
 
-**Still waiting.** The card CREW-BODY-TRUE is ready for Codex to start. Under
-it Codex would repair crew bodies with the recipe that is on trial in step 6.
-I would hold it, and STORY-PEOPLE-OUTFITS with it, until the trial's verdict.
-I have not touched the board. The hold on both is the first act of carding,
-before any new card is made, so that no builder who follows the board starts
-the rebuild that the trial is meant to decide.
+**Held.** Under the card CREW-BODY-TRUE Codex would repair crew bodies with
+the recipe that is on trial in step 6. That card and STORY-PEOPLE-OUTFITS are
+held on the board since 3 December 2026: each waits for
+`PEOPLE-TRIAL-VERDICT`, so that no builder who follows the board starts the
+rebuild that the trial is meant to decide.
 
 ## Step 1. Solid unless marked otherwise
 
@@ -801,10 +808,85 @@ a far point, quit, and come back both ways.
 | By Christmas | Step 1 on Ratchet and the sites. Step 8 built | A release of the controls, the courses and the lessons. The hardware sitting follows | Your two verdicts from the trial |
 | After | Your own people (4c). Thrown out (4d) | Wheel tuning, the Lab, 2d for the rest, 2h, the town builder. The belt of step 3, then step 7 | Step 6: the rebuild |
 
-In all this is roughly 50 cards. Every card is cut so that the game is
+In all this is 65 cards. Every card is cut so that the game is
 better for that card alone. Nothing waits for the whole plan. No new night or
 place is carded until Night 1's lamp and the first part of step 2 are merged,
 and cards already being built are finished as planned.
+
+## The cards
+
+The board (`docs/board/board.yaml`) is the current state: a card's owner, status, model and order are read there, and
+this table is the list as it was written on 3 December 2026. "Cloud" says whether Codex's cloud may build the card;
+"no" means a lane on the laptop, because the card needs a browser, pictures, Blender or a shared file. "After" names
+the cards that must merge first. Claude's cards are plays, designs, art trials and releases. Kyle's are his own tries.
+
+| Card | What | Built by | Cloud | After |
+|---|---|---|---|---|
+| LAMP-WALK-SOLIDS | Night 1: what a walker bumps into is made by a tool from what is drawn, and sized for a person | Codex, Astra | no | can start now |
+| LAMP-REACH | Night 1: F needs a clear line, a spot needs a clear way, and a villager in a doorway steps aside | Codex, Sol | no | LAMP-WALK-SOLIDS |
+| LAMP-HANDS | The click that gives the mouse back does nothing else; in Night 1 the next click swings the brand you can see | Codex, Sol | no | can start now |
+| LAMP-FIGHT-RULE | Night 1's lamp: Ash Men who walk, strike and can be struck, a player who can be hurt, and both endings kept | Codex, Sol | no | LAMP-HANDS, LAMP-REACH |
+| LAMP-FIGHT-LOOK | Night 1's lamp: the swing, the walk, the sack and the fall are seen, and a lamp shows when it is being smothered | Codex, Astra | no | LAMP-FIGHT-RULE |
+| LAMP-PLAY | Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle | Claude |  | LAMP-WALK-SOLIDS, LAMP-REACH, LAMP-HANDS, LAMP-FIGHT-RULE, LAMP-FIGHT-LOOK |
+| LAMP-TRY | Kyle tries Night 1's lamp: is going back to the hearth a real choice while the lamp is under attack? | Kyle |  | LAMP-PLAY |
+| RAIDER-FLIGHT-SEEN | A man hit by a car: a thump and dust at the hit, and every ending where the driver can see it | Codex, Astra | yes | can start now |
+| WALK-SOLIDS-NIGHT-2 | Night 2: solid things for a walker made from what is drawn, and lean-tos you can walk under | Codex, Astra | yes | LAMP-TRY |
+| WALK-SOLIDS-TIN-TOWN | Tin Town and the Mall: solid things for a walker, rooms with solid furniture and clear doorways | Codex, Astra | yes | WALK-SOLIDS-NIGHT-2 |
+| WALK-SOLIDS-HOME-GROUND | Home Ground: walls, tank and well are solid at the stage at which they are drawn | Codex, Astra | yes | WALK-SOLIDS-TIN-TOWN |
+| WALK-SOLIDS-RATCHET | Ratchet: solid things for a walker, with every post a person is sent to checked for a way in | Codex, Astra | yes | WALK-SOLIDS-HOME-GROUND |
+| WALK-SOLIDS-SITES | The camps, outposts, ships and dam: solid things for a walker, and the last hand-written tables removed | Codex, Astra | yes | WALK-SOLIDS-RATCHET |
+| FIGHT-NIGHT-2 | Night 2: the scout and the men on foot fight by the same rule as Night 1's lamp | Codex, Sol | yes | LAMP-TRY, WALK-SOLIDS-NIGHT-2 |
+| FIGHT-NIGHT-2-LOOK | Night 2: men who walk and fall, and a man hit by the flamer thumps and poofs into ash | Codex, Astra | no | FIGHT-NIGHT-2 |
+| FIGHT-EVERBURN-TOWN | Light the Town: the Everburn's fight on foot uses the same rule | Codex, Sol | no | FIGHT-NIGHT-2 |
+| FIGHT-WALL | Ratchet: the fight at the wall uses the same rule | Codex, Sol | yes | FIGHT-NIGHT-2 |
+| FIGHT-HOME-RAIDS | Home Ground: raiders on foot fight by the same rule | Codex, Sol | yes | FIGHT-NIGHT-2 |
+| HARM-PEOPLE-RULE | Everyone can be hurt: your own people are injured and tended, a killing brings a warning, a main character's death fails the mission | Codex, Sol | no | FIGHT-NIGHT-2, CAST-LIST |
+| HARM-CAR-BUMP | A car bumps a person out of the way and no longer stops as if it had hit a post | Codex, Astra | no | HARM-PEOPLE-RULE |
+| HARM-MISSION-FAILED | The failed-mission screen: dark red, then grey, then start again from the last save with nothing kept | Codex, Sol | no | HARM-PEOPLE-RULE |
+| HARM-EXILE-DESIGN | Thrown out of Tin Town: what it means in play, the amends and the camp outside the gate (design) | Claude |  | HARM-PEOPLE-RULE |
+| HARM-THROWN-OUT | Thrown out of Tin Town after a second killing: the gate is shut until amends are made | Codex, Sol | no | HARM-EXILE-DESIGN, SAVE-POINTS-RETURN |
+| HARM-PLAY | Claude hurts people by hand: a bump, a shot, two killings and a main character; pictures to Kyle | Claude |  | HARM-CAR-BUMP, HARM-MISSION-FAILED, HARM-THROWN-OUT |
+| SAVE-POINTS-RULE | One rule for what a save point keeps, proved on four walked sequences before any save point is built | Codex, Sol | no | can start now |
+| SAVE-POINTS-PLACES | Save points at the major stops: arriving saves the game and a small notice says so | Codex, Sol | no | SAVE-POINTS-RULE |
+| SAVE-POINTS-RETURN | Coming back: carry on from the last save point, or start in Tin Town | Codex, Sol | no | SAVE-POINTS-PLACES |
+| SAVE-POINTS-PLAY | Claude saves at a far point, quits and comes back both ways; pictures to Kyle | Claude |  | SAVE-POINTS-RETURN |
+| CTRL-ACTIONS-CAR | Controls by name, the car first: one table reads every key, and a check that presses keys proves nothing changed | Codex, Sol | no | LAMP-HANDS |
+| CTRL-ACTIONS-FOOT | Controls by name on foot: walk, look, use and fire read through the one table | Codex, Sol | no | CTRL-ACTIONS-CAR |
+| CTRL-ACTIONS-HELI | Controls by name in the helicopter and the fire truck, with the winch given a control | Codex, Sol | no | CTRL-ACTIONS-FOOT |
+| CTRL-SETUP-SCREEN | A setup screen for any controller, usable on Christmas morning with nothing set | Codex, Sol | no | CTRL-ACTIONS-CAR |
+| CTRL-WHEEL-BASIC | A real wheel steers the car, pedals drive it, and the joystick's slider lifts the helicopter | Codex, Astra | no | CTRL-SETUP-SCREEN, CTRL-ACTIONS-HELI |
+| CTRL-TWO-SETS | Two complete sets: keyboard with mouse, or wheel, pedals and joystick, each enough alone | Codex, Sol | no | CTRL-WHEEL-BASIC |
+| CTRL-CARD | A controls card called up by one kept control, and no key hints standing on the playing screen | Codex, Sol | no | CTRL-TWO-SETS |
+| CTRL-PROMPTS-CORE | Prompts name the control you are using: the car, on foot and the helicopter | Codex, Sol | no | CTRL-CARD |
+| CTRL-PROMPTS-REST | Prompts name the control you are using: every other part of the game, one area at a time | Codex, Sol | yes | CTRL-PROMPTS-CORE, CTRL-RELEASE |
+| CTRL-COURSES-DRIVE | Short courses that teach the controls: a race, the Scrapdome, and weapons from the car | Codex, Sol | no | CTRL-PROMPTS-CORE |
+| CTRL-COURSES-FOOT-HELI | Short courses that teach the controls: on foot, and the helicopter | Codex, Sol | no | CTRL-COURSES-DRIVE |
+| CTRL-RELEASE | Release the controls, the courses and the lessons before Christmas | Claude |  | CTRL-TWO-SETS, CTRL-CARD, CTRL-PROMPTS-CORE, CTRL-COURSES-FOOT-HELI, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN, LESSON-EITHER-SET |
+| CTRL-HARDWARE-SITTING | Christmas: one sitting with the real wheel and joystick to set rotation, pedal travel and the stick's centre | Kyle |  | CTRL-RELEASE |
+| CTRL-VOICE-LINES | The 11 recorded lines that name a key, reworded to name the action and recorded again | Claude |  | CTRL-PROMPTS-CORE |
+| CTRL-MACHINES | The machines read their controls through the one table and the one setup screen | Codex, Sol | yes | CTRL-SETUP-SCREEN, CTRL-RELEASE |
+| CTRL-TOWN-BUILDER | The town builder worked from either set of controls | Codex, Sol | yes | MENU-DIRECTIONS, CTRL-RELEASE |
+| MENU-STAY-PUT | Menus stay put: after a purchase the list stays where it was and the highlight stays on the same row | Codex, Sol | no | can start now |
+| MENU-AMOUNTS | Trading with an amount: up and down set how many, one confirm moves the lot, and the conversation stays open | Codex, Sol | yes | can start now |
+| MENU-DIRECTIONS | Every menu and conversation worked with directions, confirm and back, and next and previous as Tab does | Codex, Sol | no | CTRL-SETUP-SCREEN, MENU-STAY-PUT, MENU-AMOUNTS |
+| MENU-DIRECTIONS-REST | The screens that need a mouse today get directions and confirm; names can be picked from a list | Codex, Sol | no | MENU-DIRECTIONS |
+| LESSON-PASS-YOUR-TURN | A driving lesson is passed at Your turn; Beat me is the run for gold | Codex, Sol | yes | can start now |
+| LESSON-EITHER-SET | Driving lessons worked from either set of controls | Codex, Sol | no | CTRL-ACTIONS-CAR, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN |
+| LAB-EITHER-SET | The Lab worked from the wheel's buttons: everything that is dragged can also be stepped | Codex, Sol | no | MENU-DIRECTIONS, CTRL-RELEASE |
+| BELT-CORE | Empty hands and one belt: draw and put away, weapons and tools in one row, only the thing in hand can be used | Codex, Sol | no | CTRL-ACTIONS-FOOT, LAMP-HANDS |
+| BELT-NOTICED | A drawn weapon is noticed: townspeople react, some refuse to deal, guards raise the alarm sooner | Codex, Sol | no | BELT-CORE |
+| BELT-HOLDS-LOOK | Each thing on the belt is seen in the hands; the rocket count and the reload are seen | Codex, Astra | no | BELT-CORE |
+| WEAPON-BOP-GUN | The bop gun: a weight on a cord that knocks a man down and reels back | Codex, Astra | no | BELT-CORE, FIGHT-NIGHT-2 |
+| WEAPON-TASER | The taser: a stun at arm's length with a charge that refills slowly | Codex, Astra | no | WEAPON-BOP-GUN |
+| WEAPON-ROCKETS-RARE | The rocket launcher is rare and loud, and the screen says where to get more rockets | Codex, Sol | yes | BELT-NOTICED |
+| PEOPLE-STAND | A camera stand in the real game: each person photographed close, at rest and through every movement | Codex, Astra | no | can start now |
+| PEOPLE-CHECKS | Two measured checks on every body: an arm moves alone, and no photograph's backdrop shows | Codex, Astra | yes | can start now |
+| CAST-LIST | A cast list: one body for each named character, main characters marked, today's stand-ins written down | Codex, Sol | yes | can start now |
+| PEOPLE-FIRST-SHEET | The first sheet of today's cast to Kyle, with a count of who needs a body | Claude |  | PEOPLE-STAND, CAST-LIST |
+| PEOPLE-TRIAL | A trial of two ways to build a person: Cinder, Clinker and the arms that carry the pot, judged in motion | Claude |  | PEOPLE-STAND, PEOPLE-CHECKS |
+| PEOPLE-TRIAL-VERDICT | Kyle's two verdicts on the trial: people seen close, and his own arms | Kyle |  | PEOPLE-TRIAL |
+| PEOPLE-REBUILD | Rebuild the cast by the winning recipe, in batches: Night 1 first, then the arms, the Ash Men, Night 2, the borrowers | Claude |  | PEOPLE-TRIAL-VERDICT, CAST-LIST |
+| FOUNDATIONS-FINISH | Play, frame-check and release the parts that change the released game; delete the plan page when the last card merges | Claude |  | RAIDER-FLIGHT-SEEN, BELT-CORE, BELT-HOLDS-LOOK, HARM-PLAY, SAVE-POINTS-PLAY, PEOPLE-REBUILD |
 
 ## What could go wrong
 
@@ -916,8 +998,9 @@ and `your-turn` uses `clean-and-checks-or-faster`; the story lock is in
 belongs with `src/screen-results.js`. Saves: `settleOpenHearth` and
 `settleOpenWorld` in `src/world/open/open-save.js`, `bankOpenHearth` in
 `src/story/ledger-save.js`, version `OPEN_RECORD_VERSION`. Step 8 goes to
-Sol. When this page is deleted at carding, Kyle's answers move in his words to
-the cards and to the design pages that use them.
+Sol. Kyle's answers are quoted in his words on the cards. When this page is
+deleted after the last card merges, they move to the design pages the cards
+name.
 
 **Added after Codex's review.** Replays: `tools/test-replays.mjs:105` calls
 `duel.setInput` with fixture rows, so no binding is exercised; the new check
@@ -955,6 +1038,6 @@ through `settleOpenWorld` when Bess leaves; `src/app.js:1667` writes the
 delivery; a run that is left writes nothing more. The save design card
 searches every caller of `settleOpenWorld`, `writeStory` and `savePlayers`
 for writes of this kind, the trades in Ratchet among them. First use: the
-setup scenario starts with empty storage and the pretend devices only. At
-carding, CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS get `waiting_on` before any
-new card is added.
+setup scenario starts with empty storage and the pretend devices only.
+CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS were held on the board when the cards
+were written.

@@ -1,0 +1,22 @@
+# FOUNDATIONS-FINISH
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Claude's card.** Codex does not start it.
+**Order:** after `RAIDER-FLIGHT-SEEN`, `BELT-CORE`, `BELT-HOLDS-LOOK`, `HARM-PLAY`, `SAVE-POINTS-PLAY` and `PEOPLE-REBUILD`.
+**Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), its order section. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
+
+Several cards of this plan change what a player of the released game sees, and each waits behind its switch until
+Claude has played it by hand on the merged game and Kyle has tried what he asked to try:
+
+- the click that worked with nothing in the hand (LAMP-HANDS), in every released place on foot;
+- a man hit by a car, with `raider-flight-seen` on, in a race and in the arena;
+- the belt in the three released arena fights on foot, with `belt` on;
+- harm and its consequences, with `people-harm` on;
+- save points, with `save-points` on, through the four walked sequences;
+- the rebuilt bodies and the first-person arms.
+
+Each part is released when it is green and played, with the frame check and the full release checks, and none
+waits for another. When the last card of the plan has merged, Claude moves whatever design is still only on the
+plan page to the pages the cards named (`docs/ON_FOOT.md`, `docs/CONTROLS.md`, `docs/SAVE_POINTS.md`,
+`docs/ART_LINE.md`) and deletes `docs/board/plan-2026-12-03-foundations.md` and the audit page of the same day.

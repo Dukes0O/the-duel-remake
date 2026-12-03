@@ -1035,7 +1035,7 @@ tasks:
     size: "M"
     status: "ready"
     waiting_on: "claude"
-    needs: []
+    needs: [PEOPLE-TRIAL-VERDICT]
     locks: ["story-people"]
     flag: "story-choices"
     details: "docs/board/cards/STORY-PEOPLE-OUTFITS.md"
@@ -1047,7 +1047,8 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: []
+    waiting_on: "claude"
+    needs: [PEOPLE-TRIAL-VERDICT]
     locks: ["story-people", "crew-art"]
     details: "docs/board/cards/CREW-BODY-TRUE.md"
 
@@ -1149,3 +1150,810 @@ tasks:
     locks: ["wall-town"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
+
+  # Foundations before more story (Kyle, 3 December 2026): docs/board/plan-2026-12-03-foundations.md.
+  # Order is by `needs`. `model` names the Codex model. `cloud` says whether Codex's cloud may build the card;
+  # "no" means a laptop lane. Nothing here was dispatched: on this occasion Kyle's Codex director allocates them.
+  - id: LAMP-WALK-SOLIDS
+    title: "Night 1: what a walker bumps into is made by a tool from what is drawn, and sized for a person"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["walk-solids", "night-1"]
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-WALK-SOLIDS.md"
+
+  - id: LAMP-REACH
+    title: "Night 1: F needs a clear line, a spot needs a clear way, and a villager in a doorway steps aside"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-WALK-SOLIDS]
+    locks: ["night-1", "onfoot"]
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-REACH.md"
+
+  - id: LAMP-HANDS
+    title: "The click that gives the mouse back does nothing else; in Night 1 the next click swings the brand you can see"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["busy-game-files", "onfoot-hands"]
+    details: "docs/board/cards/LAMP-HANDS.md"
+
+  - id: LAMP-FIGHT-RULE
+    title: "Night 1's lamp: Ash Men who walk, strike and can be struck, a player who can be hurt, and both endings kept"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-HANDS, LAMP-REACH]
+    locks: ["night-1", "brand-rule"]
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-FIGHT-RULE.md"
+
+  - id: LAMP-FIGHT-LOOK
+    title: "Night 1's lamp: the swing, the walk, the sack and the fall are seen, and a lamp shows when it is being smothered"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-FIGHT-RULE]
+    locks: ["night-1-look", "sound-bank"]
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-FIGHT-LOOK.md"
+
+  - id: LAMP-PLAY
+    title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
+    owner: "claude"
+    lane: "FINISH"
+    size: "S"
+    status: "backlog"
+    needs: [LAMP-WALK-SOLIDS, LAMP-REACH, LAMP-HANDS, LAMP-FIGHT-RULE, LAMP-FIGHT-LOOK]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-PLAY.md"
+
+  - id: LAMP-TRY
+    title: "Kyle tries Night 1's lamp: is going back to the hearth a real choice while the lamp is under attack?"
+    owner: "claude"
+    lane: "FINISH"
+    size: "S"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: [LAMP-PLAY]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-TRY.md"
+
+  - id: RAIDER-FLIGHT-SEEN
+    title: "A man hit by a car: a thump and dust at the hit, and every ending where the driver can see it"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["raider-flight", "sound-bank"]
+    flag: "raider-flight-seen"
+    details: "docs/board/cards/RAIDER-FLIGHT-SEEN.md"
+
+  - id: WALK-SOLIDS-NIGHT-2
+    title: "Night 2: solid things for a walker made from what is drawn, and lean-tos you can walk under"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-TRY]
+    locks: ["walk-solids", "night-2"]
+    flag: "story-choices"
+    details: "docs/board/cards/WALK-SOLIDS-NIGHT-2.md"
+
+  - id: WALK-SOLIDS-TIN-TOWN
+    title: "Tin Town and the Mall: solid things for a walker, rooms with solid furniture and clear doorways"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [WALK-SOLIDS-NIGHT-2]
+    locks: ["walk-solids", "tin-town"]
+    flag: "story-choices"
+    details: "docs/board/cards/WALK-SOLIDS-TIN-TOWN.md"
+
+  - id: WALK-SOLIDS-HOME-GROUND
+    title: "Home Ground: walls, tank and well are solid at the stage at which they are drawn"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [WALK-SOLIDS-TIN-TOWN]
+    locks: ["walk-solids", "home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/WALK-SOLIDS-HOME-GROUND.md"
+
+  - id: WALK-SOLIDS-RATCHET
+    title: "Ratchet: solid things for a walker, with every post a person is sent to checked for a way in"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [WALK-SOLIDS-HOME-GROUND]
+    locks: ["walk-solids", "wall-town"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALK-SOLIDS-RATCHET.md"
+
+  - id: WALK-SOLIDS-SITES
+    title: "The camps, outposts, ships and dam: solid things for a walker, and the last hand-written tables removed"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [WALK-SOLIDS-RATCHET]
+    locks: ["walk-solids"]
+    flag: "story-choices"
+    details: "docs/board/cards/WALK-SOLIDS-SITES.md"
+
+  - id: FIGHT-NIGHT-2
+    title: "Night 2: the scout and the men on foot fight by the same rule as Night 1's lamp"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-TRY, WALK-SOLIDS-NIGHT-2]
+    locks: ["night-2", "brand-rule"]
+    flag: "story-choices"
+    details: "docs/board/cards/FIGHT-NIGHT-2.md"
+
+  - id: FIGHT-NIGHT-2-LOOK
+    title: "Night 2: men who walk and fall, and a man hit by the flamer thumps and poofs into ash"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2]
+    locks: ["night-2-look", "sound-bank"]
+    flag: "story-choices"
+    details: "docs/board/cards/FIGHT-NIGHT-2-LOOK.md"
+
+  - id: FIGHT-EVERBURN-TOWN
+    title: "Light the Town: the Everburn's fight on foot uses the same rule"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2]
+    locks: ["brand-rule", "everburn"]
+    flag: "story-everburn"
+    details: "docs/board/cards/FIGHT-EVERBURN-TOWN.md"
+
+  - id: FIGHT-WALL
+    title: "Ratchet: the fight at the wall uses the same rule"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2]
+    locks: ["wall-town"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/FIGHT-WALL.md"
+
+  - id: FIGHT-HOME-RAIDS
+    title: "Home Ground: raiders on foot fight by the same rule"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2]
+    locks: ["home-ground"]
+    flag: "home-ground"
+    details: "docs/board/cards/FIGHT-HOME-RAIDS.md"
+
+  - id: HARM-PEOPLE-RULE
+    title: "Everyone can be hurt: your own people are injured and tended, a killing brings a warning, a main character's death fails the mission"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2, CAST-LIST]
+    locks: ["open-record", "save-shape", "story-people"]
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-PEOPLE-RULE.md"
+
+  - id: HARM-CAR-BUMP
+    title: "A car bumps a person out of the way and no longer stops as if it had hit a post"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [HARM-PEOPLE-RULE]
+    locks: ["story-people", "night-2"]
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-CAR-BUMP.md"
+
+  - id: HARM-MISSION-FAILED
+    title: "The failed-mission screen: dark red, then grey, then start again from the last save with nothing kept"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: [HARM-PEOPLE-RULE]
+    locks: ["screen-results"]
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-MISSION-FAILED.md"
+
+  - id: HARM-EXILE-DESIGN
+    title: "Thrown out of Tin Town: what it means in play, the amends and the camp outside the gate (design)"
+    owner: "claude"
+    lane: "DESIGN"
+    size: "S"
+    status: "backlog"
+    needs: [HARM-PEOPLE-RULE]
+    locks: []
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-EXILE-DESIGN.md"
+
+  - id: HARM-THROWN-OUT
+    title: "Thrown out of Tin Town after a second killing: the gate is shut until amends are made"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [HARM-EXILE-DESIGN, SAVE-POINTS-RETURN]
+    locks: ["open-record", "save-shape"]
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-THROWN-OUT.md"
+
+  - id: HARM-PLAY
+    title: "Claude hurts people by hand: a bump, a shot, two killings and a main character; pictures to Kyle"
+    owner: "claude"
+    lane: "FINISH"
+    size: "S"
+    status: "backlog"
+    needs: [HARM-CAR-BUMP, HARM-MISSION-FAILED, HARM-THROWN-OUT]
+    locks: []
+    flag: "people-harm"
+    details: "docs/board/cards/HARM-PLAY.md"
+
+  - id: SAVE-POINTS-RULE
+    title: "One rule for what a save point keeps, proved on four walked sequences before any save point is built"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["open-record", "save-shape"]
+    flag: "save-points"
+    details: "docs/board/cards/SAVE-POINTS-RULE.md"
+
+  - id: SAVE-POINTS-PLACES
+    title: "Save points at the major stops: arriving saves the game and a small notice says so"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [SAVE-POINTS-RULE]
+    locks: ["busy-game-files", "open-record"]
+    flag: "save-points"
+    details: "docs/board/cards/SAVE-POINTS-PLACES.md"
+
+  - id: SAVE-POINTS-RETURN
+    title: "Coming back: carry on from the last save point, or start in Tin Town"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: [SAVE-POINTS-PLACES]
+    locks: ["busy-game-files", "open-record"]
+    flag: "save-points"
+    details: "docs/board/cards/SAVE-POINTS-RETURN.md"
+
+  - id: SAVE-POINTS-PLAY
+    title: "Claude saves at a far point, quits and comes back both ways; pictures to Kyle"
+    owner: "claude"
+    lane: "FINISH"
+    size: "S"
+    status: "backlog"
+    needs: [SAVE-POINTS-RETURN]
+    locks: []
+    flag: "save-points"
+    details: "docs/board/cards/SAVE-POINTS-PLAY.md"
+
+  - id: CTRL-ACTIONS-CAR
+    title: "Controls by name, the car first: one table reads every key, and a check that presses keys proves nothing changed"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [LAMP-HANDS]
+    locks: ["busy-game-files", "input"]
+    details: "docs/board/cards/CTRL-ACTIONS-CAR.md"
+
+  - id: CTRL-ACTIONS-FOOT
+    title: "Controls by name on foot: walk, look, use and fire read through the one table"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-ACTIONS-CAR]
+    locks: ["busy-game-files", "input"]
+    details: "docs/board/cards/CTRL-ACTIONS-FOOT.md"
+
+  - id: CTRL-ACTIONS-HELI
+    title: "Controls by name in the helicopter and the fire truck, with the winch given a control"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [CTRL-ACTIONS-FOOT]
+    locks: ["busy-game-files", "input"]
+    details: "docs/board/cards/CTRL-ACTIONS-HELI.md"
+
+  - id: CTRL-SETUP-SCREEN
+    title: "A setup screen for any controller, usable on Christmas morning with nothing set"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: [CTRL-ACTIONS-CAR]
+    locks: ["busy-game-files", "input", "input-setup"]
+    flag: "controls-setup"
+    details: "docs/board/cards/CTRL-SETUP-SCREEN.md"
+
+  - id: CTRL-WHEEL-BASIC
+    title: "A real wheel steers the car, pedals drive it, and the joystick's slider lifts the helicopter"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-SETUP-SCREEN, CTRL-ACTIONS-HELI]
+    locks: ["input"]
+    flag: "controls-setup"
+    details: "docs/board/cards/CTRL-WHEEL-BASIC.md"
+
+  - id: CTRL-TWO-SETS
+    title: "Two complete sets: keyboard with mouse, or wheel, pedals and joystick, each enough alone"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-WHEEL-BASIC]
+    locks: ["input"]
+    flag: "controls-setup"
+    details: "docs/board/cards/CTRL-TWO-SETS.md"
+
+  - id: CTRL-CARD
+    title: "A controls card called up by one kept control, and no key hints standing on the playing screen"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-TWO-SETS]
+    locks: ["busy-game-files", "controls-help"]
+    flag: "controls-setup"
+    details: "docs/board/cards/CTRL-CARD.md"
+
+  - id: CTRL-PROMPTS-CORE
+    title: "Prompts name the control you are using: the car, on foot and the helicopter"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-CARD]
+    locks: ["controls-help", "prompts-core"]
+    details: "docs/board/cards/CTRL-PROMPTS-CORE.md"
+
+  - id: CTRL-PROMPTS-REST
+    title: "Prompts name the control you are using: every other part of the game, one area at a time"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: [CTRL-PROMPTS-CORE, CTRL-RELEASE]
+    locks: ["prompts-rest"]
+    details: "docs/board/cards/CTRL-PROMPTS-REST.md"
+
+  - id: CTRL-COURSES-DRIVE
+    title: "Short courses that teach the controls: a race, the Scrapdome, and weapons from the car"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-PROMPTS-CORE]
+    locks: ["control-courses"]
+    flag: "control-courses"
+    details: "docs/board/cards/CTRL-COURSES-DRIVE.md"
+
+  - id: CTRL-COURSES-FOOT-HELI
+    title: "Short courses that teach the controls: on foot, and the helicopter"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-COURSES-DRIVE]
+    locks: ["control-courses"]
+    flag: "control-courses"
+    details: "docs/board/cards/CTRL-COURSES-FOOT-HELI.md"
+
+  - id: CTRL-RELEASE
+    title: "Release the controls, the courses and the lessons before Christmas"
+    owner: "claude"
+    lane: "FINISH"
+    size: "M"
+    status: "backlog"
+    needs: [CTRL-TWO-SETS, CTRL-CARD, CTRL-PROMPTS-CORE, CTRL-COURSES-FOOT-HELI, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN, LESSON-EITHER-SET]
+    locks: ["release"]
+    flag: "controls-setup"
+    details: "docs/board/cards/CTRL-RELEASE.md"
+
+  - id: CTRL-HARDWARE-SITTING
+    title: "Christmas: one sitting with the real wheel and joystick to set rotation, pedal travel and the stick's centre"
+    owner: "claude"
+    lane: "FINISH"
+    size: "S"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: [CTRL-RELEASE]
+    locks: []
+    details: "docs/board/cards/CTRL-HARDWARE-SITTING.md"
+
+  - id: CTRL-VOICE-LINES
+    title: "The 11 recorded lines that name a key, reworded to name the action and recorded again"
+    owner: "claude"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: [CTRL-PROMPTS-CORE]
+    locks: []
+    details: "docs/board/cards/CTRL-VOICE-LINES.md"
+
+  - id: CTRL-MACHINES
+    title: "The machines read their controls through the one table and the one setup screen"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [CTRL-SETUP-SCREEN, CTRL-RELEASE]
+    locks: ["machines-input"]
+    details: "docs/board/cards/CTRL-MACHINES.md"
+
+  - id: CTRL-TOWN-BUILDER
+    title: "The town builder worked from either set of controls"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [MENU-DIRECTIONS, CTRL-RELEASE]
+    locks: ["town-input"]
+    flag: "wasteland-town"
+    details: "docs/board/cards/CTRL-TOWN-BUILDER.md"
+
+  - id: MENU-STAY-PUT
+    title: "Menus stay put: after a purchase the list stays where it was and the highlight stays on the same row"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["screen-router"]
+    details: "docs/board/cards/MENU-STAY-PUT.md"
+
+  - id: MENU-AMOUNTS
+    title: "Trading with an amount: up and down set how many, one confirm moves the lot, and the conversation stays open"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["talk", "wall-town"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/MENU-AMOUNTS.md"
+
+  - id: MENU-DIRECTIONS
+    title: "Every menu and conversation worked with directions, confirm and back, and next and previous as Tab does"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: [CTRL-SETUP-SCREEN, MENU-STAY-PUT, MENU-AMOUNTS]
+    locks: ["screen-router", "talk", "input"]
+    flag: "controls-setup"
+    details: "docs/board/cards/MENU-DIRECTIONS.md"
+
+  - id: MENU-DIRECTIONS-REST
+    title: "The screens that need a mouse today get directions and confirm; names can be picked from a list"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [MENU-DIRECTIONS]
+    locks: ["screen-router"]
+    flag: "controls-setup"
+    details: "docs/board/cards/MENU-DIRECTIONS-REST.md"
+
+  - id: LESSON-PASS-YOUR-TURN
+    title: "A driving lesson is passed at Your turn; Beat me is the run for gold"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["lessons"]
+    flag: "driving-lessons"
+    details: "docs/board/cards/LESSON-PASS-YOUR-TURN.md"
+
+  - id: LESSON-EITHER-SET
+    title: "Driving lessons worked from either set of controls"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: [CTRL-ACTIONS-CAR, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN]
+    locks: ["lessons"]
+    flag: "controls-setup"
+    details: "docs/board/cards/LESSON-EITHER-SET.md"
+
+  - id: LAB-EITHER-SET
+    title: "The Lab worked from the wheel's buttons: everything that is dragged can also be stepped"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: [MENU-DIRECTIONS, CTRL-RELEASE]
+    locks: ["lab"]
+    flag: "lab"
+    details: "docs/board/cards/LAB-EITHER-SET.md"
+
+  - id: BELT-CORE
+    title: "Empty hands and one belt: draw and put away, weapons and tools in one row, only the thing in hand can be used"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [CTRL-ACTIONS-FOOT, LAMP-HANDS]
+    locks: ["onfoot-hands", "input"]
+    flag: "belt"
+    details: "docs/board/cards/BELT-CORE.md"
+
+  - id: BELT-NOTICED
+    title: "A drawn weapon is noticed: townspeople react, some refuse to deal, guards raise the alarm sooner"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [BELT-CORE]
+    locks: ["wall-town", "story-people"]
+    flag: "belt"
+    details: "docs/board/cards/BELT-NOTICED.md"
+
+  - id: BELT-HOLDS-LOOK
+    title: "Each thing on the belt is seen in the hands; the rocket count and the reload are seen"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [BELT-CORE]
+    locks: ["first-person-hands"]
+    flag: "belt"
+    details: "docs/board/cards/BELT-HOLDS-LOOK.md"
+
+  - id: WEAPON-BOP-GUN
+    title: "The bop gun: a weight on a cord that knocks a man down and reels back"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [BELT-CORE, FIGHT-NIGHT-2]
+    locks: ["onfoot-hands", "sound-bank"]
+    flag: "belt"
+    details: "docs/board/cards/WEAPON-BOP-GUN.md"
+
+  - id: WEAPON-TASER
+    title: "The taser: a stun at arm's length with a charge that refills slowly"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [WEAPON-BOP-GUN]
+    locks: ["onfoot-hands", "sound-bank"]
+    flag: "belt"
+    details: "docs/board/cards/WEAPON-TASER.md"
+
+  - id: WEAPON-ROCKETS-RARE
+    title: "The rocket launcher is rare and loud, and the screen says where to get more rockets"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [BELT-NOTICED]
+    locks: ["onfoot-hands"]
+    flag: "belt"
+    details: "docs/board/cards/WEAPON-ROCKETS-RARE.md"
+
+  - id: PEOPLE-STAND
+    title: "A camera stand in the real game: each person photographed close, at rest and through every movement"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["people-stand"]
+    details: "docs/board/cards/PEOPLE-STAND.md"
+
+  - id: PEOPLE-CHECKS
+    title: "Two measured checks on every body: an arm moves alone, and no photograph's backdrop shows"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["people-checks"]
+    details: "docs/board/cards/PEOPLE-CHECKS.md"
+
+  - id: CAST-LIST
+    title: "A cast list: one body for each named character, main characters marked, today's stand-ins written down"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/CAST-LIST.md"
+
+  - id: PEOPLE-FIRST-SHEET
+    title: "The first sheet of today's cast to Kyle, with a count of who needs a body"
+    owner: "claude"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [PEOPLE-STAND, CAST-LIST]
+    locks: []
+    details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
+
+  - id: PEOPLE-TRIAL
+    title: "A trial of two ways to build a person: Cinder, Clinker and the arms that carry the pot, judged in motion"
+    owner: "claude"
+    lane: "ART"
+    size: "L"
+    status: "backlog"
+    needs: [PEOPLE-STAND, PEOPLE-CHECKS]
+    locks: ["crew-art"]
+    details: "docs/board/cards/PEOPLE-TRIAL.md"
+
+  - id: PEOPLE-TRIAL-VERDICT
+    title: "Kyle's two verdicts on the trial: people seen close, and his own arms"
+    owner: "claude"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: [PEOPLE-TRIAL]
+    locks: []
+    details: "docs/board/cards/PEOPLE-TRIAL-VERDICT.md"
+
+  - id: PEOPLE-REBUILD
+    title: "Rebuild the cast by the winning recipe, in batches: Night 1 first, then the arms, the Ash Men, Night 2, the borrowers"
+    owner: "claude"
+    lane: "ART"
+    size: "L"
+    status: "backlog"
+    needs: [PEOPLE-TRIAL-VERDICT, CAST-LIST]
+    locks: []
+    details: "docs/board/cards/PEOPLE-REBUILD.md"
+
+  - id: FOUNDATIONS-FINISH
+    title: "Play, frame-check and release the parts that change the released game; delete the plan page when the last card merges"
+    owner: "claude"
+    lane: "FINISH"
+    size: "M"
+    status: "backlog"
+    needs: [RAIDER-FLIGHT-SEEN, BELT-CORE, BELT-HOLDS-LOOK, HARM-PLAY, SAVE-POINTS-PLAY, PEOPLE-REBUILD]
+    locks: ["release"]
+    details: "docs/board/cards/FOUNDATIONS-FINISH.md"
