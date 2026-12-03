@@ -71,3 +71,44 @@ tier names.
 **Before the kickoff (Claude).** Never pause for an answer: write a question to
 `docs/board/questions/WALL-KEPT-SAVES.md`, push it and carry on with your pick. Stop only if a field that is already
 saved would be removed, renamed or retyped, or a backup that exists would be deleted.
+
+**2 December 2026, at the review of round 1 (pull request 145 at `cd447a0e6`): not merged yet. One fix round, in a
+laptop lane.** The laptop's merge checks all pass, and the independent save reviewer confirmed items 1, 3 and most
+of 2 by running them: an old record stays byte for byte while he is away and is settled once on entry, whichever
+way the game started; ten starts make one backup copy; a changed career gets a fresh copy and the old one is kept;
+four crates over two visits are missed once. Four things are wrong.
+
+1. **Blocking: with a version 2 town record, the basket at his own gate loses goods or copies them.** The reviewer
+   drove the real visit step with a version 2 record (basket: 9 scrap, 2 eggs), a home holding 6 eggs and 10 scrap,
+   standing at the home gate, away from Ratchet. Packing one egg and one scrap took them from the home and the
+   basket never received them. "Carry the basket back into store" three times took the home from 5 to 11 eggs and
+   from 9 to 36 scrap, with the basket still full. On the code before this card the same steps move the goods once
+   each way. Cause, in `src/world/open/wall-town-trade-rule.js`: no working copy is made for a version 2 record any
+   more, the basket is still read from the record on every step, and `open.home` is still written. That came from
+   Claude's own wording in item 1 ("leaves a record older than the current version alone"), which was too wide.
+   **Claude's ruling:** packing and carrying back at his own gate are his own acts, and they write the basket of an
+   old record (`trade.basket` and nothing else), as they did before this card. Everything the rule writes without
+   his asking stays off an old record while he is away: the departure's tag, the stock, Magpie's eggs, the gifts,
+   the missed tag. Add the reviewer's two cases as checks through the real visit step: goods move once each way,
+   the home and the basket always add up to what he had, and every other byte of the old record is unchanged.
+2. **One unreadable backup row stops the game from starting.** `backupCareer` (`src/career-backup.js`) has no way
+   on when the search for a matching copy fails: with a store whose cursor fails on one row, the backup before a
+   migration is refused, and the backup-required screen shows at every start while an old town record waits. The
+   code before this card never read old rows. When the search fails for any reason, add a fresh copy, as before.
+3. **A town that cannot be read still adds a copy at every start** (ten starts, ten copies; twenty before this
+   card). Reuse a copy that carries the same warning and the same career bytes. Never reuse a warned copy for a
+   career whose town can be read.
+4. **Checks that cannot fail, or are missing.** The reviewer changed the code and these still passed:
+   - "a startup backup cannot overwrite an existing row" (`tools/test-storage-budget.mjs`) and "append preserves
+     existing backups" (`tools/test-career-backup.mjs`) pass with `add` changed to `put`, because every id is new.
+     Give each a case with an id that already exists.
+   - Both files pass with the "same career" comparison broken four ways: town records left out, archives left out,
+     only the player list compared, and a warned backup reused. Add a case for each: a change in the town only, a
+     change in the archives only, a change in one entry other than the player list, and a warned copy, each of
+     which must get a fresh copy.
+   - Nothing runs the real store's `findBackup` or its `add` (`createIndexedDbBackupStore`), or the call in
+     `src/main.js`. The budget test types its own copy of that call, and both files pass with `findBackup` made to
+     find nothing. Run the real store over a stand-in database in the test, and make the budget test use the same
+     call as `src/main.js` (move the call into a named function that both use, if that is the plain way).
+
+Claude has the fix reviewed again by the independent reviewer before the merge.
