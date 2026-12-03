@@ -19,6 +19,7 @@ import { CARS, COURSE } from '../src/config.js';
 import {KOGANE_PASS} from '../src/circuits/kogane-pass.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {wrapHeading} from '../src/offroad-physics.js';
+import {speedGearPresentation} from '../src/screen-hud.js';
 
 let checks = 0,
   commands = 0;
@@ -1691,7 +1692,7 @@ console.log(seamRows.join('\n'));
 {
   const dt = 1 / 120, failures = [], rows = [];
   const expect = (value, label) => { if (!value) failures.push(label); checks++; };
-  const snapshot = st => ({mph: st.speedMph, gear: st.gear + 1, revs: st.revs});
+  const snapshot = rig => ({mph: rig.st.speedMph, gear: rig.audibleGear + 1, revs: rig.st.revs});
   const roadDef = {id: 'nitro-road-check', name: 'Test road', kind: 'circuit', closed: false,
     theme: 'alpine', noTraffic: true, hasRival: false, hasRadar: false, script: [['straight', 20000]]};
   const makeDrive = async (car, road = false, curve = false) => {
@@ -1713,23 +1714,25 @@ console.log(seamRows.join('\n'));
     // Arena entry normally leaves engine-curve asleep; exercise its kick-down branch explicitly too.
     Object.assign(st, {status: 'racing', countdown: 0, engineCurve: curve});
     const voice = road ? null : await makeAudio(), shifts = [], gearChanges = [], trace = createHash('sha256');
-    let tick = 0;
+    let tick = 0, audibleGear = st.gear;
     duel.onChange((state, event) => {
-      if (event.shift !== undefined) shifts.push(tick);
+      if (event.shift !== undefined) {
+        shifts.push(tick);
+        gearChanges.push({tick, from: audibleGear, to: event.shift});
+        audibleGear = event.shift;
+      }
       voice?.audio.event(event, state, duel.course);
     });
     const step = (input = {}) => {
       duel.setInput({throttle: 1, brake: 0, steer: 0, boost: false, ...input});
-      const from = st.gear;
       voice?.context.advance(dt); tick++; duel._drive(dt); voice?.audio.update(st, {course: duel.course});
-      if (st.gear !== from) gearChanges.push({tick, from, to: st.gear});
       trace.update(JSON.stringify([st.speedMph, st.gear, st.revs, st.s, st.lateral]) + '\n');
       if (!road) assert.equal(st.groundRegion, 'flats', 'the entire drive stays on the flats');
     };
     const run = (seconds, input) => {for (let n = 0; n < Math.round(seconds / dt); n++) step(input);};
     const burn = () => {for (let n = 0; n < 7200 && st.boost > 0; n++) step({boost: true}); assert.equal(st.boost, 0, st.car);};
     const pitch = () => voice?.audio.samples.loadHigh.source.playbackRate.value;
-    return {duel, st, shifts, gearChanges, trace, step, run, burn, pitch, tick: () => tick};
+    return {duel, st, shifts, gearChanges, trace, step, run, burn, pitch, get audibleGear() {return audibleGear;}, tick: () => tick};
   };
   // Nitro Ram changes the speed envelope, but displayed revs still use raw gear caps.
   {
@@ -1738,7 +1741,7 @@ console.log(seamRows.join('\n'));
     setCarEffect(rig.st, 'nitro', {duration: NITRO_RULES.duration,
       topSpeed: NITRO_RULES.topSpeed, acceleration: NITRO_RULES.acceleration});
     rig.step();
-    expect(rig.st.gear === 2, 'Nitro Ram cannot kick down above the lower gear rev cap');
+    expect(rig.shifts.length === 0 && rig.st.revs === rig.st.speedMph / rig.duel.car.gears[2], 'Nitro Ram cannot kick down above the lower gear rev cap');
   }
   const revFloors = {
     "false": {
@@ -1747,16 +1750,17 @@ console.log(seamRows.join('\n'));
     },
     "true": {
         "falcone_f42": 0.6838634567713863,
-        "titan_monster": 0.7455731133031258
+        "titan_monster": 0.7455156041300878
     }
 };
+  let screenGearMismatches = 0, heardDiffersSteps = 0;
   for (const curve of [false, true]) for (const car of ['falcone_f42', 'titan_monster']) {
     for (const tap of [false, true]) {
       const rig = await makeDrive(car, false, curve), {st, duel} = rig;
       rig.run(25);
-      const top = snapshot(st), topPitch = rig.pitch();
+      const top = snapshot(rig), topPitch = rig.pitch();
       rig.burn();
-      expect(st.boost === 0 && st.gear + 1 > top.gear && st.speedMph > top.mph,
+      expect(st.boost === 0 && rig.audibleGear + 1 > top.gear && st.speedMph > top.mph,
         `${car}/${curve}: a full nitro charge drains and takes a higher gear`);
       let low = Infinity, longest = 0, streak = 0, maxStepShifts = 0;
       const limit = curve ? ENGINE_CURVE.autoDownMaxRevs : .96;
@@ -1765,28 +1769,33 @@ console.log(seamRows.join('\n'));
         const count = rig.shifts.length;
         rig.step({brake: braking ? 1 : 0});
         maxStepShifts = Math.max(maxStepShifts, rig.shifts.length - count);
+        // GEARBOX-KICKDOWN-PULL, at the merge: the screen's gear number is the heard gear, as the rev counter is.
+        if (speedGearPresentation(st)[1] !== rig.audibleGear + 1) screenGearMismatches++;
+        if (rig.audibleGear !== st.gear) heardDiffersSteps++;
         low = Math.min(low, st.revs);
         const surface = duel._drivingSurface(st.s, st.lateral);
-        const eligible = !braking && st.speedMph >= surface.speedLimit && st.gear > 0 &&
-          st.speedMph / duel.car.gears[st.gear - 1] <= limit;
+        const eligible = !braking && st.speedMph >= surface.speedLimit && rig.audibleGear > 0 &&
+          st.speedMph / duel.car.gears[rig.audibleGear - 1] <= limit;
         streak = eligible ? streak + 1 : 0; longest = Math.max(longest, streak);
       }
       rows.push({check: tap ? 'brake-tap' : 'every-step', car, curve, top, low,
-        longestSec: longest * dt, settled: snapshot(st), maxStepShifts});
+        longestSec: longest * dt, settled: snapshot(rig), maxStepShifts});
       expect(longest <= 60, `${car}/${curve}/${tap}: no eligible lower gear held over half a second`);
-      // Floors are pinned from the cured drive, including the brake-tap variant.
+      // Floors include the brake tap and use the restored drivetrain speed trace.
       expect(low >= revFloors[curve][car] - 1e-9, `${car}/${curve}/${tap}: rev floor`);
       expect(maxStepShifts <= 1, `${car}: at most one shift per step`);
       // Claude, 3 December 2026: the settled car sits in the lowest gear the kick-down allows, never slower than before
       // nitro, and the recorded pitch rises or falls with the revs. The F42's 2nd would turn above the limit at its
       // 3rd-gear speed (93.5 mph), so it settles in 3rd at 0.69 revs, above the base's 0.55.
-      const lowerEligible = st.gear > 0 && st.speedMph / duel.car.gears[st.gear - 1] <= limit;
+      const lowerEligible = rig.audibleGear > 0 && st.speedMph / duel.car.gears[rig.audibleGear - 1] <= limit;
       const pitchFollows = Math.sign(rig.pitch() - topPitch) === Math.sign(st.revs - top.revs) ||
         Math.abs(12 * Math.log2(rig.pitch() / topPitch)) < .6;
-      expect(!lowerEligible && st.gear <= top.gear && st.speedMph >= top.mph - .5 && pitchFollows,
+      expect(!lowerEligible && rig.audibleGear <= top.gear && st.speedMph >= top.mph - .5 && pitchFollows,
         `${car}/${curve}/${tap}: settled in the lowest allowed gear, no slower, pitch following revs`);
     }
   }
+  expect(heardDiffersSteps > 0, 'the drives include steps where the heard gear differs from the drivetrain gear');
+  expect(screenGearMismatches === 0, `the screen shows the heard gear on every step (${screenGearMismatches} steps differed)`);
   for (const car of Object.keys(CARS)) {
     const rig = await makeDrive(car, true), {st, duel} = rig;
     rig.run(25); rig.burn();
@@ -1851,9 +1860,9 @@ console.log(seamRows.join('\n'));
   for (const car of ['falcone_f42', 'titan_monster']) {
     const rig = await makeDrive(car);
     rig.run(25);
-    const unboostedGear = rig.st.gear;
+    const unboostedGear = rig.audibleGear;
     rig.burn();
-    const descentShifts = rig.st.gear - unboostedGear;
+    const descentShifts = rig.audibleGear - unboostedGear;
     const before = rig.shifts.length;
     for (let n = 0; n < 7200; n++) rig.step({steer: .12 * Math.sin(2 * Math.PI * n / 480)});
     const shifts = rig.shifts.slice(before);

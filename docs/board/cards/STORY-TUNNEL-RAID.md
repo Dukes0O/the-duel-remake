@@ -113,3 +113,17 @@ full on the same rules once Ratchet has been played. `docs/story/under-the-wall.
 of slice 1, as Kyle cut Home Ground's steps 3 and 4 ahead of the try. WALL-ASKS and WALL-BELL-PEN follow it one at a
 time. Claude plays slices 1 and 2 by hand together before either is shown, and slice 3 still waits for Kyle's and
 Gratian's try of slice 1.
+
+**3 December 2026, Claude's hand play of slices 1 and 2: not ready for Kyle to try.** Played on `integration/wasteland`
+at `2a58455f7`, Easy, memory-only, with a home stocked by script (12 eggs and 6 scrap packed at the home gate by hand).
+The way in fails four times over: the car drives through the gate, a trader who stops by Chain is penned in two
+seconds, Chain stands 40 m outside his own gate so the gate talk shuts at once, and once in with a tag the player is
+challenged by every guard in the Gate Yard and has the bell rung on him by a stallholder in the Market within six
+seconds. What works: the drive to the cutting and the view into the quarry; packing at the home gate; buying the tag;
+the challenge and its answer; buying salt from a trader; the Flat Tyre and Sump's shack as rooms; Sump's lines; the
+ransom and the morning report; the creep starting unseen. What is dull: traders say nothing of their own, and the
+street between the back door and the bell post is bare. Not reached, because every visit ended in the pen first: the
+Works and the Stores, dress changes, carrying and taking, the asks, being walked out, the lamps calming, dusk and the
+dark. Cards: WALL-FIRST-VISIT (Sol), WALL-WAY-IN-LOOK (Astra), and Chain's post on WALL-PEOPLE-POSTS (Claude). The
+design answers are in `docs/story/under-the-wall.md` sections 13 and 19. Claude plays both slices again from the start
+when those three have merged.

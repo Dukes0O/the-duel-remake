@@ -23,6 +23,18 @@ import {bowlGroundTricksAllowed, carriedSteer, landBowlTricks, stepBowlTricks, t
 const AUTO_UP_REVS = .96;
 const AUTO_SHIFT_PAUSE = .5;
 
+// Only track the audible gear while it differs from the transmission.
+const audibleGears = new WeakMap();
+// The gear the player hears and reads on the screen; the rev counter already follows it.
+export const heardGear = s => audibleGears.get(s)?.driveGear === s.gear ? audibleGears.get(s).gear : s.gear;
+
+function baseAutoGear(car, gear, revs, engineCurve) {
+  if (engineCurve) return autoShiftGear({ gears: car.gears, gear, revs });
+  if (revs > AUTO_UP_REVS && gear < car.gears.length - 1) return gear + 1;
+  if (revs < 0.55 && gear > 0) return gear - 1;
+  return gear;
+}
+
 export function _surface(distance, lateral) {
   const halfWidth = this.course.roadHalfWidthAt?.(distance) ?? DRIVE.roadHalfWidth;
   const surface = this.course.surfaceAt?.(distance, lateral) || { road: Math.abs(lateral) <= halfWidth, shortcutId: null, roadHalfWidth: halfWidth };
@@ -148,7 +160,10 @@ export function _drive(dt) {
   const throttle = showFlight ? 0 : balancing ? s.input.throttle * .12 : s.input.throttle;
   const brake = showFlight ? 0 : showGround ? s.input.brake * .22 : s.input.brake;
   const steer = showFlight ? carriedSteer(s) : s.input.steer;
+  const audible = audibleGears.get(s);
   const previousGear = s.gear;
+  const previousAudibleGear = d.autoShift && audible?.driveGear === previousGear ? audible.gear : previousGear;
+  let audibleGear = previousAudibleGear;
   const wasBoosting = s.boosting;
   // S / Down / LT brakes first, then backs up after a deliberate hold at
   // rest. This works in both transmissions; Q/E still shift forward gears.
@@ -174,9 +189,10 @@ export function _drive(dt) {
   const gmax = reversing ? DRIVE.reverseMaxMph : car.gears[s.gear] * nitroSpeedShare;
   s.revs = gmax ? Math.abs(s.speedMph) / gmax : 0;
   if (!reversing && d.autoShift) {
-    if (s.engineCurve === true) s.gear = autoShiftGear({ gears: car.gears, gear: s.gear, revs: s.revs });
-    else if (s.revs > AUTO_UP_REVS && s.gear < car.gears.length - 1) s.gear++;
-    else if (s.revs < 0.55 && s.gear > 0) s.gear--;
+    s.gear = baseAutoGear(car, s.gear, s.revs, s.engineCurve === true);
+    audibleGear = previousAudibleGear === previousGear || previousAudibleGear < 0 ? s.gear :
+      baseAutoGear(car, previousAudibleGear, s.speedMph / (car.gears[previousAudibleGear] * nitroSpeedShare),
+        s.engineCurve === true);
     const nitroWillBurn = !showFlight && !showGround && !(hazardsActive(this) && carEffect(s, 'disabled')) &&
       s.input.boost && (s.practice || s.boost > 0) && s.speedMph >= (s.practice ? 0 : BOOST.minSpeedMph) &&
       surface.boostAllowed && brake === 0 && !nitroLocked(s, s.field);
@@ -186,9 +202,9 @@ export function _drive(dt) {
     // Ground can hold the speed between the base shift points. Choose a lower
     // gear without remembering how the car arrived here. The pause keeps a
     // near-redline landing from answering a recent automatic shift.
-    if (s.gear === previousGear && s.gear > 0 && throttle > 0 && brake === 0 && !nitroWillBurn &&
+    if (audibleGear === previousAudibleGear && audibleGear > 0 && throttle > 0 && brake === 0 && !nitroWillBurn &&
         s.autoShiftCooldown <= 1e-9 && s.speedMph >= groundLimit &&
-        s.speedMph / car.gears[s.gear - 1] <= downLimit) s.gear--;
+        s.speedMph / car.gears[audibleGear - 1] <= downLimit) audibleGear--;
   } else if (!reversing) {
     if (s.input.shiftUp && s.gear < car.gears.length - 1) s.gear++;
     if (s.input.shiftDown && s.gear > 0) s.gear--;
@@ -227,9 +243,12 @@ export function _drive(dt) {
       * (reversing ? brake > 0 && throttle === 0 ? .2 : 1 : throttle > 0 ? .2 : 1);
     s.speedMph = Math.sign(s.speedMph) * Math.max(0, Math.abs(s.speedMph) - turnDrag);
   }
-  if (s.gear !== previousGear) {
+  if (reversing || !d.autoShift) audibleGear = s.gear;
+  if (audibleGear !== s.gear) audibleGears.set(s, { driveGear: s.gear, gear: audibleGear });
+  else audibleGears.delete(s);
+  if (audibleGear !== previousAudibleGear) {
     if (d.autoShift) s.autoShiftCooldown = AUTO_SHIFT_PAUSE;
-    this.emit({ shift: s.gear });
+    this.emit({ shift: audibleGear });
   }
   // Terrain can be below an airborne vehicle without touching it. Delay mud,
   // water and their entry latch until the tyres have ground contact.
@@ -350,7 +369,7 @@ export function _drive(dt) {
     s.speedMph=Math.sign(s.speedMph)*Math.max(0,Math.abs(s.speedMph)-waterLoss);
   }
   if (seaFloor) s.speedMph = Math.sign(s.speedMph) * Math.min(Math.abs(s.speedMph), car.topSpeed * road.topShare);
-  s.revs = Math.abs(s.speedMph) / (s.gear < 0 ? DRIVE.reverseMaxMph : car.gears[s.gear]);
+  s.revs = Math.abs(s.speedMph) / (audibleGear < 0 ? DRIVE.reverseMaxMph : car.gears[audibleGear]);
   limitPitSpeed(this.course,s);
   // Once this outward nitro jump has left the lip, ground drag below it
   // cannot slow it. Trick keys stay free and releasing nitro costs no range.

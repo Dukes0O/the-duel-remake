@@ -1095,17 +1095,14 @@ tasks:
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
-  - id: GEARBOX-KICKDOWN-PULL
-    title: "After ENGINE-SOUND-NITRO the kick-down slows the car above a floor's limit: Scrapdome jumps are lower; the gear may change the sound, never the speed"
-    owner: "codex"
-    model: "astra"
+  - id: GEARBOX-KICKDOWN-DRIVE
+    title: "Drive the heard kick-down by hand: F42 and Titan through a nitro burn on the Scablands flats, the Banshee at the Scrapdome ramp"
+    owner: "claude"
     lane: "SIM"
     size: "S"
     status: "ready"
-    priority: "high"
     needs: []
-    locks: ["engine-audio"]
-    details: "docs/board/cards/GEARBOX-KICKDOWN-PULL.md"
+    details: "docs/board/cards/GEARBOX-KICKDOWN-DRIVE.md"
 
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
@@ -1150,6 +1147,30 @@ tasks:
     locks: ["wall-town"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
+
+  - id: WALL-FIRST-VISIT
+    title: "Ratchet's way in: Chain meets a trader at the gate, the car stays outside, a tagged stranger is asked and answers, and nine smaller faults from the hand play"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-FIRST-VISIT.md"
+
+  - id: WALL-WAY-IN-LOOK
+    title: "Ratchet's way in, drawn: the chain's day gap, a lamp and board over the back door, and a market street that is not bare"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-WAY-IN-LOOK.md"
 
   # Foundations before more story (Kyle, 3 December 2026): docs/board/plan-2026-12-03-foundations.md.
   # Order is by `needs`. `model` names the Codex model. `cloud` says whether Codex's cloud may build the card;
