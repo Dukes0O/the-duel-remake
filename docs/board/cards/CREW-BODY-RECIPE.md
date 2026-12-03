@@ -92,3 +92,29 @@ in `aim`, so that round 2's sheet shows the raised arms for all of them.
 
 **Also for round 2:** `82030cc3f`'s own models were built with Blender 4.3.2 and the laptop has 4.5.13, so the laptop
 rebuilds every model at the merge and re-records Vesper's pins then. Do not spend a round on matching bytes.
+
+**3 December 2026, review of pull request 136 at `ed45f6fa0` (round 2, with integration merged in by Claude): not
+merged. One more round, on this branch and this pull request (Astra).** Sheet and note:
+`docs/board/looks/crew/round-12.jpg` and `round-12-review.md`. Round 2's picks in
+`docs/board/questions/CREW-BODY-RECIPE.md` are all accepted (independent solids, weights by part, nearest colour of
+the same part, both detail levels in the edge check, the waist measure, wider elbow and hip blends, the anatomical
+armpit cap, the measured sleeve seam); that file is answered and removed.
+
+The bodies are far better than the released ones in every view. One new fault keeps them out: **a see-through slit
+between each arm and the trunk**, on all nine, front and back, a straight line from armpit to hand where the
+background shows through (Jax's front: four columns of the sky's grey between sleeve and coat). The arm and the trunk
+are carved on one line through the whole depth, so the air left for the bones runs straight through the body.
+
+1. **Close the view, keep the gap.** Below the armpit, where the photograph shows no air between arm and trunk, the
+   trunk keeps its full width behind the arm: its flank runs on under the arm's inner face about 3 cm deep, so a line
+   of sight through the gap ends on the flank. Keep the one voxel of air the bones need between arm and flank. Where
+   the photograph shows air between arm and body, leave it open, as now.
+2. **The flank's colour:** the trunk's nearest photographed colour, a little darker, as the shadow of the arm would
+   make it.
+3. **A check the cloud can run,** in `tools/test-crew-fighters.mjs`: for each of the eight, at rest and at both
+   detail levels, cast rays from the front and from the back on a grid along each arm-trunk line, from 5 cm below the
+   armpit to the lowest row of the hand, where the front mask shows no air; every ray hits the body. Record what
+   `ed45f6fa0` gives first: it must fail there.
+4. Keep everything round 2 proved: the 1.6 edge limit in every action, the waist widths, one draw per detail level,
+   the vertex budgets, three closed parts, no sole flaps. Rebuild the eight, Vesper (with her pins) and the folk.
+
