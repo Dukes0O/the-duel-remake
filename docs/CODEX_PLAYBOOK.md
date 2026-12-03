@@ -2,8 +2,8 @@
 
 Read SPEC section 0, AGENTS.md and docs/FACTORY.md first. Factory rules 11–15
 win over older gate, queue and lane instructions. Use docs/README.md and the
-current board to find a card. Kyle sets direction and says “go live”; Claude
-chooses art and sound, with six rounds as a guide and not a stop.
+current board to find a card. Kyle sets direction; Claude decides go-live (rule 18)
+and chooses art and sound, with six rounds as a guide and not a stop.
 
 ## 1. The short version
 
@@ -291,7 +291,7 @@ Full check: Claude's, not Codex's (Kyle, 18 November 2026, to save Codex's allow
 `node tools/full-check.mjs --idle-awake --no-push` once a day; Claude reads the report, names the first merge after the
 last green full check for a failure, puts its fix first and allows other merges. Codex runs or cures a night check only
 when Claude hands it a card.
-Release Manager: only after Kyle says “go live”, require full on the exact
+Release Manager: only after Claude decides go-live (rule 18), require full on the exact
 release commit and all applicable evidence, then follow OPERATIONS safely.
 
 ## 13. Foundation history
@@ -308,7 +308,7 @@ FACTORY, inbox and retained lane notes. Preserve pending work and decisions;
 there is no old four/five-lane limit, merge queue or full-run deadline to restore.
 When Kyle pauses work, drain existing jobs and stop new work. When a session
 ends, commit shared status/inbox/board immediately; use the scheduled full
-check. Tonight's 03:45 to Record night/06:30 pause still applies.
+check.
 
 ## 15. Codex in its cloud
 
@@ -320,7 +320,7 @@ card, or that needs Claude and Codex to hand work to each other, is built in a l
 
 **Start of a card.** Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, then the card in `docs/board/cards/` and the design page
 it names. Take only a card that `node tools/board.mjs` lists under CODEX CAN START NOW, that nobody has claimed and that
-no hold of Kyle's covers (`waiting_on: "kyle"`, or a hold in `docs/board/decisions.md`). Cut `codex/<card>` from
+no hold of Kyle's covers (`waiting_on: "kyle"`, or a hold in `docs/board/next-run.md`). Cut `codex/<card>` from
 `origin/integration/wasteland`, and as the first commit set the card's `claimed_by` on the board to "Codex (cloud)" with
 the date, so that two sessions never build one card.
 
