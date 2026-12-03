@@ -82,3 +82,13 @@ has claimed it on the board, so the branch `codex/night-1-risk-tune` never edits
   once, and list every failure with its cause. `tools/test-everburn-easy.mjs` runs longer than twelve minutes: run it
   only with `--job hot-delivery`, whose river bed must not move. The cloud's Node 24 fails one Pacific Canyon hash and
   one Deep rock fingerprint that are not this card's: run those two under `npx node@22` and say so.
+
+**3 December 2026, on the win bound (`docs/board/questions/NIGHT-1-RISK-TUNE.md`, branch at `11c40c456`):
+keep the acceptance literal, as you picked, and no single lump lost ends the night.** "Red fire comes home in six to
+eight of ten" means that on Easy two to four drives in ten arrive with the pot gone grey. That should come from the
+road's costs adding up, not from a new way to fail: a hit from the ash costs heat as well as a lump, a bogged car
+cools while it digs out, a scavenger's hands on a slowed car take a lump, and the riders' rams and shots cost the car
+time and heat. Tune those numbers (they are Claude's first numbers) towards the bound. If no honest tuning reaches it
+without one loss deciding the night, report each road's measured wins and mean lumps under "Codex decided" and stop
+there; Claude decides at the review. Report the dangers met and the costs paid separately from red fire home, so the
+three parts of the acceptance can be read one by one.

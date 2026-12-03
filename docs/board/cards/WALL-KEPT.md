@@ -156,3 +156,7 @@ accepted.**
 3. **The camps in the loot store: the Glasshouse, Mall Road and his own home panels,** with Marigold's cart and glass
    waiting for the truck. Later story cards add camp marks to the same list.
 
+**3 December 2026, on Tally's gift (`docs/board/questions/WALL-KEPT.md`, branch at the pull request's head):
+accepted.** Tally is in Ratchet only if the player helped her at the checkpoint ("The stranded hauler"). She gives her
+trader's tag when he meets her on foot in the Market and he stands Friendly or Sworn with her or with the traders, as
+you picked. The jacket in a wrecked bike, at the existing home-raid loot position, is accepted too.
