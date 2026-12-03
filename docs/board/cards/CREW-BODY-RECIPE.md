@@ -118,3 +118,32 @@ are carved on one line through the whole depth, so the air left for the bones ru
 4. Keep everything round 2 proved: the 1.6 edge limit in every action, the waist widths, one draw per detail level,
    the vertex budgets, three closed parts, no sole flaps. Rebuild the eight, Vesper (with her pins) and the folk.
 
+**3 December 2026, review of pull request 136 at `3e0aecbd6` (round 3): not merged. One more round, on this branch
+and this pull request (Astra), and the last one I expect.** Sheet and note: `docs/board/looks/crew/round-13.jpg` and
+`round-13-review.md`. The slit is gone, and the laptop's runs of `test-circuit-eifel`, `test-p4-audio`,
+`test-review-evidence`, `test-full-check`, the crew suites and the build on the merged tree all passed. Round 3's picks
+are accepted (the fixed photographic ray grid, the recess, vertex colour, both detail levels), except the full-width
+flank, which is this round. An independent review cast rays at the committed models and found one cause behind three
+faults: the flank condition in `crew-fighters.py` (about lines 318 to 321) runs from the body's centre line out to the
+seam and down to `bottom`, and nothing holds it to the photographed outline.
+
+1. **Clip the flank to the front mask.** A flank cell exists only where the original front mask is true (body, not
+   air), so it never fills the gap between the thighs (Wren 7 cm wide at 0.67 to 0.82 m, a plate 3.3 cm thick; Rook,
+   Nell, Cinder, Dune smaller) and never grows past the photographed hip below the hand (Odessa and Vesper at 0.74 m,
+   Tusk at 0.82 m, about 2 cm out). Then keep it within a band about 2 cm wide inside the seam, so that in `aim` the
+   trunk narrows to its photographed waist instead of standing as a box.
+2. **The flank's colour from trunk cloth only.** Cinder's takes the tan of her bare arm. Shade only the flank's own
+   faces, not every trunk face within one voxel of the seam from `top` down (the shoulder and back faces now darken too).
+3. **The checks, made to see these.** In `tools/test-crew-fighters.mjs`:
+   - air between the legs from the crotch down, not only at the shins: front rays through the gap between the thighs
+     every 2 cm from 5 cm below the crotch to the shins, where the front mask shows air, hit nothing;
+   - no flank vertex outside the front mask's outline, at both detail levels;
+   - the ray grid's columns reach out to the flank's outer edge (about 2 cm outboard of the seam), not only 4 mm either
+     side, and the front and the back are cast as two separate tests that can disagree (each from outside the body,
+     stopping at the first hit). Say in the change note whether Tusk's two small openings (y 1.29 left, 13 mm, 8 to 20 mm
+     outboard; y 1.15 right, 6 mm) are photographed air;
+   - each body's aim waist no wider than its chest at the armpit.
+   Record what `3e0aecbd6` gives first: the leg and outline checks must fail there.
+4. Keep what rounds 2 and 3 proved: every contact ray hits, the 1.6 edge limit, three closed parts, one draw per level,
+   the vertex budgets. Rebuild the eight, Vesper (her pins with a reason each) and the folk.
+

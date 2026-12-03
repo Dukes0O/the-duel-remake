@@ -1082,9 +1082,8 @@ tasks:
     model: "astra"
     lane: "ART"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (laptop lane crew-body-recipe, started by Claude at Kyle's word, 3 December 2026); round 3 on pull request 136 after Claude's review (the card, Claude answers)"
+    status: "building"
+    claimed_by: "Codex (laptop lane crew-body-recipe, started by Claude, 3 December 2026); round 4 on pull request 136 after Claude's review (the card, Claude answers)"
     needs: ["STORY-PEOPLE-BODY-FIX"]
     locks: ["story-people", "crew-art"]
     details: "docs/board/cards/CREW-BODY-RECIPE.md"
