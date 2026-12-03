@@ -6,7 +6,7 @@ import { saveGhosts, loadGhosts, ghostKey, GHOST_KEY, MAX_GHOST_BYTES, MAX_GHOST
 import { DRIVERS } from '../src/drivers.js';
 import { WEAPON_IDS } from '../src/weapon-upgrades.js';
 import {prepareCareerArchives,ARCHIVE_POINTER_KEY} from '../src/career-archives.js';
-import {backupBeforeMigration,backupCareer} from '../src/career-backup.js';
+import {backupBeforeMigration,backupCareer,needsCareerMigration} from '../src/career-backup.js';
 import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {prepareCareerBudget,originStorageBytes} from '../src/career-budget.js';
 
@@ -206,9 +206,13 @@ console.log(`HARD ACTIVE-DATA BOUNDARY — ${activePlayers} fully populated play
 const legacyTownStorage = storage(), startupRows = new Map();
 const legacyPlayers = createPlayerRegistry(createProfile());
 const {kept, ...legacyTown} = newTownRecord();
+legacyPlayers.players[0].profile.raceSettings = {footCamera: 'first-person'};
+legacyTownStorage.setItem(PLAYERS_KEY, JSON.stringify(legacyPlayers));
+assert.equal(needsCareerMigration(legacyTownStorage), false, 'the control career needs no migration');
 legacyPlayers.players[0].profile.story = {open: {wallTown: {...legacyTown, version: 2}}};
 const legacyPlayersBytes = JSON.stringify(legacyPlayers);
 legacyTownStorage.setItem(PLAYERS_KEY, legacyPlayersBytes);
+assert.equal(needsCareerMigration(legacyTownStorage), true, 'the old town record needs a backup');
 const backupUsage = () => {
   const copies = [...startupRows.values()].filter(row => row.reason);
   return {copies: copies.length, bytes: copies.reduce((total, row) => total + Buffer.byteLength(JSON.stringify(row)), 0)};
