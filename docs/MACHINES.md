@@ -172,6 +172,42 @@ depends on it (section 11). If it works, it is in. If it fails, we find out for 
 Auntie Solder would have words."). Knock the building down first if it is yours. Race courses outside the Wasteland
 are never dug up.
 
+**As built so far (slice 1, merged 16 November 2026, switch off).** Mabel works in the Dig only, behind
+`wasteland-town`, and nothing of hers is saved: her tunnels last for the visit, as a ditch does. Her rules are in
+`src/machines/borer.js` and `src/world/ground-tunnels.js`, her tunnel is drawn in `src/world/tunnel-look.js`, and
+`tools/test-machine-borer.mjs` and the browser scenario `machine-borer` check her. These rules were settled while she
+was built, and later slices keep them:
+
+- **The bore** is 3 m in radius, as data on the machine (`boreRadiusM`).
+- **A tunnel begins and ends in a face.** She starts only where the ground rises the bore's full height (6 m) within
+  12 m of her head, measured from her floor at the lowest of her left edge, centre and right edge. A cutting dug with
+  the excavator until its end wall is 6 m high is a face. Anywhere else she refuses: "There is not enough hill over
+  her here. Dig her a cutting first."
+- **The player sets the line.** At a face, before the first thrust, the screen gives the survey line (how far on the
+  far side is, and how much higher or lower) and a strip of the hill seen from the side. The head tilts 0.3 degrees
+  for each metre bored, to 6 degrees at most. How far off level she comes out is kept and shown; half a metre or less
+  is a clean hole.
+- **Thrust is a lever that stays where it is left.** Full lever advances her 1.5 m a second in soft ground, and rock
+  allows a third of that. Pushing harder than the head can cut slows the head and then stalls it; holding the lever at
+  zero for one second frees it.
+- **No state of hers is a dead end.** Whatever stops her, a control that the screen names gets her moving again. The
+  trench sentence warns and does not stop her. When she comes out partway up a face, spoil tipped below the mouth by
+  another machine lets her drive out. A heading that rises under open ground ends there, and she backs out.
+- **The muck is real.** Each metre cut is the bore's volume taken through the dig layer, bulked by a quarter and laid
+  as a spoil bank that starts 12 m from the first mouth.
+- **She may break into another tunnel** from the side, and the two join.
+- **Sound cues:** `borer.head`, `borer.muck`, `borer.stall`, `borer.refuse`, `borer.breakthrough`, `borer.daylight`.
+- **The save, when it comes.** A tunnel is a list of segments: start, end, radius, and whether each end is open.
+  `exportDigTunnels` and `importDigTunnels` in `src/machines/dig-sandbox.js` already give and take that list without
+  touching a store. The card that joins the Dig's ground, machines and tunnels to the town's store keeps that shape and
+  gets the save checker and an independent review.
+
+**Not built yet.** Keeping bores, orders and apprentices with the town is slice 2 of card MACHINE-BORER-APPRENTICE.
+A car driving her tunnel on the land, roads and pipes through a finished tunnel, joining a separately restored passage
+to a new cut, and another Dig machine driving through her tunnel all wait for that save work. **Still open:** her
+sounds have not been heard by anyone, a bend has not been seen, and the spoil bank's look is carried by
+MACHINE-BORER-APPRENTICE.
+
 ## 7. Defending what you built
 
 The further out you build, the more there is to defend. A wellhead, a pump station or a long pipe out in the open are
