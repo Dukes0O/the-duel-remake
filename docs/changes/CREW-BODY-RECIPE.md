@@ -1,15 +1,15 @@
 # CREW-BODY-RECIPE
-Round 3, based on ed45f6fa0: Blender 4.5.13 rebuilt all eight, Vesper and folk; the folk atlas reader now follows the colour branch through vertex shading.
-Contact rays before: 176/4320 hit, all eight new cases failed; after: 4320/4320 hit and crew 42/42 passed. The fixed photographic grid covers both sides, directions and detail levels.
-Three closed parts per level; sampled physical arm/flank clearance >=10.59 mm. Worst edge stretch 1.5631x (limit 1.6); the 32 mm flank uses nearest trunk colour times 0.8.
-Look: Rook/Jax front rest and aim in .evidence/crew-body-recipe-3/ show no straight background slit or sleeve-to-hip web; the photographed arm opening remains visible on Rook.
-Aim waist widths (cm): Rook 40.13, Nell 30.93, Jax 42.21, Odessa 34.90, Cinder 34.12, Dune 35.84, Wren 30.37, Tusk 42.63. Most are 2.5-6.3 cm wider than round 2's cut-back trunk; exact previous widths are not retained.
-One draw per level; near/far vertices: Rook 3040/1420, Nell 3072/1447, Jax 3063/1438, Odessa/Vesper 3007/1393, Cinder 3104/1426, Dune 3081/1443, Wren 3184/1491, Tusk 2905/1503. Folk: 36 draws, 19610 vertices, 20202 triangles.
-Near triangles 4200 (Rook/Jax 4198); far 1780, Dune 1760 to retain its vertex cap, Tusk 2000 to retain short shoulder contact. All original draw, triangle and vertex caps remain unchanged.
-Assertions: added eight zero-miss contact-ray cases; no existing limit or replay fingerprint changed. Vesper source hashes below were re-recorded for the rebuilt donor and changed crew recipe.
-Pin reason, vesper-blackiron.py: bind the costume to Odessa's recessed-flank geometry and its Blender 4.5.13 recipe; sheet and credits unchanged.
-Pin reason, test-vesper-art.mjs: independently verify that same donor and recipe; costume geometry and fit assertions unchanged.
-Pin reason, vesper-fit.json: authorize that donor and recipe in source/provenance; costume settings unchanged.
-Checks on this commit's code: crew 42/42, Vesper 21/21, Blender output 452/452, story people, Night 2, all 11 crew-naming suites, four guards and build passed; lane 73/77. Claude reruns test-circuit-eifel, test-p4-audio and test-review-evidence (FFmpeg unavailable), and test-full-check (pwsh EACCES).
-For Claude: review the restored waist widths explicitly (question file records the pick), judge the in-game sheet and give the independent code review; push this branch to pull request 136. Local renders and before/after logs are in .evidence/crew-body-recipe-3/.
-Removed: the through-depth arm/trunk slit and the folk reader's direct-image assumption. No saves, gameplay, world signatures or replay fixtures changed.
+Round 4, baseline 3e0aecbd6: clip the rear flank to the original mask and a narrow seam band; sample trunk cloth only and shadow only added faces. Blender 4.5.13 rebuilt all eight, Vesper and folk.
+Before: crew 49/75; 85/1810 thigh rays blocked, 163 outline vertices outside, contact 10040/10072. The new leg and outline checks fail on the baseline. After: crew 75/75; zero blocked thigh rays or outside vertices; contact 10072/10072.
+Tusk's openings at y=1.29 left and y=1.15 right are not photographed air: all seven sampled columns through 20 mm outboard show the figure. Both openings are now covered, front and back, at both levels.
+Keep three closed parts per level; sampled arm/flank clearance >=9.10 mm. Worst action edge stretch 1.5661x (limit 1.6). A 6 mm carving grid and masked front sleeve returns retain contact corners without joining arm to trunk.
+Near aim waist/chest (cm): Rook 36.50/37.17, Nell 26.95/27.59, Jax 36.78/38.30, Odessa 30.35/31.59, Cinder 29.27/30.40, Dune 30.79/31.75, Wren 26.81/27.83, Tusk 39.73/42.01. Far waists also pass; the original 1.02 m waist slice is retained with a local inward cloth taper.
+One draw per level; near/far vertices: Rook 3158/1448, Nell 3127/1453, Jax 3205/1530, Odessa/Vesper 3076/1419, Cinder 3214/1500, Dune 3207/1440, Wren 3287/1548, Tusk 3124/1649. Folk: 36 draws, 20093 vertices, 20216 triangles.
+Near triangles <=4200; far 1780 except Cinder 1740, Dune 1720, Tusk 2000. Tusk reserves 400 per arm and 1200 for trunk. Original draw, triangle and vertex caps are unchanged.
+Assertions: fixed photographic masks, thigh-air and outline checks, wider contact columns with separate first-hit front/back tests, aim waist/chest and closed parts. One source pixel covers raster rounding; no old limit or replay fingerprint changed.
+Pin reason, vesper-blackiron.py: bind Vesper to rebuilt Odessa and the clipped-flank recipe; source sheet and credits unchanged.
+Pin reason, test-vesper-art.mjs: verify that same donor and recipe; costume geometry and fit assertions unchanged.
+Pin reason, vesper-fit.json: record the rebuilt donor and recipe in provenance; costume settings unchanged.
+Checks: crew 75/75, Blender output 452/452 and build passed on this code; the lane and remaining crew-naming suites are running.
+For Claude: review the final picks in docs/board/questions/CREW-BODY-RECIPE.md and the in-game sheet for pull request 136. Local Wren/Cinder rest/aim renders, before/after logs and measurements are in .evidence/crew-body-recipe-4/.
+Removed: the full-width flank, thigh plates, hip overhang, broad seam shading and interpolated far-mesh bone weights. No saves, gameplay, world signatures or replay fixtures changed.

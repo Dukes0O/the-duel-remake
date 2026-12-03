@@ -15,9 +15,9 @@ const RECIPE = 'tools/blender/vesper-blackiron.py';
 const CONFIG = 'tools/art/vesper-fit.json';
 const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const SOURCES = Object.freeze({
-  [SOURCE]: '99c44d12f51f3cf7747ba6075f689d3347beffe37c5dc5d11f1bf8ec21dabc3c',
+  [SOURCE]: '5f4075a82b6ea674095035db0d6fc6d5a768aba30840bb252751fa11867e4768',
   // CREW-BODY-RECIPE fits Vesper's costume on the repaired shared Odessa body.
-  'tools/blender/crew-fighters.py': 'af16643f567a51e170aa36682802571a2d0c2d6ed9c7488534429b69324be45d',
+  'tools/blender/crew-fighters.py': '19ad028ede4ebe6d9c451352448fef708343629d6106943db5e291c06ade466a',
   'tools/blender/references/shared/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
   'tools/blender/references/shared/CREDITS.md': '9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2',
 });

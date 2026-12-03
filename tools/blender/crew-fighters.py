@@ -46,6 +46,7 @@ if args.paths_only:
     sys.exit(0)
 
 import bpy
+import bmesh
 import numpy as np
 from mathutils import Vector
 from collections import deque
@@ -135,6 +136,67 @@ ARM_SEAMS = {'rook':(55,174), 'nell':(55,145), 'jax':(60,179), 'odessa':(65,166)
              'cinder':(59,163), 'dune':(66,168), 'wren':(55,152), 'tusk':(78,210)}
 
 
+def clean_body_part(obj):
+    """Remeshing a narrow cloth corner can leave a detached triangle."""
+    bm=bmesh.new();bm.from_mesh(obj.data)
+    unseen=set(bm.verts);parts=[]
+    while unseen:
+        start=unseen.pop();part={start};todo=[start]
+        while todo:
+            for edge in todo.pop().link_edges:
+                for v in edge.verts:
+                    if v in unseen: unseen.remove(v);part.add(v);todo.append(v)
+        parts.append(part)
+    if len(parts)>1:
+        keep=max(parts,key=len)
+        bmesh.ops.delete(bm,geom=[v for v in bm.verts if v not in keep],context='VERTS')
+        bm.to_mesh(obj.data);obj.data.update()
+    bm.free()
+
+
+def clip_trunk_outline(obj, mask, centre, sole, scale, height):
+    """Keep voxel rounding and LOD reduction inside the source silhouette."""
+    for vertex in obj.data.vertices:
+        if any(('arm' in obj.vertex_groups[g.group].name or 'hand' in obj.vertex_groups[g.group].name)
+               and g.weight>0 for g in vertex.groups):
+            continue
+        if not .45 <= vertex.co.z <= 1.32*height/1.83:
+            continue
+        row=int(np.clip(round(sole-vertex.co.z/scale),1,len(mask)-2))
+        # One source pixel in from the edge prevents a rounded voxel corner
+        # or a reduced triangle from intruding into photographed thigh air.
+        inside=mask[row].copy()
+        if abs(vertex.co.x)<.10 and vertex.co.z<.90*height/1.83:
+            inside &= np.roll(mask[row],1) & np.roll(mask[row],-1)
+        columns=np.flatnonzero(inside)
+        if not len(columns): continue
+        px=centre+vertex.co.x/scale
+        col=int(round(px))
+        if col<0 or col>=len(inside) or not inside[col]:
+            vertex.co.x=(columns[np.argmin(abs(columns-px))]-centre)*scale
+    obj.data.update()
+
+
+def taper_trunk_waist(obj,height):
+    """Keep the belt under the chest, with a smooth local cloth taper."""
+    unit=height/1.83
+    def width(y):
+        crossings=[]
+        for face in obj.data.polygons:
+            points=[obj.data.vertices[i].co for i in face.vertices]
+            for a,b in zip(points,points[1:]+points[:1]):
+                if (a.z<y)!=(b.z<y):
+                    crossings.append(a.x+(y-a.z)/(b.z-a.z)*(b.x-a.x))
+        return max(crossings)-min(crossings)
+    factor=min(1,.96*width(1.32*unit)/width(1.02*unit))
+    for vertex in obj.data.vertices:
+        distance=abs(vertex.co.z/unit-1.02)/.16
+        if distance<1:
+            blend=(1+math.cos(math.pi*distance))/2
+            vertex.co.x*=1-(1-factor)*blend
+    obj.data.update()
+
+
 def photograph_body(name, sheet, crown, sole, height, crops, source_path, directory, target):
     source = Photo(source_path).rgb()
     scale = height / (sole-crown)
@@ -203,12 +265,12 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
         photo.bleed(mask, passes=18)
         views.append(view)
     front, side, back = views
-    voxel = .008
+    voxel = .006
     # Trace the inner sleeve boundary from the photographed air. Where cloth
     # touches cloth, carry the last trunk edge straight down to the hand tip.
     unit = height/1.83
     top = sole-round(1.48*unit/scale)
-    bottom = sole-round(.76*unit/scale)
+    bottom = sole-round(.74*unit/scale)
     centre = crops[0][2]-crops[0][0]
     columns = np.arange(front.mask.shape[1])
     boundaries, armpits = [], []
@@ -238,15 +300,33 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
     for sign,line,pit in zip((-1,1),boundaries,armpits):
         arm = np.zeros_like(front.mask)
         for row in range(top,bottom+1):
-            # A full voxel of empty space below the armpit. Shoulder caps
-            # overlap slightly, but there are no shared arm/trunk vertices.
-            # Cut one centre step from each side of the line: two steps leave
-            # a whole empty voxel without taking it all from a narrow wrist.
-            separation = voxel/scale if row>=pit else -.012/scale
+            # The shoulder caps overlap; below them the solids have no shared
+            # vertices. Leave photographed air open and reserve the physical
+            # arm/flank clearance in depth during carving.
+            separation = 0 if row>=pit else -.012/scale
+            # At touching cloth, the arm's front can overlap the recessed
+            # flank in projection. The 3D clearance below cuts the air in
+            # depth, instead of leaving a slit through the whole figure.
+            col=round(line[row])
+            if row>=pit and front.mask[row,col-1:col+2].all():
+                separation=-.040/scale
             outside = sign*(columns-line[row]) > separation
             arm[row] = front.mask[row] & outside
             trunk[row] &= sign*(columns-line[row]) <= (-voxel/scale if row>=pit else 0)
         parts.append(('arm'+('.L' if sign<0 else '.R'),arm,700))
+    # Voxel rounding and long reduced triangles can bridge a narrow crotch
+    # even when their endpoints stay on the legs. Reserve one extra voxel
+    # around the photographed inner-leg air before carving the closed trunk.
+    leg_air=~front.mask.copy()
+    leg_air[:sole-round(.90*unit/scale)]=False
+    leg_air[sole-round(.40*unit/scale):]=False
+    leg_air[:,abs(columns-centre)*scale>.10]=False
+    radius=math.ceil(voxel/scale)
+    grown=leg_air.copy()
+    for offset in range(1,radius+1):
+        grown |= np.roll(leg_air,offset,0) | np.roll(leg_air,-offset,0)
+        grown |= np.roll(leg_air,offset,1) | np.roll(leg_air,-offset,1)
+    trunk &= ~grown
     parts.insert(0,('trunk',trunk,target-1400))
     # Each row can contain two legs or a torso and two arms. Round each of
     # those measured spans in depth instead of carving a square limb corner.
@@ -293,6 +373,7 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
         x,y,z = np.meshgrid(xs,ys,zs,indexing='ij')
         fx,fy = front.pick(x,y,z)
         rows = np.clip(np.rint(fy).astype(int),0,len(mask)-1)
+        added_flank = np.zeros_like(solid)
         if label=='trunk':
             # A 32 mm deep return on the rear of the flank stops a sightline
             # through touching cloth. The arm will be recessed around it.
@@ -310,43 +391,83 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
             rear = (back_pixels[rows]-(crops[1][2]-crops[1][0]))*scale
             if name=='tusk': rear=-rear
             for sign,line,pit in zip((-1,1),boundaries,armpits):
-                contact = np.zeros(len(mask),dtype=bool)
-                for row in range(pit,bottom+1):
-                    col=round(line[row])
-                    # The immediate neighbours distinguish touching cloth from
-                    # the traced edge of real air. A wider erosion also removes
-                    # narrow contact rows before voxel rounding can retain them.
-                    contact[row]=original[row,col-1:col+2].all()
-                flank = (contact[rows] & (sign*(fx-centre)>=0)
-                         & (sign*(fx-line[rows])*scale<=.020)
+                cols = np.clip(np.rint(fx).astype(int),0,original.shape[1]-1)
+                flank = ((rows>=pit) & (rows<=bottom) & original[rows,cols]
+                         & (sign*(fx-line[rows])*scale>=-.020)
+                         & (sign*(fx-line[rows])*scale<=.004)
                          & (z>=rear) & (z<=rear+.032))
+                added_flank |= flank & ~solid
                 solid |= flank
-            # Three centre steps reserve room for rounding and the distant
-            # reduction while retaining a full voxel between the final surfaces.
+            # Reserve 30 mm for rounding and distant reduction, retaining
+            # at least the original 8 mm voxel between the final surfaces.
             # Above the armpit the existing shoulder cap stays.
             trunk_clearance=solid.copy()
-            for _ in range(3):
+            for _ in range(6 if name=='jax' else 5):
                 grown=trunk_clearance.copy()
                 for axis in range(3):
                     grown |= np.roll(trunk_clearance,1,axis) | np.roll(trunk_clearance,-1,axis)
                 trunk_clearance=grown
         else:
-            pit=armpits[0 if label=='arm.L' else 1]
+            side_index=0 if label=='arm.L' else 1
+            pit=armpits[side_index]
+            line=boundaries[side_index]
+            front_pixels=np.asarray(side_lo)*.10+np.asarray(side_hi)*.90
+            if name=='tusk': front_pixels=np.asarray(side_hi)*.10+np.asarray(side_lo)*.90
+            forward=(front_pixels[rows]-(crops[1][2]-crops[1][0]))*scale
+            if name=='tusk': forward=-forward
+            cols=np.clip(np.rint(fx).astype(int),0,mask.shape[1]-1)
+            # Preserve the front of touching sleeves while the trunk returns
+            # behind them. A rounded narrow wrist otherwise loses the last
+            # photographed contact pixels at either end of an opening.
+            arm_return=(mask[rows,cols] & (rows>=pit) & (rows<=bottom)
+                        & (abs((fx-line[rows])*scale)<=.040)
+                        & (z>=forward-.032) & (z<=forward)
+                        & side.covers(x,y,z))
+            solid |= arm_return
             solid &= ~(trunk_clearance & (rows>=pit))
         obj = carve_hull(name+'-'+label,views,materials,
                          largest_part(solid),xs,ys,zs,voxel,budget)
+        if label=='trunk': clip_trunk_outline(obj,original,centre,sole,scale,height)
+        else:
+            # Restore up to 4 mm of sleeve thickness lost to smoothing;
+            # the carving clearance includes room for this correction.
+            for vertex in obj.data.vertices:
+                row=int(np.clip(round(sole-vertex.co.z/scale),pit,bottom))
+                if vertex.co.z>(sole-pit)*scale: continue
+                points=np.flatnonzero(mask[row])
+                if not len(points): continue
+                middle=((points[0]+points[-1])/2-centre)*scale
+                vertex.co.x+=float(np.clip((vertex.co.x-middle)*.10,-.004,.004))
+            obj.data.update()
+        clean_body_part(obj)
         # Newly exposed inner faces have no side photograph. Sample the nearest
         # front pixel belonging to this part, never the opposite sleeve or sky.
         pixels = np.column_stack(np.nonzero(mask))
-        shade = obj.data.color_attributes.new(name='Flank shadow',type='FLOAT_COLOR',domain='POINT')
+        cloth = mask.copy()
+        if label=='trunk':
+            for sign,line,pit in zip((-1,1),boundaries,armpits):
+                for row in range(pit,bottom+1):
+                    cloth[row] &= sign*(columns-line[row])*scale < -max(.04,.25*abs((line[row]-centre)*scale))
+            # A nearby shoulder above the armpit can be bare skin too.
+            cloth[:max(armpits)]=False
+            cloth[bottom+1:]=False
+        cloth_pixels = np.column_stack(np.nonzero(cloth))
+        shade = obj.data.color_attributes.new(name='Flank shadow',type='FLOAT_COLOR',domain='CORNER')
         uv = obj.data.uv_layers.active
         for item in shade.data: item.color=(1,1,1,1)
         for face in obj.data.polygons:
             p = face.center
             row = int(np.clip(round(sole-p.z/scale),0,len(mask)-1))
-            flank = (label=='trunk' and top<=row<=bottom and
-                     any(sign*(p.x-(line[row]-centre)*scale)>-voxel
-                         for sign,line in zip((-1,1),boundaries)))
+            # Face centres must touch an added flank cell. A broad seam test
+            # also darkens the original shoulder/back and samples bare arms.
+            cell = np.rint((np.array((p.x,p.z,-p.y))-np.array((xs[0],ys[0],zs[0])))/voxel).astype(int)
+            lo=np.maximum(cell-1,0); hi=np.minimum(cell+2,added_flank.shape)
+            occupied=np.column_stack(np.nonzero(solid[lo[0]:hi[0],lo[1]:hi[1],lo[2]:hi[2]]))+lo
+            flank=False
+            if label=='trunk' and len(occupied):
+                centres=np.column_stack((xs[occupied[:,0]],ys[occupied[:,1]],zs[occupied[:,2]]))
+                nearest=occupied[np.argmin(((centres-np.array((p.x,p.z,-p.y)))**2).sum(axis=1))]
+                flank=added_flank[tuple(nearest)]
             inner = (label=='arm.L' and face.normal.x>.35 or
                      label=='arm.R' and face.normal.x<-.35 or
                      label=='trunk' and top<=row<=bottom and abs(face.normal.x)>.35 or flank)
@@ -355,12 +476,15 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
             for loop in face.loop_indices:
                 v = obj.data.vertices[obj.data.loops[loop].vertex_index].co
                 px,py = front.pick(v.x,v.z,-v.y)
-                nearest = pixels[np.argmin((pixels[:,0]-py)**2+(pixels[:,1]-px)**2)]
+                source_pixels = cloth_pixels if flank else pixels
+                nearest = source_pixels[np.argmin((source_pixels[:,0]-py)**2+(source_pixels[:,1]-px)**2)]
                 uv.data[loop].uv=front.photo.uv(float(nearest[1]),float(nearest[0]))
-                if flank: shade.data[obj.data.loops[loop].vertex_index].color=(.8,.8,.8,1)
+                if flank: shade.data[loop].color=(.8,.8,.8,1)
         if label!='trunk':
             group = obj.vertex_groups.new(name='part_'+label)
             group.add(list(range(len(obj.data.vertices))),1,'REPLACE')
+        else:
+            taper_trunk_waist(obj,height)
         bodies.append(obj)
     front.mask = original
     bpy.ops.object.select_all(action='DESELECT')
@@ -482,14 +606,44 @@ def build(name, cfg):
     bpy.context.collection.objects.link(far)
     bpy.context.view_layer.objects.active=far
     far.data.calc_loop_triangles()
-    mod=far.modifiers.new('Distant silhouette topology','DECIMATE')
-    # Dune's extra flank UV seams need 20 fewer distant triangles to retain
-    # his original exported-vertex budget, without changing that assertion.
-    # Tusk retains the full distant triangle allowance so the short contact
-    # beside his broad shoulder survives reduction. Both vertex caps stay fixed.
-    far_target=1760 if name=='dune' else 2000 if name=='tusk' else 1780
-    mod.ratio=min(1,far_target/len(far.data.loop_triangles))
-    bpy.ops.object.modifier_apply(modifier=mod.name)
+    # Reserve Tusk's short arm contact corners within the same 2,000 triangles.
+    # The other two reduced targets leave room for their extra UV seams under
+    # the original exported-vertex caps. No budget assertion changes.
+    far_target=1720 if name=='dune' else 1740 if name=='cinder' else 2000 if name=='tusk' else 1780
+    if name=='tusk':
+        bpy.ops.object.select_all(action='DESELECT');far.select_set(True)
+        bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.mesh.separate(type='LOOSE');bpy.ops.object.mode_set(mode='OBJECT')
+        levels=list(bpy.context.selected_objects)
+    else: levels=[far]
+    for level in levels:
+        level.data.calc_loop_triangles()
+        arm=any(g.weight>0 and level.vertex_groups[g.group].name.startswith(('hand','forearm','upper_arm'))
+                for v in level.data.vertices for g in v.groups)
+        target=(400 if arm else 1200) if name=='tusk' else far_target
+        mod=level.modifiers.new('Distant silhouette topology','DECIMATE')
+        mod.ratio=min(1,target/len(level.data.loop_triangles))
+        bpy.context.view_layer.objects.active=level
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    if len(levels)>1:
+        bpy.ops.object.select_all(action='DESELECT')
+        for level in levels: level.select_set(True)
+        bpy.context.view_layer.objects.active=far;bpy.ops.object.join()
+    bpy.context.view_layer.objects.active=far
+    clip_trunk_outline(far,views[0].mask,panels[0][2]-panels[0][0],sole,height/(sole-crown),height)
+    # Recompute the weights at the reduced vertices, rather than keeping the
+    # decimator's interpolated weights at positions that have since moved.
+    arms={side:[] for side in ('.L','.R')}
+    for vertex in far.data.vertices:
+        for g in vertex.groups:
+            label=far.vertex_groups[g.group].name
+            if g.weight>0 and label.startswith(('hand','forearm','upper_arm')):
+                arms[label[-2:]].append(vertex.index)
+                break
+    for group in list(far.vertex_groups): far.vertex_groups.remove(group)
+    for side,indices in arms.items():
+        far.vertex_groups.new(name='part_arm'+side).add(indices,1,'REPLACE')
+    bind_body(far,height,wide)
 
     armature=bpy.data.armatures.new(name+' skeleton')
     rig=bpy.data.objects.new(name+' rig',armature);bpy.context.collection.objects.link(rig)
