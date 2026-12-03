@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {Duel} from '../src/game.js';
 import {stepCombat} from '../src/combat.js';
-import {keyboardSteeringDirection} from '../src/keyboard-steering.js';
+import {keyboardSteeringDirection} from '../src/input-contexts.js';
 const d=new Duel();d.startCampaign({mode:'wasteland'});
 const s=d.state,c=s.combat;s.status='racing';s.s=s.prevS=100;s.lateral=s.prevLateral=0;
 stepCombat(d,4);assert.equal(c.pickups.length,1);

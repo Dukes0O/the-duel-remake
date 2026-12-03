@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { INPUT_CONTEXTS, keyboardAction, heldInput, gamepadEdgeActions,
-  carGamepadDrive, preventCarKeyDefault } from '../src/input-contexts.js';
+  actionAmount, carGamepadDrive, preventCarKeyDefault } from '../src/input-contexts.js';
 import { App } from '../src/app.js';
+import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 
 globalThis.cancelAnimationFrame ??= () => {};
 
 // TOWN-FIRE-JOB: the fire truck's own context, the car's keys with H holding the water.
 assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'photo', 'machine', 'firetruck']);
-assert.equal(keyboardAction('firetruck', 'KeyH'), 'spray');
+assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray only has a held binding');
 assert.equal(heldInput('firetruck', 'spray', { KeyH: true }), true);
 assert.equal(heldInput('car', 'spray', { KeyH: true }), false, 'H never sprays in any other car');
+assert.equal(actionAmount('firetruck', 'spray', {keys: {KeyH: true}}), 1);
 assert.equal(keyboardAction('firetruck', 'KeyB'), 'town-bell');
 for (const name of ['throttle', 'brake', 'boost', 'interact'])
   assert.deepEqual(INPUT_CONTEXTS.firetruck.held[name], INPUT_CONTEXTS.car.held[name], `the fire truck drives as a car: ${name}`);
@@ -60,6 +62,23 @@ xPressed[2] = true;
 assert.equal(carGamepadDrive({ axes: [0], buttons }, xPressed).interact, true,
   'the X button asks to leave the car');
 assert.ok(Math.abs(carGamepadDrive({ axes: [.56], buttons }, pressed).steer - .5) < 1e-12);
+// Named inputs have the same range on keys and on a standard pad.
+const amount = (name, devices) => actionAmount('car', name, devices);
+assert.equal(amount('throttle', {keys: {KeyW: true}}), 1);
+assert.equal(amount('throttle', {keys: {ArrowUp: true, KeyW: true}}), 1);
+assert.equal(amount('throttle', {pad: {buttons}}), .63);
+assert.equal(amount('brake', {pad: {buttons}}), .18);
+assert.equal(amount('throttle', {keys: {KeyW: true}, pad: {buttons}}), 1);
+assert.equal(amount('steerLeft', {keys: {ArrowLeft: true}}), 1);
+assert.equal(amount('steerLeft', {pad: {axes: [-.1]}}), 0);
+assert.ok(Math.abs(amount('steerLeft', {pad: {axes: [-.56]}}) - .5) < 1e-12);
+assert.equal(amount('steerRight', {pad: {axes: [-.56]}}), 0);
+assert.equal(amount('steerRight', {pad: {axes: [1]}}), 1);
+assert.equal(amount('camera-cycle', {keys: {KeyC: true}}), 1);
+assert.equal(amount('camera-cycle', {pressed}), 1);
+assert.equal(amount('interact', {pressed: xPressed}), 1);
+assert.equal(amount('restart', {keys: {KeyR: true}, pressed}), 0);
+
 assert.equal(preventCarKeyDefault('Space', true), false, 'focused buttons keep their Space click');
 assert.equal(preventCarKeyDefault('Space', false), true);
 assert.equal(preventCarKeyDefault('ArrowRight'), true);
@@ -84,6 +103,28 @@ assert.equal(autopilotCalls, 0, 'foot context cannot drive the car, even in demo
 app.setInputContext(null);
 assert.equal(app.activeInputContext(), 'menu');
 assert.throws(() => app.setInputContext('unknown'), /Unknown input context/);
+// The pause screen can still ask to restart even though the action has no binding.
+app.duel.state.status = 'racing';
+let navigation;
+app.requestNavigation = action => { navigation = action; };
+app._inputAction('restart');
+assert.equal(navigation, 'restart');
+
+// Keep the borrowed excavator's legacy machine inputs at the Duel boundary.
+const world = {definition: {id: 'open-roam'}, vehicle: {id: 'excavator'}};
+app.duel.state.arena = {worldJob: world};
+app.duel.featureFlags = {enabled: name => name === 'home-ground'};
+app.autopilot = false;
+app.keys = {KeyI: true, KeyJ: true, KeyE: true, KeyG: true};
+app._applyInput(1 / 120);
+assert.equal(prepareHomeDrillControls(app.duel, world, app.duel.state.input), true);
+const diggerKeys = ({KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG}) => [KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG];
+assert.deepEqual(diggerKeys(world.homeDrillKeys), [true, false, true, false, true, true]);
+app.keys = {KeyK: true, KeyL: true};
+app._applyInput(1 / 120);
+prepareHomeDrillControls(app.duel, world, app.duel.state.input);
+assert.deepEqual(diggerKeys(world.homeDrillKeys), [false, true, false, true, false, false]);
+app.duel.state.arena = null;
 app.dispose();
 
 console.log('Input contexts: car, menu, foot and photo mappings, controller edges, pedals and focused-button Space passed.');
