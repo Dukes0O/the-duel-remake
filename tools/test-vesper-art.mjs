@@ -15,9 +15,9 @@ const RECIPE = 'tools/blender/vesper-blackiron.py';
 const CONFIG = 'tools/art/vesper-fit.json';
 const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const SOURCES = Object.freeze({
-  [SOURCE]: 'c596df97c84ce75cccb44d352fa3bb04100bcb37b6230b628157ca890c88882e',
+  [SOURCE]: '9f197490bde196fd027ab59a0b489a612c9fe54ac138cad6548b0499f45f77a5',
   // CREW-BODY-RECIPE fits Vesper's costume on the repaired shared Odessa body.
-  'tools/blender/crew-fighters.py': 'e1f9d546f771ea50884a4756bf9cb5e22f23d99ebbf80ec7adfbdce26d9dc607',
+  'tools/blender/crew-fighters.py': '5254ed79298acc33d03d1c4cee672e3899cc74efe60a49fb8e8ae3d27ac2860f',
   'tools/blender/references/shared/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
   'tools/blender/references/shared/CREDITS.md': '9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2',
 });
@@ -220,7 +220,8 @@ check('baseline: approved source, original recipe and original generated-referen
 check('baseline: actual Odessa both LODs, bound weights, atlas and geometry budgets', async () => {
   const raw = sourceRaw(); textureAudit(raw);
   const measured = geometryAudit(await parse(raw.bytes));
-  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1880, draws: 1}}, 'native source geometry, not combined-LOD metadata guess');
+  // Separate arm/flank UV seams need a smaller far mesh to keep Odessa's vertex budget.
+  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1780, draws: 1}}, 'native source geometry, not combined-LOD metadata guess');
 });
 check('baseline: all twelve genuine Odessa actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
 check('baseline: genuine Odessa loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));

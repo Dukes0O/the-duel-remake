@@ -154,7 +154,14 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
         # sheet. Crop edges cross sleeves; a percentile includes light cloth.
         studio = 1010 if sheet == 1 else 535
         border = np.median(source[:sole+3,studio:studio+5],axis=1)
-        mask = tidy(np.linalg.norm(rgb-border[:,None,:],axis=2) > 26, 1)
+        figure = np.linalg.norm(rgb-border[:,None,:],axis=2) > 26
+        # Leave the studio's grey floor shadow out of the lowest 20 cm.
+        low = slice(sole-round(.20/scale), None)
+        level = rgb.sum(axis=2)/border.sum(axis=1)[:,None]
+        mix = np.linalg.norm(rgb/np.maximum(rgb.sum(axis=2,keepdims=True),1)
+                             - (border/border.sum(axis=1,keepdims=True))[:,None,:],axis=2)
+        figure[low] &= ~((mix < .010) & (level > .62))[low]
+        mask = tidy(figure, 1)
         # Fill enclosed, studio-coloured patches of cloth, while retaining
         # the measured air between an arm and the waist.
         outside = np.zeros(mask.shape,dtype=bool)
@@ -192,14 +199,51 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
         photo.bleed(mask, passes=18)
         views.append(view)
     front, side, back = views
+    voxel = .008
+    # Trace the inner sleeve boundary from the photographed air. Where cloth
+    # touches cloth, carry the last trunk edge straight down to the hand tip.
+    unit = height/1.83
+    top = sole-round(1.48*unit/scale)
+    bottom = sole-round(.76*unit/scale)
+    centre = crops[0][2]-crops[0][0]
+    columns = np.arange(front.mask.shape[1])
+    boundaries, armpits = [], []
+    for sign, seed in zip((-1,1), ARM_AIR[name]):
+        previous = seed-crops[0][0]
+        line = np.full(front.mask.shape[0],previous,dtype=float)
+        pit = None
+        for row in range(top,bottom+1):
+            edges = np.diff(np.r_[False,~front.mask[row],False].astype(int))
+            gaps = [(a,b-1) for a,b in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1))
+                    if a>0 and b<len(columns)
+                    and .10*unit < sign*((a+b-1)/2-centre)*scale < .28*unit]
+            if gaps:
+                a,b = min(gaps,key=lambda ab:abs((ab[0]+ab[1])/2-previous))
+                previous = b+1 if sign<0 else a-1
+                if pit is None: pit=row
+            line[row]=previous
+        pit = pit if pit is not None else sole-round(1.32*unit/scale)
+        line[:top]=line[top]
+        # Continue the first measured armpit edge upward into the shoulder.
+        line[top:pit]=line[pit]
+        boundaries.append(line)
+        armpits.append(pit)
+    parts = []
+    trunk = front.mask.copy()
+    for sign,line,pit in zip((-1,1),boundaries,armpits):
+        arm = np.zeros_like(front.mask)
+        for row in range(top,bottom+1):
+            # A full voxel of empty space below the armpit. Shoulder caps
+            # overlap slightly, but there are no shared arm/trunk vertices.
+            separation = voxel/scale if row>=pit else -.012/scale
+            outside = sign*(columns-line[row]) > separation
+            arm[row] = front.mask[row] & outside
+            trunk[row] &= sign*(columns-line[row]) <= 0
+        parts.append(('arm'+('.L' if sign<0 else '.R'),arm,700))
+    parts.insert(0,('trunk',trunk,target-1400))
     # Each row can contain two legs or a torso and two arms. Round each of
     # those measured spans in depth instead of carving a square limb corner.
     spans = []
-    for row in front.mask:
-        padded = np.r_[False,row,False].astype(int)
-        starts = np.flatnonzero(np.diff(padded)==1)
-        ends = np.flatnonzero(np.diff(padded)==-1)-1
-        spans.append(list(zip(starts,ends)))
     side_lo, side_hi = [], []
     for row in side.mask:
         points = np.flatnonzero(row)
@@ -220,9 +264,6 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
                 forward = (sx[here]-middle)/depth
                 result[here] |= across**2+forward**2 <= 1.03
         return result
-    voxel = .008
-    solid,xs,ys,zs = occupancy(((-.48,.48),(0,height+.015),(-.31,.34)),voxel,
-                              [front.covers,side.covers,rounded])
     # A mirrored profile covers the unphotographed left side without putting
     # the front face on that cheek for a second time.
     other = View('left',side.photo,[],side.pick,(-1,0,0))
@@ -230,15 +271,54 @@ def photograph_body(name, sheet, crown, sole, height, crops, source_path, direct
     views.append(other)
     for view in (front,back):
         view.favour = lambda p: 2.5
-    body = carve_hull(name+'-near',views,{v.name:v.photo.material(.92) for v in views},
-                      largest_part(solid),xs,ys,zs,voxel,target)
+    materials = {v.name:v.photo.material(.92) for v in views}
+    original = front.mask
+    bodies = []
+    for label,mask,budget in parts:
+        front.mask = mask
+        spans.clear()
+        for row in mask:
+            edges = np.diff(np.r_[False,row,False].astype(int))
+            spans.append(list(zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)-1)))
+        solid,xs,ys,zs = occupancy(((-.48,.48),(0,height+.015),(-.31,.34)),voxel,
+                                  [front.covers,side.covers,rounded])
+        obj = carve_hull(name+'-'+label,views,materials,
+                         largest_part(solid),xs,ys,zs,voxel,budget)
+        # Newly exposed inner faces have no side photograph. Sample the nearest
+        # front pixel belonging to this part, never the opposite sleeve or sky.
+        pixels = np.column_stack(np.nonzero(mask))
+        uv = obj.data.uv_layers.active
+        for face in obj.data.polygons:
+            p = face.center
+            row = int(np.clip(round(sole-p.z/scale),0,len(mask)-1))
+            inner = (label=='arm.L' and face.normal.x>.35 or
+                     label=='arm.R' and face.normal.x<-.35 or
+                     label=='trunk' and top<=row<=bottom and abs(face.normal.x)>.35)
+            if not inner: continue
+            face.material_index=0
+            for loop in face.loop_indices:
+                v = obj.data.vertices[obj.data.loops[loop].vertex_index].co
+                px,py = front.pick(v.x,v.z,-v.y)
+                nearest = pixels[np.argmin((pixels[:,0]-py)**2+(pixels[:,1]-px)**2)]
+                uv.data[loop].uv=front.photo.uv(float(nearest[1]),float(nearest[0]))
+        if label!='trunk':
+            group = obj.vertex_groups.new(name='part_'+label)
+            group.add(list(range(len(obj.data.vertices))),1,'REPLACE')
+        bodies.append(obj)
+    front.mask = original
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in bodies: obj.select_set(True)
+    bpy.context.view_layer.objects.active=bodies[0]
+    bpy.ops.object.join()
+    body=bodies[0]
+    body.name=name+'-near'
 
     return body, views
 
 
 def bind_body(body, height, width):
-    # Skin a single continuous surface. At each horizontal ring blend between
-    # anatomical regions; the sleeve blend starts outside the rib cage.
+    # Keep each carved arm on its own bone chain. No weight crosses the air
+    # below an armpit, even where the original photograph had touching cloth.
     groups = {}
     def ramp(x, a, b):
         t = max(0.,min(1.,(x-a)/(b-a)))
@@ -246,30 +326,40 @@ def bind_body(body, height, width):
     def chain(z, levels):
         for (lo, first), (hi, second) in zip(levels, levels[1:]):
             if z <= hi:
-                t = ramp(z,lo,hi)
+                # Ease the elbow into its long blend; use a uniform gradient
+                # across the hips and knees so thick cloth does not stretch.
+                t = ramp(z,lo,hi) if first.startswith(('hand','forearm','upper_arm')) else max(0.,min(1.,(z-lo)/(hi-lo)))
                 return [(first,1-t),(second,t)]
         return [(levels[-1][1],1.)]
     for v in body.data.vertices:
         x, _, z = v.co / (height/1.83)
         side = '.L' if x < 0 else '.R'
-        arm = ramp(abs(x)/width,.155,.218) * ramp(z,.76,.90) * (1-ramp(z,1.38,1.53))
-        leg = (1-arm)*(1-ramp(z,.87,1.03))
+        arm = float(any(body.vertex_groups[g.group].name.startswith('part_arm') for g in v.groups))
+        leg = (1-arm)*(1-ramp(z,.70,1.03))
         weighted = {}
         for share, levels in [
-            (arm, [(0,'hand'+side),(.91,'hand'+side),(1.02,'forearm'+side),
-                   (1.13,'forearm'+side),(1.25,'upper_arm'+side)]),
+            (arm, [(0,'hand'+side),(.85,'hand'+side),(.93,'forearm'+side),
+                   (1.50,'upper_arm'+side)]),
             (leg, [(0,'foot'+side),(.16,'foot'+side),(.25,'shin'+side),
-                   (.49,'shin'+side),(.63,'thigh'+side)]),
+                   (.38,'shin'+side),(.74,'thigh'+side)]),
             (1-arm-leg, [(0,'pelvis'),(1.02,'pelvis'),(1.19,'chest'),(1.45,'chest'),
                          (1.51,'neck'),(1.55,'neck'),(1.61,'head')])]:
             for joint,w in chain(z,levels):
-                weighted[joint] = weighted.get(joint,0)+share*w
+                if joint.startswith(('thigh','shin')):
+                    right = max(0.,min(1.,(x/width+.18)/.36))
+                    for suffix,portion in [('.L',1-right),('.R',right)]:
+                        key=joint.split('.')[0]+suffix
+                        weighted[key]=weighted.get(key,0)+share*w*portion
+                else:
+                    weighted[joint] = weighted.get(joint,0)+share*w
         weights = sorted(weighted.items(),key=lambda item:-item[1])[:4]
         total = sum(w for _,w in weights)
         for joint,w in weights:
             if w <= 0: continue
             if joint not in groups: groups[joint] = body.vertex_groups.new(name=joint)
             groups[joint].add([v.index],w/total,'REPLACE')
+    for group in list(body.vertex_groups):
+        if group.name.startswith('part_'): body.vertex_groups.remove(group)
 
 
 def build(name, cfg):
@@ -330,7 +420,7 @@ def build(name, cfg):
     bpy.context.view_layer.objects.active=far
     far.data.calc_loop_triangles()
     mod=far.modifiers.new('Distant silhouette topology','DECIMATE')
-    mod.ratio=min(1,1880/len(far.data.loop_triangles))
+    mod.ratio=min(1,1780/len(far.data.loop_triangles))
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
     armature=bpy.data.armatures.new(name+' skeleton')
