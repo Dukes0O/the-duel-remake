@@ -13,6 +13,12 @@ const REFUSE = ['refuse', 'No, thank you.'];
 const LEAVE = ['leave', 'Leave.'];
 export const FINCH_ON_LUG = "I know that bike. I'll get used to hearing it going the other way.";
 
+// The barn visit will supply its answer here after it has its own saved record.
+export function townLugRecognition({world, view}) {
+  if ([1, 3].includes(view.wallTownLugEggAnswer)) return 'eggs';
+  return world.ledger.marks.includes('market-day/rider-served') ? 'belt' : null;
+}
+
 export const townBarnStands = view => view.wallTownBarnStands === true;
 export const townCellarDoorStands = view => view.wallTownCellarDoorStands === true;
 export const townSpannerHasList = record => !!record?.asks?.questions.includes('spanner-likes');
@@ -90,9 +96,10 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
       }
       if (word !== 'A friend' && day) options.push(['admire', 'Admire the work.']);
       break;
-    case 'lug':
-      if (view.wallTownLugSawEggs || world.ledger.marks.includes('market-day/rider-served')) {
-        line = view.wallTownLugSawEggs ? 'lug-eggs' : 'lug-belt';
+    case 'lug': {
+      const recognition = townLugRecognition({world, view});
+      if (recognition) {
+        line = 'lug-' + recognition;
         if (rows && pending) {
           if (asks.said.includes(line)) line = 'lug-ask';
           ask = 'lug';
@@ -101,6 +108,7 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
         }
       }
       break;
+    }
     case 'magpie':
       if (t.magpie.panels > 0) line = 'magpie-panels';
       if (townBarnStands(view) && asks.magpieSales >= 3 && allowed && [undefined, 'offered'].includes(asks.progress.magpie)) {

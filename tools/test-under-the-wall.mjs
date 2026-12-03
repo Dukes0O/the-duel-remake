@@ -1,7 +1,7 @@
 import {startTimberRun} from '../src/world/open/home-timber-rule.js';
 import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
 import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
-  townCellarOutcome, townSpannerHasList, townSpannerSawHen} from '../src/world/open/wall-town-asks-rule.js';
+  townCellarOutcome, townSpannerHasList, townSpannerSawHen, townLugRecognition} from '../src/world/open/wall-town-asks-rule.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {Course} from '../src/course.js';
@@ -897,6 +897,11 @@ check('new asks gate choices, remember refusals and deliver their rewards', () =
   }
 
   assert.equal(menu('lug'), null);
+  for (const [answer, expected] of [[1, 'eggs'], [2, null], [3, 'eggs']]) {
+    context.view.wallTownLugEggAnswer = answer;
+    assert.equal(townLugRecognition(context), expected);
+  }
+  delete context.view.wallTownLugEggAnswer;
   session.ledger.words['ratchet-rows'] = 'Friendly';
   session.ledger.marks.push('market-day/rider-served');
   const home = {...newHome('Journey'), builds: [{kind: 'hut', stage: 4, i: 1, j: 1}, {kind: 'coop', stage: 4, i: 2, j: 1}]};
