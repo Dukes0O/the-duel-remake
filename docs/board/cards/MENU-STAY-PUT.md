@@ -27,3 +27,9 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** the browser scenario `menus-stay-put`: buy three upgrades one after another in the Scrapdome yard.
+
+## Implementation decision
+
+Keep the router's single redraw path. Restore the current panel's scroll, open
+sections and focused control after a redraw. When that control becomes disabled,
+focus its row. Moving to a different panel uses the existing entry focus.
