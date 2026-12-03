@@ -1184,7 +1184,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["walk-solids", "night-1"]
@@ -1463,7 +1464,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["open-record", "save-shape"]
@@ -1514,7 +1516,9 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "review"
+    waiting_on: "claude"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [LAMP-HANDS]
     locks: ["busy-game-files", "input"]
     details: "docs/board/cards/CTRL-ACTIONS-CAR.md"
@@ -1859,8 +1863,8 @@ tasks:
     flag: "belt"
     details: "docs/board/cards/WEAPON-ROCKETS-RARE.md"
 
-  - id: PEOPLE-CHECKS-TRUE
-    title: "The two body checks measure what they name: an arm's own points are not body, and backdrop is a patch you could see"
+  - id: PEOPLE-ARM-STRETCH
+    title: "The arm check judges the seam: no edge between what an arm moves and what stays stretches past 1.6 times its length"
     owner: "codex"
     model: "astra"
     cloud: "yes"
@@ -1871,7 +1875,7 @@ tasks:
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["people-checks"]
-    details: "docs/board/cards/PEOPLE-CHECKS-TRUE.md"
+    details: "docs/board/cards/PEOPLE-ARM-STRETCH.md"
 
   - id: PEOPLE-STAND
     title: "A camera stand in the real game: each person photographed close, at rest and through every movement"
@@ -1880,7 +1884,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["people-stand"]

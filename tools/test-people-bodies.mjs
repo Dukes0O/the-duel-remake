@@ -20,120 +20,230 @@ const paths = [
   ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
 ];
 
-// Pillow (also used by the asset recipes) only decodes the embedded JPEG/PNG.
-// glTF's origin for texture coordinates is the upper left of the image.
-function decode(bytes, reference) {
-  const script = `from PIL import Image
-import io, sys, struct
-im = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA")
-if len(sys.argv) > 1:
-    original = Image.open(sys.argv[1]).convert("RGB")
-    assert original.size == im.size
-    from PIL import ImageChops
-    # Both the source at this UV and the shipped pixel must retain the pale
-    # studio colour. Edge bleeding can legitimately replace sky with cloth.
-    sky = original.getpixel((8, 8))
-    delta = ImageChops.difference(original, Image.new("RGB", im.size, sky))
-    channels = delta.split()
-    distance = ImageChops.lighter(ImageChops.lighter(*channels[:2]), channels[2])
-    im.putalpha(distance.point(lambda d: 255 if d < 36 else 0))
-sys.stdout.buffer.write(struct.pack(">II", *im.size) + im.tobytes())`;
-  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', script, ...(reference ? [reference] : [])],
-    {input: bytes, maxBuffer: 96 * 1024 * 1024});
-  assert.equal(result.status, 0, String(result.error || result.stderr));
+// Each nonzero mask entry is either source-confirmed (1) or needs evidence
+// of a cut edge (2). Index only candidates and their four edge neighbours.
+function decode(bytes, file, name) {
+  const helper = fileURLToPath(new URL('./people-photo-mask.py', import.meta.url));
+  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', [helper,file,name],
+    {input:bytes, maxBuffer:96*1024*1024});
+  assert.equal(result.status,0,String(result.error || result.stderr));
   const width = result.stdout.readUInt32BE(), height = result.stdout.readUInt32BE(4);
-  const pixels = result.stdout.subarray(8);
-  // The original Clinker studio is RGB 218/218/220 at the front sky seed.
-  // Allow shade and JPEG error. A locally uniform pale neutral patch excludes
-  // isolated shine and high-contrast edges. Cache a mask for shared materials.
-  const mask = new Uint8Array(width * height);
-  for (let i = 0; i < mask.length; i++) {
-    const k = i*4, r = pixels[k], g = pixels[k+1], b = pixels[k+2];
-    if (pixels[k+3] < 128 || Math.min(r,g,b) < 195 || Math.max(r,g,b)-Math.min(r,g,b) > 14) continue;
-    mask[i] = Boolean(reference) || [-1,1,-width,width].every(d =>
-      Math.abs(r-pixels[k+4*d]) <= 12 && Math.abs(g-pixels[k+4*d+1]) <= 12 &&
-      Math.abs(b-pixels[k+4*d+2]) <= 12) ? 1 : 0;
+  const mask = result.stdout.subarray(8);
+  assert.equal(mask.length,width*height);
+  const rows = Array.from({length:height}, () => []);
+  const marked = new Uint8Array(mask.length);
+  for (let i=0; i<mask.length; i++) {
+    if (!mask[i]) continue;
+    marked[i] = 1;
+    if (mask[i] === 2) for (const n of neighbours(i,width,height)) marked[n] = 1;
   }
-  return {width, height, mask};
+  for (let i=0; i<marked.length; i++) if (marked[i]) rows[Math.floor(i/width)].push(i%width);
+  return {width,height,mask,rows};
 }
 
-// Scan texel centres inside each UV triangle, plus its corners for subpixel
-// triangles. Modulo addresses the repeat-wrapped coordinates in these GLBs.
-function backdrop(mesh, image) {
-  const {width, height, mask} = image;
-  const uv = mesh.geometry.getAttribute('uv'), indices = mesh.geometry.index;
-  assert.ok(uv, mesh.name + ' needs texture coordinates');
-  const wraps = (v, size) => ((v % size) + size) % size;
-  const pale = (x,y) => mask[wraps(y,height)*width + wraps(x,width)];
-  const total = indices?.count ?? uv.count;
-  for (let i = 0; i < total; i += 3) {
-    const points = [0,1,2].map(n => {
-      const j = indices ? indices.getX(i+n) : i+n;
-      return [uv.getX(j)*width, uv.getY(j)*height];
-    });
-    if (points.some(([x,y]) => pale(Math.floor(x), Math.floor(y)))) return true;
-    const ys = points.map(p => p[1]);
-    for (let y = Math.ceil(Math.min(...ys)-.5); y+.5 < Math.max(...ys); y++) {
-      const xs = [];
-      for (let e = 0; e < 3; e++) {
-        const [x1,y1] = points[e], [x2,y2] = points[(e+1)%3];
-        if ((y1 > y+.5) !== (y2 > y+.5)) xs.push(x1 + (x2-x1)*(y+.5-y1)/(y2-y1));
-      }
-      for (let x = Math.ceil(Math.min(...xs)-.5); x+.5 <= Math.max(...xs); x++) {
-        if (pale(x,y)) return true;
+function neighbours(i,width,height) {
+  const x = i%width, y = Math.floor(i/width);
+  return [y*width+(x+width-1)%width, y*width+(x+1)%width,
+    ((y+height-1)%height)*width+x, ((y+1)%height)*width+x];
+}
+
+// Carry barycentric coordinates through clipping. The clipped polygon's area
+// in barycentric space gives its fraction of the physical triangle, even
+// when a cap maps to a single texel or a whole triangle maps to a line.
+function clip(poly, axis, bound, sign) {
+  const out = [];
+  for (let i=0; i<poly.length; i++) {
+    const a = poly[i], b = poly[(i+1)%poly.length];
+    const da = sign*(a[axis]-bound), db = sign*(b[axis]-bound);
+    if (da >= 0) out.push(a);
+    if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+      const t = da/(da-db);
+      out.push(a.map((v,k) => v+t*(b[k]-v)));
+    }
+  }
+  return out;
+}
+
+function fraction(poly) {
+  let twice = 0;
+  for (let i=0; i<poly.length; i++) {
+    const a = poly[i], b = poly[(i+1)%poly.length];
+    twice += a[2]*b[3]-a[3]*b[2];
+  }
+  return Math.abs(twice);
+}
+
+const mod = (v,n) => (v%n+n)%n;
+const pointKey = p => p.toArray().map(v => Math.round(v*1e6)).join(',');
+function largestPatch(surfaces) {
+  // Join positive-length contacts, including across UV/material seams. A
+  // repeated patch of fabric on two disconnected limbs is two measurements.
+  const borders = new Map(), patches = [], footprints = new Map();
+  function root(p) {
+    while (p.parent !== p) { p.parent = p.parent.parent; p = p.parent; }
+    return p;
+  }
+  function join(a,b) {
+    a = root(a); b = root(b);
+    if (a === b) return;
+    b.parent = a;
+    a.area += b.area;
+    a.eligible ||= b.eligible;
+  }
+
+  for (const {mesh,image} of surfaces) {
+    const {width,height,mask,rows} = image;
+    const covered = footprints.get(image) || new Set();
+    footprints.set(image,covered);
+    const {geometry} = mesh, uv = geometry.getAttribute('uv'), index = geometry.index;
+    assert.ok(uv,mesh.name+' needs texture coordinates');
+    const positions = Array.from({length:uv.count}, (_,i) => worldPoint(mesh,i));
+    const keys = positions.map(pointKey);
+    for (let start=0; start<(index?.count ?? uv.count); start+=3) {
+      const ids = [0,1,2].map(k => index ? index.getX(start+k) : start+k);
+      const tri = ids.map((i,k) => [uv.getX(i)*width,uv.getY(i)*height,Number(k===1),Number(k===2)]);
+      const [a,b,c] = ids.map(i => positions[i]);
+      const area = new Vector3().subVectors(b,a).cross(new Vector3().subVectors(c,a)).length()*5000;
+      if (!area) continue;
+      const fragments = new Map();
+      const ys = tri.map(p => p[1]);
+      for (let y=Math.floor(Math.min(...ys)); y<=Math.floor(Math.max(...ys)); y++) {
+        const candidates = rows[mod(y,height)];
+        if (!candidates.length) continue;
+        const strip = clip(clip(tri,1,y,1),1,y+1,-1);
+        if (!strip.length) continue;
+        const xs = strip.map(p => p[0]);
+        const left = Math.floor(Math.min(...xs)), right = Math.floor(Math.max(...xs));
+        for (let tile=Math.floor(left/width); tile<=Math.floor(right/width); tile++) {
+          for (const column of candidates) {
+            const x = tile*width+column;
+            if (x < left) continue;
+            if (x > right) break;
+            const poly = clip(clip(strip,0,x,1),0,x+1,-1);
+            const part = fraction(poly)*area;
+            if (part <= 1e-12) continue;
+            const pixel = mod(y,height)*width+column;
+            covered.add(pixel);
+            if (!mask[pixel]) continue;
+            const patch = {area:part,eligible:mask[pixel]===1,image,pixel};
+            patch.parent = patch;
+            patches.push(patch);
+            // Within this convex triangle, adjacent occupied texels share
+            // an edge. Use unwrapped indices so repetitions stay separate.
+            for (const key of [(x-1)+','+y,x+','+(y-1)]) {
+              if (fragments.has(key)) join(patch,fragments.get(key));
+            }
+            fragments.set(x+','+y,patch);
+            for (let edge=0; edge<3; edge++) {
+              const next = (edge+1)%3, opp = (edge+2)%3;
+              const contacts = [];
+              for (const p of poly) {
+                const weights = [1-p[2]-p[3],p[2],p[3]];
+                if (Math.abs(weights[opp]) < 1e-9) contacts.push(weights[next]);
+              }
+              if (contacts.length < 2) continue;
+              let lo = Math.min(...contacts), hi = Math.max(...contacts);
+              if (hi-lo < 1e-9) continue;
+              let from = keys[ids[edge]], to = keys[ids[next]];
+              if (from > to) { [from,to] = [to,from]; [lo,hi] = [1-hi,1-lo]; }
+              const key = from+'/'+to;
+              if (!borders.has(key)) borders.set(key,[]);
+              borders.get(key).push({lo,hi,patch});
+            }
+          }
+        }
       }
     }
   }
-  return false;
+  for (const contacts of borders.values()) {
+    contacts.sort((a,b) => a.lo-b.lo);
+    for (let i=0; i<contacts.length; i++) {
+      const a = contacts[i];
+      for (let j=i+1; j<contacts.length && contacts[j].lo<a.hi-1e-9; j++) join(a.patch,contacts[j].patch);
+    }
+  }
+  // For a source-less image the patch must meet the outside of the body's
+  // used UV footprint. Internal triangle edges alone do not qualify.
+  let largest = 0;
+  for (const patch of patches) {
+    const component = root(patch), {image,pixel} = patch;
+    if (!component.eligible && neighbours(pixel,image.width,image.height).some(n => !footprints.get(image).has(n))) {
+      component.eligible = true;
+    }
+    if (component.eligible) largest = Math.max(largest,component.area);
+  }
+  return largest;
 }
 
 const worldPoint = (mesh, i) => mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld);
 const position = bone => bone.getWorldPosition(new Vector3());
-function armMotion(scene, meshes, side, hands) {
+function armMotion(id, scene, meshes, side, hands) {
   const skin = meshes.find(mesh => mesh.isSkinnedMesh);
   if (!skin) return 'no independent joint';
   const bone = name => skin.skeleton.bones.find(b => b.userData.name === name);
   const arm = bone(hands ? 'wrist_'+side : 'upper_arm.'+side);
   if (!arm) return 'missing ' + side + ' joint';
-  const other = bone(hands ? 'wrist_'+(side === 'L' ? 'R' : 'L') : 'pelvis');
-  const shoulder = position(arm), centre = position(other);
-  const midX = hands ? (shoulder.x + centre.x)/2 : centre.x;
-  const direction = Math.sign(shoulder.x - midX);
-  const wrist = hands ? shoulder : position(bone('hand.'+side));
-  const neck = hands ? null : position(bone('neck'));
-  // Define protected regions from rest-space landmarks, independently of the
-  // skin weights being tested: opposite side, central trunk, head and legs.
-  const halfWidth = Math.abs(shoulder.x-midX);
-  const rest = meshes.map(mesh => Array.from({length: mesh.geometry.attributes.position.count},
+  const shoulder = position(arm);
+  const rest = meshes.map(mesh => Array.from({length:mesh.geometry.attributes.position.count},
     (_,i) => worldPoint(mesh,i)));
-  // The first-person bind pose holds a long tool: both wrists are on the
-  // right of the camera, but the left sleeve approaches from the left.
-  function sleeve(wrist, side) {
-    const sign = side === 'R' ? 1 : -1;
-    const elbow = new Vector3(sign*.35,-.43,side === 'R' ? -.27 : -.39);
-    return new Line3(elbow,wrist);
+  // First-person elbows approach the two wrists from opposite sides.
+  function sleeve(side) {
+    const elbow = new Vector3(side === 'R' ? .35 : -.35,-.43,side === 'R' ? -.27 : -.39);
+    return new Line3(elbow,position(bone('wrist_'+side)));
   }
-  const ownSleeve = hands && sleeve(shoulder,side);
-  const otherSleeve = hands && sleeve(centre,side === 'L' ? 'R' : 'L');
-  const distance = (line,p) => line.closestPointToPoint(p,true,new Vector3()).distanceToSquared(p);
+  const segments = [];
+  if (hands) {
+    segments.push({line:sleeve(side), own:true, name:'moving sleeve'},
+      {line:sleeve(side==='L'?'R':'L'),own:false, name:'opposite sleeve'});
+  } else {
+    for (const joint of skin.skeleton.bones) {
+      const name = joint.userData.name, start = position(joint);
+      const own = ['upper_arm.','forearm.','hand.'].some(prefix => name === prefix+side);
+      for (const child of joint.children.filter(n => n.isBone)) {
+        segments.push({line:new Line3(start,position(child)),own,name});
+      }
+      // Leaf hands and head extend along the incoming segment. The foot
+      // joint itself marks the protected foot when it has no toe joint.
+      if (!joint.children.some(n => n.isBone)) {
+        const length = name === 'head' ? .25 : name.startsWith('hand.') ? .10 : 0;
+        const end = start.clone().sub(position(joint.parent)).normalize().multiplyScalar(length).add(start);
+        segments.push({line:new Line3(start,end),own,name});
+      }
+    }
+  }
+  const nearestPoint = new Vector3();
+  function nearestSegment(p) {
+    let best = Infinity, nearest;
+    for (const segment of segments) {
+      const {line} = segment;
+      const d = line.start.equals(line.end) ? line.start.distanceToSquared(p) :
+        line.closestPointToPoint(p,true,nearestPoint).distanceToSquared(p);
+      if (d < best) { best = d; nearest = segment; }
+    }
+    return nearest;
+  }
   const saved = arm.quaternion.clone();
   arm.rotateZ(Math.PI/3);
   scene.updateMatrixWorld(true);
 
-  let drift = 0, travel = 0, protectedCount = 0;
+  let drift = 0, travel = 0, protectedCount = 0, witness = '';
   meshes.forEach((mesh,m) => rest[m].forEach((p,i) => {
     const delta = worldPoint(mesh,i).distanceTo(p);
-    const lateral = (p.x-midX)*direction;
-    const protectedPoint = hands ? distance(otherSleeve,p) < distance(ownSleeve,p) :
-      lateral < .7*halfWidth || p.y > neck.y || p.y < wrist.y-.25;
-    if (protectedPoint) {
-      drift = Math.max(drift,delta);
+    if (!hands && p.distanceToSquared(shoulder) <= .08**2) return;
+    const nearest = nearestSegment(p);
+    if (!nearest.own) {
+      if (delta > drift) {
+        drift = delta;
+        witness = mesh.name+' vertex '+i+' nearest '+nearest.name;
+      }
       protectedCount++;
     } else travel = Math.max(travel,delta);
   }));
   arm.quaternion.copy(saved);
   scene.updateMatrixWorld(true);
   assert.ok(protectedCount, 'empty protected region');
+  console.log(id, side, 'protected drift', (1000*drift).toFixed(2), 'mm, arm travel',
+    (1000*travel).toFixed(2), 'mm', witness);
   if (travel < .01) return 'arm travel below 10 mm';
   return drift > .005 ? (drift*1000).toFixed(1)+' mm drift' : '';
 }
@@ -169,11 +279,12 @@ async function measure(path) {
   for (const [id, meshes] of groups) {
     const faults = [];
     for (const side of ['L','R']) {
-      const fault = armMotion(scene, meshes, side, file.includes('/hands/'));
+      const fault = armMotion(id, scene, meshes, side, file.includes('/hands/'));
       if (fault) faults.push(side+' '+fault);
     }
     // 'no-joint' is a fixed pose with no arm joint at all; 'arm' is a jointed body whose arm drags other parts along.
     if (faults.length) record(id, faults.every(fault => /no independent joint|missing/.test(fault)) ? 'no-joint' : 'arm', faults.join(', '));
+    const levels = new Map();
     for (const mesh of meshes) {
       const material = json.materials[parser.associations.get(mesh.material).materials];
       const texture = material.pbrMetallicRoughness?.baseColorTexture;
@@ -182,16 +293,17 @@ async function measure(path) {
       const source = json.textures[texture.index].source;
       if (!cache.has(source)) {
         const view = await parser.getDependency('bufferView', json.images[source].bufferView);
-        const folder = file === 'night-1/clinker' ? 'night-1' : file === 'town/walkers' ? 'town' : null;
-        const reference = folder && fileURLToPath(new URL(
-          './blender/references/'+folder+'/'+json.images[source].name+'.jpg', import.meta.url));
-        cache.set(source,decode(Buffer.from(view),reference));
+        cache.set(source,decode(Buffer.from(view),file,json.images[source].name));
       }
-      if (backdrop(mesh,cache.get(source))) {
-        record(id,'backdrop',json.images[source].name);
-        break;
-      }
+      // Near and far geometry are alternate representations of the same
+      // body. Only surfaces drawn together can contribute to one patch.
+      const level = file.startsWith('crew/') ? mesh.name : 'body';
+      if (!levels.has(level)) levels.set(level,[]);
+      levels.get(level).push({mesh,image:cache.get(source)});
     }
+    const largest = Math.max(0,...Array.from(levels.values(),largestPatch));
+    console.log(id, 'largest patch', largest.toFixed(5), 'cm²');
+    if (largest >= 4) record(id,'backdrop',largest.toFixed(5)+' cm²');
     bodyCount++;
   }
 }
@@ -205,15 +317,15 @@ function record(id, check, detail) {
 // Delete a check as soon as its body passes. New failures require a repair.
 // Whether a fixed pose ('no-joint') needs a joint is decided body by body at PEOPLE-REBUILD.
 const expected = `
-crew/cinder arm backdrop
+crew/cinder arm
 crew/dune arm
-crew/jax arm backdrop
+crew/jax arm
 crew/nell arm
-crew/odessa arm backdrop
+crew/odessa arm
 crew/rook arm
-crew/tusk arm backdrop
+crew/tusk arm
 crew/vesper arm
-crew/wren arm backdrop
+crew/wren arm
 heli/people/driver-lying no-joint
 heli/people/driver-standing no-joint
 heli/people/hiker-sitting no-joint
@@ -233,7 +345,7 @@ models/ski/skier-lean-right no-joint
 models/ski/skier-stand no-joint
 models/ski/skier-tuck no-joint
 models/ski/skier-tumble no-joint
-night-1/clinker arm backdrop
+night-1/clinker arm
 scablands/folk/ash-man-raider-1 arm
 scablands/folk/ash-man-raider-2 arm
 scablands/folk/auntie-solder arm
@@ -246,23 +358,23 @@ scablands/open-figures-2/finch arm
 scablands/open-figures-2/grower-1 arm
 scablands/open-figures-2/grower-2 arm
 scablands/open-figures-2/grower-3 arm
-scablands/open-figures-2/hetty arm backdrop
-scablands/open-figures-2/marigold arm backdrop
+scablands/open-figures-2/hetty arm
+scablands/open-figures-2/marigold arm
 scablands/open-figures-2/road-rat-lamp arm
 scablands/open-figures-2/road-rat-lookout arm
 scablands/open-figures-2/sump arm
 town/open-figures/moss arm
 town/open-figures/odessa arm
 town/open-figures/tin-child arm backdrop
-town/open-figures/tin-cook arm
+town/open-figures/tin-cook arm backdrop
 town/open-figures/tin-porter arm
 town/story-walkers/dace arm backdrop
 town/story-walkers/rell arm
 town/story-walkers/walker-a arm backdrop
-town/story-walkers/walker-b arm
+town/story-walkers/walker-b arm backdrop
 town/story-walkers/walker-c arm
 town/story-walkers/walker-e arm
-town/story-walkers/walker-f arm
+town/story-walkers/walker-f arm backdrop
 town/story-walkers/walker-g arm
 town/story-walkers/walker-h arm
 town/story-walkers/walker-kid-a arm backdrop
@@ -275,10 +387,10 @@ town/walkers/walker-e no-joint backdrop
 town/walkers/walker-f no-joint backdrop
 town/walkers/walker-g no-joint backdrop
 town/walkers/walker-guard no-joint backdrop
-town/walkers/walker-h no-joint backdrop
+town/walkers/walker-h no-joint
 town/walkers/walker-kid-a no-joint backdrop
 town/walkers/walker-kid-b no-joint backdrop
-town/walkers/walker-trader no-joint backdrop
+town/walkers/walker-trader no-joint
 town/walkers/walker-vane no-joint backdrop
 `.trim().split('\n').flatMap(row => {
   const [body, ...checks] = row.split(' ');

@@ -16,9 +16,11 @@ walkers and Clinker were found against their source photographs. The other twelv
 seven bodies on the two clothes sheets) were found by colour alone, and pale clothing could be mistaken for backdrop.
 Compare those twelve with the strips, and take any that is clothing off the list in the suite.
 
-**From PEOPLE-CHECKS-TRUE (3 December 2026).** The arm list in that suite is not yet true: on every body Claude probed,
-the "drift" is the arm's own hand and shoulder, and no point without arm weight moves. Do not show Kyle arm faults
-from the suite until PEOPLE-CHECKS-TRUE has merged; until then, the sheet names only what the strips show.
+**From PEOPLE-CHECKS-TRUE (3 December 2026, merged).** The backdrop list is now measured in square centimetres
+against each source photograph: eighteen town and story walkers show a patch of 6.5 to 88 cm², and Clinker and the crew
+are clear. The arm list is not yet true: on the crew and folk it flags the
+hand resting on the thigh, and on the story walkers the top of the shoulder. Do not show Kyle arm faults from the
+suite until PEOPLE-ARM-STRETCH has merged; until then, the sheet names only what the strips show.
 
 **From CAST-LIST (3 December 2026).** Codex asked for the sex, age and build of 58 characters. Answered from the written
 story, with the page each answer comes from; nothing is read from a borrowed body. The answers are in
