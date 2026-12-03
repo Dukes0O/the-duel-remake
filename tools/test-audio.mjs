@@ -8,6 +8,8 @@ import {measureCue, wavBytes} from './audio/render-lab-cues.mjs';
 import {measureLoudness} from './audio/measurements.mjs';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {Duel} from '../src/game.js';
+import {Course} from '../src/course.js';
+import {ENGINE_CURVE} from '../src/engine-curve.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import { App } from '../src/app.js';
@@ -1683,41 +1685,154 @@ check(
 
 console.log(seamRows.join('\n'));
 
-// ENGINE-SOUND-NITRO: the Scablands floor limits sustained speed, but a full
-// charge can still push the automatic box through several higher gears.
-for (const car of ['falcone_f42', 'titan_monster']) {
-  const seed = 1989, dt = 1 / 120;
-  const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-everburn': true, arsenal: true}});
-  const st = duel.state;
-  st.wastelandGateDiscovered = true;
-  const job = EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk');
-  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car, difficulty: 'casual', seed, job}));
-  const {course} = duel;
-  const {s, lateral} = course.nearest(-5500, -4000); // A clear southbound straight on the western flats.
-  Object.assign(st, {s, lateral, headingError: wrapHeading(-course.at(s).heading), status: 'racing', countdown: 0});
-  const {audio, context} = await makeAudio();
-  duel.onChange((state, event) => audio.event(event, state, course));
-  const pitch = audio.samples.loadHigh.source.playbackRate;
-  const step = boost => {
-    duel.setInput({throttle: 1, boost});
-    context.advance(dt);
-    duel._drive(dt);
-    audio.update(st, {course});
-    assert.equal(st.groundRegion, 'flats', 'the drive stays on the same surface');
+// ENGINE-SOUND-NITRO: fixed-step drives use memory-only state and the real shift events.
+{
+  const dt = 1 / 120, failures = [], rows = [];
+  const expect = (value, label) => { if (!value) failures.push(label); checks++; };
+  const snapshot = st => ({mph: st.speedMph, gear: st.gear + 1, revs: st.revs});
+  const roadDef = {id: 'nitro-road-check', name: 'Test road', kind: 'circuit', closed: false,
+    theme: 'alpine', noTraffic: true, hasRival: false, hasRadar: false, script: [['straight', 20000]]};
+  const makeDrive = async (car, road = false, curve = false) => {
+    const seed = 1989;
+    const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-everburn': true,
+      'nissan-skyline': true, 'engine-curve': curve, arsenal: true}});
+    const st = duel.state;
+    if (road) {
+      duel.startCampaign({car, difficulty: 'casual', opponentCount: 0});
+      duel.course = new Course(roadDef);
+      Object.assign(st, {s: 300, lateral: 0, headingError: 0});
+    } else {
+      st.wastelandGateDiscovered = true;
+      const job = EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk');
+      assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car, difficulty: 'casual', seed, job}));
+      const {s, lateral} = duel.course.nearest(-6300, -4000);
+      Object.assign(st, {s, lateral, headingError: wrapHeading(-duel.course.at(s).heading)});
+    }
+    // Arena entry normally leaves engine-curve asleep; exercise its kick-down branch explicitly too.
+    Object.assign(st, {status: 'racing', countdown: 0, engineCurve: curve});
+    const voice = road ? null : await makeAudio(), shifts = [], trace = createHash('sha256');
+    let tick = 0;
+    duel.onChange((state, event) => {
+      if (event.shift !== undefined) shifts.push(tick);
+      voice?.audio.event(event, state, duel.course);
+    });
+    const step = (input = {}) => {
+      duel.setInput({throttle: 1, brake: 0, steer: 0, boost: false, ...input});
+      voice?.context.advance(dt); tick++; duel._drive(dt); voice?.audio.update(st, {course: duel.course});
+      trace.update(JSON.stringify([st.speedMph, st.gear, st.revs, st.s, st.lateral]) + '\n');
+      if (!road) assert.equal(st.groundRegion, 'flats', 'the entire drive stays on the flats');
+    };
+    const run = (seconds, input) => {for (let n = 0; n < Math.round(seconds / dt); n++) step(input);};
+    const burn = () => {for (let n = 0; n < 7200 && st.boost > 0; n++) step({boost: true}); assert.equal(st.boost, 0, st.car);};
+    const pitch = () => voice?.audio.samples.loadHigh.source.playbackRate.value;
+    return {duel, st, shifts, trace, step, run, burn, pitch, tick: () => tick};
   };
-
-  for (let tick = 0; tick < 25 * 120; tick++) step(false);
-  const top = {speed: st.speedMph, gear: st.gear, revs: st.revs, pitch: pitch.value};
-  for (let tick = 0; tick < 10 * 120 && st.boost > 0; tick++) step(true);
-  check(st.boost === 0 && st.gear > top.gear && st.speedMph > top.speed,
-    `${car}: a full nitro pull drains the charge and takes a higher gear`);
-  for (let tick = 0; tick < 120; tick++) step(false);
-  const pitchDifference = () => Math.abs(12 * Math.log2(pitch.value / top.pitch));
-  check(Math.abs(st.revs - top.revs) < .08 && pitchDifference() < 1.5,
-    `${car}: revs and recorded-engine pitch return to the top-speed range within a second`);
-  for (let tick = 0; tick < 10 * 120; tick++) step(false);
-  check(st.gear === top.gear && Math.abs(st.revs - top.revs) < .03 && pitchDifference() < .6,
-    `${car}: the engine stays at its pre-nitro gear and pitch once speed settles`);
+  const revFloors = {
+    "false": {
+        "falcone_f42": 0.692761874592287,
+        "titan_monster": 0.7950378424043005
+    },
+    "true": {
+        "falcone_f42": 0.6838634567713863,
+        "titan_monster": 0.7455731133031258
+    }
+};
+  for (const curve of [false, true]) for (const car of ['falcone_f42', 'titan_monster']) {
+    for (const tap of [false, true]) {
+      const rig = await makeDrive(car, false, curve), {st, duel} = rig;
+      rig.run(25);
+      const top = snapshot(st), topPitch = rig.pitch();
+      rig.burn();
+      let low = Infinity, longest = 0, streak = 0, maxStepShifts = 0;
+      const limit = curve ? ENGINE_CURVE.autoDownMaxRevs : .96;
+      for (let n = 0; n < 1200; n++) {
+        const braking = tap && n >= 120 && n < 138;
+        const count = rig.shifts.length;
+        rig.step({brake: braking ? 1 : 0});
+        maxStepShifts = Math.max(maxStepShifts, rig.shifts.length - count);
+        low = Math.min(low, st.revs);
+        const surface = duel._drivingSurface(st.s, st.lateral);
+        const eligible = !braking && st.speedMph >= surface.speedLimit && st.gear > 0 &&
+          st.speedMph / duel.car.gears[st.gear - 1] <= limit;
+        streak = eligible ? streak + 1 : 0; longest = Math.max(longest, streak);
+      }
+      rows.push({check: tap ? 'brake-tap' : 'every-step', car, curve, top, low,
+        longestSec: longest * dt, settled: snapshot(st), maxStepShifts});
+      expect(longest <= 60, `${car}/${curve}/${tap}: no eligible lower gear held over half a second`);
+      // Floors are pinned from the cured drive, including the brake-tap variant.
+      expect(low >= revFloors[curve][car] - 1e-9, `${car}/${curve}/${tap}: rev floor`);
+      expect(maxStepShifts <= 1, `${car}: at most one shift per step`);
+      const pitchGap = Math.abs(12 * Math.log2(rig.pitch() / topPitch));
+      expect(st.gear + 1 === top.gear && Math.abs(st.revs - top.revs) < .03 && pitchGap < .6,
+        `${car}/${curve}/${tap}: settled gear, revs and recorded pitch restored`);
+    }
+  }
+  for (const car of Object.keys(CARS)) {
+    const rig = await makeDrive(car, true), {st, duel} = rig;
+    rig.run(25); rig.burn();
+    const start = rig.tick();
+    // Nitro is refused on unprepared ground even while the key stays down.
+    st.lateral = 30; st.boost = 1;
+    for (let n = 0; n < 960; n++) {
+      rig.step({boost: true});
+      assert.equal(st.boosting, false);
+      assert.equal(!!duel._drivingSurface(st.s, st.lateral).boostAllowed, false);
+    }
+    const shifts = rig.shifts.filter(tick => tick > start);
+    const minGap = shifts.reduce((gap, tick, i) => i ? Math.min(gap, tick - shifts[i - 1]) : gap, Infinity);
+    rows.push({check: 'refused', car, shifts: shifts.length, minGapSec: minGap * dt});
+    expect(minGap >= 60, `${car}: no refused-nitro shift sounds inside half a second`);
+  }
+  const roadHashes = {
+    "falcone_f42": "9d1ca7b717173af624c8ab254694f9b65007f93568e01265c39a8e65b6b65ee5",
+    "stuttgart_959s": "c45cd228962259788bf9a2fb57cfe408e6b089405d996af0779b37059cce9557",
+    "falcone_heritage": "9d1ca7b717173af624c8ab254694f9b65007f93568e01265c39a8e65b6b65ee5",
+    "aurora_gt": "3f18df6ca42be69e464282edd2cefcb05a3762011caec21378a757d3758b6eb7",
+    "dusthawk_rally": "86fb1c2fe859685605b630999164de28a29aaded51fa4187bff0af442e51e6f5",
+    "banshee_muscle": "303abb887064c45cac01131eb1e81dad479209ea3e126ac96bef33314317ae19",
+    "viper_proto": "fe8b05806b67224861ddccc316eb9a47fd215863faa697c931038f560feb1e6e",
+    "titan_monster": "16609c93ab50b27800eee3b0c42914b10a85c97063b901b5d24285259dc690e2",
+    "koenigsegg_jesko": "7409d4354e1ed328825920c166d9d8b9e0e8e0e1765bdb0d2ab74310862f47c6",
+    "ferrari_enzo": "812da8c279f7a272c93577d8b348d71ffe66e53d0938f0c4f0454f8c26b6c5d4",
+    "mclaren_f1": "a9f632461be74bc7df4dde255ac96e761469eac7d7bea5caab1110e6336f7f22",
+    "bugatti_bolide": "b8fef97cb8694e1565cd3d16c3051cf662ae0fe156d699091fd3bd6e699c7e2f",
+    "falcone_sirena": "3cc50052b0dbf78bc3627c077e5f943539efb6cc0978cc583b270f63406f38bf",
+    "mcmurtry_speirling": "8366b92e74903135a025f605ee640f4299337bb707322481b39a6af3c456f24f",
+    "nissan_skyline_gtr_r34": "6b9a5e8f52cc75d5f8138a7ac25fcefd68ad15a77983af3a3eb00b2d1e6723b5",
+    "rattler": "c2b838669edab0a07041ec5c12ff565a2d517c717ccaad1a95d4f8e0c4d35897",
+    "longhaul": "daffb2a53e08ac1680dd95e2220ce757e50517c1cd35b783f41d1e3ba8071424",
+    "scarab": "4004e3152bdae0fdc087f998b3a0e2ec1d9c06b0bb7dc59e8f4508bf0edd4030",
+    "bully": "d39ae4874f8d4e14ff8e1de022a6f2561d4d6b2f3f7293cfc189513fb3a2652e"
+}; // Every road step from before round 1 (448502be7).
+  for (const car of Object.keys(CARS)) {
+    const rig = await makeDrive(car, true), {st, duel} = rig;
+    rig.run(10); rig.run(.65, {boost: true});
+    let liftChanges = 0;
+    for (let n = 0; n < 480; n++) {
+      const gear = st.gear, revs = st.speedMph / duel.car.gears[gear];
+      rig.step({throttle: 0});
+      if (gear !== st.gear && revs >= .55) liftChanges++;
+    }
+    rig.run(12);
+    const hash = rig.trace.digest('hex');
+    const lowerCanCarry = duel.car.gears.length > 1 && duel.car.topSpeed / duel.car.gears.at(-2) <= .96;
+    rows.push({check: 'road', car, liftChanges, lowerCanCarry, hash});
+    expect(liftChanges === 0, `${car}: road lift uses only the base low-rev downshift`);
+    expect(!lowerCanCarry, `${car}: the lower gear cannot carry road top speed`);
+    if (roadHashes[car]) expect(hash === roadHashes[car], `${car}: every road step matches before round 1`);
+  }
+  for (const car of ['falcone_f42', 'titan_monster']) {
+    const rig = await makeDrive(car);
+    rig.run(25); rig.burn(); rig.run(10);
+    const before = rig.shifts.length;
+    for (let n = 0; n < 7200; n++) rig.step({steer: .12 * Math.sin(2 * Math.PI * n / 480)});
+    const shifts = rig.shifts.slice(before);
+    const minGap = shifts.reduce((gap, tick, i) => i ? Math.min(gap, tick - shifts[i - 1]) : gap, Infinity);
+    rows.push({check: 'weave-60s', car, shifts: shifts.length, minGapSec: minGap * dt});
+    expect(shifts.length <= 2 && minGap >= 60, `${car}: steady weave does not hunt`);
+  }
+  console.log('Nitro checks: ' + JSON.stringify(rows));
+  assert.deepEqual(failures, [], 'ENGINE-SOUND-NITRO checks');
 }
 
 {

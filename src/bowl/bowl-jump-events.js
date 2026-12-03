@@ -41,7 +41,7 @@ function ready(duel, night, placeAt, first = false) {
   Object.assign(state, {speedMph: 0, headingError: 0, yawVelocity: 0, pushVelocity: 0, slipAngle: 0,
     groundHeight: ground, prevGroundHeight: ground, airborne: false, airHeight: 0, prevAirHeight: 0,
     _jumpY: ground, _verticalSpeed: 0, _jumpOrigin: null, _airOrigin: null, airDistance: 0, airTime: 0,
-    gear: 0, revs: 0, reverseHoldSec: 0, terrainPitch: 0, terrainRoll: 0, tumble: null,
+    gear: 0, autoShiftCooldown: 0, revs: 0, reverseHoldSec: 0, terrainPitch: 0, terrainRoll: 0, tumble: null,
     impactTimer: 0, crashFlash: 0, bowlLanding: null, boosting: false, boost: 1, collectedJumps: []});
   if (!first) resetBowlTrickGo(state);
   delete state.bowlOutside;

@@ -107,7 +107,7 @@ export class Duel {
       lapTimeSec: 0, lapTimes: [], lapStartedAt: 0, nextLapGate: 0,
       timeLimitSec: null, parTimeSec: null, objective: null, drift: null, checkpointRush: null, timeRemaining: null,
       // driving
-      s: 0, lateral: 0, speedMph: 0, gear: 0, revs: 0, overrevSec: 0, reverseHoldSec: 0, offRoad: false,
+      s: 0, lateral: 0, speedMph: 0, gear: 0, autoShiftCooldown: 0, revs: 0, overrevSec: 0, reverseHoldSec: 0, offRoad: false,
       steerVisual: 0, boost: 1, boosting: false, invulnerableSec: 0,
       headingError: 0, yawVelocity: 0, roughness: 0, offRoadTime: 0, preparedGravel: false, slipAngle: 0, drifting: false,
       surfaceMud: 0, waterDepth: 0, mudWheelSpin: 0,
@@ -435,7 +435,7 @@ export class Duel {
     resetSummitAvalanche(this);
     delete this.state.yeti;
     const s = this.state;
-    s.s = 0; s.lateral = 0; s.speedMph = 0; s.gear = 0; s.revs = 0; s.overrevSec = 0; s.reverseHoldSec = 0;
+    s.s = 0; s.lateral = 0; s.speedMph = 0; s.gear = 0; s.autoShiftCooldown = 0; s.revs = 0; s.overrevSec = 0; s.reverseHoldSec = 0;
     s.paused = false; s.offRoad = false; s.steerVisual = 0;
     s.boost = 1; s.boosting = false; s.invulnerableSec = 0;
     s.headingError = 0; s.yawVelocity = 0; s.roughness = 0; s.offRoadTime = 0; s.preparedGravel = false;
