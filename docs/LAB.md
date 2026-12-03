@@ -796,14 +796,32 @@ in section 4. "Try" is what the player handles on the machine itself.
 
 Kyle and Gratian struggled with the pendulum: "super janky... Brian doesn't
 really help much yet. think of the Lab as a real classroom kind of piece of
-software." Lessons are rebuilt one at a time on the classroom pattern in
-`docs/board/cards/LAB-CLASSROOM.md` (sections 2 and 3), behind `lab-classroom`:
-one idea per step; set up, then guess, then run; real-time clocks; a wrong
-guess explained with the real numbers; Brian beside the board as a tutor who
-notices a stuck player, gives help that climbs to pointing at the exact
-control, and cheers right answers; a progress strip and a recap. The pendulum
-is first; section 6 of that card ranks the other fifteen, each with its own
-`LAB-CLASSROOM-<NAME>` card. Section 12's five steps stay the scaffold.
+software." The sixteen lessons share the five steps in section 12. Each step
+teaches one idea with one picture. Introduce a word with a labelled drawing
+and let the player use it before asking a question about it.
+
+- Brian shows a worked example. The player tries with prompts, then solves a
+  small puzzle alone. Let the player set up the experiment, predict the outcome
+  from pictures of results, and run it. Use real time and label half-speed playback.
+- Give each clickable control a visible selection and a key. Selecting the same
+  option again keeps it selected. The player can
+  point, drag or use the keyboard. Keep lessons on one laptop screen for one
+  player. The steering wheel and pedals are for driving only. The progress strip
+  shows the current and finished steps. Each lesson
+  ends with a picture recap before its game challenge.
+- Brian sits beside the board with his portrait, speech bubble and Help button.
+  Use his recorded line when available. After 12 seconds without progress he
+  offers help. After 25 seconds he gives the first hint. Help (H) or a failed
+  try advances from a nudge to a plain instruction to “Show me”. At that last
+  step he demonstrates, then hands control back. For a timed tap he points
+  and flashes the target so the player still does the tapping.
+- When a prediction misses, show the actual numbers side by side, replay the
+  comparison and explain why. Let the player continue. A correct answer earns
+  a short cheer, sparks and the bonus sound.
+- In the pendulum lesson (section 12), draw lengths to scale. Time each swing
+  with its own stopwatch using `stringPeriod()` from `src/lab/benches/pendulum.js`.
+  The 5, 15 and 25 m strings take 4.5, 7.8 and 10.0 seconds. Compare the 20
+  and 200 kg weights on the same 15 m string so the player sees them stay in step.
 
 ### 13.1 Three sentences at a time (the wording rule for every classroom lesson)
 

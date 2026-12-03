@@ -164,6 +164,48 @@ try {
       path + ' is identified even after a forced add');
   });
 
+  test('change notes and card files follow the board', () => {
+    const root = fixture('board-documents');
+    put(root, 'docs/board/board.yaml', [
+      'completed: [DONE-1, DEEP-LIFE]',
+      'tasks:',
+      '  - id: OPEN-1',
+      '    status: backlog',
+      '    needs: [NEED-1]',
+      '  - id: CLOSED-1',
+      '    status: merged',
+    ].join('\n'));
+    for (const id of ['OPEN-1', 'DEEP-LIFE', 'DRIVE-LESSON-3', 'DRIVE-LESSON-FINISH',
+      'HELI-PAY-CONTINUE', 'LAB-TUNE', 'LESSONS-V2-LINES']) put(root, 'docs/changes/' + id + '.md');
+    put(root, 'docs/board/cards/OPEN-1.md');
+    same(run(hygieneTool, root).report.failures, [], 'open work and the six legacy notes pass');
+    const offenders = ['docs/changes/NEED-1.md', 'docs/changes/OPEN-10.md', 'docs/changes/DONE-1.md',
+      'docs/changes/CLOSED-1.md', 'docs/changes/LAB-TUNE-2.md', 'docs/board/cards/DONE-1.md',
+      'docs/board/cards/CLOSED-1.md', 'docs/board/cards/DEEP-LIFE.md'];
+    for (const path of offenders) put(root, path);
+    const {status, report} = run(hygieneTool, root);
+    same(status, 1, 'stale board documents fail the command');
+    same(report.failures.map(message => message.split(':')[0]).sort(), offenders.sort(),
+      'completed and unknown notes fail, and the note exception never covers a completed card');
+  });
+
+  test('board document caps count blank and unterminated lines', () => {
+    const root = fixture('board-line-limits');
+    const decisions = 'docs/board/decisions.md';
+    const log = 'docs/board/run-log.md';
+    put(root, decisions, '\n'.repeat(140));
+    put(root, log, 'entry\r\n'.repeat(399) + 'last entry');
+    same(run(hygieneTool, root).report.failures, [], 'both caps are inclusive');
+    put(root, decisions, '\n'.repeat(140) + 'one more');
+    put(root, log, 'entry\r\n'.repeat(401));
+    const {status, report} = run(hygieneTool, root);
+    same(status, 1, 'line caps are hard failures');
+    same(report.failures.sort(), [
+      decisions + ': 141 lines exceed the 140-line limit',
+      log + ': 401 lines exceed the 400-line limit',
+    ], 'both overruns report the document, count and limit');
+  });
+
   test('a kept audio take has a valid home in audio-src', () => {
     const root = fixture('kept-audio');
     put(root, 'audio-src/voices/gatekeeper-welcome.mp3', 'kept voice take');

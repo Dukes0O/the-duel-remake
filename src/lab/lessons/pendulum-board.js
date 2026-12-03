@@ -1,4 +1,4 @@
-// The pendulum lesson's board (docs/board/cards/LAB-CLASSROOM.md section 4; wording: LAB-CLASSROOM-LANGUAGE.md): a 2D
+// The pendulum lesson's board (docs/LAB.md section 13; wording: LAB-CLASSROOM-LANGUAGE.md): a 2D
 // teaching drawing at true scale and real speed. Draws and hit-tests only; it never changes the lesson.
 import {stringPeriod} from '../benches/pendulum.js';
 import {GUESS_CAPTIONS, HOOK_X, LENGTHS, REFERENCE_X, SWING_RAD, WEIGHTS, tripMetres} from './pendulum-classroom.js';

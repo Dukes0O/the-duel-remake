@@ -1,4 +1,4 @@
-// The classroom lesson pattern (docs/board/cards/LAB-CLASSROOM.md sections 2 and 3).
+// The classroom lesson pattern (docs/LAB.md section 13).
 // Teaching state only: the lesson model, where the player is, Brian's help and
 // whether the player looks stuck. No DOM, no saves, no race state.
 

@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join, resolve, extname } from 'node:path';
+import { basename, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { DONE, OPEN, parseBoard } from './board.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_TARGETS = Object.freeze({
@@ -21,6 +23,16 @@ const RAW_EVIDENCE = new Set(['.png', '.webm', '.mp4', '.wav', '.mp3', '.flac', 
 const PORTABLE_CARS = new Set([
   'falcone_f42.glb', 'stuttgart_959s.glb', 'banshee_muscle.glb',
   'dusthawk_rally.glb', 'titan_monster.glb', 'viper_proto.glb',
+]);
+
+// Historical change notes with live readers. Do not add new exceptions.
+const LEGACY_CHANGE_NOTES = new Set([
+  'DEEP-LIFE', 'DRIVE-LESSON-3', 'DRIVE-LESSON-FINISH',
+  'HELI-PAY-CONTINUE', 'LAB-TUNE', 'LESSONS-V2-LINES',
+]);
+const BOARD_LINE_LIMITS = new Map([
+  ['docs/board/decisions.md', 140],
+  ['docs/board/run-log.md', 400],
 ]);
 
 const SOURCE_IMAGES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.hdr']);
@@ -65,6 +77,32 @@ function folderBytes(root, name) {
   } catch { return null; }
 }
 
+function boardDocumentFailures(root, files) {
+  const documents = files.filter(({path}) =>
+    /^docs\/changes\/[^/]+\.md$/i.test(path) || path.startsWith('docs/board/cards/'));
+  if (!documents.length) return [];
+  const boardPath = 'docs/board/board.yaml';
+  if (!existsSync(join(root, boardPath))) return [boardPath + ': missing board for checking card files and change notes'];
+  const cards = parseBoard(readFileSync(join(root, boardPath), 'utf8'));
+  const completed = new Set(cards.completed);
+  const active = new Set();
+  for (const card of cards) {
+    if (DONE.has(card.status)) completed.add(card.id);
+    if (OPEN.has(card.status)) active.add(card.id);
+  }
+
+  const failures = [];
+  for (const {path} of documents) {
+    const id = basename(path, extname(path));
+    if (path.startsWith('docs/board/cards/')) {
+      if (completed.has(id)) failures.push(`${path}: remove the completed card file for ${id}`);
+    } else if (!LEGACY_CHANGE_NOTES.has(id) && (!active.has(id) || completed.has(id))) {
+      failures.push(`${path}: no active board card named ${id}`);
+    }
+  }
+  return failures;
+}
+
 export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root), runtimeTextures = WASTELAND_RUNTIME_TEXTURES) {
   const failures = [];
   let settings = DEFAULT_TARGETS;
@@ -90,6 +128,12 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     try { bytes = statSync(join(root, name)).size; } catch { continue; }
     fileSizes.push({ path: name, bytes });
     failures.push(...conflictMarkers(root, name));
+    if (BOARD_LINE_LIMITS.has(name)) {
+      const limit = BOARD_LINE_LIMITS.get(name);
+      const lines = readFileSync(join(root, name), 'utf8').split('\n');
+      if (lines.at(-1) === '') lines.pop();
+      if (lines.length > limit) failures.push(`${name}: ${lines.length} lines exceed the ${limit}-line limit`);
+    }
     if (!name.includes('/') && !ROOT_FILES.has(name)) failures.push(`${name}: unexpected repository-root file`);
     if (name.startsWith('.evidence/') || name.startsWith('art-build/') || name.startsWith('.qa-dist/'))
       failures.push(`${name}: generated or review output must stay out of Git`);
@@ -128,6 +172,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     if (!name.startsWith('public/') && !roundSheet && !keptAudio && !keptPlate && !keptBlenderSource && (RAW_EVIDENCE.has(extension) || IMAGE_EVIDENCE.has(extension)))
       failures.push(`${name}: raw capture belongs in ignored .evidence, not the repository`);
   }
+  failures.push(...boardDocumentFailures(root, fileSizes));
   const advisory = {
     buildBytes: folderBytes(root, 'dist'),
     publicBytes: folderBytes(root, 'public'),
