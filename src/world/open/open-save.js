@@ -1,6 +1,7 @@
+// OPEN-STATE: optional versioned story record. Work with profile values only.
+// App owns the job outcome, player identity and storage write.
+import {featureFlags} from '../../feature-flags.js';
 import {savedMissionBoard, writeMissionBoard} from '../../story/mission-board-save.js';
-// OPEN-STATE: optional versioned story record. Work with profile values only;
-// App owns the switch, job outcome, player identity and storage write.
 import {registerStory, writeStory} from '../../story/story-save.js';
 import {bankOpenHearth, savedLedger} from '../../story/ledger-save.js';
 import {rememberWorldFound} from '../world-save.js';
@@ -14,13 +15,16 @@ const MAX_SCRAP = 1_000_000_000; // normalizeWasteland's wallet ceiling
 export const OPEN_JOURNAL_LIMIT = 512; // saved rows; progress takes priority over this target
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = value => Number.isSafeInteger(value) && value >= 0;
+const isSavePointId = value => typeof value === 'string' && /^[a-z][a-z0-9-]*$/.test(value);
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const learners = new Map(ROUTINES.map(row => [row.id, [...row.learner.people, row.learner.otherwise].map(person => person.id)]));
 const unavailable = 'This open land cannot be read by this version of the game.';
 const failure = (profile, reason) => ({ok: false, changed: false, profile, reason});
 
 function readable(entry) {
-  return entry?.version === OPEN_RECORD_VERSION && count(entry.landSeed) && entry.landSeed <= 0xffffffff &&
+  return (entry?.version === 1 || (entry?.version === OPEN_RECORD_VERSION &&
+    (entry.savePointId === null || isSavePointId(entry.savePointId)))) &&
+    count(entry.landSeed) && entry.landSeed <= 0xffffffff &&
     Array.isArray(entry.found) && entry.found.every(id => typeof id === 'string') &&
     object(entry.stages) && object(entry.favours) && object(entry.feuds) && object(entry.threads) &&
     object(entry.crossings) && Array.isArray(entry.resting) &&
@@ -38,16 +42,21 @@ function readable(entry) {
     Array.isArray(entry.journal) && entry.journal.every(object);
 }
 
+// Give old careers the hearth fallback on read. Only a changed open record is written back.
+function migrateOpenRecord(entry) {
+  if (!readable(entry)) return null;
+  return entry.version === 1 ? {...entry, version: OPEN_RECORD_VERSION, savePointId: null} : entry;
+}
+
 registerStory({
   key: 'open',
   steps: ['begin', 'keeping'],
   stepOf: entry => readable(entry) ? 'keeping' : 'begin',
-  writers: {settle: (entry, record) => same(entry, record) ? null : record},
+  writers: {settle: (entry, record) => same(migrateOpenRecord(entry), record) ? null : record},
 });
 
 export function savedOpenRecord(profile) {
-  const record = profile?.story?.open;
-  return profile?.story?.version === 1 && readable(record) ? record : null;
+  return profile?.story?.version === 1 ? migrateOpenRecord(profile.story.open) : null;
 }
 
 const isBeat = beat => typeof beat === 'string' || beat === null;
@@ -144,8 +153,11 @@ export function spendScrap(profile, amount, reason) {
   };
 }
 
-export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = null, atBank = false} = {}) {
-  if (!object(profile) || !readable(world?.open) || !count(world.scrap)) return failure(profile, unavailable);
+export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = null, atBank = false,
+    savePointId} = {}) {
+  const open = migrateOpenRecord(world?.open);
+  if (!object(profile) || !open || !count(world.scrap) ||
+    (savePointId !== undefined && !isSavePointId(savePointId))) return failure(profile, unavailable);
   const story = profile.story;
   const ledgerBefore = savedLedger(profile);
   const recordBefore = savedOpenRecord(profile);
@@ -177,10 +189,11 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
     if (!boardWrite.ok) return failure(profile, boardWrite.reason);
     next = boardWrite.profile;
   }
-  const found = [...new Set([...(recordBefore?.found ?? []), ...world.open.found])];
+  const found = [...new Set([...(recordBefore?.found ?? []), ...open.found])];
   const bankedNight = ledger.history.reduce((last, row) => row.type === 'night' &&
     row.choiceId === 'bank/' + row.night && count(row.night) && row.night < ledger.night ? Math.max(last, row.night) : last, 0);
-  const compacted = compactOpenJournal({...recordBefore, ...world.open, found}, bankedNight, {atBank});
+  const location = atBank ? null : savePointId ?? recordBefore?.savePointId ?? null;
+  const compacted = compactOpenJournal({...recordBefore, ...open, found, savePointId: location}, bankedNight, {atBank});
   const record = compacted.record;
   if (compacted.overflow) console.warn('Open journal target exceeded; all progress is kept.',
     {entries: record.journal.length, target: OPEN_JOURNAL_LIMIT});
@@ -197,6 +210,23 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
   return {ok: true, changed: next !== profile, profile: next, reason: ''};
 }
 
+
+// Use the world at a finished-step boundary. The caller installs these marks only after saving the profile.
+export function settleOpenSavePoint(profile, world, {pointId, daySeconds, atStart, savedAtStart,
+    flags = featureFlags} = {}) {
+  if (flags?.enabled?.('save-points') !== true) return failure(profile, 'Save points are not available.');
+  const night = world?.ledger?.night;
+  if (!isSavePointId(pointId) || !readable(world?.open) || !count(night) || night === 0 ||
+    night !== atStart?.ledger?.night || !count(atStart?.scrap) || !object(savedAtStart) ||
+    !Number.isFinite(daySeconds) || daySeconds < 0 || daySeconds > DARK_START)
+    return failure(profile, 'The save point cannot keep this outing.');
+
+  const open = {...world.open, day: {night, seconds: daySeconds}};
+  const updated = settleOpenWorld(profile, {...world, open}, {atStart, savedAtStart, savePointId: pointId});
+  if (!updated.ok) return updated;
+  const ledger = savedLedger(updated.profile), record = savedOpenRecord(updated.profile);
+  return {...updated, atStart: {...world, ledger, open: record}, savedAtStart: {ledger, open: record}};
+}
 
 export function settleOpenHearth(profile, world, {night, storyChoices, holds, view, ...settlement} = {}) {
   const kept = savedLedger(profile);
