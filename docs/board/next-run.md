@@ -37,7 +37,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | Card | Model | What it builds | Lock |
 | --- | --- | --- | --- |
 | NIGHT-1-MARKERS (merged 2 December) | Sol | Kyle's play of Night 1: no moving rings, braziers that work every time, a pot that never vanishes, a missed marker that can be made up | `night-1` |
-| WALL-KEPT | Sol | Under the Wall, slice 2, first card: the Works and the Stores, the apron and the armband, carrying, taking and spoiling. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-KEPT (merged 2 December) | Sol | Under the Wall, slice 2, first card: the Works and the Stores, the apron and the armband, carrying, taking and spoiling. It saves, so it gets one independent review | `wall-town`, `open-record` |
 | QA-ONFOOT-ROCKET (merged 2 December) | Sol | The on-foot balance check failed because its drive waited longer for the rocket lock than Rook needs | `onfoot-balance` |
 | QA-STATUS-SWITCHES (merged 2 December) | Sol | The status page listed no switches, because the tool could not read every circuit file | the status tool |
 

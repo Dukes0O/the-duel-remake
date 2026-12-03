@@ -94,7 +94,10 @@ function stepFighterInFixedTime(duel, dt) {
     homeJumpMeters: 1.1 + 4.9 * powerStrength(home.powers?.jumpingBeans),
     homeLeapStrength: powerStrength(home.pairs?.leap),
     homePlatforms: homeFootPlatforms(state.arena.worldJob.open.world.open?.home, scablandsSurfaceHeightAt)} : state.fighterInput;
-  const input = carryingValve ? {...state.fighterInput, sprint: false, walkScale: .5}
+  const wallTown = state.arena?.worldJob?.wallTown;
+  const carryingCrate = wallTown && state.arena.worldJob.open?.world.open.wallTown?.kept?.cargo.length > 0;
+  const input = carryingCrate ? {...footInput, sprint: false, burst: false, jump: false, homeLeapStrength: 0}
+    : carryingValve ? {...state.fighterInput, sprint: false, walkScale: .5}
     : home?.tower ? {lookX: state.fighterInput.lookX, lookY: state.fighterInput.lookY,
       turnLeft: state.fighterInput.turnLeft, turnRight: state.fighterInput.turnRight,
       fire: state.fighterInput.fire, aim: state.fighterInput.aim}
@@ -105,7 +108,7 @@ function stepFighterInFixedTime(duel, dt) {
     // Climbing consumes one input press on a fixed tick, before movement.
     // Doing it after the frame's batch loses different movement at each FPS.
     const climb = state.input.interact && !transition.needsRelease && !fighter.knockedDown
-      ? wallTownClimb(state.arena?.worldJob?.wallTown, fighter) : null;
+      ? wallTownClimb(wallTown, fighter, {keptDoors: true}) : null;
     if (climb) {
       const p = climb.position, pose = duel.course.nearest(p.x, p.z);
       Object.assign(fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});

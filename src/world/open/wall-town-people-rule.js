@@ -1,3 +1,4 @@
+import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, WALL_TOWN_LINES, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
 import {routinePose, followRoutine} from './routine-rule.js';
@@ -36,14 +37,14 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
         [[108, -16], [114, -16], [120, -25]],
         [[135, -44], [118, -44], [104, -44]],
         [[85, -49], [85, -43], [104, -43], [104, -16], [84, -16]],
-        [[84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [14, 18], [12, 29]],
+        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [14, 18], [12, 29]],
       ];
       const districtSeconds = lamps >= 2 ? DISTRICT_SECONDS / 2 : DISTRICT_SECONDS;
       const pace = lamps >= 2 ? 5 : 2.5;
       plan = {kind: 'track', place: 'round', stops: districts.flatMap((points, district) => {
         const path = [...points, districts[(district + 1) % districts.length][0]];
         const travel = points.reduce((sum, p, i) => sum + Math.hypot(path[i + 1][0] - p[0], path[i + 1][1] - p[1]) / pace, 0);
-        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : districtSeconds - travel}));
+        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : Math.max(0, districtSeconds - travel)}));
       })};
       const phase = source.id === 'ratchet-lamp-guard' ? (lamps >= 3 ? 2 : 2 * districtSeconds) : 0;
       const roundSeconds = (darkSeconds + phase) % (districts.length * districtSeconds);
@@ -152,14 +153,14 @@ export function stepWallTownVisit(previous = {}, context, dt) {
     }
   }
   const tap = feet && view.interact && !previous.held && !view.homeTalking;
-  if (!state.talk && !state.escort && tap) {
-    if (atGate && isDay(part) && !state.tag && !(world.open.wallTown?.version === 2 && townAskReady('chain', world.open.wallTown))) {
+  if (!state.talk && !state.escort && tap && !previous.kept?.work && !previous.kept?.menu) {
+    if (atGate && isDay(part) && !state.tag && !(world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
       const options = [{id: 'wait', words: 'Wait until dusk.'}];
       if (hasCargo && cargo.scrap >= 2) options.unshift({id: 'tag', words: 'Pay two scrap for the tag.'});
       talk('gate', hasCargo ? WALL_TOWN_LINES.chain : WALL_TOWN_LINES.refused, options);
     } else if (atChain && state.tag && part === 'dusk') {
       talk('return', [], [{id: 'return', words: 'Hand back the tag.'}]);
-    } else if (townWaitPlace(town, feet, part) && !(atGate && world.open.wallTown?.version === 2 && townAskReady('chain', world.open.wallTown))) {
+    } else if (!world.open.wallTown?.kept?.cargo.length && townWaitPlace(town, feet, part) && !(atGate && world.open.wallTown?.version >= 2 && townAskReady('chain', world.open.wallTown))) {
       state.talk = 'ratchet/wait';
       requests.push({type: 'talk', id: state.talk, speaker: 'you', scene: {lines: [],
         choices: [{id: 'wait', words: 'Wait for the next part of the day.'}]}});
@@ -173,20 +174,35 @@ export function stepWallTownVisit(previous = {}, context, dt) {
   if (isDay(part) && near(listener, local(town, 135, -58)) < 40 && Math.floor(seconds / 4) !== previous.beat) cue('works');
   state.beat = Math.floor(seconds / 4);
   state.bandPlaying = playing;
-  const noticed = stepWallTownNotice(previous.notice, state,
-    {...context, view: {...view, ...(previous.trade?.dress ? {wallTownDress: previous.trade.dress} : {})}}, dt,
-    wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
-      darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1}));
+  const schedule = wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
+    darkSeconds: state.darkSeconds, seed: world.seed, lamps: world.open.wallTown?.lamps ?? 1});
+  const sheltered = townDressShelter(town, feet);
+  const ownsTag = previous.trade?.dress === 'tag' && (cargo.tag ?? 0) > 0;
+  const addedTag = ownsTag && !state.tag;
+  if (addedTag) state.tag = {hung: false, owned: true};
+  let kept;
+  const noticed = stepWallTownNotice(previous.notice, state, {...context,
+    view: {...view, wallTownDressRestricted: !!previous.trade?.dress, wallTownDressSheltered: sheltered,
+      ...(previous.trade?.dress ? {wallTownDress: previous.trade.dress} : {})},
+    keptActions(record, notice) {
+      kept = stepWallTownKept(previous.notice?.inside ? previous.kept : undefined, record, notice, state, context, schedule, dt);
+      return kept;
+    }}, dt, schedule);
+  if (addedTag && !state.tag?.hung) state.tag = null;
+  state.kept = kept?.state;
+  if (kept?.effects.length) choices.push({id: 'ratchet/kept/map', effects: kept.effects});
   state.notice = noticed.state;
   if (state.escort && !previous.escort) cue('escort');
   requests.push(...noticed.requests); choices.push(...noticed.choices); events.push(...noticed.events);
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
+    view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},
+    keptOwnsUse: kept?.ownsUse, dressSheltered: sheltered,
     scheduledPeople: wallTownSchedule(town, {partOfDay: part, seconds, clockSec: view.daySeconds ?? view.clockSec,
       darkSeconds: state.darkSeconds, seed: world.seed, lamps: townRecord?.lamps ?? 1})}, dt, townRecord);
   state.trade = trade.state;
   if (trade.record && JSON.stringify(trade.record) !== JSON.stringify(townRecord)) choices.push({id: 'wall/trade', effects: [{type: 'wallTown', record: trade.record}]});
   requests.push(...trade.requests); choices.push(...trade.choices); events.push(...trade.events);
   return {state, requests, choices, events, waitSeconds: waitSeconds + trade.waitSeconds,
-    ownsUse: !!state.talk || !!state.escort || noticed.ownsUse || trade.ownsUse};
+    ownsUse: !!state.talk || !!state.escort || noticed.ownsUse || trade.ownsUse || kept?.ownsUse};
 }

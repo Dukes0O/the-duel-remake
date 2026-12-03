@@ -1,3 +1,4 @@
+import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
 import {WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
 import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
@@ -21,7 +22,7 @@ export function createWallTown(origin, naturalAt) {
   const buildings = [...rooms, ...WALL_TOWN_SOLID_BUILDINGS.map(row => ({...row, id: 'ratchet/' + row.id, origin, floor}))];
   const byId = id => buildings.find(row => row.id === 'ratchet/' + id);
   const world = p => ({x: origin.x + p.x, z: origin.z + p.z, ...(Number.isFinite(p.y) ? {y: p.y} : {})});
-  const platforms = [], ramps = [], climbs = [], ways = [], pipes = [];
+  const platforms = [], ramps = [], climbs = [], ways = [], pipes = [], keptFrames = [];
   const addRamp = (id, from, to, width, kind = 'ramp') => {
     const row = {id, from: world(from), to: world(to), width, kind}; ramps.push(row); return row;
   };
@@ -43,7 +44,7 @@ export function createWallTown(origin, naturalAt) {
     if (row.room) solids.push(...buildingWalls(row));
     else solids.push(solid(row.id.slice(8), x, z, w / 2, d / 2, row.floor, h, 'building'));
     // Roof hatches are holes in both the roof mesh and the support plate.
-    const holes = row.ways?.filter(way => way.side === 'roof').map(way => rect(way.id,
+    const holes = (KEPT_BUILDINGS.includes(row.id.slice(8)) ? [] : row.ways)?.filter(way => way.side === 'roof').map(way => rect(way.id,
       origin.x + x + way.x, origin.z + z + way.z, way.width / 2, way.depth / 2, row.floor + h)) ?? [];
     addPlate(row.id + '/roof', x, z, w / 2, d / 2, row.floor + h, {holes, roof: true});
     if (row.room) addPlate(row.id + '/floor', x, z, w / 2, d / 2, row.floor);
@@ -104,6 +105,8 @@ export function createWallTown(origin, naturalAt) {
         addRamp(id + '/inside-sill', interior, {...p, x: px - normal.x * .65, z: pz - normal.z * .65}, way.width);
         addPlate(id + '/sill', px, pz, across ? .65 : way.width / 2, across ? way.width / 2 : .65, p.y);
       }
+      if (KEPT_BUILDINGS.includes(row.id.slice(8))) keptFrames.push(solid(row.id.slice(8) + '/' + way.id, px, pz,
+        across ? .14 : way.width / 2, across ? way.width / 2 : .14, row.floor + way.bottom, way.top - way.bottom));
       ways.push({id, building: row.id, kind: way.kind ?? 'door', side: way.side, at: world(p),
         outside: world(exterior), inside: world(interior), width: way.width, normal});
     }
@@ -253,7 +256,7 @@ export function createWallTown(origin, naturalAt) {
       return {floor: floor - 3, ceiling: floor - .15};
     return null;
   };
-  return {origin, floor, rooms, buildings, solids, platforms, ramps, climbs, ways, pipes, spots, depthAt, floorAt, interiorAt, rampAt,
+  return {origin, floor, rooms, buildings, solids, platforms, ramps, climbs, ways, pipes, keptFrames, spots, depthAt, floorAt, interiorAt, rampAt,
     roomAt: point => roomAt(point, rooms),
     clearing: {x: origin.x + 60, z: origin.z, radius: 165},
     replacedSolids: new Set(['rats-nest-sump-shack']),
@@ -264,9 +267,10 @@ export function createWallTown(origin, naturalAt) {
 
 // The game's existing F climb convention, with a height check so a person below
 // a roof cannot use its rope. The adapter plays the existing landing cue.
-export function wallTownClimb(town, point) {
+export function wallTownClimb(town, point, {keptDoors = false} = {}) {
   if (!town || !point) return null;
-  for (const link of town.climbs) for (const [a, b] of [[link.from, link.to], [link.to, link.from]])
+  for (const link of town.climbs.filter(row => !keptDoors || !row.id.endsWith('/inside') ||
+    !KEPT_BUILDINGS.includes(row.id.split('/')[1]))) for (const [a, b] of [[link.from, link.to], [link.to, link.from]])
     if (Math.hypot(point.x - a.x, point.z - a.z) <= 1.5 && Math.abs(point.y - a.y) <= .65)
       return {id: link.id, position: b, cue: 'vehicle.landing'};
   return null;

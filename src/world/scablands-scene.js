@@ -1060,7 +1060,7 @@ export function createScablandsScene(course,options={}){
       }
       // Ratchet's loft cutaway needs the same feet height as its room camera.
       const roomHere = worldJob?.wallTown && state?.onFoot
-        ? {...here, y: state.fighter?.groundY ?? state.fighter?.y} : here;
+        ? {...here, y: state.fighter?.groundY ?? state.fighter?.y, wallTownYaw: state.fighter?.yaw} : here;
       openLand?.update(worldJob, roomHere, presentationDt, drawnShift);
       const storm = lightsWeather(state?.arena?.worldJob?.open) ??
         (featureFlags.enabled('wasteland-town') ? dustNightOf(state) : null);
