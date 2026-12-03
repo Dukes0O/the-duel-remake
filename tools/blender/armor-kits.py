@@ -78,6 +78,9 @@ if '--paths-only' in sys.argv:
     }))
     raise SystemExit(0)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
+
 import bpy
 import bmesh
 from mathutils import Vector, Matrix
@@ -362,9 +365,7 @@ def body_skin_from_source(car, root_path, parent, material, target_length, fit):
     """Retopologized rusty shell from the real metal body, not a size box."""
     if car == 'mcmurtry_speirling':
         return body_skin_from_runtime(car, root_path, parent, material)
-    source=root_path/'public/assets/models/classics'/f'{car}.glb'
-    if not source.exists():
-        source=root_path/'public/assets/models/unlocks'/f'{car}.glb'
+    source = vehicle_donor(root_path, car)
     if not source.exists():
         return body_skin_from_runtime(car,root_path,parent,material)
     before=set(bpy.context.scene.objects)
@@ -924,6 +925,9 @@ def main():
     if args.gunn_turret:
         build_gunn_turret(root)
         return
+    # Check the whole batch before writing the first kit.
+    for car in args.cars:
+        vehicle_donor(root, car)
     fit_rows=json.loads(subprocess.check_output(['node','tools/audit-armor-kit-fit.mjs'],
                                                  cwd=root,text=True))
     fits={row['car']:row for row in fit_rows}

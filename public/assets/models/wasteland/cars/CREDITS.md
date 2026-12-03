@@ -2,7 +2,7 @@
 
 OpenAI image generation supplied four images for the early Rattler: dusty rubber and blackened steel on 5 November 2026, then faded paint with dark rust and ground dust on 6 November 2026. The current recipe and its source photos are in `tools/blender/rattler-photo.py` and `tools/blender/references/cars/`.
 
-Falcone F42 (`public/assets/models/classics/falcone_f42.glb`), an original in-project model, was inspected as a cab and fender donor for CAR-ART-RATTLER round 6. The cutout trial was not retained in the final Rattler model.
+Falcone F42 (`art-build/vehicle-exports/classics/falcone_f42.glb`), an original in-project model, was inspected as a cab and fender donor for CAR-ART-RATTLER round 6. The cutout trial was not retained in the final Rattler model.
 
 # Generated Bully art
 

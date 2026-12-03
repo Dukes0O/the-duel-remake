@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import {join} from 'node:path';
+import {vehicleExportDirectory, writeExport} from './vehicle-export-output.mjs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -12,8 +13,8 @@ globalThis.FileReader ??= class FileReader {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then(result => { this.result = result; this.onloadend?.(); }, error => this.onerror?.(error)); }
   readAsDataURL(blob) { blob.arrayBuffer().then(buffer => { this.result = `data:${blob.type || 'application/octet-stream'};base64,${Buffer.from(buffer).toString('base64')}`; this.onloadend?.(); }, error => this.onerror?.(error)); }
 };
-const destination = new URL('../public/assets/models/unlocks/', import.meta.url);
-await mkdir(destination, { recursive: true });
+const destination = await vehicleExportDirectory('unlocks');
+
 const exporter = new GLTFExporter(), manifest = [];
 const visibilityTargets = {
   dusthawk_rally: { front: [.57,.89,2.12], rear: [.78,1.2,-2.1], exhaust: [.59,.34,-2.105], plate: [0,.745,-2.087] },
@@ -76,9 +77,9 @@ for (const [key, dimensions] of Object.entries(UNLOCK_VEHICLE_DIMENSIONS)) {
   vehicle.traverse(object => { object.userData = {}; object.geometry?.deleteAttribute('panelWear'); });
   vehicle.userData = { model: key, unit: 'metre', forward: '+Z', driverLeft: '+X', up: '+Y', dimensions, source: 'src/unlock-vehicles.js', reference: 'assets/reference/unlock-vehicles.png' };
   const buffer = await exporter.parseAsync(vehicle, { binary: true, onlyVisible: true });
-  await writeFile(new URL(`${key}.glb`, destination), Buffer.from(buffer));
+  await writeExport(join(destination, `${key}.glb`), Buffer.from(buffer));
   const entry = { key, file: `${key}.glb`, bytes: buffer.byteLength, triangles, draws, dimensions, measured: size.toArray().map(n => +n.toFixed(3)), glassDamage: glass, visibilityChecks };
   manifest.push(entry); console.log(JSON.stringify(entry));
 }
-await writeFile(new URL('manifest.json', destination), JSON.stringify({ source: 'Original procedural vehicle models for The Duel', vehicles: manifest }, null, 2) + '\n');
+await writeExport(join(destination, 'manifest.json'), JSON.stringify({ source: 'Original procedural vehicle models for The Duel', vehicles: manifest }, null, 2) + '\n');
 console.log('Four GLBs exported. Front/rear visibility, directional damage, exact resets, driver poses and dimensions passed.');

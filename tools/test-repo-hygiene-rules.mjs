@@ -86,6 +86,8 @@ try {
     ['raw audio source in public', 'public/assets/audio/engine-source.wav', 'RAW SOURCE'],
     ['raw tire source in public', 'public/assets/audio/tire-squeal.wav', 'RAW SOURCE'],
     ['loose Wasteland photo', 'public/assets/models/wasteland/yard/source.PNG', 'SOURCE'],
+    ['portable export in public', 'public/assets/models/unlocks/titan_monster.glb', 'DONOR'],
+    ['classic manifest in public', 'public/assets/models/classics/manifest.json', '{}'],
     ['shared reference in public', 'public/assets/reference/nested/credits.md', 'REFERENCE'],
     ['shared reference in mixed-case public folder', 'public/assets/Reference/sheet.png', 'REFERENCE'],
     ['Blender source in public', 'public/assets/models/source.blend', 'BLENDER'],
@@ -167,6 +169,15 @@ try {
     const { status, report } = run(hygieneTool, root);
     same(status, 0, 'SPEC 0.9 kept audio passes placement');
     same(report.failures, [], 'audio in audio-src is a kept source, not a raw capture');
+  });
+
+  test('runtime vehicles and their armor kits keep their public homes', () => {
+    const root = fixture('runtime-vehicle-models');
+    for (const name of ['car-concept.glb', 'unlocks/nissan_skyline_gtr_r34.glb',
+      'unlocks/mcmurtry_speirling.glb', 'wasteland/kits/titan_monster.glb']) {
+      put(root, 'public/assets/models/' + name, 'RUNTIME MODEL');
+    }
+    same(run(hygieneTool, root).report.failures, [], 'runtime GLBs pass placement');
   });
 
   test('size targets report without blocking a lane', () => {

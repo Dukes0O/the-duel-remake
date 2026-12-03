@@ -13,7 +13,7 @@ The models share original construction helpers with the four unlock cars, includ
 
 ## Editable assets
 
-`node tools/export-classic-vehicles.mjs` writes `public/assets/models/classics/falcone_f42.glb`, `stuttgart_959s.glb` and `manifest.json`. `npm run assets:export` exports these plus the four unlock models. Import them with Blender's normal glTF importer. The exported geometry comes from the runtime builder; Blender-only edits do not change the game until a matching loading pipeline is added.
+`node tools/export-classic-vehicles.mjs` writes `art-build/vehicle-exports/classics/falcone_f42.glb`, `stuttgart_959s.glb` and `manifest.json`. `npm run assets:export` exports these plus the four unlock models. Import them with Blender's normal glTF importer. The exported geometry comes from the runtime builder; Blender-only edits do not change the game until a matching loading pipeline is added.
 
 The exporter validates four damage directions, crack geometry, exact vertex/normal resets, driver poses and model bounds. Nominal physics bounds stay unchanged; small trim details extend less than 5 cm beyond the nominal total length. The manifest records exact measured dimensions, triangle counts and draw counts. No Blender render or import is claimed.
 

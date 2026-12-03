@@ -14,7 +14,7 @@ The original source GLB is retained for editing in Blender. `npm run assets:expo
 
 ## Original procedural models
 
-The six original playable cars are built in `src/classic-vehicles.js` and `src/unlock-vehicles.js`. Traffic and police sedans use `src/vehicles.js`. Current stations use the live environment mesh factories. The unused first-iteration Cinder coupe and station exports, and their obsolete builders, were removed; they remain recoverable in Git history. See `docs/ASSET_PIPELINE.md`.
+The six original playable cars are built in `src/classic-vehicles.js` and `src/unlock-vehicles.js`. For the Blender donors, run `npm run assets:export`. The GLBs and manifests are generated in `art-build/vehicle-exports/`. Traffic and police sedans use `src/vehicles.js`. Current stations use the live environment mesh factories. The unused first-iteration Cinder coupe and station exports, and their obsolete builders, were removed; they remain recoverable in Git history. See `docs/ASSET_PIPELINE.md`.
 
 ## The Falcone Sirena and its underwater models (SIRENA-ART)
 

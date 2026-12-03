@@ -1031,6 +1031,8 @@ npm run assets:audio
 npm run assets:routes -- --check
 ```
 
+For Blender, `npm run assets:export` generates six portable vehicle GLBs and their manifests in the ignored `art-build/vehicle-exports/` folder. Use `npm run assets:unlocks` for the four earned cars alone.
+
 The normal preview uses port 5174; stop the development server first. For stable browser checks while source edits continue:
 
 ```sh

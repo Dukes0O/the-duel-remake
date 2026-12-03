@@ -25,6 +25,12 @@ if a.paths_only:
     print(json.dumps({'blend': [str(native)], 'glb': [str(out)], 'json': []}))
     raise SystemExit(0)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cars.vehicle_exports import vehicle_donor
+
+if a.render:
+    titan_donor = vehicle_donor(root, 'titan_monster')
+
 import bpy
 from mathutils import Vector
 
@@ -207,7 +213,7 @@ if a.render:
         raise SystemExit('render output must stay under lane .evidence')
     render.mkdir(parents=True,exist_ok=True)
     # Use the shipped Titan body in the look renders so fit and rival paint read together.
-    bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/unlocks/titan_monster.glb'))
+    bpy.ops.import_scene.gltf(filepath=str(titan_donor))
     titan=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in names]
     for o in titan: o.hide_render=False
     # Neutral dirt floor and a rough human scale marker keep the kits grounded.

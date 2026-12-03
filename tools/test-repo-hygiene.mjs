@@ -18,6 +18,11 @@ const ROOT_FILES = new Set([
 const SKIP_FOLDERS = new Set(['.git', 'node_modules', 'dist', 'dist-next', 'dist-previous',
   '.qa-dist', '.preview-dist', '.qa-blender', '.qa-art', '.evidence', 'art-build', '.lanes']);
 const RAW_EVIDENCE = new Set(['.png', '.webm', '.mp4', '.wav', '.mp3', '.flac', '.ogg']);
+const PORTABLE_CARS = new Set([
+  'falcone_f42.glb', 'stuttgart_959s.glb', 'banshee_muscle.glb',
+  'dusthawk_rally.glb', 'titan_monster.glb', 'viper_proto.glb',
+]);
+
 const SOURCE_IMAGES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.hdr']);
 // For each exact repository path added here, name its game loader or glTF consumer.
 const WASTELAND_RUNTIME_TEXTURES = new Set([]);
@@ -72,6 +77,12 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
     if (name.startsWith('.claude/') && (['.htm', '.html', '.jpg', '.jpeg', '.png'].includes(extension) ||
         /(?:prompt|instructions)[^/]*\.(?:md|txt)$/i.test(name)))
       failures.push(`${name}: local Claude scratch must stay out of Git`);
+    const lower = name.toLowerCase();
+    const filename = lower.split('/').at(-1);
+    if (lower.startsWith('public/assets/models/classics/') ||
+        (lower.startsWith('public/') && PORTABLE_CARS.has(filename) &&
+         lower !== 'public/assets/models/wasteland/kits/' + filename))
+      failures.push(`${name}: generate portable vehicle exports under art-build/vehicle-exports/`);
     if (name.toLowerCase().startsWith('public/assets/reference/'))
       failures.push(`${name}: keep shared reference art in tools/blender/references/shared/`);
     let bytes;
