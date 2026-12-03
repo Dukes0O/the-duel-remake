@@ -1514,7 +1514,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [LAMP-HANDS]
     locks: ["busy-game-files", "input"]
     details: "docs/board/cards/CTRL-ACTIONS-CAR.md"
