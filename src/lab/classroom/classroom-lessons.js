@@ -1,4 +1,4 @@
-// Lessons rebuilt on the classroom pattern (docs/board/cards/LAB-CLASSROOM.md). A lesson listed
+// Lessons rebuilt on the classroom pattern (docs/LAB.md section 13). A lesson listed
 // here opens as a classroom when the `lab-classroom` switch is on; the rest keep the five-step frame.
 import {lesson as pendulum} from '../lessons/pendulum-classroom.js';
 import * as pendulumBoard from '../lessons/pendulum-board.js';

@@ -220,6 +220,18 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FACTORY-RECYCLE-JUNCTION.md"
 
+  - id: QA-STATUS-LANE-PATHS
+    title: "The status page prints lane folders relative to the repository, not as full paths on this laptop"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 3141c541b; round 1 only, a fix round goes to a laptop lane"
+    needs: []
+    locks: []
+    details: "docs/board/cards/QA-STATUS-LANE-PATHS.md"
+
   - id: QA-REVIEW-RUNUP-START
     title: "Review run-up misses a requested view near the start line"
     owner: "claude"
@@ -1027,25 +1039,14 @@ tasks:
     locks: ["night-check"]
     details: "docs/board/cards/QA-NIGHT-POOL.md"
 
-  - id: ENGINE-SOUND-NITRO
-    title: "The engine sound drops to idle at top speed after nitro and stays there until the car stops"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex (cloud), since 2 December 2026; round 2 on pull request 135 after Claude's review (the card, Claude answers)"
-    needs: []
-    locks: ["engine-audio"]
-    details: "docs/board/cards/ENGINE-SOUND-NITRO.md"
-
   - id: STORY-TALK-ROOM
     title: "The speaker stays in view while the player chooses: she stands in the left third, the plate and the choices in the rest"
     owner: "codex"
     model: "sol"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane story-talk-room), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 3141c541b"
     needs: []
     locks: ["story-talk"]
     flag: "story-choices"
@@ -1087,6 +1088,17 @@ tasks:
     needs: ["STORY-PEOPLE-BODY-FIX"]
     locks: ["story-people", "crew-art"]
     details: "docs/board/cards/CREW-BODY-RECIPE.md"
+
+  - id: QA-ONFOOT-ROCKET
+    title: "The on-foot balance check fails: the rocket ambush no longer fires in its drive (older than the gearbox fix)"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["onfoot-balance"]
+    details: "docs/board/cards/QA-ONFOOT-ROCKET.md"
 
   - id: HOME-GROUND
     title: "Home Ground: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle, 27 November)"

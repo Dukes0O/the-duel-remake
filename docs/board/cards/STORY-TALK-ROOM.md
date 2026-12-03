@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**For Codex's cloud** (Kyle, 1 December 2026: cards go to Codex's cloud, not laptop lanes, so the laptop stays free for play): build on `codex/<card>` from `origin/integration/wasteland` and open a pull request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). List the browser scenarios and laptop-only checks under "For Claude to run"; Claude runs them at the merge.
+**Built in a laptop lane** (Kyle, 2 December 2026: the two-card pilot puts the card that needs Claude to look at pictures on the laptop). Codex builds on `codex/story-talk-room` in the lane `.lanes/story-talk-room` and commits there. Codex cannot start a browser in a lane, so the browser scenarios and the look are listed under "For Claude to run", and Claude runs them on the branch.
 
 Codex's card (Sol: screens). From Claude's hand drive of Night 1 on 2 December 2026. Behind `story-choices` (rule 23).
 
@@ -34,3 +34,17 @@ small set; the build. For Claude to run: `story-talk-look`, `night-1-look`, `sto
 and the bridge's choices in the game.
 
 ## Claude answers
+
+**2 December 2026, before the kickoff (the two-card pilot).** The laptop Director has claimed this card on the board.
+
+- **Which third.** "The left third" is the left third of the game picture at the laptop sizes
+  `tools/scenarios/story-talk-look.mjs` already checks. The speaker stands whole inside it: head anchor, hands and
+  feet. The plate, the questions and the decisions start to the right of it.
+- **How she gets there.** The talk camera turns; the person does not move in the world and no race state changes.
+  When the choices close, the camera returns to the middle view it had.
+- **Words and buttons do not change.** No line, key or order of buttons changes, so `test-story-talk-input` passes
+  unchanged. If eight buttons do not fit in two thirds at the smallest checked size, make two columns before making
+  the type smaller, and say so in the change note.
+- **The note at the start of Night 1** follows the same layout as the choices.
+- **Pictures decide.** Claude runs `story-talk-look`, `night-1-look` and `story-night-2` on the branch and looks at
+  the gate and the bridge in the game. A second round, if the pictures need one, comes back to this lane.

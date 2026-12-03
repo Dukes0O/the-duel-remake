@@ -746,7 +746,8 @@ def export_role(root,evidence,role,rows):
 
 def main():
     a,root,evidence=arguments()
-    if not (root/'docs/board/cards/DEEP-ART-SRC.md').is_file():raise RuntimeError('Not the owned game lane')
+    if root != Path(__file__).resolve().parents[2]:
+        raise RuntimeError('Use the Deep art recipe from the requested game lane')
     if not (evidence.as_posix().find('/.evidence/')>=0):raise RuntimeError('Raw evidence must use ignored .evidence')
     evidence.mkdir(parents=True,exist_ok=True);rows=donors(root)
     if a.inspect:

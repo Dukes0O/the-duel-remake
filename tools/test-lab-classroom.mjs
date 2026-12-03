@@ -1,4 +1,4 @@
-// LAB-CLASSROOM (docs/board/cards/LAB-CLASSROOM.md): the classroom frame and the rebuilt pendulum lesson.
+// LAB-CLASSROOM (docs/LAB.md section 13): the classroom frame and the rebuilt pendulum lesson.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createClassroomSession, PARTS, STUCK_OFFER_S, STUCK_HINT_S, SHOW_ME_S} from '../src/lab/classroom/classroom-frame.js';

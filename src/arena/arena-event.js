@@ -107,7 +107,7 @@ export function placeActor(duel, actor, pose, speedMph = 0) {
   actor._arenaWatch = null; actor._arenaReverseSec = 0; actor._arenaGraceSec = 0; actor._arenaUTurn = 0;
   actor.knock = null;
   if (actor === duel.state) {
-    actor.gear = 0; actor.revs = 0; actor.overrevSec = 0; actor.reverseHoldSec = 0;
+    actor.gear = 0; actor.autoShiftCooldown = 0; actor.revs = 0; actor.overrevSec = 0; actor.reverseHoldSec = 0;
     actor.crashSpin = 0; actor.impactDuration = 0; actor.offRoad = false;
   }
 }
@@ -383,7 +383,7 @@ export function stepArenaEvent(duel, dt) {
       state.input.throttle = state.speedMph < -.1 ? 1 : 0;
       state.input.brake = state.speedMph > .1 ? 1 : 0;
       state.input.steer = 0; state.input.boost = false;
-      if (Math.abs(state.speedMph) <= .1) { state.speedMph = 0; state.gear = 0; }
+      if (Math.abs(state.speedMph) <= .1) { state.speedMph = 0; state.gear = 0; state.autoShiftCooldown = 0; }
     }
     if (!onFoot || state.airborne || state.knock || state.tumble ||
         Math.abs(state.speedMph) > .1 || Math.abs(state.pushVelocity || 0) > .001) {

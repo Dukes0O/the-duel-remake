@@ -191,7 +191,7 @@ export function _safeReset(car, crashSite = null) {
   car.airDistance = 0; car.airTime = 0; car._airOrigin = null;
   car.groundHeight = null; car.prevGroundHeight = null; car.terrainPitch = null; car.terrainRoll = null; car.tumble = null;
   car._climbGain = 0; car._climbRest = 0; car._offroadSafe = null;
-  if (car === this.state) { car.gear = 0; car.revs = car.speedMph / this.car.gears[0]; car.overrevSec = 0; car.reverseHoldSec = 0; }
+  if (car === this.state) { car.gear = 0; car.autoShiftCooldown = 0; car.revs = car.speedMph / this.car.gears[0]; car.overrevSec = 0; car.reverseHoldSec = 0; }
   if (local) car.offRoad = !this._surface(car.s, car.lateral).road;
   if (this.course.def.bowl) {
     car.headingError = 0;
@@ -247,7 +247,7 @@ export function _crash(reason, side = 0, impactMph = Math.abs(this.state.speedMp
   s.slipAngle = 0; if (Object.hasOwn(s, 'tyreSlip')) s.tyreSlip = 0; s.drifting = false;
   s.invulnerableSec = s.impactDuration + DRIVE.recoverySec;
   s.speedMph = clamp(s.speedMph * .3, -DRIVE.crashSpeedCapMph, DRIVE.crashSpeedCapMph);
-  s.gear = s.speedMph < 0 ? -1 : Math.max(0, s.gear); s.reverseHoldSec = 0;
+  s.gear = s.speedMph < 0 ? -1 : Math.max(0, s.gear); s.autoShiftCooldown = 0; s.reverseHoldSec = 0;
   this._callout(reason === 'engine_blew' ? 'ENGINE FAILURE. SHIFT EARLIER.' : s.mode === 'grandprix' ? 'IMPACT' : `IMPACT  /  +${penalty} SECONDS`, 2.8);
   this.emit({ crash: reason, livesLeft: s.lives, strength: s.impactStrength, side: s.impactSide, zone, explosion: s.catastrophic });
   if (!recoverable && (s.lives <= 0 || s.catastrophic)) {
@@ -281,7 +281,7 @@ export function _impact(dt) {
   if (s.impactTimer === 0 && s.status === 'racing') {
     this._safeReset(s,s.crashSite||{s:s.s,lateral:s.lateral,headingError:0}); s.crashSite=null; s.crashSpin = 0;
     completeCombatRecovery(this, s, {alreadyReset: true});
-    s.speedMph = 12; s.gear = 0; s.revs = s.speedMph / this.car.gears[0];
+    s.speedMph = 12; s.gear = 0; s.autoShiftCooldown = 0; s.revs = s.speedMph / this.car.gears[0];
     s.crashLaunchSec = DRIVE.crashLaunchSec; // quick pull-away until 60 mph or this many seconds (FIX-LAUNCH)
     s.offRoad = !this._surface(s.s,s.lateral).road; s.offRoadTime = 0; s.roughness = 0;
     s.input.shiftUp = false; s.input.shiftDown = false;

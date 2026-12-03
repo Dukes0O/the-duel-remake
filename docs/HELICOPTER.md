@@ -247,11 +247,14 @@ damped pendulum (no new library; it borrows the tether ideas in
   docs/changes/HELI-PAY-CONTINUE.md has the table). A play day is a
   calendar day on which the game is opened (stored in the save).
 - **Your own car.** Always on the board: "Fly my car", no pay.
-- **Cruise leg.** Leaving the flying area (a box around each course,
-  ceiling 300 m above its start) with a destination chosen offers Cruise.
-  The screen fades, fuel for the leg is taken (table below) and you arrive
-  1.5 km out at 150 m, facing the landing zone. Without enough fuel for the
-  leg, Cruise is refused and the radio says so.
+- **Cruise leg.** The flying area holds the helicopter at its sides and at
+  its ceiling, 300 m above the course start. With a destination chosen,
+  cruise starts at the edge after three seconds. Enter or the gamepad's A
+  starts it sooner. In Lab challenges only the altitude flight starts cruise
+  automatically. If fuel is short, show the fuel needed and available, and
+  direct the pilot to land and refuel. With no destination, prompt the pilot
+  to choose one in FLY TO or on the pilot's map (N). Starting cruise deducts
+  the fuel for that leg (table below).
 
   | Leg | Fuel |
   | --- | --- |
@@ -273,9 +276,9 @@ damped pendulum (no new library; it borrows the tether ideas in
   every road) searched outward from the start line, 30 to 80 m to either
   side. At home the pad is that zone and the car parks 25 m from it.
 - The flying area is the course, the zone and every arrival point, plus
-  250 m. Without a destination its sides and ceiling hold the helicopter
-  in; with one, crossing a side or climbing through the ceiling offers
-  Cruise (Enter, or the gamepad's A).
+  250 m. Beside HEADING, HEAD FOR gives the bearing and target, first the
+  destination and then its landing or ski pad. Hide HEAD FOR in the Lab
+  headings challenge so the pilot can work out the bearing.
 - The cruise leg fades for 1.5 s and arrives 1.5 km out at 150 m, facing
   the zone, flying toward it at 20 m/s, the car still on the cable and the
   autopilot still on if it was. Departures and arrivals face the way of a

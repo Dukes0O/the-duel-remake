@@ -346,14 +346,14 @@ export function stepRampDriving(duel, dt) {
   s.prevS = s.s; s.prevLateral = s.lateral; s.prevGroundHeight = s.groundHeight;
   if (s.speedMph === 0 && s.input.brake > .1 && !s.input.throttle) {
     s.reverseHoldSec += dt;
-    if (s.reverseHoldSec >= .35) s.gear = -1;
+    if (s.reverseHoldSec >= .35) { s.gear = -1; s.autoShiftCooldown = 0; }
   } else s.reverseHoldSec = 0;
   let speed = s.speedMph;
   if (s.gear < 0) speed = s.input.throttle ? Math.min(0, speed + 45 * dt) : speed - s.input.brake * 12 * dt;
   else speed = s.input.brake ? Math.max(0, speed - s.input.brake * 45 * dt) : speed + s.input.throttle * 12 * dt;
   if (!s.input.throttle && !s.input.brake) speed *= Math.exp(-.3 * dt);
   speed = clamp(speed, -18, 18);
-  if (s.gear < 0 && speed === 0 && s.input.throttle) s.gear = 0;
+  if (s.gear < 0 && speed === 0 && s.input.throttle) { s.gear = 0; s.autoShiftCooldown = 0; }
   const travel = speed * .44704 * dt;
   const progress = at.progress + travel * facing;
   const side = clamp(at.lateral - s.input.steer * travel * .3, -ramp.width / 2 + 2, ramp.width / 2 - 2);

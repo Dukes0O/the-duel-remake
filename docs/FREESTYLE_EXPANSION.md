@@ -28,6 +28,8 @@ limits remain intact. Scene pieces are material-batched (12 scenery draws).
 
 **Titan Freestyle Playground costs 900 CR** in the course garage. Any owned car can enter an owned course; Titan is recommended for crushing and climbing. Course access and drivers remain separate credit purchases. See [course access and save migration](COURSE_ACCESS.md).
 
+On the practice course, every car climbs the actual quarry slope. A car clears the mountain whenever its jump takes it above the surface.
+
 The quarry contains three jump sizes, twelve empty salvage cars in three lanes, seven progressively larger rocks, a 44 m summit challenge and a broad mountain perimeter. Stands, zone boards, edge markers and the map identify activities. There is no timer, race finish, lap target, police, rival, credit reward, personal best or leaderboard. Crashes recover and practice cannot farm career milestones. Restart and Main Menu remain single-click actions.
 
 ## Art direction and reference

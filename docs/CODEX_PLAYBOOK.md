@@ -2,8 +2,8 @@
 
 Read SPEC section 0, AGENTS.md and docs/FACTORY.md first. Factory rules 11–15
 win over older gate, queue and lane instructions. Use docs/README.md and the
-current board to find a card. Kyle sets direction and says “go live”; Claude
-chooses art and sound, with six rounds as a guide and not a stop.
+current board to find a card. Kyle sets direction; Claude decides go-live (rule 18)
+and chooses art and sound, with six rounds as a guide and not a stop.
 
 ## 1. The short version
 
@@ -291,7 +291,7 @@ Full check: Claude's, not Codex's (Kyle, 18 November 2026, to save Codex's allow
 `node tools/full-check.mjs --idle-awake --no-push` once a day; Claude reads the report, names the first merge after the
 last green full check for a failure, puts its fix first and allows other merges. Codex runs or cures a night check only
 when Claude hands it a card.
-Release Manager: only after Kyle says “go live”, require full on the exact
+Release Manager: only after Claude decides go-live (rule 18), require full on the exact
 release commit and all applicable evidence, then follow OPERATIONS safely.
 
 ## 13. Foundation history
@@ -308,7 +308,7 @@ FACTORY, inbox and retained lane notes. Preserve pending work and decisions;
 there is no old four/five-lane limit, merge queue or full-run deadline to restore.
 When Kyle pauses work, drain existing jobs and stop new work. When a session
 ends, commit shared status/inbox/board immediately; use the scheduled full
-check. Tonight's 03:45 to Record night/06:30 pause still applies.
+check.
 
 ## 15. Codex in its cloud
 
@@ -319,10 +319,16 @@ card is one whose work stays in its own files (looks, lines, isolated fixes). A 
 card, or that needs Claude and Codex to hand work to each other, is built in a laptop lane or after the other card merges.
 
 **Start of a card.** Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, then the card in `docs/board/cards/` and the design page
-it names. Take only a card that `node tools/board.mjs` lists under CODEX CAN START NOW, that nobody has claimed and that
-no hold of Kyle's covers (`waiting_on: "kyle"`, or a hold in `docs/board/decisions.md`). Cut `codex/<card>` from
-`origin/integration/wasteland`, and as the first commit set the card's `claimed_by` on the board to "Codex (cloud)" with
-the date, so that two sessions never build one card.
+it names. No card under a hold of Kyle's is started (`waiting_on: "kyle"`, or a hold in `docs/board/next-run.md`).
+
+- **A card the laptop Director claimed for the cloud** is the usual case. The kickoff names the card and a starting
+  commit, and the board on `origin/integration/wasteland` already reads `status: "building"` with a `claimed_by` that
+  begins "Codex (cloud)". Build that card. Cut `codex/<card>` from `origin/integration/wasteland` at the starting
+  commit or newer, and never edit `docs/board/board.yaml` on the branch: the laptop keeps the board, so a claim can
+  never conflict. Acknowledge at once, before the real work, by pushing `codex/<card>` or opening a draft pull request.
+- **A card nobody has claimed**, given to the cloud directly, must be listed under CODEX CAN START NOW by
+  `node tools/board.mjs`. The first commit on `codex/<card>` sets its `claimed_by` to "Codex (cloud)" with the date.
+- **A card claimed for anyone else** is not started. Say so and stop, so that two sessions never build one card.
 
 **What a cloud cannot do, so does not try.**
 - Start a browser. Write the browser scenario the card asks for, prove that each string it sends to the page parses
@@ -364,3 +370,6 @@ own chats.
 `codex/*` branch. For a finished card, Claude reviews the diff independently, runs what is listed under "For Claude to
 run", records the verdict on GitHub against the exact commit reviewed, and merges when it works. A branch with no pull
 request gets one from the laptop. A branch still `building` is left alone, except that its questions file is answered.
+The check-in itself only reads: `git fetch origin --prune` and `gh pr list --state open`, set beside the board's
+claims, show a claim with no branch (the laptop sends the kickoff once more, then moves the card to a laptop lane), a
+pull request waiting on Claude, and a verdict waiting on a builder.
