@@ -20,3 +20,11 @@ measured for each way: Claude's time, the job's time and the size of the file.
 Kyle gets the motion strips side by side with two picks from Claude, one for people seen close and one for his own
 arms, each with its reason and its cost. The winning recipe is written into `docs/ART_LINE.md` in the same commit
 as the pick.
+
+## Claude answers
+
+**3 December 2026, from PEOPLE-ARM-STRETCH (merged):** Clinker carries a measured web. When either upper arm turns 60
+degrees, an edge from the forearm to the chest stretches from 8.1 mm to 450.8 mm on the left (55.8 times) and from
+7.3 mm to 433.9 mm on the right (59.2 times). `tools/test-people-bodies.mjs` lists him under `arm`; whichever way of
+building a person this trial picks has to take him off that list.
+

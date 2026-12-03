@@ -1865,20 +1865,6 @@ tasks:
     flag: "belt"
     details: "docs/board/cards/WEAPON-ROCKETS-RARE.md"
 
-  - id: PEOPLE-ARM-STRETCH
-    title: "The arm check judges the seam: no edge between what an arm moves and what stays stretches past 1.6 times its length"
-    owner: "codex"
-    model: "astra"
-    cloud: "yes"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 3 December 2026"
-    needs: []
-    locks: ["people-checks"]
-    details: "docs/board/cards/PEOPLE-ARM-STRETCH.md"
-
   - id: PEOPLE-STAND
     title: "A camera stand in the real game: each person photographed close, at rest and through every movement"
     owner: "codex"
