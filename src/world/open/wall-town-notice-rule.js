@@ -263,7 +263,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const say = (person, text, id) => requests.push({type: 'say', lineId: 'ratchet/' + id, speaker: person, text});
   if (!record && !inside || record && !readableTown(record)) return {state, choices, events, requests};
   // Reading or walking elsewhere must not migrate an old save.
-  if (record && record.version < WALL_TOWN_SAVE_VERSION && !inside) return {state, choices, events, requests};
+  const migrating = record && record.version < WALL_TOWN_SAVE_VERSION;
+  if (migrating && !inside) return {state, choices, events, requests};
   record = calmTownAway(record ? migrateTown(record) : newTownRecord(sitting), sitting);
   const beforeLamps = world.open.wallTown?.lamps ?? 1;
   let words = {...world.ledger.words};
@@ -277,7 +278,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     if (['counted-missing', 'tag-missing', 'liar-away', 'wall-stranger', 'building-outside', 'guard-flying', 'kept-open',
       'stall-theft', 'market-broken', 'buggy-spoiled', 'works-broken', 'washing-taken', 'home-broken', 'child-frightened'].includes(entry.kind)) state.noticed = true;
   };
-  const pending = !previous && record.departure;
+  const pending = (!previous || migrating) && record.departure;
   if (pending) Object.assign(state, pending, {failed: {...pending.failed}});
   if (pending || !inside && previous?.inside) {
     if (!state.caught && (pending ? pending.tag : visit.tag && !visit.tag.owned)) {

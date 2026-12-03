@@ -196,6 +196,29 @@ oldLook.userData.dispose(); offLook.userData.dispose(); off();
 const release = installSiteGround(0, undefined, {underTheWall: true});
 const town = release.wallTown;
 const world = (x, z, y = town.floor) => ({x: origin.x + x, z: origin.z + z, y});
+function ratchetSaveFixture() {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/saves/26-story-open.json', import.meta.url))).storage;
+  let profile = activePlayer(loadPlayers({getItem: key => fixture[key] ? JSON.stringify(fixture[key]) : null})).profile;
+  let opened = worldForProfile(profile), session;
+  const step = (at, patch = {}) => {
+    const view = {wallTown: town, onFoot: true, fighter: {position: at}, partOfDay: 'day', daySeconds: 200, ...patch};
+    const out = stepWallTownVisit(session, {world: opened, view, seconds: view.daySeconds}, 0);
+    for (const choice of out.choices) opened = applyEffects(opened, choice).world;
+    session = out.state;
+    return out;
+  };
+  return {
+    step,
+    reload() {
+      const saved = settleOpenWorld(profile, opened);
+      assert(saved.ok, saved.reason);
+      profile = JSON.parse(JSON.stringify(saved.profile));
+      opened = worldForProfile(profile);
+      session = undefined;
+    },
+    get opened() {return opened;},
+  };
+}
 const grid = createJobSolidGrid(course.solidGrid);
 grid.siteClearings = [town.clearing, {x: origin.x, z: origin.z, radius: 95}];
 grid.replacedSiteSolids = town.replacedSolids;
@@ -395,13 +418,20 @@ try {
   check('Spanner counts the third fireworks crate or the second from a stack, and every rocket', () => {
     for (const [stacks, missing] of [[[0, 1], false], [[0, 1, 2], true], [[0, 0], true]]) {
       const record = newTownRecord();
-      for (const stack of stacks) assert(takeTownFirework(record.kept, stack, 1, 3));
+      for (const [index, stack] of stacks.entries()) assert(takeTownFirework(record.kept, stack, 1, 3 + index));
       assert.deepEqual(settleTownCounts(record.kept, 1, 1199), []);
       const due = settleTownCounts(record.kept, 4, 0);
       assert.equal(due.length, Number(missing));
       assert.equal(due.reduce((town, action) => townAction(town, action).record, record).lamps, missing ? 2 : 1);
       assert.deepEqual(settleTownCounts(record.kept, 4, 0), []);
     }
+    const legacy = newTownRecord();
+    legacy.kept.counts = [
+      {when: 'morning', night: 2, visit: 3, missing: false, stacks: [0, 1]},
+      {when: 'morning', night: 2, visit: 4, missing: false, stacks: [2, 3]},
+    ];
+    assert.deepEqual(settleTownCounts(legacy.kept, 2, 0), [{kind: 'counted-missing'}]);
+    assert.deepEqual(settleTownCounts(legacy.kept, 2, 0), []);
     const f = fixture();
     f.move(point(49.5, 44));
     f.select('rockets');
@@ -409,18 +439,70 @@ try {
     f.world.ledger.night++;
     assert.deepEqual(f.tick().actions, [{kind: 'counted-missing'}]);
   });
-  check('counts due while away settle on arrival and raise the lamp before sight', () => {
-    const world = sampleWorld('first-night');
-    world.open.wallTown = newTownRecord();
-    world.open.wallTown.kept.counts.push({when: 'morning', night: world.ledger.night, visit: 1, missing: true, stacks: [0]});
-    const step = (previous, at) => stepWallTownVisit(previous, {world, seconds: 200, view: {
-      wallTown: town, onFoot: true, fighter: {position: at}, partOfDay: 'day', daySeconds: 200,
-    }}, 0);
-    const away = step(undefined, point(400, 0));
-    assert.equal(away.choices.length, 0);
-    const inside = step(away.state, point(84, 16));
-    assert.equal(inside.state.notice.lamps, 2);
-    assert(inside.choices.some(choice => choice.effects.some(effect => effect.type === 'word' && effect.person === 'ratchet-sumps-own')));
+  check('counts due while away survive a reload and settle once on arrival', () => {
+    const f = ratchetSaveFixture();
+    const record = f.opened.open.wallTown = newTownRecord();
+    record.kept.counts.push({when: 'morning', night: f.opened.ledger.night, visit: 1, missing: true, stacks: [0]});
+    const away = point(400, 0), inside = point(84, 16);
+    const countEffects = out => out.choices.flatMap(choice => choice.effects)
+      .filter(effect => effect.type === 'word' && effect.person === 'ratchet-sumps-own');
+    assert.equal(countEffects(f.step(away)).length, 0);
+    f.reload();
+    assert.equal(countEffects(f.step(away)).length, 0);
+    const entered = f.step(inside);
+    assert.equal(entered.state.notice.lamps, 2);
+    assert.equal(countEffects(entered).length, 1);
+    assert.deepEqual(f.opened.open.wallTown.kept.counts, []);
+    f.reload();
+    assert.equal(countEffects(f.step(inside)).length, 0);
+    assert.deepEqual(f.opened.open.wallTown.kept.counts, []);
+  });
+  check('Spanner counts four crates over two visits as one missing morning count', () => {
+    const f = ratchetSaveFixture();
+    f.opened.open.wallTown = newTownRecord();
+    const at = point(84, 16);
+    const take = stacks => {
+      const record = f.opened.open.wallTown;
+      for (const stack of stacks) assert(takeTownFirework(record.kept, stack, f.opened.ledger.night, record.visits));
+    };
+    f.step(at);
+    take([0, 1]);
+    const firstVisit = f.opened.open.wallTown.visits;
+    f.step(point(400, 0));
+    f.reload();
+    f.step(at);
+    assert.equal(f.opened.open.wallTown.visits, firstVisit + 1);
+    take([2, 3]);
+    assert.deepEqual(f.opened.open.wallTown.kept.counts.map(row => [row.visit, row.stacks]),
+      [[firstVisit, [0, 1, 2, 3]]]);
+    f.opened.ledger.night++;
+    const count = f.step(at);
+    assert.equal(count.choices.flatMap(choice => choice.effects)
+      .filter(effect => effect.type === 'word' && effect.person === 'ratchet-sumps-own').length, 1);
+    assert.equal(f.opened.open.wallTown.kept.counts.length, 0);
+  });
+  check('the scrap box credits exactly sixty once, through a save and re-entry', () => {
+    const f = ratchetSaveFixture(), at = point(96, 25.7);
+    f.opened.open.wallTown = newTownRecord();
+    f.opened.open.wallTown.trade.basket.scrap = 7;
+    const offer = () => {
+      f.step(at, {interact: false});
+      return f.step(at, {interact: true}).requests.find(row => row.id === 'ratchet/kept')
+        ?.scene.choices.some(choice => choice.id === 'scrap') ?? false;
+    };
+    const take = () => f.step(at, {jobEvents: [{type: 'talkChoice', scene: 'ratchet/kept', id: 'scrap'}]});
+    assert(offer());
+    take();
+    assert.equal(f.opened.open.wallTown.trade.basket.scrap, 67);
+    assert(!offer());
+    take();
+    assert.equal(f.opened.open.wallTown.trade.basket.scrap, 67);
+    f.step(point(400, 0));
+    f.reload();
+    assert(!offer());
+    take();
+    assert.equal(f.opened.open.wallTown.trade.basket.scrap, 67);
+    assert.deepEqual(f.opened.open.wallTown.kept.taken.filter(id => id === 'scrap'), ['scrap']);
   });
   check('scrap and book share the noon count, and Pell reads what the player cannot', () => {
     for (const pell of [null, 'home']) {
@@ -984,33 +1066,93 @@ check('Jinx kite has a roof route and a belt route; refusal is final', () => {
     assert.equal(f.world.open.wallTown.memories.jinx.word, 'A friend');
   }
 });
+for (const action of ['pack', 'unpack']) check('v2 home gate conserves goods: ' + action, () => {
+  const f = ratchetSaveFixture();
+  const {kept, ...old} = newTownRecord(4);
+  old.version = 2;
+  old.trade.basket = {scrap: 9, eggs: 2};
+  old.departure = {tag: true, failed: {chain: 'jacket'}, newLad: true, caught: false, noticed: false};
+  assert(readableTown(old), 'the regression uses a valid version 2 record');
+  f.opened.open.wallTown = old;
+  f.opened.open.home = {...newHome('Old basket'), eggs: 6, scrap: 10,
+    pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+  const gate = pieceInLand(gateOf(f.opened.open.home));
+  const otherBytes = record => JSON.stringify({...record, trade: {...record.trade, basket: null}});
+  const before = otherBytes(old);
+  const verify = (eggs, scrap) => {
+    const {home, wallTown} = f.opened.open;
+    assert.equal(home.eggs + (wallTown.trade.basket.eggs ?? 0), 8, 'eggs conserved');
+    assert.equal(home.scrap + (wallTown.trade.basket.scrap ?? 0), 19, 'scrap conserved');
+    assert.deepEqual(wallTown.trade.basket, {scrap, eggs});
+    assert.equal(otherBytes(wallTown), before, 'only trade.basket changes');
+  };
+  f.step(gate, {interact: true});
+  verify(2, 9);
+  const choose = id => f.step(gate, {jobEvents: [{type: 'talkChoice', scene: 'ratchet/trade/pack', id}]});
+  if (action === 'pack') {
+    choose('pack/eggs'); verify(3, 9);
+    choose('pack/scrap'); verify(3, 10);
+  }
+  for (let carry = 0; carry < 3; carry++) { choose('unpack'); verify(0, 0); }
+  f.reload(); verify(0, 0);
+});
+check('v2 home gate still offers the bike he owns, and taking it writes nothing', () => {
+  const f = ratchetSaveFixture();
+  const {kept, ...old} = newTownRecord(4);
+  old.version = 2;
+  old.trade.rides = {bike: 1, buggy: 0};
+  assert(readableTown(old), 'the regression uses a valid version 2 record');
+  f.opened.open.wallTown = old;
+  f.opened.open.home = {...newHome('Old bike'), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+  const gate = pieceInLand(gateOf(f.opened.open.home)), before = JSON.stringify(old);
+  f.step(gate, {interact: true});
+  const out = f.step(gate, {jobEvents: [{type: 'talkChoice', scene: 'ratchet/trade/pack', id: 'ride/bike'}]});
+  assert.equal(out.state.trade.ride?.kind, 'bike', 'the bike is taken at the gate');
+  assert.equal(JSON.stringify(f.opened.open.wallTown), before, 'the old record keeps its bytes');
+  const none = ratchetSaveFixture();
+  none.opened.open.wallTown = {...old, trade: {...old.trade, rides: {bike: 0, buggy: 0}}};
+  none.opened.open.home = {...newHome('No bike'), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+  none.step(gate, {interact: true});
+  const refused = none.step(gate, {jobEvents: [{type: 'talkChoice', scene: 'ratchet/trade/pack', id: 'ride/bike'}]});
+  assert.equal(refused.state.trade.ride, undefined, 'no bike is taken when he owns none');
+});
 check('v1 and v2 keep their bytes until entry, then v3 round-trips in memory', () => {
-  const {kept, ...v2} = {...newTownRecord(4), version: 2, visits: 3, trades: 7, memories: {chain: {word: 'A customer'}}};
+  const {kept, ...v2} = {...newTownRecord(4), version: 2, visits: 3, trades: 7, lamps: 2, newLadVisits: 1,
+    departure: {tag: true, failed: {chain: 'jacket'}, caught: false, noticed: false, newLad: true}};
   v2.trade.basket = {scrap: 9, eggs: 2, jacket: 1, firecrackers: 2};
-  const v1 = {...v2, version: 1};
-  delete v1.trade;
-  for (const old of [v1, v2]) {
-    const profile = activePlayer(loadPlayers({getItem: key => {
-      const fixture = JSON.parse(readFileSync(new URL('./fixtures/saves/26-story-open.json', import.meta.url))).storage;
-      return fixture[key] ? JSON.stringify(fixture[key]) : null;
-    }})).profile;
-    const world = worldForProfile(profile); world.open.wallTown = old;
-    const saved = settleOpenWorld(profile, world); assert(saved.ok, saved.reason);
-    const bytes = JSON.stringify(saved.profile), opened = worldForProfile(saved.profile);
-    assert.equal(JSON.stringify(opened.open.wallTown), JSON.stringify(old));
-    const town = {origin: {x: 10000, z: 10000}, floor: 0, spots: {bell: {x: 10103, z: 9990}}, roomAt: () => null};
-    const visit = {};
-    const run = point => stepWallTownNotice(undefined, visit, {world: opened, seconds: 300,
-      view: {wallTown: town, onFoot: true, fighter: {position: point}, partOfDay: 'day'}}, 0, []);
-    assert.equal(run({x: 9000, y: 0, z: 9000}).choices.length, 0);
-    assert.equal(JSON.stringify(saved.profile), bytes);
-    let changed = opened;
-    for (const choice of run({x: 10050, y: 0, z: 10000}).choices) changed = applyEffects(changed, choice).world;
-    assert.equal(changed.open.wallTown.version, WALL_TOWN_SAVE_VERSION); assert.equal(changed.open.wallTown.trades, 7);
-    assert.deepEqual(changed.open.wallTown.memories.chain, old.memories.chain);
-    if (old.trade) assert.deepEqual(changed.open.wallTown.trade, old.trade, 'every trade field survives');
-    const settled = settleOpenWorld(saved.profile, changed); assert(settled.ok, settled.reason);
-    assert.deepEqual(worldForProfile(JSON.parse(JSON.stringify(settled.profile))).open.wallTown, changed.open.wallTown);
+  const {trade, ...withoutTrade} = v2;
+  for (const old of [{...withoutTrade, version: 1}, v2]) {
+    const start = () => {
+      const f = ratchetSaveFixture();
+      f.opened.open.wallTown = structuredClone(old);
+      f.reload();
+      assert.equal(JSON.stringify(f.opened.open.wallTown), JSON.stringify(old));
+      return f;
+    };
+    const away = start(), inside = start(), entry = world(84, 16);
+    const bytes = JSON.stringify(away.opened.open);
+    for (let tick = 0; tick < 2; tick++) {
+      away.step(world(400, 0));
+      assert.equal(JSON.stringify(away.opened.open), bytes);
+    }
+    inside.step(entry);
+    away.step(entry);
+    const changed = away.opened.open.wallTown;
+    assert.deepEqual(changed, inside.opened.open.wallTown, 'both starts settle the same departure');
+    assert.equal(changed.version, WALL_TOWN_SAVE_VERSION);
+    assert.equal(changed.trades, 7);
+    assert.equal(changed.lamps, 3);
+    assert.equal(changed.newLadVisits, 2);
+    assert.deepEqual(changed.memories.chain, {word: 'The liar', dress: 'jacket'});
+    assert.equal(changed.trade.tagMissed, true);
+    if (old.trade) {
+      const expected = {...old.trade, tagMissed: true, stockVisit: changed.visits};
+      assert.deepEqual(changed.trade, expected, 'trade fields survive entry apart from the settled tag and visit stock');
+    }
+    away.step(entry);
+    assert.equal(away.opened.open.wallTown.newLadVisits, 2);
+    away.reload();
+    assert.deepEqual(away.opened.open.wallTown, changed);
   }
 });
 check('firecrackers draw everybody within thirty metres for twenty seconds', () => {

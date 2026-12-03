@@ -38,9 +38,9 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | --- | --- | --- | --- |
 | NIGHT-1-MARKERS (merged 2 December) | Sol | Kyle's play of Night 1: no moving rings, braziers that work every time, a pot that never vanishes, a missed marker that can be made up | `night-1` |
 | WALL-KEPT (merged 2 December) | Sol | Under the Wall, slice 2, first card: the Works and the Stores, the apron and the armband, carrying, taking and spoiling. It saves, so it gets one independent review | `wall-town`, `open-record` |
-| WALL-KEPT-SAVES | Sol | What the save review of WALL-KEPT left: an old town record settled when he next enters, one backup and not one at every start, the two-crate allowance counted by the morning, checks that can fail. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-KEPT-SAVES (merged 3 December) | Sol | What the save review of WALL-KEPT left: an old town record settled when he next enters, one backup and not one at every start, the two-crate allowance counted by the morning, checks that can fail. It saves, so it gets one independent review | `wall-town`, `open-record` |
 | WALL-PEOPLE-PATHS (merged 2 December) | Sol | In Ratchet at dusk one game step takes seconds, because the townspeople repeat a failed path search. Found at the merge of WALL-KEPT and measured on the code before it | `open-routines` |
-| WALL-ASKS (after WALL-KEPT-SAVES) | Sol | Under the Wall, slice 2: what Dunk, Spanner, Bonnet Bill, Tappet, Lug, Magpie and Nan Sprocket ask of him, and every line of the page. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-ASKS | Sol | Under the Wall, slice 2: what Dunk, Spanner, Bonnet Bill, Tappet, Lug, Magpie and Nan Sprocket ask of him, and every line of the page. It saves, so it gets one independent review | `wall-town`, `open-record` |
 | WALL-BELL-PEN (after WALL-ASKS) | Sol | Under the Wall, slice 2: the bell, the hunt, the ways out on foot, the pen, Sump and his four endings, the people he can bring out. It saves, so it gets one independent review | `wall-town`, `open-record` |
 | WALL-PEOPLE-STEPS (merged 2 December) | Sol | What WALL-PEOPLE-PATHS left: no step spends more than a hundredth of a second on path work, a blocked route is not searched again each step, and the 48 people who miss a post are explained | `open-routines` |
 | QA-ONFOOT-ROCKET (merged 2 December) | Sol | The on-foot balance check failed because its drive waited longer for the rocket lock than Rook needs | `onfoot-balance` |
@@ -51,7 +51,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | Chain | Order | Why they cannot run together |
 | --- | --- | --- |
 | Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE, then the Story's move out of `src/app.js` (no card yet; Claude cuts it once Night 1 has settled) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
-| Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES, then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
+| Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES (merged), then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
 | Story people | CREW-BODY-RECIPE (merged 2 December), then CREW-BODY-TRUE, then STORY-PEOPLE-OUTFITS (it waits for Claude to rewrite it against the rebuilt folk; round 1 in the cloud; the laptop rebuilds the models, because the cloud's Blender is an older version) | Both hold `story-people` |
 | Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
 
