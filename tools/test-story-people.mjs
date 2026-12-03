@@ -71,7 +71,7 @@ function assertListedAppearance(id, figure, night1) {
   assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
-const runaway = haven => ({open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
+const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
 for (const {id, figure} of [
   ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
   ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => !row.name.startsWith('A ')),

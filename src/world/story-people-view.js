@@ -7,7 +7,6 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
-
 import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js';
 
 const {walkers: WALKERS, folk: FOLK, night1Clinker: NIGHT_1_CLINKER, tin: TIN_PEOPLE,
@@ -16,8 +15,7 @@ const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ'
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
-
-
+const tinCast = new Set(Object.keys(STORY_FIGURES).filter(id => CAST_BODIES[storyBodyId(id)].source === TIN_PEOPLE));
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
 function sourceFor(person, night1) {
@@ -440,12 +438,12 @@ export function createStoryPeopleView(loadAsset) {
   const assets = new Map(), figures = new Map();
   let cast = EMPTY, time = null, disposed = false;
   const populate = async (people, open, night1) => {
-    for (const person of people) {
-      const url = sourceFor(person, night1);
+    const sources = people.map(person => sourceFor(person, night1));
+    for (const url of sources) {
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
-    await Promise.all(people.map(async person => {
-      const asset = await assets.get(sourceFor(person, night1));
+    await Promise.all(people.map(async (person, index) => {
+      const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
       const figure = makeFigure(person.figure ?? person.id, asset, night1);
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);

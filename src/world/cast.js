@@ -46,7 +46,7 @@ const characters = {
   bo: character('male', 9, null, null, true),
   cinder: character('female', null, null, 'Dark coat and salvage armour', true),
   clinker: character('male', null, null, 'Long coat', true),
-  dace: character('male', 14, 'slight', null, true),
+  dace: character('male', 14, 'slight', 'Blue-grey clothes with a patched knee and hip satchel', true),
   dot: character('female', null, null, 'Flour-dusted apron', true),
   dune: character('male', null, null, 'Hood and salvage armour', true),
   hollis: character('male', 'about 72 in Year 22', null, null, true),
@@ -56,11 +56,11 @@ const characters = {
   nell: character('female', null, null, 'Rust-coloured coat and salvage armour', true),
   odessa: character('female', null, null, 'Ochre coat and salvage armour', true),
   'old-smoke': character('male', null, null, null, true),
-  rell: character('female', null, null, 'Coat', true),
+  rell: character('female', null, null, 'Rust coat, scarf and canvas pack', true),
   rook: character('male', null, null, 'Blue-grey coat and salvage armour', true),
   tusk: character('male', null, null, 'Brown coat and salvage armour', true),
   vesper: character('female', 'about 48 in Year 22', null, 'Dark armour with red trim', true),
-  wim: character('female', 6, null, null, true),
+  wim: character('female', 6, null, 'Mustard work jacket', true),
   wren: character('female', null, null, 'Tan coat and salvage armour', true),
 
   // The open Scablands threads and Home Ground.
@@ -155,6 +155,7 @@ export const CAST_BODIES = Object.freeze({
   'moss-folk': body(folk, 'moss_root', 'rook'),
   'cinder-procedural': body('src/world/ember-pot.js#createCinderFigure'),
   clinker: body(night1Clinker),
+  brian: body('/assets/models/lab/brian.glb'),
 });
 
 export function storyBodyId(figure, night1 = false) {
