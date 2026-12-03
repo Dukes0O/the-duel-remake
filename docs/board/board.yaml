@@ -1136,7 +1136,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 93b0f5f61; round 1 only, a fix round goes to a laptop lane"
     needs: []
     locks: ["open-routines"]
     flag: "under-the-wall"
