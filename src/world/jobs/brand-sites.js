@@ -48,82 +48,90 @@ export function brandSites(land = LAND) {
   return Object.freeze({hearth, auntie, lamps, hearthFront, ashEntries, theftPath, towerAtFoot: true});
 }
 
-// Choose alley waypoints only. The existing foot mover owns every actual step.
-// Cache a route on the actor so a moving player does not rebuild it each frame.
-export function brandAshAim(actor, goal, entries, grid, {exact = false, limits} = {}) {
+// Suspend before each collision sample. The caller supplies the current grid when resuming.
+export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits} = {}) {
   const r=BRAND_RULE, gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   let samplesLeft = limits?.samples ?? Infinity;
-  const clear=(a,b)=>{
+  function* clear(a,b) {
     const parts=Math.max(1,Math.ceil(gap(a,b)/r.alleySampleMetres));
     for(let i=1;i<=parts;i++) {
       if (samplesLeft-- <= 0) return false;
       const x=a.x+(b.x-a.x)*i/parts,z=a.z+(b.z-a.z)*i/parts;
+      const grid = yield;
       if(pushOutOfSolids(x,z,r.ashRadiusMetres,grid,scablandsSurfaceHeightAt(x,z)).hit)return false;
     }
     return true;
-  };
-  let kept=actor.brandAlley;
-  if(!kept || gap(kept.goal,goal)>r.alleyRepathMetres) {
-    if(clear(actor,goal)) kept={goal:{...goal},route:[goal]};
-    else {
-      const points=[actor,goal,...entries.map(entry=>entry.position??entry)];
-      const minX=Math.min(...points.map(p=>p.x))-r.alleyMarginMetres;
-      const minZ=Math.min(...points.map(p=>p.z))-r.alleyMarginMetres;
-      const maxX=Math.max(...points.map(p=>p.x))+r.alleyMarginMetres;
-      const maxZ=Math.max(...points.map(p=>p.z))+r.alleyMarginMetres;
-      const cell=r.alleyCellMetres;
-      const point=node=>({x:minX+node.x*cell,z:minZ+node.z*cell});
-      const key=node=>`${node.x},${node.z}`;
-      // Link the actor to a clear nearby grid point, even beside a fence.
-      const sx=Math.round((actor.x-minX)/cell),sz=Math.round((actor.z-minZ)/cell);
-      const starts=[];
-      for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++) {
-        const node={x:sx+dx,z:sz+dz};
-        if(clear(actor,point(node)))starts.push(node);
-      }
-      starts.sort((a,b)=>gap(point(a),actor)-gap(point(b),actor));
-      const queue=starts,previous=new Map(starts.map(node=>[key(node),null]));
-      let end,finish;
-      for(let index=0;index<queue.length && index<(limits?.cells ?? Infinity) && samplesLeft>0;index++) {
-        if (limits) {
-          // Give a town walk a chance to reach a distant post within its cell budget.
-          // Ash keeps the original breadth-first order.
-          let nearest = index;
-          for (let candidate = index + 1; candidate < queue.length; candidate++)
-            if (gap(point(queue[candidate]), goal) < gap(point(queue[nearest]), goal)) nearest = candidate;
-          [queue[index], queue[nearest]] = [queue[nearest], queue[index]];
-        }
-        const node=queue[index],here=point(node);
-        // A lamp is itself solid. A clear nearby stop is enough to smother it.
-        const distance=gap(here,goal);
-        if(distance<cell*2 && (!exact || clear(here,goal))) {
-          const reach=r.smotherRadius-r.ashRadiusMetres;
-          const stop=clear(here,goal)?{...goal}:{x:goal.x+(here.x-goal.x)*Math.min(1,reach/(distance||1)),
-            z:goal.z+(here.z-goal.z)*Math.min(1,reach/(distance||1))};
-          if(clear(here,stop)) {end=node;finish=stop;break;}
-        }
-        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
-          const next={x:node.x+dx,z:node.z+dz},at=point(next);
-          if(at.x<minX||at.x>maxX||at.z<minZ||at.z>maxZ||previous.has(key(next))||!clear(here,at))continue;
-          previous.set(key(next),node);queue.push(next);
-        }
-      }
-      const route=[];
-      for(let node=end;node;node=previous.get(key(node)))route.unshift(point(node));
-      if(finish)route.push(finish);
-      // Collapse clear stretches; keep every turn needed to clear a solid.
-      const smooth=[];let here=actor;
-      while(route.length) {
-        let index=route.length-1;
-        while(index>0&&!clear(here,route[index]))index--;
-        here=route[index];smooth.push(here);route.splice(0,index+1);
-      }
-      kept={goal:{...goal},route:samplesLeft < 0 ? [] : smooth};
-    }
-    actor.brandAlley=kept;
   }
-  while(kept.route.length>1&&gap(actor,kept.route[0])<r.alleyReachMetres)kept.route.shift();
-  return kept.route[0]??actor;
+  if(yield* clear(actor,goal)) return {goal:{...goal},route:[goal]};
+  const points=[actor,goal,...entries.map(entry=>entry.position??entry)];
+  const minX=Math.min(...points.map(p=>p.x))-r.alleyMarginMetres;
+  const minZ=Math.min(...points.map(p=>p.z))-r.alleyMarginMetres;
+  const maxX=Math.max(...points.map(p=>p.x))+r.alleyMarginMetres;
+  const maxZ=Math.max(...points.map(p=>p.z))+r.alleyMarginMetres;
+  const cell=r.alleyCellMetres;
+  const point=node=>({x:minX+node.x*cell,z:minZ+node.z*cell});
+  const key=node=>`${node.x},${node.z}`;
+  // Link the actor to a clear nearby grid point, even beside a fence.
+  const sx=Math.round((actor.x-minX)/cell),sz=Math.round((actor.z-minZ)/cell);
+  const starts=[];
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++) {
+    const node={x:sx+dx,z:sz+dz};
+    if(yield* clear(actor,point(node)))starts.push(node);
+  }
+  starts.sort((a,b)=>gap(point(a),actor)-gap(point(b),actor));
+  const queue=starts,previous=new Map(starts.map(node=>[key(node),null]));
+  let end,finish;
+  for(let index=0;index<queue.length && index<(limits?.cells ?? Infinity) && samplesLeft>0;index++) {
+    if (limits) {
+      // Give a town walk a chance to reach a distant post within its cell budget.
+      // Ash keeps the original breadth-first order.
+      let nearest = index;
+      for (let candidate = index + 1; candidate < queue.length; candidate++)
+        if (gap(point(queue[candidate]), goal) < gap(point(queue[nearest]), goal)) nearest = candidate;
+      [queue[index], queue[nearest]] = [queue[nearest], queue[index]];
+    }
+    const node=queue[index],here=point(node);
+    // A lamp is itself solid. A clear nearby stop is enough to smother it.
+    const distance=gap(here,goal);
+    if(distance<cell*2 && (!exact || (yield* clear(here,goal)))) {
+      const reach=r.smotherRadius-r.ashRadiusMetres;
+      const stop=(yield* clear(here,goal))?{...goal}:{x:goal.x+(here.x-goal.x)*Math.min(1,reach/(distance||1)),
+        z:goal.z+(here.z-goal.z)*Math.min(1,reach/(distance||1))};
+      if(yield* clear(here,stop)) {end=node;finish=stop;break;}
+    }
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      const next={x:node.x+dx,z:node.z+dz},at=point(next);
+      if(at.x<minX||at.x>maxX||at.z<minZ||at.z>maxZ||previous.has(key(next))||!(yield* clear(here,at)))continue;
+      previous.set(key(next),node);queue.push(next);
+    }
+  }
+  const route=[];
+  for(let node=end;node;node=previous.get(key(node)))route.unshift(point(node));
+  if(finish)route.push(finish);
+  // Collapse clear stretches; keep every turn needed to clear a solid.
+  const smooth=[];let here=actor;
+  while(route.length) {
+    let index=route.length-1;
+    while(index>0&&!(yield* clear(here,route[index])))index--;
+    here=route[index];smooth.push(here);route.splice(0,index+1);
+  }
+  return {goal:{...goal},route:samplesLeft < 0 ? [] : smooth};
+}
+
+// Choose alley waypoints only. The existing foot mover owns every actual step.
+// Cache a route on the actor so a moving player does not rebuild it each frame.
+export function brandAshAim(actor, goal, entries, grid, options) {
+  let kept = actor.brandAlley;
+  if (!kept || Math.hypot(kept.goal.x - goal.x, kept.goal.z - goal.z) > BRAND_RULE.alleyRepathMetres) {
+    const search = alleyRouteSearch(actor, goal, entries, options);
+    let result = search.next();
+    while (!result.done) result = search.next(grid);
+    kept = result.value;
+    actor.brandAlley = kept;
+  }
+  while (kept.route.length > 1 && Math.hypot(actor.x - kept.route[0].x, actor.z - kept.route[0].z) < BRAND_RULE.alleyReachMetres)
+    kept.route.shift();
+  return kept.route[0] ?? actor;
 }
 
 // Recovery reuses the checked hearth approach and clear points beside a post.
