@@ -1662,6 +1662,10 @@ function applyRequests(duel, worldJob, requests) {
       worldJob.marker = place ?? null;
       const at = place?.position ?? place;
       const radius = place?.radius ?? 4;
+      if (request.draw === false) {
+        duel.state.arena.markers = [];
+        continue;
+      }
       // Both Hot Delivery stops use the same floor ring. Raise it above the road
       // across its whole edge, including the slight slope at Cinder's post.
       const deliveryStop = worldJob.definition.id === 'everburn-hot-delivery' &&
@@ -1965,6 +1969,8 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.stalled = 0;
   world.job.stepState.stuckSeconds = 0;
   world.job.stepState.recoveryAnchor = null;
+  world.job.stepState.scoopTime = 0;
+  world.job.stepState.scoopBrazier = null;
   syncJobCarSolids(world);
   duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
@@ -2695,6 +2701,10 @@ export function stepWorldJob(duel, dt) {
     if (event.type === 'bridgeAshWarning' || event.type === 'bridgeAshFall') duel.emit({arenaTell:{
       id:'bridge-ash', seconds:0, cue:event.type === 'bridgeAshWarning' ? 'world.ashmen.horn' : 'world.bridge.ash',
       position:{...currentStep.bridgeAsh}}});
+    if (worldJob.night1 && event.type === 'emberRelit' && !worldJob.night1.dustExplained) {
+      worldJob.night1.dustExplained = true;
+      duel._storyCallout('A brazier gives kiln dust every time you stop in its circle, as long as one lump is still lit.', 5, true);
+    }
     if (EMBER_CUES[event.type]) duel.emit({arenaTell: {id: 'ember-pot', targetId: 'player', seconds: 0, cue: EMBER_CUES[event.type], position: {...point}}});
     if (currentStep?.brand && BRAND_CUES[event.type]) {
       const lamp = currentStep.places?.find(place => place.id === event.id);

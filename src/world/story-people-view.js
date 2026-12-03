@@ -1,3 +1,4 @@
+import {NIGHT_1_DINER, NIGHT_1_SITES} from './jobs/night-1.js';
 // Only the world job moves a person's feet across the land. Gaze, weight,
 // breathing, gestures and the point above the head belong to the presentation.
 import * as THREE from 'three';
@@ -227,7 +228,7 @@ function fitCart(figure, person) {
   return {spread:centre.x, height:centre.y, back:centre.z-HANDCART.axleAhead+.055};
 }
 
-function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false) {
+function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
   const {root, joints, facing, model} = figure, profile = STORY_FIGURES[person.figure ?? person.id];
   // Wim also appears in the older fence scene. Only the open land changes her rest.
   const openResident = openJob || tinCast.has(person.id) || !!figure.work;
@@ -279,6 +280,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
       .68 * push - .43 * sit - .23 * gestureSide, 0, -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * sleep));
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - (running ? .69 : 0) - .5 * gestureSide,
       0, -sign * (sign < 0 ? .34 : .25) * sleep);
+  }
+  if (wave) {
+    poseBone(joints.upper_armR, -.65, 0, -.95);
+    poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
   }
   if (tinCast.has(person.id) || person.action === 'cook' || person.action === 'bank-kiln' || carrying.has(person.action))
     poseTinTask(figure, person, clock);
@@ -501,7 +506,12 @@ export function createStoryPeopleView(loadAsset) {
         }
         if (figure.stool) figure.stool.root.visible = person.action === 'sit' && !person.seat;
         const speaking = person.id === speaker;
-        poseFigure(figure, person, speaking ? gazeTarget ?? viewer : speakerAt, speaking, clock, dt, shift, !!worldJob.open);
+        const window = person.id === 'dot' && worldJob.night1 && worldJob.night1.route !== 'boneyard' ? NIGHT_1_SITES.dotWindow : null;
+        const player = gazeTarget ?? viewer;
+        const wave = window && player.stopped && Math.hypot(at.x - player.x, at.z - player.z) <= 18;
+        const posed = window ? {...person, position: {...window, y: NIGHT_1_DINER.base + .9}, yaw: NIGHT_1_DINER.people[0].yaw} : person;
+        poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
+          window ? 0 : shift, !!worldJob.open, wave);
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {

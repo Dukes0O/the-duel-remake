@@ -6,11 +6,51 @@ import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {createFlameMaterial, createScrapWear} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
+import {night1BrazierCircle} from './night-1-presentation.js';
 import {NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
-export function createNight1Look(loadAsset, course) {
+function closedSign() {
+  const canvas = globalThis.document?.createElement('canvas');
+  if (!canvas) return null;
+  canvas.width = 512;
+  canvas.height = 288;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#6f3a26';
+  ctx.fillRect(0, 0, 512, 288);
+  ctx.strokeStyle = '#dfba83';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(12, 12, 488, 264);
+  ctx.fillStyle = '#f5ddb1';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold italic 49px Georgia';
+  ctx.fillText('Closed tonight.', 256, 95);
+  ctx.font = 'italic 39px Georgia';
+  ctx.fillText("Back when there's", 256, 171);
+  ctx.fillText('fire in Tin Town.', 256, 227);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .675),
+    new THREE.MeshStandardMaterial({map: texture, roughness: 1}));
+  sign.name = "Closed tonight. Back when there's fire in Tin Town.";
+  const at = sites.dinerDoor;
+  sign.position.set(at.x, NIGHT_1_DINER.base + 2.3, at.z);
+  sign.rotation.y = NIGHT_1_DINER.heading - Math.PI / 2;
+  return sign;
+}
+
+export function createNight1Look(loadAsset, groundHeightAt) {
   const group = new THREE.Group(); group.name = 'Carry it in';
   const diner = createTownOutpostsScene({outposts: [{...NIGHT_1_DINER, people: [], animals: []}], loadAsset});
   group.add(diner.group);
+  const sign = closedSign();
+  if (sign) group.add(sign);
+  const circle = new THREE.Mesh(new THREE.RingGeometry(.975, 1, 64),
+    new THREE.MeshBasicMaterial({color: 0xffc26a, side: THREE.DoubleSide}));
+  circle.name = 'Night 1 brazier stop circle';
+  const unitCircle = circle.geometry.attributes.position.clone();
+  const vertices = circle.geometry.attributes.position;
+  circle.visible = false;
+  group.add(circle);
+  let circleAt = null;
   let disposed = false, ovenAsset, ovenModel;
   group.userData.assetStatus = 'loading';
   const oven = new THREE.Group(); oven.name = "Dot's brick bread oven";
@@ -84,6 +124,19 @@ export function createNight1Look(loadAsset, course) {
     if (!chapter) return;
     const step = worldJob.job.steps[worldJob.job.stepIndex];
     diner.update(here, seconds);
+    if (sign) sign.visible = chapter.route !== 'boneyard';
+    const stop = night1BrazierCircle(step, here);
+    circle.visible = Boolean(stop);
+    if (stop && (stop.x !== circleAt?.x || stop.z !== circleAt?.z)) {
+      circleAt = stop;
+      for (let i = 0; i < vertices.count; i++) {
+        const x = stop.x + unitCircle.getX(i) * stop.radius;
+        const z = stop.z + unitCircle.getY(i) * stop.radius;
+        vertices.setXYZ(i, x, groundHeightAt(x, z) + .08, z);
+      }
+      vertices.needsUpdate = true;
+      circle.geometry.computeBoundingSphere();
+    }
     fire.visible = smoke.visible = !!chapter.pie;
     ovenGlow.intensity = chapter.pie ? 2.5 : 0;
     flameMaterial.uniforms.uTime.value = seconds;
@@ -95,6 +148,7 @@ export function createNight1Look(loadAsset, course) {
   }, dispose() {
     disposed = true;
     diner.dispose();
+    sign?.material.map.dispose();
     // Loaded geometry belongs to its asset; remove it before releasing local effects.
     if (ovenAsset) { ovenModel.removeFromParent(); disposeFigureAsset(ovenAsset); }
     const geometries = new Set(), materials = new Set();
