@@ -989,12 +989,13 @@ const memory = values => {
   check(record && !Object.hasOwn(record, 'home'), 'the save made before this card is read and has no ground');
   const world = worldForProfile(old, 0);
   check(!Object.hasOwn(world.open, 'home'), 'reading the older save makes no ground');
-  // An outing with the switch off, stepped through the open land, settles the record exactly as it was read.
+  // An outing with the switch off leaves the stored record unchanged, even though the reader supplies a hearth fallback.
   const offView = {...viewOf({...groundPoint(5, 5), yaw: 0}, {build: true, view: true, burst: true, forward: true}), homeGround: undefined};
   const offRun = run(beginOpenLand({id: 'roam-off', steps: [{kind: 'roam'}], open: {world}}), offView, 2);
   const settled = settleOpenWorld(old, offRun.open.world, {atStart: world, savedAtStart: {ledger: old.story.ledger, open: record}});
   check(settled.ok, 'the older save settles');
-  equal(settled.profile.story.open, record, 'with the switch off the saved open land is unchanged');
+  equal(settled.profile.story.open, old.story.open, 'with the switch off the stored open land is unchanged');
+  equal(savedOpenRecord(settled.profile), record, 'the migrated view is also unchanged');
   equal(JSON.stringify(settled.profile), JSON.stringify(old), 'with the switch off the whole profile is unchanged');
   equal(store.getItem(PLAYERS_KEY), before, 'reading the older save writes nothing to storage');
 
