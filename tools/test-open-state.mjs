@@ -14,6 +14,7 @@ import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {compactOpenJournal, OPEN_JOURNAL_LIMIT, savedOpenRecord, settleOpenWorld, spendScrap} from '../src/world/open/open-save.js';
+import {OPEN_RECORD_VERSION} from '../src/world/open/open-record.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {checkpointsPart} from '../src/world/open/parts/checkpoints.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
@@ -61,7 +62,7 @@ function reload(profile) {
   assert(record.journal.length <= OPEN_JOURNAL_LIMIT, '10,000 rows fit after the live bank hook');
   assert.deepEqual(record.journal.filter(row => row.type !== 'summary'), exact, 'rule inputs and their order stay exact');
   assert.equal(record.journal.filter(row => row.type === 'summary').reduce((sum, row) => sum + row.entries, 0), 10_000 - exact.length);
-  assert.deepEqual({...record, journal: []}, {...original.story.open, journal: []}, 'every open progress field survives');
+  assert.deepEqual({...record, journal: []}, {...savedOpenRecord(original), journal: []}, 'every open progress field survives migration');
   assert.deepEqual(loaded.story.ledger, {version: 1, ...chapter.ledger}, 'marks, words, stocks and replay history survive');
   assert.deepEqual(ledgerPageData(loaded.story.ledger), ledgerPageData(chapter.ledger));
   assert.deepEqual(original, before, 'bank compaction is pure');
@@ -171,7 +172,7 @@ function reload(profile) {
   const record = savedOpenRecord(loaded);
   assert(record.journal.length < OPEN_JOURNAL_LIMIT,
     `the five-year journal should fit after banking: ${open.journal.length} -> ${record.journal.length}`);
-  assert.deepEqual({...record, journal: []}, {...open, journal: []});
+  assert.deepEqual({...record, journal: []}, {...savedOpenRecord(original), journal: []});
   assert.deepEqual(loaded.story.ledger, {version: 1, ...ledgerAfterBank});
   assert.equal(compactOpenJournal(record, night, {atBank: true}).record, record, 'folding twice is stable');
   assert.equal(settleNight2(original, chapter, {flags: off}).profile.story.open, original.story.open);
@@ -267,7 +268,8 @@ function appAtYard(fixture, flags = on) {
 {
   const store = memoryStorage(newFixture);
   const profile = profileOf(store);
-  const open = newFixture[PLAYERS_KEY].players[0].profile.story.open;
+  const legacyOpen = newFixture[PLAYERS_KEY].players[0].profile.story.open;
+  const open = {...legacyOpen, version: OPEN_RECORD_VERSION, savePointId: null};
   assert.deepEqual(savedOpenRecord(profile), open);
   const world = worldForProfile(profile, 999);
   assert.deepEqual(world.open, open);
@@ -299,7 +301,7 @@ function appAtYard(fixture, flags = on) {
   assert.deepEqual(settleOpenWorld(kept, fewer).profile.world.found, kept.world.found);
   assert.deepEqual(savedOpenRecord(profile), open, 'settlement never edits its input');
 
-  for (const story of [{...kept.story, version: 2}, {...kept.story, open: {version: 2, unknown: [4]}},
+  for (const story of [{...kept.story, version: 2}, {...kept.story, open: {...kept.story.open, version: OPEN_RECORD_VERSION + 1, unknown: [4]}},
     {...kept.story, ledger: {version: 2, unknown: [3]}}]) {
     const future = {...kept, story};
     assert.equal(settleOpenWorld(future, changed).profile, future, 'newer records are never overwritten');
