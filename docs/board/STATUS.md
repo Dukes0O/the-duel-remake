@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-03T03:59:48.888Z
+Observed at: 2026-12-03T04:17:53.278Z
 
-Observation commit: 1ce169769f3dfebf4a24c13520e93afc069bb7d5
+Observation commit: 6c4ced7043c90521f7c9df5727bd546390425a87
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 1ce169769f3dfebf4a24c13520e93afc069bb7d5
+Integration HEAD: 6c4ced7043c90521f7c9df5727bd546390425a87
 
 Integration source: clean (only the full-tier evidence ledger is excluded).
 
@@ -33,14 +33,14 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | --- | --- | --- | --- | --- | --- |
 | codex/bowl-art-rex | 27 | unknown | false | false | unknown |
 | codex/bowl-batch3-fix | 11 | true | true | false | .lanes/bowl-batch3-fix |
-| codex/car-art-bully | 26 | unknown | false | false | unknown |
-| codex/crew-body-recipe | 0 | false | false | false | .lanes/crew-body-recipe |
+| codex/car-art-bully | 27 | unknown | false | false | unknown |
+| codex/crew-body-recipe | 0 | true | false | false | .lanes/crew-body-recipe |
 | codex/perf-high-night | 48 | unknown | false | false | unknown |
-| codex/story-talk-room | 0 | false | false | false | .lanes/story-talk-room |
+| codex/story-talk-room | 0 | false | true | true | .lanes/story-talk-room |
 | codex/tunnel-trial | 27 | unknown | false | false | unknown |
 | codex/wild-art-city | 26 | unknown | false | false | unknown |
 | codex/wild-art-desert | 27 | unknown | false | false | unknown |
-| codex/wild-art-waste | 26 | unknown | false | false | unknown |
+| codex/wild-art-waste | 27 | unknown | false | false | unknown |
 | codex/ww-art-mule | 27 | unknown | false | false | unknown |
 
 ## Unmerged branches for idle review
@@ -50,14 +50,13 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | Branch | Card | Last commit | Age (days) | Activity | Holds |
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 27 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
-| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 26 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/crew-body-recipe | unknown | 2026-12-02T20:53:34-07:00 | 0 | last commit 2026-12-02T20:53:34-07:00 | docs/board/board.yaml, docs/board/questions/CREW-BODY-RECIPE.md, docs/changes/CREW-BODY-RECIPE.md, public/assets/models/wasteland/crew/cinder.glb, public/assets/models/wasteland/crew/dune.glb |
+| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 27 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
+| codex/crew-body-recipe | unknown | 2026-12-02T21:06:32-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/board/board.yaml, docs/board/cards/CREW-BODY-RECIPE.md, docs/board/looks/crew/round-12-review.md, docs/board/looks/crew/round-12.jpg, docs/board/questions/CREW-BODY-RECIPE.md |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 48 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
-| codex/story-talk-room | unknown | 2026-12-02T20:54:34-07:00 | 0 | last commit 2026-12-02T20:54:34-07:00 | docs/board/questions/STORY-TALK-ROOM.md, docs/changes/STORY-TALK-ROOM.md, src/render3d.js, src/story/talk-view.css, src/story/talk-view.js |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 27 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 26 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 27 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
-| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 26 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
+| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 27 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
 | codex/ww-art-mule | unknown | 2026-11-05T00:56:46-07:00 | 27 | last commit 2026-11-05T00:56:46-07:00 | docs/board/cards/WW-ART-MULE.md, docs/board/looks/ww-art-mule/round-1-review.md, docs/board/looks/ww-art-mule/round-1.jpg, docs/changes/WW-ART-MULE.md, public/assets/models/wasteland/scablands/mule.glb |
 
 ## Size targets
@@ -73,10 +72,10 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 106,068,902 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 192,008 B | -404,812 B | 5,000,000 B |
+| Added bytes in last merge | 388,346 B | +196,338 B | 5,000,000 B |
 | All `public/` | 481,576,571 B | +0 B | unavailable |
-| Git objects | 1,222,749,184 B | +707,584 B | unavailable |
-| Lane folders | 4 | +1 | unavailable |
+| Git objects | 1,223,664,640 B | +915,456 B | unavailable |
+| Lane folders | 3 | -1 | unavailable |
 
 ## Backups
 
@@ -84,7 +83,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 1ce169769f3dfebf4a24c13520e93afc069bb7d5
+- Local integration/wasteland: 6c4ced7043c90521f7c9df5727bd546390425a87
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -92,6 +91,6 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 1ce169769f3dfebf4a24c13520e93afc069bb7d5.
+- Remote origin/integration/wasteland: matches local; cached commit 6c4ced7043c90521f7c9df5727bd546390425a87.
 
 Issue: Circuit manifest eifel-crown.js has unknown or malformed literal metadata.
