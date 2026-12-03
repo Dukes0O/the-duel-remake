@@ -1066,7 +1066,10 @@ for (const weapon of ['crossbow', 'mortar', 'rockets', 'bomb']) {
   const {duel, state, step, place} = combatFixture('bone-home');
   place(state, step.scavengers);
   stepWorldJob(duel, 0);
-  const raider = state.raids.zones.find(zone => zone.night1Scavengers).raiders[0];
+  const [raider, ...others] = state.raids.zones.find(zone => zone.night1Scavengers).raiders;
+  // This is a single-target weapon check. Another scavenger must not intercept
+  // the shot before it reaches the target whose health the assertion watches.
+  for (const other of others) Object.assign(other, {knockedDown: true, health: 0});
   const at = worldPose(duel, state);
   const x = at.x + 24 * Math.sin(at.heading), z = at.z + 24 * Math.cos(at.heading);
   Object.assign(raider, {x, z, y: scablandsSurfaceHeightAt(x, z)});
