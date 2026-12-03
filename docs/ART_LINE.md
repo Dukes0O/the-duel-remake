@@ -897,6 +897,14 @@ the game.
   trunk carved as separate solids that meet at the shoulder, or a web of skin follows each arm from the hip. Look at
   `aim` and `fire`, never only at the standing pose, and measure the outline's width at the waist in both. A flat dark
   costume on a body with no air between arm and trunk turns the figure into a drum (Rook and Vesper, 2 December).
+- Cutting both solids on the same line through the whole depth leaves a see-through slit. Where the photograph
+  shows touching cloth, carry a shadowed flank behind the arm and recess the arm around it, keeping the bones' gap.
+  Cast front and back rays along the photographed contact at both detail levels; preserve genuine photographed air
+  (CREW-BODY-RECIPE, 3 December).
+- A full-width return can fill the thighs and widen the hips. Clip it to the original front mask and a narrow seam
+  band; take its colour from trunk cloth, with shadow on the return's faces only. Check thigh air from the crotch
+  down, both outlines, the full contact band from each direction, and the aim waist against the chest. Check the
+  reduced mesh too: simplification can lose a small cloth corner or reduce the arm clearance (CREW-BODY-RECIPE round 4).
 
 ### Falling ash, and a warning on a deck (NIGHT-1-BRIDGE-LOOK, 2 December)
 
