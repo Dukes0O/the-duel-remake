@@ -477,10 +477,12 @@ after(() => console.log('ARS-01 career backup: ' + arsenalBackupChecks + ' accep
   assert.deepEqual(upgraded.rats, {raids: 0, eggs: 0, darkEggs: 0});
 }
 
-// WALL-TOWN-TRADE: detect the old town without upgrading or rewriting it at startup.
-{
-  const town = {version: 1, memories: {}, lamps: 2, visits: 3, lastSitting: 4,
+// Both old Ratchet records require byte-for-byte backups before entry.
+const {migrateTown, newTownTrade} = await import('../src/world/open/wall-town-trade-record.js');
+for (const version of [1, 2]) {
+  const town = {version, memories: {}, lamps: 2, visits: 3, lastSitting: 4,
     lastVisitSitting: 4, newLadVisits: 0, trades: 7};
+  if (version === 2) town.trade = {...newTownTrade(), basket: {scrap: 29, eggs: 3}};
   const profile = {...createProfile(), raceSettings: {footCamera: 'overhead'}, story: {version: 1, open: {wallTown: town}}};
   const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'town',
     players: [{id: 'town', name: 'Fixture town', profile}]})});
@@ -491,7 +493,6 @@ after(() => console.log('ARS-01 career backup: ' + arsenalBackupChecks + ' accep
   const backup = await backupBeforeMigration(source, store);
   assert.deepEqual((await store.load(backup.id)).entries, bytes);
   assert.deepEqual(captureCareer(source), bytes, 'backup does not visit or migrate Ratchet');
-  const {migrateTown} = await import('../src/world/open/wall-town-trade-record.js');
   profile.story.open.wallTown = migrateTown(town);
   source.setItem(PLAYERS_KEY, JSON.stringify({version: 2, activePlayerId: 'town', players: [{id: 'town', name: 'Fixture town', profile}]}));
   assert.equal(needsCareerMigration(source), false, 'current town needs no repeat migration backup');

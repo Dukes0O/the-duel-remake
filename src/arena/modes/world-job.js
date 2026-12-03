@@ -415,6 +415,8 @@ export function initializeWorldJob(duel, definition) {
       const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
       grid.replacedSiteSolids = release.wallTown.replacedSolids;
       grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
+      const openings = definition.open.world.open.wallTown?.kept?.openings;
+      grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
     if (duel.featureFlags?.enabled('home-ground') === true) {
       worldJob.updateHomeGround = release.updateHome;
@@ -1662,6 +1664,10 @@ function applyRequests(duel, worldJob, requests) {
       worldJob.marker = place ?? null;
       const at = place?.position ?? place;
       const radius = place?.radius ?? 4;
+      if (request.draw === false) {
+        duel.state.arena.markers = [];
+        continue;
+      }
       // Both Hot Delivery stops use the same floor ring. Raise it above the road
       // across its whole edge, including the slight slope at Cinder's post.
       const deliveryStop = worldJob.definition.id === 'everburn-hot-delivery' &&
@@ -1965,6 +1971,8 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.stalled = 0;
   world.job.stepState.stuckSeconds = 0;
   world.job.stepState.recoveryAnchor = null;
+  world.job.stepState.scoopTime = 0;
+  world.job.stepState.scoopBrazier = null;
   syncJobCarSolids(world);
   duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
@@ -2555,6 +2563,12 @@ export function stepWorldJob(duel, dt) {
     if (clearings !== worldJob.open.parts.sites?.clearings)
       (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = worldJob.wallTown
         ? [...(clearings ?? []), worldJob.wallTown.clearing] : clearings;
+    if (worldJob.wallTown) {
+      const openings = openStep.open.world.open.wallTown?.kept?.openings;
+      const before = worldJob.open.world.open.wallTown?.kept?.openings;
+      if (JSON.stringify(openings) !== JSON.stringify(before)) worldJob.solidGrid.setOpenSolids('ratchet/kept',
+        worldJob.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
+    }
     worldJob.open = openStep.open;
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
@@ -2695,6 +2709,10 @@ export function stepWorldJob(duel, dt) {
     if (event.type === 'bridgeAshWarning' || event.type === 'bridgeAshFall') duel.emit({arenaTell:{
       id:'bridge-ash', seconds:0, cue:event.type === 'bridgeAshWarning' ? 'world.ashmen.horn' : 'world.bridge.ash',
       position:{...currentStep.bridgeAsh}}});
+    if (worldJob.night1 && event.type === 'emberRelit' && !worldJob.night1.dustExplained) {
+      worldJob.night1.dustExplained = true;
+      duel._storyCallout('A brazier gives kiln dust every time you stop in its circle, as long as one lump is still lit.', 5, true);
+    }
     if (EMBER_CUES[event.type]) duel.emit({arenaTell: {id: 'ember-pot', targetId: 'player', seconds: 0, cue: EMBER_CUES[event.type], position: {...point}}});
     if (currentStep?.brand && BRAND_CUES[event.type]) {
       const lamp = currentStep.places?.find(place => place.id === event.id);
@@ -2776,8 +2794,9 @@ export function stepWorldJob(duel, dt) {
         continue;
       } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
-      } else if (checkpointsEnabled && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
+      } else if ((checkpointsEnabled || worldJob.wallTown && request.townKept) && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
         putFighterOnGround(duel, state.fighter, request.place);
+        if (request.townKept) Object.assign(state.fighter, {y: request.place.y, groundY: request.place.y});
       } else if (checkpointsEnabled && request.type === 'missionConvoy') {
         worldJob.threadConvoy = request.place ? request : null;
         if (!request.place || !request.truck) applyRequests(duel, worldJob, [{type: 'solids', id: request.id + '/convoy', solids: []}]);

@@ -16,7 +16,7 @@ import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobC
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
-import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
+import {bridgeAshFall, EMBER_SCOOP} from '../src/world/jobs/ember-rule.js';
 import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
@@ -30,7 +30,8 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {normalizeStory} from '../src/story/story-save.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
-import {night1Carry} from '../src/world/night-1-presentation.js';
+import {createNight1Look} from '../src/world/night-1-look.js';
+import {night1Carry, night1CarPot} from '../src/world/night-1-presentation.js';
 import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
@@ -596,12 +597,13 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
   assert(pause.actions.includes('START AGAIN') && pause.actions.includes('BACK TO THE YARD'));
   assert.equal(pause.showPauseHelp, false);
   assert.match(pause.extra, /same road choice/);
-  w.night1.route = 'wash';
+  w.night1.route = 'east';
+  w.night1.plannedRoute = 'wash';
   const ways = worldMapWays({worldJob: w});
   assert.deepEqual(ways.ways.filter(way => way.chosen).map(way => way.id), ['wash']);
   for (const way of ways.ways) assert.equal(new Set(way.crossings.map(c => c.name)).size, way.crossings.length);
   assert.match(waysMarkup(ways, 'The Wash camp', createKnowledge()), /WAYS TO TIN TOWN GATE/);
-  assert.match(waysMarkup(ways, '', createKnowledge()), /You chose this road/);
+  assert.match(waysMarkup(ways, '', createKnowledge()), /Your plan/);
   const frame = worldMapFrame({state: {arena: {worldJob: w}}, course: {worldAt: () => here}, model: worldHudModel({worldJob: w}), knowledge: createKnowledge()});
   assert.equal(frame.target.x, road.path.at(-1).position.x, 'the map measures to the place it names rather than an intermediate marker');
   const yard = yardHomeScreen({profile: {story: {version: 1, ledger: {version: 1, ...createLedger({seed: 29, night: 2, embers: 3})}}, wasteland: {discoveredGate: true}},
@@ -1017,3 +1019,92 @@ function combatFixture(id) {
   assert.equal(readFightSubtitle(state), null, 'the shot at Tin Town does not open a crew caption');
 }
 console.log('PASS Night 1 combat: native shots, bridge hazards, pursuit, road risks and isolated fire cue.');
+
+{
+  const w = world();
+  const road = w.job.steps.find(step => step.id === 'wash-home');
+  const fire = road.braziers[0].position;
+  const outside = {...fire, x: fire.x - EMBER_SCOOP.radius - .1};
+  const stopped = {carPosition: fire, speedKmh: 0};
+  w.job.stepIndex = w.job.steps.indexOf(road);
+  enterNight1(w);
+  const fullHud = worldHudModel({worldJob: w, player: fire});
+  assert.equal(fullHud.line, 'Carry the fire to Tin Town.');
+  const look = createNight1Look(async () => { throw Error('No asset needed for the circle'); }, () => 0);
+  const circle = look.group.getObjectByName('Night 1 brazier stop circle');
+  look.update(w, {}, {...fire, x: fire.x - 61}, 0);
+  assert.equal(circle.visible, false);
+  look.update(w, {}, outside, 0);
+  assert.equal(circle.visible, true);
+  const vertex = circle.geometry.attributes.position;
+  const outerRadius = Math.max(...Array.from({length: vertex.count}, (_, i) =>
+    Math.hypot(vertex.getX(i) - fire.x, vertex.getZ(i) - fire.z)));
+  assert(Math.abs(outerRadius - EMBER_SCOOP.radius) < .001);
+  const first = stepNight1Drive(road, {pot: {...freshNight1Pot(), ember: 60}}, stopped, 3);
+  assert.equal(first.state.pot.ember, 100);
+  assert(first.events.some(event => event.type === 'emberRelit'));
+  const lingering = stepNight1Drive(road, first.state, stopped, 7);
+  assert.equal(lingering.state.stuckSeconds, 0);
+  assert(!lingering.events.some(event => event.type === 'emberRelit'));
+  const left = stepNight1Drive(road, lingering.state, {carPosition: outside}, 1);
+  const again = stepNight1Drive(road, left.state, stopped, 3);
+  assert.equal(again.state.pot.ember, 100);
+  assert(again.events.some(event => event.type === 'emberRelit'));
+  const reserve = w.job.steps.find(step => step.id === 'reserve-home');
+  const reserveScoop = stepNight1Drive(reserve, {pot: {...freshNight1Pot(), lumps: 1, ember: 60}}, stopped, 3);
+  assert.equal(reserveScoop.state.pot.ember, 100, 'the lit reserve lump can take dust too');
+  look.update(w, {}, {...fire, x: fire.x - 61}, 0);
+  assert.equal(circle.visible, false);
+  look.dispose();
+}
+
+{
+  const w = world();
+  for (const [index, step] of w.job.steps.entries()) {
+    w.job.stepIndex = index;
+    const inHands = ['walk-bridge-home', 'walk-hearth', 'hearth', 'tip-hearth'].includes(step.id);
+    const deposited = index > w.job.steps.findIndex(item => item.id === 'tip-hearth');
+    assert.equal(night1Carry(w)?.tool === 'ember-pot', inHands, step.id);
+    assert.equal(Boolean(night1CarPot(w, true)), !inHands && !deposited, step.id);
+  }
+  const road = w.job.steps.find(step => step.id === 'wash-home');
+  w.job.stepIndex = w.job.steps.indexOf(road);
+  enterNight1(w);
+  const far = road.path[0].position;
+  tick(w, {onFoot: true, player: {position: road.townGate.position}, carPosition: far});
+  assert.equal(w.job.steps[w.job.stepIndex].id, 'walk-hearth');
+  assert.equal(night1Carry(w).tool, 'ember-pot');
+  assert.equal(w.night1.pot.lumps, 6);
+}
+
+{
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
+  const state = duel.state, w = state.arena.worldJob;
+  w.job.stepIndex = w.job.steps.findIndex(step => step.id === 'return-yard');
+  const returning = w.job.steps[w.job.stepIndex];
+  enterNight1(w, NIGHT_1_SITES.home.position);
+  w.night1.pot = returning.pot = {...freshNight1Pot(), lumps: 0, ember: 0, out: true};
+  const marker = returning.path[5].position;
+  const at = duel.course.nearest(marker.x, marker.z);
+  Object.assign(state, {s: at.s, lateral: at.lateral, groundHeight: marker.y,
+    speedMph: 0, countdown: 0, status: 'racing'});
+  stepWorldJob(duel, 6.1);
+  assert(w.job.stepState.index >= 6, 'a later marker makes up the missed ones');
+  assert(w.marker, 'the current route marker remains available to the game');
+  assert(!state.arena.markers.some(item => item.id === 'world-job-marker'), 'the route marker is never drawn as a ring');
+  assert.match(worldHudModel({worldJob: w, player: marker}).line, /Press R/);
+  const expected = night1Recovery(returning, w.job.stepState);
+  App.prototype._inputAction.call({duel}, 'deep-ping');
+  const recovered = duel.course.worldAt(state.s, state.lateral);
+  assert(Math.hypot(recovered.x - expected.x, recovered.z - expected.z) < .1);
+  assert.equal(w.job.stepState.stuckSeconds, 0);
+  const cinder = returning.yardArrival.position;
+  assert(stepNight1Drive(returning, {index: 0}, {carPosition: cinder}, 0).complete);
+  const oven = NIGHT_1_SITES.oven.position;
+  for (const [id, at] of [['dot-oven', oven], ['dot-diner-door', NIGHT_1_SITES.dinerDoor]]) {
+    const solid = w.solidGrid.near(at.x, at.z - 3, at.x, at.z + 3, 1).find(item => item.id === id);
+    assert(solid, id + ' is in the shared foot and car collision grid');
+  }
+}

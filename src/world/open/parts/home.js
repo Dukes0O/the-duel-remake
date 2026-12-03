@@ -674,7 +674,7 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const townTrade = view.wallTown && world.open.wallTown?.version === 2 && world.open.wallTown.trade;
+    const townTrade = view.wallTown && world.open.wallTown?.version >= 2 && world.open.wallTown.trade;
     const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record, !!townTrade?.earlyRaid);
     if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);

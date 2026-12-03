@@ -17,6 +17,10 @@ import {createTrackKits} from '../src/track-kits.js';
 // Instance parity and bounded harbor changes have separate focused tests.
 // UUIDs, allocation counters, callbacks and wall-clock values are not scene data.
 const baseline=loadWorldSignatures();
+const recordedNodeMajor=22;
+if(Number(process.versions.node.split('.')[0])!==recordedNodeMajor){
+  console.warn(`World signatures were recorded on Node ${recordedNodeMajor}. Pacific Canyon differs on Node 24. Run npx node@${recordedNodeMajor} tools/test-world-composition.mjs to check the recorded signatures.`);
+}
 // First signatures for explicitly reviewed new dev scenes. Existing enabled
 // coverage and comparisons still run; this never invents placeholder baselines.
 const captureNewArg=process.argv.find(arg=>arg.startsWith('--capture-new='));

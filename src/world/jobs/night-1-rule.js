@@ -5,6 +5,11 @@ import {stepBrand} from './brand-rule.js';
 import {distanceToRoad} from '../scablands-road.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
+export const NIGHT_1_BRAZIER_NOTICE_METRES = 60;
+export function night1BrazierAt(step, here, radius = EMBER_SCOOP.radius) {
+  return step?.braziers?.reduce((nearest, brazier) =>
+    gap(here, brazier) <= radius && gap(here, brazier) < gap(here, nearest) ? brazier : nearest, null) ?? null;
+}
 export const freshNight1Pot = () => ({lumps: 6, ember: 100, scoopedBraziers: [], joltCount: 0});
 // The larger land takes longer than the old delivery. Six lumps have half an hour
 // of quiet heat; rough ground still costs more, and knocks keep their full cost.
@@ -65,10 +70,10 @@ export function belowNight1Bridge(step, here) {
 export function night1Recovery(step, state, here) {
   if (!step.bridge) {
     const index = Math.min(state.index ?? 0, step.path.length);
-    const previous = at(step.path[index - 1] ?? step.pathStart);
-    const next = at(step.path[index] ?? step.path.at(-1));
-    const p = previous ?? next;
-    return {...p, heading: Math.atan2(next.x - p.x, next.z - p.z)};
+    const p = at(step.path[Math.max(0, index - 1)] ?? step.pathStart);
+    const next = at(step.path[Math.max(1, index)]) ?? p;
+    const previous = next === p ? at(step.path[index - 2] ?? step.pathStart) : p;
+    return {...p, heading: previous ? Math.atan2(next.x - previous.x, next.z - previous.z) : 0};
   }
   if (here) {
     const progress = p => (p.x - step.bridgeCentre.x) * step.bridgeAsh.tx + (p.z - step.bridgeCentre.z) * step.bridgeAsh.tz;
@@ -119,19 +124,20 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     text: 'Slow down. The pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
-  const stuckSeconds = moved || !here || view.onFoot ? 0 : (state.stuckSeconds ?? 0) + dt;
-  const brazier = step.braziers?.find(p => !pot.scoopedBraziers.includes(p.id) && gap(here, p) <= EMBER_SCOOP.radius);
-  const stopping = pot.lumps > 0 && brazier && !view.onFoot && Math.abs(view.speedKmh ?? 0) < EMBER_SCOOP.stoppedKmh;
-  const scoopTime = stopping ? (state.scoopBrazier === brazier.id ? state.scoopTime ?? 0 : 0) + dt : 0;
-  if (scoopTime >= EMBER_SCOOP.seconds) {
-    pot = {...pot, ember: 100, scoopedBraziers: [...pot.scoopedBraziers, brazier.id]};
+  const brazier = night1BrazierAt(step, here);
+  const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 : (state.stuckSeconds ?? 0) + dt;
+  const stopping = pot.lumps > 0 && brazier && !view.onFoot && speed < EMBER_SCOOP.stoppedKmh;
+  const sameStop = stopping && state.scoopBrazier === brazier.id;
+  const scoopTime = stopping ? (sameStop ? state.scoopTime ?? 0 : 0) + dt : 0;
+  if (scoopTime >= EMBER_SCOOP.seconds && !(sameStop && state.scoopTime >= EMBER_SCOOP.seconds)) {
+    pot = {...pot, ember: 100, scoopedBraziers: [...new Set([...pot.scoopedBraziers, brazier.id])]};
     events.push({type: 'emberRelit'});
   }
   let index = state.index ?? 0;
   const points = step.path;
-  while (index < points.length && gap(here, points[index]) <= (points[index].radius ?? 25)) index++;
+  while (!view.onFoot && index < points.length && gap(here, points[index]) <= (points[index].radius ?? 25)) index++;
   // Passing a marker on the road cannot leave the arrow pointing backwards.
-  while (index < points.length && here && (!step.stopAtDestination || index < points.length - 1)) {
+  while (!view.onFoot && index < points.length && here && (!step.stopAtDestination || index < points.length - 1)) {
     const p = at(points[index]), previous = at(points[index - 1] ?? step.pathStart ?? step.bridgeStart);
     const next = at(points[index + 1]);
     if (!previous && !next) break;
@@ -142,7 +148,17 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     if (forward <= 0 || across > 35 || points[index].bankLane && forward < 25 && across > points[index].radius) break;
     index++;
   }
-  const stalled = onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
+  // A driver who re-joins the route past a missed marker can pick it up there.
+  // During a break-out the riders steer the fight on the deck before the exit run.
+  if (!view.onFoot && index === (state.index ?? 0) && (!step.bridge || onBridge) &&
+      (!step.escape || view.riderFight?.outcome === 'won')) {
+    for (let i = points.length - 1; i > index; i--) {
+      if (gap(here, points[i]) > Math.min(25, points[i].radius ?? 25)) continue;
+      index = i + 1;
+      break;
+    }
+  }
+  const stalled = !brazier && !view.onFoot && onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
   const elapsed = (state.elapsed ?? 0) + dt;
   const surrounded = onBridge && (stalled >= 6 || view.combatWrecking);
   const escapeLost = step.escape && (view.combatWrecking || !pot.lumps || elapsed >= NIGHT_1_BREAKOUT.deadlineSeconds);
@@ -153,15 +169,19 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   else if (surrounded && !step.escape) destination = 'surround';
   // Entering the town approach latches arrival even if the car keeps moving.
   // The following foot step owns the pot until it reaches the hearth.
-  const townArrival = step.townArrival && gap(here, step.destination) <= 45;
-  const complete = Boolean(destination) || townArrival || index >= points.length && (!step.escape || escapeWon && gap(here, points.at(-1)) <= 14) &&
-    (!step.stopAtDestination || Math.abs(view.speedKmh ?? 0) < 1);
+  const townArrival = step.townArrival && (gap(here, step.destination) <= 45 ||
+    view.onFoot && gap(view.player?.position, step.townGate) <= 45);
+  const yardArrival = step.yardArrival && !view.onFoot && gap(here, step.yardArrival) <= 25;
+  const markersComplete = !view.onFoot && !step.yardArrival && index >= points.length &&
+    (!step.escape || escapeWon && gap(here, points.at(-1)) <= 14) &&
+    (!step.stopAtDestination || speed < 1 && gap(here, points.at(-1)) <= points.at(-1).radius);
+  const complete = Boolean(destination || townArrival || yardArrival || markersComplete);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
   return {state: {...state, bogSeconds, dustSeconds,
     pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
     stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,
-    requests: [{type: 'marker', place: points[Math.min(index, points.length - 1)]}]};
+    requests: [{type: 'marker', draw: false, place: points[Math.min(index, points.length - 1)]}]};
 }
 // Use the existing brand and ash rules for the gate. Dawn is a rule clock,
 // not a renderer event. The job settles a smothered lamp's stock cost.

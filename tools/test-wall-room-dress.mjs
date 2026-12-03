@@ -17,7 +17,7 @@ const required = {
   'tappet-office': ['buggy-drawings', 'ram-truck-keys'],
   armoury: ['launchers', 'crossbows', 'jinx-kite', ...Array.from({length: 8}, (_, i) => 'rocket-crate-' + (i + 1))],
   'show-night-box': Array.from({length: 40}, (_, i) => 'firework-crate-' + (i + 1)),
-  'loot-store': ['marigold-cart', 'marigold-glass', 'own-tin-panels', 'camp-crate-glasshouse', 'camp-crate-radio-hill', 'camp-crate-bus-ring'],
+  'loot-store': ['marigold-cart', 'marigold-glass', 'own-tin-panels', 'camp-crate-glasshouse', 'camp-crate-mall-road'],
   'counting-house': ['account-book', 'scrap-box', 'spanner-ledgers'],
   'house-of-doors': ['spare-keys', 'best-bonnet'],
 };

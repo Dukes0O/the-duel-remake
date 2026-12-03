@@ -1,5 +1,5 @@
 import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
-import {night1Carry} from './world/night-1-presentation.js';
+import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
 import {forgePlan} from './world/forge-look.js';
 import {solidsNear} from './world/scablands-solids.js';
@@ -55,7 +55,7 @@ import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
-import {createTalkSpeakerLookup, mountTalkView, talkCameraPose} from './story/talk-view.js';
+import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
 import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, night2LightBlend } from './world-job-camera.js';
 import { brandThiefPose } from './world/jobs/brand-rule.js';
 import { createVehicleAttachmentRegistry,createRoadRoofOwner } from './vehicle-attachments.js';
@@ -1134,7 +1134,7 @@ export function attachRenderer(host, app) {
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
-      head = speakerHead(townStep, lastSpeaker ?? townStep.focus, now);
+      head = speakerHead(townStep, lastSpeaker ?? townStep.focus ?? (townStep.id === 'note' ? 'cinder' : null), now);
       if (head && !talk.walking) {
         const listener = st.onFoot && st.fighter ? st.fighter : player.position;
         const pose = talkCameraPose(listener, head, st.onFoot);
@@ -1161,6 +1161,18 @@ export function attachRenderer(host, app) {
       lookTarget.copy(pose.target);
       camera.fov = 52;
       firstPersonView = false;
+    }
+    // Apply after chapter and indoor cuts so all shared talks reserve the same room.
+    // Walking talk keeps the player's own camera available.
+    if (talk && head && !talk.walking && townStep.id !== 'mission-board/read') {
+      if (talk.phase === 'options' || townStep.id === 'note') {
+        const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
+        lookTarget.copy(room.target);
+        camera.fov = room.fov;
+      } else if (talk.line && !talk.line.radio) {
+        // Leave room above even a close speaker for the complete tin plate.
+        lookTarget.y = head.y + .25;
+      }
     }
     const dustGround = buildings?.dustGround;
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
@@ -1358,7 +1370,10 @@ export function attachRenderer(host, app) {
     {
       const worldJob=!menu&&st.arena?.mode==='world-job'?st.arena.worldJob:null,carry=worldJob?.job?.steps?.[worldJob.job.stepIndex],held=worldJob?.job?.stepState;
       // Once the pot is handed over at the forge it is the crane's to draw (src/world/forge-look.js), so it leaves the car.
-      emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&!st.onFoot&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
+      if (worldJob?.night1) {
+        const pot = night1CarPot(worldJob, st.onFoot);
+        emberPot.update(pot ? player : null, pot, presentationSeconds);
+      } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&!st.onFoot&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));

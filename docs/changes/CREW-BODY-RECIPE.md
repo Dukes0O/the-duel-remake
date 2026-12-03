@@ -10,6 +10,6 @@ Assertions: fixed photographic masks, thigh-air and outline checks, wider contac
 Pin reason, vesper-blackiron.py: bind Vesper to rebuilt Odessa and the clipped-flank recipe; source sheet and credits unchanged.
 Pin reason, test-vesper-art.mjs: verify that same donor and recipe; costume geometry and fit assertions unchanged.
 Pin reason, vesper-fit.json: record the rebuilt donor and recipe in provenance; costume settings unchanged.
-Checks: crew 75/75, Blender output 452/452 and build passed on this code; the lane and remaining crew-naming suites are running.
+Checks on c66d59f91 plus integration 14771d927: lane 88/88 (80 on the merged tree, eight unchanged passes retained), four additional crew suites, all four guards and build passed; crew 75/75, Vesper 21/21, Blender output 452/452. All 11 crew-naming suites passed. Board/hygiene passed after marking review; FFmpeg/PowerShell checks passed with their installed tools accessible.
 For Claude: review the final picks in docs/board/questions/CREW-BODY-RECIPE.md and the in-game sheet for pull request 136. Local Wren/Cinder rest/aim renders, before/after logs and measurements are in .evidence/crew-body-recipe-4/.
 Removed: the full-width flank, thigh plates, hip overhang, broad seam shading and interpolated far-mesh bone weights. No saves, gameplay, world signatures or replay fixtures changed.

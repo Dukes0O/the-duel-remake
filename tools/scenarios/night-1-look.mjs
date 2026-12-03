@@ -6,7 +6,11 @@ import {createJob} from '../../src/world/jobs/job-engine.js';
 import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
-const call = (context, fn, ...args) => context.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
+const call = (context, fn, ...args) => {
+  const script = `(${fn.toString()})(...${JSON.stringify(args)})`;
+  new Function(script);
+  return context.evaluate(script);
+};
 // How many pixels of the picture a named thing changes: the view is drawn with it and without it and the two are
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
 // It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
@@ -41,6 +45,8 @@ function specimen(id, car) {
   const definition = night1Job(29), job = createJob(definition);
   const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
   job.stepIndex = job.steps.findIndex(step => step.id === id);
+  if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(id))
+    world.night1.route = world.night1.plannedRoute = 'boneyard';
   enterNight1(world, car);
   const step = job.steps[job.stepIndex];
   if (step.kind === 'talk') {
@@ -160,8 +166,23 @@ export async function run(context) {
       const prompt = document.querySelector('.world-hud-prompt');
       if (!prompt.checkVisibility() || !prompt.textContent.includes('Stop and hold F') || parseFloat(getComputedStyle(prompt).fontSize) < 20)
         throw Error('The gate must show the large exit instruction');
+      const line = document.querySelector('.world-hud-line');
+      if (!line.textContent.includes('You are at Tin Town.')) throw Error('The top line must confirm arrival');
+      const mirror = document.querySelector('.rear-view-frame');
+      if (mirror?.checkVisibility() && prompt.getBoundingClientRect().top < mirror.getBoundingClientRect().bottom)
+        throw Error('The handoff overlaps the mirror');
       if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
     });
+    const road = specimen('wash-home');
+    const fire = road.job.steps[road.job.stepIndex].braziers[0].position;
+    road.specimenCar = {...fire, x: fire.x + 10};
+    await shot('brazier-stop-pot-on-car', road, {...fire, x: fire.x + 6, heading: Math.PI / 2});
+    await call(context, () => {
+      const scene = window.__render.scene;
+      if (!scene.getObjectByName("Cinder's ember pot")?.visible) throw Error('The pot must stay on the parked car');
+      if (!scene.getObjectByName('Night 1 brazier stop circle')?.visible) throw Error('The nearby brazier needs a fixed stop circle');
+    });
+    await shot('dot-diner-closed', specimen('wash-home', NIGHT_1_SITES.diner.position), null);
     await shot('dot-oven-road-side', specimen('dot-oven'),
       {...oven, z: oven.z - 5, heading: 0});
     const routes = specimen('dot-oven');

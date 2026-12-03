@@ -1,3 +1,4 @@
+import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
@@ -221,9 +222,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (job.stepState.coolingFast) next.line = 'Slow down. The pot is losing heat at this speed.';
     if (job.stepState.rough && !step.reserveTrip) next.line = 'Rough ground cools the pot faster, so drive gently here.';
     const pot = job.stepState.pot ?? worldJob.night1.pot;
-    const dust = pot.lumps > 0 && finitePoint(player) && step.braziers?.some(brazier =>
-      !pot.scoopedBraziers.includes(brazier.id) && Math.hypot(pointOf(player).x - pointOf(brazier).x,
-        pointOf(player).z - pointOf(brazier).z) <= 60);
+    const dust = pot.lumps > 0 && pot.ember < 70 && night1BrazierCircle(step, pointOf(player));
     if (dust && !step.reserveTrip) next.line = job.stepState.scoopTime > 0
       ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
@@ -235,7 +234,6 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (bank) next.line = `An ash bank blocks the ${bank.openSide === 'left' ? 'right' : 'left'} side. Pass it on the ${bank.openSide}.`;
     if (job.stepState.stuckSeconds >= 6) next.line = 'Press R to put the car back on the road. The pot keeps its lumps.';
     if (fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
-    if (onFoot) next.line = 'Find your car and hold F to get in.';
   }
   const chapter = worldJob?.night2;
   if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || ['board', 'chase'].includes(step?.action))) {
@@ -258,8 +256,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const night1Handoff = worldJob?.night1 && step?.id === 'walk-hearth';
   if (night1Handoff) {
     next.target = markerOf(step.place, places);
-    next.line = onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT;
+    next.line = 'You are at Tin Town.';
   }
+  const potOnCar = onFoot && night1CarPot(worldJob, onFoot);
+  if (potOnCar && step.kind === 'night-1-drive') next.line = 'The pot is on your car.';
   const position = markerOf(player, places);
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
@@ -289,7 +289,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   }
   if (step?.scout && job.stepState.scoutWarned && !job.stepState.scoutStopped && !job.stepState.scoutHome && !job.stepState.out)
     next.line = 'Catch the scout before the camp.';
-  if (step?.ember && job.stepState.out && finitePoint(player)) {
+  if (step?.ember && job.stepState.out && finitePoint(player) && !step.reserveTrip) {
     const nearFire = step.braziers?.some(brazier =>
       Math.hypot(pointOf(player).x - pointOf(brazier).x, pointOf(player).z - pointOf(brazier).z) <= 60);
     if (nearFire && worldJob?.night1) {
@@ -325,7 +325,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
-    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT) : worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT) : potOnCar && step.id !== 'dot-oven' ? 'Hold F by your car to get back in.' :
+      worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,
@@ -474,7 +475,7 @@ export function worldMapWays({worldJob, car, target, land = LAND}) {
     // Different survey crossings can name the same bridge. List it once per way.
     way.crossings = way.crossings.filter((crossing, i, all) =>
       all.findIndex(other => other.name === crossing.name && other.under === crossing.under) === i);
-    return {...way, chosen: w.id === worldJob.night1.route};
+    return {...way, chosen: w.id === (worldJob.night1.plannedRoute ?? worldJob.night1.route)};
   }), target, destinationName: 'Tin Town gate'};
   if (!target) return {start: null, ways: []};
   const step = worldJob?.job?.steps?.[worldJob.job.stepIndex], origin = step?.origin?.position ?? step?.origin;
@@ -579,7 +580,7 @@ export function waysMarkup(result, targetName, knowledge, {hotDelivery = false} 
   const heading = `<h3>WAYS TO ${escapeText((result.destinationName ?? targetName ?? 'THE MARKED PLACE').toUpperCase())}</h3>`;
   const items = result.ways.map((way, index) => {
     const lines = wayLines(way).map(line => `<li>${escapeText(line)}</li>`).join('');
-    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong>${way.chosen ? ' <span>You chose this road.</span>' : ''} <em>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
+    return `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong>${way.chosen ? ' <span>Your plan</span>' : ''} <em${way.chosen !== undefined ? ' class="night-one-way-distance"' : ''}>${wayKm(way.length)}</em><span>${escapeText(groundWords(way))}</span>${lines ? `<ul>${lines}</ul>` : ''}</div></li>`;
   }).join('');
   const learnt = [...knowledge.barricades.values()].map(item => `A barricade of the ${item.who}`)
     .concat([...knowledge.crossings.values()].map(item => `${item.name} is held by the ${item.who}`), [...knowledge.sights.values()].map(() => "The furnace's sight, as far as the ground allows"));
@@ -663,6 +664,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const canvas = root.querySelector('.world-hud-map-canvas'), context = canvas?.getContext?.('2d');
   const smallCanvas = root.querySelector('.world-hud-minimap-canvas'), smallContext = smallCanvas?.getContext?.('2d');
   const ways = root.querySelector('.world-hud-ways');
+  let displayedNight1Plan;
   let active = false, mapOpen = false, disposed = false, pausedByMap = false, captionPlace = null;
   const caption = host.querySelector('#race-callout');
   const land = picture ?? getLandPicture();
@@ -677,6 +679,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     const began = clock();
     const hotDelivery = frame.worldJob?.definition?.id === 'everburn-hot-delivery';
     const target = hotDelivery ? LAND.at('tin-town') : frame.target;
+    displayedNight1Plan = frame.worldJob?.night1?.plannedRoute;
     const result = worldMapWays({worldJob: frame.worldJob, car: frame.car, target});
     stats.waysMs = clock() - began;
     ways.innerHTML = waysMarkup(result, frame.target?.name, frame.knowledge, {hotDelivery});
@@ -861,7 +864,11 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (worldJob?.night1 && !night1Maps.has(worldJob) && worldJob.job.steps[worldJob.job.stepIndex]?.id === 'gate' && worldJob.job.stepState.screen?.phase === 'options') {
         night1Maps.add(worldJob); setMapOpen(true);
       }
-      if (mapOpen) { stats.updates++; stats.updateMs += clock() - began; return; }
+      if (mapOpen) {
+        if (worldJob?.night1?.plannedRoute !== displayedNight1Plan) drawBig(frame);
+        stats.updates++; stats.updateMs += clock() - began;
+        return;
+      }
       const now = clock();
       if (smallContext && (now - lastSmall >= SMALL_MAP_EVERY_MS || knowledge.version !== lastKnowledgeVersion)) {
         lastSmall = now; lastKnowledgeVersion = knowledge.version;

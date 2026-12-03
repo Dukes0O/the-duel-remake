@@ -1,4 +1,4 @@
-# The current plan (written 16 November 2026; the Everburn rows brought up to date 17 November, night)
+# The current plan (written 16 November 2026; Codex's cloud plan added 2 December 2026)
 
 This page replaces every earlier run plan. The rules are in `AGENTS.md` and `docs/HOW_WE_WORK.md`. Kyle's direction is in
 `docs/board/decisions.md`: draw in code before building model files, a boss needs a reason, a new world or story stays
@@ -18,41 +18,69 @@ A hold stays until Kyle lifts it. Delete a line here when its work is done or Ky
 - **Five Cold Nights:** Claude drives Nights 1 and 2, then Kyle and Gratian play both. What they find is resolved before
   Day 3, Day 4 and Night 5 are carded.
 - **The Dig:** on hold pending Kyle's decision.
-- **The mission board and Under the Wall:** the Director designs the board. Fable designs Under the Wall at high effort.
+- **Under the Wall:** Kyle and Gratian try slice 1 (Ratchet by its gate) before slice 3 is started. Claude plays each
+  slice by hand before it is shown.
 - **The helicopter:** its story, and how players discover courses from the air, still need Kyle and Gratian.
 - **Blender model cards:** a new one waits for Claude's list of places where code-drawn work would help. Kyle exempted
   the Bully and the desert and city wildlife on 19 November.
 
-## For the Codex director, 1 December 2026
+## Codex's cloud, night of 2 to 3 December 2026
 
-Kyle played Night 1 and asked that Codex's cards go to Codex's cloud rather than laptop lanes, so the laptop stays free
-for play. Ready for the cloud, in this order: **ENGINE-SOUND-NITRO** (a released fault: the engine drops to idle at top
-speed after nitro; lane tier and one review), **NIGHT-1-COMBAT** (weapons that hit in the Scablands, riders who fight;
-after NIGHT-1-PLAY-FIX merges), **NIGHT-1-MARKERS** (no moving rings, a pot that never vanishes; after
-NIGHT-1-PLAY-FIX). Each card says what to list for Claude to run. NIGHT-1-PLAY-FIX and STORY-PEOPLE-BODY-FIX are in
-laptop lanes already; the words of Nights 1 and 2 are being rewritten by Claude's prose session.
+Kyle, 2 December 2026: a laptop session can now start a card in Codex's cloud by itself, so building is no longer
+limited by what the laptop can run. Two things limit it now: how many cards are settled, and how much Claude can
+review, look at and drive on the laptop. A cloud card works in its own files, has settled acceptance, and is proved by
+Node suites and `npm run build`. Claude claims each card on the board and pushes before the kickoff, reviews the pull
+request, runs what it lists and the merge's checks, and merges. A fix round is built in a laptop lane.
 
-## Overnight, 29 to 30 November 2026 (Kyle: "we're now ready for overnight run for you two")
+**Side by side tonight** (each card in its own files):
 
-**Codex, six laptop lanes running** (each card's own model; a capacity stop is retried later on the same model, never
-switched, Kyle 29 November): HOME-GROUND-13B the Iron Mule part two (Sol), RACE-RAIDERS-DOWN (Astra), the SHIPS-SCENE
-load-size fix (Astra), STORY-TALK-LOOK (Astra), STORY-NIGHT-1 (Sol), PREVIEW-STORY-START (Sol).
+| Card | Model | What it builds | Lock |
+| --- | --- | --- | --- |
+| NIGHT-1-MARKERS (merged 2 December) | Sol | Kyle's play of Night 1: no moving rings, braziers that work every time, a pot that never vanishes, a missed marker that can be made up | `night-1` |
+| WALL-KEPT (merged 2 December) | Sol | Under the Wall, slice 2, first card: the Works and the Stores, the apron and the armband, carrying, taking and spoiling. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-KEPT-SAVES | Sol | What the save review of WALL-KEPT left: an old town record settled when he next enters, one backup and not one at every start, the two-crate allowance counted by the morning, checks that can fail. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-PEOPLE-PATHS | Sol | In Ratchet at dusk one game step takes seconds, because the townspeople repeat a failed path search. Found at the merge of WALL-KEPT and measured on the code before it | `open-routines` |
+| QA-ONFOOT-ROCKET (merged 2 December) | Sol | The on-foot balance check failed because its drive waited longer for the rocket lock than Rook needs | `onfoot-balance` |
+| QA-STATUS-SWITCHES (merged 2 December) | Sol | The status page listed no switches, because the tool could not read every circuit file | the status tool |
 
-**As a lane merges, the next starts** (one per lock): RACE-RAIDERS-FLY after RACE-RAIDERS-DOWN (Kyle's "over the top on purpose"); IRON-LINE-LOOK-4 after 13B; DECK-TOWN-LOOK-2 (the lamp, the
-lockup, the interface bars; Claude writes it) after SHIPS-SCENE; HOME-GROUND-14 The Polite Raid and the Ships in the Sand
-jobs on Home Ground (Claude designs both tonight) after 13B.
+**One after another** (the next card of a chain starts from the merge of the one before):
 
-**Claude, every check-in:** judge each lane by its log's last line; merge what is finished with the merge's checks plus
-`test-feature-flags`, `test-preview-launcher`, `test-review-evidence` where a switch or a sheet is added; answer
-questions on the card; start the next card in a freed lane while the disk stays above 20 GB. Between check-ins: write
-the cards above, and the mission board itself (STORY-MISSION-BOARD), while the tunnel raid mission is designed by Fable at high effort in
-its own session (Kyle, 29 November; Claude merges that branch when it reports); once PREVIEW-STORY-START is merged, drive Home Ground's chapters 11 to 13 by hand with
-`tools/hand-drive.mjs`, then Night 1 once it is merged, and card what the drives find.
+| Chain | Order | Why they cannot run together |
+| --- | --- | --- |
+| Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE, then the Story's move out of `src/app.js` (no card yet; Claude cuts it once Night 1 has settled) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
+| Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES, then WALL-ASKS, then WALL-BELL-PEN | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
+| Story people | CREW-BODY-RECIPE (pull request 136, in a laptop lane), then STORY-PEOPLE-OUTFITS (round 1 in the cloud; the laptop rebuilds the models, because the cloud's Blender is an older version) | Both hold `story-people` |
+| Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
 
-**The night check, 04:00:** full (shared files changed). No heavy job, merge test or drive from 03:45 to 06:30; Codex's
-briefs say the same. From 06:30 Claude reads it and cures or cards each failure (rule 13). If it passes, Claude releases
-its commit to the live game as Release Manager (rule 18): the combo text fix, the career restore's removal and whatever
-else that commit holds; work merged after 04:00 waits for the next night. Kyle reads the release note in the morning.
+**Stays on the laptop:**
+
+- **Claude must drive it:** Ratchet (slices 1 and 2 of Under the Wall, together, before either is shown and before
+  slice 3); Home Ground's chapters 11 to 14; Night 1 as far as Tin Town's gate, now that NIGHT-1-MARKERS is merged (the brazier's circle and the pot on the parked car seen in play, the three new sounds heard);
+  Night 2.
+- **Claude must look or listen:** NIGHT-1-WASH-LOOK, WALL-KEPT-LOOK (the apron and the crate), STORY-TALK-ROOM (in a laptop lane now), the outfits' sheet,
+  BOWL-SOUND, BOWL-FINISH, EVERBURN-FURNACE-LOOK.
+- **It needs a browser, a frame check or Windows:** QA-STANDING-BROWSER, QA-RESCUE-FINISH-FLAKY,
+  QA-REVIEW-RUNUP-START, WILD-FRAMES, EARN-FRAMES, QA-FIRE-VIEW-FRAMES, QA-FACTORY-RECYCLE-JUNCTION and every release.
+- **A hold of Kyle's covers it** (the list above): Show Night round 3, Day 3 to Night 5, the Everburn's jobs, the Dig,
+  the helicopter's story, and the 28 older story cards written for the town screen (Ships in the Sand's jobs, the
+  railway, the Sea Works, the Far Side, the Notice Board and the older town cards).
+
+**The laptop sets the size of a wave, not the cloud.** Each finished card needs Claude's reading of the whole
+change, what it lists under "For Claude to run", the four guards, its own suites and the build, and at most two heavy
+jobs run at once across every session. Three or four cloud cards side by side is the most the laptop can review in an
+evening. No heavy job, merge test or drive runs from 03:45 to 06:30, when the night check has the laptop. Work merged
+after 04:00 waits for the next night's check.
+
+**For Kyle's direction** (none of these holds tonight's cards):
+
+1. The cloud will have built every settled card within a day or two. The three largest blocks of designed work each
+   wait for a play: Under the Wall's slices 3 to 6 (13 cards) wait for Kyle's and Gratian's try of Ratchet; Day 3,
+   Day 4 and Night 5 wait for their play of Nights 1 and 2; Show Night round 3 waits for Gratian's play and Kyle's
+   word. Which play comes first decides what Claude makes ready next.
+2. The 28 older story cards were written for the town screen, whose development has ended, and before the story was
+   rebuilt around choices. Should Claude rework them for Home Ground and choices, or drop them?
+3. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
+   added"?
 
 ## Who does what
 
