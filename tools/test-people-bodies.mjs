@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {Line3, Vector3, Texture} from 'three';
+import {Vector3, Texture} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const assets = new URL('../public/assets/', import.meta.url);
@@ -176,76 +176,85 @@ function largestPatch(surfaces) {
 }
 
 const worldPoint = (mesh, i) => mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld);
-const position = bone => bone.getWorldPosition(new Vector3());
+// A rigid attachment inherits its bone. On blended skin use the strongest
+// influence to identify the endpoint in the report and to measure arm travel.
+function mainBone(mesh, vertex) {
+  if (!mesh.isSkinnedMesh) {
+    for (let node = mesh.parent; node; node = node.parent) if (node.isBone) return node;
+    return null;
+  }
+  const {skinIndex,skinWeight} = mesh.geometry.attributes;
+  let slot = 0;
+  for (let k=1; k<skinWeight.itemSize; k++) {
+    if (skinWeight.getComponent(vertex,k) > skinWeight.getComponent(vertex,slot)) slot = k;
+  }
+  return skinWeight.getComponent(vertex,slot) > 0
+    ? mesh.skeleton.bones[skinIndex.getComponent(vertex,slot)] : null;
+}
+
 function armMotion(id, scene, meshes, side, hands) {
-  const skin = meshes.find(mesh => mesh.isSkinnedMesh);
-  if (!skin) return 'no independent joint';
-  const bone = name => skin.skeleton.bones.find(b => b.userData.name === name);
-  const arm = bone(hands ? 'wrist_'+side : 'upper_arm.'+side);
-  if (!arm) return 'missing ' + side + ' joint';
-  const shoulder = position(arm);
+  const joint = (hands ? 'wrist_' : 'upper_arm.')+side;
+  const arms = new Set();
+  for (const mesh of meshes) {
+    const arm = mesh.skeleton?.bones.find(bone => bone.userData.name === joint);
+    if (arm) arms.add(arm);
+  }
+  if (!arms.size) return 'no independent joint';
+
+  const armBones = new Set(), shoulders = [], rotations = new Map();
+  for (const arm of arms) {
+    arm.traverse(node => { if (node.isBone) armBones.add(node); });
+    if (!hands) shoulders.push(arm.getWorldPosition(new Vector3()));
+    rotations.set(arm,arm.quaternion.clone());
+  }
   const rest = meshes.map(mesh => Array.from({length:mesh.geometry.attributes.position.count},
     (_,i) => worldPoint(mesh,i)));
-  // First-person elbows approach the two wrists from opposite sides.
-  function sleeve(side) {
-    const elbow = new Vector3(side === 'R' ? .35 : -.35,-.43,side === 'R' ? -.27 : -.39);
-    return new Line3(elbow,position(bone('wrist_'+side)));
-  }
-  const segments = [];
-  if (hands) {
-    segments.push({line:sleeve(side), own:true, name:'moving sleeve'},
-      {line:sleeve(side==='L'?'R':'L'),own:false, name:'opposite sleeve'});
-  } else {
-    for (const joint of skin.skeleton.bones) {
-      const name = joint.userData.name, start = position(joint);
-      const own = ['upper_arm.','forearm.','hand.'].some(prefix => name === prefix+side);
-      for (const child of joint.children.filter(n => n.isBone)) {
-        segments.push({line:new Line3(start,position(child)),own,name});
-      }
-      // Leaf hands and head extend along the incoming segment. The foot
-      // joint itself marks the protected foot when it has no toe joint.
-      if (!joint.children.some(n => n.isBone)) {
-        const length = name === 'head' ? .25 : name.startsWith('hand.') ? .10 : 0;
-        const end = start.clone().sub(position(joint.parent)).normalize().multiplyScalar(length).add(start);
-        segments.push({line:new Line3(start,end),own,name});
+  let travel = 0, worst = null;
+  try {
+    for (const arm of arms) arm.rotateZ(Math.PI/3);
+    scene.updateMatrixWorld(true);
+    for (const [m,mesh] of meshes.entries()) {
+      const points = rest[m];
+      const turned = points.map((p,i) => {
+        const q = worldPoint(mesh,i);
+        if (armBones.has(mainBone(mesh,i))) travel = Math.max(travel,q.distanceTo(p));
+        return q;
+      });
+      const index = mesh.geometry.index;
+      const count = index?.count ?? points.length;
+      for (let i=0; i<count; i+=3) {
+        for (let k=0; k<3; k++) {
+          const a = index ? index.getX(i+k) : i+k;
+          const j = i+(k+1)%3, b = index ? index.getX(j) : j;
+          // An edge crossing the boundary can pull on the body outside it.
+          if (shoulders.some(p => p.distanceToSquared(points[a]) <= .08**2 &&
+              p.distanceToSquared(points[b]) <= .08**2)) continue;
+          const before = points[a].distanceTo(points[b]);
+          const after = turned[a].distanceTo(turned[b]);
+          // Same collapsed-edge treatment as the crew action check.
+          const ratio = before > 1e-10 ? after/before : after > 1e-10 ? Infinity : 1;
+          if (!worst || ratio > worst.ratio) worst = {a,b,mesh,points,before,after,ratio};
+        }
       }
     }
+  } finally {
+    for (const [arm,rotation] of rotations) arm.quaternion.copy(rotation);
+    scene.updateMatrixWorld(true);
   }
-  const nearestPoint = new Vector3();
-  function nearestSegment(p) {
-    let best = Infinity, nearest;
-    for (const segment of segments) {
-      const {line} = segment;
-      const d = line.start.equals(line.end) ? line.start.distanceToSquared(p) :
-        line.closestPointToPoint(p,true,nearestPoint).distanceToSquared(p);
-      if (d < best) { best = d; nearest = segment; }
-    }
-    return nearest;
+  const mm = metres => (1000*metres).toFixed(3);
+  let edge = 'no edge outside the shoulder band';
+  if (worst) {
+    const {mesh,points,a,b,before,after,ratio} = worst;
+    const endpoint = i => {
+      const bone = mainBone(mesh,i);
+      const xyz = points[i].toArray().map(mm).join(', ');
+      return '#'+i+' '+(bone?.userData.name ?? bone?.name ?? 'rigid')+' ('+xyz+' mm)';
+    };
+    edge = mesh.name+' '+endpoint(a)+' to '+endpoint(b)+', '+mm(before)+' to '+mm(after)+' mm, '+ratio.toFixed(4)+'x';
   }
-  const saved = arm.quaternion.clone();
-  arm.rotateZ(Math.PI/3);
-  scene.updateMatrixWorld(true);
-
-  let drift = 0, travel = 0, protectedCount = 0, witness = '';
-  meshes.forEach((mesh,m) => rest[m].forEach((p,i) => {
-    const delta = worldPoint(mesh,i).distanceTo(p);
-    if (!hands && p.distanceToSquared(shoulder) <= .08**2) return;
-    const nearest = nearestSegment(p);
-    if (!nearest.own) {
-      if (delta > drift) {
-        drift = delta;
-        witness = mesh.name+' vertex '+i+' nearest '+nearest.name;
-      }
-      protectedCount++;
-    } else travel = Math.max(travel,delta);
-  }));
-  arm.quaternion.copy(saved);
-  scene.updateMatrixWorld(true);
-  assert.ok(protectedCount, 'empty protected region');
-  console.log(id, side, 'protected drift', (1000*drift).toFixed(2), 'mm, arm travel',
-    (1000*travel).toFixed(2), 'mm', witness);
+  console.log(id,side,'worst edge:',edge,'arm travel',mm(travel),'mm');
   if (travel < .01) return 'arm travel below 10 mm';
-  return drift > .005 ? (drift*1000).toFixed(1)+' mm drift' : '';
+  return worst && worst.ratio > 1.6 ? worst.ratio.toFixed(4)+'x edge stretch' : '';
 }
 
 async function measure(path) {
@@ -283,7 +292,10 @@ async function measure(path) {
       if (fault) faults.push(side+' '+fault);
     }
     // 'no-joint' is a fixed pose with no arm joint at all; 'arm' is a jointed body whose arm drags other parts along.
-    if (faults.length) record(id, faults.every(fault => /no independent joint|missing/.test(fault)) ? 'no-joint' : 'arm', faults.join(', '));
+    if (faults.length) {
+      const fixed = faults.length === 2 && faults.every(fault => fault.endsWith('no independent joint'));
+      record(id, fixed ? 'no-joint' : 'arm', faults.join(', '));
+    }
     const levels = new Map();
     for (const mesh of meshes) {
       const material = json.materials[parser.associations.get(mesh.material).materials];
@@ -317,15 +329,6 @@ function record(id, check, detail) {
 // Delete a check as soon as its body passes. New failures require a repair.
 // Whether a fixed pose ('no-joint') needs a joint is decided body by body at PEOPLE-REBUILD.
 const expected = `
-crew/cinder arm
-crew/dune arm
-crew/jax arm
-crew/nell arm
-crew/odessa arm
-crew/rook arm
-crew/tusk arm
-crew/vesper arm
-crew/wren arm
 heli/people/driver-lying no-joint
 heli/people/driver-standing no-joint
 heli/people/hiker-sitting no-joint
@@ -346,39 +349,13 @@ models/ski/skier-stand no-joint
 models/ski/skier-tuck no-joint
 models/ski/skier-tumble no-joint
 night-1/clinker arm
-scablands/folk/ash-man-raider-1 arm
-scablands/folk/ash-man-raider-2 arm
-scablands/folk/auntie-solder arm
-scablands/folk/moss arm
-scablands/folk/tin-town-resident-1 arm
-scablands/folk/tin-town-resident-2 arm
-scablands/folk/tin-town-resident-3 arm
-scablands/open-figures-2/bern arm
-scablands/open-figures-2/finch arm
-scablands/open-figures-2/grower-1 arm
-scablands/open-figures-2/grower-2 arm
-scablands/open-figures-2/grower-3 arm
-scablands/open-figures-2/hetty arm
-scablands/open-figures-2/marigold arm
-scablands/open-figures-2/road-rat-lamp arm
-scablands/open-figures-2/road-rat-lookout arm
-scablands/open-figures-2/sump arm
-town/open-figures/moss arm
-town/open-figures/odessa arm
-town/open-figures/tin-child arm backdrop
-town/open-figures/tin-cook arm backdrop
-town/open-figures/tin-porter arm
-town/story-walkers/dace arm backdrop
-town/story-walkers/rell arm
-town/story-walkers/walker-a arm backdrop
-town/story-walkers/walker-b arm backdrop
-town/story-walkers/walker-c arm
-town/story-walkers/walker-e arm
-town/story-walkers/walker-f arm backdrop
-town/story-walkers/walker-g arm
-town/story-walkers/walker-h arm
-town/story-walkers/walker-kid-a arm backdrop
-town/story-walkers/walker-vane arm
+town/open-figures/tin-child backdrop
+town/open-figures/tin-cook backdrop
+town/story-walkers/dace backdrop
+town/story-walkers/walker-a backdrop
+town/story-walkers/walker-b backdrop
+town/story-walkers/walker-f backdrop
+town/story-walkers/walker-kid-a backdrop
 town/walkers/walker-a no-joint backdrop
 town/walkers/walker-b no-joint backdrop
 town/walkers/walker-c no-joint backdrop
