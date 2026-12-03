@@ -1516,7 +1516,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [LAMP-HANDS]
     locks: ["busy-game-files", "input"]
