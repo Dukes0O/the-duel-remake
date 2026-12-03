@@ -226,7 +226,8 @@ tasks:
     model: "sol"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Codex (cloud), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 3141c541b; round 1 only, a fix round goes to a laptop lane"
     needs: []
     locks: []
     details: "docs/board/cards/QA-STATUS-LANE-PATHS.md"
@@ -1056,7 +1057,8 @@ tasks:
     model: "sol"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane story-talk-room), claimed by the laptop Director (Claude) on 2 December 2026; starting commit 3141c541b"
     needs: []
     locks: ["story-talk"]
     flag: "story-choices"
