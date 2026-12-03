@@ -126,7 +126,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
   const brazier = night1BrazierAt(step, here);
   const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 : (state.stuckSeconds ?? 0) + dt;
-  const stopping = !step.reserveTrip && pot.lumps > 0 && brazier && !view.onFoot && speed < EMBER_SCOOP.stoppedKmh;
+  const stopping = pot.lumps > 0 && brazier && !view.onFoot && speed < EMBER_SCOOP.stoppedKmh;
   const sameStop = stopping && state.scoopBrazier === brazier.id;
   const scoopTime = stopping ? (sameStop ? state.scoopTime ?? 0 : 0) + dt : 0;
   if (scoopTime >= EMBER_SCOOP.seconds && !(sameStop && state.scoopTime >= EMBER_SCOOP.seconds)) {

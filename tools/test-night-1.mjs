@@ -1050,6 +1050,9 @@ console.log('PASS Night 1 combat: native shots, bridge hazards, pursuit, road ri
   const again = stepNight1Drive(road, left.state, stopped, 3);
   assert.equal(again.state.pot.ember, 100);
   assert(again.events.some(event => event.type === 'emberRelit'));
+  const reserve = w.job.steps.find(step => step.id === 'reserve-home');
+  const reserveScoop = stepNight1Drive(reserve, {pot: {...freshNight1Pot(), lumps: 1, ember: 60}}, stopped, 3);
+  assert.equal(reserveScoop.state.pot.ember, 100, 'the lit reserve lump can take dust too');
   look.update(w, {}, {...fire, x: fire.x - 61}, 0);
   assert.equal(circle.visible, false);
   look.dispose();
