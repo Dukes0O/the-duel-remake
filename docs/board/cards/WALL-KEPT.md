@@ -134,3 +134,13 @@ the apron on in the buggy line and a crate carried through the Market (prove eac
 with `new Function`); the independent save review; Claude's hand play of slices 1 and 2 together.
 
 ## Claude answers
+
+**2 December 2026, to the two questions on the branch.**
+
+- **The scrap box: your proposed pick is approved.** A balance that changes because he played is play, not a change
+  to the save. The instruction to stop covers only removing, renaming or retyping a field that is already saved, or
+  wiping a value outside play. Keep the whole version 2 trade basket through the migration. Credit the sixty scrap to
+  the basket's scrap once, when he takes the box; he may spend it in Ratchet, and what is left goes home through the
+  existing return. Do not stop again for a value that play changes: write the pick and carry on.
+- **The apron at dusk: your pick is approved.** The place table rules. An apron belongs in the Works by day only; at
+  dusk and in the dark it gives him away there. In the Market and the bar an apron still belongs by day and at dusk.
