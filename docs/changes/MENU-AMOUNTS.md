@@ -1,15 +1,14 @@
 # MENU-AMOUNTS
 
-Quantity rows cover basket packing, Ratchet shop sales and purchases, hens' eggs, raid lunch tins, and kept cargo. Raid friends and vehicles update in place.
-Rows start at zero. Confirm applies one row, retains the conversation and its other selections, and preserves unit-trade prices and saved effects.
-Checked `c4fc298433caa0cd8d5849d10ca6da2f378841b8` with memory-only saves. All eight card suites, four guards, five older renderer suites, Deep look zone, scenario source checks, and `npm run build` passed.
-Node 22 lane coverage was 135/135 over two runs. The resumed run passed 71/71 including Dry Pump after the talk-priority fix. It carried forward 64 unaffected passes from `1ba7fed8e`.
-**Changed assertions.** Home Ground and Hens now open, set and confirm nest or lunch-tin quantities. Under the Wall expects amount rows and preserves escape choice priority. It compares batches with unit trades. Story Talk and Input cover bounds, stale pages and focus. Browser Scenarios expects the two added basket captures, and the Ratchet and Home Ground browser scripts confirm quantities.
-**Removed.** Reopening the talk after packing, trading or editing the raid plan, one-item Ratchet trade labels, and automatic whole-nest collection on F.
-Audit follow-ups are the scrapdome yard armoury, yard mission board, garage, town builder ledger, Home Ground flatbed, team-room intel, yard arena choices and helicopter fuel.
+Round two opens on the first quantity and adds All, Home and End. Taking rows start full. F then Enter gathers both egg types and closes an emptied nest. Shops show the selected total and confirm one bike or buggy at a time.
+At four trades and eleven eggs delivered, three sales pay 3, 1 and 1 scrap, end at Sworn and match singles after memory-only reload. The boundary test originally stopped at Friendly.
+Checked `25cb541311dc9825dbfdfa3750afcfb9a601d77c` on the merged `60de90de6` base. All 13 Node 22 round checks passed, including the eight card suites, four guards and browser source checks. `npm run build` passed.
+**Changed assertions.** Story Talk and Input cover first-row focus, All, Home, End and changing totals. Home Ground and Hens check the restored count, mixed-nest confirmation and closing when empty. Under the Wall checks the delivery boundary, buy and sell totals, kept defaults, and separate rides. The Home Ground browser scenario uses F and Enter.
+**Removed.** The unused gatherCoop helper and its direct test, the extra Leave after emptying nests, and next-unit price labels.
+Audit follow-ups are the Scrapdome yard armoury, yard mission board, garage, town builder ledger, Home Ground flatbed, team-room intel, yard arena choices and helicopter fuel.
 
 ## For Claude to review
-Compare Ratchet batches with repeated unit trades across shortages, reputation changes, Ma Clutch's delivery and memory-only save/reload. Check kept cargo and the composed escape menu.
+Review the price bands against unit trades, including the two reputation steps, memory-only reload, and one spawned ride per purchase.
 
 ## For Claude to run
-Run `story-talk-look`, `open-home-ground`, `look-wall-town-people`, and the lane's laptop suites `test-course-kit`, `test-earned-cars-ui`, `test-full-check`, `test-medals` on the laptop.
+Run `story-talk-look`, `open-home-ground`, `look-wall-town-people`, `test-course-kit`, `test-earned-cars-ui`, `test-full-check`, and `test-medals` on the laptop. Try F then Enter by hand at a nest.
