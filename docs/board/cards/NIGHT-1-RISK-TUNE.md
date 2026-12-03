@@ -92,3 +92,46 @@ time and heat. Tune those numbers (they are Claude's first numbers) towards the 
 without one loss deciding the night, report each road's measured wins and mean lumps under "Codex decided" and stop
 there; Claude decides at the review. Report the dangers met and the costs paid separately from red fire home, so the
 three parts of the acceptance can be read one by one.
+
+**2 December 2026, at the review of round 1 (pull request 144 at `5ad905d19`): not merged yet. One fix round, in a
+laptop lane.** The code reads well and the lines are right. The laptop's ten Easy drives give the cloud's numbers:
+East Road 9 wins, cost in 10, 3.7 lumps; the Wash 9, 10 and 2.1; the Boneyard 10, 0 and 5.0; the break-out 6.
+
+1. **The acceptance asked for two things that cannot both hold. That was Claude's mistake, and it is put right
+   here.** If the danger costs something in only three to five drives and red fire is lost in two to four, nearly
+   every cost has to end the night, and the design says a lump lost is part of the night and not the end of it.
+   The acceptance now reads, on Easy, in ten drives on each road:
+   - **The plain driver** (the test's child-pace driver, who neither dodges nor hurries) meets the danger in at
+     least eight drives. The danger takes something he would notice (a lump, or 10 heat or more in one event, or a
+     quarter of the car's armour) in at least five. Red fire comes home in six to eight.
+   - **No single event takes more than one lump,** and no drive goes from three or more lumps to none inside ten
+     seconds.
+   - **A driver who does what the top line says** comes through: the danger costs him in at most two drives and red
+     fire comes home in at least nine. On the East Road he holds a clean run at or above the clean pace; in the
+     Wash he holds under the sand's speed from the warning to the far bank (the three steady drives already do
+     this); in the Boneyard he keeps his speed up past the scavengers and steers for the gap. Add this driver to
+     `tools/test-night-1-easy.mjs` as a second way of driving, with the same hands and the same late sight as the
+     plain driver.
+   The break-out keeps its six or seven.
+2. **The Boneyard never costs.** At the plain driver's pace the two scavengers never keep their hands on the car
+   for 1.5 seconds. Measure first: his speed over the 100 m around the wrecks, and each scavenger's closest
+   approach and longest time within reach. Then make the danger bite a driver who does nothing about it, in this
+   order: they come out where the way between the wrecks is tightest and the car is slowest; three of them if two
+   cannot do it; the hands-on time towards one second; and a grab shakes about 8 heat out of the pot as well as
+   starting the count. A driver who speeds up or steers for the gap when the line shows still gets through.
+3. **The East Road costs every time and loses the night once in ten.** Move the losses towards two to four through
+   what the riders' rams and shots do to the pot on Easy (say which number you moved) and through how long they
+   stay on a driver who does not hold the clean pace. Report the plain driver's speed during the chase beside
+   `cleanAboveKmh`: if a child's pace can never reach it, set the clean pace by measurement, so that holding the
+   road's own pace without a crash counts as a clean run.
+4. **The Wash bogs the plain driver every time, and that is right:** he drives over the speed the line gives, and
+   the steady driver never bogs. One night in ten is lost. Move it towards two to four through the heat a bog
+   costs (12 now, towards 16 or 18) or through the scout's riders, never through a second bog on Easy.
+5. **When to stop.** Three tuning passes for each road at most. If a road's bound is still not met, leave the best
+   numbers in, leave the failing bound in the test, and give each pass's numbers in a table. Never change a bound
+   other than as item 1 says.
+6. **On the laptop:** one heavy job at a time. `NIGHT_1_EASY_ROUTE=<road>` runs one road; a full run takes about
+   nine minutes. Start no run between 03:30 and 06:30 local time: the night check owns the laptop then.
+
+Still Claude's after the merge: the hand drive of the three roads and the break-out, and the `night-1-look`
+scenario.

@@ -7,6 +7,76 @@ import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 import {roomCamera} from '../../src/world/open/building-view.js';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
+async function lookKept(context) {
+  const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
+    const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
+    const town = job.wallTown;
+    state.onFoot = true;
+    job.open.daySeconds = seconds;
+    Object.assign(state.fighter, {x: town.origin.x + x, z: town.origin.z + z,
+      y: town.floor + rise, groundY: town.floor + rise, yaw: 0, airHeight: 0});
+    app.inspectionCamera = {position: [town.origin.x + x + 3, town.floor + rise + 2.5, town.origin.z + z + 4],
+      target: [town.origin.x + x, town.floor + rise + 1, town.origin.z + z]};
+    app.advance(.05);
+  }, x, z, rise, seconds);
+  const interact = source(() => {
+    const app = window.__qaApp;
+    app.keys.KeyF = true; app.advance(.05);
+    app.keys.KeyF = false; app.advance(.05);
+  });
+  const choose = async label => {
+    await context.evaluate(interact);
+    await context.waitFor(source(label => {
+      const app = window.__qaApp;
+      app.advance(.05);
+      const talk = document.querySelector('.story-talk:not([hidden])');
+      if (talk?.dataset.phase !== 'options') {
+        const next = talk?.querySelector('.story-talk-controls button');
+        if (next && !next.disabled) next.click();
+      }
+      const choice = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(button => button.textContent.includes(label));
+      return talk?.dataset.phase === 'options' && !!choice && !choice.disabled;
+    }, label), label, 15000);
+    await context.evaluate(source(label => {
+      [...document.querySelectorAll('.story-options button')].find(button => button.textContent.includes(label)).click();
+      window.__qaApp.advance(.15);
+    }, label));
+  };
+
+  await context.evaluate(source(record => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    job.open.world.open.wallTown = record;
+    job.open.parts.people = {...job.open.parts.people, cast: [], active: null, townVisit: {}};
+  }, newTownRecord()));
+  // By day: at dusk one game step in Ratchet takes seconds until WALL-PEOPLE-PATHS is built, which moves the
+  // apron hook, the wash-house and the fireworks box back to dusk (1000).
+  await context.evaluate(put(132, -64.5, 0, 300));
+  await choose('Take the works apron and tool.');
+  await context.evaluate(put(53, -63, 0, 300));
+  await choose('Put on the works apron.');
+  await context.evaluate(put(135, -55, 0, 300));
+  await context.evaluate(source(() => {
+    const visit = window.__qaApp.duel.state.arena.worldJob.open.parts.people.townVisit;
+    if (visit.notice.worn !== 'apron') throw Error('The apron did not stay on in the buggy line');
+  }));
+  const apron = await context.screenshot('buggy-line-apron');
+  await context.evaluate(put(76.5, 46, 0, 300));
+  await choose('Lift a crate from the back of stack 1.');
+  await context.evaluate(put(101, -16, 0, 300));
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    const start = app.duel.state.fighter.z;
+    app.keys.KeyW = true; app.keys.ShiftLeft = true; app.advance(.5);
+    app.keys.KeyW = false; app.keys.ShiftLeft = false;
+    if (job.open.world.open.wallTown.kept.cargo[0] !== 'fireworks' ||
+        job.open.parts.people.townVisit.notice.place !== 'market' ||
+        app.duel.state.fighter.locomotion === 'sprint' || app.duel.state.fighter.z === start)
+      throw Error('The crate did not walk through the Market');
+  }));
+  const crate = await context.screenshot('market-carried-crate');
+  return [{name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
+}
+
 export const PICTURES = [
   {name: 'rim', from: [-48, 12, -83], to: [70, -5, -2]},
   {name: 'bonnet-street', from: [32, -4.76, -16], to: [160, -4.7, -16]},
@@ -47,7 +117,7 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, 0); setTimeout(frame, 200); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-TOWN-TRADE', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-KEPT', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
     const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
@@ -120,5 +190,6 @@ export async function run(context) {
     const name = id + '-room';
     report.pictures.push({name, file: await context.screenshot(name), camera: expected});
   }
+  report.pictures.push(...await lookKept(context));
   await writeFile(join(context.outputDir, 'look-wall-town.json'), JSON.stringify(report, null, 2) + '\n');
 }

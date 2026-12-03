@@ -235,8 +235,8 @@ export function buildWallTown(town) {
     let start = 0;
     const ranges = converted.map((part, i) => {
       const count = part.attributes.position.count;
-      const range = {kind, start, count, ...parts[i].userData.cutaway};
       const owner = parts[i].userData.thing;
+      const range = {kind, start, count, owner, ...parts[i].userData.cutaway};
       if (owner) roomThings.get(owner).parts.push(range);
       start += count;
       if (range.room) cutawaySets.get(range.room).parts.push(range);
@@ -330,7 +330,69 @@ export function buildWallTown(town) {
   group.userData.updateLamps = record => { lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1)); };
   wear.follow(wearFloor); grain.follow(wearFloor);
   for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
-  let lastCutaway = '', lastRoom = null;
+  let lastCutaway = '', lastRoom = null, lastMissing = '';
+  const fixtures = new THREE.Group();
+  fixtures.name = 'Ratchet/Kept fittings';
+  group.add(fixtures);
+  const panels = new Map();
+  const sheet = new THREE.MeshStandardMaterial({color: COLORS.steel, roughness: .84});
+  for (const frame of town.keptFrames ?? []) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(frame.halfX * 2, frame.height, frame.halfZ * 2), sheet);
+    panel.name = frame.id + '/panel';
+    panel.position.set(frame.x - origin.x, frame.base + frame.height / 2, frame.z - origin.z);
+    panel.visible = false;
+    panels.set(frame.id, panel);
+    fixtures.add(panel);
+  }
+  for (const way of town.ways.filter(way => way.climb?.endsWith('/inside') &&
+    ['ratchet/armoury', 'ratchet/show-night-box'].includes(way.building))) {
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.8, .09, 1.8), sheet);
+    lid.name = way.id + '/panel';
+    lid.position.set(way.at.x - origin.x, way.at.y + .06, way.at.z - origin.z);
+    lid.visible = false;
+    panels.set(way.id, lid);
+    fixtures.add(lid);
+  }
+
+  const load = new THREE.Group();
+  load.name = 'Ratchet/carried load';
+  const wood = new THREE.MeshStandardMaterial({color: 0x68513a, roughness: .9});
+  const steel = new THREE.MeshStandardMaterial({color: 0x626767, roughness: .8});
+  const loads = [0, 1].map(i => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(.67, .39, .42), wood);
+    mesh.position.y = i * .39;
+    load.add(mesh);
+    return mesh;
+  });
+  const whistler = new THREE.Mesh(new THREE.CylinderGeometry(.15, .22, 1.6, 10).rotateZ(Math.PI / 2), steel);
+  load.add(whistler);
+  load.visible = false;
+  fixtures.add(load);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(.37, .64), new THREE.MeshStandardMaterial({
+    color: 0xa69878, roughness: 1, side: THREE.DoubleSide,
+  }));
+  apron.name = 'Ratchet/worn apron';
+  apron.visible = false;
+  fixtures.add(apron);
+  group.userData.updateKeptDriver = (kept, worn, here, drawnShift) => {
+    const yaw = here.wallTownYaw;
+    const onFoot = Number.isFinite(yaw);
+    load.visible = onFoot && !!kept?.cargo.length;
+    apron.visible = onFoot && worn === 'apron';
+    if (!load.visible && !apron.visible) return;
+    const lift = drawnShift?.(here.x, here.z, here.y, undefined, group) ?? 0;
+    const place = (mesh, distance, height) => {
+      mesh.position.set(here.x - origin.x + Math.sin(yaw) * distance, here.y + height + lift,
+        here.z - origin.z + Math.cos(yaw) * distance);
+      mesh.rotation.y = yaw;
+    };
+    if (apron.visible) place(apron, .177, 1.13);
+    if (load.visible) {
+      place(load, .49, 1.03);
+      whistler.visible = kept.cargo[0] === 'whistler';
+      loads.forEach((mesh, index) => {mesh.visible = !whistler.visible && index < kept.cargo.length;});
+    }
+  };
   group.userData.cutawaySets = cutawaySets;
   group.userData.roomThings = roomThings;
   for (const data of roomThings.values()) {
@@ -339,19 +401,37 @@ export function buildWallTown(town) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet) => {
+  group.userData.updateRoom = (id, feet, kept) => {
+    const missing = new Set();
+    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
+      !(id && way.startsWith(id + '/'));
+    if (kept) {
+      if (kept.dresses.includes('apron')) missing.add('ratchet/buggy-line/apron-1');
+      if (kept.keys.includes('loot-store')) missing.add('ratchet/house-of-doors/spare-keys');
+      if (kept.taken.includes('book')) missing.add('ratchet/counting-house/account-book');
+      if (kept.taken.includes('scrap')) missing.add('ratchet/counting-house/scrap-box');
+      if (kept.taken.includes('panels')) missing.add('ratchet/loot-store/own-tin-panels');
+      for (const id of kept.taken) if (id.startsWith('camp/')) missing.add('ratchet/loot-store/camp-crate-' + id.slice(5));
+      for (let i = kept.rockets; i < 8; i++) missing.add('ratchet/armoury/rocket-crate-' + (i + 1));
+      kept.fireworks.forEach((stock, stack) => {
+        for (let i = stock; i < 4; i++) missing.add('ratchet/show-night-box/firework-crate-' + (stack * 4 + i + 1));
+      });
+    }
+    const missingKey = [...missing].join('/');
+    const missingChanged = missingKey !== lastMissing;
+    lastMissing = missingKey;
     const room = cutawaySets.get(id)?.row;
     const side = room && roomCamera(room, feet ?? room.floor).side;
-    const hidden = range => room && range.room === room.id && (range.side === 'roof' || range.side === side ||
+    const hidden = range => missing.has(range.owner) || room && range.room === room.id && (range.side === 'roof' || range.side === side ||
       range.side === 'ceiling' && range.height > (feet ?? room.floor) + .6);
     // A floor crossing matters only where there is a loft or cellar ceiling.
     const key = room ? room.id + '/' + side + '/' + cutawaySets.get(id).ceilings.map(y => y > (feet ?? room.floor) + .6).join(',') : '';
-    if (key === lastCutaway) return;
+    if (key === lastCutaway && !missingChanged) return;
     lastCutaway = key;
     const previousRoom = lastRoom;
     lastRoom = room?.id ?? null;
     for (const {geometry, ranges} of cutawayBatches) {
-      if (!ranges.some(range => range.room && (range.room === lastRoom || range.room === previousRoom))) continue;
+      if (!missingChanged && !ranges.some(range => range.room && (range.room === lastRoom || range.room === previousRoom))) continue;
       const indices = geometry.index.array;
       let count = 0;
       for (const range of ranges) if (!hidden(range)) {

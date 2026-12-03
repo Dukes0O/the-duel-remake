@@ -415,6 +415,8 @@ export function initializeWorldJob(duel, definition) {
       const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
       grid.replacedSiteSolids = release.wallTown.replacedSolids;
       grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
+      const openings = definition.open.world.open.wallTown?.kept?.openings;
+      grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
     if (duel.featureFlags?.enabled('home-ground') === true) {
       worldJob.updateHomeGround = release.updateHome;
@@ -2577,6 +2579,12 @@ export function stepWorldJob(duel, dt) {
     if (clearings !== worldJob.open.parts.sites?.clearings)
       (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = worldJob.wallTown
         ? [...(clearings ?? []), worldJob.wallTown.clearing] : clearings;
+    if (worldJob.wallTown) {
+      const openings = openStep.open.world.open.wallTown?.kept?.openings;
+      const before = worldJob.open.world.open.wallTown?.kept?.openings;
+      if (JSON.stringify(openings) !== JSON.stringify(before)) worldJob.solidGrid.setOpenSolids('ratchet/kept',
+        worldJob.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
+    }
     worldJob.open = openStep.open;
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
@@ -2802,8 +2810,9 @@ export function stepWorldJob(duel, dt) {
         continue;
       } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
-      } else if (checkpointsEnabled && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
+      } else if ((checkpointsEnabled || worldJob.wallTown && request.townKept) && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
         putFighterOnGround(duel, state.fighter, request.place);
+        if (request.townKept) Object.assign(state.fighter, {y: request.place.y, groundY: request.place.y});
       } else if (checkpointsEnabled && request.type === 'missionConvoy') {
         worldJob.threadConvoy = request.place ? request : null;
         if (!request.place || !request.truck) applyRequests(duel, worldJob, [{type: 'solids', id: request.id + '/convoy', solids: []}]);

@@ -55,7 +55,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-rats-nest'], paths:['src/world/open/looks/rats-nest-look.js','tools/open-look-stand.js']},
   {prefixes:['look-wall-town'], paths:['src/world/open/content/wall-town.js','src/world/open/wall-town-ground.js',
     'src/world/open/looks/wall-town-look.js','src/world/open/site-ground.js','src/world/open/site-view.js',
-    'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js']},
+    'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
+    'src/world/open/wall-town-kept-rule.js','src/world/open/wall-town-kept-record.js']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/world/jobs/night-1.js','src/first-person-night-1.js',

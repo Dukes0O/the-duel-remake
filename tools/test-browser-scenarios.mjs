@@ -40,6 +40,27 @@ test('Iron Line look sends valid page programs without starting a browser', asyn
   assert.ok(shots.includes('mule-dusk-performance') && shots.includes('dam-gate-broken-performance'));
 });
 
+test('WALL-KEPT look sends valid page programs without starting a browser', async () => {
+  const {run} = await import('./scenarios/look-wall-town-people.mjs');
+  const outputDir = await mkdtemp(join(tmpdir(), 'duel-wall-kept-'));
+  const parse = source => { new Function(`return (${source})`); };
+  const shots = [];
+  try {
+    await run({outputDir, command: async () => {}, navigate: async () => {},
+      waitFor: async source => parse(source),
+      evaluate: async source => {
+        parse(source);
+        return {id: 'ratchet/wash-house', origin: {x: 0, z: 0}, at: [0, 0], size: [10, 10, 4], floor: 0};
+      },
+      screenshot: async name => shots.push(name),
+    });
+  } finally {
+    await rm(outputDir, {recursive: true, force: true});
+  }
+  assert(shots.includes('buggy-line-apron'));
+  assert(shots.includes('market-carried-crate'));
+});
+
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {
   const {run}=await import('./scenarios/story-plate-reference.mjs');
   const approved=JSON.parse(await readFile(new URL('./art/story-plates/night-2-pose.json',import.meta.url),'utf8'));

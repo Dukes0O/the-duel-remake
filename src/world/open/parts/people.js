@@ -87,7 +87,7 @@ export const peoplePart = {
     const driver = fighter?.position;
     let {active, asked, heard} = state;
     const choices = [], events = [];
-    const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, {...context, townPeople: state.cast}, dt) : null;
+    const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, {...context, townPeople: state.cast, townSpinach: view.homePowers?.superSpinach}, dt) : null;
     if (townVisit) { choices.push(...townVisit.choices); events.push(...townVisit.events); }
     for (const event of jobEvents) {
       if (active && event.type === 'openTalkClosed' && typeof event.scene === 'string' &&
