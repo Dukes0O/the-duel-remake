@@ -135,13 +135,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   }
   let index = state.index ?? 0;
   const points = step.path;
-  if (!view.onFoot && (!step.bridge || onBridge)) {
-    for (let i = points.length - 1; i >= index; i--) {
-      if (gap(here, points[i]) > Math.min(25, points[i].radius ?? 25)) continue;
-      index = i + 1;
-      break;
-    }
-  }
+  while (!view.onFoot && index < points.length && gap(here, points[index]) <= (points[index].radius ?? 25)) index++;
   // Passing a marker on the road cannot leave the arrow pointing backwards.
   while (!view.onFoot && index < points.length && here && (!step.stopAtDestination || index < points.length - 1)) {
     const p = at(points[index]), previous = at(points[index - 1] ?? step.pathStart ?? step.bridgeStart);
@@ -153,6 +147,16 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     const across = Math.abs((here.x - p.x) * dz - (here.z - p.z) * dx) / (length || 1);
     if (forward <= 0 || across > 35 || points[index].bankLane && forward < 25 && across > points[index].radius) break;
     index++;
+  }
+  // A driver who re-joins the route past a missed marker can pick it up there.
+  // During a break-out the riders steer the fight on the deck before the exit run.
+  if (!view.onFoot && index === (state.index ?? 0) && (!step.bridge || onBridge) &&
+      (!step.escape || view.riderFight?.outcome === 'won')) {
+    for (let i = points.length - 1; i > index; i--) {
+      if (gap(here, points[i]) > Math.min(25, points[i].radius ?? 25)) continue;
+      index = i + 1;
+      break;
+    }
   }
   const stalled = !brazier && !view.onFoot && onBridge && Math.abs(view.speedKmh ?? 0) < 1 ? (state.stalled ?? 0) + dt : 0;
   const elapsed = (state.elapsed ?? 0) + dt;
