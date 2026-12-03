@@ -27,7 +27,8 @@ in every new night. I propose to repair each one once, at its source.
 **The first thing you can try is Night 1's lamp, whole.** You walk past a
 villager who steps aside, reach the lamp from a side a person could reach it
 from, swing the brand you can see, take a hit, get your health back and
-finish lighting the lamp. It can be tried in one sitting. It is the place
+finish lighting the lamp. You can also lose the lamp, and the story goes on.
+It can be tried in one sitting. It is the place
 where solid things, hands and the fight meet, so a mistake in any of them
 is seen there before the same work is copied to every other night. It is made
 of the first piece of each of steps 1, 3 and 4, and it is about five cards.
@@ -129,7 +130,9 @@ take those words out too. Tell me if you want the hands kept as they are.
 **Still waiting.** The card CREW-BODY-TRUE is ready for Codex to start. Under
 it Codex would repair crew bodies with the recipe that is on trial in step 6.
 I would hold it, and STORY-PEOPLE-OUTFITS with it, until the trial's verdict.
-I have not touched the board.
+I have not touched the board. The hold on both is the first act of carding,
+before any new card is made, so that no builder who follows the board starts
+the rebuild that the trial is meant to decide.
 
 ## Step 1. Solid unless marked otherwise
 
@@ -243,6 +246,21 @@ The audit's sections 4 to 7 have the rest.
   the range. The choices are saved on the laptop for that device, outside any
   career. The checks use a pretend wheel and a pretend joystick, so this is
   built and tested before the real ones arrive.
+- **First use, with nothing set.** On Christmas morning no button has a name
+  yet, so the setup screen cannot need one. I recommend this:
+  - When a controller with no saved settings is connected, the game offers
+    its setup at once: "Press any button on the wheel to set it up."
+  - Confirm and back are asked for first.
+  - After each choice the screen shows what it recorded and asks for the
+    same control again to keep it. Any other control replaces the choice, so
+    a mistake is undone without a named button.
+  - Later, holding any one button on a device for five seconds at a menu
+    starts that device's setup again.
+
+  This exact test is written on the setup card, to be done on the wheel and
+  joystick alone with no saved settings: reach the setup screen, set confirm
+  and back, and undo a mistaken choice. It is tried with the pretend devices
+  now and again on the real ones when the boxes are opened.
 - **2c. Two complete sets, each enough alone:** keyboard with mouse, or
   wheel, pedals and joystick. No set needs a piece of the other, and no part
   of the game is left out. The driving lessons, the Lab and the town builder
@@ -326,6 +344,7 @@ when the boxes are opened:
 
 - 2a for the car, on foot and the helicopter;
 - 2b and 2c for those three and for the driving lessons;
+- first use with no saved settings, on the wheel and joystick alone;
 - 2g: the wheel steering the car, the pedals, and the slider lifting the
   helicopter, each tested with the pretend devices;
 - menus worked from either set;
@@ -397,7 +416,8 @@ every hand-typed key name.
 
 **Proved when** I have done all of this twice over, once on the keyboard and
 mouse alone and once on the pretend wheel and joystick alone: started at the
-menu, set up the controls, driven Brian's Hairpin Lesson and tried it again,
+menu with no saved settings, set up the controls, undone one mistaken
+choice, driven Brian's Hairpin Lesson and tried it again,
 then played a race, a fight on foot, a helicopter job and a trade in Ratchet.
 At Christmas you and Gratian do the same on the real ones.
 
@@ -501,6 +521,23 @@ in Bond 007 on the N64. Nothing spurts, and no body comes apart. About PG.
   already does.
 - **A lamp shows when an Ash Man is smothering it.**
 - **Easy is won about six times in ten.**
+
+**Two endings at Night 1's lamp, as today.** The game already has both. On
+the attacked route the lamp is either still burning after two minutes, or it
+has been smothered. A lamp that is lost costs the town an ember, unless you
+kept a reserve, and the story goes on. Both endings are kept in the new
+fight.
+
+- **The clock keeps running while you are down.** A player who is knocked
+  down wakes at the hearth and can get back in time, or comes back too late
+  to a dark lamp and the ember is lost.
+- **The quiet arrival stays** for a player whose earlier choices earned it.
+  No Ash Men come, and the lamp is lit without a fight.
+- **What the first try is for.** I play the attacked route both ways, a lamp
+  held and a lamp lost, and the quiet arrival once. You try the attacked
+  route both ways, and I tell you which earlier choices bring the attack.
+  The question for both of us is whether going back to the hearth is a real
+  choice while the lamp is still under attack.
 
 **Everyone else can be hurt too.** Gratian will test this on purpose.
 
@@ -686,29 +723,36 @@ its look drawn in code.
 half an hour of finding things at the far end of the map, the player has a
 drive of about seven minutes back before anything is kept.
 
-**How the game saves today.** The open land is written once, when an outing
-ends. Scrap is paid at that moment, as the difference between what you
-carried at the start of the outing and at its end. At the hearth, at dusk or
-after dark, the day also ends: the town's work is settled and the next day
-starts at dawn.
+**How the game saves today.** The open land is written when an outing ends.
+Scrap is paid at that moment, as the difference between what you carried at
+the start of the outing and at its end. At the hearth, at dusk or after
+dark, the day also ends: the town's work is settled and the next day starts
+at dawn. Two things are written at the moment they happen, so that quitting
+can neither give them back nor take them away. When Bess leaves on the gas
+run, the day's outing is marked as used. When a delivery arrives, its result
+is recorded.
 
-**One rule for what is kept.** The game holds one record of the open land.
-It is written at a save point and at the hearth, and at no other moment.
-After quitting, after a failed mission and after "Start in Tin Town", the
-player gets back exactly what that record holds.
+**One rule for what is kept.** The game holds one record of the open land. A
+save point decides where the player starts again and how much of the roaming
+is kept. After quitting, after a failed mission and after "Start in Tin
+Town", the player gets back exactly what that record holds. Whatever the
+game already writes at the moment it happens stays written, and a save point
+never undoes it or repeats it. Every such moment is listed on the design
+card before the rule is fixed.
 
 | What | Rule |
 |---|---|
 | Found things, scrap, the finished steps of a job | Kept from the save onward. A step and what it paid are written together or not at all |
 | Earned once | In the same write, the outing's starting mark is moved forward to what was just written. Without that, scrap earned before the save point would be paid a second time when the outing ends |
 | A job in progress | It stands at its last finished step where the job can be picked up there, and otherwise at its beginning. Either way, nothing gained inside the unfinished part is kept |
+| An outing that has been used, a delivery that has arrived | Written at the moment it happens, as today. Never given back, and never credited twice |
 | The time of day | At a save point the moment is kept and the day does not end. The day ends only at the hearth, as today |
 | Injuries, killings, the warning, being thrown out | In the same record. Kept from the next save onward, and undone with everything else by a failed mission or by quitting before a save |
 | "Start in Tin Town" | The player gets the same record back in a different place. A player who has been thrown out arrives outside the gate |
 | A player who has been thrown out | Saves and ends the day at a camp outside the gate, and makes amends from outside |
 
 **Walked before it is built.** The first card of this step is the design. It
-is proved on a career held in memory before any save point is built. Three
+is proved on a career held in memory before any save point is built. Four
 sequences are walked:
 
 1. Collect a reward, pass a save point, quit, come back and finish the
@@ -718,6 +762,8 @@ sequences are walked:
    played again.
 3. Get thrown out and choose "Start in Tin Town". You arrive outside the
    gate, able to make amends and to end the day.
+4. Start Bess's gas run, quit before the delivery and come back. The day's
+   outing has been used once, and no delivery is credited.
 
 **What gets built.**
 
@@ -742,7 +788,7 @@ sequences are walked:
 - **Step 4d.** A player who has been thrown out saves and ends the day at
   the camp outside the gate.
 
-**Proved when** the three walked sequences pass as tests, and I have saved at
+**Proved when** the four walked sequences pass as tests, and I have saved at
 a far point, quit, and come back both ways.
 
 ## Order
@@ -771,7 +817,8 @@ and cards already being built are finished as planned.
 | A person the story needs is injured, or the player is shut out of Tin Town with nothing to do | An injured main character keeps story appointments. The way back into Tin Town is always open through amends, and save points stand outside the gate |
 | The change to prompts collides with story work being built | It is made one area at a time, after that area's cards have been merged |
 | A keyboard player feels a difference after the controls change | A new check presses the keys and compares the driving commands with today's. The recorded replays must also match exactly before the release |
-| A reward is paid twice, or a warning is dodged, by way of a save point | One record, written only at a save. The three sequences are walked on a career held in memory before a save point is built |
+| A reward is paid twice, or a warning is dodged, by way of a save point | One record, and what the game already writes at once stays written. The four sequences are walked on a career held in memory before a save point is built |
+| On Christmas morning nobody can open the setup screen, because no button has a name yet | The game offers setup when a new controller is connected. The first-use test is done with the pretend devices and no saved settings |
 | Defending Night 1's lamp turns out not to be worth playing | That is what the first try is for. The fight rule is copied to the other nights only after your try |
 | A villager blocks a doorway now that people are solid | Friendly townspeople step aside. It is the third proof in Night 1 |
 | The cast test fails from its first day on today's shared bodies | Today's stand-ins are listed as known exceptions, and the list may only get shorter |
@@ -876,7 +923,7 @@ the cards and to the design pages that use them.
 feeds key events and pad states through `_inputAction` and `_readGamepad` and
 compares the resulting input rows with rows recorded on today's code. Saves:
 `settleOpenWorld` (`src/world/open/open-save.js:147`) pays
-`world.scrap - atStart.scrap` and is called once per outing at
+`world.scrap - atStart.scrap` and is called at the end of an outing at
 `src/app.js:1596-1602` with `atStart: job.definition.open.world` and
 `savedAtStart: job.savedOpenAtStart`; a save point must replace both after a
 successful write. `bankOpenHearth` (`src/story/ledger-save.js:82`) needs dusk
@@ -894,3 +941,19 @@ so runs on the merged batch. Night 1's lamp is five cards: Claude's design
 note, the walking list with its three proofs (Astra), the hands (Sol), the
 first fight (Sol, with Astra for what is drawn), and Claude's play with
 pictures. The hands card takes the `input` lock before 2a starts.
+
+**Added after Codex's second review.** Lamp: `stepNight1Lamp`
+(`src/world/jobs/night-1-rule.js:188`) completes an attacked step when the
+lamp is smothered or at 120 seconds and emits `night1Lamp` with `held`; the
+consequences are at `src/world/jobs/night-1.js:372-381` (mark
+`held-town-gate`, or one ember off the stock unless the mark
+`night-1-reserve` exists), and the lamp step is skipped to `light-gate` when
+the feud is not `Raiding`. A knocked-down fighter must not pause `elapsed`.
+Gas run: `src/app.js:866-876` writes `reserveOuting(takeHandRun(atStart))`
+through `settleOpenWorld` when Bess leaves; `src/app.js:1667` writes the
+delivery; a run that is left writes nothing more. The save design card
+searches every caller of `settleOpenWorld`, `writeStory` and `savePlayers`
+for writes of this kind, the trades in Ratchet among them. First use: the
+setup scenario starts with empty storage and the pretend devices only. At
+carding, CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS get `waiting_on` before any
+new card is added.
