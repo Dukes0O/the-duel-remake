@@ -192,7 +192,7 @@ try {
     put(join(f.root, 'src/circuits/valid.js'), "export const manifest = Object.freeze({ id: 'valid', flag: 'valid', state: 'on', releaseOrder: 1, price: 1, grandPrix: true, driver: Object.freeze({}) });\n");
     const result = report(f);
     same(result.features, { crew: 'beta', valid: 'on' }, 'only the malformed manifest loses its switch');
-    check(result.markdown.includes('| `valid` | `on` |'), 'readable circuit switch is still rendered');
+    check(result.markdown.includes('| valid | on |'), 'readable circuit switch is still rendered');
     check(result.issues.includes('Circuit manifest fixture.js has unknown or malformed literal metadata.'),
       'issue names the malformed file');
   });
@@ -218,7 +218,7 @@ try {
     const markdown = renderStatus(result, projectRoot);
     for (const [flag, state] of Object.entries({ 'eifel-crown': 'dev', 'kogane-pass': 'on', 'story-choices': 'dev' })) {
       same(result.features[flag], state, 'checkout switch is read: ' + flag);
-      check(markdown.includes('| `' + flag + '` | `' + state + '` |'), 'checkout switch is rendered: ' + flag);
+      check(markdown.includes(`| ${flag} | ${state} |`), 'checkout switch is rendered: ' + flag);
       check(!result.issues.some(issue => issue.includes('Circuit manifest ' + flag + '.js ')), 'readable switch has no circuit issue: ' + flag);
     }
   });
