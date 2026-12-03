@@ -220,6 +220,17 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FACTORY-RECYCLE-JUNCTION.md"
 
+  - id: QA-STATUS-LANE-PATHS
+    title: "The status page prints lane folders relative to the repository, not as full paths on this laptop"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/QA-STATUS-LANE-PATHS.md"
+
   - id: QA-REVIEW-RUNUP-START
     title: "Review run-up misses a requested view near the start line"
     owner: "claude"
