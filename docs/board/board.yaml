@@ -1708,9 +1708,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 3 December 2026"
+    status: "ready"
     needs: []
     locks: ["talk", "wall-town"]
     flag: "under-the-wall"
