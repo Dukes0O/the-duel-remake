@@ -84,7 +84,7 @@ const characters = {
   'old-tam': character('male', 'older than anyone knows in Year 22', null, null, true),
   parrot: character('female', null, null, null),
   pim: character('male', 'old in Year 22', null, null, true),
-  slack: character('male', 'about 12', null, 'Ash to his eyebrows', true), // Nat is Slack’s own name.
+  slack: character('male', 'about 12', null, null, true), // Nat is Slack’s own name.
   sprat: character('female', 11, 'smallest of the sounding crew', null),
   sump: character('male', null, null, null, true),
   'sumps-rider': character('male', null, null, null),
@@ -106,7 +106,7 @@ const characters = {
 
   // Other named figures called for by the written story.
   brian: character('male', null, null, null, true),
-  'clinkers-boy': character('male', 10, null, 'Ash to his eyebrows'),
+  'clinkers-boy': character('male', 10, null, null, true),
   'baron-blackiron': character('male', null, null, null, true),
   isolde: character('female', 'about 83 in Year 22', null, null, true),
 };
