@@ -34,7 +34,19 @@ Measured on the merged code (the independent reader's short runs, and Claude's h
    keeps its own plan and its replays do not move): the deck's falls land on stretches of 12 to 16 m, the warning is
    1.5 seconds, and between two falls there is always a dry stretch he can stop in. (Making the warning visible is
    Claude's card, NIGHT-1-BRIDGE-LOOK.)
-4. **The Wash** was not driven by hand yet; Claude drives it and adds what he finds here.
+4. **The Wash punishes the careful driver and warns nobody.** Claude's hand drive, 2 December 2026 (Easy, visible
+   Chrome, real keys, the road car): nothing on the ground or the screen marks the soft sand before the car is in
+   it, and no line gives the speed to hold. One press of the accelerator of about a second takes the car from a
+   crawl to 60 to 90 km/h, past the 65 km/h at which it bogs, so a driver who presses to get out bogs again: four
+   bogs in one crossing of the sand at a pace held under 55 km/h between presses, 12 to 14 heat each, the pot from
+   41 heat to nothing and one lump gone. Flat out, the car goes from 194 to 9 km/h in one frame and the scout sees
+   it at once. While the car crawls at 9 km/h the screen says "Slow down. The pot is losing heat at this speed."
+   The bog line stays on the screen after the car is free. Claude's ruling: the top line names the soft sand and
+   the speed to hold from 150 m before it; bogging slows the car over about a second, not in one frame; on Easy
+   the car bogs once in a crossing at most (after a bog it cannot bog again until it has left the sand) and that
+   bog costs about 12 heat, once; the "slow down" line is not shown while the car is bogged, and the bog line
+   clears when the car is free. Drawing the sand so that it is seen (paler, rippled ground) is Claude's, as a
+   follow-up look card. The riders' pursuit after the tracks was not driven by hand.
 
 **Acceptance, each reported as wins and mean lumps in ten Easy child-pace drives** (`tools/test-night-1-easy.mjs`,
 whose driver neither dodges nor hurries): on each road the danger is met in at least eight drives of ten, costs the
