@@ -1,14 +1,14 @@
 # Build status
 
-Observed at: 2026-12-03T15:36:14.186Z
+Observed at: 2026-12-03T16:26:29.746Z
 
-Observation commit: 1cf5be060c97eb856b815ea887724417f94c7e94
+Observation commit: 20af4a10968fe1c9c2adb884d64d3419d36fdb7a
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 1cf5be060c97eb856b815ea887724417f94c7e94
+Integration HEAD: 20af4a10968fe1c9c2adb884d64d3419d36fdb7a
 
-Integration source: clean (only the full-tier evidence ledger is excluded).
+Integration source: dirty (only the full-tier evidence ledger is excluded).
 
 Live commit: not checked
 
@@ -18,7 +18,7 @@ Full tier: stale; exact HEAD passed: no.
 
 Last recorded full run: 2026-11-17T07:48:41.395Z; tested commit: c3795328cabc5eca94a9b63d816099e997f55f55.
 
-Latest nightly check: 2026-12-01; commit a0f63f6253d69429e7a8830e303976cf95b894bc; failed; none for 2 nights.
+Latest nightly check: 2026-12-03; commit 1f4f5d1a7cfa8457648703352c39f2d1fb69fc76; failed.
 
 ## Feature switches
 
@@ -160,9 +160,9 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 107,343,226 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 320,042 B | -140,146 B | 5,000,000 B |
+| Added bytes in last merge | 320,042 B | +0 B | 5,000,000 B |
 | All `public/` | 479,050,879 B | +0 B | unavailable |
-| Git objects | 1,263,302,656 B | +171,008 B | unavailable |
+| Git objects | 1,263,308,800 B | +6,144 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -171,7 +171,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 1cf5be060c97eb856b815ea887724417f94c7e94
+- Local integration/wasteland: 20af4a10968fe1c9c2adb884d64d3419d36fdb7a
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -179,4 +179,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: behind local; cached commit 2d2386a3897764cafaeaca7e0feaa50f1d9e559e.
+- Remote origin/integration/wasteland: matches local; cached commit 20af4a10968fe1c9c2adb884d64d3419d36fdb7a.
