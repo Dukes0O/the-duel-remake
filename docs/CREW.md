@@ -71,7 +71,8 @@ raiders), using the fighter's own body, not a car's box:
 The fighter steers like the car: W / Up and S / Down walk, A / D and Left /
 Right turn, Q / E step sideways, Shift sprints (turn rate 2.4 rad/s). The
 mouse still looks around, and the mouse is captured as soon as the fighter
-steps out. On a gamepad the left stick moves, the right stick turns.
+steps out. On a gamepad the left stick moves forward, back and sideways. The
+right stick looks around.
 
 ## 2. Boarding (CREW-03)
 
