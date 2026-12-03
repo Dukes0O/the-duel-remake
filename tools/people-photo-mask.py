@@ -9,7 +9,7 @@ from statistics import median
 import struct
 import sys
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 BLENDER = Path(__file__).parent / "blender"
 PHOTOS = BLENDER / "references"
@@ -80,11 +80,28 @@ def smooth(t):
     return t*t*(3-2*t)
 
 
+@lru_cache(None)
+def swatch(index):
+    # The accessory strip uses centre-fitted material photographs. Keep
+    # the studio sample in the original frame, before cropping the leather.
+    name, _ = list(SWATCHES.values())[index]
+    im = photo(f"town/{name}.jpg")
+    sky = im.getpixel((8,8))
+    if name == "big-wheel-seat-top":
+        w,h = im.size
+        im = im.crop((w//3,h//3,2*w//3,2*h//3))
+    return ImageOps.fit(im,(156,124)), sky
+
+
 def story_reference(name, x, y, shipped):
     if name == "open-scablands-clothes":
         row = 10-y//256
         if row == 10:
-            return False  # material swatches, no figure or studio
+            index = y//128*8+x//160
+            if index >= len(SWATCHES) or x%160 >= 156 or y%128 >= 124:
+                return False  # gap between the photo tiles
+            im, sky = swatch(index)
+            return similar(shipped,sky) and similar(im.getpixel((x%160,y%128)),sky)
         y = (10-CAST[row][1])*256 + y%256
     if 1205 <= x < 1265 and 15 <= y < 120:
         return story_sky("walker-trader", "back", 64+x-1205, 14+y-15, shipped)
@@ -142,8 +159,12 @@ def reference_for(file, name, size):
         assert size == (1280,2816)
         return lambda x,y,rgb: story_reference(name,x,y,rgb)
     if name == "worn-apron":
-        # Only the brown leather interior of the seat photograph is cut out.
-        return lambda x,y,rgb: False
+        im = photo("town/big-wheel-seat-top.jpg")
+        w,h = im.size
+        grain = im.crop((int(.23*w),int(.17*h),int(.78*w),int(.39*h)))
+        assert grain.size == size
+        sky = im.getpixel((8,8))
+        return lambda x,y,rgb: similar(grain.getpixel((x,y)),sky) and similar(rgb,sky)
     return None  # authored hand atlases, no photographed figure to project
 
 
@@ -153,6 +174,7 @@ if __name__ == "__main__":
         PEOPLE = recipe_table("story-walkers.py","PEOPLE")
         STYLES = recipe_table("story-walkers.py","STYLES")
         CAST = recipe_table("open-figures-2.py","cast")
+        SWATCHES = recipe_table("open-figures-2.py","swatches")
         PANELS = {style:list(story_panels(style)) for style in STYLES}
     im = Image.open(BytesIO(sys.stdin.buffer.read())).convert("RGBA")
     ref = reference_for(file, name, im.size)
