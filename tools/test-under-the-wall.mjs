@@ -1066,6 +1066,36 @@ check('Jinx kite has a roof route and a belt route; refusal is final', () => {
     assert.equal(f.world.open.wallTown.memories.jinx.word, 'A friend');
   }
 });
+for (const action of ['pack', 'unpack']) check('v2 home gate conserves goods: ' + action, () => {
+  const f = ratchetSaveFixture();
+  const {kept, ...old} = newTownRecord(4);
+  old.version = 2;
+  old.trade.basket = {scrap: 9, eggs: 2};
+  old.departure = {tag: true, failed: {chain: 'jacket'}, newLad: true, caught: false, noticed: false};
+  assert(readableTown(old), 'the regression uses a valid version 2 record');
+  f.opened.open.wallTown = old;
+  f.opened.open.home = {...newHome('Old basket'), eggs: 6, scrap: 10,
+    pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+  const gate = pieceInLand(gateOf(f.opened.open.home));
+  const otherBytes = record => JSON.stringify({...record, trade: {...record.trade, basket: null}});
+  const before = otherBytes(old);
+  const verify = (eggs, scrap) => {
+    const {home, wallTown} = f.opened.open;
+    assert.equal(home.eggs + (wallTown.trade.basket.eggs ?? 0), 8, 'eggs conserved');
+    assert.equal(home.scrap + (wallTown.trade.basket.scrap ?? 0), 19, 'scrap conserved');
+    assert.deepEqual(wallTown.trade.basket, {scrap, eggs});
+    assert.equal(otherBytes(wallTown), before, 'only trade.basket changes');
+  };
+  f.step(gate, {interact: true});
+  verify(2, 9);
+  const choose = id => f.step(gate, {jobEvents: [{type: 'talkChoice', scene: 'ratchet/trade/pack', id}]});
+  if (action === 'pack') {
+    choose('pack/eggs'); verify(3, 9);
+    choose('pack/scrap'); verify(3, 10);
+  }
+  for (let carry = 0; carry < 3; carry++) { choose('unpack'); verify(0, 0); }
+  f.reload(); verify(0, 0);
+});
 check('v1 and v2 keep their bytes until entry, then v3 round-trips in memory', () => {
   const {kept, ...v2} = {...newTownRecord(4), version: 2, visits: 3, trades: 7, lamps: 2, newLadVisits: 1,
     departure: {tag: true, failed: {chain: 'jacket'}, caught: false, noticed: false, newLad: true}};

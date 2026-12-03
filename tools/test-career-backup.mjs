@@ -11,6 +11,7 @@ import {loadLeaderboard} from '../src/leaderboard.js';
 import {loadGhosts} from '../src/ghost.js';
 import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {HOME_RECORD_VERSION, newHome, upgradeHome} from '../src/world/open/home-rule.js';
+import {checkBackupIdentity} from './fixtures/memory-backup-db.mjs';
 
 function memoryStorage(initial={}){
   const values=new Map(Object.entries(initial));
@@ -41,6 +42,36 @@ function memoryBackups(){
     async load(id){return structuredClone(records.get(id));},
   };
 }
+
+test('WALL-KEPT-SAVES: real IndexedDB append, cursor and complete identity', async () => {
+  await checkBackupIdentity(memoryStorage, (source, store, towns) =>
+    backupCareer(source, store, 'migration', undefined, towns, {reuse: true}));
+});
+test('WALL-KEPT-SAVES: a failed search falls back to a fresh verified backup', async () => {
+  for (const failure of [new Error('cursor row unreadable'), new TypeError('bad row')]) {
+    const source = memoryStorage({[PLAYERS_KEY]: '{}'}), store = memoryBackups();
+    const prior = await backupCareer(source, store);
+    store.findBackup = () => {throw failure;};
+    const fresh = await backupBeforeMigration(source, store);
+    assert.notEqual(fresh.id, prior.id);
+    assert.deepEqual(await store.load(prior.id), prior);
+    assert.deepEqual(fresh.entries, captureCareer(source));
+    assert.equal(store.records.size, 2);
+  }
+});
+test('WALL-KEPT-SAVES: ten unreadable-town starts reuse the same warning and career bytes', async () => {
+  const source = memoryStorage({[PLAYERS_KEY]: '{}',
+    'the-duel-town-pointer-v1': JSON.stringify({version: 1, ids: ['missing']})});
+  const store = memoryBackups(), towns = {towns: async () => {throw new Error('unreadable');}};
+  const first = await backupCareer(source, store, 'migration', undefined, towns, {reuse: true});
+  for (let start = 1; start < 10; start++) {
+    const copy = await backupCareer(source, store, 'migration', undefined, towns, {reuse: true});
+    assert.deepEqual(copy, first);
+  }
+  assert.match(first.townWarning, /town could not be read/i);
+  assert.deepEqual(first.entries, captureCareer(source));
+  assert.equal(store.records.size, 1);
+});
 
 // A prior verified backup can be found after a restart, even if it had another reason.
 {
@@ -317,6 +348,8 @@ const preflight=main.indexOf('await backupBeforeMigration(undefined,backupStore)
 const budgetGate=main.indexOf('budgetStorage=await prepareCareerBudget(');
 const virtualPreflight=main.indexOf('await backupBeforeMigration(budgetStorage.storage,backupStore)');
 const appConstruction=main.indexOf('export const app = new App(');
+assert.match(main, /backup:\(\)=>backupBeforeOriginBudget\(physical,backupStore\)/,
+  'browser startup uses the same origin backup function as the budget check');
 assert.ok(preflight>=0&&budgetGate>preflight&&virtualPreflight>budgetGate&&appConstruction>virtualPreflight,
   'browser entry backs up both raw and imported older careers before App can migrate');
 await assert.rejects(importCareer(file,{storage:current,backupStore:{save:async()=>{throw new Error('IDB failed');}}}),/IDB failed/);

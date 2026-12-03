@@ -331,9 +331,11 @@ export function createIndexedDbBackupStore(factory = globalThis.indexedDB) {
       return new Promise((resolve, reject) => {
         request.onerror = () => reject(request.error ?? new Error('Could not read career backups.'));
         request.onsuccess = () => {
-          const cursor = request.result;
-          if (!cursor || matches(cursor.value)) resolve(cursor?.value);
-          else cursor.continue();
+          try {
+            const cursor = request.result;
+            if (!cursor || matches(cursor.value)) resolve(cursor?.value);
+            else cursor.continue();
+          } catch (error) { reject(error); }
         };
       });
     },
@@ -361,16 +363,21 @@ export async function backupCareer(storage, backupStore = createIndexedDbBackupS
   const matches = saved => saved && isObject(saved.entries) && sameEntries(saved.entries, entries) &&
     JSON.stringify(saved.archives) === archiveBytes && careerStringify(saved.townRecords) === townBytes &&
     saved.townWarning === townWarning;
-  // IndexedDB holds both backups and working records. Only a complete matching backup can be reused.
-  if (reuse && !townWarning) {
-    const existing = await backupStore.findBackup?.(saved =>
-      typeof saved.id === 'string' && saved.id.startsWith('career-') && matches(saved));
-    if (existing) return existing;
+  // IndexedDB holds both backups and working records. Warnings must also match.
+  if (reuse) {
+    try {
+      const existing = await backupStore.findBackup?.(saved =>
+        typeof saved?.id === 'string' && saved.id.startsWith('career-') && matches(saved));
+      if (existing) return existing;
+    } catch { /* An unreadable old row must not prevent a fresh verified backup. */ }
   }
   await backupStore.save(record, {append: reuse});
   const saved = await backupStore.load(id);
   if (!matches(saved)) throw new Error('The career backup could not be verified.');
   return record;
+}
+export function backupBeforeOriginBudget(storage, backupStore, townStore) {
+  return backupCareer(storage, backupStore, 'before-origin-budget-migration', undefined, townStore, {reuse: true});
 }
 export async function retireSharedBest(storage, backupStore = createIndexedDbBackupStore()) {
   const source=storageOrThrow(storage),oldValue=source.getItem(LEGACY_SHARED_BEST_KEY);

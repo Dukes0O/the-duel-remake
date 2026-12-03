@@ -6,7 +6,8 @@ import { saveGhosts, loadGhosts, ghostKey, GHOST_KEY, MAX_GHOST_BYTES, MAX_GHOST
 import { DRIVERS } from '../src/drivers.js';
 import { WEAPON_IDS } from '../src/weapon-upgrades.js';
 import {prepareCareerArchives,ARCHIVE_POINTER_KEY} from '../src/career-archives.js';
-import {backupBeforeMigration,backupCareer,needsCareerMigration} from '../src/career-backup.js';
+import {backupBeforeMigration,backupBeforeOriginBudget,createIndexedDbBackupStore,backupCareer,needsCareerMigration} from '../src/career-backup.js';
+import {checkBackupIdentity, memoryBackupDatabase} from './fixtures/memory-backup-db.mjs';
 import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {prepareCareerBudget,originStorageBytes} from '../src/career-budget.js';
 
@@ -202,8 +203,9 @@ console.log(`Storage budget model after archive move: ${(maximumModelBytes/1_000
 console.log(`HARD ACTIVE-DATA BOUNDARY — ${activePlayers} fully populated players use ${(activeOnlyBytes/1_000_000).toFixed(2)} MB before the origin move; ${boundedBytes} UTF-16 bytes after it, or ${futureGhostBytes} with a maximum future ghost journal write. Both fit under 4,000,000 bytes without trimming a career.`);
 
 
+await checkBackupIdentity(storage, backupBeforeOriginBudget);
 // Exercise both backup checks around the origin move, reusing only the persisted records on each start.
-const legacyTownStorage = storage(), startupRows = new Map();
+const legacyTownStorage = storage(), startupDb = memoryBackupDatabase(), startupRows = startupDb.rows;
 const legacyPlayers = createPlayerRegistry(createProfile());
 const {kept, ...legacyTown} = newTownRecord();
 legacyPlayers.players[0].profile.raceSettings = {footCamera: 'first-person'};
@@ -220,17 +222,10 @@ const backupUsage = () => {
 const emptyBackups = backupUsage();
 let firstStart;
 for (let start = 1; start <= 10; start++) {
-  const store = {
-    async save(record, {append = false} = {}) {
-      if (append) assert(!startupRows.has(record.id), 'a startup backup cannot overwrite an existing row');
-      startupRows.set(record.id, structuredClone(record));
-    },
-    async load(id) {return structuredClone(startupRows.get(id));},
-    async findBackup(matches) {return structuredClone([...startupRows.values()].find(matches));},
-  };
+  const store = createIndexedDbBackupStore(startupDb.factory);
   const migration = await backupBeforeMigration(legacyTownStorage, store);
   const budget = await prepareCareerBudget({physical: legacyTownStorage, store, backup: () =>
-    backupCareer(legacyTownStorage, store, 'before-origin-budget-migration', undefined, undefined, {reuse: true})});
+    backupBeforeOriginBudget(legacyTownStorage, store)});
   await budget.flush();
   const backup = await backupBeforeMigration(budget.storage, store);
   assert.equal(budget.storage.getItem(PLAYERS_KEY), legacyPlayersBytes);

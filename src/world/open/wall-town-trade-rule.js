@@ -88,6 +88,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   };
   const tap = feet && view.interact && !previous.held && !view.homeTalking && !visit.escort;
   const next = record?.version === WALL_TOWN_SAVE_VERSION && readableTown(record) ? structuredClone(record) : null;
+  let homeBasketAction = false;
   const t = next?.trade;
   const usable = inside && !!next;
   const pendingGifts = [...(previous.pendingGifts ?? [])];
@@ -179,9 +180,10 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       } else if (menu.kind === 'pack' && atHome) {
         if (id.startsWith('pack/')) {
           const packed = packTownBasket(upgradeHome(home), basket, id.slice(5)); home = packed.home; basket = packed.basket; cue('pack'); packMenu();
+          homeBasketAction = true;
         } else if (id.startsWith('ride/') && t?.rides[id.slice(5)] > 0) {
           state.rideCount = (state.rideCount ?? 0) + 1; state.ride = {id: 'home/' + state.rideCount, kind: id.slice(5), at: {...feet}}; cue('purchase');
-        } else if (id === 'unpack') { const out = returnTownBasket(home, basket); home = out.home; basket = out.basket; cue('returned'); packMenu(); }
+        } else if (id === 'unpack') { const out = returnTownBasket(home, basket); home = out.home; basket = out.basket; homeBasketAction = true; cue('returned'); packMenu(); }
       } else if (t && menu.kind.startsWith('ask/')) {
         const person = menu.person;
         if (id === 'refuse') { t.asks[person] = 'refused'; cue('refused'); mark('refused/' + person); }
@@ -324,6 +326,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     next.trade.basket = basket;
     if (next.departure) next.departure = {...next.departure, tag: !!visit.tag && !visit.tag.owned};
     record = next;
+  } else if (homeBasketAction && record?.version === 2 && readableTown(record)) {
+    record = {...record, trade: {...record.trade, basket}};
   }
   if (home && home !== world.open.home && (!firstBasket || inside)) choices.push({id: 'wall/home-transfer', effects: [{type: 'home', record: home}]});
   if (state.menu) events.push({type: 'wallTownUse'});

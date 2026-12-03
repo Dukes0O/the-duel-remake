@@ -1,7 +1,7 @@
 import {App} from './app.js';
 import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
-import {backupBeforeMigration, backupCareer, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
+import {backupBeforeMigration, backupBeforeOriginBudget, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
 import {prepareShipsSolids} from './world/ships-solids.js';
 import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
@@ -39,7 +39,7 @@ await (async()=>{
   writer.assertActive();
   const physical=globalThis.localStorage;
   budgetStorage=await prepareCareerBudget({physical,store:backupStore,writer,
-    backup:()=>backupCareer(physical,backupStore,'before-origin-budget-migration',undefined,undefined,{reuse:true}),
+    backup:()=>backupBeforeOriginBudget(physical,backupStore),
     onFailure:error=>{
       let notice=document.querySelector('#career-save-error');
       if(!notice){notice=document.createElement('aside');notice.id='career-save-error';notice.setAttribute('role','alert');
