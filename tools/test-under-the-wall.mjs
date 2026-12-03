@@ -357,11 +357,11 @@ try {
       return result;
     };
     const move = at => {view.fighter.position = at; tick();};
-    const select = (id, hold = 0) => {
+    const select = (id, hold = 0, amount) => {
       tick({interact: false});
       const menu = tick({interact: true}).requests.find(request => request.id === 'ratchet/kept');
-      assert(menu?.scene.choices.some(choice => choice.id === id), 'no option for ' + id);
-      tick({jobEvents: [{type: 'talkChoice', scene: 'ratchet/kept', id}]});
+      assert([...(menu?.scene.choices ?? []), ...(menu?.scene.amounts ?? [])].some(choice => choice.id === id), 'no option for ' + id);
+      tick({jobEvents: [{type: 'talkChoice', scene: 'ratchet/kept', id, amount, stay: amount !== undefined}]});
       if (hold) {
         tick();
         assert(!tick({interact: true}, hold - .25).requests.some(row => row.lineId === 'ratchet/kept/finished'));
@@ -430,6 +430,18 @@ try {
     assert.deepEqual(f.tick().actions, []);
     assert.equal(f.world.open.wallTown.lamps, 1);
     assert.equal(f.kept.counts.length, 0);
+  });
+  check('kept drain transfers the same cargo and counts as repeated individual loads', () => {
+    const batch = fixture(), singles = fixture();
+    for (const f of [batch, singles]) {
+      f.kept.cargo.push('fireworks', 'rockets', 'fireworks');
+      f.move(point(36, 79, -4));
+    }
+    const result = batch.select('send', 0, 2);
+    assert.deepEqual(batch.kept.cargo, ['fireworks'], 'take the first two loads in the old drain order');
+    assert.equal(result.requests.find(row => row.id === 'ratchet/kept').scene.amounts.find(row => row.id === 'send').max, 1);
+    singles.select('send'); singles.select('send');
+    assert.deepEqual(batch.kept, singles.kept);
   });
   check('Spanner counts the third fireworks crate or the second from a stack, and every rocket', () => {
     for (const [stacks, missing] of [[[0, 1], false], [[0, 1, 2], true], [[0, 0], true]]) {
@@ -1017,9 +1029,9 @@ check('one continuous packed egg outing returns its proceeds home', () => {
     for(const choice of out.choices) saved=applyEffects(saved,choice).world;
     return out;
   };
-  const choose=(id)=>step({interact:false,jobEvents:[{type:'talkChoice',scene:session.trade?.menu?.scene??session.talk,id}]});
+  const choose=(id, amount)=>step({interact:false,jobEvents:[{type:'talkChoice',scene:session.trade?.menu?.scene??session.talk,id,amount}]});
   step({interact:true}); assert.equal(session.trade.menu.kind,'pack');
-  for(const id of ['eggs','eggs','scrap','scrap']) choose('pack/'+id);
+  for(const id of ['eggs','scrap']) choose('pack/'+id, 2);
   assert.equal(saved.open.home.eggs,0);assert.equal(saved.open.home.scrap,0);
   assert.equal(withoutBasket(saved.open.wallTown), oldBytes);
   assert.deepEqual(saved.open.wallTown.trade.basket, {eggs: 2, scrap: 2});
@@ -1160,7 +1172,7 @@ function tradeFixture(basket = {eggs: 24, scrap: 100}) {
     for (const choice of out.choices) world = applyEffects(world, choice).world;
     return out;
   };
-  const choose = id => step({interact: false, jobEvents: [{type: 'talkChoice', scene: state.menu.scene, id}]});
+  const choose = (id, amount) => step({interact: false, jobEvents: [{type: 'talkChoice', scene: state.menu.scene, id, amount, stay: amount !== undefined}]});
   return {step, choose, view, visit,
     reload() {
       const fixture = JSON.parse(readFileSync(new URL('./fixtures/saves/26-story-open.json', import.meta.url))).storage;
@@ -1223,7 +1235,21 @@ check('the first three asks can be refused, and two tags never make a dawn', () 
 
 check('Ma can be supplied through sales, owned rides persist and Friendly shops stay gated', () => {
   const f = tradeFixture(); f.world.open.wallTown.trade.asks['ma-clutch'] = 'accepted';
-  f.step({interact: true}); for (let n = 0; n < 12; n++) f.choose('sell/eggs');
+  f.world.open.wallTown.trade.shortages.eggs = 3;
+  const singles = tradeFixture();
+  singles.world.open.wallTown.trade.asks['ma-clutch'] = 'accepted';
+  singles.world.open.wallTown.trade.shortages.eggs = 3;
+  singles.step({interact: true});
+  for (let n = 0; n < 12; n++) singles.choose('sell/eggs');
+  const opened = f.step({interact: true});
+  assert.equal(opened.requests.find(row => row.id === 'ratchet/trade/shop/flat-tyre').scene.amounts.find(row => row.id === 'sell/eggs').max, 24);
+  const refreshed = f.choose('sell/eggs', 12);
+  assert.equal(refreshed.requests.find(row => row.id === 'ratchet/trade/shop/flat-tyre').scene.amounts.find(row => row.id === 'sell/eggs').max, 12);
+  assert.deepEqual(f.world.open.wallTown, singles.world.open.wallTown, 'bulk sale preserves the town record across shortage, word and delivery changes');
+  assert.deepEqual(f.world.ledger, singles.world.ledger, 'bulk sale preserves the full ledger');
+  f.reload();
+  assert.deepEqual(f.world.open.wallTown, singles.world.open.wallTown, 'bulk sale reloads through memory storage');
+  f.step({interact: true, jobEvents: []});
   assert.equal(f.world.open.wallTown.trade.asks['ma-clutch'], 'done');
   assert.equal(f.world.ledger.words['ratchet-market'], 'Sworn', 'five fair trades cap at Friendly; Ma job adds a step');
   f.choose('leave'); f.step({interact: true, jobEvents: []});
@@ -1237,6 +1263,25 @@ check('Ma can be supplied through sales, owned rides persist and Friendly shops 
   g.choose('buy/bike'); assert.equal(g.world.open.wallTown.trade.rides.bike, 1);
   assert.equal(g.state.ride.kind, 'bike'); assert(readableTown(g.world.open.wallTown));
 });
+check('batch buys respect a discount earned partway through and reject over-budget confirms', () => {
+  const setup = () => {
+    const f = tradeFixture({scrap: 6});
+    f.world.ledger.words['ratchet-market'] = 'Wary';
+    f.world.open.wallTown.trades = 4;
+    return f;
+  };
+  const f = setup(), singles = setup();
+  const menu = f.step({interact: true}).requests.find(row => row.id === 'ratchet/trade/shop/flat-tyre');
+  assert.equal(menu.scene.amounts.find(row => row.id === 'buy/fizz').max, 5);
+  f.choose('buy/fizz', 6);
+  assert.equal(f.world.open.wallTown.trade.basket.scrap, 6);
+  f.choose('buy/fizz', 5);
+  singles.step({interact: true});
+  for (let n = 0; n < 5; n++) singles.choose('buy/fizz');
+  assert.deepEqual(f.world.open.wallTown, singles.world.open.wallTown);
+  assert.deepEqual(f.world.ledger, singles.world.ledger);
+});
+
 check('offered asks reopen, borrowed tags count once a visit, and owned kit cannot be sold while worn', () => {
   for (const person of ['ma-clutch', 'chain']) {
     const f = tradeFixture(); f.world.open.wallTown.trade.asks[person] = 'offered';
@@ -1778,7 +1823,8 @@ for (const [place, at, bellChoice] of [
   f.state.cast.push({id: 'spanner', position: world(...at), target: world(...at), task: 'stand', awake: true});
   const menu = f.tick({interact: true}).requests.find(row => row.type === 'talk');
   assert.equal(menu?.scene.choices[0].words, 'Talk to Spanner.');
-  const ids = menu.scene.choices.map(row => row.id);
+  const ids = [...menu.scene.choices, ...(menu.scene.amounts ?? [])].map(row => row.id);
+  if (menu.scene.amounts?.length) assert.equal(menu.scene.amountsAfterChoices, true, 'escape choices stay ahead of kept transfers');
   assert(ids.includes(bellChoice), place + ' bell choice');
   assert(ids.some(id => id.startsWith('kept/')), place + ' kept choices remain reachable');
   if (['counting house', 'drain'].includes(place))
@@ -2036,7 +2082,7 @@ for (const [name, at, id, prepare, prove] of [
   const f = bellFixFixture(at, 'day', name.includes('drain'));
   prepare(f); f.tick();
   const menu = f.tick({interact: true}).requests.find(row => row.id === 'ratchet/escape');
-  assert(menu?.scene.choices.some(row => row.id === id), id + ' is offered');
+  assert([...(menu?.scene.choices ?? []), ...(menu?.scene.amounts ?? [])].some(row => row.id === id), id + ' is offered');
   f.choose(menu.id, id); prove(f);
   if (id === 'debt') {
     f.tick({interact: true}); f.choose('ratchet/escape', id);

@@ -1165,7 +1165,7 @@ export function attachRenderer(host, app) {
     // Apply after chapter and indoor cuts so all shared talks reserve the same room.
     // Walking talk keeps the player's own camera available.
     if (talk && head && !talk.walking && townStep.id !== 'mission-board/read') {
-      if (talk.phase === 'options' || townStep.id === 'note') {
+      if (['options', 'amounts'].includes(talk.phase) || townStep.id === 'note') {
         const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
         lookTarget.copy(room.target);
         camera.fov = room.fov;

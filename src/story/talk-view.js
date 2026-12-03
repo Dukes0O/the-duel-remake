@@ -99,6 +99,7 @@ export function mountTalkView(stage, send) {
   body.append(speech, thoughts, hint, options, boardHead, boardNews, boardHow, boardHand);
   root.append(body, stocks, controls, history);
   let current = null, held = -1, selected = -1, restoreFocus = null;
+  const amountRows = new Map();
   let drawnLine = null, optionButtons = [], opened = -1, handBack = null, handText = null;
   const readingBoard = () => root.dataset.scene === 'mission-board/read';
   // Kyle, 2 December 2026: "The player should only see high level summaries first, then selecting one will produce the
@@ -172,8 +173,49 @@ export function mountTalkView(stage, send) {
   function choose(index) {
     if (current?.options[index]) send({type: 'select', index}, current);
   }
+  function sendAmount(type, id, by) {
+    if (history.hidden && current?.phase === 'amounts') send({type, id, ...(by === undefined ? {} : {by})}, current);
+  }
+  function drawAmount(row) {
+    let entry = amountRows.get(row.id);
+    if (!entry) {
+      const node = create('div', 'story-cloud story-amount-row');
+      node.dataset.amountId = row.id;
+      const label = create('span', 'story-amount-label');
+      const value = create('output', 'story-amount-value');
+      value.setAttribute('aria-live', 'polite');
+      const buttons = ['less', 'more', 'confirm'].map((control, index) => {
+        const button = create('button', '', ['▼', '▲', 'Confirm'][index]);
+        button.type = 'button';
+        button.dataset.amountControl = control;
+        button.addEventListener('click', () => {
+          if (button.getAttribute('aria-disabled') === 'true') return;
+          if (index === 2) sendAmount('confirmAmount', row.id);
+          else sendAmount('adjustAmount', row.id, index === 0 ? -1 : 1);
+        });
+        return button;
+      });
+      node.append(label, buttons[0], value, buttons[1], buttons[2]);
+      entry = {node, label, value, buttons};
+      amountRows.set(row.id, entry);
+    }
+    const {node, label, value, buttons: [less, more, confirm]} = entry;
+    label.textContent = row.words;
+    value.textContent = String(row.amount);
+    value.setAttribute('aria-label', 'Amount for ' + row.words);
+    for (const [button, verb, disabled] of [
+      [less, 'Decrease amount for', row.amount === 0],
+      [more, 'Increase amount for', row.amount === row.max],
+      [confirm, 'Confirm', row.amount === 0],
+    ]) {
+      button.setAttribute('aria-label', verb + ' ' + row.words);
+      // Keep focus on the row when its quantity reaches a limit.
+      button.setAttribute('aria-disabled', String(disabled));
+    }
+    return node;
+  }
   function advance() {
-    if (current && history.hidden && current.phase !== 'options') send({type: 'advance'}, current);
+    if (current && history.hidden && !['options', 'amounts'].includes(current.phase)) send({type: 'advance'}, current);
   }
   function toggleHistory() {
     history.hidden = !history.hidden;
@@ -218,6 +260,16 @@ export function mountTalkView(stage, send) {
     }
     event.stopImmediatePropagation();
     event.preventDefault();
+    if (current.phase === 'amounts' && history.hidden) {
+      const control = doc.activeElement?.closest('[data-amount-id]');
+      if (control && ['ArrowUp', 'ArrowDown'].includes(event.code))
+        return sendAmount('adjustAmount', control.dataset.amountId, event.code === 'ArrowUp' ? 1 : -1);
+      if (control && !event.repeat && ['Enter', 'Space'].includes(event.code)) return doc.activeElement.click();
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.code)) {
+        options.scrollTop += event.code.endsWith('Up') ? -50 : 50;
+        return;
+      }
+    }
     if (event.repeat) return;
     // The board has no spoken lines to recall, and its notes must not vanish behind an empty list.
     if (event.code === 'KeyR' && readingBoard()) return;
@@ -245,7 +297,7 @@ export function mountTalkView(stage, send) {
     const boardKey = event.code === 'KeyF' && root.dataset.scene === 'mission-board/read';
     if (event.code === 'Enter' || event.code === 'Space' || boardKey) {
       if (doc.activeElement === recall) toggleHistory();
-      else if (current.phase === 'options') {
+      else if (['options', 'amounts'].includes(current.phase)) {
         if (opened >= 0) return doc.activeElement === handBack ? closeNote(true) : choose(opened);
         const focused = optionButtons.indexOf(doc.activeElement);
         // At the board the note he points at wins over one that kept the focus when it was hung back up.
@@ -288,7 +340,7 @@ export function mountTalkView(stage, send) {
     root.dataset.walking = String(page.walking === true);
     // The rule's current line is empty at a choice. Keep its last spoken words
     // in the drawing only; the page passed back with an input stays untouched.
-    drawnLine = page.line ?? (page.phase === 'options' ? page.history.findLast(line => line.speaker !== 'you') : null);
+    drawnLine = page.line ?? (['options', 'amounts'].includes(page.phase) ? page.history.findLast(line => line.speaker !== 'you') : null);
     speech.hidden = !drawnLine;
     speech.classList.toggle('radio', drawnLine?.radio === true);
     speech.classList.toggle('low', drawnLine?.low === true);
@@ -296,7 +348,7 @@ export function mountTalkView(stage, send) {
       spokenBy.textContent = (drawnLine.radio ? 'Radio · ' : '') + speakerName(drawnLine.speaker);
       words.textContent = drawnLine.words;
     }
-    next.hidden = page.phase === 'options';
+    next.hidden = ['options', 'amounts'].includes(page.phase);
     recall.disabled = !page.history.length;
     thoughts.replaceChildren(...page.thoughts.map(text => {
       // Hollis signs the authored note in its last word. Move that same text
@@ -381,6 +433,13 @@ export function mountTalkView(stage, send) {
         nodes.push(create('h3', 'story-board-pocket', 'In your pocket'));
       nodes.push(optionButtons[index]);
     });
+    if (page.phase === 'amounts') {
+      const summary = page.amountSummary ? [create('p', 'story-cloud story-amount-summary', page.amountSummary)] : [];
+      const rows = [...summary, ...page.amounts.map(drawAmount)];
+      if (page.amountsAfterChoices) nodes.push(...rows);
+      else nodes.unshift(...rows);
+      for (const id of amountRows.keys()) if (!page.amounts.some(row => row.id === id)) amountRows.delete(id);
+    } else amountRows.clear();
     options.replaceChildren(...nodes);
     boardNews.textContent = (page.news ?? []).join(' ');
     boardNews.hidden = !page.news?.length;
@@ -404,6 +463,14 @@ export function mountTalkView(stage, send) {
   function update(page, point, scene) {
     if (page !== current) {
       const opening = !current;
+      const sameAmounts = page?.phase === 'amounts' && current?.phase === 'amounts' && root.dataset.scene === scene;
+      const onlyQuantity = sameAmounts && current.history.length === page.history.length &&
+        current.amountSummary === page.amountSummary && JSON.stringify(current.options) === JSON.stringify(page.options) &&
+        current.amounts.length === page.amounts.length && current.amounts.every((row, i) =>
+          row.id === page.amounts[i].id && row.words === page.amounts[i].words && row.max === page.amounts[i].max);
+      const focused = sameAmounts && options.contains(doc.activeElement) ? doc.activeElement : null;
+      const optionIndex = optionButtons.indexOf(focused);
+      const scroll = options.scrollTop;
       current = page;
       root.hidden = !page;
       stage.classList.toggle('in-story-talk', !!page);
@@ -420,9 +487,16 @@ export function mountTalkView(stage, send) {
       }
       root.dataset.scene = scene ?? '';
       root.dataset.turn = String(++turn);
-      draw(page);
+      if (onlyQuantity) page.amounts.forEach(drawAmount);
+      else {
+        draw(page);
+        if (sameAmounts) {
+          options.scrollTop = scroll;
+          if (focused) (focused.isConnected ? focused : optionButtons[optionIndex] ?? root).focus({preventScroll: true});
+        }
+      }
     }
-    if (!page || !drawnLine || page.phase === 'options' || drawnLine.radio) return;
+    if (!page || !drawnLine || ['options', 'amounts'].includes(page.phase) || drawnLine.radio) return;
     const w = root.clientWidth, h = root.clientHeight;
     const at = point ?? {x: .5, y: .5};
     const pos = speechPlacement({x: at.x * w, y: at.y * h}, w, h, speech.offsetWidth, speech.offsetHeight);

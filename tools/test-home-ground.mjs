@@ -1221,8 +1221,11 @@ const memory = values => {
   const boxAt = boxInLand(home.boxes[0]);
   const out = run(openLand({...world, open: {...world.open, home}}),
     viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {interact: true}), DT);
-  check(out.requests.some(request => request.text === 'You gathered one egg. You have 1 egg in your store.'),
-    'gathering one egg also uses the singular store count');
+  const gathered = stepOpenLand(out.open, viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {
+    jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'eggs', amount: 1, stay: true}],
+  }), 0, parts);
+  check(gathered.requests.some(request => request.scene?.amountSummary === 'Your shed holds one egg.'),
+    'the egg menu refreshes with the singular store count');
 }
 
 // Four quarter turns still alternate a panel's two axes in the overhead view.
@@ -2566,7 +2569,19 @@ const memory = values => {
   let out = stepOpenLand(openLand({...world, open: {...world.open, home}}), viewOf(at), 0, parts);
   out = stepOpenLand(out.open, viewOf(at, {}, {interact: true}), 0, parts);
   check(out.requests.some(row => row.id === RAIDOUT_PLAN), 'F at the news board opens the real party panel');
-  const choose = id => { out = stepOpenLand(out.open, viewOf(at, {}, {jobEvents: [{type: 'talkChoice', scene: RAIDOUT_PLAN, id}]}), 0, parts); };
+  const choose = (id, amount) => {
+    out = stepOpenLand(out.open, viewOf(at, {}, {jobEvents: [{type: 'talkChoice', scene: RAIDOUT_PLAN, id, amount}]}), 0, parts);
+  };
+  const stocked = homeOf(out.open);
+  out.open.world.open.home = {...stocked, tin: [null, null, null], foods: {...stocked.foods, firePeppers: 4}};
+  choose('food/firePeppers', 2);
+  equal([homeOf(out.open).foods.firePeppers, homeOf(out.open).tin], [2, ['firePeppers', 'firePeppers', null]],
+    'one raid plan confirmation packs two portions into two slots');
+  choose('food/firePeppers', 2);
+  equal(homeOf(out.open).foods.firePeppers, 2, 'a batch above free lunch tin space is rejected');
+  choose('unpack/firePeppers', 2);
+  equal([homeOf(out.open).foods.firePeppers, homeOf(out.open).tin], [4, [null, null, null]],
+    'returning both portions restores the store and frees both slots');
   choose('rook'); choose('wren'); choose('finch'); choose('dace');
   equal(out.open.parts.home.raidPlan.friends, ['rook', 'wren', 'finch'], 'the real panel cannot select a fourth friend');
   choose('vehicle'); choose('go');

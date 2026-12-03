@@ -202,3 +202,22 @@ syncScene(sceneClock, {}, 0, 0);
 assert.deepEqual(received, [[.02, .02], [0, .02], [0, 0]], 'the speaker can gesture in a held world, and both clocks respect pause');
 for (const name of Object.keys(pageFunctions)) pageSource(name);
 console.log('Story talk passed. Dialogue order, questions, hidden effects, branch selection and frozen world verified.');
+
+{
+  const scene = {lines: [{speaker: 'you', words: 'Pack the basket.'}],
+    amounts: [{id: 'eggs', words: 'Pack eggs', max: 2}, {id: 'scrap', words: 'Pack scrap', max: 5}],
+    choices: [{id: 'leave', words: 'Leave.'}]};
+  let state = startTalk(scene);
+  const act = action => { const outcome = actOnTalk(scene, state, action); state = outcome.state; return outcome; };
+  assert.equal(act({type: 'confirmAmount', id: 'eggs'}).choice, undefined);
+  act({type: 'advance'});
+  assert.equal(state.phase, 'amounts');
+  assert.equal(act({type: 'confirmAmount', id: 'eggs'}).choice, undefined);
+  act({type: 'adjustAmount', id: 'eggs', by: 2});
+  assert.equal(talkScreen(scene, state).amounts[0].amount, 0);
+  for (let i = 0; i < 3; i++) act({type: 'adjustAmount', id: 'eggs', by: 1});
+  assert.equal(talkScreen(scene, state).amounts[1].amount, 0);
+  assert.deepEqual(act({type: 'confirmAmount', id: 'eggs', amount: 50}).choice,
+    {id: 'eggs', amount: 2, stay: true, effects: [], asked: [], questionEffects: []});
+  assert.equal(act({type: 'select', index: 0}).state.phase, 'done');
+}

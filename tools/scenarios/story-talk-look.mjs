@@ -19,6 +19,12 @@ const gate = NIGHT_2_SCENES.gate;
 const answerPage = (options, history = gate.lines) => ({phase: 'options', line: null, history,
   thoughts: [], options, stocks: {embers: 4}});
 const specimens = [
+  {id: 'basket-amounts', scene: 'ratchet/trade/pack', page: {
+    phase: 'amounts', line: null, history: [], thoughts: [], stocks: {}, amountSummary: 'Your basket: 4 eggs.',
+    amounts: [{id: 'pack/eggs', words: 'Pack eggs', max: 12, amount: 4},
+      {id: 'pack/darkEggs', words: 'Pack dark eggs', max: 6, amount: 0}],
+    options: [{kind: 'say', words: 'Take the basket and go.'}],
+  }},
   {id: 'note', scene: 'note', page: talkScreen(NIGHT_1_SCENES.note, startTalk(NIGHT_1_SCENES.note))},
   {id: 'wash-thought', scene: 'tracks', page: talkScreen(NIGHT_1_SCENES.tracks, startTalk(NIGHT_1_SCENES.tracks))},
   {id: 'cinder', scene: 'gate', page: talkScreen(cinder, cinderTalk)},
@@ -96,7 +102,7 @@ export async function run(context) {
       document.querySelectorAll('.story-talk').forEach(root => { root.style.display = 'none'; });
       for (const sheet of document.styleSheets) {
         for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
-          if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
+          if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio|amount)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
         }
       }
       const style = document.createElement('style'); style.id = 'talk-look-style'; document.head.append(style);
@@ -129,7 +135,7 @@ export async function run(context) {
           await Promise.all(['17px "Special Elite"', '17px "Black Ops One"', '24px "VT323"'].map(font => document.fonts.load(font)));
           await document.fonts.ready;
         }, css, view);
-        for (const specimen of specimens) {
+        for (const specimen of specimens.filter(row => look === 'after' || row.page.phase !== 'amounts')) {
           const bounds = await call(({page, scene}, look) => {
             const unchanged = JSON.stringify(page);
             window.__talkLook.update(page, {x: .5, y: .43}, scene);
@@ -152,7 +158,7 @@ export async function run(context) {
                     throw Error('A panel takes the speaker room: ' + scene + ' ' + node.className + ' ' + JSON.stringify(room.toJSON()));
                 }
               }
-              const tabs = page.phase === 'options' ? panel.querySelectorAll('button') : panel.children;
+              const tabs = ['options', 'amounts'].includes(page.phase) ? panel.querySelectorAll('button') : panel.children;
               for (const tab of tabs) {
                 const style = getComputedStyle(tab);
                 if (parseFloat(style.fontSize) < parseFloat(getComputedStyle(root).fontSize) ||

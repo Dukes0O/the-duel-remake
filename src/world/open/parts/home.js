@@ -50,7 +50,7 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
   groundPoint, hensWaiting, homeSolids, lift, liftBox, markAt, nameHen, newHome, newsBoardSpot, outlineFor, outsideBy,
   panelsLeft, pieceInLand, readableHome, ripen, slotAt, slotInFront, toGrid, toggleMark, upgradeHome,
-  crewFinishedWords, buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, gatherCoop, shedWords, roostAt,
+  crewFinishedWords, buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, coopBoxes, shedWords, roostAt,
   homeLoadKg, transferHomeLoad, matchesBuild, crewOffer, handToCrew, ripenHome, standPanel,
   lootOnBed, cartersBusy, cartersOffer, sendCarters, finishCarters,
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
@@ -791,6 +791,52 @@ export const homePart = {
     const collectionPage = record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
     const mulePage = view.ironLine && record.mule.opened !== null && !next.muleRead;
     const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : collectionPage ? "Press F to read Mrs Vane's collection notice." : mulePage ? "Press F to hear Auntie Solder's invitation to the Rail Halt." : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    // Keep the target tied to the same nest or coop while the quantity is being set.
+    const eggScene = 'home-ground/gather-eggs';
+    const coop = buildingAt?.kind === 'coop' && buildingAt.stage === 4 ? buildingAt : null;
+    const eggSource = coop ?? facedBox?.box;
+    const eggKey = eggSource ? (coop ? 'coop/' : 'box/') + eggSource.i + '/' + eggSource.j : null;
+    const eggBoxes = () => {
+      const cells = coop ? coopBoxes({...record, builds: [coop]}) : [eggSource];
+      return record.boxes.map((box, index) => ({box, index})).filter(({box}) =>
+        cells.some(cell => cell && box.i === cell.i && box.j === cell.j));
+    };
+    const eggCount = (box, id) => id === 'darkEggs' ? box.darkEggs ?? 0 : box.eggs - (box.darkEggs ?? 0);
+    function showEggs() {
+      const boxes = eggBoxes();
+      const amounts = ['eggs', 'darkEggs'].map(id => ({id,
+        max: boxes.reduce((count, {box}) => count + eggCount(box, id), 0),
+        words: id === 'eggs' ? 'Gather eggs' : 'Gather dark eggs',
+      })).filter(row => row.max > 0);
+      next.eggMenu = eggKey;
+      requests.push({type: 'talk', id: eggScene, speaker: 'you', radio: true, scene: {
+        lines: [], walking: false, amounts, amountSummary: shedWords(record),
+        choices: [{id: 'leave', words: 'Leave the nests.'}],
+      }});
+    }
+    for (const event of view.jobEvents ?? []) {
+      if (event.scene !== eggScene) continue;
+      if (['openTalkClosed', 'openTalkSkipped'].includes(event.type) || event.id === 'leave') next.eggMenu = null;
+      if (event.type !== 'talkChoice' || !event.stay || !eggKey || state.eggMenu !== eggKey) continue;
+      const {id, amount} = event;
+      if (['eggs', 'darkEggs'].includes(id) && Number.isSafeInteger(amount) && amount > 0) {
+        catchUp();
+        const boxes = eggBoxes(), stock = boxes.reduce((sum, {box}) => sum + eggCount(box, id), 0);
+        if (amount <= stock) {
+          let remaining = amount;
+          for (const {box, index} of boxes) {
+            const count = Math.min(remaining, eggCount(box, id));
+            if (count) record = gatherBox(record, index, id, count);
+            remaining -= count;
+          }
+          record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
+          choices.push(choice(coop ? 'coop-gather' : 'gather', record));
+          events.push(cue(HOME_CUES.gather));
+        }
+      }
+      showEggs();
+    }
+
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -812,13 +858,17 @@ export const homePart = {
       } else if (id === 'back' || id === 'work') { next.raidPlan = null; raidBoardWork = id === 'work'; }
       else {
         if (id === 'vehicle') next.raidPlan = {...plan, vehicle: plan.vehicle === 'car' ? 'flatbed' : 'car'};
-        else if (id.startsWith('food/')) {
-          const food = id.slice(5), slot = record.tin.indexOf(null);
-          if (HOME_CROPS[food]?.power && record.foods[food] > 0 && slot >= 0)
-            record = {...record, foods: {...record.foods, [food]: record.foods[food] - 1}, tin: record.tin.map((old, n) => n === slot ? food : old)};
-        } else if (id.startsWith('unpack/')) {
-          const slot = Number(id.slice(7)), food = record.tin[slot];
-          if (food) record = {...record, foods: {...record.foods, [food]: record.foods[food] + 1}, tin: record.tin.map((old, n) => n === slot ? null : old)};
+        else if (id.startsWith('food/') || id.startsWith('unpack/')) {
+          const packing = id.startsWith('food/'), food = id.slice(packing ? 5 : 7);
+          const amount = event.amount ?? 1;
+          const slots = record.tin.flatMap((old, index) => old === (packing ? null : food) ? [index] : []);
+          if (HOME_CROPS[food]?.power && Number.isSafeInteger(amount) && amount > 0 &&
+              amount <= slots.length && (!packing || amount <= record.foods[food])) {
+            const selected = slots.slice(0, amount), change = packing ? -amount : amount;
+            record = {...record, foods: {...record.foods, [food]: record.foods[food] + change},
+              tin: record.tin.map((old, index) => selected.includes(index) ? (packing ? food : null) : old)};
+            events.push(cue(packing ? HOME_CUES.loadOn : HOME_CUES.loadOff));
+          }
         } else {
           const selected = plan.friends.includes(id) ? plan.friends.filter(friend => friend !== id) : [...plan.friends, id];
           if (selectPartyHelpers(homeRaidFriends(record), selected)) next.raidPlan = {...plan, friends: selected};
@@ -913,13 +963,8 @@ export const homePart = {
           (['coop', 'tank'].includes(buildingAt.kind) || distance(fighter.position, buildingDoor(buildingAt)) <= BOARD_REACH)) {
         catchUp();
         if (buildingAt.kind === 'coop') {
-          const before = record.eggs;
-          record = gatherCoop(record);
-          if (record.eggs > before) record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
-          choices.push(choice('coop-gather', record));
-          if (record.eggs > before) events.push(cue(HOME_CUES.gather));
-          const gathered = record.eggs - before;
-          note = words(gathered === 1 ? 'gatheredOne' : 'gathered', {count: gathered, store: record.eggs});
+          if (eggBoxes().some(({box}) => box.eggs > 0)) showEggs();
+          else note = 'The coop nests are empty.';
         } else if (buildingAt.kind === 'tank') {
           note = tankWords(record, record.builds.find(row => matchesBuild(row, buildingAt)));
           choices.push(choice('tank-read', record));
@@ -935,13 +980,7 @@ export const homePart = {
         requests.push(say('building', note));
       } else if (facedBox && facedBox.box.eggs > 0) {
         catchUp();
-        const gathered = record.boxes[facedBox.index].eggs;
-        record = gatherBox(record, facedBox.index);
-        record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
-        choices.push(choice('gather', record));
-        events.push(cue(HOME_CUES.gather));
-        note = gathered === 1 ? words('gatheredOne', {store: record.eggs}) : words('gathered', {count: gathered, store: record.eggs});
-        requests.push(say('gathered', note));
+        showEggs();
       } else if (hen && near) Object.assign(next, {naming: true, namingHen: hen.index, namingKey: 'hen-' + hen.index, namingChain: false});
     }
     // ---- Building -----------------------------------------------------------------------------------------------

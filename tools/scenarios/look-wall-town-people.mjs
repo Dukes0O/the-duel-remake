@@ -5,7 +5,11 @@ import {pageSource as roam} from './open-roam.mjs';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 import {roomCamera} from '../../src/world/open/building-view.js';
-const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
+const source = (fn, ...args) => {
+  const code = `(${fn.toString()})(...${JSON.stringify(args)})`;
+  new Function('return ' + code);
+  return code;
+};
 
 async function lookKept(context) {
   const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
@@ -30,12 +34,12 @@ async function lookKept(context) {
       const app = window.__qaApp;
       app.advance(.05);
       const talk = document.querySelector('.story-talk:not([hidden])');
-      if (talk?.dataset.phase !== 'options') {
+      if (!['options', 'amounts'].includes(talk?.dataset.phase)) {
         const next = talk?.querySelector('.story-talk-controls button');
         if (next && !next.disabled) next.click();
       }
       const choice = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(button => button.textContent.includes(label));
-      return talk?.dataset.phase === 'options' && !!choice && !choice.disabled;
+      return ['options', 'amounts'].includes(talk?.dataset.phase) && !!choice && !choice.disabled;
     }, label), label, 15000);
     await context.evaluate(source(label => {
       [...document.querySelectorAll('.story-options button')].find(button => button.textContent.includes(label)).click();
@@ -59,7 +63,21 @@ async function lookKept(context) {
   }));
   const apron = await context.screenshot('buggy-line-apron');
   await context.evaluate(put(76.5, 46, 0, 1000));
-  await choose('Lift a crate from the back of stack 1.');
+  await context.evaluate(interact);
+  await context.waitFor(source(() => !!document.querySelector(
+    '.story-talk:not([hidden]) [data-amount-id="fireworks/0"] [data-amount-control="more"]')), 'fireworks amount', 15000);
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    const row = document.querySelector('.story-talk:not([hidden]) [data-amount-id="fireworks/0"]');
+    row.querySelector('[data-amount-control="more"]').click();
+    app.advance(.05);
+    app.duel.talkInput({type: 'confirmAmount', id: 'fireworks/0'}, job.job.stepState.screen);
+    app.advance(.05);
+    const page = job.job.stepState.screen;
+    if (page?.phase !== 'amounts') throw Error('Lifting the crate closed the menu');
+    app.duel.talkInput({type: 'select', index: page.options.findIndex(row => row.words === 'Leave.')}, page);
+    app.advance(.1);
+  }));
   await context.evaluate(put(101, -16, 0, 300));
   await context.evaluate(source(() => {
     const app = window.__qaApp, job = app.duel.state.arena.worldJob;
@@ -189,15 +207,26 @@ export async function run(context) {
       await context.waitFor(source(() => {
         const app = window.__qaApp; app.advance(.05);
         const talk = document.querySelector('.story-talk:not([hidden])');
-        const option = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(b => b.textContent.includes('Sell one eggs'));
-        if (option && !option.disabled && talk.dataset.phase === 'options') return true;
+        const more = talk?.querySelector('[data-amount-id="sell/eggs"] [data-amount-control="more"]');
+        if (more?.getAttribute('aria-disabled') === 'false' && talk.dataset.phase === 'amounts') return true;
         talk?.querySelector('.story-talk-controls button')?.click(); return false;
       }), 'Flat Tyre egg sale option', 15000);
       await context.evaluate(source(() => {
-        [...document.querySelectorAll('.story-options button')].find(b => b.textContent.includes('Sell one eggs')).click();
-        window.__qaApp.advance(.1);
-        const t = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.trade;
-        if (t.eggSales !== 1 || t.basket.eggs !== 11 || t.basket.scrap !== 7) throw Error('The production sale did not conserve eggs and scrap: ' + JSON.stringify(t));
+        const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+        const more = document.querySelector('.story-talk:not([hidden]) [data-amount-id="sell/eggs"] [data-amount-control="more"]');
+        more.click();
+        app.advance(.05);
+        app.duel.talkInput({type: 'adjustAmount', id: 'sell/eggs', by: 1}, job.job.stepState.screen);
+        app.advance(.05);
+        app.duel.talkInput({type: 'confirmAmount', id: 'sell/eggs'}, job.job.stepState.screen);
+        app.advance(.05);
+        const t = job.open.world.open.wallTown.trade;
+        if (t.eggSales !== 2 || t.basket.eggs !== 10 || t.basket.scrap !== 10)
+          throw Error('The production sale did not conserve eggs and scrap: ' + JSON.stringify(t));
+        const page = job.job.stepState.screen;
+        if (page?.phase !== 'amounts') throw Error('Selling the eggs closed the conversation');
+        app.duel.talkInput({type: 'select', index: page.options.findIndex(row => row.words === 'Leave.')}, page);
+        app.advance(.1);
       }));
     }
     await new Promise(resolve => setTimeout(resolve, 2500));

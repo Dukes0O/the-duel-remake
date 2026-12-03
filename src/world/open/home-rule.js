@@ -1321,13 +1321,19 @@ export function buildBox(home, cell) {
   if (boxRefusal(home, cell)) return home;
   return settle({...home, boxes: [...home.boxes, {i: cell.i, j: cell.j, eggs: 0}]});
 }
-// Gathering takes every egg in a box into his store.
-export function gatherBox(home, index) {
+// Callers lifting a box still take every egg. The nest menu names the kind and amount.
+export function gatherBox(home, index, kind, amount) {
   const box = home.boxes[index];
   if (!box?.eggs) return home;
-  return settle({...home, eggs: home.eggs + box.eggs,
-    ...(home.version >= 12 ? {darkEggs: home.darkEggs + (box.darkEggs ?? 0)} : {}),
-    boxes: home.boxes.map((row, n) => n === index ? {...row, eggs: 0, ...(row.darkEggs === undefined ? {} : {darkEggs: 0})} : row)});
+  const dark = box.darkEggs ?? 0;
+  if (kind && (!Number.isSafeInteger(amount) || amount < 1 ||
+      !['eggs', 'darkEggs'].includes(kind) || amount > (kind === 'eggs' ? box.eggs - dark : dark))) return home;
+  const count = kind ? amount : box.eggs;
+  const darkCount = kind === 'eggs' ? 0 : kind === 'darkEggs' ? amount : dark;
+  return settle({...home, eggs: home.eggs + count,
+    ...(home.version >= 12 ? {darkEggs: home.darkEggs + darkCount} : {}),
+    boxes: home.boxes.map((row, n) => n === index ? {...row, eggs: row.eggs - count,
+      ...(row.darkEggs === undefined ? {} : {darkEggs: dark - darkCount})} : row)});
 }
 // Picking a box up gathers its eggs first; the old crate is back in his hands.
 export function liftBox(home, index) {

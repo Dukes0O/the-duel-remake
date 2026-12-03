@@ -23,19 +23,25 @@ export const homeRaidFriends = home => RAIDOUT_FRIENDS.filter(row => !(row.id ==
 
 export function homeRaidPlan(home, plan = {friends: [], vehicle: 'car'}) {
   const available = homeRaidFriends(home), selected = plan.friends;
+  const amounts = [];
   const choices = available.filter(row => selected.includes(row.id) || selected.length < 3).map(row => ({
-    id: row.id, words: selected.includes(row.id) ? `Let ${row.name} stay at home.` : `${row.name}, come with us.`,
+    id: row.id, stay: true, words: selected.includes(row.id) ? `Let ${row.name} stay at home.` : `${row.name}, come with us.`,
     detail: row.words,
   }));
-  if (!home.apprentice) choices.push({id: 'vehicle', words: plan.vehicle === 'flatbed' ? 'Take my racing car instead.' : "Borrow Tin Town's flatbed."});
-  for (const [id, food] of Object.entries(HOME_CROPS)) if (food.power && home.foods[id] > 0 && home.tin.includes(null))
-    choices.push({id: 'food/' + id, words: `Pack ${food.name} in the lunch tin.`});
-  for (let n = 0; n < 3; n++) if (home.tin[n]) choices.push({id: 'unpack/' + n, words: `Put the ${HOME_CROPS[home.tin[n]].name} from slot ${n + 1} back in the store.`});
+  if (!home.apprentice) choices.push({id: 'vehicle', stay: true, words: plan.vehicle === 'flatbed' ? 'Take my racing car instead.' : "Borrow Tin Town's flatbed."});
+  const room = home.tin.filter(slot => slot === null).length;
+  for (const [id, food] of Object.entries(HOME_CROPS)) if (food.power) {
+    const pack = Math.min(home.foods[id], room), unpack = home.tin.filter(slot => slot === id).length;
+    if (pack) amounts.push({id: 'food/' + id, max: pack, words: `Pack ${food.name} in the lunch tin`});
+    if (unpack) amounts.push({id: 'unpack/' + id, max: unpack, words: `Return ${food.name} to the store`});
+  }
   choices.push({id: 'go', words: 'We are ready. Ride out from my gate.'}, {id: 'back', words: 'Stay home for now.'});
   return {id: RAIDOUT_PLAN, lines: [{speaker: 'auntie-solder', words: home.rats.eggs > 0
     ? `They took ${home.rats.eggs} ${home.rats.eggs === 1 ? 'egg' : 'eggs'}. We could go and take them back.`
     : "The Rats' Nest is still there, if you mean to go. Pick the friends you want beside you."}],
-    thoughts: [plan.vehicle === 'flatbed' ? 'The flatbed carries three crates. One tap loads each crate.' : 'My car carries one crate. I must carry it to the car.', tinWords(home)], choices};
+    walking: false, amounts, choices,
+    amountSummary: (plan.vehicle === 'flatbed' ? 'The flatbed carries three crates. One tap loads each crate.'
+      : 'My car carries one crate. I must carry it to the car.') + ' ' + tinWords(home)};
 }
 
 export function raidNestPlaces(landSeed) {
