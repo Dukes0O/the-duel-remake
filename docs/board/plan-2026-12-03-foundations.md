@@ -85,11 +85,9 @@ released game and need a release with its full checks:
 | No new night or place until the first repairs are in | Agreed | Order |
 | New from you: save points | Save at major stops, not only in Tin Town. On coming back, choose the last save point or Tin Town | Step 8 |
 
-**Two lines for the rules page.** I have not changed that page, because only
-you add a rule to it. Say "make that a rule" and I replace the two wrong
-lines with these, in your words. Until then a builder follows the cards,
-which quote you, wherever a card and the rules page disagree on these two
-points.
+**Two lines on the rules page.** On 3 December 2026 you said "make that a
+rule", and I replaced the two wrong lines on `docs/board/decisions.md` with
+these, in your words.
 
 > People fly comically far. No gratuitous gore: a small pool of blood is
 > fine, and so is a man who goes down when shot, as in Bond 007 on the N64.
@@ -100,7 +98,7 @@ points.
 > wherever the character appears. Nobody is given another character's body
 > because it was convenient. (Kyle, 3 December 2026)
 
-The second replaces only the words about the crew in the sentence "Keep the
+The second replaced only the words about the crew in the sentence "Keep the
 current crew, first-person hands and Rustwall." "Keep Rustwall" stays on the
 page. The same sentence has the words "first-person hands". Those arms are
 rebuilt in step 6, after your note on the arms that carry the pot. Those
@@ -109,9 +107,10 @@ words stay on the page until your verdict on the arms (`PEOPLE-TRIAL-VERDICT`).
 **Two more lines, both found by Codex.**
 
 - `SPEC.md` section 0.1, the row "Tone", was written on 23 September and
-  reads "Gritty, no blood ... No blood, injuries or gore". Section 0 is the
+  read "Gritty, no blood ... No blood, injuries or gore". Section 0 is the
   definition of the game, so its words must match yours. On the same word
-  from you I replace the row with: "Gritty, about PG. Heavier explosions, scorched and
+  from you the row, and assumption 5 further down the page, now read:
+  "Gritty, about PG. Heavier explosions, scorched and
   burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so
   is a man who goes down when shot. No gratuitous gore. People can be
   injured, and health can always be lost. (Kyle, 3 December 2026)"

@@ -19,7 +19,7 @@ Ask Claude before changing any of these. Report a new glitch that makes Gratian 
 
 Design for a tween. Easy should be winnable often. Losing is part of play, and a challenge needs a visible risk and a reward.
 Keep the world photo-real and use real numbers in work and lessons. Give every new mechanic one surprising or comically exaggerated moment.
-Ramming something should feel big. A fast car or a rocket can put an ambusher out for the rest of a race. People fly comically far, without gore.
+Ramming something should feel big. A fast car or a rocket can put an ambusher out for the rest of a race. People fly comically far. No gratuitous gore: a small pool of blood is fine, and so is a man who goes down when shot, as in Bond 007 on the N64. Blood spurting, severed limbs and cut faces are not. Keep it about PG; anything stronger needs comical dressing. (Kyle, 3 December 2026)
 On the Night 2 chase, some raiders disappear into the dark and others burst into fireworks. A rocket raider can be sent skyward.
 
 ## Show Night (Kyle, 19–29 November 2026)
@@ -110,6 +110,6 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 - Draw fire, smoke, sparks, light, dust, water, weather and surface wear in game code. Use HTML for flat story art, portraits, maps, menus and Lab pictures.
   Build models for shapes players drive around. Use photo surfaces and avoid visible repeats on large ground. Judge the gritty look in the game renderer.
-- Fit new art where it is needed. Keep the current crew, first-person hands and Rustwall. Nell, Odessa, Wren, Cinder and Vesper are women. Vesper Blackiron is the Baron's daughter.
+- Fit new art where it is needed. A named character has one body. It is assigned to that character and used wherever the character appears. Nobody is given another character's body because it was convenient. (Kyle, 3 December 2026) Keep the first-person hands and Rustwall. Nell, Odessa, Wren, Cinder and Vesper are women. Vesper Blackiron is the Baron's daughter.
 - Raiders use Bill's voice. Ski radio stays on-screen text.
   See [the art line](../ART_LINE.md) and [Wasteland art](../WASTELAND_ART.md).

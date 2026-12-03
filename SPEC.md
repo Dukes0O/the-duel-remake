@@ -48,7 +48,7 @@ section 0.6 into board cards before starting other new work.
 | What "image creation" means | **In-game graphics.** Kyle: "I don't care about posters. I want graphics." Generated images are references and textures for the 3D work only | 3.10 B (war paint studio, photo mode, rewind, wanted posters, trophy cards, gallery), and the UI-only images in 3.10 A |
 | How graphics improve | **Blender**, in many measured rounds against the reference images (0.3) | Code-built primitive figures and kits as the final look |
 | On-foot camera | **First person by default**, with an **overhead option**: behind and above the fighter, looking down at an angle. Both stay playable until Kyle picks after trying them | First person only |
-| Tone | **Gritty, no blood.** Heavier explosions, scorched and burning wrecks, tumbling knockdowns. Fighters get back up or respawn. No blood, injuries or gore | Assumption 5, cartoon arcade tone |
+| Tone | **Gritty, about PG.** Heavier explosions, scorched and burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so is a man who goes down when shot. No gratuitous gore. People can be injured, and health can always be lost. (Kyle, 3 December 2026) | Assumption 5, cartoon arcade tone |
 | Career | **A separate Wasteland career** with its own currency, **scrap**, and a **territory map** held by the warlords (0.4) | Assumption 8 and Q3, credits only |
 | Build tracking | Checks sized to the change: the builder checks once, the merge runs only what the builder could not, a full run nightly and before every release, one status page, and backups (0.5) | Focused checks only after `e34f2cc` |
 
@@ -664,7 +664,7 @@ Confirmed by Kyle on 22 September 2026:
 
 Defaults, which Kyle can change by editing this spec:
 
-5. **v3: Gritty, no blood** (Kyle, 23 September). Heavier explosions, scorched and burning wrecks, tumbling knockdowns. Fighters get back up or respawn. No blood, injuries or gore. Wrecks explode and recover.
+5. **Gritty, about PG** (Kyle, 3 December 2026; it replaces "no blood" of 23 September). Heavier explosions, scorched and burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so is a man who goes down when shot. No gratuitous gore. People can be injured, and health can always be lost. Wrecks explode and recover.
 6. **Same stack.** Three.js 0.171 and Vite 8, plain JavaScript modules. No physics engine, no animation library, no new runtime dependency.
 7. **Offline.** No network requests, accounts or API keys at runtime.
 8. **v3: A separate Wasteland career with scrap as its currency** and a territory map (0.4). Credits stay the racing currency; the two never convert. Notoriety rank decides what you may buy.
