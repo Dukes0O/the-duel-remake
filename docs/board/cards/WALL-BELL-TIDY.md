@@ -7,6 +7,14 @@ merged on 3 December 2026). Neither fault costs the player anything, so neither 
 `under-the-wall` (`dev`), with `home-ground`. It touches saved state, so it keeps one independent review, which
 Claude arranges at the merge.
 
+**For Codex's cloud:** the laptop Director claims this card on the board before the kickoff. Build on
+`codex/wall-bell-tidy` from `origin/integration/wasteland` at the kickoff's starting commit or newer, never edit
+`docs/board/board.yaml` on the branch, and open one pull request into `integration/wasteland`
+(`docs/CODEX_PLAYBOOK.md` section 15). Round 1 only: a fix round is built in a laptop lane. The cloud's Node 24 fails
+`tools/test-world-composition.mjs` and `tools/test-deep-look-zone.mjs` on any base: run those two under `npx node@22`.
+Never pause for an answer: write a question to `docs/board/questions/WALL-BELL-TIDY.md`, push it and carry on with
+your pick.
+
 ## The two faults
 
 **A step with no position clears a saved creep.**
