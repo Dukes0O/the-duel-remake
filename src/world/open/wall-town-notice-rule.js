@@ -498,6 +498,11 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
         ...menu.scene.choices.filter(row => row.id !== 'leave'),
         ...keptChoices.map(row => ({...row, id: 'kept/' + row.id})), {id: 'leave', words: 'Leave.'},
       ];
+      if (keptMenu?.scene.amounts) {
+        menu.scene.amounts = keptMenu.scene.amounts.map(row => ({...row, id: 'kept/' + row.id}));
+        menu.scene.amountsAfterChoices = true;
+        menu.scene.walking = false;
+      }
       keptResult.state.menu = true;
     }
     if (bell.requests.some(row => row.type === 'talk')) {

@@ -7,15 +7,18 @@ function checkWords(words) {
 }
 
 export function validateTalkScene(scene) {
-  if (!scene?.lines?.length && !scene?.thoughts?.length && !scene?.choices?.length)
+  if (!scene?.lines?.length && !scene?.thoughts?.length && !scene?.choices?.length && !scene?.amounts?.length)
     throw new TypeError('A talk scene needs a line, thought or choice.');
   if (scene.questions?.length && !scene.choices?.length) throw new TypeError('Questions need a final choice.');
   const ids = new Set();
-  for (const option of [...(scene.questions ?? []), ...(scene.choices ?? [])]) {
+  for (const option of [...(scene.questions ?? []), ...(scene.choices ?? []), ...(scene.amounts ?? [])]) {
     if (!option.id || ids.has(option.id)) throw new TypeError('Talk option ids must be unique.');
     ids.add(option.id);
     checkWords(option.words);
     if (option.thought != null) checkWords(option.thought);
+  }
+  for (const row of scene.amounts ?? []) {
+    if (!Number.isSafeInteger(row.max) || row.max < 0) throw new TypeError('Invalid talk amount limit.');
   }
   for (const line of [...(scene.lines ?? []), ...(scene.questions ?? []).flatMap(question => question.lines ?? [])]) {
     if (typeof line.speaker !== 'string' || !line.speaker) throw new TypeError('A spoken line needs a speaker.');
@@ -36,6 +39,9 @@ function enter(scene, state, phase, index = 0) {
     return enter(scene, state, phase === 'lines' ? 'thoughts' : 'options');
   }
   if (phase === 'thoughts' && !scene.thoughts?.[index]) phase = 'options';
+  if (phase === 'options' && scene.amounts) {
+    return {...refreshTalkAmounts(scene, state), phase: 'amounts', index};
+  }
   if (phase === 'options' && !scene.choices?.length) phase = 'done';
   return {...state, phase, index};
 }
@@ -51,7 +57,7 @@ function options(scene, state, facts) {
   const questions = (scene.questions ?? []).filter(q => available(q));
   return [...questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
     ? {...option, disabled: 'You have already asked this.'} : option})),
-    ...scene.choices.filter(available).map(option => ({kind: 'say', option}))];
+    ...(scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}))];
 }
 
 // The scene writer assigns choice.plain from the ledger's plainStockChange. Rebuild the
@@ -68,9 +74,28 @@ function boardNote(note) {
     summary: String(note.summary ?? ''), time: String(note.time ?? ''), fresh: note.fresh === true};
 }
 
+// The open-land rule supplies fresh limits after confirming. Keep other rows' selections in range.
+export function refreshTalkAmounts(scene, state, confirmed = []) {
+  const amounts = Object.fromEntries((scene.amounts ?? []).map(row =>
+    [row.id, confirmed.includes(row.id) ? 0 : Math.min(row.max, state.amounts?.[row.id] ?? (row.defaultMax ? row.max : 0))]));
+  return {...state, amounts};
+}
+
+// A shop quotes consecutive units at one price until stock or reputation changes.
+export function amountPrice(prices, amount) {
+  let total = 0;
+  for (const {count, price} of prices) {
+    const units = Math.min(count, amount);
+    total += units * price;
+    amount -= units;
+    if (!amount) break;
+  }
+  return total;
+}
+
 export function talkScreen(scene, state, facts = []) {
   const line = ['lines', 'answer'].includes(state.phase) ? state.history.at(-1) : null;
-  const choices = state.phase === 'options' ? options(scene, state, facts).map(({kind, option}, index) => ({
+  const choices = ['options', 'amounts'].includes(state.phase) ? options(scene, state, facts).map(({kind, option}, index) => ({
     kind, ...(scene.questions?.some(q => q.needs?.length) || scene.choices?.some(c => c.needs?.length)
       ? {number: index + 1} : {}),
     words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
@@ -80,6 +105,17 @@ export function talkScreen(scene, state, facts = []) {
     ...(option.disabled ? {disabled: option.disabled} : {}),
   })) : [];
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
+    ...(state.phase === 'amounts' ? {
+      amounts: scene.amounts.map(({id, words, max, prices, pies}) => {
+        const amount = state.amounts[id];
+        return {id, words, max, amount, ...(prices ? {
+          quote: `${amount} for ${amountPrice(prices, amount)} scrap${pies ? ` and ${amount} ${amount === 1 ? 'pie' : 'pies'}` : ''}`,
+        } : {})};
+      }),
+      ...(scene.confirmTogether ? {confirmTogether: scene.confirmTogether.words} : {}),
+      amountSummary: scene.amountSummary ?? '',
+      ...(scene.amountsAfterChoices ? {amountsAfterChoices: true} : {}),
+    } : {}),
     ...(scene.choiceHeading ? {choiceHeading: scene.choiceHeading} : {}),
     ...(scene.choiceHint ? {choiceHint: scene.choiceHint} : {}),
     ...(Array.isArray(scene.news) ? {news: scene.news.map(String)} : {}),
@@ -91,7 +127,29 @@ export function talkScreen(scene, state, facts = []) {
 export function actOnTalk(scene, state, action, facts = []) {
   if (action?.type === 'advance' && ['lines', 'answer', 'thoughts'].includes(state.phase))
     return {state: enter(scene, state, state.phase, state.index + 1)};
-  if (state.phase !== 'options' || action?.type !== 'select' || !Number.isInteger(action.index)) return {state};
+  if (state.phase === 'amounts' && action?.type === 'confirmAmount') {
+    const choice = {stay: true, effects: [], asked: [], questionEffects: []};
+    if (scene.confirmTogether) {
+      const amounts = scene.amounts.filter(row => state.amounts[row.id] > 0 && state.amounts[row.id] <= row.max)
+        .map(({id}) => ({id, amount: state.amounts[id]}));
+      return amounts.length ? {state, choice: {...choice, id: scene.confirmTogether.id, amounts}} : {state};
+    }
+    const row = scene.amounts.find(row => row.id === action.id);
+    const amount = row && state.amounts[row.id];
+    return amount > 0 && amount <= row.max ? {state, choice: {...choice, id: row.id, amount}} : {state};
+  }
+  if (state.phase === 'amounts' && ['adjustAmount', 'setAmount'].includes(action?.type)) {
+    const row = scene.amounts.find(row => row.id === action.id);
+    if (!row) return {state};
+    const amount = state.amounts[row.id];
+    let value;
+    if (action.type === 'setAmount' && ['all', 'none'].includes(action.to)) value = action.to === 'all' ? row.max : 0;
+    else if (action.type === 'adjustAmount' && [1, -1].includes(action.by))
+      value = Math.min(row.max, Math.max(0, amount + action.by));
+    else return {state};
+    return value === amount ? {state} : {state: {...state, amounts: {...state.amounts, [row.id]: value}}};
+  }
+  if (!['options', 'amounts'].includes(state.phase) || action?.type !== 'select' || !Number.isInteger(action.index)) return {state};
   const selected = options(scene, state, facts)[action.index];
   if (!selected || selected.option.disabled) return {state};
   const {kind, option} = selected;
@@ -99,6 +157,6 @@ export function actOnTalk(scene, state, action, facts = []) {
     const history = [...state.history, publicLine({speaker: 'you', words: option.words})];
     return {state: enter(scene, {...state, history, asked: [...state.asked, option.id]}, 'answer')};
   }
-  return {state: {...state, phase: 'done'}, choice: {id: option.id, effects: option.effects ?? [],
+  return {state: {...state, phase: 'done'}, choice: {id: option.id, ...(option.stay && state.phase === 'amounts' ? {stay: true} : {}), effects: option.effects ?? [],
     asked: [...state.asked], questionEffects: state.asked.flatMap(id => scene.questions.find(q => q.id === id).effects ?? [])}};
 }

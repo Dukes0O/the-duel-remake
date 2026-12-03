@@ -74,7 +74,7 @@ import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
 import {ROUTINE_CUES} from '../../story/scenes/routine-offer.js';
 import {OPEN_TALK_HAIL} from '../../world/open/open-cues.js';
 import {WAITING_LINE} from '../../world/open/content/talk-town.js';
-import {startTalk, talkScreen} from '../../story/talk.js';
+import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../../story/talk.js';
 import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
@@ -2021,11 +2021,22 @@ function syncOpenPeople(worldJob) {
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }
 
-function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}) {
+function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}, resume) {
   const {job} = worldJob;
   // A scene that fills the screen (the board in Tin Town, MISSION-BOARD-READ) says walking: false and is read standing still.
-  if (duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true && scene.walking !== false) scene = {...scene, walking: true};
-  const talk = {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
+  if (!scene.amounts && duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true && scene.walking !== false) scene = {...scene, walking: true};
+  if (resume) {
+    const fresh = new Map(scene.amounts?.map(row => [row.id, row]));
+    const amounts = resume.rows.map(row => {
+      const updated = fresh.get(row.id);
+      fresh.delete(row.id);
+      return updated ?? {...row, max: 0};
+    });
+    scene = {...scene, amounts: [...amounts, ...fresh.values()]};
+    validateTalkScene(scene);
+  }
+  const talk = resume ? refreshTalkAmounts(scene, resume.state, resume.choice) :
+    {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
   const steps = job.steps.slice();
   // A talk on the radio (OPEN-THREADS: the questions home from a burned camp) has a speaker who is not standing here:
   // it is not ended by walking away, and nobody turns to face the player.
@@ -2036,12 +2047,13 @@ function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = fa
   worldJob.openRoamStepState = job.stepState;
   worldJob.job = {...job, steps, stepState: {talk, screen: talkScreen(scene, talk)}};
   worldJob.storySpeaker = onRadio ? null : person;
+  if (resume) return;
   duel.emit({talkOpened: true});
   if (!onRadio) duel.emit({arenaTell: {id: 'open-talk', targetId: 'player', seconds: 0, cue: OPEN_TALK_HAIL,
     position: standing.position}});
 }
 
-function closeOpenTalk(duel, worldJob, step, waiting, finished = false) {
+function closeOpenTalk(duel, worldJob, step, waiting, finished = false, resuming = false) {
   const steps = worldJob.job.steps.slice();
   const stepIndex = steps.indexOf(step);
   steps.splice(stepIndex, 1);
@@ -2049,7 +2061,7 @@ function closeOpenTalk(duel, worldJob, step, waiting, finished = false) {
     talkResult: undefined};
   worldJob.openRoamStepState = null;
   worldJob.storySpeaker = null;
-  worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), {type: 'openTalkClosed', scene: step.id, finished}];
+  if (!resuming) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), {type: 'openTalkClosed', scene: step.id, finished}];
   if (waiting) duel._storyCallout(WAITING_LINE);
 }
 
@@ -2148,6 +2160,7 @@ export function stepWorldJob(duel, dt) {
   // STORY-NIGHT-2-FLOW: the rider laying siege circles the Walkers' camp (a talk passes no time, so it stands still then).
   if (worldJob.night2 && dt > 0 && stepNight2Siege(worldJob, dt,
     state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob);
+  let resumeTalk = null;
   if (talkStep?.kind === 'talk') {
     // OPEN-ROAM: external movement or leaving the driver's seat of the talk
     // closes this temporary step without routing a story choice.
@@ -2186,27 +2199,36 @@ export function stepWorldJob(duel, dt) {
       const result = chosen ? [{...chosen, scene: talkStep.id}] : [];
       worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...questions, ...result];
       if (next.stepIndex !== previousStep) {
-        closeOpenTalk(duel, worldJob, talkStep, false, true);
-        return null;
+        if (!chosen?.stay) {
+          closeOpenTalk(duel, worldJob, talkStep, false, true);
+          return null;
+        }
+        // Let the owning land rule commit the choice and refresh the page in this tick.
+        // The world clock stays paused and the view never sees a closed conversation.
+        resumeTalk = {id: talkStep.id, state: before, choice: chosen.amounts?.map(row => row.id) ?? [chosen.id], rows: talkStep.scene.amounts};
+        closeOpenTalk(duel, worldJob, talkStep, false, true, true);
+        dt = 0;
       }
     } else if (worldJob.open && next.events.length) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...next.events];
     worldJob.storySpeaker = screen?.line && !screen.line.radio ? screen.line.speaker : null;
-    if (chosen) duel.emit({storyChoice: chosen});
-    if (next.stepIndex !== previousStep) {
-      if (worldJob.night2) enterNight2(duel, worldJob);
-      if (worldJob.night1) enterWorldNight1(duel, worldJob);
-      applyStepLoan(duel, worldJob);
+    if (!resumeTalk) {
+      if (chosen) duel.emit({storyChoice: chosen});
+      if (next.stepIndex !== previousStep) {
+        if (worldJob.night2) enterNight2(duel, worldJob);
+        if (worldJob.night1) enterWorldNight1(duel, worldJob);
+        applyStepLoan(duel, worldJob);
+      }
+      if (worldJob.night1) for (const event of next.events) playNight1Danger(duel, event);
+      const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
+      if (changed) {
+        const cue = chosen ? 'story.talk.choose' : screen?.line ? 'story.talk.line' : screen?.phase === 'thoughts' ? 'story.thought' : null;
+        const sceneCue = talkStep.scene.lines?.find(line => line.words === screen?.line?.words)?.cue;
+        if (sceneCue) night2Cue(duel, sceneCue);
+        if (screen?.line?.radio) duel.emit({talkRadio: true});
+        else if (cue) duel.emit({arenaTell: {id: 'story-talk', targetId: 'player', seconds: 0, cue}});
+      }
     }
-    if (worldJob.night1) for (const event of next.events) playNight1Danger(duel, event);
-    const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
-    if (changed) {
-      const cue = chosen ? 'story.talk.choose' : screen?.line ? 'story.talk.line' : screen?.phase === 'thoughts' ? 'story.thought' : null;
-      const sceneCue = talkStep.scene.lines?.find(line => line.words === screen?.line?.words)?.cue;
-      if (sceneCue) night2Cue(duel, sceneCue);
-      if (screen?.line?.radio) duel.emit({talkRadio: true});
-      else if (cue) duel.emit({arenaTell: {id: 'story-talk', targetId: 'player', seconds: 0, cue}});
-    }
-    return next.done ? finishWorldJob(duel, worldJob) : null;
+    if (!resumeTalk) return next.done ? finishWorldJob(duel, worldJob) : null;
   }
   // The town's ending clock belongs to its rule. Freeze combat and foot motion
   // through the arena's existing hold path, while continuing captions and actors.
@@ -2483,6 +2505,7 @@ export function stepWorldJob(duel, dt) {
     grapple:(state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
+  if (resumeTalk) view.interact = false;
   const previousStep = worldJob.job.stepIndex;
   syncIronLine(duel, worldJob);
   syncDeckTown(duel, worldJob);
@@ -2553,7 +2576,7 @@ export function stepWorldJob(duel, dt) {
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
       ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
-        muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
+        muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
@@ -2774,14 +2797,18 @@ export function stepWorldJob(duel, dt) {
     const isTalk = request => request.type === 'talk' || request.type === 'openTalk';
     if (currentStep?.kind === 'roam') {
       syncOpenPeople(worldJob);
-        const talks = openStep.requests.filter(isTalk);
-        const talk = talks.find(request => request.threadPriority) ??
-          talks.find(request => request.id?.startsWith('runaway/')) ?? talks[0];
+      const talks = openStep.requests.filter(isTalk);
+      const resumed = resumeTalk && talks.find(request => request.id === resumeTalk.id);
+      const talk = resumed ?? talks.find(request => request.threadPriority) ??
+        talks.find(request => request.id?.startsWith('runaway/')) ?? talks[0];
+      if (resumeTalk && !resumed) worldJob.openJobEvents = [...worldJob.openJobEvents,
+        {type: 'openTalkClosed', scene: resumeTalk.id, finished: true}];
       if (talk) {
         const skipped = talks.filter(request => request !== talk)
           .map(request => ({type: 'openTalkSkipped', scene: request.id}));
         if (skipped.length) worldJob.openJobEvents = [...worldJob.openJobEvents, ...skipped];
-        beginOpenTalk(duel, worldJob, {...talk, person: talk.person ?? talk.speaker, asked: talk.asked ?? []});
+        beginOpenTalk(duel, worldJob, {...talk, person: talk.person ?? talk.speaker, asked: talk.asked ?? []},
+          resumed ? resumeTalk : null);
       }
     }
     // HOME-GROUND-1: each of the ground's events names its cue; a cue is heard once OPEN-SOUND has registered it.

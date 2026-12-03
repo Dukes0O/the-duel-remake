@@ -337,11 +337,13 @@ export function stepTownBell(previous, record, context, dt) {
   if (selected && previous?.menu) actions.get(selected)?.();
   state.menu = !selected && previous?.menu && !(view.jobEvents ?? []).some(event =>
     event.scene === EXIT && ['openTalkClosed', 'openTalkSkipped'].includes(event.type));
-  if (options.length && !selected && !state.menu && view.interact && !previous?.held && !view.homeTalking && !context.useBusy) {
+  const refresh = previous?.menu && (view.jobEvents ?? []).some(event =>
+    event.type === 'talkChoice' && event.scene === EXIT && event.stay && event.id === 'leave');
+  if (refresh || options.length && !selected && !state.menu && view.interact && !previous?.held && !view.homeTalking && !context.useBusy) {
     state.menu = true;
     talk(EXIT, [], [...options, option('leave', 'Leave.')]);
     const hidingLine = townHidingLine(words[group], state.remaining > 0);
-    if (hidingLine) requests.push({type: 'say', speaker: 'nan-sprocket', text: hidingLine, lineId: 'ratchet/hiding'});
+    if (!refresh && hidingLine) requests.push({type: 'say', speaker: 'nan-sprocket', text: hidingLine, lineId: 'ratchet/hiding'});
   }
   state.held = !!view.interact;
   return {state, record: next, choices, events, requests, started, caught: state.inPen};

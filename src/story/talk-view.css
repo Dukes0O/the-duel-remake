@@ -153,24 +153,24 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-talk[data-scene="gate"][data-phase="options"] .story-talk-controls { top: 4%; bottom: auto }
 
 /* Flow these panels together: a newly shown answer or weighed thought cannot cover speech. */
-.story-talk[data-phase="options"] .story-talk-body {
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-talk-body {
   top: 11%; bottom: 10%; left: calc(100% / 3 + 12px); right: 2%;
   display: flex; flex-direction: column; align-items: stretch;
   justify-content: flex-end; gap: 8px;
 }
-.story-talk[data-scene="gate"][data-phase="options"] .story-talk-body { bottom: 8px }
-.story-talk[data-phase="options"] .story-speech {
+.story-talk[data-scene="gate"]:is([data-phase="options"], [data-phase="amounts"]) .story-talk-body { bottom: 8px }
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-speech {
   position: relative; top: auto!important; left: auto!important; right: auto; margin: 0;
   width: 100%; max-width: none; max-height: 38%; overflow: auto; flex-shrink: 0;
 }
-.story-talk[data-phase="options"] .story-speech::after { display: none }
-.story-talk[data-phase="options"] .story-thoughts { display: none }
-.story-talk[data-phase="options"] .story-options {
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-speech::after { display: none }
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-thoughts { display: none }
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-options {
   position: relative; left: auto; bottom: auto; transform: none; flex-shrink: 1;
   width: 100%; max-height: none; margin: 0; box-sizing: border-box;
 }
-.story-talk[data-phase="options"] .story-options:has(.story-radio-tab) { width: 100% }
-.story-talk[data-phase="options"] .story-inner-voice {
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-options:has(.story-radio-tab) { width: 100% }
+.story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-inner-voice {
   position: relative; top: auto; left: auto; transform: none; flex-shrink: 0;
   width: 100%; box-sizing: border-box; margin: 0; padding: .4em .8em;
 }
@@ -245,3 +245,21 @@ body:has(.night-one-dawn) .story-talk { display: none }
 .story-option-field { display: block; white-space: normal }
 .story-option-detail .mission-danger { display: inline-flex; gap: 3px; margin-left: .4em }
 .story-option-detail .mission-danger svg { width: 14px; height: 16px }
+
+.story-amount-row, .story-amount-summary { grid-column: 1 / -1 }
+.story-amount-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+  align-items: center; gap: .35em; padding: .35em .5em;
+}
+.story-amount-quote { display: block }
+.story-amount-quote[hidden] { display: none }
+.story-amount-value:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+.story-amount-value { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums }
+.story-talk .story-amount-row button {
+  position: relative; padding: .35em .55em; border: 2px solid var(--frame); background: var(--face)
+}
+.story-options button[aria-disabled="true"] { opacity: .55; cursor: default }
+@media (max-width: 700px) {
+  .story-talk[data-phase="amounts"] .story-talk-body { left: 4% }
+  .story-amount-description { grid-column: 1 / -1 }
+}
