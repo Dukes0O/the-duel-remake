@@ -1,6 +1,7 @@
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {grantTownKeptAsk, WALL_ASKS_KEPT} from './wall-town-kept-rule.js';
 import {inviteHomeFolk, spareHomeHut} from './home-folk-rule.js';
+import {FRIEND_WORDS} from './register.js';
 
 const WORK_QUESTIONS = [['tappet-fast', 'How do you build them so fast?'], ['tappet-break', 'What breaks first?']];
 const SPANNER_QUESTIONS = [['spanner-box', "What's in the big steel box?"], ['spanner-likes', 'Do you like it here?'],
@@ -182,7 +183,9 @@ export function applyTownAsk(record, person, id, {world, view}, home) {
     case 'deliver':
       asks.nanMessage = 'return'; result.line = 'finch-answer'; break;
     case 'reply':
-      asks.nanMessage = 'delivered'; result.word = 1; finish(); break;
+      asks.nanMessage = 'delivered';
+      result.word = FRIEND_WORDS.indexOf('Sworn') - FRIEND_WORDS.indexOf(world.ledger.words['ratchet-rows'] ?? 'Strangers');
+      finish(); break;
     case 'customers':
     case 'trouble':
     case 'silence':
