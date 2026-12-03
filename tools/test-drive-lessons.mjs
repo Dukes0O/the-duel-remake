@@ -23,11 +23,12 @@ function run(lesson, {seconds = 10, brakeS = 80, brake = .5, slip = 0, offRoad =
   return lesson.lastAttempt;
 }
 const lesson = (stage = 'your-turn') => Object.assign(createDriveLesson('corner', {corner, instructor}), {stage});
-test('four steps: practice never passes, retakes skip practice, one Beat me win completes', () => {
+test('four steps: practice never passes, Your turn completes, Beat me earns gold', () => {
   assert.deepEqual(DRIVE_LESSON_STEPS.map(s => s.id), ['watch', 'follow', 'your-turn', 'beat']);
   const l = createDriveLesson('corner', {corner, instructor});
   for (const stage of ['watch', 'follow']) {assert.equal(run(l, {seconds: 8}).passed, false); assert.equal(l.stage, stage); assert.equal(l.bestMargin, 0);}
-  assert.equal(run(l).passed, true); assert.equal(l.stage, 'your-turn');
+  assert.equal(run(l, {seconds: 11}).passed, true); assert.equal(l.stage, 'your-turn');
+  assert.equal(l.done, true); assert.equal(l.bestMargin, 0); assert.equal(l.gold, false);
   assert.equal(run(l, {seconds: 9}).passed, true); assert.equal(l.stage, 'beat');
   assert.equal(l.done, true); assert.equal(l.gold, true); assert.equal(l.bestMargin, 1);
   assert.equal(createDriveLesson('corner', {corner, instructor, retake: true}).stage, 'your-turn');
@@ -44,7 +45,10 @@ test('brake window includes -15/+5 metres, requires 50%, and keeps the first pre
 test('clean faster Your turn overrides missed zones; equal/slower and dirty runs cannot', () => {
   assert.equal(run(lesson(), {brakeS: 40, seconds: 9.9}).passed, true);
   assert.equal(run(lesson(), {brakeS: 40}).passed, false);
-  assert.equal(run(lesson('beat')).passed, false); assert.equal(run(lesson('beat'), {seconds: 9.99}).passed, true);
+  assert.equal(run(lesson('beat')).passed, false);
+  const challenge = lesson('beat');
+  assert.equal(run(challenge, {seconds: 8}).passed, true);
+  assert.equal(challenge.done, false); assert.equal(challenge.gold, true);
   for (const extra of [{wall: true}, {slip: 1.01}, {offRoad: true}]) {
     const r = run(lesson(), {seconds: 9, ...extra}); assert.equal(r.passed, false); assert.equal(r.clean, false);
   }
@@ -97,6 +101,7 @@ test('each finished run is marked for the opening screen; the suggested run is t
   assert.deepEqual(dropped.runs, {}, 'a run left before the finish is not marked');
   run(l, {seconds: 8}); assert.equal(suggestedDriveLessonRun(l), 'your-turn');
   run(l, {seconds: 8.5}); assert.deepEqual(l.runs['your-turn'], {done: true, margin: 1.5}); assert.equal(suggestedDriveLessonRun(l), 'beat');
+  assert.equal(l.gold, false, 'Your turn does not qualify for gold');
   run(l, {seconds: 9}); assert.deepEqual(l.runs.beat, {done: true, margin: 1}); assert.equal(l.done, true);
   assert.equal(suggestedDriveLessonRun(l), 'your-turn', 'everything done: Your turn');
   chooseDriveLessonStep(l, 'beat'); run(l, {seconds: 9.5});

@@ -1,7 +1,92 @@
 import assert from 'node:assert/strict';
+import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, storyBodyId} from '../src/world/cast.js';
+import {CREW, VESPER} from '../src/crew.js';
+import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {PERSONS} from '../src/world/open/register.js';
+import {DRY_PUMP_CAST, LIGHTS_CAST, PEOPLE, TOLL_CAST} from '../src/world/open/content/people.js';
+import {MARKET_FIGURES} from '../src/world/open/content/market-day-places.js';
+import {SAWPIT_PEOPLE} from '../src/world/open/content/home-timber.js';
+import {RAIDOUT_FRIENDS} from '../src/world/open/content/home-raidout.js';
+import {WALL_TOWN_PEOPLE} from '../src/world/open/content/wall-town-people.js';
+import {townNamed} from '../src/world/open/wall-town-notice-rule.js';
+import {flagPeople, FLAG_ID} from '../src/world/open/content/somebody-elses-flag-places.js';
+import {runawayPeople} from '../src/world/open/content/runaway-places.js';
 import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
+
+// A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is
+// allowed once its appearance changes. Adding a borrower, or swapping its
+// stand-in for another named person's body, needs a different body instead.
+const originalBorrowers = {
+  'auntie-solder-folk': 'agnes auntie-solder nan-sprocket',
+  'cinder-procedural': 'cinder moss',
+  'clinker-folk': 'clinker old-smoke rook slack',
+  dace: 'bram spanner wren',
+  finch: 'tolly',
+  'grower-1': 'tappet',
+  hetty: 'dot miss-pell',
+  marigold: 'tally',
+  'moss-folk': 'moss',
+  'moss-town': 'moss nan-tallow',
+  'odessa-town': 'odessa',
+  'road-rat-lamp': 'lug',
+  'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
+  sump: 'gasket',
+  'tin-child': 'slack sprat',
+  'tin-cook': 'ma-clutch wick',
+  'walker-1': 'captain-imre fathom pim',
+  'walker-2': 'dot magpie mr-pell the-tollkeeper',
+  'walker-3': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
+  'walker-4': 'captain-imre mrs-vane',
+  'walker-6': 'gasket miss-quill',
+  'walker-7': 'pim',
+  'walker-8': 'mr-penny old-tam',
+  wim: 'bo jinx',
+};
+const pairs = new Set();
+for (const {id, body, where} of CAST_STAND_INS) {
+  assert.ok(Object.hasOwn(CAST, id) && Object.hasOwn(CAST_BODIES, body), id + '/' + body);
+  assert.ok(where.trim() && CAST[id].body !== body);
+  assert.ok(originalBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
+  const pair = id + '/' + body;
+  assert.ok(!pairs.has(pair), 'Duplicate stand-in ' + pair);
+  pairs.add(pair);
+}
+const assigned = new Map();
+for (const [id, person] of Object.entries(CAST)) {
+  assert.equal(typeof person.main, 'boolean', id);
+  const body = CAST_BODIES[person.body];
+  const identity = body ? JSON.stringify([body.source, body.node]) : person.body;
+  assert.ok(!assigned.has(identity), id + ' owns the same body as ' + assigned.get(identity));
+  assert.ok(!body?.donor, id + ' canonically owns a borrowed body');
+  assigned.set(identity, id);
+}
+for (const id of [...PERSONS.filter(id => !id.startsWith('grower-')), ...Object.keys(CREW), VESPER.id])
+  assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
+for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern']) assert.equal(CAST[id].sex, 'female', id);
+
+function assertListedAppearance(id, figure, night1) {
+  assert.ok(Object.hasOwn(CAST, id), 'Missing cast entry for ' + id);
+  const body = storyBodyId(figure, night1);
+  assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
+}
+const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
+const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
+for (const {id, figure} of [
+  ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
+  ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
+  ...Object.entries(MARKET_FIGURES).map(([id, figure]) => ({id, figure})),
+  ...flagPeople(flag).filter(row => ['miss-pell', 'gasket'].includes(row.id)),
+  ...runawayPeople(runaway('bus-ring')), ...runawayPeople(runaway('deck-folk')),
+]) assertListedAppearance(id, figure);
+
+const outpostNames = {'Dot': 'dot', 'Miss Quill': 'miss-quill', 'Bo': 'bo', 'Old Tam': 'old-tam',
+  'Captain Imre': 'captain-imre', 'Pim': 'pim'};
+for (const outpost of OUTPOSTS_WORLD) for (const {who, figure} of outpost.people) {
+  if (who === 'One of the Deck Folk' || who.startsWith('A ')) continue;
+  assertListedAppearance(outpostNames[who], figure);
+}
 
 const flat = () => 0;
 const cast = createStoryPeople(walkerGroupAt({x: 0, y: 0, z: 0}, 0, flat));
@@ -58,6 +143,19 @@ async function loadRealAsset(path) {
   loader.register(() => ({name:'TEST_TEXTURE', loadTexture:() => Promise.resolve(new THREE.Texture())}));
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 }
+// The real view refuses a new borrower even if the figure profile is valid.
+const invalidView = createStoryPeopleView(() => assert.fail('An unlisted body reached the asset loader'));
+invalidView.update({storyPeople: createStoryPeople([
+  {id: 'dot', figure: 'wim', position: {x: 0, y: 0, z: 0}},
+])}, {x: 0, z: 2}, 0);
+await invalidView.group.userData.ready;
+assert.match(invalidView.group.userData.loadError, /dot has an unlisted body: wim/);
+invalidView.dispose();
+assertListedAppearance('dot', 'walker-2', true);
+assertListedAppearance('clinker', 'clinker', true);
+assertListedAppearance('clinker', 'clinker', false);
+assert.notEqual(storyBodyId('clinker', true), storyBodyId('clinker', false));
+
 const view = createStoryPeopleView(loadRealAsset);
 const namedCast = createStoryPeople([...walkerGroupAt({x:0,y:0,z:0}, 0),
   ...['auntie-solder','cinder','clinker'].map((id, i) => ({id, position:{x: 3+i, y:0, z:0}}))]);

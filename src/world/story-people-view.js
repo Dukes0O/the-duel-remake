@@ -7,31 +7,21 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
+import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js';
 
-const WALKERS = '/assets/models/wasteland/town/story-walkers.glb';
-// Story people share the repaired bodies with arena fighters and vehicle drivers.
-const FOLK = '/assets/models/wasteland/scablands/folk.glb';
-const NIGHT_1_CLINKER = '/assets/models/wasteland/night-1/clinker.glb';
-const CINDER = '/assets/models/wasteland/crew/cinder.glb';
-const JAX = '/assets/models/wasteland/crew/jax.glb';
+const {walkers: WALKERS, folk: FOLK, night1Clinker: NIGHT_1_CLINKER, tin: TIN_PEOPLE,
+  'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
 const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
-
-
-const TIN_PEOPLE = '/assets/models/wasteland/town/open-figures.glb';
-const tinCast = new Set(['odessa', 'moss', 'tin-cook', 'tin-porter', 'tin-child']);
+const tinCast = new Set(Object.keys(STORY_FIGURES).filter(id => CAST_BODIES[storyBodyId(id)].source === TIN_PEOPLE));
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
-function sourceFor(id, night1 = false) {
-  if (night1 && id === 'clinker') return NIGHT_1_CLINKER;
-  if (tinCast.has(id)) return TIN_PEOPLE;
-  if (STORY_FIGURES[id].family === 'open-figures-2') return OPEN_FIGURES_2;
-  if (id === 'cinder') return CINDER;
-  if (id === 'jax') return JAX;
-  if (id === 'clinker' || id === 'auntie-solder') return FOLK;
-  return WALKERS;
+function sourceFor(person, night1) {
+  const body = storyBodyId(person.figure ?? person.id, night1);
+  if (!allowsCastBody(person.id, body)) throw new Error(person.id + ' has an unlisted body: ' + body);
+  return CAST_BODIES[body].source;
 }
 
 function poseBone(joint, pitch = 0, yaw = 0, roll = 0) {
@@ -123,10 +113,9 @@ function soleVertices(body, floor, height) {
 }
 
 function makeFigure(id, asset, night1 = false) {
-  const profile = STORY_FIGURES[id], source = sourceFor(id, night1);
-  const piece = source === FOLK
-    ? asset.scene.getObjectByName(id === 'clinker' ? 'ash-man-raider-1_root' : 'auntie-solder_root')
-    : asset.scene;
+  const profile = STORY_FIGURES[id];
+  const {source, node: bodyNode} = CAST_BODIES[storyBodyId(id, night1)];
+  const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
   if (!piece) throw new Error('Story cast is missing ' + id);
   const model = cloneSkin(piece);
   model.position.set(0, 0, 0);
@@ -140,8 +129,8 @@ function makeFigure(id, asset, night1 = false) {
       else if (action !== 'wear') props.push({node, action});
     }
     if (!node.isSkinnedMesh) return;
-    if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== 'skin-' + profile.asset) ||
-        ((source === CINDER || source === JAX) && node.name.includes('-far'))) removed.push(node);
+    if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== bodyNode) ||
+        (source.startsWith(STORY_SOURCES.crew) && node.name.includes('-far'))) removed.push(node);
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }
@@ -449,12 +438,12 @@ export function createStoryPeopleView(loadAsset) {
   const assets = new Map(), figures = new Map();
   let cast = EMPTY, time = null, disposed = false;
   const populate = async (people, open, night1) => {
-    for (const person of people) {
-      const url = sourceFor(person.figure ?? person.id, night1);
+    const sources = people.map(person => sourceFor(person, night1));
+    for (const url of sources) {
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
-    await Promise.all(people.map(async person => {
-      const asset = await assets.get(sourceFor(person.figure ?? person.id, night1));
+    await Promise.all(people.map(async (person, index) => {
+      const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
       const figure = makeFigure(person.figure ?? person.id, asset, night1);
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
@@ -531,7 +520,6 @@ export function createStoryPeopleView(loadAsset) {
 }
 
 // OPEN-FIGURES-2. The old gate company keeps its original poses and draw path.
-const OPEN_FIGURES_2 = '/assets/models/wasteland/scablands/open-figures-2.glb';
 const localX = new THREE.Vector3(1, 0, 0), localY = new THREE.Vector3(0, 1, 0);
 const leftPalm = new THREE.Vector3(), rightPalm = new THREE.Vector3(), span = new THREE.Vector3();
 

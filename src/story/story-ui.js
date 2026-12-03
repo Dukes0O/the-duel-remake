@@ -60,7 +60,7 @@ registerStoryCard({
   stepsLabel: 'The four parts',
   steps: {
     lesson: {name: "Brian's Hairpin Lesson", button: 'Start the lesson', road: true,
-      open: 'Four short runs on the Kogane road with Brian. Pass "Beat me" to open the next part.',
+      open: 'Four short runs on the Kogane road with Brian. Pass "Your turn" to open the next part. "Beat me" is the run for gold.',
       locked: 'Buy Kogane Pass first.'},
     supplies: {name: 'Supplies for the Summit', button: 'Go to the helipad',
       open: 'Take the job at the home helipad, then fly the crate up to the tea house.',
