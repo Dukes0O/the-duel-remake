@@ -145,10 +145,12 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       events.push({type: 'wallTownWalkedOut'});
     } else {
       const moved = followRoutine({id: 'ratchet-escort-driver', position: feet, yaw: view.fighter.yaw ?? 0,
-        distance: 0, returnRoute: previous.returnRoute, failedReturn: previous.failedReturn}, route[leg], dt,
+        distance: 0, returnRoute: previous.returnRoute, returnSearch: previous.returnSearch,
+        failedReturn: previous.failedReturn}, route[leg], dt,
       {pace: 2.8, radius: .35, grid: view.peopleGrid, routeGrid: view.peopleGrid,
         returnBounds: route, routeExact: true, routeStep});
-      state.returnRoute = moved.returnRoute; state.failedReturn = moved.failedReturn; state.escort = {...state.escort, leg};
+      state.returnRoute = moved.returnRoute; state.returnSearch = moved.returnSearch;
+      state.failedReturn = moved.failedReturn; state.escort = {...state.escort, leg};
       requests.push({type: 'threadFootPosition', place: moved.position});
     }
   }

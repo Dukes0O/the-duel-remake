@@ -201,8 +201,10 @@ export const peoplePart = {
           townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.target, peopleGrid);
         if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
         if (active?.person === row.id) return [faceDriver(person, driver, dt)];
-        if (['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)) {
-          const climbing = townSearchClimb(person, townVisit.state.notice?.search, dt);
+        const search = ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
+          ? townVisit.state.notice?.search : null;
+        if (search) {
+          const climbing = townSearchClimb(person, search, dt);
           if (climbing) return [climbing];
         }
         const notice = townVisit.state.notice?.people[row.id];
@@ -211,6 +213,7 @@ export const peoplePart = {
         if (notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
         return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
+          routeGrade: search ? FOOT_GRADE : undefined,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
       }
