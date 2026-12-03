@@ -1825,6 +1825,77 @@ check('walking out after silence clears the pen and leaves the home gate usable'
   }
 });
 
+function releasedCreep() {
+  const f = bellFixFixture([1, -24], 'day', false);
+  f.session.open.wallTown.visits = 4;
+  f.tick({wallTownShot: 1});
+  f.tick({interact: true});
+  f.choose('ratchet/escape', 'hands');
+  const release = f.choose('ratchet/pen', 'silence');
+  const point = release.requests.find(row => row.type === 'threadFootPosition').place;
+  f.tick({fighter: {position: point}}, 100);
+  assert.equal(f.session.open.wallTown.bell.pen.stage, 'creep');
+  assert.equal(f.session.open.wallTown.bell.pen.remaining, 200);
+  return f;
+}
+
+for (const onFoot of [true, false]) {
+  check('a loaded creep survives a step without a ' + (onFoot ? 'fighter' : 'car') + ' position', () => {
+    const f = releasedCreep(), fighter = f.view.fighter;
+    f.reload();
+    const before = structuredClone(f.session.open.wallTown);
+    // A stale fighter position is irrelevant when the driver is in a car.
+    f.tick({onFoot, fighter: onFoot ? {} : fighter, carPosition: undefined});
+    assert.deepEqual(f.session.open.wallTown, before);
+    f.tick({onFoot: true, fighter});
+    const bell = f.state.townVisit.notice.bell;
+    assert.equal(bell.creep, true);
+    assert.equal(bell.remaining, 200);
+  });
+}
+
+check('a loaded creep walks out with the same lamps and visits as uninterrupted play', () => {
+  const depart = reload => {
+    const f = releasedCreep();
+    f.tick({}, 200);
+    assert.equal(f.session.open.wallTown.bell.pen.remaining, 0);
+    if (reload) {
+      f.reload();
+      f.tick();
+    }
+    const {caught, noticed} = f.state.townVisit.notice;
+    f.tick({fighter: {position: world(345, 0)}});
+    const {lamps, visits} = f.session.open.wallTown;
+    return {caught, noticed, lamps, visits};
+  };
+  const uninterrupted = depart(false);
+  assert.deepEqual(uninterrupted, {caught: true, noticed: true, lamps: 3, visits: 4});
+  assert.deepEqual(depart(true), uninterrupted);
+});
+
+check('taking the drain on foot while the bell rings ends the saved creep', () => {
+  const f = releasedCreep();
+  f.reload();
+  f.tick({fighter: {position: world(36, 79, town.floor - 4)}});
+  const menu = f.tick({interact: true});
+  assert(menu.requests.some(row => row.scene?.choices.some(choice => choice.id === 'drain')));
+  const exit = f.choose('ratchet/escape', 'drain');
+  const at = exit.requests.find(row => row.type === 'threadFootPosition').place;
+  f.tick({fighter: {position: at}});
+  assert.equal(f.state.townVisit.notice.inside, false);
+  assert.equal(f.state.townVisit.notice.bell.remaining, 200);
+  assert.equal(f.session.open.wallTown.bell.pen, null);
+});
+
+check('driving out of Ratchet ends the saved creep', () => {
+  const f = releasedCreep();
+  f.reload();
+  f.tick();
+  f.tick({onFoot: false, carPosition: world(345, 0)});
+  assert.equal(f.state.townVisit.notice.inside, false);
+  assert.equal(f.session.open.wallTown.bell.pen, null);
+});
+
 check('bell fix 3: catch and every pen stage survive a real memory-only load', () => {
   for (const path of [[], ['ask/ransom'], ['ask/fence'], ['ask/tunnel'], ['list'], ['fireworks'],
     ['ransom'], ['ask/tunnel', 'tunnel'], ['silence'], ['fireworks', 'back'], ['fireworks', '3']]) {
