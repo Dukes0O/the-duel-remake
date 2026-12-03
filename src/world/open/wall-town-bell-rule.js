@@ -167,8 +167,7 @@ export function stepTownBell(previous, record, context, dt) {
     if (stage.startsWith('exit/')) {
       if (stage === 'exit/tunnel') talk(PEN, [sump(SUMP_ENDINGS.tunnel[1])], []);
       exitPen(stage.slice(5));
-    } else if (state.creep) move(surfacePoint(town, 11.8, -28));
-    else {
+    } else if (!state.creep) {
       move(pen);
       if (stage === 'buying') buyMenu();
       else penTalk(stage);

@@ -1787,6 +1787,44 @@ for (const [place, at, bellChoice] of [
   assert(talk.requests.some(row => row.id === 'ratchet/trade/people-ask/spanner'));
 });
 
+check('walking out after silence clears the pen and leaves the home gate usable', () => {
+  for (const reloadBeforeDeparture of [false, true]) {
+    const f = bellFixFixture([1, -24], 'day', false);
+    f.session.open.home = {...newHome('Creep checks'), scrap: 5000,
+      pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}]};
+    const gate = pieceInLand(gateOf(f.session.open.home));
+    assert.equal(f.session.open.wallTown.version, 5);
+    f.tick({wallTownShot: 1});
+    const tap = f.tick({interact: true});
+    assert(tap.requests.some(row => row.scene?.choices.some(choice => choice.id === 'hands')));
+    f.choose('ratchet/escape', 'hands');
+    const release = f.choose('ratchet/pen', 'silence');
+    const point = release.requests.find(row => row.type === 'threadFootPosition').place;
+    assert.equal(f.session.open.wallTown.bell.pen.stage, 'creep');
+    f.tick({fighter: {position: point}}, 301);
+    assert.equal(f.session.open.wallTown.bell.pen.remaining, 0);
+    if (reloadBeforeDeparture) f.reload();
+
+    const away = f.tick({fighter: {position: world(345, 0)}, interact: true});
+    assert.equal(away.state.townVisit.notice.inside, false);
+    assert.equal(f.session.open.wallTown.bell.pen, null);
+    assert(!away.requests.some(row => row.type === 'threadFootPosition' || row.id?.startsWith('ratchet/')));
+    f.tick({fighter: {position: gate}});
+    const pack = f.tick({interact: true});
+    assert(pack.requests.some(row => row.id === 'ratchet/trade/pack'));
+    const stray = f.choose('ratchet/escape', 'hands');
+    assert(!stray.requests.some(row => row.type === 'threadFootPosition' || row.id === 'ratchet/pen'));
+    f.reload();
+    const loaded = f.tick();
+    assert(!loaded.requests.some(row => row.type === 'threadFootPosition'));
+    f.session.ledger.night++;
+    const night = f.tick({partOfDay: 'dark', interact: true});
+    assert(!night.requests.some(row => row.type === 'threadFootPosition' || row.id === 'ratchet/escape'));
+    assert.equal(f.session.open.wallTown.bell.pen, null);
+    assert.equal(f.session.open.home.scrap, 5000);
+  }
+});
+
 check('bell fix 3: catch and every pen stage survive a real memory-only load', () => {
   for (const path of [[], ['ask/ransom'], ['ask/fence'], ['ask/tunnel'], ['list'], ['fireworks'],
     ['ransom'], ['ask/tunnel', 'tunnel'], ['silence'], ['fireworks', 'back'], ['fireworks', '3']]) {
@@ -1800,9 +1838,14 @@ check('bell fix 3: catch and every pen stage survive a real memory-only load', (
     const before = structuredClone(f.session.open.wallTown), scrap = f.session.open.home.scrap;
     assert(before.bell.pen, 'pen stage is saved');
     assert.equal(before.bell.pen.remaining, f.state.townVisit.notice.bell.remaining);
-    assert(readableTownBell(before.bell), 'every written pen stage reads');
+    for (const bell of [before.bell, {...before.bell, pen: null}]) {
+      assert(readableTownBell(bell), 'every written bell stage reads with or without a pen');
+      const roundTrip = JSON.parse(JSON.stringify(bell));
+      assert(readableTownBell(roundTrip));
+      assert.deepEqual(roundTrip, bell);
+    }
     f.reload();
-    f.view.fighter = {position: world(400, 0)};
+    f.view.fighter = {position: path.at(-1) === 'silence' ? world(11.8, -28) : world(400, 0)};
     assert.deepEqual(f.session.open.wallTown, before);
     const resumed = f.tick();
     const moved = resumed.requests.find(row => row.type === 'threadFootPosition');
@@ -1811,7 +1854,8 @@ check('bell fix 3: catch and every pen stage survive a real memory-only load', (
     assert.equal(f.state.townVisit.notice.bell.remaining, before.bell.pen.remaining, 'bell time survives');
     assert.deepEqual(f.session.open.wallTown.kept, before.kept, 'load never confiscates or delivers twice');
     if (path.at(-1) === 'silence') {
-      assert(f.state.townVisit.notice.bell.creep, 'creep restored');
+      assert(f.state.townVisit.notice.bell.creep, 'creep restored inside Ratchet');
+      assert.equal(moved, undefined, 'resuming creep keeps the saved position');
       f.tick({interact: true}); f.choose('ratchet/escape', 'hands'); f.reload();
       const again = f.tick().requests.find(row => row.id === 'ratchet/pen');
       assert.deepEqual(again?.scene.choices.map(row => row.id), ['ransom']);
@@ -1851,9 +1895,20 @@ check('bell fix 3: opening without a door, pumpkin and captured friends resume u
   const out = f.tick({interact: true});
   assert.deepEqual(out.requests.find(row => row.id === 'ratchet/pen').scene.lines.map(row => row.words), [SUMP_NO_DOOR, SUMP_PUMPKIN]);
   assert.deepEqual(f.state.townVisit.notice.bell.friends, ['finch', 'mara']);
+  const penFriends = ({state}) => state.cast.filter(person =>
+    person.id.startsWith('ratchet/prisoner/') && ['finch', 'mara'].includes(person.figure)).map(person => person.figure);
+  assert.deepEqual(penFriends(out), ['finch', 'mara']);
   assert.deepEqual(f.session.open.wallTown.kept, caught.kept);
   assert.equal(f.session.open.wallTown.trade.basket.scrap, 0);
   assert.equal(f.session.open.home.scrap, 440);
+  const released = f.choose('ratchet/pen', 'ransom');
+  assert.equal(released.state.townVisit.notice.bell.inPen, false);
+  assert.deepEqual(penFriends(released), []);
+  f.reload();
+  const resumedExit = f.tick();
+  assert.equal(resumedExit.state.townVisit.notice.bell.inPen, false);
+  assert.deepEqual(resumedExit.state.townVisit.notice.bell.friends, ['finch', 'mara']);
+  assert.deepEqual(penFriends(resumedExit), []);
 });
 
 for (const side of ['door', 'window']) check('bell fix 2: counting-house ' + side + ' still works from the shared menu', () => {
