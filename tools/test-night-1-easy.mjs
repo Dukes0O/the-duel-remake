@@ -6,10 +6,12 @@ import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {worldPose} from '../src/arena/arena-floor.js';
 import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
+import {NIGHT_1_ROAD_RISK, nearNight1Sand} from '../src/world/jobs/night-1-rule.js';
+import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
 const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
-function run(route, seed, steadyKmh = null) {
+function run(route, seed, steadyKmh = null, responsive = false) {
   const bridgeChoice = ['break-out', 'tip-half'].includes(route);
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
@@ -30,14 +32,17 @@ function run(route, seed, steadyKmh = null) {
   let fightGoal, nextDecision = 0, fightSeconds = 0;
   const sightings = [];
   let dangerMet = false, dangerCost = false;
+  let dangerArmor = 0, nextResponse = 0, response = {};
+  const notices = [], lumpHistory = [];
+  const safety = [];
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
     const exit = crossing.path.at(-1).position, plan = crossing.bridgeAsh;
     const pastExit = here && (here.x - exit.x) * plan.tx + (here.z - exit.z) * plan.tz >= -14;
     if (!step || step.id === 'walk-hearth' || bridgeChoice && step.id === 'east-home' && pastExit) return {ok: carried !== false && w.night1.pot.lumps > 0 && (route !== 'break-out' || brokeOut), lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed,
-      dangerMet, dangerCost, fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
-    if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, dangerMet, dangerCost, fightSeconds, lastDrive,
+      dangerMet, dangerCost, safety, fightSeconds: w.riderFight?.elapsed ?? fightSeconds, ...(steadyKmh !== null ? {heat: w.night1.pot.ember, jolts: w.night1.pot.joltCount} : {})};
+    if (['return-yard', 'bridge-lost', 'walk-bridge-home'].includes(step.id)) return {ok: false, step: step.id, lumps: w.night1.pot.lumps, feud: w.night1.ledger.feud, elapsed, dangerMet, dangerCost, safety, fightSeconds, lastDrive,
       riders: state.opponents.map(car => ({armor: car.armor, phase: car.roadRider?.phase}))};
     if (step.kind === 'talk') {
       const screen = job.stepState.screen;
@@ -54,6 +59,26 @@ function run(route, seed, steadyKmh = null) {
       // at the child's seeded road pace. Unexpected blockages are noticed late.
       let target = next.position;
       const ground = scablandsDriveAt(at.x, at.z);
+      if (responsive) {
+        notices.push({at: elapsed, sand: nearNight1Sand(step, at) && !job.stepState.passedSand,
+          pursuit: Boolean(w.night1.eastPursuit), scavengers: Boolean(w.night1.scavengersSpawned),
+          ash: step.bridgeAsh ? bridgeAshFall(job.stepState.bridgeAsh, step.bridgeAsh) : null,
+          foes: (w.waveZones?.['night-1-scavengers']?.raiders ?? []).filter(r => !r.knockedDown)
+            .map(r => ({x: r.x, z: r.z}))});
+        while (notices.length > 1 && notices[1].at <= elapsed - child.seeLateSec) notices.shift();
+        if (elapsed >= nextResponse && elapsed - notices[0].at >= child.seeLateSec) {
+          response = notices[0]; nextResponse = elapsed + .6;
+        }
+        if (response.scavengers && response.foes.length) {
+          const nearest = response.foes.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+          const heading = Math.atan2(target.x - at.x, target.z - at.z);
+          if (Math.hypot(nearest.x - at.x, nearest.z - at.z) < 45) {
+            const side = (nearest.x - at.x) * Math.cos(heading) - (nearest.z - at.z) * Math.sin(heading) > 0 ? -1 : 1;
+            target = {x: at.x + Math.sin(heading) * 25 + Math.cos(heading) * side * 5,
+              z: at.z + Math.cos(heading) * 25 - Math.sin(heading) * side * 5};
+          }
+        }
+      }
       if (step.escape) {
         fightSeconds = job.stepState.elapsed ?? 0;
         const foes = state.opponents.filter(car => car.roadRider?.phase === 'fighting' && !car.combatWrecking)
@@ -71,6 +96,18 @@ function run(route, seed, steadyKmh = null) {
       let kmh = Math.max(15, Math.min(95, Number.isFinite(ground.safeKmh) ? ground.safeKmh * .9 : 95) * child.roadPace *
         (step.bridge ? .6 : 1));
       if (steadyKmh !== null) kmh = steadyKmh;
+      if (responsive) {
+        if (response.sand) kmh = 55;
+        if (response.pursuit) kmh = Math.max(kmh, NIGHT_1_ROAD_RISK.pursuit.cleanAboveKmh + 10);
+        if (response.scavengers) kmh = Math.max(kmh, 65);
+        if (step.bridge && response.ash) {
+          const ash = response.ash;
+          const ahead = (ash.x - at.x) * step.bridgeAsh.exitX + (ash.z - at.z) * step.bridgeAsh.exitZ;
+          // Wait on the dry deck before the patch. Inside it, keep moving out.
+          if (ahead > ash.halfLength + 3 && ahead < ash.halfLength + 25 && ash.warning)
+            kmh = 0;
+        }
+      }
       if (next.radius <= 12 && gap < 25) kmh = Math.min(kmh, 14);
       if (step.bridge && gap < 20) kmh = Math.min(kmh, 18);
       const atLast = index >= step.path.length - 1 && step.stopAtDestination;
@@ -101,20 +138,33 @@ function run(route, seed, steadyKmh = null) {
       carried = true;
     }
     const armor = state.armor, ashHit = job.stepState.bridgeAsh?.hitFall;
+    const before = {...w.night1.pot}, wasBogged = job.stepState.bogSeconds > 0;
+    const takes = w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.tookLump).length ?? 0;
     duel.step(DT); elapsed += DT;
+    const pot = w.night1.pot, driving = step.kind === 'night-1-drive';
+    const ashCost = job.stepState.bridgeAsh?.hitFall !== undefined && job.stepState.bridgeAsh.hitFall !== ashHit;
+    const bogCost = !wasBogged && job.stepState.bogSeconds > 0;
+    const grabCost = (w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.tookLump).length ?? 0) > takes;
+    const pursuit = ['night-1-east-pursuit', 'night-1-wash-pursuit'].includes(w.checkpointRoad?.id);
+    if (pursuit) dangerArmor += Math.max(0, armor - state.armor);
+    const heatLoss = (before.lumps - pot.lumps) * 100 + before.ember - pot.ember;
+    const dangerEvent = ashCost || bogCost || grabCost || pursuit && (state.armor < armor || heatLoss >= 10);
+    dangerCost ||= dangerEvent && (pot.lumps < before.lumps || heatLoss >= 10) || dangerArmor >= state.maxArmor / 4;
+    if (driving) {
+      if (before.lumps - pot.lumps > 1) safety.push({at: elapsed, lost: before.lumps - pot.lumps});
+      lumpHistory.push({at: elapsed, lumps: pot.lumps});
+      while (lumpHistory.length && lumpHistory[0].at <= elapsed - 10) lumpHistory.shift();
+      if (!pot.lumps && lumpHistory.some(p => p.lumps >= 3)) safety.push({at: elapsed, collapse: true});
+    } else lumpHistory.length = 0;
     if (route === 'east') {
       dangerMet ||= Boolean(w.night1.eastPursuit || job.stepState.bridgeAsh?.started);
-      dangerCost ||= (job.stepState.bridgeAsh?.hitFall !== undefined && job.stepState.bridgeAsh.hitFall !== ashHit) ||
-        (w.checkpointRoad?.id === 'night-1-east-pursuit' && state.armor < armor);
     } else if (route === 'wash') {
       dangerMet ||= Boolean(job.stepState.inSoftSand);
-      dangerCost ||= job.stepState.bogSeconds > 0 || (w.checkpointRoad?.id === 'night-1-wash-pursuit' && state.armor < armor);
     } else if (route === 'boneyard') {
       dangerMet ||= Boolean(w.night1.scavengersSpawned);
-      dangerCost ||= Boolean(w.waveZones?.['night-1-scavengers']?.raiders.some(raider => raider.tookLump));
     }
   }
-  const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), lumps:w.night1.pot.lumps, dangerMet, dangerCost, elapsed};
+  const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), lumps:w.night1.pot.lumps, dangerMet, dangerCost, safety, elapsed};
 }
 const acceptance = [];
 for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_ROUTE.split(',') : ['east', 'wash', 'boneyard', 'break-out', 'tip-half'])) {
@@ -125,7 +175,7 @@ for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_R
     feuds: [...new Set(results.map(result => result.feud))], results}));
   if (seedCount === 10 && difficulty === 'easy' && ['east', 'wash', 'boneyard'].includes(route)) {
     if (met < 8) acceptance.push(route + ': danger met in ' + met + '/10, expected at least 8');
-    if (cost < 3 || cost > 5) acceptance.push(route + ': danger cost in ' + cost + '/10, expected 3–5');
+    if (cost < 5) acceptance.push(route + ': danger cost in ' + cost + '/10, expected at least 5');
     if (wins < 6 || wins > 8) acceptance.push(route + ': red-fire arrival in ' + wins + '/10, expected 6–8');
   }
   if (['break-out', 'tip-half'].includes(route)) assert(results.every(result => result.feud === 'Raiding'), 'both bridge answers keep the feud from Clinker seeing the pot');
@@ -133,6 +183,18 @@ for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_R
     assert(wins / seedCount >= .6 && wins / seedCount <= .7, 'break-out: about six in ten declared Easy profiles win');
     assert(results.filter(r => r.ok).every(r => r.fightSeconds >= 50 && r.fightSeconds <= 75), 'winning takes about a minute');
   } else if (difficulty === 'easy') assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
+  if (results.some(r => r.safety.length)) acceptance.push(route + ': unsafe lump loss');
+  if (['east', 'wash', 'boneyard'].includes(route)) {
+    const careful = Array.from({length: seedCount}, (_, i) => run(route, i + 1, null, true));
+    const wins = careful.filter(r => r.ok).length, cost = careful.filter(r => r.dangerCost).length;
+    console.log(JSON.stringify({route, driver: 'responsive', wins, cost, met: careful.filter(r => r.dangerMet).length,
+      total: seedCount, averageLumps: careful.reduce((sum, r) => sum + r.lumps, 0) / seedCount, results: careful}));
+    if (seedCount === 10 && difficulty === 'easy') {
+      if (cost > 2) acceptance.push(route + ': responsive cost in ' + cost + '/10, expected at most 2');
+      if (wins < 9) acceptance.push(route + ': responsive red-fire arrival in ' + wins + '/10, expected at least 9');
+    }
+    if (careful.some(r => r.safety.length)) acceptance.push(route + ': responsive unsafe lump loss');
+  }
 }
 for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   const result = run('wash', 1, kmh);

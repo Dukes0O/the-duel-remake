@@ -1,5 +1,8 @@
 # NIGHT-1-RISK-TUNE
 
+Round 2 baseline (game code unchanged): plain East 10/8/9, 3.7; Wash 10/10/9, 2.1; Boneyard 10/0/10, 5.0 (met/cost/wins, mean lumps).
+Responsive East 10/6/10, 4.9; Wash 10/0/10, 4.0; Boneyard 10/0/10, 4.2. The new bounds fail East plain wins and responsive cost, Wash plain wins, Boneyard plain cost and wins.
+
 - East riders emerge ahead and can be shaken after a clean 20-second run. Night 1 ash has short patches and a 1.5-second warning.
 - Boneyard scavengers run at 22 km/h and take at most one lump apiece after 1.5 seconds of contact.
 - The Wash warns before the sand. Bogging slows the car over a second, costs 12 heat once, and re-arms after leaving on Easy.
