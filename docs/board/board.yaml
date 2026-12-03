@@ -1139,3 +1139,27 @@ tasks:
     locks: ["night-1"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
+
+  # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
+  - id: WALL-KEPT
+    title: "Under the wall, slice 2: the Works and the Stores as places he dresses for, takes from and spoils; counted and uncounted taking; the things nobody told him about"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-KEPT.md"
+
+  - id: QA-STATUS-SWITCHES
+    title: "The status page lists every switch again: one circuit file with an extra field no longer empties the table"
+    owner: "codex"
+    model: "sol"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: ["QA-STATUS-LANE-PATHS"]
+    locks: []
+    details: "docs/board/cards/QA-STATUS-SWITCHES.md"

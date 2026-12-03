@@ -108,3 +108,8 @@ by day with its people, before the switch is turned on.
 
 **Still owed on this card:** the White Yard and the Ash Men's yard designed in
 full on the same rules once Ratchet has been played. `docs/story/under-the-wall.md` is the page that outlives the card.
+
+**2 December 2026, slice 2 begins (Claude).** WALL-KEPT is cut and goes to Codex's cloud ahead of Claude's hand play
+of slice 1, as Kyle cut Home Ground's steps 3 and 4 ahead of the try. WALL-ASKS and WALL-BELL-PEN follow it one at a
+time. Claude plays slices 1 and 2 by hand together before either is shown, and slice 3 still waits for Kyle's and
+Gratian's try of slice 1.

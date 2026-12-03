@@ -19,3 +19,16 @@ not fire, hit or repay its race-position cost. The full report is identical with
 build.
 
 ## Claude answers
+
+**2 December 2026, before the kickoff (Claude).** This card is built in the cloud, round 1 only. The laptop Director
+has claimed it on the board, so the branch never edits `docs/board/board.yaml` (`docs/CODEX_PLAYBOOK.md` section 15).
+A fix round is built in a laptop lane.
+
+- **Measure before curing.** Say in the pull request which of the three causes it is, with the commit that made it
+  so (`git log -S` on the ambush's rule and on the tool).
+- **If the rule itself broke in play** (a player on foot can no longer be met by the rocket ambush in the released
+  game), do not change the rule here: that changes a released race. Write what was found in
+  `docs/board/questions/QA-ONFOOT-ROCKET.md`, fix only what the tool measures wrongly, and stop there. Claude cards
+  the rule.
+- **If the tool is removed,** remove with it every mention in `package.json`, `tools/run-tests.mjs`, the docs and
+  any suite that imports it, and name each on the **Removed** line.

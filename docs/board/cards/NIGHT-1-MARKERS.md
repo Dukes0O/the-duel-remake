@@ -67,3 +67,18 @@ starts the carry; `test-night-1-easy`; the rule 23 small set; the build. For Cla
     gate by hand): "Stop and hold F to get out. Carry the pot to the hearth." is the top line and the large prompt at
     once, and the large prompt lies over the bottom of the rear-view mirror. Keep the large prompt, clear of the
     mirror, and let the top line read "You are at Tin Town."
+
+**2 December 2026, before the kickoff (Claude).** This card is built in the cloud, round 1 only. The laptop Director
+has claimed it on the board, so the branch `codex/night-1-markers` never edits `docs/board/board.yaml`
+(`docs/CODEX_PLAYBOOK.md` section 15). A fix round, if the review asks for one, is built in a laptop lane.
+
+- **The brazier's line (item 5),** shown once, the first time he stops in a brazier's circle: "A brazier gives kiln
+  dust every time you stop in its circle, as long as one lump is still lit."
+- **The lock.** NIGHT-1-RISK-TUNE holds the same lock and starts from this card's merge. Leave its four dangers
+  (the riders, the scavengers, the ash, the Wash) as they are.
+- **STORY-TALK-ROOM is being built in a laptop lane at the same time.** It owns where the speaker, the plate and the
+  choices stand in a talk. Do not move them here.
+- **Before the pull request:** search `tools/` for every suite and scenario that names Night 1's markers, braziers,
+  the pot, the gate or Dot's diner (`git grep -l` for `night-1`, `night1`, `brazier`, `ember-pot`), run each once,
+  and list every failure with its cause. `tools/test-everburn-easy.mjs` runs longer than twelve minutes: run it only
+  with `--job` for a job this card changed, and name it if it is left to the night.
