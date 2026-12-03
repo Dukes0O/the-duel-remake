@@ -2796,10 +2796,11 @@ export function stepWorldJob(duel, dt) {
     if (currentStep?.kind === 'roam') {
       syncOpenPeople(worldJob);
       const talks = openStep.requests.filter(isTalk);
-      const resumed = talks.find(request => request.id === resumeTalk?.id);
+      const resumed = resumeTalk && talks.find(request => request.id === resumeTalk.id);
       const talk = resumed ?? talks.find(request => request.threadPriority) ??
         talks.find(request => request.id?.startsWith('runaway/')) ?? talks[0];
-      if (resumeTalk && !resumed) worldJob.openJobEvents.push({type: 'openTalkClosed', scene: resumeTalk.id, finished: true});
+      if (resumeTalk && !resumed) worldJob.openJobEvents = [...worldJob.openJobEvents,
+        {type: 'openTalkClosed', scene: resumeTalk.id, finished: true}];
       if (talk) {
         const skipped = talks.filter(request => request !== talk)
           .map(request => ({type: 'openTalkSkipped', scene: request.id}));
