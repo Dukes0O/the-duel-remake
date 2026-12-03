@@ -62,7 +62,7 @@ export function stampLine(args, { root = ROOT, log = console.log } = {}) {
       + `## Done when\n\n${card.gate}\n\nJudge: ${card.judge}.\n\n`
       + '## Files, locks and checks\n\n'
       + 'Before building, copy owned files, contracts, locks and one to three checks from the approved packet.\n'
-      + 'Record any browser, look or frame checks needed. Follow the current lane and release gates.\n'
+      + 'Record any browser, look or frame checks needed. docs/HOW_WE_WORK.md says what a merge and a release run.\n'
       + 'New events must name their sound cue.\n'];
   });
   if (!existsSync(resolve(root, packet))) {
