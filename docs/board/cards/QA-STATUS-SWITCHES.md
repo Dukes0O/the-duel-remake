@@ -41,3 +41,18 @@ no circuit issue. Then `tools/test-integrate-lane.mjs`, `tools/test-full-check.m
 checks above fail if the table empties again. The laptop refreshes the page after the merge.
 
 ## Claude answers
+
+**2 December 2026, to the question on the branch (computed manifests).** The card's diagnosis was short: the extra
+field in `eifel-crown.js` is `slot`, and eight more files do not write their head as plain values. Give the tool
+static support for the two computed forms that exist today, and nothing wider. The tool still never imports game
+code.
+
+- **A variant made by a helper in `src/circuit-variants.js`** (the dusk, night and reverse courses): read `id`,
+  `state` and `releaseOrder` from the plain values in the helper call's options in the variant's own file. Its flag is
+  its id, as the helper sets it. A variant that does not give one of the three as a plain value is reported as an
+  issue.
+- **Summit Time Attack** reads its flag and state from its parent's manifest. It adds no switch of its own: pass over
+  it without an issue, by recognising that both fields are read from an imported manifest.
+- **Any other form** is reported as an issue that names the file, with every readable switch still listed.
+- **The check against this repository:** the report lists one switch for every distinct flag in `CIRCUIT_MANIFESTS`
+  and holds no circuit issue. The test may import `src/circuit-manifests.js` to count the flags; the tool may not.
