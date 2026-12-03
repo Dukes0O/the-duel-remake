@@ -191,34 +191,70 @@ function fullRun(root, integration, now) {
 }
 
 
-function circuitFeatureEntries(root) {
+const CIRCUIT_FIELDS = new Set(['id', 'flag', 'state', 'price', 'grandPrix', 'releaseOrder']);
+
+function circuitMetadata(source, file) {
+  const invalid = () => Error('Circuit manifest ' + file + ' has unknown or malformed literal metadata.');
+  const start = /^export\s+const\s+manifest\s*=\s*Object\.freeze\(\s*\{/m.exec(source);
+  if (!start) throw invalid();
+
+  // Read one field at a time so commas and comment markers inside strings stay literal.
+  const trivia = /(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*/y;
+  const driver = /driver\s*:\s*Object\.freeze\(\s*\{/y;
+  const field = /([a-zA-Z_$][\w$]*)\s*:\s*(?:'((?:[^'\\\r\n]|\\[^\r\n])*)'|"((?:[^"\\\r\n]|\\[^\r\n])*)"|([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)|(true|false))/y;
+  const fields = {};
+  let offset = start.index + start[0].length;
+  while (true) {
+    trivia.lastIndex = offset;
+    trivia.exec(source);
+    driver.lastIndex = trivia.lastIndex;
+    if (driver.test(source)) break;
+    field.lastIndex = trivia.lastIndex;
+    const match = field.exec(source);
+    if (!match) throw invalid();
+    trivia.lastIndex = field.lastIndex;
+    trivia.exec(source);
+    if (source[trivia.lastIndex] !== ',') throw invalid();
+    offset = trivia.lastIndex + 1;
+
+    const [, key, singleQuoted, doubleQuoted, number, boolean] = match;
+    if (!CIRCUIT_FIELDS.has(key)) continue;
+    if (Object.hasOwn(fields, key)) throw invalid();
+    fields[key] = singleQuoted ?? doubleQuoted ?? (number === undefined ? boolean === 'true' : Number(number));
+  }
+  if (typeof fields.id !== 'string' || typeof fields.flag !== 'string' ||
+    !/^[a-z][a-z0-9-]*$/.test(fields.id) || !/^[a-z][a-z0-9-]*$/.test(fields.flag) ||
+    !['dev', 'beta', 'on'].includes(fields.state) || !Number.isSafeInteger(fields.releaseOrder) || fields.releaseOrder < 0 ||
+    !Number.isSafeInteger(fields.price) || fields.price < 0 || typeof fields.grandPrix !== 'boolean') throw invalid();
+  return fields;
+}
+
+function circuitFeatureEntries(root, issues) {
   const folder = join(root, 'src/circuits');
   const rows = [], names = new Set(), ids = new Set(), orders = new Set();
-  if (!existsSync(folder) || lstatSync(folder).isSymbolicLink()) throw Error('Circuit manifests directory is unavailable.');
-  for (const file of readdirSync(folder, {withFileTypes: true})) {
+  if (!existsSync(folder) || lstatSync(folder).isSymbolicLink()) {
+    issues.push('Circuit manifests directory is unavailable.');
+    return [];
+  }
+  const files = readdirSync(folder, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name));
+  for (const file of files) {
     if (!file.isFile() || !/^[a-z][a-z0-9-]*\.js$/.test(file.name) || file.name === 'index.js') continue;
-    const source = readFileSync(join(folder, file.name), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-    if (!/^export\s+const\s+manifest\b/m.test(source)) continue;
-    const header = source.match(/^export\s+const\s+manifest\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\bdriver\s*:\s*Object\.freeze\(\s*\{/m);
-    const invalid = () => Error('Circuit manifest ' + file.name + ' has unknown or malformed literal metadata.');
-    if (!header) throw invalid();
-    const fields = {};
-    for (const part of header[1].split(',').map(value => value.trim()).filter(Boolean)) {
-      const match = part.match(/^(id|flag|state|price|grandPrix|releaseOrder)\s*:\s*(?:'([^']*)'|"([^"]*)"|(\d+)|(true|false))$/);
-      if (!match || Object.hasOwn(fields, match[1])) throw invalid();
-      fields[match[1]] = match[2] ?? match[3] ?? (match[4] ? Number(match[4]) : match[5] === 'true');
+    try {
+      const source = readFileSync(join(folder, file.name), 'utf8');
+      if (!/^export\s+const\s+(?:manifest\b|\{[^}\n]*\bmanifest\b[^}\n]*\})/m.test(source)) continue;
+      const fields = circuitMetadata(source, file.name);
+      if (names.has(fields.flag) || ids.has(fields.id) || orders.has(fields.releaseOrder))
+        throw Error('Circuit manifest ' + file.name + ' has a duplicate id, flag or releaseOrder.');
+      names.add(fields.flag); ids.add(fields.id); orders.add(fields.releaseOrder); rows.push(fields);
+    } catch (error) {
+      if (error.code) issues.push('Circuit manifest ' + file.name + ' could not be read (' + error.code + ').');
+      else issues.push(error.message);
     }
-    if (!/^[a-z][a-z0-9-]*$/.test(fields.id ?? '') || !/^[a-z][a-z0-9-]*$/.test(fields.flag ?? '') ||
-      !['dev', 'beta', 'on'].includes(fields.state) || !Number.isSafeInteger(fields.releaseOrder) || fields.releaseOrder < 0 ||
-      !Number.isSafeInteger(fields.price) || fields.price < 0 || typeof fields.grandPrix !== 'boolean') throw invalid();
-    if (names.has(fields.flag) || ids.has(fields.id) || orders.has(fields.releaseOrder))
-      throw Error('Circuit manifest ' + file.name + ' has a duplicate id, flag or releaseOrder.');
-    names.add(fields.flag); ids.add(fields.id); orders.add(fields.releaseOrder); rows.push(fields);
   }
   return rows.sort((a, b) => a.releaseOrder - b.releaseOrder).map(row => [row.flag, row.state]);
 }
 
-function featureStates(root) {
+function featureStates(root, issues) {
   // Read the declarative catalog, never import game code or access its storage.
   const source = readFileSync(join(root, 'src/feature-flags.js'), 'utf8');
   const catalog = source.match(/export\s+const\s+FEATURE_STATES\s*=\s*Object\.freeze\(\s*\{([^}]*)\}\s*\)/);
@@ -227,7 +263,7 @@ function featureStates(root) {
     .replace(/\.\.\.\s*Object\.fromEntries\(\s*CIRCUIT_MANIFESTS\.map\(\s*manifest\s*=>\s*\[\s*manifest\.flag\s*,\s*manifest\.state\s*\]\s*\)\s*\)/g, '__CIRCUIT_MANIFESTS__');
   const entries = body.split(',').map(entry => entry.trim()).filter(Boolean);
   return Object.fromEntries(entries.flatMap(entry => {
-    if (entry === '__CIRCUIT_MANIFESTS__') return circuitFeatureEntries(root);
+    if (entry === '__CIRCUIT_MANIFESTS__') return circuitFeatureEntries(root, issues);
     const match = entry.match(/^(?:'([a-z][a-z0-9-]*)'|"([a-z][a-z0-9-]*)"|([a-z][a-z0-9-]*))\s*:\s*['"](dev|beta|on)['"]$/);
     if (!match) throw Error('Feature catalog entry is unknown: ' + entry);
     return [[match[1] || match[2] || match[3], match[4]]];
@@ -405,7 +441,7 @@ export function collectStatus({ root = ROOT, liveRoot = null, now = new Date().t
   if (liveRoot && !live.commit) issues.push('Live Git commit unavailable.');
   if (liveRoot && !live.version) issues.push('Live build manifest missing or invalid.');
   let features = {};
-  try { features = featureStates(root); } catch (error) { issues.push(error.message); }
+  try { features = featureStates(root, issues); } catch (error) { issues.push(error.message); }
   const cardBranches = boardBranchCards(root, issues);
   const laneRows = lanes(root, liveRoot, integration.commit, now, skipLanes, cardBranches);
   issues.push(...laneRows.filter(row => row.issue).map(row => `${row.branch}: ${row.issue}`));
