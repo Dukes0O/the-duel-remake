@@ -82,11 +82,13 @@ async function lookKept(context) {
       townVisit: {notice: {dress: 'jacket'}}};
   }, asksFixture));
   await context.evaluate(put(93, 27, 0, 300));
+  await choose('Talk to Spanner.');
   await choose('Do you like it here?');
   await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
     'Spanner remembers the question', 15000);
   const spanner = await context.screenshot('spanner-counting-house');
   await context.evaluate(put(54, 39, 0, 1000));
+  await choose('Talk to Dunk.');
   await choose('Mind the chair.');
   await context.waitFor(source(() => {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown;

@@ -9,7 +9,7 @@ import {
 import {createProfile,createPlayerRegistry,loadPlayers,savePlayers,PLAYERS_KEY} from '../src/progression.js';
 import {loadLeaderboard} from '../src/leaderboard.js';
 import {loadGhosts} from '../src/ghost.js';
-import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
+import {newTownRecord, WALL_TOWN_SAVE_VERSION} from '../src/world/open/wall-town-notice-rule.js';
 import {HOME_RECORD_VERSION, newHome, upgradeHome} from '../src/world/open/home-rule.js';
 import {checkBackupIdentity} from './fixtures/memory-backup-db.mjs';
 
@@ -538,12 +538,15 @@ after(() => console.log('ARS-01 career backup: ' + arsenalBackupChecks + ' accep
   assert.deepEqual(upgraded.rats, {raids: 0, eggs: 0, darkEggs: 0});
 }
 
-// Both old Ratchet records require byte-for-byte backups before entry.
+// Every old Ratchet version requires a byte-for-byte backup before entry.
 const {migrateTown, newTownTrade} = await import('../src/world/open/wall-town-trade-record.js');
-for (const version of [1, 2]) {
-  const town = {version, memories: {}, lamps: 2, visits: 3, lastSitting: 4,
-    lastVisitSitting: 4, newLadVisits: 0, trades: 7};
-  if (version === 2) town.trade = {...newTownTrade(), basket: {scrap: 29, eggs: 3}};
+for (let version = 1; version < WALL_TOWN_SAVE_VERSION; version++) {
+  const town = {...newTownRecord(), version, lamps: 2, visits: 3, lastSitting: 4,
+    lastVisitSitting: 4, trades: 7};
+  if (version < 4) delete town.asks;
+  if (version < 3) delete town.kept;
+  if (version < 2) delete town.trade;
+  else town.trade = {...newTownTrade(), basket: {scrap: 29, eggs: 3}};
   const profile = {...createProfile(), raceSettings: {footCamera: 'overhead'}, story: {version: 1, open: {wallTown: town}}};
   const source = memoryStorage({[PLAYERS_KEY]: JSON.stringify({version: 2, activePlayerId: 'town',
     players: [{id: 'town', name: 'Fixture town', profile}]})});

@@ -2,6 +2,7 @@ import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {grantTownKeptAsk, WALL_ASKS_KEPT} from './wall-town-kept-rule.js';
 import {inviteHomeFolk, spareHomeHut} from './home-folk-rule.js';
 import {FRIEND_WORDS} from './register.js';
+import {buildInLand} from './home-rule.js';
 
 const WORK_QUESTIONS = [['tappet-fast', 'How do you build them so fast?'], ['tappet-break', 'What breaks first?']];
 const SPANNER_QUESTIONS = [['spanner-box', "What's in the big steel box?"], ['spanner-likes', 'Do you like it here?'],
@@ -44,6 +45,28 @@ export function townAskBandTime(record, extraSong = 0) {
   return extraSong + (record?.asks?.bonnet === 'band' ? 600 : 0);
 }
 
+// Kept and trade offer the same conversation only while its person is in reach.
+export function nearbyTownAsk(record, visit, context, person, home) {
+  const {view, townPeople = []} = context, town = view.wallTown;
+  const feet = view.onFoot && view.fighter?.position;
+  if (!record?.asks || !feet) return null;
+  const near = at => at ? Math.hypot(feet.x - at.x, feet.z - at.z) : Infinity;
+  const inside = visit.notice?.inside;
+  if (person === 'desk') {
+    const room = inside && town.roomAt(feet);
+    if (room?.id !== 'ratchet/sump-shack' || near({x: town.origin.x + room.at[0], z: town.origin.z + room.at[1] - 1.55}) >= 2.2) return null;
+  } else {
+    const actor = [...townPeople, ...(view.people ?? [])].find(row => row.id === person && row.task !== 'sleep');
+    const at = actor?.position ?? actor?.target;
+    if (!at || Math.abs(feet.y - at.y) >= 2 || near(at) >= 3) return null;
+    if (person === 'finch') {
+      if (inside || !home?.folk?.some(row => row.id === 'finch' && row.arrived) ||
+          !home.builds.some(row => row.kind === 'tower' && row.stage === 4 && near(buildInLand(row)) <= 5)) return null;
+    } else if (!inside) return null;
+  }
+  return townAskInteraction(record, visit, context, person, home);
+}
+
 export function townAskInteraction(record, visit, {world, view}, person, home) {
   const {asks} = record, t = record.trade;
   const part = view.partOfDay ?? 'day';
@@ -70,8 +93,8 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
       break;
     case 'spanner':
       if (word === 'The new lad' || word === 'A friend') {
-        options.push(...question(SPANNER_QUESTIONS));
-        if (pending && asks.questions.includes('spanner-likes')) {
+        options.push(...question(SPANNER_QUESTIONS).filter(([id]) => id !== 'spanner-seen' || asks.questions.includes('spanner-likes')));
+        if (pending && asks.questions.includes('spanner-seen')) {
           line = 'spanner-seen'; ask = 'spanner'; options.push(['hen', 'Offer to show her a hen.'], REFUSE);
         }
         if (asks.progress.spanner === 'done') line = 'spanner-hen';
@@ -141,7 +164,7 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
       if (!record.kept.cargo.length && asks.bonnet === 'desk' && asks.progress['bonnet-bill'] === 'accepted') options.push(['lift-bonnet', 'Carry the bonnet away.']);
       break;
   }
-  if (line && asks.said.includes(line) && !['dunk-day', 'bill-greet'].includes(line)) line = null;
+  if (line && !ask && asks.said.includes(line) && !['dunk-day', 'bill-greet'].includes(line)) line = null;
   return line || options.length ? {line, ask, options: [...options, LEAVE].map(([id, words]) => ({id, words}))} : null;
 }
 

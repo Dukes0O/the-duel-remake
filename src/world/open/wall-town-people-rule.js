@@ -120,8 +120,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const atGate = feet && near(feet, town.spots['guard-gate']) <= 3;
   const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3;
   const storedBasket = world.open.wallTown?.trade?.basket;
-  const cargo = (world.open.wallTown?.version === 3 ? previous.trade?.basket ?? storedBasket :
-    storedBasket ?? previous.trade?.basket) ?? {};
+  const cargo = storedBasket ?? previous.trade?.basket ?? {};
   const hasCargo = Object.entries(cargo).some(([id, n]) => id !== 'scrap' && n > 0);
   let waitSeconds = 0;
   if (state.talk) {

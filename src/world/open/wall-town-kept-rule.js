@@ -1,4 +1,5 @@
-import {settleDunkDuty, townDunkOnDuty} from './wall-town-asks-rule.js';
+import {nearbyTownAsk, settleDunkDuty, townDunkOnDuty} from './wall-town-asks-rule.js';
+import {WALL_TOWN_PEOPLE} from './content/wall-town-people.js';
 import {townGuard, townSees} from './wall-town-notice-rule.js';
 
 export const KEPT_BUILDINGS = Object.freeze(['armoury', 'show-night-box', 'loot-store', 'counting-house', 'house-of-doors']);
@@ -288,6 +289,12 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   }
 
   const scene = 'ratchet/kept';
+  if (choices.length) {
+    const conversations = WALL_TOWN_PEOPLE.filter(person => nearbyTownAsk(next,
+      {...visit, notice: {...notice, worn: dress}}, context, person.id, world.open.home));
+    choices.unshift(...conversations.map(person => ({id: 'talk/' + person.id, words: 'Talk to ' + person.name + '.',
+      run: () => events.push({type: 'wallTownTalk', person: person.id})})));
+  }
   const selection = view.jobEvents?.find(e => e.type === 'talkChoice' && e.scene === scene);
   if (selection || view.jobEvents?.some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === scene))
     state.menu = false;
@@ -312,7 +319,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       }
     }
   } else if (!selection && !state.menu && !previous.held && view.interact && !view.homeTalking &&
-      !visit.talk && !visit.escort && !notice.challenge && choices.length) {
+      !visit.talk && !visit.trade?.menu && !visit.escort && !notice.challenge && choices.length) {
     state.menu = true;
     requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [], choices: [
       ...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'},
