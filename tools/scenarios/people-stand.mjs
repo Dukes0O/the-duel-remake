@@ -326,7 +326,7 @@ export async function run(context) {
     await writeFile(output,jpg);
     context.screenshots.push(output);
     if (publish) {
-      const current=join(root,id+'.jpg'), temporary=current+'.'+process.pid+'.tmp';
+      const current=join(root,id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
