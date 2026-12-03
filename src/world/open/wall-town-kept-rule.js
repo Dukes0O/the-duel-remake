@@ -42,7 +42,7 @@ export function townKeptWay(way, kept, dress) {
 }
 
 function countRow(kept, when, night, visit) {
-  let row = kept.counts.find(row => row.when === when && row.night === night && row.visit === visit);
+  let row = kept.counts.find(row => row.when === when && row.night === night);
   if (!row) {
     row = {when, night, visit, missing: false, stacks: []};
     kept.counts.push(row);
@@ -54,7 +54,17 @@ export function settleTownCounts(kept, night, seconds) {
   const due = row => row.night < night || row.night === night && (row.when === 'morning' || seconds >= 540);
   const ready = kept.counts.filter(due);
   kept.counts = kept.counts.filter(row => !due(row));
-  return [...new Set(ready.filter(row => row.missing).map(row => row.night + '/' + row.when))]
+  const counts = new Map();
+  for (const row of ready) {
+    const key = row.night + '/' + row.when;
+    const count = counts.get(key) ?? {missing: false, stacks: []};
+    count.missing ||= row.missing;
+    count.stacks.push(...row.stacks);
+    counts.set(key, count);
+  }
+  // Older saves can have several rows for the same morning.
+  return [...counts.values()]
+    .filter(({missing, stacks}) => missing || stacks.length > 2 || new Set(stacks).size < stacks.length)
     .map(() => ({kind: 'counted-missing'}));
 }
 

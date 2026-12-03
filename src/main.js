@@ -39,7 +39,7 @@ await (async()=>{
   writer.assertActive();
   const physical=globalThis.localStorage;
   budgetStorage=await prepareCareerBudget({physical,store:backupStore,writer,
-    backup:()=>backupCareer(physical,backupStore,'before-origin-budget-migration'),
+    backup:()=>backupCareer(physical,backupStore,'before-origin-budget-migration',undefined,undefined,{reuse:true}),
     onFailure:error=>{
       let notice=document.querySelector('#career-save-error');
       if(!notice){notice=document.createElement('aside');notice.id='career-save-error';notice.setAttribute('role','alert');

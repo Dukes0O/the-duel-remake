@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { CARS, COURSE } from '../src/config.js';
-import { createProfile, savePlayers, loadPlayers, PLAYERS_KEY, PROFILE_KEY, UPGRADE_TYPES, eventKey } from '../src/progression.js';
+import { createProfile, createPlayerRegistry, savePlayers, loadPlayers, PLAYERS_KEY, PROFILE_KEY, UPGRADE_TYPES, eventKey } from '../src/progression.js';
 import { saveLeaderboard, loadLeaderboard, LEADERBOARD_KEY } from '../src/leaderboard.js';
 import { saveGhosts, loadGhosts, ghostKey, GHOST_KEY, MAX_GHOST_BYTES, MAX_GHOST_SAMPLES } from '../src/ghost.js';
 import { DRIVERS } from '../src/drivers.js';
 import { WEAPON_IDS } from '../src/weapon-upgrades.js';
 import {prepareCareerArchives,ARCHIVE_POINTER_KEY} from '../src/career-archives.js';
-import {backupCareer} from '../src/career-backup.js';
+import {backupBeforeMigration,backupCareer} from '../src/career-backup.js';
+import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {prepareCareerBudget,originStorageBytes} from '../src/career-budget.js';
 
 // A measured planning envelope, not a cap on a player's career. Players,
@@ -199,3 +200,42 @@ await bounded.flush();
 assert.equal(loadPlayers((await prepareCareerBudget({physical:activeOnly,store:activeDb})).storage).players.length,activePlayers);
 console.log(`Storage budget model after archive move: ${(maximumModelBytes/1_000_000).toFixed(2)} MB / 4.00 MB UTF-16 for ${MODEL.players} full players, ${board.entries.length} current records, ${migrated.leaderboardRows.length} archived records, ${failingArchives} archived ghosts in IndexedDB, and full active-ghost reservation.`);
 console.log(`HARD ACTIVE-DATA BOUNDARY — ${activePlayers} fully populated players use ${(activeOnlyBytes/1_000_000).toFixed(2)} MB before the origin move; ${boundedBytes} UTF-16 bytes after it, or ${futureGhostBytes} with a maximum future ghost journal write. Both fit under 4,000,000 bytes without trimming a career.`);
+
+
+// Exercise both backup checks around the origin move, reusing only the persisted records on each start.
+const legacyTownStorage = storage(), startupRows = new Map();
+const legacyPlayers = createPlayerRegistry(createProfile());
+const {kept, ...legacyTown} = newTownRecord();
+legacyPlayers.players[0].profile.story = {open: {wallTown: {...legacyTown, version: 2}}};
+const legacyPlayersBytes = JSON.stringify(legacyPlayers);
+legacyTownStorage.setItem(PLAYERS_KEY, legacyPlayersBytes);
+const backupUsage = () => {
+  const copies = [...startupRows.values()].filter(row => row.reason);
+  return {copies: copies.length, bytes: copies.reduce((total, row) => total + Buffer.byteLength(JSON.stringify(row)), 0)};
+};
+const emptyBackups = backupUsage();
+let firstStart;
+for (let start = 1; start <= 10; start++) {
+  const store = {
+    async save(record, {append = false} = {}) {
+      if (append) assert(!startupRows.has(record.id), 'a startup backup cannot overwrite an existing row');
+      startupRows.set(record.id, structuredClone(record));
+    },
+    async load(id) {return structuredClone(startupRows.get(id));},
+    async findBackup(matches) {return structuredClone([...startupRows.values()].find(matches));},
+  };
+  const migration = await backupBeforeMigration(legacyTownStorage, store);
+  const budget = await prepareCareerBudget({physical: legacyTownStorage, store, backup: () =>
+    backupCareer(legacyTownStorage, store, 'before-origin-budget-migration', undefined, undefined, {reuse: true})});
+  await budget.flush();
+  const backup = await backupBeforeMigration(budget.storage, store);
+  assert.equal(budget.storage.getItem(PLAYERS_KEY), legacyPlayersBytes);
+  assert.equal(backup.entries[PLAYERS_KEY], legacyPlayersBytes);
+  if (start === 1) {
+    assert.equal(budget.backupId, migration.id, 'origin move reuses the physical career backup');
+    firstStart = backup;
+  }
+  assert.deepEqual(backup, firstStart);
+  assert.equal(backupUsage().copies, 1);
+}
+console.log('Ten version 2 town career starts (%j before): %j after.', emptyBackups, backupUsage());

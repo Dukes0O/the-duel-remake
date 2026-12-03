@@ -313,14 +313,28 @@ export function createIndexedDbBackupStore(factory = globalThis.indexedDB) {
     return opened;
   }
   return {
-    async save(record) {
+    async save(record, {append = false} = {}) {
       const db = await open();
       await new Promise((resolve, reject) => {
         const tx = db.transaction('snapshots', 'readwrite');
-        tx.objectStore('snapshots').put(record);
+        const snapshots = tx.objectStore('snapshots');
+        if (append) snapshots.add(record);
+        else snapshots.put(record);
         tx.oncomplete = resolve;
         tx.onabort = () => reject(tx.error ?? new Error('IndexedDB backup write failed.'));
         tx.onerror = () => reject(tx.error ?? new Error('IndexedDB backup write failed.'));
+      });
+    },
+    async findBackup(matches) {
+      const db = await open();
+      const request = db.transaction('snapshots', 'readonly').objectStore('snapshots').openCursor();
+      return new Promise((resolve, reject) => {
+        request.onerror = () => reject(request.error ?? new Error('Could not read career backups.'));
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor || matches(cursor.value)) resolve(cursor?.value);
+          else cursor.continue();
+        };
       });
     },
     async load(id) {
@@ -329,7 +343,7 @@ export function createIndexedDbBackupStore(factory = globalThis.indexedDB) {
     },
   };
 }
-export async function backupCareer(storage, backupStore = createIndexedDbBackupStore(), reason = 'migration', now = () => new Date(), townStore) {
+export async function backupCareer(storage, backupStore = createIndexedDbBackupStore(), reason = 'migration', now = () => new Date(), townStore, {reuse = false} = {}) {
   const source=storageOrThrow(storage),entries = captureCareer(source),pointer=readCareerArchivePointer(source);
   const archives=pointer?await backupStore.load(pointer.id):null;
   if(pointer&&(!archives||archives.id!==pointer.id||!Array.isArray(archives.leaderboardRows)||!Array.isArray(archives.ghostRows))){
@@ -343,9 +357,19 @@ export async function backupCareer(storage, backupStore = createIndexedDbBackupS
     } catch { townRecords=[];townWarning='The town could not be read. The career was backed up without it.'; }
   }
   const record = { id, reason, createdAt: now().toISOString(), entries, archives, townRecords, townWarning };
-  await backupStore.save(record);
+  const archiveBytes = JSON.stringify(archives), townBytes = careerStringify(townRecords);
+  const matches = saved => saved && isObject(saved.entries) && sameEntries(saved.entries, entries) &&
+    JSON.stringify(saved.archives) === archiveBytes && careerStringify(saved.townRecords) === townBytes &&
+    saved.townWarning === townWarning;
+  // IndexedDB holds both backups and working records. Only a complete matching backup can be reused.
+  if (reuse && !townWarning) {
+    const existing = await backupStore.findBackup?.(saved =>
+      typeof saved.id === 'string' && saved.id.startsWith('career-') && matches(saved));
+    if (existing) return existing;
+  }
+  await backupStore.save(record, {append: reuse});
   const saved = await backupStore.load(id);
-  if (!saved || !isObject(saved.entries) || !sameEntries(saved.entries, entries) || JSON.stringify(saved.archives)!==JSON.stringify(archives) || careerStringify(saved.townRecords)!==careerStringify(townRecords) || saved.townWarning!==townWarning) throw new Error('The career backup could not be verified.');
+  if (!matches(saved)) throw new Error('The career backup could not be verified.');
   return record;
 }
 export async function retireSharedBest(storage, backupStore = createIndexedDbBackupStore()) {
@@ -364,7 +388,7 @@ export async function retireSharedBest(storage, backupStore = createIndexedDbBac
 }
 export async function backupBeforeMigration(storage, backupStore) {
   if (!needsCareerMigration(storage)) return null;
-  const backup = await backupCareer(storage, backupStore, 'migration');
+  const backup = await backupCareer(storage, backupStore, 'migration', undefined, undefined, {reuse: true});
   if (!sameEntries(captureCareer(storage), backup.entries)) {
     throw new Error('The career changed while the migration backup was being made. Reload and try again.');
   }

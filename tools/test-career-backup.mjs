@@ -9,6 +9,7 @@ import {
 import {createProfile,createPlayerRegistry,loadPlayers,savePlayers,PLAYERS_KEY} from '../src/progression.js';
 import {loadLeaderboard} from '../src/leaderboard.js';
 import {loadGhosts} from '../src/ghost.js';
+import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {HOME_RECORD_VERSION, newHome, upgradeHome} from '../src/world/open/home-rule.js';
 
 function memoryStorage(initial={}){
@@ -32,9 +33,36 @@ function memoryBackups(){
   const records=new Map();
   return {
     records,
-    async save(record){records.set(record.id,structuredClone(record));},
+    async save(record, {append = false} = {}) {
+      if (append) assert(!records.has(record.id), 'append preserves existing backups');
+      records.set(record.id, structuredClone(record));
+    },
+    async findBackup(matches) {return structuredClone([...records.values()].find(matches));},
     async load(id){return structuredClone(records.get(id));},
   };
+}
+
+// A prior verified backup can be found after a restart, even if it had another reason.
+{
+  const {kept, ...town} = newTownRecord();
+  const registry = createPlayerRegistry(createProfile());
+  registry.players[0].profile.story = {open: {wallTown: {...town, version: 2}}};
+  const original = JSON.stringify(registry);
+  const source = memoryStorage({[PLAYERS_KEY]: original});
+  const store = memoryBackups();
+  const existing = await backupCareer(source, store, 'before-import');
+  assert.equal((await backupBeforeMigration(source, store)).id, existing.id);
+  assert.equal(store.records.size, 1);
+  registry.players[0].name = 'Changed career';
+  source.setItem(PLAYERS_KEY, JSON.stringify(registry));
+  const changed = await backupBeforeMigration(source, store);
+  assert.notEqual(changed.id, existing.id);
+  assert.equal(store.records.size, 2);
+  source.setItem(PLAYERS_KEY, original);
+  assert.equal((await backupBeforeMigration(source, store)).id, existing.id);
+  assert.deepEqual(await store.load(existing.id), existing);
+  assert.deepEqual(await store.load(changed.id), changed);
+  assert.equal(store.records.size, 2);
 }
 
 // Home records live at profile.story.open.home; world.open.home is their outing copy.
@@ -182,12 +210,12 @@ const backupSource=readFileSync(new URL('../src/career-backup.js',import.meta.ur
 assert.doesNotMatch(backupSource,/^import .*town\//m,'town code is not statically imported by career backup');
 let townLoads=0;
 setTownModuleLoaderForTests(async()=>{townLoads++;throw new Error('unexpected town load');});
-await backupCareer(old,backups,'no-town-load');
+const oldBackup = await backupCareer(old,backups,'no-town-load');
 assert.equal(townLoads,0,'an old career with no town never invokes the town loader');
 assert.deepEqual(captureCareer(old),oldRaw,'the old career stays byte for byte unchanged');
 assert.equal(needsCareerMigration(old),true);
 const migration=await backupBeforeMigration(old,backups);
-assert.equal(migration.reason,'migration');
+assert.equal(migration.id, oldBackup.id, 'startup reuses the verified copy even with a different reason');
 old.setItem('the-duel-players-v2',JSON.stringify({version:2,activePlayerId:'new',players:[{id:'new',name:'New',profile:{...createProfile(),raceSettings:{footCamera:'first-person'}}}]}));
 assert.deepEqual((await backups.load(migration.id)).entries,oldRaw,'migration backup predates write');
 assert.equal(needsCareerMigration(old),false);
