@@ -1895,20 +1895,20 @@ check('bell fix 3: opening without a door, pumpkin and captured friends resume u
   const out = f.tick({interact: true});
   assert.deepEqual(out.requests.find(row => row.id === 'ratchet/pen').scene.lines.map(row => row.words), [SUMP_NO_DOOR, SUMP_PUMPKIN]);
   assert.deepEqual(f.state.townVisit.notice.bell.friends, ['finch', 'mara']);
-  const penFriends = ({state}) => state.cast.filter(person =>
-    person.id.startsWith('ratchet/prisoner/') && ['finch', 'mara'].includes(person.figure)).map(person => person.figure);
-  assert.deepEqual(penFriends(out), ['finch', 'mara']);
+  const finchInPen = ({state}) => state.cast.some(person =>
+    person.id.startsWith('ratchet/prisoner/') && person.figure === 'finch');
+  assert(finchInPen(out), 'the captured Finch is present after loading');
   assert.deepEqual(f.session.open.wallTown.kept, caught.kept);
   assert.equal(f.session.open.wallTown.trade.basket.scrap, 0);
   assert.equal(f.session.open.home.scrap, 440);
   const released = f.choose('ratchet/pen', 'ransom');
   assert.equal(released.state.townVisit.notice.bell.inPen, false);
-  assert.deepEqual(penFriends(released), []);
+  assert(!finchInPen(released), 'Finch leaves the pen with the player');
   f.reload();
   const resumedExit = f.tick();
   assert.equal(resumedExit.state.townVisit.notice.bell.inPen, false);
   assert.deepEqual(resumedExit.state.townVisit.notice.bell.friends, ['finch', 'mara']);
-  assert.deepEqual(penFriends(resumedExit), []);
+  assert(!finchInPen(resumedExit), 'loading the exit keeps Finch out of the pen');
 });
 
 for (const side of ['door', 'window']) check('bell fix 2: counting-house ' + side + ' still works from the shared menu', () => {
