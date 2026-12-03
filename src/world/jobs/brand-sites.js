@@ -132,7 +132,7 @@ export function brandAshAim(actor, goal, entries, grid, options) {
   if (!kept || Math.hypot(kept.goal.x - goal.x, kept.goal.z - goal.z) > BRAND_RULE.alleyRepathMetres) {
     const search = alleyRouteSearch(actor, goal, entries, options);
     let result = search.next();
-    while (!result.done) result = search.next(grid);
+    while (!result.done) result = search.next(grid?.walking ?? grid);
     kept = result.value;
     actor.brandAlley = kept;
   }
@@ -153,7 +153,7 @@ export function brandRecoveryPose(step, place, grid = SOLID_GRID) {
     });
   for (const point of candidates) {
     const y = scablandsSurfaceHeightAt(point.x, point.z);
-    if ([SOLID_GRID, grid].some(solids => pushOutOfSolids(point.x, point.z,
+    if ([SOLID_GRID, grid.walking ?? grid].some(solids => pushOutOfSolids(point.x, point.z,
       BRAND_RULE.recoveryClearanceMetres, solids, y).hit)) continue;
     return {...point, y, yaw: Math.atan2(at.x - point.x, at.z - point.z)};
   }

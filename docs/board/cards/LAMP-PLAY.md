@@ -9,6 +9,8 @@ The short board entry controls current state, ownership, dependencies and locks.
 With `tools/hand-drive.mjs` (visible Chrome, real keys), on the merged game:
 
 - the three proofs of step 1: every doorway at a walk and at a sprint, F from behind a wall, a villager in a doorway;
+- a walk into each drawn solid of Night 1 (the diner's walls, the bread oven, the Wash's track stones), asked for by
+  LAMP-WALK-SOLIDS: a low stone that stops a walker must read as a thing to step around, or it gets a lower cut-off;
 - the attacked route with the lamp held, and again with the lamp lost after waking at the hearth;
 - the arrival without an attack, once;
 - at least one loss on Medium.

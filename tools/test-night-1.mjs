@@ -1149,6 +1149,8 @@ console.log('PASS Night 1 combat: native shots, bridge hazards, pursuit, road ri
   const oven = NIGHT_1_SITES.oven.position;
   for (const [id, at] of [['dot-oven', oven], ['dot-diner-door', NIGHT_1_SITES.dinerDoor]]) {
     const solid = w.solidGrid.near(at.x, at.z - 3, at.x, at.z + 3, 1).find(item => item.id === id);
-    assert(solid, id + ' is in the shared foot and car collision grid');
+    assert(solid, id + ' keeps its original car collision');
+    assert(!w.solidGrid.walking.near(at.x, at.z - 3, at.x, at.z + 3, 1).some(item => item.id === id),
+      id + ' has been replaced for walkers by cells from the drawing');
   }
 }

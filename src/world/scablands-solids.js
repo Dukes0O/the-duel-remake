@@ -10,6 +10,7 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
+import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {LAND} from './scablands-names.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
@@ -166,10 +167,10 @@ export const SCABLANDS_SOLIDS = scablandsSolids();
 // Cells of 32 m by world position. A solid is listed in every cell its (turned) box touches. `near` returns the solids in the cells a segment
 // touches, widened by `pad` metres on every side, each once. The list it returns is reused by the next call: read it before asking again.
 const CELL = 32;
-const cellOf = value => Math.floor(value / CELL);
 const key = (i, j) => i * 100003 + j;
 
-export function createSolidGrid(solids, removedIds = null) {
+export function createSolidGrid(solids, removedIds = null, cellSize = CELL) {
+  const cellOf = value => Math.floor(value / cellSize);
   const cells = new Map(), stamp = new Uint32Array(solids.length);
   let query = 0;
   const found = [];
@@ -217,7 +218,7 @@ export function siteSolidRows(id, at, stage) {
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
   const openSolids = new Map();
-  let roomShells, roomGrid;
+  let roomShells, roomGrid, walkCamp, walkRows, visibleState;
   const grid = {
     people: [],
     storyPeople: [],
@@ -231,7 +232,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     camp: [],
     townGate: [],
     town: [],
-    near(ax, az, bx, bz, pad, includeCars = true) {
+    near(ax, az, bx, bz, pad, includeCars = true, walking = false) {
       found.length = 0;
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
@@ -240,7 +241,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       for (const solid of this.braziers) found.push(solid);
       for (const solid of this.barricades) found.push(solid);
       for (const solid of this.shelter) found.push(solid);
-      for (const solid of this.camp) found.push(solid);
+      if (walking && walkCamp) {
+        for (const solid of walkCamp.near(ax, az, bx, bz, pad))
+          if (solid.walkState === 'always' || visibleState(solid.walkState)) found.push(solid);
+      } else for (const solid of this.camp) found.push(solid);
       if (openSolids.size) {
         for (const grid of openSolids.values()) for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id)) found.push(solid);
@@ -258,6 +262,18 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (roomGrid) for (const wall of roomGrid.near(ax, az, bx, bz, pad))
         if (!found.some(solid => solid.id === wall.id)) found.push(wall);
       return found;
+    },
+    setWalkingCamp(rows, isVisible) {
+      visibleState = isVisible;
+      if (rows === walkRows) return;
+      walkRows = rows;
+      walkCamp = createSolidGrid(rows.map(([walkState, z, y, west, east], index) => ({
+        id: 'night-1-walk-' + index, kind: 'walk-cell', shape: 'box', heading: 0, walkState,
+        x: (west + east) / 8, z: (z + .5) / 4, halfX: (east - west) / 8, halfZ: .125,
+        y: y / 4, height: .25, minY: y / 4, maxY: (y + 1) / 4, verticalClearance: true,
+      })), null, 2);
+      this.walking = {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
+      this.movers.walking = {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setOpenSolids(id, solids) {
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));
@@ -330,6 +346,56 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Job movers must not collide with their own car. Player sweeps read the full list.
   grid.movers = {near:(ax, az, bx, bz, pad) => grid.near(ax, az, bx, bz, pad, false)};
   return grid;
+}
+
+// Resolve an overlap against the whole walking grid. Leaving the nearest face
+// of one cell can land inside its neighbour. Try the faces in order of total
+// distance from the start, accepting a position only when the whole body fits.
+export function nearestFreeWalkPoint(grid, start, radius, moverId) {
+  const body = {halfWidth: radius, halfLength: radius, height: 2};
+  function overlap(point) {
+    for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
+      if (moverId && solid.id === moverId) continue;
+      body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
+      const hit = sweepObstacle(point, point, solid, 0, body);
+      if (hit?.inside) return hit;
+    }
+    return null;
+  }
+  const first = overlap(start);
+  if (!first) return null;
+  const queue = [], seen = new Set(), clearance = .00001;
+  function add(x, z) {
+    const key = Math.round(x * 1e6) + ',' + Math.round(z * 1e6);
+    if (seen.has(key)) return;
+    seen.add(key);
+    queue.push({x, y: start.y, z, distance: Math.hypot(x - start.x, z - start.z)});
+  }
+  function exits(point, hit) {
+    const solid = hit.obstacle;
+    if (solid.shape === 'ellipse') {
+      add(point.x + hit.nx * (hit.penetration + clearance), point.z + hit.nz * (hit.penetration + clearance));
+      // A neighbour may block the radial way out.
+    }
+    const c = Math.cos(solid.heading), s = Math.sin(solid.heading);
+    const dx = point.x - solid.x, dz = point.z - solid.z;
+    const u = dx * c - dz * s, v = dx * s + dz * c;
+    const pad = (solid.shape === 'ellipse' ? 1 : Math.abs(c) + Math.abs(s)) * radius + clearance;
+    for (const side of [-1, 1]) {
+      const across = side * (solid.halfX + pad) - u;
+      const along = side * (solid.halfZ + pad) - v;
+      add(point.x + c * across, point.z - s * across);
+      add(point.x + s * along, point.z + c * along);
+    }
+  }
+  exits(start, first);
+  while (queue.length) {
+    queue.sort((a, b) => b.distance - a.distance);
+    const point = queue.pop(), hit = overlap(point);
+    if (!hit) return point;
+    exits(point, hit);
+  }
+  return null;
 }
 
 // ---- A round thing against the solids ----------------------------------------------------------------------------------------------------------
