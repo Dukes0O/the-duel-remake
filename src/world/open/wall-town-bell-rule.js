@@ -7,13 +7,17 @@ export const TOWN_BELL_SECONDS = 300;
 export const TOWN_BELL_CUES = {bell: 'wall.bell', chain: 'wall.gate.chain', taken: 'open.taken'};
 const distance = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const point = (town, x, z, rise = 0) => ({x: town.origin.x + x, z: town.origin.z + z, y: town.floor + rise});
+const surfacePoint = (town, x, z) => {
+  const at = point(town, x, z);
+  return town.depthAt ? {...at, y: scablandsActorHeightAt(at.x, at.z, at.y)} : at;
+};
 const line = (speaker, words) => ({speaker, words});
 const option = (id, words) => ({id, words});
 const PEN = 'ratchet/pen';
 const EXIT = 'ratchet/escape';
 export const TOWN_GATE_CHAIN = {x: -45, z: 29, halfWidth: 3.8};
-export const townPenPlace = town => point(town, 1, -24);
-export const townPenChair = town => point(town, 3, -25);
+export const townPenPlace = town => surfacePoint(town, 1, -24);
+export const townPenChair = town => surfacePoint(town, 3, -25);
 
 export function townGateChainRequest(town, chained) {
   const at = point(town, TOWN_GATE_CHAIN.x, TOWN_GATE_CHAIN.z);
@@ -73,8 +77,8 @@ export function stepTownBell(previous, record, context, dt) {
   const cue = id => events.push({type: 'homeCue', cue: TOWN_BELL_CUES[id]});
   const talk = (id, lines, options) => requests.push({type: 'talk', id, speaker: id === PEN ? 'sump' : 'you',
     threadPriority: true, scene: {lines, choices: options, autoAdvance: options.length === 0}});
-  const south = view.wallTownDrainOutside ?? point(town, 36, 112, -4);
-  const gate = point(town, -58, 29);
+  const south = view.wallTownDrainOutside ?? surfacePoint(town, 36, 112);
+  const gate = surfacePoint(town, -58, 29);
   const pen = townPenPlace(town);
   const sendHome = () => {
     const fence = home?.pieces && gateOf(home);
@@ -118,7 +122,7 @@ export function stepTownBell(previous, record, context, dt) {
     events.push({type: 'wallTownBellStopped'});
     if (state.hidden) {
       state.hidden = false;
-      move(point(town, -54, 29));
+      move(surfacePoint(town, -54, 29));
     }
   }
   if (state.hidden) {
@@ -171,7 +175,7 @@ export function stepTownBell(previous, record, context, dt) {
         bell.ending = id;
         state.inPen = false;
         state.creep = true;
-        move(point(town, 11.8, -28));
+        move(surfacePoint(town, 11.8, -28));
         const friend = view.wallTownFinchAway || state.friends.includes('finch') ? 'slack' : 'finch';
         events.push({type: 'wallTownPenHelp', friend});
       } else {
@@ -245,7 +249,7 @@ export function stepTownBell(previous, record, context, dt) {
     if (place === 'market' && noneCarried && (view.homePowers?.jumpingBeans || next.trade.basket.jumpingBeans > 0))
       offer('wall', 'Over the east wall', () => {
         if (!view.homePowers?.jumpingBeans) next.trade = {...next.trade, basket: {...next.trade.basket, jumpingBeans: next.trade.basket.jumpingBeans - 1}};
-        move(point(town, 182, -23));
+        move(surfacePoint(town, 182, -23));
       });
     if (sworn && state.remaining > 0) offer('bed', 'Under a bed', () => {
       state.hidden = true;

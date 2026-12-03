@@ -1623,7 +1623,7 @@ check('bell, hiding, repayment and the pen endings', () => {
     stepTownBell(prior, next, {...base, ...patch, view: {...base.view, ...patch.view}}, dt);
   const select = (id, scene = 'ratchet/escape') => ({jobEvents: [{type: 'talkChoice', scene, id}]});
   for (const cue of Object.values(TOWN_BELL_CUES)) assert(SOUND_BANK[cue], cue);
-  const ringing = tick(null, record, {trigger: {x: 83, z: 31}});
+  const ringing = tick(null, record, {trigger: {x: 83, z: 31}, feet: {x: 83, y: 0, z: 32}, place: 'kept'});
   assert.equal(ringing.state.remaining, 300);
   assert.equal(ringing.record.lamps, 3);
   assert.equal(ringing.record.bell.night, 5);
