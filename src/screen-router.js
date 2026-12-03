@@ -79,6 +79,80 @@ import {isCourseUnlocked,courseUnlockRequirement} from './course-access.js';
 import {parseCareerExport} from './career-backup.js';
 import {importBudgetCareer} from './career-budget.js';
 
+const modalControls = 'button, select, input, summary, a[href], .story-replay-comparison';
+const modalRows = 'article, li, tr, label, [role="row"]';
+
+function modalPanelIdentity(panel) {
+  if (!panel) return null;
+  return JSON.stringify([
+    panel.tagName, panel.id, panel.classList[0], panel.getAttribute('aria-labelledby'),
+    panel.getAttribute('aria-label'), panel.dataset.bowlResult, panel.dataset.turnGo,
+  ]);
+}
+
+function modalElementLocator(layer, element) {
+  if (element === layer) return next => next;
+  const tag = element.localName;
+  const attributes = element.id ? ['id'] : element.getAttributeNames()
+    .filter(name => name === 'name' ||
+      (name.startsWith('data-') && name !== 'data-modal-row-focus'));
+  const key = attributes.map(name => `[${name}="${CSS.escape(element.getAttribute(name))}"]`).join('');
+  const cssClass = element.classList[0];
+  const selector = tag + (key || (cssClass ? `.${CSS.escape(cssClass)}` : ''));
+  if (key && layer.querySelectorAll(selector).length === 1) return next => next.querySelector(selector);
+
+  const rowTitle = element.matches(modalRows) && element.querySelector('h2, h3, h4')?.textContent;
+  if (rowTitle) {
+    const matchingRows = next => [...next.querySelectorAll(selector)]
+      .filter(row => row.querySelector('h2, h3, h4')?.textContent === rowTitle);
+    if (matchingRows(layer).length === 1) return next => matchingRows(next)[0];
+  }
+
+  const locateParent = modalElementLocator(layer, element.parentElement);
+  const peers = parent => [...(parent?.children || [])].filter(child => child.matches(selector));
+  const index = peers(element.parentElement).indexOf(element);
+  return next => peers(locateParent(next))[index];
+}
+
+function captureModalView(layer) {
+  const active = layer.contains(document.activeElement) ? document.activeElement : null;
+  const row = active?.closest(modalRows + ', [data-modal-row-focus]');
+  return {
+    panel: modalPanelIdentity(layer.firstElementChild),
+    sections: [...layer.querySelectorAll('details')].map(section => ({
+      locate: modalElementLocator(layer, section), open: section.open,
+    })),
+    scrolls: [layer, ...layer.querySelectorAll('*')]
+      .filter(element => element.scrollTop || element.scrollLeft)
+      .map(element => ({
+        locate: modalElementLocator(layer, element), top: element.scrollTop, left: element.scrollLeft,
+      })),
+    control: active?.matches(modalControls) ? modalElementLocator(layer, active) : null,
+    row: row && layer.contains(row) ? modalElementLocator(layer, row) : null,
+  };
+}
+
+function restoreModalView(layer, state) {
+  for (const {locate, open} of state.sections) {
+    const section = locate(layer);
+    if (section) section.open = open;
+  }
+
+  const control = state.control?.(layer);
+  const row = control?.closest(modalRows) || state.row?.(layer) || control?.parentElement;
+  if (control && !control.matches(':disabled') && control.getClientRects().length) {
+    control.focus({preventScroll: true});
+  } else if (row?.getClientRects().length) {
+    row.tabIndex = -1;
+    row.setAttribute('data-modal-row-focus', '');
+    row.focus({preventScroll: true});
+  }
+  for (const {locate, top, left} of state.scrolls) {
+    locate(layer)?.scrollTo({top, left, behavior: 'instant'});
+  }
+  return layer.contains(document.activeElement);
+}
+
 export function mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore}) {
   const root = document.querySelector('#app');
 const jumpHeightReadout = createJumpHeightReadout();
@@ -88,6 +162,7 @@ const choices = app.getRaceChoices();
 let uiDisposed=false,lastScreen, garageOpen = false, armoryOpen = false, garageCar = choices.car, armoryCar = choices.car, garageMessage = '', playersOpen=false,playerMessage='',backupMessage='',leaderboardOpen=false;
 let journalOpen=false,coursesOpen=false,courseMessage='',yardPanel='home',arenaOpponents=3,arenaMode='last-car-rolling',arenaVenue='scrapdome';
 let cardArt=null;
+let lastModalScope;
 const domEvents=new AbortController();
 const boardFilter={stage:choices.startStage,car:'',driverId:getEquippedDriverId(app.profile)};
 const profile = () => app.profile || createProfile();
@@ -544,11 +619,11 @@ function renderState(s) {
   const showImpact = s.status === 'gameover' && s.impactTimer > 0;
   const screen=`${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}`;
   if (screen!==lastScreen) {
-    const focused=document.activeElement;
-    const focusKey=focused?.dataset?.action?['action',focused.dataset.action]:
-      focused?.dataset?.weaponUpgrade?['weaponUpgrade',focused.dataset.weaponUpgrade]:
-      focused?.dataset?.kitTier?['kitTier',focused.dataset.kitTier]:
-      focused?.dataset?.crewSelect?['crewSelect',focused.dataset.crewSelect]:null;
+    const modalLayer = ui['modal-layer'];
+    // Invalidating the markup does not mean that the player opened a different panel.
+    const modalScope = `${app.player.id}:${s.status}:${!!s.paused}:${yardActive ? yardPanel : ''}`;
+    const previous = modalScope === lastModalScope && !modalLayer.hidden ? captureModalView(modalLayer) : null;
+    lastModalScope = modalScope;
     lastScreen=screen; const menu=s.status==='menu'; ui.stage.classList.toggle('in-menu',menu); ui.stage.classList.toggle('in-race',!menu);ui.stage.classList.toggle('yard-home-active',yardActive); ui['menu-screen'].hidden=!menu; if(menu&&nextUpOn)refreshNextUp(); ui['race-hud'].hidden=menu||yardActive; ui['menu-location'].hidden=!menu; root.querySelectorAll('.race-only').forEach(el=>{el.hidden=menu||yardActive;});
     ui['garage-open'].hidden = !menu;root.querySelector('#armory-open').hidden=!menu;
     cardArt?.dispose();cardArt=null;
@@ -562,7 +637,11 @@ function renderState(s) {
       : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
-    const modal=bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s)); ui['modal-layer'].innerHTML=modal; ui['modal-layer'].hidden=!modal; ui.stage.classList.toggle('has-modal',!!modal); ui['countdown'].hidden=s.status!=='countdown'||!!s.paused;
+    const modal=bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
+    modalLayer.innerHTML = modal;
+    modalLayer.hidden = !modal;
+    ui.stage.classList.toggle('has-modal', !!modal);
+    ui['countdown'].hidden = s.status !== 'countdown' || !!s.paused;
     courseCardMaps.attach(ui['modal-layer']);
     const cardPictures=[...ui['modal-layer'].querySelectorAll('[data-card-view]')];
     if(cardPictures.length){
@@ -582,14 +661,12 @@ function renderState(s) {
         'afterend',crewPanel(profile(),escapeHTML,{gearEnabled:app._switches().enabled('crew-gear')===true,warlordCardsEnabled:app._switches().enabled('warlord-cards')===true && app._switches().enabled('crew-gear')===true}));
     const challengeLabel=app.duel.stageDef?.kind==='chase'?'PURSUIT':s.objective||s.mode==='timetrial'?'TARGET':'CPU',routeLabel=supportsRouteVariants(app.duel.stageDef)?` · ${(getRouteVariantForSeed(s.seed)?.label||'Custom route').toUpperCase()}`:'';text('stage-label',`${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||choices.cpuDifficulty).toUpperCase()} ${challengeLabel}${routeLabel}`); text('stage-name',app.duel.stageDef?.name||'The open road'); text('stage-objective',s.opponents?.length>1?(s.objective?.kind==='checkpointRush'?'PASS THE LIT CHECKPOINTS':s.objective?.kind==='driftTrial'?'BANK THE DRIFT TARGET':s.objective?.kind==='stuntTrial'?'COMPLETE THE STUNT TARGETS':app.duel.stageDef?.kind==='chase'?'ESCAPE THE PURSUIT':`BEAT ${s.opponents.length} OPPONENTS OVER ${s.lapsTotal} LAPS`):s.rival?`BEAT YOUR RIVAL OVER ${s.lapsTotal} LAPS`:'CHASE YOUR CAR PERSONAL BEST');
     ui['pause-button'].setAttribute('aria-label',s.paused?'Resume race':'Pause race');
-    if(modal){
-      const selectedYardAction=`yard-${yardPanel==='home'?'career':yardPanel}`;
-      const usableFocus=focusKey&&(!yardActive||focusKey[0]!=='action'||
-        !focusKey[1].startsWith('yard-')||focusKey[1]===selectedYardAction);
-      const preferred=usableFocus&&[...ui['modal-layer'].querySelectorAll('button')].find(
-        button=>button.dataset[focusKey[0]]===focusKey[1]&&!button.disabled);
-      const yardDefault=yardActive?ui['modal-layer'].querySelector(`[data-action="${selectedYardAction}"]`):null;
-      (preferred||yardDefault||ui['modal-layer'].querySelector('button'))?.focus({preventScroll:true});
+    const samePanel = previous && previous.panel === modalPanelIdentity(modalLayer.firstElementChild);
+    if (!samePanel) modalLayer.scrollTo({top: 0, left: 0, behavior: 'instant'});
+    if (modal && !(samePanel && restoreModalView(modalLayer, previous))) {
+      const selectedYardAction = `yard-${yardPanel === 'home' ? 'career' : yardPanel}`;
+      const yardDefault = yardActive ? modalLayer.querySelector(`[data-action="${selectedYardAction}"]`) : null;
+      (yardDefault || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
     }
   }
   const muted=!!app.audio?.muted; ui['sound-toggle'].classList.toggle('muted',muted); ui['sound-toggle'].setAttribute('aria-label',muted?'Enable sound':'Mute sound'); text('sound-caption',muted?'SOUND OFF':'SOUND ON'); ui['test-driver'].hidden=!app.autopilot;
