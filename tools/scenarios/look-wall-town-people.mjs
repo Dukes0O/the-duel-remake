@@ -48,11 +48,9 @@ async function lookKept(context) {
     job.open.world.open.wallTown = record;
     job.open.parts.people = {...job.open.parts.people, cast: [], active: null, townVisit: {}};
   }, newTownRecord()));
-  // By day: at dusk one game step in Ratchet takes seconds until WALL-PEOPLE-PATHS is built, which moves the
-  // apron hook, the wash-house and the fireworks box back to dusk (1000).
-  await context.evaluate(put(132, -64.5, 0, 300));
+  await context.evaluate(put(132, -64.5, 0, 1000));
   await choose('Take the works apron and tool.');
-  await context.evaluate(put(53, -63, 0, 300));
+  await context.evaluate(put(53, -63, 0, 1000));
   await choose('Put on the works apron.');
   await context.evaluate(put(135, -55, 0, 300));
   await context.evaluate(source(() => {
@@ -60,7 +58,7 @@ async function lookKept(context) {
     if (visit.notice.worn !== 'apron') throw Error('The apron did not stay on in the buggy line');
   }));
   const apron = await context.screenshot('buggy-line-apron');
-  await context.evaluate(put(76.5, 46, 0, 300));
+  await context.evaluate(put(76.5, 46, 0, 1000));
   await choose('Lift a crate from the back of stack 1.');
   await context.evaluate(put(101, -16, 0, 300));
   await context.evaluate(source(() => {

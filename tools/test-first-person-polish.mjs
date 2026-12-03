@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, mkdirSync, rmSync, writeFileSync, copyFileSync,
-  symlinkSync, rmdirSync, lstatSync} from 'node:fs';
+  symlinkSync, lstatSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -300,7 +300,7 @@ test('candidate evidence override cannot write outside ignored review folders', 
     assert.ok(lstatSync(junction).isSymbolicLink(), 'fixture must be an actual junction');
     const escaped = python(args, {DUEL_EVIDENCE_DIR: join(junction, 'review')});
     assert.notEqual(escaped.status, 0, 'resolved junction into public assets must be rejected');
-  } finally {rmdirSync(junction);}
+  } finally {rmSync(junction);}
 });
 
 async function loadHands(path) {
