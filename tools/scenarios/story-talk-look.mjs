@@ -57,12 +57,12 @@ export async function run(context) {
         if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
         const app = window.__qaApp;
         app.stop();
-        const job = app.duel.state.arena.worldJob.job;
-        for (let i = 0; job.stepState.screen.phase !== 'options' && i < 20; i++) {
-          app.duel.talkInput({type: 'advance'}, job.stepState.screen);
+        const screen = () => app.duel.state.arena.worldJob.job.stepState.screen;
+        for (let i = 0; screen().phase !== 'options' && i < 20; i++) {
+          app.duel.talkInput({type: 'advance'}, screen());
           app.advance(1 / 60);
         }
-        if (job.stepState.screen.phase !== 'options') throw Error('Choices must be up for the head check');
+        if (screen().phase !== 'options') throw Error('Choices must be up for the head check');
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
         window.__render.renderFrame();
