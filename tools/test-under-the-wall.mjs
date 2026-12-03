@@ -1150,7 +1150,19 @@ function tradeFixture(basket = {eggs: 24, scrap: 100}) {
     return out;
   };
   const choose = id => step({interact: false, jobEvents: [{type: 'talkChoice', scene: state.menu.scene, id}]});
-  return {step, choose, view, visit, get world() {return world;}, get state() {return state;}};
+  return {step, choose, view, visit,
+    reload() {
+      const fixture = JSON.parse(readFileSync(new URL('./fixtures/saves/26-story-open.json', import.meta.url))).storage;
+      const players = loadPlayers({getItem: key => fixture[key] ? JSON.stringify(fixture[key]) : null});
+      const saved = settleOpenWorld(activePlayer(players).profile, world);
+      assert(saved.ok, saved.reason);
+      const values = new Map(), storage = {getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, String(value))};
+      savePlayers(replacePlayerProfile(players, players.activePlayerId, saved.profile), storage);
+      world = worldForProfile(activePlayer(loadPlayers(storage)).profile);
+      state = {};
+    },
+    get world() {return world;}, get state() {return state;}};
 }
 check('scripted trade: eggs, sales, once-only word, evening pies and carried scrap', () => {
   const f = tradeFixture();
@@ -1538,9 +1550,29 @@ check('round 2 open asks repeat their words with answers after leaving and reloa
       const menu = f.step({interact: true}).requests.find(row => row.id === 'ratchet/trade/people-ask/' + person);
       assert.equal(menu?.scene.lines[0]?.words, TOWN_ASK_WORDS[line], person + ' open ask words on visit ' + attempt);
       f.choose('leave');
-      f.world.open.wallTown = JSON.parse(JSON.stringify(f.world.open.wallTown));
+      f.reload();
       assert(readableTown(f.world.open.wallTown), person + ' reload is readable');
       assert.equal(f.world.open.wallTown.asks.said.filter(id => id === line).length, 1, 'said keeps one id');
+    }
+  }
+});
+
+check('round 2 original trade asks repeat their words after a real memory-only save/load', () => {
+  for (const [person, line, at] of [
+    ['ma-clutch', 'ma-ask', {x: 10164, y: 0, z: 9982}],
+    ['chain', 'chain-second', {x: 9961, y: 0, z: 10029}],
+  ]) {
+    const f = tradeFixture();
+    f.world.open.wallTown.trade.asks[person] = 'offered';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      f.step({interact: false, jobEvents: [], fighter: {position: at}});
+      let out = f.step({interact: true});
+      if (person === 'ma-clutch') out = f.choose('ask');
+      const menu = out.requests.find(row => row.id === 'ratchet/trade/ask/' + person);
+      assert.equal(menu?.scene.lines[0]?.words, TOWN_ASK_WORDS[line]);
+      assert(menu.scene.choices.some(row => row.id === 'accept'));
+      f.choose('leave'); f.reload();
+      assert.equal(f.world.open.wallTown.asks.said.filter(id => id === line).length, 1);
     }
   }
 });
