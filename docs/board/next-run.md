@@ -41,6 +41,8 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 | WALL-KEPT-SAVES | Sol | What the save review of WALL-KEPT left: an old town record settled when he next enters, one backup and not one at every start, the two-crate allowance counted by the morning, checks that can fail. It saves, so it gets one independent review | `wall-town`, `open-record` |
 | WALL-PEOPLE-PATHS (merged 2 December) | Sol | In Ratchet at dusk one game step takes seconds, because the townspeople repeat a failed path search. Found at the merge of WALL-KEPT and measured on the code before it | `open-routines` |
 | WALL-ASKS (after WALL-KEPT-SAVES) | Sol | Under the Wall, slice 2: what Dunk, Spanner, Bonnet Bill, Tappet, Lug, Magpie and Nan Sprocket ask of him, and every line of the page. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-BELL-PEN (after WALL-ASKS) | Sol | Under the Wall, slice 2: the bell, the hunt, the ways out on foot, the pen, Sump and his four endings, the people he can bring out. It saves, so it gets one independent review | `wall-town`, `open-record` |
+| WALL-PEOPLE-STEPS | Sol | What WALL-PEOPLE-PATHS left: no step spends more than a hundredth of a second on path work, a blocked route is not searched again each step, and the 48 people who miss a post are explained | `open-routines` |
 | QA-ONFOOT-ROCKET (merged 2 December) | Sol | The on-foot balance check failed because its drive waited longer for the rocket lock than Rook needs | `onfoot-balance` |
 | QA-STATUS-SWITCHES (merged 2 December) | Sol | The status page listed no switches, because the tool could not read every circuit file | the status tool |
 

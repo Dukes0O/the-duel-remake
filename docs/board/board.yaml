@@ -1141,3 +1141,15 @@ tasks:
     locks: ["open-routines"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-STEPS.md"
+
+  - id: WALL-BELL-PEN
+    title: "Under the Wall, slice 2: the bell, the hunt, the ways out on foot, the pen, Sump and his four endings, and the people he can bring out"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: ["WALL-ASKS"]
+    locks: ["wall-town", "open-record"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-BELL-PEN.md"
