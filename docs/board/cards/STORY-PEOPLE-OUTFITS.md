@@ -48,3 +48,9 @@ Claude gives the verdict on the sheet and then looks at each in the game.
 on the bridge. A pale sand-coloured flat shape shows behind the right edge of his coat and between his boots
 (`night-1/clinker.glb`). Measure what it is before changing it (Cinder's was a sheet of studio grey between her legs)
 and remove it under item 3.
+
+**2 December 2026, left over from STORY-TALK-ROOM.** Close to Dot at the diner (`dot-close` in `night-1-look`) the
+tail of the plate still touches the top of her hood: the plate is placed 16 pixels above her bubble anchor
+(`story-bubble-dot`), and the hood of the `walker-2` figure rises above that anchor. Cinder at the gate has a clear
+gap. When Dot gets her own figure under item 2, set her anchor at the top of what she wears on her head, and check
+`dot-close`: clear background must show between the plate and her head.

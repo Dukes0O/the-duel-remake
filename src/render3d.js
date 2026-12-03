@@ -55,7 +55,7 @@ import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
-import {createTalkSpeakerLookup, mountTalkView, talkCameraPose} from './story/talk-view.js';
+import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
 import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, night2LightBlend } from './world-job-camera.js';
 import { brandThiefPose } from './world/jobs/brand-rule.js';
 import { createVehicleAttachmentRegistry,createRoadRoofOwner } from './vehicle-attachments.js';
@@ -1134,7 +1134,7 @@ export function attachRenderer(host, app) {
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
-      head = speakerHead(townStep, lastSpeaker ?? townStep.focus, now);
+      head = speakerHead(townStep, lastSpeaker ?? townStep.focus ?? (townStep.id === 'note' ? 'cinder' : null), now);
       if (head && !talk.walking) {
         const listener = st.onFoot && st.fighter ? st.fighter : player.position;
         const pose = talkCameraPose(listener, head, st.onFoot);
@@ -1161,6 +1161,18 @@ export function attachRenderer(host, app) {
       lookTarget.copy(pose.target);
       camera.fov = 52;
       firstPersonView = false;
+    }
+    // Apply after chapter and indoor cuts so all shared talks reserve the same room.
+    // Walking talk keeps the player's own camera available.
+    if (talk && head && !talk.walking && townStep.id !== 'mission-board/read') {
+      if (talk.phase === 'options' || townStep.id === 'note') {
+        const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
+        lookTarget.copy(room.target);
+        camera.fov = room.fov;
+      } else if (talk.line && !talk.line.radio) {
+        // Leave room above even a close speaker for the complete tin plate.
+        lookTarget.y = head.y + .25;
+      }
     }
     const dustGround = buildings?.dustGround;
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
