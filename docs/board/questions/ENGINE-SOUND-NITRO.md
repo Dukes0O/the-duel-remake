@@ -3,7 +3,7 @@
 - Ground limit: use the minimum of the surface limit, road top-speed share/cap and effective car top speed. Pick this over a falling-speed test: a brake or steering loss alone must not trigger kick-down.
 - Nitro refused: test whether nitro can burn on this step, including surface permission, flight, brake, charge and lock. Pick this over the key or the previous step's boost state.
 - Shift counter: keep `autoShiftCooldown` in race state, subtract fixed-step `dt`, set to 0.5 after an automatic shift, and clear at gear resets. It gates kick-down only; the base automatic rules stay unchanged.
-- Road proof: pin every-step road traces from the gearbox before round 1, for all 19 cars, including nitro, a four-second lift and throttle again. Compare round 1 too, so its three changed cars are visible.
+- Road proof: pin every-step road traces from the gearbox before round 1, for all 19 cars, including nitro, a four-second lift and throttle again. Compare round 1 too, so its four changed cars are visible.
 - Reset hooks outside sim-driving: update the existing gear-reset sites in game, crash, arena and Bowl code. This is required by the card's race-state counter rule; no save shape changes.
 
 - Road lift stimulus: pick a 0.65-second nitro pulse after ten seconds of acceleration over a full charge at top speed. The full-charge control stays too fast through a four-second lift; the measured McLaren pulse ends in 6th at 0.884, exposing the unwanted shift to 5th during the lift.
@@ -50,3 +50,47 @@ The road drive matches every pre-round-1 speed, gear, rev, progress and lateral 
 Replay review of `a67256c41` independently verified both old and new hash sets for all ten arena-shove controls. Removing only the cooldown field exactly recovers every old pin. No assertion changed.
 
 - Four on-foot hint replay pins also include full state. All four old hashes match exactly after removing only the new cooldown field. Re-record only the active `discoveredFingerprints`; retain the historical fingerprint set and all assertions.
+
+## Check results
+
+The game code is `9c2a29a1c`. Fixture-only commits are `a67256c41` and `c2d314fe9`; they change no assertions or game code. Test-only commit `bf41dcc21` preserves the original full-charge reproduction assertion. Later handover edits are documentation and board state only.
+
+| Check | Result | Commit |
+| --- | --- | --- |
+| test-audio: every-step / brake tap | F42 settled checks fail; Titan passes; hold duration, pinned floors, full-charge reproduction and single-shift checks pass | bf41dcc21 |
+| test-audio: refused nitro | Fail for 8 cars; unchanged base shifts can follow a kick-down inside 0.5 s | bf41dcc21 |
+| test-audio: 19-car road lift | Pass; every prior road step matches, and no lower gear can carry road top speed | bf41dcc21 |
+| test-audio: 60-second weave | Pass; two descending shifts each, gaps 1.9 / 1.175 s | bf41dcc21 |
+| test-audio: engine-curve forced branch and Nitro Ram cap | Pass | bf41dcc21 |
+| test-adaptive-resolution | Pass | a67256c41 |
+| test-drive-lesson-3 | Pass | a67256c41 |
+| test-drive-lessons-view-2 | Pass | a67256c41 |
+| test-engine-curve | Pass | a67256c41 |
+| test-hidden-road-journey | Pass | a67256c41 |
+| test-keyboard-steering | Pass | a67256c41 |
+| test-koenigsegg-driving | Pass | a67256c41 |
+| test-lighting-integration | Pass | a67256c41 |
+| test-onfoot-transition | Pass in lane tier | 9c2a29a1c |
+| test-reverse | Pass | a67256c41 |
+| test-summit-avalanche | Pass | a67256c41 |
+| Lane tier, once, jobs 4, keep-going | 122 passed, 4 failed, 0 unrun; the three failures outside audio cleared below | 9c2a29a1c; fixture repairs below |
+| test-arena-junk-shove | Initial full-state pins failed; all 90 checks pass after re-recording | a67256c41 |
+| test-arena-shove, road full-state controls only | All 10 pass | a67256c41 |
+| test-onfoot-hints | Initial full-state pins failed; all 16 checks pass after re-recording | c2d314fe9 |
+| test-full-check | 67 passed in lane; one temporary-copy test blocked by PowerShell child permission, then passed alone with permission and local TEMP/TMP | a67256c41 |
+| Four-guard command | Pass: core 804, replays 306, combat replays 12, world composition 65 | c2d314fe9 |
+| combat-balance --check | Pass | c2d314fe9 |
+| onfoot-balance --check | Fail: rocket ambush did not fire, hit or repay its race-position cost; complete report exactly equals the c67ee7597 control | c2d314fe9 / c67ee7597 gearbox control |
+| npm run build | Pass | c2d314fe9 |
+| test-board | Pass: 566 checks, with the handover board state | bf41dcc21 + documentation changes |
+| test-repo-hygiene / git diff --check | Pass | bf41dcc21 + documentation changes |
+
+Independent review approved all fourteen full-state pin updates: removing only `autoShiftCooldown` recovers each prior hash. The two gearbox acceptance blockers still prevent approval. No existing assertion was loosened.
+
+For Claude to run: native `p4-audio` / `audio-race-check.js` and the Night 1 full-nitro listening drive, including the brake tap. This lane cannot start a browser. The lane picker left `test-arena-shove` (full suite), `test-convoy-tanker-art`, `test-field-battle`, `test-first-person-polish` and `test-opponents` to the night. The changed arena-shove road controls were checked narrowly above.
+
+`build-reference-laps` and `fit-engine-curve` are generators, not check suites; neither was run or changed. Audio checks used the installed FFmpeg binary through the existing `FFMPEG_PATH` option. No runtime dependency or sound cue was added.
+
+The on-foot balance failure is pre-existing: the full parsed JSON report is exactly identical with the literal new rule and with `c67ee7597:src/sim-driving.js`. No threshold or fixture was changed to hide it. Claude should triage the stale rocket-ambush check separately.
+
+Final review also approved `bf41dcc21`, which preserves the original full-charge, higher-gear and increased-speed reproduction assertion in the new tests. No game code changed after `9c2a29a1c`.

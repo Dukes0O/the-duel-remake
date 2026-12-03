@@ -1,12 +1,15 @@
 # ENGINE-SOUND-NITRO
-
-- On the Scablands flats, a full nitro charge took the Falcone F42 from 2nd to 5th. Seven seconds later it was still in 4th at 0.622 revs (0.958 before nitro).
-- The automatic box now unwinds nitro's extra upshifts as speed falls, within the lower gear's rev limit. It uses the existing shift sound.
-- `test-audio` on `d51262fdf` passed 772 checks, including one-second and settled revs and pitch on the Falcone F42 and Titan Monster. Two unrestricted asphalt traces matched the base tick for tick.
-- Cloud lane on `d51262fdf` passed 24 of 25 suites on the first run, including race replays (306) and combat replays (12) with identical fingerprints. `npm run build` passed.
-- Node 24.22.1 gave the same Pacific Canyon signature mismatch on `448502be7` and `d51262fdf`. The world guard passed all 65 checks with `--no-use-std-math-pow`.
-- `node tools/combat-balance.mjs --check` passed on `d51262fdf` (51 policy runs, 90 baseline races, three pursuit runs).
-- Changed assertions. Added the two-car regression. Existing assertions and fixtures are intact.
-- For Claude. Review the diff, listen to a full nitro pull in Night 1, and run `test-course-kit`, `test-earned-cars-ui`, `test-full-check` and `test-medals`. Build the merged result.
-- Deferred to the night tier by the lane picker. `test-convoy-tanker-art` and `test-first-person-polish`.
-- **Removed** nothing. The recovery uses the existing gearbox and audio path.
+- Added ground-limited kick-down and the 0.5 s race-state counter. **Removed** nitro memory, widened upshift and end-step recovery. The card's five checks replace the misleading one-second assertion; no assertion was loosened.
+- Checks cover source `9c2a29a1c`, fixtures `a67256c41`/`c2d314fe9`: audio FAIL on `bf41dcc21`; 11 older gearbox suites PASS; lane 122/126, with three failures cleared by targeted reruns; four guards PASS; combat balance PASS; on-foot balance FAIL (identical on c67ee7597); build PASS.
+- Two reviewed blockers remain: F42 settles in 3rd at 93.523 mph; entering 2nd requires 91.2 mph or less. Base low-rev shifts break the unconditional 0.5 s sound gap. Engine-curve sleeps in arenas; its forced branch passes. Baselines, after-values and approved pin review: [details](../board/questions/ENGINE-SOUND-NITRO.md).
+- **For Claude to run:** reconcile those two requirements; review the changed checks; triage the pre-existing rocket-ambush balance failure; native `p4-audio` / `audio-race-check.js` and the Night 1 full-nitro/brake-tap listening drive. No browser starts in this lane.
+- Pin F42/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pin Stuttgart/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pin Heritage/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pin Aurora/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pin Dusthawk/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pin Banshee/Pacific Canyon: new cooldown field only; every old state field matches.
+- Pins Viper/Pacific Canyon and onfoot-hints duel/true: each adds only the cooldown field; all old fields match.
+- Pins Titan/Pacific Canyon and onfoot-hints timetrial/true: each adds only the cooldown field; all old fields match.
+- Pins Jesko/Pacific Canyon and onfoot-hints wasteland/false: each adds only the cooldown field; all old fields match.
+- Pins Titan/High Country and onfoot-hints wasteland/true: each adds only the cooldown field; all old fields match.

@@ -1033,7 +1033,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 2 December 2026; round 2 on pull request 135 after Claude's review (the card, Claude answers)"
     needs: []
     locks: ["engine-audio"]
