@@ -1,4 +1,4 @@
-// Shared drawing for the classroom boards (docs/board/cards/LAB-CLASSROOM.md section 3): the workshop
+// Shared drawing for the classroom boards (docs/LAB.md section 13): the workshop
 // wall and floor, text, key caps, force arrows, and Kestrel One and the Dusthawk drawn side on. Draws only.
 export const BOARD = Object.freeze({width: 1000, height: 680});
 export const GROUND_Y = 600;

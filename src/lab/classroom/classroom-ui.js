@@ -1,4 +1,4 @@
-// The classroom screen (docs/board/cards/LAB-CLASSROOM.md): the progress strip, the lesson's
+// The classroom screen (docs/LAB.md section 13): the progress strip, the lesson's
 // board, Brian's tutor panel and one action bar. Reads the session; never writes race state.
 // Notebook words go through app.labCommit; challenges go through the Lab's own challenge path.
 import {createClassroomSession} from './classroom-frame.js';

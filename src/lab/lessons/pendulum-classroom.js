@@ -1,4 +1,4 @@
-// Pendulums as a classroom lesson (docs/board/cards/LAB-CLASSROOM.md section 4; its wording and formulas follow
+// Pendulums as a classroom lesson (docs/LAB.md section 13; its wording and formulas follow
 // LAB-CLASSROOM-LANGUAGE.md). Teaching state only, no DOM and no saves. Every swing time on screen comes from
 // stringPeriod(), the function the pendulum bench and its tests use.
 import {GRAVITY, stringPeriod} from '../benches/pendulum.js';
