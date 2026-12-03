@@ -531,11 +531,12 @@ fight.
 - **The clock keeps running while you are down.** A player who is knocked
   down wakes at the hearth and can get back in time, or comes back too late
   to a dark lamp and the ember is lost.
-- **The quiet arrival stays** for a player whose earlier choices earned it.
-  No Ash Men come, and the lamp is lit without a fight.
+- **The arrival without an attack stays** for a player whose earlier choices
+  earned it. No Ash Men come, and the lamp is lit without a fight.
 - **What the first try is for.** I play the attacked route both ways, a lamp
-  held and a lamp lost, and the quiet arrival once. You try the attacked
-  route both ways, and I tell you which earlier choices bring the attack.
+  held and a lamp lost, and the arrival without an attack once. You try the
+  attacked route both ways, and I tell you which earlier choices bring the
+  attack.
   The question for both of us is whether going back to the hearth is a real
   choice while the lamp is still under attack.
 
