@@ -131,12 +131,13 @@ const spot = value => value?.position ?? value;
 const distance = (a, b) => a && b
   ? Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z) : Infinity;
 
-// Shared by weapon dispatch and the job bridge so a swing cannot also shoot.
-export function brandSwingReady(state) {
+// Night 1 can swing the held brand in open air. Hit range is checked separately.
+export function brandSwingReady(state, heldItem) {
   const world = state.arena?.mode === 'world-job' && state.arena.worldJob;
   const job = world?.job, fighter = state.onFoot && state.fighter;
-  return state.status === 'racing' && !state.paused && !!fighter && !fighter.knockedDown &&
-    ((job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0) ||
+  if (state.status !== 'racing' || state.paused || !fighter || fighter.knockedDown) return false;
+  if (world?.night1) return heldItem === 'burning-brand' && !(fighter.bailTumbleSeconds > 0);
+  return ((job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0) ||
       world?.threadDefence?.weapons.includes('brand') === true) &&
     world.actors.some(actor => actor.brandAsh && distance(actor, fighter) <= BRAND_RULE.swingRadius);
 }
@@ -149,7 +150,7 @@ export function stepBrandAsh(step, state, view, dt = 0) {
   const next = {...state, seen: [...(state.seen ?? [])], men: {...state.men}};
   const requests = [], events = [], smotheredLamps = [];
   let brandAshed = false;
-  if (!next.toolsExplained && view.onFoot && (view.ashMen ?? []).some(actor =>
+  if (step.kind !== 'night-1-lamp' && !next.toolsExplained && view.onFoot && (view.ashMen ?? []).some(actor =>
       distance(spot(actor), here) <= BRAND_RULE.toolsWarningMetres)) {
     next.toolsExplained = true;
     requests.push({type: 'say', lineId: 'brand.tools'});

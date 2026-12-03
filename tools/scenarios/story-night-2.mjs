@@ -311,6 +311,14 @@ export async function run(context) {
     await context.command('Input.dispatchMouseEvent', {...point, type, button: 'left', clickCount: 1,
       buttons: type === 'mousePressed' ? 1 : 0});
   }
+  async function captureMouse(point) {
+    const ready = `document.pointerLockElement === document.querySelector('#view3d canvas') ||
+      window.__qaApp._footPointer.capture === 'refused'`;
+    if (await context.evaluate(ready)) return;
+    await leftMouse('mousePressed', point);
+    await leftMouse('mouseReleased', point);
+    await context.waitFor(ready, 'mouse capture or on-canvas fallback');
+  }
   async function gateOptions() {
     await advance('gate', 7);
     await advanceNight2Dialogue(context, 'gate', 'thoughts', 2);
@@ -359,6 +367,7 @@ export async function run(context) {
   await wait('resume');
   await wait('canvasPressPoint');
   const scoutPoint = await evaluate('canvasPressPoint');
+  await captureMouse(scoutPoint);
   await evaluate('scoutAim');
   await leftMouse('mousePressed', scoutPoint);
   await wait('scoutTurned');
@@ -436,6 +445,7 @@ export async function run(context) {
   await evaluate('at', {x: sites.pump.position.x + 1.6, y: sites.pump.position.y, z: sites.pump.position.z});
   await wait('canvasPressPoint');
   const pumpPoint = await evaluate('canvasPressPoint');
+  await captureMouse(pumpPoint);
   await leftMouse('mousePressed', pumpPoint);
   await evaluate('peacefulPress');
   await leftMouse('mouseReleased', pumpPoint);
