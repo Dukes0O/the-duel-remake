@@ -116,6 +116,7 @@ import {DEFAULT_RACE_SETTINGS,normalizeRaceSettings,raceSettingsChoices,raceSett
 import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle,keyboardSteeringDirection} from './keyboard-steering.js';
+import {readCarDrive} from './car-drive-input.js';
 import {INPUT_CONTEXTS,keyboardAction,heldInput,gamepadEdgeActions,carGamepadDrive,
   footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
@@ -3078,22 +3079,12 @@ export class App {
     const k = this.keys;
     const arena=this.duel.course?.def.venue===true&&this.duel.course?.def.arena===true;
     if(this._keyboardArena!==arena){this._resetKeyboardInput();this._keyboardArena=arena;}
-    const steering=arena?this._arenaKeyboardSteering:this._keyboardSteering;
-    const tyreKeyboard = st.tyreSlipRules === true && !st.airborne && st.speedMph >= 0
-      ? {tyreSlip: true, car: this.duel.car, grip: this.duel.car.grip,
-        traction: this.duel._drivingSurface(st.s,st.lateral).traction, course: this.duel.course} : undefined;
-    const keyboardSteer = steering.update(keyboardSteeringDirection(k),dt,st.speedMph,tyreKeyboard);
-    const pressedThrottle=heldInput(context,'throttle',k);
-    const keyboardThrottle=arena?(pressedThrottle?1:0):this._keyboardThrottle.update(pressedThrottle,dt);
-    this.duel.setInput({
-      throttle: pressedThrottle ? keyboardThrottle : pad.throttle,
-      brake: heldInput(context, 'brake', k) ? 1 : pad.brake,
-      steer: keyboardSteer || pad.steer,
-      boost: heldInput(context, 'boost', k) || pad.boost,
-      interact: !!(heldInput(context, 'interact', k) || pad.interact),
-      ...(st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true ?
-        {homeDiggerKeys: Object.fromEntries(['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyE', 'KeyG'].map(key => [key, !!k[key]]))} : {}),
-    });
+    this.duel.setInput(readCarDrive(this.duel, k, pad, context, dt, {
+      arena,
+      steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
+      throttle: this._keyboardThrottle,
+      homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
+    }));
     if (context === 'firetruck') setJobVehicleSpray(this.duel, heldInput(context, 'spray', k)); // TOWN-FIRE-JOB: hold H to spray
   }
 
