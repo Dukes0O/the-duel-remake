@@ -16,3 +16,7 @@ the unshipped version 5 bell record. Pick a nullable pen object with its talk
 stage, ransom-only flag and friends. Restore the stage and pending exit move;
 never replay a payment or confiscation. Version 4 migration uses newTownBell.
 No version 1–4 field is removed, renamed or retyped.
+
+The creep's gate choices also depend on the bell timer. Reset it on load, or
+include its remaining seconds in the pen object? Pick saved seconds, updated
+with the stage. Every completed escape clears the pen object.
