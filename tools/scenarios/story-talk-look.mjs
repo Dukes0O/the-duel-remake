@@ -8,11 +8,11 @@ import {NIGHT_1_SCENES} from '../../src/story/scenes/night-1.js';
 import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup, ledgerReplayMarkup} from '../../src/story/ledger-ui.js';
 import {createLedger} from '../../src/story/ledger.js';
-import {night1Page} from '../../src/world/jobs/night-1.js';
+import {night1Page, night1Job} from '../../src/world/jobs/night-1.js';
 import {missionSkull} from '../../src/story/mission-board-look.js';
 
 const base = 'a3b03e6cc';
-const cinder = NIGHT_1_SCENES.gate;
+const cinder = night1Job(29).steps.find(step => step.id === 'gate').scene;
 let cinderTalk = startTalk(cinder);
 while (cinderTalk.phase !== 'options') cinderTalk = actOnTalk(cinder, cinderTalk, {type: 'advance'}).state;
 const gate = NIGHT_2_SCENES.gate;
@@ -38,12 +38,52 @@ export async function run(context) {
   const plain = text => text.replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';');
   const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
   const oldView = plain(execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'}));
-  const call = (fn, ...args) => context.evaluate('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
+  for (const view of [currentView, oldView]) new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;');
+  const call = (fn, ...args) => {
+    const source = '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
+    new Function('return ' + source);
+    return context.evaluate(source);
+  };
   let captured = false;
   const captures = [], fits = [];
   await talkRun({...context, screenshot: async name => {
     if (captured) return;
     captured = true;
+    // Check the actual shared camera and live head anchor before mounting the
+    // typography specimens. A fake screen coordinate would miss camera regressions.
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      await context.command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+      await call(async () => {
+        if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
+        const app = window.__qaApp;
+        app.stop();
+        const job = app.duel.state.arena.worldJob.job;
+        for (let i = 0; job.stepState.screen.phase !== 'options' && i < 20; i++) {
+          app.duel.talkInput({type: 'advance'}, job.stepState.screen);
+          app.advance(1 / 60);
+        }
+        if (job.stepState.screen.phase !== 'options') throw Error('Choices must be up for the head check');
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        window.__render.renderFrame();
+        const {scene, camera} = window.__render;
+        const anchor = scene.getObjectByName('story-bubble-auntie-solder');
+        if (!anchor) throw Error('The actual speaker head is missing');
+        const head = anchor.getWorldPosition(anchor.position.clone()).project(camera);
+        const canvas = document.querySelector('#view3d canvas').getBoundingClientRect();
+        const x = canvas.left + (head.x + 1) / 2 * canvas.width;
+        const y = canvas.top + (1 - head.y) / 2 * canvas.height;
+        if (x <= canvas.left || x >= canvas.left + canvas.width / 3 || y <= canvas.top || y >= canvas.bottom)
+          throw Error('Speaker head leaves the left third: ' + JSON.stringify({x, y, width: canvas.width}));
+        for (const panel of document.querySelectorAll('.story-talk .story-speech, .story-talk button, .story-talk .story-note')) {
+          if (!panel.checkVisibility()) continue;
+          const b = panel.getBoundingClientRect();
+          if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)
+            throw Error('A plate or button covers the speaker head: ' + panel.className);
+        }
+      });
+      await context.screenshot('speaker-room-' + width);
+    }
     await call(() => {
       if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only saves required');
       // Freeze the matched background only. This separate view cannot send input to the simulation.
@@ -104,6 +144,12 @@ export async function run(context) {
                 !page.line && panel.scrollHeight > panel.clientHeight + 1)
               throw Error('Clipped specimen: ' + scene + ' ' + JSON.stringify({box: b.toJSON(), text: text.toJSON()}));
             if (look === 'after') {
+              if (page.phase === 'options' || scene === 'note') {
+                for (const node of root.querySelectorAll('.story-speech, .story-options, .story-note')) {
+                  if (node.checkVisibility() && node.getBoundingClientRect().left < innerWidth / 3)
+                    throw Error('A panel takes the speaker room: ' + scene);
+                }
+              }
               const tabs = page.phase === 'options' ? panel.querySelectorAll('button') : panel.children;
               for (const tab of tabs) {
                 const style = getComputedStyle(tab);

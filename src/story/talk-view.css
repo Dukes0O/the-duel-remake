@@ -154,26 +154,39 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 
 /* Flow these panels together: a newly shown answer or weighed thought cannot cover speech. */
 .story-talk[data-phase="options"] .story-talk-body {
-  top: 11%; bottom: 10%; display: flex; flex-direction: column; align-items: center;
-  justify-content: flex-end; gap: 12px;
+  top: 11%; bottom: 10%; left: calc(100% / 3 + 12px); right: 2%;
+  display: flex; flex-direction: column; align-items: stretch;
+  justify-content: flex-end; gap: 8px;
 }
 .story-talk[data-scene="gate"][data-phase="options"] .story-talk-body { bottom: 8px }
 .story-talk[data-phase="options"] .story-speech {
   position: relative; top: auto!important; left: auto!important; right: auto; margin: 0;
-  max-width: min(64ch, 88%); max-height: 38%; overflow: auto; flex-shrink: 0;
+  width: 100%; max-width: none; max-height: 38%; overflow: auto; flex-shrink: 0;
 }
 .story-talk[data-phase="options"] .story-speech::after { display: none }
 .story-talk[data-phase="options"] .story-thoughts { display: none }
 .story-talk[data-phase="options"] .story-options {
   position: relative; left: auto; bottom: auto; transform: none; flex-shrink: 1;
-  max-height: none; margin: 0; box-sizing: border-box;
+  width: 100%; max-height: none; margin: 0; box-sizing: border-box;
 }
-.story-talk[data-phase="options"] .story-options:has(.story-radio-tab) { width: min(1100px, 94%) }
+.story-talk[data-phase="options"] .story-options:has(.story-radio-tab) { width: 100% }
 .story-talk[data-phase="options"] .story-inner-voice {
   position: relative; top: auto; left: auto; transform: none; flex-shrink: 0;
-  width: min(60ch, 84%); box-sizing: border-box; margin: 0; padding: .4em .8em;
+  width: 100%; box-sizing: border-box; margin: 0; padding: .4em .8em;
 }
 .story-talk[data-scene="gate"][data-phase="options"] .story-options { bottom: auto }
+.story-talk[data-scene="gate"][data-phase="options"] .story-options {
+  width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; line-height: 1.2;
+}
+.story-talk[data-scene="gate"][data-phase="options"] .story-cloud { line-height: 1.2; padding: .25em .55em .3em 1.15em }
+.story-talk[data-scene="gate"][data-phase="options"] .story-option-heading { margin: 0; font-size: 1em }
+.story-talk[data-scene="gate"][data-phase="options"] .story-speech { line-height: 1.2; padding-bottom: .6em }
+.story-talk[data-scene="gate"][data-phase="options"] .story-speaker { margin-bottom: .3em }
+.story-talk[data-scene="gate"][data-phase="options"] .story-words { padding-block: .2em }
+.story-talk[data-scene="gate"][data-phase="options"] .story-inner-voice { line-height: 1.2 }
+.story-talk[data-scene="note"] .story-thoughts:has(.story-note) {
+  left: calc(100% / 3 + 12px); right: 2%; width: auto; bottom: 14%; transform: none; box-sizing: border-box;
+}
 
 /* STORY-NIGHT-2-FLOW: the end of a night stays in the world. One line of what people remember at the top, Continue at the foot. */
 .story-dawn-active .modal-layer { background: none; backdrop-filter: none; pointer-events: none }
@@ -226,7 +239,7 @@ body:has(.night-one-dawn) .story-talk { display: none }
 /* Questions and decisions keep their shapes and keys, with a written heading. */
 .story-option-heading { grid-column: 1 / -1; margin: .25em 0 0; color: #f3eddf; font-size: 1.05em; text-shadow: 0 2px 4px #000 }
 .story-option-guidance { grid-column: 1 / -1; margin: 0; color: #f3eddf; text-shadow: 0 2px 4px #000 }
-.story-talk[data-scene="gate"] .story-options:has(.story-option-guidance) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.story-talk[data-scene="gate"] .story-options:has(.story-option-guidance) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .story-option-field { display: block; white-space: normal }
 .story-option-detail .mission-danger { display: inline-flex; gap: 3px; margin-left: .4em }
 .story-option-detail .mission-danger svg { width: 14px; height: 16px }
