@@ -169,3 +169,81 @@ Round 2 also corrected how the test observes a cost (the game replaces its job o
 driver, both safety bounds and the checks of each new number, and loosened no bound. Its code is ready to build on.
 For Claude to run on the branch, beside the hand drive: the browser scenarios `night-1-look`, `road-riders`,
 `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
+
+**3 December 2026, Claude's hand drive of round 2 (`a3e187c00`) and the design answer. Round 3 is one more Codex
+round, Sol, in a laptop lane on the same branch.** Claude drove the three roads on Easy in a visible Chrome with real
+keys (`tools/hand-drive.mjs`), the road car, at a child's pace. The East Road was driven from the yard. For the Wash
+and the Boneyard the car was put at the halfway brazier and at the last marker before Dot's diner, with the heat the
+East Road drive had there, and driven by hand from those points.
+
+What the play showed:
+
+- **The East Road's riders are not a danger to a driver who keeps moving.** They come out ahead on both sides with
+  their tags and the line "Two Ash riders are ahead. Keep moving or fight them off.", which reads well. Within two
+  seconds the car had passed them and they were 120 m behind; from then on they held exactly the car's speed
+  (72 to 93 km/h) and the 124 m gap for 22 seconds. "Hold his pace" was built as "keep the gap", so they never
+  close. Slowed to 15 km/h, they reached the car in eight seconds, and one hit took 71 heat and a lump and spun the
+  car off the road, with no line saying where the lump went.
+- **On the bridge, the knocks cost more than the ash.** With one-second hands the car touched the kerbs and the ash
+  banks five times (5 to 35 heat each, one lump in all); the deck's gaps are 6.7 m and fair. The ash hit twice (25
+  each), both times while the car sat stuck against the second bank, whose gap is also a fall patch. The radio's
+  ash rule shows once as the car reaches the deck and is easy to miss; the top line never says it.
+- **The Wash reads as fair, 90 heat and all.** "Soft sand ahead. Keep your speed under 65 km/h." shows about 200 m
+  out. At 56 to 62 km/h the car crossed without bogging; at 83 km/h it bogged, slowed to a stop over about a second
+  and a half with "The wheels have dug into soft sand. Ease off and let the car crawl out.", and lost one lump.
+  One mistake, one lump, warned twice: keep it. Nothing says a lump was lost, and the sand looks like the rest of
+  the river bed (the look is Claude's card).
+- **The Boneyard reads well and costs nothing.** Three scavengers step into the road 25 m ahead with "Scavengers are
+  coming for the pot. Keep moving.". At 52 km/h one was run down, one grabbed ("A scavenger has grabbed the car.
+  Pull away to keep the pot.", 8 heat), and all three fell away within two seconds. No lump.
+- **Faults found:** (a) knocked 100 m south off the East Road during the chase, the route switched to the Wash
+  ("You have turned into the Wash. Keep to the stones...") though the car was on scab plates beside the East Road,
+  and both riders vanished; (b) after Clinker's line the top line said "Press R to put the car back on the road"
+  while the car stood on the road; (c) on the Boneyard road nothing tells him to stop at Dot's: the top line says
+  "Carry the fire to Tin Town." and her talk starts only when the car stands within 12 m of her door; (d) "Soft sand
+  ahead" shows again on the way home while the car drives away from the sand.
+
+Claude's answer:
+
+1. **The six in ten is the danger's, not the night's.** The design says "Easy keeps about six in ten for each road's
+   danger; losing a lump to it is part of the night, not the end of it." A child sits between the two drivers in the
+   test: the plain driver, who does nothing about the danger, should pay for it most times; the driver who does what
+   the line says should almost never pay. So "red fire comes home in six to eight" is replaced, in the same commit
+   that changes `tools/test-night-1-easy.mjs`, by **red fire comes home in at least eight of ten for the plain
+   driver**. The other bounds stay: met in at least eight, cost in at least five, one lump an event at most, no fall
+   from three lumps to none in ten seconds, and for the second driver cost in at most two and red fire in at least
+   nine. This is the only bound that changes.
+2. **The East Road has two dangers, reported beside each other.** Report the ash and the riders as separate rows,
+   each with its own met, cost and red-fire numbers, and hold each row to item 1's bounds.
+   - **The ash:** on Easy only, the warning is 2.5 seconds (the second driver's late sight leaves him under one
+     second today), and while the car is on the deck the top line says "Ash falls on the dark patches. Cross each
+     one just after its ash has come down." No fall patch overlaps the gap beside an ash bank, so a car stuck at a
+     bank is not also under a fall.
+   - **The riders come to him.** For the first 20 seconds of the chase each rider may run up to 25 km/h faster than
+     the car, above the Easy speed cap if need be, until it is within 8 m, then holds station beside or just behind
+     the car. A rider about to ram or shoot first swings out for one second with a horn, and the line says
+     "A rider is swinging in. Brake or steer away." A landed hit costs 30 heat on Easy and never more than one lump.
+     The plain driver does not dodge and pays; the second driver brakes or steers away when the line shows. The
+     turn-back rule stays: 20 seconds with no landed hit, or both riders wrecked, and they turn for home.
+3. **The Boneyard: a scavenger who grabs hangs on.** They step out to meet the car's line (where the car will be in
+   about a second and a half), from 25 to 40 m ahead where the way between the wrecks is tightest. One that comes
+   within 3 m of the passing car jumps on and holds, at any speed. The line says "A scavenger is hanging on to the
+   car. Swerve hard to shake him off." A steer held for 0.3 seconds or more at 30 km/h or faster, or a knock
+   against a wreck, throws him off. If he is still on after 2 seconds on Easy (1.5 on Medium, 1 on Hard), he takes
+   one lump and drops off; the grab's 8 heat stays. The second driver steers for the gap and swerves when the line
+   shows; the plain driver does neither.
+4. **The Wash stays as round 2 left it:** one bog on Easy, 90 heat.
+5. **A lost lump is always named.** Whenever a danger takes a lump, the top line says so for three seconds in a full
+   sentence that names the cause (the rider's hit, the bog, the scavenger, the ash). List each new line in the pull
+   request for Claude to read.
+6. **Fix the four faults above in this round:** (a) the route changes only when the car is on the other road's own
+   ground, never because a rider knocked it off its own road, and a chase in progress is never ended by a change of
+   route; (b) the "Press R" line waits until the car has truly not moved for its seconds while the game runs, not
+   while a talk is open or just after one; (c) from 150 m before Dot's the top line says "Stop beside Dot's diner.";
+   (d) the soft-sand line shows only before the car has crossed the sand.
+7. **When to stop:** three passes for each danger at most, as before. Run `tools/test-night-1-easy.mjs`,
+   `test-night-1`, `test-road-riders`, the four guards, every older suite that names Night 1's riders, scavengers,
+   ash, the Wash or the pot, and the build. One heavy job at a time; nothing between 03:30 and 06:30.
+
+After round 3 Claude drives the East Road and the Boneyard by hand again and runs the browser scenarios listed
+above on the branch before the merge.
