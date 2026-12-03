@@ -1,4 +1,4 @@
-export const WALL_TOWN_SAVE_VERSION = 4;
+export const WALL_TOWN_SAVE_VERSION = 5;
 
 export const newTownKept = () => ({
   dresses: [], keys: [], found: [], spoiled: [], taken: [], left: {},

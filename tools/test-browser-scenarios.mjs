@@ -59,6 +59,7 @@ test('WALL-KEPT look sends valid page programs without starting a browser', asyn
   }
   assert(shots.includes('buggy-line-apron'));
   assert(shots.includes('market-carried-crate'));
+  assert(shots.includes('gate-chained') && shots.includes('sump-in-the-pen'));
 });
 
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {

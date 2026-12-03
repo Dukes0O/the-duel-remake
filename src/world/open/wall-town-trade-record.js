@@ -1,6 +1,7 @@
 import {newTownKept, WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
 import {HOME_CROPS} from './content/home-ground.js';
 
+import {newTownBell} from './wall-town-bell-record.js';
 import {newTownAsks} from './wall-town-asks-record.js';
 
 export const TOWN_GOODS = Object.freeze({
@@ -34,7 +35,8 @@ export function migrateTown(record) {
   let next = structuredClone(record);
   if (next.version === 1) next = {...next, version: 2, trade: newTownTrade()};
   if (next.version === 2) next = {...next, version: 3, kept: newTownKept()};
-  if (next.version === 3) next = {...next, version: WALL_TOWN_SAVE_VERSION, asks: newTownAsks()};
+  if (next.version === 3) next = {...next, version: 4, asks: newTownAsks()};
+  if (next.version === 4) next = {...next, version: WALL_TOWN_SAVE_VERSION, bell: newTownBell()};
   return next;
 }
 
