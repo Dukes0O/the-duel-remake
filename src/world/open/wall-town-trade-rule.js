@@ -119,8 +119,10 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   };
   const nearPerson = person => {
     if (!feet) return false;
-    if (person === 'desk') return inside && town.roomAt(feet)?.id === 'ratchet/sump-shack' &&
-      near(feet, point(town, [-16, -6])) < 3;
+    if (person === 'desk') {
+      const room = inside && town.roomAt(feet);
+      return room?.id === 'ratchet/sump-shack' && near(feet, point(town, [room.at[0], room.at[1] - 1.55])) < 2.2;
+    }
     const actor = [...townPeople, ...(view.people ?? [])].find(row => row.id === person && row.task !== 'sleep');
     const at = actor?.position ?? actor?.target;
     if (!at || Math.abs(feet.y - at.y) >= 2 || near(feet, at) >= 3) return false;

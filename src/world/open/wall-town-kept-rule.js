@@ -196,7 +196,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   const spinach = context.townSpinach > 0;
   const friend = view.wallTownFootFriend;
   const capacity = (spinach ? 2 : 1) + (friend ? 1 : 0);
-  const canCarry = kept.cargo.length < capacity && !kept.cargo.includes('whistler');
+  const canCarry = next.asks.bonnet !== 'carried' && kept.cargo.length < capacity && !kept.cargo.includes('whistler');
   const take = (id, words, kind) => {
     if (canCarry && !kept.taken.includes(id)) offer(id, words, () => {
       kept.taken.push(id);
@@ -229,7 +229,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     });
   }
   const atWhistler = near(feet, local(town, 138, 71, 11), 5);
-  if (atWhistler && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
+  if (atWhistler && canCarry && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
     offer('whistler', 'Lower the Whistler on the rope.', () => {
       kept.taken.push('whistler');
       kept.cargo.push('whistler');

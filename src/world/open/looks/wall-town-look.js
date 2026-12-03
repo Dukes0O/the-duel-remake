@@ -366,6 +366,9 @@ export function buildWallTown(town) {
   });
   const whistler = new THREE.Mesh(new THREE.CylinderGeometry(.15, .22, 1.6, 10).rotateZ(Math.PI / 2), steel);
   load.add(whistler);
+  const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.18, .12, .73, 4, 1, 3), steel);
+  bonnet.rotation.x = -.24;
+  load.add(bonnet);
   load.visible = false;
   fixtures.add(load);
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(.37, .64), new THREE.MeshStandardMaterial({
@@ -374,10 +377,11 @@ export function buildWallTown(town) {
   apron.name = 'Ratchet/worn apron';
   apron.visible = false;
   fixtures.add(apron);
-  group.userData.updateKeptDriver = (kept, worn, here, drawnShift) => {
+  group.userData.updateKeptDriver = (kept, worn, here, drawnShift, asks) => {
     const yaw = here.wallTownYaw;
     const onFoot = Number.isFinite(yaw);
-    load.visible = onFoot && !!kept?.cargo.length;
+    const bonnetCarried = asks?.bonnet === 'carried';
+    load.visible = onFoot && (bonnetCarried || !!kept?.cargo.length);
     apron.visible = onFoot && worn === 'apron';
     if (!load.visible && !apron.visible) return;
     const lift = drawnShift?.(here.x, here.z, here.y, undefined, group) ?? 0;
@@ -389,8 +393,9 @@ export function buildWallTown(town) {
     if (apron.visible) place(apron, .177, 1.13);
     if (load.visible) {
       place(load, .49, 1.03);
-      whistler.visible = kept.cargo[0] === 'whistler';
-      loads.forEach((mesh, index) => {mesh.visible = !whistler.visible && index < kept.cargo.length;});
+      bonnet.visible = bonnetCarried;
+      whistler.visible = !bonnetCarried && kept?.cargo[0] === 'whistler';
+      loads.forEach((mesh, index) => {mesh.visible = !bonnetCarried && !whistler.visible && index < (kept?.cargo.length ?? 0);});
     }
   };
   group.userData.cutawaySets = cutawaySets;
@@ -401,8 +406,9 @@ export function buildWallTown(town) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet, kept) => {
+  group.userData.updateRoom = (id, feet, kept, asks) => {
     const missing = new Set();
+    if (asks && asks.bonnet !== 'desk') missing.add('ratchet/sump-shack/bonnet-desk');
     for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
       !(id && way.startsWith(id + '/'));
     if (kept) {

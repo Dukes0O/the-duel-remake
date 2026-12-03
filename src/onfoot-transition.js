@@ -95,8 +95,9 @@ function stepFighterInFixedTime(duel, dt) {
     homeLeapStrength: powerStrength(home.pairs?.leap),
     homePlatforms: homeFootPlatforms(state.arena.worldJob.open.world.open?.home, scablandsSurfaceHeightAt)} : state.fighterInput;
   const wallTown = state.arena?.worldJob?.wallTown;
-  const carryingCrate = wallTown && state.arena.worldJob.open?.world.open.wallTown?.kept?.cargo.length > 0;
-  const input = carryingCrate ? {...footInput, sprint: false, burst: false, jump: false, homeLeapStrength: 0}
+  const townRecord = wallTown && state.arena.worldJob.open?.world.open.wallTown;
+  const carryingTownLoad = townRecord && (townRecord.kept?.cargo.length > 0 || townRecord.asks?.bonnet === 'carried');
+  const input = carryingTownLoad ? {...footInput, sprint: false, burst: false, jump: false, homeLeapStrength: 0}
     : carryingValve ? {...state.fighterInput, sprint: false, walkScale: .5}
     : home?.tower ? {lookX: state.fighterInput.lookX, lookY: state.fighterInput.lookY,
       turnLeft: state.fighterInput.turnLeft, turnRight: state.fighterInput.turnRight,

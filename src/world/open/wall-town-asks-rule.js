@@ -129,7 +129,7 @@ export function townAskInteraction(record, visit, {world, view}, person, home) {
       if (asks.progress.lug === 'done' && !asks.said.includes('finch-lug')) line = 'finch-lug';
       break;
     case 'desk':
-      if (asks.bonnet === 'desk' && asks.progress['bonnet-bill'] === 'accepted') options.push(['lift-bonnet', 'Carry the bonnet away.']);
+      if (!record.kept.cargo.length && asks.bonnet === 'desk' && asks.progress['bonnet-bill'] === 'accepted') options.push(['lift-bonnet', 'Carry the bonnet away.']);
       break;
   }
   if (line && asks.said.includes(line) && !['dunk-day', 'bill-greet'].includes(line)) line = null;
@@ -152,6 +152,7 @@ export function applyTownAsk(record, person, id, {world, view}, home) {
     case 'bring':
       asks.progress[person] = 'accepted'; break;
     case 'lift-bonnet':
+      result.cue = 'open.routine.home';
       asks.bonnet = 'carried'; asks.bonnetDue = world.ledger.night + ((view.daySeconds ?? view.clockSec ?? 0) >= 540 ? 1 : 0); break;
     case 'bonnet':
       asks.bonnet = 'band'; result.cue = 'home.fence.hammer'; finish(); break;

@@ -84,8 +84,8 @@ export function createSiteView({loadAsset}) {
         townNode.userData.updateLamps(world.open.wallTown);
         const kept = world.open.wallTown?.kept;
         const dress = worldJob.open.parts.people?.townVisit?.notice?.worn;
-        townNode.userData.updateRoom(worldJob.open.parts.buildings?.inside, here.y, kept);
-        townNode.userData.updateKeptDriver(kept, dress, here, drawnShift);
+        townNode.userData.updateRoom(worldJob.open.parts.buildings?.inside, here.y, kept, world.open.wallTown?.asks);
+        townNode.userData.updateKeptDriver(kept, dress, here, drawnShift, world.open.wallTown?.asks);
       }
       const state = worldJob.open.parts.sites ?? {};
       const phase = state.partOfDay ?? 'day';

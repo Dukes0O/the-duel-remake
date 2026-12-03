@@ -358,7 +358,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     }
     if ((view.jobEvents ?? []).some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === state.challenge?.scene)) state.challenge = null;
     const running = view.fighter?.locomotion === 'sprint' || view.fighter?.sprinting === true || view.fighter?.running === true;
-    const carrying = view.wallTownCarrying === true || !!view.carrying || !!record.kept?.cargo.length;
+    const carrying = view.wallTownCarrying === true || !!view.carrying || !!record.kept?.cargo.length || record.asks.bonnet === 'carried';
     const shot = Number.isFinite(view.wallTownShot) && view.wallTownShot !== previous?.shot;
     const blasts = view.wallTownBlasts ?? [];
     const bang = shot || blasts.some(id => !(previous?.blasts ?? []).includes(id));
