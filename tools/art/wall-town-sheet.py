@@ -5,6 +5,7 @@ python tools/art/wall-town-sheet.py --round 3
 The network is used only by this optional art-reference recipe, never by the game.
 """
 import argparse
+import json
 import re
 import urllib.request
 from pathlib import Path
@@ -148,13 +149,53 @@ def sheet3():
     raise RuntimeError('Sheet cannot meet 500 KB; reduce tile size')
 
 
+def way_in_sheet(folder):
+    """Compare the same four camera positions in the two memory-only outings."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    captures = {}
+    for version in ['before', 'after']:
+        path = folder / version / 'look-wall-town.json'
+        report = json.loads(path.read_text(encoding='utf-8'))
+        assert report['memoryOnly'] and report['card'] == 'WALL-WAY-IN-LOOK', path
+        captures[version] = {row['name']: row for row in report['pictures']}
+
+    width, height, gap = 464, 290, 8
+    canvas = Image.new('RGB', (4 * (width + gap) + gap, 4 * (height + 32) + 74), '#202321')
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype('arial.ttf', 18)
+    heading = ImageFont.truetype('arialbd.ttf', 24)
+    draw.text((gap, 5), 'Ratchet  /  The way into the Market', font=heading, fill='#f4ead9')
+    columns = [('day', 'before'), ('day', 'after'), ('dusk', 'before'), ('dusk', 'after')]
+    for column, (phase, version) in enumerate(columns):
+        draw.text((gap + column * (width + gap), 39), f'{phase.title()}  /  {version.title()}',
+                  font=font, fill='#f4ead9')
+    views = [('chain', 'The chain'), ('gate-to-market', 'From the gate'),
+             ('back-door', 'At the back door'), ('market-street', 'Down Bonnet Street')]
+    for row, (view, label) in enumerate(views):
+        top = 68 + row * (height + 32)
+        draw.text((gap, top), label, font=font, fill='#dac7a6')
+        for column, (phase, version) in enumerate(columns):
+            name = f'performance-{phase}-{view}'
+            assert captures['before'][name]['camera'] == captures['after'][name]['camera'], name
+            with Image.open(folder / version / (name + '.png')) as shot:
+                canvas.paste(shot.resize((width, height), Image.Resampling.LANCZOS),
+                             (gap + column * (width + gap), top + 24))
+    output = folder / 'way-in-comparison.jpg'
+    canvas.save(output, quality=88, optimize=True)
+    print(output)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--download', action='store_true')
     parser.add_argument('--round', type=int, choices=[2, 3], default=3)
+    parser.add_argument('--way-in', type=Path, help='Wall way-in evidence folder with before and after captures')
     args = parser.parse_args()
     if args.download:
         download()
+    elif args.way_in:
+        way_in_sheet(args.way_in)
     elif args.round == 2:
         sheet()
     else:

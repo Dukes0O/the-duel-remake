@@ -28,6 +28,9 @@ export function dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign
   const gateLatch = new THREE.Mesh(mergeGeometries(shortLinks),
     new THREE.MeshStandardMaterial({color: 0x65625c, metalness: .35, roughness: .75}));
   for (const link of shortLinks) link.dispose();
+  // The existing bell camera aims at this object's origin in the cutting.
+  gateLatch.position.set(x, eye(z), z);
+  gateLatch.geometry.translate(-x, -eye(z), -z);
   gateLatch.name = 'Ratchet/gate-chain';
   gateLatch.castShadow = true;
   gateLatch.visible = false;
