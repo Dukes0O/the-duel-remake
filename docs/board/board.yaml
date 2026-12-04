@@ -1397,7 +1397,7 @@ tasks:
     lane: "UI"
     size: "L"
     status: "ready"
-    needs: [CTRL-PROMPTS-CORE, CTRL-RELEASE]
+    needs: [CTRL-PROMPTS-CORE]
     locks: ["prompts-rest"]
     details: "docs/board/cards/CTRL-PROMPTS-REST.md"
 
