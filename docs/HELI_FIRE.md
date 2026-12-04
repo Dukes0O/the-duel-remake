@@ -439,7 +439,8 @@ costs one more set, ordered in its own course packet.
   ground. Closure notices show there as text; buyback lives on the course
   menu only.
 - **New keys in the `heli` input context:** R answers the radio. H pours
-  while the bucket is fitted. Nothing else changes. Gamepad: Y answers.
+  while the bucket is fitted. On a gamepad, the right shoulder answers and X
+  pours. Y changes the camera.
 - **Instruments:** a fire line under the compass: bearing and distance to the
   nearest burning cell, share out, and wind ("FIRE 045° 0.8 km · 40% out ·
   wind NW 7"). The bucket in words (section 6.1).

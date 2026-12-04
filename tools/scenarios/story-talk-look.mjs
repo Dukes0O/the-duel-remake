@@ -19,6 +19,12 @@ const gate = NIGHT_2_SCENES.gate;
 const answerPage = (options, history = gate.lines) => ({phase: 'options', line: null, history,
   thoughts: [], options, stocks: {embers: 4}});
 const specimens = [
+  {id: 'basket-amounts', scene: 'ratchet/trade/pack', page: {
+    phase: 'amounts', line: null, history: [], thoughts: [], stocks: {}, amountSummary: 'Your basket: 4 eggs.',
+    amounts: [{id: 'pack/eggs', words: 'Pack eggs', max: 12, amount: 4},
+      {id: 'pack/darkEggs', words: 'Pack dark eggs', max: 6, amount: 0}],
+    options: [{kind: 'say', words: 'Take the basket and go.'}],
+  }},
   {id: 'note', scene: 'note', page: talkScreen(NIGHT_1_SCENES.note, startTalk(NIGHT_1_SCENES.note))},
   {id: 'wash-thought', scene: 'tracks', page: talkScreen(NIGHT_1_SCENES.tracks, startTalk(NIGHT_1_SCENES.tracks))},
   {id: 'cinder', scene: 'gate', page: talkScreen(cinder, cinderTalk)},
@@ -33,9 +39,10 @@ const specimens = [
 export async function run(context) {
   const currentCss = await readFile('src/story/talk-view.css', 'utf8');
   const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
-  // The view is evaluated in the page as plain text, where an import cannot run: its one import, the danger skull, is
-  // given as a value instead (the import came with NIGHT-1-PLAY-FIX; the view at the base commit has none).
-  const plain = text => text.replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';');
+  // The photographed specimens use the view and its skull value without mounting the shared menu navigator.
+  const plain = text => text
+    .replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';')
+    .replace(/^import \{registerMenuScope\} from '\.\.\/menu-navigation\.js';$/m, 'const registerMenuScope = () => {};');
   const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
   const oldView = plain(execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'}));
   for (const view of [currentView, oldView]) new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;');
@@ -96,7 +103,7 @@ export async function run(context) {
       document.querySelectorAll('.story-talk').forEach(root => { root.style.display = 'none'; });
       for (const sheet of document.styleSheets) {
         for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
-          if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
+          if (/story-(talk|speech|cloud|inner|stock|option|recall|speaker|words|thought|radio|amount)/.test(sheet.cssRules[i].selectorText ?? '')) sheet.deleteRule(i);
         }
       }
       const style = document.createElement('style'); style.id = 'talk-look-style'; document.head.append(style);
@@ -129,7 +136,7 @@ export async function run(context) {
           await Promise.all(['17px "Special Elite"', '17px "Black Ops One"', '24px "VT323"'].map(font => document.fonts.load(font)));
           await document.fonts.ready;
         }, css, view);
-        for (const specimen of specimens) {
+        for (const specimen of specimens.filter(row => look === 'after' || row.page.phase !== 'amounts')) {
           const bounds = await call(({page, scene}, look) => {
             const unchanged = JSON.stringify(page);
             window.__talkLook.update(page, {x: .5, y: .43}, scene);
@@ -152,7 +159,7 @@ export async function run(context) {
                     throw Error('A panel takes the speaker room: ' + scene + ' ' + node.className + ' ' + JSON.stringify(room.toJSON()));
                 }
               }
-              const tabs = page.phase === 'options' ? panel.querySelectorAll('button') : panel.children;
+              const tabs = ['options', 'amounts'].includes(page.phase) ? panel.querySelectorAll('button') : panel.children;
               for (const tab of tabs) {
                 const style = getComputedStyle(tab);
                 if (parseFloat(style.fontSize) < parseFloat(getComputedStyle(root).fontSize) ||

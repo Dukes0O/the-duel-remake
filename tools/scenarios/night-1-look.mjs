@@ -15,7 +15,7 @@ const call = (context, fn, ...args) => {
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
 // It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
 // aim the eye so that the thing is ahead and in the open.
-function drawnPixels(name) {
+export function drawnPixels(name) {
   const {renderer, scene} = window.__render, node = scene.getObjectByName(name);
   if (!node) throw Error(name + ' is not in the scene');
   const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;

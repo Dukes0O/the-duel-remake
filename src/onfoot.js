@@ -1,7 +1,8 @@
 import {sweepObstacle} from './collision.js';
-import {SOLID_GRID} from './world/scablands-solids.js';
+import {nearestFreeWalkPoint, SOLID_GRID} from './world/scablands-solids.js';
 import {deckFloorHeightAt} from './world/deck-plates.js';
 import {scablandsInteriorAt} from './world/scablands-ground.js';
+import {stepNight1WalkPeople} from './world/jobs/night-1-walk.js';
 
 export const FIGHTER_STEP_SECONDS = 1 / 120;
 export const FIGHTER_RULES = Object.freeze({
@@ -39,14 +40,16 @@ function carPoint(course, car) {
 function nearbyObstacles(course, car, fromS, toS, from, to) {
   const obstacles = course.obstaclesNear(fromS, toS);
   // The Scablands' solids are found by a grid by world position (SCABLANDS-LAND round 4, slice 2b): a person cannot walk through a building.
-  return course.def?.scablands ? [...obstacles, ...(car.arena?.worldJob?.solidGrid ?? course.solidGrid ?? SOLID_GRID).near(from.x, from.z, to.x, to.z, 3)] : obstacles;
+  if (!course.def?.scablands) return obstacles;
+  const grid = car.arena?.worldJob?.solidGrid ?? course.solidGrid ?? SOLID_GRID;
+  return [...obstacles, ...(grid.walking ?? grid).near(from.x, from.z, to.x, to.z, 3)];
 }
 
 function blockedByScenery(course, car, from, to, fromS, toS) {
   let earliest = null;
   for (const obstacle of nearbyObstacles(course, car, fromS, toS, from, to)) {
     const body = course.def?.scablands && obstacle.verticalClearance
-      ? {...BODY, height: 2.5} : BODY;
+      ? {...BODY, height: obstacle.kind === 'walk-cell' ? 2 : 2.5} : BODY;
     const hit = sweepObstacle(from, to, obstacle, 0, body);
     if (hit && (!earliest || hit.t < earliest.t)) earliest = hit;
   }
@@ -204,14 +207,32 @@ export function applyFootLook(fighter, input) {
     -1.25, 1.25);
 }
 
-// Unit ground direction for the held movement keys, or zero when none.
-export function footMoveDirection(yaw, input) {
-  const forward = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
-  const right = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+function footMovement(yaw, input) {
+  const forward = (Number(input.forward) || 0) - (Number(input.back) || 0);
+  const right = (Number(input.right) || 0) - (Number(input.left) || 0);
   const length = Math.hypot(forward, right);
-  if (!length) return {x: 0, z: 0};
+  if (!length) return {x: 0, z: 0, length: 0};
   return {x: (Math.sin(yaw) * forward - Math.cos(yaw) * right) / length,
-    z: (Math.cos(yaw) * forward + Math.sin(yaw) * right) / length};
+    z: (Math.cos(yaw) * forward + Math.sin(yaw) * right) / length, length};
+}
+
+// Unit ground direction, also used to predict where a moving fighter will be.
+export function footMoveDirection(yaw, input) {
+  const {x, z} = footMovement(yaw, input);
+  return {x, z};
+}
+
+function footPace(input, length) {
+  const walking = T.walkMetersPerSecond;
+  // Opposing digital keys cancel. A held key keeps its original walking
+  // speed while a stick or pedal can ask for anything up to running pace.
+  const hasDigitalMove = (input.forward === true) !== (input.back === true) ||
+    (input.left === true) !== (input.right === true);
+  if (hasDigitalMove) return walking;
+  const amount = Math.min(length, 1);
+  if (amount <= .5) return walking * amount * 2;
+  if (input.analogRun === false) return walking;
+  return walking + (T.sprintMetersPerSecond - walking) * (amount - .5) * 2;
 }
 
 function homeFloorAt(platforms, x, z, feetY) {
@@ -237,6 +258,14 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
     return fighter;
   }
 
+  const walking = car.arena?.worldJob?.solidGrid?.walking;
+  const free = walking && nearestFreeWalkPoint(walking, fighter, T.radius);
+  if (free) {
+    const at = course.nearest(free.x, free.z, fighter.s);
+    const ground = course.groundAt(at.s, at.lateral, fighter.groundY);
+    Object.assign(fighter, {x: free.x, z: free.z, s: at.s, lateral: at.lateral,
+      y: ground.y, groundY: ground.y, airHeight: 0, verticalSpeed: 0});
+  }
   const startX = fighter.x, startZ = fighter.z;
   applyFootLook(fighter, input);
   // Keyboard turn: right lowers yaw, the same way as mouse right.
@@ -267,12 +296,21 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
     }
   }
 
-  const move = footMoveDirection(fighter.yaw, input);
-  if (move.x || move.z) {
+  const move = footMovement(fighter.yaw, input);
+  const pace = footPace(input, move.length);
+  const job = car.arena?.worldJob;
+  if (job?.night1 && walking && fighter === car.fighter)
+    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt);
+  if (move.length) {
     const longLeap = airborne && input.homeLeapStrength > 0 ? Math.min(fighter.homeLeap || 0, input.homeLeapStrength) : 0;
-    const distance = (longLeap ? T.burstMetersPerSecond + 5 * longLeap : input.burst ? T.sprintMetersPerSecond + (T.burstMetersPerSecond - T.sprintMetersPerSecond) * (input.burstStrength ?? 1) : input.sprint ? T.sprintMetersPerSecond *
-      (fighter.sprintMultiplier || 1) : T.walkMetersPerSecond * (input.walkScale ?? 1)) *
-      (car.arena?.mode === 'fuel-run' && car.arena.participants.find(p => p.id === 'player')?.fuelCanisterId ? .7 : 1) * dt;
+    let speed = pace * (input.walkScale ?? 1);
+    if (longLeap) speed = T.burstMetersPerSecond + 5 * longLeap;
+    else if (input.burst) speed = T.sprintMetersPerSecond +
+      (T.burstMetersPerSecond - T.sprintMetersPerSecond) * (input.burstStrength ?? 1);
+    else if (input.sprint) speed = T.sprintMetersPerSecond * (fighter.sprintMultiplier || 1);
+    const fuelRun = car.arena?.mode === 'fuel-run' &&
+      car.arena.participants.find(p => p.id === 'player')?.fuelCanisterId;
+    const distance = speed * (fuelRun ? .7 : 1) * dt;
     const dx = move.x * distance, dz = move.z * distance;
     const result = attemptMovement(course, car, fighter, dx, dz, feetY, airborne, input.homePlatforms);
     if (result.hit) {
@@ -292,6 +330,7 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   }
   // Observed planar movement from this fixed step, including collision sliding.
   fighter.speed = Math.hypot(fighter.x - startX, fighter.z - startZ) / dt;
-  fighter.locomotion = fighter.speed > .01 ? input.sprint || input.burst ? 'sprint' : 'walk' : 'idle';
+  const running = input.sprint || input.burst || pace > T.walkMetersPerSecond;
+  fighter.locomotion = fighter.speed > .01 ? (running ? 'sprint' : 'walk') : 'idle';
   return fighter;
 }

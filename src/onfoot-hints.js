@@ -1,4 +1,4 @@
-import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from './story/night-1-guidance.js';
+import {night1GatePrompt, NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from './story/night-1-guidance.js';
 import {canLeaveCar, fighterDistanceToCar} from './onfoot-transition.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 
@@ -6,31 +6,34 @@ const T = COMBAT_TUNING.foot;
 const CONTROL = 'F (keyboard) / X (gamepad)';
 
 // Presentation only: share availability and tuning with the real transition.
-export function onFootHint(duel) {
+export function onFootHint(duel, control = CONTROL, showingControls = false, nearbyOnly = false) {
   const state = duel?.state;
-  if (!state?.footTransition || !canLeaveCar(duel) || state.combatWrecking)
+  if (!control || !state?.footTransition || !canLeaveCar(duel, {ignorePause: showingControls}) || state.combatWrecking)
     return null;
 
   const world = state.arena?.worldJob;
-  if (world?.night1 && world.job.steps[world.job.stepIndex]?.id === 'walk-hearth')
-    return state.onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT;
+  if (world?.night1 && world.job.steps[world.job.stepIndex]?.id === 'walk-hearth') {
+    if (state.onFoot) return NIGHT_1_HEARTH_PROMPT;
+    return control === CONTROL ? NIGHT_1_GATE_PROMPT : night1GatePrompt(control);
+  }
   if (state.onFoot) {
     const fighter = state.fighter;
     if (!fighter || fighter.knockedDown || fighter.bailTumbleSeconds > 0)
       return null;
     const instruction = state.footTransition.needsRelease
-      ? 'Release ' + CONTROL + ', then hold for ' + T.reentryHoldSeconds + ' s'
-      : 'Hold ' + CONTROL + ' for ' + T.reentryHoldSeconds + ' s';
+      ? 'Release ' + control + ', then hold for ' + T.reentryHoldSeconds + ' s'
+      : 'Hold ' + control + ' for ' + T.reentryHoldSeconds + ' s';
     const range = T.reentryRangeMeters + ' m of your car';
-    return fighterDistanceToCar(duel) > T.reentryRangeMeters
-      ? 'Move closer. ' + instruction + ' within ' + range + ' to get in.'
-      : instruction + ' within ' + range + ' to get in.';
+    if (fighterDistanceToCar(duel) > T.reentryRangeMeters) {
+      return nearbyOnly ? null : 'Move closer. ' + instruction + ' within ' + range + ' to get in.';
+    }
+    return nearbyOnly ? instruction + ' to get in.' : instruction + ' within ' + range + ' to get in.';
   }
 
   if (state.impactTimer > 0) return null;
   const release = state.footTransition.needsRelease
-    ? 'Release ' + CONTROL + ' first. ' : '';
-  return release + 'Hold ' + CONTROL + ': below ' + T.stepOutBelowKph +
+    ? 'Release ' + control + ' first. ' : '';
+  return release + 'Hold ' + control + ': below ' + T.stepOutBelowKph +
     ' km/h, hold ' + T.stepOutHoldSeconds + ' s to step out; at ' +
     T.stepOutBelowKph + ' km/h or above, hold ' + T.bailHoldSeconds +
     ' s to bail out (costs ' + T.bailHealthLoss + ' health).';

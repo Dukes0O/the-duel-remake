@@ -5,12 +5,14 @@ import {speedKph, formatSpeed} from './speed-format.js';
 import {arenaHud, arenaBoardMarkup} from './screen-arena.js';
 import {onFootHint} from './onfoot-hints.js';
 import {HOME_ROCKET_REFILL_WORDS} from './onfoot-transition.js';
-import {controlsHelpMarkup} from './controls-help.js';
+import {controlsHelpMarkup, controlsHelpOptions, helpBindingName} from './controls-help.js';
+import {drivingFireTruck} from './arena/modes/world-job.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {fieldHudMarkup, presentField} from './screen-field.js';
 import {gripReadout} from './race-surfaces.js';
 import {pitView} from './pit-lane.js';
 import {nitroLocked} from './race-field.js';
+import {heardGear} from './sim-driving.js';
 const escapeText = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 // GP-PASSING-2: the nitro label. Nitro is locked on lap 1 until the first braking zone's apex.
 // The router renames the label to `nitro-label` at startup and writes it through this function.
@@ -19,7 +21,14 @@ export function nitroHudLabel(s) {
   if (armS === undefined) return 'NITRO';
   return nitroLocked(s, s.field) ? 'NITRO LOCKED' : !s.completedLaps && s.s - armS < 150 ? 'NITRO ARMED' : 'NITRO';
 }
-export function hudMarkup() {
+export function controlsHelpPanelMarkup() {
+  return `<section id="controls-help" class="controls-help" aria-label="Controls" hidden>
+    <div id="controls-help-rows"></div>
+    <p id="onfoot-hint" class="onfoot-hint" aria-label="Car exit and entry controls" hidden></p>
+  </section>`;
+}
+
+export function hudMarkup({controlsSetup = false} = {}) {
   return `  <section id="race-hud" class="hud" aria-label="Race information" hidden>
     <div class="race-progress"><i id="progress-fill"></i>
     </div>
@@ -33,10 +42,7 @@ export function hudMarkup() {
     <div><span class="field-label" id="gap-label">RIVAL BEHIND</span><b id="rival-gap">0.0 SEC</b>${fieldHudMarkup.gaps}
     </div>
     </div>
-  <section id="controls-help" class="controls-help" aria-label="Controls" hidden>
-    <div id="controls-help-rows"></div>
-    <p id="onfoot-hint" class="onfoot-hint" aria-label="Car exit and entry controls" hidden></p>
-  </section>
+  ${controlsSetup ? '' : controlsHelpPanelMarkup()}
   <section id="arena-board" class="arena-board" aria-label="Scrapdome scoreboard" hidden><p class="arena-board-title"><span>SCRAPDOME</span><b id="arena-board-hunted"></b></p>
     <ol id="arena-board-rows"></ol>
     </section>
@@ -72,11 +78,11 @@ export function hudMarkup() {
     </div>
     <div class="boost-readout"><span class="field-label">NITRO</span>
     <div class="boost-track"><i id="boost-fill"></i>
-    </div><kbd>SPACE</kbd>
+    </div>${controlsSetup ? '' : '<kbd>SPACE</kbd>'}
     </div>
     <div id="pit-readout" class="grip-readout" role="status" hidden></div>
     <div id="grip-readout" class="grip-readout" role="status" aria-label="Tyres and road surface" hidden><b id="tyre-icon" aria-hidden="true"></b><span id="tyre-name"></span><span id="surface-hint"></span></div>
-    <div class="speed-footer"><span id="camera-label">CHASE CAM</span><span><kbd>ESC</kbd> PAUSE · <kbd>H</kbd> HELP</span>
+    <div class="speed-footer"><span id="camera-label">CHASE CAM</span>${controlsSetup ? '' : '<span><kbd>ESC</kbd> PAUSE · <kbd>H</kbd> HELP</span>'}
     </div>
     </div>
     <div id="style-score-panel" class="style-score"><b id="style-score">0000</b><span class="field-label">STYLE POINTS</span><span id="combo-label"></span>
@@ -111,7 +117,9 @@ export function hudMarkup() {
     </section>`;
 }
 export function speedGearPresentation(s) {
-  return [String(speedKph(s.speedMph)).padStart(3,'0'), s.gear===-1?'R':s.gear+1];
+  // The number shows the gear the player hears (the automatic kick-down, GEARBOX-KICKDOWN-PULL), as the rev counter does.
+  const gear=heardGear(s);
+  return [String(speedKph(s.speedMph)).padStart(3,'0'), gear===-1?'R':gear+1];
 }
 export function presentJumpHeight(readout, s, app, ui, text) {
   const jumpHeight=readout.update(s,app.duel.course);
@@ -129,8 +137,9 @@ const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactT
   (s.combatWrecking === true || s.catastrophic === true);
 export function worldReturnNotice(state) {
   if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
-  const job = state.arena.worldJob?.job;
+  const world = state.arena.worldJob, job = world?.job;
   if (state.onFoot && state.fighter?.knockedDown) {
+    if (world?.footFightRecovery) return world.footFightRecovery.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }
@@ -171,17 +180,22 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       if(heading!==lastJobHeading) { if(mapHeading) mapHeading.textContent=heading; lastJobHeading=heading; }
     }
     // Controls are shown only on request (the H key), never by themselves.
-    const helpShown = app.helpVisible === true && !s.paused &&
-      ['racing', 'countdown', 'exploring'].includes(s.status);
+    const controlsSetup = app.duel.featureFlags?.enabled?.('controls-setup') === true;
+    const helpShown = app.helpVisible === true && (controlsSetup || !s.paused) &&
+      (['racing', 'countdown', 'exploring'].includes(s.status) || controlsSetup && s.status === 'heli');
+    const helpOptions = helpShown && controlsSetup ? controlsHelpOptions(app) : undefined;
     ui['controls-help'].hidden = !helpShown;
     if (helpShown) {
-      const markup = controlsHelpMarkup(app.duel);
+      const markup = controlsHelpMarkup(app.duel, helpOptions);
       if (ui['controls-help-rows'].dataset.markup !== markup) {
         ui['controls-help-rows'].innerHTML = markup;
         ui['controls-help-rows'].dataset.markup = markup;
       }
     }
-    const footHint = helpShown ? onFootHint(app.duel) : null;
+    const transition = helpOptions ? (helpBindingName(s.onFoot ? 'foot' : 'car',
+      [s.onFoot ? 'enter-car' : 'interact'], helpOptions) || null) : undefined;
+    const footHint = helpShown && s.status !== 'heli' && !(controlsSetup && drivingFireTruck(s))
+      ? onFootHint(app.duel, transition, controlsSetup) : null;
     ui['onfoot-hint'].hidden = footHint === null;
     text('onfoot-hint', footHint ?? '');
     text('race-time',time(s.stageTimeSec));

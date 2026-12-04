@@ -11,6 +11,7 @@ from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument('--root', required=True)
+p.add_argument('--skip-renders', action='store_true')
 p.add_argument('--paths-only', action='store_true')
 p.add_argument('--round', type=int, default=2)
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
@@ -24,6 +25,8 @@ if a.paths_only:
     raise SystemExit(0)
 
 import bpy
+import bmesh
+import numpy as np
 from mathutils import Vector
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -181,6 +184,94 @@ for rig,parts in wardrobe.items():
     bpy.ops.object.join()
     parts[0].name=rig.name.replace(' crew raider rig','')+' welded clothing'
 
+def fit_ash_coat(parent, garment):
+    """Seat the accepted story goggles, scarf and folds on the shared Rook hull."""
+    mat = source_meshes[0].data.materials[0]
+    # The shared crew now multiplies its atlas by the flank's vertex shadow.
+    # Follow that colour branch to its image, keeping the shadow and surface map.
+    pending = [mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].links[0].from_node]
+    seen = set()
+    base = None
+    while pending:
+        node = pending.pop()
+        if node.name in seen: continue
+        seen.add(node.name)
+        if node.type == 'TEX_IMAGE':
+            base = node
+            break
+        pending.extend(link.from_node for socket in node.inputs for link in socket.links)
+    if base is None: raise ValueError('Crew base colour has no photographed atlas')
+    image = base.image
+    pixels = np.empty(image.size[0]*image.size[1]*4,dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(image.size[1],image.size[0],4)
+    mesh = bmesh.new()
+    mesh.from_mesh(garment.data)
+    bmesh.ops.subdivide_edges(mesh,
+        edges=[e for e in mesh.edges if e.calc_length() > .14],
+        cuts=2, use_grid_fill=True)
+    mesh.to_mesh(garment.data)
+    mesh.free()
+    to_root = parent.matrix_world.inverted() @ garment.matrix_world
+    from_root = to_root.inverted()
+    for vertex in garment.data.vertices:
+        point = to_root @ vertex.co
+        if point.z > 1.70:
+            point.x *= .70
+            point.y += .08
+            point.z -= .10
+        elif point.z > 1.4:
+            point.y += .14+.10*(point.x/.20)**2
+            point.x *= .80
+            point.z -= .03
+        else:
+            fall = max(0,min(1,(1.2-point.z)/.9))
+            point.x *= .90
+            if point.y < -.17:
+                point.y = -.15+(point.y+.20)*.2
+            elif point.y < 0:
+                point.y = -.13+(point.y+.13)*.12
+            else:
+                point.y = .16+(point.y-.16)*.12
+            point.y += .018*math.sin(point.z*11+point.x*24)*fall
+            point.z += .014*math.sin(point.x*31)*fall
+        vertex.co = from_root @ point
+    garment.data.update()
+    cloth = set()
+    for i, old in enumerate(garment.data.materials):
+        if 'cloth' not in old.name and 'workwear' not in old.name:
+            continue
+        cloth.add(i)
+        worn = mat.copy()
+        worn.name = old.name+' photographed folds'
+        # Keep the grey coat and soot scarf, with photographed
+        # fabric grain rather than a second picture of an arm.
+        textile = image.copy()
+        colour = pixels.copy()
+        light = colour[:,:,:3] @ np.array((.2126,.7152,.0722))
+        tint = (.32,.33,.33) if 'workwear' in old.name else (.75,.80,.82)
+        colour[:,:,:3] = light[:,:,None]*np.array(tint)
+        textile.pixels.foreach_set(colour.ravel())
+        textile.filepath_raw = str(blend.parent/('ash-man-cloth-'+str(i)+'.png'))
+        textile.save()
+        textile.pack()
+        worn.node_tree.nodes[base.name].image = textile
+        garment.data.materials[i] = worn
+    uv = garment.data.uv_layers.active
+    for face in garment.data.polygons:
+        if face.material_index not in cloth:
+            continue
+        face.use_smooth = True
+        for index in face.loop_indices:
+            point = to_root @ garment.data.vertices[garment.data.loops[index].vertex_index].co
+            x = 50+27*(.5+.5*math.sin(point.x*9))
+            y = 405+140*max(0,min(1,(1.22-point.z)))
+            uv.data[index].uv = ((x/215)*341/1024, (652-y)/(652-50))
+
+bpy.context.view_layer.update()
+ash = bpy.data.objects['ash-man-raider-1 welded clothing']
+fit_ash_coat(ash.parent, ash)
+
 # Staged for a single Blender-rendered comparison sheet; additional six clean
 # views stay private evidence and document the cast at full size.
 def area(obj, energy, size):
@@ -202,74 +293,74 @@ views=[
     ('three-quarter',(2.85,-9,4.0),Vector((-4.15,0,1.05)),58,'leads'),
     ('close',(-.35,-4.8,2.25),Vector((-4.15,0,1.45)),72,'leads'),
 ]
-renders=[]
-for view,location,target,lens,kind in views:
-    bpy.ops.object.camera_add(location=location); cam=bpy.context.object
-    cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
-    cam.data.type='PERSP'; cam.data.lens=lens; scene.camera=cam
-    cam.data.dof.use_dof=False
-    scene.render.resolution_x=1800 if kind=='row' else 1200
-    scene.render.resolution_y=820
-    scene.render.filepath=str(evidence/f'folk-{view}.png')
-    bpy.ops.render.render(write_still=True)
-    renders.append(scene.render.filepath)
-# The same flattened JPG is the round comparison sheet; Blender's NumPy
-# buffers keep the old evidence and the new renders together without a new tool.
-import numpy as np
-old=bpy.data.images.load(str(sheet.with_name('round-1.jpg')),check_existing=False)
-tiles=[old,*[bpy.data.images.load(path,check_existing=False) for path in renders]]
-canvas=bpy.data.images.new('WW-ART-FOLK rounds comparison',width=1600,height=410,alpha=False)
-pixels=np.zeros((410,1600,4),dtype=np.float32); pixels[:,:,:3]=(.10,.105,.10); pixels[:,:,3]=1
-def paste(image,x,y,w,h):
-    iw,ih=image.size; src=np.empty(iw*ih*4,dtype=np.float32); image.pixels.foreach_get(src)
-    src=src.reshape(ih,iw,4)[::-1]
-    scale=min(w/iw,h/ih); nw,nh=max(1,round(iw*scale)),max(1,round(ih*scale))
-    image.scale(nw,nh); dst=np.empty(nw*nh*4,dtype=np.float32); image.pixels.foreach_get(dst)
-    dst=dst.reshape(nh,nw,4)[::-1]
-    pixels[y+(h-nh)//2:y+(h-nh)//2+nh,x+(w-nw)//2:x+(w-nw)//2+nw]=dst
-paste(tiles[0],12,80,520,310)
-for i,tile in enumerate(tiles[1:]): paste(tile,544+i*350,80,340,310)
-glyphs={
- 'A':['01110','10001','10001','11111','10001','10001','10001'],
- 'C':['01111','10000','10000','10000','10000','10000','01111'],
- 'E':['11111','10000','10000','11110','10000','10000','11111'],
- 'D':['11110','10001','10001','10001','10001','10001','11110'],
- 'H':['10001','10001','10001','11111','10001','10001','10001'],
- 'M':['10001','11011','10101','10101','10001','10001','10001'],
- 'N':['10001','11001','10101','10011','10001','10001','10001'],
- 'O':['01110','10001','10001','10001','10001','10001','01110'],
- 'Q':['01110','10001','10001','10001','10101','10010','01101'],
- 'R':['11110','10001','10001','11110','10100','10010','10001'],
- 'S':['01111','10000','10000','01110','00001','00001','11110'],
- 'T':['11111','00100','00100','00100','00100','00100','00100'],
- 'U':['10001','10001','10001','10001','10001','10001','01110'],
- 'V':['10001','10001','10001','10001','10001','01010','00100'],
- 'W':['10001','10001','10001','10101','10101','11011','10001'],
- 'L':['10000','10000','10000','10000','10000','10000','11111'],
- '1':['010','110','010','010','010','010','111'],
- '2':['11110','00001','00010','00100','01000','10000','11111'],
- '3':['11110','00001','00001','01110','00001','00001','11110'],
- '4':['10010','10010','10010','11111','00010','00010','00010'],
- '0':['01110','10001','10011','10101','11001','10001','01110'],
- ' ':['000']*7,
-}
-def label(text,x,y):
-    for char in text:
-        rows=glyphs.get(char,glyphs[' '])
-        for gy,row in enumerate(rows):
-            for gx,pixel in enumerate(row):
-                if pixel=='1': pixels[y+gy*3:y+(gy+1)*3,x+gx*3:x+(gx+1)*3,:3]=(.88,.84,.74)
-        x+=(len(rows[0])+1)*3
-label('ROUND 1',24,18)
-label('ROUND 2',544,18)
-label('40M ROW',560,48)
-label('THREE QUARTER',910,48)
-label('CLOSE',1260,48)
-canvas.pixels.foreach_set(pixels[::-1].reshape(-1))
-canvas.filepath_raw=str(sheet); canvas.file_format='JPEG'; scene.render.image_settings.quality=76
-canvas.save()
-for image in tiles: bpy.data.images.remove(image)
-bpy.data.images.remove(canvas)
+if not a.skip_renders:
+    renders=[]
+    for view,location,target,lens,kind in views:
+        bpy.ops.object.camera_add(location=location); cam=bpy.context.object
+        cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
+        cam.data.type='PERSP'; cam.data.lens=lens; scene.camera=cam
+        cam.data.dof.use_dof=False
+        scene.render.resolution_x=1800 if kind=='row' else 1200
+        scene.render.resolution_y=820
+        scene.render.filepath=str(evidence/f'folk-{view}.png')
+        bpy.ops.render.render(write_still=True)
+        renders.append(scene.render.filepath)
+    # The same flattened JPG is the round comparison sheet; Blender's NumPy
+    # buffers keep the old evidence and the new renders together without a new tool.
+    old=bpy.data.images.load(str(sheet.with_name('round-1.jpg')),check_existing=False)
+    tiles=[old,*[bpy.data.images.load(path,check_existing=False) for path in renders]]
+    canvas=bpy.data.images.new('WW-ART-FOLK rounds comparison',width=1600,height=410,alpha=False)
+    pixels=np.zeros((410,1600,4),dtype=np.float32); pixels[:,:,:3]=(.10,.105,.10); pixels[:,:,3]=1
+    def paste(image,x,y,w,h):
+        iw,ih=image.size; src=np.empty(iw*ih*4,dtype=np.float32); image.pixels.foreach_get(src)
+        src=src.reshape(ih,iw,4)[::-1]
+        scale=min(w/iw,h/ih); nw,nh=max(1,round(iw*scale)),max(1,round(ih*scale))
+        image.scale(nw,nh); dst=np.empty(nw*nh*4,dtype=np.float32); image.pixels.foreach_get(dst)
+        dst=dst.reshape(nh,nw,4)[::-1]
+        pixels[y+(h-nh)//2:y+(h-nh)//2+nh,x+(w-nw)//2:x+(w-nw)//2+nw]=dst
+    paste(tiles[0],12,80,520,310)
+    for i,tile in enumerate(tiles[1:]): paste(tile,544+i*350,80,340,310)
+    glyphs={
+     'A':['01110','10001','10001','11111','10001','10001','10001'],
+     'C':['01111','10000','10000','10000','10000','10000','01111'],
+     'E':['11111','10000','10000','11110','10000','10000','11111'],
+     'D':['11110','10001','10001','10001','10001','10001','11110'],
+     'H':['10001','10001','10001','11111','10001','10001','10001'],
+     'M':['10001','11011','10101','10101','10001','10001','10001'],
+     'N':['10001','11001','10101','10011','10001','10001','10001'],
+     'O':['01110','10001','10001','10001','10001','10001','01110'],
+     'Q':['01110','10001','10001','10001','10101','10010','01101'],
+     'R':['11110','10001','10001','11110','10100','10010','10001'],
+     'S':['01111','10000','10000','01110','00001','00001','11110'],
+     'T':['11111','00100','00100','00100','00100','00100','00100'],
+     'U':['10001','10001','10001','10001','10001','10001','01110'],
+     'V':['10001','10001','10001','10001','10001','01010','00100'],
+     'W':['10001','10001','10001','10101','10101','11011','10001'],
+     'L':['10000','10000','10000','10000','10000','10000','11111'],
+     '1':['010','110','010','010','010','010','111'],
+     '2':['11110','00001','00010','00100','01000','10000','11111'],
+     '3':['11110','00001','00001','01110','00001','00001','11110'],
+     '4':['10010','10010','10010','11111','00010','00010','00010'],
+     '0':['01110','10001','10011','10101','11001','10001','01110'],
+     ' ':['000']*7,
+    }
+    def label(text,x,y):
+        for char in text:
+            rows=glyphs.get(char,glyphs[' '])
+            for gy,row in enumerate(rows):
+                for gx,pixel in enumerate(row):
+                    if pixel=='1': pixels[y+gy*3:y+(gy+1)*3,x+gx*3:x+(gx+1)*3,:3]=(.88,.84,.74)
+            x+=(len(rows[0])+1)*3
+    label('ROUND 1',24,18)
+    label('ROUND 2',544,18)
+    label('40M ROW',560,48)
+    label('THREE QUARTER',910,48)
+    label('CLOSE',1260,48)
+    canvas.pixels.foreach_set(pixels[::-1].reshape(-1))
+    canvas.filepath_raw=str(sheet); canvas.file_format='JPEG'; scene.render.image_settings.quality=76
+    canvas.save()
+    for image in tiles: bpy.data.images.remove(image)
+    bpy.data.images.remove(canvas)
 bpy.ops.object.select_all(action='DESELECT')
 for ob in scene.objects:
     if ob.type in {'MESH','ARMATURE','EMPTY'} and ob.name != 'dust ground' and ob not in crew_objects: ob.select_set(True)
@@ -277,7 +368,7 @@ bpy.context.view_layer.objects.active=next(ob for ob in scene.objects if ob.type
 # Keep enough texture resolution for game distance and trim redundant mesh
 # detail while preserving the crew proportions and the full raider skeleton.
 for image in list(bpy.data.images):
-    if image.name.startswith('rook-color') and image.size[0]>512: image.scale(512,512)
+    if image.name.startswith(('rook-color', 'rook-reference-atlas')) and image.size[0]>512: image.scale(512,512)
     elif image.name.startswith('rook-surface') and image.size[0]>256: image.scale(256,256)
 for ob in scene.objects:
     if ob.type=='MESH' and ob.name.endswith('rook-near'):

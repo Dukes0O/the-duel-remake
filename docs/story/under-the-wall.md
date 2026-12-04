@@ -642,6 +642,12 @@ Every place is Open, Lived-in or Kept, and the hour matters.
 | **Lived-in** (the Gate Yard, the Rows, the Works) | A jacket, or an apron in the Works | A jacket | Nobody is about, so anybody about is looked at |
 | **Kept** (the Stores, the armoury, the box, the loot store, the counting house, the Ledge) | An armband, at a distance | An armband, at a distance | Nobody. He is unseen, or he is caught |
 
+- **The way in.** By day a trader standing at the gate with something to sell is a trader arriving: Chain comes to him
+  and speaks, and nobody notices him there. With a tag he belongs on the track from the gate to the back door, and
+  nowhere else in the Gate Yard. The chain hangs across the cutting at all hours; by day it has a gap a metre wide
+  beside Chain's hut, which a person can walk through and a car cannot, so the car is always left outside. At dusk the
+  gap is closed (Claude, 3 December 2026, after the hand play).
+
 ### How one person notices him
 
 No bar on the screen fills up. Every person in the town works it out alone, and he reads it from what the person does.
@@ -652,7 +658,13 @@ at twenty, an engine at forty, a bang everywhere. While the band plays, halve th
 
 **Three questions.** A person who can see him asks: does somebody dressed like that belong here at this hour? Is he
 doing what people here do? Do I know him? Each "no" pushes that person one step along, for every two seconds of a
-clear view. A "yes, and I like him" pulls the person a step back.
+clear view. A "yes, and I like him" pulls the person a step back. In an Open place, by day or at dusk, a stranger
+dressed as that place allows has only the third "no", and it takes the person no further than **Coming over**: the
+person comes to him and asks "Can I help you?", and he answers. "Just looking" sends the person back to the routine
+for the rest of the visit, and at a stall "What have you got?" opens the stall. Only a second "no" (the wrong place,
+the wrong hour, running, a crate where nobody carries one) takes a person on to **Sure** (Claude, 3 December 2026,
+after the hand play: without it a trader with a tag rang the bell on himself within six seconds of a stallholder
+seeing him).
 
 | Step | What the person does |
 | --- | --- |
@@ -1336,7 +1348,11 @@ with him, except Slack. A lamp, and Sump, with a chair he has brought for himsel
 > decide whether I ought to be angry about that or grateful for it.
 
 *(If no door was found, he says instead: "I don't know how you got into my town, and I notice that you aren't going to
-tell me.")*
+tell me." If he came in by the front gate with a tag, he says instead: "You paid Chain two scrap at my front gate, the
+same as an honest trader, and then you went and did this.")*
+
+**After a ransom** his car comes home with him: Tin Town's people drive it back when they pay, and the morning's
+report says so. Nothing of his is left standing at Ratchet's gate.
 
 | You may ask | The answer | What it shows you |
 | --- | --- | --- |

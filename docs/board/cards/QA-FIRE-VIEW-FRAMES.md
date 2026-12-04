@@ -13,3 +13,13 @@ nothing else running, at the current commit and at the night of 28 November's co
 inside rule 4's 30 minutes), and cure what moved. If it passes, delete this card.
 
 ## Claude answers
+
+**3 December 2026, night of 3 December (`1f4f5d1a7`).** Since the card: on 30 November the stage failed on High and
+the tanker line only; on 1 December all six frame scenarios passed (High 18.3, Performance 18.2 ms). On 3 December
+`fire-view` missed again on Performance, this time on the fireweed course, and `deep-frames` missed too (Performance
+p95 21 ms, p50 17.6, max 38, world build 249 ms), while the main Performance run passed (18.4 ms) and High read 34.5 ms.
+No merge check or other heavy job ran during the frame stage (05:55 to 06:20); merge checks began at 07:45. A retiming
+was not possible on 3 December: Kyle was at the laptop with three screens on, so no run would count (rule 8). Next:
+the night of 4 December retimes both. If either misses again, time `fire-view` and `deep-frames` alone with the
+laptop's screen off and nothing else running, at the current commit and at `a0f63f625` (the night of 1 December, when
+both passed) as the control, and cure what moved.

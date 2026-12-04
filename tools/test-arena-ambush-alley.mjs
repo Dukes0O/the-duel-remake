@@ -4,7 +4,7 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {damageRaider, stepRaiders} from '../src/raiders.js';
 import {applyArmorDamage} from '../src/combat-armor.js';
-import {selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
+import {resetFootWeaponUser, selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
 import {stepFighter} from '../src/onfoot.js';
 import {sweepObstacle} from '../src/collision.js';
 import {arenaReward, settleArenaResult} from '../src/arena/arena-settlement.js';
@@ -124,9 +124,9 @@ for (const venueId of ['pit', 'salt-flats']) test(`native Ambush Alley entry adm
 });
 
 function enter({venueId = 'pit', enabled = true, discovered = true, seed = 305,
-  difficulty = 'medium', crewId = 'rook'} = {}) {
+  difficulty = 'medium', crewId = 'rook', belt = false} = {}) {
   const duel = new Duel({seed, featureFlags: createFeatureFlags({storage: null, qa: true,
-    overrides: {'salt-flats': true, 'crew-gear': true, 'ambush-alley': enabled}})});
+    overrides: {'salt-flats': true, 'crew-gear': true, 'ambush-alley': enabled, belt}})});
   duel.state.wastelandGateDiscovered = discovered;
   const before = structuredClone(duel.state);
   const started = duel.startArenaEvent({venueId, mode: 'ambush-alley', car: 'falcone_f42',
@@ -235,6 +235,47 @@ test('native Ambush entry starts a healthy fort, parked car, RPG, wrench and sel
   equal(selectFootGear(f.duel, 1), true, 'the actual RPG remains selectable');
   equal(selectFootGear(f.duel, 2), true, 'the actual wrench remains selectable');
   ok(f.state.crewGear, 'the existing selected crew gear is initialized');
+});
+
+test('Ambush Alley starts with the launcher and remembers which weapon was used', () => {
+  const f = fight({belt: true, crewId: 'cinder'});
+  equal(f.state.footWeapons.selected, 'rpg', 'the opening wave is ready to fight');
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  equal(f.state.footWeapons.ammo, 3, 'the opening draw has to finish before the launcher fires');
+  f.state.stageTimeSec += .26;
+  f.duel.setFighterInput({fire: false});
+  stepFootWeapons(f.duel, DT);
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  equal(f.state.footWeapons.ammo, 2, 'the raised launcher can fire in the opening wave');
+  f.duel.setFighterInput({fire: false});
+  stepFootWeapons(f.duel, DT);
+  equal(f.duel.selectFootGear(3), true, 'slot three draws the crew member’s gear');
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'rpg', 'drawn but unused gear does not become the last weapon');
+  f.duel.selectFootGear(3);
+  f.state.stageTimeSec += .48;
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  equal(f.state.fighter.flaming, true, 'the selected flamer really burns');
+  f.duel.setFighterInput({fire: false});
+  f.duel.footBeltAction('draw');
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'hand-flamer', 'the next arena exit draws the last weapon used');
+
+  const fort = alley(f).fort;
+  const {x, y, z} = fort.cover[0];
+  Object.assign(f.state.fighter, {x, y, z});
+  fort.health -= 20;
+  equal(f.duel.selectFootGear(2), true, 'slot two draws the wrench');
+  f.state.stageTimeSec += .48;
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  ok(fort.health > fort.maxHealth - 20, 'the wrench really repairs the fort');
+  f.duel.setFighterInput({fire: false});
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'hand-flamer', 'repairing the fort keeps the last weapon used');
 });
 
 for (let wave = 1; wave <= 5; wave++) test(`native wave ${wave} has ${WAVE_COUNTS[wave - 1]} fighters and the settled buggy field`, () => {
@@ -607,16 +648,30 @@ for (const venueId of ['pit', 'salt-flats']) test(venueId + ': the first wave gi
   ok(f.state.raids.shots > 0, 'the first wave remains a real fight after its approach');
 });
 
-test('the entry panel teaches Ambush controls before its start button', () => {
-  const featureFlags = {enabled: () => true};
+test('the entry panel teaches the active Ambush controls before its start button', () => {
   const profile = {wasteland: {rank: 30, discoveredGate: true}};
-  const html = arenaYardPanel({mode: 'ambush-alley', profile, featureFlags});
-  for (const words of ['20 seconds', 'Q / E', 'A / D', 'separate click', '40 health', 'Hold F', 'H for help']) {
-    ok(html.includes(words), 'the entry instructions include ' + words);
-    ok(html.indexOf(words) < html.indexOf('data-action="arena-start"'), 'the instructions appear before entering');
+  const panel = (controlsSetup, promptOptions) => arenaYardPanel({mode: 'ambush-alley', profile,
+    featureFlags: {enabled: name => name !== 'controls-setup' || controlsSetup}, promptOptions});
+  const wheel = {id: 'Pretend wheel', mapping: ''};
+  const joystick = {id: 'Pretend joystick', mapping: ''};
+  const bind = index => ({kind: 'button', index});
+  const options = {device: joystick, controllers: [
+    {pad: wheel, bindings: {'car.interact': bind(4)}},
+    {pad: joystick, bindings: {'foot.fire': bind(0), 'foot.aim': bind(1), 'controller.help': bind(8)}},
+  ]};
+  const proofs = [
+    [panel(false), ['Q / E', 'A / D', 'separate click', 'Hold F', 'H for help']],
+    [panel(true), ['Step sideways with Q / E', 'Turn with A / ← / D / →', 'Use Left click once for each rocket', 'Hold F', 'Show Help with / or H']],
+    [panel(true, options), ['Aim with Joystick button 2', 'Use Joystick button 1 once for each rocket',
+      'Hold Wheel button 5', 'Show Help with Joystick button 9']],
+  ];
+  for (const [html, controls] of proofs) {
+    for (const words of ['20 seconds', '40 health', ...controls]) {
+      ok(html.includes(words), 'the entry instructions include ' + words);
+      ok(html.indexOf(words) < html.indexOf('data-action="arena-start"'), 'the instructions appear before entering');
+    }
   }
 });
-
 
 test('wave-one rockets are spaced apart and wave two keeps its existing cadence', () => {
   const f = fight({venueId: 'salt-flats'});

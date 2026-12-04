@@ -2,7 +2,7 @@ import {CARS, COURSE} from '../config.js';
 import {isCourseUnlocked} from '../course-access.js';
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked} from '../progression.js';
-import {DRIVE_LESSON_CORNERS, DRIVE_LINE_ROWS, DRIVE_GEAR_ROWS, DRIVE_SNOW_ROWS, DRIVE_LESSON_STEPS,
+import {DRIVE_LESSON_CORNERS, DRIVE_LINE_ROWS, DRIVE_GEAR_ROWS, DRIVE_SNOW_ROWS,
   buildInstructorRun, chooseDriveLessonStep, suggestedDriveLessonRun} from './drive-lessons.js';
 import {driveLessonAccess, finishDriveLesson} from './drive-lesson-save.js';
 import {driveLessonCompletion, driveLessonGhostPose, settleDriveLessonPreparation,
@@ -31,7 +31,6 @@ class DriveLessonController {
   _driveLessonVoice;
   _driveLessonRadioEpoch;
   _driveLessonRadioChain;
-  _driveLessonRadioQueue;
 
   constructor(host) {
     this.host = host;
@@ -52,7 +51,7 @@ class DriveLessonController {
       courseId: this.driveLessonCourse, carId: choices.car, difficulty: choices.difficulty,
       briefing: this.driveLessonBriefing === true, runPlayerId: run?.ownerId,
       lesson: run?.ownerId === host.player?.id ? run.lesson : null,
-      lessonSaveFailed: run?.rewarded === true && run.saved === false,
+      lessonSaveFailed: run?.saved === false,
     };
   }
 
@@ -139,7 +138,7 @@ class DriveLessonController {
     return true;
   }
 
-  // Enter, R and the highlighted button start the suggested run.
+  // Confirm outside a focused button starts the suggested run.
   nextLessonAttempt() {
     const host = this.host;
     const run = host.duel.drivingLesson;
@@ -166,7 +165,7 @@ class DriveLessonController {
     return started;
   }
 
-  // Esc during a run returns to the briefing. Esc on the briefing or results leaves.
+  // Back during a run returns to the briefing. Back on the briefing or results leaves.
   lessonEscape() {
     const host = this.host;
     const run = host.duel.drivingLesson;
@@ -187,11 +186,14 @@ class DriveLessonController {
     return true;
   }
 
-  // The keys 1 to 4 on the opening screen and after a run start that run.
-  lessonRunKey(code) {
-    const run = this.host.duel.drivingLesson, pick = /^(?:Digit|Numpad)([1-4])$/.exec(code);
-    if (!run || !pick || !(this.driveLessonBriefing || run.lesson.phase === 'result')) return false;
-    return this.chooseLessonStep(DRIVE_LESSON_STEPS[pick[1] - 1].id);
+  handleLessonAction(action) {
+    const run = this.host.duel.drivingLesson;
+    if (!run) return false;
+    if (action === 'menu-back') return this.lessonEscape();
+    if (action === 'menu-confirm') return this.nextLessonAttempt();
+    if (!action?.startsWith('lesson-run:') ||
+        !(this.driveLessonBriefing || run.lesson.phase === 'result')) return false;
+    return this.chooseLessonStep(action.slice('lesson-run:'.length));
   }
 
   leaveLesson() {
@@ -209,6 +211,7 @@ class DriveLessonController {
 
   _clearDriveLesson() {
     const host = this.host;
+    host.lessonEnded();
     this.driveLessonBriefing = false;
     this._driveLessonPreparing = null;
     this.driveLessonBoardOpen = false;
@@ -219,7 +222,6 @@ class DriveLessonController {
     this._driveLessonVoice = null;
     this._driveLessonRadioChain?.dispose();
     this._driveLessonRadioChain = null;
-    this._driveLessonRadioQueue = Promise.resolve();
     // The winter run's tyres do not outlast the lesson.
     if (host.duel.drivingLesson?.lesson.id === 'snow') delete host.duel.state.tyre;
     delete host.duel.drivingLesson;
@@ -234,48 +236,56 @@ class DriveLessonController {
         host.runPlayerId !== run.ownerId || state.playerId !== run.ownerId) return;
     const response = event.driveLessonAnswer;
     if (!response) return;
-    if (response.radio && response.result !== 'passed' && !this.driveLessonBriefing) {
+    const scored = response.result === 'passed' || response.result === 'challenge-won';
+    if (response.radio && !scored && !this.driveLessonBriefing) {
       const watchLate = event.driveLessonReset && run.lesson.stage === 'watch' && run.watchClip === 'late';
       this._sayDriveLesson(watchLate ? 'drive.radio.v2.corner.watch-late' : response.radio);
     }
     if (host.audio.context && !host.audio.muted) {
       for (const cone of response.cones || []) host.audio._playCue?.(cone.cue);
     }
-    const completion = response.result === 'passed' ? driveLessonCompletion(run, state, host.player.id) : null;
-    if (completion && (!run.rewarded || completion.marginSeconds > (run.rewardMargin ?? Infinity))) {
+    const completion = scored ? driveLessonCompletion(run, state, host.player.id) : null;
+    if (completion && run.lastRecordedAttempt !== run.lesson.lastAttempt) {
       host._refreshPlayer();
       if (!driveLessonCompletion(run, state, host.player.id)) return;
       const result = finishDriveLesson(host.profile, completion.id, completion.marginSeconds, completion.carId,
-        {engineCurve: completion.id === 'gears'}); // A gearbox lesson can only have run on the engine curve.
+        {stage: completion.stage, engineCurve: completion.id === 'gears'});
       if (result.ok) {
         const story = host.profileForLessonPass(result, completion);
-        host.profile = story?.profile ?? result.profile;
-        run.saved = host._saveProfile();
-        run.rewarded = true;
-        run.reward = result.reward ?? run.reward;
-        run.rewardMargin = completion.marginSeconds;
-        this.driveLessonMessage = run.saved ? 'Lesson progress and reward saved.' :
-          'Lesson passed for this session. Progress and reward could not be saved. Keep the game open and retry saving; your last saved progress is unchanged.';
-        // Brian's recorded pass line only when the reward is new; the caption that points on to the helipad always follows.
-        if (run.saved && response.radio && !story?.skipPassLine) this._sayDriveLesson(response.radio);
-        if (run.saved && story) host.lessonPassSaved(result);
+        run.lastRecordedAttempt = run.lesson.lastAttempt;
+        if (result.changed || story) {
+          host.profile = story?.profile ?? result.profile;
+          run.pendingStoryPass ||= !!story;
+          if (result.reward) run.pendingRewardRadio = response.radio;
+          this._saveLessonProgress(run);
+        }
+        if (completion.stage === 'your-turn' && !story) this._sayDriveLesson(response.radio);
+        if (host.audio.context && !host.audio.muted) host.audio._playCue?.('interface.win');
       } else {
         this.driveLessonMessage = result.reason;
       }
-      if (host.audio.context && !host.audio.muted) host.audio._playCue?.('interface.win');
     }
     this._driveLessonUi?.update();
+  }
+
+  _saveLessonProgress(run) {
+    run.saved = this.host._saveProfile();
+    this.driveLessonMessage = run.saved ? 'Lesson progress saved.' :
+      'Progress from this run is available for this session. Keep the game open and retry saving.';
+    if (run.saved) {
+      if (run.pendingStoryPass) this.host.lessonPassSaved();
+      else if (run.pendingRewardRadio) this._sayDriveLesson(run.pendingRewardRadio);
+      run.pendingRewardRadio = null;
+      run.pendingStoryPass = false;
+    }
   }
 
   retryLessonSave() {
     const host = this.host;
     const run = host.duel.drivingLesson, state = host.duel.state;
-    if (!run?.rewarded || run.saved !== false || host.runPlayerId !== host.player?.id ||
-        !driveLessonCompletion(run, state, host.player?.id)) return false;
-    run.saved = host._saveProfile();
-    this.driveLessonMessage = run.saved ? 'Lesson progress and reward saved.' :
-      'Still unable to save. Progress and reward are available only in this session. Keep the game open and retry saving.';
-    if (run.saved) this._sayDriveLesson('drive.radio.v2.' + run.lesson.id + '.pass');
+    if (run?.saved !== false || run.lesson.phase !== 'result' || run.state !== state ||
+        run.ownerId !== host.player?.id || host.runPlayerId !== run.ownerId || state.playerId !== run.ownerId) return false;
+    this._saveLessonProgress(run);
     this._driveLessonUi?.update();
     return run.saved;
   }
@@ -288,7 +298,7 @@ class DriveLessonController {
     this._driveLessonRadioEpoch = (this._driveLessonRadioEpoch || 0) + 1;
     this.driveLessonRadioText = DRIVE_RADIO_LINES[id].text;
     const epoch = this._driveLessonRadioEpoch, host = this.host;
-    this._driveLessonRadioQueue = Promise.resolve().then(async () => {
+    Promise.resolve().then(async () => {
       await host.audio._loadCueBuffers?.();
       if (epoch !== (this._driveLessonRadioEpoch || 0) || !host.duel.drivingLesson ||
           !host.audio.context || host.audio.muted || host.audio.paused) return;
@@ -296,27 +306,14 @@ class DriveLessonController {
       const target = host.audio.mixer?.output(id) || host.audio.buses?.voice || host.audio.master;
       const chain = this._driveLessonRadioChain ??= createRadioChain(host.audio.context, target);
       chain.keyOn();
-      await new Promise(resolve => {
-        this._driveLessonVoice = host.audio._playCue(id, {
-          destination: chain.input,
-          onEnd: () => {
-            if (epoch === this._driveLessonRadioEpoch) chain.keyOff();
-            resolve();
-          },
-        });
-        if (!this._driveLessonVoice) {
-          chain.keyOff();
-          resolve();
-        }
+      this._driveLessonVoice = host.audio._playCue(id, {
+        destination: chain.input,
+        onEnd: () => {
+          if (epoch === this._driveLessonRadioEpoch) chain.keyOff();
+        },
       });
+      if (!this._driveLessonVoice) chain.keyOff();
     }).catch(() => {});
-  }
-
-  afterRadio(callback) {
-    const epoch = this._driveLessonRadioEpoch;
-    (this._driveLessonRadioQueue ?? Promise.resolve()).then(() => {
-      if (epoch === this._driveLessonRadioEpoch && this.host.duel.drivingLesson) callback();
-    });
   }
 
   // The lesson's own cues (the cone's knock, the shift lights' ticks).

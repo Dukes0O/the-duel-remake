@@ -94,6 +94,11 @@ export const pageFunctions = {
     const talk = document.querySelector('.story-talk:not([hidden])');
     return talk ? {phase: talk.dataset.phase, words: talk.textContent} : null;
   },
+  eggMenuReady: () => {
+    const talk = document.querySelector('.story-talk:not([hidden])[data-phase="amounts"]');
+    return !!talk?.querySelector('[data-amount-id] .story-amount-value:focus') &&
+      !!talk.querySelector('button.story-amount-summary[aria-disabled="false"]');
+  },
   home: () => {
     const app = window.__qaApp, state = app.duel.state, job = state.arena?.worldJob, part = job?.open?.parts.home;
     const record = job?.open?.world.open.home ?? null;
@@ -166,9 +171,14 @@ export const pageSource = (name, ...args) =>
   '(' + pageFunctions[name].toString() + ')(' + args.map(arg => JSON.stringify(arg)).join(',') + ')';
 
 export async function run(context) {
-  const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
+  const source = (name, ...args) => {
+    const code = pageSource(name, ...args);
+    new Function('return ' + code);
+    return code;
+  };
+  const evaluate = (name, ...args) => context.evaluate(source(name, ...args));
   const wait = async (name, ...args) => {
-    try { return await context.waitFor(pageSource(name, ...args), name, 90000); }
+    try { return await context.waitFor(source(name, ...args), name, 90000); }
     catch (error) {
       // A timed-out wait names what the page showed instead, so the next reader sees which sentence or state was in the way.
       if (name !== 'promptStarts') throw error;
@@ -479,7 +489,7 @@ export async function run(context) {
   if (!/full|hold/.test(now.board)) fail('The board did not say what the boxes hold.', now.board);
   await evaluate('face', Math.atan2(news.x - (await home()).fighter.x, news.z - (await home()).fighter.z));
   await context.screenshot('home-hens-board');
-  // He gathers the eggs: one press at the box.
+  // F opens the nest menu. He confirms the selected eggs once.
   if (await walk(point(10, 3), .3) > .6) fail('He could not walk in through his gate.');
   if (await walk({x: nest.x, z: nest.z + 1.3}, .12) > .3) fail('He could not walk to the nest box.');
   await evaluate('face', Math.PI);
@@ -489,8 +499,12 @@ export async function run(context) {
   await evaluate('look', 0);
   const before = (await home()).record;
   await tap('KeyF');
+  await wait('eggMenuReady');
+  await tap('Enter');
+  await wait('hudShows', '.story-talk', false);
   now = await home();
-  if (now.record.boxes[0].eggs !== 0 || now.record.eggs !== before.eggs + before.boxes[0].eggs) fail('F did not gather the eggs.', now.record);
+  if (now.record.boxes[0].eggs !== 0 || now.record.eggs !== before.eggs + before.boxes[0].eggs)
+    fail('The confirmed batch did not gather the eggs.', now.record);
   report.gathered = now.record.eggs;
 
   // Step 3 uses only keys. He marks the coop, returns to the yard, then chooses the flatbed outing.

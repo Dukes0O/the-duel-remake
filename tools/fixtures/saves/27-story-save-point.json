@@ -1,0 +1,63 @@
+{
+  "shape": "story-open-save-point-v2",
+  "storage": {
+    "the-duel-players-v2": {
+      "version": 2,
+      "activePlayerId": "open-qa",
+      "players": [
+        {
+          "id": "open-qa",
+          "name": "Open QA",
+          "profile": {
+            "version": 2,
+            "credits": 100,
+            "wasteland": {"version": 1, "discoveredGate": true, "scrap": 35},
+            "story": {
+              "version": 1,
+              "kogane": {},
+              "ledger": {
+                "version": 1,
+                "seed": 1234,
+                "night": 3,
+                "stocks": {"embers": 3, "gas": 12},
+                "words": {},
+                "feud": "Watching",
+                "roadWord": 1,
+                "extraHeatFrom": null,
+                "marks": [],
+                "made": [],
+                "encounters": {},
+                "obligations": [],
+                "history": []
+              },
+              "open": {
+                "version": 2,
+                "landSeed": 789,
+                "found": ["glasshouse"],
+                "stages": {},
+                "favours": {},
+                "feuds": {},
+                "threads": {},
+                "crossings": {},
+                "resting": [],
+                "car": {"dirt": 0.25, "armour": 48.5},
+                "routines": {},
+                "driven": [42],
+                "journal": [],
+                "savePointId": "glasshouse",
+                "day": {"night": 3, "seconds": 975.5}
+              }
+            },
+            "world": {"found": ["glasshouse"]}
+          }
+        }
+      ]
+    }
+  },
+  "assertions": [
+    {"path": "players.0.profile.story.open.version", "equals": 2},
+    {"path": "players.0.profile.story.open.savePointId", "equals": "glasshouse"},
+    {"path": "players.0.profile.story.open.day", "equals": {"night": 3, "seconds": 975.5}},
+    {"path": "players.0.profile.wasteland.scrap", "equals": 35}
+  ]
+}

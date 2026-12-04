@@ -23,7 +23,7 @@ export function notorietyResultPresentation(result) {
     Number.isSafeInteger(result?.notorietyRank)
     ? {xp: result.notorietyEarned, rank: result.notorietyRank} : null;
 }
-export function createResultsScreen({app, profile, credits, escapeHTML, time, arrow, metric:metricView=screenMetric, action:actionView}) {
+export function createResultsScreen({app, profile, credits, escapeHTML, time, arrow, metric:metricView=screenMetric, action:actionView, heliMenuActions = null}) {
   let lastEventResult=null;
   const metric=metricView;
   const action=actionView||((label,verb,primary=false)=>screenAction(label,verb,primary,arrow));
@@ -37,11 +37,11 @@ export function createResultsScreen({app, profile, credits, escapeHTML, time, ar
   };
 function modalScreen(s) {
   // The Scablands' big map holds the game still without the pause screen (src/world/world-hud.js).
-  if (s.paused && app.worldMapOpen === true) return '';
+  if (s.paused && (app.worldMapOpen === true || app.controlsHelpOpen)) return '';
   const r = s.results || {};
   const scrapResult = Number.isSafeInteger(r.scrapEarned);
   let eyebrow='',title='',description='',metrics='',combatMetrics='',actions='',arenaExtra='',arenaClosing=[];
-  const arenaScreen=s.arena&&(s.paused?arenaPauseScreen(s,{metric,action,time,escapeHTML}):s.status==='arena_result'?arenaResultsScreen(s,{metric,action,escapeHTML}):s.status==='warlord_intro'?warlordIntroScreen(s,{metric,action,escapeHTML}):null);
+  const arenaScreen=s.arena&&(s.paused?arenaPauseScreen(s,{metric,action,time,escapeHTML,savePoints:app._switches?.().enabled('save-points')===true}):s.status==='arena_result'?arenaResultsScreen(s,{metric,action,escapeHTML}):s.status==='warlord_intro'?warlordIntroScreen(s,{metric,action,escapeHTML}):null);
   if (arenaScreen) ({eyebrow,title,description,metrics,actions,extra:arenaExtra,closing:arenaClosing=[]}=arenaScreen);
   else if (s.paused && s.status === 'heli') {
     // The helicopter (docs/HELICOPTER.md): no run to restart, only back to
@@ -50,7 +50,11 @@ function modalScreen(s) {
     title='HOVER<br>ON HOLD.';
     description='The flight is paused. Pick up where you left off, or land at the main menu; your fuel is kept.';
     metrics=metric('OVER',COURSE[s.stageIndex].name);
-    actions=action('BACK TO FLYING','resume',true)+action('MAIN MENU','menu');
+    actions=action('BACK TO FLYING','resume',true);
+    const heli = heliMenuActions?.();
+    if (heli?.board) actions += action('DISPATCH BOARD', 'heli-dispatch-board');
+    if (heli?.map) actions += action("PILOT'S MAP", 'heli-pilot-map');
+    actions += action('MAIN MENU','menu');
   }
   else if (s.paused) {
     const practice=!!COURSE[s.stageIndex]?.practice;
@@ -193,8 +197,19 @@ function modalScreen(s) {
   // WATER-SCREENS: the Water Road's tick, on a won story job or a warlord's first defeat (only with its switch on).
   const waterLine=app._switches?.().enabled('water-road')===true?waterResultLine(s.arena?.result??r):'';
   const emberLine=app._switches?.().enabled('story-everburn')===true?emberResultLine(s.arena?.result??r):'';
+  const controlsSetup = app._switches?.().enabled('controls-setup') === true;
+  if (controlsSetup && s.paused && (s.bowlNight?.event || s.arenaTrickShow))
+    actions += action('TRICK CARD', 'show-night-tricks');
   const waterHtml=[waterLine,emberLine].filter(Boolean).map(line=>`<p class="result-bonuses water-road-tick" role="status"><i class="story-tick" aria-hidden="true"></i>${escapeHTML(line)}</p>`).join('');
-  return `<section class="result-panel${r.grandPrix?' grand-prix-results':''}${earnedCards.length||medalLines.length||progressLine||storyHtml?' earned-car-results':''}" role="dialog" aria-modal="true" aria-labelledby="result-title"><p class="eyebrow"><i></i>${eyebrow}</p><h2 id="result-title">${title}</h2>${arenaClosing.length?`<div class="result-closing" role="status">${arenaClosing.map(line=>`<p>${escapeHTML(line)}</p>`).join('')}</div>`:''}<p class="result-description">${description}</p>${r.grandPrix?medalHtml:''}${waterHtml}<div class="result-metrics${combatMetrics?' combat-result-summary':''}">${metrics}</div>${combatMetrics}${arenaExtra}${wantedPosterScreen(s,escapeHTML,{warlordCardsEnabled:app._switches?.().enabled('warlord-cards')===true,paint:app._racePaint})}${r.creditCharge?`<p class="result-bonuses">LOSS CHARGE −${credits(r.creditCharge)} CR</p>`:''}${r.policeFineCharge?`<p class="result-bonuses">POLICE FINE FROM RACE EARNINGS −${credits(r.policeFineCharge)} CR</p>`:''}${bonus?`<p class="result-bonuses">${bonus}</p>`:''}${repairs}${tunedLapHtml}${r.milestoneAwards?.length?`<p class="result-bonuses milestone-earned" role="status">${r.milestoneAwards.map(award=>`${escapeHTML(award.name).toUpperCase()} +${credits(award.reward)} CR`).join(" · ")}</p>`:''}${r.grandPrix?'':medalHtml}${storyHtml}${deepGarageNotice(app)}${grandPrixGhostNotice}${r.ghostRecorded?`<p class="result-bonuses ghost-saved" role="status">${app.ghostSaveStatus==='pending'?'SAVING BEST GHOST…':app.ghostSaved===false?'BEST GHOST SAVE FAILED · THIS SESSION ONLY. YOUR RACE RESULT IS SAFE.':'BEST GHOST SAVED'}</p>`:''}<div class="result-actions">${actions}</div>${s.paused && s.status === 'heli' ? `<p class="pause-help">${controlsHelp(app.duel).rows.map(([key, words]) => `${escapeHTML(key)}: ${escapeHTML(words)}`).join(' \u00b7 ')}</p>` : s.paused && arenaScreen?.showPauseHelp !== false?'<p class="pause-help">ARROWS TO DRIVE · SPACE TO BOOST · C TO CHANGE CAMERA · H FOR ALL CONTROLS<br>Restarting or leaving forfeits unbanked race earnings. Saved credits are safe.</p>':''}</section>`;
+  let pauseHelp = '';
+  if (s.paused && s.status === 'heli' && !controlsSetup) {
+    const flightControls = controlsHelp(app.duel).rows.map(([key, words]) => `${escapeHTML(key)}: ${escapeHTML(words)}`).join(' · ');
+    pauseHelp = `<p class="pause-help">${flightControls}</p>`;
+  } else if (s.paused && s.status !== 'heli' && arenaScreen?.showPauseHelp !== false) {
+    const shortcuts = controlsSetup ? '' : 'ARROWS TO DRIVE · SPACE TO BOOST · C TO CHANGE CAMERA · H FOR ALL CONTROLS<br>';
+    pauseHelp = `<p class="pause-help">${shortcuts}Restarting or leaving forfeits unbanked race earnings. Saved credits are safe.</p>`;
+  }
+  return `<section class="result-panel${r.grandPrix?' grand-prix-results':''}${earnedCards.length||medalLines.length||progressLine||storyHtml?' earned-car-results':''}" role="dialog" aria-modal="true" aria-labelledby="result-title"><p class="eyebrow"><i></i>${eyebrow}</p><h2 id="result-title">${title}</h2>${arenaClosing.length?`<div class="result-closing" role="status">${arenaClosing.map(line=>`<p>${escapeHTML(line)}</p>`).join('')}</div>`:''}<p class="result-description">${description}</p>${r.grandPrix?medalHtml:''}${waterHtml}<div class="result-metrics${combatMetrics?' combat-result-summary':''}">${metrics}</div>${combatMetrics}${arenaExtra}${wantedPosterScreen(s,escapeHTML,{warlordCardsEnabled:app._switches?.().enabled('warlord-cards')===true,paint:app._racePaint})}${r.creditCharge?`<p class="result-bonuses">LOSS CHARGE −${credits(r.creditCharge)} CR</p>`:''}${r.policeFineCharge?`<p class="result-bonuses">POLICE FINE FROM RACE EARNINGS −${credits(r.policeFineCharge)} CR</p>`:''}${bonus?`<p class="result-bonuses">${bonus}</p>`:''}${repairs}${tunedLapHtml}${r.milestoneAwards?.length?`<p class="result-bonuses milestone-earned" role="status">${r.milestoneAwards.map(award=>`${escapeHTML(award.name).toUpperCase()} +${credits(award.reward)} CR`).join(" · ")}</p>`:''}${r.grandPrix?'':medalHtml}${storyHtml}${deepGarageNotice(app)}${grandPrixGhostNotice}${r.ghostRecorded?`<p class="result-bonuses ghost-saved" role="status">${app.ghostSaveStatus==='pending'?'SAVING BEST GHOST…':app.ghostSaved===false?'BEST GHOST SAVE FAILED · THIS SESSION ONLY. YOUR RACE RESULT IS SAFE.':'BEST GHOST SAVED'}</p>`:''}<div class="result-actions">${actions}</div>${pauseHelp}</section>`;
 }
   return modalScreen;
 }

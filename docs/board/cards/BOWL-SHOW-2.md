@@ -290,7 +290,7 @@ makes it way less funny." So:
 - **The stands become ground.** Behind the wall and its fence the terraces rise from 3.2 m to 24 m over 36 m (the stadium's
   own sizes), about 30 degrees, which a Titan climbs. A truck lands on them, drives along them and up them.
 - **The crowd scatters.** People within 6 m of the truck get out of its way and come back when it has gone: a cleared
-  ring that moves with the truck, with the people at its edge running. Nobody is hit (the game's tone: gritty, no blood).
+  ring that moves with the truck, with the people at its edge running. Nobody is hit (a choice for this show; the game's tone is gritty, about PG).
   The crowd screams and then cheers.
 - **Off the back.** The top row is 24 m up and the outer wall drops straight to the ground outside. A truck that drives
   off the top makes the biggest jump in the game, scored as any jump is, by its height, length and tricks.

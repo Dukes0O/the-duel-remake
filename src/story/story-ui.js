@@ -1,3 +1,4 @@
+import {registerMenuScope} from '../menu-navigation.js';
 // The stories on screen. The Kogane Invitation (docs/story/kogane-invitation.md section 3): the Story card, the
 // main menu button and its red dot, the garage panel and plaque, Daichi's lines on the results
 // screen and the Deep log's lead line. Words and markup only: nothing here changes a race, a
@@ -60,7 +61,7 @@ registerStoryCard({
   stepsLabel: 'The four parts',
   steps: {
     lesson: {name: "Brian's Hairpin Lesson", button: 'Start the lesson', road: true,
-      open: 'Four short runs on the Kogane road with Brian. Pass "Beat me" to open the next part.',
+      open: 'Four short runs on the Kogane road with Brian. Pass "Your turn" or win "Beat me" to open the next part. A second faster in "Beat me" earns gold.',
       locked: 'Buy Kogane Pass first.'},
     supplies: {name: 'Supplies for the Summit', button: 'Go to the helipad',
       open: 'Take the job at the home helipad, then fly the crate up to the tea house.',
@@ -281,9 +282,19 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
       // One action for every step of a story (the Water Road's chapters): it is told which step.
       else actions[key]?.(id);
     });
+    registerMenuScope(layer, {
+      handle(action) {
+        if (action !== 'menu-back') return false;
+        close();
+        return true;
+      },
+    });
     layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
     host.append(layer);
-    const first = layer.querySelector(focus);
+    const closeButton = '[data-story-close]';
+    const first = app._switches?.().enabled('controls-setup')
+      ? layer.querySelector(focus) ?? layer.querySelector(closeButton)
+      : layer.querySelector(focus + ', ' + closeButton);
     first?.focus?.({preventScroll: true});
     // A long story (the Water Road's nine chapters) keeps its open step's button in view.
     first?.scrollIntoView?.({block: 'nearest'});
@@ -295,7 +306,7 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
     const all = visible();
     if (key === undefined && all.length > 1) {
       close();
-      return mount(storyChooserMarkup(all), '[data-story-choose], [data-story-close]');
+      return mount(storyChooserMarkup(all), '[data-story-choose]');
     }
     // The only story, or the one asked for. With nothing to show, the first story whose switch is on is still asked (it answers no).
     const chosen = key ?? all[0]?.key ?? storyCardKeys().find(name => storyOn(app, name));
@@ -305,7 +316,7 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
     if (!current) { onChange(); return false; }
     close();
     openKey = chosen;
-    return mount(storyCardMarkup(current), '[data-story-step]:not([disabled]), [data-story-close]');
+    return mount(storyCardMarkup(current), '[data-story-step]:not([disabled])');
   }
   return {open, close, view, views: visible, get isOpen() { return layer !== null; }, dispose: close};
 }

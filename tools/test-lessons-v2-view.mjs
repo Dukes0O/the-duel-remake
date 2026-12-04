@@ -52,7 +52,7 @@ test('Watch replays the late clip then the clean inputs; views and briefing leav
       assert.doesNotMatch(driveLessonPanelMarkup({...props,distanceS:run.plan.corner.startS,watchClip:'clean'}),/Braking now/);
       assert.match(driveLessonPanelMarkup({...props,distanceS:run.plan.instructor.corners[0].brakeS,watchClip:'clean'}),/Braking now/);
       assert.match(driveLessonMapMarkup(run.plan.instructor),/polyline/);
-      assert.match(driveLessonBriefingMarkup(props),/Clean run, and hit every brake zone or beat my time/);
+      assert.match(driveLessonBriefingMarkup(props),/Pass the lesson with a clean run that hits every brake zone or beats my time/);
       assert.equal(JSON.stringify(s),frozen,'all presentation is read only');
       app.nextLessonAttempt();assert.equal(app.driveLessonBriefing,false);
       for(let i=0;i<run.plan.instructor.lateClip.inputs.length;i++)app.duel.step(1/120);
@@ -79,7 +79,7 @@ test('the Kogane hairpin row shows on the board only while the course itself exi
   const on=driveLessonBoardModel({corners:DRIVE_LESSON_CORNERS,courses:COURSE,cars:[{id:'falcone_f42',name:'F42'}],ownedCourseIds:['kogane-pass'],ownedCarIds:['falcone_f42'],carId:'falcone_f42',difficulty:'casual'});
   assert.equal(on.courses.some(course=>course.id==='kogane-pass'),true,'course present: the row is listed');
   const state={playerId:'kyle',car:'falcone_f42',driverId:'club',difficulty:'casual'};
-  const lesson={id:'corner',stage:'beat',phase:'result',done:true,bestMargin:1.5,lastAttempt:{passed:true,finished:true}};
+  const lesson={id:'corner',stage:'your-turn',phase:'result',done:true,bestMargin:0,lastAttempt:{passed:true,finished:true}};
   const run={ownerId:'kyle',state,plan:{car:'falcone_f42',driverId:'club',difficulty:'casual',courseId:'kogane-pass'},lesson};
   assert.equal(driveLessonCompletion(run,state,'kyle').courseId,'kogane-pass');
 });

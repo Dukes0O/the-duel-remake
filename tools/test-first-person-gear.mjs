@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {footBeltAction, heldFootItem, selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
 
 // Structural budgets and lifecycle behavior do not establish visual fidelity.
 // Three matched Blender/game rounds and the real frame budget remain required.
@@ -267,6 +268,117 @@ check('separate view instances have independent bones and reusable pause/rewind 
     assert.equal(JSON.stringify(snapshot), before);
   } finally {a.view.dispose(); b.view.dispose();}
 });
+function beltFixture(snapshot, selected = null, signature = null) {
+  Object.assign(snapshot.weapons, {belt: {choice: signature?.id ?? 'rpg'}, selected, serial: 0, nextFireAt: 0});
+  const state = {mode: 'wasteland', status: 'racing', wastelandGateDiscovered: true,
+    onFoot: true, fighter: snapshot.fighter, fighterInput: snapshot.input, footWeapons: snapshot.weapons,
+    armor: 100, opponents: [], combat: {projectiles: []}, crewGear: signature};
+  snapshot.heldItem = heldFootItem(state);
+  const duel = {state, emit() {}};
+  const select = (time, slot) => {
+    state.stageTimeSec = time;
+    assert.ok(slot ? selectFootGear(duel, slot) : footBeltAction(duel, 'draw'));
+    snapshot.heldItem = heldFootItem(state);
+  };
+  return {state, duel, select};
+}
+const grapple = {id: 'grapple', crewId: 'jax', ammo: 2, rpgLastFireAt: null, rpgNextFireAt: 0};
+
+check('belt draw and stow move the held grip together and finish with empty hands', async () => {
+  const snapshot = entry('jax');
+  const {select} = beltFixture(snapshot, null, {...grapple});
+  select(10, 3);
+  const {view, camera} = await ready(snapshot);
+  try {
+    const grip = view.group.getObjectByName('Leather grip');
+    assert.equal(grip.parent.parent.name, 'wrench-mount');
+    const height = time => {
+      view.update(snapshot, options(camera, time));
+      return grip.getWorldPosition(new THREE.Vector3()).y;
+    };
+    const rising = height(10.17), held = height(10.45);
+    assert.ok(held > rising + .05, 'the tool rises with its hand');
+    select(10.46);
+    const lowering = height(10.58);
+    assert.ok(view.group.visible && lowering < held - .05, 'the old grip travels down before it leaves the view');
+    assert.equal(height(10.58), lowering, 'pausing holds the same pose');
+    height(10.68);
+    assert.equal(drawn(view, camera), 0, 'the stowed item leaves no visible model at the end of the lower');
+  } finally {view.dispose();}
+});
+
+check('a belt change lowers the wrench before the launcher rises, and can fire on the first fully raised frame', async () => {
+  const snapshot = entry();
+  const {state, duel, select} = beltFixture(snapshot, 'wrench');
+  const {view, camera} = await ready(snapshot);
+  try {
+    const frame = time => {
+      view.update(snapshot, options(camera, time));
+      const tools = meshes(view.group).filter(mesh => ['rpg','wrench'].includes(mesh.name) && visible(mesh));
+      assert.ok(tools.length <= 1, 'two tools never share the frame');
+      return tools[0];
+    };
+    const height = mesh => mesh.getWorldPosition(new THREE.Vector3()).y;
+    const raisedWrench = height(frame(11));
+    select(11, 1);
+    assert.equal(frame(11).name, 'wrench');
+    const lowering = frame(11.12);
+    assert.equal(lowering?.name, 'wrench');
+    const halfwayDown = height(lowering);
+    assert.ok(halfwayDown < raisedWrench - .05);
+    assert.equal(height(frame(11.12)), halfwayDown, 'pausing holds the outgoing wrench');
+    await settle();
+    assert.equal(frame(11.22), undefined, 'nothing is raised at the handoff');
+    const incoming = frame(11.36);
+    assert.equal(incoming?.name, 'rpg');
+    const rising = height(incoming);
+    assert.equal(height(frame(11.36)), rising, 'pausing holds the incoming launcher');
+
+    const at = 11.48;
+    state.stageTimeSec = at - .0001;
+    snapshot.input.fire = true;
+    stepFootWeapons(duel, 1 / 120);
+    assert.equal(state.combat.projectiles.length, 0);
+    snapshot.input.fire = false;
+    stepFootWeapons(duel, 1 / 120);
+    state.stageTimeSec = at;
+    snapshot.input.fire = true;
+    stepFootWeapons(duel, 1 / 120);
+    assert.equal(state.combat.projectiles.length, 1);
+    const launcher = frame(at);
+    assert.equal(launcher?.name, 'rpg');
+    assert.ok(Math.abs(view.group.children[0].position.y) < 1e-9, 'the full-height grip is drawn on the shot frame');
+    assert.equal(view.group.userData.presentation.action, 'fire', 'the recoil starts on that same frame');
+  } finally {view.dispose();}
+});
+
+check('a partial stow and a partial draw reverse from the current grip height', async () => {
+  const snapshot = entry('jax');
+  const {select} = beltFixture(snapshot, 'grapple', {...grapple});
+  const {view, camera} = await ready(snapshot);
+  try {
+    const grip = view.group.getObjectByName('Leather grip');
+    const height = time => {
+      view.update(snapshot, options(camera, time));
+      assert.ok(visible(grip));
+      return grip.getWorldPosition(new THREE.Vector3()).y;
+    };
+    const raised = height(11);
+    select(11, 1);
+    const lowering = height(11.1);
+    assert.ok(lowering < raised - .05);
+    select(11.1, 3);
+    assert.ok(Math.abs(height(11.1) - lowering) < 1e-9, 'reselecting the outgoing item reverses from the same height');
+    const rising = height(11.15);
+    assert.ok(rising > lowering);
+    select(11.15);
+    assert.ok(Math.abs(height(11.15) - rising) < 1e-9, 'stowing a rising item reverses from the same height');
+    assert.ok(height(11.18) < rising);
+    view.update(snapshot, options(camera, 11.315));
+    assert.equal(drawn(view, camera), 0, 'only the remaining fraction of the lower is needed');
+  } finally {view.dispose();}
+});
+
 check('last rocket hides its loaded mesh without hiding the empty launcher', async () => {
   const snapshot = entry(); snapshot.weapons.ammo = 0;
   const {view, camera} = await ready(snapshot);

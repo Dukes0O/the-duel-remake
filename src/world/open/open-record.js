@@ -12,7 +12,7 @@ import {createLedger} from '../../story/ledger.js';
 import {FEUD_GROUPS, FEUD_WORDS, OLD_FEUD_GROUP, siteRow} from './register.js';
 import {SCABLANDS_LAYOUT} from '../scablands.js';
 
-export const OPEN_RECORD_VERSION = 1;
+export const OPEN_RECORD_VERSION = 2;
 // Driven ground (section 16): the land as squares 500 m across, 28 from west to east and 20 from north to south.
 export const GROUND_SQUARE = 500, GROUND_COLUMNS = 28, GROUND_ROWS = 20;
 export function squareAt(x, z) {
@@ -37,6 +37,7 @@ export function newOpenRecord({seed = 0} = {}) {
     routines: {},           // routine id -> offer, learner, share, lesson load, running state and tally
     driven: [],             // squares of ground the player has driven over (squareAt), in the order driven
     journal: [],            // every change made by an open effect, with the choice and the night that caused it
+    savePointId: null,      // a stable place id, or null for the Tin Town hearth
     // home                 the player's own ground (src/world/open/home-rule.js), written only once he is given it
     // wallTown             optional Ratchet memory v1, made only at the first visit (wall-town-notice-rule.js)
   };

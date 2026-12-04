@@ -52,16 +52,16 @@ after(() => {
   }
   console.log('Arsenal native runtime: ' + checks + ' acceptance checks reached.');
 });
-const flags = (enabled = true) => createFeatureFlags({storage: null, qa: true,
+const flags = (enabled = true, belt = false) => createFeatureFlags({storage: null, qa: true,
   // Crew gear (released 4 October 2026) is pinned off: these runs measure the weapon rules alone.
-  search: enabled ? '?flags=arsenal' : '', overrides: {arsenal: enabled, 'crew-gear': false}});
+  search: enabled ? '?flags=arsenal' : '', overrides: {arsenal: enabled, 'crew-gear': false, belt}});
 function place(actor, s, lateral = 0) {
   Object.assign(actor, {s, prevS: s, lateral, prevLateral: lateral, speedMph: 0,
     headingError: 0, yawVelocity: 0, pushVelocity: 0, impactTimer: 0,
     airHeight: 0, prevAirHeight: 0, combatShield: 0});
 }
-function race({enabled = true, discovered = true, arena = false, difficulty = 'hard', seed = 1989} = {}) {
-  const duel = new Duel({seed, featureFlags: flags(enabled)});
+function race({enabled = true, discovered = true, arena = false, difficulty = 'hard', seed = 1989, belt = false} = {}) {
+  const duel = new Duel({seed, featureFlags: flags(enabled, belt)});
   duel.state.wastelandGateDiscovered = discovered;
   if (arena) eq(duel.startArenaEvent({car: 'falcone_f42', seed, cpuDifficulty: difficulty,
     opponents: [{car: 'dusthawk_rally', brain: 'hunter'}, {car: 'aurora_gt', brain: 'collector'}]}),
@@ -116,6 +116,10 @@ function foot(duel, {walk = false} = {}) {
     duel.setFighterInput({left: false, sprint: false});
     ok(Math.hypot(duel.state.fighter.x - before.x, duel.state.fighter.z - before.z) > 20,
       'actual camera-left sprint moves the fighter away from its parked car');
+  }
+  if (duel.state.footWeapons.belt) {
+    eq(duel.selectFootGear(1), true, 'native slot one draws the launcher');
+    for (let i = 0; i < 32; i++) duel.step(DT);
   }
   return duel.state.fighter;
 }
@@ -570,9 +574,9 @@ for (const enemy of [false, true]) for (const obstruction of ['origin-smoke', 'd
     }
   });
 }
-for (const obstruction of ['fighter-smoke', 'parked-smoke', 'out-of-range', 'decoy']) {
-  test('NATIVE MOVED RPG LOCK: actual lock from current walking fighter with ' + obstruction, () => {
-    const duel = race(); const parked = point(duel, duel.state);
+for (const belt of [false, true]) for (const obstruction of ['fighter-smoke', 'parked-smoke', 'out-of-range', 'decoy']) {
+  test('NATIVE MOVED RPG LOCK: actual lock with ' + obstruction + ', belt=' + belt, () => {
+    const duel = race({belt}); const parked = point(duel, duel.state);
     const fighter = foot(duel, {walk: true}); place(duel.state.rival, 540); place(duel.state.opponents[1], 610, 5);
     lock(duel);
     if (obstruction === 'fighter-smoke') smoke(duel, fighter);

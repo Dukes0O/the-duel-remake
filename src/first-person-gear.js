@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {selectFirstPersonPresentation} from './first-person-presentation.js';
+import {footBeltPose} from './onfoot-weapons.js';
 import {createNight1HandTool, NIGHT_1_HAND_TOOLS} from './first-person-night-1.js';
 
 const EMPTY = Object.freeze({});
@@ -57,7 +58,7 @@ function hammerAsset() {
 
 // The grip sits in the existing right-hand wrench socket. A fuel bottle,
 // pressure dial and shielded burner distinguish Cinder's flamer from the RPG.
-function handFlamerAsset() {
+function handFlamerAsset(belt = false) {
   const scene = new THREE.Group();
   scene.name = 'Cinder hand flamer';
   const steel = new THREE.MeshStandardMaterial({color: 0x62594b, roughness: .78, metalness: .7});
@@ -75,26 +76,170 @@ function handFlamerAsset() {
   add('Flamer dial needle', new THREE.BoxGeometry(.004, .032, .003), rubber, -.045, .137, .05).rotation.z = -.6;
   add('Flamer burner tube', new THREE.CylinderGeometry(.018, .022, .38, 12), steel, 0, .11, -.18, Math.PI / 2);
   add('Flamer burner guard', new THREE.CylinderGeometry(.043, .035, .12, 12, 1, true), steel, 0, .11, -.37, Math.PI / 2);
-  const hose = new THREE.CatmullRomCurve3([[.035, -.04, .13], [.08, -.12, .07], [.065, -.06, -.07], [0, .11, -.09]]
-    .map(p => new THREE.Vector3(...p)));
-  add('Flamer fuel hose', new THREE.TubeGeometry(hose, 12, .012, 6, false), rubber, 0, 0, 0);
+  const hosePath = belt ? [[.065,.071,-.09],[.077,.039,-.045],[.042,.044,.005],[0,.096,-.018]]
+    : [[.035, -.04, .13], [.08, -.12, .07], [.065, -.06, -.07], [0, .11, -.09]];
+  const hose = new THREE.CatmullRomCurve3(hosePath.map(point => new THREE.Vector3(...point)));
+  add('Flamer fuel hose', new THREE.TubeGeometry(hose, 12, belt ? .009 : .012, 6, false), rubber, 0, 0, 0);
   add('Flamer trigger guard', new THREE.TorusGeometry(.041, .006, 6, 12), steel, 0, .015, -.04).rotation.y = Math.PI / 2;
+  if (belt) {
+    // Move the tank above the wrist so the glove and dial can both be read from the eye.
+    const bottle = scene.getObjectByName('Flamer fuel bottle');
+    bottle.position.set(.065, .163, -.09);
+    bottle.scale.set(.73, .83, .73);
+    scene.getObjectByName('Flamer bottle valve').position.set(.065, .269, -.09);
+    add('Flamer cap neck', new THREE.CylinderGeometry(.015, .022, .024, 10), steel, .065, .258, -.09);
+    add('Flamer bottle bracket', new THREE.BoxGeometry(.078, .026, .045), steel, .03, .113, -.09);
+    scene.rotation.y = .48;
+  }
   return {scene, animations: []};
 }
 
-export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader().loadAsync(
-  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`)} = {}) {
+// Each profile has the same leather tang through the current wrench grip. The bulk
+// sits above the knuckles, so changing tools never requires a new hand rig.
+const signatureProfiles = {
+  'sticky-bomb'({box, band}) {
+    box('Canvas parcel', 'clay', [.115, .12, .072], [0, .15, -.008]);
+    for (const x of [-.035, .035]) box('Taped seam', 'linen', [.015, .125, .076], [x, .15, -.008]);
+    band('Stamped seal', 'brass', .024, .008, [0, .157, .034], 'z');
+  },
+  'smoke-grenade'({band, box}) {
+    band('Enamel can', 'sage', .053, .137, [0, .15, 0]);
+    for (const y of [.088, .21]) band('Rolled rim', 'steel', .056, .013, [0, y, 0]);
+    box('Paint mark', 'linen', [.02, .067, .008], [0, .15, .051]);
+    box('Cap tab', 'brass', [.062, .02, .028], [.014, .226, 0]);
+  },
+  grapple({band, rod}) {
+    band('Line spool', 'clay', .049, .092, [0, .137, 0], 'x');
+    for (const x of [-.046, -.024, 0, .024, .046])
+      band('Spool winding', 'brass', .052, .009, [x, .137, 0], 'x');
+    rod('Shank', 'steel', .014, [0, .163, 0], [0, .285, 0]);
+    for (const side of [-1, 1]) {
+      rod('Hook elbow', 'steel', .012, [0, .273, 0], [side*.071, .306, 0]);
+      rod('Hook lip', 'steel', .010, [side*.071, .306, 0], [side*.08, .267, 0]);
+    }
+  },
+  'scrap-turret'({box, band, rod}) {
+    box('Folded case', 'sage', [.14, .10, .13], [0, .14, -.014]);
+    band('Swivel', 'brass', .045, .022, [0, .198, -.014]);
+    box('Sight hood', 'steel', [.083, .067, .11], [0, .237, -.032]);
+    box('Amber lens', 'amber', [.052, .028, .008], [0, .24, .024]);
+    for (const side of [-1, 1])
+      rod('Folded foot', 'steel', .015, [side*.064, .174, .043], [side*.078, .094, -.09]);
+  },
+  marksman({box, rod}) {
+    box('Carved stock', 'clay', [.055, .064, .34], [0, .118, -.086]);
+    for (const side of [-1, 1]) {
+      rod('Bow limb', 'steel', .012, [0, .13, -.23], [side*.128, .15, -.22]);
+      rod('Limb tip', 'brass', .008, [side*.128, .15, -.22], [side*.184, .163, -.144]);
+      rod('Bowstring', 'linen', .002, [side*.184, .163, -.144], [0, .155, -.028]);
+    }
+  },
+  'scrap-cannon'({box, band}) {
+    band('Faceted housing', 'steel', .064, .27, [0, .147, -.078], 'z');
+    for (const z of [-.194, -.14, .044]) band('Raised collar', 'brass', .068, .016, [0, .147, z], 'z');
+    box('Side plate', 'clay', [.015, .069, .14], [-.055, .15, -.074]);
+    box('Sight', 'linen', [.014, .028, .019], [0, .219, -.18]);
+  },
+  'belt-shock-charge'({band, box}) {
+    box('Ceramic core', 'steel', [.062, .13, .058], [0, .147, 0]);
+    for (const y of [.096, .131, .166]) band('Copper coil', 'brass', .050, .012, [0, y, 0]);
+    band('Signal glass', 'ice', .035, .032, [0, .221, 0]);
+  },
+};
+
+function signatureHandAsset(kind) {
+  const scene = new THREE.Group();
+  scene.name = kind;
+  const colors = {leather: 0x453730, clay: 0x995d40, linen: 0xd5c391, steel: 0x635f55,
+    sage: 0x727955, brass: 0xac8752, amber: 0xf3a34b, ice: 0x81e4ef};
+  const materials = new Map();
+  function part(name, finish, geometry, position) {
+    if (!materials.has(finish)) {
+      const metal = finish === 'brass' || finish === 'steel';
+      const lamp = finish === 'amber' || finish === 'ice';
+      materials.set(finish, new THREE.MeshStandardMaterial({color: colors[finish],
+        roughness: metal ? .56 : .88, metalness: metal ? .56 : .04,
+        emissive: lamp ? colors[finish] : 0, emissiveIntensity: .7}));
+    }
+    const mesh = new THREE.Mesh(geometry, materials.get(finish));
+    mesh.name = name;
+    mesh.position.set(...position);
+    scene.add(mesh);
+    return mesh;
+  }
+  const box = (name, finish, size, at) => part(name, finish, new THREE.BoxGeometry(...size), at);
+  function band(name, finish, radius, height, at, axis = 'y') {
+    const mesh = part(name, finish, new THREE.CylinderGeometry(radius, radius, height, 12), at);
+    if (axis === 'x') mesh.rotation.z = Math.PI / 2;
+    if (axis === 'z') mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  }
+  function rod(name, finish, radius, from, to) {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const axis = b.clone().sub(a);
+    const mesh = band(name, finish, radius, axis.length(), a.lerp(b, .5).toArray());
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+  }
+  band('Leather grip', 'leather', .030, .20, [0, -.005, 0]).scale.z = .72;
+  for (const y of [-.091, .078]) band('Grip ferrule', 'brass', .031, .014, [0, y, 0]).scale.z = .73;
+  signatureProfiles[kind]({box, band, rod});
+  if (['marksman', 'scrap-cannon', 'scrap-turret'].includes(kind)) scene.rotation.y = .48;
+  return {scene, animations: []};
+}
+
+const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(
+  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
+
+export function loadFootTool(kind, loadAsset = loadFootModel) {
+  if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
+  if (kind === 'hammer') return hammerAsset();
+  if (kind === 'hand-flamer' || kind === 'belt-hand-flamer') return handFlamerAsset(kind === 'belt-hand-flamer');
+  if (Object.hasOwn(signatureProfiles, kind)) return signatureHandAsset(kind);
+  if (kind !== 'shock-charge') return loadAsset(kind);
+  const scene = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({color: 0x252c31, metalness: .8, roughness: .4});
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(.055, .014, 6, 16), metal);
+  coil.rotation.x = Math.PI / 2;
+  coil.position.set(0, .02, -.08);
+  scene.add(coil);
+  const light = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0),
+    new THREE.MeshBasicMaterial({color: 0x8ce4ff}));
+  light.position.copy(coil.position);
+  scene.add(light);
+  scene.name = 'Vesper handheld Shock Charge';
+  return {scene, animations: []};
+}
+
+export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
   const group = new THREE.Group();
   group.name = 'First-person hands and gear';
   group.visible = false;
   const motion = new THREE.Group();
-  group.add(motion);
+  const beltMotion = new THREE.Group();
+  group.add(beltMotion);
+  beltMotion.add(motion);
   const cache = new Map();
   const clock = {time: 0};
   const presentation = {};
   const records = [];
   const orientation = new THREE.Quaternion();
   let disposed = false, viewCamera = null, shownHands = null, shownTool = null;
+
+  function beltPose(lower) {
+    beltMotion.position.set(.085 * lower, -.59 * lower, .065 * lower);
+    beltMotion.rotation.set(-.27 * lower, 0, -.13 * lower);
+  }
+
+  function show(camera) {
+    camera.updateWorldMatrix(true, false);
+    camera.getWorldPosition(group.position);
+    camera.getWorldQuaternion(orientation);
+    group.quaternion.copy(orientation);
+    viewCamera = camera;
+    group.visible = true;
+    group.updateMatrixWorld(true);
+  }
+
   group.userData.assetStatus = 'unrequested';
   group.userData.loadErrors = [];
   group.userData.presentation = presentation;
@@ -135,19 +280,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     record = {status: 'loading', model: null};
     cache.set(key, record);
     records.push(record);
-    Promise.resolve().then(() => {
-      if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
-      if(kind === 'hammer') return hammerAsset();
-      if(kind === 'hand-flamer') return handFlamerAsset();
-      if(kind !== 'shock-charge') return loadAsset(kind,id);
-      const scene=new THREE.Group(), metal=new THREE.MeshStandardMaterial({color:0x252c31,metalness:.8,roughness:.4});
-      const coil=new THREE.Mesh(new THREE.TorusGeometry(.055,.014,6,16),metal);
-      coil.rotation.x=Math.PI/2; coil.position.set(0,.02,-.08); scene.add(coil);
-      const light=new THREE.Mesh(new THREE.IcosahedronGeometry(.035,0),
-        new THREE.MeshBasicMaterial({color:0x8ce4ff}));
-      light.position.copy(coil.position); scene.add(light);
-      scene.name='Vesper handheld Shock Charge'; return {scene,animations:[]};
-    }).then(asset => {
+    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
       REFERENCES.set(asset, (REFERENCES.get(asset) || 0) + 1);
       if (disposed) { releaseAsset(asset); return; }
       try {
@@ -178,16 +311,31 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     record.mixer.setTime(once ? progress * action.getClip().duration : seconds);
   }
 
+  function requestTool(weapon, belt) {
+    const fitted = belt && (weapon === 'shock-charge' || weapon === 'hand-flamer');
+    return request(fitted ? 'belt-' + weapon : weapon);
+  }
+
   function update(entry, options = EMPTY) {
     group.visible = false;
     viewCamera = null;
     if (disposed || options.enabled !== true || options.active !== true ||
         options.firstPerson !== true || !options.camera?.isCamera || !entry?.fighter ||
         entry.fighter.knockedDown) return;
-    clock.time = options.time;
-    const selected = selectFirstPersonPresentation(entry, clock, presentation);
+    const belt = !!entry.weapons?.belt;
+    const now = options.time;
+    const pose = belt ? footBeltPose(entry.weapons, entry.heldItem, now) : null;
+    const travel = pose?.travel ?? 0;
+    beltPose(THREE.MathUtils.smoothstep(travel, 0, 1));
+    if (pose && entry.heldItem?.id && pose.item?.id !== entry.heldItem.id)
+      requestTool(entry.heldItem.id, true);
+    clock.time = now;
+    const selected = selectFirstPersonPresentation(pose
+      ? {...entry, heldItem: pose.item, night1Carry: pose.item?.carry ?? null}
+      : entry, clock, presentation);
+    if (!selected.weapon) return;
     const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
-    const tool = request(selected.weapon);
+    const tool = requestTool(selected.weapon, belt);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
       return;
@@ -196,7 +344,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     if (shownHands !== hands || shownTool !== tool) {
       if (shownHands) shownHands.model.visible = false;
       if (shownTool) shownTool.model.visible = false;
-      hands.model.getObjectByName(`${['shock-charge', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
+      hands.model.getObjectByName(`${selected.hold}-mount`).add(tool.model);
       shownHands = hands;
       shownTool = tool;
     }
@@ -205,9 +353,10 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const busy = selected.action !== 'idle';
     const clip = busy ? selected.aim && selected.action !== 'repair'
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
-      : ['wrench', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
+      : selected.hold === 'wrench' && (belt || selected.weapon !== 'shock-charge') ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
-    if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model);
+    if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model,
+      travel === 0 ? selected.carry.swing : null);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);
     else if (tool.clip) {
       tool.mixer.stopAllAction();
@@ -223,6 +372,18 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const low = selected.lowered && !busy;
     motion.position.set(Math.sin(phase) * amount, Math.cos(phase * 2) * amount * .55 - (low ? .16 : 0), 0);
     motion.rotation.x = low ? -.22 : 0;
+    motion.rotation.z = 0;
+    if (travel === 0 && selected.weapon === 'burning-brand' && selected.carry?.swing != null) {
+      const t = selected.carry.swing;
+      // Draw back, sweep the grip across the body, then return it to the right.
+      const reach = t < .18 ? -.24 * Math.sin(t / .18 * Math.PI / 2)
+        : t < .57 ? -.24 + 1.24 * THREE.MathUtils.smoothstep(t, .18, .57)
+        : 1 - THREE.MathUtils.smoothstep(t, .57, 1);
+      motion.rotation.z = reach * .72;
+      motion.rotation.x -= reach * .18;
+      motion.position.x -= reach * .31;
+      motion.position.y += reach * .09;
+    }
     if (selected.weapon === 'ember-pot') {
       motion.position.y += .20;
       motion.position.z -= .16;
@@ -234,14 +395,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
       motion.rotation.x += swing * .22;
       motion.position.y += Math.min(0, swing) * .05;
     }
-    const camera = options.camera;
-    camera.updateWorldMatrix(true, false);
-    camera.getWorldPosition(group.position);
-    camera.getWorldQuaternion(orientation);
-    group.quaternion.copy(orientation);
-    viewCamera = camera;
-    group.visible = true;
-    group.updateMatrixWorld(true);
+    if (!belt || travel < 1) show(options.camera);
   }
 
   function dispose() {

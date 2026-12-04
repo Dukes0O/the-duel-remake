@@ -1,3 +1,4 @@
+import {registerMenuScope} from './menu-navigation.js';
 import { onHiddenRoad } from './hidden-road.js';
 import { directionalCameraPose } from './camera-views.js';
 
@@ -247,6 +248,14 @@ export function createHiddenRoadUi({ host, onChoose, onMenu }) {
   });
   listen(menu, 'click', () => {
     if (!disposed && view?.arrivalReady && !section.hidden) onMenu();
+  });
+  registerMenuScope(section, {
+    handle(action) {
+      // At the choice, Back pauses (the scope's own back). It never answers the question for the player.
+      if (action !== 'menu-back' || view?.choiceReady) return false;
+      menu.click();
+      return true;
+    },
   });
   listen(section, 'keydown', (event) => {
     if (section.hidden) return;

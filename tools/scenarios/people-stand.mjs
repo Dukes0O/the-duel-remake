@@ -1,0 +1,428 @@
+// PEOPLE_STAND=clinker,cinder,hands (default), a single ID, or all.
+// The full run reads the named cast when available. Unbuilt story roles are listed in the evidence.
+// The harness writes evidence by default. PEOPLE_STAND_PUBLISH=1 updates the current sheets in docs/board/looks/people/.
+import {existsSync} from 'node:fs';
+import {mkdir, writeFile, rename} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
+import {createStoryPeople, STORY_FIGURES} from '../../src/world/jobs/story-people.js';
+import {createNight2} from '../../src/world/jobs/night-2.js';
+import {newWorld} from '../../src/world/open/open-record.js';
+import {beginOpenLand} from '../../src/world/open/open-land.js';
+import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
+import {CREW, VESPER} from '../../src/crew.js';
+import {OUTPOSTS_WORLD} from '../../src/town/content/outposts-world.js';
+import {PEOPLE, LIGHTS_CAST, DRY_PUMP_CAST, TOLL_CAST} from '../../src/world/open/content/people.js';
+import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
+import {MARKET_FIGURES} from '../../src/world/open/content/market-day-places.js';
+import {SAWPIT_PEOPLE} from '../../src/world/open/content/home-timber.js';
+import {RAIDOUT_FRIENDS} from '../../src/world/open/content/home-raidout.js';
+import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../../src/world/open/content/people-town.js';
+import {pageFunctions as yard} from './everburn-job2.mjs';
+
+const phases = [0, .25, .5, .75, 1];
+const crew = new Set([...Object.keys(CREW), VESPER.id]);
+const first = NIGHT_1_SITES.home.position;
+const at = {x:first.x, y:first.y, z:first.z - 6};
+const releasedTools = ['ember-pot', 'ember-tongs', 'burning-brand', 'rpg', 'wrench', 'shock-charge', 'hand-flamer', 'hammer'];
+const handOwners = Object.fromEntries(Object.entries(SIGNATURE_GEAR).map(([id, gear]) => [gear.id, id]));
+const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'rpg-reload'];
+
+
+function castList(catalogue) {
+  const cast = new Map();
+  function add(id, figure, routine) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !STORY_FIGURES[figure]) throw Error('Unknown cast assignment: '+id+' / '+figure);
+    const row = cast.get(id) ?? {id, figure, tasks:new Set()};
+    // Keep the first in-game appearance and include the tasks named in later routines.
+    if (routine) {
+      const read = obj => {
+        if (typeof obj !== 'object' || !obj) return;
+        for (const [key,value] of Object.entries(obj)) {
+          if (['action','task','travelTask','move'].includes(key) && typeof value === 'string') row.tasks.add(value);
+          else read(value);
+        }
+      };
+      read(routine);
+    }
+    cast.set(id,row);
+  }
+  for (const id of Object.keys(STORY_FIGURES)) add(id,id);
+  // The first night is the reference appearance for Dot and Clinker.
+  add('dot',MARKET_FIGURES.dot);
+  for (const row of [...PEOPLE,...LIGHTS_CAST,...DRY_PUMP_CAST,...TOLL_CAST,...SAWPIT_PEOPLE,...RAIDOUT_FRIENDS,
+    ...TOWN_BACKGROUND,...WALKER_COMPANIONS,...WALL_TOWN_PEOPLE]) add(row.id,row.figure,row.routine);
+  for (const [id,figure] of Object.entries({...MARKET_FIGURES,parrot:'road-rat-lookout','miss-pell':'hetty',
+    pim:'walker-7','mr-pell':'walker-2','mr-crisp':'walker-3','the-tollkeeper':'walker-2',tally:'marigold'})) add(id,figure);
+  for (const site of OUTPOSTS_WORLD) for (const {who,figure} of site.people) {
+    if (!/^(A |One of )/.test(who)) add(who.toLowerCase().replaceAll(' ','-'),figure);
+  }
+  if (catalogue) {
+    const profiles=new Map(Object.keys(STORY_FIGURES).map(key=>[catalogue.storyBodyId(key),key]));
+    for (const {id,body} of catalogue.CAST_STAND_INS) {
+      if (!cast.has(id) && profiles.has(body)) add(id,profiles.get(body));
+    }
+  }
+  return cast;
+}
+
+function rowsFor(id, person) {
+  if (id === 'brian') return [{kind:'lab',action:'rest',label:'Workshop figure / rest'}];
+  if (id === 'hands') return [
+    ...releasedTools.map(tool => ({kind:'hands', action:tool, belt:false, label:'Belt off / '+tool.replaceAll('-',' ')})),
+    ...weapons.map(tool => ({kind:'hands', action:tool, belt:true,
+      owner:handOwners[tool] ?? 'rook', label:'Belt on / '+tool.replaceAll('-',' ')})),
+  ];
+  const rows = [];
+  if (person) {
+    const actions = new Set(['rest','turn','walk','talk',...(id==='dot'?['wave']:[]),'run','sit','sleep',...person.tasks]);
+    actions.delete('stand');
+    for (const action of actions) rows.push({kind:'story',action,label:action==='talk'?'Talk':action});
+  }
+  if (crew.has(id)) {
+    for (const action of ['rest','turn',...(id==='cinder'?['raise-arm']:[]),'walk','sprint','aim','fire',...(id==='cinder'?[]:['reload']),'repair','jump','knockdown','get-up','enter','exit'])
+      rows.push({kind:'crew',action,label:action==='raise-arm'?'Raise arm / reload':'Crew / '+action});
+  }
+  return rows;
+}
+
+const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
+
+function prepareCamera(at, night2, open, diner) {
+  const app = window.__qaApp, s = app.duel.state;
+  if (!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window,'localStorage')?.value)
+    throw Error('Memory-only tab required');
+  app.stop();
+  const w = s.arena.worldJob;
+  window.peopleStand = {at, night1:w.night1, night2, open, diner, w, app, s, api:window.__render};
+  app.setFootCamera('first-person');
+  Object.assign(s, {onFoot:true, paused:false});
+  Object.assign(s.fighter, at, {groundY:at.y,yaw:0,pitch:-.13});
+  w.job.stepState = {};
+  w.night1.route='boneyard';
+  w.night1.camera=null;
+}
+
+async function setSubject(id, person, height, rows) {
+  const q=window.peopleStand;
+  q.id=id; q.height=height;
+  q.night1.route='boneyard';
+  if (q.labModel) q.labModel.visible=id==='brian';
+  if (id==='brian' && !q.labModel) {
+    const {GLTFLoader,Box3}=window.P4KitsQa;
+    const {scene:model}=await new GLTFLoader().loadAsync('/assets/models/lab/brian.glb');
+    const bounds=new Box3().setFromObject(model);
+    q.height=1.8;
+    model.scale.setScalar(q.height/(bounds.max.y-bounds.min.y));
+    const ground=q.api.scene.getObjectByName('The Scablands').userData.drawnGroundHeightAt(q.at.x,q.at.z);
+    model.position.set(q.at.x,ground+.03,q.at.z);
+    q.api.scene.add(model);
+    q.labModel=model;
+  }
+  q.people=person?[person]:[];
+  q.w.night1=id==='clinker'?q.night1:null;
+  q.w.open=id==='clinker'?null:q.open;
+  q.w.storyPeople=q.people;
+  q.canvas=document.createElement('canvas');
+  q.width=id==='hands'?260:202;
+  q.heightPx=id==='hands'?159:212;
+  q.canvas.width=(id==='hands'?6:5)*q.width;
+  q.canvas.height=38+rows.length*(q.heightPx+23);
+  const g=q.canvas.getContext('2d');
+  g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
+  g.fillStyle='#fff'; g.font='bold 20px sans-serif';
+  const title=id==='hands'?'Player’s hands':id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+  g.fillText(title,10,26);
+  g.font='14px sans-serif';
+  rows.forEach((row,i)=>g.fillText(row.label,8,55+i*(q.heightPx+23)));
+  q.w.storySpeaker=null;
+}
+
+function setPose(kind, action, t, owner, row, belt) {
+  const q=window.peopleStand, {w,s,app,at,id} = q, f=s.fighter;
+  w.night1=q.night1; w.night2=null; w.open=null;
+  if (kind!=='story' && w.storyPeople.length) w.storyPeople=[];
+  w.night1.camera=null; w.storySpeaker=null;
+  s.onFoot=true; s.stageTimeSec=12+t;
+  Object.assign(f,at,{groundY:at.y,yaw:0,pitch:-.17,speed:0,crewId:kind==='crew'?id:'rook',
+    knockedDown:false,knockdownDuration:1,knockdownRemaining:1,verticalSpeed:0,airHeight:0,locomotion:'idle',presentation:null});
+  Object.assign(s.footWeapons,{selected:'rpg',ammo:s.footWeapons.belt ? 2 : 3,serial:0,repairing:false,nextFireAt:0,lastFireAt:undefined});
+  s.fighterInput={};
+  app.inspectionCamera = kind==='hands'?null:{position:[at.x,at.y+1.5,at.z+3],target:[at.x,at.y+.92,at.z]};
+  if (kind==='story') {
+    const p=w.storyPeople[0];
+    // A talking person looks at the player. Keep this listener on the camera side.
+    Object.assign(f,{x:at.x,z:at.z+3.3});
+    if (p.id!=='clinker') {w.night1=null; w.open=q.open;}
+    p.action=['rest','turn','talk'].includes(action)?'stand':action;
+    p.yaw=action==='turn'?Math.PI*(t-.5):0;
+    p.distance=t*p.height*(action==='run'?1.42:.86)*.96;
+    p.workPhase=t;
+    Object.assign(p.position,at);
+    if (action==='wave') {
+      w.night1=q.night1; w.night1.route='wash';
+      p.action='stand'; Object.assign(p.position,q.diner.window);
+      Object.assign(f,q.diner.eye,{groundY:q.diner.eye.y});
+    }
+    if (action==='talk') w.storySpeaker=id;
+  } else if (kind==='lab') {
+    w.night1=null; f.z+=3.3;
+  } else if (kind==='crew') {
+    w.night1=null;
+    if (action==='turn') f.yaw=Math.PI*(t-.5);
+    if (action==='raise-arm') {
+      // Start at rest, then follow the arm the production reload raises while both feet stay planted.
+      if (t>0) Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,lastFireAt:s.stageTimeSec-.23-2.2*t});
+    }
+    if (action==='walk'||action==='sprint') {f.speed=action==='walk'?3:7; f.locomotion=action;}
+    if (action==='aim') s.fighterInput.aim=true;
+    if (action==='jump') {f.airHeight=.03+Math.sin(Math.PI*t)*1.1; f.y+=f.airHeight; f.verticalSpeed=5.5*(1-2*t);}
+    if (action==='knockdown') {f.knockedDown=true; f.knockdownRemaining=1-t;}
+    if (['get-up','enter','exit'].includes(action)) f.presentation={clip:action,startedAt:s.stageTimeSec-t*.99,duration:1};
+    if (action==='repair') Object.assign(s.footWeapons,{selected:'wrench',repairing:true,repairSeconds:t*1.2});
+    if (action==='fire'||action==='reload') Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,
+      lastFireAt:s.stageTimeSec-(action==='fire'?.21*t:.23+2.2*t)});
+  } else if (!belt) {
+    if (s.footWeapons.belt) throw Error('The released poses need the belt switched off');
+    // The Night 1 pickup changes the native view in one step. Photograph both sides of it.
+    const before=t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
+    const step=before?'wash-home':({'ember-pot':'walk-hearth','ember-tongs':'dot-oven','burning-brand':'light-gate'})[action];
+    if (step) {
+      w.job.stepIndex=w.job.steps.findIndex(row=>row.id===step);
+      w.job.stepState={brandsUsed:1,brandSeconds:30};
+    } else {
+      w.night1=null;
+      // Move off the preceding lamp's spot so it cannot cover the weapon.
+      w.job.stepIndex=w.job.steps.findIndex(row=>row.id==='wash-home');
+      w.job.stepState={};
+      f.x+=10;
+      if (action==='shock-charge') f.crewId='vesper';
+      if (action==='hand-flamer') f.crewId='cinder';
+      if (action==='hand-flamer') w.night2=q.night2;
+      if (action==='hammer') {w.open=q.open; w.open.parts.home={on:true,tool:'hammer',strike:t};}
+      s.footWeapons.selected=action;
+    }
+    if (t>.25) {f.speed=2; f.locomotion='walk'; f.z+=t*1.4;}
+  } else {
+    if (!s.footWeapons.belt) throw Error('The belt is disabled in the hand stand');
+    const reload = action === 'rpg-reload', tool = reload ? 'rpg' : action;
+    const base = 20 + row * 5;
+    f.crewId = owner;
+    f.x += 10;
+    const step = {'ember-pot':'walk-hearth','ember-tongs':'dot-oven','burning-brand':'light-gate'}[tool];
+    w.night1 = step ? q.night1 : null;
+    w.job.stepIndex = w.job.steps.findIndex(s => s.id === (step ?? 'wash-home'));
+    w.job.stepState = {brandsUsed:1, brandSeconds:30};
+    if (tool === 'burning-brand') w.brandSwungAt = undefined;
+    s.crewGear = {id:tool, crewId:owner, ammo:2};
+    const weapon = s.footWeapons;
+    weapon.selected = null;
+    weapon.belt.motion = null;
+    if (t < 0) w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'wash-home');
+    else {
+      weapon.belt.choice = tool;
+      s.stageTimeSec = base + .4;
+      if (!app.duel.footBeltAction('draw') || weapon.selected !== tool)
+        throw Error('Could not draw ' + tool);
+      if (reload && t > 0)
+        Object.assign(weapon, {serial:1, ammo:1, lastFireAt:base+.66, nextFireAt:base+1.6});
+      else if (!reload && t >= .75) {
+        s.stageTimeSec = base + 1.3;
+        if (!app.duel.footBeltAction('draw')) throw Error('Could not stow ' + tool);
+      } else if (t === .5) {
+        f.speed=2; f.locomotion='walk';
+      }
+    }
+    s.stageTimeSec = t < 0 ? base-.1 : base + .4 + t * 1.2 +
+      (t === 0 ? (reload ? .27 : .17) : !reload && t === .75 ? .08 : 0);
+    q.app.onFrame?.(s,0);
+  }
+  q.kind=kind; q.action=action; q.t=t; q.belt=belt;
+}
+
+function ready() {
+  const q=window.peopleStand, {kind,api,action,t}=q;
+  api.renderFrame();
+  if (kind==='lab') {q.actor=q.labModel; return !!q.actor?.visible;}
+  const name=kind==='story'?'Wasteland story people':kind==='crew'?'Rigged on-foot fighters':'First-person hands and gear';
+  const group=api.scene.getObjectByName(name);
+  if (group?.userData.loadError || group?.userData.loadErrors?.length) throw Error(JSON.stringify(group.userData.loadError || group.userData.loadErrors));
+  if (kind==='story') q.actor=group?.getObjectByName('story-person-'+q.w.storyPeople[0].figure) ??
+    group?.getObjectByName('story-person-'+q.id);
+  else if (kind==='crew') q.actor=group?.children.find(n=>n.visible && n.userData.crewId===q.id);
+  else q.actor=group;
+  if (kind==='hands') {
+    const beforePickup = !q.belt && t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
+    if (t < 0 || beforePickup) {
+      if (group.visible || (q.belt && group.userData.presentation.weapon !== null)) return false;
+      if (action==='ember-pot') {
+        const pot=api.scene.getObjectByName("Cinder's ember pot");
+        if (!pot?.visible) return false;
+        const pos=pot.getWorldPosition(api.camera.position.clone()), f=q.s.fighter;
+        f.x=pos.x+2.2; f.z=pos.z;
+        const near=q.app.duel.course.nearest(f.x,f.z);
+        f.y=q.app.duel.course.groundAt(near.s,near.lateral).y;
+        f.groundY=f.y; f.yaw=-Math.PI/2; f.pitch=Math.atan2(pos.y+.23-f.y-1.62,2.2);
+        q.actor=pot;
+      }
+      return true;
+    }
+    if (!q.belt) return group.visible && group.userData.assetStatus==='ready' &&
+      group.userData.presentation.weapon===action && group.userData.presentation.crewId===q.s.fighter.crewId;
+    const expected = action==='rpg-reload' ? 'rpg' : t===1 ? null : action;
+    if (group?.userData.presentation.weapon!==expected || (expected && group.userData.assetStatus!=='ready')) return false;
+    return group.visible === (expected !== null);
+  }
+  if (!q.actor?.visible) return false;
+  if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?(t===0?'idle':'reload'):['rest','turn'].includes(action)?'idle':action);
+  return true;
+}
+
+function photograph(row, column, angle) {
+  const q=window.peopleStand,{api,actor,kind,action,t}=q, {camera,scene,renderer}=api;
+  api.renderFrame();
+  if (kind!=='hands') {
+    const pos=actor.getWorldPosition(camera.position.clone()), h=q.height;
+    const distance=Math.max(2.45,h*1.56);
+    if (action==='wave') angle=actor.rotation.y;
+    camera.position.set(pos.x+Math.sin(angle)*distance,pos.y+h*.58,pos.z+Math.cos(angle)*distance);
+    camera.lookAt(pos.x,pos.y+h*.5,pos.z);
+    camera.fov=48; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  }
+  // Draw the original scene with its active lights, shadows, fog and sky. Retain the exact main camera for hand meshes.
+  const g=q.canvas.getContext('2d'), view=renderer.domElement;
+  const target=renderer.getRenderTarget();
+  renderer.setRenderTarget(null);
+  const draw=()=>{renderer.clear();renderer.render(scene,camera);};
+  try {
+    draw();
+    const x=column*q.width, y=61+row*(q.heightPx+23);
+    const crop=Math.min(view.width,view.height*q.width/q.heightPx);
+    g.drawImage(view,(view.width-crop)/2,0,crop,view.height,x,y,q.width,q.heightPx);
+    if (kind!=='hands' || actor?.visible) {
+      // A loaded mesh can still be hidden behind a wall. Compare this exact camera with the subject hidden.
+      const sample=document.createElement('canvas'); sample.width=80;sample.height=80;
+      const ctx=sample.getContext('2d',{willReadFrequently:true});
+      const pixels=()=>{ctx.drawImage(view,(view.width-crop)/2,0,crop,view.height,0,0,80,80);return ctx.getImageData(0,0,80,80).data;};
+      const seen=pixels(); actor.visible=false;
+      try {draw();} finally {actor.visible=true;}
+      const missing=pixels(); let changed=0;
+      for(let i=0;i<seen.length;i+=4) if(Math.abs(seen[i]-missing[i])+Math.abs(seen[i+1]-missing[i+1])+Math.abs(seen[i+2]-missing[i+2])>12) changed++;
+      if (changed<18) throw Error(q.id+' '+action+' phase '+t+': subject covers only '+changed+' sample pixels');
+    }
+  } finally {renderer.setRenderTarget(target);}
+  if(action==='rest' || kind==='hands') {
+    const labels=action==='rest'?['Left side','Front','Right side']:
+      !q.belt?['Before / ready','In hand','Walking','Walking','Walking']:action==='rpg-reload'?
+      ['Before','Ready','Recoil','Reload','Reload','Ready']:[action==='ember-pot'?'On car':'Before','Draw','In hand','Walk','Stow','Empty'];
+    g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(column*q.width,61+row*(q.heightPx+23),93,18);
+    g.fillStyle='white';g.fillText(labels[column],column*q.width+4,75+row*(q.heightPx+23));
+    if (q.belt && (action==='rpg' || action==='rpg-reload')) {
+      const ammo=document.querySelector('.combat-foot-gear strong');
+      const held=q.s.footWeapons.selected==='rpg';
+      if (held && (!ammo?.getClientRects().length || ammo.textContent!=='ROCKETS '+q.s.footWeapons.ammo))
+        throw Error('Launcher count is missing from the on-foot HUD');
+      const restock = document.querySelector('.combat-foot-restock');
+      if (held && q.s.footWeapons.ammo === 1 &&
+          (restock?.hidden !== false || restock.textContent !== 'Get back in your car for more rockets.'))
+        throw Error('The last rocket does not show where to restock');
+      if (!held && ammo?.textContent?.includes('ROCKETS')) throw Error('The stowed launcher still shows a rocket count');
+      if (held) {
+        g.fillStyle='#15191d';g.fillRect(column*q.width+q.width-83,61+row*(q.heightPx+23),83,18);
+        g.fillStyle='#ffd098';g.fillText(ammo.textContent,column*q.width+q.width-79,75+row*(q.heightPx+23));
+      }
+    }
+  }
+}
+
+function sheet() {
+  const canvas=window.peopleStand.canvas;
+  for (const quality of [.86,.78,.68,.55,.43,.32,.25,.20]) {
+    const data=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+    if(data.length*3/4<500000) return data;
+  }
+  throw Error('The sheet is too large for the review folder');
+}
+
+export async function run(context) {
+  const catalogueUrl=new URL('../../src/world/cast.js',import.meta.url);
+  const catalogue=existsSync(catalogueUrl)?await import(catalogueUrl.href):null;
+  const cast=castList(catalogue);
+  const ids=new Set([...cast.keys(),...crew,'brian','hands']);
+  const selection=process.env.PEOPLE_STAND??'clinker,cinder,hands';
+  const roster=catalogue?Object.keys(catalogue.CAST):[...ids];
+  const absent=roster.filter(id=>!ids.has(id));
+  if (selection==='all' && absent.length) console.log('No current body to photograph: '+absent.join(', '));
+  const subjects=selection==='all'?[...new Set([...roster.filter(id=>ids.has(id)),'hands'])]:selection.split(',').map(id=>id.trim());
+  for (const id of subjects) if (!ids.has(id)) throw Error('Unknown person: '+id);
+  const call=(fn,...args)=>context.evaluate(script(fn,...args));
+  const root=fileURLToPath(new URL('../../docs/board/looks/people/',import.meta.url));
+  const publish=process.env.PEOPLE_STAND_PUBLISH==='1';
+  if (publish) await mkdir(root,{recursive:true});
+  await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
+  async function startScene(belt) {
+    const beltFlag = belt ? ',belt' : '';
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
+    await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
+    await call(yard.prepare);
+    await context.waitFor(script(yard.yard),'yard',60000);
+    const job=night1Job(29);
+    const start=job.steps.find(s=>s.id==='walk-hearth');
+    Object.assign(start,{carStart:{x:at.x+12,z:at.z-10,heading:0},footStart:{...at,heading:0}});
+    job.steps=[start,...job.steps.filter(s=>s!==start)];
+    await call(job=>{if (!window.__qaApp._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})) throw Error('World job did not start');},job);
+    await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'",'on foot in the Scablands',120000);
+    await call(prepareCamera,at,createNight2({seed:29}),beginOpenLand({open:{world:newWorld({seed:29})}}),
+      {window:NIGHT_1_SITES.dotWindow,eye:NIGHT_1_SITES.oven.position});
+  }
+  await startScene(false);
+  const report={withoutCurrentBody:selection==='all'?absent:[],sheets:[]};
+  // Finish the released cast before reopening the same memory-only tab with the belt enabled.
+  const ordered = [...subjects.filter(id=>id!=='hands'), ...(subjects.includes('hands')?['hands']:[])];
+  for (const id of ordered) {
+    const person=cast.get(id), rows=rowsFor(id,person);
+    const actor=person?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
+    await call(setSubject,id,actor,actor?.height??1.78,rows);
+    for (const [i,row] of rows.entries()) {
+      if (row.belt && !rows[i-1]?.belt) {
+        const released = await call(count => {
+          const q=window.peopleStand;
+          const strip=document.createElement('canvas');
+          strip.width=q.canvas.width;
+          strip.height=61+count*(q.heightPx+23)-23;
+          strip.getContext('2d').drawImage(q.canvas,0,0);
+          return strip.toDataURL('image/png');
+        },i);
+        await startScene(true);
+        await call(setSubject,id,actor,actor?.height??1.78,rows);
+        await call(async png => {
+          const image=new Image();
+          image.src=png;
+          await image.decode();
+          window.peopleStand.canvas.getContext('2d').drawImage(image,0,0);
+        },released);
+      }
+      const rest=row.action==='rest', samples=rest?[0,0,0]:row.belt?[-1,...phases]:phases;
+      for (const [j,t] of samples.entries()) {
+        await call(setPose,row.kind,row.action,t,row.owner ?? null,i,!!row.belt);
+        await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);
+        // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
+        if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
+        await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0);
+      }
+    }
+    const jpg=Buffer.from(await call(sheet),'base64');
+    const output=join(context.outputDir,id+'.jpg');
+    await writeFile(output,jpg);
+    context.screenshots.push(output);
+    if (publish) {
+      const current=join(root,id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
+      await writeFile(temporary,jpg);
+      await rename(temporary,current);
+    }
+    report.sheets.push({id,storyFigure:person?.figure??null,rows:rows.map(row=>row.label),bytes:jpg.length});
+    console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
+  }
+  await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');
+}

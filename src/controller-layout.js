@@ -1,0 +1,72 @@
+import {CONTROLLER_HELP, MENU_BACK, MENU_CONFIRM} from './input-setup.js';
+
+const direction = (name, control, jobs = {}) =>
+  ({id: 'menu.menu-' + name, control: control.toLowerCase() + ' ' + name, label: control + ' ' + name,
+    prompt: 'Press ' + name + ' on the ' + control.toLowerCase() + '.', jobs});
+
+const helpStep = {id: CONTROLLER_HELP, control: 'help button', label: 'Show controls',
+  prompt: 'Press an unused button for the controls card.'};
+
+export const controllerLayout = {
+  wheel: [
+    {id: 'car.steering', control: 'wheel', signed: true,
+      prompt: 'Turn the wheel all the way left, then all the way right.', opposite: 'Now turn the wheel all the way right.'},
+    {id: 'car.throttle', control: 'accelerator', travel: 'pedal', prompt: 'Press the pedal all the way down, then let it go.',
+      jobs: {'foot.forward': 1, 'foot.sprint': 1}},
+    {id: 'car.brake', control: 'brake pedal', travel: 'pedal', prompt: 'Press the pedal all the way down, then let it go.',
+      jobs: {'foot.back': 1}},
+    {id: 'car.shift-down', control: 'left paddle', paddle: 'left', label: 'Left paddle', prompt: 'Pull the left paddle.',
+      jobs: {'menu.menu-previous': 1, 'foot.belt:previous': 1}},
+    {id: 'car.shift-up', control: 'right paddle', paddle: 'right', label: 'Right paddle', prompt: 'Pull the right paddle.',
+      jobs: {'menu.menu-next': 1, 'foot.belt:next': 1}},
+    direction('up', 'Direction pad', {'car.weapon:ufo': 1}),
+    direction('right', 'Direction pad', {'car.weapon:bomb': 1}),
+    direction('down', 'Direction pad', {'car.weapon:crossbow': 1}),
+    direction('left', 'Direction pad', {'car.weapon:star': 1}),
+    {id: 'car.boost', control: 'boost button', prompt: 'Press the wheel button you want for Boost.'},
+    {id: 'car.interact', control: 'use button', prompt: 'Press the wheel button you want to use things or get in and out of the car.',
+      jobs: {'foot.use': 1, 'foot.enter-car': 1}},
+    {id: 'foot.jump', control: 'jump button', prompt: 'Press the wheel button you want for Jump.'},
+    {id: 'foot.belt:draw', control: 'draw button', prompt: 'Press the wheel button you want to draw or put away what you are holding.'},
+    {id: 'car.camera-cycle', control: 'camera button', prompt: 'Press the wheel button you want to change camera.'},
+    helpStep,
+  ],
+  joystick: [
+    {id: 'machine.swing', control: 'stick left and right', signed: true,
+      prompt: 'Move the stick all the way left, then all the way right.', opposite: 'Now move the stick all the way right.',
+      jobs: {'foot.lookX': 1, 'heli.rollLeft': -1, 'heli.rollRight': 1}},
+    {id: 'machine.boom', control: 'stick forward and back', signed: true,
+      prompt: 'Move the stick all the way back, then all the way forward.', opposite: 'Now move the stick all the way forward.',
+      jobs: {'foot.lookY': -1, 'heli.pitchForward': 1, 'heli.pitchBack': -1}},
+    {id: 'machine.arm', control: 'twist', signed: true,
+      prompt: 'Twist the stick all the way left, then all the way right.', opposite: 'Now twist the stick all the way right.',
+      jobs: {'foot.left': -1, 'foot.right': 1, 'heli.yawLeft': -1, 'heli.yawRight': 1}},
+    {id: 'machine.bucket', control: 'slider', travel: 'slider', prompt: 'Move the slider from one end to the other, then back.',
+      jobs: {'heli.liftPosition': 1}},
+    {id: 'foot.fire', control: 'trigger', label: 'Trigger', prompt: 'Squeeze the trigger.', reuse: MENU_CONFIRM,
+      jobs: {'heli.heli-hook': 1, 'heli.pour': 1}},
+    {id: 'foot.aim', control: 'thumb button', prompt: 'Press the thumb button.', reuse: MENU_BACK,
+      jobs: {'heli.heli-autopilot': 1}},
+    {id: 'heli.heli-camera', control: 'thumb switch up', thumbSwitch: 'up', label: 'Thumb switch up', prompt: 'Press up on the thumb switch.',
+      jobs: {'menu.menu-up': 1}},
+    direction('right', 'Thumb switch'),
+    direction('down', 'Thumb switch'),
+    direction('left', 'Thumb switch'),
+    {id: 'heli.pause', control: 'pause button on the base', prompt: 'Press a button on the joystick base for Pause.',
+      jobs: {'car.pause': 1, 'foot.pause': 1, 'firetruck.pause': 1, 'machine.pause': 1}},
+    helpStep,
+  ],
+};
+
+const jobsByKind = Object.fromEntries(Object.entries(controllerLayout).map(([kind, steps]) =>
+  [kind, new Map(steps.flatMap(step => Object.entries(step.jobs ?? {}).map(([job, direction]) => [job, {step, direction}])))]
+));
+
+export function layoutJob(kind, id) {
+  return jobsByKind[kind]?.get(id);
+}
+
+export function unassignedLayoutJobs(steps, available) {
+  const all = steps.flatMap(step => [step.id, ...Object.keys(step.jobs ?? {})]);
+  return [...new Set(all)].filter(id => !available(id));
+}

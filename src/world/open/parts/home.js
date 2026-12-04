@@ -50,7 +50,7 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
   groundPoint, hensWaiting, homeSolids, lift, liftBox, markAt, nameHen, newHome, newsBoardSpot, outlineFor, outsideBy,
   panelsLeft, pieceInLand, readableHome, ripen, slotAt, slotInFront, toGrid, toggleMark, upgradeHome,
-  crewFinishedWords, buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, gatherCoop, shedWords, roostAt,
+  crewFinishedWords, buildBounds, buildInLand, buildingDoor, buildSlot, buildRefusal, markBuild, liftBuild, buildHasLoad, raiseBuild, coopBoxes, shedWords, roostAt,
   homeLoadKg, transferHomeLoad, matchesBuild, crewOffer, handToCrew, ripenHome, standPanel,
   lootOnBed, cartersBusy, cartersOffer, sendCarters, finishCarters,
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
@@ -80,6 +80,7 @@ import {homeMachineOwnsUse} from '../home-rule.js';
 import {braceOffer, braceTarget, braceWorkPlace, sameBraceTarget, startBracing, transferBraceLoad, hammerBracing} from '../home-rule.js';
 import {brandAshAim} from '../../jobs/brand-sites.js';
 import {createJobSolidGrid} from '../../scablands-solids.js';
+import {WALL_TOWN_SAVE_VERSION} from '../wall-town-kept-record.js';
 
 // He builds while he stands within this many metres of his ground; the gate opens for him within GATE_OPENS.
 const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE_REACH = 3;
@@ -243,6 +244,7 @@ export const homePart = {
     const where = fighter?.position ?? view.carPosition ?? null;
     let now = context.seconds ?? 0;
     let next = {...state, held, on: true, refusal: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
+    if (keys.belt) next.canHammerBuild = false;
     const home = readableHome(world.open.home) ? world.open.home : null;
 
     // On foot, anywhere in the open land: the sprint is the game's own; its cue is named here. The burst is this card's.
@@ -674,9 +676,16 @@ export const homePart = {
       requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
-    const townTrade = view.wallTown && world.open.wallTown?.version >= 2 && world.open.wallTown.trade;
+    const currentTown = view.wallTown && world.open.wallTown?.version === WALL_TOWN_SAVE_VERSION && world.open.wallTown;
+    const townTrade = currentTown?.trade;
+    const townAsks = currentTown?.asks;
     const due = dusk && !next.raid && !next.raidOut && !next.timberRun && homeRaidDue(record, !!townTrade?.earlyRaid);
-    if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
+    if (due === 'real' && townAsks?.raidDiverted && !context.leave) {
+      choices.push({id: 'wall/diverted-raid', effects: [{type: 'wallTown', record: {...world.open.wallTown,
+        asks: {...townAsks, raidDiverted: false}}}]});
+      record = {...record, raids: {...record.raids,
+        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
+    } else if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
       next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
       if (due === 'real' && townTrade && (townTrade.earlyRaid || townTrade.foods.length)) {
         const food = townTrade.foods[0];
@@ -783,6 +792,56 @@ export const homePart = {
     const collectionPage = record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
     const mulePage = view.ironLine && record.mule.opened !== null && !next.muleRead;
     const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : collectionPage ? "Press F to read Mrs Vane's collection notice." : mulePage ? "Press F to hear Auntie Solder's invitation to the Rail Halt." : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    // Keep the target tied to the same nest or coop while the quantity is being set.
+    const eggScene = 'home-ground/gather-eggs';
+    const coop = buildingAt?.kind === 'coop' && buildingAt.stage === 4 ? buildingAt : null;
+    const eggSource = coop ?? facedBox?.box;
+    const eggKey = eggSource ? (coop ? 'coop/' : 'box/') + eggSource.i + '/' + eggSource.j : null;
+    const eggBoxes = () => {
+      const cells = coop ? coopBoxes({...record, builds: [coop]}) : [eggSource];
+      return record.boxes.map((box, index) => ({box, index})).filter(({box}) =>
+        cells.some(cell => cell && box.i === cell.i && box.j === cell.j));
+    };
+    const eggCount = (box, id) => id === 'darkEggs' ? box.darkEggs ?? 0 : box.eggs - (box.darkEggs ?? 0);
+    const eggAmounts = (boxes = eggBoxes()) => ['eggs', 'darkEggs'].map(id => ({id,
+      max: boxes.reduce((count, {box}) => count + eggCount(box, id), 0), defaultMax: true,
+      words: id === 'eggs' ? 'Gather eggs' : 'Gather dark eggs',
+    })).filter(row => row.max > 0);
+    function showEggs() {
+      const amounts = eggAmounts();
+      next.eggMenu = amounts.length ? eggKey : null;
+      if (amounts.length) requests.push({type: 'talk', id: eggScene, speaker: 'you', radio: true, scene: {
+        lines: [], walking: false, amounts, amountSummary: shedWords(record),
+        confirmTogether: {id: 'gather', words: 'Gather selected eggs'},
+        choices: [{id: 'leave', words: 'Leave the nests.'}],
+      }});
+    }
+    for (const event of view.jobEvents ?? []) {
+      if (event.scene !== eggScene) continue;
+      if (['openTalkClosed', 'openTalkSkipped'].includes(event.type) || event.id === 'leave') next.eggMenu = null;
+      if (event.type !== 'talkChoice' || event.id !== 'gather' || !eggKey || state.eggMenu !== eggKey) continue;
+      catchUp();
+      const boxes = eggBoxes(), limits = eggAmounts(boxes);
+      const picked = event.amounts ?? [];
+      if (picked.length && new Set(picked.map(row => row.id)).size === picked.length &&
+          picked.every(({id, amount}) => Number.isSafeInteger(amount) && amount > 0 && amount <= limits.find(row => row.id === id)?.max)) {
+        for (const {id, amount} of picked) {
+          let remaining = amount;
+          for (const {box, index} of boxes) {
+            const count = Math.min(remaining, eggCount(box, id));
+            if (count) record = gatherBox(record, index, id, count);
+            remaining -= count;
+          }
+        }
+        const gathered = picked.reduce((count, row) => count + row.amount, 0);
+        record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
+        choices.push(choice(coop ? 'coop-gather' : 'gather', record));
+        events.push(cue(HOME_CUES.gather));
+        requests.push(say('gathered', words(gathered === 1 ? 'gatheredOne' : 'gathered', {count: gathered, store: record.eggs})));
+      }
+      showEggs();
+    }
+
     const showPlan = () => {
       const scene = homeRaidPlan(record, next.raidPlan);
       scene.choices.splice(scene.choices.length - 1, 0, {id: 'work', words: 'Stay home and attend to the news board.', detail: workPrompt});
@@ -804,13 +863,17 @@ export const homePart = {
       } else if (id === 'back' || id === 'work') { next.raidPlan = null; raidBoardWork = id === 'work'; }
       else {
         if (id === 'vehicle') next.raidPlan = {...plan, vehicle: plan.vehicle === 'car' ? 'flatbed' : 'car'};
-        else if (id.startsWith('food/')) {
-          const food = id.slice(5), slot = record.tin.indexOf(null);
-          if (HOME_CROPS[food]?.power && record.foods[food] > 0 && slot >= 0)
-            record = {...record, foods: {...record.foods, [food]: record.foods[food] - 1}, tin: record.tin.map((old, n) => n === slot ? food : old)};
-        } else if (id.startsWith('unpack/')) {
-          const slot = Number(id.slice(7)), food = record.tin[slot];
-          if (food) record = {...record, foods: {...record.foods, [food]: record.foods[food] + 1}, tin: record.tin.map((old, n) => n === slot ? null : old)};
+        else if (id.startsWith('food/') || id.startsWith('unpack/')) {
+          const packing = id.startsWith('food/'), food = id.slice(packing ? 5 : 7);
+          const amount = event.amount ?? 1;
+          const slots = record.tin.flatMap((old, index) => old === (packing ? null : food) ? [index] : []);
+          if (HOME_CROPS[food]?.power && Number.isSafeInteger(amount) && amount > 0 &&
+              amount <= slots.length && (!packing || amount <= record.foods[food])) {
+            const selected = slots.slice(0, amount), change = packing ? -amount : amount;
+            record = {...record, foods: {...record.foods, [food]: record.foods[food] + change},
+              tin: record.tin.map((old, index) => selected.includes(index) ? (packing ? food : null) : old)};
+            events.push(cue(packing ? HOME_CUES.loadOn : HOME_CUES.loadOff));
+          }
         } else {
           const selected = plan.friends.includes(id) ? plan.friends.filter(friend => friend !== id) : [...plan.friends, id];
           if (selectPartyHelpers(homeRaidFriends(record), selected)) next.raidPlan = {...plan, friends: selected};
@@ -905,13 +968,8 @@ export const homePart = {
           (['coop', 'tank'].includes(buildingAt.kind) || distance(fighter.position, buildingDoor(buildingAt)) <= BOARD_REACH)) {
         catchUp();
         if (buildingAt.kind === 'coop') {
-          const before = record.eggs;
-          record = gatherCoop(record);
-          if (record.eggs > before) record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
-          choices.push(choice('coop-gather', record));
-          if (record.eggs > before) events.push(cue(HOME_CUES.gather));
-          const gathered = record.eggs - before;
-          note = words(gathered === 1 ? 'gatheredOne' : 'gathered', {count: gathered, store: record.eggs});
+          if (eggBoxes().some(({box}) => box.eggs > 0)) showEggs();
+          else note = 'The coop nests are empty.';
         } else if (buildingAt.kind === 'tank') {
           note = tankWords(record, record.builds.find(row => matchesBuild(row, buildingAt)));
           choices.push(choice('tank-read', record));
@@ -927,27 +985,25 @@ export const homePart = {
         requests.push(say('building', note));
       } else if (facedBox && facedBox.box.eggs > 0) {
         catchUp();
-        const gathered = record.boxes[facedBox.index].eggs;
-        record = gatherBox(record, facedBox.index);
-        record = {...record, shown: slackSawEggs(record, view.people, fighter.position)};
-        choices.push(choice('gather', record));
-        events.push(cue(HOME_CUES.gather));
-        note = gathered === 1 ? words('gatheredOne', {store: record.eggs}) : words('gathered', {count: gathered, store: record.eggs});
-        requests.push(say('gathered', note));
+        showEggs();
       } else if (hen && near) Object.assign(next, {naming: true, namingHen: hen.index, namingKey: 'hen-' + hen.index, namingChain: false});
     }
     // ---- Building -----------------------------------------------------------------------------------------------
     // The launcher is lowered on his ground; the fire key takes it back, and B puts the hammer back in his hands.
     // On or near his ground (as far out as its sentences show) the launcher is lowered and the car-aim words hidden.
     next.onGround = !!fighter && outsideBy(fighter.position.x, fighter.position.z, record) < PROMPT_NEAR;
-    if (!next.onGround) next.armed = false;
-    else if (pressed('fire')) Object.assign(next, {armed: true, building: false});
-    if (!near) next.building = false;
-    // B shows the outline and starts the hammering; R and G, which change what he holds, show it too.
-    if (near && (pressed('build') || pressed('turn') || pressed('piece')) && !next.naming) Object.assign(next, {building: true, armed: false, board: null});
-    const touched = held.build || pressed('turn') || pressed('piece') || pressed('view');
-    next.idle = touched ? 0 : (state.idle ?? 0) + dt;
-    if (!near || next.idle >= BUILD_IDLE_SECONDS) next.building = false;
+    if (keys.belt) {
+      next.building = near && keys.hammer && !next.naming;
+      if (next.building) next.board = null;
+    } else {
+      if (!next.onGround) next.armed = false;
+      else if (pressed('fire')) Object.assign(next, {armed: true, building: false});
+      if (near && (pressed('build') || pressed('turn') || pressed('piece')) && !next.naming)
+        Object.assign(next, {building: true, armed: false, board: null});
+      const touched = held.build || pressed('turn') || pressed('piece') || pressed('view');
+      next.idle = touched ? 0 : (state.idle ?? 0) + dt;
+      if (!near || next.idle >= BUILD_IDLE_SECONDS) next.building = false;
+    }
 
     if (!near || next.naming) {
       if (state.above) events.push(cue(HOME_CUES.viewDown));
@@ -1040,11 +1096,11 @@ export const homePart = {
         } else if (facedBox) {
           piece = {kind: 'box', i: facedBox.box.i, j: facedBox.box.j};
           outline = {mode: 'lift', piece, target: piece, boxIndex: facedBox.index, marked: false};
-        } else if (next.building && kind === 'box') {
+        } else if ((next.building || keys.belt) && kind === 'box') {
           piece = boxSlotInFront(fighter.position, fighter.yaw);
           const reason = boxRefusal(record, piece);
           outline = reason ? {mode: 'refused', reason, piece, marked: false} : {mode: 'build', piece, marked: false};
-        } else if (next.building) {
+        } else if (next.building || keys.belt) {
           piece = slotInFront(kind, fighter.position, fighter.yaw, next.turns);
           const ahead = {x: fighter.position.x + Math.sin(fighter.yaw) * HOME_REACH, z: fighter.position.z + Math.cos(fighter.yaw) * HOME_REACH};
           const mark = record.marks.filter(row => row.kind === kind).map(row => ({row, at: pieceInLand(row)}))
@@ -1052,6 +1108,10 @@ export const homePart = {
             .filter(({distance: far}) => far <= HOME_REACH).sort((a, b) => a.distance - b.distance)[0];
           if (mark) piece = mark.row;
           outline = outlineFor(record, piece);
+        }
+        if (keys.belt) {
+          next.canHammerBuild = outline?.mode === 'build';
+          if (!next.building && outline?.mode !== 'lift') { outline = null; piece = null; }
         }
         const slotKey = JSON.stringify(piece);
         let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
@@ -1178,7 +1238,7 @@ export const homePart = {
     next.gateOpen ||= !!gateMiddle && next.crewPeople.some(person => distance(person, gateMiddle) < GATE_OPENS);
     // He holds a hammer while he builds, a wrench for the gate's hinges; the strike is how far through a blow he is.
     const building = near && next.building && !next.above && !next.naming;
-    next.tool = building ? (next.kind === 'gate' ? 'wrench' : 'hammer') : null;
+    next.tool = building ? (keys.belt || next.kind !== 'gate' ? 'hammer' : 'wrench') : null;
     // Where he stands and faces, for his mark in the view from above.
     next.standing = fighter ? {...fighter.position, yaw: fighter.yaw} : null;
     next.strike = building && next.hammer ? (next.hammer.seconds % HAMMER_STRIKE_SECONDS) / HAMMER_STRIKE_SECONDS : null;
@@ -1296,6 +1356,14 @@ export const homePart = {
       const name = HOME_BUILDS[next.kind]?.name ?? HOME_PIECES[next.kind]?.name ?? ({box: 'nest box', well: 'well', bed: 'garden bed', pond: 'pond'})[next.kind] ?? next.kind;
       next.prompt = name[0].toUpperCase() + name.slice(1) + ': ' + next.prompt;
     }
+    if (keys.belt && fighter && next.prompt) {
+      if (next.prompt === HOME_WORDS.startBuild)
+        next.prompt = 'Press V to look down on your ground.';
+      else if (keys.hammer)
+        next.prompt = next.prompt.replaceAll('Press B to', 'Press fire to').replaceAll('press B to', 'press fire to')
+          .replaceAll('Hold B to', 'Hold fire to').replaceAll('hold B to', 'hold fire to')
+          .replaceAll('holding B to', 'holding fire to');
+    }
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.bounds, record.growth, record.pieces, record.boxes.map(box => [box.i, box.j]),
       record.builds.map(row => [row.kind, row.i, row.j, row.turn, row.stage, row.level ?? 1]), record.well?.pump, openHomeDitches(record),
@@ -1359,6 +1427,7 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
     return record;
   }
   const reason = bedRefusal(record, slot), slotKey = JSON.stringify(slot);
+  if (keys.belt) next.canHammerBuild = !next.above && !reason;
   let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
   if (reason && pressed('build')) events.push(cue(HOME_CUES.refused));
   if (!reason && keys.build && !next.above) {
@@ -1496,6 +1565,7 @@ function stepBracing({state, next, record, row, keys, dt, events}) {
       events.push(cue(record.bracing ? HOME_CUES.levelBrace : HOME_CUES.levelDone));
     }
   } else hammer = working && hammer && (hammer.released ?? 0) + dt < 2 ? {...hammer, released: (hammer.released ?? 0) + dt} : null;
+  if (keys.belt) next.canHammerBuild = working && !!record.bracing;
   next.hammer = hammer;
   next.outline = {piece: row, mode: 'brace', progress: hammer ? hammer.seconds / HOME_BRACING.hammer : 0};
   next.prompt = job && !record.bracing ? HOME_WORDS.braceDone : working ? HOME_WORDS.braceHammer : job ? HOME_WORDS.braceBring :
@@ -1539,6 +1609,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
     }
   } else hammer = null;
   if (changed) { setRecord(record); choices.push(choice('building', record)); }
+  if (keys.belt) next.canHammerBuild = !next.above && !!row && row.stage < 4 && buildHasLoad(record, row);
   next.hammer = hammer;
   next.outline = next.building || next.above ? {piece: row ?? slot, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_BUILDS[kind].hammer : 0, marked: !!row, shake: !!reason && pressed('build')} : null;
@@ -1577,6 +1648,7 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
   } else hammer = null;
   next.hammer = hammer;
   const piece = {kind: 'well', ...(atWell ? record.well ?? cell : cell)};
+  if (keys.belt) next.canHammerBuild = !next.above && !!well && well.depth >= well.water && !record.well?.pump;
   next.outline = next.building || next.above ? {piece, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_WELL.pumpSeconds : 0, marked: !!record.well, shake: !!reason && pressed('build')} : null;
   next.refusal = reason;

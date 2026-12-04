@@ -642,6 +642,9 @@ export const SOUND_BANK = {
   }),
   'town.gate.bell': cue('interface', {flag: 'story-choices', volume: .47, limit: 1,
     layers: [tone(496, 1.2, .6, 'sine'), tone(1197, .56, .22, 'triangle'), tone(1746, .26, .14, 'sine')]}),
+  'wall.bell': cue('impacts', {flag: 'story-choices', volume: .57, limit: 1,
+    layers: [tone(272, .93, .6, 'sine'), tone(631, .62, .26, 'sine'),
+      tone(1190, .32, .16, 'triangle'), tone(1930, .09, .17, 'triangle')]}),
   'night.whistle': cue('interface', {flag: 'story-choices', volume: .33, limit: 1,
     layers: [tone(1870, .27, .64, 'sine', 0, 1490), tone(1510, .21, .46, 'sine', .29, 1850)]}),
   'luck.kind': cue('interface', {flag: 'story-choices', volume: .13, limit: 1,
@@ -699,6 +702,14 @@ export const SOUND_BANK = {
       rise: {endFrequency: 1800, seconds: BRAND_RULE.lampSeconds * .9}}]}),
   'world.brand.catch': cue('impacts', {priority: 70, limit: 2, volume: .5,
     layers: [{...noise(600, .5, .4, 'lowpass'), endFrequency: 1800, attack: .12}, tone(220, .4, .12, 'triangle', .05, 440)]}),
+  'world.brand.swing': cue('impacts', {flag: 'story-choices', priority: 70, limit: 2, volume: .45,
+    layers: [{...noise(1450, .24, .5, 'bandpass'), endFrequency: 600, attack: .035}]}),
+  'night.lamp.strike': cue('impacts', {flag: 'story-choices', priority: 74, limit: 2, volume: .48,
+    layers: [noise(760, .09, .48, 'lowpass'), tone(145, .11, .23, 'triangle', 0, 68)]}),
+  'night.lamp.sack': cue('impacts', {flag: 'story-choices', priority: 72, limit: 2, volume: .5,
+    layers: [tone(100, .11, .28, 'sine', 0, 52), {...noise(1750, .34, .53, 'lowpass'), endFrequency: 350}]}),
+  'night.lamp.gutter': cue('impacts', {flag: 'story-choices', priority: 72, limit: 1, volume: .48,
+    layers: [noise(1650, .13, .48, 'bandpass'), {...noise(1300, .42, .52, 'lowpass'), delay: .14, endFrequency: 210}]}),
   'world.brand.out': cue('impacts', {priority: 78, limit: 1, volume: .6,
     layers: [{...noise(900, .6, .6, 'lowpass'), endFrequency: 200, attack: .02}, tone(180, .5, .2, 'sine', 0, 70)]}),
   'rider.breaks-off': cue('vehicle', {flag:'road-riders', priority: 60, limit: 2, volume: .5,
@@ -936,6 +947,8 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
+  layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
   aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3};
 SOUND_BANK['raider.fireworks'] = cue('impacts', {flag: 'raider-flight', priority: 75, limit: 4, volume: .9,
@@ -1122,6 +1135,7 @@ const OPEN_SOUND_ALIASES = Object.freeze({
   'open.routine.home': ['town.gate.bell', 0.25, 'interface'],
   'open.scout.seen': ['story.thought', 0.16, 'interface'],
   'open.lookout.flare': ['weapon.smoke.deploy', 0.65, 'impacts'],
+  'wall.gate.chain': ['gate.chain', .8, 'impacts'],
   'open.taken': ['bowl.gate.shut', 0.85, 'impacts'],
   'open.ransom.paid': ['bowl.weapon.pick', 0.7, 'impacts'],
   'open.pen.chain': ['bowl.gate.open', 0.65, 'impacts'],

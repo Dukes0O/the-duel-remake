@@ -24,7 +24,9 @@ for (const [lessonId, rows] of Object.entries({corner: DRIVE_LESSON_CORNERS, lin
         const p = fast.instructor.poses[n], previous = fast.instructor.poses[n - 1];
         stepDriveLesson(lesson, view(p), {}, p.t - previous.t);
       }
-      assert.equal(lesson.done, true); assert.equal(lesson.lastAttempt.clean, true);
+      assert.equal(lesson.lastAttempt.passed, true); assert.equal(lesson.lastAttempt.clean, true);
+      assert.equal(lesson.done, true, 'beating the instructor also passes the lesson');
+      assert.equal(lesson.lastAttempt.lessonPassed, true);
       t.diagnostic(`fast margin ${(baseline.instructor.timeSec - fast.instructor.timeSec).toFixed(6)} s`);
     });
   }

@@ -3,7 +3,8 @@ import {namedThrow} from '../../story/ledger.js';
 import {LAND} from '../scablands-names.js';
 import {FOOT_GRADE, stepMover} from '../scablands-movers.js';
 import {SOLID_GRID} from '../scablands-solids.js';
-import {brandAshAim} from '../jobs/brand-sites.js';
+import {BRAND_RULE} from '../jobs/brand-rule.js';
+import {alleyRouteSearch} from '../jobs/brand-sites.js';
 
 const separation = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const heading = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -65,7 +66,19 @@ export function routinePose(routine, seconds, seed, partOfDay = 'day') {
   return elapsed < travel ? pose(mix(from, to, elapsed / travel), yaw, 'walk') : pose(to, yaw, plan.task ?? 'stand');
 }
 
-export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds, routeGrid = SOLID_GRID, routeExact = false}) {
+export const ROUTINE_ROUTE_RULE = Object.freeze({
+  searchesPerStep: 2,
+  lookupsPerStep: 200,
+  lookupsPerSample: 3, // pushOutOfSolids can query once in each of its three passes.
+  retrySeconds: 5,
+  cells: 240,
+  samples: 2400,
+});
+
+export const createRoutineRouteStep = seconds => ({seconds, searches: 0, lookups: 0, started: []});
+
+export function followRoutine(person, target, dt, {pace, radius, car, grid, returnBounds, routeGrid = SOLID_GRID, routeExact = false, routeGrade,
+  routeStep = createRoutineRouteStep(0)}) {
   const from = person.position;
   const walk = (goal, amount) => {
     const distance = separation(from, goal);
@@ -79,21 +92,65 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
   const nearCar = car && separation(from, car) < 3 && Math.abs(from.y - (car.y ?? from.y)) < 1.5;
   const avoid = nearCar && separation(from, car) > .001
     ? mix(car, from, 3.2 / separation(from, car)) : target;
-  let next = walk(avoid, amount), returnRoute = null;
-  if (returnBounds && !nearCar && separation(from, target) > amount &&
-      (person.returnRoute || separation(from, next) < amount * .1)) {
-    // A new post may be across the town from this person's daytime track.
-    // Reuse the alley routing for its fixed geometry, then step past cars and people as usual.
-    const kept = person.returnRoute;
-    const actor = {...from, brandAlley: kept && separation(target, kept.goal) < .01
-      ? {...kept, route: [...kept.route]} : null};
-    // Route around fixed walls. The live mover handles people (including this actor) and parked cars each step.
-    const walls = routeExact ? {near: (...args) => routeGrid.near(...args)
-      .filter(solid => !['person', 'vehicle'].includes(solid.kind))} : routeGrid;
-    const waypoint = brandAshAim(actor, target, returnBounds, walls, {exact: routeExact});
-    next = walk(waypoint, amount);
-    if (separation(from, waypoint) - separation(next, waypoint) >= Math.min(amount, separation(from, waypoint)) * .5)
-      returnRoute = actor.brandAlley.route.length ? actor.brandAlley : null;
+  let next = walk(avoid, amount), returnRoute = null, returnSearch = null;
+  let failedReturn = person.failedReturn;
+  const rule = ROUTINE_ROUTE_RULE;
+  const sameGoal = kept => kept && separation(target, kept.goal) <= BRAND_RULE.alleyRepathMetres;
+  if (returnBounds && separation(from, target) > amount) {
+    const kept = sameGoal(person.returnRoute) ? person.returnRoute : null;
+    returnSearch = sameGoal(person.returnSearch) ? person.returnSearch : null;
+    returnRoute = kept;
+    const retry = !failedReturn || routeStep.seconds >= failedReturn.retryAt ||
+      separation(target, failedReturn.goal) > BRAND_RULE.alleyRepathMetres;
+    const room = () => routeStep.lookups + rule.lookupsPerSample <= rule.lookupsPerStep;
+    if (!nearCar && !kept && room()) {
+      if (!returnSearch && retry && separation(from, next) < amount * .1 && routeStep.searches < rule.searchesPerStep) {
+        const goal = {...target};
+        const search = alleyRouteSearch(from, goal, returnBounds, {exact: routeExact, limits: rule, grade: routeGrade});
+        search.next();
+        // This continuation lives on the outing cast and never enters its record.
+        returnSearch = {goal, search};
+        routeStep.searches++;
+        routeStep.started.push({id: person.id, goal});
+      }
+      if (returnSearch) {
+        // The live mover still sees cars and people. Exact routes see fixed walls.
+        const walls = {near: (...args) => {
+          routeStep.lookups++;
+          const solids = routeGrid.near(...args);
+          return routeExact ? solids.filter(solid => solid.kind !== 'person' && solid.kind !== 'vehicle') : solids;
+        }};
+        while (room()) {
+          const result = returnSearch.search.next(walls);
+          if (!result.done) continue;
+          returnSearch = null;
+          if (result.value.route.length) {
+            returnRoute = result.value;
+            failedReturn = undefined;
+          } else {
+            failedReturn = {goal: result.value.goal, retryAt: routeStep.seconds + rule.retrySeconds};
+          }
+          break;
+        }
+      }
+    }
+    if (!nearCar && returnRoute) {
+      const {goal, route, blockedSince} = returnRoute;
+      let index = 0;
+      while (index < route.length - 1 && separation(from, route[index]) < BRAND_RULE.alleyReachMetres) index++;
+      const last = route.length - 1;
+      const atOldGoal = index === last && separation(from, route[last]) <= BRAND_RULE.alleyReachMetres;
+      const waypoint = atOldGoal ? target : route[index];
+      next = walk(waypoint, amount);
+      const makingHeadway = separation(from, waypoint) - separation(next, waypoint) >=
+        Math.min(amount, separation(from, waypoint)) * .5;
+      const blockedAt = makingHeadway ? undefined : blockedSince ?? routeStep.seconds;
+      if (blockedAt !== undefined && routeStep.seconds >= blockedAt + rule.retrySeconds) {
+        returnRoute = null;
+      } else {
+        returnRoute = {goal, route: index ? route.slice(index) : route, blockedSince: blockedAt};
+      }
+    }
   }
   if (separation(from, next) < amount * .1 && separation(from, avoid) > amount) {
     const yaw = heading(from, avoid);
@@ -105,7 +162,7 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
   }
   const distance = separation(from, next);
   const walking = distance > .001;
-  return {...person, returnRoute, position: {x: next.x, y: next.y, z: next.z},
+  return {...person, returnRoute, returnSearch, failedReturn, position: {x: next.x, y: next.y, z: next.z},
     yaw: walking ? heading(from, next) : target.yaw ?? person.yaw,
     distance: person.distance + distance, task: walking ? target.travelTask ?? 'walk' : target.task};
 }

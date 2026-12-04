@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LegacyRoadsideDuel} from './legacy-roadside-duel.mjs';
-import {footControlInput, footGamepadInput} from '../src/input-contexts.js';
+import {footControlInput, footGamepadInput, keyboardAction} from '../src/input-contexts.js';
+import {FIGHTER_RULES} from '../src/onfoot.js';
 import {onFootCameraPose} from '../src/onfoot-camera.js';
 
 const STEP=1/120;
@@ -41,12 +42,28 @@ test('WASD and gamepad feed fixed-step fighter movement and terrain-safe camera'
   const pad=footGamepadInput({axes:[-.6,-.9,.7,-.4],
     buttons:Array.from({length:12},(_,i)=>({value:i===7?.8:0}))},
   Array.from({length:12},(_,i)=>i===0||i===2||i===10),STEP);
-  assert.equal(pad.forward,true);
-  assert.equal(pad.left,true);
+  assert.equal(pad.forward,.9);
+  assert.equal(pad.left,.6);
   assert.equal(pad.jump,true);
   assert.equal(pad.interact,true);
   assert.equal(pad.fire,true);
   assert.ok(pad.lookX>0 && pad.lookY<0);
+
+  const {walkMetersPerSecond: walk, sprintMetersPerSecond: run} = FIGHTER_RULES;
+  const expectPace = (keys, axes, expected, animation) => {
+    const pad = footGamepadInput({axes, buttons: []}, [], STEP);
+    duel.setFighterInput(footControlInput(keys, pad));
+    ticks(duel, 1);
+    assert.ok(Math.abs(state.fighter.speed - expected) < 1e-7, `fighter speed is ${expected} m/s`);
+    assert.equal(state.fighter.locomotion, animation);
+  };
+  expectPace({}, [0, -.25], walk / 2, 'walk');
+  expectPace({}, [0, -.5], walk, 'walk');
+  expectPace({}, [0, -1], run, 'sprint');
+  expectPace({}, [1, -1], run, 'sprint');
+  expectPace({KeyW: true}, [], walk, 'walk');
+  expectPace({KeyW: true, ShiftLeft: true}, [], run, 'sprint');
+  expectPace({}, [0, -.17], 0, 'idle');
 
   const pose=onFootCameraPose(duel.course,state.fighter);
   const near=duel.course.nearest(pose.position.x,pose.position.z,
@@ -94,4 +111,11 @@ test('holding Right turns the fighter right and the camera follows, Left turns l
   const walker=fresh(),w=walker.state.fighter,from={x:w.x,z:w.z,yaw:w.yaw};
   walker.setFighterInput(footControlInput({KeyW:true,ArrowRight:true},{},{}));ticks(walker,120);
   assert.ok(Math.hypot(w.x-from.x,w.z-from.z)>3&&w.yaw<from.yaw-2,'walking while turning curves the path');
+});
+
+test('belt keyboard actions stay in the on-foot context', () => {
+  for (const [key, action] of [['KeyZ', 'belt:draw'], ['BracketLeft', 'belt:previous'], ['BracketRight', 'belt:next']]) {
+    assert.equal(keyboardAction('foot', key), action);
+    assert.equal(keyboardAction('car', key), null);
+  }
 });

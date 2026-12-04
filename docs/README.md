@@ -31,12 +31,14 @@ choose which one to read; they do not override the spec or current board.
 | Area | Pages |
 | --- | --- |
 | Architecture and assets | [Architecture](ARCHITECTURE.md), [art line](ART_LINE.md), [asset pipeline](ASSET_PIPELINE.md), [graphics](GRAPHICS_ITERATION.md), [performance](PERFORMANCE_PASS.md) |
+| Controls | [Controls](CONTROLS.md) |
 | Courses and driving | [Course expansion](COURSE_EXPANSION.md), [course access](COURSE_ACCESS.md), [route landforms](ROUTE_LANDFORMS.md), [shortcut pace](SHORTCUT_PACE_AUDIT.md), [physics](PHYSICS_EXPANSION.md), [freestyle](FREESTYLE_EXPANSION.md), [stunt trial](STUNT_TRIAL.md) |
 | Arena and warlords | [Scrapdome](SCRAPDOME.md): play design, architecture and the handoff cards |
 | The Wasteland world | [Wasteland world](WASTELAND_WORLD.md): the Scablands, the Everburn and later stories, job kinds, the Bowl, and their cards |
 | When a boss comes out | [Feuds and runs](FEUDS_AND_RUNS.md): agreed 11 November 2026: feuds between communities, recurring escort runs, field battles and Scrapdome challenges |
 - `docs/HOME_GROUND.md`: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (a design, waiting for Kyle and Gratian to read it; it replaces the way the town plays).
 - `docs/story/under-the-wall.md`: the tunnel raid under an enemy's wall and the open town inside it, for later in the story (design, 29 November 2026).
+- [Save points](SAVE_POINTS.md): open-land progress, payment and return rules.
 - `docs/MISSION_BOARD.md`: the board in Tin Town that shows what he could do next, what each is worth, a few at a time
 - `docs/WASTELAND_TOWN.md`: Wasteland Tycoon, the town around the Scrapdome. `docs/story/the-long-dry.md`: the map of every Wasteland story. `docs/story/open-scablands.md`: the open Scablands, with people, buildings, skirmishes, hidden camps and storylines written as data. `docs/story/five-cold-nights.md`: the Everburn rebuilt as a story of choices (a design, waiting for Kyle to read it).
 | Course and car packets | Staged line packets (`docs/FACTORY.md` section 3): [Eifel Crown](courses/eifel-crown.md) (the full treatment), [Kogane Pass](courses/kogane-pass.md) (new mountain pass), [Nissan Skyline GT-R R34](cars/nissan-skyline-gtr-r34.md) (new shop car) |
@@ -47,6 +49,7 @@ choose which one to read; they do not override the spec or current board.
 | The Lab | [The Lab](LAB.md): hands-on experiments that open helicopter and car upgrades, tuning with tuned-lap bonuses, and a secret fan car |
 | Driving lessons | [Driving lessons](DRIVING_LESSONS.md): the instructor's lessons on the road, starting with braking for a sharp corner; needs TYRE-SLIP |
 | Car weapons | [Arsenal](ARSENAL.md): the new weapons and their shared systems, settled for build |
+| Walking and scenery | [On foot](ON_FOOT.md) covers what stops a walker and how to rebuild the shapes. |
 | Crew on foot | [Crew](CREW.md): signature gear, boarding and computer crews, settled for build |
 | Crashes and the Titan | [Crash physics](CRASH_PHYSICS.md), [Muddy Hollow](MUDDY_HOLLOW.md): the monster truck playground |
 | Career and vehicles | [Progression](PROGRESSION_V2.md), [unlocks](UNLOCK_VEHICLES.md), [classic vehicles](CLASSIC_VEHICLES.md), [drivers](DRIVERS.md), [earned cars and medal sheets](EARNED_CARS.md), [ghosts](GHOSTS.md) |

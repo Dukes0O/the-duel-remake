@@ -1,3 +1,5 @@
+import {nearbyTownAsk, settleDunkDuty, townDunkOnDuty} from './wall-town-asks-rule.js';
+import {WALL_TOWN_PEOPLE} from './content/wall-town-people.js';
 import {townGuard, townSees} from './wall-town-notice-rule.js';
 
 export const KEPT_BUILDINGS = Object.freeze(['armoury', 'show-night-box', 'loot-store', 'counting-house', 'house-of-doors']);
@@ -42,7 +44,7 @@ export function townKeptWay(way, kept, dress) {
 }
 
 function countRow(kept, when, night, visit) {
-  let row = kept.counts.find(row => row.when === when && row.night === night && row.visit === visit);
+  let row = kept.counts.find(row => row.when === when && row.night === night);
   if (!row) {
     row = {when, night, visit, missing: false, stacks: []};
     kept.counts.push(row);
@@ -54,7 +56,17 @@ export function settleTownCounts(kept, night, seconds) {
   const due = row => row.night < night || row.night === night && (row.when === 'morning' || seconds >= 540);
   const ready = kept.counts.filter(due);
   kept.counts = kept.counts.filter(row => !due(row));
-  return [...new Set(ready.filter(row => row.missing).map(row => row.night + '/' + row.when))]
+  const counts = new Map();
+  for (const row of ready) {
+    const key = row.night + '/' + row.when;
+    const count = counts.get(key) ?? {missing: false, stacks: []};
+    count.missing ||= row.missing;
+    count.stacks.push(...row.stacks);
+    counts.set(key, count);
+  }
+  // Older saves can have several rows for the same morning.
+  return [...counts.values()]
+    .filter(({missing, stacks}) => missing || stacks.length > 2 || new Set(stacks).size < stacks.length)
     .map(() => ({kind: 'counted-missing'}));
 }
 
@@ -94,11 +106,14 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   const feet = view.onFoot && view.fighter?.position;
   const part = view.partOfDay ?? 'day', night = world.ledger.night;
   const seconds = view.daySeconds ?? view.clockSec ?? 0;
-  const next = {...record, kept: structuredClone(record.kept)};
+  let next = {...record, kept: structuredClone(record.kept)};
   const kept = next.kept, actions = settleTownCounts(kept, night, seconds);
+  next = settleDunkDuty(next, night, actions.length > 0);
+  const broomStarted = next.asks.dunkPlace === 'broom' && record.asks.dunkPlace !== 'broom';
   const state = {...previous};
   const requests = [], events = [], effects = [];
   const cue = name => events.push({type: 'homeCue', cue: KEPT_CUES[name]});
+  if (broomStarted) events.push({type: 'homeCue', cue: 'open.wash'});
   const say = (id, text) => requests.push({type: 'say', speaker: 'you', lineId: 'ratchet/kept/' + id, text});
   const move = place => requests.push({type: 'threadFootPosition', place, townKept: true});
   const find = (id, words = FIND_WORDS[id]) => {
@@ -109,7 +124,10 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   };
   const room = town.roomAt(feet);
   const roomId = room?.id.slice(8);
-  const dress = visit.tag && visit.tag.hung !== false ? 'tag' : notice.dress;
+  const chairDuty = townDunkOnDuty(next.asks, night, seconds + (visit.darkSeconds ?? 0));
+  const dress = chairDuty ? 'armband' : visit.tag && visit.tag.hung !== false ? 'tag' : notice.dress;
+  const availableKept = !chairDuty && kept.found.includes(WALL_ASKS_KEPT.dunkChair) && !kept.keys.includes('loot-store')
+    ? {...kept, keys: kept.keys.filter(id => id !== 'armoury')} : kept;
   const people = scheduled.map(row => ({...row, ...(context.townPeople?.find(person => person.id === row.id) ?? {})}));
   const witnesses = () => people.filter(person => townSees(person, feet, {town, grid: view.peopleGrid, part,
     inLamp: people.some(guard => guard.lamp && near(feet, guard.position ?? guard.target, 15))}));
@@ -119,7 +137,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     }));
   };
 
-  const choices = [];
+  const choices = [], amounts = [];
   const offer = (id, words, run, hold = 0) => choices.push({id, words, run, hold});
   const ways = (town.ways ?? []).filter(way => KEPT_BUILDINGS.includes(way.building.slice(8)));
   for (const way of ways) {
@@ -139,7 +157,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       actions.push({kind: 'kept-open'});
     }
     if (!fromInside && !fromOutside) continue;
-    const id = way.id.slice(8), needs = townKeptWay(way, kept, dress);
+    const id = way.id.slice(8), needs = townKeptWay(way, availableKept, dress);
     if (opening) {
       offer('pass/' + id, 'Go through the opening.', () => move(fromInside
         ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.4} : way.outside : way.inside));
@@ -179,7 +197,10 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   const spinach = context.townSpinach > 0;
   const friend = view.wallTownFootFriend;
   const capacity = (spinach ? 2 : 1) + (friend ? 1 : 0);
-  const canCarry = kept.cargo.length < capacity && !kept.cargo.includes('whistler');
+  const space = () => next.asks.bonnet !== 'carried' && !kept.cargo.includes('whistler')
+    ? Math.max(0, capacity - kept.cargo.length) : 0;
+  const canCarry = space() > 0;
+  const offerAmount = (id, words, limit, run) => amounts.push({id, words, limit, run});
   const take = (id, words, kind) => {
     if (canCarry && !kept.taken.includes(id)) offer(id, words, () => {
       kept.taken.push(id);
@@ -190,17 +211,18 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   if (roomId === 'show-night-box' && canCarry) {
     kept.fireworks.forEach((stock, stack) => {
       if (stock && near(feet, local(town, stack < 5 ? 76.5 : 85.5, 46 + stack % 5 * 1.5), 2.7))
-        offer('fireworks/' + stack, 'Lift a crate from the back of stack ' + (stack + 1) + '.', () => {
-          takeTownFirework(kept, stack, night, record.visits);
-          cue('lift');
-        });
+        offerAmount('fireworks/' + stack, 'Lift fireworks from stack ' + (stack + 1),
+          () => Math.min(space(), kept.fireworks[stack]), amount => {
+            for (let unit = 0; unit < amount; unit++) takeTownFirework(kept, stack, night, record.visits);
+            cue('lift');
+          });
     });
   }
   if (roomId === 'armoury' && kept.rockets && canCarry && near(feet, local(town, 49.5, 44), 3))
-    offer('rockets', 'Lift a crate of rockets.', () => {
-      kept.rockets--;
+    offerAmount('rockets', 'Lift crates of rockets', () => Math.min(space(), kept.rockets), amount => {
+      kept.rockets -= amount;
       countRow(kept, 'morning', night + 1, record.visits).missing = true;
-      kept.cargo.push('rockets');
+      for (let unit = 0; unit < amount; unit++) kept.cargo.push('rockets');
       cue('lift');
     });
 
@@ -212,7 +234,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     });
   }
   const atWhistler = near(feet, local(town, 138, 71, 11), 5);
-  if (atWhistler && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
+  if (atWhistler && canCarry && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
     offer('whistler', 'Lower the Whistler on the rope.', () => {
       kept.taken.push('whistler');
       kept.cargo.push('whistler');
@@ -262,19 +284,31 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
 
   const drain = near(feet, local(town, 36, 79, -4), 2.5);
   const gate = near(feet, town.spots['guard-gate'], 4) && day(part) && dress === 'tag';
-  if (kept.cargo.length && (drain || gate)) {
-    if (drain || record.lamps === 1) offer('send', drain ? 'Carry one load out through the drain.' : 'Take the load through the gate.', () => {
-      const loads = drain ? kept.cargo.splice(0, 1) : kept.cargo.splice(0);
-      for (const kind of loads) kept.left[kind] = (kept.left[kind] ?? 0) + 1;
-      cue('setDown');
-    });
-  }
+  const send = amount => {
+    const loads = kept.cargo.splice(0, amount);
+    for (const kind of loads) kept.left[kind] = (kept.left[kind] ?? 0) + 1;
+    cue('setDown');
+  };
+  if (kept.cargo.length && drain) offerAmount('send', 'Carry loads out through the drain', () => kept.cargo.length, send);
+  else if (kept.cargo.length && gate && record.lamps === 1)
+    offer('send', 'Take the load through the gate.', () => send(kept.cargo.length));
 
   const scene = 'ratchet/kept';
+  const conversations = WALL_TOWN_PEOPLE.filter(person => nearbyTownAsk(next,
+    {...visit, notice: {...notice, worn: dress}}, context, person.id, world.open.home))
+    .map(person => ({id: 'talk/' + person.id, words: 'Talk to ' + person.name + '.',
+      run: () => events.push({type: 'wallTownTalk', person: person.id})}));
+  const hasThings = choices.length > 0 || amounts.some(row => row.limit() > 0);
+  choices.unshift(...conversations);
   const selection = view.jobEvents?.find(e => e.type === 'talkChoice' && e.scene === scene);
   if (selection || view.jobEvents?.some(e => ['openTalkClosed', 'openTalkSkipped'].includes(e.type) && e.scene === scene))
     state.menu = false;
+  let refresh = false;
   if (selection && previous.menu) {
+    const row = amounts.find(row => row.id === selection.id);
+    const amount = selection.amount ?? 1;
+    if (row && Number.isSafeInteger(amount) && amount > 0 && amount <= row.limit()) row.run(amount);
+    refresh = selection.stay === true;
     const option = choices.find(row => row.id === selection.id);
     if (option?.hold) {
       state.work = {id: option.id, elapsed: 0, armed: false};
@@ -294,14 +328,18 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
         say('finished', 'You finished. Look around before you move on.');
       }
     }
-  } else if (!selection && !state.menu && !previous.held && view.interact && !view.homeTalking &&
-      !visit.talk && !visit.escort && !notice.challenge && choices.length) {
+  } else if (refresh || !selection && !state.menu && !previous.held && view.interact && !view.homeTalking &&
+      !visit.talk && !visit.trade?.menu && !visit.escort && !notice.challenge && hasThings) {
     state.menu = true;
-    requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [], choices: [
-      ...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'},
-    ]}});
+    requests.push({type: 'talk', id: scene, speaker: 'you', scene: {lines: [],
+      ...(amounts.length || refresh ? {walking: false,
+        amounts: amounts.map(({id, words, limit}) => ({id, words, max: limit(), defaultMax: true}))} : {}),
+      choices: [...choices.map(({id, words}) => ({id, words})), {id: 'leave', words: 'Leave.'}],
+    }});
   }
   state.held = !!view.interact;
   state.carrying = kept.cargo.length > 0;
-  return {record: next, state, actions, requests, events, effects, ownsUse: !!(state.menu || state.work || previous.work || selection)};
+  return {record: next, state, actions, requests, events, effects,
+    conversations: conversations.map(({id, words}) => ({id, words})),
+    ownsUse: !!(state.menu || state.work || previous.work || selection)};
 }

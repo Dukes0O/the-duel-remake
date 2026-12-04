@@ -83,6 +83,16 @@ ok(INPUT_CONTEXTS.heli && keyboardAction('heli', 'KeyH') === 'heli-hook' && keyb
 ok(keyboardAction('heli', 'Digit1') === null && keyboardAction('heli', 'KeyE') === null, 'race keys do not reach the car while flying');
 assert.deepEqual(heliControls({KeyW: true, ArrowUp: true, ArrowLeft: true, KeyD: true}), {lift: 1, pitch: 1, roll: -1, yaw: 1}); checks++;
 assert.deepEqual(heliControls({}, {axes: [0.5, -1, 0, 0.9]}), {lift: -0.9, pitch: 1, roll: 0.5, yaw: 0}); checks++;
+assert.deepEqual(heliControls({KeyS: true, ArrowLeft: true}, {axes: [1, -.179, .18, -1]}),
+  {lift: -1, pitch: 0, roll: -1, yaw: .18}, 'keyboard wins equal and opposite stick input and the dead zone stays at .18'); checks++;
+assert.deepEqual(heliControls({ArrowLeft: true, ArrowRight: true}, {axes: [.5, 0, 0, 0]}),
+  {lift: 0, pitch: 0, roll: .5, yaw: 0}, 'opposite keys cancel and let the stick through'); checks++;
+assert.deepEqual(heliControls({}, {buttons: [{}, {}, {pressed: true}]}),
+  {lift: 0, pitch: 0, roll: 0, yaw: 0, pour: true}, 'the hook button is also held to pour'); checks++;
+assert.deepEqual(heliControls({KeyW: true, BracketRight: true}),
+  {lift: 1, pitch: 0, roll: 0, yaw: 0, reel: 1}, 'paying out does not take over lift'); checks++;
+assert.equal(heliControls({BracketLeft: true}).reel, -1, 'the left bracket reels in'); checks++;
+assert.equal(heliControls({BracketLeft: true, BracketRight: true}).reel, undefined, 'opposite winch commands cancel'); checks++;
 assert.deepEqual(Object.keys(HELI_DESTINATIONS), ['tremblant-woods', 'tremblant-snow', 'panorama-ridge']); checks++;
 assert.equal(HOME_COURSE, 'tremblant-woods'); checks++;
 assert.equal(legFuelKg('tremblant-woods', 'tremblant-snow'), 25); checks++;

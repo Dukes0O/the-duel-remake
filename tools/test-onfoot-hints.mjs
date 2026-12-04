@@ -95,11 +95,11 @@ check('current transition rules hold at the exact exit and bailout boundaries', 
     assert.equal(duel.state.fighter.health, duel.state.fighter.maxHealth - healthLoss);
   }
 });
-check('source controls use keyboard F and gamepad X, while keyboard X remains a car camera', () => {
+check('keyboard F and gamepad X use the car, while keyboard X does not', () => {
   const pad = {axes: [0, 0, 0, 0], buttons: []}, pressed = [false, false, true];
-  for (const context of ['car', 'foot']) {
-    assert.equal(heldInput(context, 'interact', {KeyF: true}), true);
-    assert.equal(heldInput(context, 'interact', {KeyX: true}), false);
+  for (const [context, action] of [['car', 'interact'], ['foot', 'use'], ['foot', 'enter-car']]) {
+    assert.equal(heldInput(context, action, {KeyF: true}), true);
+    assert.equal(heldInput(context, action, {KeyX: true}), false);
   }
   assert.equal(keyboardAction('car', 'KeyX'), null, 'keyboard X is not the exit key and no longer a camera key');
   assert.equal(carGamepadDrive(pad, pressed).interact, true);
@@ -107,6 +107,16 @@ check('source controls use keyboard F and gamepad X, while keyboard X remains a 
   assert.match(hint(race()), /\bF\b/);
   assert.match(hint(race()), /(?:gamepad|controller|Xbox).*\bX\b|\bX\b.*(?:gamepad|controller|Xbox)/i);
 });
+check('Night 1 keeps its hearth directions with a learned use button', () => {
+  const duel = race();
+  duel.state.arena = {mode: 'world-job', worldJob: {night1: {}, job: {steps: [{id: 'walk-hearth'}], stepIndex: 0}}};
+  duel.state.paused = true;
+  const control = 'Wheel button 6';
+  assert.equal(hints.onFootHint(duel, control, true), 'Stop and hold Wheel button 6 to get out. Carry the pot to the hearth.');
+  duel.state.onFoot = true;
+  assert.equal(hints.onFootHint(duel, control, true), 'Carry the pot to the hearth.');
+});
+
 check('normal exit takes a .4-second hold below 40 km/h and keeps full crew health', () => {
   const duel = race();
   duel.setInput({interact: true});

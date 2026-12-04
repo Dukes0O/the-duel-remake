@@ -4,13 +4,14 @@ import {combatArmorEnabled} from './combat-armor.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {HOME_TOWER, HOME_BRACING} from './world/open/content/home-ground.js';
 import {crewPerks} from './crew.js';
-import {brandSwingReady} from './world/jobs/brand-rule.js';
+import {brandSwingReady, defenceBrandSeconds} from './world/jobs/brand-rule.js';
+import {night1Carry} from './world/night-1-presentation.js';
 import {wrenchLimit} from './world/open/service-rule.js';
 import {isFound, stageOf, wordOf} from './world/open/open-record.js';
 import {CAMP_SITES} from './world/open/content/sites.js';
 import {sitePosition} from './world/open/site-rule.js';
 import {SCABLANDS_PLACES} from './world/scablands.js';
-import {signatureFor} from './crew-gear/gear.js';
+import {SIGNATURE_GEAR, signatureFor} from './crew-gear/gear.js';
 import {AMBUSH_RULES, ambushRepairTarget} from './arena/modes/ambush-alley.js';
 import {initializeCrewGear, crewGearEnabled, crewRpgTiming, selectSignatureGear,
   showSignatureGear, resetCrewGearUser, stepSignatureGear, restoreRpgTiming,
@@ -18,7 +19,173 @@ import {initializeCrewGear, crewGearEnabled, crewRpgTiming, selectSignatureGear,
 
 const T = COMBAT_TUNING.foot;
 const EPSILON = 1e-8;
-const GEAR = Object.freeze({1: 'rpg', 2: 'wrench'});
+const FOOT_ITEMS = {
+  rpg: {name: 'LONGHORN RPG', hold: 'rpg', use: 'rpg', weapon: true},
+  wrench: {name: 'WRENCH', hold: 'wrench', use: 'repair'},
+  hammer: {name: 'HAMMER', hold: 'wrench', use: 'build'},
+  'ember-tongs': {name: 'TONGS AND EMBER', hold: 'wrench', use: 'carry'},
+  'ember-pot': {name: 'EMBER POT', hold: 'wrench', use: 'carry'},
+  'burning-brand': {name: 'BURNING BRAND', hold: 'wrench', use: 'swing'},
+};
+for (const gear of Object.values(SIGNATURE_GEAR)) {
+  if (gear.id !== 'rpg')
+    FOOT_ITEMS[gear.id] = {name: gear.name, hold: 'wrench', use: 'signature', weapon: true};
+}
+const DIRECT_SLOTS = Object.freeze({1: 'rpg', 2: 'wrench'});
+const FOOT_ARENAS = ['fuel-run', 'convoy-raid', 'ambush-alley'];
+const BELT_ROCKET_CAPACITY = 2;
+const BELT_LOWER_SECONDS = .22;
+const BELT_RAISE_SECONDS = .26;
+
+function isFootArena(arena) {
+  return FOOT_ARENAS.includes(arena?.mode) || arena?.format === 'convoy-raid';
+}
+
+export function footRocketCapacity(state) {
+  return state.footWeapons?.belt && !isFootArena(state.arena) ? BELT_ROCKET_CAPACITY : T.rpgAmmo;
+}
+
+function isWatchtower(state) {
+  return !!state.arena?.worldJob?.open?.parts?.home?.tower;
+}
+
+function storyCarry(state) {
+  const world = state.arena?.worldJob;
+  const carry = night1Carry(world);
+  if (carry) return carry;
+  if (!world?.job || world.night1) return null;
+  const {steps, stepIndex, stepState} = world.job;
+  const loanSeconds = defenceBrandSeconds(world.threadDefence, state.stageTimeSec ?? 0);
+  if (loanSeconds === null && !(steps[stepIndex]?.brand && stepState?.brandsUsed > 0)) return null;
+  const heat = (loanSeconds ?? stepState.brandSeconds) > 0 ? 1 : 0;
+  return {tool: 'burning-brand', name: heat ? FOOT_ITEMS['burning-brand'].name : 'SPENT BRAND', heat};
+}
+
+function beltItems(state) {
+  if (isWatchtower(state)) return ['rpg'];
+  const signature = state.crewGear?.id;
+  const carry = storyCarry(state);
+  return ['rpg', 'wrench', ...(signature && signature !== 'rpg' ? [signature] : []),
+    'hammer', ...(carry ? [carry.tool] : [])];
+}
+
+// A read-only projection used by the action dispatcher, the HUD and the hand model.
+export function heldFootItem(state) {
+  const id = state.footWeapons?.selected;
+  if (!state.onFoot || !state.fighter || !state.footWeapons?.belt || !id ||
+      (isWatchtower(state) && id !== 'rpg')) return null;
+  const item = FOOT_ITEMS[id];
+  if (!item || (item.use === 'signature' && state.crewGear?.id !== id)) return null;
+  const carry = item.use === 'carry' || item.use === 'swing' ? storyCarry(state) : null;
+  if ((item.use === 'carry' || item.use === 'swing') && carry?.tool !== id) return null;
+  return {id, ...item, carry, name: carry?.name ?? item.name,
+    ammo: id === 'rpg' ? state.footWeapons.ammo : item.weapon ? state.crewGear.ammo : null};
+}
+
+export function footItemRaised(weapons, time) {
+  const motion = weapons?.belt?.motion;
+  return !motion || time + EPSILON >= motion.readyAt;
+}
+
+// Travel is zero in hand and one below the frame.
+export function footBeltPose(weapons, item, time) {
+  const motion = weapons.belt.motion;
+  if (motion?.outgoing && time + EPSILON < motion.raiseAt) {
+    const elapsed = Math.max(0, time - motion.startedAt);
+    return {item: motion.outgoing, travel: motion.from + elapsed / BELT_LOWER_SECONDS};
+  }
+  if (!item) return {item: null, travel: 1};
+  if (footItemRaised(weapons, time)) return {item, travel: 0};
+  const from = motion.outgoing ? 1 : motion.from;
+  const elapsed = Math.max(0, time - motion.raiseAt);
+  return {item, travel: Math.max(0, from - elapsed / BELT_RAISE_SECONDS)};
+}
+
+export function latchFootBeltTrigger(state, time = state.stageTimeSec) {
+  const weapons = state.footWeapons, belt = weapons?.belt;
+  if (!belt) return;
+  if (!state.fighterInput.fire) belt.waitForRelease = false;
+  else if (!footItemRaised(weapons, time)) belt.waitForRelease = true;
+}
+
+export function usingHeldFootItem(state, use) {
+  return heldFootItem(state)?.use === use && state.status === 'racing' && !state.paused &&
+    !state.fighter?.knockedDown && !(state.fighter?.bailTumbleSeconds > 0) &&
+    footItemRaised(state.footWeapons, state.stageTimeSec) &&
+    !!state.fighterInput?.fire && !state.footWeapons.belt.waitForRelease;
+}
+
+function equipBeltItem(duel, id, {quiet = false, fromEmpty = false} = {}) {
+  const {state} = duel, {footWeapons: weapons, stageTimeSec: now} = state;
+  if (weapons.selected === id && !fromEmpty) return true;
+  const previous = weapons.selected;
+  const priorItem = heldFootItem(state) ?? weapons.belt.motion?.incoming ?? null;
+  const pose = fromEmpty ? {item: null, travel: 1} : footBeltPose(weapons, priorItem, now);
+  const outgoing = pose.item && pose.item.id !== id && pose.travel < 1 ? pose.item : null;
+  const raiseFrom = outgoing || !pose.item ? 1 : pose.travel;
+  const raiseAt = now + (outgoing ? (1 - pose.travel) * BELT_LOWER_SECONDS : 0);
+  if (previous !== id && FOOT_ITEMS[previous]?.use === 'signature') restoreRpgTiming(duel);
+  if (id) weapons.belt.choice = id;
+  weapons.selected = id;
+  weapons.belt.motion = {outgoing, incoming: heldFootItem(state), startedAt: now, raiseAt,
+    from: outgoing ? pose.travel : raiseFrom, readyAt: raiseAt + (id ? raiseFrom * BELT_RAISE_SECONDS : 0)};
+  weapons.belt.waitForRelease = !!state.fighterInput.fire;
+  weapons.fireHeld = weapons.belt.waitForRelease;
+  if (state.crewGear) state.crewGear.fireHeld = weapons.fireHeld;
+  state.fighter.gearMagnification = 1;
+  weapons.lockTargetIndex = null;
+  if (arsenalEnabled(duel)) delete weapons.lockTargetId;
+  weapons.lockSeconds = 0;
+  if (weapons.repairing) duel.emit({footRepairInterrupted: true});
+  weapons.repairing = false;
+  weapons.repairSeconds = weapons.repairAmount = 0;
+  weapons.repairBlockedUntilRelease = weapons.fireHeld;
+  showGear(duel);
+  if (!quiet) {
+    duel.emit({footGearChanged: id, arenaTell: {
+      id: id ? 'foot-gear-draw' : 'foot-gear-stow',
+      cue: id ? 'repair.start' : 'repair.interrupted', position: state.fighter,
+    }});
+  }
+  return true;
+}
+
+export function footBeltAction(duel, action) {
+  const {state} = duel, belt = state.footWeapons?.belt;
+  if (!belt || !state.onFoot || !state.fighter || state.status !== 'racing' ||
+      state.paused || state.fighter.knockedDown || state.fighter.bailTumbleSeconds > 0) return false;
+  const items = beltItems(state);
+  const selected = state.footWeapons.selected;
+  if (action === 'draw') {
+    const id = selected ? null : items.includes(belt.choice) ? belt.choice : items[0];
+    return equipBeltItem(duel, id);
+  }
+  if (action !== 'previous' && action !== 'next') return false;
+  const direction = action === 'next' ? 1 : -1;
+  const index = items.indexOf(selected || belt.choice);
+  const next = index < 0 ? direction === 1 ? 0 : items.length - 1
+    : (index + direction + items.length) % items.length;
+  return equipBeltItem(duel, items[next]);
+}
+
+export function syncFootBelt(duel) {
+  const {state} = duel, weapons = state.footWeapons, belt = weapons?.belt;
+  if (!belt || !state.onFoot || !state.fighter) return;
+  const carry = storyCarry(state)?.tool ?? null;
+  const world = state.arena?.worldJob;
+  const loan = world?.activeLoan === 'cinders-hand-flamer' ||
+    world?.threadDefence?.weapons.includes('hand-flamer') ? 'hand-flamer' : null;
+  const gift = carry || (state.crewGear?.id === loan ? loan : null);
+  const tower = isWatchtower(state);
+  const previousGift = belt.gift;
+  belt.gift = gift;
+  const climbed = tower && !belt.tower;
+  belt.tower = tower;
+  if (climbed) equipBeltItem(duel, 'rpg', {quiet: true});
+  else if (!tower && gift && gift !== previousGift) equipBeltItem(duel, gift, {quiet: true});
+  else if (weapons.selected && !heldFootItem(state)) equipBeltItem(duel, null, {quiet: true});
+}
+
 const length = (x, y, z) => Math.hypot(x, y, z);
 export function homeRocketReach(duel) {
   const tower = duel.state.arena?.worldJob?.open?.parts.home?.tower;
@@ -27,6 +194,12 @@ export function homeRocketReach(duel) {
 
 function showGear(duel) {
   const state = duel.state, weapons = state.footWeapons;
+  if (weapons.belt) {
+    const item = heldFootItem(state);
+    if (item?.use === 'signature') showSignatureGear(duel);
+    else state.footGear = item && {name: item.name, ammo: item.ammo};
+    return;
+  }
   if (crewGearEnabled(duel) && state.crewGear &&
       weapons.selected === state.crewGear.id && weapons.selected !== 'rpg') {
     showSignatureGear(duel); return;
@@ -52,6 +225,12 @@ export function initializeFootWeapons(duel) {
     lastHealth: null, lastArmor: state.armor,
     lastX: null, lastZ: null,
   };
+  if (duel.featureFlags?.enabled('belt') === true) {
+    state.footWeapons.selected = null;
+    state.footWeapons.belt = {choice: 'rpg', lastWeapon: 'rpg', waitForRelease: false,
+      gift: null, tower: false, buildHeld: false};
+    state.footWeapons.ammo = footRocketCapacity(state);
+  }
   initializeCrewGear(duel);
   showGear(duel);
 }
@@ -71,14 +250,28 @@ export function resetFootWeaponUser(duel) {
   weapons.lastX = state.fighter.x;
   weapons.lastZ = state.fighter.z;
   resetCrewGearUser(duel);
+  if (weapons.belt) {
+    const fight = isFootArena(state.arena);
+    const lastWeapon = weapons.belt.lastWeapon;
+    const arenaWeapon = beltItems(state).includes(lastWeapon) ? lastWeapon : 'rpg';
+    equipBeltItem(duel, fight ? arenaWeapon : null, {quiet: true, fromEmpty: true});
+    weapons.belt.gift = null;
+    syncFootBelt(duel);
+  }
   showGear(duel);
 }
 
 export function selectFootGear(duel, slot) {
   const state = duel.state, weapons = state.footWeapons;
-  if (state.arena?.worldJob?.open?.parts.home?.tower && slot !== 1) return false;
+  if (isWatchtower(state) && slot !== 1) return false;
+  if (weapons?.belt) {
+    const id = slot === 3 ? state.crewGear?.id : DIRECT_SLOTS[slot];
+    if (!state.onFoot || !state.fighter || state.status !== 'racing' || state.paused ||
+        state.fighter.knockedDown || state.fighter.bailTumbleSeconds > 0 || !id) return false;
+    return equipBeltItem(duel, id);
+  }
   if (slot === 3) return selectSignatureGear(duel);
-  const selected = GEAR[slot];
+  const selected = DIRECT_SLOTS[slot];
   if (!state.onFoot || !weapons || !selected ||
       state.status !== 'racing' || state.paused) return false;
   if (weapons.selected === selected) return true;
@@ -180,6 +373,10 @@ function advanceLock(duel, fighter, weapons, input, dt, direction) {
   }
 }
 
+function reportBeltShot(belt, weapon) {
+  belt.shot = {serial: (belt.shot?.serial ?? 0) + 1, weapon};
+}
+
 function launchRpg(duel, weapons, fighter, dt, direction) {
   const state = duel.state;
   if (weapons.ammo <= 0 || state.stageTimeSec + EPSILON < weapons.nextFireAt ||
@@ -214,6 +411,7 @@ function launchRpg(duel, weapons, fighter, dt, direction) {
   weapons.ammo--;
   weapons.lastFireAt = state.stageTimeSec;
   weapons.nextFireAt = state.stageTimeSec + (timing?.reloadSeconds ?? T.rpgReloadSeconds);
+  if (weapons.belt) reportBeltShot(weapons.belt, 'rpg');
   noteRpgTiming(duel);
   showGear(duel);
   duel.emit({weaponFired: 'rpg', footWeaponFired: 'rpg'});
@@ -282,24 +480,79 @@ function stepWrench(duel, weapons, fighter, input, dt, hit) {
 }
 
 export function stepFootWeapons(duel, dt) {
-  const state = duel.state;
-  if (!brandSwingReady(state) || !state.fighterInput?.fire) return stepFootWeaponInput(duel, dt);
-  // Let normal weapon upkeep stop a flame, but reserve this attack for the brand.
-  const input = state.fighterInput;
-  state.fighterInput = {...input, fire:false};
-  try {
-    return stepFootWeaponInput(duel, dt);
-  } finally {
-    state.fighterInput = input;
+  const {state} = duel, job = state.arena?.worldJob;
+  // Carry in Night 1 is also the source for the hand model and HUD.
+  const belt = state.footWeapons?.belt;
+  if (belt && state.fighter && state.status === 'racing' && !state.paused) {
+    syncFootBelt(duel);
+    const input = state.fighterInput;
+    if (input.homeBuild && !belt.buildHeld && job?.open?.parts?.home?.on &&
+        !isWatchtower(state) && !state.fighter.knockedDown) equipBeltItem(duel, 'hammer');
+    belt.buildHeld = !!input.homeBuild;
   }
+  const heldItem = belt ? heldFootItem(state)?.id : job?.night1 ? night1Carry(job)?.tool
+    : brandSwingReady(state) ? 'burning-brand' : state.footWeapons?.selected;
+  stepHeldFootItem(duel, dt, heldItem);
 }
 
-function stepFootWeaponInput(duel, dt) {
+export function stepHeldFootItem(duel, dt, heldItem) {
   const state = duel.state, fighter = state.fighter, weapons = state.footWeapons;
   if (!state.onFoot || !fighter || !weapons || !combatArmorEnabled(duel) ||
       state.status !== 'racing' || state.paused || !(dt > 0)) return;
-  const input = state.fighterInput;
   const job = state.arena?.worldJob;
+  const belt = weapons.belt;
+  const item = belt ? heldFootItem(state) : null;
+  if (belt) latchFootBeltTrigger(state);
+  const enabled = belt ? item?.id === heldItem && !!item &&
+    footItemRaised(weapons, state.stageTimeSec) && !belt.waitForRelease : heldItem === weapons.selected;
+  const input = enabled ? state.fighterInput
+    : {...state.fighterInput, fire: false, aim: !belt && !job?.night1 && state.fighterInput.aim};
+  if (!belt && !legacyWeaponReady(duel, fighter, weapons, input, job)) return;
+  if (belt && isWatchtower(state) && job.open.parts.home.tower.progress !== 1) {
+    recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
+    return;
+  }
+  const hit = fighter.knockedDown ||
+    weapons.lastHealth !== null && fighter.health < weapons.lastHealth - EPSILON ||
+    state.armor < weapons.lastArmor - EPSILON;
+  const direction = aimDirection(fighter);
+  // Signature gear still needs upkeep, even when stowed.
+  const signature = item?.use === 'signature' ? state.crewGear : null;
+  const crewUsedAt = signature?.lastFireAt, turretUsedAt = signature?.lastTurretFireAt;
+  const wasFlaming = fighter.flaming;
+  const signatureSelected = stepSignatureGear(duel, dt, input);
+  if (signatureSelected && signature) {
+    const fired = (fighter.flaming && !wasFlaming) || signature.lastFireAt !== crewUsedAt ||
+      signature.lastTurretFireAt !== turretUsedAt;
+    if (fired) reportBeltShot(belt, item.id);
+    if (fired || fighter.flaming) belt.lastWeapon = item.id;
+  }
+  const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;
+  if (!signatureSelected && use === 'rpg' && !fighter.knockedDown &&
+      !(fighter.bailTumbleSeconds > 0)) {
+    advanceLock(duel, fighter, weapons, input, dt, direction);
+    if (input.fire && !weapons.fireHeld &&
+        launchRpg(duel, weapons, fighter, dt, direction) && belt) belt.lastWeapon = 'rpg';
+  } else {
+    weapons.lockTargetIndex = null;
+    weapons.lockSeconds = 0;
+    if (use === 'repair') stepWrench(duel, weapons, fighter, input, dt, hit || fighter.bailTumbleSeconds > 0);
+  }
+  if (use === 'swing' && !job?.night1 && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
+    duel.emit({arenaTell: {id: 'brand-swing', cue: 'world.brand.swing', position: fighter}});
+  recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
+}
+
+function recordFootWeaponFrame(weapons, fighter, armor, fire) {
+  weapons.fireHeld = !!fire;
+  weapons.lastHealth = fighter.health;
+  weapons.lastArmor = armor;
+  weapons.lastX = fighter.x;
+  weapons.lastZ = fighter.z;
+}
+
+// Compatibility for the switch-off game. Remove this with its flag-off views at release.
+function legacyWeaponReady(duel, fighter, weapons, input, job) {
   if (job?.open && job.job.steps[job.job.stepIndex]?.kind === 'roam' && duel.featureFlags?.enabled('story-choices'))
     weapons.lowered = openWeaponLowered(duel, fighter, weapons, input, job.open.world);
   else if (weapons.lowered !== undefined) delete weapons.lowered;
@@ -309,32 +562,12 @@ function stepFootWeaponInput(duel, dt) {
   if (home?.on === true && home.onGround === true && home.armed !== true && !input.fire) weapons.lowered = true;
   if (home?.tower) {
     weapons.lowered = false;
-    if (home.tower.progress !== 1) { weapons.fireHeld = !!input.fire; return; }
+    if (home.tower.progress !== 1) { weapons.fireHeld = !!input.fire; return false; }
   }
-  if (state.arena?.worldJob?.night2?.holstered) {
+  if (job?.night2?.holstered) {
     weapons.fireHeld = !!input.fire;
     fighter.flaming = false;
-    return;
+    return false;
   }
-  const hit = fighter.knockedDown ||
-    weapons.lastHealth !== null && fighter.health < weapons.lastHealth - EPSILON ||
-    state.armor < weapons.lastArmor - EPSILON;
-  const direction = aimDirection(fighter);
-  const signatureSelected = stepSignatureGear(duel, dt);
-  if (!signatureSelected && weapons.selected === 'rpg' && !fighter.knockedDown &&
-      !(fighter.bailTumbleSeconds > 0)) {
-    advanceLock(duel, fighter, weapons, input, dt, direction);
-    if (input.fire && !weapons.fireHeld)
-      launchRpg(duel, weapons, fighter, dt, direction);
-  } else {
-    weapons.lockTargetIndex = null;
-    weapons.lockSeconds = 0;
-    if (weapons.selected === 'wrench') stepWrench(duel, weapons, fighter,
-      input, dt, hit || fighter.bailTumbleSeconds > 0);
-  }
-  weapons.fireHeld = !!input.fire;
-  weapons.lastHealth = fighter.health;
-  weapons.lastArmor = state.armor;
-  weapons.lastX = fighter.x;
-  weapons.lastZ = fighter.z;
+  return true;
 }

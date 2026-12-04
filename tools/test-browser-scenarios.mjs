@@ -21,7 +21,7 @@ test('Story talk look sends valid page programs at every specimen and size witho
       screenshot: async name => shots.push(name)});
     const expected = [];
     for (const width of [1280, 1920]) {
-      expected.push('speaker-room-' + width);
+      expected.push('speaker-room-' + width, 'basket-amounts-' + width + '-after');
       for (const look of ['before', 'after'])
         for (const id of ['note', 'wash-thought', 'cinder', 'four-answers', 'answers', 'thoughts', 'radio-answers',
           'first-telling', 'replay', 'replay-confirm']) expected.push(`${id}-${width}-${look}`);
@@ -59,6 +59,7 @@ test('WALL-KEPT look sends valid page programs without starting a browser', asyn
   }
   assert(shots.includes('buggy-line-apron'));
   assert(shots.includes('market-carried-crate'));
+  assert(shots.includes('gate-chained') && shots.includes('sump-in-the-pen'));
 });
 
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {

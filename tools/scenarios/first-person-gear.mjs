@@ -193,7 +193,10 @@ async function interaction(context,quality) {
     const rect=document.querySelector('#view3d canvas').getBoundingClientRect();return{x:Math.round(rect.left+rect.width/2),y:Math.round(rect.top+rect.height/2)};
   })()`);
   const mouse=(type,button)=>context.command('Input.dispatchMouseEvent',{type,button,clickCount:1,...point});
-  await mouse('mousePressed','right');await context.waitFor("document.pointerLockElement===document.querySelector('#view3d canvas')",'first-person aim lock',10000);
+  await mouse('mousePressed', 'left');
+  await context.waitFor("document.pointerLockElement===document.querySelector('#view3d canvas')", 'first-person mouse capture', 10000);
+  await mouse('mouseReleased', 'left');
+  await mouse('mousePressed', 'right');
   await context.evaluate('window.__qaApp.advance(.81)');await context.screenshot(`first-person-${quality}-aim`);
   await mouse('mousePressed','left');
   const shot=await context.evaluate(`(() => {

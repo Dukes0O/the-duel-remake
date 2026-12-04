@@ -15,7 +15,6 @@ import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {launchRaider} from '../../raider-flight.js';
-import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
@@ -45,12 +44,14 @@ import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
 import {BRAND_RULE, brandSwingReady} from '../../world/jobs/brand-rule.js';
+import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
-import {createFighter} from '../../onfoot.js';
+import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
+import {FOOT_FIGHT_RULE, footFightBody} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
-import {resetFootWeaponUser} from '../../onfoot-weapons.js';
+import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
 import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
@@ -73,7 +74,7 @@ import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
 import {ROUTINE_CUES} from '../../story/scenes/routine-offer.js';
 import {OPEN_TALK_HAIL} from '../../world/open/open-cues.js';
 import {WAITING_LINE} from '../../world/open/content/talk-town.js';
-import {startTalk, talkScreen} from '../../story/talk.js';
+import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../../story/talk.js';
 import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
@@ -356,7 +357,11 @@ function markTownStepThings(duel, requests) {
 // HOME-GROUND-1: the keys the ground reads, from the walker's own input (src/input-contexts.js, footControlInput).
 const homeKeysOf = state => {
   const input = state.onFoot ? state.fighterInput ?? {} : {};
-  return {eat1: !!input.homeEat1, eat2: !!input.homeEat2, eat3: !!input.homeEat3, protein: !!input.homeProtein, build: !!input.homeBuild, turn: !!input.homeTurn, piece: !!input.homePiece, view: !!input.homeView,
+  const belt = !!state.footWeapons?.belt;
+  const hammer = heldFootItem(state)?.use === 'build' && footItemRaised(state.footWeapons, state.stageTimeSec);
+  return {eat1: !!input.homeEat1, eat2: !!input.homeEat2, eat3: !!input.homeEat3, protein: !!input.homeProtein,
+    ...(belt && {belt, hammer}), build: belt ? usingHeldFootItem(state, 'build') : !!input.homeBuild,
+    turn: !!input.homeTurn, piece: !!input.homePiece, view: !!input.homeView,
     burst: !!input.homeBurst, sprint: !!input.sprint, fire: !!input.fire, forward: !!input.forward, back: !!input.back, left: !!input.left,
     right: !!input.right, turnLeft: !!input.turnLeft, turnRight: !!input.turnRight};
 };
@@ -571,7 +576,7 @@ export function cleanupWorldJobLoan(duel) {
   endSiteGround.delete(worldJob);
   duel.state.weaponLoadout = [...worldJob.originalWeaponLoadout];
   if (worldJob.originalCrewId) duel.state.crewId = worldJob.originalCrewId;
-  if (worldJob.originalFootWeaponSelected && duel.state.footWeapons)
+  if (worldJob.originalFootWeaponSelected && duel.state.footWeapons && !duel.state.footWeapons.belt)
     duel.state.footWeapons.selected = worldJob.originalFootWeaponSelected;
   initializeCrewGear(duel);
   if(townWorldJob(worldJob.definition)){
@@ -596,10 +601,10 @@ function applyStepLoan(duel, worldJob) {
   } else if (worldJob.activeLoan === 'cinders-hand-flamer') {
     state.crewId = 'cinder';
     initializeCrewGear(duel);
-    if (state.footWeapons) state.footWeapons.selected = 'hand-flamer';
+    if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
   } else if (worldJob.originalCrewId) {
     state.crewId = worldJob.originalCrewId;
-    if (worldJob.originalFootWeaponSelected && state.footWeapons)
+    if (worldJob.originalFootWeaponSelected && state.footWeapons && !state.footWeapons.belt)
       state.footWeapons.selected = worldJob.originalFootWeaponSelected;
     initializeCrewGear(duel);
   }
@@ -1482,6 +1487,29 @@ function settleBattle(worldJob) {
   if (worldJob.battleEnding !== 'won') worldJob.definition = {...worldJob.definition, shares: worldJob.definition.arrivedShares};
 }
 
+function footFightWalkingGrid(worldJob, base, duel) {
+  return {near(ax, az, bx, bz, pad) {
+    const solids = base.near(ax, az, bx, bz, pad);
+    const foes = worldJob.actors.filter(actor => actor.footFightKind && actor.health > 0);
+    const fighter = duel?.state.onFoot && duel.state.fighter;
+    if (!foes.length && !fighter) return solids;
+    return [...solids, ...foes.map(foe => footFightBody(foe.id, foe)),
+      ...(fighter ? [footFightBody('player', fighter, FIGHTER_RULES.radius)] : [])];
+  }};
+}
+
+function tickFootFightRecovery(duel, worldJob, dt) {
+  const recovery = worldJob.footFightRecovery;
+  if (!recovery) return false;
+  recovery.remaining -= dt;
+  if (recovery.remaining > 1e-9) return false;
+  worldJob.footFightRecovery = null;
+  const {step} = recovery;
+  applyBrandRequest(duel, worldJob, {type: 'brandRecovery', step, place: step.hearth,
+    healthShare: FOOT_FIGHT_RULE.down.healthShare});
+  return true;
+}
+
 // Light the Town reuses a factory raider and the ordinary job foot mover.
 // These actors stay out of the roadside rocket zones: their rule throws ash.
 export function applyBrandRequest(duel, worldJob, request) {
@@ -1493,6 +1521,17 @@ export function applyBrandRequest(duel, worldJob, request) {
     Object.assign(actor, {id: request.id, brandAsh: true, x: at.x, z: at.z,
       y: scablandsActorHeightAt(at.x, at.z, at.y), s: ground.s, lateral: ground.lateral,
       approachSpeed: BRAND_RULE.ashWalkMps});
+    if (request.kind) {
+      const kind = FOOT_FIGHT_RULE.kinds[request.kind];
+      Object.assign(actor, {footFightKind: request.kind, health: kind.health, maxHealth: kind.health,
+        approachSpeed: kind.pace});
+      const grid = worldJob.solidGrid;
+      if (!worldJob.footFightWalking) {
+        worldJob.footFightWalking = grid.walking ?? grid;
+        grid.walking = footFightWalkingGrid(worldJob, worldJob.footFightWalking);
+        worldJob.footFightMovers = {walking: footFightWalkingGrid(worldJob, grid.movers?.walking ?? grid, duel)};
+      }
+    }
     delete actor.groundY;
     worldJob.actors.push(actor);
     return true;
@@ -1502,8 +1541,9 @@ export function applyBrandRequest(duel, worldJob, request) {
     if (actor) {
       const goal=request.place.position??request.place;
       const step=worldJob.job.steps[worldJob.job.stepIndex];
-      actor.approachTarget={...brandAshAim(actor,goal,step.ashEntries??[],
-        worldJob.solidGrid?.movers??worldJob.solidGrid)};
+      const grid = worldJob.solidGrid?.movers ?? worldJob.solidGrid;
+      actor.approachTarget = {...brandAshAim(actor, goal, step.ashEntries ?? [], grid,
+        actor.footFightKind ? {grade: FOOT_GRADE, exact: actor.footFightKind === 'ash-smotherer'} : undefined)};
     }
     return true;
   }
@@ -1511,17 +1551,29 @@ export function applyBrandRequest(duel, worldJob, request) {
     worldJob.actors = worldJob.actors.filter(actor => !actor.brandAsh || actor.id !== request.id);
     return true;
   }
+  if (request.type === 'footFightHealth') {
+    const fighter = duel.state.onFoot && duel.state.fighter;
+    if (!fighter) return true;
+    if (request.health < fighter.health) worldJob.lampHurtAt = worldJob.clockSec;
+    fighter.health = request.recovery ? 0 : request.health;
+    if (request.recovery) {
+      knockdownFighter(fighter);
+      const {seconds, notice} = FOOT_FIGHT_RULE.down;
+      worldJob.footFightRecovery = {step: request.recovery, remaining: seconds, notice};
+    }
+    return true;
+  }
   if (request.type === 'brandRecovery') {
     const fighter = duel.state.onFoot && duel.state.fighter;
     if (!fighter) return true;
     const at = request.place.position ?? request.place;
-    const step = worldJob.job.steps[worldJob.job.stepIndex];
+    const step = request.step ?? worldJob.job.steps[worldJob.job.stepIndex];
     const {x, z, yaw} = brandRecoveryPose(step, request.place, worldJob.solidGrid);
     const ground = duel.course.nearest(x, z, fighter.s);
     const y = scablandsActorHeightAt(x, z, at.y);
     Object.assign(fighter, {x, y, z, yaw, s: ground.s, lateral: ground.lateral,
       groundY: y, airHeight: 0, verticalSpeed: 0, speed: 0,
-      knockedDown: false, knockdownRemaining: 0, health: fighter.maxHealth,
+      knockedDown: false, knockdownRemaining: 0, health: fighter.maxHealth * (request.healthShare ?? 1),
       locomotion: 'idle', jumpHeld: false});
     delete fighter.boardingAnchor;
     fighter.respawns++;
@@ -1533,11 +1585,12 @@ export function applyBrandRequest(duel, worldJob, request) {
 export function brandCombatView(state, worldJob) {
   const fighter = state.onFoot && state.fighter;
   const attacking = !!fighter && !fighter.knockedDown && state.fighterInput?.fire === true;
-  const swing = attacking && brandSwingReady(state);
+  const swing = state.footWeapons?.belt ? usingHeldFootItem(state, 'swing')
+    : attacking && brandSwingReady(state, night1Carry(worldJob)?.tool);
   const brandSwing = swing && !worldJob.brandSwingHeld;
-  worldJob.brandSwingHeld = attacking;
+  worldJob.brandSwingHeld = state.footWeapons?.belt ? swing : attacking;
   const handFlamerHits = [];
-  if (attacking && !swing && fighter.flaming && state.footWeapons?.selected === 'hand-flamer') {
+  if (!worldJob.night1 && attacking && !swing && fighter.flaming && state.footWeapons?.selected === 'hand-flamer') {
     // The aim is judged on the flat: a man is within reach by his distance over the ground and within the cone by the
     // way the walker faces. The view is tilted down about 22 degrees when nothing moves it, and a cone 17.5 degrees
     // either side measured in three dimensions against a flat distance could then never hold anyone (Claude's hand play,
@@ -1555,7 +1608,10 @@ export function brandCombatView(state, worldJob) {
         handFlamerHits.push(actor.id);
     }
   }
-  return {brandSwing, handFlamerHits};
+  const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
+  return {brandSwing, handFlamerHits, ...(defenceWithBelt && {
+    brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
+  })};
 }
 
 // Only collection releases the waiting furnace. Repeated requests cannot
@@ -1719,11 +1775,11 @@ function applyRequests(duel, worldJob, requests) {
       duel.state.weaponLoadout = [...new Set([...(duel.state.weaponLoadout || []), request.weapon])];
     }
     else if (request.type === 'refill') {
-      const {combat, footWeapons, footGear} = duel.state;
+      const {state} = duel, {combat, footWeapons, footGear} = state;
       if (request.carWeapon && combat?.cooldowns?.[request.carWeapon] !== undefined)
         combat.cooldowns[request.carWeapon] = 0;
       if (request.footAmmo === 'rpg' && footWeapons) {
-        footWeapons.ammo = COMBAT_TUNING.foot.rpgAmmo;
+        footWeapons.ammo = footRocketCapacity(state);
         if (footGear?.name === 'LONGHORN RPG') footGear.ammo = footWeapons.ammo;
       }
       const at = request.place?.position ?? request.place;
@@ -1746,18 +1802,27 @@ export function moveJobRaiders(duel, worldJob, dt) {
     actor.yaw = Math.atan2(dx, dz);
     // A raider on foot obeys the ground and the solids a person does: ground steeper than 40 degrees is not climbed and a building is walked round.
     if (scablands) {
-      const at = stepMover(from, actor, {radius: .4, grade: FOOT_GRADE, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid,
+      const at = stepMover(from, actor, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
+        grid: actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid,
         height: actor.y, moverId: actor.id});
       actor.x = at.x; actor.z = at.z; actor.y = at.y;
       if (actor.bellowsThief && (from.x !== at.x || from.z !== at.z))
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
     }
     if (actor.riderCrew && (actor.x !== from.x || actor.z !== from.z)) actor.steps++;
+    if (actor.footFightKind) {
+      const metres = Math.hypot(actor.x - from.x, actor.z - from.z);
+      if (metres > 0) {
+        actor.walkedMetres = (actor.walkedMetres ?? 0) + metres;
+        actor.walkedAt = worldJob.clockSec;
+      }
+    }
     if (actor.missionRetreat && Math.hypot(actor.x - actor.missionRetreat.x, actor.z - actor.missionRetreat.z) < 2) {
       actor.missionDeparted = true;
       actor.approachTarget = null;
     }
-    if (actor.brandAsh) {
+    if (actor.footFightKind) actor.approachTarget = null;
+    else if (actor.brandAsh) {
       // The foot mover resolves land and buildings, but not other people.
       // Reserve the whole step so a long step cannot pass through a neighbour.
       const neighbours = to => worldJob.actors.filter(other => {
@@ -1820,7 +1885,8 @@ function night2Cue(duel, cue) {
 }
 
 function enterNight2(duel, worldJob) {
-  const {scout, riders = []} = enterNight2Step(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
+  const pose = {...worldPose(duel, duel.state), y: position(duel, duel.state).y};
+  const {scout, riders = []} = enterNight2Step(worldJob, pose, {belt: !!duel.state.footWeapons?.belt});
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   if (step?.id === 'wash-walk-to-cut' && !duel.state.onFoot) {
     placeWorldFighter(duel);
@@ -1843,6 +1909,8 @@ function enterNight2(duel, worldJob) {
 
 function enterWorldNight1(duel, worldJob) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (step?.kind !== 'night-1-lamp' && worldJob.footFightWalking)
+    worldJob.actors = worldJob.actors.filter(actor => !actor.footFightKind);
   if (step?.id === 'bridge') {
     const crossing = worldJob.job.steps.find(step => step.id === 'cross-bridge');
     placeNight1Car(duel, night1Recovery(crossing, {}));
@@ -2013,7 +2081,8 @@ function finishWorldJob(duel, worldJob) {
   if (worldJob.definition.battle === true) settleBattle(worldJob);
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];
   if (worldJob.originalCrewId) state.crewId = worldJob.originalCrewId;
-  if (worldJob.originalFootWeaponSelected && state.footWeapons)
+  // With the belt, the hand keeps what the player put in it; the other restores above carry the same guard.
+  if (worldJob.originalFootWeaponSelected && state.footWeapons && !state.footWeapons.belt)
     state.footWeapons.selected = worldJob.originalFootWeaponSelected;
   initializeCrewGear(duel);
   return {reason: 'job-complete', winnerId: 'player'};
@@ -2040,11 +2109,22 @@ function syncOpenPeople(worldJob) {
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }
 
-function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}) {
+function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}, resume) {
   const {job} = worldJob;
   // A scene that fills the screen (the board in Tin Town, MISSION-BOARD-READ) says walking: false and is read standing still.
-  if (duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true && scene.walking !== false) scene = {...scene, walking: true};
-  const talk = {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
+  if (!scene.amounts && duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true && scene.walking !== false) scene = {...scene, walking: true};
+  if (resume) {
+    const fresh = new Map(scene.amounts?.map(row => [row.id, row]));
+    const amounts = resume.rows.map(row => {
+      const updated = fresh.get(row.id);
+      fresh.delete(row.id);
+      return updated ?? {...row, max: 0};
+    });
+    scene = {...scene, amounts: [...amounts, ...fresh.values()]};
+    validateTalkScene(scene);
+  }
+  const talk = resume ? refreshTalkAmounts(scene, resume.state, resume.choice) :
+    {...startTalk(scene), asked: asked.filter(key => scene.questions?.some(question => question.id === key))};
   const steps = job.steps.slice();
   // A talk on the radio (OPEN-THREADS: the questions home from a burned camp) has a speaker who is not standing here:
   // it is not ended by walking away, and nobody turns to face the player.
@@ -2055,12 +2135,13 @@ function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = fa
   worldJob.openRoamStepState = job.stepState;
   worldJob.job = {...job, steps, stepState: {talk, screen: talkScreen(scene, talk)}};
   worldJob.storySpeaker = onRadio ? null : person;
+  if (resume) return;
   duel.emit({talkOpened: true});
   if (!onRadio) duel.emit({arenaTell: {id: 'open-talk', targetId: 'player', seconds: 0, cue: OPEN_TALK_HAIL,
     position: standing.position}});
 }
 
-function closeOpenTalk(duel, worldJob, step, waiting, finished = false) {
+function closeOpenTalk(duel, worldJob, step, waiting, finished = false, resuming = false) {
   const steps = worldJob.job.steps.slice();
   const stepIndex = steps.indexOf(step);
   steps.splice(stepIndex, 1);
@@ -2068,7 +2149,7 @@ function closeOpenTalk(duel, worldJob, step, waiting, finished = false) {
     talkResult: undefined};
   worldJob.openRoamStepState = null;
   worldJob.storySpeaker = null;
-  worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), {type: 'openTalkClosed', scene: step.id, finished}];
+  if (!resuming) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), {type: 'openTalkClosed', scene: step.id, finished}];
   if (waiting) duel._storyCallout(WAITING_LINE);
 }
 
@@ -2095,12 +2176,14 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
         owner: request.id, kind: 'ring', radius: 12}))];
   } else if (request.type === 'missionDefence') {
     if (request.entries.length) {
+      // A loaned brand burns for the whole fight, with the belt or without it: this fight has nowhere to relight
+      // one. `brandBurnsUntil` stays in the rule for a fight that sets it (FIGHT-WALL decides).
       worldJob.threadDefence = {id: request.id, weapons: request.weapons,
         crew: state.crewId, selected: state.footWeapons?.selected};
       if (request.weapons.includes('hand-flamer')) {
         state.crewId = 'cinder';
         initializeCrewGear(duel);
-        if (state.footWeapons) state.footWeapons.selected = 'hand-flamer';
+        if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
       }
       request.entries.forEach((from, index) =>
         applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', id: request.id + '/' + index, from}));
@@ -2111,7 +2194,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
           applyOpenFootMissionRequest(duel, worldJob, {type: 'retreatMissionFighter', id: actor.id, to: request.retreatTo});
       } else worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith(request.id + '/'));
       state.crewId = crew;
-      if (state.footWeapons && selected) state.footWeapons.selected = selected;
+      if (state.footWeapons && selected && !state.footWeapons.belt) state.footWeapons.selected = selected;
       initializeCrewGear(duel);
       worldJob.threadDefence = null;
       worldJob.brandSwingHeld = false;
@@ -2145,9 +2228,10 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
   return true;
 }
 
-export function stepWorldJob(duel, dt) {
+export function stepWorldJob(duel, dt, recoveryDt = dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  const footFightWoke = tickFootFightRecovery(duel, worldJob, recoveryDt);
   let roadLine = null;
   if (worldJob.night1 && !state.onFoot && !state.paused) {
     roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
@@ -2167,6 +2251,7 @@ export function stepWorldJob(duel, dt) {
   // STORY-NIGHT-2-FLOW: the rider laying siege circles the Walkers' camp (a talk passes no time, so it stands still then).
   if (worldJob.night2 && dt > 0 && stepNight2Siege(worldJob, dt,
     state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob);
+  let resumeTalk = null;
   if (talkStep?.kind === 'talk') {
     // OPEN-ROAM: external movement or leaving the driver's seat of the talk
     // closes this temporary step without routing a story choice.
@@ -2205,27 +2290,36 @@ export function stepWorldJob(duel, dt) {
       const result = chosen ? [{...chosen, scene: talkStep.id}] : [];
       worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...questions, ...result];
       if (next.stepIndex !== previousStep) {
-        closeOpenTalk(duel, worldJob, talkStep, false, true);
-        return null;
+        if (!chosen?.stay) {
+          closeOpenTalk(duel, worldJob, talkStep, false, true);
+          return null;
+        }
+        // Let the owning land rule commit the choice and refresh the page in this tick.
+        // The world clock stays paused and the view never sees a closed conversation.
+        resumeTalk = {id: talkStep.id, state: before, choice: chosen.amounts?.map(row => row.id) ?? [chosen.id], rows: talkStep.scene.amounts};
+        closeOpenTalk(duel, worldJob, talkStep, false, true, true);
+        dt = 0;
       }
     } else if (worldJob.open && next.events.length) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...next.events];
     worldJob.storySpeaker = screen?.line && !screen.line.radio ? screen.line.speaker : null;
-    if (chosen) duel.emit({storyChoice: chosen});
-    if (next.stepIndex !== previousStep) {
-      if (worldJob.night2) enterNight2(duel, worldJob);
-      if (worldJob.night1) enterWorldNight1(duel, worldJob);
-      applyStepLoan(duel, worldJob);
+    if (!resumeTalk) {
+      if (chosen) duel.emit({storyChoice: chosen});
+      if (next.stepIndex !== previousStep) {
+        if (worldJob.night2) enterNight2(duel, worldJob);
+        if (worldJob.night1) enterWorldNight1(duel, worldJob);
+        applyStepLoan(duel, worldJob);
+      }
+      if (worldJob.night1) for (const event of next.events) playNight1Danger(duel, event);
+      const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
+      if (changed) {
+        const cue = chosen ? 'story.talk.choose' : screen?.line ? 'story.talk.line' : screen?.phase === 'thoughts' ? 'story.thought' : null;
+        const sceneCue = talkStep.scene.lines?.find(line => line.words === screen?.line?.words)?.cue;
+        if (sceneCue) night2Cue(duel, sceneCue);
+        if (screen?.line?.radio) duel.emit({talkRadio: true});
+        else if (cue) duel.emit({arenaTell: {id: 'story-talk', targetId: 'player', seconds: 0, cue}});
+      }
     }
-    if (worldJob.night1) for (const event of next.events) playNight1Danger(duel, event);
-    const changed = !before || chosen || before.phase !== screen?.phase || before.index !== next.stepState.talk?.index;
-    if (changed) {
-      const cue = chosen ? 'story.talk.choose' : screen?.line ? 'story.talk.line' : screen?.phase === 'thoughts' ? 'story.thought' : null;
-      const sceneCue = talkStep.scene.lines?.find(line => line.words === screen?.line?.words)?.cue;
-      if (sceneCue) night2Cue(duel, sceneCue);
-      if (screen?.line?.radio) duel.emit({talkRadio: true});
-      else if (cue) duel.emit({arenaTell: {id: 'story-talk', targetId: 'player', seconds: 0, cue}});
-    }
-    return next.done ? finishWorldJob(duel, worldJob) : null;
+    if (!resumeTalk) return next.done ? finishWorldJob(duel, worldJob) : null;
   }
   // The town's ending clock belongs to its rule. Freeze combat and foot motion
   // through the arena's existing hold path, while continuing captions and actors.
@@ -2478,8 +2572,17 @@ export function stepWorldJob(duel, dt) {
   if (worldJob.night2) watchNight2Camp(worldJob, cue => night2Cue(duel, cue));
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
-  const view = {player: playerView, onFoot: !!state.onFoot, ...(truckWater?.hit ? {waterOnCar: true} : {}),
+  const heldItem = heldFootItem(state);
+  const belt = state.footWeapons?.belt;
+  const raised = footItemRaised(state.footWeapons, state.stageTimeSec);
+  const heldTool = belt ? (raised ? heldItem?.id ?? null : null) : undefined;
+  const usingOven = currentStep?.id === 'dot-oven' && heldTool !== undefined;
+  const view = {player: usingOven && heldTool !== 'ember-tongs' ? null : playerView,
+    onFoot: !!state.onFoot, heldTool, weaponDrawn: heldItem?.weapon === true,
+    ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
+    walkingGrid: worldJob.night1 ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
+    footFightWoke,
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],
@@ -2499,9 +2602,10 @@ export function stepWorldJob(duel, dt) {
     carrying: worldJob.carrying, inventory: worldJob.inventory ?? [], lamps: worldJob.job.steps[worldJob.job.stepIndex]?.lamps ?? [],
     places: worldJob.places ?? {}, placeHealth: worldJob.placeHealth,
     difficulty: state.cpuDifficulty, controls:worldJob.controls??{}, interact:state.input?.interact===true,
-    grapple:(state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
+    grapple:(raised && state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
+  if (resumeTalk) view.interact = false;
   const previousStep = worldJob.job.stepIndex;
   syncIronLine(duel, worldJob);
   syncDeckTown(duel, worldJob);
@@ -2526,6 +2630,8 @@ export function stepWorldJob(duel, dt) {
       worldJob.openSitePositions = {landSeed, at, withSpots};
     }
     const {at: sites, withSpots} = worldJob.openSitePositions;
+    const report = belt?.shot;
+    const shot = report && report.serial !== worldJob.lastWallTownShot ? report : null;
     const threadMission = worldJob.open.parts.missions?.active;
     const runawayRecord = worldJob.open.world.open.threads.runaway;
     // A car wrecked in the fight alone at the Rats' Nest is taken to the pen with its driver, not towed home: while that
@@ -2556,10 +2662,15 @@ export function stepWorldJob(duel, dt) {
       serviceSheds: worldJob.serviceSheds, wallTown: worldJob.wallTown,
       ...(worldJob.wallTown ? {wallTownDress: worldJob.definition.open.wallTownDress,
         wallTownCarrying: worldJob.definition.open.wallTownCarrying,
-        wallTownNoise: worldJob.definition.open.wallTownNoise,
-        wallTownShot: state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
+        // Ratchet already hears nearby crates and rings the bell for a bang.
+        wallTownNoise: worldJob.definition.open.wallTownNoise ?? (shot && shot.weapon !== 'rpg' ? 'crate' : undefined),
+        wallTownShot: belt ? (shot?.weapon === 'rpg' ? shot.serial : undefined)
+          : state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
         wallTownBlasts: (state.combat?.bursts ?? []).filter(b => b.kind === 'blast' && b.age <= dt + 1e-6).map(b => b.id),
-        wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor} : {}),
+        wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor,
+        wallTownOwnDoor: worldJob.definition.open.wallTownOwnDoor,
+        wallTownTunnelTrade: worldJob.definition.open.wallTownTunnelTrade,
+        wallTownPumpkinPassed: worldJob.definition.open.wallTownPumpkinPassed} : {}),
       car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt},
       fieldPatched: worldJob.fieldPatched,
       people: worldJob.storyPeople, playerName: worldJob.definition.open.playerName, marketSiteState: worldJob.open.parts.sites,
@@ -2569,7 +2680,7 @@ export function stepWorldJob(duel, dt) {
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
       ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
-        muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
+        muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
@@ -2584,6 +2695,7 @@ export function stepWorldJob(duel, dt) {
       (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = worldJob.wallTown
         ? [...(clearings ?? []), worldJob.wallTown.clearing] : clearings;
     if (worldJob.wallTown) {
+      if (shot) worldJob.lastWallTownShot = shot.serial;
       const openings = openStep.open.world.open.wallTown?.kept?.openings;
       const before = worldJob.open.world.open.wallTown?.kept?.openings;
       if (JSON.stringify(openings) !== JSON.stringify(before)) worldJob.solidGrid.setOpenSolids('ratchet/kept',
@@ -2639,6 +2751,24 @@ export function stepWorldJob(duel, dt) {
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
+  if (currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
+    if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
+    if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};
+    if (!['footEnemyHit', 'footEnemyDown', 'footStrikeWindup', 'ashThrow'].includes(event.type)) continue;
+    const foe = worldJob.actors.find(actor => actor.id === event.id);
+    if (!foe) continue;
+    if (event.target) {
+      foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
+      foe.approachTarget = null;
+    } else {
+      Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
+      if (foe.knockedDown) {
+        foe.fellAt = worldJob.clockSec;
+        if (foe.footFightKind === 'ash-smotherer' && previousStepState.smothering)
+          foe.fellFromLamp = previousStepState.smotherSeconds;
+      }
+    }
+  }
   moveJobRaiders(duel, worldJob, dt);
   if (worldJob.actors.some(actor => actor.missionDeparted))
     worldJob.actors = worldJob.actors.filter(actor => !actor.missionDeparted);
@@ -2655,6 +2785,7 @@ export function stepWorldJob(duel, dt) {
     if (worldJob.night1) enterWorldNight1(duel, worldJob);
     applyStepLoan(duel, worldJob);
   }
+  syncFootBelt(duel);
   for (const event of next.events) {
     if (worldJob.night1) playNight1Danger(duel, event);
     if (worldJob.night1 && event.type === 'bridgeAshWarning') {
@@ -2666,6 +2797,8 @@ export function stepWorldJob(duel, dt) {
       continue;
     }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
+    if (currentStep?.kind === 'night-1-lamp' && event.position && event.cue)
+      duel.emit({arenaTell: {id: event.id, cue: event.cue, position: event.position, seconds: 0}});
     if (event.type === 'night1Cooling') {
       if (!roadLine) duel._storyCallout(event.text, 4, true);
       night2Cue(duel, event.cue);
@@ -2790,14 +2923,18 @@ export function stepWorldJob(duel, dt) {
     const isTalk = request => request.type === 'talk' || request.type === 'openTalk';
     if (currentStep?.kind === 'roam') {
       syncOpenPeople(worldJob);
-        const talks = openStep.requests.filter(isTalk);
-        const talk = talks.find(request => request.threadPriority) ??
-          talks.find(request => request.id?.startsWith('runaway/')) ?? talks[0];
+      const talks = openStep.requests.filter(isTalk);
+      const resumed = resumeTalk && talks.find(request => request.id === resumeTalk.id);
+      const talk = resumed ?? talks.find(request => request.threadPriority) ??
+        talks.find(request => request.id?.startsWith('runaway/')) ?? talks[0];
+      if (resumeTalk && !resumed) worldJob.openJobEvents = [...worldJob.openJobEvents,
+        {type: 'openTalkClosed', scene: resumeTalk.id, finished: true}];
       if (talk) {
         const skipped = talks.filter(request => request !== talk)
           .map(request => ({type: 'openTalkSkipped', scene: request.id}));
         if (skipped.length) worldJob.openJobEvents = [...worldJob.openJobEvents, ...skipped];
-        beginOpenTalk(duel, worldJob, {...talk, person: talk.person ?? talk.speaker, asked: talk.asked ?? []});
+        beginOpenTalk(duel, worldJob, {...talk, person: talk.person ?? talk.speaker, asked: talk.asked ?? []},
+          resumed ? resumeTalk : null);
       }
     }
     // HOME-GROUND-1: each of the ground's events names its cue; a cue is heard once OPEN-SOUND has registered it.
@@ -2812,6 +2949,8 @@ export function stepWorldJob(duel, dt) {
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
       if (applyHomeMuleRequest(duel, worldJob, request)) {
         continue;
+      } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
+        applyRequests(duel, worldJob, [request]);
       } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
         placeThreadCar(duel, request.place, request.armour);
       } else if ((checkpointsEnabled || worldJob.wallTown && request.townKept) && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {

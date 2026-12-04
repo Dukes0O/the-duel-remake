@@ -3,6 +3,7 @@ import {CIRCUIT_MANIFESTS} from './circuit-manifests.js';
 // Each new player feature starts here. Release Manager changes dev -> beta -> on
 // only after the checks and play-test rules in SPEC.md section 4.4 are met.
 export const FEATURE_STATES = Object.freeze({
+  'raider-flight-seen': 'dev',
   'raider-flight': 'on', // RACE-RAIDERS-FLY: Kyle's over-the-top knockdowns.
   // GEAR-FIND: the yard's Things to try, every weapon listed in the Armory, locked modes shown with their rank (Kyle, 5 November 2026, for Gratian).
   'gear-find': 'on',
@@ -29,6 +30,7 @@ export const FEATURE_STATES = Object.freeze({
   'deep-vasca': 'dev',
   // The helicopter (docs/HELICOPTER.md): Kestrel One, H1 First flight. Released 14 October 2026.
   helicopter: 'on',
+  'heli-real-mode': 'dev',
   // H2 Fire (docs/HELI_FIRE.md): forest fires, the bucket and burnt courses. Works only with the helicopter on.
   // Released 15 October 2026.
   'forest-fire': 'on',
@@ -67,6 +69,9 @@ export const FEATURE_STATES = Object.freeze({
   'water-road': 'on',
   // The Dig stays off until its play pass.
   'the-dig': 'dev',
+  'controls-setup': 'dev',
+  'control-courses': 'dev',
+  belt: 'dev',
   // Everburn story screens and Scablands jobs. Off for players since 14 November 2026: Kyle played it and found it not ready to be seen (docs/board/cards/EVERBURN-REMAKE.md says what must be true before it comes back).
   'story-everburn': 'dev',
   'road-riders': 'dev',
@@ -74,6 +79,7 @@ export const FEATURE_STATES = Object.freeze({
   'story-choices': 'dev',
   // MISSION-BOARD-RULES: Tin Town notes and the shared Yard list; off for players.
   'mission-board': 'dev',
+  'save-points': 'dev',
   // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.

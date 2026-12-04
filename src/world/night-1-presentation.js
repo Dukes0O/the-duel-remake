@@ -23,7 +23,9 @@ export function night1Carry(worldJob) {
   if (step?.id === 'dot-oven') return {tool: 'ember-tongs', name: 'TONGS AND EMBER', heat: 1};
   if (step?.id === 'light-gate' && worldJob.job.stepState.brandsUsed > 0) {
     const burning = worldJob.job.stepState.brandSeconds > 0;
-    return {tool: 'burning-brand', name: burning ? 'BURNING BRAND' : 'SPENT BRAND', heat: burning ? 1 : 0};
+    const age = worldJob.clockSec - worldJob.brandSwungAt;
+    return {tool: 'burning-brand', name: burning ? 'BURNING BRAND' : 'SPENT BRAND', heat: burning ? 1 : 0,
+      swing: age >= 0 && age < .43 ? age / .43 : null};
   }
   if (['walk-hearth', 'hearth', 'tip-hearth', 'walk-bridge-home'].includes(step?.id)) {
     const pot = worldJob.night1.pot;

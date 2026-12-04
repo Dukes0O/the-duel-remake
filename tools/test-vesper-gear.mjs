@@ -35,10 +35,10 @@ import {fireWeapon} from '../src/combat-weapons.js';
 import {carEffect} from '../src/arsenal/car-effects.js';
 
 const DT = 1/120, near = (a,b,label)=>assert.ok(Math.abs(a-b)<1e-7,label+': '+a+' versus '+b);
-const switches = (enabled=true,gear=true,waveThree=true)=>createFeatureFlags({storage:null,qa:true,
-  overrides:{'warlord-cards':enabled,'crew-gear':gear,'arsenal-wave3':waveThree}});
-function race({crewId='vesper',enabled=true,gear=true,discovered=true,levels={},waveThree=true}={}) {
-  const duel = new Duel({seed:1989,featureFlags:switches(enabled,gear,waveThree)});
+const switches = (enabled=true,gear=true,waveThree=true,belt=false)=>createFeatureFlags({storage:null,qa:true,
+  overrides:{'warlord-cards':enabled,'crew-gear':gear,'arsenal-wave3':waveThree,belt}});
+function race({crewId='vesper',enabled=true,gear=true,discovered=true,levels={},waveThree=true,belt=false}={}) {
+  const duel = new Duel({seed:1989,featureFlags:switches(enabled,gear,waveThree,belt)});
   duel.startCampaign({mode:'wasteland',car:'falcone_f42',driverId:'club',crewId,
     discoveredGate:discovered,arsenalRank:30,seed:1989,opponentCount:1,cpuDifficulty:'easy',
     weaponLoadout:['tesla','crossbow','magnet','decoy'],weaponLevels:levels});
@@ -68,6 +68,7 @@ function footFixture(options={}) {
   Object.assign(f.state.fighter,{x:0,y:0,z:520,s:520,lateral:0,yaw:0,pitch:0});
   Object.assign(f.rival,{s:528,prevS:528,lateral:0,prevLateral:0,speedMph:0,
     headingError:0,armor:100,maxArmor:100,combatShield:0});
+  if (options.belt) ticks(f,32);
   f.events.length=0;return f;
 }
 function ticks(f,count) {
@@ -76,11 +77,11 @@ function ticks(f,count) {
 function press(f) {f.duel.setFighterInput({fire:true});ticks(f,1);f.duel.setFighterInput({fire:false});}
 const pulses=f=>f.events.filter(e=>e.arsenalCue==='weapon.tesla.pulse');
 
-test('Shock uses a full .4 s Tesla tell, eight metre fighter radius and exact native disable',()=>{
+for (const belt of [false, true]) test('Shock uses a full Tesla tell and fighter radius, belt=' + belt,()=>{
   assert.equal(SIGNATURE_GEAR.vesper?.id,'shock-charge');
   assert.equal(SIGNATURE_GEAR.vesper.capacity,null);
   assert.equal(SIGNATURE_GEAR.vesper.recharge,18);
-  const f=footFixture({waveThree:false}), outside={...f.rival,id:'cpu-2',s:528.01,prevS:528.01};f.state.opponents.push(outside);
+  const f=footFixture({waveThree:false,belt}), outside={...f.rival,id:'cpu-2',s:528.01,prevS:528.01};f.state.opponents.push(outside);
   f.rival.boosting=true;press(f);
   assert.equal(f.events.filter(e=>e.arsenalCue==='weapon.tesla.charge').length,1);
   ticks(f,46);assert.equal(pulses(f).length,0,'47 native ticks cannot finish the .4 s tell');

@@ -2,6 +2,8 @@
 import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './ember-rule.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
+import {createFootFight, FOOT_FIGHT_RULE as FIGHT, footFightGap, stepFootFight} from './foot-fight-rule.js';
+import {canUseFrom} from './steps/reach.js';
 import {distanceToRoad} from '../scablands-road.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
@@ -198,24 +200,83 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     complete, ...(destination ? {goto: destination} : {}), events,
     requests: [{type: 'marker', draw: false, place: points[Math.min(index, points.length - 1)]}]};
 }
-// Use the existing brand and ash rules for the gate. Dawn is a rule clock,
-// not a renderer event. The job settles a smothered lamp's stock cost.
+const lampFoes = Object.freeze([
+  {id: 'night-1-thrower-1', kind: 'ash-smotherer', guardsLamp: true},
+  {id: 'night-1-thrower-2', kind: 'ash-thrower', guardsLamp: false},
+]);
+
 export function stepNight1Lamp(step, state, view, dt = 0) {
-  const starting = step.attacked && !state.defendersStarted;
-  if (starting) state = {...state, defendersStarted: true, brandAsh: {wave: 2, seen: [], men: {
-    'night-1-thrower-1': {role: 'smother', throwWait: 0}, 'night-1-thrower-2': {role: 'throw', throwWait: 0}}}};
-  const outcome = stepBrand({...step, townEnding: false}, state, view, dt);
-  if (starting) outcome.events.push({type: 'night1Cue', cue: 'night.whistle'});
-  if (starting) outcome.requests.push(...step.ashEntries.slice(0, 2).map((from, i) =>
-    ({type: 'spawnBrandAsh', id: 'night-1-thrower-' + (i + 1), from})));
+  const lamp = step.places[0];
   const elapsed = (state.elapsed ?? 0) + dt;
-  const smothered = state.smothered || outcome.events.some(e => e.type === 'lampSmothered');
-  const complete = step.attacked ? smothered || elapsed >= 120 : outcome.complete;
-  return {...outcome, complete, state: {...outcome.state, elapsed, smothered},
-    events: [...outcome.events, ...(complete ? [{type: 'night1Lamp', held: !smothered && Boolean(outcome.state.lamps?.[step.places[0].id])}] : [])]};
+  const swing = view.brandSwing ? [{type: 'night1Cue', cue: 'world.brand.swing'}] : [];
+  if (!step.attacked) {
+    const outcome = stepBrand(step, state, view, dt);
+    return {...outcome, state: {...outcome.state, elapsed},
+      events: [...outcome.events, ...swing, ...(outcome.complete ? [{type: 'night1Lamp', held: true}] : [])]};
+  }
+
+  const starting = !state.defendersStarted;
+  const foes = lampFoes.slice(0, step.ashEntries?.length ?? 0);
+  const fighter = view.onFoot ? view.fighter : null;
+  const here = !fighter?.knockedDown && fighter?.health !== 0 ? fighter?.position : null;
+  const guard = foes.find(foe => foe.guardsLamp);
+  const guardActor = view.ashMen?.find(actor => actor.id === guard?.id);
+  const atFoot = footFightGap(at(guardActor), lamp.smotherFoot) < .02;
+  const orders = Object.fromEntries(foes.map(foe => [foe.id, foe.guardsLamp
+    ? (atFoot ? null : lamp.smotherFoot) : footFightGap(here, lamp.position) <= FIGHT.lamp.guardReach ? here : lamp]));
+  const onPost = state.lamps?.[lamp.id] && atFoot ? {id: guard.id, useSolidId: lamp.useSolidId} : null;
+  const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
+    {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
+  const smothering = Boolean(onPost && fight.state.men[guard.id]?.health > 0);
+  const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
+  const smothered = state.smothered || smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
+  const warmth = [step.hearth, ...(step.braziers ?? []),
+    ...(state.lamps?.[lamp.id] && !smothering ? [lamp] : [])];
+  const down = Boolean(fighter?.knockedDown || fight.health === 0);
+  const justDown = down && !state.brandKnockdown;
+  const prior = {...state, brandKnockdown: false};
+  if (down) prior.brandSeconds = 0;
+  const outcome = stepBrand({...step, ashEntries: []}, prior,
+    {...view, onFoot: view.onFoot && !down, brandWarmth: {sources: warmth, reach: FIGHT.warmth.reach}, brandAshed: fight.brandAshed,
+      smotheredLamps: smothered ? [lamp.id] : []}, dt);
+  let health = fight.health;
+  if (here && !down && !view.footFightWoke && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
+      warmth.some(place => canUseFrom(here, place, FIGHT.warmth.reach, view.walkingGrid)))
+    health = Math.min(fighter.maxHealth, health + FIGHT.warmth.healthPerSecond * dt);
+  const healthChanged = health !== fighter?.health;
+  // With nobody left to fight, the lamp is held: the player does not wait out the clock beside two fallen men.
+  const clear = Boolean(outcome.state.lamps?.[lamp.id]) && foes.length > 0 && foes.every(foe => fight.state.men[foe.id]?.health === 0);
+  const clearSeconds = clear ? (state.clearSeconds ?? 0) + dt : 0;
+  const complete = Boolean(smothered || elapsed + 1e-9 >= FIGHT.lamp.deadline ||
+    clearSeconds + 1e-9 >= FIGHT.lamp.clearSeconds);
+  const events = [...outcome.events, ...fight.events, ...swing];
+  if (starting) events.push({type: 'night1Cue', cue: 'night.whistle'});
+  if (justDown && state.brandSeconds > 0) events.push({type: 'brandOut'});
+  if (smothering) events.push({type: 'lampSmothering', id: lamp.id, actorId: guard.id,
+    position: lamp.position, seconds: smotherSeconds, duration: FIGHT.lamp.smotherSeconds,
+    ...(state.smothering ? {} : {cue: 'night.lamp.gutter'})});
+  if (complete) events.push({type: 'night1Lamp', held: !smothered && Boolean(outcome.state.lamps[lamp.id])});
+  const requests = [...outcome.requests];
+  if (!complete) {
+    requests.push(...fight.requests);
+    if (starting) requests.push(...foes.map(({id, kind}, index) =>
+      ({type: 'spawnBrandAsh', id, kind, from: step.ashEntries[index]})));
+  }
+  if (justDown || healthChanged) requests.push({type: 'footFightHealth', health,
+    ...(justDown ? {recovery: {hearth: step.hearth, hearthFront: step.hearthFront}} : {})});
+  return {complete, state: {...outcome.state, elapsed, defendersStarted: true, smothered, smothering, smotherSeconds, clearSeconds,
+    brandAsh: fight.state, brandKnockdown: down,
+    returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
+}
+
+export function night1HearthReachable(step, here, walkingGrid) {
+  return canUseFrom(here, step.hearth, step.hearth.radius, walkingGrid);
 }
 
 export function stepNight1Hearth(step, state, view, dt) {
+  if (step.lumps > 0 && (!(view.onFoot && night1HearthReachable(step, view.player?.position, view.walkingGrid)) ||
+      (view.heldTool !== undefined && view.heldTool !== 'ember-pot')))
+    return {state, complete: false, requests: [{type: 'marker', place: step.hearth}]};
   const elapsed = (state.elapsed ?? 0) + dt;
   const placed = Math.min(step.lumps, Math.floor(elapsed / .6));
   return {state: {elapsed, placed}, complete: placed === step.lumps, events: [], requests: []};

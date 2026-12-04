@@ -62,6 +62,10 @@ export function grantDriveLessonReward(profile, id, carId) {
   if (reason) return failure(profile, reason);
   const lessons = normalizeDrivingLessons(profile.drivingLessons);
   if (!lessons.done[id]) return failure(profile, 'Complete the lesson first.');
+  return payDriveLessonReward(profile, lessons, id, carId);
+}
+
+function payDriveLessonReward(profile, lessons, id, carId) {
   if (lessons.rewarded[id]) return {ok: true, changed: false, profile, reason: '', reward: null};
   const levels = profile.upgrades?.[carId] ?? {};
   const type = DRIVE_LESSON_UPGRADE[id];
@@ -80,16 +84,26 @@ export function grantDriveLessonReward(profile, id, carId) {
 export function finishDriveLesson(profile, id, marginSeconds, carId, options) {
   const reason = invalid(profile, id, carId);
   if (reason) return failure(profile, reason);
-  if (!Number.isFinite(marginSeconds) || marginSeconds <= 0)
+  const {stage} = options ?? {};
+  if (stage !== 'your-turn' && stage !== 'beat') return failure(profile, 'That run does not count towards lesson progress.');
+  if (stage === 'beat' && (!Number.isFinite(marginSeconds) || marginSeconds <= 0))
     return failure(profile, 'A completed challenge needs a positive winning margin.');
   const lessons = normalizeDrivingLessons(profile.drivingLessons);
   // A lesson that is already done can be retaken whatever the order says; a new one must be open.
   const access = driveLessonAccess(profile.drivingLessons, id, options);
   if (!lessons.done[id] && !access.open) return failure(profile, access.reason);
+  const firstPass = lessons.done[id] !== true;
+  const passed = firstPass ? {...lessons, done: {...lessons.done, [id]: true}} : lessons;
+  if (stage === 'your-turn') {
+    const finished = firstPass ? {...profile, drivingLessons: passed} : profile;
+    return {ok: true, changed: firstPass, profile: finished, reason: '', reward: null};
+  }
+
   const best = Math.max(lessons.best[id] ?? 0, marginSeconds);
-  const changed = !lessons.done[id] || lessons.best[id] !== best;
-  const finished = changed ? {...profile, drivingLessons: {...lessons,
-    done: {...lessons.done, [id]: true}, best: {...lessons.best, [id]: best}}} : profile;
-  const granted = grantDriveLessonReward(finished, id, carId);
+  const improved = best !== lessons.best[id];
+  const challenge = improved ? {...passed, best: {...passed.best, [id]: best}} : passed;
+  const changed = firstPass || improved;
+  const recorded = changed ? {...profile, drivingLessons: challenge} : profile;
+  const granted = payDriveLessonReward(recorded, challenge, id, carId);
   return {...granted, changed: changed || granted.changed};
 }

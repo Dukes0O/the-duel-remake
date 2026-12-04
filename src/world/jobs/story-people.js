@@ -1,36 +1,8 @@
+import {PROFILES} from '../cast.js';
+
 // Night 2's positions belong to the world job. The renderer can turn a head
 // during a conversation while these paths and every other job clock are still.
-const PROFILES = [
-  // Name, figure, standing height (metres), shoulder width multiplier, walking pace (m/s).
-  ['rell', 'rell', 1.78, 1.13, 1.23],
-  ['dace', 'dace', 1.58, .88, 1.52],
-  ['wim', 'walker-kid-a', 1.16, .97, 1.08],
-  ['walker-1', 'walker-a', 1.75, .99, 1.29],
-  ['walker-2', 'walker-b', 1.63, 1.05, 1.18],
-  ['walker-3', 'walker-c', 1.83, 1.02, 1.36],
-  ['walker-4', 'walker-vane', 1.69, .94, 1.26],
-  ['walker-5', 'walker-e', 1.73, 1.07, 1.22],
-  ['walker-6', 'walker-f', 1.61, 1, 1.15],
-  ['walker-7', 'walker-g', 1.81, .98, 1.41],
-  ['walker-8', 'walker-h', 1.68, .94, 1.32],
-  ['auntie-solder', 'auntie-solder', 1.70, 1, 1.16],
-  ['cinder', 'cinder', 1.70, 1, 1.4],
-  ['clinker', 'clinker', 1.85, 1.11, 1.37],
-
-  // The Glasshouse, Radio Hill and the Road Rats (OPEN-FIGURES-2).
-  ['marigold', 'marigold', 1.64, 1.21, 1.09, 'open-figures-2'],
-  ['finch', 'finch', 1.44, .87, 1.46, 'open-figures-2'],
-  ['grower-1', 'grower-1', 1.79, 1.04, 1.25, 'open-figures-2'],
-  ['grower-2', 'grower-2', 1.61, 1.01, 1.16, 'open-figures-2'],
-  ['grower-3', 'grower-3', 1.72, .97, 1.31, 'open-figures-2'],
-  ['hetty', 'hetty', 1.69, .96, 1.21, 'open-figures-2'],
-  ['bern', 'bern', 1.64, 1.08, 1.18, 'open-figures-2'],
-  ['sump', 'sump', 1.81, 1.24, 1.12, 'open-figures-2'],
-  ['road-rat-lamp', 'road-rat-lamp', 1.76, .95, 1.24, 'open-figures-2'],
-  ['road-rat-lookout', 'road-rat-lookout', 1.85, 1.06, 1.37, 'open-figures-2'],
-];
-
-// Tin Town's off-switch cast. Keep the gate company's order and gait phases.
+// Tin Town’s off-switch cast has work and rest poses.
 const TIN_TASKS = Object.freeze({
   odessa: ['weld', 'inspect', 'carry'],
   moss: ['scrub', 'carry-bucket', 'sit'],
@@ -38,14 +10,6 @@ const TIN_TASKS = Object.freeze({
   'tin-porter': ['cook', 'haul-sack', 'sit', 'sleep'],
   'tin-child': ['cook', 'haul-sack', 'sit', 'sleep'],
 });
-PROFILES.push(
-  ['odessa', 'odessa', 1.74, 1.24, 1.17],
-  ['moss', 'moss', 1.89, .94, 1.08],
-  ['tin-cook', 'tin-cook', 1.62, 1.08, 1.18],
-  ['tin-porter', 'tin-porter', 1.80, 1.04, 1.34],
-  ['tin-child', 'tin-child', 1.24, .92, 1.42],
-  ['jax', 'jax', 1.86, 1, 1.30],
-);
 
 export const STORY_FIGURES = Object.freeze(Object.fromEntries(PROFILES.map(
   ([id, asset, height, width, pace, family], index) => [id, Object.freeze({asset, height, width, pace, index, family})]

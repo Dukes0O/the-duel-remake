@@ -29,6 +29,35 @@ test('lamp bar reads the rule count, and the lamp row names its circle and preci
   assert.equal(footLampProgress(state), null);
 });
 
+test('the belt names Night 1 tools only where the player can use them', () => {
+  const place = {position: {x: 0, y: 0, z: 0}, radius: 2.5};
+  const job = {steps: [], stepIndex: 0, stepState: {}};
+  const worldJob = {job, night1: {pot: {lumps: 3, ember: 100}}};
+  const state = {onFoot: true, fighter: {x: 1, y: 0, z: 0}, footWeapons: {selected: null, belt: {}},
+    arena: {mode: 'world-job', worldJob}};
+  for (const [step, tool, prompt] of [
+    [{id: 'tip-hearth', kind: 'night-1-hearth', lumps: 3, hearth: place}, 'ember-pot', 'DRAW THE EMBER POT'],
+    [{id: 'dot-oven', kind: 'reach', onFoot: true, place, radius: place.radius}, 'ember-tongs', 'DRAW THE TONGS'],
+  ]) {
+    job.steps = [step];
+    state.footWeapons.selected = null;
+    const before = JSON.stringify(state);
+    assert.equal(footActionPresentation(state).text, prompt);
+    assert.equal(JSON.stringify(state), before, 'reading the line does not advance the story');
+    state.fighter.x = 3;
+    assert.equal(footActionPresentation(state).text, '');
+    state.fighter.x = 1;
+    const wall = {id: 'wall', x: .5, y: 0, z: 0, halfX: .1, halfZ: 2, height: 3};
+    worldJob.footFightWalking = {near: () => [wall]};
+    assert.equal(footActionPresentation(state).text, '', 'the obstacle blocks reaching the tool target');
+    delete worldJob.footFightWalking;
+    state.footWeapons.selected = tool;
+    assert.equal(footActionPresentation(state).text, '', 'the required tool is already in hand');
+    const {belt, ...legacy} = state.footWeapons;
+    assert.equal(footActionPresentation({...state, footWeapons: legacy}).text, '', 'the switch-off view stays the same');
+  }
+});
+
 test('every real car slot is visible, with one button for a borrowed flamethrower', () => {
   for (const loadout of [['crossbow','tesla','decoy','flamethrower'], ['crossbow','tesla','decoy','nitro']]) {
     for (let slot = 0; slot < 4; slot++) {
@@ -139,4 +168,26 @@ test('on-foot status gives clear lock, reload and repair cues', () => {
   state.footWeapons.repairAmount = 10;
   assert.deepEqual(footActionPresentation(state),
     {text: 'REPAIRING 10 / 40', locked: false});
+});
+
+
+test('belt rocket directions stay useful when the car cannot be entered', () => {
+  const state = {onFoot: true, fighter: {}, footWeapons: {belt: {}, selected: 'rpg', ammo: 0}};
+  const restock = (worldJob, patch) => footAmmoPresentation({...state, ...patch, arena: {worldJob}}).restock;
+  assert.equal(restock({night1: {carUnavailable: true}}), 'Your car will have more rockets on your next outing.');
+  assert.equal(restock({night2: {washCarUnavailable: true}}), 'Your car will have more rockets on your next outing.');
+  assert.equal(restock({carHeldBy: 'road-rats'}), 'Get more rockets from your car once you recover it.');
+  assert.equal(restock({vehicle: {id: 'flatbed'}, open: {parts: {home: {flatbedAway: true}}}}),
+    'Get more rockets from the flatbed when it returns.');
+  assert.equal(restock({}, {combatWrecking: true}), 'Get more rockets when your car recovers.');
+});
+
+test('an incoming RPG keeps its ammo count and waits to show reload or aim cues', () => {
+  const state = {onFoot: true, fighter: {}, stageTimeSec: 1.2,
+    footWeapons: {selected: 'rpg', ammo: 1, belt: {motion: {readyAt: 1.26}}, nextFireAt: 2.2},
+    footGear: {name: 'LONGHORN RPG', ammo: 1}};
+  assert.equal(footAmmoPresentation(state).ammo, 'ROCKETS 1');
+  assert.deepEqual(footActionPresentation(state), {text: '', locked: false});
+  state.stageTimeSec = 1.26;
+  assert.deepEqual(footActionPresentation(state), {text: 'RELOADING 0.9s', locked: false});
 });

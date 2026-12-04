@@ -1,5 +1,9 @@
 // Screen labels and new play guidance. Existing dialogue and letters stay authored in scenes.
-export const NIGHT_1_GATE_PROMPT = 'Stop and hold F to get out. Carry the pot to the hearth.';
+export function night1GatePrompt(control) {
+  const exit = control ? `hold ${control} to get out` : 'get out';
+  return `Stop and ${exit}. Carry the pot to the hearth.`;
+}
+export const NIGHT_1_GATE_PROMPT = night1GatePrompt('F');
 export const NIGHT_1_HEARTH_PROMPT = 'Carry the pot to the hearth.';
 export const NIGHT_1_ROAD_HINT = 'This is your plan. If you take another road, Cinder will guide you along it.';
 export const NIGHT_1_ROAD_HEADING = 'Choose your road';

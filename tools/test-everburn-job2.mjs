@@ -9,7 +9,7 @@ import {SCABLANDS_SOLIDS, SOLID_GRID, pushOutOfSolids} from '../src/world/scabla
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, REMADE_EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {worldHudModel, worldMapFrame} from '../src/world/world-hud.js';
-import {footBrandDirection} from '../src/combat-hud.js';
+import {footActionPresentation, footBrandDirection} from '../src/combat-hud.js';
 import {brandTownMap, drawSmallMap, createKnowledge, toScreen, SMALL_MAP} from '../src/world/scablands-map.js';
 import {landMarks} from '../src/world/scablands-picture.js';
 import {tinTownFence} from '../src/world/tin-town-shacks.js';
@@ -153,6 +153,47 @@ assert.equal(taken.state.brandsUsed, 1);
 assert.equal(taken.state.brandSeconds, BRAND_RULE.burnSeconds);
 assert.deepEqual(taken.events, [{type: 'brandCatch', id: 'hearth'}]);
 assert.equal(tick(taken.state, foot(10), 89).state.brandSeconds, 1);
+
+{
+  const state = {status: 'racing', onFoot: true, fighter: {x: 0, y: 0, z: 0},
+    footWeapons: {belt: {}, selected: null}};
+  const job = {steps: [step], stepIndex: 0};
+  state.arena = {mode: 'world-job', worldJob: {job}};
+  const actionAt = (x, count, heldTool) => {
+    state.fighter.x = x;
+    state.footWeapons.selected = heldTool;
+    job.stepState = tick(count, foot(x, {heldTool}), .1).state;
+    return footActionPresentation(state).text;
+  };
+  const spent = {...taken.state, brandSeconds: 0};
+  assert.equal(actionAt(0, spent, null), 'DRAW THE BRAND', 'a spent brand can be relit at the hearth');
+  assert.equal(actionAt(4, spent, null), '');
+  assert.equal(actionAt(0, spent, 'burning-brand'), '', 'drawing allows the relight');
+  const firstLamp = places[0].position.x;
+  assert.equal(actionAt(firstLamp, taken.state, null), 'DRAW THE BRAND', 'a hot stowed brand can light a lamp');
+  assert.equal(actionAt(firstLamp, spent, null), '', 'an unlit lamp cannot relight a spent brand');
+  const lit = {...spent, lamps: {[places[0].id]: true}};
+  assert.equal(actionAt(firstLamp, lit, null), 'DRAW THE BRAND', 'a lit lamp can relight the brand');
+}
+
+{
+  const ash = {id: 'near', brandAsh: true, x: 10, y: 0, z: 1, health: 100, knockedDown: false};
+  const worldJob = {actors: [ash], job: {steps: [step], stepIndex: 0,
+    stepState: {...taken.state, brandSeconds: 0}}};
+  const state = {status: 'racing', onFoot: true, fighter: {x: 10, y: 0, z: 0}, fighterInput: {fire: true},
+    footWeapons: {belt: {}, selected: 'burning-brand'}, arena: {mode: 'world-job', worldJob}};
+  Object.assign(state, {mode: 'wasteland', combat: {}, wastelandGateDiscovered: true});
+  const tells = [];
+  stepFootWeapons({state, emit: ({arenaTell}) => tells.push(arenaTell)}, 1 / 120);
+  assert.ok(tells.some(tell => tell?.cue === 'world.brand.swing'), 'a spent brand still makes the swish');
+  const swing = brandCombatView(state, worldJob);
+  assert.equal(swing.brandSwing, true, 'Light the Town still swings its spent brand');
+  const ashStep = stepBrandAsh(step, {men: {near: {role: 'throw', throwWait: 0}}},
+    foot(10, {...swing, brandSeconds: 0, ashMen: [ash]}), .1);
+  assert.equal(ashStep.state.men.near.fleeing, undefined, 'the spent brand does not drive the Ash Man away');
+  assert.equal(ash.health, 100);
+  assert.equal(ash.knockedDown, false);
+}
 const expired = tick(taken.state, foot(10), 90);
 assert.equal(expired.state.brandSeconds, 0);
 assert.deepEqual(expired.events, [{type: 'brandOut'}]);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { App } from '../src/app.js';
+import {createFeatureFlags} from '../src/feature-flags.js';
 
 // Exercise the real App adapter without a browser or any player's saves.
 const saved = new Map();
@@ -100,5 +101,68 @@ connected = false;
 setButton(14, true);
 app._readGamepad();
 equal(fired.length, baseline, 'a disconnected pad cannot fire');
+// In foot context the same controller sends the fighter named held actions
+// and uses D-pad presses to change gear without reaching the car's weapons.
+connected = true;
+setButton(14, false);
+app.duel.startCampaign({mode: 'wasteland', car: 'falcone_f42', seed: 1989,
+  startStage: 0, discoveredGate: true});
+const state = app.duel.state;
+Object.assign(state, {status: 'racing', countdown: 0, s: 500, prevS: 500,
+  lateral: 0, prevLateral: 0, traffic: [], opponents: []});
+state.combat.aiTimer = state.combat.pickupTimer = Infinity;
+const step = 1 / 120;
+app.duel.setInput({interact: true});
+for (let tick = 0; tick < 48; tick++) app.duel.step(step);
+equal(state.onFoot, true, 'the fighter normally steps out of the car');
+
+pad.axes = [-.5, .25, .7, -.4];
+for (const button of [0, 2, 6, 7, 10, 15]) setButton(button, true);
+app._applyInput(step);
+equal(state.footWeapons.selected, 'wrench', 'D-pad Right picks foot gear');
+equal(fired.length, baseline, 'the foot D-pad and fire trigger do not fire car weapons');
+const {left, back, turnLeft, jump, aim, fire, sprint, lookX, lookY} = state.fighterInput;
+equal({left, back, turnLeft, jump, aim, fire, sprint},
+  {left: .5, back: .25, turnLeft: false, jump: true, aim: true, fire: true, sprint: true},
+  'left stick sidesteps and walks, and the buttons are sampled while held');
+equal(lookX > 0 && lookY < 0, true, 'right stick looks both ways');
+equal(state.input.interact, true, 'held X reaches the existing use and car-entry rules');
+
+connected = false;
+app._applyInput(step);
+equal(state.input.interact, false, 'disconnect releases use and car entry');
+equal(state.fighterInput.jump || state.fighterInput.fire || state.fighterInput.aim, false,
+  'disconnect releases jump, fire and aim');
+connected = true;
+for (const button of [0, 2, 6, 7, 10, 15]) setButton(button, false);
+pad.axes = [0, 0, 0, 0];
+app.duel.featureFlags = createFeatureFlags({storage: null, qa: true, search: '?flags=belt'});
+app.duel.startCampaign({mode: 'wasteland', car: 'falcone_f42', seed: 1989, startStage: 0, discoveredGate: true});
+const beltState = app.duel.state;
+Object.assign(beltState, {status: 'racing', countdown: 0, s: 500, prevS: 500,
+  lateral: 0, prevLateral: 0, traffic: [], opponents: []});
+beltState.combat.aiTimer = beltState.combat.pickupTimer = Infinity;
+app.duel.setInput({interact: true});
+for (let tick = 0; tick < 48; tick++) app.duel.step(step);
+app._applyInput(step);
+equal(beltState.footWeapons.selected, null, 'an ordinary gamepad entry starts with empty hands');
+const tap = button => {
+  setButton(button, true);
+  app._applyInput(step);
+  app._applyInput(step);
+  setButton(button, false);
+  app._applyInput(step);
+};
+tap(3);
+equal(beltState.footWeapons.selected, 'rpg', 'Y draws once even if held');
+tap(5);
+equal(beltState.footWeapons.selected, 'wrench', 'the right shoulder draws the next item');
+tap(4);
+equal(beltState.footWeapons.selected, 'rpg', 'the left shoulder draws the previous item');
+tap(15);
+equal(beltState.footWeapons.selected, 'wrench', 'D-pad Right still draws slot two');
+tap(3);
+equal(beltState.footWeapons.selected, null, 'a second Y press puts the item away');
+equal(fired.length, baseline, 'belt buttons fire no car weapons');
 app.dispose();
 console.log(`Gamepad weapons: ${checks} memory-only D-pad, press-edge, pause, mode and disconnect checks passed.`);

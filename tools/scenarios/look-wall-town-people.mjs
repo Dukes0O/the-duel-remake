@@ -5,7 +5,11 @@ import {pageSource as roam} from './open-roam.mjs';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 import {roomCamera} from '../../src/world/open/building-view.js';
-const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
+const source = (fn, ...args) => {
+  const code = `(${fn.toString()})(...${JSON.stringify(args)})`;
+  new Function('return ' + code);
+  return code;
+};
 
 async function lookKept(context) {
   const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
@@ -30,12 +34,12 @@ async function lookKept(context) {
       const app = window.__qaApp;
       app.advance(.05);
       const talk = document.querySelector('.story-talk:not([hidden])');
-      if (talk?.dataset.phase !== 'options') {
+      if (!['options', 'amounts'].includes(talk?.dataset.phase)) {
         const next = talk?.querySelector('.story-talk-controls button');
         if (next && !next.disabled) next.click();
       }
       const choice = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(button => button.textContent.includes(label));
-      return talk?.dataset.phase === 'options' && !!choice && !choice.disabled;
+      return ['options', 'amounts'].includes(talk?.dataset.phase) && !!choice && !choice.disabled;
     }, label), label, 15000);
     await context.evaluate(source(label => {
       [...document.querySelectorAll('.story-options button')].find(button => button.textContent.includes(label)).click();
@@ -48,11 +52,9 @@ async function lookKept(context) {
     job.open.world.open.wallTown = record;
     job.open.parts.people = {...job.open.parts.people, cast: [], active: null, townVisit: {}};
   }, newTownRecord()));
-  // By day: at dusk one game step in Ratchet takes seconds until WALL-PEOPLE-PATHS is built, which moves the
-  // apron hook, the wash-house and the fireworks box back to dusk (1000).
-  await context.evaluate(put(132, -64.5, 0, 300));
+  await context.evaluate(put(132, -64.5, 0, 1000));
   await choose('Take the works apron and tool.');
-  await context.evaluate(put(53, -63, 0, 300));
+  await context.evaluate(put(53, -63, 0, 1000));
   await choose('Put on the works apron.');
   await context.evaluate(put(135, -55, 0, 300));
   await context.evaluate(source(() => {
@@ -60,8 +62,22 @@ async function lookKept(context) {
     if (visit.notice.worn !== 'apron') throw Error('The apron did not stay on in the buggy line');
   }));
   const apron = await context.screenshot('buggy-line-apron');
-  await context.evaluate(put(76.5, 46, 0, 300));
-  await choose('Lift a crate from the back of stack 1.');
+  await context.evaluate(put(76.5, 46, 0, 1000));
+  await context.evaluate(interact);
+  await context.waitFor(source(() => !!document.querySelector(
+    '.story-talk:not([hidden]) [data-amount-id="fireworks/0"] [data-amount-control="more"]')), 'fireworks amount', 15000);
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    const row = document.querySelector('.story-talk:not([hidden]) [data-amount-id="fireworks/0"]');
+    if (row.querySelector('.story-amount-value').textContent !== '1') throw Error('The crate should be ready to take');
+
+    app.duel.talkInput({type: 'confirmAmount', id: 'fireworks/0'}, job.job.stepState.screen);
+    app.advance(.05);
+    const page = job.job.stepState.screen;
+    if (page?.phase !== 'amounts') throw Error('Lifting the crate closed the menu');
+    app.duel.talkInput({type: 'select', index: page.options.findIndex(row => row.words === 'Leave.')}, page);
+    app.advance(.1);
+  }));
   await context.evaluate(put(101, -16, 0, 300));
   await context.evaluate(source(() => {
     const app = window.__qaApp, job = app.duel.state.arena.worldJob;
@@ -74,7 +90,44 @@ async function lookKept(context) {
       throw Error('The crate did not walk through the Market');
   }));
   const crate = await context.screenshot('market-carried-crate');
-  return [{name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
+  const asksFixture = newTownRecord();
+  asksFixture.memories.spanner = {word: 'The new lad'};
+  asksFixture.asks.dunkFizz = true;
+  await context.evaluate(source(record => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+    job.open.world.open.wallTown = record;
+    job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+      townVisit: {notice: {dress: 'jacket'}}};
+  }, asksFixture));
+  // He stands a step from her post, so both of them show; the door and the window are in reach here too.
+  await context.evaluate(put(93, 28.5, 0, 300));
+  await choose('Talk to Spanner.');
+  await context.waitFor(source(() => {
+    window.__qaApp.advance(.05);
+    return [...document.querySelectorAll('.story-talk:not([hidden]) .story-options button')]
+      .some(button => button.textContent.includes('Do you like it here?'));
+  }), 'the questions for Spanner on the screen', 15000);
+  const spanner = await context.screenshot('spanner-counting-house');
+  await choose('Do you like it here?');
+  await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
+    'Spanner remembers the question', 15000);
+  await context.evaluate(put(54, 39, 0, 1000));
+  // Nothing kept is in reach of the chair, so the talk key opens Dunk's ask directly.
+  await choose('Mind the chair.');
+  await context.waitFor(source(() => {
+    const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown;
+    return !!record.asks.dunkDuty && record.kept.keys.includes('armoury');
+  }), 'Dunk hands over the chair', 15000);
+  // Look at the chair from the yard: the default camera sits inside the armoury's wall here.
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
+    app.inspectionCamera = {position: [town.origin.x + 50.5, town.floor + 2.4, town.origin.z + 34.5],
+      target: [town.origin.x + 54, town.floor + 1, town.origin.z + 39]};
+    app.advance(.05);
+  }));
+  const chair = await context.screenshot('dunk-chair');
+  return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-chair', file: chair},
+    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
 }
 
 export const PICTURES = [
@@ -117,7 +170,7 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, 0); setTimeout(frame, 200); }; frame();
   }));
   await context.waitFor("window.__qaApp.visualReady && !!window.__render.scene.getObjectByName('Ratchet')", 'installed town drawing', 120000);
-  const report = {card: 'WALL-KEPT', memoryOnly: true, quality: 'performance', pictures: []};
+  const report = {card: 'WALL-BELL-PEN', memoryOnly: true, quality: 'performance', pictures: []};
   for (const picture of PICTURES) {
     const camera = await context.evaluate(source((picture, townIds, record) => {
       const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
@@ -154,15 +207,26 @@ export async function run(context) {
       await context.waitFor(source(() => {
         const app = window.__qaApp; app.advance(.05);
         const talk = document.querySelector('.story-talk:not([hidden])');
-        const option = [...(talk?.querySelectorAll('.story-options button') ?? [])].find(b => b.textContent.includes('Sell one eggs'));
-        if (option && !option.disabled && talk.dataset.phase === 'options') return true;
+        const more = talk?.querySelector('[data-amount-id="sell/eggs"] [data-amount-control="more"]');
+        if (more?.getAttribute('aria-disabled') === 'false' && talk.dataset.phase === 'amounts') return true;
         talk?.querySelector('.story-talk-controls button')?.click(); return false;
       }), 'Flat Tyre egg sale option', 15000);
       await context.evaluate(source(() => {
-        [...document.querySelectorAll('.story-options button')].find(b => b.textContent.includes('Sell one eggs')).click();
-        window.__qaApp.advance(.1);
-        const t = window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.trade;
-        if (t.eggSales !== 1 || t.basket.eggs !== 11 || t.basket.scrap !== 7) throw Error('The production sale did not conserve eggs and scrap: ' + JSON.stringify(t));
+        const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+        const more = document.querySelector('.story-talk:not([hidden]) [data-amount-id="sell/eggs"] [data-amount-control="more"]');
+        more.click();
+        app.advance(.05);
+        app.duel.talkInput({type: 'adjustAmount', id: 'sell/eggs', by: 1}, job.job.stepState.screen);
+        app.advance(.05);
+        app.duel.talkInput({type: 'confirmAmount', id: 'sell/eggs'}, job.job.stepState.screen);
+        app.advance(.05);
+        const t = job.open.world.open.wallTown.trade;
+        if (t.eggSales !== 2 || t.basket.eggs !== 10 || t.basket.scrap !== 10)
+          throw Error('The production sale did not conserve eggs and scrap: ' + JSON.stringify(t));
+        const page = job.job.stepState.screen;
+        if (page?.phase !== 'amounts') throw Error('Selling the eggs closed the conversation');
+        app.duel.talkInput({type: 'select', index: page.options.findIndex(row => row.words === 'Leave.')}, page);
+        app.advance(.1);
       }));
     }
     await new Promise(resolve => setTimeout(resolve, 2500));
@@ -191,5 +255,33 @@ export async function run(context) {
     report.pictures.push({name, file: await context.screenshot(name), camera: expected});
   }
   report.pictures.push(...await lookKept(context));
+  for (const [name, inPen] of [['gate-chained', false], ['sump-in-the-pen', true]]) {
+    const camera = await context.evaluate(source((record, inPen) => {
+      const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
+      const town = job.wallTown;
+      const at = (x, y, z) => [town.origin.x + x, town.floor + y, town.origin.z + z];
+      record.lamps = 3;
+      record.bell.prisoner = 'tinker';
+      job.open.world.open.wallTown = record;
+      job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+        townVisit: {notice: {inside: true, bell: {remaining: 300, inPen}}}};
+      const [x, y, z] = inPen ? at(1, 0, -24) : at(-39, 0, 29);
+      Object.assign(state.fighter, {x, y, z, groundY: y});
+      app.advance(.05);
+      // Frame each picture from the thing it shows: the gate and the pen stand on the land, not on the town's floor.
+      const shown = window.__render.scene.getObjectByName(inPen ? 'Ratchet/Sump-chair' : 'Ratchet/gate-chain');
+      const p = shown.getWorldPosition(new shown.position.constructor());
+      app.inspectionCamera = inPen ? {position: [p.x - 2.5, p.y + 4.5, p.z + 4.5], target: [p.x, p.y + .8, p.z]} :
+        {position: [p.x + 8, p.y + 1.4, p.z + 2.5], target: [p.x, p.y - .2, p.z]};
+      if (inPen && !job.open.parts.people.cast.some(row => row.id === 'sump' && row.task === 'sit'))
+        throw Error('Sump is missing from his chair');
+      return app.inspectionCamera;
+    }, newTownRecord(), inPen));
+    // The drawing learns of the bell on the next drawn frame, so wait for it there.
+    await context.waitFor(source(inPen =>
+      !!window.__render.scene.getObjectByName(inPen ? 'Ratchet/Sump-chair' : 'Ratchet/gate-chain')?.visible, inPen),
+      'the bell fixture in the drawing', 15000);
+    report.pictures.push({name, file: await context.screenshot(name), camera});
+  }
   await writeFile(join(context.outputDir, 'look-wall-town.json'), JSON.stringify(report, null, 2) + '\n');
 }

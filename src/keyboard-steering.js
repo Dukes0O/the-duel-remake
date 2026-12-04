@@ -8,10 +8,6 @@ export const KEYBOARD_STEERING_START = .55;
 export const KEYBOARD_STEERING_RISE_SEC = .30;
 export const KEYBOARD_STEERING_SPEED_DROP = .30;
 
-export function keyboardSteeringDirection(keys) {
-  return (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
-}
-
 export function keyboardSteeringLimit(speed) {
   const mph = Math.abs(Number.isFinite(speed) ? speed : 0);
   return 1 - KEYBOARD_STEERING_SPEED_DROP * Math.min(1, Math.max(0, (mph - 40) / 80));

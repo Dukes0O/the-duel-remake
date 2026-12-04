@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
-import {createKeyboardSteering,keyboardSteeringDirection,KEYBOARD_STEERING_START,KEYBOARD_STEERING_RISE_SEC,KEYBOARD_STEERING_SPEED_DROP,keyboardSteeringLimit,createKeyboardThrottle} from '../src/keyboard-steering.js';
+import {keyboardSteeringDirection} from '../src/input-contexts.js';
+import {createKeyboardSteering,KEYBOARD_STEERING_START,KEYBOARD_STEERING_RISE_SEC,KEYBOARD_STEERING_SPEED_DROP,keyboardSteeringLimit,createKeyboardThrottle} from '../src/keyboard-steering.js';
 
 let checks=0;
 const check=(value,label)=>{assert(value,label);checks++;};

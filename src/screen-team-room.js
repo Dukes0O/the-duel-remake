@@ -1,3 +1,4 @@
+import {registerMenuScope} from './menu-navigation.js';
 import {INTEL_PRICES} from './intel-levels.js';
 import {compareLapTelemetry} from './lap-telemetry.js';
 import {referenceSpeedColour, cornerId, wrap} from './track-analysis.js';
@@ -269,6 +270,13 @@ export function createTeamRoom({host, getDossier, capture, clearCapture, buyInte
       const marker = event.target.closest?.('.team-map [data-team-flag]');
       if (marker) show ? showTip(marker) : hideTip();
     }, {signal: events.signal});
+  registerMenuScope(layer, {
+    handle(action) {
+      if (action !== 'menu-back') return false;
+      close();
+      return true;
+    },
+  });
   layer.addEventListener('keydown', event => {
     if (event.code === 'Escape') {event.preventDefault();event.stopPropagation();close();return;}
     // The numbered corners on the map are drawn in SVG, so give them the button keys.

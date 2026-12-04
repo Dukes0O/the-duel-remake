@@ -1,0 +1,58 @@
+# CTRL-PROMPTS-REST
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Builder:** Codex, model Sol. **Cloud:** yes: each area's words are in that area's own files.
+**Order:** after `CTRL-PROMPTS-CORE` and `CTRL-RELEASE`.
+**Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, part 2d. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
+
+**For Codex's cloud:** build on `codex/ctrl-prompts-rest` from `origin/integration/wasteland` and open a pull
+request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). A cloud cannot run Blender or a browser:
+list those under "For Claude to run".
+
+After Christmas. The formatter of CTRL-PROMPTS-CORE is used in every remaining area until the list in
+`tools/test-prompt-names.mjs` is empty: the Bowl (`src/bowl/bowl-hud.js:14-21`), the machines
+(`src/machines/controls-view.js:4-15`), the Deep, the skis, the story and world screens, and Home Ground
+(`src/arena/modes/home-ground.js:274`). Do one area in each pull request, after the open cards of that area have
+merged, and bring that area's tests of exact words up to date in the same pull request.
+
+**Checks:** `test-prompt-names`, `test-controls-help`. Then the lane tier once (`node tools/run-tests.mjs --tier lane --changed --jobs 4`) and `npm run build`.
+Every older suite that names what this card changes is brought up to date in the same card (`git grep -l` in
+`tools/` on the changed files' names). A test's assertions change only because this card changed what is true, and
+each one is listed in the change note.
+
+**For Claude to run:** read the prompts of each area once.
+
+## Also in this card, from the review of CTRL-PROMPTS-CORE (4 December 2026)
+
+1. **A mouse button named inside a sentence.** The table's name for a mouse button is "Left click" or "Right
+   click", which is right in the controls card's rows. Put into a sentence it reads "Use Left click once for each
+   rocket", "Aim with Right click" and "hold Left click" (the Ambush Alley briefing in `src/screen-arena.js`),
+   while the Night 2 line in `src/world/world-hud.js` says "the left mouse button" when no name is passed. Give
+   the formatter one form for a sentence ("the left mouse button", "the right mouse button") and use it in every
+   sentence. The rows of the controls card keep the short form.
+2. **The other lines of a fire truck's douse step.** In `src/world/world-hud.js` the names for the set in use
+   are built only when the step is not a douse step, so any other line shown during one falls back to the
+   keyboard's F, R or "the left mouse button" for a wheel player. Build the names once for every step.
+3. **The scanner.** `tools/test-prompt-names.mjs` skips only `src/lab` at the top; make it skip no other folder
+   named `lab`. It misses a key followed by a verb outside its list ("H hooks a crate") and a key joined to its
+   sentence with `+`; add both forms, and count whatever they find in the files this card has not yet done.
+
+## Also in this card, from the review of CTRL-COURSES-TIDY (4 December 2026)
+
+Small things in the helicopter's and the joystick's words that the two practice courses show. Each gets a test.
+
+1. **A radio line that names a key by hand.** "Engine out! Lower the collective and glide. Pull up on W just before
+   the ground." names W for every player and uses a word a ten-year-old does not know. Name the player's own climb
+   control and say "lower the lift" in plain words. Check first whether the line can show during a practice course
+   when the tank runs dry in the air.
+2. **A radio line that is untrue in practice.** After a crash in a practice course the radio says "We will fix her
+   up and bring you home", and the course simply starts the step again at the pad. Practice says nothing about
+   repairs.
+3. **The joystick's thumb button.** The on-foot aim line reads "Hold joystick button 2 to aim". The layout calls
+   that control the thumb button. Name it as the thumb switch is named: by the layout's name when the bound control
+   is the layout's own, and by number otherwise.
+4. **The controls card and the course line agree.** Check first whether the controls card still shows "Joystick
+   button 17" for the camera while the course line says "press up on the thumb switch". Both use the same name.
+5. **The belt's cycle line.** In the aim and fire steps of the on-foot course, the line for a player who has chosen
+   another belt item ("Press ] until you take out the rocket launcher") has no test. Add one on each set.

@@ -61,6 +61,17 @@ function start({flags = ON, opponents = FIELD, seed = 1989, difficulty = 'medium
   fuel(duel);
   return duel;
 }
+
+test('Fuel Run still exits with the launcher when the belt is on', () => {
+  const duel = start({flags: {...ON, belt: true}});
+  const {state} = duel;
+  state.speedMph = 0;
+  duel.setInput({interact: true});
+  tick(duel, 48);
+  equal(state.onFoot, true, 'Fuel Run still admits the fighter on foot');
+  equal(state.footWeapons.selected, 'rpg', 'the fighter draws the launcher without another input');
+});
+
 // Controlled poses select interactions; the real step owns collection and scoring.
 function place(duel, id, pose) {
   const car = actor(duel, id);

@@ -65,8 +65,8 @@ const refusesSeed = seedFor('night-2/clinker-offer', .5, true);
 const goesSeed = seedFor('night-2/clinker-offer', .5, false);
 const flags = {enabled: id => ['hidden-road', 'story-choices', 'crew-gear', 'warlord-cards'].includes(id)};
 
-function chapter(seed, startedDuel, embers) {
-  const duel = startedDuel ?? new Duel({seed, featureFlags: flags});
+function chapter(seed, startedDuel, embers, belt = false) {
+  const duel = startedDuel ?? new Duel({seed, featureFlags: {enabled: id => flags.enabled(id) || belt && id === 'belt'}});
   const cues = [];
   duel.onChange((_state, event) => { if (event.arenaTell) cues.push(event.arenaTell.cue); });
   if (!startedDuel) {
@@ -203,7 +203,7 @@ const newer = {story: {version: 7}, wasteland: {scrap: 91}};
 assert.equal(settleNight2(newer, opening.view).profile, newer);
 
 const nightScene = createScablandsScene(opening.duel.course, {loadAsset: async path => {
-  if (path === SCABLANDS_ASSETS.folk || path.endsWith('/story/folk.glb') ||
+  if (path === SCABLANDS_ASSETS.folk ||
       path.endsWith('/story-walkers.glb') || path.endsWith('/cinder.glb')) {
     const bytes = await readFile(new URL('../public' + path, import.meta.url));
     const loader = new GLTFLoader();
@@ -328,10 +328,18 @@ function withMouse(run, press) {
   try {
     Object.assign(globalThis, {window: win, document: doc, Element: Canvas});
     input._bindKeys();
-    const event = new Event('mousedown', {cancelable: true});
-    Object.defineProperties(event, {button: {value: 0}, target: {value: new Canvas()}});
-    win.dispatchEvent(event);
-    assert(event.defaultPrevented && input._footPointer.fire, 'The canvas press reaches the fighter input');
+    const canvas = new Canvas();
+    const mouse = type => {
+      const event = new Event(type, {cancelable: true});
+      Object.defineProperties(event, {button: {value: 0}, target: {value: canvas}});
+      win.dispatchEvent(event);
+      return event;
+    };
+    assert(mouse('mousedown').defaultPrevented && !input._footPointer.fire,
+      'The first canvas press only captures the mouse');
+    mouse('mouseup');
+    assert(mouse('mousedown').defaultPrevented && input._footPointer.fire,
+      'The next canvas press reaches the fighter input');
     input._applyInput(1 / 60);
     assert(run.duel.state.fighterInput.fire);
     press();
@@ -684,6 +692,18 @@ assert(chaseDrive.view.daceTrack?.visible, 'Dace is seen before leaving the stor
 const firstDace = {...chaseDrive.view.daceTrack.position};
 assert.match(worldHudModel({worldJob: chaseDrive.world, onFoot: true}).line, /Catch Dace.*west alleys/);
 assert.equal(chaseDrive.view.holstered, true);
+{
+  const beltChase = chapter(theftSeed, undefined, undefined, true);
+  beltChase.openGate();
+  beltChase.say(NIGHT_2_CHOICES[0].words);
+  beltChase.advance('reach-store');
+  assert.equal(beltChase.view.holstered, undefined, 'the chapter has no separate holster rule with the belt');
+  assert.equal(beltChase.duel.state.footWeapons.selected, null, 'the walk starts empty');
+  assert(beltChase.duel.footBeltAction('draw'), 'the player can deliberately draw in town');
+  assert.equal(beltChase.duel.state.footWeapons.selected, 'rpg');
+  assert(beltChase.duel.footBeltAction('draw'));
+  assert.equal(beltChase.duel.state.footWeapons.selected, null);
+}
 assert.notDeepEqual(chaseDrive.view.routes[0].point, chaseDrive.view.routes[1].point,
   'Inside town, the alley route and the route through the gate offer different ways');
 const chaseHud = worldHudModel({worldJob: chaseDrive.world, onFoot: true});

@@ -1,3 +1,7 @@
+import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
+import {onFootHint} from './onfoot-hints.js';
+import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
+import {helpBindingName, promptControlOptions} from './controls-help.js';
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
@@ -72,7 +76,7 @@ import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUn
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from './world/jobs/everburn.js';
@@ -81,7 +85,8 @@ import {NIGHT_2_ID, night2Banked, night2Job, night2Page, night2Remembered} from 
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {keepNight2Replay, settleNight2} from './story/night-2-save.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
-import {savedOpenRecord, settleOpenHearth, settleOpenWorld} from './world/open/open-save.js';
+import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
+import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {worldForProfile} from './world/open/open-world.js';
 import {outingAvailable, reserveOuting} from './world/open/day-rule.js';
 import {GAS_ROUTINE, learnerOf} from './world/open/content/routines.js';
@@ -115,9 +120,12 @@ import {normalizeLightingMood} from './lighting-moods.js';
 import {DEFAULT_RACE_SETTINGS,normalizeRaceSettings,raceSettingsChoices,raceSettingsStage} from './race-settings.js';
 import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
-import {createKeyboardSteering,createKeyboardThrottle,keyboardSteeringDirection} from './keyboard-steering.js';
-import {INPUT_CONTEXTS,keyboardAction,heldInput,gamepadEdgeActions,carGamepadDrive,
-  footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
+import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
+import {readCarDrive} from './car-drive-input.js';
+import {connectedControllers, controllerActionAmount, controllerSlot, CONTROLLER_HELP, sameControl} from './input-setup.js';
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
+  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,inputActions,
+  footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
@@ -137,6 +145,10 @@ const footMouseActive = state => state.onFoot && !state.paused && ['racing', 'co
 const footMouseLocked = () => !!globalThis.document?.pointerLockElement?.closest?.('#view3d canvas');
 export const ROUTE_PREFERENCE_KEY='duel_route_variant';
 function readRoutePreference(){try{const value=globalThis.localStorage?.getItem(ROUTE_PREFERENCE_KEY);return isRouteVariant(value)?value:DEFAULT_ROUTE_VARIANT;}catch{return DEFAULT_ROUTE_VARIANT;}}
+
+const MENU_DIRECTIONS = new Set(['menu-up', 'menu-down', 'menu-left', 'menu-right']);
+const MENU_REPEAT_DELAY_MS = 400;
+const MENU_REPEAT_INTERVAL_MS = 120;
 
 export class App {
   constructor({deepProviders=[]}={}) {
@@ -235,7 +247,10 @@ export class App {
       clearGhostPose: () => { this.ghostPose = null; },
       lessonStarted: (lessonId, courseId) => this._storyLessonStarted(lessonId, courseId),
       profileForLessonPass: (result, completion) => this._storyLessonPass?.(result, completion),
-      lessonPassSaved: result => this._storyLessonSaid(result),
+      lessonPassSaved: () => this._storyLessonSaid(),
+      lessonEnded: () => {
+        if (this.storyCaption?.id?.startsWith('story.kogane.brian.')) this._storyRadio?.leave();
+      },
     });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
@@ -246,6 +261,12 @@ export class App {
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
     this.duel.onChange((state, event) => {
+      if (this.controlCourse || event.controlCourseEnded) {
+        this.audio.event(event, state, this.duel.course);
+        if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
+          this.audio._playCue('story.journal.note');
+        return;
+      }
       this._syncHiddenRoadDiscovery();
       this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
@@ -353,6 +374,10 @@ export class App {
       }
     });
     this._gamepadButtons = [];
+    this._menuButtons = new Map();
+    this._controllerButtons = new Map();
+    this._sliderReadings = new Map();
+    this._pausedStarts = new Set();
     this.inputContext = null;
     this._stepAccumulator = 0;
     this.raf = 0;
@@ -380,6 +405,14 @@ export class App {
       let dt = (t - this.lastT) / 1000;
       this.lastT = t;
       dt = Math.min(0.1, Math.max(0, dt)); // bounded catch-up after a slow frame
+      if (this.controllerSetup) {
+        const state = this.duel.state;
+        this._controllerFrame = connectedControllers();
+        const wasOpen = this.controllerSetup.open;
+        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || !this.controlCourse && state.paused && !this.controlsHelpOpen, t);
+        this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
+        this._readMenuNavigation(this._controllerFrame, t);
+      }
       const diagnostics=this.frameDiagnostics;
       if(diagnostics?.active){
         const started=diagnostics.now();
@@ -422,11 +455,13 @@ export class App {
     return !gate||gate.ready&&gate.state===this.duel.state&&gate.course===this.duel.course;
   }
   dispose(){
+    if (this.controlCourse) this.endControlCourse();
     this._clearDriveLesson();this._driveLessonUi?.dispose();this._cancelStoryThanks();this._storyRadio?.dispose();this._storyRadioChain?.dispose?.();this._storyCaptionView?.dispose();
     this._leaveHeli();this.deepAudio.dispose();this.heliAudio.dispose();
     this.duel.clearDeep();
     this.duel.state.hiddenRoadJourney = null;
     this.stop();this._inputEvents?.abort();this.keys={};this._resetKeyboardInput();this.onFrame=null;
+    this.controllerSetup?.dispose();this.controllerSetup=null;
     this.frameDiagnostics?.stop();this.frameDiagnostics=null;
     this._visualReadiness=null;
     this._menuCourses.clear();this.ghostRecorder=this.ghostRecord=this.ghostPose=null;this.lapTelemetryRecorder=null;
@@ -507,6 +542,23 @@ export class App {
   }
 
   _simulate(seconds) {
+    if (this.controlCourse) {
+      if (!this.visualReady) { this._stepAccumulator = 0; return; }
+      this._stepAccumulator += seconds;
+      while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP && this.controlCourse) {
+        const course = this.controlCourse;
+        if (course.flight) {
+          const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
+          if (!course.state.paused && !course.complete)
+            this._heliEvents(stepFlightPractice(course, heliControls(this.keys, pad, liftPosition, flight)));
+        } else {
+          this._applyInput(SIMULATION_STEP);
+          course.step(SIMULATION_STEP);
+        }
+        this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
+      }
+      return;
+    }
     if(this.duel.drivingLesson&&this.driveLessonBriefing)return;
     if(typeof document!=='undefined'){
       const host=document.querySelector('#stage');
@@ -521,17 +573,18 @@ export class App {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
       if(this.heliSession&&this.duel.state.status==='heli'){
         // The pad is read even while paused, so its Start button can resume.
-        const pad=this._readGamepad(SIMULATION_STEP).pad;
+        const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
         // SKI-VIEW: on skis the same keys are the ski keys; keys still held when the pilot climbs back in wait to be let go
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
       this.duel.step(SIMULATION_STEP);
+      this._checkOpenSavePoint(this.duel.state);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
       this._driveLessonUi?.update();
@@ -566,7 +619,7 @@ export class App {
   nextLessonAttempt(...args) { return this._driveLesson.nextLessonAttempt(...args); }
   chooseLessonStep(...args) { return this._driveLesson.chooseLessonStep(...args); }
   lessonEscape(...args) { return this._driveLesson.lessonEscape(...args); }
-  lessonRunKey(...args) { return this._driveLesson.lessonRunKey(...args); }
+  handleLessonAction(action) { return this._driveLesson.handleLessonAction(action); }
   leaveLesson(...args) { return this._driveLesson.leaveLesson(...args); }
   retryLessonSave(...args) { return this._driveLesson.retryLessonSave(...args); }
   playDriveLessonCue(...args) { return this._driveLesson.playDriveLessonCue(...args); }
@@ -691,19 +744,17 @@ export class App {
     if (this._storyOn() && lessonId === 'corner' && courseId === 'kogane-pass' &&
         ['invite', 'lesson'].includes(this.koganeStepNow())) this._storySay('story.kogane.brian.intro', {quiet: true});
   }
-  // "Beat me" passed: only on the Kogane row of the first lesson, and only while the switch is on, the story's lesson step is marked
-  // (in the same profile change as the lesson's own reward). Null for every other pass.
-  _storyLessonPass(result,completion){
-    if(!this._storyAvailable()||completion.id!=='corner'||completion.courseId!=='kogane-pass')return null;
+  // Either scored pass on the Kogane row marks the story step in the same profile change.
+  _storyLessonPass(result, completion) {
+    if (!this._storyAvailable() || completion.id !== 'corner' || completion.courseId !== 'kogane-pass' ||
+        (completion.stage !== 'your-turn' && completion.stage !== 'beat')) return null;
     const marked=markKoganeLesson(result.profile);
-    return marked.ok&&marked.changed?{profile:marked.profile,skipPassLine:result.reward==null}:null;
+    return marked.ok&&marked.changed?{profile:marked.profile}:null;
   }
-  // The chime and Brian's caption once the mark is saved. When the lesson's reward is new his recorded line plays first and the caption follows it.
-  _storyLessonSaid(result){
+  // The chime and Brian's caption once the story pass is saved.
+  _storyLessonSaid(){
     this._storyBonus();
-    // The caption waits for the recorded line, and is dropped if the player leaves the lesson first (leaving ends the lesson's radio epoch).
-    if (result.reward != null) this._driveLesson.afterRadio(() => this._storySay('story.kogane.brian.pass'));
-    else this._storySay('story.kogane.brian.pass');
+    this._storySay('story.kogane.brian.pass');
   }
   // The next time the main menu opens after the win, Ana calls (once; her mark rises as she starts).
   storyMenuOpened(){
@@ -774,38 +825,93 @@ export class App {
       job: night2Job(this.seed, {washFight: this._switches().enabled('road-riders'), saved: savedLedger(this.profile)})});
   }
 
-  // A job still in play is left first.
-  // A gas run starts again on its road (the battle is chosen by the save, as on the wall), a notice-board job by its board name, a story job by its number.
   // OPEN-SHARED: out in the open with no mission (docs/story/open-scablands.md, section 14).
   startOpenRoam(vehicle) {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
-    return this._startOpenRoam(vehicle);
+    const flags = this._switches();
+    if (flags.enabled('save-points') !== true) return this._startOpenRoam(vehicle);
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile || !this._canTakeOpenVehicle(vehicle, savedOpenRecord(savedProfile)?.home)) return false;
+    const point = savedRoamPoint(savedOpenRecord(savedProfile), flags);
+    if (!point) return this._startOpenRoam(vehicle, {savedProfile});
+    this._openRoamReturn = {ownerId: this.player.id, yard: this.duel.state.hiddenRoadJourney, vehicle, point};
+    return true;
   }
-  _startOpenRoam(vehicle) {
+  openRoamReturnPrompt() {
+    const pending = this._openRoamReturn;
+    return pending?.ownerId === this.player.id && pending.yard === this.duel.state.hiddenRoadJourney &&
+      this.isYardHomeActive() && this._switches().enabled('save-points') === true ? pending.point : null;
+  }
+  chooseOpenRoamReturn(choice) {
+    if (!this.openRoamReturnPrompt() || !['saved', 'tin-town', 'cancel'].includes(choice)) return false;
+    const {vehicle, point} = this._openRoamReturn;
+    this._openRoamReturn = null;
+    if (choice === 'cancel') return true;
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile) return false;
+    const arrival = savedRoamPoint(savedOpenRecord(savedProfile), this._switches());
+    if (arrival?.id !== point.id) return false;
+    const started = this._startOpenRoam(vehicle, {savedProfile, arrival: choice === 'saved' ? arrival : null});
+    if (started) playLedgerChoice(this.audio);
+    return started;
+  }
+  _savedOpenRoamProfile() {
+    const {status, registry} = readPlayerRegistry();
+    // Player 1 can still have a career in the old, single-player key.
+    const players = status === 'absent' ? loadPlayers() : registry;
+    if (players?.activePlayerId !== this.player.id) return null;
+    const owner = activePlayer(players);
+    return wastelandUnlocked(owner.profile) ? owner.profile : null;
+  }
+  restartOpenRoamFromSave() {
+    const state = this.duel.state, arena = state.arena;
+    if (!this.runId || arena?.mode !== 'world-job' || arena.result?.openExit ||
+        this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId ||
+        this._switches().enabled('story-choices') !== true) return false;
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile) return false;
+    const open = savedOpenRecord(savedProfile);
+    const definition = arena.worldJob.definition;
+    const roam = definition.id === OPEN_ROAM_ID ? definition : null;
+    const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
+    return this._startOpenRoam(this._canTakeOpenVehicle(vehicle, open?.home) ? vehicle : undefined,
+      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true});
+  }
+  _canTakeOpenVehicle(vehicle, home) {
+    if (vehicle === undefined) return true;
+    if (this._switches().enabled('home-ground') !== true || !home) return false;
+    if (vehicle === 'flatbed') return true;
+    if (vehicle === 'timber' || vehicle === 'drill') return !!home.builds?.some(row => row.kind === 'coop' && row.stage === 4);
+    return vehicle === 'excavator' && !!(home.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
+      home.piles?.some(pile => pile.building.kind === 'tank'));
+  }
+  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false} = {}) {
     this._refreshPlayer();
-    const home = savedOpenRecord(this.profile)?.home;
+    const profile = savedProfile ?? this.profile;
     // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
     const timberOuting = vehicle === 'timber';
-    if (timberOuting) {
-      if (!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4)) return false;
-      vehicle = 'flatbed';
-    }
-    if (vehicle !== undefined && (!['flatbed', 'drill', 'excavator'].includes(vehicle) || this._switches().enabled('home-ground') !== true ||
-        !home || vehicle === 'drill' && !home.builds?.some(row => row.kind === 'coop' && row.stage === 4) ||
-        vehicle === 'excavator' && !home.builds?.some(row => row.kind === 'tank' && row.stage === 4) &&
-          !home.piles?.some(pile => pile.building.kind === 'tank'))) return false;
-    const routineRoads = night2Banked(savedLedger(this.profile)) && this.gasRunAvailable() ?
-      (emberBattleOpen(this.profile) ? ['long'] : GAS_RUN_ROADS) : [];
+    if (!this._canTakeOpenVehicle(vehicle, savedOpenRecord(profile)?.home)) return false;
+    if (timberOuting) vehicle = 'flatbed';
+    const routineRoads = night2Banked(savedLedger(profile)) && this.gasRunAvailable(profile) ?
+      (emberBattleOpen(profile) ? ['long'] : GAS_RUN_ROADS) : [];
     // HOME-GROUND-2: the one reading of the laptop's clock for the player's ground, as the outing opens.
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
-    const job = openRoamJob(this.profile, this.seed, {
-      playerName: this.player.name, legacyHandRuns: emberRuns(this.profile), routineRoads, homeClock, vehicle,
+    const job = openRoamJob(profile, this.seed, {
+      playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
-    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job});
+    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun})) return false;
+    const worldJob = this.duel.state.arena.worldJob;
+    if (savedProfile) worldJob.savedOpenAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
+    if (arrival) worldJob.savePointVisit = {id: arrival.id, retryAt: 0, saved: true};
+    return true;
   }
+  // A gas run starts again on its road, a notice-board job by its board name, a story job by its number.
   worldJobAgain(){
-    if (this.duel.state.arena?.worldJob?.night1) return this.restart();
+    const arena = this.duel.state.arena;
+    if (arena?.worldJob?.night1) return this.restart();
+    if (arena?.worldJob?.definition.id === OPEN_ROAM_ID && !arena.result?.openExit &&
+        this._switches().enabled('save-points') === true) return this.restartOpenRoamFromSave();
     this.leaveWorldJob();
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;
@@ -1047,6 +1153,12 @@ export class App {
     this._applyRaceSettings(settings,customSeed);this.duel.emit({raceSettingsChanged:true});return this.getRaceChoices();
   }
   restart() {
+    if (this.controlCourse) {
+      // A mouse click on Restart clears the prompt's device; the course still knows the set it was started on.
+      const id = this.controlCourse.controlCourseId, device = this.activePromptDevice ?? this.controlCourse.practiceDevice;
+      this.endControlCourse();
+      return this.startControlCourse(id, device);
+    }
     if (this.duel.state.arena?.worldJob?.night1 && retryWorldNight1(this.duel)) {
       this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
@@ -1059,6 +1171,8 @@ export class App {
     if (this.duel.state.status === 'heli') return false;
     if (this.duel.state.arena?.mode === 'warlord')
       return this.startWarlordFight(this.duel.state.arena.warlordId, {waterRoad: this.duel.waterRoadJob});
+    if (this.duel.state.arena?.worldJob?.definition.id === OPEN_ROAM_ID &&
+        this._switches().enabled('save-points') === true) return this.worldJobAgain();
     if (this.duel.state.arena) return this.startArenaEvent({
       mode: this.duel.state.arena.mode, venueId: this.duel.state.arena.venueId,
     });
@@ -1533,6 +1647,46 @@ export class App {
     this._finishGhost(payload,state,awarded,result);
     result.creditBalance=this.profile.credits;
   }
+  _checkOpenSavePoint(state) {
+    const job = state.arena?.worldJob;
+    if (job?.definition.open?.dayClock !== true || state.status !== 'racing' || state.paused ||
+        this._switches().enabled('save-points') !== true) return;
+    const player = state.onFoot ? state.fighter : worldJobPosition(this.duel, state);
+    const point = player && savePointAt(job, player, job.savePointVisit?.id);
+    if (!point) {
+      job.savePointVisit = null;
+      return;
+    }
+    if (job.savePointVisit?.id !== point.id) job.savePointVisit = {id: point.id, retryAt: 0, saved: false};
+    const visit = job.savePointVisit;
+    if (visit.saved || state.stageTimeSec < visit.retryAt || !canSaveOpenArrival(state, job)) return;
+
+    // A rejected write can retry here while the player is still at the stop.
+    visit.retryAt = state.stageTimeSec + 1;
+    const ownerId = this._runPlayerId;
+    if (!ownerId || ownerId !== this.player.id || ownerId !== state.playerId) return;
+    const {registry} = readPlayerRegistry();
+    if (registry?.activePlayerId !== ownerId) return;
+    const owner = activePlayer(registry);
+    const verified = this._gasSaveOwner?.ownerId === ownerId ? this._gasSaveOwner : this._warlordVerifiedOwner;
+    if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return;
+
+    const source = this.profileSaved === false ? this.profile : owner.profile;
+    const {world, daySeconds} = job.open;
+    const open = {...world.open, car: {...world.open.car, armour: state.armor}};
+    const kept = settleOpenSavePoint(source, {...world, open}, {pointId: point.id, daySeconds,
+      atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart, flags: this._switches()});
+    if (!kept.ok) return;
+    const write = writeOwnedProfile(registry, ownerId, kept.profile);
+    if (!write.saved) return;
+
+    job.definition.open.world = kept.atStart;
+    job.savedOpenAtStart = kept.savedAtStart;
+    visit.saved = true;
+    this._adoptWarlordRegistry(write.players, true);
+    this.duel._storyCallout('Saved at ' + point.name, 2.5, true);
+    playJournalNote(this.audio);
+  }
   _settleArenaResult(event,state){
     if (state?.arena?.mode === 'warlord') return this._settleWarlordResult(event, state);
     if (['fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley'].includes(state?.arena?.mode)) return this._settleFuelResult(event, state);
@@ -1574,7 +1728,8 @@ export class App {
       if (this._switches().enabled('story-choices') !== true || result.settlementSaved) return false;
       const roam = job.definition.steps.length === 1 && job.definition.steps[0].kind === 'roam';
       const completed = result.winnerId === 'player' && ['complete', 'job-complete'].includes(result.reason) && job.job.done;
-      if (!completed && !(roam && result.reason === 'job-quit')) return false;
+      const keepOnQuit = roam && result.reason === 'job-quit' && this._switches().enabled('save-points') !== true;
+      if (!completed && !keepOnQuit) return false;
 
       // Read the active registry again on every attempt. A save denied by
       // storage must not make a later attempt overwrite a different player.
@@ -2197,7 +2352,8 @@ export class App {
     const radio=run.frame(seconds);
     if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
   }
-  _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null}) {
+  _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
+    replaceOpenRun = false}) {
     const state = this.duel.state;
     // Admission reads the current durable owner before creating any run state.
     // The existing failed-save guard keeps unsaved session progress intact.
@@ -2223,6 +2379,10 @@ export class App {
     // The Workshop's machines go out only on Wasteland outings and jobs, never into an arena event (Kyle, 27 November 2026).
     if(CARS[car]?.workshop&&mode!=='world-job')return false;
     if (this._airOnlyRefused(car, venueId)) return false;
+    if (replaceOpenRun && state.status !== 'arena_result') {
+      this.resume();
+      cleanupWorldJobLoan(this.duel);
+    }
     const level = {easy: 0, medium: 1, hard: 2}[this.cpuDifficulty] ?? 1;
     const field = ARENA_FIELD.filter(key => key !== car).slice(0, count).map((key, index) => ({car: key, upgradeLevel: level,
       ...(mode === 'fuel-run' ? {brain: ['collector', 'rammer', 'hunter'][index]} : {})}));
@@ -2414,6 +2574,10 @@ export class App {
     return true;
   }
   _heliEvents(events) {
+    if (this.controlCourse?.flight) {
+      observeFlightPracticeEvents(this.controlCourse, events);
+      events = events.filter(event => event.type !== 'radio');
+    }
     for (const event of events) {
       if (event.type === 'cue') { if (event.pitch > 0) this.heliAudio.play(event.id, {rate: event.pitch / 1000}); else this.heliAudio.play(event.id); }
       else if (event.type === 'fireHiss') this.heliAudio.play('heli.fire.hiss', {scale: Math.min(1, .3 + event.litres / 150)});
@@ -2474,7 +2638,7 @@ export class App {
   // MAP-VIEW: the pilot's map screen (docs/PILOT_MAP.md section 3). The map only draws; the one thing it
   // does is set the destination through the session, as the dispatch board does. It never pauses or moves the helicopter.
   heliMapAvailable() {
-    return !!this.heliSession && this._switches().enabled('pilot-map') === true;
+    return !this.controlCourse?.flight && !!this.heliSession && this._switches().enabled('pilot-map') === true;
   }
   setHeliMap(open) {
     const next = open === true && this.heliMapAvailable();
@@ -2710,7 +2874,7 @@ export class App {
   }
   // The released switch states, before the race view narrows the Wasteland rules.
   _switches(){
-    return this.duel.featureFlags.base||this.duel.featureFlags;
+    return this.duel.featureFlags?.base||this.duel.featureFlags;
   }
   _wastelandShopAccess(){
     return this.duel.state.status==='menu'||this.isYardHomeActive();
@@ -2860,15 +3024,108 @@ export class App {
     const result=unlockCar(this.profile,car);
     if(result.ok){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true});}return result;
   }
-  // The controls help is on request only (the H key); it never appears by itself.
-  toggleHelp() {
-    if (!['racing', 'countdown', 'exploring'].includes(this.duel.state.status)) return;
+  startControlCourse(id, device = null) {
+    const flags = this._switches();
+    if (!flags.enabled('control-courses') || !flags.enabled('controls-setup') ||
+        !Object.hasOwn(CONTROL_COURSES, id) || this.duel.state.status !== 'menu' || this.labOpen) return false;
+    const practice = new ControlCourse(id, flags);
+    if (id === 'heli') {
+      if (!practice.startHeliVisit({courseId: HOME_COURSE, seed: 1989})) return false;
+      const world = {course: practice.course, ground: groundFromCourse(practice.course)};
+      practice.flight = createHeliSession({enabled: true, controlPractice: true, mode: 'assisted',
+        profile: {credits: 0}, loadCourse: () => world});
+      prepareFlightPracticeStep(practice);
+    }
+    // Keep the renderer and HUD subscriptions while the normal Duel remains
+    // parked at the menu with all its race and profile state intact.
+    practice.listeners = this.duel.listeners;
+    practice.practiceDevice = device;
+    this._beforeControlCourse = {duel: this.duel, camera: this.cameraMode};
+    this.controlCourse = this.duel = practice;
+    if (practice.flight) {
+      this._beforeControlCourse.flight = {camera: this.heliCamera, log: this.heliLog, map: this.heliMapOpen};
+      this.heliSession = practice.flight;
+      this.heliCamera = 0;
+      this.heliLog = [];
+      this.heliMapOpen = false;
+    }
+    this.cameraMode = 'chase';
+    this.activePromptDevice = device;
+    this.helpVisible = false;
+    this.keys = {};
+    this._resetKeyboardInput();
+    this._stepAccumulator = 0;
+    this.audio.unlock();
+    this.audio.setPaused(false);
+    practice.emit(practice.state.arena ? {arenaLoaded: practice.state.arena.venueId} :
+      {stageLoaded: practice.state.stageIndex});
+    return true;
+  }
+
+  endControlCourse() {
+    const previous = this._beforeControlCourse;
+    if (!previous) return false;
+    if (previous.flight) {
+      this.heliAudio.stop();
+      this.heliSession = null;
+      this.heliCamera = previous.flight.camera;
+      this.heliLog = previous.flight.log;
+      this.heliMapOpen = previous.flight.map;
+    }
+    this.duel = previous.duel;
+    this.cameraMode = previous.camera;
+    this.controlCourse = this._beforeControlCourse = null;
+    this.helpVisible = false;
+    this.activePromptDevice = null;
+    this.keys = {};
+    this._resetKeyboardInput();
+    Object.assign(this._footPointer, {lookX: 0, lookY: 0, fire: false, aim: false, capture: null});
+    if (footMouseLocked()) document.exitPointerLock();
+    this._stepAccumulator = 0;
+    this.audio.setPaused(false);
+    // Reset presentation against the restored Duel without running career settlement.
+    this.duel.emit({menu: true, controlCourseEnded: true});
+    return true;
+  }
+
+  closeControlCourseYard() {
+    if (!this.controlCourse?.closeYard()) return false;
+    this.togglePause();
+    return true;
+  }
+
+  get controlsHelpOpen() {
+    return this.helpVisible === true && this._switches()?.enabled?.('controls-setup') === true;
+  }
+  scrollControlsHelp(direction) {
+    globalThis.document?.getElementById('controls-help')?.scrollBy(0, direction * 48);
+  }
+  // The card uses the set that requested it.
+  toggleHelp(device = null) {
+    const {status, paused} = this.duel.state;
+    const preview = this._switches()?.enabled?.('controls-setup') === true;
+    if (preview && !inputActions(this.activeInputContext(), true)?.help) return;
+    if (this.controlsHelpOpen) { this.togglePause(); return; }
+    if (!['racing', 'countdown', 'exploring'].includes(status) && !(preview && status === 'heli')) return;
+    if (preview && paused) return;
+    this.controlsHelpDevice = device;
     this.helpVisible = this.helpVisible !== true;
+    if (preview) {
+      const panel = globalThis.document?.getElementById('controls-help');
+      if (panel) panel.scrollTop = 0;
+      this.togglePause();
+      if (this.controlsHelpOpen) this.controlCourse?.visitOverlay('help', true);
+    }
   }
   togglePause() {
+    if (this.controlCourse?.yardOpen) return this.closeControlCourseYard();
     const st = this.duel.state;
     if (!['racing', 'countdown', 'exploring', 'heli'].includes(st.status)) return;
+    const wasHelpOpen = this.controlsHelpOpen;
+    if (st.paused && wasHelpOpen) this.helpVisible = false;
     st.paused = !st.paused;
+    if (wasHelpOpen && !st.paused) this.controlCourse?.visitOverlay('help', false);
+    if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
     if (st.paused) {
@@ -2896,8 +3153,10 @@ export class App {
   }
   resume() { if (this.duel.state.paused) this.togglePause(); }
   returnToMenu() {
+    if (this.controlCourse) return this.endControlCourse();
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
+    this.activePromptDevice = null;
     this._settleAbandoned();
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
@@ -2940,6 +3199,7 @@ export class App {
       ? 'overhead' : 'first-person';
   }
   setFootCamera(mode) {
+    if (this.controlCourse) return this.footCameraMode;
     if (!['first-person', 'overhead'].includes(mode) ||
         !wastelandRulesActive(this.duel.state)) return this.footCameraMode;
     this._refreshPlayer();
@@ -2960,7 +3220,9 @@ export class App {
     if(['front','right','left'].includes(mode))mode='chase';
     if(mode==='hood'&&this._inWorkTruck())mode='chase';
     if(!CAMERA_MODES.includes(mode))return this.cameraMode;
+    const changed = this.cameraMode !== mode;
     this.cameraMode=mode;
+    if (changed && !this.duel.state.paused) this.controlCourse?.advanceStep('camera');
     this.duel.emit({ camera: this.cameraMode });
     return this.cameraMode;
   }
@@ -2998,9 +3260,10 @@ export class App {
   }
   _inputAction(action) {
     if (!action) return;
+    if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
     if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
-    if (action === 'pause' && this.heliMapOpen) this.setHeliMap(false);
+    if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();
     else if (action === 'help') this.toggleHelp();
     else if (action === 'foot-camera-cycle') this.cycleFootCamera();
@@ -3012,10 +3275,12 @@ export class App {
         this.duel.state.weaponLoadout[slot]:baseId);
     }
     else if (action.startsWith('gear:')) this.duel.selectFootGear(Number(action.slice(5)));
+    else if (action.startsWith('belt:')) this.duel.footBeltAction(action.slice(5));
     else if (action === 'shift-up') this.duel.setInput({ shiftUp: true });
     else if (action === 'shift-down') this.duel.setInput({ shiftDown: true });
     // SKI-VIEW: on skis C changes the ski camera and H shows the ski keys (the hook means nothing there).
-    else if (this.heliSession?.phase === 'skiing' && (action === 'heli-camera' || action === 'heli-hook')) {
+    else if (this.heliSession?.phase === 'skiing' &&
+      (action === 'heli-camera' || action === 'heli-hook' && !this._switches().enabled('controls-setup'))) {
       if (this.duel.state.paused) return;
       if (action === 'heli-camera') this.skiCamera = (this.skiCamera + 1) % SKI_CAMERA_VIEWS.length; else this.skiHelp = !this.skiHelp;
       this.duel.emit({heli: true});
@@ -3025,7 +3290,11 @@ export class App {
     else if (action === 'heli-cruise') this._heliPress(session => session.acceptCruise());
     else if (action === 'heli-radio') this._heliPress(session => session.pressRadio());
     else if (action === 'heli-map') { if (this.heliSession && !this.duel.state.paused) this.setHeliMap(!this.heliMapOpen); } // MAP-VIEW
-    else if (action === 'heli-camera') { this.heliCamera = (this.heliCamera + 1) % (this.heliSession?.cameraCount ?? 4); this.duel.emit({heli: true}); }
+    else if (action === 'heli-camera') {
+      this.heliCamera = (this.heliCamera + 1) % (this.heliSession?.cameraCount ?? 4);
+      if (!this.duel.state.paused) this.controlCourse?.advanceStep('heli-view');
+      this.duel.emit({heli: true});
+    }
     else if (action === 'deep-surface') this.duel.deepSurface(); // DEEP-EXPLORER
     else if (action === 'deep-ping') this.duel.deepPing(); // DEEP-SIRENA-VIEW: R under water
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck
@@ -3046,6 +3315,13 @@ export class App {
     if (!this.heliSession || this.duel.state.paused) return;
     press(this.heliSession);
     this._heliEvents(this.heliSession.takeEvents());
+  }
+  _resetReleasedCarInput() {
+    if (!keyboardSteeringDirection(this.keys)) {
+      this._keyboardSteering.reset();
+      this._arenaKeyboardSteering.reset();
+    }
+    if (!actionAmount('car', 'throttle', {keys: this.keys})) this._keyboardThrottle.reset();
   }
   _resetKeyboardInput() {
     this._keyboardSteering.reset();
@@ -3074,31 +3350,25 @@ export class App {
       return;
     }
     if (context !== 'car' && context !== 'firetruck') {this._resetKeyboardInput();return;}
-    if (this.autopilot) {this._resetKeyboardInput();this._driveAutopilot(dt);return;}
+    if (this.autopilot && !this.controlCourse) {this._resetKeyboardInput();this._driveAutopilot(dt);return;}
     const k = this.keys;
     const arena=this.duel.course?.def.venue===true&&this.duel.course?.def.arena===true;
     if(this._keyboardArena!==arena){this._resetKeyboardInput();this._keyboardArena=arena;}
-    const steering=arena?this._arenaKeyboardSteering:this._keyboardSteering;
-    const tyreKeyboard = st.tyreSlipRules === true && !st.airborne && st.speedMph >= 0
-      ? {tyreSlip: true, car: this.duel.car, grip: this.duel.car.grip,
-        traction: this.duel._drivingSurface(st.s,st.lateral).traction, course: this.duel.course} : undefined;
-    const keyboardSteer = steering.update(keyboardSteeringDirection(k),dt,st.speedMph,tyreKeyboard);
-    const pressedThrottle=heldInput(context,'throttle',k);
-    const keyboardThrottle=arena?(pressedThrottle?1:0):this._keyboardThrottle.update(pressedThrottle,dt);
-    this.duel.setInput({
-      throttle: pressedThrottle ? keyboardThrottle : pad.throttle,
-      brake: heldInput(context, 'brake', k) ? 1 : pad.brake,
-      steer: keyboardSteer || pad.steer,
-      boost: heldInput(context, 'boost', k) || pad.boost,
-      interact: !!(heldInput(context, 'interact', k) || pad.interact),
-      ...(st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true ?
-        {homeDiggerKeys: Object.fromEntries(['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyE', 'KeyG'].map(key => [key, !!k[key]]))} : {}),
-    });
-    if (context === 'firetruck') setJobVehicleSpray(this.duel, heldInput(context, 'spray', k)); // TOWN-FIRE-JOB: hold H to spray
+    this.duel.setInput(readCarDrive(this.duel, k, pad, context, dt, {
+      arena,
+      steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
+      throttle: this._keyboardThrottle,
+      homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
+    }));
+    if (context === 'firetruck') {
+      const spray = actionAmount(context, 'spray', {keys: k}) > 0;
+      setJobVehicleSpray(this.duel, spray || !!pad.spray);
+    }
   }
 
   _readGamepad(dt = 1 / 120) {
     const neutral = { throttle: 0, brake: 0, steer: 0, boost: false };
+    if (this._switches().enabled('controls-setup')) return this._readControllerInputs(dt, neutral);
     if (typeof navigator === 'undefined' || !navigator.getGamepads) return neutral;
     let pad;
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
@@ -3108,9 +3378,223 @@ export class App {
     if (pressed.some(Boolean)) this.audio.unlock();
     for (const action of gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)) this._inputAction(action);
     this._gamepadButtons = pressed;
-    if (this.activeInputContext() === 'heli') return {...neutral, pad};
-    return this.activeInputContext()==='foot' ?
-      footGamepadInput(pad,pressed,dt) : carGamepadDrive(pad, pressed);
+    const context = this.activeInputContext();
+    if (context === 'heli') return {...neutral, pad};
+    if (context === 'foot') return footGamepadInput(pad, pressed, dt);
+    return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
+  }
+
+  _readMenuNavigation(pads, now) {
+    if (!this.menuNavigation) return;
+    this.menuNavigation.sync();
+    const previous = this._menuButtons;
+    this._menuButtons = new Map();
+    const helpOpen = this.controlsHelpOpen;
+    const menuActive = helpOpen || this.menuNavigation.active;
+    const canNavigate = menuActive && !this._controllerSetupCaptured;
+    let heldMenuInput = false;
+    const actions = new Set();
+    const context = this.activeInputContext();
+    for (const pad of pads) {
+      if (!helpOpen && !this.controllerSetup.isConfigured(pad.id)) continue;
+      const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
+      const mappings = Object.entries(MENU_NAVIGATION).map(([name, {gamepad}]) => {
+        const fallback = {kind: 'button', index: gamepad.button};
+        const used = Object.entries(stored).some(([id, binding]) =>
+          (id.startsWith('menu.') || id === CONTROLLER_HELP) && sameControl(binding, fallback));
+        const fallbackBinding = pad.mapping === 'standard' && !used ? fallback : null;
+        return [name, stored['menu.' + name] ?? suggestedBinding('menu', name, pad, stored) ?? fallbackBinding];
+      });
+      const back = backPauseBinding(context, pad, stored);
+      if (back) mappings.push(['pause', back]);
+      const slot = controllerSlot(pad);
+      const last = previous.get(slot);
+      const pressed = new Map();
+      this._menuButtons.set(slot, pressed);
+      for (const [action, binding] of mappings) {
+        if (controllerActionAmount(pad, binding) < .5) continue;
+        if (Object.hasOwn(MENU_NAVIGATION, action)) heldMenuInput = true;
+        const down = last?.has(action);
+        let next = last?.get(action) ?? null;
+        if (!canNavigate || !MENU_DIRECTIONS.has(action)) next = null;
+        else if (!down) next = now + MENU_REPEAT_DELAY_MS;
+        else if (next !== null && now >= next) {
+          actions.add(action);
+          // Keep the cadence on a slow frame without sending a burst of presses.
+          next += (Math.floor((now - next) / MENU_REPEAT_INTERVAL_MS) + 1) * MENU_REPEAT_INTERVAL_MS;
+        }
+        if (!down) {
+          actions.add(action);
+          if (canNavigate && !helpOpen) this.activePromptDevice = pad;
+        }
+        pressed.set(action, next);
+      }
+    }
+    // A button still held when a panel closes cannot become a driving control.
+    this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
+    if (this._controllerSetupCaptured) return;
+    if (helpOpen) {
+      if (actions.has('menu-back')) this.toggleHelp();
+      else if (actions.has('menu-up')) this.scrollControlsHelp(-1);
+      else if (actions.has('menu-down')) this.scrollControlsHelp(1);
+    } else if (menuActive) {
+      const activates = actions.has('menu-confirm') || actions.has('menu-back');
+      const frame = Object.keys(MENU_NAVIGATION).filter(action =>
+        actions.has(action) && (!activates || !MENU_DIRECTIONS.has(action)));
+      if (frame.length) {
+        this.audio.unlock();
+        this.menuNavigation.handleControllerFrame(frame);
+      }
+    } else if (actions.has('menu-back') && this.duel.drivingLesson) {
+      this._menuInputCaptured = true;
+      this.audio.unlock();
+      this.handleLessonAction('menu-back');
+    } else if (actions.has('pause')) {
+      this.audio.unlock();
+      this._inputAction('pause');
+    }
+  }
+
+  _readControllerInputs(dt, neutral) {
+    const pads = this._controllerFrame ?? connectedControllers();
+    const current = new Map();
+    const starts = new Set();
+    const edgeActions = new Set();
+    let helpDevice = null;
+    const helpOpen = this.controlsHelpOpen;
+    const context = this.activeInputContext();
+    const paused = this.duel.state.paused;
+    const menu = this.duel.state.status === 'menu';
+    const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
+    const drive = {...neutral, interact: false};
+    const foot = {};
+    const flight = {};
+    // Skiing still reads the standard pad's original axes and buttons.
+    const standard = {axes: [], buttons: []};
+    const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
+    let liftPosition;
+    const sliderReadings = new Map();
+    for (const pad of pads) {
+      const slot = controllerSlot(pad);
+      const previous = this._controllerButtons.get(slot);
+      const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
+      // Native Gamepad objects may be updated in place by the browser.
+      const snapshot = {
+        id: pad.id, mapping: pad.mapping, axes: [...pad.axes],
+        buttons: pad.buttons.map(({pressed, value}) => ({pressed, value})),
+      };
+      const axisStart = previous?.promptAxes ?? [];
+      const moved = snapshot.axes.some((axis, index) => Math.abs(axis - (axisStart[index] ?? 0)) >= .04);
+      // Keep the prior reference across slow stick movement and idle noise.
+      snapshot.promptAxes = moved || !previous ? snapshot.axes : axisStart;
+      current.set(slot, snapshot);
+      const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
+      const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
+      if (blocked) continue;
+
+      const slider = context === 'heli' && calibratedLiftBinding(pad, bindings);
+      if (slider) {
+        const raw = pad.axes?.[slider.index];
+        let reading = this._sliderReadings.get(slot);
+        if (Number.isFinite(raw) && Math.abs(raw) <= 1) {
+          const position = controllerActionAmount(pad, slider, 0);
+          let lastPromptPosition = reading?.lastPromptPosition ?? position;
+          if (!paused && !menuFocus && Math.abs(position - lastPromptPosition) >= .04) {
+            this.activePromptDevice = pad;
+            lastPromptPosition = position;
+          }
+          reading = {position, lastPromptPosition, age: 0};
+        } else if (reading) {
+          reading.age += dt;
+        }
+        if (reading && reading.age + 1e-9 < .25) {
+          sliderReadings.set(slot, reading);
+          liftPosition ??= reading.position;
+        }
+      }
+
+      const helpButton = controlsHelpButton(pad, bindings);
+      if ((helpOpen || !paused && !menuFocus) && helpButton !== null) {
+        const pressed = frame => {
+          const button = frame?.buttons?.[helpButton];
+          return button?.pressed || button?.value >= .5;
+        };
+        if (pressed(snapshot) && !pressed(previous)) helpDevice ??= pad;
+      }
+
+      if (helpOpen) continue;
+      const amount = name => configuredAmount(context, name, pad, bindings);
+      for (const action of configuredEdges(context, pad, previous, bindings)) {
+        if (action === 'help') continue; // The dedicated control owns help in every activity.
+        if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
+        // In the pause card, wait for release so the setup hold can win.
+        if (paused && action === 'pause') starts.add(slot);
+        else {
+          edgeActions.add(action);
+          if (!paused && !menuFocus) this.activePromptDevice = pad;
+        }
+      }
+      if (paused && this._pausedStarts.has(slot)) {
+        if (amount('pause') >= .5) starts.add(slot);
+        else edgeActions.add('pause');
+      }
+      if (menuFocus) continue;
+      const pressed = snapshot.buttons.some((button, index) =>
+        (button.pressed || button.value >= .2) && !(previous?.buttons[index]?.pressed || previous?.buttons[index]?.value >= .2));
+      const used = input => !paused && (moved || pressed) && Object.values(input).some(Boolean);
+
+      if (context === 'car' || context === 'firetruck') {
+        const input = calibratedCarDrive(pad, bindings, context, {
+          throttle: amount('throttle'), brake: amount('brake'),
+          steer: amount('steerRight') - amount('steerLeft'),
+        });
+        if (configuredBinding(context, 'steerRight', bindings) || configuredBinding(context, 'steerLeft', bindings)) {
+          const right = configuredBinding(context, 'steerRight', bindings) ? amount('steerRight') : Math.max(0, input.steer);
+          const left = configuredBinding(context, 'steerLeft', bindings) ? amount('steerLeft') : Math.max(0, -input.steer);
+          input.steer = right - left;
+        }
+        drive.throttle = Math.max(drive.throttle, input.throttle);
+        drive.brake = Math.max(drive.brake, input.brake);
+        drive.steer = stronger(drive.steer, input.steer);
+        const boost = amount('boost') >= .5;
+        const interact = amount('interact') >= .5;
+        const spray = context === 'firetruck' && amount('spray') >= .5;
+        if (used(input) || !paused && pressed && (boost || interact || spray)) this.activePromptDevice = pad;
+        drive.boost ||= boost;
+        drive.interact ||= interact;
+        drive.spray ||= spray;
+      } else if (context === 'foot') {
+        const input = configuredFootInput(pad, bindings, dt);
+        if (used(input)) this.activePromptDevice = pad;
+        for (const [name, value] of Object.entries(input)) {
+          foot[name] = typeof value === 'boolean' ? Boolean(foot[name] || value) : stronger(foot[name] ?? 0, value);
+        }
+      } else if (context === 'heli') {
+        const input = configuredFlightInput(pad, bindings, Boolean(slider));
+        if (used(input)) this.activePromptDevice = pad;
+        for (const [name, value] of Object.entries(input)) {
+          flight[name] = typeof value === 'boolean' ? Boolean(flight[name] || value) : stronger(flight[name] ?? 0, value);
+        }
+        if (this.heliSession?.phase !== 'skiing' || pad.mapping !== 'standard') continue;
+        for (const [index, value] of pad.axes.entries()) standard.axes[index] = stronger(standard.axes[index], value);
+        for (const [index, button] of pad.buttons.entries()) {
+          const prior = standard.buttons[index];
+          standard.buttons[index] = {
+            value: Math.max(prior?.value ?? 0, button.value), pressed: Boolean(prior?.pressed || button.pressed),
+          };
+        }
+      }
+    }
+    this._sliderReadings = sliderReadings;
+    this._controllerButtons = current;
+    this._pausedStarts = starts;
+    if ([...current.values()].some(pad => pad.buttons.some(button => button.pressed))) this.audio.unlock();
+    for (const action of edgeActions) this._inputAction(action);
+    if (helpDevice) this.toggleHelp(helpDevice);
+    const nextContext = this.activeInputContext();
+    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
+    if (nextContext === 'foot') return foot;
+    return drive;
   }
 
   // Scripted full-stage driver: floors it, follows the racing line, dodges
@@ -3229,9 +3713,18 @@ export class App {
     d.setInput({throttle,brake,steer,boost:false});
   }
 
+  get footEntryHint() {
+    const state = this.duel.state;
+    if (!state.onFoot || state.paused || state.arena?.mode === 'world-job' ||
+        !this._switches()?.enabled?.('controls-setup')) return null;
+    return onFootHint(this.duel, helpBindingName('foot', ['enter-car'], promptControlOptions(this)), false, true);
+  }
+
   get footMouseHint() {
     if (!footMouseActive(this.duel.state)) return '';
-    if (this._footPointer.capture === 'held') return 'Esc frees the mouse';
+    const namedPrompts = this._switches()?.enabled?.('controls-setup');
+    if (namedPrompts && promptControlOptions(this).device) return '';
+    if (this._footPointer.capture === 'held') return namedPrompts ? '' : 'Esc frees the mouse';
     if (this._footPointer.capture === 'refused') return 'Mouse capture unavailable. Move over the picture to look.';
     return 'Click the picture to capture the mouse.';
   }
@@ -3241,51 +3734,79 @@ export class App {
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
+      const preview = this._switches()?.enabled?.('controls-setup') === true;
+      const context = preview && this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
+      const action = keyboardAction(context, e.code, false, preview);
+      if (this.controlsHelpOpen) {
+        if (!e.repeat && (e.code === 'Escape' || action === 'help')) this.toggleHelp();
+        if (e.code === 'ArrowUp' || e.code === 'ArrowDown') this.scrollControlsHelp(e.code === 'ArrowUp' ? -1 : 1);
+        e.preventDefault();
+        return;
+      }
       if(e.code==='Escape' && this.duel.state.onFoot){
         if(footMouseLocked()){document.exitPointerLock();e.preventDefault();return;}
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
-      if(e.code==='Escape'&&this.duel.drivingLesson){this.lessonEscape();e.preventDefault();return;}
+      if (preview && !e.repeat && action !== 'help' &&
+          (action || Object.values(inputActions(context, true) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
+        this.activePromptDevice = null;
+      }
       if(e.defaultPrevented)return;
       if(this._turnHandoffKey(e))return; // BOWL-TURNS: the next driver's key press, never a held driving key
-      if(e.code!=='Enter'&&this.duel.drivingLesson&&!e.repeat&&this.lessonRunKey(e.code)){e.preventDefault();return;}
-      if(e.code==='Enter'&&this.duel.drivingLesson&&!e.repeat&&!(e.target instanceof Element&&e.target.closest('button'))){
-        if(this.nextLessonAttempt())e.preventDefault();return;
+      if (this.duel.drivingLesson && !e.repeat) {
+        const action = keyboardAction('lesson', e.code);
+        const onButton = e.target instanceof Element && e.target.closest('button');
+        if (action !== 'menu-confirm' || !onButton) {
+          if (this.handleLessonAction(action)) { e.preventDefault(); return; }
+          if (action === 'menu-confirm') return;
+        }
       }
       this.audio.unlock();
-      if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code));
+      if (preview && action === 'help') {
+        if (!e.repeat) this.toggleHelp();
+        e.preventDefault();
+        return;
+      }
+      if (!e.repeat) this._inputAction(action);
       this.keys[e.code] = true;
-      if(!keyboardSteeringDirection(this.keys)){this._keyboardSteering.reset();this._arenaKeyboardSteering.reset();}
-      if(!heldInput('car','throttle',this.keys))this._keyboardThrottle.reset();
+      this._resetReleasedCarInput();
       if (preventCarKeyDefault(e.code, e.target instanceof Element && !!e.target.closest('button'))) e.preventDefault();
     },{signal});
-    window.addEventListener('keyup', (e) => { this.keys[e.code] = false;if(!keyboardSteeringDirection(this.keys)){this._keyboardSteering.reset();this._arenaKeyboardSteering.reset();}
-      if(!heldInput('car','throttle',this.keys))this._keyboardThrottle.reset(); },{signal});
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true,signal });
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      this._resetReleasedCarInput();
+    }, {signal});
+    window.addEventListener('pointerdown', event => {
+      const courseContinue = this.controlCourse && event.target?.closest?.('[data-action="control-course-skip"]');
+      if (!this.controlsHelpOpen && !courseContinue) this.activePromptDevice = null;
+      this.audio.unlock();
+    }, { passive: true,signal });
     // Mouse events report each button in a chord; pointerdown only reports
     // the first button, losing left-click while right-click is already held.
     window.addEventListener('mousedown', e => {
-      if (!footMouseActive(this.duel.state) ||
-          ![0, 2].includes(e.button) || !(e.target instanceof Element)) return;
+      if (!footMouseActive(this.duel.state) || !(e.target instanceof Element)) return;
+      const action = footPointerAction(e.button);
+      if (!action) return;
       const canvas = e.target.closest('#view3d canvas');
       if (!canvas) return;
       e.preventDefault();
       const pointer = this._footPointer;
-      if (!document.pointerLockElement && pointer.capture !== 'requesting') {
+      if (!document.pointerLockElement && pointer.capture !== 'refused') {
+        if (pointer.capture === 'requesting') return;
         pointer.capture = 'requesting';
         const refused = () => { if (pointer.capture === 'requesting') pointer.capture = 'refused'; };
         try {
           if (canvas.requestPointerLock) canvas.requestPointerLock()?.catch?.(refused);
           else refused();
         } catch { refused(); }
+        return;
       }
-      if (e.button === 0) this._footPointer.fire = true;
-      if (e.button === 2) this._footPointer.aim = true;
+      pointer[action] = true;
     }, {signal});
     window.addEventListener('mouseup', e => {
-      if (e.button === 0) this._footPointer.fire = false;
-      if (e.button === 2) this._footPointer.aim = false;
+      const action = footPointerAction(e.button);
+      if (action) this._footPointer[action] = false;
     }, {signal});
     window.addEventListener('mousemove', e => {
       if (!footMouseActive(this.duel.state)) return;
@@ -3293,8 +3814,8 @@ export class App {
       // browser refuses pointer lock. Menus and the rest of the page stay inert.
       const picture = document.pointerLockElement ?? e.target;
       if (!(picture instanceof Element && picture.closest('#view3d canvas'))) return;
-      if (Number.isFinite(e.movementX)) this._footPointer.lookX += e.movementX;
-      if (Number.isFinite(e.movementY)) this._footPointer.lookY += e.movementY;
+      if (e.movementX || e.movementY) this.activePromptDevice = null;
+      accumulateFootPointerLook(this._footPointer, e);
     }, {signal});
     window.addEventListener('contextmenu',e=>{
       if(this.duel.state.onFoot && e.target instanceof Element &&

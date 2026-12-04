@@ -99,7 +99,11 @@ when integration advances. The Windows task "The Duel full check" starts it
 every day at 04:00 and wakes the laptop for it (the laptop must be on mains
 power). Until 16 November 2026 the task held a single date, 15 October, which
 is why no night ran by itself after that; Claude gave it a daily trigger that
-day at Kyle's word. Any other change to the task is Kyle's. Tonight's
+day at Kyle's word. Any other change to the task is Kyle's. A night that has
+something to check does not start with less than 10 GB free on the disk (it
+writes about 4 GB): the tool stops, leaves one line in
+`.evidence/<date>/FAC-03/night/not-run.txt` and exits with code 2. On
+4 December 2026 the disk was at 2.3 GB free four hours before the night. Tonight's
 03:45 to Record night/06:30 pause still applies (next-run.md). A full-check failure puts its fix
 first while other clean merges continue. A release always needs full green on its exact final commit.
 Do not claim an unmeasured check passed.

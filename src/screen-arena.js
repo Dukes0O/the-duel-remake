@@ -1,3 +1,4 @@
+import {helpBindingName} from './controls-help.js';
 import {AMBUSH_RULES} from './arena/modes/ambush-alley.js';
 import {arenaTeams} from './arena/arena-event.js';
 import {teamTotal} from './arena/warlord-event.js';
@@ -134,7 +135,24 @@ export function arenaBoardMarkup(hud, escapeHTML) {
 }
 
 // The SCRAPDOME panel inside the yard.
-export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'last-car-rolling', venueId = 'scrapdome', profile, featureFlags} = {}) {
+function ambushControls(options) {
+  const name = (...actions) => helpBindingName('foot', actions, options);
+  const change = (task, ...actions) => {
+    const control = name(...actions);
+    return control ? `${task} with ${control}. ` : '';
+  };
+  const aim = change('Aim', 'aim');
+  const fire = name('fire'), enter = name('enter-car');
+  const exit = helpBindingName('car', ['interact'], options);
+  return `<li>${change('Walk', 'forward', 'back')}${change('Turn', 'turnLeft', 'turnRight')}${change('Step sideways', 'left', 'right')}${change('Sprint', 'sprint')}${change('Look', 'lookX', 'lookY')}</li>
+    <li>${change('Choose the RPG', 'gear:1')}${aim}${fire ? `Use ${fire} once for each rocket. ` : ''}Reload is automatic.</li>
+    <li>${change('Choose the wrench', 'gear:2')}Stand beside scrap cover${fire ? ` and hold ${fire}` : ''} to repair ${AMBUSH_RULES.repairAmount} health over ${AMBUSH_RULES.repairSeconds} seconds. Use the ten-second breaks between waves.</li>
+    <li>${enter ? `Hold ${enter} beside your parked car to get in and refill ammunition. ` : 'Getting in your car refills ammunition. '}${exit ? `Hold ${exit} to get out. ` : ''}${change('Choose crew gear', 'gear:3')}${change('Show Help', 'help')}${change('Pause', 'pause')}</li>`;
+}
+
+export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'last-car-rolling', venueId = 'scrapdome', profile, featureFlags, promptOptions = {}} = {}) {
+  const namedPrompts = featureFlags?.enabled?.('controls-setup');
+  const exit = namedPrompts ? helpBindingName('car', ['interact'], promptOptions) : 'F';
   const choice = count => `<button type="button" class="choice${count === opponents ? ' on' : ''}" data-arena-opponents="${count}" aria-pressed="${count === opponents}">${count} ${count === 1 ? 'CAR' : 'CARS'}</button>`;
   const available = profile?.wasteland?.discoveredGate === true && profile.wasteland.rank >= 6 &&
     featureFlags?.enabled('fuel-run') === true;
@@ -169,10 +187,10 @@ export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'la
     <p class="arena-yard-difficulty">Difficulty ${String(difficulty).toUpperCase()}</p>
     <ul class="arena-yard-rules">
       <li>Defend the fort on foot through five waves. Wave one gives you ${AMBUSH_RULES.firstWaveApproachSec} seconds before raiders damage it. Shoot them while they approach.</li>
-      <li>W / S: move. A / D: turn. Q / E: sidestep. Shift: sprint. Mouse: look.</li>
+      ${namedPrompts ? ambushControls(promptOptions) : `<li>W / S: move. A / D: turn. Q / E: sidestep. Shift: sprint. Mouse: look.</li>
       <li>1: RPG. Right-click: aim. Left-click: fire, with a separate click for each rocket. Reload is automatic.</li>
       <li>2: wrench. Stand beside scrap cover and hold left-click to repair ${AMBUSH_RULES.repairAmount} health over ${AMBUSH_RULES.repairSeconds} seconds. Use the ten-second breaks between waves.</li>
-      <li>Hold F beside your parked car to get in and refill ammunition; hold F again to get out. 3: crew gear. H for help; Esc / P to pause.</li>
+      <li>Hold F beside your parked car to get in and refill ammunition; hold F again to get out. 3: crew gear. H for help; Esc / P to pause.</li>`}
     </ul>
     <button type="button" class="start-button arena-start" data-action="arena-start"><span>${enterLabel}</span></button></div>`;
   if (bounty) return `<div class="yard-home-intro arena-yard">${modes}${venueChoice}
@@ -194,7 +212,7 @@ export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'la
     <ul class="arena-yard-rules"><li>Drive over fuel on the four yellow pads. Carry one at a time.</li>
     <li>Bring it to your blue depot. First to five deliveries wins.</li>
     <li>A wreck or a heavy hit drops your fuel. Anyone can take it.</li>
-    <li>Hold F to leave your car. Carrying fuel slows your walking.</li>
+    <li>${exit ? `Hold ${exit} to leave your car. ` : ''}Carrying fuel slows your walking.</li>
     <li>Most deliveries at 3:00 wins. A tie means next delivery wins.</li></ul></div>`;
   // The choice and the button come first, so nobody has to scroll to play.
   return `<div class="yard-home-intro arena-yard">
@@ -347,16 +365,17 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
       action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu')};
 }
 
-export function arenaPauseScreen(state, {metric, action, time, escapeHTML = String}) {
+export function arenaPauseScreen(state, {metric, action, time, escapeHTML = String, savePoints = false}) {
   // A world job (the Everburn's jobs, the gas runs, the battle, the notice-board jobs) has no fight to put on hold: the card names the job and
   // what it asks, shows the time spent on it, and offers BACK TO THE JOB, START AGAIN (the action TRY AGAIN uses on the results screen) and the yard.
   if (state.arena?.mode === 'world-job') {
     const worldJob = state.arena.worldJob, step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
     if (worldJob?.open && worldJob.definition?.steps[0]?.kind === 'roam') return {
       eyebrow: 'THE SCABLANDS / PAUSED', title: 'Out in the open',
-      description: 'Your progress is saved when you go home to the yard.',
+      description: savePoints ? 'Leaving discards progress since your last save.' : 'Your progress is saved when you go home to the yard.',
       metrics: '', extra: '', showPauseHelp: false,
-      actions: action('Back out', 'resume', true) + action('Home to the yard', 'arena-yard'),
+      actions: action('Back out', 'resume', true) +
+        (savePoints ? action('Restart from last save', 'world-job-retry') : '') + action('Home to the yard', 'arena-yard'),
     };
     const name = worldJob?.definition?.name ?? 'The job';
     const place = worldJob?.definition?.id === 'everburn-hot-delivery' ? ', the Scablands' : '';

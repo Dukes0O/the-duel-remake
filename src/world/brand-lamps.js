@@ -49,6 +49,8 @@ export function createBrandLamps({surface = null} = {}) {
     group.clear();
   }
   return {group,
+    // Night 1's only lamp is also the anchor while its defender falls.
+    get firstLantern() { return lamps[0]?.burner; },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const chapter = worldJob?.night1 ?? worldJob?.night2;
@@ -86,7 +88,8 @@ export function createBrandLamps({surface = null} = {}) {
           ring.visible = false;
           lamp.add(ring);
           group.add(lamp);
-          lamps.push({id: place.id, look, glow, halo, ring, lit: false});
+          const burner = glow.position.clone().add(lamp.position);
+          lamps.push({id: place.id, look, glow, halo, ring, burner, lit: false});
         });
       }
       for (const lamp of lamps) {
@@ -94,6 +97,13 @@ export function createBrandLamps({surface = null} = {}) {
         const watchLamp = chapter?.night && chapter.answer === 'watch' && lamp.id === 'pump';
         lamp.lit = step?.gasLoad || alleyLamp || watchLamp || chapter?.lamps[lamp.id] || worldJob.job.stepState.lamps?.[lamp.id] === true;
         lamp.brightness = step?.gasLoad ? GAS_LOAD_RULE.lampBeforeGasShare + (1 - GAS_LOAD_RULE.lampBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : 1;
+        lamp.smothered = step?.kind === 'night-1-lamp' && worldJob.job.stepState.smothering &&
+          step.places[0].id === lamp.id;
+        if (lamp.smothered) {
+          const age = worldJob.job.stepState.smotherSeconds;
+          const sputter = Math.pow(.5 + .5 * Math.cos(age * 14 + Math.sin(age * 6)), 2);
+          lamp.brightness = .08 + .78 * sputter;
+        }
         lamp.look.setLit(lamp.lit, seconds, lamp.brightness);
         lamp.glow.intensity = lamp.lit ? (alleyLamp ? 120 : chapter ? 155 : 10) * lamp.brightness : 0;
         lamp.glow.distance = alleyLamp ? 32 : chapter ? 34 : BRAND_RULE.lanternLightRadius;

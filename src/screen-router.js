@@ -1,3 +1,6 @@
+import {CONTROL_COURSES} from './control-courses.js';
+import {controlCourseMenuScope, controlCourseModal, controlCourseScreen, runControlCourseAction}
+  from './control-course-view.js';
 import {useYardMissionBoard} from './story/mission-board-ui.js';
 import './lessons/drive-lesson-ui.css';
 import {createDeepUi} from './deep/deep-ui.js';
@@ -21,11 +24,12 @@ import {createPlayerScreen} from './screen-players.js';
 import {createLeaderboardScreen} from './screen-leaderboard.js';
 import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneAction} from './screen-garage.js';
 import {createArmoryScreen} from './screen-armory.js';
-import {yardHomeScreen} from './screen-yard-home.js';
+import {openRoamReturnScreen, yardHomeScreen} from './screen-yard-home.js';
 import {createBowlScreens} from './bowl/bowl-screens.js'; // BOWL-HOOKS: Show Night
-import {bindLedgerReplayKeys, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
+import {bindLedgerReplayKeys, handleLedgerMenuAction, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
 import {night2Page} from './world/jobs/night-2.js';
 import {OPEN_ROAM_ID} from './world/open/roam-job.js';
+import {promptControlOptions} from './controls-help.js';
 import {arenaYardPanel} from './screen-arena.js';
 import {EMBER_JOBS} from './story/ember-save.js';
 import {finishArenaEvent} from './arena/arena-event.js';
@@ -49,6 +53,9 @@ import './hidden-road-ui.css';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {WEAPON_IDS} from './weapon-upgrades.js';
 import './screen-menu.css';
+import {mountControllerSetup} from './input-setup-view.js';
+import {createMenuNavigation, registerMenuScope} from './menu-navigation.js';
+import './input-setup.css';
 import './screen-front-door.css';
 import './screen-players.css';
 import './screen-leaderboard.css';
@@ -79,6 +86,80 @@ import {isCourseUnlocked,courseUnlockRequirement} from './course-access.js';
 import {parseCareerExport} from './career-backup.js';
 import {importBudgetCareer} from './career-budget.js';
 
+const modalControls = 'button, select, input, summary, a[href], .story-replay-comparison';
+const modalRows = 'article, li, tr, label, [role="row"]';
+
+function modalPanelIdentity(panel) {
+  if (!panel) return null;
+  return JSON.stringify([
+    panel.tagName, panel.id, panel.classList[0], panel.getAttribute('aria-labelledby'),
+    panel.getAttribute('aria-label'), panel.dataset.bowlResult, panel.dataset.turnGo,
+  ]);
+}
+
+function modalElementLocator(layer, element) {
+  if (element === layer) return next => next;
+  const tag = element.localName;
+  const attributes = element.id ? ['id'] : element.getAttributeNames()
+    .filter(name => name === 'name' ||
+      (name.startsWith('data-') && name !== 'data-modal-row-focus'));
+  const key = attributes.map(name => `[${name}="${CSS.escape(element.getAttribute(name))}"]`).join('');
+  const cssClass = element.classList[0];
+  const selector = tag + (key || (cssClass ? `.${CSS.escape(cssClass)}` : ''));
+  if (key && layer.querySelectorAll(selector).length === 1) return next => next.querySelector(selector);
+
+  const rowTitle = element.matches(modalRows) && element.querySelector('h2, h3, h4')?.textContent;
+  if (rowTitle) {
+    const matchingRows = next => [...next.querySelectorAll(selector)]
+      .filter(row => row.querySelector('h2, h3, h4')?.textContent === rowTitle);
+    if (matchingRows(layer).length === 1) return next => matchingRows(next)[0];
+  }
+
+  const locateParent = modalElementLocator(layer, element.parentElement);
+  const peers = parent => [...(parent?.children || [])].filter(child => child.matches(selector));
+  const index = peers(element.parentElement).indexOf(element);
+  return next => peers(locateParent(next))[index];
+}
+
+function captureModalView(layer) {
+  const active = layer.contains(document.activeElement) ? document.activeElement : null;
+  const row = active?.closest(modalRows + ', [data-modal-row-focus]');
+  return {
+    panel: modalPanelIdentity(layer.firstElementChild),
+    sections: [...layer.querySelectorAll('details')].map(section => ({
+      locate: modalElementLocator(layer, section), open: section.open,
+    })),
+    scrolls: [layer, ...layer.querySelectorAll('*')]
+      .filter(element => element.scrollTop || element.scrollLeft)
+      .map(element => ({
+        locate: modalElementLocator(layer, element), top: element.scrollTop, left: element.scrollLeft,
+      })),
+    control: active?.matches(modalControls) ? modalElementLocator(layer, active) : null,
+    row: row && layer.contains(row) ? modalElementLocator(layer, row) : null,
+  };
+}
+
+function restoreModalView(layer, state) {
+  for (const {locate, open} of state.sections) {
+    const section = locate(layer);
+    if (section) section.open = open;
+  }
+
+  const control = state.control?.(layer);
+  const row = control?.closest(modalRows) || state.row?.(layer) || control?.parentElement;
+  if (control && !control.matches(':disabled') && control.getClientRects().length) {
+    control.focus({preventScroll: true});
+  } else if (row?.getClientRects().length) {
+    row.tabIndex = -1;
+    row.setAttribute('data-modal-row-focus', '');
+    row.focus({preventScroll: true});
+  }
+  for (const {locate, top, left} of state.scrolls) {
+    locate(layer)?.scrollTo({top, left, behavior: 'instant'});
+  }
+  return layer.contains(document.activeElement);
+}
+
 export function mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore}) {
   const root = document.querySelector('#app');
 const jumpHeightReadout = createJumpHeightReadout();
@@ -88,6 +169,8 @@ const choices = app.getRaceChoices();
 let uiDisposed=false,lastScreen, garageOpen = false, armoryOpen = false, garageCar = choices.car, armoryCar = choices.car, garageMessage = '', playersOpen=false,playerMessage='',backupMessage='',leaderboardOpen=false;
 let journalOpen=false,coursesOpen=false,courseMessage='',yardPanel='home',arenaOpponents=3,arenaMode='last-car-rolling',arenaVenue='scrapdome';
 let cardArt=null;
+let lastModalScope;
+let heliBoardOpen = false;
 const domEvents=new AbortController();
 const boardFilter={stage:choices.startStage,car:'',driverId:getEquippedDriverId(app.profile)};
 const profile = () => app.profile || createProfile();
@@ -101,15 +184,53 @@ const currentDoorFacts=()=>frontDoorFacts({profile:profile(),flags:app._switches
   labOn:app.labAvailable?.()===true,lessonsOn:app.drivingLessonsAvailable?.()===true,story:app._switches?.().enabled('kogane-invitation')===true?app.storyProps?.():null,...app.menuNextUpExtras?.()});
 // MENU-NEXT-UP: the old menu's Next up line and NEW tags, only with their switch on and the front door off.
 const nextUpOn=app._switches?.().enabled('menu-next-up')===true&&!frontDoorOn;
-root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
+root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML,
+  controlsSetup: app._switches?.().enabled('controls-setup') === true, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
+const controlCoursesOn = app._switches?.().enabled('controls-setup') &&
+  app._switches?.().enabled('control-courses');
+const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, controlCoursesOn ? {
+  controlCourses: CONTROL_COURSES,
+  startCourse: (id, pad) => app.startControlCourse(id, pad),
+  coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
+} : undefined) : null;
+const coursePrompt = controlCoursesOn ? root.ownerDocument.createElement('aside') : null;
+const coursePromptText = coursePrompt?.appendChild(root.ownerDocument.createElement('p'));
+if (coursePrompt) {
+  coursePrompt.className = 'control-course-prompt';
+  coursePromptText.setAttribute('role', 'status');
+  coursePrompt.hidden = true;
+  coursePrompt.insertAdjacentHTML('beforeend',
+    '<button type="button" class="secondary-button" data-action="control-course-skip" hidden>Continue</button>');
+  root.querySelector('#overlay').append(coursePrompt);
+}
+const courseContinue = coursePrompt?.querySelector('button');
+let practiceScreen = null;
+app.controllerSetup = controllerSetup;
+if (app._switches().enabled('heli-real-mode')) root.insertAdjacentHTML('beforeend', `
+  <dialog id="heli-flight-mode" class="heli-flight-mode" aria-labelledby="heli-flight-mode-title">
+    <h2 id="heli-flight-mode-title">Choose how to fly</h2>
+    <p>Assisted keeps the helicopter level and holds its height when you release the controls.</p>
+    <p>Real leaves both to you and pays more for dispatch jobs.</p>
+    <div class="result-actions">
+      <button type="button" class="secondary-button" data-action="heli-launch-assisted" autofocus>Fly Assisted</button>
+      <button type="button" class="secondary-button" data-action="heli-launch-real">Fly Real</button>
+      <button type="button" class="secondary-button" data-action="heli-flight-back">Back</button>
+    </div>
+  </dialog>`);
 // Listen before the story dialogue's window handler can consume a held key.
-bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
+const menuNavigation = controllerSetup ? createMenuNavigation(root, activeMenu, {
+  signal: domEvents.signal, onKey: () => app.audio.unlock(),
+}) : null;
+app.menuNavigation = menuNavigation;
+// The shared navigator owns the guard against held activation when its switch is on.
+if (!menuNavigation)
+  bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
 const hiddenRoadUi=createHiddenRoadUi({host:root.querySelector('#stage'),
   onChoose:choice=>app.chooseHiddenRoad(choice),onMenu:()=>app.requestNavigation('menu')});
 const deepUi=createDeepUi({host:root.querySelector('#stage'),onChoose:choice=>app.chooseDeep(choice)});
 const sirenaHud=createSirenaHud({host:root.querySelector('#stage'),app}); // DEEP-SIRENA-VIEW
 const worldHud=createWorldHud({host:root.querySelector('#stage'),app});
-const heliUi=createHeliUi({host:root.querySelector('#stage'),app,onMenu:()=>refreshRaceSetup()});
+const heliUi=createHeliUi({host:root.querySelector('#stage'),app,onMenu:()=>refreshRaceSetup(),navigation:!!menuNavigation});
 const labUi=createLabUi({host:root.querySelector('#stage'),app}); // LAB-VIEW: the Lab screen
 // Presentation-only QA switch, absent from normal production builds.
 const hiddenRoadUiQa=typeof __DUEL_QA__!=='undefined'&&__DUEL_QA__?{skipUpdate:false}:null;
@@ -133,6 +254,7 @@ combatHelp.textContent=legacyCombatHelp;root.querySelector('.race-setup').append
 root.querySelector('#cpu-target-label').parentElement.insertAdjacentHTML('afterend',`<details id="rival-customization" class="rival-customization"><summary>CUSTOMIZE YOUR RIVAL</summary><div class="setup-line"><label class="field-label" for="rival-car">CAR</label><select id="rival-car"><option value="match">Match my car (default)</option>${shownCars(app._switches?.().enabled('earned-cars')===true).map(([key,car])=>`<option value="${key}">${car.name}</option>`).join('')}</select></div><div class="setup-line"><label class="field-label" for="rival-driver">DRIVER</label><select id="rival-driver">${Object.values(DRIVERS).map(driver=>`<option value="${driver.id}">${driver.name}</option>`).join('')}</select></div><div class="setup-line"><label class="field-label" for="rival-upgrades">UPGRADES</label><select id="rival-upgrades">${['Stock','Level 1','Level 2','Max / Level 3'].map((label,i)=>`<option value="${i}">${label}</option>`).join('')}</select></div><p id="rival-skill-note" class="event-brief"></p><p class="event-brief">CPU difficulty still controls driving skill. Rival choices do not unlock cars or drivers for you. Custom rival bests are tracked separately.</p></details>`);
 root.querySelector('.boost-readout .field-label').id='nitro-label';
 const ui = Object.fromEntries([...root.querySelectorAll('[id]')].map(el => [el.id, el]));
+if (menuNavigation) registerMenuScope(ui['modal-layer'], {handle: handleLedgerMenuAction});
 function refreshFrontDoor(){
   if(!frontDoorOn||uiDisposed)return;
   const facts=currentDoorFacts(),stage=COURSE[choices.startStage]||COURSE[0];
@@ -165,7 +287,7 @@ const time = seconds => { const t = Math.floor(Math.max(0, Number(seconds)||0)*1
 const menuScreen = createMenuScreen({app, choices, profile, credits, escapeHTML, text, ui, root, coursePreview, time, onFrontDoor:refreshFrontDoor, nextUpFacts:nextUpOn?currentDoorFacts:null, onRaceSetup:()=>refreshRaceSetup()});
 const {updateMenuCar, updateMenuScene, updatePlayers, refreshNextUp} = menuScreen;
 let labWasOpen=false;
-const playerScreen = createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage:()=>playerMessage, getBackupMessage:()=>backupMessage});
+const playerScreen = createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage:()=>playerMessage, getBackupMessage:()=>backupMessage,navigation:!!menuNavigation});
 const leaderboardScreen = createLeaderboardScreen({app, boardFilter, escapeHTML, credits, time});
 const garageScreen = createGarageScreen({app, profile, credits, escapeHTML, getGarageCar:()=>garageCar, getGarageMessage:()=>garageMessage, arrow, action:(label,verb,primary)=>screenAction(label,verb,primary,arrow), clamp});
 const armoryScreen = createArmoryScreen({profile, credits, escapeHTML,
@@ -179,7 +301,9 @@ const armoryScreen = createArmoryScreen({profile, credits, escapeHTML,
   crewEnabled:()=>app.wastelandUnlocked(),
   crewGearEnabled:()=>app._switches().enabled('crew-gear')===true,
   action:(label,verb,primary)=>screenAction(label,verb,primary,arrow)});
-const modalScreen = createResultsScreen({app, profile, credits, escapeHTML, time, arrow});
+const modalScreen = createResultsScreen({app, profile, credits, escapeHTML, time, arrow,
+  heliMenuActions: menuNavigation ? () => ({board: !!heliUi.dispatchBoard(), map: app.heliMapAvailable()}) : null,
+});
 const updateHud = createHudScreen({app, ui, text, time, clamp, credits, routeMap});
 const readiness = createRendererReadiness({app, ui, choices, profile, isDisposed:()=>uiDisposed});
 const bowlScreens = createBowlScreens({app, ui, escapeHTML,
@@ -246,6 +370,12 @@ ui['driver-select'].addEventListener('change',event=>{if(app.duel.state.status!=
 function openGarage(car = choices.car) {
   if (app.duel.state.status !== 'menu') return;
   garageCar = car; garageMessage = ''; garageOpen = true; armoryOpen=false; coursesOpen=playersOpen=leaderboardOpen=false; app.menuCar = car; lastScreen = null; renderState(app.duel.state);
+}
+function launchHeli(mode) {
+  if (app.duel.state.status !== 'menu' || !app.heliAvailable?.()) return;
+  armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false;
+  app.visitHeli({mode});
+  lastScreen = null;
 }
 function closeGarage() { garageOpen = false; lastScreen = null; updateMenuCar(); renderState(app.duel.state); ui['garage-open'].focus({preventScroll:true}); }
 function refreshGarage(message) {
@@ -355,6 +485,14 @@ root.addEventListener('click',e => {
   }
   if (bowlScreens.handle(button)) { lastScreen = null; renderState(app.duel.state); return; }
   switch (button.dataset.action) {
+    case 'control-course-yard-open':
+    case 'control-course-yard-close':
+    case 'control-course-skip': runControlCourseAction(app, button.dataset.action); break;
+    case 'control-course-setup':
+      runControlCourseAction(app, button.dataset.action, {
+        renderMenu: renderState, showCourses: result => controllerSetup?.showCourses(result),
+      });
+      return;
     case 'yard-career': openYardPanel('career'); return;
     case 'yard-territory': openYardPanel('territory'); return;
     case 'yard-armory': openYardPanel('armory'); return;
@@ -413,6 +551,13 @@ root.addEventListener('click',e => {
       return;
     case 'story-night-1': if (app.startNight1?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-night-2': if (app.startNight2?.()) { lastScreen = null; renderState(app.duel.state); } return;
+    case 'open-roam-return-saved':
+    case 'open-roam-return-tin-town':
+    case 'open-roam-return-cancel':
+      app.chooseOpenRoamReturn(button.dataset.action.slice('open-roam-return-'.length));
+      lastScreen = null;
+      renderState(app.duel.state);
+      return;
     case 'story-open-roam': if (app.startOpenRoam?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-open-flatbed': if (app.startOpenRoam?.('flatbed')) { lastScreen = null; renderState(app.duel.state); } return;
     case 'story-open-timber': if (app.startOpenRoam?.('timber')) { lastScreen = null; renderState(app.duel.state); } return;
@@ -422,12 +567,41 @@ root.addEventListener('click',e => {
     case 'yard-home': openYardPanel('home'); return;
     case 'yard-menu': if(app.isYardHomeActive()){yardPanel='home';app.requestNavigation('menu');lastScreen=null;renderState(app.duel.state);} return;
     case 'wasteland-visit': if(app.duel.state.status!=='menu'||!hiddenRoadHints(app.getHiddenRoadDiscovery?.()).showMenu)return;armoryOpen=coursesOpen=garageOpen=playersOpen=leaderboardOpen=false;app.visitWasteland();lastScreen=null;break;
-    case 'heli-visit': if(app.duel.state.status!=='menu'||!app.heliAvailable?.())return;armoryOpen=coursesOpen=garageOpen=playersOpen=leaderboardOpen=false;app.visitHeli();lastScreen=null;break;
+    case 'heli-visit':
+      if (app.duel.state.status !== 'menu' || !app.heliAvailable?.()) return;
+      if (ui['heli-flight-mode']) {
+        ui['heli-flight-mode'].showModal();
+        menuNavigation?.sync();
+        return;
+      }
+      launchHeli('assisted');
+      break;
+    case 'heli-launch-assisted':
+    case 'heli-launch-real':
+      if (!ui['heli-flight-mode']?.open) return;
+      ui['heli-flight-mode'].close();
+      launchHeli(button.dataset.action === 'heli-launch-real' ? 'real' : 'assisted');
+      break;
+    case 'heli-flight-back':
+      closeHeliFlightMode();
+      return;
+    case 'heli-dispatch-board':
+      if (app.duel.state.paused && heliUi.dispatchBoard()) {
+        heliBoardOpen = true;
+        renderState(app.duel.state);
+      }
+      return;
+    case 'heli-pilot-map':
+      if (app.duel.state.paused) app.setHeliMap(true);
+      return;
     case 'start': armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false; app.startCampaign(choices); break;
     case 'courses':if(app.duel.state.status!=='menu')return;coursesOpen=true;garageOpen=playersOpen=leaderboardOpen=false;courseMessage='';lastScreen=null;break;
     case 'courses-close':coursesOpen=false;lastScreen=null;break;
     case 'unlock-next':app.returnToMenu();Object.assign(choices,app.getRaceChoices());updateMenuScene();coursesOpen=true;garageOpen=playersOpen=leaderboardOpen=false;courseMessage='Unlock the next course, then select it.';lastScreen=null;break;
     case 'new-player':playersOpen=true;coursesOpen=leaderboardOpen=garageOpen=false;playerMessage=backupMessage='';lastScreen=null;renderState(app.duel.state);root.querySelector('#new-player-name')?.focus();return;
+    case 'player-name-preset':
+      if (playersOpen && menuNavigation) root.querySelector('#new-player-name').value = button.dataset.namePreset;
+      return;
     case 'player-close':playersOpen=false;lastScreen=null;break;
     case 'career-export':
       if(app.duel.state.status!=='menu'||!playersOpen)return;
@@ -504,6 +678,17 @@ function renderState(s) {
   }
   if (teamRoom.isOpen && (app.player.id !== teamRoomPlayerId ||
       !['menu', 'stage_result', 'complete'].includes(s.status) || !app._switches().enabled('grand-prix'))) teamRoom.close();
+  const practice = app.controlCourse;
+  if (coursePrompt) {
+    practiceScreen = controlCourseScreen(app);
+    coursePrompt.hidden = !practice || app.controlsHelpOpen;
+    const message = practiceScreen?.text ?? '';
+    if (coursePromptText.textContent !== message) coursePromptText.textContent = message;
+    courseContinue.hidden = !practiceScreen?.skip || practiceScreen.showModal;
+    ui.stage.classList.toggle('in-control-course', !!practice);
+    ui.stage.classList.toggle('in-flight-practice', !!practice?.flight);
+    ui.stage.classList.toggle('in-foot-practice', practice?.controlCourseId === 'foot');
+  }
   const yardActive=app.isYardHomeActive?.()===true;
   // MENU-NEXT-UP: closing the Lab can change what is next, and it does not change the screen key below.
   if(nextUpOn&&s.status==='menu'&&labWasOpen!==(app.labOpen===true)){labWasOpen=app.labOpen===true;refreshNextUp();}
@@ -512,7 +697,7 @@ function renderState(s) {
   if(s.status==='menu'&&discoveryKey!==menuDiscoveryKey){menuDiscoveryKey=discoveryKey;updateMenuScene();lastScreen=null;}
   const helpText=app.wastelandUnlocked()?upgradedCombatHelp:legacyCombatHelp;
   if(combatHelp.textContent!==helpText)combatHelp.textContent=helpText;
-  const combat=s.combat,upgradedCombat=combatHudEnabled(app.duel,s),hideWeaponHud=yardActive||!combat||s.status==='menu'||upgradedCombat;
+  const combat=s.combat,upgradedCombat=combatHudEnabled(app.duel,s),hideWeaponHud=!!practice||yardActive||!combat||s.status==='menu'||upgradedCombat;
   if(weaponHud.hidden!==hideWeaponHud)weaponHud.hidden=hideWeaponHud;
   if(combat&&!upgradedCombat){
     const ufo=combat.cooldowns.ufo<=0&&s.status==='racing'?ufoDestination(app.duel):null;
@@ -542,13 +727,20 @@ function renderState(s) {
   if (!(arenaMode === 'ambush-alley' && arenaVenue === 'pit' &&
     app.ambushAlleyAvailable?.()) && !app.arenaVenueAvailable(arenaVenue)) arenaVenue = 'scrapdome';
   const showImpact = s.status === 'gameover' && s.impactTimer > 0;
-  const screen=`${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}`;
+  const openRoamReturn = app.openRoamReturnPrompt();
+  if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
+  const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
+    (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
+  const promptOptions = yardActive && yardPanel === 'scrapdome' && app._switches?.().enabled('controls-setup')
+    ? promptControlOptions(app) : {};
+  const promptDevice = promptOptions.device;
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}`;
   if (screen!==lastScreen) {
-    const focused=document.activeElement;
-    const focusKey=focused?.dataset?.action?['action',focused.dataset.action]:
-      focused?.dataset?.weaponUpgrade?['weaponUpgrade',focused.dataset.weaponUpgrade]:
-      focused?.dataset?.kitTier?['kitTier',focused.dataset.kitTier]:
-      focused?.dataset?.crewSelect?['crewSelect',focused.dataset.crewSelect]:null;
+    const modalLayer = ui['modal-layer'];
+    // Invalidating the markup does not mean that the player opened a different panel.
+    const modalScope = `${app.player.id}:${s.status}:${!!s.paused}:${yardActive ? yardPanel : ''}:${practiceScreen?.preferred ?? ''}:${practiceScreen?.yardOpen ?? ''}`;
+    const previous = modalScope === lastModalScope && !modalLayer.hidden ? captureModalView(modalLayer) : null;
+    lastModalScope = modalScope;
     lastScreen=screen; const menu=s.status==='menu'; ui.stage.classList.toggle('in-menu',menu); ui.stage.classList.toggle('in-race',!menu);ui.stage.classList.toggle('yard-home-active',yardActive); ui['menu-screen'].hidden=!menu; if(menu&&nextUpOn)refreshNextUp(); ui['race-hud'].hidden=menu||yardActive; ui['menu-location'].hidden=!menu; root.querySelectorAll('.race-only').forEach(el=>{el.hidden=menu||yardActive;});
     ui['garage-open'].hidden = !menu;root.querySelector('#armory-open').hidden=!menu;
     cardArt?.dispose();cardArt=null;
@@ -562,7 +754,14 @@ function renderState(s) {
       : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
-    const modal=bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s)); ui['modal-layer'].innerHTML=modal; ui['modal-layer'].hidden=!modal; ui.stage.classList.toggle('has-modal',!!modal); ui['countdown'].hidden=s.status!=='countdown'||!!s.paused;
+    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
+    modalLayer.innerHTML = modal;
+    if (menuNavigation && journalOpen)
+      modalLayer.querySelector('.story-journal .yard-home-content')?.setAttribute('tabindex', '0');
+    if (s.paused && !practice) controllerSetup?.attachPause(modalLayer.querySelector('.result-actions'));
+    modalLayer.hidden = !modal;
+    ui.stage.classList.toggle('has-modal', !!modal);
+    ui['countdown'].hidden = s.status !== 'countdown' || !!s.paused;
     courseCardMaps.attach(ui['modal-layer']);
     const cardPictures=[...ui['modal-layer'].querySelectorAll('[data-card-view]')];
     if(cardPictures.length){
@@ -582,19 +781,24 @@ function renderState(s) {
         'afterend',crewPanel(profile(),escapeHTML,{gearEnabled:app._switches().enabled('crew-gear')===true,warlordCardsEnabled:app._switches().enabled('warlord-cards')===true && app._switches().enabled('crew-gear')===true}));
     const challengeLabel=app.duel.stageDef?.kind==='chase'?'PURSUIT':s.objective||s.mode==='timetrial'?'TARGET':'CPU',routeLabel=supportsRouteVariants(app.duel.stageDef)?` · ${(getRouteVariantForSeed(s.seed)?.label||'Custom route').toUpperCase()}`:'';text('stage-label',`${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||choices.cpuDifficulty).toUpperCase()} ${challengeLabel}${routeLabel}`); text('stage-name',app.duel.stageDef?.name||'The open road'); text('stage-objective',s.opponents?.length>1?(s.objective?.kind==='checkpointRush'?'PASS THE LIT CHECKPOINTS':s.objective?.kind==='driftTrial'?'BANK THE DRIFT TARGET':s.objective?.kind==='stuntTrial'?'COMPLETE THE STUNT TARGETS':app.duel.stageDef?.kind==='chase'?'ESCAPE THE PURSUIT':`BEAT ${s.opponents.length} OPPONENTS OVER ${s.lapsTotal} LAPS`):s.rival?`BEAT YOUR RIVAL OVER ${s.lapsTotal} LAPS`:'CHASE YOUR CAR PERSONAL BEST');
     ui['pause-button'].setAttribute('aria-label',s.paused?'Resume race':'Pause race');
-    if(modal){
-      const selectedYardAction=`yard-${yardPanel==='home'?'career':yardPanel}`;
-      const usableFocus=focusKey&&(!yardActive||focusKey[0]!=='action'||
-        !focusKey[1].startsWith('yard-')||focusKey[1]===selectedYardAction);
-      const preferred=usableFocus&&[...ui['modal-layer'].querySelectorAll('button')].find(
-        button=>button.dataset[focusKey[0]]===focusKey[1]&&!button.disabled);
-      const yardDefault=yardActive?ui['modal-layer'].querySelector(`[data-action="${selectedYardAction}"]`):null;
-      (preferred||yardDefault||ui['modal-layer'].querySelector('button'))?.focus({preventScroll:true});
+    const samePanel = previous && previous.panel === modalPanelIdentity(modalLayer.firstElementChild);
+    if (!samePanel) modalLayer.scrollTo({top: 0, left: 0, behavior: 'instant'});
+    const restored = modal && samePanel && restoreModalView(modalLayer, previous);
+    if (modal && !restored) {
+      const selectedYardAction = `yard-${yardPanel === 'home' ? 'career' : yardPanel}`;
+      const yardDefault = yardActive ? modalLayer.querySelector(`[data-action="${selectedYardAction}"]`) : null;
+      const primary = menuNavigation && ((practiceScreen?.preferred &&
+        modalLayer.querySelector(`[data-action="${practiceScreen.preferred}"]`)) ||
+        modalLayer.querySelector('[data-action="resume"]') ||
+        modalLayer.querySelector('.result-actions .start-button:not(:disabled)') ||
+        modalLayer.querySelector('[data-garage-car][aria-pressed="true"]'));
+      (yardDefault || primary || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
     }
   }
   const muted=!!app.audio?.muted; ui['sound-toggle'].classList.toggle('muted',muted); ui['sound-toggle'].setAttribute('aria-label',muted?'Enable sound':'Mute sound'); text('sound-caption',muted?'SOUND OFF':'SOUND ON'); ui['test-driver'].hidden=!app.autopilot;
   presentJumpHeight(jumpHeightReadout,s,app,ui,text);
   if(s.status!=='menu') updateHud(s);
+  else if (app._switches?.().enabled('controls-setup')) ui['controls-help'].hidden = true;
   bowlScreens.hud(s);
   combatHud.update(s);
   worldHud.update(s,app.duel,profile());
@@ -609,8 +813,92 @@ function renderState(s) {
   const hudOpacity=String(journeyView?.hudOpacity??1);
   if(ui.stage.style.getPropertyValue('--hidden-road-hud-opacity')!==hudOpacity)
     ui.stage.style.setProperty('--hidden-road-hud-opacity',hudOpacity);
+  menuNavigation?.sync();
 }
+
+function backFromModal() {
+  const state = app.duel.state;
+  const layer = ui['modal-layer'];
+  // From the journal, return to the pause card and its journal button.
+  if (journalOpen) {
+    journalOpen = false;
+    lastScreen = null;
+    renderState(state);
+    layer.querySelector('[data-action="story-journal"]')?.focus({preventScroll: true});
+  } else if (app.chooseOpenRoamReturn('cancel') || app.chooseNight2Replay('cancel')) {
+    lastScreen = null;
+    renderState(state);
+  } else if (app.isYardHomeActive?.()) {
+    if (yardPanel !== 'home') yardPanel = 'home';
+    else app.requestNavigation('menu');
+    lastScreen = null;
+    renderState(app.duel.state);
+  } else if (armoryOpen || coursesOpen || garageOpen || playersOpen || leaderboardOpen) {
+    armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false;
+    lastScreen = null;
+    updateMenuCar();
+    renderState(state);
+  } else {
+    // Only a card that can go back into the game is left by Back. A results screen keeps its choices, because Back
+    // there would throw away a campaign or leave an arena (MENU-DIRECTIONS-PROOF decides each such screen).
+    const back = layer.querySelector('[data-action="resume"]');
+    if (!layer.hidden) back?.click();
+    if (!back && !state.paused) return false;
+  }
+  return true;
+}
+
+function closeHeliFlightMode() {
+  ui['heli-flight-mode']?.close();
+  menuNavigation?.sync();
+}
+
+function activeMenu() {
+  if (controllerSetup?.open) return null;
+  if (practiceScreen?.showModal) return controlCourseMenuScope(practiceScreen, ui['modal-layer'], {
+    back: backFromModal, closeYard: () => runControlCourseAction(app, 'control-course-yard-close'),
+  });
+  if (practiceScreen?.skip && !courseContinue?.hidden && !coursePrompt?.hidden)
+    return controlCourseMenuScope(practiceScreen, coursePrompt, {back: () => app.togglePause()});
+  if (app.driveLessonBoardOpen || app.duel.drivingLesson) return app._driveLessonUi?.menuScope() ?? null;
+  const flightMode = ui['heli-flight-mode'];
+  if (flightMode?.open) return {root: flightMode, back: closeHeliFlightMode};
+  // In flight the map is a chart to glance at and the directions still fly the helicopter. The highlight takes them
+  // only on the map opened from the pause card.
+  const pilotMap = app.heliMapOpen && app.duel.state.paused && root.querySelector('.pilot-map:not([hidden])');
+  if (pilotMap) return {
+    root: pilotMap, preferred: '[data-pilot-place][aria-pressed="true"], [data-pilot-place][aria-current="location"]',
+    back: () => app.setHeliMap(false),
+  };
+  const dispatchBoard = heliBoardOpen && heliUi.dispatchBoard();
+  if (dispatchBoard) return {
+    root: dispatchBoard, preferred: '.heli-board-jobs button:not(:disabled)',
+    back: () => { heliBoardOpen = false; renderState(app.duel.state); },
+  };
+  if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
+  const story = root.querySelector('.story-layer');
+  if (story) return {root: story};
+  const map = app.worldMapOpen && root.querySelector('.world-hud-map:not([hidden])');
+  if (map) return {root: map};
+  const name = root.querySelector('.world-hud-name:not([hidden])');
+  if (name?.checkVisibility()) return {root: name};
+  if (!ui['modal-layer'].hidden) return {root: ui['modal-layer'], key: lastScreen, back: backFromModal};
+  const deep = root.querySelector('.deep-choice:not([hidden])');
+  if (deep) return {root: deep, back: () => app.togglePause()};
+  const hiddenRoad = lastHiddenRoadView?.active && root.querySelector('[data-hidden-road-dialog]:not([hidden])');
+  if (hiddenRoad) return {root: hiddenRoad, back: () => app.togglePause()};
+  if (ui.stage.classList.contains('in-story-talk')) {
+    const talk = root.querySelector('.story-talk:not([hidden])');
+    if (talk) return {root: talk, key: talk.dataset.turn, back: () => app.togglePause()};
+  }
+  if (app.duel.state.status === 'menu' && !app.labOpen) return {
+    root: ui.overlay, preferred: '#start-engine', waitForPreferred: true,
+  };
+  return null;
+}
+
 document.addEventListener('keydown',e=>{
+  if (menuNavigation) return;
   // STORY-NIGHT-2-FLOW: Esc in the journal goes back to the pause card, not on into the game.
   if (e.code === 'Escape' && !e.defaultPrevented && journalOpen) {
     e.preventDefault();
@@ -618,6 +906,12 @@ document.addEventListener('keydown',e=>{
     lastScreen = null;
     renderState(app.duel.state);
     ui['modal-layer'].querySelector('[data-action="story-journal"]')?.focus({preventScroll: true});
+    return;
+  }
+  if (e.code === 'Escape' && !e.defaultPrevented && app.chooseOpenRoamReturn('cancel')) {
+    e.preventDefault();
+    lastScreen = null;
+    renderState(app.duel.state);
     return;
   }
   if (e.code === 'Escape' && !e.defaultPrevented && app.chooseNight2Replay('cancel')) {

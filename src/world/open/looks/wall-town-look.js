@@ -1,3 +1,4 @@
+import {TOWN_GATE_CHAIN, townPenChair} from '../wall-town-bell-rule.js';
 // Ratchet round 3. All supports and openings still come from the ground slice.
 // These meshes never supply collision or change the town record.
 import * as THREE from 'three';
@@ -327,7 +328,41 @@ export function buildWallTown(town) {
   lamps.name = 'Ratchet/lit-lamps'; lamps.count = 1;
   for (let i = 0; i < 3; i++) lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(103 + (i - 1) * .5, floor + 5.4, -10));
   group.add(lamps);
-  group.userData.updateLamps = record => { lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1)); };
+  const chain = new THREE.Group();
+  chain.name = 'Ratchet/gate-chain';
+  chain.position.set(TOWN_GATE_CHAIN.x, town.spots['guard-gate'].y + 1.08, TOWN_GATE_CHAIN.z);
+  const link = new THREE.TorusGeometry(.1, .025, 5, 9);
+  const iron = new THREE.MeshStandardMaterial({color: 0x4f4c45, roughness: .82});
+  for (let i = 0; i < 48; i++) {
+    const t = i / 47;
+    const ring = new THREE.Mesh(link, iron);
+    ring.position.set(0, -.32 * Math.sin(Math.PI * t), (2 * t - 1) * TOWN_GATE_CHAIN.halfWidth);
+    ring.rotation.y = Math.PI / 2 + (i % 2) * Math.PI / 3;
+    chain.add(ring);
+  }
+  const chair = new THREE.Group();
+  chair.name = 'Ratchet/Sump-chair';
+  const at = townPenChair(town);
+  chair.position.set(at.x - origin.x, at.y, at.z - origin.z);
+  const chairWood = new THREE.MeshStandardMaterial({color: 0x685140, roughness: .92});
+  for (const [x, y, z, w, h, d] of [
+    [0, .45, 0, .53, .07, .48], [0, .83, -.22, .53, .25, .06],
+    [-.22, .24, .18, .06, .48, .06], [.22, .24, .18, .06, .48, .06],
+    [-.22, .48, -.2, .06, .96, .06], [.22, .48, -.2, .06, .96, .06],
+  ]) {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chairWood);
+    part.position.set(x, y, z);
+    chair.add(part);
+  }
+  const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);
+  penLamp.position.set(at.x - origin.x - 2, at.y + 2.4, at.z - origin.z + 2);
+  chain.visible = chair.visible = penLamp.visible = false;
+  group.add(chain, chair, penLamp);
+  group.userData.updateLamps = (record, bell) => {
+    lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1));
+    chain.visible = bell?.remaining > 0;
+    chair.visible = penLamp.visible = !!bell?.inPen;
+  };
   wear.follow(wearFloor); grain.follow(wearFloor);
   for (const set of cutawaySets.values()) set.ceilings = [...new Set(set.parts.filter(p => p.side === 'ceiling').map(p => p.height))];
   let lastCutaway = '', lastRoom = null, lastMissing = '';
@@ -366,6 +401,9 @@ export function buildWallTown(town) {
   });
   const whistler = new THREE.Mesh(new THREE.CylinderGeometry(.15, .22, 1.6, 10).rotateZ(Math.PI / 2), steel);
   load.add(whistler);
+  const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.18, .12, .73, 4, 1, 3), steel);
+  bonnet.rotation.x = -.24;
+  load.add(bonnet);
   load.visible = false;
   fixtures.add(load);
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(.37, .64), new THREE.MeshStandardMaterial({
@@ -374,10 +412,11 @@ export function buildWallTown(town) {
   apron.name = 'Ratchet/worn apron';
   apron.visible = false;
   fixtures.add(apron);
-  group.userData.updateKeptDriver = (kept, worn, here, drawnShift) => {
+  group.userData.updateKeptDriver = (kept, worn, here, drawnShift, asks) => {
     const yaw = here.wallTownYaw;
     const onFoot = Number.isFinite(yaw);
-    load.visible = onFoot && !!kept?.cargo.length;
+    const bonnetCarried = asks?.bonnet === 'carried';
+    load.visible = onFoot && (bonnetCarried || !!kept?.cargo.length);
     apron.visible = onFoot && worn === 'apron';
     if (!load.visible && !apron.visible) return;
     const lift = drawnShift?.(here.x, here.z, here.y, undefined, group) ?? 0;
@@ -389,8 +428,9 @@ export function buildWallTown(town) {
     if (apron.visible) place(apron, .177, 1.13);
     if (load.visible) {
       place(load, .49, 1.03);
-      whistler.visible = kept.cargo[0] === 'whistler';
-      loads.forEach((mesh, index) => {mesh.visible = !whistler.visible && index < kept.cargo.length;});
+      bonnet.visible = bonnetCarried;
+      whistler.visible = !bonnetCarried && kept?.cargo[0] === 'whistler';
+      loads.forEach((mesh, index) => {mesh.visible = !bonnetCarried && !whistler.visible && index < (kept?.cargo.length ?? 0);});
     }
   };
   group.userData.cutawaySets = cutawaySets;
@@ -401,8 +441,9 @@ export function buildWallTown(town) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet, kept) => {
+  group.userData.updateRoom = (id, feet, kept, asks) => {
     const missing = new Set();
+    if (asks && asks.bonnet !== 'desk') missing.add('ratchet/sump-shack/bonnet-desk');
     for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
       !(id && way.startsWith(id + '/'));
     if (kept) {

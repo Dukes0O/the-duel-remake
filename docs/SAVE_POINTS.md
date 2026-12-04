@@ -1,0 +1,36 @@
+# Save points in the open Scablands
+
+A save point keeps the open land, its ledger, the scrap wallet and the current day and time in one write. It records a place ID in lower case with dashes between words. Choosing a different place to start from uses the same saved progress.
+
+## When the game writes today
+
+| Moment | What is written | Rule at a save point |
+| --- | --- | --- |
+| An open job finishes, or a free roam ends through Leave | `App._settleArenaResult` calls `settleOpenWorld`. The open record, ledger, mission board, found places, car condition, any Jax unlock and the outing's net scrap go into one player-registry write. Leaving a scripted job early or failing it pays nothing. Closing the game skips settlement. | Save only through a finished step. Keep its effects and pay together. With save points enabled, leaving free roam to quit must discard changes since the last write, just like closing the game. The existing Leave settlement stays in the switch-off path. |
+| Trades or services during free roam | Collecting scrap, ransom, repairs and the other open effects change the running world. Ratchet tag and shop purchases, sales, requests, bribes and detention change the running town record and basket. Packing and unpacking move stock between the basket, Home Ground and carried scrap. Home work, rescue and mission-board rewards also change the running record. These rules do not call storage. | An accepted trade or finished paid step goes into the next write with both sides of the exchange. A basket is part of the record, so its scrap must never also be added to the wallet. An unfinished transaction has no saved effects. |
+| A hearth is banked after dusk | `settleOpenHearth` runs the banked routines, settles the ledger and open record and starts the next dawn. Night 1 and Night 2 use their own authored hearth settlements, with Night 2 scrap in the same profile write. Keeping a replay replaces the chosen ledger telling without paying again. | Save points keep today's clock. A bank at the hearth clears the last save-point ID. The authored story and replay writes keep their existing rules. |
+| Leaving roam for Bess's measured run | The hearth conversation can reserve the day's outing and settle the open roam before the road starts. `App.gasRun` also writes the outing and hand-run stamp as Bess leaves, including when the road starts from the Story Wall. | The reservation survives quitting. Retrying that same day's interrupted trip uses the reservation already made. There is no pay or delivery at departure. |
+| Bess arrives or a Boneyard battle ends | The measured arrival writes the road result and pay with the gas, embers and one delivery for that night. The existing path can keep the earned road result without delivery if its measurement cannot be used. Other gas runs and the field battle write their own Everburn result and pay. | A save point cannot credit a road result or delivery again. It preserves the location ID across these ordinary writes. |
+| Tin Town or Yard mission board | The board in roam changes with the running world. Reading or changing the board from the Yard writes the board straight away. A paid board outcome in roam settles with the open world and wallet. | Keep the latest board. The existing stale-record check refuses to settle a board changed since the run began. |
+| Other story actions | Kogane's letter, lesson, supplies, duel and visit, the Water Road's notes, wins and ending, and Everburn's read, job and ending marks use their own story writers. Any job reward or car grant belongs to that result. | Carry forward the current profile. The open save does not replay those actions. |
+| Other career results or spending | Race completion or recovery, police and entry charges, venue fights and Warlord results, Show Night, town jobs, discoveries and unlocks, shop purchases, crew, gear, paint, cars, courses, workshop, helicopter, Deep and Lab actions use their own career writes. Named-player creation and selection save registry state. The dated career grant is a separate maintenance path. | Carry forward the current profile and apply only the open outing's net scrap. A separate wallet gain is preserved. If the running outing can no longer cover a cost, refuse the save. |
+
+The calls to `writeStory` build a candidate profile. `savePlayers` (also reached through the profile store) commits the registry. `spendScrap` in the open land is a calculation inside settlement. A refused calculation or failed write leaves the prior save in force.
+
+## What the save point keeps
+
+- Save from a boundary between steps. Open jobs keep durable thread beats, ledger marks and other outcomes. They rebuild from that progress when they support resuming. A job without a resumable step starts at its beginning. Its saved choices retain their IDs, so their pay counts once even if the player repeats a step. The save leaves out effects of unfinished steps, runtime step state, actors, timers and talk screens.
+- The caller supplies the eligible world snapshot, with car condition, and the current play clock. `settleOpenSavePoint` calls `settleOpenWorld` directly. It returns a candidate profile and replacement `atStart` and `savedAtStart` marks. The caller verifies the owner, writes that profile and installs both marks only after the write succeeds. On failure it retains both old marks. `atStart` measures scrap in the live world, which can differ from the durable wallet after a separate career gain or the wallet limit. `savedAtStart` compares the last saved ledger and open record.
+- The format keeps a stable `savePointId` in the open record. An old record reads with a null ID and opens at the Tin Town hearth. It keeps its original bytes until a change to the open record needs saving. An ordinary settlement retains the last point. A successful hearth bank clears it.
+- The yard offers “Carry on from” the saved place or “Start in Tin Town” when the last saved stop is available.
+  Both choices reopen the same career, clock, ledger, car condition and wallet. The chosen car comes along.
+  A hearth save opens at the hearth without asking. A missing stop also opens there, with the saved progress intact.
+- Leaving free roam with save points on discards changes since the last write. Restart uses the latest durable save
+  for that same player and goes directly to its starting place. The hearth bank and Bess’s gas run keep their
+  explicit settlement paths. HARM-THROWN-OUT adds the outside-gate arrival and camp bank for exile.
+
+## Arriving at a save point
+
+The place table is in `src/world/open/save-point-places.js`. It uses the Home Ground entrance, Ratchet's west gate, the existing outpost approaches, the land's chosen positions for discovered camps and the road endpoints. Roads that meet at the same destination share a point.
+
+The game checks the player after each step in open roam. A stay at a point can save once. Returning to the saved stop resumes that visit. Step outside its small exit buffer to make a new visit. If the player arrives during a fight or unfinished step, the save waits until that step ends and the player is still there. A refused write can retry once a second during the visit. The game says "Saved at" and plays `story.journal.note` only after the write and both starting marks are in place.

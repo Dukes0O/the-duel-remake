@@ -1,12 +1,16 @@
-import {COMBAT_TUNING} from './wasteland-tuning.js';
+import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
-
-const T = COMBAT_TUNING.foot;
+import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
+import {connectedControllers, controllerSlot} from './input-setup.js';
+import {drivingFireTruck} from './arena/modes/world-job.js';
+const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
+  ({BracketLeft: '[', BracketRight: ']'})[code] ?? code.replace(/^Key/, '')).join(' / ');
 
 // The controls a player can look up on demand (the H key). Presentation only:
 // it reads the same tuning and availability rules the game itself uses, so the
 // numbers cannot drift from what the keys really do. Returns {title, rows}.
-export function controlsHelp(duel) {
+export function controlsHelp(duel, options) {
+  if (duel?.featureFlags?.enabled?.('controls-setup')) return previewHelp(duel, options);
   const state = duel?.state;
   if (state?.onFoot) {
     return {title: 'ON FOOT', rows: [
@@ -14,7 +18,14 @@ export function controlsHelp(duel) {
       ['A D / LEFT RIGHT', 'Turn'], ['Q / E', 'Step left / right'],
       ['MOUSE', 'Look'], ['L / R CLICK', 'Fire / aim'],
       ['SHIFT', 'Sprint'], ['SPACE', 'Jump'], ['1  2  3', 'Choose your gear'],
-      ...(state.arena?.worldJob?.open?.parts.home?.on ? [['4  5  6', 'Eat from your lunch tin.']] : []),
+      ...(state.footWeapons?.belt ? [
+        [footKeys('belt:draw'), 'Draw / put away'],
+        [footKeys('belt:previous') + ' / ' + footKeys('belt:next'), 'Previous / next belt item'],
+      ] : []),
+      ...(state.arena?.worldJob?.open?.parts.home?.on ? [
+        ...(state.footWeapons?.belt ? [[footKeys('homeBuild'), 'Draw the hammer. Hold fire to build.']] : []),
+        ['4  5  6', 'Eat from your lunch tin.'],
+      ] : []),
       ['F', 'Climb aboard the stopped tanker'],
       ['HOLD F', 'Get back in your car'],
       ['C', 'Change camera'], ['ESC / P', 'Pause'], ['H', 'Hide this help']]};
@@ -47,8 +58,231 @@ export function skiControlsHelp() {
     ['SPACE', 'Pop', 'pop'], ['C', 'Change camera', 'camera'], ['ESC', 'Pause', null], ['M', 'Mute', null], ['H', 'Show or hide this help', 'help']];
 }
 
-export function controlsHelpMarkup(duel) {
-  const {title, rows} = controlsHelp(duel);
+const arrows = {ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→'};
+const standardButtons = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start',
+  'Left stick press', 'Right stick press', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →'];
+const deviceNames = {wheel: 'Wheel', joystick: 'Joystick', gamepad: 'Gamepad', controller: 'Controller'};
+const keyboardName = code => arrows[code] ?? ({
+  Escape: 'Esc', Slash: '/', ShiftLeft: 'Shift', ShiftRight: 'Shift', BracketLeft: '[', BracketRight: ']',
+})[code] ?? code.replace(/^(Key|Digit)/, '');
+
+function controllerName(context, name, pad, bindings) {
+  const kind = configuredControllerKind(pad, bindings);
+  const device = deviceNames[kind];
+  if (name === 'help') {
+    const button = controlsHelpButton(pad, bindings);
+    return button === null ? null : kind === 'gamepad' ? standardButtons[button] ?? 'Button ' + (button + 1)
+      : device + ' button ' + (button + 1);
+  }
+  // The ski run uses the ordinary pad controls even when the flying controls
+  // have been learned on other hardware.
+  if (name === 'pause' && backPauseBinding(context, pad, bindings)) return 'Back';
+  const binding = context === 'ski' ? null : configuredBinding(context, name, bindings) ??
+    ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, pad, bindings) : null);
+  const steering = (context === 'car' || context === 'firetruck') && /^steer/.test(name) &&
+    configuredBinding(context, 'steering', bindings);
+  if (steering && kind === 'wheel') return 'Wheel';
+  if (binding?.kind === 'button') return device + ' button ' + (binding.index + 1);
+  if (binding?.kind === 'axis') {
+    if (kind === 'wheel') {
+      if (['throttle', 'forward', 'sprint'].includes(name)) return name === 'sprint' ? 'Accelerator fully down' : 'Accelerator';
+      if (name === 'brake' || name === 'back') return 'Brake pedal';
+    }
+    if (name === 'liftPosition') return 'Slider';
+    return device + ' axis ' + (binding.index + 1);
+  }
+  if (pad.mapping !== 'standard') return null;
+  const fallback = inputActions(context, true)?.[name]?.gamepad;
+  if (fallback?.button != null) {
+    if (fallback.button === controlsHelpButton(pad, bindings) ||
+        context !== 'ski' && !standardButtonBinding(context, name, pad, bindings)) return null;
+    return standardButtons[fallback.button];
+  }
+  if (fallback?.axis != null) return fallback.axis < 2 ? 'Left stick' : 'Right stick';
+  return null;
+}
+
+const arrowWords = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'};
+const keyInSentence = code => arrowWords[code] ? `the ${arrowWords[code]} arrow key` : ({
+  NumpadEnter: 'the number pad Enter key', Slash: 'the slash key', Space: 'the space bar',
+})[code] ?? keyboardName(code);
+const controlGesture = (verb, label, gesture) => {
+  if (gesture === 'release') return 'let go of ' + label;
+  return (gesture ?? verb) + ' ' + label;
+};
+
+function controllerInSentence(context, name, pad, bindings, gesture, motion) {
+  let label = controllerName(context, name, pad, bindings);
+  if (!label) return null;
+  if (label === 'Wheel') {
+    const override = configuredBinding(context, name, bindings);
+    if (override?.kind === 'button') return controlGesture('press', 'wheel button ' + (override.index + 1), gesture);
+    return 'turn the wheel to the ' + (name.endsWith('Right') ? 'right' : 'left');
+  }
+  const kind = configuredControllerKind(pad, bindings);
+  const binding = configuredBinding(context, name, bindings);
+  if (kind === 'gamepad' && binding?.kind === 'button') label = standardButtons[binding.index] ?? label;
+  const layoutStep = controllerLayout[kind]?.find(step => step.id === context + '.' + name);
+  if (kind === 'wheel' && layoutStep?.paddle && binding?.paddle === layoutStep.paddle && binding.kind === 'button')
+    return controlGesture('pull', 'the ' + layoutStep.paddle + ' paddle', gesture);
+  if (layoutStep?.thumbSwitch && binding?.thumbSwitch === layoutStep.thumbSwitch)
+    return gesture === 'release' ? 'let go of the thumb switch' :
+      `${gesture ?? 'press'} ${layoutStep.thumbSwitch} on the thumb switch`;
+  if (kind === 'joystick' && !binding) {
+    const job = layoutJob(kind, context + '.' + name)?.step.id;
+    if (job === 'machine.arm') return 'twist the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
+    if (job === 'machine.swing') return 'push the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
+    if (job === 'machine.boom') return 'push the joystick ' + (context === 'foot' ? motion === 'up' ? 'forward' : 'back' :
+      name.endsWith('Back') ? 'back' : 'forward');
+    if (job === 'foot.fire') return controlGesture('squeeze', 'the trigger', gesture);
+    if (job === 'foot.aim') return controlGesture('press', 'the thumb button', gesture);
+  }
+  if (kind === 'gamepad' && (label === 'Left stick' || label === 'Right stick')) {
+    const axis = inputActions(context, true)?.[name]?.gamepad;
+    const direction = motion ?? (axis?.axis % 2 === 0 ? (axis?.direction < 0 ? 'left' : 'right') :
+      (axis?.direction < 0 ? 'up' : 'down'));
+    return 'push the ' + label.toLowerCase() + (['left', 'right'].includes(direction) ? ' to the ' : ' ') + direction;
+  }
+  if (kind === 'gamepad' && /^(Left|Right) stick press$/.test(label))
+    return gesture === 'release' ? 'let go of the ' + label.toLowerCase().replace(' press', '') :
+      (gesture ?? 'press') + ' the ' + label.toLowerCase().replace(' press', '') + ' in';
+  if (kind === 'gamepad' && ['Back', 'Start'].includes(label))
+    return controlGesture('press', 'the ' + label + ' button', gesture);
+  if (label === 'Accelerator fully down')
+    return controlGesture('press', 'the accelerator', gesture) + (gesture === 'release' ? '' : ' all the way down');
+  if (['Accelerator', 'Brake pedal', 'Slider'].includes(label))
+    return controlGesture(label === 'Slider' ? 'move' : 'press', 'the ' + label.toLowerCase(), gesture);
+  const direction = {'D-pad ↑': 'up', 'D-pad ↓': 'down', 'D-pad ←': 'left', 'D-pad →': 'right'}[label];
+  if (direction) return gesture === 'release' ? 'let go of the direction pad' :
+    `${gesture ?? 'press'} ${direction} on the direction pad`;
+  const deviceLabel = label.replace(/^(Wheel|Joystick|Gamepad|Controller|Button) /, word => word.toLowerCase());
+  return controlGesture(label.includes(' axis ') ? 'move' : 'press', deviceLabel, gesture);
+}
+
+export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion} = {}) {
+  const sentence = form === 'sentence';
+  const labels = names.flatMap(name => {
+    if (device) return controllers.flatMap(({pad, bindings}) =>
+      (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
+        controllerName(context, name, pad, bindings)) ?? []);
+    const binding = inputActions(context, true)?.[name];
+    if (!binding) return [];
+    if (sentence) {
+      const keys = [...new Set(binding.keyboard.map(keyInSentence))].join(' or ');
+      const mouseButton = ({0: 'the left mouse button', 2: 'the right mouse button'})[binding.mouse?.button];
+      return [
+        ...(keys ? [controlGesture('press', keys, gesture)] : []),
+        ...(mouseButton ? [controlGesture('click', mouseButton, gesture)] : []),
+        ...(binding.mouse?.delta ? [controlGesture('move', 'the mouse' + (motion ? ' ' + motion : ''), gesture)] : []),
+      ];
+    }
+    const mouse = binding.mouse?.delta ? 'Mouse' :
+      ({0: 'Left click', 2: 'Right click'})[binding.mouse?.button];
+    return [...binding.keyboard.map(keyboardName), ...(mouse ? [mouse] : [])];
+  });
+  return [...new Set(labels)].join(sentence || !device && names.includes('help') ? ' or ' : ' / ');
+}
+
+export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
+  const selected = device && controllerSlot(device);
+  const bindingsFor = pad => app.controllerSetup?.bindingsFor?.(pad.id);
+  const kind = pad => configuredControllerKind(pad, bindingsFor(pad));
+  const pads = device ? (app._controllerFrame ?? connectedControllers()) : [];
+  const controllers = pads.filter(pad => controllerSlot(pad) === selected ||
+    ['wheel', 'joystick'].includes(kind(device)) && ['wheel', 'joystick'].includes(kind(pad)))
+    .map(pad => ({pad, bindings: bindingsFor(pad)}));
+  return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
+}
+
+// Prompts follow play input. Help itself still describes the set that opened it.
+export function promptControlOptions(app) {
+  const device = app?.activePromptDevice;
+  if (!device) return {};
+  const pads = app._controllerFrame ?? connectedControllers();
+  const connected = pads.find(pad => controllerSlot(pad) === controllerSlot(device));
+  return connected ? controlsHelpOptions(app, connected) : {};
+}
+
+function previewHelp(duel, options = {}) {
+  const {state} = duel;
+  const show = name => duel.featureFlags.enabled(name) === true;
+  const home = state.arena?.worldJob?.open?.parts.home;
+  let title, context, groups;
+  if (options.skiing) {
+    title = 'SKIING';
+    context = 'ski';
+    groups = [
+      ['Turn or spin', 'turnLeft', 'turnRight'], ['Skate or flip forward', 'skate'],
+      ['Skid or flip back', 'skid', 'brake'], ['Tuck', 'tuck'], ['Pop', 'pop'], ['Change camera', 'heli-camera'],
+    ];
+  } else if (state.status === 'heli') {
+    title = 'KESTREL ONE';
+    context = 'heli';
+    groups = [
+      ['Raise or lower collective', 'liftUp', 'liftDown', 'liftPosition'],
+      ['Tilt forward or back', 'pitchForward', 'pitchBack'], ['Bank left or right', 'rollLeft', 'rollRight'],
+      ['Turn the nose', 'yawLeft', 'yawRight'], ['Hook or release a load', 'heli-hook'],
+      ['Hold to pour', 'pour'], ['Reel in or out', 'reelIn', 'reelOut'],
+      ['Autopilot', 'heli-autopilot'], ['Cruise to the destination', 'heli-cruise'],
+      ['Answer the radio', 'heli-radio'], ['Change camera', 'heli-camera'],
+      ...(show('pilot-map') ? [["Open the pilot's map", 'heli-map']] : []), ['Mute', 'mute'],
+    ];
+  } else if (state.onFoot) {
+    title = 'ON FOOT';
+    context = 'foot';
+    groups = [
+      ['Walk forward', 'forward'], ['Walk back', 'back'], ['Turn', 'turnLeft', 'turnRight'],
+      ['Step sideways', 'left', 'right'], ['Look', 'lookX', 'lookY'],
+      ['Sprint', 'sprint'], ['Jump', 'jump'], ['Fire or use your held item', 'fire'], ['Aim', 'aim'],
+      ['Use, talk or climb', 'use'], ['Hold to get back in the car', 'enter-car'],
+      ['Choose the launcher', 'gear:1'], ['Choose the wrench', 'gear:2'], ['Choose crew gear', 'gear:3'],
+      ...(state.footWeapons?.belt ? [
+        ['Draw or put away', 'belt:draw'], ['Previous or next belt item', 'belt:previous', 'belt:next'],
+      ] : []),
+      ...(home?.on ? [
+        ['Burst', 'homeBurst'], ['Build or draw the hammer', 'homeBuild'], ['Turn the piece', 'homeTurn'],
+        ['Change the piece', 'homePiece'], ['Look from above', 'homeView'],
+        ['Eat from the lunch tin', 'homeEat1', 'homeEat2', 'homeEat3'], ['Add an egg', 'homeProtein'],
+      ] : []),
+      ['Change camera', 'foot-camera-cycle'],
+    ];
+  } else {
+    const fireTruck = drivingFireTruck(state);
+    title = fireTruck ? 'FIRE TRUCK' : 'CONTROLS';
+    context = fireTruck ? 'firetruck' : 'car';
+    groups = [
+      ['Throttle', 'throttle'], ['Brake, hold to reverse', 'brake'],
+      ['Steer left or right', 'steerLeft', 'steerRight'],
+      ...(!fireTruck ? [['Boost', 'boost']] : []), ['Shift in manual', 'shift-down', 'shift-up'],
+      ['Change camera', 'camera-cycle'],
+      ...(!fireTruck && state.mode === 'wasteland' && state.combat ? [
+        ['Fire weapon 1', 'weapon:ufo'], ['Fire weapon 2', 'weapon:bomb'],
+        ['Fire weapon 3', 'weapon:crossbow'], ['Fire weapon 4', 'weapon:star'],
+      ] : []),
+      ...(state.deepJourney?.phase === 'underwater' ? [
+        ['Surface', 'deep-surface'], ['Sonar ping', 'deep-ping'], ['Lift bag', 'interact'],
+      ] : []),
+      ...(!fireTruck && canLeaveCar(duel, {ignorePause: true}) ? [['Hold to step out or bail out', 'interact']] : []),
+      ...(fireTruck ? [['Hold to spray water', 'spray'], ['Ring the bell', 'town-bell']] : []),
+      ...(state.arena?.worldJob?.vehicle?.id === 'excavator' ? [
+        ['Move the arm', 'diggerArmIn', 'diggerArmOut'], ['Move the bucket', 'diggerBucketCurl', 'diggerBucketDump'],
+        ['Empty the bucket', 'diggerEmptyBucket'], ['Change the job', 'diggerChangeJob'],
+      ] : []),
+      ['Mute', 'mute'],
+    ];
+  }
+  groups.unshift(['Show or hide this card', 'help']);
+  groups.push(['Pause', 'pause']);
+  return {title, rows: groups.map(([label, ...names]) =>
+    [helpBindingName(context, names, options) || 'No control set', label])};
+}
+
+function escape(text) {
+  return text.replace(/[&<>]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[char]);
+}
+
+export function controlsHelpMarkup(duel, options) {
+  const {title, rows} = controlsHelp(duel, options);
   return `<h3>${title}</h3><dl>${rows.map(([keys, what]) =>
-    `<div><dt>${keys}</dt><dd>${what}</dd></div>`).join('')}</dl>`;
+    `<div><dt>${escape(keys)}</dt><dd>${escape(what)}</dd></div>`).join('')}</dl>`;
 }

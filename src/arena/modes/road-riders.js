@@ -7,6 +7,7 @@ import {worldPose} from '../arena-floor.js';
 import {armorKitBonus} from '../../armor-kits.js';
 import {completeCombatRecovery, maxArmorForMass} from '../../combat-armor.js';
 import {createFighter} from '../../onfoot.js';
+import {footItemRaised} from '../../onfoot-weapons.js';
 import {freshDamageZones} from '../../sim-common.js';
 import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {ROAD_GROUPS} from '../../world/open/content/checkpoints.js';
@@ -705,7 +706,10 @@ function walkFromWreck(duel, world) {
 export function checkpointRoadView(duel, world) {
   const state = duel.state, road = world.checkpointRoad;
   if (world.checkpointRecovery) state.combatWreckTimer = state.impactTimer = 1;
-  const wrench = state.footWeapons?.selected === 'wrench' && state.fighterInput?.fire === true && !state.fighter?.knockedDown;
+  // The mending wrench works like every held item: once it is raised, and on a press made after that (BELT-ACTS-WHEN-RAISED).
+  const weapons = state.footWeapons;
+  const wrench = weapons?.selected === 'wrench' && state.fighterInput?.fire === true && !state.fighter?.knockedDown &&
+    footItemRaised(weapons, state.stageTimeSec) && !weapons.belt?.waitForRelease;
   const player = state.onFoot ? state.fighter : worldPose(duel,state);
   const driver = road?.driver && world.actors.find(actor => actor.id === road.driver);
   if (driver && !driver.approachTarget) driver.yaw = Math.atan2(player.x - driver.x, player.z - driver.z);

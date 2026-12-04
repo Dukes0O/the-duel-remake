@@ -9,6 +9,7 @@ import {TIMBER, timberHome, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE, apprentice
   timberBundlesFor, APPRENTICE_SECONDS} from './content/home-timber.js';
 import {homeLoadKg, buildingDoor, transferHomeLoad} from './home-rule.js';
 import {homeRaidFriends, stepHomeRaidOut} from './home-raidout-rule.js';
+import {hasHomeFolk} from './content/home-folk.js';
 import {RAIDOUT} from './content/home-raidout.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -130,9 +131,11 @@ export function timberRoadEvent(seed, runNumber, stretch) {
 export function startTimberRun(home, seed) {
   if (!canRunTimber(home)) return null;
   const number = Object.values(home.timberRuns).reduce((a, b) => a + b, 0);
+  const friends = homeRaidFriends(home).filter(row => ['rook', 'wren', 'finch', 'dace'].includes(row.id));
+  if (hasHomeFolk(home, 'lug')) friends.unshift({id: 'lug', name: 'Lug', figure: 'road-rat-lookout'});
   return {id: `home-timber/${number}`, homeAt: timberHome(home), seed, number, stage: 'packing', stretch: 0, seconds: 0,
     cargo: [], packIndex: 0, event: timberRoadEvent(seed, number, 0), battle: null,
-    friends: homeRaidFriends(home).filter(row => ['rook', 'wren', 'finch', 'dace'].includes(row.id)).slice(0, 3),
+    friends: friends.slice(0, 3),
     outcome: null, damage: 0, prompt: TIMBER_WORDS.load, fade: null, transfer: null};
 }
 

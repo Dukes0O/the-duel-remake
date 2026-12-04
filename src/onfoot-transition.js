@@ -7,7 +7,7 @@ import {createFighter, damageFighter, FIGHTER_STEP_SECONDS,
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {crewPerks} from './crew.js';
 import {strikeFighterFromVehicles} from './onfoot-race.js';
-import {resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
+import {footRocketCapacity, latchFootBeltTrigger, resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
 import {crewGearEnabled, refillCrewGear, resetCrewGearUser, stepGearGrapple}
   from './crew-gear/signature.js';
 import {actorForTarget} from './arsenal/targeting.js';
@@ -17,12 +17,12 @@ import {startBoarding, stepBoarding, releaseBoardingGrapple, climbAboard}
 const T = COMBAT_TUNING.foot;
 export const HOME_ROCKET_REFILL_WORDS = "You refilled your rockets from the car's supplies.";
 
-export function canLeaveCar(duel) {
+export function canLeaveCar(duel, {ignorePause = false} = {}) {
   const state = duel.state, stage = duel.stageDef;
   return combatArmorEnabled(duel) && state.status === 'racing' &&
     (!state.arena || ['fuel-run', 'convoy-raid', 'ambush-alley', 'world-job'].includes(state.arena.mode) ||
-      state.arena.format === 'convoy-raid') &&
-    !state.paused && !state.objective && !stage?.practice &&
+      state.arena.format === 'convoy-raid' || ['scrapdome', 'foot'].includes(duel.controlCourseId)) &&
+    (ignorePause || !state.paused) && !state.objective && !stage?.practice &&
     !stage?.stuntTrial && !['chase', 'drift', 'checkpoint'].includes(stage?.kind);
 }
 
@@ -95,9 +95,10 @@ function stepFighterInFixedTime(duel, dt) {
     homeLeapStrength: powerStrength(home.pairs?.leap),
     homePlatforms: homeFootPlatforms(state.arena.worldJob.open.world.open?.home, scablandsSurfaceHeightAt)} : state.fighterInput;
   const wallTown = state.arena?.worldJob?.wallTown;
-  const carryingCrate = wallTown && state.arena.worldJob.open?.world.open.wallTown?.kept?.cargo.length > 0;
-  const input = carryingCrate ? {...footInput, sprint: false, burst: false, jump: false, homeLeapStrength: 0}
-    : carryingValve ? {...state.fighterInput, sprint: false, walkScale: .5}
+  const townRecord = wallTown && state.arena.worldJob.open?.world.open.wallTown;
+  const carryingTownLoad = townRecord && (townRecord.kept?.cargo.length > 0 || townRecord.asks?.bonnet === 'carried');
+  const input = carryingTownLoad ? {...footInput, sprint: false, analogRun: false, burst: false, jump: false, homeLeapStrength: 0}
+    : carryingValve ? {...state.fighterInput, sprint: false, analogRun: false, walkScale: .5}
     : home?.tower ? {lookX: state.fighterInput.lookX, lookY: state.fighterInput.lookY,
       turnLeft: state.fighterInput.turnLeft, turnRight: state.fighterInput.turnRight,
       fire: state.fighterInput.fire, aim: state.fighterInput.aim}
@@ -193,7 +194,10 @@ export function stepFootTransition(duel, dt) {
   }
 
   if (state.onFoot) {
+    // The input applies from the start of the frame, including a frame that finishes a draw.
+    latchFootBeltTrigger(state, state.stageTimeSec - dt);
     stepFighterInFixedTime(duel, dt);
+    if (duel.controlCourseId === 'foot' && duel.stepId !== 'foot-enter') return true;
     const home = state.arena?.worldJob?.open?.parts.home;
     if (home?.tower || home?.ladderAvailable) { transition.heldSeconds = 0; return true; }
     // One press of F climbs onto the stopped tanker; it wins over getting
@@ -217,6 +221,7 @@ export function stepFootTransition(duel, dt) {
     const departing = state.fighter;
     const rockets = state.footWeapons?.ammo ?? 0;
     refillCrewGear(duel);
+    if (state.footWeapons?.belt) state.footWeapons.ammo = footRocketCapacity(state);
     state.footPresentation = {fighter: {crewId: departing.crewId,
       x: departing.x, y: departing.y, z: departing.z, yaw: departing.yaw},
       presentation: {clip: 'enter', startedAt: state.stageTimeSec, duration: .65,
@@ -227,7 +232,7 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds = 0;
     transition.needsRelease = true;
     duel.emit({fighterEntered: true});
-    const refilled = home?.on && state.footWeapons?.ammo > rockets;
+    const refilled = (home?.on || state.footWeapons?.belt) && state.footWeapons?.ammo > rockets;
     duel._callout(refilled ? HOME_ROCKET_REFILL_WORDS : 'BACK IN THE CAR', refilled ? 4 : 1.2);
     return false;
   }

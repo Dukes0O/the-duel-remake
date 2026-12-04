@@ -1,3 +1,4 @@
+import {legacyHomeDiggerKeys} from './input-contexts.js';
 import {waterRacePace} from './story/water-easy.js';
 import {createDriveLesson,stepDriveLesson,DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS} from './lessons/drive-lessons.js';
 // DRIVE-LESSONS-VIEW-2: each lesson's course rows, the box the gearbox lesson forces, and the winter-tyre run's tyre.
@@ -27,7 +28,7 @@ import {initializeRaiders, stepRaiders} from './raiders.js';
 import {initializeFootTransition, stepFootTransition,
   stepParkedRace} from './onfoot-transition.js';
 import {armorKitBonus, validArmorKit} from './armor-kits.js';
-import {initializeFootWeapons, selectFootGear} from './onfoot-weapons.js';
+import {footBeltAction, initializeFootWeapons, resetFootWeaponUser, selectFootGear} from './onfoot-weapons.js';
 import {CREW, crewMember} from './crew.js';
 import {beginQualifying, applyQualifyingGrid, finishQualifying, qualifyingLapEvent} from './qualifying.js';
 import {grandPrixCourse, courseForGrandPrix, initializeField, stepStartSequence, stepField} from './race-field.js';
@@ -155,7 +156,7 @@ export class Duel {
   emit(ev) {
     if(this.drivingLesson&&(ev.crash||ev.scrape||ev.boundaryReset||ev.checkpointReset||ev.terrainRescue))this.drivingLesson.wallHit=true;
     ev = qualifyingLapEvent(this, ev);
-    if (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete)
+    if (!ev.controlCourseEnded && (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete))
       clearArsenalState(this);
     observeBowlNight(this, ev); // Show Night reads the stunts the race announces (BOWL-HOOKS)
     for (const fn of this.listeners) fn(this.state, ev);
@@ -688,6 +689,7 @@ export class Duel {
       Object.assign(s.opponents[0], {arenaRole: 'ambush-buggy', finished: true,
         weaponsDisabledUntil: Infinity, weaponLoadout: []});
       initializeAmbushAlley(this);
+      if (s.footWeapons?.belt) resetFootWeaponUser(this);
     }
     // NIGHT-2-TRY-FIXES: a story drive is not a race. A job that says so begins at once, with no countdown and no GO.
     if (mode === 'world-job' && job?.startsAtOnce === true) {
@@ -707,6 +709,7 @@ export class Duel {
   // Show Night has no weapons in any event, Last Truck Rolling's arena fight too (BOWL-RIVALS).
   fireWeapon(weapon){return this.state.bowlNight?false:fireWeapon(this,weapon);}
   selectFootGear(slot){return selectFootGear(this,slot);}
+  footBeltAction(action) { return footBeltAction(this, action); }
   deepEnvironment() { return deepEnvironment(this); }
   clearDeep() { clearDeepJourney(this); }
   _deepProtected() { return deepProtected(this); }
@@ -952,8 +955,8 @@ export class Duel {
   setInput(partial) {
     if(this.state.deepJourney?.controlsLocked)partial={throttle:0,brake:0,steer:0,boost:false,shiftUp:false,shiftDown:false,interact:false};
     const input = this.state.input;
-    if (partial.homeDiggerKeys && this.state.arena?.worldJob?.vehicle?.id === 'excavator' && this.featureFlags.enabled('home-ground'))
-      input.homeDiggerKeys = Object.fromEntries(['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyE', 'KeyG'].map(key => [key, !!partial.homeDiggerKeys[key]]));
+    if (partial.homeDiggerActions && this.state.arena?.worldJob?.vehicle?.id === 'excavator' && this.featureFlags.enabled('home-ground'))
+      input.homeDiggerKeys = legacyHomeDiggerKeys(partial.homeDiggerActions);
     for (const key of ['throttle', 'brake', 'steer']) {
       if (Number.isFinite(partial[key])) input[key] = Math.max(key === 'steer' ? -1 : 0, Math.min(1, partial[key]));
     }
@@ -970,7 +973,11 @@ export class Duel {
   setFighterInput(partial = {}) {
     if (!this.state.onFoot || !this.state.fighter) return false;
     const input = this.state.fighterInput;
-    for (const key of ['forward', 'back', 'left', 'right', 'turnLeft', 'turnRight', 'sprint', 'jump',
+    for (const key of ['forward', 'back', 'left', 'right']) {
+      const amount = partial[key];
+      if (amount != null) input[key] = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : !!amount;
+    }
+    for (const key of ['turnLeft', 'turnRight', 'sprint', 'jump',
       'fire', 'aim', 'homeBuild', 'homeTurn', 'homePiece', 'homeView', 'homeBurst',
       'homeEat1', 'homeEat2', 'homeEat3', 'homeProtein'])
       if (partial[key] != null) input[key] = !!partial[key];

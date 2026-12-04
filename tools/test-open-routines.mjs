@@ -2,14 +2,24 @@ import assert from 'node:assert/strict';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
-import {followRoutine, routinePose} from '../src/world/open/routine-rule.js';
+import {createRoutineRouteStep, followRoutine, routinePose, ROUTINE_ROUTE_RULE} from '../src/world/open/routine-rule.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
-import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, SOLID_GRID} from '../src/world/scablands-solids.js';
 import {advanceStoryPeople, createStoryPeople, STORY_FIGURES} from '../src/world/jobs/story-people.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {BUILDINGS} from '../src/world/open/content/buildings.js';
 import {buildingWalls} from '../src/world/open/building-rule.js';
+
+import {Course} from '../src/course.js';
+import {SCABLANDS_VENUE} from '../src/world/scablands.js';
+import {installSiteGround} from '../src/world/open/site-ground.js';
+import {wallTownSchedule} from '../src/world/open/wall-town-people-rule.js';
+import {brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
+import {PEOPLE} from '../src/world/open/content/people.js';
+import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../src/world/open/content/people-town.js';
+import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {DUSK_START, DARK_START} from '../src/world/open/day-rule.js';
 
 const sample = sampleWorld('first-night');
 const world = applyEffects(sample, {id: 'test/invite', effects: [{type: 'mark', id: 'walkers-inside'}]}).world;
@@ -77,4 +87,124 @@ assert.equal(looping[0].action, 'walk');
 assert.equal(looping[0].distance, 3.5);
 assert.equal(oneWay[0].distance, 1);
 assert.equal(oneWay[0].action, 'stand');
+// A temporary blocker holds the route for the retry window. Clearing it
+// lets the same route resume without spending the cast's lookup budget.
+{
+  const position = {...centre, y: 0};
+  const goal = {...position, x: position.x + 10, task: 'stand'};
+  const waypoint = {...position, z: position.z + 5};
+  const blocker = {id: 'cart', kind: 'vehicle', x: position.x, z: position.z,
+    halfX: 1, halfZ: 1, heading: 0};
+  const route = [waypoint, goal];
+  let person = {id: 'held', position, distance: 0, returnRoute: {goal, route}};
+  for (const seconds of [0, .05, .1]) {
+    const routeStep = createRoutineRouteStep(seconds);
+    person = followRoutine(person, goal, .05, {pace: 1, radius: .4, returnBounds: [goal],
+      grid: {near: () => [blocker]}, routeStep});
+    assert.equal(person.returnRoute.route, route);
+    assert.deepEqual(person.position, position);
+    assert.equal(routeStep.searches, 0);
+  }
+  const routeStep = createRoutineRouteStep(.15);
+  const moved = followRoutine(person, goal, .05, {pace: 1, radius: .4, returnBounds: [goal],
+    grid: {near: () => []}, routeStep});
+  assert(moved.position.z > position.z);
+  assert.equal(moved.returnRoute.blockedSince, undefined);
+  assert.equal(routeStep.lookups, 0);
+}
+
+// The live Ratchet view selects twelve nearby people. Exercise the entire schedule
+// together so a blocked post outside that view also appears in the report.
+function checkTownPaths() {
+  const sites = brandSites();
+  const ash = {...sites.hearthFront.position};
+  brandAshAim(ash, sites.lamps[2].position, sites.ashEntries, SOLID_GRID);
+  assert.deepEqual(ash.brandAlley.route.map(({x, z}) => [x, z]), [
+    [6034.28076275917, 5.002585902207599],
+    [6046.28076275917, -6.997414097792401],
+    [6050.95, -13.5],
+  ], "Ash's route from the hearth to the mast matches the pre-fix route");
+
+  const course = new Course(SCABLANDS_VENUE, 0);
+  const release = installSiteGround(0, undefined, {underTheWall: true});
+  const town = release.wallTown, {origin} = town;
+  const ratchet = createJobSolidGrid(course.solidGrid);
+  ratchet.siteClearings = [town.clearing, {x: origin.x, z: origin.z, radius: 95}];
+  ratchet.replacedSiteSolids = town.replacedSolids;
+  ratchet.setOpenSolids('ratchet', [...town.solids, ...town.nestSolids]);
+
+  const step = .05;
+  const tinRows = new Map([...PEOPLE, ...TOWN_BACKGROUND, ...WALKER_COMPANIONS].map(row => [row.id, row]));
+  // Recorded on 4213250c1 with this same full-cast driver and .4 m arrival test.
+  for (const [from, to, clock, baseline] of [
+    ['dark', 'dawn', 0, [10, 16]],
+    ['dawn', 'day', 120, [40, 16]],
+    ['day', 'dusk', DUSK_START, [23, 15]],
+    ['dusk', 'dark', DARK_START, [39, 16]],
+    ['dusk', 'day', 120, [13, 16]],
+  ]) {
+    const fromClock = from === 'dusk' && to === 'day' ? DUSK_START : clock;
+    const schedule = (partOfDay, elapsed) => wallTownSchedule(town, {partOfDay, seed,
+      seconds: (elapsed < 0 ? fromClock : clock) + elapsed, clockSec: (elapsed < 0 ? fromClock : clock) + elapsed, darkSeconds: partOfDay === 'dark' ? Math.max(0, elapsed) : 0});
+    let cast = schedule(from, -step).map(row => {
+      const {height, width} = STORY_FIGURES[row.figure];
+      const radius = .4 * width * height / 1.7;
+      const position = stepMover(row.target, row.target, {radius, grade: FOOT_GRADE, grid: ratchet, height: row.target.y});
+      return {id: row.id, position, radius, height, distance: 0, yaw: row.target.yaw, task: row.target.task};
+    });
+    let tin = tick(peoplePart.begin(), fromClock - step, from);
+    const max = {ratchet: [0, 0], tin: [0, 0]};
+    const reached = new Set(), tinReached = new Set();
+    const previousStarts = {ratchet: new Map(), tin: new Map()};
+    const totalStarts = {ratchet: 0, tin: 0};
+    for (let i = 0; i < 120 / step; i++) {
+      const elapsed = i * step;
+      const routeStep = createRoutineRouteStep(clock + elapsed);
+      ratchet.setStoryPeople(cast.map(p => ({...p, action: p.task})));
+      cast = schedule(to, elapsed).map((row, n) => {
+        const person = cast[n], target = row.target;
+        const moved = row.awake ? followRoutine(person, target, step, {pace: row.pace, radius: person.radius,
+          grid: ratchet, routeGrid: ratchet, routeExact: true, routeStep,
+          returnBounds: [{x: origin.x - 55, z: origin.z - 78}, {x: origin.x + 178, z: origin.z + 78}, target]})
+          : {...person, position: target, task: 'sleep'};
+        if (distance(moved.position, target) <= .4) reached.add(row.id);
+        return moved;
+      });
+      grid.setStoryPeople(tin.cast.map(p => ({...p, action: p.task})));
+      const result = peoplePart.step(tin, {world, seed, seconds: clock + elapsed,
+        view: {openRoam: true, partOfDay: to, peopleGrid: grid, carPosition: NIGHT_2_SITES.car}}, step);
+      tin = result.state;
+      for (const person of tin.cast) {
+        const row = tinRows.get(person.id);
+        if (row && distance(person.position, routinePose({id: row.id, pace: STORY_FIGURES[row.figure].pace,
+          ...row.routine}, clock + elapsed, seed, to)) <= .4) tinReached.add(person.id);
+      }
+      for (const [town, counts] of Object.entries({ratchet: routeStep, tin: result.routeStep})) {
+        const label = town + ' ' + from + ' -> ' + to + ' at ' + elapsed + 's';
+        assert(counts.searches <= ROUTINE_ROUTE_RULE.searchesPerStep, label + ' exceeds the search start budget');
+        assert(counts.lookups <= ROUTINE_ROUTE_RULE.lookupsPerStep, label + ' exceeds the solid lookup budget');
+        for (const {id, goal} of counts.started) {
+          const previous = previousStarts[town].get(id);
+          assert(!previous || distance(goal, previous) > BRAND_RULE.alleyRepathMetres,
+            label + ' starts another search for ' + id + ' toward the same goal');
+        }
+        previousStarts[town] = new Map(counts.started.map(({id, goal}) => [id, goal]));
+        totalStarts[town] += counts.searches;
+        max[town][0] = Math.max(max[town][0], counts.searches);
+        max[town][1] = Math.max(max[town][1], counts.lookups);
+      }
+    }
+    const arrivals = [reached.size, tinReached.size];
+    console.log(from + ' -> ' + to, JSON.stringify({max, totalStarts, arrivals}));
+    const local = p => [Math.round((p.x - origin.x) * 10) / 10, Math.round((p.z - origin.z) * 10) / 10];
+    const missed = schedule(to, 120 - step).flatMap((row, n) => reached.has(row.id) ? [] :
+      [[row.id, row.place, local(row.target), local(cast[n].position)]]);
+    console.log('Ratchet missed:', JSON.stringify(missed));
+    arrivals.forEach((count, i) =>
+      assert(count >= baseline[i], `${from} -> ${to}: ${['Ratchet', 'Tin Town'][i]} arrivals ${count} < ${baseline[i]}`));
+  }
+  release();
+}
+
+checkTownPaths();
 console.log('test-open-routines: ok');

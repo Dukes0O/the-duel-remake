@@ -20,7 +20,8 @@ for (const [lessonId, rows] of Object.entries({corner: DRIVE_LESSON_CORNERS, lin
           brake:p.brake,throttle:p.throttle,tyreSlip:p.tyreSlip,status:'racing'}, {start:n===0}, n?p.t-i.poses[n-1].t:0);
       }
       assert.ok(self.lastAttempt.corners.every(c=>c.passed),JSON.stringify(self.lastAttempt.corners.filter(c=>!c.passed)));
-      assert.equal(self.done,false,'an exact instructor tie cannot pass Beat me');
+      assert.equal(self.lastAttempt.passed, false, 'an exact instructor tie cannot win Beat me');
+      assert.equal(self.done, false, 'a tied Beat me run leaves the lesson unpassed');
       if (lessonId !== 'gears') assert.ok((i.inputs.find(p => p.brake > 0)?.t ?? Infinity) >= 6);
       t.diagnostic(`instructor ${i.timeSec.toFixed(6)} s; ${i.corners.length} corners; rolling ${i.poses[0].mph} mph`);
       if (lessonId === 'corner') {

@@ -27,7 +27,7 @@ import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.
 import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
   stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
 import {TIMBER, TIMBER_CUES, sawpitSolids} from '../src/world/open/content/home-timber.js';
-import {footCarDirection} from '../src/combat-hud.js';
+import {footActionPresentation, footCarDirection} from '../src/combat-hud.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {coopBoxes} from '../src/world/open/home-rule.js';
 import {HOME_CROPS, HOME_EXTRA_FOODS} from '../src/world/open/content/home-ground.js';
@@ -557,6 +557,32 @@ const given = () => {
   check(!model().building, 'putting away the tool restores the weapon panel');
 }
 
+// The belt keeps building tied to the hammer and its use input.
+{
+  const world = newWorld({seed: 5, night: 2});
+  const well = {i: 12, j: 12, depth: 10, water: 10, pump: false};
+  const home = {...newHome('Belt building'), well};
+  const at = wellInLand(well), foot = {...at, z: at.z - 1.6, yaw: 0};
+  let outing = openLand({...world, open: {...world.open, home}});
+  const action = (open, fighter, selected) => footActionPresentation({onFoot: true, fighter,
+    footWeapons: {belt: {}, selected}, arena: {worldJob: {open, job: {steps: [{kind: 'roam'}], stepIndex: 0}}}}).text;
+  outing = run(outing, viewOf(foot, {belt: true, fire: true}), 6.2).open;
+  check(!homeOf(outing).well.pump, 'empty-handed use cannot fit the pump');
+  equal(action(outing, foot, null), 'DRAW THE HAMMER TO BUILD', 'the action line names a stowed hammer at the well');
+  outing = run(outing, viewOf(foot, {belt: true, hammer: true}), DT).open;
+  equal(outing.parts.home.tool, 'hammer', 'drawn hammer is ready before use');
+  equal(action(outing, foot, 'hammer'), 'HOLD FIRE TO BUILD', 'fire is shown while the hammer can build');
+  const away = {...foot, x: foot.x + 100};
+  const awayOuting = run(outing, viewOf(away, {belt: true, hammer: true}), DT).open;
+  equal(action(awayOuting, away, 'hammer'), '', 'a hammer far from Home Ground gives no action line');
+  check(!homeOf(outing).well.pump, 'drawing alone does not fit the pump');
+  const fitted = run(outing, viewOf(foot, {belt: true, hammer: true, build: true}), 6.2);
+  check(homeOf(fitted.open).well.pump, 'using the held hammer fits the pump');
+  check(cues(fitted.events).includes(HOME_CUES.hammer), 'using the hammer plays the building cue');
+  const atFinishedWell = run(fitted.open, viewOf(foot, {belt: true, hammer: true}), DT).open;
+  equal(action(atFinishedWell, foot, 'hammer'), '', 'a finished pump gives no action line');
+}
+
 // ---- The switch off: nothing is read, written or asked to be drawn. ---------------------------------------------
 {
   let open = openLand();
@@ -989,12 +1015,13 @@ const memory = values => {
   check(record && !Object.hasOwn(record, 'home'), 'the save made before this card is read and has no ground');
   const world = worldForProfile(old, 0);
   check(!Object.hasOwn(world.open, 'home'), 'reading the older save makes no ground');
-  // An outing with the switch off, stepped through the open land, settles the record exactly as it was read.
+  // An outing with the switch off leaves the stored record unchanged, even though the reader supplies a hearth fallback.
   const offView = {...viewOf({...groundPoint(5, 5), yaw: 0}, {build: true, view: true, burst: true, forward: true}), homeGround: undefined};
   const offRun = run(beginOpenLand({id: 'roam-off', steps: [{kind: 'roam'}], open: {world}}), offView, 2);
   const settled = settleOpenWorld(old, offRun.open.world, {atStart: world, savedAtStart: {ledger: old.story.ledger, open: record}});
   check(settled.ok, 'the older save settles');
-  equal(settled.profile.story.open, record, 'with the switch off the saved open land is unchanged');
+  equal(settled.profile.story.open, old.story.open, 'with the switch off the stored open land is unchanged');
+  equal(savedOpenRecord(settled.profile), record, 'the migrated view is also unchanged');
   equal(JSON.stringify(settled.profile), JSON.stringify(old), 'with the switch off the whole profile is unchanged');
   equal(store.getItem(PLAYERS_KEY), before, 'reading the older save writes nothing to storage');
 
@@ -1221,8 +1248,11 @@ const memory = values => {
   const boxAt = boxInLand(home.boxes[0]);
   const out = run(openLand({...world, open: {...world.open, home}}),
     viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {interact: true}), DT);
-  check(out.requests.some(request => request.text === 'You gathered one egg. You have 1 egg in your store.'),
-    'gathering one egg also uses the singular store count');
+  const gathered = stepOpenLand(out.open, viewOf({x: boxAt.x, z: boxAt.z + 2, yaw: Math.PI}, {}, {
+    jobEvents: [{type: 'talkChoice', scene: 'home-ground/gather-eggs', id: 'gather', amounts: [{id: 'eggs', amount: 1}], stay: true}],
+  }), 0, parts);
+  check(gathered.requests.some(request => request.text === 'You gathered one egg. You have 1 egg in your store.'),
+    'the gathered line gives the singular count and store total after confirmation');
 }
 
 // Four quarter turns still alternate a panel's two axes in the overhead view.
@@ -2566,7 +2596,19 @@ const memory = values => {
   let out = stepOpenLand(openLand({...world, open: {...world.open, home}}), viewOf(at), 0, parts);
   out = stepOpenLand(out.open, viewOf(at, {}, {interact: true}), 0, parts);
   check(out.requests.some(row => row.id === RAIDOUT_PLAN), 'F at the news board opens the real party panel');
-  const choose = id => { out = stepOpenLand(out.open, viewOf(at, {}, {jobEvents: [{type: 'talkChoice', scene: RAIDOUT_PLAN, id}]}), 0, parts); };
+  const choose = (id, amount) => {
+    out = stepOpenLand(out.open, viewOf(at, {}, {jobEvents: [{type: 'talkChoice', scene: RAIDOUT_PLAN, id, amount}]}), 0, parts);
+  };
+  const stocked = homeOf(out.open);
+  out.open.world.open.home = {...stocked, tin: [null, null, null], foods: {...stocked.foods, firePeppers: 4}};
+  choose('food/firePeppers', 2);
+  equal([homeOf(out.open).foods.firePeppers, homeOf(out.open).tin], [2, ['firePeppers', 'firePeppers', null]],
+    'one raid plan confirmation packs two portions into two slots');
+  choose('food/firePeppers', 2);
+  equal(homeOf(out.open).foods.firePeppers, 2, 'a batch above free lunch tin space is rejected');
+  choose('unpack/firePeppers', 2);
+  equal([homeOf(out.open).foods.firePeppers, homeOf(out.open).tin], [4, [null, null, null]],
+    'returning both portions restores the store and frees both slots');
   choose('rook'); choose('wren'); choose('finch'); choose('dace');
   equal(out.open.parts.home.raidPlan.friends, ['rook', 'wren', 'finch'], 'the real panel cannot select a fourth friend');
   choose('vehicle'); choose('go');

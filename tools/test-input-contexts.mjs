@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { INPUT_CONTEXTS, keyboardAction, heldInput, gamepadEdgeActions,
-  carGamepadDrive, preventCarKeyDefault } from '../src/input-contexts.js';
+  actionAmount, carGamepadDrive, footPointerAction, preventCarKeyDefault } from '../src/input-contexts.js';
 import { App } from '../src/app.js';
+import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 
 globalThis.cancelAnimationFrame ??= () => {};
 
 // TOWN-FIRE-JOB: the fire truck's own context, the car's keys with H holding the water.
-assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'photo', 'machine', 'firetruck']);
-assert.equal(keyboardAction('firetruck', 'KeyH'), 'spray');
+assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'lesson', 'photo', 'machine', 'firetruck']);
+assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray only has a held binding');
 assert.equal(heldInput('firetruck', 'spray', { KeyH: true }), true);
 assert.equal(heldInput('car', 'spray', { KeyH: true }), false, 'H never sprays in any other car');
+assert.equal(actionAmount('firetruck', 'spray', {keys: {KeyH: true}}), 1);
 assert.equal(keyboardAction('firetruck', 'KeyB'), 'town-bell');
 for (const name of ['throttle', 'brake', 'boost', 'interact'])
   assert.deepEqual(INPUT_CONTEXTS.firetruck.held[name], INPUT_CONTEXTS.car.held[name], `the fire truck drives as a car: ${name}`);
@@ -27,18 +29,44 @@ for (const [name, code] of [['forward', 'ArrowUp'], ['back', 'ArrowDown'], ['tur
   ['left', 'KeyQ'], ['right', 'KeyE']])
   assert.equal(heldInput('foot', name, { [code]: true }), true, `${code} moves the fighter ${name}`);
 assert.equal(heldInput('foot', 'left', { ArrowLeft: true }), false, 'the left arrow turns, it does not strafe');
-assert.equal(keyboardAction('foot', 'KeyQ'), null, 'Q is a held strafe key on foot, not an action');
-assert.equal(keyboardAction('foot', 'KeyE'), null, 'E is a held strafe key on foot, not an action');
+assert.equal(keyboardAction('foot', 'KeyQ'), null, 'Q sidesteps while held, not on press alone');
+assert.equal(keyboardAction('foot', 'KeyE'), null, 'E sidesteps while held, not on press alone');
 assert.equal(keyboardAction('car', 'Digit1'), 'weapon:ufo');
 assert.equal(keyboardAction('foot', 'Digit1'), 'gear:1');
 assert.equal(keyboardAction('photo', 'Digit1'), null, 'photo mode cannot fire a car weapon');
 assert.equal(keyboardAction('menu', 'Escape'), 'menu-back');
+assert.equal(keyboardAction('menu', 'Enter'), 'menu-confirm');
+assert.equal(keyboardAction('menu', 'Tab'), 'menu-next');
+assert.equal(keyboardAction('menu', 'Tab', true), 'menu-previous');
+for (const [direction, button] of [['Up', 12], ['Down', 13], ['Left', 14], ['Right', 15]]) {
+  const action = 'menu-' + direction.toLowerCase();
+  assert.equal(keyboardAction('menu', 'Arrow' + direction), action);
+  assert.deepEqual(gamepadEdgeActions('menu', {[button]: true}, []), [action]);
+  assert.deepEqual(gamepadEdgeActions('menu', {[button]: true}, {[button]: true}), []);
+}
+assert.deepEqual(gamepadEdgeActions('menu', {4: true, 5: true}, []), ['menu-next', 'menu-previous']);
 assert.equal(keyboardAction('photo', 'Space'), 'photo-capture');
+assert.equal(keyboardAction('lesson', 'Escape'), 'menu-back');
+assert.equal(keyboardAction('lesson', 'Enter'), 'menu-confirm');
+for (const [index, run] of ['watch', 'follow', 'your-turn', 'beat'].entries()) {
+  assert.equal(keyboardAction('lesson', 'Digit' + (index + 1)), 'lesson-run:' + run);
+  assert.equal(keyboardAction('lesson', 'Numpad' + (index + 1)), 'lesson-run:' + run);
+}
+assert.equal(keyboardAction('heli', 'KeyH'), 'heli-hook');
+assert.equal(actionAmount('heli', 'pour', {keys: {KeyH: true}}), 1);
+assert.equal(actionAmount('heli', 'reelIn', {keys: {BracketLeft: true}}), 1);
+assert.equal(actionAmount('heli', 'reelOut', {keys: {BracketRight: true}}), 1);
+assert.equal(actionAmount('car', 'reelIn', {keys: {BracketLeft: true}}), 0);
 assert.equal(heldInput('car', 'throttle', { KeyW: true }), true);
 assert.equal(heldInput('car', 'throttle', { KeyD: true }), false);
 assert.equal(heldInput('car', 'boost', { Space: true }), true);
 
 const pressed = Array(16).fill(false), previous = Array(16).fill(false);
+for (const index of [9, 2, 3, 1, 0, 5]) pressed[index] = true;
+assert.deepEqual(gamepadEdgeActions('heli', pressed, previous), [
+  'pause', 'heli-hook', 'heli-camera', 'heli-autopilot', 'heli-cruise', 'heli-radio',
+], 'helicopter controller edges keep the same order and right shoulder radio');
+pressed.fill(false);
 for (const index of [9, 3, 5, 4, 12, 15, 13, 14]) pressed[index] = true;
 assert.deepEqual(gamepadEdgeActions('car', pressed, previous), [
   'pause', 'camera-cycle', 'shift-up', 'shift-down',
@@ -46,9 +74,10 @@ assert.deepEqual(gamepadEdgeActions('car', pressed, previous), [
 ], 'simultaneous controller edges retain the existing car action order');
 assert.deepEqual(gamepadEdgeActions('car', pressed, pressed), [], 'held buttons cannot retrigger');
 assert.deepEqual(gamepadEdgeActions('foot', pressed, previous), [
-  'pause', 'gear:1', 'gear:2', 'gear:3',
-], 'foot gear buttons cannot fire car weapons');
-assert.deepEqual(gamepadEdgeActions('menu', pressed, previous), ['camera-cycle']);
+  'pause', 'gear:1', 'gear:2', 'gear:3', 'belt:draw', 'belt:previous', 'belt:next',
+], 'foot gear and belt buttons cannot fire car weapons');
+assert.deepEqual(gamepadEdgeActions('menu', pressed, previous),
+  ['menu-up', 'menu-down', 'menu-left', 'menu-right', 'menu-next', 'menu-previous', 'camera-cycle']);
 
 const buttons = Array.from({ length: 16 }, () => ({ value: 0 }));
 buttons[7].value = .63;
@@ -60,6 +89,51 @@ xPressed[2] = true;
 assert.equal(carGamepadDrive({ axes: [0], buttons }, xPressed).interact, true,
   'the X button asks to leave the car');
 assert.ok(Math.abs(carGamepadDrive({ axes: [.56], buttons }, pressed).steer - .5) < 1e-12);
+// Named inputs have the same range on keys and on a standard pad.
+const amount = (name, devices) => actionAmount('car', name, devices);
+assert.equal(amount('throttle', {keys: {KeyW: true}}), 1);
+assert.equal(amount('throttle', {keys: {ArrowUp: true, KeyW: true}}), 1);
+assert.equal(amount('throttle', {pad: {buttons}}), .63);
+assert.equal(amount('brake', {pad: {buttons}}), .18);
+assert.equal(amount('throttle', {keys: {KeyW: true}, pad: {buttons}}), 1);
+assert.equal(amount('steerLeft', {keys: {ArrowLeft: true}}), 1);
+assert.equal(amount('steerLeft', {pad: {axes: [-.1]}}), 0);
+assert.ok(Math.abs(amount('steerLeft', {pad: {axes: [-.56]}}) - .5) < 1e-12);
+assert.equal(amount('steerRight', {pad: {axes: [-.56]}}), 0);
+assert.equal(amount('steerRight', {pad: {axes: [1]}}), 1);
+assert.equal(amount('camera-cycle', {keys: {KeyC: true}}), 1);
+assert.equal(amount('camera-cycle', {pressed}), 1);
+assert.equal(amount('interact', {pressed: xPressed}), 1);
+assert.equal(amount('restart', {keys: {KeyR: true}, pressed}), 0);
+
+const footAmount = (name, devices) => actionAmount('foot', name, devices);
+assert.equal(footAmount('forward', {keys: {KeyW: true}}), 1);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.17]}}), 0);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.18]}}), .18);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.5]}}), .5);
+assert.equal(footAmount('left', {pad: {axes: [-.7, 0]}}), .7);
+assert.equal(footAmount('jump', {keys: {Space: true}}), 1);
+assert.equal(footAmount('jump', {pressed: [true]}), 1);
+assert.equal(footAmount('use', {keys: {KeyF: true}}), 1);
+assert.equal(footAmount('enter-car', {pressed: xPressed}), 1);
+assert.equal(footAmount('fire', {pad: {buttons}}), 1);
+assert.equal(footAmount('aim', {pad: {buttons}}), 0);
+buttons[6].value = .2;
+assert.equal(footAmount('aim', {pad: {buttons}}), 0, 'a trigger at the threshold does not aim');
+buttons[6].value = .201;
+assert.equal(footAmount('aim', {pad: {buttons}}), 1);
+assert.equal(footPointerAction(0), 'fire');
+assert.equal(footPointerAction(2), 'aim');
+assert.equal(footPointerAction(1), null);
+assert.equal(footAmount('fire', {pointer: {fire: true}}), 1);
+assert.equal(footAmount('aim', {pointer: {aim: true}}), 1);
+assert.equal(keyboardAction('foot', 'Space'), null, 'the fighter handles the jump press from held input');
+assert.equal(keyboardAction('foot', 'KeyF'), null, 'car entry and use need a hold');
+const heldButtons = Array(16).fill(false);
+for (const index of [0, 2, 6, 7, 10]) heldButtons[index] = true;
+assert.deepEqual(gamepadEdgeActions('foot', heldButtons, previous), [],
+  'jump, use, fire, aim and sprint are sampled during the fixed tick');
+
 assert.equal(preventCarKeyDefault('Space', true), false, 'focused buttons keep their Space click');
 assert.equal(preventCarKeyDefault('Space', false), true);
 assert.equal(preventCarKeyDefault('ArrowRight'), true);
@@ -84,6 +158,28 @@ assert.equal(autopilotCalls, 0, 'foot context cannot drive the car, even in demo
 app.setInputContext(null);
 assert.equal(app.activeInputContext(), 'menu');
 assert.throws(() => app.setInputContext('unknown'), /Unknown input context/);
+// The pause screen can still ask to restart even though the action has no binding.
+app.duel.state.status = 'racing';
+let navigation;
+app.requestNavigation = action => { navigation = action; };
+app._inputAction('restart');
+assert.equal(navigation, 'restart');
+
+// Keep the borrowed excavator's legacy machine inputs at the Duel boundary.
+const world = {definition: {id: 'open-roam'}, vehicle: {id: 'excavator'}};
+app.duel.state.arena = {worldJob: world};
+app.duel.featureFlags = {enabled: name => name === 'home-ground'};
+app.autopilot = false;
+app.keys = {KeyI: true, KeyJ: true, KeyE: true, KeyG: true};
+app._applyInput(1 / 120);
+assert.equal(prepareHomeDrillControls(app.duel, world, app.duel.state.input), true);
+const diggerKeys = ({KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG}) => [KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG];
+assert.deepEqual(diggerKeys(world.homeDrillKeys), [true, false, true, false, true, true]);
+app.keys = {KeyK: true, KeyL: true};
+app._applyInput(1 / 120);
+prepareHomeDrillControls(app.duel, world, app.duel.state.input);
+assert.deepEqual(diggerKeys(world.homeDrillKeys), [false, true, false, true, false, false]);
+app.duel.state.arena = null;
 app.dispose();
 
-console.log('Input contexts: car, menu, foot and photo mappings, controller edges, pedals and focused-button Space passed.');
+console.log('Input contexts: car, menu, foot, helicopter and fire-truck mappings, controller edges, pedals and focused-button Space passed.');

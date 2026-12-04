@@ -1,5 +1,8 @@
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
+import {night1HearthReachable} from './world/jobs/night-1-rule.js';
+import {stepReach} from './world/jobs/steps/reach.js';
+import {footItemRaised, heldFootItem} from './onfoot-weapons.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {arenaMarker} from './screen-arena.js';
@@ -202,10 +205,32 @@ export function fuelArrowPresentation(course, state) {
     text: `${depot.colorName} DEPOT · ${distance} m`};
 }
 
+function rocketRestockWords(state) {
+  const job = state.arena?.worldJob;
+  const home = job?.open?.parts?.home;
+  if (job?.night1?.carUnavailable || job?.night2?.washCarUnavailable)
+    return 'Your car will have more rockets on your next outing.';
+  if (job?.carHeldBy) return 'Get more rockets from your car once you recover it.';
+  if (job?.vehicle?.id === 'flatbed' && home?.flatbedAway)
+    return 'Get more rockets from the flatbed when it returns.';
+  if (state.combatWrecking) return 'Get more rockets when your car recovers.';
+  if (home?.tower) return 'Climb down and get more rockets from your car.';
+  return 'Get back in your car for more rockets.';
+}
+
 export function footAmmoPresentation(state) {
-  const carry = night1Carry(state?.arena?.worldJob);
+  const belt = state?.footWeapons?.belt;
+  const item = belt ? heldFootItem(state) : null;
+  if (belt && !item) return {name: 'EMPTY HANDS', ammo: ''};
+  if (item?.id === 'rpg') return {
+    name: item.name,
+    ammo: `ROCKETS ${item.ammo}`,
+    ...(item.ammo <= 1 ? {restock: rocketRestockWords(state)} : {}),
+  };
+  if (item?.use === 'build') return {name: item.name, ammo: ''};
+  const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {name: carry.name, ammo: ''};
-  if (state?.arena?.worldJob?.night1) return {name: 'EMPTY HANDS', ammo: ''};
+  if (!belt && state?.arena?.worldJob?.night1) return {name: 'EMPTY HANDS', ammo: ''};
   const gear = state?.footGear;
   if (!gear || typeof gear.name !== 'string')
     return {name: 'NO FOOT WEAPON', ammo: 'AMMO —'};
@@ -225,10 +250,37 @@ export function combatXpCue(event, state, course) {
     ? `+${NOTORIETY_XP.wreck} NOTORIETY · FINISH TO KEEP` : null;
 }
 
+function beltToolPrompt(state, item) {
+  const fighter = state.onFoot && state.fighter;
+  if (!fighter || fighter.knockedDown || fighter.bailTumbleSeconds > 0) return '';
+  const worldJob = state.arena?.worldJob;
+  const job = worldJob?.job;
+  const step = job?.steps[job.stepIndex];
+  const walkingGrid = worldJob?.footFightWalking ?? worldJob?.solidGrid?.walking;
+  if (item?.id !== 'ember-pot' && step?.kind === 'night-1-hearth' && step.lumps > 0 &&
+      night1HearthReachable(step, fighter, walkingGrid)) return 'DRAW THE EMBER POT';
+  if (item?.id !== 'ember-tongs' && step?.id === 'dot-oven' &&
+      stepReach(step, job.stepState, {onFoot: true, player: {position: fighter}, walkingGrid}).complete)
+    return 'DRAW THE TONGS';
+  if (item?.id !== 'burning-brand' && step?.brand && !job.stepState.townEnding && job.stepState.brandWorkInReach)
+    return 'DRAW THE BRAND';
+  const home = worldJob?.open?.parts?.home;
+  if (step?.kind === 'roam' && home?.canHammerBuild && !home.tower && !home.naming)
+    return item?.use === 'build' ? 'HOLD FIRE TO BUILD' : 'DRAW THE HAMMER TO BUILD';
+  return '';
+}
+
 export function footActionPresentation(state) {
-  const carry = night1Carry(state?.arena?.worldJob);
+  const belt = state?.footWeapons?.belt;
+  const item = belt ? heldFootItem(state) : null;
+  if (belt) {
+    const text = beltToolPrompt(state, item);
+    if (text || !item || item.use === 'build') return {text, locked: false};
+    if (!footItemRaised(state.footWeapons, state.stageTimeSec)) return {text: '', locked: false};
+  }
+  const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {text: '', locked: false};
-  if (state?.arena?.worldJob?.night1) return {text: '', locked: false};
+  if (!belt && state?.arena?.worldJob?.night1) return {text: '', locked: false};
   if (state?.footWeapons?.lowered) return {text: '', locked: false};
   const gear = state?.footGear, weapons = state?.footWeapons;
   const job = state?.arena?.worldJob;
@@ -310,7 +362,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     <div class="combat-foot-car" role="status" aria-label="Direction and distance to your car"><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b>YOUR CAR</b><strong></strong></div>
     <div class="combat-foot-car combat-foot-town" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
     <div class="combat-foot-car combat-foot-town night-2-alternative-route" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
-    <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-mouse"></small></div>
+    <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
     <div class="combat-slot-bar" role="group" aria-label="Combat weapons">
       ${WEAPON_IDS.map((id,slot) => `<button type="button" data-combat-weapon="${id}" data-combat-slot="${slot}" title="${WEAPONS[id].name} · Key ${slot+1} · Gamepad D-pad ${CAR_SLOT_PAD[slot]}"><span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">${slot+1} ${CAR_SLOT_DIRECTIONS[slot]}</span><span class="combat-slot-name">${WEAPONS[id].name}</span><span class="combat-slot-state"></span></button>`).join('')}
     </div>`;
@@ -372,6 +424,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   const footGearBox = host.querySelector('.combat-foot-gear');
   const footGearName = host.querySelector('.combat-foot-gear b');
   const footGearAmmo = host.querySelector('.combat-foot-gear strong');
+  const footRestock = host.querySelector('.combat-foot-restock');
   const footMouse = host.querySelector('.combat-foot-mouse');
   const footAction = host.querySelector('.combat-foot-action');
   const footReticle = host.querySelector('.combat-foot-reticle');
@@ -436,7 +489,12 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const watching = state.arena?.mode === 'world-job' && state.arena.worldJob?.job?.stepState?.townEnding === true;
     if (host.hidden === (active && !watching)) host.hidden = !active || watching;
     if (playerArmor.hidden === (active && !onFoot)) playerArmor.hidden = !active || onFoot;
-    if (footHealth.hidden === (onFoot && !watching)) footHealth.hidden = !onFoot || watching;
+    const night = state.arena?.worldJob;
+    const lampFight = night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
+    const showHealth = onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
+    footHealth.hidden = !showHealth;
+    const hurtAge = night?.clockSec - night?.lampHurtAt;
+    host.classList.toggle('lamp-hurt', !!lampFight && onFoot && hurtAge >= 0 && hurtAge < .46);
     const stage = root.querySelector('#stage');
     stage.classList.toggle('combat-upgraded', active);
     stage.classList.toggle('on-foot', onFoot);
@@ -499,20 +557,25 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
         townArrow.style.transform = `rotate(${town.angle}deg)`;
         townPointer.setAttribute('aria-label', `${town.name}, ${town.distance} metres away`);
       }
-      const holstered = chapter?.holstered === true;
-      footGearBox.hidden = holstered && !app.footMouseHint;
+      const belt = state.footWeapons?.belt;
+      const holstered = !belt && chapter?.holstered === true;
+      const handsReady = !belt || (!!heldFootItem(state) && footItemRaised(state.footWeapons, state.stageTimeSec));
+      const controlHint = app.footEntryHint || app.footMouseHint;
+      footGearBox.hidden = holstered && !controlHint;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
       footAction.hidden = holstered || state.footWeapons?.lowered === true;
       const gear = footAmmoPresentation(state);
       setText(footGearName, gear.name);
       setText(footGearAmmo, gear.ammo);
-      setText(footMouse, app.footMouseHint || '');
+      footRestock.hidden = !gear.restock;
+      setText(footRestock, gear.restock ?? '');
+      setText(footMouse, controlHint || '');
       const action = footActionPresentation(state);
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);
       const aim=projectFootAim();
-      footReticle.hidden=holstered || state.footWeapons?.lowered === true || aim?.visible===false;
+      footReticle.hidden=holstered || !handsReady || state.footWeapons?.lowered === true || aim?.visible===false;
       const left=`${((aim?.x??.5)*100).toFixed(3)}%`,top=`${((aim?.y??.5)*100).toFixed(3)}%`;
       if(footReticle.style.left!==left)footReticle.style.left=left;
       if(footReticle.style.top!==top)footReticle.style.top=top;

@@ -1,7 +1,98 @@
 import assert from 'node:assert/strict';
-import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {peoplePart} from '../src/world/open/parts/people.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {sampleWorld} from '../src/world/open/samples.js';
+import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, storyBodyId} from '../src/world/cast.js';
+import {CREW, VESPER} from '../src/crew.js';
+import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {PERSONS} from '../src/world/open/register.js';
+import {DRY_PUMP_CAST, LIGHTS_CAST, PEOPLE, TOLL_CAST} from '../src/world/open/content/people.js';
+import {MARKET_FIGURES} from '../src/world/open/content/market-day-places.js';
+import {SAWPIT_PEOPLE} from '../src/world/open/content/home-timber.js';
+import {RAIDOUT_FRIENDS} from '../src/world/open/content/home-raidout.js';
+import {WALL_TOWN_PEOPLE} from '../src/world/open/content/wall-town-people.js';
+import {townNamed} from '../src/world/open/wall-town-notice-rule.js';
+import {flagPeople, FLAG_ID} from '../src/world/open/content/somebody-elses-flag-places.js';
+import {runawayPeople} from '../src/world/open/content/runaway-places.js';
+import {createJobSolidGrid, createSolidGrid} from '../src/world/scablands-solids.js';
+import {scablandsActorHeightAt, scablandsGroundEdit, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {createGroundEdit} from '../src/world/ground-edit.js';
+import {armedRetreat} from '../src/world/open/town-armed-rule.js';
 import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
+
+// A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is
+// allowed once its appearance changes. Adding a borrower, or swapping its
+// stand-in for another named person's body, needs a different body instead.
+const originalBorrowers = {
+  'auntie-solder-folk': 'agnes auntie-solder nan-sprocket',
+  'cinder-procedural': 'cinder moss',
+  'clinker-folk': 'clinker old-smoke rook slack',
+  dace: 'bram spanner wren',
+  finch: 'tolly',
+  'grower-1': 'tappet',
+  hetty: 'dot miss-pell',
+  marigold: 'tally',
+  'moss-folk': 'moss',
+  'moss-town': 'moss nan-tallow',
+  'odessa-town': 'odessa',
+  'road-rat-lamp': 'lug',
+  'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
+  sump: 'gasket',
+  'tin-child': 'slack sprat',
+  'tin-cook': 'ma-clutch wick',
+  'walker-1': 'captain-imre fathom pim',
+  'walker-2': 'dot magpie mr-pell the-tollkeeper',
+  'walker-3': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
+  'walker-4': 'captain-imre mrs-vane',
+  'walker-6': 'gasket miss-quill',
+  'walker-7': 'pim',
+  'walker-8': 'mr-penny old-tam',
+  wim: 'bo jinx',
+};
+const pairs = new Set();
+for (const {id, body, where} of CAST_STAND_INS) {
+  assert.ok(Object.hasOwn(CAST, id) && Object.hasOwn(CAST_BODIES, body), id + '/' + body);
+  assert.ok(where.trim() && CAST[id].body !== body);
+  assert.ok(originalBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
+  const pair = id + '/' + body;
+  assert.ok(!pairs.has(pair), 'Duplicate stand-in ' + pair);
+  pairs.add(pair);
+}
+const assigned = new Map();
+for (const [id, person] of Object.entries(CAST)) {
+  assert.equal(typeof person.main, 'boolean', id);
+  const body = CAST_BODIES[person.body];
+  const identity = body ? JSON.stringify([body.source, body.node]) : person.body;
+  assert.ok(!assigned.has(identity), id + ' owns the same body as ' + assigned.get(identity));
+  assert.ok(!body?.donor, id + ' canonically owns a borrowed body');
+  assigned.set(identity, id);
+}
+for (const id of [...PERSONS.filter(id => !id.startsWith('grower-')), ...Object.keys(CREW), VESPER.id])
+  assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
+for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern']) assert.equal(CAST[id].sex, 'female', id);
+
+function assertListedAppearance(id, figure, night1) {
+  assert.ok(Object.hasOwn(CAST, id), 'Missing cast entry for ' + id);
+  const body = storyBodyId(figure, night1);
+  assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
+}
+const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
+const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
+for (const {id, figure} of [
+  ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
+  ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
+  ...Object.entries(MARKET_FIGURES).map(([id, figure]) => ({id, figure})),
+  ...flagPeople(flag).filter(row => ['miss-pell', 'gasket'].includes(row.id)),
+  ...runawayPeople(runaway('bus-ring')), ...runawayPeople(runaway('deck-folk')),
+]) assertListedAppearance(id, figure);
+
+const outpostNames = {'Dot': 'dot', 'Miss Quill': 'miss-quill', 'Bo': 'bo', 'Old Tam': 'old-tam',
+  'Captain Imre': 'captain-imre', 'Pim': 'pim'};
+for (const outpost of OUTPOSTS_WORLD) for (const {who, figure} of outpost.people) {
+  if (who === 'One of the Deck Folk' || who.startsWith('A ')) continue;
+  assertListedAppearance(outpostNames[who], figure);
+}
 
 const flat = () => 0;
 const cast = createStoryPeople(walkerGroupAt({x: 0, y: 0, z: 0}, 0, flat));
@@ -58,6 +149,19 @@ async function loadRealAsset(path) {
   loader.register(() => ({name:'TEST_TEXTURE', loadTexture:() => Promise.resolve(new THREE.Texture())}));
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 }
+// The real view refuses a new borrower even if the figure profile is valid.
+const invalidView = createStoryPeopleView(() => assert.fail('An unlisted body reached the asset loader'));
+invalidView.update({storyPeople: createStoryPeople([
+  {id: 'dot', figure: 'wim', position: {x: 0, y: 0, z: 0}},
+])}, {x: 0, z: 2}, 0);
+await invalidView.group.userData.ready;
+assert.match(invalidView.group.userData.loadError, /dot has an unlisted body: wim/);
+invalidView.dispose();
+assertListedAppearance('dot', 'walker-2', true);
+assertListedAppearance('clinker', 'clinker', true);
+assertListedAppearance('clinker', 'clinker', false);
+assert.notEqual(storyBodyId('clinker', true), storyBodyId('clinker', false));
+
 const view = createStoryPeopleView(loadRealAsset);
 const namedCast = createStoryPeople([...walkerGroupAt({x:0,y:0,z:0}, 0),
   ...['auntie-solder','cinder','clinker'].map((id, i) => ({id, position:{x: 3+i, y:0, z:0}}))]);
@@ -195,7 +299,6 @@ console.log('Story people: every actual figure loads, and the photographed Walke
 const {Duel} = await import('../src/game.js');
 const {placeActor} = await import('../src/arena/arena-event.js');
 const {createFighter, stepFighter} = await import('../src/onfoot.js');
-const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
 const {roadPointFrom, ROAD_NET} = await import('../src/world/scablands-road.js');
 const {LAND} = await import('../src/world/scablands-names.js');
 const site = roadPointFrom(ROAD_NET.road('east-road'),LAND.yard.x,LAND.yard.z,500);
@@ -488,3 +591,87 @@ for (const night1 of [false,true]) {
   bodies.dispose();
 }
 console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');
+
+// In Tin Town, the same belt state drives the retreat and caption. A wall blocks both.
+{
+  const spot = LAND.at('tin-town');
+  const position = {...spot, y: scablandsSurfaceHeightAt(spot.x, spot.z)};
+  const driver = {...position, x: position.x + 2};
+  const auntie = {id: 'auntie-solder', figure: 'auntie-solder',
+    position, task: 'stand', yaw: Math.PI / 2, radius: .3, distance: 0};
+  const dace = {...auntie, id: 'dace', figure: 'dace', position: {...position, z: position.z + 1}};
+  const initial = {...peoplePart.begin(), cast: [auntie, dace]};
+  const world = applyEffects(sampleWorld('first-night'), {id: 'test/armed-town',
+    effects: [{type: 'mark', id: 'walkers-inside'}]}).world;
+  const view = {openRoam: true, onFoot: true, fighter: {position: driver}, peopleGrid: {near: () => []}};
+  const run = (state, patch, currentWorld = world) => peoplePart.step(state, {world: currentWorld, seed: world.seed, seconds: 1,
+    view: {...view, ...patch}}, .2);
+  const warning = row => row.type === 'say' && row.speaker === 'auntie-solder';
+  assert(!run(initial, {heldTool: 'hammer'}).requests.some(warning));
+  const barrier = {shape: 'box', heading: 0, x: position.x + 1, z: position.z, base: position.y,
+    halfX: .1, halfZ: 1, height: 2};
+  assert(!run(initial, {weaponDrawn: true, peopleGrid: {near: () => [barrier]}}).requests.some(warning));
+  const armed = run(initial, {weaponDrawn: true});
+  const retreating = armed.state.cast.find(person => person.id === 'auntie-solder');
+  assert(retreating.position.x < position.x, 'Auntie Solder steps away from the drawn weapon');
+  assert(armed.requests.some(warning) && armed.events.some(row => row.cue === 'open.encounter.leave'));
+  assert(armed.requests.some(row => row.lineId === 'tin-town/armed/dace'), 'both people can warn on the same draw');
+  assert(!run(armed.state, {weaponDrawn: true}).requests.some(warning), 'the warning is said once');
+  const outOfRange = run(armed.state, {weaponDrawn: true, fighter: {position: {...driver, x: driver.x - 25}}});
+  const returned = {...outOfRange.state, cast: initial.cast};
+  assert(!run(returned, {weaponDrawn: true}).requests.some(warning), 're-entering range in the same draw is silent');
+  const holstered = run(returned, {});
+  assert(!holstered.state.cast.find(person => person.id === 'auntie-solder').armedRetreat);
+  assert(run({...holstered.state, cast: initial.cast}, {weaponDrawn: true}).requests.some(warning),
+    'drawing again lets the same person warn');
+
+  const sworn = applyEffects(world, {id: 'test/sworn-town',
+    effects: [{type: 'word', person: 'tin-town', set: 'Sworn'}]}).world;
+  const friends = run(initial, {weaponDrawn: true, interact: true}, sworn);
+  assert(!friends.state.cast.find(person => person.id === auntie.id).armedRetreat);
+  assert(!friends.requests.some(warning));
+  assert(friends.requests.some(row => row.type === 'talk' && row.person === auntie.id));
+  assert(friends.state.cast.find(person => person.id === dace.id).armedRetreat);
+  assert(friends.requests.some(row => row.type === 'say' && row.speaker === dace.id));
+  assert(!friends.requests.some(row => row.type === 'talk' && row.person === dace.id));
+
+  const wallBehind = {...barrier, x: position.x - 1.25};
+  const backedAgainstWall = run(initial, {weaponDrawn: true, interact: true,
+    peopleGrid: {near: () => [], walking: {near: () => [wallBehind]}}});
+  const backed = backedAgainstWall.state.cast.find(person => person.id === auntie.id);
+  assert.deepEqual(backed.position, position, 'the walking grid prevents the step back');
+  assert.equal(backed.task, 'stand');
+  assert.equal(backed.yaw, Math.PI / 2);
+  assert(backedAgainstWall.requests.some(warning));
+  assert(!backedAgainstWall.requests.some(row => row.type === 'talk' && row.person === auntie.id));
+
+  // The walker can step onto clear ground even when the grid covers only a distant solid.
+  const outsideGrid = createSolidGrid([{...wallBehind, x: position.x + 100}]);
+  const feet = {...position, z: position.z + 2};
+  for (const grid of [undefined, {walking: outsideGrid}]) {
+    const retreat = armedRetreat(auntie, feet, grid);
+    assert.equal(retreat.z, position.z - 1.25, grid ? 'retreat outside the walking grid' : 'retreat without a grid');
+    assert(!retreat.blocked);
+  }
+
+  // Put a small test cut behind Auntie on Tin Town's flat ground.
+  const previousGround = scablandsGroundEdit.siteGround;
+  const cut = createGroundEdit({region: {editable: true}, naturalHeight: () => 0});
+  for (const x of [position.x - 2, position.x - 1]) {
+    cut.cut({x, z: position.z, radius: .4}, -2);
+    cut.includeChunkAt(x, position.z - 1); // The cut sits on a chunk boundary.
+  }
+  scablandsGroundEdit.setSiteGround(cut);
+  try {
+    assert(scablandsActorHeightAt(position.x - 1.25, position.z, position.y) < position.y - 1.25,
+      'the Tin Town fixture drops more than the retreat slope limit');
+    const onSlope = run(initial, {weaponDrawn: true});
+    const auntieOnSlope = onSlope.state.cast.find(person => person.id === auntie.id);
+    assert(onSlope.requests.some(warning), 'Auntie sees the weapon at the drop');
+    assert(auntieOnSlope.armedRetreat?.blocked, 'Auntie refuses the downhill retreat');
+    assert.deepEqual(auntieOnSlope.position, position);
+  } finally {
+    scablandsGroundEdit.setSiteGround(previousGround);
+  }
+}
+console.log('Story people: Tin Town residents step back and warn only when they see a drawn weapon.');

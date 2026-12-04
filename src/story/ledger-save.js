@@ -6,6 +6,7 @@ import {threadsAtBankedHearth} from '../world/open/parts/threads.js';
 import {runBankedRoutines} from '../world/open/routine-run-rule.js';
 import {daySecondsOf, partOfDay} from '../world/open/day-rule.js';
 import {isHeld} from '../world/open/holds.js';
+import {savedOpenRecord} from '../world/open/open-save.js';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = n => Number.isSafeInteger(n) && n >= 0;
@@ -62,7 +63,15 @@ function writeLedger(profile, writer, ...args) {
 
 export const beginLedger = (profile, opening) => writeLedger(profile, 'begin', opening);
 export const recordLedgerChoice = (profile, night, choice) => writeLedger(profile, 'choose', night, choice);
-export const bankLedgerHearth = (profile, night) => writeLedger(profile, 'bank', night);
+// A first telling can end at the hearth after the player has already roamed.
+export function bankLedgerHearth(profile, night) {
+  const result = writeLedger(profile, 'bank', night);
+  if (!result.ok || !result.changed) return result;
+  const open = savedOpenRecord(result.profile);
+  if (!open?.savePointId) return result;
+  const story = {...result.profile.story, open: {...open, savePointId: null}};
+  return {...result, profile: {...result.profile, story}};
+}
 export const replaceLedgerNight = (profile, night, played, expected, legacyValue) =>
   writeLedger(profile, 'replay', night, played, expected, legacyValue);
 export function savedLedger(profile) {

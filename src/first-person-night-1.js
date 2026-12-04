@@ -6,18 +6,44 @@ import {createFlameMaterial, createScrapWear} from './world/scrap-look.js';
 export const NIGHT_1_HAND_TOOLS = ['ember-tongs', 'burning-brand', 'ember-pot'];
 
 // The overhead camera uses the same tools at the fighter's right hand.
-export function createNight1WorldCarry() {
+export function createNight1WorldCarry({loadTool = createNight1HandTool} = {}) {
   const group = new THREE.Group(), models = new Map();
+  let disposed = false;
+  const resources = new Set();
+  const keepModel = ({scene}) => {
+    scene.traverse(node => {
+      if (node.geometry) resources.add(node.geometry);
+      for (const material of [].concat(node.material ?? [])) {
+        resources.add(material);
+        for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+      }
+    });
+    if (disposed) {
+      resources.forEach(resource => resource.dispose());
+      resources.clear();
+      return;
+    }
+    scene.visible = false;
+    group.add(scene);
+    return scene;
+  };
   group.name = 'Night 1 overhead carried tool';
   return {group, update(carry, fighter, {active, time, drawnShift}) {
-    group.visible = !!(active && carry && fighter && !fighter.knockedDown);
+    group.visible = !!(!disposed && active && carry && fighter && !fighter.knockedDown);
     if (!group.visible) return;
     if (!models.has(carry.tool)) {
-      const model = createNight1HandTool(carry.tool).scene;
-      models.set(carry.tool, model); group.add(model);
+      const key = carry.tool, asset = loadTool(key);
+      if (asset.then) {
+        models.set(key, null);
+        asset.then(asset => {
+          const model = keepModel(asset);
+          if (model) models.set(key, model);
+        }).catch(() => {});
+      } else models.set(key, keepModel(asset));
     }
-    for (const [kind, model] of models) model.visible = kind === carry.tool;
+    for (const [kind, model] of models) if (model) model.visible = kind === carry.tool;
     const model = models.get(carry.tool), yaw = fighter.yaw || 0;
+    if (!model) return;
     const lift = drawnShift?.forActor?.(fighter) ?? drawnShift?.(fighter.x, fighter.z,
       fighter.groundY ?? fighter.y, fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
     group.position.set(fighter.x + Math.cos(yaw) * .30 + Math.sin(yaw) * .25,
@@ -25,14 +51,11 @@ export function createNight1WorldCarry() {
     group.rotation.set(0, yaw, -.15);
     model.userData.animate?.(time, carry.heat, model);
   }, dispose() {
-    const geometries = new Set(), materials = new Set();
-    group.traverse(node => {
-      if (node.geometry) geometries.add(node.geometry);
-      for (const material of [].concat(node.material ?? [])) materials.add(material);
-    });
-    geometries.forEach(geometry => geometry.dispose());
-    materials.forEach(material => material.dispose());
-    group.clear(); models.clear();
+    disposed = true;
+    resources.forEach(resource => resource.dispose());
+    resources.clear();
+    group.clear();
+    models.clear();
   }};
 }
 
@@ -78,7 +101,25 @@ export function createNight1HandTool(kind) {
     }
     const flame = add(new THREE.PlaneGeometry(.22, .43), createFlameMaterial(), 0, .59, 0);
     flame.name = 'Brand flame';
-    scene.userData.animate = (seconds, heat, model) => {
+    // A thin, tapered ember afterimage between the grip and its previous position.
+    const trailShape = new THREE.BufferGeometry(), vertices = [];
+    for (let i = 0; i < 12; i++) {
+      const pair = t => {
+        const x = Math.sin(t * .95) * .48, y = .49 - (1 - Math.cos(t * .95)) * .29;
+        return [[x, y, 0], [x, y + .055 * (1 - t), 0]];
+      };
+      const [a,b] = pair(i / 12), [c,d] = pair((i + 1) / 12);
+      vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+    }
+    trailShape.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    const trail = add(trailShape, new THREE.MeshBasicMaterial({color: 0xffa34a, transparent: true,
+      opacity: .65, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}), 0, 0, 0);
+    trail.name = 'Brand swing arc';
+    trail.visible = false;
+    scene.userData.animate = (seconds, heat, model, swing) => {
+      const arc = model.getObjectByName('Brand swing arc');
+      arc.visible = heat > 0 && swing > .18 && swing < .72;
+      if (arc.visible) arc.scale.x = Math.sin((swing - .18) / .54 * Math.PI);
       flame.material.uniforms.uTime.value = seconds;
       model.getObjectByName('Brand flame').visible = heat > 0;
     };
@@ -93,6 +134,6 @@ export function createNight1HandTool(kind) {
     parts.forEach(part => part.dispose());
   } else iron.dispose();
   const animate = scene.userData.animate;
-  scene.userData.animate = (seconds, heat, model) => { wear.follow(model); animate?.(seconds, heat, model); };
+  scene.userData.animate = (seconds, heat, model, swing) => { wear.follow(model); animate?.(seconds, heat, model, swing); };
   return {scene, animations: []};
 }

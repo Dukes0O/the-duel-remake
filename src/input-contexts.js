@@ -1,65 +1,171 @@
+import {CONTROLLER_HELP, controllerActionAmount, controllerKind, MENU_BACK, MENU_CONFIRM, sameControl, wheelRotation} from './input-setup.js';
+import {layoutJob} from './controller-layout.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
-const cameras = Object.freeze({ [CAMERA_CYCLE_KEY]: 'camera-cycle' });
-const carKeyboard = Object.freeze({
-  Escape: 'pause', KeyP: 'pause', ...cameras,
-  Digit1: 'weapon:ufo', Digit2: 'weapon:bomb', Digit3: 'weapon:crossbow', Digit4: 'weapon:star',
-  KeyM: 'mute', KeyE: 'shift-up', KeyQ: 'shift-down', KeyH: 'help',
-  KeyU: 'deep-surface', // DEEP-EXPLORER: surface from anywhere in the dive
-  KeyR: 'deep-ping', // DEEP-SIRENA-VIEW: the sonar; nothing happens unless the car is under water
-  KeyB: 'town-bell', // TOWN-VEHICLES: the fire truck's bell; nothing happens in any other car
-});
-const carGamepad = Object.freeze([
-  [9, 'pause'], [8, 'help'], [3, 'camera-cycle'], [5, 'shift-up'], [4, 'shift-down'],
-  [12, 'weapon:ufo'], [15, 'weapon:bomb'], [13, 'weapon:crossbow'], [14, 'weapon:star'],
-  [1, 'deep-ping'],
-]);
-const carHeld = Object.freeze({
-  throttle: Object.freeze(['ArrowUp', 'KeyW']),
-  brake: Object.freeze(['ArrowDown', 'KeyS']),
-  steerLeft: Object.freeze(['ArrowLeft']),
-  steerRight: Object.freeze(['ArrowRight']),
-  boost: Object.freeze(['Space']),
-  interact: Object.freeze(['KeyF']), // Hold the saw or press the hammer, launcher or Rex hook in the Bowl.
+function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
+  return Object.freeze({
+    mode, keyboard: Object.freeze(keyboard),
+    gamepad: gamepad && Object.freeze(gamepad), mouse: mouse && Object.freeze(mouse),
+  });
+}
+
+// These keys reach the borrowed excavator only while it is being driven.
+// Its existing machine adapter still takes a key-shaped command record.
+const homeDigger = Object.freeze({
+  diggerArmIn: inputBinding('held', ['KeyI']),
+  diggerArmOut: inputBinding('held', ['KeyK']),
+  diggerBucketCurl: inputBinding('held', ['KeyJ']),
+  diggerBucketDump: inputBinding('held', ['KeyL']),
+  diggerEmptyBucket: inputBinding('held', ['KeyE']),
+  diggerChangeJob: inputBinding('held', ['KeyG']),
 });
 
-// Foot and photo controls are reserved here before those modes are built.
-// They cannot accidentally fire a car weapon or move the car when activated.
+const carActions = Object.freeze({
+  // Keep the dispatch order when several controller buttons are pressed together.
+  pause: inputBinding('edge', ['Escape', 'KeyP'], {button: 9}),
+  help: inputBinding('edge', ['KeyH'], {button: 8}),
+  'camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 3}),
+  'shift-up': inputBinding('edge', ['KeyE'], {button: 5}),
+  'shift-down': inputBinding('edge', ['KeyQ'], {button: 4}),
+  'weapon:ufo': inputBinding('edge', ['Digit1'], {button: 12}),
+  'weapon:bomb': inputBinding('edge', ['Digit2'], {button: 15}),
+  'weapon:crossbow': inputBinding('edge', ['Digit3'], {button: 13}),
+  'weapon:star': inputBinding('edge', ['Digit4'], {button: 14}),
+  'deep-ping': inputBinding('edge', ['KeyR'], {button: 1}), // Sonar in the dive and recover on the Night 1 bridge.
+  'deep-surface': inputBinding('edge', ['KeyU']),
+  'town-bell': inputBinding('edge', ['KeyB']),
+  mute: inputBinding('edge', ['KeyM']),
+  restart: inputBinding('edge'), // The pause/menu command can restart without a key or a controller button.
+  throttle: inputBinding('held', ['ArrowUp', 'KeyW'], {button: 7, analog: true}),
+  brake: inputBinding('held', ['ArrowDown', 'KeyS'], {button: 6, analog: true}),
+  steerLeft: inputBinding('held', ['ArrowLeft'], {axis: 0, direction: -1, deadZone: .12}),
+  steerRight: inputBinding('held', ['ArrowRight'], {axis: 0, direction: 1, deadZone: .12}),
+  boost: inputBinding('held', ['Space'], {button: 0}),
+  interact: inputBinding('held', ['KeyF'], {button: 2}), // Leave the car, lift a part in the dive, or work a Bowl weapon.
+  ...homeDigger,
+});
+
+export const MENU_NAVIGATION = Object.freeze({
+  'menu-back': inputBinding('edge', ['Escape'], {button: 1}),
+  'menu-confirm': inputBinding('edge', ['Enter', 'NumpadEnter', 'Space'], {button: 0}),
+  'menu-up': inputBinding('edge', ['ArrowUp'], {button: 12}),
+  'menu-down': inputBinding('edge', ['ArrowDown'], {button: 13}),
+  'menu-left': inputBinding('edge', ['ArrowLeft'], {button: 14}),
+  'menu-right': inputBinding('edge', ['ArrowRight'], {button: 15}),
+  'menu-next': inputBinding('edge', ['Tab'], {button: 5}),
+  'menu-previous': inputBinding('edge', ['Shift+Tab'], {button: 4}),
+});
+
+const menuActions = Object.freeze({
+  ...MENU_NAVIGATION,
+  'camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 3}),
+  mute: inputBinding('edge', ['KeyM']),
+});
+
+const lessonActions = Object.freeze({
+  'menu-back': MENU_NAVIGATION['menu-back'],
+  'menu-confirm': inputBinding('edge', ['Enter', 'NumpadEnter']),
+  'lesson-run:watch': inputBinding('edge', ['Digit1', 'Numpad1']),
+  'lesson-run:follow': inputBinding('edge', ['Digit2', 'Numpad2']),
+  'lesson-run:your-turn': inputBinding('edge', ['Digit3', 'Numpad3']),
+  'lesson-run:beat': inputBinding('edge', ['Digit4', 'Numpad4']),
+});
+
+const footUse = inputBinding('held', ['KeyF'], {button: 2});
+const rawStickAxis = (axis, direction) => ({axis, direction, deadZone: .18, raw: true});
+const footActions = Object.freeze({
+  pause: inputBinding('edge', ['Escape', 'KeyP'], {button: 9}),
+  help: inputBinding('edge', ['KeyH'], {button: 8}),
+  'foot-camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY]),
+  'gear:1': inputBinding('edge', ['Digit1'], {button: 12}),
+  'gear:2': inputBinding('edge', ['Digit2'], {button: 15}),
+  'gear:3': inputBinding('edge', ['Digit3'], {button: 13}),
+  'belt:draw': inputBinding('edge', ['KeyZ'], {button: 3}),
+  'belt:previous': inputBinding('edge', ['BracketLeft'], {button: 4}),
+  'belt:next': inputBinding('edge', ['BracketRight'], {button: 5}),
+  // Left and right arrows and A/D turn. Q/E and the left stick sidestep.
+  forward: inputBinding('held', ['KeyW', 'ArrowUp'], rawStickAxis(1, -1)),
+  back: inputBinding('held', ['KeyS', 'ArrowDown'], rawStickAxis(1, 1)),
+  left: inputBinding('held', ['KeyQ'], rawStickAxis(0, -1)),
+  right: inputBinding('held', ['KeyE'], rawStickAxis(0, 1)),
+  turnLeft: inputBinding('held', ['KeyA', 'ArrowLeft']),
+  turnRight: inputBinding('held', ['KeyD', 'ArrowRight']),
+  sprint: inputBinding('held', ['ShiftLeft', 'ShiftRight'], {button: 10}),
+  jump: inputBinding('held', ['Space'], {button: 0}),
+  use: footUse,
+  'enter-car': footUse, // The simulation decides what the same hold does here.
+  fire: inputBinding('held', [], {button: 7, threshold: .2}, {button: 0}),
+  aim: inputBinding('held', [], {button: 6, threshold: .2}, {button: 2}),
+  lookX: inputBinding('delta', [], {axis: 2}, {delta: 'movementX'}),
+  lookY: inputBinding('delta', [], {axis: 3}, {delta: 'movementY'}),
+  // These controls are read by Home Ground only while its switch is on.
+  homeBuild: inputBinding('held', ['KeyB']),
+  homeTurn: inputBinding('held', ['KeyR']),
+  homePiece: inputBinding('held', ['KeyG']),
+  homeView: inputBinding('held', ['KeyV']),
+  homeBurst: inputBinding('held', ['KeyX']),
+  homeEat1: inputBinding('held', ['Digit4']),
+  homeEat2: inputBinding('held', ['Digit5']),
+  homeEat3: inputBinding('held', ['Digit6']),
+  homeProtein: inputBinding('held', ['KeyT']),
+});
+
+const footLookActions = ['lookX', 'lookY'];
+const footMouseButtons = Object.fromEntries(Object.entries(footActions)
+  .filter(([, {mouse}]) => mouse?.button != null)
+  .map(([name, {mouse}]) => [mouse.button, name]));
+
+// Kestrel One's cyclic, collective and pedals share the 18% stick dead zone
+// with the fighter. H and the controller's X button can hook or hold water.
+const heliHook = inputBinding('edge', ['KeyH'], {button: 2});
+const heliActions = Object.freeze({
+  pause: inputBinding('edge', ['Escape'], {button: 9}),
+  'heli-hook': heliHook,
+  'heli-camera': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 3}),
+  'heli-autopilot': inputBinding('edge', ['KeyP'], {button: 1}),
+  'heli-cruise': inputBinding('edge', ['Enter'], {button: 0}),
+  'heli-radio': inputBinding('edge', ['KeyR'], {button: 5}),
+  'heli-map': inputBinding('edge', ['KeyN']),
+  mute: inputBinding('edge', ['KeyM']),
+  liftPosition: inputBinding('held'), // Calibrated slider, from minimum to maximum collective.
+  liftUp: inputBinding('held', ['KeyW'], rawStickAxis(3, -1)),
+  liftDown: inputBinding('held', ['KeyS'], rawStickAxis(3, 1)),
+  pitchForward: inputBinding('held', ['ArrowUp'], rawStickAxis(1, -1)),
+  pitchBack: inputBinding('held', ['ArrowDown'], rawStickAxis(1, 1)),
+  rollLeft: inputBinding('held', ['ArrowLeft'], rawStickAxis(0, -1)),
+  rollRight: inputBinding('held', ['ArrowRight'], rawStickAxis(0, 1)),
+  yawLeft: inputBinding('held', ['KeyA'], rawStickAxis(2, -1)),
+  yawRight: inputBinding('held', ['KeyD'], rawStickAxis(2, 1)),
+  pour: inputBinding('held', heliHook.keyboard, heliHook.gamepad),
+  reelIn: inputBinding('held', ['BracketLeft']),
+  reelOut: inputBinding('held', ['BracketRight']),
+});
+
+// Use the same lookups as the other contexts during their migration.
+function actionContext(actions) {
+  const keyboard = {}, gamepad = [], held = {};
+  for (const [name, binding] of Object.entries(actions)) {
+    if (binding.mode === 'held') {
+      held[name] = binding.keyboard;
+      continue;
+    }
+    if (binding.mode !== 'edge') continue;
+    for (const code of binding.keyboard) keyboard[code] = name;
+    if (binding.gamepad) gamepad.push(Object.freeze([binding.gamepad.button, name]));
+  }
+  return Object.freeze({
+    actions, keyboard: Object.freeze(keyboard), gamepad: Object.freeze(gamepad), held: Object.freeze(held),
+  });
+}
+
+// The active context keeps these controls from reaching another mode.
 export const INPUT_CONTEXTS = Object.freeze({
-  car: Object.freeze({ keyboard: carKeyboard, gamepad: carGamepad, held: carHeld }),
-  menu: Object.freeze({ keyboard: Object.freeze({ Escape: 'menu-back', KeyM: 'mute', ...cameras }),
-    gamepad: Object.freeze([[1, 'menu-back'], [0, 'menu-confirm'], [3, 'camera-cycle']]), held: Object.freeze({}) }),
-  foot: Object.freeze({ keyboard: Object.freeze({ Escape: 'pause', KeyP: 'pause', KeyF: 'enter-car', KeyH: 'help',
-    Space: 'jump', KeyC: 'foot-camera-cycle', Digit1: 'gear:1', Digit2: 'gear:2', Digit3: 'gear:3' }),
-    gamepad: Object.freeze([[9, 'pause'], [8, 'help'], [2, 'enter-car'], [0, 'jump'], [7, 'fire'], [6, 'aim'],
-      [12, 'gear:1'], [15, 'gear:2'], [13, 'gear:3']]),
-    // On foot the arrows and WASD work like the car: up and down walk, left
-    // and right turn (Kyle, 12 October 2026: the fighter could not turn).
-    // Q and E strafe. The mouse still looks around.
-    held: Object.freeze({ forward: Object.freeze(['KeyW', 'ArrowUp']), back: Object.freeze(['KeyS', 'ArrowDown']),
-      turnLeft: Object.freeze(['KeyA', 'ArrowLeft']), turnRight: Object.freeze(['KeyD', 'ArrowRight']),
-      left: Object.freeze(['KeyQ']), right: Object.freeze(['KeyE']),
-      sprint: Object.freeze(['ShiftLeft', 'ShiftRight']),
-      interact: Object.freeze(['KeyF']),
-      // HOME-GROUND-1: on his own ground B builds (held), R turns the piece, G changes it and V looks down from above;
-      // X is the burst of speed. The ground reads them only while its switch is on.
-      homeBuild: Object.freeze(['KeyB']), homeTurn: Object.freeze(['KeyR']), homePiece: Object.freeze(['KeyG']),
-      homeEat1: Object.freeze(['Digit4']), homeEat2: Object.freeze(['Digit5']), homeEat3: Object.freeze(['Digit6']),
-      homeProtein: Object.freeze(['KeyT']),
-      homeView: Object.freeze(['KeyV']), homeBurst: Object.freeze(['KeyX']) }) }),
-  // Kestrel One (docs/HELICOPTER.md section 4). W/S collective, arrows
-  // cyclic, A/D pedals; H hook, P autopilot, C camera, Esc pause. The race
-  // keys never reach the car while this context is active. H2 Fire: R
-  // answers the radio (gamepad: the right shoulder, since Y is the camera),
-  // and holding H pours while the bucket is fitted.
-  heli: Object.freeze({ keyboard: Object.freeze({ Escape: 'pause', KeyH: 'heli-hook', KeyP: 'heli-autopilot',
-    KeyC: 'heli-camera', KeyM: 'mute', Enter: 'heli-cruise', KeyR: 'heli-radio',
-    KeyN: 'heli-map' /* MAP-VIEW: the pilot's map */ }),
-    gamepad: Object.freeze([[9, 'pause'], [2, 'heli-hook'], [3, 'heli-camera'], [1, 'heli-autopilot'], [0, 'heli-cruise'], [5, 'heli-radio']]),
-    held: Object.freeze({ liftUp: Object.freeze(['KeyW']), liftDown: Object.freeze(['KeyS']),
-      pitchForward: Object.freeze(['ArrowUp']), pitchBack: Object.freeze(['ArrowDown']),
-      rollLeft: Object.freeze(['ArrowLeft']), rollRight: Object.freeze(['ArrowRight']),
-      yawLeft: Object.freeze(['KeyA']), yawRight: Object.freeze(['KeyD']), pour: Object.freeze(['KeyH']) }) }),
+  car: actionContext(carActions),
+  menu: actionContext(menuActions),
+  foot: actionContext(footActions),
+  heli: actionContext(heliActions),
+  lesson: actionContext(lessonActions),
+  // The controller setup view uses these bindings to build the Photo mode group.
   photo: Object.freeze({ keyboard: Object.freeze({ Escape: 'photo-exit', Space: 'photo-capture',
     ArrowUp: 'photo-forward', ArrowDown: 'photo-back', ArrowLeft: 'photo-left', ArrowRight: 'photo-right' }),
     gamepad: Object.freeze([[1, 'photo-exit'], [0, 'photo-capture']]), held: Object.freeze({}) }),
@@ -73,9 +179,56 @@ export const INPUT_CONTEXTS = Object.freeze({
       bucketCurl: Object.freeze(['KeyJ']), bucketDump: Object.freeze(['KeyL']) }) }),
   // TOWN-FIRE-JOB: the fire truck is driven as a car, but H is the water, as it is in the helicopter (Claude, 5 November: one
   // key for water everywhere is easier for a child to remember). Holding H sprays; help stays on the gamepad's Back button.
-  firetruck: Object.freeze({ keyboard: Object.freeze({ ...carKeyboard, KeyH: 'spray' }), gamepad: carGamepad,
-    held: Object.freeze({ ...carHeld, spray: Object.freeze(['KeyH']) }) }),
+  firetruck: actionContext(Object.freeze({
+    ...carActions,
+    help: inputBinding('edge', [], carActions.help.gamepad),
+    spray: inputBinding('held', carActions.help.keyboard),
+  })),
 });
+
+// Slash is reserved for Help. H remains an alias where it has no other job.
+const previewHelp = (keys) => inputBinding('edge', keys, carActions.help.gamepad);
+const sharedHelp = previewHelp(['Slash', 'KeyH']);
+const reservedHelp = previewHelp(['Slash']);
+const previewActions = {
+  car: {...carActions, help: sharedHelp},
+  foot: {...footActions, help: sharedHelp},
+  heli: {...heliActions, help: reservedHelp},
+  firetruck: {
+    ...INPUT_CONTEXTS.firetruck.actions,
+    help: reservedHelp,
+    // On a standard pad the water cannon is B, under the right thumb, because the left thumb steers. B's other job
+    // in a car (sonar in the dive, the Night 1 bridge) has no part in the truck, so it gives the button up here.
+    'deep-ping': inputBinding('edge', carActions['deep-ping'].keyboard),
+    spray: inputBinding('held', carActions.help.keyboard, carActions['deep-ping'].gamepad),
+  },
+};
+const skiActions = {
+  turnLeft: inputBinding('held', ['KeyA', 'ArrowLeft'], rawStickAxis(0, -1)),
+  turnRight: inputBinding('held', ['KeyD', 'ArrowRight'], rawStickAxis(0, 1)),
+  skate: inputBinding('held', ['KeyW', 'ArrowUp'], rawStickAxis(1, -1)),
+  skid: inputBinding('held', ['KeyS', 'ArrowDown'], rawStickAxis(1, 1)),
+  brake: inputBinding('held', [], {button: 6}),
+  tuck: inputBinding('held', ['ShiftLeft', 'ShiftRight'], {button: 7}),
+  pop: inputBinding('held', ['Space'], {button: 0}),
+  'heli-camera': heliActions['heli-camera'],
+  pause: heliActions.pause,
+  mute: heliActions.mute,
+  help: sharedHelp,
+};
+
+export function inputActions(context, controlsSetup = false) {
+  if (context === 'ski') return skiActions;
+  if (controlsSetup && previewActions[context]) return previewActions[context];
+  return INPUT_CONTEXTS[context]?.actions;
+}
+
+export function controlsHelpButton(pad, bindings) {
+  const assigned = bindings?.[CONTROLLER_HELP];
+  if (assigned?.kind === 'button') return assigned.index;
+  return pad.mapping === 'standard' && configuredControllerKind(pad, bindings) === 'gamepad'
+    ? sharedHelp.gamepad.button : null;
+}
 
 const MACHINE_AXES = Object.freeze(['swing', 'boom', 'arm', 'bucket']);
 const deadzone = value => Math.abs(value || 0) < .12 ? 0 : Math.max(-1, Math.min(1, value));
@@ -102,8 +255,11 @@ export function machineControlInput(keys = {}, pad = null, mode = 'drive', mappi
   return controls;
 }
 
-export function keyboardAction(context, code) {
-  return INPUT_CONTEXTS[context]?.keyboard[code] ?? null;
+export function keyboardAction(context, code, shiftKey = false, controlsSetup = false) {
+  if (controlsSetup && inputActions(context, true)?.help?.keyboard.includes(code)) return 'help';
+  if (controlsSetup && code === 'Slash') return null;
+  const key = context === 'menu' && code === 'Tab' && shiftKey ? 'Shift+Tab' : code;
+  return INPUT_CONTEXTS[context === 'ski' ? 'heli' : context]?.keyboard[key] ?? null;
 }
 
 export function heldInput(context, name, keys) {
@@ -116,54 +272,227 @@ export function gamepadEdgeActions(context, pressed, previous) {
   return map.filter(([index]) => pressed[index] && !previous[index]).map(([, action]) => action);
 }
 
-export function carGamepadDrive(pad, pressed) {
-  const axis = pad.axes[0] || 0;
+// Actions expose an unsigned amount. Read each device on its own when the
+// driving adapter needs to give a held key priority over an analog control.
+export function actionAmount(context, name, {keys, pad, pressed, pointer, controlsSetup} = {}) {
+  const binding = inputActions(context, controlsSetup)?.[name];
+  if (!binding || binding.mode === 'delta') return 0;
+  if (keys && binding.keyboard.some(code => !!keys[code])) return 1;
+  if (binding.mouse?.button != null && pointer?.[name]) return 1;
+  const gamepad = binding.gamepad;
+  if (!gamepad) return 0;
+  if (gamepad.axis != null) {
+    const amount = (pad?.axes?.[gamepad.axis] || 0) * gamepad.direction;
+    if (gamepad.raw) return amount >= gamepad.deadZone ? Math.min(1, amount) : 0;
+    return Math.max(0, Math.min(1, (amount - gamepad.deadZone) / (1 - gamepad.deadZone)));
+  }
+  const button = pad?.buttons?.[gamepad.button];
+  if (gamepad.threshold != null) return Number((button?.value || 0) > gamepad.threshold);
+  if (gamepad.analog) return Math.max(0, Math.min(1, button?.value || 0));
+  return Number(!!(pressed?.[gamepad.button] ?? button?.pressed));
+}
+
+export function keyboardSteeringDirection(keys, context = 'car') {
+  const keyboard = {keys};
+  return actionAmount(context, 'steerRight', keyboard) - actionAmount(context, 'steerLeft', keyboard);
+}
+
+export function readHomeDiggerActions(context, keyboard) {
+  return Object.fromEntries(Object.keys(homeDigger).map(name => [name, actionAmount(context, name, keyboard)]));
+}
+
+export function legacyHomeDiggerKeys(actions) {
+  return Object.fromEntries(Object.entries(homeDigger).map(([name, binding]) => [binding.keyboard[0], !!actions[name]]));
+}
+
+export function carGamepadDrive(pad, pressed, context = 'car') {
+  const gamepad = {pad, pressed};
+  const amount = name => actionAmount(context, name, gamepad);
   return {
-    throttle: pad.buttons[7]?.value || 0,
-    brake: pad.buttons[6]?.value || 0,
-    steer: Math.abs(axis) < 0.12 ? 0 : Math.sign(axis) * (Math.abs(axis) - 0.12) / 0.88,
-    boost: !!pressed[0],
-    interact: !!pressed[2],
+    throttle: amount('throttle'),
+    brake: amount('brake'),
+    steer: amount('steerRight') - amount('steerLeft'),
+    boost: amount('boost') > 0,
+    interact: amount('interact') > 0,
   };
 }
 
-const stick = value => Math.abs(value || 0) >= .18 ? value : 0;
+const WHEEL_PEDAL_REST = .03;
+
+// Only a wheel turns through a physical steering angle. Sticks keep their normal range.
+export function calibratedCarDrive(pad, bindings, context, drive) {
+  const binding = name => bindings?.[context + '.' + name] ?? bindings?.['car.' + name];
+  const steering = binding('steering');
+  if (steering?.kind === 'axis') {
+    if (configuredControllerKind(pad, bindings) === 'wheel') {
+      const {travel, lock} = wheelRotation(steering);
+      drive.steer = Math.max(-1, Math.min(1, controllerActionAmount(pad, steering, 0) * travel / lock));
+    } else {
+      drive.steer = controllerActionAmount(pad, steering, INPUT_CONTEXTS.car.actions.steerRight.gamepad.deadZone);
+    }
+  }
+  for (const pedal of ['throttle', 'brake']) {
+    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), WHEEL_PEDAL_REST));
+  }
+  return drive;
+}
+
+export function configuredControllerKind(pad, bindings) {
+  return controllerKind(pad, bindings?.['car.steering'], bindings?.[MENU_CONFIRM]);
+}
+
+export function calibratedLiftBinding(pad, bindings) {
+  // Ignore the signed bucket axis from older machine-only profiles.
+  const slider = bindings?.['heli.liftPosition'] ?? suggestedBinding('heli', 'liftPosition', pad, bindings);
+  return slider?.kind === 'axis' && slider.negative == null ? slider : undefined;
+}
+
+export function configuredBinding(context, name, bindings) {
+  return bindings?.[context + '.' + name] ?? (context === 'firetruck' ? bindings?.['car.' + name] : undefined);
+}
+
+function suggestedControl(context, name, pad, bindings) {
+  if (!bindings) return undefined;
+  const kind = configuredControllerKind(pad, bindings);
+  const job = layoutJob(kind, context + '.' + name) ??
+    (context === 'firetruck' ? layoutJob(kind, 'car.' + name) : undefined);
+  // Honor separately taught controls from older wheel and stick setups.
+  const legacySource = kind === 'wheel' && context === 'foot' && name === 'enter-car' ? 'foot.use' :
+    kind === 'joystick' && context === 'heli' && name === 'pour' ? 'heli.heli-hook' : null;
+  const legacyBinding = legacySource ? bindings[legacySource] : undefined;
+  const binding = legacyBinding ?? bindings[job?.step.id];
+  if (binding) return {binding, direction: job?.direction ?? 1, source: job?.step.id};
+  return undefined;
+}
+
+export function suggestedBinding(context, name, pad, bindings) {
+  return suggestedControl(context, name, pad, bindings)?.binding;
+}
+
+function usesControl(context, bindings, control) {
+  return Object.entries(bindings ?? {}).some(([id, binding]) => {
+    return (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) &&
+      sameControl(binding, control);
+  });
+}
+
+export function standardButtonBinding(context, name, pad, bindings) {
+  const button = inputActions(context, true)?.[name]?.gamepad?.button;
+  if (pad.mapping !== 'standard' || button == null) return undefined;
+  const binding = {kind: 'button', index: button};
+  return usesControl(context, bindings, binding) || sameControl(bindings?.[CONTROLLER_HELP], binding) ? undefined : binding;
+}
+
+export function backPauseBinding(context, pad, bindings) {
+  const back = bindings?.[MENU_BACK];
+  if (pad.mapping === 'standard' || !back || configuredBinding(context, 'pause', bindings) ||
+      suggestedBinding(context, 'pause', pad, bindings) || usesControl(context, bindings, back)) return undefined;
+  const conflicts = Object.keys(INPUT_CONTEXTS[context]?.actions ?? {}).some(name =>
+    sameControl(back, suggestedBinding(context, name, pad, bindings)));
+  return conflicts ? undefined : back;
+}
+
+export function availablePauseBinding(context, pad, bindings) {
+  return configuredBinding(context, 'pause', bindings) ?? suggestedBinding(context, 'pause', pad, bindings) ??
+    standardButtonBinding(context, 'pause', pad, bindings) ?? backPauseBinding(context, pad, bindings);
+}
+
+export function configuredAmount(context, name, pad, bindings) {
+  const direct = configuredBinding(context, name, bindings);
+  if (direct) {
+    const amount = controllerActionAmount(pad, direct);
+    return INPUT_CONTEXTS[context]?.actions?.[name]?.mode === 'delta' ? amount : Math.max(0, amount);
+  }
+  const shared = suggestedControl(context, name, pad, bindings);
+  if (shared) {
+    const zone = shared.source === 'car.throttle' || shared.source === 'car.brake' ? WHEEL_PEDAL_REST : .12;
+    const amount = shared.direction * controllerActionAmount(pad, shared.binding, zone);
+    if (name === 'sprint') return Number(amount >= .9);
+    // The lower half of the fighter's analog pace range is walking.
+    if (context === 'foot' && (name === 'forward' || name === 'back')) return Math.max(0, amount) / 2;
+    return INPUT_CONTEXTS[context].actions[name].mode === 'delta' ? amount : Math.max(0, amount);
+  }
+  if (pad.mapping !== 'standard') return 0;
+  const action = inputActions(context, true)?.[name];
+  if (action?.gamepad?.button != null && !standardButtonBinding(context, name, pad, bindings)) return 0;
+  if (action?.mode === 'delta') {
+    const value = pad.axes?.[action.gamepad.axis] || 0;
+    return Math.abs(value) >= .18 ? value : 0;
+  }
+  return actionAmount(context, name, {pad, controlsSetup: true});
+}
+
+export function configuredEdges(context, pad, previous, bindings) {
+  return Object.entries(inputActions(context, true) ?? {})
+    .filter(([name, action]) =>
+      action.mode === 'edge' && configuredAmount(context, name, pad, bindings) >= .5 &&
+      (!previous || configuredAmount(context, name, previous, bindings) < .5))
+    .map(([name]) => name);
+}
+
+export function footPointerAction(button) {
+  return footMouseButtons[button] ?? null;
+}
+
+export function accumulateFootPointerLook(pointer, event) {
+  for (const name of footLookActions) {
+    const delta = event[footActions[name].mouse.delta];
+    if (Number.isFinite(delta)) pointer[name] += delta;
+  }
+}
+
+function footDeviceInput(amount, dt) {
+  return {
+    forward: amount('forward'), back: amount('back'),
+    left: amount('left'), right: amount('right'),
+    sprint: amount('sprint') >= .5, jump: amount('jump') >= .5,
+    interact: amount('use') >= .5 || amount('enter-car') >= .5,
+    // Fighter look values are mouse-pixel equivalents consumed at 120 Hz.
+    lookX: amount('lookX') * 850 * dt, lookY: amount('lookY') * 850 * dt,
+    fire: amount('fire') >= .5, aim: amount('aim') >= .5,
+  };
+}
 
 export function footGamepadInput(pad, pressed, dt = 1 / 120) {
-  const moveX = stick(pad.axes[0]), moveY = stick(pad.axes[1]);
-  const lookX = stick(pad.axes[2]), lookY = stick(pad.axes[3]);
+  const device = {pad, pressed};
+  return footDeviceInput(name => {
+    const action = footActions[name];
+    if (action.mode !== 'delta') return actionAmount('foot', name, device);
+    const value = pad.axes?.[action.gamepad.axis] || 0;
+    return Math.abs(value) >= .18 ? value : 0;
+  }, dt);
+}
+
+export function configuredFootInput(pad, bindings, dt) {
+  const amount = name => configuredAmount('foot', name, pad, bindings);
   return {
-    forward: moveY < 0, back: moveY > 0,
-    left: moveX < 0, right: moveX > 0,
-    sprint: !!pressed[10], jump: !!pressed[0], interact: !!pressed[2],
-    // Fighter look values are mouse-pixel equivalents consumed at 120 Hz.
-    lookX: lookX * 850 * dt, lookY: lookY * 850 * dt,
-    fire: (pad.buttons[7]?.value || 0) > .2,
-    aim: (pad.buttons[6]?.value || 0) > .2,
+    ...footDeviceInput(amount, dt),
+    turnLeft: amount('turnLeft') >= .5, turnRight: amount('turnRight') >= .5,
   };
 }
 
-export function footControlInput(keys, pad, pointer = {}) {
+export function footControlInput(keys, pad = {}, pointer = {}) {
+  const device = {keys, pointer};
+  const held = name => actionAmount('foot', name, device) > 0;
+  // Keep the keyboard's digital commands. The fighter reads a stick's
+  // fractional amount for pace and direction.
+  const move = name => held(name) || pad[name] || false;
   return {
-    forward: heldInput('foot', 'forward', keys) || !!pad.forward,
-    back: heldInput('foot', 'back', keys) || !!pad.back,
-    left: heldInput('foot', 'left', keys) || !!pad.left,
-    right: heldInput('foot', 'right', keys) || !!pad.right,
-    turnLeft: heldInput('foot', 'turnLeft', keys),
-    turnRight: heldInput('foot', 'turnRight', keys),
-    sprint: heldInput('foot', 'sprint', keys) || !!pad.sprint,
-    jump: !!keys.Space || !!pad.jump,
-    interact: heldInput('foot', 'interact', keys) || !!pad.interact,
-    homeBuild: heldInput('foot', 'homeBuild', keys), homeTurn: heldInput('foot', 'homeTurn', keys),
-    homePiece: heldInput('foot', 'homePiece', keys), homeView: heldInput('foot', 'homeView', keys),
-    homeBurst: heldInput('foot', 'homeBurst', keys),
-    homeEat1: heldInput('foot', 'homeEat1', keys), homeEat2: heldInput('foot', 'homeEat2', keys),
-    homeEat3: heldInput('foot', 'homeEat3', keys),
-    homeProtein: heldInput('foot', 'homeProtein', keys),
+    forward: move('forward'), back: move('back'),
+    left: move('left'), right: move('right'),
+    turnLeft: held('turnLeft') || !!pad.turnLeft, turnRight: held('turnRight') || !!pad.turnRight,
+    sprint: held('sprint') || !!pad.sprint,
+    jump: held('jump') || !!pad.jump,
+    interact: held('use') || held('enter-car') || !!pad.interact,
+    homeBuild: held('homeBuild'), homeTurn: held('homeTurn'),
+    homePiece: held('homePiece'), homeView: held('homeView'),
+    homeBurst: held('homeBurst'), homeEat1: held('homeEat1'),
+    homeEat2: held('homeEat2'), homeEat3: held('homeEat3'),
+    homeProtein: held('homeProtein'),
     lookX: (pointer.lookX || 0) + (pad.lookX || 0),
     lookY: (pointer.lookY || 0) + (pad.lookY || 0),
-    fire: !!pointer.fire || !!pad.fire,
-    aim: !!pointer.aim || !!pad.aim,
+    fire: held('fire') || !!pad.fire,
+    aim: held('aim') || !!pad.aim,
   };
 }
 
@@ -172,21 +501,43 @@ export function preventCarKeyDefault(code, targetIsButton = false) {
     && !(code === 'Space' && targetIsButton);
 }
 
-// Kestrel One's controls from the keyboard, and from a gamepad: left stick
-// cyclic, right stick up and down collective, right stick left and right
-// pedals (docs/HELICOPTER.md section 4). Each axis is -1..1.
-export function heliControls(keys = {}, pad = null) {
-  const axis = (plus, minus) => (heldInput('heli', plus, keys) ? 1 : 0) - (heldInput('heli', minus, keys) ? 1 : 0);
-  const controls = {lift: axis('liftUp', 'liftDown'), pitch: axis('pitchForward', 'pitchBack'),
-    roll: axis('rollRight', 'rollLeft'), yaw: axis('yawRight', 'yawLeft')};
-  if (pad?.axes) {
-    const choose = (key, value) => { if (Math.abs(value) > Math.abs(controls[key])) controls[key] = value; };
-    choose('roll', stick(pad.axes[0]));
-    choose('pitch', -stick(pad.axes[1]));
-    choose('yaw', stick(pad.axes[2]));
-    choose('lift', -stick(pad.axes[3]));
+// Each flight axis is signed. When keys and stick disagree, keep the
+// stronger input and give an exactly equal input to the keyboard.
+export function configuredFlightInput(pad, bindings, hasSlider) {
+  // An absolute slider replaces this device's default climb-rate axis. A
+  // separately learned climb or descent control can still override it.
+  const amount = name => hasSlider && (name === 'liftUp' || name === 'liftDown') &&
+    !configuredBinding('heli', name, bindings) ? 0 : configuredAmount('heli', name, pad, bindings);
+  return {
+    lift: amount('liftUp') - amount('liftDown'),
+    pitch: amount('pitchForward') - amount('pitchBack'),
+    roll: amount('rollRight') - amount('rollLeft'),
+    yaw: amount('yawRight') - amount('yawLeft'),
+    reel: amount('reelOut') - amount('reelIn'),
+    pour: amount('pour') >= .5,
+  };
+}
+
+export function heliControls(keys = {}, pad = null, liftPosition, flight) {
+  const keyboard = {keys}, controller = {pad};
+  const axis = (name, plus, minus) => {
+    const read = device => actionAmount('heli', plus, device) - actionAmount('heli', minus, device);
+    const key = read(keyboard), stick = flight?.[name] ?? read(controller);
+    return Math.abs(stick) > Math.abs(key) ? stick : key;
+  };
+  const controls = {
+    lift: axis('lift', 'liftUp', 'liftDown'),
+    pitch: axis('pitch', 'pitchForward', 'pitchBack'),
+    roll: axis('roll', 'rollRight', 'rollLeft'),
+    yaw: axis('yaw', 'yawRight', 'yawLeft'),
+  };
+  if (Number.isFinite(liftPosition)) {
+    const up = actionAmount('heli', 'liftUp', keyboard), down = actionAmount('heli', 'liftDown', keyboard);
+    if (up || down) controls.lift = up - down;
+    else if (!controls.lift) controls.liftPosition = liftPosition;
   }
-  // Pouring water only while H (or the hook button) is held; absent otherwise.
-  if (heldInput('heli', 'pour', keys) || pad?.buttons?.[2]?.pressed === true) controls.pour = true;
+  if (actionAmount('heli', 'pour', keyboard) > 0 || (flight?.pour ?? actionAmount('heli', 'pour', {pad}) > 0)) controls.pour = true;
+  const reel = axis('reel', 'reelOut', 'reelIn');
+  if (reel) controls.reel = reel;
   return controls;
 }

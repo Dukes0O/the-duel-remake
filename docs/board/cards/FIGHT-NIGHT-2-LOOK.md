@@ -1,0 +1,18 @@
+# FIGHT-NIGHT-2-LOOK
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: it has to be judged in pictures and by ear on the laptop.
+**Order:** after `FIGHT-NIGHT-2`.
+**Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, the table "Opponents". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
+
+Kyle, 3 December 2026: an Ash Man can "thump and poof into ash clouds". Drawn in code, after LAMP-FIGHT-LOOK: the
+men of Night 2 walk and strike as Night 1's do; a man hit by the flamer thumps and poofs into an ash cloud; a man
+struck down by a blow lies flat with a small pool of red. One cue is named for each new event.
+
+**Checks:** `test-onfoot-figures`, `test-night-2`, `test-audio`, `test-browser-scenarios`. This card is behind an off switch (rule 23): run these, the four guards once and `npm run build`.
+Every older suite that names what this card changes is brought up to date in the same card (`git grep -l` in
+`tools/` on the changed files' names). A test's assertions change only because this card changed what is true, and
+each one is listed in the change note.
+
+**For Claude to run:** a browser scenario of the scout fight; listen to each new cue.

@@ -68,6 +68,35 @@ near(speedLiftFactor(50), 1.1, 1e-12, 'forward-speed lift stays');
   ok(minutes >= 10 && minutes <= 15, `a full tank hovers 10 to 15 minutes (${minutes.toFixed(1)})`);
 }
 
+// The slider asks for climb rate in Assisted. The center band, either end and the landing
+// use exactly the same rules as the equivalent W/S input, including with an external load.
+{
+  const env = {external: {x: 0, y: -2000, z: 0}};
+  for (const [position, lift] of [[0, -1], [.175, -.5], [.35, 0], [.5, 0], [.65, 0], [.825, .5], [1, 1]]) {
+    const slider = airborne({height: 50}), key = structuredClone(slider);
+    fly(slider, 4, {liftPosition: position}, env);
+    fly(key, 4, {lift}, env);
+    near(slider.y, key.y, 1e-9, 'slider follows the equivalent Assisted climb rate');
+    near(slider.collective, key.collective, 1e-9, 'slider keeps load compensation');
+  }
+  const state = createHeliState({ground});
+  ok(types(fly(state, 3, {liftPosition: 1})).includes('liftoff'), 'slider alone takes off');
+  fly(state, 4, {liftPosition: .5});
+  const height = state.y;
+  fly(state, 8, {liftPosition: .56});
+  near(state.y, height, .05, 'slider in the center band holds height');
+  const landing = fly(state, 30, {liftPosition: 0}).find(e => e.type === 'touchdown');
+  ok(landing?.result === 'good' && landing.sink < 1, 'full-back slider lands on the Assisted cushion');
+
+  for (const mode of ['real', 'assisted']) {
+    const slider = airborne({height: 12, mode, fuelKg: 0}), key = structuredClone(slider);
+    stepHeli(slider, {liftPosition: 1});
+    stepHeli(key, {lift: 1});
+    if (mode === 'real') near(slider.collective, HELI_STEP / .15, 1e-9, 'Real flare moves smoothly');
+    else near(slider.collective, key.collective, 1e-9, 'Assisted slider uses the usual unpowered flare');
+  }
+}
+
 // Ground effect: hovering low needs less collective than hovering high.
 {
   const low = airborne({height: 1});

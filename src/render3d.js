@@ -1,5 +1,6 @@
 import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
+import {heldFootItem} from './onfoot-weapons.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
 import {forgePlan} from './world/forge-look.js';
 import {solidsNear} from './world/scablands-solids.js';
@@ -26,7 +27,7 @@ import {createSummitAvalancheView,summitAvalancheShake} from './summit-avalanche
 import {snowWorldEnabled,snowWorldPlacements,SNOW_KIT_IDS,snowWorldOf,winterLightingSettings} from './snow-world.js';
 import {createCombatScene} from './combat-scene.js';
 import {createCombatEffects} from './combat-effects.js';
-import {createFirstPersonGear} from './first-person-gear.js';
+import {createFirstPersonGear, loadFootTool} from './first-person-gear.js';
 import * as THREE from 'three';
 import {directionalCameraPose} from './camera-views.js';
 import {drawRoadDirt} from './paint-finish-look.js';
@@ -549,7 +550,7 @@ export function attachRenderer(host, app) {
   const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
-  const night1WorldCarry=createNight1WorldCarry();scene.add(night1WorldCarry.group);
+  const night1WorldCarry = createNight1WorldCarry({loadTool: loadFootTool}); scene.add(night1WorldCarry.group);
   const firstPersonEntry={fighter:null,input:null,weapons:null,homeTool:null,homeStrike:null};
   const firstPersonOptions={enabled:false,active:false,firstPerson:false,camera,time:0};
   const roadsideDebris=createRoadsideDebris();scene.add(roadsideDebris.group);
@@ -1165,7 +1166,7 @@ export function attachRenderer(host, app) {
     // Apply after chapter and indoor cuts so all shared talks reserve the same room.
     // Walking talk keeps the player's own camera available.
     if (talk && head && !talk.walking && townStep.id !== 'mission-board/read') {
-      if (talk.phase === 'options' || townStep.id === 'note') {
+      if (['options', 'amounts'].includes(talk.phase) || townStep.id === 'note') {
         const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
         lookTarget.copy(room.target);
         camera.fov = room.fov;
@@ -1346,21 +1347,27 @@ export function attachRenderer(host, app) {
     firstPersonEntry.fighter=st.fighter;
     firstPersonEntry.input=st.fighterInput;
     firstPersonEntry.weapons=st.footWeapons;
-    firstPersonEntry.night1Carry=night1Carry(st.arena?.worldJob);
+    const belt = st.footWeapons?.belt;
+    const heldItem = belt ? heldFootItem(st) : null;
+    firstPersonEntry.heldItem = heldItem;
+    firstPersonEntry.night1Carry = belt ? heldItem?.carry ?? null : night1Carry(st.arena?.worldJob);
     firstPersonEntry.night2=!!st.arena?.worldJob?.night2;
     // HOME-GROUND-2: the hammer or wrench in his hands while he builds on his own ground (read only).
     const homeHands=st.arena?.worldJob?.open?.parts?.home;
     firstPersonEntry.homeTool=homeHands?.on===true?homeHands.tool??null:null;
     firstPersonEntry.homeStrike=homeHands?.on===true?homeHands.strike??null:null;
     firstPersonOptions.enabled=armoredField;
-    firstPersonOptions.active=!menu&&st.onFoot&&st.status==='racing'&&!st.arena?.worldJob?.night2?.holstered;
-    if(st.arena?.worldJob?.night1&&!firstPersonEntry.night1Carry)firstPersonOptions.active=false;
+    firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
+      (!!belt || !st.arena?.worldJob?.night2?.holstered);
+    if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
     // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
     if(talk&&townStep.id==='mission-board/read')firstPersonOptions.active=false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
-    night1WorldCarry.update(firstPersonEntry.night1Carry,st.fighter,
+    const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0}
+      : firstPersonEntry.night1Carry;
+    night1WorldCarry.update(worldCarry, st.fighter,
       {active:firstPersonOptions.active&&!firstPersonView,time:st.stageTimeSec,drawnShift});
     roadsideDebris.update(st);
     if(!st.paused)chickens.update(menu?{status:'menu',s:172,collectedFlocks:[]}:st,menu?presentationSeconds:st.totalTimeSec);

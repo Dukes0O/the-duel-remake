@@ -255,7 +255,7 @@ export function tickImpactCooldowns(duel, dt) {
   }
 }
 
-export function stepProjectiles(duel, dt) {
+export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const state = duel.state;
   const combat = state.combat;
   tickCombatScoring(duel);
@@ -551,10 +551,12 @@ export function stepProjectiles(duel, dt) {
     } else if (raiderTarget) {
       hitCarFighter(duel, raiderTarget, projectile, 35, false, true);
     } else if (contact) {
+      const hits = combat.hits;
       hit(duel, target, projectile,
         projectile.raid ? .32 :
           T.crossbow.power * (1 + projectile.level * T.crossbow.powerPerLevel),
         projectile.enemy, {hitPosition});
+      if (projectile.kind === 'crossbow' && combat.hits > hits) onPlayerCrossbowHit?.(target);
     }
   }
   combat.projectiles = live;

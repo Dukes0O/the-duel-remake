@@ -1,7 +1,11 @@
 // Easy child-pace proof, following the real car and the real ground. Memory only.
 import assert from 'node:assert/strict';
 import {Duel} from '../src/game.js';
-import {night1Job} from '../src/world/jobs/night-1.js';
+import {enterNight1, night1Job} from '../src/world/jobs/night-1.js';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {createFighter, FIGHTER_STEP_SECONDS, stepFighter} from '../src/onfoot.js';
+import {FOOT_FIGHT_RULE as FIGHT, footFightGap} from '../src/world/jobs/foot-fight-rule.js';
+import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
 import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {worldPose} from '../src/arena/arena-floor.js';
@@ -206,7 +210,8 @@ function run(route, seed, steadyKmh = null, responsive = false) {
   const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), lumps:w.night1.pot.lumps, dangerMet, dangerCost, safety, elapsed};
 }
 const acceptance = [];
-for (const route of (process.env.NIGHT_1_EASY_ROUTE ? process.env.NIGHT_1_EASY_ROUTE.split(',') : ['east', 'wash', 'boneyard', 'break-out', 'tip-half'])) {
+const routes = process.env.NIGHT_1_EASY_ROUTE?.split(',') ?? ['east', 'wash', 'boneyard', 'break-out', 'tip-half', 'lamp'];
+for (const route of routes.filter(route => route !== 'lamp')) {
   const results = Array.from({length:seedCount}, (_, i) => run(route, i + 1));
   const wins = results.filter(r => r.ok).length;
   const met = results.filter(r => r.dangerMet).length, cost = results.filter(r => r.dangerCost).length;
@@ -240,5 +245,78 @@ for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   console.log(JSON.stringify({steadyWashKmh: kmh, ...result}));
   assert(result.ok && result.lumps >= 3 && result.lumps <= 4, 'a steady Wash drive brings three or four lumps home');
 }
+// Start at the hearth as the company arrives. Use the open alleys from the
+// walking proof, ordinary foot movement and the same fire press a player uses.
+function defendLamp(seed, cpuDifficulty) {
+  const child = childFor(seed);
+  const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
+    opponents: [], seed, cpuDifficulty, job: night1Job(seed)}));
+  const state = duel.state, world = state.arena.worldJob;
+  const {job, night1} = world;
+  night1.ledger.feud = 'Raiding';
+  night1.ledger.marks.push('ash-saw-pot');
+  job.stepIndex = job.steps.findIndex(step => step.id === 'light-gate');
+  enterNight1(world);
+  const step = job.steps[job.stepIndex], hearth = step.hearth.position, lamp = step.places[0].position;
+  const gate = town.gate, shift = (p, x, z) => ({x: p.x + x, y: p.y ?? 0, z: p.z + z});
+  const route = [hearth, shift(hearth, 0, 4), shift(gate, 45, -32), shift(gate, 0, -32), shift(lamp, -1.75, 0)];
+  const pose = duel.course.nearest(hearth.x, hearth.z);
+  const fighter = createFighter(duel.course, state, pose);
+  Object.assign(fighter, hearth, {s: pose.s, lateral: pose.lateral, groundY: hearth.y});
+  Object.assign(state, {status: 'racing', onFoot: true, fighter, fighterInput: {}});
+
+  const substeps = 6, frame = substeps * FIGHTER_STEP_SECONDS;
+  let waypoint = 1, retreating = false, nextSwing = 0;
+  let respawns = fighter.respawns, retreats = 0;
+  for (let elapsed = 0; elapsed <= FIGHT.lamp.deadline + frame; elapsed += frame) {
+    const current = world.job.stepState;
+    if (!fighter.knockedDown && !retreating && (fighter.health < fighter.maxHealth / 3 ||
+        current.brandsUsed > 0 && !(current.brandSeconds > 0))) {
+      retreating = true;
+      waypoint = Math.max(0, waypoint - 1);
+      retreats++;
+    }
+    if (footFightGap(fighter, hearth) <= 2.8 && fighter.health >= fighter.maxHealth * .9 && current.brandSeconds > 0) {
+      retreating = false;
+      waypoint = Math.max(1, waypoint);
+    }
+    if (retreating && waypoint > 0 && footFightGap(fighter, route[waypoint]) <= .35) waypoint--;
+    if (!retreating && waypoint < route.length - 1 && footFightGap(fighter, route[waypoint]) <= .35) waypoint++;
+    const nearest = !retreating && waypoint === route.length - 1 &&
+      world.actors.filter(foe => foe.footFightKind && foe.health > 0).sort((a, b) =>
+        footFightGap(a, fighter) - footFightGap(b, fighter))[0];
+    const target = nearest || route[waypoint];
+    const range = footFightGap(fighter, target);
+    const fire = Boolean(nearest && current.brandSeconds > 0 && range <= FIGHT.brand.reach && elapsed >= nextSwing);
+    if (fire) nextSwing = elapsed + FIGHT.brand.cooldown + child.seeLateSec;
+    const yaw = Math.atan2(target.x - fighter.x, target.z - fighter.z);
+    const stop = nearest ? FIGHT.kinds[nearest.footFightKind].reach * .85 : .2;
+    duel.setFighterInput({fire});
+    for (let tick = 0; tick < substeps; tick++) stepFighter(duel.course, state, fighter,
+      {lookX: -wrap(yaw - fighter.yaw) / .0022, forward: range > stop ? child.arenaPace * .5 : 0, analogRun: false});
+    stepWorldJob(duel, frame);
+    if (fighter.respawns > respawns) {
+      respawns = fighter.respawns;
+      waypoint = 0;
+    }
+    const ending = world.job.events.find(event => event.type === 'night1Lamp');
+    if (ending) return {held: ending.held, retreats};
+  }
+  throw Error('A started lamp fight always ends by dawn.');
+}
+
+if (routes.includes('lamp')) {
+  const total = Math.max(seedCount, 40);
+  const results = Object.fromEntries(['easy', 'medium'].map(level =>
+    [level, Array.from({length: total}, (_, i) => defendLamp(i + 1, level))]));
+  const wins = level => results[level].filter(result => result.held).length;
+  console.log(JSON.stringify({lamp: {easy: wins('easy'), medium: wins('medium'), total},
+    easyRetreats: results.easy.filter(result => result.retreats > 0).length}));
+  assert(wins('easy') / total >= .5 && wins('easy') / total <= .7, 'the Easy lamp is held 50 to 70 times in 100');
+  assert(wins('medium') < wins('easy'), 'the same player holds the Medium lamp less often');
+}
+
 assert.deepEqual(acceptance, [], 'Night 1 road risk acceptance');
 console.log('PASS Night 1 Easy proof.');
