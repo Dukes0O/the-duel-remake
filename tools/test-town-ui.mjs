@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {townScreenMarkup,townScreenModel} from '../src/town/ui/town-screen.js';
 import {townBuildMenuMarkup,townBuildMenuModel} from '../src/town/ui/town-build-menu.js';
-import {bindTownCanvas, bindTownInput} from '../src/town/ui/town-input.js';
+import {bindTownCanvas, bindTownInput, repaintTownControls} from '../src/town/ui/town-input.js';
 
 import {createTown, stepTown} from '../src/town/index.js';
 
@@ -140,5 +140,20 @@ view.event('pointerdown', 320, 220, 2);
 view.event('pointerup', 320, 220, 2);
 view.input.action('menu-confirm');
 equal(view.commands.length, 0, 'right click cancels a placement without building');
+
+// The running town repaints its controls about once a second, and the menu marks the highlighted control with
+// data-menu-focus. The repaint must find that same control again, or the highlight jumps back to the first plan
+// (seen with the wheel in the town-opens scenario and by hand, 4 December 2026).
+{
+  const doc = {activeElement: null};
+  const control = dataset => ({localName: 'button', name: '', dataset, parentElement: {dataset: {}}, disabled: false,
+    focus() { doc.activeElement = this; }});
+  let live = [control({townBuild: 'road-dirt'}), control({townOverlay: 'pressure', menuFocus: ''})];
+  const page = {ownerDocument: doc, contains: element => live.includes(element),
+    querySelectorAll: selector => selector.startsWith('.town-build-panel') ? [] : live};
+  doc.activeElement = live[1];
+  repaintTownControls(page, () => { live = [control({townBuild: 'road-dirt'}), control({townOverlay: 'pressure'})]; });
+  equal(doc.activeElement, live[1], 'a repaint keeps the focus on the control the menu had highlighted');
+}
 
 console.log(`Town UI: ${checks} checks passed.`);

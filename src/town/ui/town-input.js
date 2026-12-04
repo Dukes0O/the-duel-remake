@@ -192,8 +192,10 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
 }
 
 const controls = 'button, input, select, summary';
+// The menu's own markers (data-menu-focus, data-menu-editing) are left out: a freshly painted control never has them.
 function focusKey(element) {
-  return JSON.stringify([element.localName, element.name, element.dataset, element.parentElement?.dataset]);
+  const {menuFocus, menuEditing, ...data} = element.dataset;
+  return JSON.stringify([element.localName, element.name, data, element.parentElement?.dataset]);
 }
 
 // The running town repaints frequently. Keep focus and scroll on the same control or panel.
