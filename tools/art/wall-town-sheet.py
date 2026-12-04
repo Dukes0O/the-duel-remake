@@ -2,6 +2,10 @@
 
 python tools/art/wall-town-sheet.py --download
 python tools/art/wall-town-sheet.py --round 3
+
+For the way in, set WALL_TOWN_WAY_IN=1 and run look-wall-town on each build.
+Keep those reports in before/ and after/ under the same evidence folder, then run
+python tools/art/wall-town-sheet.py --way-in PATH_TO_EVIDENCE_FOLDER
 The network is used only by this optional art-reference recipe, never by the game.
 """
 import argparse
