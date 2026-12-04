@@ -1,9 +1,10 @@
 # NIGHT-1-RISK-TUNE
 
-**Back to Codex, round 8 (4 December 2026).** Claude read round 7 (`bab6f669b`) and its question. The answer is
-the last entry under "Claude answers" below: a ram commits to the line it showed at the horn, so braking or
-steering away makes it miss, and a landed warned hit costs enough that the plain driver loses about a lump.
-`LAMP-RELIGHT` no longer waits for this card: when it merges first, bring it in and keep both.
+**Back to Codex, round 9 (4 December 2026).** Claude read round 8 (`9b4a4151d`), its question, and a separate
+reviewer's report. The fixed line, the two limits, the four real-input tests and the 45 and 60 heat are right and
+stay. One check is still red (the braking driver pays in three drives of ten against two), and the reviewer read a
+way for a standing car to be rammed again and again. The four items are the last entry under "Claude answers"
+below. In a laptop lane.
 
 The short board entry controls current state, ownership, dependencies and locks.
 
@@ -519,3 +520,41 @@ Owed by Claude at round 8: the four guards, the build, `test-night-1`, `test-nig
 `test-p4-audio`, the scenarios `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`,
 `raider-flight`, `story-night-2` and `story-talk-look`, and by hand the first meeting, a ram answered by braking
 and a ram answered by steering.
+
+**4 December 2026, Claude's answer to round 8 (`9b4a4151d`). Not merged: round 9, in a laptop lane.**
+
+Round 8 did what was asked: the ram keeps the line it showed at the horn, it is spent after one second or six
+metres, the four real-input tests are there, and no assertion was loosened (a separate reviewer compared the test
+files with round 7's). It cannot merge with a red check, and the red check is right to be red. Seed 1's driver
+braked 0.83 seconds after the horn, went from 61 km/h to 6 km/h by the release, and was still rammed, because a
+car that brakes late stops just short of the saved point, which is where the rider waits. A child takes about that
+long to answer a horn. "Brake or steer away" has to work for him.
+
+1. **Braking inside the warning answers a ram.** When the car's speed at the release is under half its speed at
+   the horn, and its speed at the horn was at least 20 km/h, that ram cannot charge: it is spent at the release, and
+   the rider drives his fixed line and passes. A car that stands still at the horn and at the release is still
+   rammed (round 8's fourth test), and so is a car that keeps its speed. New test, written to fail first, with
+   seed 1's inputs: horn at about 61 km/h, full brake held from 0.833 seconds after the horn until the release, then
+   drive on: not charged. Round 8's four tests stay as they are.
+2. **A rider rests after his attack, and the two do not attack together.** The reviewer read that a rider may sound
+   a new horn on the tick after his attack ends (`road-riders.js`, the warning in `eastRiderAttackGoal`), and seed 6
+   took two rams of 60 heat on a car that was stopped and then reversing. For six seconds after an East rider's
+   attack ends (landed, spent or timed out) he sounds no horn, and while one East rider's attack is live the other
+   sounds none. New test, written to fail first if the fault is real: a car standing still on the East Road for 30
+   seconds with both riders fighting never falls from three lumps to none within ten seconds, and takes at most one
+   landed ram in any six seconds. If that test passes on round 8's code, say so in the change note, keep the test
+   and still build the rest.
+3. **Seed 6's 38-heat touch.** Report which rider touched the car, at what closing speed, and whether he was lining
+   up, charging, or past his window. If he drove into a car that had braked in answer to his own horn, cure it: while
+   lining up he keeps his clearance from the car as well as from the saved point, and after his window closes he
+   steers past the car. A touch the driver caused by driving into a rider stays an ordinary jolt.
+4. **Pin the two numbers.** The assertions that read `easyRamHeat` and `easyBoltHeat` assert 60 and 45 as plain
+   numbers, so a later change to either fails a test.
+
+Then measure the three East drivers again with the same seeds. No tuning pass and no changed bound: the two
+acceptance assertions on the braking driver stay at two of ten and half a lump. Report the table as in round 8, and
+the paid braking drives one by one if any remain. Checks: `test-night-1`, `test-night-1-easy`, `test-road-riders`,
+`test-p4-audio`, `test-world-job-mode`, the four guards and the build. For Claude at the merge: the scenarios
+`night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and
+`story-talk-look`, and by hand the first meeting, a ram answered by braking late, and a ram answered by steering.
+
