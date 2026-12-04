@@ -266,3 +266,41 @@ test('Home Ground B draws the hammer without firing; the watchtower admits only 
   stepFootWeapons(duel, STEP);
   assert.equal(state.footWeapons.ammo, 2);
 });
+
+test('the watchtower remembers trigger releases and damage taken during the climb', () => {
+  const duel = race({belt: true, opponents: 0}), {state} = duel;
+  leaveCar(duel);
+  duel.selectFootGear(1);
+  const {footWeapons: weapons} = state;
+  const home = {on: true};
+  state.arena = {worldJob: {job: {steps: [], stepIndex: 0}, open: {parts: {home}}}};
+
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(weapons.ammo, 2, 'start the climb after using the launcher');
+  home.tower = {progress: .5};
+  duel.setFighterInput({fire: false});
+  stepFootWeapons(duel, STEP);
+
+  home.tower.progress = 1;
+  state.stageTimeSec += 10;
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(weapons.ammo, 1, 'the first press after reaching the top fires');
+  stepFootWeapons(duel, STEP);
+  assert.equal(weapons.ammo, 1, 'holding that press does not fire again');
+
+  home.tower.progress = .5;
+  duel.setFighterInput({fire: false});
+  damageFighter(state.fighter, 10);
+  state.armor = 50;
+  stepFootWeapons(duel, STEP);
+  home.tower = null;
+  duel.selectFootGear(2);
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.ok(weapons.repairing && state.armor > 50, 'damage on the ladder does not interrupt a later repair');
+  damageFighter(state.fighter, 10);
+  stepFootWeapons(duel, STEP);
+  assert.equal(weapons.repairing, false, 'a new hit still interrupts the repair');
+});

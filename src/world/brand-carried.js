@@ -1,7 +1,8 @@
 // The brand the player carries in "Light the Town" (EVERBURN-REMAKE, job 2): a stick with a head of rag bound in wire,
 // burning. Drawn in code. The fighter owns its place; this view never changes the brand's clock, attacks or movement.
 import * as THREE from 'three';
-import {BRAND_RULE as R} from './jobs/brand-rule.js';
+import {BRAND_RULE as R, defenceBrandSeconds} from './jobs/brand-rule.js';
+import {heldFootItem} from '../onfoot-weapons.js';
 import {createFlameMaterial, createGroundGlowMaterial} from './scrap-look.js';
 
 export function createCarriedBrand() {
@@ -47,9 +48,12 @@ export function createCarriedBrand() {
       const step = job?.steps?.[job.stepIndex], fighter = state?.fighter;
       const carried = job?.stepState;
       const defenceBrand = worldJob?.threadDefence?.weapons.includes('brand');
-      const brandSeconds = defenceBrand ? 15 : carried?.brandSeconds;
-      group.visible = Boolean(!worldJob?.night1 && (defenceBrand || step?.brand && carried?.brandsUsed > 0) && state.onFoot &&
-        fighter && !fighter.knockedDown);
+      const belt = state?.footWeapons?.belt;
+      const brandSeconds = defenceBrand
+        ? belt ? defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec ?? 0) : 15
+        : carried?.brandSeconds;
+      const hasBrand = belt ? heldFootItem(state)?.use === 'swing' : defenceBrand || step?.brand && carried?.brandsUsed > 0;
+      group.visible = Boolean(!worldJob?.night1 && hasBrand && state.onFoot && fighter && !fighter.knockedDown);
       const burning = group.visible && brandSeconds > 0;
       light.intensity = burning ? R.brandLightIntensity : 0;
       flame.visible = burning; pool.visible = burning;

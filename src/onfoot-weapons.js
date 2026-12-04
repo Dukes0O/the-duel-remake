@@ -4,7 +4,7 @@ import {combatArmorEnabled} from './combat-armor.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {HOME_TOWER, HOME_BRACING} from './world/open/content/home-ground.js';
 import {crewPerks} from './crew.js';
-import {brandSwingReady} from './world/jobs/brand-rule.js';
+import {brandSwingReady, defenceBrandSeconds} from './world/jobs/brand-rule.js';
 import {night1Carry} from './world/night-1-presentation.js';
 import {wrenchLimit} from './world/open/service-rule.js';
 import {isFound, stageOf, wordOf} from './world/open/open-record.js';
@@ -45,9 +45,9 @@ function storyCarry(state) {
   if (carry) return carry;
   if (!world?.job || world.night1) return null;
   const {steps, stepIndex, stepState} = world.job;
-  if (!(steps[stepIndex]?.brand && stepState?.brandsUsed > 0) &&
-      !world.threadDefence?.weapons.includes('brand')) return null;
-  const heat = stepState.brandSeconds > 0 || world.threadDefence?.weapons.includes('brand') ? 1 : 0;
+  const loanSeconds = defenceBrandSeconds(world.threadDefence, state.stageTimeSec ?? 0);
+  if (loanSeconds === null && !(steps[stepIndex]?.brand && stepState?.brandsUsed > 0)) return null;
+  const heat = (loanSeconds ?? stepState.brandSeconds) > 0 ? 1 : 0;
   return {tool: 'burning-brand', name: heat ? FOOT_ITEMS['burning-brand'].name : 'SPENT BRAND', heat};
 }
 
@@ -459,7 +459,10 @@ export function stepHeldFootItem(duel, dt, heldItem) {
   const input = enabled ? state.fighterInput
     : {...state.fighterInput, fire: false, aim: !belt && !job?.night1 && state.fighterInput.aim};
   if (!belt && !legacyWeaponReady(duel, fighter, weapons, input, job)) return;
-  if (belt && isWatchtower(state) && job.open.parts.home.tower.progress !== 1) return;
+  if (belt && isWatchtower(state) && job.open.parts.home.tower.progress !== 1) {
+    recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
+    return;
+  }
   const hit = fighter.knockedDown ||
     weapons.lastHealth !== null && fighter.health < weapons.lastHealth - EPSILON ||
     state.armor < weapons.lastArmor - EPSILON;
@@ -483,12 +486,15 @@ export function stepHeldFootItem(duel, dt, heldItem) {
   }
   if (use === 'swing' && !job?.night1 && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
     duel.emit({arenaTell: {id: 'brand-swing', cue: 'world.brand.swing', position: fighter}});
-  weapons.fireHeld = !!input.fire;
+  recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
+}
+
+function recordFootWeaponFrame(weapons, fighter, armor, fire) {
+  weapons.fireHeld = !!fire;
   weapons.lastHealth = fighter.health;
-  weapons.lastArmor = state.armor;
+  weapons.lastArmor = armor;
   weapons.lastX = fighter.x;
   weapons.lastZ = fighter.z;
-
 }
 
 // Compatibility for the switch-off game. Remove this with its flag-off views at release.

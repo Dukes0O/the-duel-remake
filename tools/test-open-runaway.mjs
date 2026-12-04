@@ -6,6 +6,9 @@ import {createFeatureFlags} from '../src/feature-flags.js';
 import {OPEN_THREADS, openThreadSigns, threadsAtBankedHearth, threadsPart} from '../src/world/open/parts/threads.js';
 import {missionsPart} from '../src/world/open/parts/missions.js';
 import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
+import {brandCombatView} from '../src/arena/modes/world-job.js';
+import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {heldFootItem} from '../src/onfoot-weapons.js';
 import {RUNAWAY_PLACES as at, runawayBeat, runawayPlace} from '../src/world/open/content/runaway-places.js';
 import {newWorld, favoursOf, feudOf, wordOf} from '../src/world/open/open-record.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -175,6 +178,30 @@ assert.equal(feudOf(fight.open.world, 'ash-men'), 'Hunting');
 let defending = frame(fight.open, at.gate);
 assert.equal(defending.requests.find(request => request.type === 'missionDefence').entries.length, 4);
 const targets = [0, 1].map(i => ({id: 'runaway/the-wall-fight/' + i, position: at.gate}));
+{
+  const actors = targets.map(target => ({...target, ...at.gate, brandAsh: true, health: 100, knockedDown: false}));
+  const {weapons} = defending.requests.find(request => request.type === 'missionDefence');
+  const worldJob = {actors, job: {steps: [{kind: 'roam'}], stepIndex: 0, stepState: {}},
+    threadDefence: {weapons, brandBurnsUntil: BRAND_RULE.burnSeconds}};
+  const state = {status: 'racing', onFoot: true, fighter: {...at.gate}, fighterInput: {fire: true},
+    stageTimeSec: BRAND_RULE.burnSeconds, footWeapons: {belt: {}, selected: 'burning-brand'},
+    arena: {mode: 'world-job', worldJob}};
+  assert.equal(heldFootItem(state).name, 'SPENT BRAND');
+  const spent = brandCombatView(state, worldJob);
+  assert.equal(spent.brandSwing, true, 'the loaned brand still swings when spent');
+  const spentFrame = frame(defending.open, at.gate, {actors, ...spent});
+  assert.equal(missionResult(spentFrame), undefined, 'a spent brand cannot drive off the two men in reach');
+  assert.equal(spentFrame.requests.some(request => request.type === 'retreatMissionFighter'), false);
+  assert.ok(actors.every(actor => actor.health === 100 && !actor.knockedDown));
+
+  state.fighterInput.fire = false;
+  brandCombatView(state, worldJob);
+  state.fighterInput.fire = true;
+  state.stageTimeSec--;
+  assert.equal(heldFootItem(state).name, 'BURNING BRAND');
+  assert.equal(missionResult(frame(defending.open, at.gate, {actors, ...brandCombatView(state, worldJob)})), 'won',
+    'a fresh loaned brand still drives off men in reach');
+}
 const first = frame(defending.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]});
 assert.equal(missionResult(first), undefined);
 assert.equal(missionResult(frame(first.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]})), undefined);

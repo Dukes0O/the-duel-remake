@@ -1,5 +1,7 @@
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
+import {night1HearthReachable} from './world/jobs/night-1-rule.js';
+import {stepReach} from './world/jobs/steps/reach.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
@@ -231,11 +233,33 @@ export function combatXpCue(event, state, course) {
     ? `+${NOTORIETY_XP.wreck} NOTORIETY · FINISH TO KEEP` : null;
 }
 
+function beltToolPrompt(state, item) {
+  const fighter = state.onFoot && state.fighter;
+  if (!fighter || fighter.knockedDown || fighter.bailTumbleSeconds > 0) return '';
+  const worldJob = state.arena?.worldJob;
+  const job = worldJob?.job;
+  const step = job?.steps[job.stepIndex];
+  const walkingGrid = worldJob?.footFightWalking ?? worldJob?.solidGrid?.walking;
+  if (item?.id !== 'ember-pot' && step?.kind === 'night-1-hearth' && step.lumps > 0 &&
+      night1HearthReachable(step, fighter, walkingGrid)) return 'DRAW THE EMBER POT';
+  if (item?.id !== 'ember-tongs' && step?.id === 'dot-oven' &&
+      stepReach(step, job.stepState, {onFoot: true, player: {position: fighter}, walkingGrid}).complete)
+    return 'DRAW THE TONGS';
+  if (item?.id !== 'burning-brand' && step?.brand && !job.stepState.townEnding && job.stepState.brandWorkInReach)
+    return 'DRAW THE BRAND';
+  const home = worldJob?.open?.parts?.home;
+  if (step?.kind === 'roam' && home?.canHammerBuild && !home.tower && !home.naming)
+    return item?.use === 'build' ? 'HOLD FIRE TO BUILD' : 'DRAW THE HAMMER TO BUILD';
+  return '';
+}
+
 export function footActionPresentation(state) {
   const belt = state?.footWeapons?.belt;
   const item = belt ? heldFootItem(state) : null;
-  if (belt && !item) return {text: '', locked: false};
-  if (item?.use === 'build') return {text: 'HOLD FIRE AT HOME GROUND TO BUILD', locked: false};
+  if (belt) {
+    const text = beltToolPrompt(state, item);
+    if (text || !item || item.use === 'build') return {text, locked: false};
+  }
   const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {text: '', locked: false};
   if (!belt && state?.arena?.worldJob?.night1) return {text: '', locked: false};

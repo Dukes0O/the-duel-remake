@@ -256,6 +256,18 @@ test('Ambush Alley starts with the launcher and remembers which weapon was used'
   f.duel.footBeltAction('draw');
   resetFootWeaponUser(f.duel);
   equal(f.state.footWeapons.selected, 'hand-flamer', 'the next arena exit draws the last weapon used');
+
+  const fort = alley(f).fort;
+  const {x, y, z} = fort.cover[0];
+  Object.assign(f.state.fighter, {x, y, z});
+  fort.health -= 20;
+  equal(f.duel.selectFootGear(2), true, 'slot two draws the wrench');
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  ok(fort.health > fort.maxHealth - 20, 'the wrench really repairs the fort');
+  f.duel.setFighterInput({fire: false});
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'hand-flamer', 'repairing the fort keeps the last weapon used');
 });
 
 for (let wave = 1; wave <= 5; wave++) test(`native wave ${wave} has ${WAVE_COUNTS[wave - 1]} fighters and the settled buggy field`, () => {

@@ -355,7 +355,7 @@ const defend = {
     const fighter = view.fighter?.position;
     const standing = (view.actors ?? []).filter(actor => actor.id.startsWith(id + '/') && !state.driven.includes(actor.id));
     const driven = standing.filter(actor => view.onFoot && ((rule.weapons.includes('brand') && view.brandSwing &&
-        distance(fighter, actor.position) <= BRAND_RULE.swingRadius) ||
+        view.brandSwingHot !== false && distance(fighter, actor.position) <= BRAND_RULE.swingRadius) ||
       (rule.weapons.includes('hand-flamer') && view.handFlamerHits?.includes(actor.id))));
     const approached = standing.filter(actor => !driven.includes(actor));
     const throwsAsh = view.onFoot && approached.some(actor => distance(actor.position, fighter) <= 2.2) &&

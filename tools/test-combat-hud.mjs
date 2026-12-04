@@ -29,6 +29,35 @@ test('lamp bar reads the rule count, and the lamp row names its circle and preci
   assert.equal(footLampProgress(state), null);
 });
 
+test('the belt names Night 1 tools only where the player can use them', () => {
+  const place = {position: {x: 0, y: 0, z: 0}, radius: 2.5};
+  const job = {steps: [], stepIndex: 0, stepState: {}};
+  const worldJob = {job, night1: {pot: {lumps: 3, ember: 100}}};
+  const state = {onFoot: true, fighter: {x: 1, y: 0, z: 0}, footWeapons: {selected: null, belt: {}},
+    arena: {mode: 'world-job', worldJob}};
+  for (const [step, tool, prompt] of [
+    [{id: 'tip-hearth', kind: 'night-1-hearth', lumps: 3, hearth: place}, 'ember-pot', 'DRAW THE EMBER POT'],
+    [{id: 'dot-oven', kind: 'reach', onFoot: true, place, radius: place.radius}, 'ember-tongs', 'DRAW THE TONGS'],
+  ]) {
+    job.steps = [step];
+    state.footWeapons.selected = null;
+    const before = JSON.stringify(state);
+    assert.equal(footActionPresentation(state).text, prompt);
+    assert.equal(JSON.stringify(state), before, 'reading the line does not advance the story');
+    state.fighter.x = 3;
+    assert.equal(footActionPresentation(state).text, '');
+    state.fighter.x = 1;
+    const wall = {id: 'wall', x: .5, y: 0, z: 0, halfX: .1, halfZ: 2, height: 3};
+    worldJob.footFightWalking = {near: () => [wall]};
+    assert.equal(footActionPresentation(state).text, '', 'the obstacle blocks reaching the tool target');
+    delete worldJob.footFightWalking;
+    state.footWeapons.selected = tool;
+    assert.equal(footActionPresentation(state).text, '', 'the required tool is already in hand');
+    const {belt, ...legacy} = state.footWeapons;
+    assert.equal(footActionPresentation({...state, footWeapons: legacy}).text, '', 'the switch-off view stays the same');
+  }
+});
+
 test('every real car slot is visible, with one button for a borrowed flamethrower', () => {
   for (const loadout of [['crossbow','tesla','decoy','flamethrower'], ['crossbow','tesla','decoy','nitro']]) {
     for (let slot = 0; slot < 4; slot++) {
