@@ -1,5 +1,9 @@
 # TOWN-BUILDER-LEFT
 
+**Back to Codex, round 2 (4 December 2026).** Round 1 (`origin/codex/town-builder-left`, pull request 174) builds the
+four items, but a refused visit now drops what the player built in their own town since its last save. The answer is
+under "Claude answers" at the foot of this card.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: the work stays in the town builder's own files, and the builder is off
@@ -58,3 +62,40 @@ this card changed what is true, and list each one in the change note.
 
 **For Claude to run:** the browser scenario `town-opens`, and one road, one home plot and one building by hand on
 each set.
+
+## Claude answers
+
+**4 December 2026, review of round 1. Not merged: round 2, in the cloud.** An independent reviewer read the branch and
+Claude read the save path again. What holds and stays: the clean-up on every failed opening (the layer goes, the menu
+is freed, `onExit` is not called, the yard shows the store's message), `unsavedDriveTown` kept until an opening
+succeeds, the previewed cells equal to the built cells for a road and both home-plot tools, one shared mesh for the
+preview, and no new way for a visitor to write. The suites, the scenario and the hand play are not yet run.
+
+1. **A refused visit keeps the player's own town (a save fault, and the reason for this round).** The VISIT button
+   closes the own town without saving and hands it on as `returnTownSnapshot`. Before this card, a visited town that
+   could not be loaded showed its message with a RETURN button, which saved the snapshot
+   (`saveTown(returnTownSnapshot, {store, reason: 'leaving visit'})`) and reopened the own town. Round 1 throws
+   instead, so the yard opens and everything built since the last save is gone (the town saves itself once a game
+   day). Put it back in the new shape: when a visit's load is refused and there is a snapshot, save the snapshot once,
+   reopen the own town from it and show the store's message on the town's NEXT line. If that save is refused too,
+   keep the snapshot for the next opening as `unsavedDriveTown` is kept, and show the yard with the message. The
+   visited town is never written. Test, failing first: lay a road, visit a town whose record is refused, and the own
+   town is open again with the road, the store holds the road, the visited record is untouched, and exactly one
+   write was made.
+2. **A damaged town in the take-over list leaves the note open.** Before this card its message was written beside
+   its button and the player could still take another town or start a new one. Round 1 closes the whole note and
+   opens the yard. Put the message back beside the button; only a failure of the take-over save itself ends the
+   opening. Test it.
+3. **M closes the map whenever the map is open.** A mission card that appears while the Scablands map is open now
+   stops M from closing it. M does nothing only when a panel is open and the map is shut. Test it.
+4. **Near the map's edge a press still moves one cell.** When the next cell's middle lies outside the 5 px inset,
+   round 1 falls back to 24 px, which can stay inside the same cell. Pan the map by one cell and keep the pointer on
+   the next cell instead. Test: from a cell at the edge, one press changes the picked cell by exactly one.
+5. **No preview from an old mouse position.** `mousePoint` is cleared when the pointer leaves the canvas and when a
+   press misses the ground, so a camera move draws no plan where the mouse no longer is. Test it.
+6. **The pointer and the pick agree.** The cell step projects at `scablandsSurfaceHeightAt`, and the pick casts a ray
+   at the drawn ground. In `town-opens`, add: ten presses right at the opening zoom move the picked cell by exactly
+   ten, and the same after zooming out twice. A cloud cannot run it; Claude runs it.
+
+**For Claude to run at round 2:** `town-opens`, `test-course-kit`, and by hand on each set one road, one home plot and
+one building, with the previews and the highlight looked at; a visit to another town and back.
