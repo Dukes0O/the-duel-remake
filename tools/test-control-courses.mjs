@@ -220,9 +220,9 @@ for (const wheel of [false, true]) {
       const targetStart = weapons.course.state.rival.s;
       for (let i = 0; i < 30; i++) tick();
       assert.notEqual(weapons.course.state.rival.s, targetStart);
-      for (let i = 0; i < 690; i++) tick();
       assert.equal(weapons.course.stepId, 'moving-target');
       tap(input, 'front');
+      assert(weapons.course.state.combat.projectiles.length > 0, 'the moving-target checkpoint starts with a loaded crossbow');
       finishStep(input, 'moving-target');
       assert.equal(weapons.course.state.combat.hits, 2);
       weapons.finish();

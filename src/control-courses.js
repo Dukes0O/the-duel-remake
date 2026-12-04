@@ -115,6 +115,7 @@ export class ControlCourse extends Duel {
     if (this.stepId === 'rear-weapon') this.state.opponents = [];
     if (this.stepId === 'moving-target') {
       this.resetCar(this.stageStart);
+      this.state.combat.cooldowns.crossbow = 0;
       this.targetTravel = 0;
       const moving = {...this.wreck, wrecked: null, combatWrecking: false,
         combatWreckTimer: 0, combatWreckSite: null, armor: this.wreck.maxArmor,
@@ -217,7 +218,7 @@ export class ControlCourse extends Duel {
     const s = this.state, step = this.stepId;
     if (step === 'ramp' && s.airborne && s.airHeight >= .2 && s._jumpOrigin?.rampId === 'ramp-0') {
       this.advanceStep(step);
-    } else if (step === 'air-turn' && before.airborne && s.airborne && s.input.steer > .05) {
+    } else if (step === 'air-turn' && before.airborne && s.airborne && s.airHeight >= .2 && s.input.steer > .05) {
       this.steeringTurn -= s.yawVelocity * dt;
       if (this.steeringTurn >= rightTurn) this.advanceStep(step);
     } else if (step === 'leave-car' && s.onFoot) {
@@ -227,7 +228,7 @@ export class ControlCourse extends Duel {
     }
     if (['ramp', 'air-turn'].includes(this.stepId) && !s.airborne &&
         (s.s > this.course.features.ramps[0].end + 10 || Math.abs(s.lateral) > 15 ||
-          this.stepId === 'air-turn' && before.airborne || s.s < this.stageStart - 6)) {
+          s.s < this.stageStart - 6)) {
       this.resetCar(this.stageStart, 24);
     }
   }
