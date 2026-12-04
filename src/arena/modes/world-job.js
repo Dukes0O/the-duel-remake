@@ -2483,6 +2483,7 @@ export function stepWorldJob(duel, dt) {
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
   const view = {player: playerView, onFoot: !!state.onFoot, ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
+    walkingGrid: worldJob.night1 ? worldJob.solidGrid.walking : undefined,
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],

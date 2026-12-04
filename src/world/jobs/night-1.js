@@ -7,6 +7,7 @@ import {ROAD_NET, roadPointFrom} from '../scablands-road.js';
 import {stepsWayFor} from '../scablands-regions.js';
 import {HOT_DELIVERY_WAYS, routeFor, nearestOnLine, sliceLine, roadWay} from '../scablands-ways.js';
 import {createJob} from './job-engine.js';
+import {BRAND_RULE} from './brand-rule.js';
 import {NIGHT_2_SITES as town, night2Point} from './night-2-sites.js';
 import {EVERBURN_JOBS} from './everburn.js';
 import {createStoryPeople, walkerGroupAt} from './story-people.js';
@@ -34,10 +35,14 @@ const diner = place('dot-diner', dinerAt, 12);
 const dinerStop = night2Point(dinerAt.x, dinerAt.z + 30);
 const dinerFront = {x: -Math.cos(NIGHT_1_DINER.heading), z: Math.sin(NIGHT_1_DINER.heading)};
 const oven = place('dot-oven', {x: dinerAt.x + dinerFront.x * 5, z: dinerAt.z + dinerFront.z * 5}, 2.5);
-const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 5, z: town.gate.z - 5}, 3.5), name: 'Tin Town gate lamp'};
+const ovenMouth = place('dot-oven-mouth', {x: oven.position.x, z: oven.position.z - 1.375}, oven.radius);
+const hearth = {...town.hearthFront, radius: 4.5, name: 'Tin Town hearth'};
+// Stand by the lamp on the town side of the fence, next to the main gate.
+const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 8, z: town.gate.z - 2.25}, BRAND_RULE.lampRadius),
+  name: 'Tin Town gate lamp', useSolidId: 'town-lamp-night-1-gate-lamp'};
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
 export const NIGHT_1_ID = 'story-night-1';
-export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
+export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, ovenMouth, hearth, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
 const washBed = routeFor(HOT_DELIVERY_WAYS.find(w => w.id === 'river-bed').legs,
   {start: LAND.yard, destination: home.position, land: LAND, net: ROAD_NET});
 // Leave the gorge on the Steps' marked crossing. A straight arrow to town
@@ -143,15 +148,16 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
-      reach('dot-oven', {...oven, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
+      reach('dot-oven', {...ovenMouth, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
       drive('bone-home', boneHome, 'walk-hearth', {scavengers: LAND.at('boneyard'), stopAtDestination: true, townArrival: true}),
       drive('return-yard', [point(hot.pickup.place)], 'reserve', {yardArrival: hot.pickup.place, what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
       talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
-      reach('walk-hearth', {...town.hearth, radius: 4.5, name: 'Tin Town hearth'}, 'hearth', 'Get out of the car and carry the pot to the hearth.'),
-      talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', then: 'count', what: 'Tip the red lumps gently into the hearth.'}, talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
+      reach('walk-hearth', hearth, 'hearth', 'Get out of the car and carry the pot to the hearth.'),
+      talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', hearth, then: 'count', what: 'Tip the red lumps gently into the hearth.'},
+      talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
-      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth: town.hearth, places: [lamp], then: 'walkers',
+      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], then: 'walkers',
         what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
       talk('walkers'), talk('close', 'done'),
     ]};
@@ -261,7 +267,7 @@ export function enterNight1(worldJob, carAt) {
   else if (step.id === 'walkers') cast = walkerGroupAt(town.camp.position, Math.PI / 2, (x, z) => night2Point(x, z).y);
   else if (['hearth', 'tip-hearth', 'count', 'pie', 'moss', 'lamp', 'company', 'close', 'light-gate'].includes(step.id))
     cast = [person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1}),
-      person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 2})];
+      person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 2.625})];
   // Standing people remain present between conversations. Their collision bodies
   // follow these same simulation positions, never a renderer's pose.
   const residents = [person('cinder', hot.pickup.figure.position), person('dot', dinerAt, 'walker-2'),
@@ -278,7 +284,9 @@ export function enterNight1(worldJob, carAt) {
     id: 'dot-diner-door', kind: 'barricade', ...dinerDoor, base: NIGHT_1_DINER.base,
     halfX: .18, halfZ: .7, height: 3.3, heading: NIGHT_1_DINER.heading, verticalClearance: true,
   }]);
-  worldJob.solidGrid?.setWalkingCamp(NIGHT_1_WALK, state => night1WalkVisible(state, worldJob));
+  // On the other roads Dot is seen at the window, behind the diner's wall.
+  worldJob.solidGrid?.setWalkingCamp(NIGHT_1_WALK, state => night1WalkVisible(state, worldJob),
+    id => id !== 'dot' || chapter.route === 'boneyard');
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
   chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? hot.carStart) : null;
   if (step.id === 'walkers') chapter.camera = town.tower;

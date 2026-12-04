@@ -2,6 +2,7 @@ import {sweepObstacle} from './collision.js';
 import {nearestFreeWalkPoint, SOLID_GRID} from './world/scablands-solids.js';
 import {deckFloorHeightAt} from './world/deck-plates.js';
 import {scablandsInteriorAt} from './world/scablands-ground.js';
+import {stepNight1WalkPeople} from './world/jobs/night-1-walk.js';
 
 export const FIGHTER_STEP_SECONDS = 1 / 120;
 export const FIGHTER_RULES = Object.freeze({
@@ -278,6 +279,9 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   }
 
   const move = footMoveDirection(fighter.yaw, input);
+  const job = car.arena?.worldJob;
+  if (job?.night1 && walking && fighter === car.fighter)
+    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt);
   if (move.x || move.z) {
     const longLeap = airborne && input.homeLeapStrength > 0 ? Math.min(fighter.homeLeap || 0, input.homeLeapStrength) : 0;
     const distance = (longLeap ? T.burstMetersPerSecond + 5 * longLeap : input.burst ? T.sprintMetersPerSecond + (T.burstMetersPerSecond - T.sprintMetersPerSecond) * (input.burstStrength ?? 1) : input.sprint ? T.sprintMetersPerSecond *

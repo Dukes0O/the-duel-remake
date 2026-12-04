@@ -218,7 +218,8 @@ export function siteSolidRows(id, at, stage) {
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
   const openSolids = new Map();
-  let roomShells, roomGrid, walkCamp, walkRows, visibleState;
+  const walkPoses = new Map();
+  let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot;
   const grid = {
     people: [],
     storyPeople: [],
@@ -254,7 +255,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
       if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
       for (const solid of this.people) found.push(solid);
-      for (const solid of this.storyPeople) found.push(solid);
+      for (const solid of this.storyPeople) {
+        if (!walking) found.push(solid);
+        else if (presentOnFoot(solid.id)) found.push(walkPoses.get(solid.id)?.solid ?? solid);
+      }
+      if (walking) for (const solid of this.townPeople) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
       // OPEN-DOORS: use a wall from the shared solids handler when it is present.
@@ -263,8 +268,16 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!found.some(solid => solid.id === wall.id)) found.push(wall);
       return found;
     },
-    setWalkingCamp(rows, isVisible) {
+    get walkPeople() { return [...this.storyPeople.filter(solid => presentOnFoot(solid.id)), ...this.townPeople]; },
+    walkPose(id) { return walkPoses.get(id); },
+    setWalkPose(home, position, goal, distance) {
+      if (position === home) { walkPoses.delete(home.id); return; }
+      const solid = {...home, ...position, minY: position.y, maxY: position.y + home.height};
+      walkPoses.set(home.id, {home, solid, position, goal, distance});
+    },
+    setWalkingCamp(rows, isVisible, isPersonPresent = () => true) {
       visibleState = isVisible;
+      presentOnFoot = isPersonPresent;
       if (rows === walkRows) return;
       walkRows = rows;
       walkCamp = createSolidGrid(rows.map(([walkState, z, y, west, east], index) => ({
@@ -289,23 +302,39 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         base:floorHeight, verticalClearance:Number.isFinite(floorHeight)}));
     },
     setStoryPeople(people) {
+      const previous = this.storyPeople;
       this.storyPeople = people.map(({id, position, height, radius}) => make({
         id, kind:'person', shape:'ellipse', x:position.x, z:position.z, base:position.y,
         halfX:radius, halfZ:radius, height, verticalClearance:true,
       }));
+      for (const home of previous) {
+        const pose = walkPoses.get(home.id);
+        if (!pose) continue;
+        const replacement = this.storyPeople.find(solid => solid.id === home.id);
+        if (replacement && replacement.x === home.x && replacement.y === home.y && replacement.z === home.z)
+          this.setWalkPose(replacement, pose.position, pose.goal === home ? replacement : pose.goal, pose.distance);
+        else walkPoses.delete(home.id);
+      }
     },
     // scablands-folk.py: seven roots at (index - 3) * 1.65 m.
     // The town is place 0 (no turn), and the folk kit is its second asset,
-    // drawn 18 m east of its centre. These figures have no movement clock.
-    // Cars read these bodies in sim-scablands; existing foot routes stay clear.
+    // drawn 18 m east of its centre. Cars read these original poses;
+    // a Night 1 walker reads the same bodies with any active yield pose.
     setTownPeople(enabled, auntieVisible = true) {
       const town = LAND.at('tin-town');
-      this.townPeople = enabled ? Array.from({length: 7}, (_, i) => make({
+      const people = enabled ? Array.from({length: 7}, (_, i) => make({
         id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
         x: town.x + 18 + (i - 3) * 1.65, z: town.z,
         base: scablandsSurfaceHeightAt(town.x, town.z),
         halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
       })).filter((_, i) => i !== 0 || auntieVisible) : [];
+      for (const home of this.townPeople) {
+        const pose = walkPoses.get(home.id), replacement = people.find(solid => solid.id === home.id);
+        if (pose && replacement)
+          this.setWalkPose(replacement, pose.position, pose.goal === home ? replacement : pose.goal, pose.distance);
+        else if (pose) walkPoses.delete(home.id);
+      }
+      this.townPeople = people;
     },
     setBrandLamps(places) {
       this.brandLamps = places.map(({id, position}) => make({id: `town-lamp-${id}`,

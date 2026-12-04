@@ -474,7 +474,8 @@ export function createStoryPeopleView(loadAsset) {
       for (const person of people) {
         const figure = figures.get(person.id);
         if (!figure) continue;
-        const at = person.position;
+        const yieldPose = worldJob.night1 && worldJob.solidGrid?.walkPose?.(person.id);
+        const at = yieldPose?.position ?? person.position;
         if (person.cart) {
           if (!figure.cart) {
             figure.cart = createHandcartView(fitCart(figure,person));
@@ -497,7 +498,10 @@ export function createStoryPeopleView(loadAsset) {
         const window = person.id === 'dot' && worldJob.night1 && worldJob.night1.route !== 'boneyard' ? NIGHT_1_SITES.dotWindow : null;
         const player = gazeTarget ?? viewer;
         const wave = window && player.stopped && Math.hypot(at.x - player.x, at.z - player.z) <= 18;
-        const posed = window ? {...person, position: {...window, y: NIGHT_1_DINER.base + .9}, yaw: NIGHT_1_DINER.people[0].yaw} : person;
+        const posed = window
+          ? {...person, position: {...window, y: NIGHT_1_DINER.base + .9}, yaw: NIGHT_1_DINER.people[0].yaw}
+          : yieldPose ? {...person, position: at, distance: person.distance + yieldPose.distance,
+            action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
       }

@@ -1,5 +1,22 @@
-const distance = (a, b) => Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0), (a?.z ?? 0) - (b?.z ?? 0));
+import {sweepObstacle} from '../../../collision.js';
+
+const REACH_HEIGHT = 1.15;
+const LINE = {halfWidth: 0, halfLength: 0, height: 0};
+
+export function canUseFrom(from, place, radius, walkingGrid) {
+  const to = place?.position ?? place;
+  if (!from || !to || !(Math.hypot(from.x - to.x, (from.y ?? 0) - (to.y ?? 0), from.z - to.z) <= radius))
+    return false;
+  if (!walkingGrid) return true;
+  const hand = {...from, y: (from.y ?? 0) + REACH_HEIGHT};
+  const target = {...to, y: (to.y ?? 0) + REACH_HEIGHT};
+  const targetSolid = place.useSolidId;
+  return !walkingGrid.near(hand.x, hand.z, target.x, target.z, 0).some(solid =>
+    solid.id !== targetSolid && sweepObstacle(hand, target, solid, 0, LINE));
+}
+
 export function stepReach(step, state, view) {
-  const reached = (!step.onFoot || view.onFoot) && (!step.inCar || !view.onFoot) && distance(view.player?.position, step.place?.position ?? step.position) <= (step.radius ?? 5);
-  return { state, complete: reached, requests: [{ type: 'marker', place: step.place ?? step.position }] };
+  const reached = (!step.onFoot || view.onFoot) && (!step.inCar || !view.onFoot) &&
+    canUseFrom(view.player?.position, step.place ?? step.position, step.radius ?? 5, view.walkingGrid);
+  return {state, complete: reached, requests: [{type: 'marker', place: step.place ?? step.position}]};
 }
