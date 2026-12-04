@@ -1377,13 +1377,27 @@ tasks:
     flag: "people-harm"
     details: "docs/board/cards/HARM-PLAY.md"
 
+  - id: SAVE-POINTS-FIXES
+    title: "Save points only where a place is drawn; Tin Town's entrances save on the way back; the pause card names the last save; a refused save or start says so"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["busy-game-files", "open-record"]
+    flag: "save-points"
+    details: "docs/board/cards/SAVE-POINTS-FIXES.md"
+
   - id: SAVE-POINTS-PLAY
     title: "Claude saves at a far point, quits and comes back both ways; pictures to Kyle"
     owner: "claude"
     lane: "FINISH"
     size: "S"
-    status: "backlog"
-    needs: [SAVE-POINTS-RETURN]
+    status: "building"
+    claimed_by: "Claude, since 4 December 2026 (first sitting played; finished after SAVE-POINTS-FIXES)"
+    needs: [SAVE-POINTS-RETURN, SAVE-POINTS-FIXES]
     locks: []
     flag: "save-points"
     details: "docs/board/cards/SAVE-POINTS-PLAY.md"
