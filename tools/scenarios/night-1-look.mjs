@@ -16,8 +16,9 @@ const call = (context, fn, ...args) => {
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
 // It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
 // aim the eye so that the thing is ahead and in the open.
-export function drawnPixels(name) {
-  const {renderer, scene} = window.__render, node = scene.getObjectByName(name);
+export function drawnPixels(name, uuid = null) {
+  const {renderer, scene} = window.__render;
+  const node = uuid ? scene.getObjectByProperty('uuid', uuid) : scene.getObjectByName(name);
   if (!node) throw Error(name + ' is not in the scene');
   const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
   const grab = () => {
@@ -223,23 +224,24 @@ export async function run(context) {
     const doorShot = 'boneyard-door-from-forty-metres';
     await shot(doorShot, wreck, null, -.18,
       {position: [eye.x, passage.y + 2.6, eye.z], target: [door.x, passage.y + .75, door.z]});
-    // The first carrier is the first entry in the cleared combat rig's roster.
-    const carrierName = 'rigged-fighter-0';
-    await context.waitFor("window.__render.renderFrame(), window.__render.scene.getObjectByName('rigged-fighter-0')?.visible",
-      'the native Boneyard carrier', 15000);
-    const specimenDetails = await call(context, (eye, carrierName) => {
+    const {figureId, ...specimenDetails} = await call(context, eye => {
       const state = window.__qaApp.duel.state, scene = window.__render.scene;
       const carrier = state.raids.zones.find(zone => zone.night1Scavengers).raiders[0];
-      const figure = scene.getObjectByName(carrierName);
+      // Several crew models share roster slot names. Match the visible render
+      // node at the native carrier's position so hidden pool nodes never count.
+      const fighters = scene.getObjectByName('Rigged on-foot fighters');
+      const figure = fighters.children.find(node => node.visible && node.name.startsWith('rigged-fighter-') &&
+        Math.hypot(carrier.x - node.position.x, carrier.z - node.position.z) < .1);
+      if (!figure) throw Error(carrier.id + ' needs a visible fighter at its simulation position');
       const door = scene.getObjectByName('Night 1 Boneyard door skin');
-      return {carrier: carrier.id, followsCarrier: Math.hypot(carrier.x - figure.position.x, carrier.z - figure.position.z) < .1,
+      return {carrier: carrier.id, figureId: figure.uuid,
         distance: Math.hypot(door.parent.position.x - eye.x, door.parent.position.z - eye.z),
         opaque: !door.material.transparent && door.material.opacity === 1 && door.material.depthWrite};
-    }, eye, carrierName);
+    }, eye);
     const doorSeen = await call(context, drawnPixels, 'Night 1 Boneyard door');
-    const carrierSeen = await call(context, drawnPixels, carrierName);
+    const carrierSeen = await call(context, drawnPixels, specimenDetails.carrier, figureId);
     const doorPixels = doorSeen.count - doorSeen.noise, carrierPixels = carrierSeen.count - carrierSeen.noise;
-    if (!specimenDetails.opaque || Math.abs(specimenDetails.distance - 40) > .05 || !specimenDetails.followsCarrier ||
+    if (!specimenDetails.opaque || Math.abs(specimenDetails.distance - 40) > .05 ||
       !doorSeen.visible || !carrierSeen.visible || carrierPixels <= 0 || doorPixels < carrierPixels)
       throw Error('The opaque door at 40 m must draw at least as many pixels as the native carrier beside it: ' +
         JSON.stringify({specimenDetails, doorPixels, carrierPixels}));
