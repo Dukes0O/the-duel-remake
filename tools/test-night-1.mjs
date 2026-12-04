@@ -113,7 +113,7 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
         brandSeconds: held ? 90 : 0, brandsUsed: 1,
         lamps: {[step.places[0].id]: true}, elapsed: held ? 119 : 0};
       tick(w, {onFoot: true, fighter: {position: {x: at.x + 20, y: at.y, z: at.z}}, player: {position: at},
-        ashMen: held ? [] : [{id: 'night-1-thrower-1', position: at}]}, held ? 1 : 4);
+        ashMen: held ? [] : [{id: 'night-1-thrower-1', position: step.places[0].smotherFoot}]}, held ? 1 : 4);
     } else if (step.kind === 'night-1-hearth')
       tick(w, {onFoot: true, player: {position: step.hearth.position}}, step.lumps * .6 + .01);
     else tick(w, {onFoot: true, player: {position: step.place.position}});
@@ -1155,11 +1155,13 @@ function combatFixture(id, belt = false) {
     assert.equal(hit.state.brandAsh.men[guard.id].health, range === 1.5 ? 40 : 60, 'swing from side ' + i + ' at ' + range);
   }
   const near = {...foot, x: foot.x + 1.05};
-  Object.assign(fighter, near, duel.course.nearest(near.x, near.z), {yaw: -Math.PI / 2, groundY: near.y});
+  const {s, lateral} = duel.course.nearest(near.x, near.z);
+  Object.assign(fighter, near, {s, lateral, yaw: -Math.PI / 2, groundY: near.y});
   worldJob.job.stepState.brandAsh.men[guard.id].health = FIGHT.brand.damage;
   duel.setFighterInput({fire: true});
   stepWorldJob(duel, 0);
-  assert(guard.knockedDown && guard.fellFromLamp);
+  assert(guard.knockedDown && guard.fellFromLamp, JSON.stringify({guard: [guard.x, guard.y, guard.z, guard.health],
+    player: [fighter.x, fighter.y, fighter.z], hit: worldJob.job.events}));
   for (const dt of [0, .16, .45]) {
     state.stageTimeSec += dt;
     stepWorldJob(duel, dt);
