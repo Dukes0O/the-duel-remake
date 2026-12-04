@@ -105,7 +105,15 @@ export function saveMachineInput(mapping, storage = browserStorage()) {
   return true;
 }
 
-export function controllerActionAmount(pad, binding) {
+// Browsers report calibrated travel but no physical angle. The wheel setup
+// records its driver range separately from the angle used for full steering.
+export function wheelRotation(binding) {
+  const degrees = (value, fallback) => Number.isFinite(value) && value >= 1 && value <= 2160 ? value : fallback;
+  const travel = degrees(binding?.travelDegrees, 900);
+  return {travel, lock: Math.min(travel, degrees(binding?.lockDegrees, 360))};
+}
+
+export function controllerActionAmount(pad, binding, deadZone = .12) {
   if (binding?.kind === 'button') {
     const button = pad?.buttons?.[binding.index];
     return buttonDown(button) ? Math.max(.5, button.value || 1) : button?.value || 0;
@@ -117,7 +125,7 @@ export function controllerActionAmount(pad, binding) {
   const positive = binding.positive - binding.center;
   const range = delta * positive < 0 && binding.negative != null ? binding.negative - binding.center : positive;
   const proportion = delta / range;
-  return proportion <= .12 ? 0 : Math.sign(range / positive) * Math.min(1, (proportion - .12) / .88);
+  return proportion <= deadZone ? 0 : Math.sign(range / positive) * Math.min(1, (proportion - deadZone) / (1 - deadZone));
 }
 
 export function findMovedAxis(before, after, threshold = AXIS_MOVEMENT) {

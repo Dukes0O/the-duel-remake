@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPretendPads} from './pretend-pads.mjs';
 import {App} from '../src/app.js';
+import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
 import {
   connectedControllers, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
   loadMachineInput, MENU_BACK, MENU_CONFIRM, migrateMachineInput, readControllerSettings, saveControllerBinding, setupComplete,
@@ -181,4 +182,110 @@ test('carry over the old settings outside career storage and retire the old key 
   assert.equal(storage.getItem('the-duel-players-v1'), 'unchanged');
   assert.doesNotMatch(CONTROLLER_INPUT_STORAGE_KEY, /^(the-duel-|duel_)/);
   assert.deepEqual(migrateMachineInput(storage).devices, devices);
+});
+
+test('the learned wheel bypasses key ramps, both pedals are proportional, and the slider sets collective', t => {
+  // The headless app has no animation frame to cancel when it closes.
+  const previousCancel = globalThis.cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    if (previousCancel) globalThis.cancelAnimationFrame = previousCancel;
+    else delete globalThis.cancelAnimationFrame;
+  });
+  const dt = 1 / 120;
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  devices.connect('joystick');
+  const [wheel, joystick] = connectedControllers(devices);
+  const storage = memoryStorage();
+  const steering = {kind: 'axis', index: 0, center: .1, negative: 1, positive: -.9};
+  const save = (pad, name, binding) => assert.ok(saveControllerBinding(pad.id, name, binding, storage));
+  save(wheel, 'car.steering', steering);
+  save(wheel, 'car.throttle', {kind: 'axis', index: 1, center: 1, positive: -1});
+  save(wheel, 'car.brake', {kind: 'axis', index: 2, center: 1, positive: -1});
+  save(joystick, 'machine.bucket', {kind: 'axis', index: 3, center: -1, positive: 1});
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  app.controllerSetup = {bindingsFor: id => readControllerSettings(storage).devices.get(id), dispose() {}};
+  app.duel.startCampaign({mode: 'timetrial', car: 'falcone_f42', difficulty: 'casual', startStage: 0, seed: 1989});
+  const state = app.duel.state;
+  Object.assign(state, {status: 'racing', countdown: 0, speedMph: 65});
+  function sample() {
+    app._controllerFrame = connectedControllers(devices);
+    app._applyInput(dt);
+    return state.input;
+  }
+  function close(actual, expected) { assert.ok(Math.abs(actual - expected) < 1e-9, actual + ' vs ' + expected); }
+  try {
+    devices.axis('wheel', 0, .1);
+    assert.equal(sample().steer, 0);
+    devices.axis('wheel', 0, .109);
+    close(sample().steer, -.025); // A 4.5-degree left turn is already visible.
+    devices.axis('wheel', 0, -.1);
+    devices.axis('wheel', 1, 0);
+    devices.axis('wheel', 2, .5);
+    close(sample().steer, .5); // A 90-degree right turn is half of the default lock.
+    close(state.input.throttle, .5);
+    close(state.input.brake, .25);
+    devices.axis('wheel', 0, 1);
+    assert.equal(sample().steer, -1);
+    devices.axis('wheel', 0, -.3);
+    close(sample().steer, 1);
+
+    // Trace a step at road speed through the real input adapter and physics.
+    const trace = [];
+    for (let tick = 1; tick <= 30; tick++) {
+      sample();
+      app.duel.step(dt);
+      if ([1, 5, 12, 15, 30].includes(tick)) trace.push([tick, state.input.steer, +state.steerVisual.toFixed(4)]);
+    }
+    assert.ok(trace.every(([, command]) => Math.abs(command - 1) < 1e-9));
+    assert.ok(trace[0][2] > 0 && trace[0][2] < .5 && trace[2][2] > .9 && trace.at(-1)[2] > .99);
+    console.log('65 mph wheel step at 120 Hz [tick, command, filtered steering]', JSON.stringify(trace));
+
+    save(wheel, 'car.steering', {...steering, travelDegrees: 540, lockDegrees: 540});
+    close(sample().steer, .4);
+    devices.axis('wheel', 1, 1);
+    devices.axis('wheel', 2, -1);
+    devices.axis('wheel', 0, .1);
+    for (let i = 0; i < 8 * 120 && state.speedMph >= 0; i++) {
+      sample();
+      app.duel.step(dt);
+    }
+    assert.ok(state.gear < 0 && state.speedMph < 0, 'holding the brake stops the car, then selects reverse');
+    devices.disconnect('wheel');
+    assert.equal(sample().brake, 0);
+
+    app.duel.state.status = 'heli';
+    const heli = createHeliState({mode: 'real'});
+    let controls;
+    app.heliSession = {phase: 'flying', step(value) {
+      controls = value;
+      return stepHeli(heli, value, {}, HELI_STEP);
+    }};
+    const fly = () => {
+      app._controllerFrame = connectedControllers(devices);
+      app._simulate(dt);
+    };
+    for (const mode of ['real', 'assisted']) {
+      heli.mode = mode;
+      for (const position of [.75, .3, .3, 0, 1]) {
+        devices.axis('joystick', 3, 2 * position - 1);
+        fly();
+        close(controls.liftPosition, position);
+        close(heli.collective, position);
+      }
+    }
+    app.keys = {KeyS: true};
+    fly();
+    assert.equal(controls.lift, -1);
+    assert.equal(controls.liftPosition, undefined, 'the descent key keeps its rate mode');
+    app.keys = {};
+    devices.disconnect('joystick');
+    fly();
+    assert.equal(controls.liftPosition, undefined, 'unplugging the slider releases its absolute lift');
+  } finally {
+    app.heliSession = null;
+    app.dispose();
+  }
 });
