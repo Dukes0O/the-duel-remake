@@ -325,3 +325,23 @@ in that drive the riders stayed 124 m behind for 22 seconds; if none does, the c
 bridge's ash still reads as a danger, and whether the top line should state its rule on the deck ("Ash falls on the
 dark patches. Cross each one just after its ash has come down.").
 
+**4 December 2026, on the round 4 question (`docs/board/questions/NIGHT-1-RISK-TUNE.md`, branch at `327b1c144`):
+the closing margin is authorized now, without waiting for a hand drive.** The trace answers what a hand drive would
+ask. In seed 1 the first rider ended its warning 7.2 m to the side and behind the car and never touched it again;
+the crossbow rider never came within its 18 m on a scheduled shot in ten drives; and in Claude's drive of 3 December
+the riders stayed 124 m behind a moving car for 22 seconds. A warned attack teaches nothing while the riders cannot
+reach a car that keeps moving, so the riders must come to him:
+
+- For the first 20 seconds of the chase, each rider may run up to 25 km/h faster than the car, above the Easy speed
+  cap if need be, until it is within 8 m. It then holds station beside or just behind the car, and from there it
+  makes the warned ram or shot exactly as round 4 built it (one second, the horn, the line).
+- After the 20 seconds, pass 2's turn-back rule stays as it is. Pace, shot range, heat cap and the ash-sack rider
+  stay as they are.
+- The plain driver keeps going and pays; the responsive driver brakes or steers away when the line shows.
+- Passes, at most three, in this order: the closing margin as above; then the station distance (8 m towards 5 m)
+  if the plain driver still pays in fewer than five; then the 30 heat a landed hit on Easy if the responsive driver
+  pays in more than two. Keep every assertion as it is, and report the table as before.
+
+The hand drive of the East Road and the Boneyard, with the two checks above, comes after this round and before the
+merge.
+
