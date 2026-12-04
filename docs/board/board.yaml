@@ -1566,6 +1566,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "backlog"
+    waiting_on: "kyle"
     needs: [PEOPLE-TRIAL]
     locks: []
     details: "docs/board/cards/PEOPLE-TRIAL-VERDICT.md"
