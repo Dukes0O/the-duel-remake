@@ -117,6 +117,7 @@ import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
+import {connectedControllers, controllerSlot} from './input-setup.js';
 import {INPUT_CONTEXTS,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
   footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
@@ -357,6 +358,8 @@ export class App {
       }
     });
     this._gamepadButtons = [];
+    this._controllerButtons = new Map();
+    this._pausedStarts = new Set();
     this.inputContext = null;
     this._stepAccumulator = 0;
     this.raf = 0;
@@ -384,6 +387,13 @@ export class App {
       let dt = (t - this.lastT) / 1000;
       this.lastT = t;
       dt = Math.min(0.1, Math.max(0, dt)); // bounded catch-up after a slow frame
+      if (this.controllerSetup) {
+        const state = this.duel.state;
+        this._controllerFrame = connectedControllers();
+        const wasOpen = this.controllerSetup.open;
+        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused, t);
+        this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
+      }
       const diagnostics=this.frameDiagnostics;
       if(diagnostics?.active){
         const started=diagnostics.now();
@@ -431,6 +441,7 @@ export class App {
     this.duel.clearDeep();
     this.duel.state.hiddenRoadJourney = null;
     this.stop();this._inputEvents?.abort();this.keys={};this._resetKeyboardInput();this.onFrame=null;
+    this.controllerSetup?.dispose();this.controllerSetup=null;
     this.frameDiagnostics?.stop();this.frameDiagnostics=null;
     this._visualReadiness=null;
     this._menuCourses.clear();this.ghostRecorder=this.ghostRecord=this.ghostPose=null;this.lapTelemetryRecorder=null;
@@ -3098,6 +3109,7 @@ export class App {
 
   _readGamepad(dt = 1 / 120) {
     const neutral = { throttle: 0, brake: 0, steer: 0, boost: false };
+    if (this._switches().enabled('controls-setup')) return this._readControllerInputs(dt, neutral);
     if (typeof navigator === 'undefined' || !navigator.getGamepads) return neutral;
     let pad;
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
@@ -3111,6 +3123,52 @@ export class App {
     if (context === 'heli') return {...neutral, pad};
     if (context === 'foot') return footGamepadInput(pad, pressed, dt);
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
+  }
+
+  _readControllerInputs(dt, neutral) {
+    const pads = this._controllerFrame ?? connectedControllers();
+    const current = new Map();
+    const starts = new Set();
+    const edgeActions = new Set();
+    const standard = {axes: [], buttons: []};
+    const context = this.activeInputContext();
+    const paused = this.duel.state.paused;
+    const menu = this.duel.state.status === 'menu';
+    for (const pad of pads) {
+      if (pad.mapping !== 'standard') continue;
+      const slot = controllerSlot(pad);
+      const previous = this._controllerButtons.get(slot) ?? [];
+      const pressed = pad.buttons.map(button => button.pressed);
+      current.set(slot, pressed);
+      if (this._controllerSetupCaptured || this.controllerSetup?.open) continue;
+      if ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id)) continue;
+      const actions = gamepadEdgeActions(context, pressed, previous);
+      for (const action of actions) {
+        // In the pause card, Start waits for release so the setup hold can win.
+        if (paused && action === 'pause') starts.add(slot);
+        else edgeActions.add(action);
+      }
+      if (paused && this._pausedStarts.has(slot)) {
+        if (pressed[9]) starts.add(slot);
+        else edgeActions.add('pause');
+      }
+      for (const [index, value] of pad.axes.entries()) {
+        if (Math.abs(value) > Math.abs(standard.axes[index] ?? 0)) standard.axes[index] = value;
+      }
+      for (const [index, button] of pad.buttons.entries()) {
+        const combined = standard.buttons[index] ?? {value: 0, pressed: false};
+        standard.buttons[index] = {value: Math.max(combined.value, button.value), pressed: combined.pressed || button.pressed};
+      }
+    }
+    this._controllerButtons = current;
+    this._pausedStarts = starts;
+    const pressed = standard.buttons.map(button => button.pressed);
+    if (pressed.some(Boolean)) this.audio.unlock();
+    for (const action of edgeActions) this._inputAction(action);
+    const nextContext = this.activeInputContext();
+    if (nextContext === 'heli') return {...neutral, pad: standard};
+    if (nextContext === 'foot') return footGamepadInput(standard, pressed, dt);
+    return carGamepadDrive(standard, pressed, nextContext === 'firetruck' ? 'firetruck' : 'car');
   }
 
   // Scripted full-stage driver: floors it, follows the racing line, dodges

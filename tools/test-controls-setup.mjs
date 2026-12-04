@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createPretendPads} from './pretend-pads.mjs';
+import {App} from '../src/app.js';
+import {
+  connectedControllers, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
+  loadMachineInput, MENU_BACK, MENU_CONFIRM, migrateMachineInput, readControllerSettings, saveControllerBinding, setupComplete,
+} from '../src/input-setup.js';
+
+function memoryStorage(entries = []) {
+  const rows = new Map(entries);
+  return {
+    getItem: key => rows.get(key) ?? null,
+    setItem: (key, value) => rows.set(key, value),
+    removeItem: key => rows.delete(key),
+  };
+}
+
+test('each unconfigured device can open setup and replace a wrong raw button before keeping it', () => {
+  const storage = memoryStorage();
+  const devices = createPretendPads();
+  const offer = createSetupOffer();
+  const current = () => connectedControllers(devices);
+  devices.connect('wheel');
+  devices.connect('joystick');
+  assert.equal(current().length, 2);
+  const needsSetup = pad => !setupComplete(readControllerSettings(storage).devices.get(pad.id));
+  for (const [kind, index] of [['joystick', 1], ['wheel', 0]]) {
+    const pad = () => current()[index];
+    assert.equal(offer(current(), 0, needsSetup), null);
+    devices.button(kind, 9, true);
+    assert.equal(offer(current(), 20, needsSetup)?.id, pad().id, 'any button starts that device, including the second one');
+
+    let capture = createControlCapture(pad());
+    assert.equal(capture.update(pad()), null);
+    assert.equal(capture.candidate, null, 'opening press is not learned');
+    devices.button(kind, 9, false);
+    capture.update(pad());
+
+    function tryButton(number) {
+      devices.button(kind, number, true);
+      const result = capture.update(pad());
+      devices.button(kind, number, false);
+      assert.equal(capture.update(pad()), null);
+      return result;
+    }
+    assert.equal(tryButton(1), null);
+    assert.equal(capture.candidate.index, 1);
+    assert.equal(tryButton(6), null);
+    assert.equal(capture.candidate.index, 6);
+    assert.equal(readControllerSettings(storage).devices.has(pad().id), false);
+    devices.button(kind, 6, true);
+    assert.equal(saveControllerBinding(pad().id, MENU_CONFIRM, capture.update(pad()), storage), true);
+    capture = createControlCapture(pad());
+    assert.equal(capture.update(pad()), null, 'held Confirm does not turn into Back');
+    devices.button(kind, 6, false);
+    capture.update(pad());
+    assert.equal(tryButton(4), null);
+    const back = tryButton(4);
+    assert.equal(saveControllerBinding(pad().id, MENU_BACK, back, storage), true);
+    assert.equal(saveControllerBinding(pad().id, MENU_BACK, {kind: 'button', index: 6}, storage), false);
+    assert.deepEqual(readControllerSettings(storage).devices.get(pad().id), {
+      [MENU_CONFIRM]: {kind: 'button', index: 6}, [MENU_BACK]: back,
+    });
+
+    offer(current(), 40, needsSetup);
+    devices.button(kind, 2, true);
+    assert.equal(offer(current(), 100, needsSetup), null, 'configured controller waits for a hold');
+    assert.equal(offer(current(), 5099, needsSetup), null);
+    assert.equal(offer(current(), 5100, needsSetup)?.id, pad().id);
+    assert.equal(offer(current(), 5500, needsSetup), null, 'hold opens only once');
+    devices.button(kind, 2, false);
+  }
+  assert.equal(readControllerSettings(storage).devices.size, 2);
+  devices.disconnect('wheel');
+  assert.deepEqual(current().map(pad => pad.index), [3]);
+});
+
+test('signed calibration learns each end and orientation; a pedal learns its resting end', () => {
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  const wheel = () => connectedControllers(devices)[0];
+  const signed = createControlCapture(wheel(), {signed: true});
+  const steer = value => { devices.axis('wheel', 0, value); return signed.update(wheel()); };
+  assert.equal(steer(.1), null);
+  assert.equal(signed.candidate, null, 'small motion is ignored');
+  assert.equal(steer(.45), null);
+  assert.equal(signed.phase, 'opposite');
+  steer(.9);
+  steer(-.4);
+  assert.equal(signed.phase, 'verify');
+  steer(-.75);
+  steer(0);
+  const binding = steer(.5);
+  assert.deepEqual(binding, {kind: 'axis', index: 0, center: 0, negative: .9, positive: -.75});
+  devices.axis('wheel', 0, -.75);
+  assert.equal(controllerActionAmount(wheel(), binding), 1);
+  devices.axis('wheel', 0, .9);
+  assert.equal(controllerActionAmount(wheel(), binding), -1);
+
+  const pedal = createControlCapture(wheel());
+  const accelerate = value => { devices.axis('wheel', 1, value); return pedal.update(wheel()); };
+  accelerate(.5);
+  accelerate(-1);
+  accelerate(1);
+  const acceleration = accelerate(0);
+  assert.deepEqual(acceleration, {kind: 'axis', index: 1, center: 1, positive: -1});
+  assert.ok(controllerActionAmount(wheel(), acceleration) > .4 && controllerActionAmount(wheel(), acceleration) < .5);
+});
+
+test('standard drive and edge actions can come from different connected pads', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  app.setInputContext('car');
+  const standard = (id, index, axes, held) => ({
+    id, index, axes, connected: true, mapping: 'standard',
+    buttons: Array.from({length: 16}, (_, button) => ({value: held[button] ?? 0, pressed: Boolean(held[button])})),
+  });
+  const actions = [];
+  app._inputAction = action => actions.push(action);
+  app.audio.unlock = () => {};
+  const left = standard('two-stick A', 0, [.75], {3: 1});
+  const right = standard('two-stick B', 3, [0], {3: 1, 7: .6, 12: 1});
+  app._controllerFrame = [left, right];
+  const input = app._readGamepad();
+  assert.equal(input.throttle, .6, 'pedal amount can come from the second standard pad');
+  assert.ok(input.steer > .7, 'steering still comes from the first pad');
+  assert.deepEqual(actions, ['camera-cycle', 'weapon:ufo'], 'the same edge on both pads dispatches once');
+  app._readGamepad();
+  assert.equal(actions.length, 2, 'holding either pad does not repeat an edge');
+  app._controllerFrame = [right];
+  assert.equal(app._readGamepad().steer, 0, 'unplugging the first pad clears its controls');
+});
+
+test('carry over the old settings outside career storage and retire the old key only after verifying the write', () => {
+  const key = 'duel_machine_input_v1';
+  const legacy = {deviceId: 'Pretend T.16000M Joystick', axes: {swing: 2, boom: 1}};
+  const storage = memoryStorage([[key, JSON.stringify(legacy)], ['the-duel-players-v1', 'unchanged']]);
+  const failedStorage = {...storage, setItem() { throw new Error('write blocked'); }};
+  migrateMachineInput(failedStorage);
+  assert.deepEqual(loadMachineInput(storage), legacy);
+  assert.equal(storage.getItem(CONTROLLER_INPUT_STORAGE_KEY), null);
+
+  const {devices} = migrateMachineInput(storage);
+  assert.deepEqual(devices.get(legacy.deviceId)['machine.swing'],
+    {kind: 'axis', index: 2, center: 0, negative: -1, positive: 1});
+  assert.equal(storage.getItem(key), null);
+  assert.deepEqual(loadMachineInput(storage), legacy);
+  assert.equal(storage.getItem('the-duel-players-v1'), 'unchanged');
+  assert.doesNotMatch(CONTROLLER_INPUT_STORAGE_KEY, /^(the-duel-|duel_)/);
+  assert.deepEqual(migrateMachineInput(storage).devices, devices);
+});

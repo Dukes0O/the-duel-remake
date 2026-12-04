@@ -143,8 +143,9 @@ Every machine is data plus a model, so more can be added for as long as we like.
 - **Excavator on one joystick:** left and right swings, forward and back moves the boom, twist moves the
   arm, the throttle slider curls the bucket. A stick with a twist and a throttle gives four movements,
   which is exactly what an excavator needs, so look for that when buying.
-- **Any device:** a setup screen says "move the stick left and right" and learns it, so any joystick Windows
-  can see will work, with no list of approved devices. This also helps the helicopter.
+- **Controller setup** learns controls from devices the browser reports and carries over older excavator bindings.
+  The excavator's existing control reader can still use those old bindings. The machine and helicopter control
+  readers will take the new settings in their own updates. See [Controller setup](CONTROLS.md#controller-setup).
 
 ## 6. The boring machine
 
