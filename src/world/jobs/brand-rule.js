@@ -355,8 +355,9 @@ export function stepBrand(step, state, view, dt) {
     next.brandSeconds = view.brandAshed || ash?.brandAshed ? 0 : Math.max(0, next.brandSeconds - dt);
     if (next.brandSeconds === 0) events.push({type: 'brandOut'});
   }
-  const source = here && [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])]
-    .find(place => canUseFrom(here, place, rule.relightRadius, view.walkingGrid));
+  const litSources = view.brandWarmth?.sources ?? [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])];
+  const relightRadius = view.brandWarmth?.reach ?? rule.relightRadius;
+  const source = here && litSources.find(place => canUseFrom(here, place, relightRadius, view.walkingGrid));
   if (source) {
     if (next.brandSeconds === 0) {
       next.brandsUsed++;
@@ -387,7 +388,7 @@ export function stepBrand(step, state, view, dt) {
   const nearest = places => places.reduce((best, place) =>
     distance(here, spot(place)) < distance(here, spot(best)) ? place : best, null);
   const marker = next.brandSeconds > 0 ? nearest(unlit)
-    : nearest([step.hearth, ...lamps.filter(candidate => next.lamps[candidate.id])]);
+    : nearest(litSources);
   if (marker) requests.push({type: 'marker', place: marker});
   return {state: next, complete: lamps.length > 0 && unlit.length === 0, events, requests};
 }

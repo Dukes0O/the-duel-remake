@@ -24,8 +24,8 @@ action even inside its marker. The existing arrival and lighting clocks still ap
 ## People in the way
 
 In Night 1, a villager on the walker's path steps to the nearest open place to either side.
-The villager returns when the walker has passed and the way back is clear. Ash Men hold
-their ground. Wildlife stays passable. Cars keep their original collision list.
+The villager returns when the walker has passed and the way back is clear. Ash Men are solid
+and do not step aside for the player. Wildlife stays passable. Cars keep their original collision list.
 
 ## Hands
 
@@ -34,5 +34,27 @@ can act and moving the mouse over the picture still works.
 
 Night 1 uses the same hand choice for the picture and the action. When you carry the brand, press fire once
 to swing it. The swing makes the sound `world.brand.swing` even when nobody is in reach. Only a burning
-brand can drive an Ash Man back. With empty hands, the pot or the tongs, pressing fire does nothing.
+brand hurts an Ash Man in Night 1. With empty hands, the pot or the tongs, pressing fire does nothing.
 The belt will use the same weapon rule with the item that it puts in the hand.
+
+## The fight
+
+Kyle, 3 December 2026: “No risk, no reward...total boredom” and “you should always be able to lose health.”
+
+Night 1 uses the shared foot fight rule for the two Ash Men. The smotherer guards the gate lamp.
+The thrower stays near the gate and aims an ash sack where the player stands at the moment of the throw. Both can strike
+at arm's length. A burning brand hurts the nearest opponent in front of the player when it connects.
+
+At the hearth, a brazier or an unthreatened lit lamp, the brand relights and health comes back
+within 3 m. At zero health the player goes down and wakes at the hearth with half health.
+The lamp's clock and the Ash Men keep going, including when the player leaves to heal.
+The fight ends when the guard smothers a lit lamp for four seconds or the two-minute clock runs out.
+If the lamp goes dark before the player wakes, they still return to the hearth during the closing conversation.
+
+| Ash Man | Walk | Health | Strike | Throws |
+| --- | --- | --- | --- | --- |
+| Smotherer | 3.2 m/s | 60 | 25 at 1.2 m | |
+| Thrower | 3.5 m/s | 40 | 20 at 1.2 m | A sack that takes 1 second to land |
+
+Both wind up for half a second. Easy gives the player more time between strikes than Medium.
+The fight table in `src/world/jobs/foot-fight-rule.js` holds the settings.

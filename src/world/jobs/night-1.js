@@ -157,7 +157,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', hearth, then: 'count', what: 'Tip the red lumps gently into the hearth.'},
       talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
-      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], then: 'walkers',
+      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], braziers: hot.braziers, then: 'walkers',
         what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
       talk('walkers'), talk('close', 'done'),
     ]};
