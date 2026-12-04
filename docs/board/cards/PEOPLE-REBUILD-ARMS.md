@@ -6,7 +6,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 arms replace today's first-person hands. The rules page no longer holds those files (`docs/board/decisions.md`
 said "Keep the first-person hands" until that day).
 
-**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the arms are built in Blender and judged in pictures of the running game.
+**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the arms are built in Blender and judged in pictures of the running game. Each takes four to six rounds of building and looking, and a cloud can do neither, so the card is not split.
 **Order:** it can start now. It shares no lock with `PEOPLE-REBUILD-NIGHT-1`, but only one model job runs on the laptop at a time.
 **Design:** the recipe, the worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 

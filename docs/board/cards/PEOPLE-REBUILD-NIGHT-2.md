@@ -5,7 +5,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Waits for Claude.** Claude writes the list of people and the photographs each needs when
 `PEOPLE-REBUILD-NIGHT-1` has merged, from what that batch taught. Do not start this card before that list is on it.
 
-**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane.
+**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
 **Order:** after `PEOPLE-REBUILD-ASH-MEN`.
 **Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
 
