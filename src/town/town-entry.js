@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
 import {TOWN_DEEDS} from './content/deeds.js';
 import {cellIsReserved, getTownChunk} from './town-world-data.js';
-import {createTownStore, readTownPointer, saveTown, backupTownFile} from './town-store.js';
+import {createTownStore, readTownPointer, saveTown, backupTownFile, StaleTownSaveError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
 import {createTownScene} from './view/town-scene.js';
 import {TOWN_ZOOM} from './view/town-camera.js';
 import {renderTownScreen} from './ui/town-screen.js';
@@ -30,12 +30,24 @@ const qaBuild=()=>typeof __DUEL_QA__!=='undefined'&&__DUEL_QA__===true;
 // screen waits for that save before it loads the town again, so it never opens the copy from before the drive.
 // If that save fails, the town from the drive is kept here and the town screen opens it, not the older copy in the store,
 // and saves it from there: a haul is never lost to a busy or full store.
-let driveSave=Promise.resolve(),unsavedDriveTown=null;
-const pendingVisitSaves = new Map();
+let driveSave=Promise.resolve();
+const savedTownRecords = new WeakMap();
 export function saveTownFromDrive(town,reason='mission'){
   const qa=qaBuild(),store=createTownStore({memoryOnly:qa,memory:qa?QA_TOWN_MEMORY:undefined});
-  const saving=driveSave.catch(()=>{}).then(()=>saveTown(town,{store,reason}))
-    .then(()=>{if(unsavedDriveTown===town)unsavedDriveTown=null;return true;},error=>{unsavedDriveTown=town;throw error;});
+  const playerId=town.mayors?.[0];
+  const saving=driveSave.catch(()=>{}).then(async()=>{
+    const pending=store.pendingTownSave(playerId);
+    const retry=pending?.town===town ? pending : undefined;
+    const prior=savedTownRecords.get(town) ?? (await store.towns([town.id]))[0];
+    try {
+      savedTownRecords.set(town,await saveTown(town,{store,reason,retry}));
+      return true;
+    } catch(error) {
+      if(error instanceof StaleTownSaveError) store.discardStaleTownSave(playerId,town);
+      else if(!retry) store.keepTownSave(playerId,town,prior,'after a drive');
+      throw error;
+    }
+  });
   driveSave=saving;
   return saving;
 }
@@ -52,7 +64,7 @@ export async function startTown(options = {}) {
   }
 }
 
-async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSnapshot=null,returnTownMessage='',visiting=false,ownerName=""}, registerCleanup) {
+async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSnapshot=null,returnTownMessage='',returnTownPending=null,visiting=false,ownerName=""}, registerCleanup) {
   const playerId=app?.player?.id;
   if(!playerId) throw new Error('Choose a player before opening a town.');
   const visitHome=visiting && returnTownSnapshot?.id!==townId && returnTownSnapshot?.mayors?.includes(playerId)
@@ -65,13 +77,44 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
   registerCleanup(dispose);
   document.body.append(host);
   const reopenTown = options => startTown({app, onExit, onOpenError, ...options});
-  const pendingVisitTown = !townId && !visiting && pendingVisitSaves.get(playerId);
-  const saveHomeTown = async (home, reason) => {
-    await saveTown(home, {store, reason});
-    if (pendingVisitSaves.get(playerId) === home) pendingVisitSaves.delete(playerId);
+  const reportReopenError = error => (onOpenError ?? onExit)(error);
+  const reopenOwnerAfterConflict = home => {
+    store.discardStaleTownSave(playerId,home);
+    dispose(false);
+    return reopenTown({}).catch(reportReopenError);
   };
-  // WEAPON-WATER-CANNON: the Armory's town gear follows what this town has finished (src/town/town-gear.js); told on each save.
-  const save=async reason=>{if(visiting||visitStarting||saveBusy)return false;saveBusy=true;try{await saveHomeTown(town,reason);if(!visiting)app?.noteOwnTown?.(town);message='';saveBusy=false;return true;}catch(error){message=error?.message||'The town could not be saved.';saveBusy=false;paint();return false;}};
+
+  let activePending = !visiting && (returnTownPending ?? (!townId ? store.pendingTownSave(playerId) : null));
+  // The immediate return still opens from memory if storage is down. It does not
+  // retry until the player saves or opens the town again.
+  if(activePending && (activePending.stale || (!returnTownPending && !await store.canRetryTownSave(activePending)))){
+    store.discardStaleTownSave(playerId,activePending.town);
+    activePending=null;
+    townId=null;
+    returnTownSnapshot=null;
+  }
+  const saveHomeTown = async (home, reason) => {
+    const retry=activePending?.town===home ? activePending :
+      visiting && savedTownRecords.has(home) ? {record:savedTownRecords.get(home)} : undefined;
+    const record=await saveTown(home,{store,reason,retry});
+    savedTownRecords.set(home,record);
+    if(activePending?.town===home)activePending=null;
+  };
+  // WEAPON-WATER-CANNON: the Armory's town gear follows what this town has finished.
+  const save=async reason=>{
+    if(visiting||visitStarting||saveBusy)return false;
+    saveBusy=true;
+    try {
+      await saveHomeTown(town,reason);
+      app?.noteOwnTown?.(town);
+      message='';
+      return true;
+    } catch(error) {
+      if(error instanceof StaleTownSaveError) await reopenOwnerAfterConflict(town);
+      else {message=error?.message||'The town could not be saved.';paint();}
+      return false;
+    } finally { saveBusy=false; }
+  };
   // Scrap moved between two saves: say so if either did not take, and try the town again if a save was under way.
   const saveWalletChange=async()=>{
     const walletSaved=app?._saveProfile?.()!==false;
@@ -79,7 +122,20 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     const townSaved=await save('wallet change');
     if(!walletSaved||!townSaved){message='The scrap moved, but it could not be saved yet. Stay in the town and it will try again when you next save.';paint();repaintWastelandMap();}
   };
-  const leave=async(reason='return')=>{if(visitStarting)return;if(leavePromise)return leavePromise;leavePromise=(async()=>{if(visiting){await session[reason]();return;}if(await save('leaving'))dispose();else leavePromise=null;})();return leavePromise;};
+  const leave=async(reason='return')=>{
+    if(visitStarting)return;
+    if(leavePromise)return leavePromise;
+    leavePromise=(async()=>{
+      if(visiting){await session[reason]();return;}
+      if(await save('leaving'))dispose();else leavePromise=null;
+    })().catch(error=>{
+      leavePromise=null;
+      dispose(false);
+      reportReopenError(error);
+    });
+    return leavePromise;
+  };
+
   let workshopOpen = false;
   const paintWorkshop = () => {
     if (app?._switches?.().enabled('wasteland-cars') !== true) return;
@@ -163,7 +219,7 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     }
   }, {signal: keyEvents.signal});
 
-  const discover = !townId && !pendingVisitTown;
+  const discover = !townId && !activePending;
   const pointers=discover ? readTownPointer() : [];
   const records=discover ? await store.towns(pointers) : [];
   const owned=records.find(record=>record&& !/^town-\d+$/.test(record.id)&&record.town?.mayors?.includes(playerId));
@@ -200,6 +256,7 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
         } catch(error) {
           visitStarting=false;
           picker.remove();
+          if(error instanceof StaleTownSaveError){await reopenOwnerAfterConflict(home);return;}
           message=error?.message||'Your town could not be saved.';
           paint();
           return;
@@ -215,13 +272,11 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     town=returnTownSnapshot;
     message=returnTownMessage;
   }
-  else if(pendingVisitTown){
-    town=pendingVisitTown;
-    message='The town could not be saved after your visit. It is saving again now.';
-  }
-  else if(!townId && owned && unsavedDriveTown?.id===owned.id){
-    town=unsavedDriveTown;
-    message='The town could not be saved after your drive. It is saving again now.';
+  else if(activePending){
+    town=activePending.town;
+    message=activePending.reason==='after a drive'
+      ? 'The town could not be saved after your drive. It is saving again now.'
+      : 'The town could not be saved after your visit. It is saving again now.';
   }
   else if(townId || owned){
     townId ||= owned.id;
@@ -320,9 +375,10 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     save:saveHomeTown,
     onReturn:({town:home,saveError})=>{
       if(!home){dispose();return;}
-      if(saveError) pendingVisitSaves.set(playerId,home);
+      if(saveError instanceof StaleTownSaveError)return reopenOwnerAfterConflict(home);
+      const pending=saveError ? store.keepTownSave(playerId,home,savedTownRecords.get(home),'leaving visit') : null;
       dispose(false);
-      return reopenTown({townId:home.id,returnTownSnapshot:home,
+      return reopenTown({townId:home.id,returnTownSnapshot:home,returnTownPending:pending,
         returnTownMessage:saveError ? saveError.message||'Your town could not be saved.' : ''});
     },
   });
@@ -451,12 +507,12 @@ if(action.type==='yard')void leave();if(action.type==='drive'&&!visiting)void(as
     raf=requestAnimationFrame(frame);
   };
   resize=()=>{renderer.setSize(host.clientWidth,host.clientHeight,false);sceneView.resize(host.clientWidth,host.clientHeight);renderMarkers(false);canvasInput.refresh();};window.addEventListener('resize',resize);
+  const showStaleNotice=!visiting&&store.hasStaleTownNotice(playerId);
+  // Claude at the merge: the notice joins a load or recovery message instead of hiding it, and is said once.
+  if(showStaleNotice&&!message.includes(STALE_TOWN_SAVE_NOTICE))message=[message,STALE_TOWN_SAVE_NOTICE].filter(Boolean).join(' ');
   paint();renderMarkers(true);raf=requestAnimationFrame(frame);
   if(!visiting)app?.noteOwnTown?.(town); // WEAPON-WATER-CANNON: and on opening the town
-  if(pendingVisitTown) queueMicrotask(()=>void save('leaving visit'));
-  if(!visiting&&unsavedDriveTown===town){
-    unsavedDriveTown=null;
-    queueMicrotask(()=>void save('after a drive'));
-  }
+  if(showStaleNotice)store.clearStaleTownNotice(playerId);
+  if(activePending&&!returnTownPending)queueMicrotask(()=>void save(activePending.reason));
   return{stop:leave,get town(){return town;},host};
 }

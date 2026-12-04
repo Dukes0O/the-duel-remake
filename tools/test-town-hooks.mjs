@@ -100,7 +100,9 @@ const loader = `data:text/javascript,${encodeURIComponent(`
   }
 `)}`;
 register(loader, {parentURL: import.meta.url, data: {entryURL, mocks: moduleMocks}});
-const {startTown} = await import(entryURL);
+const {startTown, saveTownFromDrive} = await import(entryURL);
+const {saveTownAfterFlight} = await import('../src/town/town-page-store.js');
+const {captureCareer, restoreCareerBackup} = await import('../src/career-backup.js');
 delete globalThis.townEntryFixture;
 
 const rect = {left: 0, top: 0, width: 1280, height: 800};
@@ -548,7 +550,7 @@ await test('ten right presses pick ten cells before and after two zoom-out actio
   ]);
 });
 
-async function visitSaveFixture() {
+async function visitSaveFixture(openOptions) {
   const fx = await townEntryFixture();
   const store = pageTownStore();
   const other = createTown(69, 'Other mayor');
@@ -559,7 +561,7 @@ async function visitSaveFixture() {
     (_key, value) => typeof value === 'bigint' ? {$townBigInt: String(value)} : value);
   const before = await visitedBytes();
   const openErrors = [];
-  const {host} = await fx.open({onOpenError: error => openErrors.push(error.message)});
+  const {host} = await fx.open(openOptions ?? {onOpenError: error => openErrors.push(error.message)});
   const home = host.__town;
   selectTool(fx, host, 'road', false);
   const canvas = host.querySelector('canvas');
@@ -591,8 +593,8 @@ async function visitSaveFixture() {
         return clone(value);
       };
       Map.prototype.set = function (key, value) {
-        if (key === home.id && value?.town?.id === key) operations.push('write owner');
-        if (key === other.id && value?.town?.id === key) operations.push('write visitor');
+        if (key === home.id && value?.town?.id === key && typeof value.savedAt === 'string') operations.push('write owner');
+        if (key === other.id && value?.town?.id === key && typeof value.savedAt === 'string') operations.push('write visitor');
         return set.call(this, key, value);
       };
       action();
@@ -706,4 +708,119 @@ await test('opening without a selected player leaves the yard and does not read 
   assert.match(reported?.message ?? '', /choose a player/i);
   assert.equal(reads, 0);
   assertYardRestored(fx);
+});
+
+const staleNotice = 'An unsaved copy of this town was older than the saved one and was not used.';
+const recordBytes = value => JSON.stringify(value, (_key, row) => typeof row === 'bigint' ? {$townBigInt: String(row)} : row);
+
+async function pendingTownFixture() {
+  const fixture = await visitSaveFixture();
+  const {fx, choose, observe, mounted} = fixture;
+  await observe(choose);
+  fx.sceneError = new Error('The owner scene was refused.');
+  assert.deepEqual(await observe(() => mounted().querySelector('[data-town-action="yard"]').click(),
+    {refuseSave: true}), ['refuse owner']);
+  assertYardRestored(fx);
+  fx.sceneError = null;
+  return fixture;
+}
+
+const replacementWriters = {
+  'town file': ({store}, newer) => store.importTown(recordBytes({format: 'the-duel-town', version: 2, town: newer})),
+  'career restore': async ({store}, newer) => {
+    const [record] = await store.towns([newer.id]);
+    const entries = captureCareer(localStorage);
+    const backup = {id: 'pending-restore', entries, townRecords: [{...record, town: newer}]};
+    const backupStore = {async load() { return structuredClone(backup); }};
+    await restoreCareerBackup(backup.id, {storage: localStorage, townStore: store, backupStore});
+  },
+  'job/drive save': (_fixture, newer) => saveTownFromDrive(newer, 'mission'),
+  'flight save': (_fixture, newer) => saveTownAfterFlight(newer),
+  'normal owner save': ({store}, newer) => saveTown(newer, {store}),
+};
+
+for (const [label, write] of Object.entries(replacementWriters)) {
+  await test('a pending return snapshot cannot overwrite a ' + label, async () => {
+    const fixture = await pendingTownFixture();
+    const {fx, home, store, observe, mounted} = fixture;
+    await write(fixture, {...structuredClone(home), name: 'Newer saved town', till: 777n});
+    assert.equal(store.pendingTownSave(fx.app.player.id), undefined, 'the writer drops the snapshot immediately');
+    const bytes = recordBytes((await store.towns([home.id]))[0]);
+    const operations = await observe(() => { void fx.open(); });
+    assert.deepEqual(operations.filter(op => op.startsWith('write ')), [], 'opening performs no town write');
+    assert.equal(recordBytes((await store.towns([home.id]))[0]), bytes);
+    assert.equal(mounted().__town.name, 'Newer saved town');
+    assert.ok(mounted().querySelector('.town-entry-interface').innerHTML.includes('<span>' + staleNotice + '</span>'));
+    mounted().querySelector('[data-town-action="yard"]').click();
+    await settleTown();
+    await fx.open();
+    assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice), 'the notice is shown once');
+  });
+}
+
+await test('a refused writer or a write to another town leaves the owner retry intact', async () => {
+  const {fx, home, store, observe, mounted} = await pendingTownFixture();
+  const originalClone = structuredClone;
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === home.id && value.name === 'Refused flight save') throw new Error('Flight save was refused.');
+      return originalClone(value);
+    };
+    await assert.rejects(saveTownAfterFlight({...home, name: 'Refused flight save'}), /Flight save was refused/);
+  } finally { globalThis.structuredClone = originalClone; }
+  const third = createTown(49, 'Third mayor');
+  third.id = home.id + '-third';
+  third.mayors = ['third-mayor'];
+  await saveTown(third, {store});
+  const bytes = recordBytes((await store.towns([third.id]))[0]);
+  assert.deepEqual(await observe(() => { void fx.open(); }), ['write owner'], 'the unchanged owner record is retried once');
+  assert.ok(mounted().__town === home);
+  assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+  assert.equal(recordBytes((await store.towns([third.id]))[0]), bytes);
+});
+
+await test('return handles a failed reopen when no opening-error callback was supplied', async () => {
+  const yardMessages = [];
+  const {fx, choose, observe, mounted} = await visitSaveFixture({
+    onExit: error => yardMessages.push(error?.message),
+  });
+  await observe(choose);
+  fx.sceneError = new Error('The owner scene was refused.');
+  await observe(() => mounted().querySelector('[data-town-action="yard"]').click(), {refuseSave: true});
+  assertYardRestored(fx);
+  assert.deepEqual(yardMessages, ['The owner scene was refused.']);
+});
+
+await test('an interrupted career replacement rolls back before the pending owner save is retried', async () => {
+  const {fx, home, store, observe, mounted} = await pendingTownFixture();
+  const [prior] = await store.towns([home.id]);
+  await store.install([{...prior, town: {...home, name: 'Uncommitted replacement'}}],
+    {retainRecovery: true, restoreId: 'uncommitted-town'});
+  // The existing career pointer never adopted the new restore id.
+  const operations = await observe(() => { void fx.open(); });
+  assert.deepEqual(operations, ['write owner', 'write owner'], 'the rollback and the retry each write the owner once');
+  assert.ok(mounted().__town === home);
+  assert.equal((await store.load(home.id)).town.name, home.name);
+  assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+});
+
+await test('a drive snapshot kept after a refusal also yields to a newer flight save', async () => {
+  const fx = await townEntryFixture();
+  const store = pageTownStore();
+  const oldDrive = {...fx.town, name: 'Refused drive snapshot'};
+  const originalClone = structuredClone;
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === oldDrive.id && value.name === oldDrive.name) throw new Error('Drive save was refused.');
+      return originalClone(value);
+    };
+    await assert.rejects(saveTownFromDrive(oldDrive), /Drive save was refused/);
+  } finally {globalThis.structuredClone = originalClone;}
+  assert.ok(store.pendingTownSave(fx.app.player.id)?.town === oldDrive);
+  await saveTownAfterFlight({...fx.town, name: 'Newer flight save'});
+  const before = recordBytes((await store.towns([fx.town.id]))[0]);
+  const {host} = await fx.open();
+  assert.equal(host.__town.name, 'Newer flight save');
+  assert.ok(host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+  assert.equal(recordBytes((await store.towns([fx.town.id]))[0]), before);
 });
