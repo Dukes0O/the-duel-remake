@@ -111,7 +111,7 @@ The same inputs on the old game failed to deliver the two required charges. On t
 | 30 / 30 | 10 / 10 / 10, 4.7 | 10 / 3 / 10, 4.9 | 10 / 9 / 9, 4.4 | 0.2 |
 | 45 / 60 | 10 / 10 / 10, 4.2 | 10 / 3 / 10, 4.9 | 10 / 9 / 9, 4.2 | 0.7 |
 
-The 0.7 advantage passes the 0.5 minimum. The pass rule stops at 45 / 60 once the advantage reaches its floor. The remaining red assertion is three paid braking drives against at most two. Both safety limits passed for all three drivers in both passes. Deck ash cost none.
+The 0.7 advantage passes the 0.5 minimum. The pass rule stops at 45 / 60 once the advantage reaches its floor. The remaining red assertion is three paid braking drives against at most two. Both safety limits passed for the plain and braking drivers in both passes. Steering was diagnostic. In the 45 / 60 pass its seed 10 fell from three lumps to none within ten seconds. Deck ash cost none.
 
 | Other Easy routes | Plain met / cost / red fire, lumps | Responsive met / cost / red fire, lumps |
 | --- | --- | --- |
@@ -137,3 +137,43 @@ The cells show contacts / observed heat on impact ticks / drives with a cost fro
 - **Seed 6, one ordinary cost-qualified touch and two rams.** The ordinary bump took 38.34 heat. The following ram horns began while the car was stopped and while it was reversing slowly. The two rams hit 0.200 and 0.950 seconds after their releases, taking 60 heat each. The touch was enough to count this drive even without the two rams.
 
 **Decision needed.** Drive seed 1's moving ram and seed 4's bolt by hand, and decide whether to give one of those moving encounters more room to answer. Seed 6 already pays for its ordinary touch, and the 45 / 60 pass meets the lump target. Keep the two-drive limit while reviewing the response window.
+
+## Round 9 decision for Claude
+
+A ram now spends its charge at release if the driver was going at least 20 km/h at the horn and is going under half that speed at release. The rider still has a line to pass on. A stopped car and a car that keeps its speed can still take a ram. The two-second warning and the 45 bolt / 60 ram heat stay in force.
+
+Each rider rests for six seconds after the attack ends. The other rider waits while the horn, ram or projectile is live. The parked-car test runs 30 seconds. On round 8 the fixture took rams at 2.33, 8.47, 17.00, 19.33 and 21.72 seconds. The round 9 test passed both the six-second gap and the ten-second lump limit. The seed 1 fixture warned at 60.9 km/h and applied full brake on tick 50, 0.833 seconds after the horn. Round 8 armed the ram at release. Round 9 spends it and the car drives on without paying for a ram.
+
+Seed 6’s original ordinary contact came from the crossbow rider, car 1, at 104.09 km/h closing. The driver answered that rider’s horn and braked at 210.700 s. The bolt released at 212.067 s. The rider made his return turn and hit the car at 213.133 s, 1.067 s after his own release. The hit took 38.34 heat. The driver was braking again at impact. After adding the rest, the same return turn still hit the restarted car at 109.31 km/h, so the rest alone did not cure it. The fixed passing line now keeps the shooter on his side when a turn would cross the car. The isolated native proof releases a real bolt, then drives the stopped car on with no swept touch. A second fixture at seed 8’s measured 27-metre approach failed the old fixed-distance check. The final calculation uses bumper clearance, the rider’s turn speed, the native yaw rate and the driver’s motion. The fixture and the full seed 8 replay cleared the old return contact.
+
+### Easy East Road at 45 / 60 heat
+
+Measured on `a58738c09` with the same ten seeds per driver.
+
+| Driver | Met | Cost | Red-fire arrivals | Mean lumps | Safety violations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain | 10/10 | 10/10 | 10/10 | 4.6 | 0 |
+| Brake | 10/10 | 3/10 | 10/10 | 5.0 | 0 |
+| Steer | 10/10 | 9/10 | 10/10 | 4.5 | 0 |
+
+All 30 drives passed both safety limits. Deck ash took no heat. The braking driver kept 0.4 more lumps, against the 0.5 minimum, and paid in three drives, against the maximum of two. The heat and bounds are unchanged.
+
+| East driver | Ram | Bolt | Ash sack | Ordinary touch |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 5 / 300.0 / 4 | 10 / 450.1 / 10 | 0 / 0 / 0 | 9 / 50.8 / 4 |
+| Brake | 0 / 0 / 0 | 2 / 90.0 / 2 | 2 / 0 / 0 | 14 / 45.0 / 1 |
+| Steer | 5 / 300.0 / 5 | 9 / 405.0 / 9 | 0 / 0 / 0 | 5 / 16.1 / 0 |
+
+Cells show contacts / observed heat on the impact ticks / drives paying for that cause. A drive can pay for more than one cause. The two sack contacts on the braking row took no heat.
+
+### Braking drives that paid
+
+Each paid drive kept five lumps. No warned ram, ash sack or deck ash took heat from any braking drive.
+
+- **Seed 3** took one native bolt for 45 heat.
+- **Seed 8** took one native bolt for 45 heat at 202.050 s. The old return-turn contact at 205.767 s did not recur.
+- **Seed 10** took one ordinary jolt for 45 heat, with no warned hit.
+
+Round 8’s paid braking seeds 1, 4 and 6 all came home without a qualifying cost on the final build.
+
+**Decision needed.** The two remaining bolts and the ordinary jolt keep the braking cost one drive above the limit. The braking driver already brought home five lumps in all ten drives, and the plain driver’s 4.6 leaves 0.4 lumps of separation. Review those two acceptance results with the safer attack spacing and the original thresholds in view.
