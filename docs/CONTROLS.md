@@ -70,6 +70,13 @@ Use **Set up more controls** to assign a different control or finish a
 skipped step. Standard gamepads keep their usual controls for actions you
 leave unassigned.
 
+## Machines
+
+The Dig and the borrowed excavator and drill at Home Ground use the Machines group in Controller setup. The
+controls card names the controls for the active machine. A paired wheel and pedals drive while the joystick works
+the implement. A joystick can also drive on its own. A standard gamepad uses the left stick to drive and both
+sticks to work the excavator. On the keyboard the Dig changes modes with Tab and the borrowed rigs use B.
+
 ## Wheel, pedals and joystick
 
 With `controls-setup` on, a wheel steers the car directly, with none of the keyboard's smoothing. Controller setup

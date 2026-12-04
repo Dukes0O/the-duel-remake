@@ -1,3 +1,4 @@
+import {homeMachineLabels, machineHomeActions, readMachineInput} from '../../../machines/input.js';
 import {RANSOM_CAR_NEWS} from '../content/wall-town-bell.js';
 import {BOARD_POINTER} from '../../../story/mission-board.js';
 import {openCollectionSitting, stepCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} from '../home-collection-rule.js';
@@ -60,7 +61,7 @@ import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval,
   ramHomePanels, useHomeFightPowers, feedTownRaider} from '../home-raid-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {makeRng} from '../../../rng.js';
-import {createDrillRigState, stepDrillRig, drillYardControls, drillMaterialAt} from '../../../machines/drill.js';
+import {createDrillRigState, stepDrillRig, drillMaterialAt} from '../../../machines/drill.js';
 import {machineMoveContact} from '../../../machines/yard-solids.js';
 import {stepMover} from '../../scablands-movers.js';
 import {stepHomeDigger} from '../home-digger.js';
@@ -644,7 +645,7 @@ export const homePart = {
       record = result.record; drillPrompt = result.prompt;
     } else { next.drillRig = null; next.drilling = false; }
     if (view.homeVehicle === 'excavator' && view.carPosition) {
-      if (view.homeDrillKeys?.Space) catchUp();
+      if (view.homeMachineInput?.work) catchUp();
       const result = stepHomeDigger(state.digger, record, view, dt, next.flock);
       next.digger = result.state; record = result.home; drillPrompt = result.prompt; events.push(...result.events);
     } else next.digger = null;
@@ -1662,18 +1663,19 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
 }
 
 function stepHomeRig(state, next, record, view, seed, now, dt, events) {
-  const keys = view.homeDrillKeys ?? {}, driving = !view.onFoot;
+  const driving = !view.onFoot && !view.homeTalking;
+  const input = (driving && view.homeMachineInput) || machineHomeActions(readMachineInput());
   let rig = state.drillRig ?? createDrillRigState(seed, {...view.carPosition, heading: view.homeCarHeading ?? 0});
   const before = {...rig.machine, ...view.carPosition, heading: view.homeCarHeading ?? rig.machine.heading};
   const atMark = record.well && distance(before, wellInLand(record.well)) <= HOME_WELL.reach;
   const stopped = Math.abs(before.speedMps) < .01;
   if (!driving || !atMark || record.well?.pump) next.drilling = false;
-  if (driving && keys.KeyB) {
+  if (driving && input.toggle) {
     if (next.drilling) next.drilling = false;
     else if (atMark && stopped && !record.well.pump) { next.drilling = true; events.push(cue(HOME_CUES.drillLower)); }
     else events.push(cue(HOME_CUES.refused));
   }
-  const controls = drillYardControls(driving ? keys : {}, next.drilling ? 'work' : 'drive');
+  const controls = next.drilling ? input.drill : {...input.drive, feed: 0};
   // Movement and cutting share the yard rig, but only the marked home hole can receive work.
   rig = stepDrillRig({...rig, machine: before}, {...controls, mastDown: false, feed: 0}, dt).state;
   const after = rig.machine;
@@ -1691,9 +1693,9 @@ function stepHomeRig(state, next, record, view, seed, now, dt, events) {
       next.drillSoundAt = now + .3;
     }
   }
-  const hole = cut.hole;
-  const prompt = !driving ? '' : !atMark || !stopped && !next.drilling ? HOME_WORDS.drillPark :
-    !next.drilling ? HOME_WORDS.drillLower : hole?.struckWater ? words('drillWater', {depth: Math.round(record.well.water)}) :
-    hole?.jammed ? HOME_WORDS.drillJam : words('drillFeed', {material: drillMaterialAt(hole.site, hole.depth), depth: Math.floor(hole.depth)});
+  const hole = cut.hole, labels = input.labels ?? homeMachineLabels();
+  const prompt = !driving ? '' : !atMark || !stopped && !next.drilling ? words('drillPark', labels) :
+    !next.drilling ? words('drillLower', labels) : hole?.struckWater ? words('drillWater', {...labels, depth: Math.round(record.well.water)}) :
+    hole?.jammed ? words('drillJam', labels) : words('drillFeed', {...labels, material: drillMaterialAt(hole.site, hole.depth), depth: Math.floor(hole.depth)});
   return {record: cut.home, prompt};
 }

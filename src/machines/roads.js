@@ -1,3 +1,4 @@
+import {machineKeyboardLabel} from './input.js';
 // Road work is kept as plain data so it can be used without a renderer or a town.
 import {createMachineState, stepMachine} from './machine.js';
 import {machineDefinition} from './content/machines.js';
@@ -167,23 +168,18 @@ export function paverRefusalWords(work, machine) {
 }
 
 /** The yard's two lines for a road machine: what it is working on, and what to do next. */
-export function roadYardWords(kind, work, machine) {
-  const working = 'Hold Space while driving to work.';
+export function roadYardWords(kind, work, machine, label = machineKeyboardLabel) {
+  const working = `Hold ${label('work')} while driving to work.`;
   if (kind === 'dozer') return {load:working,
-    hint:'Hold Space while driving to gather ground. Let go of Space and drive to spread it.'};
+    hint:`Hold ${label('work')} while driving to gather ground. Release it and drive to spread the dirt.`};
   if (kind === 'roller') return {load:rollerFirmnessWords(roadCell(work, Math.round(machine.x), Math.round(machine.z))),
-    hint:'Hold Space and drive over the spread ground until it is firm. Each pass also pushes a little fill to the sides, so it takes several passes.'};
+    hint:`Hold ${label('work')} and drive over the spread ground until it is firm. Each pass also pushes a little fill to the sides, so it takes several passes.`};
   if (kind === 'paver') return {load:working,
-    hint:paverRefusalWords(work, machine) ?? 'Hold Space and Shift while driving over firm ground to lay a smooth surface.'};
+    hint:paverRefusalWords(work, machine) ?? `Hold ${label('work')} and ${label('slow')} while driving over firm ground to lay a smooth surface.`};
   throw new RangeError('Choose a road machine.');
 }
 
-/** Shift gives the paver a steady working pace with a keyboard. */
-export function roadYardControls(kind, controls, keys = {}) {
-  const slow = kind === 'paver' && (keys.ShiftLeft || keys.ShiftRight);
-  return {...controls, forward:slow ? controls.forward * 0.5 : controls.forward,
-    working:!!keys.Space};
-}
+
 
 /** A yard machine works only as it travels, and leaves its work in the supplied yard. */
 export function createRoadMachineState(kind, position = {}) {

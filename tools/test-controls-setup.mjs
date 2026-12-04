@@ -7,7 +7,7 @@ import {controllerLayout, unassignedLayoutJobs} from '../src/controller-layout.j
 import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
 import {
   connectedControllers, CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
-  loadMachineInput, MENU_BACK, MENU_CONFIRM, migrateMachineInput, readControllerSettings, saveControllerBinding, setupComplete,
+  MENU_BACK, MENU_CONFIRM, migrateMachineInput, readControllerSettings, saveControllerBinding, setupComplete,
 } from '../src/input-setup.js';
 
 function memoryStorage(entries = []) {
@@ -250,14 +250,16 @@ test('carry over the old settings outside career storage and retire the old key 
   const storage = memoryStorage([[key, JSON.stringify(legacy)], ['the-duel-players-v1', 'unchanged']]);
   const failedStorage = {...storage, setItem() { throw new Error('write blocked'); }};
   migrateMachineInput(failedStorage);
-  assert.deepEqual(loadMachineInput(storage), legacy);
+  assert.deepEqual(JSON.parse(storage.getItem(key)), legacy);
   assert.equal(storage.getItem(CONTROLLER_INPUT_STORAGE_KEY), null);
 
   const {devices} = migrateMachineInput(storage);
   assert.deepEqual(devices.get(legacy.deviceId)['machine.swing'],
     {kind: 'axis', index: 2, center: 0, negative: -1, positive: 1});
   assert.equal(storage.getItem(key), null);
-  assert.deepEqual(loadMachineInput(storage), legacy);
+  const restored = readControllerSettings(storage);
+  assert.equal(restored.machineDeviceId, legacy.deviceId);
+  assert.equal(restored.devices.get(legacy.deviceId)['machine.boom'].index, legacy.axes.boom);
   assert.equal(storage.getItem('the-duel-players-v1'), 'unchanged');
   assert.doesNotMatch(CONTROLLER_INPUT_STORAGE_KEY, /^(the-duel-|duel_)/);
   assert.deepEqual(migrateMachineInput(storage).devices, devices);
@@ -619,10 +621,10 @@ test('the finish list includes the actions of a skipped control without removing
   const [pad] = connectedControllers(devices);
   const bindings = {'car.weapon:crossbow': {kind: 'button', index: 10}};
   const skipped = controllerLayout.wheel.find(step => step.id === 'menu.menu-down');
-  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down']);
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'machine.slopeDown']);
   assert.equal(configuredAmount('car', 'weapon:crossbow', pad, {}), 0);
   delete bindings['car.weapon:crossbow'];
-  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'car.weapon:crossbow']);
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'car.weapon:crossbow', 'machine.slopeDown']);
 });
 
 test('wheel directions and joystick thumb switch apply in their respective contexts', () => {

@@ -1,10 +1,11 @@
+import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
 import {machineDefinition} from '../src/machines/content/machines.js';
 import {BORER_NO_FACE, BORER_OBSTRUCTION, BORER_OPEN_GROUND, BORER_STALL, BORER_TRENCH, borerHasFace, borerSurvey, borerMuckPile, borerSpoilProfile, borerSpoilProfileVolume, borerSpoilProfileLength, borerSpoilProfileChanges, borerSpoilGridChanges, borerSpoilGridLength, borerSpoilGridPlan, borerSpoilDeposit, borerSpoilStart, borerSpoilSampledLength, createBorerState, stepBorer} from '../src/machines/borer.js';
 import {createGroundEdit} from '../src/world/ground-edit.js';
 import {createGroundTunnels} from '../src/world/ground-tunnels.js';
 import {createGroundView} from '../src/world/ground-view.js';
-import {borerLandRefusal, borerSpoilRefusal, borerYardControls, closeDigSandbox, createDigBorer, createDigSandbox, digSandboxMachineState, exportDigTunnels, importDigTunnels, stepDigSandbox, switchDigMachine} from '../src/machines/dig-sandbox.js';
+import {borerLandRefusal, borerSpoilRefusal, closeDigSandbox, createDigBorer, createDigSandbox, digSandboxMachineState, exportDigTunnels, importDigTunnels, stepDigSandbox, switchDigMachine} from '../src/machines/dig-sandbox.js';
 import {SCARPS} from '../src/world/scablands-scarps.js';
 import {HILLS} from '../src/world/scablands-height.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
@@ -13,8 +14,17 @@ import {RIVER_LAND} from '../src/world/scablands-regions.js';
 import {scablandsNaturalHeightAt,scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createBorerSounds} from '../src/machines/borer-sounds.js';
 import {createDigGroundLook, createDigNearGround, digUnderlayHeight, createMachineHeightCache, followBorerSlope, poseBorerSlope, updateBorerCamera, updateBorerSurvey} from '../src/machines/dig-game.js';
-import {loadMachineInput, onMachineInputChange, saveMachineInput} from '../src/input-setup.js';
+import {readControllerSettings, saveControllerBinding} from '../src/input-setup.js';
 import * as THREE from 'three';
+const borerYardControls = (keys, pad, mapping, mode = 'work') => {
+  const legacyPad = pad && {...pad, id: 'Legacy borer controller'};
+  const bindings = Object.fromEntries(Object.entries({swing: mapping?.drive?.steer, boom: mapping?.drive?.forward, arm: mapping?.slope})
+    .filter(([, index]) => index != null).map(([axis, index]) =>
+      ['machine.' + axis, {kind: 'axis', index, center: 0, positive: 1, negative: -1}]));
+  return digStepControls('borer', mode, readMachineInput(keys, legacyPad ? [{pad: legacyPad, bindings}] : [],
+    legacyPad?.id)).controls;
+};
+
 
 // Drive the real mesa with the same land and spoil refusals as the Dig.
 // QA-BORER-SUITE-TIME: the land's answer to "may spoil or a cut go here" depends only on the place asked about, and a cut
@@ -371,15 +381,14 @@ const daylightText = 'Daylight. She is through, 0.3 m off level.';
 updateBorerSurvey(surveyPanel, surveyCache, surveyLine, {...surveyState, finished:true, daylightMessage:daylightText});
 assert.equal(surveyText.value, daylightText, 'The Dig survey displays the daylight sentence.');
 
-let storedMapping = null, mappingChanges = 0;
+let storedMapping = null;
 const mappingStorage = {getItem:()=>storedMapping, setItem:(_key,value)=>{storedMapping=value;}};
-const unsubscribe = onMachineInputChange(()=>{mappingChanges++;});
-assert.equal(saveMachineInput({deviceId:'stick',axes:{boom:2}}, mappingStorage), true);
-assert.equal(mappingChanges, 1, 'A saved mapping notifies the open Dig.');
-assert.equal(loadMachineInput(mappingStorage).axes.boom, 2);
-unsubscribe();
-saveMachineInput({deviceId:'stick',axes:{boom:1}}, mappingStorage);
-assert.equal(mappingChanges, 1, 'Closing the Dig removes its mapping listener.');
+const teachBorerAxis = index => saveControllerBinding('stick', 'machine.boom',
+  {kind:'axis', index, center:0, negative:-1, positive:1}, mappingStorage);
+assert.equal(teachBorerAxis(2), true);
+assert.equal(readControllerSettings(mappingStorage).devices.get('stick')['machine.boom'].index, 2);
+assert.equal(teachBorerAxis(1), true);
+assert.equal(readControllerSettings(mappingStorage).devices.get('stick')['machine.boom'].index, 1);
 
 const modelView = {body:new THREE.Group()};
 poseBorerSlope(modelView, {slope:Math.PI / 30});

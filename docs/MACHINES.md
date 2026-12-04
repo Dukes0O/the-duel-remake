@@ -134,18 +134,16 @@ is a small quest and a big day when it first starts up.
 
 Every machine is data plus a model, so more can be added for as long as we like.
 
-**Controls.** Kyle plans to buy a wheel and a joystick. Every machine works on the keyboard too.
+**Controls.** Open the machine’s controls card to see its current bindings.
 
-- **Drive mode:** wheel and pedals, or the stick, or WASD.
-- **Work mode:** press one button (Tab, or the stick's thumb button) and the same controls now move
-  the machine's arm. The screen shows which mode you are in, in big letters, with a picture of the
-  stick and what each direction does, lighting up as you use it.
-- **Excavator on one joystick:** left and right swings, forward and back moves the boom, twist moves the
-  arm, the throttle slider curls the bucket. A stick with a twist and a throttle gives four movements,
-  which is exactly what an excavator needs, so look for that when buying.
-- **Controller setup** learns controls from devices the browser reports and carries over older excavator bindings.
-  The excavator's existing control reader can still use those old bindings. The machine and helicopter control
-  readers will take the new settings in their own updates. See [Controller setup](CONTROLS.md#controller-setup).
+- The Dig uses Tab to change between driving and working. The borrowed excavator and drill at Home Ground use B.
+  The keyboard drives with W, A, S and D. The road machines and trencher can work while moving.
+- A paired wheel and pedals drive the machine. The joystick can drive on its own, and in excavator work mode it
+  swings left and right, moves the boom forward and back, twists the arm, and curls or dumps the bucket with the
+  slider. The middle of the slider holds the bucket still. A standard gamepad uses both sticks for this work.
+- [Controller setup](CONTROLS.md#controller-setup) learns machine controls and carries over older excavator bindings.
+  The Dig uses the calibrated controls in the machine card. Mabel’s lever acts by position on a controller and
+  moves a little at a time while the keyboard control is held.
 
 ## 6. The boring machine
 

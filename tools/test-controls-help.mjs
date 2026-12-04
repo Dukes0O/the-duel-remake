@@ -75,14 +75,14 @@ check('the list matches the controls: weapons and stepping out in Wasteland, foo
 });
 const preview = {enabled: name => ['controls-setup', 'pilot-map'].includes(name)};
 check('Preview reserves slash and keeps H for the hook, pour and spray', () => {
-  for (const context of ['car', 'foot', 'heli', 'firetruck', 'ski']) {
+  for (const context of ['car', 'foot', 'heli', 'firetruck', 'ski', 'machine']) {
     assert.equal(keyboardAction(context, 'Slash', false, true), 'help', context);
     const assigned = Object.entries(inputActions(context, true))
       .filter(([, binding]) => binding.keyboard.includes('Slash')).map(([name]) => name);
     assert.deepEqual(assigned, ['help'], context);
   }
-  for (const context of ['car', 'foot', 'ski']) assert.equal(keyboardAction(context, 'KeyH', false, true), 'help', context);
-  for (const context of ['menu', 'photo', 'machine', 'lesson'])
+  for (const context of ['car', 'foot', 'ski', 'machine']) assert.equal(keyboardAction(context, 'KeyH', false, true), 'help', context);
+  for (const context of ['menu', 'photo', 'lesson'])
     assert.equal(keyboardAction(context, 'Slash', false, true), null, context);
   for (const controlsSetup of [false, true]) {
     assert.equal(keyboardAction('heli', 'KeyH', false, controlsSetup), 'heli-hook');

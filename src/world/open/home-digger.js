@@ -8,7 +8,7 @@ import {machineDefinition} from '../../machines/content/machines.js';
 import {createMachineState, machineToolPosition, stepMachine} from '../../machines/machine.js';
 import {machineLoadVolume, transferMachineLoad} from '../../machines/tools.js';
 import {machineMoveContact} from '../../machines/yard-solids.js';
-import {machineControlInput} from '../../input-contexts.js';
+import {homeMachineWords, machineHomeActions, readMachineInput} from '../../machines/input.js';
 import {stepMover} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {HOME_CUES, HOME_DIG, HOME_WORDS, homeTowerHeight} from './content/home-ground.js';
@@ -48,29 +48,29 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
 }
 
 export function stepHomeDigger(previous, home, view, seconds, flock = []) {
-  const keys = !view.onFoot && !view.homeTalking ? view.homeDrillKeys ?? {} : {};
   const driving = !view.onFoot && !view.homeTalking;
+  const input = (driving && view.homeMachineInput) || machineHomeActions(readMachineInput());
   let state = previous ?? {machine: createMachineState(definition, {...view.carPosition, heading: view.homeCarHeading ?? 0}),
     mode: 'drive', kind: 'tear', heldKind: false, seconds: 0, targetKey: null, evacuation: null};
   state = {...state};
-  if (keys.KeyB) { state.mode = state.mode === 'drive' ? 'work' : 'drive'; state.seconds = 0; }
-  if (keys.KeyG && !state.heldKind) {
+  if (input.toggle) { state.mode = state.mode === 'drive' ? 'work' : 'drive'; state.seconds = 0; }
+  if (input.job && !state.heldKind) {
     state.kind = kinds[(kinds.indexOf(state.kind) + 1) % kinds.length]; state.seconds = 0; state.evacuation = null;
   }
-  state.heldKind = !!keys.KeyG;
+  state.heldKind = !!input.job;
   const before = {...state.machine, ...view.carPosition, heading: view.homeCarHeading ?? state.machine.heading};
-  const controls = machineControlInput(keys, null, state.mode);
+  const controls = state.mode === 'work' ? input.joints : input.drive;
   let machine = stepMachine(definition, before, controls, seconds);
   const solids = [...(view.peopleGrid?.near(before.x, before.z, machine.x, machine.z, 10) ?? []).filter(row => !String(row.id).startsWith('home/')),
     ...homeSolids(home, {gateOpen: true, heightAt: scablandsSurfaceHeightAt}), ...vaneSolids(home, scablandsSurfaceHeightAt)];
   if (!driving || stepMover(before, machine, {solids: false}).blocked || machineMoveContact('excavator', before, machine, solids))
     machine = {...machine, x: before.x, z: before.z, heading: before.heading, speedMps: 0};
   const target = homeDigTarget(home, machine, state.kind), events = [];
-  let prompt = state.mode === 'drive' ? 'Press B to stop and work the bucket.' : '';
+  let prompt = state.mode === 'drive' ? homeMachineWords(HOME_WORDS.digDrive, input.labels) : '';
   if (!driving || state.mode === 'drive') {
     return {home, state: {...state, machine, seconds: 0, targetKey: null, evacuation: null, target: null}, events, prompt: driving ? prompt : ''};
   }
-  if (keys.KeyE && machineLoadVolume(machine) > 0) {
+  if (input.unload && machineLoadVolume(machine) > 0) {
     // The removed building is already in its own pile. This only empties the bucket, using the Dig's load transfer.
     const tipped = transferMachineLoad(machine, {load: {}}, definition.tools.bucket.dischargeRateM3s * seconds);
     machine = tipped.sourceState;
@@ -78,13 +78,13 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
   }
   const full = machineLoadVolume(machine) > 1e-9;
   const needsHens = state.kind === 'tear' && target.row?.kind === 'coop' && target.row.stage === 4;
-  if (needsHens && keys.Space && !target.reason && !full) state.evacuation = {...target.row};
+  if (needsHens && input.work && !target.reason && !full) state.evacuation = {...target.row};
   if (!needsHens) state.evacuation = null;
   const waiting = state.evacuation && flock.some(hen => within(toGrid(hen.x, hen.z), buildBounds(state.evacuation), .2));
   if (waiting) prompt = HOME_WORDS.digHens;
   else if (full) prompt = HOME_WORDS.digFull;
   else prompt = (target.reason ? HOME_WORDS[target.reason] : HOME_WORDS[{tear: 'digTear', ditch: 'digDitch', cellar: 'digCellar', pond: 'digPond', rubble: 'growRubble'}[state.kind]]);
-  const working = keys.Space && !keys.KeyE && !full && !waiting && !target.reason && Math.abs(machine.speedMps) < .01;
+  const working = input.work && !input.unload && !full && !waiting && !target.reason && Math.abs(machine.speedMps) < .01;
   state.seconds = working ? (state.targetKey === target.key ? state.seconds : 0) + seconds : 0;
   state.targetKey = target.key;
   if (state.seconds >= HOME_DIG.seconds) {
@@ -97,5 +97,5 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
     }
     state.seconds = 0;
   }
-  return {home, state: {...state, machine, target}, prompt, events};
+  return {home, state: {...state, machine, target}, prompt: homeMachineWords(prompt, input.labels), events};
 }

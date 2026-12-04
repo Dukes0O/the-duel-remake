@@ -1,3 +1,4 @@
+import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
 import {CONCRETE_KG_PER_M3, CONCRETE_MIX_KG_PER_M3, PLANT_CONTENT, PLANT_YARD} from '../src/machines/content/plant.js';
 import {binsKg, createPlant, createPlantLedger, drumKg, drumM3, formCapacityKg, hopperKg, loaderBucketPoint,
@@ -8,7 +9,7 @@ import {stockpileAt, priceForGood} from '../src/town/town-goods.js';
 import {GOODS} from '../src/town/content/goods.js';
 import {createTown, deserializeTown, serializeTown} from '../src/town/index.js';
 import {closeDigSandbox, createDigSandbox, digSandboxMachineState, stepDigSandbox, switchDigMachine} from '../src/machines/dig-sandbox.js';
-import {plantCameraOrbit, plantYardControls, plantYardWords} from '../src/machines/plant-yard.js';
+import {plantCameraOrbit, plantYardWords} from '../src/machines/plant-yard.js';
 import {machineDefinition} from '../src/machines/content/machines.js';
 import {machineToolPosition} from '../src/machines/machine.js';
 
@@ -241,9 +242,9 @@ assert.equal(plantCameraOrbit(underPlant), Math.PI / 2, 'under the batch plant t
 while (yard.activeMachine !== 'loader') yard = switchDigMachine(yard);
 assert.equal(yard.activeMachine, 'loader');
 const startX = digSandboxMachineState(yard).x;
-for (let i = 0; i < 60; i++) yard = stepDigSandbox(yard, {controls:plantYardControls('loader', {KeyW:true})}, STEP);
+for (let i = 0; i < 60; i++) yard = stepDigSandbox(yard, {controls:digStepControls('loader', 'drive', readMachineInput({KeyW:true})).controls}, STEP);
 assert.ok(Math.abs(digSandboxMachineState(yard).x - startX) > 0.5, 'the loader drives in the yard');
-assert.deepEqual(plantYardControls('mixer', {KeyA:true, Space:true}, 'work'), {chute:-1, pour:true});
+assert.deepEqual(digStepControls('mixer', 'work', readMachineInput({KeyA:true, Space:true})).controls, {chute:-1, pour:true});
 const started = performance.now();
 for (let i = 0; i < 600; i++) yard = stepDigSandbox(yard, {controls:{}}, STEP);
 const perStep = (performance.now() - started) / 600;

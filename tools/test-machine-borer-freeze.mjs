@@ -1,5 +1,6 @@
+import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
-import {borerYardControls, createDigSandbox, stepDigSandbox} from '../src/machines/dig-sandbox.js';
+import {createDigSandbox, stepDigSandbox} from '../src/machines/dig-sandbox.js';
 import {stepBorer} from '../src/machines/borer.js';
 
 for (const key of ['ArrowUp', 'ArrowDown', 'KeyA', 'KeyD']) {
@@ -11,7 +12,7 @@ for (const key of ['ArrowUp', 'ArrowDown', 'KeyA', 'KeyD']) {
     borer:{...parked, x, z, y:dig.ground.heightAt(x,z), lever:1/3}};
   const hold = (keys, seconds) => {
     for (let i=0; i<Math.round(seconds * 60); i++) {
-      dig = stepDigSandbox(dig, {controls:borerYardControls(keys)}, 1/60);
+      dig = stepDigSandbox(dig, {controls:digStepControls('borer', 'work', readMachineInput(keys)).controls}, 1/60);
       assert.equal(dig.borerFault, undefined, `${key}: the cutter must not throw`);
     }
   };

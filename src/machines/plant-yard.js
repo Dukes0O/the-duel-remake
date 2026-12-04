@@ -1,3 +1,4 @@
+import {machineKeyboardLabel} from './input.js';
 // The concrete plant in the machine yard. The yard holds no town and no save:
 // its stock lives in a yard-only goods ledger kept for the page's lifetime.
 import {binsKg, createPlant, drumM3, formCapacityKg, formM3, hopperKg, mixerChuteTip, mixerUnderPlant, pileKg,
@@ -27,14 +28,7 @@ function rememberPlant(playerId, plant) {
 
 const copyPlant = plant => ({...structuredClone({...plant, layout:null}), layout:plant.layout});
 
-/** The keyboard for the two plant machines. W, A, S and D always drive the loader. */
-export function plantYardControls(id, keys = {}, mode = 'drive') {
-  const forward = Number(!!keys.KeyW || !!keys.ArrowUp) - Number(!!keys.KeyS || !!keys.ArrowDown);
-  const steer = Number(!!keys.KeyD || !!keys.ArrowRight) - Number(!!keys.KeyA || !!keys.ArrowLeft);
-  if (id === 'loader') return {forward, steer, scoop:!!keys.Space, tip:!!keys.KeyE};
-  if (mode === 'work') return {chute:Number(!!keys.KeyD || !!keys.ArrowRight) - Number(!!keys.KeyA || !!keys.ArrowLeft), pour:!!keys.Space};
-  return {forward, steer};
-}
+
 
 /** Advance the plant once per yard step. Its messages become the yard's message line. */
 export function stepYardPlant(sim, input = {}, dtSeconds = 0) {
@@ -82,26 +76,26 @@ export function plantCameraOrbit(sim) {
 const tonnes = kg =>`${(kg / 1000).toFixed(1)} t`;
 
 /** The yard's two lines for a plant machine: what it holds, and what to do next. */
-export function plantYardWords(sim) {
+export function plantYardWords(sim, label = machineKeyboardLabel) {
   if (!sim.plant || !isPlantMachine(sim.activeMachine)) return null;
   const plant = sim.plant;
   const works = `Crusher hopper ${tonnes(hopperKg(plant))}. Gravel pile ${tonnes(pileKg(plant, 'gravel'))}. Sand pile ${tonnes(pileKg(plant, 'sand'))}.`;
   if (sim.activeMachine === 'loader') {
     const {bucket, lift} = plant.loader;
     const load = bucket.kg > 0 ? `${tonnes(bucket.kg)} of ${bucket.material} in the bucket.` : 'The bucket is empty.';
-    const hint = bucket.kg > 0 ? (lift >= 0.9 ? 'Hold E over the batch plant bins to tip the bucket.' : 'Drive to the batch plant bins and hold E to lift and tip.')
-      : 'Hold Space and drive into the gravel or sand pile to fill the bucket.';
+    const hint = bucket.kg > 0 ? (lift >= 0.9 ? `Hold ${label('unload')} over the batch plant bins to tip the bucket.` : `Drive to the batch plant bins and hold ${label('unload')} to lift and tip.`)
+      : `Hold ${label('work')} and drive into the gravel or sand pile to fill the bucket.`;
     return {load:`${load} Bins: ${tonnes(binsKg(plant, 'gravel'))} gravel, ${tonnes(binsKg(plant, 'sand'))} sand. ${works}`, hint};
   }
   const forms = plant.forms.map(form => `The ${form.name} holds ${formM3(form).toFixed(1)} of ${(formCapacityKg(form) / CONCRETE_KG_PER_M3).toFixed(1)} cubic metres${form.kg > 0 ? `, ${form.set >= 1 ? 'set hard' : `${Math.round(form.set * 100)} percent set`}` : ''}.`).join(' ');
   const load = `${drumM3(plant).toFixed(2)} cubic metres of concrete in the drum. Cement ${tonnes(siloKg(plant))}, water ${Math.round(plant.waterLitres)} litres, gravel ${tonnes(binsKg(plant, 'gravel'))} and sand ${tonnes(binsKg(plant, 'sand'))} at the plant. ${forms}`;
   let hint;
-  if (sim.mode !== 'work') hint = drumM3(plant) > 0.01 ? 'Back the truck up to a form, then press Tab to work the chute.' : 'Back the truck under the batch plant, then press Tab.';
-  else if (mixerUnderPlant(plant)) hint = 'Hold Space to fill the drum. Press Tab to drive.';
+  if (sim.mode !== 'work') hint = drumM3(plant) > 0.01 ? `Back the truck up to a form, then use ${label('machine-mode-toggle')} to work the chute.` : `Back the truck under the batch plant, then use ${label('machine-mode-toggle')}.`;
+  else if (mixerUnderPlant(plant)) hint = `Hold ${label('work')} to fill the drum. Use ${label('machine-mode-toggle')} to drive.`;
   else {
     const tip = mixerChuteTip(plant);
     const form = plant.forms.find(item => Math.abs(tip.x - item.x) <= item.halfM && Math.abs(tip.z - item.z) <= item.halfM);
-    hint = form ? `The chute is over the ${form.name}. Hold Space to pour.` : 'Use A and D to swing the chute over a form, then hold Space to pour.';
+    hint = form ? `The chute is over the ${form.name}. Hold ${label('work')} to pour.` : `Use ${label(['chuteLeft', 'chuteRight'])} to swing the chute over a form, then hold ${label('work')} to pour.`;
   }
   return {load, hint};
 }

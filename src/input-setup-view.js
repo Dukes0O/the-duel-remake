@@ -43,7 +43,12 @@ const actionGroups = [
     driveForward: 'Drive forward', driveBack: 'Drive back', driveLeft: 'Drive left', driveRight: 'Drive right',
     swingLeft: 'Swing left', swingRight: 'Swing right', boomUp: 'Raise boom', boomDown: 'Lower boom',
     armIn: 'Pull arm in', armOut: 'Push arm out', bucketCurl: 'Curl bucket', bucketDump: 'Empty bucket',
-    'machine-mode-toggle': 'Change machine mode', 'machine-switch': 'Change machine', pause: 'Pause',
+    work: 'Dig, feed, tip, or work', unload: 'Empty the bucket or load the truck', slow: 'Pave slowly',
+    drillFast: 'Feed the drill harder', drillReverse: 'Reverse the drill bit',
+    slopeUp: 'Raise bore slope', slopeDown: 'Lower bore slope', chuteLeft: 'Swing chute left', chuteRight: 'Swing chute right',
+    'machine-mode-toggle': 'Change machine mode', 'machine-switch': 'Change machine', 'camera-cycle': 'Change camera',
+    'machine-send': 'Send the apprentice', 'machine-lever': 'Take or hand back the borer lever',
+    'machine-home-job': 'Choose the Home Ground bucket job', interact: 'Step out of a borrowed rig', pause: 'Pause or leave The Dig',
   }],
   ['Fire truck', 'firetruck', {
     throttle: 'Accelerate', brake: 'Brake', boost: 'Boost', steerLeft: 'Steer left', steerRight: 'Steer right',

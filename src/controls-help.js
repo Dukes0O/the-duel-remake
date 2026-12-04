@@ -1,3 +1,4 @@
+import {borrowedMachine, machineHelpGroups, machineJointBinding, machineUsesBinding, machineWheelDrives} from './machines/input.js';
 import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
 import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
@@ -78,11 +79,29 @@ function controllerName(context, name, pad, bindings) {
   // have been learned on other hardware.
   if (name === 'pause' && backPauseBinding(context, pad, bindings)) return 'Back';
   const binding = context === 'ski' ? null : configuredBinding(context, name, bindings) ??
+    (context === 'machine' ? machineJointBinding(name, bindings) : undefined) ??
     ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, pad, bindings) : null);
+  if (context === 'machine' && !configuredBinding(context, name, bindings)) {
+    const job = layoutJob(kind, context + '.' + name)?.step;
+    const direction = {
+      driveLeft: 'left', driveRight: 'right', driveForward: 'forward', driveBack: 'back',
+      swingLeft: 'left', swingRight: 'right', boomUp: 'forward', boomDown: 'back',
+      chuteLeft: 'left', chuteRight: 'right', drillFast: 'forward', drillReverse: 'back',
+      armIn: 'left', armOut: 'right', slopeUp: 'left', slopeDown: 'right',
+      bucketCurl: 'back', bucketDump: 'forward',
+    }[name];
+    const physical = {'car.steering': 'Wheel', 'machine.swing': 'Stick', 'machine.boom': 'Stick',
+      'machine.arm': 'Twist', 'machine.bucket': 'Slider'}[job?.id];
+    if (job && bindings?.[job.id]) return (physical && direction ? physical + ' ' + direction : null) ??
+      job.label ?? job.control[0].toUpperCase() + job.control.slice(1);
+  }
   const steering = (context === 'car' || context === 'firetruck') && /^steer/.test(name) &&
     configuredBinding(context, 'steering', bindings);
   if (steering && kind === 'wheel') return 'Wheel';
-  if (binding?.kind === 'button') return device + ' button ' + (binding.index + 1);
+  if (binding?.kind === 'button') {
+    if (context === 'machine' && kind === 'gamepad' && standardButtons[binding.index]) return standardButtons[binding.index];
+    return device + ' button ' + (binding.index + 1);
+  }
   if (binding?.kind === 'axis') {
     if (kind === 'wheel') {
       if (['throttle', 'forward', 'sprint'].includes(name)) return name === 'sprint' ? 'Accelerator fully down' : 'Accelerator';
@@ -98,7 +117,12 @@ function controllerName(context, name, pad, bindings) {
         context !== 'ski' && !standardButtonBinding(context, name, pad, bindings)) return null;
     return standardButtons[fallback.button];
   }
-  if (fallback?.axis != null) return fallback.axis < 2 ? 'Left stick' : 'Right stick';
+  if (fallback?.axis != null) {
+    const stick = fallback.axis < 2 ? 'Left stick' : 'Right stick';
+    if (context !== 'machine') return stick;
+    const directions = fallback.axis % 2 === 0 ? ['left', 'right'] : ['up', 'down'];
+    return stick + ' ' + directions[Number(fallback.direction > 0)];
+  }
   return null;
 }
 
@@ -161,8 +185,10 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
 
 export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion} = {}) {
   const sentence = form === 'sentence';
+  const wheelPresent = context === 'machine' && machineWheelDrives(controllers);
   const labels = names.flatMap(name => {
-    if (device) return controllers.flatMap(({pad, bindings}) =>
+    if (device) return controllers.filter(({pad, bindings}) => context !== 'machine' || machineUsesBinding(pad, bindings, name, wheelPresent))
+      .flatMap(({pad, bindings}) =>
       (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
         controllerName(context, name, pad, bindings)) ?? []);
     const binding = inputActions(context, true)?.[name];
@@ -246,6 +272,11 @@ function previewHelp(duel, options = {}) {
       ] : []),
       ['Change camera', 'foot-camera-cycle'],
     ];
+  } else if (borrowedMachine(state, duel.featureFlags)) {
+    const id = borrowedMachine(state, duel.featureFlags);
+    title = id === 'drill' ? 'DRILL RIG' : 'EXCAVATOR';
+    context = 'machine';
+    groups = machineHelpGroups(id, {...options, home: true});
   } else {
     const fireTruck = drivingFireTruck(state);
     title = fireTruck ? 'FIRE TRUCK' : 'CONTROLS';
@@ -264,10 +295,6 @@ function previewHelp(duel, options = {}) {
       ] : []),
       ...(!fireTruck && canLeaveCar(duel, {ignorePause: true}) ? [['Hold to step out or bail out', 'interact']] : []),
       ...(fireTruck ? [['Hold to spray water', 'spray'], ['Ring the bell', 'town-bell']] : []),
-      ...(state.arena?.worldJob?.vehicle?.id === 'excavator' ? [
-        ['Move the arm', 'diggerArmIn', 'diggerArmOut'], ['Move the bucket', 'diggerBucketCurl', 'diggerBucketDump'],
-        ['Empty the bucket', 'diggerEmptyBucket'], ['Change the job', 'diggerChangeJob'],
-      ] : []),
       ['Mute', 'mute'],
     ];
   }

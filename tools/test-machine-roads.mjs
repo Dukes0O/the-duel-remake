@@ -1,11 +1,11 @@
+import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
 import {readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {createRoadMachineState, createRoadWork, FIRM_COMPACTION, nearestFill, paverRefusalWords, roadCell, roadCondition, roadYardControls, roadYardWords,
+import {createRoadMachineState, createRoadWork, FIRM_COMPACTION, nearestFill, paverRefusalWords, roadCell, roadCondition, roadYardWords,
   rollerFirmnessWords, stepRoadMachine, workRoadCell, workTownRoadCell} from '../src/machines/roads.js';
 import {createTown, deserializeTown, serializeTown} from '../src/town/town-state.js';
 import {stepTown} from '../src/town/index.js';
-import {machineControlInput} from '../src/input-contexts.js';
 import {findHaulRoute, createHauler} from '../src/town/town-haulers.js';
 import {closeDigSandbox, createDigSandbox, digSandboxMachineState, stepDigSandbox, switchDigMachine} from '../src/machines/dig-sandbox.js';
 
@@ -94,9 +94,9 @@ assert.equal(haulTown.machineRoads[0].roadClass, 'plank', 'A rough patch lowers 
 workTownRoadCell(haulTown, {kind:'paver', x:0, z:0, speedMps:0.5, edgeOffsetM:0});
 assert.equal(haulTown.machineRoads[0].roadClass, 'paved', 'Paving the patch again restores the grade.');
 
-const slowControls = roadYardControls('paver', {forward:1, steer:0}, {Space:true, ShiftLeft:true});
+const slowControls = digStepControls('paver', 'drive', readMachineInput({KeyW:true, Space:true, ShiftLeft:true})).controls;
 assert.equal(slowControls.forward, 0.5);
-assert.equal(roadYardControls('roller', {forward:1}, {ShiftLeft:true}).forward, 1);
+assert.equal(digStepControls('roller', 'drive', readMachineInput({KeyW:true, ShiftLeft:true})).controls.forward, 1);
 let repairGround = createRoadWork();
 repairGround.cells['0:1'] = {height:0, spread:1, compaction:1, surface:1, roughness:0.8};
 let repairMachine = createRoadMachineState('paver');
@@ -277,7 +277,7 @@ for (let i=0; i<4; i++) keyboardYard=switchDigMachine(keyboardYard);
 function driveKeys(until, slow=false) {
   const keys={KeyW:true, Space:true, ShiftLeft:slow};
   for (let i=0; i<1800 && !until(); i++) {
-    const controls=roadYardControls(keyboardYard.activeMachine, machineControlInput(keys), keys);
+    const controls=digStepControls(keyboardYard.activeMachine, 'drive', readMachineInput(keys)).controls;
     keyboardYard=stepDigSandbox(keyboardYard, {controls}, 1/60);
   }
   assert.ok(until(), `Keyboard work finished for ${keyboardYard.activeMachine}.`);

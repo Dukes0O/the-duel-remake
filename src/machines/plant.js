@@ -221,7 +221,7 @@ export function stepLoader(plant, controls = {}, dtSeconds = 0) {
     } else if (bucket.material && bucket.material !== material && bucket.kg > EPS) {
       events.push({type:'plant-refused', cue:'plant.refuse', message:`The bucket still holds ${bucket.material}. Tip it into the bins first.`});
     } else if (bucket.kg >= capacity - EPS) {
-      events.push({type:'plant-hint', message:'The bucket is full. Hold E at the bins to tip it in.'});
+      events.push({type:'plant-hint', message:'The bucket is full. Tip it into the batch plant bins.'});
     } else if (loader.lift < 0.05 && (controls.forward ?? 0) > 0) {
       const cell = material === 'sand' ? plant.cells.sandPile : plant.cells.gravelPile;
       const kg = take(plant, cell, material, Math.min(settings.scoopM3PerSecond * loose[material] * dtSeconds, capacity - bucket.kg));
