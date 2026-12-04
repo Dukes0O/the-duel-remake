@@ -15,7 +15,8 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {scablandsDriveAt} from './scablands-regions.js';
 import {EMBER_SCOOP} from './jobs/ember-rule.js';
 import {groupKg, haulLine} from './jobs/steps/haul.js';
-import {helpBindingName, promptControlOptions} from '../controls-help.js';
+import {homeDiggerControlRows, homeOverheadControlWords} from './open/home-controls-view.js';
+import {cacheControlWords, helpBindingName, promptControlOptions} from '../controls-help.js';
 import {douseLine, groupLitres} from './jobs/steps/douse.js';
 import {towLine} from './jobs/steps/tow.js';
 import {repairLine} from './jobs/steps/repair.js';
@@ -187,7 +188,7 @@ export const TOWN_GATE_ARROW = Object.freeze({pastMetres: 2});
 function homeHudOf(worldJob) {
   const home = worldJob.open.parts.home, record = worldJob.open.world.open.home;
   const hen = Number.isSafeInteger(home.namingHen) ? record?.hens?.[home.namingHen] : null;
-  return {prompt: home.prompt || '', buildProgress: home.hammer ? home.outline?.progress ?? null : null,
+  return {prompt: home.prompt || '', abovePrompt: home.above ? home.abovePrompt : null, buildProgress: home.hammer ? home.outline?.progress ?? null : null,
     diggerKeys: home.digger && home.drivingDigger ? home.digger.mode : null, travelFade: timberFade(home.timberRun), burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
     naming: home.naming === true, namingKey: home.naming === true ? home.namingKey || 'ground' : '',
     ask: hen ? HOME_WORDS.henAsk : HOME_WORDS.nameAsk, name: hen ? hen.name : record?.name ?? '',
@@ -678,7 +679,12 @@ export function createWorldHud({host, app = null, picture = null}) {
   boardCard.setAttribute('role', 'status'); boardCard.setAttribute('aria-label', 'The board at your gate');
   root.append(homeLine, buildMeter, diggerKeys, burstGauge, nameBox, boardCard);
   const nameInput = nameBox.querySelector('input'), nameAsk = nameBox.querySelector('b'), nameHint = nameBox.querySelector('p'), burstBar = burstGauge.querySelector('i');
-  let naming = '', boardText = '', diggerMode = null;
+  let naming = '', boardText = '', shownDiggerRows;
+  const diggerRows = cacheControlWords((options, mode) => homeDiggerControlRows(mode, options));
+  const overheadWords = cacheControlWords((options, variant) => {
+    const [kind, item] = variant.split('/');
+    return homeOverheadControlWords(options, kind, item);
+  });
   nameBox.addEventListener('submit', event => {
     event.preventDefault();
     if (app?.duel?.homeNameInput(nameInput.value)) nameInput.blur();
@@ -883,18 +889,19 @@ export function createWorldHud({host, app = null, picture = null}) {
       travelFade.hidden = !(home?.travelFade > 0);
       travelFade.style.opacity = String(home?.travelFade ?? 0);
       root.classList.toggle('is-home-building', home?.building === true);
-      homeLine.textContent = home && !home.naming ? home.prompt : '';
+      const homeOptions = home?.diggerKeys || home?.abovePrompt ? promptControlOptions(app) : {};
+      const homePrompt = homeOptions.device && home?.abovePrompt
+        ? overheadWords(homeOptions, home.abovePrompt.kind + '/' + home.abovePrompt.tool)
+        : home?.prompt;
+      homeLine.textContent = home && !home.naming ? homePrompt : '';
       homeLine.hidden = !homeLine.textContent;
       buildMeter.hidden = home?.buildProgress == null || home?.naming;
       buildMeter.value = home?.buildProgress ?? 0;
       diggerKeys.hidden = !home?.diggerKeys || home.naming;
-      if (diggerMode !== (home?.diggerKeys ?? null)) {
-        diggerMode = home?.diggerKeys ?? null;
-        diggerKeys.replaceChildren(...(home?.diggerKeys ? (home.diggerKeys === 'drive' ? [
-          'Use W, A, S and D to drive.', 'Press B to work the bucket.',
-        ] : ['Use A and D to swing.', 'Use W and S to raise and lower the boom.',
-          'Use I and K to move the arm.', 'Use J and L to curl the bucket.',
-          'Hold Space to dig. Press E to empty.', 'Press G to choose the job. Press B to drive.']) : []).map(text => {
+      const rows = diggerRows(homeOptions, home?.diggerKeys);
+      if (shownDiggerRows !== rows) {
+        shownDiggerRows = rows;
+        diggerKeys.replaceChildren(...rows.map(text => {
           const line = doc.createElement('p'); line.textContent = text; return line;
         }));
       }

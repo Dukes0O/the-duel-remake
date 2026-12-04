@@ -261,6 +261,25 @@ export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
   return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
 }
 
+// The frame supplies fresh pad snapshots. The active slot and saved binding maps
+// identify the inputs that can change a control label.
+export function cacheControlWords(build) {
+  let previous, previousVariant, value;
+  const sameDevice = (pad, old) => !pad || !old ? pad === old :
+    pad.mapping === old.mapping && controllerSlot(pad) === controllerSlot(old);
+  return (options, variant) => {
+    const controllers = options.controllers ?? [];
+    const prior = previous?.controllers ?? [];
+    if (previous && variant === previousVariant && sameDevice(options.device, previous.device) &&
+        controllers.length === prior.length && controllers.every(({pad, bindings}, index) =>
+          bindings === prior[index].bindings && sameDevice(pad, prior[index].pad))) return value;
+    value = build(options, variant);
+    previous = options;
+    previousVariant = variant;
+    return value;
+  };
+}
+
 // Prompts follow play input. Help itself still describes the set that opened it.
 export function promptControlOptions(app) {
   const device = app?.activePromptDevice;
