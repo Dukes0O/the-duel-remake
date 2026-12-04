@@ -2,6 +2,17 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026 (Claude): the skis merged (pull request 183 at `df9c79c96`); the next area is Home Ground and the
+machines, then the story and world screens.** Kyle set the order of areas on 4 December 2026
+(`docs/board/next-run.md`, "Kyle's order of areas"): the Scablands first, the helicopter, the skis and the Deep last.
+So from here: (1) Home Ground and the machines, with the lines listed under "from the review of CTRL-MACHINES" below;
+(2) the story and world screens as soon as `NIGHT-1-RISK-TUNE` has merged, with the two `world-hud.js` items under
+"from the review of CTRL-PROMPTS-CORE"; (3) the helicopter's words under "from the review of CTRL-COURSES-TIDY", last.
+On the skis a keyboard player reads the same strip, Help, camera caption and tips as before, and a player on a
+standard gamepad now reads the gamepad's names there. One thing for every later area, from the ski review: build a
+screen's rows of control names when the control set in use changes, not on every frame (the ski strip rebuilds its
+rows each frame and only skips the write).
+
 **4 December 2026 (Claude): the Deep area merged (pull request 178 at `2617e22df`), with the three Bowl wheel fixes;
 the next area is the skis.** A keyboard player reads the same words in the Deep and the Bowl as before (Claude compared
 127 texts with the old ones: every lesson, trick, reason, secret, Ana's list in each stage, and every caption of Ana's

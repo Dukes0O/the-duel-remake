@@ -96,6 +96,16 @@ after 04:00 waits for the next night's check.
 - **Sonnet helpers** (started by Claude, each in its own copy of the repository when it writes code): work that needs a
   real browser, redrawing to an accepted example, gathering pictures and play facts, routine fixes.
 
+## Kyle's order of areas (4 December 2026)
+
+Kyle, 4 December 2026: "the higher priority cards are related to the scablands. the Deep is lowest priority, followed
+by ski, followed by heli. Highest priority are scablands, mad max, show night, racing and such."
+
+When two cards are ready and nothing else decides between them, the card for the Scablands (its story nights, its
+fights, its town and its people), for the fights on wheels, for Show Night or for racing is started, reviewed and
+played first. A helicopter card comes after those, a ski card after the helicopter, and a card for the Deep last. A
+card that is already building is finished. Claude reviews what Codex hands back in the same order.
+
 ## Now, in this order
 
 | Work | Card | Where it stands |
