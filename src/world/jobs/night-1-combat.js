@@ -36,8 +36,10 @@ export function eastRiderMayWarn(duel, car, target = duel.state) {
 
 export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const rider = car.roadRider;
-  if (rider.phase !== 'fighting' || rider.approach || rider.attack) return false;
-  const now = duel.state.stageTimeSec;
+  const state = duel.state, now = state.stageTimeSec;
+  if (rider.phase !== 'fighting' || rider.approach || rider.attack || now < (rider.restUntil ?? 0)) return false;
+  if (state.opponents.some(other => other !== car && other.roadRider?.eastPursuit && other.roadRider.attack))
+    return false;
   const releaseAt = now + NIGHT_1_RIDER_WARNING_SECONDS;
   const player = duel.state;
   const lane = duel.course.worldAt(player.s, player.lateral);
@@ -64,6 +66,13 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   duel.emit({arenaTell: {id: car.arenaId, targetId: rider.targetId, cue: 'night.one.rider.warning',
     seconds: NIGHT_1_RIDER_WARNING_SECONDS, position: at}, night1RiderWarning: {rider: car.arenaId, kind, releaseAt}});
   return true;
+}
+
+export function finishNight1RiderAttack(duel, car) {
+  const rider = car.roadRider;
+  delete rider.attack;
+  rider.restUntil = duel.state.stageTimeSec + NIGHT_1_ROAD_RISK.pursuit.riderRestSeconds;
+  car.arenaTellSec = 0;
 }
 
 export function activeNight1RiderWarning(state) {

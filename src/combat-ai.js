@@ -1,4 +1,4 @@
-import {eastRiderMayWarn} from './world/jobs/night-1-combat.js';
+import {eastRiderMayWarn, finishNight1RiderAttack} from './world/jobs/night-1-combat.js';
 import {throwRiderAsh} from './arena/modes/road-riders.js';
 import {CPU_COMBAT, WEAPONS, COMBAT_TUNING} from './wasteland-tuning.js';
 import {point, aimPoint, velocity, fireWeapon, arsenalEnabled} from './combat-weapons.js';
@@ -91,9 +91,21 @@ export function stepCombatAI(duel, dt) {
   for (const opponent of state.opponents) {
     const attack = opponent.roadRider?.attack;
     if (!attack || attack.kind === 'ram' || attack.releaseAt > state.stageTimeSec) continue;
-    if (attack.kind === 'ash-sack') throwRiderAsh(duel, opponent, attack);
-    else fireWeapon(duel, attack.kind, true, opponent, attack);
-    delete opponent.roadRider.attack;
+    const sack = attack.kind === 'ash-sack';
+    if (attack.released) {
+      const inFlight = sack
+        ? state.arena?.worldJob?.riderFight?.ash?.some(ash => ash.ownerId === opponent.arenaId)
+        : combat.projectiles.some(projectile => projectile.id === attack.projectileId);
+      if (!inFlight) finishNight1RiderAttack(duel, opponent);
+      continue;
+    }
+    const fired = sack ? throwRiderAsh(duel, opponent, attack) : fireWeapon(duel, attack.kind, true, opponent, attack);
+    if (!fired) {
+      finishNight1RiderAttack(duel, opponent);
+      continue;
+    }
+    attack.released = true;
+    if (!sack) attack.projectileId = combat.projectiles.at(-1)?.id;
     opponent.arenaTellSec = 0;
   }
   for (let index = 1; index < state.opponents.length; index++) {

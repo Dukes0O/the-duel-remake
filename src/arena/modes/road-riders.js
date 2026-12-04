@@ -24,7 +24,8 @@ import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {MPH_TO_KMH} from '../../world/jobs/ember-rule.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
-import {eastRiderAtStation, eastRiderMayWarn, night1BridgeLaneGoal, night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
+import {eastRiderAtStation, eastRiderMayWarn, finishNight1RiderAttack, night1BridgeLaneGoal,
+  night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -255,16 +256,67 @@ function eastRiderFixedLine(me, point, heading, speedMph) {
   return {x: point.x + tx * look, z: point.z + tz * look, speedMph, boost: false, fixedLine: true};
 }
 
+function eastRiderPassingGoal(duel, car, target, me, goal) {
+  const {passClearanceMetres} = NIGHT_1_ROAD_RISK.pursuit;
+  const player = worldPose(duel, target);
+  const tx = Math.sin(player.heading), tz = Math.cos(player.heading);
+  const along = p => (p.x - player.x) * tx + (p.z - player.z) * tz;
+  const across = p => (p.x - player.x) * tz - (p.z - player.z) * tx;
+  const laneGap = across(me), lead = along(me);
+  const side = Math.sign(laneGap) || car.roadRider.stationSide;
+  const clearance = duel._vehicleSpec(car).halfLength + duel._vehicleSpec(target).halfLength + R.probeRadius;
+  const facing = Math.cos(me.heading - player.heading);
+  const closing = (target.speedMph - car.speedMph * facing) * DRIVE.mphToWorld;
+  const reachesCar = Math.abs(lead) < clearance ||
+    lead * closing > 0 && Math.abs(lead) - Math.abs(closing) * .6 < clearance;
+  if (!reachesCar || Math.abs(laneGap) > passClearanceMetres ||
+      Math.abs(laneGap) > clearance && across(goal) * side > clearance) return goal;
+  // Leave on the side the rider is already on, in the rider's direction of travel.
+  const direction = facing >= 0 ? 1 : -1;
+  const ahead = lead + direction * R.probeMetres;
+  return {...goal, x: player.x + tx * ahead + tz * side * passClearanceMetres,
+    z: player.z + tz * ahead - tx * side * passClearanceMetres, fixedLine: false};
+}
+
+function eastRiderBraked(target, attack) {
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  return attack.speedMph * MPH_TO_KMH >= pursuit.ramBrakeAtKmh &&
+    Math.abs(target.speedMph) < attack.speedMph * pursuit.ramBrakeSpeedRatio;
+}
+
+function eastRiderRamApproach(duel, car, target, me, attack, remaining) {
+  const riderBody = duel._vehicleSpec(car), targetBody = duel._vehicleSpec(target);
+  const clearance = Math.hypot(riderBody.halfLength, riderBody.halfWidth) +
+    Math.hypot(targetBody.halfLength, targetBody.halfWidth) + R.probeRadius * 1.5;
+  const player = worldPose(duel, target);
+  const tx = Math.sin(attack.ramHeading), tz = Math.cos(attack.ramHeading);
+  const dx = player.x - me.x, dz = player.z - me.z;
+  const ahead = dx * tx + dz * tz, across = dx * tz - dz * tx;
+  const carRoom = eastRiderBraked(target, attack) && ahead >= 0 && Math.abs(across) < clearance
+    ? ahead - Math.sqrt(clearance ** 2 - across ** 2) : Infinity;
+  const room = Math.min(dist(me, attack.aim) - clearance, carRoom);
+  return Math.max(0, room / remaining / DRIVE.mphToWorld);
+}
+
 function eastRiderAttackGoal(duel, car, target, me, goal, elapsed) {
   const rider = car.roadRider, now = duel.state.stageTimeSec;
   const pursuit = NIGHT_1_ROAD_RISK.pursuit;
-  if (!rider.attack && !target.onFoot && rider.weapon !== 'crossbow' && eastRiderMayWarn(duel, car, target)) {
+  // Do not lock the next ram to the sideways motion from the previous hit.
+  const playerShoved = Math.abs(target.pushVelocity || 0) > R.probeRadius;
+  if (!rider.attack && !target.onFoot && !playerShoved && rider.weapon !== 'crossbow' && eastRiderMayWarn(duel, car, target)) {
     const aim = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS);
     warnNight1RiderAttack(duel, car, 'ram', point(duel, car), rider.stationSide, aim);
   }
   const stationGoal = eastRiderStationGoal(duel, car, target, me, goal, elapsed);
   const attack = rider.attack;
   car.arenaTellSec = Math.max(0, (attack?.releaseAt ?? now) - now);
+  if (rider.ramPass) {
+    const {aim, ramHeading, speedMph, endAt} = rider.ramPass;
+    const past = (me.x - aim.x) * Math.sin(ramHeading) + (me.z - aim.z) * Math.cos(ramHeading);
+    if (now < endAt && past < pursuit.ramPastMetres)
+      return eastRiderPassingGoal(duel, car, target, me, eastRiderFixedLine(me, aim, ramHeading, speedMph));
+    delete rider.ramPass;
+  }
   if (attack?.kind === 'ram') {
     const {aim, windup} = attack;
     const remaining = car.arenaTellSec;
@@ -273,22 +325,27 @@ function eastRiderAttackGoal(duel, car, target, me, goal, elapsed) {
     attack.ramHeading ??= Math.atan2(aim.x - me.x, aim.z - me.z);
     const chargeMph = Math.max(diff(duel).openingChargeMph, attack.speedMph + pursuit.closingGainKmh / MPH_TO_KMH);
     if (remaining > 0) {
-      // Finish lining up during the warning. Stay a car length short of the saved point until release.
-      const riderBody = duel._vehicleSpec(car), targetBody = duel._vehicleSpec(target);
-      const clearance = Math.hypot(riderBody.halfLength, riderBody.halfWidth) +
-        Math.hypot(targetBody.halfLength, targetBody.halfWidth) + R.probeRadius * 1.5;
-      const approachMph = Math.max(0, (dist(me, aim) - clearance) / remaining / DRIVE.mphToWorld);
+      const approachMph = eastRiderRamApproach(duel, car, target, me, attack, remaining);
       return eastRiderFixedLine(me, aim, attack.ramHeading, Math.min(chargeMph, approachMph));
+    }
+    if (!attack.released) {
+      attack.released = true;
+      if (eastRiderBraked(target, attack)) {
+        rider.ramPass = {aim, ramHeading: attack.ramHeading, speedMph: chargeMph, endAt: attack.endAt};
+        finishNight1RiderAttack(duel, car);
+        return eastRiderPassingGoal(duel, car, target, me, eastRiderFixedLine(me, aim, attack.ramHeading, chargeMph));
+      }
     }
     if (night1RiderRamReady(duel, car, now))
       return eastRiderFixedLine(me, aim, attack.ramHeading, chargeMph);
-    delete rider.attack;
+    finishNight1RiderAttack(duel, car);
   } else if (car.arenaTellSec > 0) {
     const heading = attack.heading;
     return {...stationGoal, speedMph: elapsed < pursuit.closingSeconds ? Math.abs(target.speedMph) : goal.speedMph,
       x: me.x + Math.sin(heading) * R.openingAvoidLook, z: me.z + Math.cos(heading) * R.openingAvoidLook};
   }
-  return stationGoal;
+  return now < (rider.restUntil ?? 0) || attack?.released
+    ? eastRiderPassingGoal(duel, car, target, me, stationGoal) : stationGoal;
 }
 
 export function roadRiderGoal(duel,car,dt) {
@@ -543,6 +600,9 @@ export function updateRoadFight(duel, world, dt) {
       car.arenaTellSec=0;
       duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:0,cue:fightCue(duel, 'rider.breaks-off'),sourceId:car.arenaId,position:point(duel,car)}});
     }
+    // A withdrawn rider cannot start or finish a charge. A shot already in flight still runs.
+    if (rider.eastPursuit && rider.phase !== 'fighting' && rider.attack &&
+        (rider.attack.kind === 'ram' || !rider.attack.released)) finishNight1RiderAttack(duel, car);
   }
   // The rider laying siege breaks off last, once every other rider is wrecked or gone.
   if (!fight.outcome && !crewLoose(world,step) && cars.every(car => car.roadRider.circle || car.roadRider.phase!=='fighting')) {
