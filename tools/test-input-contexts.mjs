@@ -48,8 +48,8 @@ assert.deepEqual(gamepadEdgeActions('car', pressed, previous), [
 ], 'simultaneous controller edges retain the existing car action order');
 assert.deepEqual(gamepadEdgeActions('car', pressed, pressed), [], 'held buttons cannot retrigger');
 assert.deepEqual(gamepadEdgeActions('foot', pressed, previous), [
-  'pause', 'gear:1', 'gear:2', 'gear:3',
-], 'foot gear buttons cannot fire car weapons');
+  'pause', 'gear:1', 'gear:2', 'gear:3', 'belt:draw', 'belt:previous', 'belt:next',
+], 'foot gear and belt buttons cannot fire car weapons');
 assert.deepEqual(gamepadEdgeActions('menu', pressed, previous), ['camera-cycle']);
 
 const buttons = Array.from({ length: 16 }, () => ({ value: 0 }));

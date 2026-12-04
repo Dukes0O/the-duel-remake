@@ -465,7 +465,11 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     state.armor < weapons.lastArmor - EPSILON;
   const direction = aimDirection(fighter);
   // Signature gear still needs upkeep, even when stowed.
+  const signature = item?.use === 'signature' ? state.crewGear : null;
+  const crewUsedAt = signature?.lastFireAt, turretUsedAt = signature?.lastTurretFireAt;
   const signatureSelected = stepSignatureGear(duel, dt, input);
+  if (signatureSelected && signature && (fighter.flaming || signature.lastFireAt !== crewUsedAt ||
+      signature.lastTurretFireAt !== turretUsedAt)) belt.lastWeapon = item.id;
   const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;
   if (!signatureSelected && use === 'rpg' && !fighter.knockedDown &&
       !(fighter.bailTumbleSeconds > 0)) {
@@ -476,8 +480,6 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     weapons.lockTargetIndex = null;
     weapons.lockSeconds = 0;
     if (use === 'repair') stepWrench(duel, weapons, fighter, input, dt, hit || fighter.bailTumbleSeconds > 0);
-    if (belt && signatureSelected && input.fire && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0))
-      belt.lastWeapon = item.id;
   }
   if (use === 'swing' && !job?.night1 && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
     duel.emit({arenaTell: {id: 'brand-swing', cue: 'world.brand.swing', position: fighter}});

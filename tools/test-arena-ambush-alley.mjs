@@ -4,7 +4,7 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {damageRaider, stepRaiders} from '../src/raiders.js';
 import {applyArmorDamage} from '../src/combat-armor.js';
-import {selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
+import {resetFootWeaponUser, selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
 import {stepFighter} from '../src/onfoot.js';
 import {sweepObstacle} from '../src/collision.js';
 import {arenaReward, settleArenaResult} from '../src/arena/arena-settlement.js';
@@ -237,12 +237,25 @@ test('native Ambush entry starts a healthy fort, parked car, RPG, wrench and sel
   ok(f.state.crewGear, 'the existing selected crew gear is initialized');
 });
 
-test('Ambush Alley starts with the launcher when the belt is on', () => {
-  const f = fight({belt: true});
+test('Ambush Alley starts with the launcher and remembers which weapon was used', () => {
+  const f = fight({belt: true, crewId: 'cinder'});
   equal(f.state.footWeapons.selected, 'rpg', 'the opening wave is ready to fight');
   f.duel.setFighterInput({fire: true});
   stepFootWeapons(f.duel, DT);
   equal(f.state.footWeapons.ammo, 2, 'the launcher still fires immediately in an arena');
+  f.duel.setFighterInput({fire: false});
+  stepFootWeapons(f.duel, DT);
+  equal(f.duel.selectFootGear(3), true, 'slot three draws the crew member’s gear');
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'rpg', 'drawn but unused gear does not become the last weapon');
+  f.duel.selectFootGear(3);
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  equal(f.state.fighter.flaming, true, 'the selected flamer really burns');
+  f.duel.setFighterInput({fire: false});
+  f.duel.footBeltAction('draw');
+  resetFootWeaponUser(f.duel);
+  equal(f.state.footWeapons.selected, 'hand-flamer', 'the next arena exit draws the last weapon used');
 });
 
 for (let wave = 1; wave <= 5; wave++) test(`native wave ${wave} has ${WAVE_COUNTS[wave - 1]} fighters and the settled buggy field`, () => {
