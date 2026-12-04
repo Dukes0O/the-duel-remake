@@ -23,3 +23,7 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** read every prompt once in a car, on foot and in the helicopter, on each set.
+
+Seen in the pictures of `CTRL-TWO-SETS` (3 December 2026), in a play made on the wheel and joystick with no key and
+no mouse: on foot the screen says "Click the picture to capture the mouse."; in the helicopter it says "Press H to
+hook" and its bottom row names the keys P, C, H and N. These three are in this card's scope.

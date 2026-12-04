@@ -485,8 +485,8 @@ test('the wheel and stick share calibrated controls and honor a direct binding i
   devices.button('joystick', 1, true);
   const walking = sample();
   assert.deepEqual(actions, ['belt:draw', 'belt:next']);
-  assert.equal(walking.forward, .25);
-  assert.equal(walking.back, .125);
+  assert.ok(Math.abs(walking.forward - (.5 - .03) / .97 / 2) < 1e-9);
+  assert.ok(Math.abs(walking.back - (.25 - .03) / .97 / 2) < 1e-9);
   assert.ok(walking.left > 0 && walking.lookX > 0 && walking.lookY > 0);
   assert.ok(walking.jump && walking.interact && walking.aim && walking.fire && !walking.sprint);
 

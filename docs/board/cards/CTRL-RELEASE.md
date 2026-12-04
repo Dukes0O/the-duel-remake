@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Claude's card.** Codex does not start it.
-**Order:** after `CTRL-TWO-SETS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-FOOT-HELI`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING`, `CTRL-MACHINES`, `CTRL-TOWN-BUILDER` and `LAB-EITHER-SET`.
+**Order:** after `CTRL-SETUP-LEARNS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-FOOT-HELI`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING`, `CTRL-MACHINES`, `CTRL-TOWN-BUILDER` and `LAB-EITHER-SET`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, "By Christmas" and "Proved when". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 Before 25 December 2026. Claude does all of this twice, once on the keyboard and mouse alone and once on the
@@ -38,3 +38,9 @@ Found at the merges of 3 December 2026, to judge in the same play:
   this card is known as a wheel only by its name ("wheel" or "T128"); any other wheel steers as a stick until its
   owner goes through Controller setup again. Press the brake only a little past its rest at a stop and see that
   reverse is still chosen (the test holds it to the floor).
+- from CTRL-TWO-SETS: its two scripted plays pass, and they advance the game's frames by hand with every control
+  already assigned. With the real wheel and joystick (or the pretend pair on the game's own frame loop): a full
+  accelerator sprints, so see what happens on leaving the car with the pedal still down; a pedal near its rest
+  must not make the walker creep; the trigger is both the hook and, held, the pour; a controller that already
+  holds a digger profile now also flies and walks with those movements, so try one. Lab walking and the town
+  builder are not part of that card: they are LAB-EITHER-SET and CTRL-TOWN-BUILDER.
