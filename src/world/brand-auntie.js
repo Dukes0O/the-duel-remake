@@ -62,7 +62,8 @@ export function createBrandAuntie() {
         }
       }
       group.visible = Boolean(model && step?.brand && step.auntie);
-      if (source) source.visible = !(group.visible || worldJob?.night2);
+      // Nights 1 and 2 place Auntie Solder themselves as a story person, so her standing copy is not drawn as well.
+      if (source) source.visible = !(group.visible || worldJob?.night1 || worldJob?.night2);
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);

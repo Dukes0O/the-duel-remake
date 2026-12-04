@@ -278,7 +278,8 @@ export function enterNight1(worldJob, carAt) {
     person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1})];
   cast.push(...residents.filter(person => !cast.some(present => present.id === person.id)));
   worldJob.storyPeople = createStoryPeople(cast);
-  worldJob.solidGrid?.setTownPeople?.(true);
+  // Auntie Solder is one of the residents above in every scene, so the row of town folk stands without her.
+  worldJob.solidGrid?.setTownPeople?.(true, false);
   worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
   // Cars keep their original diner, oven and door envelopes. Walkers use the drawing below.
   worldJob.solidGrid?.setCamp([...NIGHT_1_DINER.solids, {
