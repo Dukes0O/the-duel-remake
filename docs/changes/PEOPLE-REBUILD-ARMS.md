@@ -1,18 +1,17 @@
-# PEOPLE-REBUILD-ARMS — Rook fitting, waiting on the grip choice
+# PEOPLE-REBUILD-ARMS — Rook’s second fitting round
 
-Rook has five build-and-look rounds in the memory-only game. The fifth sheet shows his own photographed glove, sleeve and forearm beside his released arms. The other seven have photo crops only.
-The five exports and camera reviews took 15 minutes from the first export to the last sheet. Model `trial/arms-rook.glb`: 1,075,396 bytes, 3,450 triangles, one draw, maximum seam stretch 1.1048×, left/right travel 241/133 mm, backdrop 0 cm².
-At commit `e2eaf5d2a`: the Rook body check, runtime-art-source check and repository hygiene passed. The gear suite passed 22/30, including the new trial check. Eight checks still fail on the previous production hands pending replacement.
-Fifth camera run: private port 5459, 21 matched pose pairs, zero browser errors or warnings. Largest angle differences in degrees: pot 2.07, tongs 3.17, brand 3.17, RPG 0.04, wrench 3.17, hammer 6.88, belt RPG 0.22. Sheet: `docs/board/looks/people-trial/armsrook.jpg`.
-Native animation puts both RPG hands within 0.3 mm of the grips and the wrench hand within 0.2 mm. The pot index still floats 32.3 mm from the bail; the tongs, brand, hammer and belt profiles need item selection.
-`node tools/blender/people-arm-contact.mjs trial/arms-rook --stored` measures the saved extra poses offline. All six requested tools and every belt profile measure ≤0.3 mm. The extra, belt-off shock charge leaves its thumb 10.8 mm from the coil.
+Rook has five earlier game reviews and six in this round. The other seven have photo crops only. The released hands still use their original files.
+The renderer and probe share the selector at `27dc0f18d`. Repeating a pose 100 times, swapping pot to wrench, untracked fingers and old files passed. The third-fit checkpoint was `b293da3b4`.
+The sixth file is 1,239,528 bytes in 3,450 triangles and one draw. It keeps both wrists, mounts and eight movements. Four finger chains sit 12 mm farther from each shaft. The colour, normal and roughness maps use Rook’s photograph. Finger and forearm colour averaged RGB 143/117/97 and 140/115/95.
+The complete skin triangles pass the 2 mm hold limit on the launcher, hammer, brand, hand flamer and shared belt handles. The wrench reaches 2.7 mm, belt flamer 2.2 mm, and off-belt coil 3.8 mm. Mid-reload reaches 2.4 mm and mid-repair 2.7 mm. Tongs and brand touch within 0.1 mm; other everyday fingertips miss by up to 3.0 mm.
+The open pot bail touches the middle, ring and thumb. The index and little finger miss by 11.8 and 7.5 mm. Their fixed knuckle row stands 90° to the top rail. The off-belt coil is 90.2 mm from the thumb knuckle against 88.9 mm total reach. The current anatomical pose leaves 71.0 mm.
+**Changed assertions** — Added checks for every stored joint, the photographed hand, per-person budgets and 30 weighted trial joints. All 23 applicable gear checks passed at the earlier checkpoint. Eight checks await the replacement files. Race fingerprints, remaining named suites, released-behaviour lane and build are pending.
+**Removed** — Removed the answered selector question. The new question concerns the coil and wrist placement. All released and trial hands stay for comparison.
 
 ## For Claude to review
 
-the question on this branch asks for a presentation-only grip selector. The released renderer still ignores the extra poses. Rook’s remaining hand fit and the other seven builds wait on this choice.
+The fixed pot needs the hand rolled along its bail. The separate off-belt charge needs its coil and light fitted to the hand. Private port 21938 passed with zero warnings or errors. Its 20 pose pairs stay within 7.0° of the released forearm. The 445,144-byte, ten-row Rook sheet is `docs/board/looks/people-trial/armsrook.jpg`. The private photos and measurements are in `.evidence/2026-12-04/people-arms-r2/` in the arms worktree.
 
 ## For Claude to run
 
-once the selector and eight files are ready, drive the merged batch, including the pot and the belt. The builder still owes the rest of the named suites, released-behaviour lane, and production build.
-**Changed assertions**: added per-person byte and triangle limits and photographed-arm identity. Added a separate 30-joint trial check. No existing assertion was loosened. No race fingerprints were recorded for this checkpoint.
-**Removed**: no released hands yet. This card replaces them after Rook’s item grips work in the game.
+`node tools/blender/people-arm-contact.mjs trial/arms-rook --stored --check` lists failing contacts and clearance. Add `--tool=rpg --movement=reload --progress=.5` or `--tool=wrench --movement=repair --progress=.5` to inspect the moving hand.

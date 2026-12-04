@@ -197,6 +197,13 @@ for obj in list(bpy.data.objects):
 
 gear = runpy.run_path(str(root / 'tools/blender/first-person-gear.py'))
 _, definitions = gear['hand_geometry'](args.person, gear['CREW'][args.person])
+# The stock knuckles were laid out for a thin painted glove. Set the thicker
+# base body's four proximal pads outside a shaft, preserving the thumb, wrist
+# and tool sockets. The joint lengths, finger spread and all motion curves stay.
+for i, (name, joint_head, parent) in enumerate(definitions):
+    if name.startswith('finger_') and not name.startswith('finger_thumb_'):
+        offset = .012 if name.endswith('_R') else -.012
+        definitions[i] = (name, Vector(joint_head) + Vector((offset, 0, 0)), parent)
 hands = gear['armature'](args.person + ' first-person hands', definitions)
 bpy.context.scene.render.fps = 60
 for label, duration in gear['CLIPS'].items():
@@ -285,7 +292,10 @@ for suffix, letter in sorted(letters.items()):
         now = [joint[f'finger_{n}_{i}_{letter}'] for i in (0, 1, 2)]
         # The fingertip carries on round the same bend as the joint before it.
         bend = turn_between(now[1] - now[0], now[2] - now[1])
-        now.append(now[2] + bend @ unit(now[2] - now[1]) * size * np.linalg.norm(was[3] - was[2]))
+        # The base hand is shorter than the old glove but remains as wide.
+        # Scale the joint-free fingertip by both palm dimensions.
+        distal_scale = math.sqrt(size * wide)
+        now.append(now[2] + bend @ unit(now[2] - now[1]) * distal_scale * np.linalg.norm(was[3] - was[2]))
         for i in range(3):
             bone = f'{n}_0{i + 1}_{suffix}'
             # Each finger bone is as long as today's joints are apart, and as thick as the palm is wide for it.

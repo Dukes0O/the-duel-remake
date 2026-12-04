@@ -45,7 +45,7 @@ for (const side of ['R','L']) for (const digit of digits) {
   const reach = Math.max(...rows.map(row => row.fromLastJoint));
   patches[side+digit] = rows.filter(row=>row.fromLastJoint>=reach-.003);
 }
-const fingerSurface={}, middlePads={}, hinges={};
+const fingerSurface={}, fingerFaces={}, middlePads={}, hinges={};
 const degrees=180/Math.PI;
 for(const side of ['R','L']) for(const digit of digits) {
   const key=side+digit;
@@ -82,6 +82,15 @@ for(const side of ['R','L']) for(const digit of digits) {
     }
   }
   fingerSurface[key]=all;
+  fingerFaces[key]=[];
+  for(const [mesh,rows] of Map.groupBy(all,row=>row.mesh)) {
+    const ids=new Set(rows.map(row=>row.i)), index=mesh.geometry.index;
+    const count=index?.count ?? mesh.geometry.attributes.position.count;
+    for(let j=0;j<count;j+=3) {
+      const tri=[0,1,2].map(k=>index?index.getX(j+k):j+k);
+      if(tri.some(i=>ids.has(i))) fingerFaces[key].push({mesh,tri});
+    }
+  }
   middle.sort((a,b)=>b.inside-a.inside);
   middlePads[key]=middle.slice(0,Math.max(1,Math.ceil(middle.length/3)));
 }
@@ -232,6 +241,70 @@ function solidDepth(point,solids) {
   }
   return penetration;
 }
+// The deepest point can lie between the GLB vertices. For a convex part,
+// clip the actual skin triangle against all the inward-offset handle planes.
+// A surviving polygon proves that some skin is at least that deep.
+function convexTriangleDepth(corners,planes,known) {
+  let high=Infinity;
+  for(const [n,d] of planes) high=Math.min(high,Math.max(...corners.map(p=>d-n.dot(p))));
+  let low=known;
+  while(high-low>.00005) {
+    const threshold=(high+low)/2;
+    let polygon=corners;
+    for(const [n,d] of planes) {
+      const clipped=[];
+      for(let i=0;i<polygon.length;i++) {
+        const a=polygon[i],b=polygon[(i+1)%polygon.length];
+        const da=d-threshold-n.dot(a), db=d-threshold-n.dot(b);
+        if(da>=0) clipped.push(a);
+        if((da>=0)!==(db>=0)) clipped.push(a.clone().lerp(b,da/(da-db)));
+      }
+      polygon=clipped;
+      if(!polygon.length) break;
+    }
+    if(polygon.length) low=threshold;
+    else high=threshold;
+  }
+  return low;
+}
+function posedSurfaceDepth(key,mount,solids,known) {
+  if(!solids.length) return null;
+  let deepest=known??0;
+  const posed=new Map();
+  for(const {mesh,tri} of fingerFaces[key]) {
+    if(!posed.has(mesh)) posed.set(mesh,new Map());
+    const points=posed.get(mesh);
+    const corners=tri.map(i=>{
+      if(!points.has(i)) points.set(i,mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))));
+      return points.get(i);
+    });
+    const box=new Box3().setFromPoints(corners);
+    for(const part of solids) {
+      if(!part.bounds.intersectsBox(box)) continue;
+      if(part.planes) {deepest=convexTriangleDepth(corners,part.planes,deepest);continue;}
+      // Distance to a closed surface varies by at most the distance travelled.
+      // Stop once a subtriangle could improve the largest known depth by <0.15 mm.
+      const pending=[corners];
+      while(pending.length) {
+        const [a,b,c]=pending.pop(), mid=a.clone().add(b).add(c).multiplyScalar(1/3);
+        if(!part.bounds.intersectsBox(new Box3().setFromPoints([a,b,c]))) continue;
+        const depth=solidDepth(mid,[part]);
+        deepest=Math.max(deepest,depth);
+        const radius=Math.max(mid.distanceTo(a),mid.distanceTo(b),mid.distanceTo(c));
+        if(depth+radius<=deepest+.00015) continue;
+        // When the centre is outside, its distance to the surface tightens the bound.
+        if(depth===0) {
+          let nearest=Infinity;
+          for(const face of part.faces) nearest=Math.min(nearest,face.closestPointToPoint(mid,new Vector3()).distanceToSquared(mid));
+          if(radius-Math.sqrt(nearest)<=deepest+.00015) continue;
+        }
+        const ab=a.clone().lerp(b,.5),bc=b.clone().lerp(c,.5),ca=c.clone().lerp(a,.5);
+        pending.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]);
+      }
+    }
+  }
+  return deepest;
+}
 // Solve in the posed rig. The original joints supply the lengths. Each rotation moves
 // the already-skinned end along a circular arc about a real joint.
 const fit = process.argv.includes('--fit');
@@ -246,7 +319,19 @@ function jointOffsets(tool, mount, side, shapes, solids) {
     const key=side+digit, patch=contactPatch(tool,key);
     const bones=[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+digit+'_'+i+'_'+side));
     const initial=bones.map(b=>b.quaternion.clone());
-    const surface=fingerSurface[key];
+    const indices=new Map(), skinPoints=[], triangles=[];
+    function vertex(mesh,i) {
+      if(!indices.has(mesh)) indices.set(mesh,new Map());
+      const lookup=indices.get(mesh);
+      if(!lookup.has(i)) {lookup.set(i,skinPoints.length);skinPoints.push({mesh,i,point:new Vector3()});}
+      return lookup.get(i);
+    }
+    for(const {mesh,tri} of fingerFaces[key]) triangles.push(tri.map(i=>vertex(mesh,i)));
+    const padIndices=patch.map(({mesh,i})=>vertex(mesh,i));
+    const edges=new Set();
+    for(const [a,b,c] of triangles) for(const [i,j] of [[a,b],[b,c],[c,a]])
+      edges.add(Math.min(i,j)+','+Math.max(i,j));
+    const edgePairs=[...edges].map(pair=>pair.split(',').map(Number));
     const angles=[0,0,0,0]; // three curls and knuckle spread
     function apply() {
       for(let i=0;i<3;i++) {
@@ -257,42 +342,59 @@ function jointOffsets(tool, mount, side, shapes, solids) {
       }
     }
     function cost() {
-      let closest=Infinity;
-      const point=new Vector3(), near=new Vector3();
-      for(const {mesh,i} of patch) {
+      let closest=Infinity, deepest=0, sum=0;
+      const near=new Vector3(), interior=new Vector3();
+      for(const {mesh,i,point} of skinPoints)
         mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,point)));
+      for(const index of padIndices) {
+        const point=skinPoints[index].point;
         for(const face of shapes) closest=Math.min(closest,face.closestPointToPoint(point,near).distanceToSquared(point));
       }
-      let deepest=0, sum=0;
-      for(const {mesh,i} of surface) {
-        mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,point)));
-        const excess=Math.max(0,solidDepth(point,solids)-.0007);
+      function observe(point) {
+        const excess=Math.max(0,solidDepth(point,solids)-.00145);
         deepest=Math.max(excess,deepest);sum+=excess*excess;
       }
-      return closest+16*deepest*deepest+4*sum/surface.length+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
+      if(solids.length) {
+        for(const {point} of skinPoints) observe(point);
+        for(const [a,b] of edgePairs) observe(interior.copy(skinPoints[a].point).lerp(skinPoints[b].point,.5));
+        for(const [a,b,c] of triangles)
+          observe(interior.copy(skinPoints[a].point).add(skinPoints[b].point).add(skinPoints[c].point).multiplyScalar(1/3));
+      }
+      const count=skinPoints.length+edgePairs.length+triangles.length;
+      return closest+16*deepest*deepest+4*sum/count+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
     }
-    // Start with both a relaxed and a hooked finger. A handle can lie between
-    // them, leaving the nearest local solution on its wrong side.
+    // Opening one joint while closing its neighbour rolls a pad along the
+    // handle. A single-joint search can stop on the wrong side of a corner.
+    const turns=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],
+      [1,-1,0,0],[0,1,-1,0],[1,0,-1,0],[1,0,0,-1],[1,0,0,1]];
+    const starts=[[0,0,0,0],[15,55,30,-12],[15,55,30,12],[55,15,40,0],[-15,80,10,0]];
+    const clamp=(k,value)=>{
+      const low=k===3?-15/degrees:-hinges[key][k].restFlex;
+      const high=k===3?15/degrees:105/degrees-hinges[key][k].restFlex;
+      return Math.max(low,Math.min(high,value));
+    };
     let bestAngles=angles.slice(), bestScore=Infinity;
-    for(const start of [[0,0,0,0],[15,55,30,-12],[15,55,30,12]]) {
-      for(let k=0;k<4;k++) angles[k]=Math.min(start[k]/degrees,k===3?15/degrees:105/degrees-hinges[key][k].restFlex);
+    for(const start of starts) {
+      for(let k=0;k<4;k++) angles[k]=clamp(k,start[k]/degrees);
       apply();
       let best=cost();
-      for(const step of [15,8,4,2,1,.5]) {
+      for(const step of [15,8,4,2,1,.5,.25]) {
         for(let pass=0;pass<9;pass++) {
           let improved=false;
-          for(const k of [0,1,2,3]) {
-            const old=angles[k]; let pick=old;
+          for(const turn of turns) {
+            const old=angles.slice(); let pick=old;
             for(const sign of [-1,1]) {
-              const limit=k===3?15:105-hinges[key][k].restFlex*degrees, minimum=k===3?-15:-hinges[key][k].restFlex*degrees;
-              angles[k]=Math.max(minimum/degrees,Math.min(limit/degrees,old+sign*step/degrees));
-              apply(); const score=cost();
-              if(score<best-1e-12) {best=score;pick=angles[k];improved=true;}
+              for(let k=0;k<4;k++) angles[k]=clamp(k,old[k]+sign*turn[k]*step/degrees);
+              apply();
+              const score=cost();
+              if(score<best-1e-12) {best=score;pick=angles.slice();improved=true;}
             }
-            angles[k]=pick;apply();
+            angles.splice(0,4,...pick);
+            apply();
           }
           if(!improved || best<.0002**2) break;
         }
+        if(best<.0002**2) break;
       }
       if(best<bestScore) {bestAngles=angles.slice();bestScore=best;}
       if(bestScore<.0002**2) break;
@@ -330,7 +432,8 @@ for (const tool of selectedTool?[selectedTool]:tools) {
   const result={clip,seconds,forearmDegrees:forearmAngle(tool)};
   for(const side of sides) {
     const faces=triangles(tool,item,mount,side), solids=gripSolids(faces);
-    result[side+' grip topology']={closedParts:solids.length,openParts:solids.openParts??0};
+    const error=solids.some(part=>!part.planes) ? .00015 : .00005;
+    result[side+' grip topology']={closedParts:solids.length,openParts:solids.openParts??0,depthErrorMm:error*1000};
     if(fit) Object.assign(grips[tool]??={}, jointOffsets(tool,mount,side,faces,solids));
     for(const digit of digits) {
       const rotations=fit?grips[tool]:stored?skins[0].userData.itemGrips?.[tool]:null;
@@ -396,12 +499,13 @@ for (const tool of selectedTool?[selectedTool]:tools) {
         skinnedVertexPositions:points,posedHandleTriangles:triangles,posedClosedHandleFaces:triangles,
         requested:target,actual:target,sampleStamp:1,geometryHash:source});
       const depths=solids.length?Object.values(points).map(p=>solidDepth(new Vector3(...p),solids)):[];
-      const maximum=depths.length?Math.max(...depths):contact.maxPenetration;
-      if(maximum>0 && depths.length) {
-        const index=depths.indexOf(maximum), {mesh,i}=full[index], attr=mesh.geometry.attributes;
+      const vertexMaximum=depths.length?Math.max(...depths):contact.maxPenetration;
+      const maximum=fit?vertexMaximum:posedSurfaceDepth(side+digit,mount,solids,vertexMaximum)??vertexMaximum;
+      if(vertexMaximum>0 && depths.length) {
+        const index=depths.indexOf(vertexMaximum), {mesh,i}=full[index], attr=mesh.geometry.attributes;
         const weights=Array.from({length:4},(_,k)=>({bone:mesh.skeleton.bones[attr.skinIndex.getComponent(i,k)].name,
           weight:round(100*attr.skinWeight.getComponent(i,k))})).filter(w=>w.weight>0);
-        result[side+' '+digit+' deepest']={pointMm:points[index].map(v=>round(v*1000)),weights};
+        result[side+' '+digit+' deepest vertex']={pointMm:points[index].map(v=>round(v*1000)),weights};
       }
       result[side+' '+digit+' depthMm']=maximum==null?'open handle; inspect the sheet':round(maximum*1000);
       let gap=Infinity;
@@ -419,7 +523,7 @@ for (const tool of selectedTool?[selectedTool]:tools) {
         result[side+' '+digit+' closest']={padMm:mm(padAt),handleMm:mm(handleAt),padToHandleMm:mm(handleAt.clone().sub(padAt))};
       }
       if(gap>.0003) failures.push(tool+' '+side+' '+digit+' gap '+round(gap*1000)+' mm');
-      if(maximum!=null && maximum>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
+      if(maximum!=null && maximum+error>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
     }
   }
   measurements[tool]=result; item.scene.removeFromParent(); action.stop();
