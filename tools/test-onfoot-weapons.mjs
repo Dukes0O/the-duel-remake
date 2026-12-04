@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {damageFighter} from '../src/onfoot.js';
-import {heldFootItem, resetFootWeaponUser, stepFootWeapons} from '../src/onfoot-weapons.js';
+import {footItemRaised, heldFootItem, resetFootWeaponUser, stepFootWeapons, usingHeldFootItem} from '../src/onfoot-weapons.js';
 import {footActionPresentation, footAmmoPresentation} from '../src/combat-hud.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {combatResultSnapshot} from '../src/combat-scoring.js';
@@ -196,7 +196,7 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   ticks(duel, 1);
   assert.equal(weapons.ammo, 2);
   assert.equal(duel.footBeltAction('draw'), true);
-  ticks(duel, 1);
+  ticks(duel, 32);
   assert.equal(weapons.ammo, 2, 'the trigger was already down when the item was drawn');
   duel.setFighterInput({fire: false});
   ticks(duel, 1);
@@ -223,6 +223,41 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.equal(heldFootItem(state).id, 'wrench', 'redraw remembers the chosen item');
 });
 
+test('the belt uses the game clock and discards presses before the item is raised', () => {
+  for (const held of [false, true]) {
+    const duel = race({belt: true, opponents: 0}), {state} = duel;
+    const {footWeapons: weapons} = state;
+    leaveCar(duel);
+    duel.selectFootGear(2);
+    const drawnAt = state.stageTimeSec;
+    ticks(duel, 31);
+    assert.equal(footItemRaised(weapons, state.stageTimeSec), false);
+    assert.equal(footItemRaised(weapons, drawnAt + .26), true);
+    state.paused = true;
+    ticks(duel, 120);
+    assert.equal(footItemRaised(weapons, state.stageTimeSec), false, 'paused time does not finish drawing');
+    state.paused = false;
+    ticks(duel, 1);
+    assert.equal(footItemRaised(weapons, state.stageTimeSec), true);
+    duel.selectFootGear(1);
+    const switchedAt = state.stageTimeSec;
+    assert.equal(footItemRaised(weapons, switchedAt + .48 - .0001), false);
+    assert.equal(footItemRaised(weapons, switchedAt + .48), true);
+    ticks(duel, held ? 57 : 20);
+    duel.setFighterInput({fire: true});
+    ticks(duel, 1);
+    assert.equal(weapons.ammo, 2, 'a press before the deadline is inert even if its frame crosses the deadline');
+    if (!held) duel.setFighterInput({fire: false});
+    ticks(duel, 60);
+    assert.equal(weapons.ammo, 2, 'an early press is not queued');
+    duel.setFighterInput({fire: false});
+    ticks(duel, 1);
+    duel.setFighterInput({fire: true});
+    ticks(duel, 1);
+    assert.equal(weapons.ammo, 1, 'the first new press fires');
+  }
+});
+
 test('with the belt, only a successful shot spends a rocket and the car restocks both', () => {
   const duel = race({belt: true, opponents: 0}), {state} = duel;
   const {footWeapons: weapons} = state;
@@ -230,11 +265,12 @@ test('with the belt, only a successful shot spends a rocket and the car restocks
   duel.selectFootGear(1);
   assert.deepEqual(footAmmoPresentation(state), {name: 'LONGHORN RPG', ammo: 'ROCKETS 2'});
   assert.equal(weapons.belt.shot, undefined, 'drawing the launcher makes no shot');
+  ticks(duel, 32);
   for (const remaining of [1, 0]) {
     duel.setFighterInput({fire: true});
     ticks(duel, 1);
     assert.equal(weapons.ammo, remaining);
-    assert.deepEqual(weapons.belt.shot, {at: state.stageTimeSec, weapon: 'rpg'});
+    assert.deepEqual(weapons.belt.shot, {serial: 2 - remaining, weapon: 'rpg'});
     assert.equal(footAmmoPresentation(state).restock, 'Get back in your car for more rockets.');
     duel.setFighterInput({fire: false});
     ticks(duel, 270);
@@ -266,6 +302,17 @@ test('Home Ground B draws the hammer without firing; the watchtower admits only 
   assert.equal(heldFootItem(state).id, 'hammer');
   assert.equal(state.footWeapons.ammo, 2);
   assert.equal(state.fighterInput.fire, undefined, 'B never injects a fire press');
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(usingHeldFootItem(state, 'build'), false, 'the hammer cannot build during the draw');
+  state.stageTimeSec += .3;
+  stepFootWeapons(duel, STEP);
+  assert.equal(usingHeldFootItem(state, 'build'), false, 'a held early press cannot start building later');
+  duel.setFighterInput({fire: false});
+  stepFootWeapons(duel, STEP);
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(usingHeldFootItem(state, 'build'), true);
   home.tower = {progress: .5};
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
@@ -275,6 +322,7 @@ test('Home Ground B draws the hammer without firing; the watchtower admits only 
   assert.equal(heldFootItem(state).id, 'rpg');
   assert.equal(state.footWeapons.ammo, 2, 'the climb cannot launch a rocket');
   home.tower.progress = 1;
+  state.stageTimeSec += .5;
   duel.setFighterInput({fire: false, homeBuild: false});
   stepFootWeapons(duel, STEP);
   duel.setFighterInput({fire: true});
@@ -287,6 +335,7 @@ test('the watchtower remembers trigger releases and damage taken during the clim
   const duel = race({belt: true, opponents: 0}), {state} = duel;
   leaveCar(duel);
   duel.selectFootGear(1);
+  ticks(duel, 32);
   const {footWeapons: weapons} = state;
   const home = {on: true};
   state.arena = {worldJob: {job: {steps: [], stepIndex: 0}, open: {parts: {home}}}};
@@ -317,6 +366,7 @@ test('the watchtower remembers trigger releases and damage taken during the clim
   stepFootWeapons(duel, STEP);
   home.tower = null;
   duel.selectFootGear(2);
+  state.stageTimeSec += .5;
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
   assert.ok(weapons.repairing && state.armor > 50, 'damage on the ladder does not interrupt a later repair');

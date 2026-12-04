@@ -68,6 +68,7 @@ function footFixture(options={}) {
   Object.assign(f.state.fighter,{x:0,y:0,z:520,s:520,lateral:0,yaw:0,pitch:0});
   Object.assign(f.rival,{s:528,prevS:528,lateral:0,prevLateral:0,speedMph:0,
     headingError:0,armor:100,maxArmor:100,combatShield:0});
+  if (options.belt) ticks(f,32);
   f.events.length=0;return f;
 }
 function ticks(f,count) {

@@ -7,7 +7,7 @@ import {createFighter, damageFighter, FIGHTER_STEP_SECONDS,
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {crewPerks} from './crew.js';
 import {strikeFighterFromVehicles} from './onfoot-race.js';
-import {footRocketCapacity, resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
+import {footRocketCapacity, latchFootBeltTrigger, resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
 import {crewGearEnabled, refillCrewGear, resetCrewGearUser, stepGearGrapple}
   from './crew-gear/signature.js';
 import {actorForTarget} from './arsenal/targeting.js';
@@ -194,6 +194,8 @@ export function stepFootTransition(duel, dt) {
   }
 
   if (state.onFoot) {
+    // The input applies from the start of the frame, including a frame that finishes a draw.
+    latchFootBeltTrigger(state, state.stageTimeSec - dt);
     stepFighterInFixedTime(duel, dt);
     const home = state.arena?.worldJob?.open?.parts.home;
     if (home?.tower || home?.ladderAvailable) { transition.heldSeconds = 0; return true; }

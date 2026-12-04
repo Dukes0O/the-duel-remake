@@ -15,7 +15,6 @@ import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {launchRaider} from '../../raider-flight.js';
-import {COMBAT_TUNING} from '../../wasteland-tuning.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
@@ -52,7 +51,7 @@ import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
-import {footRocketCapacity, heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
+import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
 import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
@@ -359,7 +358,7 @@ function markTownStepThings(duel, requests) {
 const homeKeysOf = state => {
   const input = state.onFoot ? state.fighterInput ?? {} : {};
   const belt = !!state.footWeapons?.belt;
-  const hammer = heldFootItem(state)?.use === 'build';
+  const hammer = heldFootItem(state)?.use === 'build' && footItemRaised(state.footWeapons, state.stageTimeSec);
   return {eat1: !!input.homeEat1, eat2: !!input.homeEat2, eat3: !!input.homeEat3, protein: !!input.homeProtein,
     ...(belt && {belt, hammer}), build: belt ? usingHeldFootItem(state, 'build') : !!input.homeBuild,
     turn: !!input.homeTurn, piece: !!input.homePiece, view: !!input.homeView,
@@ -2554,7 +2553,9 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
   const heldItem = heldFootItem(state);
-  const heldTool = state.footWeapons?.belt ? heldItem?.id ?? null : undefined;
+  const belt = state.footWeapons?.belt;
+  const raised = footItemRaised(state.footWeapons, state.stageTimeSec);
+  const heldTool = belt ? (raised ? heldItem?.id ?? null : null) : undefined;
   const usingOven = currentStep?.id === 'dot-oven' && heldTool !== undefined;
   const view = {player: usingOven && heldTool !== 'ember-tongs' ? null : playerView,
     onFoot: !!state.onFoot, heldTool, weaponDrawn: heldItem?.weapon === true,
@@ -2581,7 +2582,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     carrying: worldJob.carrying, inventory: worldJob.inventory ?? [], lamps: worldJob.job.steps[worldJob.job.stepIndex]?.lamps ?? [],
     places: worldJob.places ?? {}, placeHealth: worldJob.placeHealth,
     difficulty: state.cpuDifficulty, controls:worldJob.controls??{}, interact:state.input?.interact===true,
-    grapple:(state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
+    grapple:(raised && state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
   if (resumeTalk) view.interact = false;
@@ -2609,8 +2610,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       worldJob.openSitePositions = {landSeed, at, withSpots};
     }
     const {at: sites, withSpots} = worldJob.openSitePositions;
-    const belt = state.footWeapons?.belt, report = belt?.shot;
-    const shot = report && report.at === state.stageTimeSec ? report.weapon : null;
+    const report = belt?.shot;
+    const shot = report && report.serial !== worldJob.lastWallTownShot ? report : null;
     const threadMission = worldJob.open.parts.missions?.active;
     const runawayRecord = worldJob.open.world.open.threads.runaway;
     // A car wrecked in the fight alone at the Rats' Nest is taken to the pen with its driver, not towed home: while that
@@ -2642,8 +2643,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       ...(worldJob.wallTown ? {wallTownDress: worldJob.definition.open.wallTownDress,
         wallTownCarrying: worldJob.definition.open.wallTownCarrying,
         // Ratchet already hears nearby crates and rings the bell for a bang.
-        wallTownNoise: worldJob.definition.open.wallTownNoise ?? (shot && shot !== 'rpg' ? 'crate' : undefined),
-        wallTownShot: belt ? (shot === 'rpg' ? belt.shot.at : undefined)
+        wallTownNoise: worldJob.definition.open.wallTownNoise ?? (shot && shot.weapon !== 'rpg' ? 'crate' : undefined),
+        wallTownShot: belt ? (shot?.weapon === 'rpg' ? shot.serial : undefined)
           : state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
         wallTownBlasts: (state.combat?.bursts ?? []).filter(b => b.kind === 'blast' && b.age <= dt + 1e-6).map(b => b.id),
         wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor,
@@ -2674,6 +2675,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).siteClearings = worldJob.wallTown
         ? [...(clearings ?? []), worldJob.wallTown.clearing] : clearings;
     if (worldJob.wallTown) {
+      if (shot) worldJob.lastWallTownShot = shot.serial;
       const openings = openStep.open.world.open.wallTown?.kept?.openings;
       const before = worldJob.open.world.open.wallTown?.kept?.openings;
       if (JSON.stringify(openings) !== JSON.stringify(before)) worldJob.solidGrid.setOpenSolids('ratchet/kept',

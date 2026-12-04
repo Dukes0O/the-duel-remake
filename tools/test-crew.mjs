@@ -117,7 +117,10 @@ for (const belt of [false, true]) test('Nell splash, Odessa repair, and Dune loc
     const state=duel.state,target=state.opponents[0];
     target.s=state.s+55;target.prevS=target.s;target.lateral=3;
     target.prevLateral=3;
-    if (belt) assert(duel.footBeltAction('draw'));
+    if (belt) {
+      assert(duel.footBeltAction('draw'));
+      ticks(duel,32);
+    }
     duel.setFighterInput({fire:true});ticks(duel,1);
     const rocket=state.combat.projectiles.find(p=>p.kind==='rpg');
     assert.ok(rocket);
@@ -140,6 +143,7 @@ for (const belt of [false, true]) test('Nell splash, Odessa repair, and Dune loc
     duel.state.armor=30;
     resetFootWeaponUser(duel);
     assert.equal(duel.selectFootGear(2),true);
+    if (belt) ticks(duel,32);
     duel.setFighterInput({fire:true});ticks(duel,240);
   }
   assert.ok(Math.abs(odessa.state.armor-70)<1e-6);
@@ -147,7 +151,10 @@ for (const belt of [false, true]) test('Nell splash, Odessa repair, and Dune loc
   assert.equal(odessa.state.footWeapons.repairBlockedUntilRelease,true);
   const dune=crewRace('dune',50,belt),normal=crewRace('rook',50,belt);
   for(const duel of [dune,normal]){
-    if (belt) assert(duel.selectFootGear(1));
+    if (belt) {
+      assert(duel.selectFootGear(1));
+      ticks(duel,32);
+    }
     const fighter=duel.state.fighter,target=duel.state.opponents[0];
     const candidate=Array.from({length:500},(_,i)=>fighter.s+i+1)
       .map(s=>({s,point:duel.course.groundAt(s,0)}))

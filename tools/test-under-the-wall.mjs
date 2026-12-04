@@ -1126,9 +1126,9 @@ for (const flags of [[], ['under-the-wall'], ['home-ground'], ['under-the-wall',
   assert.equal(!!duel.state.arena.worldJob.wallTown, flags.length === 2, 'both switches gate the installed town');
   if (flags.length !== 2) assert.deepEqual(scablandsGroundEdit.siteGround.toSave(), baseline);
 }
-check('a belt rocket rings the Ratchet bell on launch, while a signature shot only draws nearby notice', () => {
+check('Ratchet hears each belt launch once whether the job steps before or after the weapons', () => {
   const dt = 1 / 120;
-  for (const slot of [3, 1]) {
+  for (const slot of [3, 1]) for (const jobFirst of [false, true]) {
     const game = new Duel({seed: 42});
     game.featureFlags = {enabled: name => ['belt', 'crew-gear', 'story-choices', 'home-ground',
       'under-the-wall', 'combat-armor', 'on-foot'].includes(name)};
@@ -1142,14 +1142,22 @@ check('a belt rocket rings the Ratchet bell on launch, while a signature shot on
     state.fighter = createFighter(game.course, state, {...game.course.nearest(p.x, p.z),
       height: scablandsSurfaceHeightAt(p.x, p.z), yaw: Math.PI});
     assert(game.selectFootGear(slot));
+    state.stageTimeSec += .26;
+    if (jobFirst) stepWorldJob(game, dt);
     game.setFighterInput({fire: true});
     stepFootWeapons(game, dt);
-    assert.equal(state.footWeapons.belt.shot?.weapon, slot === 1 ? 'rpg' : 'sticky-bomb');
+    assert.deepEqual(state.footWeapons.belt.shot, {serial: 1, weapon: slot === 1 ? 'rpg' : 'sticky-bomb'});
+    if (jobFirst) state.stageTimeSec += dt;
     stepWorldJob(game, dt);
     const notice = job.open.parts.people.townVisit.notice;
     assert.equal(notice.inside, true);
     assert.equal(notice.noise, slot === 1 ? 'bang' : 'crate');
     assert.equal(notice.bell.remaining, slot === 1 ? 300 : 0);
+    assert.equal(notice.shot, slot === 1 ? 1 : undefined);
+    stepWorldJob(game, dt);
+    const next = job.open.parts.people.townVisit.notice;
+    assert.equal(next.noise, null, 'a second job step cannot hear the same launch again');
+    assert.equal(next.shot, undefined);
   }
 });
 

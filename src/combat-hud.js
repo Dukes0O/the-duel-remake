@@ -2,7 +2,7 @@ import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
 import {night1HearthReachable} from './world/jobs/night-1-rule.js';
 import {stepReach} from './world/jobs/steps/reach.js';
-import {heldFootItem} from './onfoot-weapons.js';
+import {footItemRaised, heldFootItem} from './onfoot-weapons.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {arenaMarker} from './screen-arena.js';
@@ -276,6 +276,7 @@ export function footActionPresentation(state) {
   if (belt) {
     const text = beltToolPrompt(state, item);
     if (text || !item || item.use === 'build') return {text, locked: false};
+    if (!footItemRaised(state.footWeapons, state.stageTimeSec)) return {text: '', locked: false};
   }
   const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {text: '', locked: false};
@@ -558,7 +559,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       }
       const belt = state.footWeapons?.belt;
       const holstered = !belt && chapter?.holstered === true;
-      const handsEmpty = !!belt && !heldFootItem(state);
+      const handsReady = !belt || (!!heldFootItem(state) && footItemRaised(state.footWeapons, state.stageTimeSec));
       footGearBox.hidden = holstered && !app.footMouseHint;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
@@ -573,7 +574,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);
       const aim=projectFootAim();
-      footReticle.hidden=holstered || handsEmpty || state.footWeapons?.lowered === true || aim?.visible===false;
+      footReticle.hidden=holstered || !handsReady || state.footWeapons?.lowered === true || aim?.visible===false;
       const left=`${((aim?.x??.5)*100).toFixed(3)}%`,top=`${((aim?.y??.5)*100).toFixed(3)}%`;
       if(footReticle.style.left!==left)footReticle.style.left=left;
       if(footReticle.style.top!==top)footReticle.style.top=top;

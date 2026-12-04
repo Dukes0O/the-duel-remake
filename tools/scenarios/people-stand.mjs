@@ -217,34 +217,25 @@ function setPose(kind, action, t, owner, row, belt) {
     if (tool === 'burning-brand') w.brandSwungAt = undefined;
     s.crewGear = {id:tool, crewId:owner, ammo:2};
     const weapon = s.footWeapons;
-    if (t < 0) {
-      w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'wash-home');
-      weapon.selected = null;
-      s.stageTimeSec = base-.4;
-      q.api.renderFrame();
-    }
-    if (t === 0) {
-      // Start below the frame, even when the previous row used the same item.
-      weapon.selected = null;
-      s.stageTimeSec = base;
-      q.api.renderFrame();
-      s.stageTimeSec += .3;
-      q.api.renderFrame();
-    }
-    weapon.selected = t < 0 ? null : tool;
-    s.stageTimeSec = t < 0 ? base-.1 : base + .4 + t * 1.2;
-    if (reload) {
-      if (t > 0) Object.assign(weapon, {serial:1, ammo:1, lastFireAt:base+.6, nextFireAt:base+1.6});
-    } else if (t >= .75) {
-      if (t === .75) {
-        weapon.selected = null;
-        q.api.renderFrame();
+    weapon.selected = null;
+    weapon.belt.motion = null;
+    if (t < 0) w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'wash-home');
+    else {
+      weapon.belt.choice = tool;
+      s.stageTimeSec = base + .4;
+      if (!app.duel.footBeltAction('draw') || weapon.selected !== tool)
+        throw Error('Could not draw ' + tool);
+      if (reload && t > 0)
+        Object.assign(weapon, {serial:1, ammo:1, lastFireAt:base+.66, nextFireAt:base+1.6});
+      else if (!reload && t >= .75) {
+        s.stageTimeSec = base + 1.3;
+        if (!app.duel.footBeltAction('draw')) throw Error('Could not stow ' + tool);
+      } else if (t === .5) {
+        f.speed=2; f.locomotion='walk';
       }
-      weapon.selected = null;
-    } else if (t === .5) {
-      f.speed=2; f.locomotion='walk';
     }
-    q.sampleAt = s.stageTimeSec + (t === 0 ? (reload ? .27 : .17) : !reload && t === .75 ? .08 : 0);
+    s.stageTimeSec = t < 0 ? base-.1 : base + .4 + t * 1.2 +
+      (t === 0 ? (reload ? .27 : .17) : !reload && t === .75 ? .08 : 0);
     q.app.onFrame?.(s,0);
   }
   q.kind=kind; q.action=action; q.t=t; q.belt=belt;
@@ -279,11 +270,9 @@ function ready() {
     }
     if (!q.belt) return group.visible && group.userData.assetStatus==='ready' &&
       group.userData.presentation.weapon===action && group.userData.presentation.crewId===q.s.fighter.crewId;
-    const expected = action==='rpg-reload' ? 'rpg' : t>=.75 ? null : action;
+    const expected = action==='rpg-reload' ? 'rpg' : t===1 ? null : action;
     if (group?.userData.presentation.weapon!==expected || (expected && group.userData.assetStatus!=='ready')) return false;
-    q.s.stageTimeSec=q.sampleAt;
-    api.renderFrame();
-    return group.visible === (expected !== null || t===.75);
+    return group.visible === (expected !== null);
   }
   if (!q.actor?.visible) return false;
   if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?(t===0?'idle':'reload'):['rest','turn'].includes(action)?'idle':action);
