@@ -1,5 +1,5 @@
 import {night1GatePrompt, NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from './story/night-1-guidance.js';
-import {canLeaveCar, fighterDistanceToCar} from './onfoot-transition.js';
+import {canLeaveCar, fighterCanReachCar} from './onfoot-transition.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 
 const T = COMBAT_TUNING.foot;
@@ -24,7 +24,7 @@ export function onFootHint(duel, control = CONTROL, showingControls = false, nea
       ? 'Release ' + control + ', then hold for ' + T.reentryHoldSeconds + ' s'
       : 'Hold ' + control + ' for ' + T.reentryHoldSeconds + ' s';
     const range = T.reentryRangeMeters + ' m of your car';
-    if (fighterDistanceToCar(duel) > T.reentryRangeMeters) {
+    if (!fighterCanReachCar(duel)) {
       return nearbyOnly ? null : 'Move closer. ' + instruction + ' within ' + range + ' to get in.';
     }
     return nearbyOnly ? instruction + ' to get in.' : instruction + ' within ' + range + ' to get in.';

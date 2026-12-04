@@ -44,7 +44,7 @@ function clearWay(a, b, grid, y, radius = BRAND_WAYS.walkerRadius, first = 0) {
 
 // `places` are the hearth and the lamps ({id, position}); `around` are further points the town reaches to (its wall
 // entries), so that the squares cover the whole town. `reach(place)` is how near a walker must come to use the place.
-export function createBrandWays({places, around = [], grid = SOLID_GRID, reach = () => BRAND_RULE.lampRadius, strict = false}) {
+export function createBrandWays({places, around = [], grid = SOLID_GRID, reach = () => BRAND_RULE.lampRadius, canStop, strict = false}) {
   const rule = BRAND_WAYS, cell = rule.cellMetres;
   const points = [...places, ...around].map(spot);
   const minX = Math.min(...points.map(p => p.x)) - rule.marginMetres, minZ = Math.min(...points.map(p => p.z)) - rule.marginMetres;
@@ -112,6 +112,7 @@ export function createBrandWays({places, around = [], grid = SOLID_GRID, reach =
       const stop = away <= within ? from
         : {x: goal.x + (from.x - goal.x) * within / away, z: goal.z + (from.z - goal.z) * within / away};
       if (away > within + cell * 2 || !clearWay(from, stop, grid, height[index])) continue;
+      if (canStop && !canStop(stop, place)) continue;
       const value = gap(from, stop);
       if (value < metres[index]) { metres[index] = value; stops.set(index, stop); push(index, value); }
     }

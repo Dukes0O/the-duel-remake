@@ -60,7 +60,9 @@ export function createNight2Look(course) {
     const block = mesh(saltPile, new THREE.BoxGeometry(.43, .25, .38), salt, x, y, z);
     block.rotation.y = i * .37;
   });
+  saltPile.userData.walkState = 'salt';
   const ladle = place('Auntie Solder’s ladle', {x: 0, y: 0, z: 0});
+  ladle.userData.walkState = 'ladle';
   const brightIron = material(0xab9680, {metalness: .62, roughness: .32, emissive: 0x5b3011, emissiveIntensity: .3});
   mesh(ladle, new THREE.CylinderGeometry(.028, .036, .43, 7), brightIron, 0, .18, 0);
   mesh(ladle, new THREE.SphereGeometry(.14, 10, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), brightIron, 0, -.04, 0);
@@ -74,7 +76,10 @@ export function createNight2Look(course) {
   const cloth = shawlShape.attributes.position;
   for (let i = 0; i < cloth.count; i++) cloth.setZ(i, .18 * Math.cos(cloth.getX(i) * 5) + .04 * Math.cos(i * 2));
   shawlShape.computeVertexNormals();
-  mesh(shawl, shawlShape, wool).rotation.x = -1.07;
+  const clothPanel = mesh(shawl, shawlShape, wool);
+  clothPanel.rotation.x = -1.07;
+  clothPanel.name = 'Auntie’s shawl cloth';
+  clothPanel.userData.walkThrough = 'cloth';
   const shelters = [-5, 5].map(offset => {
     const shelter = place('Walkers’ canvas lean-to', sites.campShelter.position);
     shelter.userData.offset = offset;
@@ -84,6 +89,7 @@ export function createNight2Look(course) {
   });
   const campFires = createBraziers(2, {smokeLook: {height: 4.2, foot: .19, top: 1.4, lean: .45,
     wind: {x: 1, z: .38}, colour: 0xc8bbb2, pale: 0xf3e6d5, strength: .37}});
+  campFires.group.userData.walkState = 'campLights';
   campFires.group.name = 'Walkers’ camp fires';
   const campFireSites = [[-5, -5], [-2, 6]].map(([x, z]) => night2Point(sites.camp.position.x + x, sites.camp.position.z + z));
   campFires.group.children.forEach((fire, index) => {
@@ -101,6 +107,8 @@ export function createNight2Look(course) {
       const lens = new THREE.Mesh(glass, lamps);
       // High enough for the tower to see both roof lamps over each car’s own body.
       lens.position.set(side, 2.02, .45);
+      lens.name = 'Wash rider roof light';
+      lens.userData.walkThrough = 'light';
       pair.add(lens);
     }
     return pair;
@@ -123,7 +131,7 @@ export function createNight2Look(course) {
     ladle.visible = props.ladle;
     if (ladle.visible) {
       const dace = cast.find(person => person.id === 'dace');
-      const {x, y, z} = dace.position;
+      const {x, y, z} = worldJob.solidGrid?.walkPose?.(dace.id)?.position ?? dace.position;
       ladle.position.set(x + .34 * Math.cos(dace.yaw), y + shift(x, z, y) + .99,
         z - .34 * Math.sin(dace.yaw));
       ladle.rotation.y = dace.yaw;
@@ -140,9 +148,10 @@ export function createNight2Look(course) {
     const camp = ['pump', 'sleep'].includes(chapter.set) ? sites.pump : sites.campShelter;
     for (const shelter of shelters) {
       shelter.visible = props.shelter;
+      shelter.userData.walkState = camp === sites.pump ? 'pump-shelters' : 'wash-shelters';
       const {x,y,z} = camp.position;
       const zx = z + shelter.userData.offset + (camp === sites.pump ? 8 : 0);
-      shelter.position.set(x - (camp === sites.pump ? 4 : 0), y + shift(x,zx,y), zx);
+      shelter.position.set(x - (camp === sites.pump ? 6 : 0), y + shift(x,zx,y), zx);
     }
     campFires.group.visible = props.campLights;
     if (props.campLights) {
