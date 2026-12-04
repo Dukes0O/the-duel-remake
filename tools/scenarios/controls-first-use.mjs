@@ -49,25 +49,25 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   const skips = () => evaluate('Array.from(document.querySelectorAll("#controller-setup-steps [data-state=skipped]"), el => el.textContent)');
   const highlighted = () => evaluate('document.querySelector("#controller-setup-steps [aria-current=step]")?.textContent');
 
-  async function learnMenu(kind, id, [open, wrong, confirm, back]) {
+  async function learnMenu(kind, id, [open, wrong, confirm, back], shot = kind) {
     await press(kind, open);
     await waitFor(dialog + '.open', 'controller opens setup on its own');
     await at('Confirm');
     assert.equal(await evaluate('document.querySelector("#controller-setup-device").selectedOptions[0].textContent'), id);
     assert.equal(await highlighted(), 'Confirm');
-    await screenshot(kind + '-confirm');
+    await screenshot(shot + '-confirm');
     await press(kind, wrong);
     await waitFor(`${recorded}.includes("button ${wrong + 1}")`, 'wrong button shown for review on ' + kind);
     await press(kind, confirm);
     await waitFor(`${recorded}.includes("button ${confirm + 1}") && ${instruction}.includes("replace it")`, 'replacement shown on ' + kind);
     await at('Confirm');
     assert.equal(await deviceSettings(id), undefined, 'nothing saved before repeating the control');
-    await screenshot(kind + '-replacement');
+    await screenshot(shot + '-replacement');
     await press(kind, confirm);
     await at('Back');
     assert.deepEqual(await setSteps(), ['Confirm']);
     assert.equal(await highlighted(), 'Back');
-    await screenshot(kind + '-back');
+    await screenshot(shot + '-back');
     await press(kind, back);
     await waitFor(`${recorded}.includes("button ${back + 1}")`, 'Back recorded for ' + kind);
     await at('Back');
@@ -177,15 +177,15 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await learnTravel('joystick', 'Slider', 3, -1, 'joystick-slider-recorded', joyId);
   assert.deepEqual(await skips(), ['Twist']);
   await screenshot('joystick-skipped-twist');
-  await press('joystick', 10);
-  await tells('Back finishes.');
-  await press('joystick', 6);
-  await waitFor('!' + dialog + '.open', 'Back finishes without setting extra controls');
+  await chooseExtra('joystick', 10, 6, 'machine.arm');
+  await learnSigned('joystick', 'Twist', 2);
+  await finishExtras('joystick', 6);
   assert.deepEqual(await deviceSettings(joyId), {
     [MENU_CONFIRM]: {kind: 'button', index: 10},
     [MENU_BACK]: {kind: 'button', index: 6},
     'machine.swing': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
     'machine.boom': {kind: 'axis', index: 1, center: 0, positive: 1, negative: -1},
+    'machine.arm': {kind: 'axis', index: 2, center: 0, positive: 1, negative: -1},
     'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
   });
 
@@ -222,12 +222,12 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor(ready, 'ready for a standard pad and an unlabelled stick', 90_000);
   await evaluate(`window.__padPresentation = {1: {id: "Pretend Gamepad", mapping: "standard"}, 3: {id: "Unknown USB input"}};
     window.__pretendPads.connect("wheel"); window.__pretendPads.connect("joystick");`);
-  await learnMenu('wheel', 'Pretend Gamepad', [11, 3, 5, 9]);
+  await learnMenu('wheel', 'Pretend Gamepad', [11, 3, 5, 9], 'standard-gamepad');
   await tells('All set. Press Confirm to finish.');
   assert.deepEqual(await setSteps(), ['Confirm', 'Back']);
   await press('wheel', 9);
 
-  await learnMenu('joystick', 'Unknown USB input', [12, 3, 10, 6]);
+  await learnMenu('joystick', 'Unknown USB input', [12, 3, 10, 6], 'unknown-controller');
   await tells('Is this a steering wheel?');
   await screenshot('unknown-wheel-question');
   await press('joystick', 6);

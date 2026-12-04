@@ -110,14 +110,17 @@ test('signed calibration learns each end and orientation; a pedal learns its res
 
 test('pedal calibration ignores a wake-up jump and learns both pedal directions from full travel', () => {
   for (const resting of [-1, 1]) {
-    const pad = {axes: [0], buttons: []};
-    const capture = createControlCapture(pad, {travel: 'pedal'});
+    const pad = {axes: [-1, 0], buttons: []};
+    const capture = createControlCapture(pad, {travel: 'pedal', restingAxes: [0, 0]});
     let now = 0;
     const move = value => {
-      pad.axes[0] = value;
+      pad.axes[1] = value;
       now += 200;
       return capture.update(pad, now);
     };
+    pad.axes[0] = 0;
+    assert.equal(move(0), null, 'letting the wheel return to center does not select it');
+    assert.equal(capture.candidate, null);
     assert.equal(move(resting), null, 'the first jump exposes the resting end');
     assert.equal(move(resting), null, 'waiting at rest does not learn a press');
     assert.equal(move(0), null);
@@ -130,9 +133,9 @@ test('pedal calibration ignores a wake-up jump and learns both pedal directions 
     assert.equal(move(-resting), null);
     assert.equal(move(resting), null);
     const binding = move(resting);
-    assert.deepEqual(binding, {kind: 'axis', index: 0, center: resting, positive: -resting});
+    assert.deepEqual(binding, {kind: 'axis', index: 1, center: resting, positive: -resting});
     assert.equal(controllerActionAmount(pad, binding), 0);
-    pad.axes[0] = -resting;
+    pad.axes[1] = -resting;
     assert.equal(controllerActionAmount(pad, binding), 1);
   }
 });

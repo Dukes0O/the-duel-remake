@@ -261,6 +261,7 @@ export function mountControllerSetup(root) {
       setText(recorded, 'Could not save this control. Try again.');
       return;
     }
+    if (binding.kind === 'axis') restingAxes[binding.index] = binding.center;
     const saved = action.label + ' saved as ' + describeControl(binding) + '.';
     stored = readControllerSettings();
     menuDown = readMenu(pad);
