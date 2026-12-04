@@ -343,10 +343,16 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const dz = target && position ? target.z - position.z : 0;
   const bearing = target && position ? (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360 : null;
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
+  const strikeCues = onFoot ? job?.stepState?.brandAsh?.strikeCues : null;
+  const fightLine = strikeCues?.hurtSeconds > 0 ? 'You are badly hurt. The hearth will warm you.'
+    : strikeCues?.missSeconds > 0 ? {
+      far: 'Too far. Step closer to strike.',
+      blocked: 'Something is in the way.',
+    }[strikeCues.missed] : '';
   return {
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
-      worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt || next.line, kind: next.kind, target, bearing,
+      fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt || next.line, kind: next.kind, target, bearing,
     dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
