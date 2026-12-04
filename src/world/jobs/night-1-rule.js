@@ -23,7 +23,7 @@ export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
     matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, passClearanceMetres: 12, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
-    ramSeconds: 1, ramPastMetres: 6, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 30, easyRamHeat: 30},
+    ramSeconds: 1, ramPastMetres: 6, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 45, easyRamHeat: 60},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
   boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
