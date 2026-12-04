@@ -1,7 +1,7 @@
 // Full check: installed tools run serially on one detached source commit.
 // Importing this module never starts jobs, installs a task, rewrites or pushes.
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFile, mkdir, mkdtemp, readFile, readdir, writeFile, rmdir } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, readdir, writeFile, rmdir, statfs } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { discoverSuites, localDependencies, readsPath, wideSuitesForChanges, SMOKE_SUITES, LANE_GUARDS } from './run-tests.mjs';
@@ -12,6 +12,9 @@ import { FRAME_STAGE_SCENARIOS } from './run-browser-scenarios.mjs';
 
 const ROOT=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const path=(...parts)=>join(...parts).replaceAll('\\','/');
+// A night writes about 4 GB of pictures and a copy of the source. On 28 October 2026 a full C: ended with the browser
+// clearing saved careers, so a night that would start with less room than this does not start.
+export const NIGHT_FREE_BYTES=10*2**30;
 const usage='Usage: node tools/full-check.mjs --idle-awake --no-push [--date YYYY-MM-DD] [--strict] [--full]';
 const commitPattern=/^[a-f0-9]{40}$/;
 // QA-NIGHT-SIZED. The night chooses its size from the files changed since the last night that
@@ -572,6 +575,7 @@ export async function runNight(options,overrides={}) {
     listNightFiles:()=>readdir(path(root,'docs/board/checks')).catch(error=>{if(error.code==='ENOENT')return[];throw error;}),
     changedFiles:async (from,to)=>String(await dependencies.git(['diff','--name-only','--no-renames','-z',from,to,'--'])).split('\0').filter(Boolean),
     reach:files=>realReach(root,files),frameScope:files=>realFrameScope(root,files),
+    freeBytes:async()=>{const disk=await statfs(root);return Number(disk.bavail)*Number(disk.bsize);},
     ...overrides};
   const source=(await dependencies.git(['rev-parse','HEAD'])).trim();
   if(!commitPattern.test(source))throw Error('Missing actual source commit.');
@@ -597,6 +601,17 @@ export async function runNight(options,overrides={}) {
     await dependencies.writeText(note,line+'\n');
     return {schema:1,size:'none',sizeLine:sizing.line,date:options.date,source,status:'none',
       runLogLine:line,note,stages:[],failures:[]};
+  }
+  const free=await dependencies.freeBytes();
+  if(Number.isFinite(free)&&free<NIGHT_FREE_BYTES) {
+    const line=`Night ${options.date}: NOT RUN. The disk has ${(free/2**30).toFixed(1)} GB free and a night needs ${NIGHT_FREE_BYTES/2**30} GB. `+
+      `Nothing was checked at ${shortCommit(source)}.`;
+    // The note is a few hundred bytes in the ignored evidence folder; the night itself writes nothing.
+    try {
+      await dependencies.mkdir(path(root,'.evidence',options.date,'FAC-03','night'));
+      await dependencies.writeText(path(root,'.evidence',options.date,'FAC-03','night','not-run.txt'),line+'\n');
+    }catch{}
+    throw Error(line);
   }
   const {size:_size,line:_line,reason:_reason,scenarios:chosenScenarios,...sizeDetail}=sizing;
   if(chosenScenarios)sizeDetail.scenarios={picked:chosenScenarios.picked,total:chosenScenarios.total};
