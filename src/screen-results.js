@@ -23,7 +23,7 @@ export function notorietyResultPresentation(result) {
     Number.isSafeInteger(result?.notorietyRank)
     ? {xp: result.notorietyEarned, rank: result.notorietyRank} : null;
 }
-export function createResultsScreen({app, profile, credits, escapeHTML, time, arrow, metric:metricView=screenMetric, action:actionView}) {
+export function createResultsScreen({app, profile, credits, escapeHTML, time, arrow, metric:metricView=screenMetric, action:actionView, heliMenuActions = null}) {
   let lastEventResult=null;
   const metric=metricView;
   const action=actionView||((label,verb,primary=false)=>screenAction(label,verb,primary,arrow));
@@ -50,7 +50,11 @@ function modalScreen(s) {
     title='HOVER<br>ON HOLD.';
     description='The flight is paused. Pick up where you left off, or land at the main menu; your fuel is kept.';
     metrics=metric('OVER',COURSE[s.stageIndex].name);
-    actions=action('BACK TO FLYING','resume',true)+action('MAIN MENU','menu');
+    actions=action('BACK TO FLYING','resume',true);
+    const heli = heliMenuActions?.();
+    if (heli?.board) actions += action('DISPATCH BOARD', 'heli-dispatch-board');
+    if (heli?.map) actions += action("PILOT'S MAP", 'heli-pilot-map');
+    actions += action('MAIN MENU','menu');
   }
   else if (s.paused) {
     const practice=!!COURSE[s.stageIndex]?.practice;

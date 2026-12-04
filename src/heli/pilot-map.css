@@ -9,6 +9,11 @@
 .pilot-map-close{padding:5px 12px;font:600 12px/1.2 inherit;color:#f3eddf;background:#ffffff1a;border:1px solid #ffffff44;border-radius:4px;cursor:pointer}
 .pilot-map-close:hover{background:#ffffff33}
 .pilot-map-canvas{width:min(78vh,94vw);height:min(78vh,94vw);background:#efe6cf;border:3px solid #5a4630;border-radius:3px;box-shadow:0 12px 40px #000a;cursor:crosshair}
+.pilot-map-chart{position:relative;width:min(78vh,94vw);height:min(78vh,94vw);flex-shrink:0}
+.pilot-map-chart .pilot-map-canvas{display:block;width:100%;height:100%}
+.pilot-map-places{position:absolute;inset:3px;pointer-events:none}
+.pilot-map-places button{position:absolute;width:16px;height:16px;padding:0;translate:-50% -50%;background:transparent;border:0;border-radius:50%}
+.pilot-map-places button:focus-visible{outline:3px solid #ffe19b;outline-offset:3px}
 .pilot-map-info{min-height:1.4em;margin:0;width:min(86vh,94vw);text-align:center;font-size:14px;color:#f3eddf}
 .pilot-map-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:11px;color:#d8d2c2}
 .pilot-map-legend i{display:inline-block;width:18px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid #2b2118}

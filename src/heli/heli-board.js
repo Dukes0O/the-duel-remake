@@ -264,7 +264,7 @@ export function handleBoardAction(action, app) {
 // Wires the board into a root element: draws it from the app's helicopter
 // view and handles its buttons. Call render() as often as the view changes;
 // the root's markup is replaced only when it differs.
-export function createDispatchBoard({root, app}) {
+export function createDispatchBoard({root, app, navigation = false}) {
   let last = null, labNote = '', noteKey = '';
   const render = () => {
     const session = app.heliSession, view = app.heliView?.() ?? null;
@@ -278,7 +278,19 @@ export function createDispatchBoard({root, app}) {
     const lab = session?.lab?.on === true ? {...session.lab, challenges: session.challengeBoard?.() ?? [], note: labNote} : null;
     const markup = session && view ? dispatchBoardMarkup(view, {jobs: session.boardJobs(), offer: session.raceHereOffer(), mode: session.mode, fire, skins,
       lessonOffer: session.lessonHereOffer?.() ?? null, lab}) : '';
-    if (markup !== last) { root.innerHTML = markup; last = markup; }
+    if (markup !== last) {
+      const active = navigation && root.ownerDocument.activeElement;
+      const focus = active?.matches?.('[data-heli-board]') && root.contains(active) ? active : null;
+      const job = focus?.closest('[data-job]')?.dataset.job;
+      root.innerHTML = markup;
+      last = markup;
+      if (focus) {
+        const buttons = [...root.querySelectorAll('button[data-heli-board]:not(:disabled)')];
+        const replacement = buttons.find(button => button.dataset.heliBoard === focus.dataset.heliBoard) ??
+          (job && buttons.find(button => button.closest('[data-job]')?.dataset.job === job));
+        replacement?.focus({preventScroll: true});
+      }
+    }
     if ('hidden' in root) root.hidden = markup === '';
     return markup;
   };

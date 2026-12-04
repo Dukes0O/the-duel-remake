@@ -630,7 +630,16 @@ export function createWorldHud({host, app = null, picture = null}) {
   const burstGauge = doc.createElement('div'); burstGauge.className = 'world-hud-burst'; burstGauge.hidden = true;
   burstGauge.innerHTML = '<b>BURST</b><span><i></i></span>';
   const nameBox = doc.createElement('form'); nameBox.className = 'world-hud-name'; nameBox.hidden = true;
+  const nameNavigation = app?._switches?.().enabled('controls-setup') === true;
   nameBox.innerHTML = `<label><b>${HOME_WORDS.nameAsk}</b><input type="text" maxlength="${HOME_NAME_LONGEST}" autocomplete="off" spellcheck="false"></label><p>${HOME_WORDS.nameHint}</p>`;
+  const namePresets = nameNavigation ? doc.createElement('div') : null;
+  if (namePresets) {
+    namePresets.className = 'world-hud-name-presets';
+    namePresets.setAttribute('role', 'group');
+    namePresets.setAttribute('aria-label', 'Ready names');
+    nameBox.insertAdjacentHTML('beforeend', '<p>Or pick a name</p><button type="submit" class="secondary-button">Keep name</button>');
+    nameBox.lastElementChild.before(namePresets);
+  }
   // HOME-GROUND-2: the board at the gate, in three or four sentences.
   const boardCard = doc.createElement('section'); boardCard.className = 'world-hud-board'; boardCard.hidden = true;
   boardCard.setAttribute('role', 'status'); boardCard.setAttribute('aria-label', 'The board at your gate');
@@ -640,6 +649,10 @@ export function createWorldHud({host, app = null, picture = null}) {
   nameBox.addEventListener('submit', event => {
     event.preventDefault();
     if (app?.duel?.homeNameInput(nameInput.value)) nameInput.blur();
+  });
+  namePresets?.addEventListener('click', event => {
+    const preset = event.target.closest('[data-name-preset]');
+    if (preset) nameInput.value = preset.dataset.namePreset;
   });
   // HOME-GROUND-2: the name in the box is chosen whenever the box takes the keys, so that typing replaces it.
   nameInput.addEventListener('focus', () => nameInput.select?.());
@@ -708,8 +721,8 @@ export function createWorldHud({host, app = null, picture = null}) {
     },
   });
   registerMenuScope(nameBox, {
-    handle(action) {
-      if (action === 'menu-confirm') nameBox.requestSubmit();
+    handle(action, active) {
+      if (action === 'menu-confirm' && active === nameInput) nameBox.requestSubmit();
       else if (action === 'menu-back') {
         app?.duel?.homeNameInput(null);
         nameInput.blur();
@@ -839,13 +852,24 @@ export function createWorldHud({host, app = null, picture = null}) {
           nameAsk.textContent = home.ask;
           nameHint.textContent = home.nameHint;
           nameInput.value = home.name;
+          if (namePresets) {
+            const names = naming.startsWith('hen-') ? ['Pip', 'Clover', 'Pebble'] : ['Juniper Rest', 'Copper Patch', 'Windmill Yard'];
+            namePresets.replaceChildren(...names.map(name => {
+              const button = doc.createElement('button');
+              button.type = 'button';
+              button.className = 'secondary-button';
+              button.textContent = name;
+              button.dataset.namePreset = name;
+              return button;
+            }));
+          }
           if (doc.pointerLockElement) doc.exitPointerLock?.();
           nameInput.focus?.(); nameInput.select?.();
         }
       }
       // HOME-GROUND-2: the box may open while a talk is still closing, before it can take the keys; until it has them it
       // takes them, with the old name chosen so that typing replaces it.
-      if (naming && !nameBox.hidden && doc.activeElement !== nameInput && nameInput.getClientRects?.().length) {
+      if (naming && !nameBox.hidden && !nameBox.contains(doc.activeElement) && nameInput.getClientRects?.().length) {
         nameInput.focus?.(); nameInput.select?.();
       }
       // The maps read the game and change nothing in it. What the player has learnt stays for the job.
