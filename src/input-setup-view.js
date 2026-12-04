@@ -1,6 +1,6 @@
 import {
   controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
-  migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete,
+  migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
 } from './input-setup.js';
 
 const actionGroups = [
@@ -24,7 +24,7 @@ const actionGroups = [
     'foot-camera-cycle': 'Change camera', pause: 'Pause', help: 'Show controls',
   }],
   ['Helicopter', 'heli', {
-    liftUp: 'Climb', liftDown: 'Descend', pitchForward: 'Tilt forward', pitchBack: 'Tilt back',
+    liftUp: 'Climb', liftDown: 'Descend', liftPosition: 'Lift slider', pitchForward: 'Tilt forward', pitchBack: 'Tilt back',
     rollLeft: 'Tilt left', rollRight: 'Tilt right', yawLeft: 'Turn left', yawRight: 'Turn right',
     'heli-hook': 'Use hook', 'heli-autopilot': 'Toggle autopilot', 'heli-camera': 'Change camera',
     'heli-cruise': 'Toggle cruise', 'heli-radio': 'Answer radio', 'heli-map': 'Show map',
@@ -73,6 +73,7 @@ const deviceSteps = {
   gamepad: [],
 };
 const stepById = new Map(Object.values(deviceSteps).flat().map(step => [step.id, step]));
+stepById.set('heli.liftPosition', {travel: 'slider', prompt: 'Move the slider from minimum lift to maximum, then back.'});
 const EXTRA_BACK_HOLD_MS = 1000;
 
 function deviceName(pad) {
@@ -115,6 +116,13 @@ export function mountControllerSetup(root) {
       <p id="controller-setup-current"></p>
       <button type="button" id="controller-setup-learn">Learn this control</button>
     </div>
+    <fieldset id="controller-wheel-rotation" hidden>
+      <legend>Wheel rotation from full left to full right</legend>
+      <label>Wheel travel in driver settings (degrees)
+        <input id="controller-wheel-travel" type="number" min="1" max="2160" step="1"></label>
+      <label>Rotation for full steering (degrees)
+        <input id="controller-wheel-lock" type="number" min="1" max="2160" step="1"></label>
+    </fieldset>
     <button type="button" id="controller-setup-close">Done</button>`;
   root.append(prompt, dialog);
   const title = dialog.querySelector('h2');
@@ -124,6 +132,9 @@ export function mountControllerSetup(root) {
   const actionSelect = dialog.querySelector('#controller-setup-action');
   const actionPanel = dialog.querySelector('#controller-setup-actions');
   const mapped = dialog.querySelector('#controller-setup-current');
+  const rotation = dialog.querySelector('#controller-wheel-rotation');
+  const travelDegrees = dialog.querySelector('#controller-wheel-travel');
+  const lockDegrees = dialog.querySelector('#controller-wheel-lock');
   const instruction = dialog.querySelector('#controller-setup-instruction');
   const recorded = dialog.querySelector('#controller-setup-recorded');
   const launch = doc.createElement('button');
@@ -187,6 +198,14 @@ export function mountControllerSetup(root) {
     setText(recorded, '');
     actionPanel.hidden = !['more', 'extra'].includes(page);
     if (!actionPanel.hidden) showAction();
+    const wheel = bindings(pad)?.['car.steering'];
+    rotation.hidden = page !== 'more' || wheel?.kind !== 'axis';
+    if (!rotation.hidden) {
+      const {travel, lock} = wheelRotation(wheel);
+      travelDegrees.value = travel;
+      lockDegrees.max = travel;
+      lockDegrees.value = lock;
+    }
     showSteps(pad, page === 'capture' && captureSource === 'guide' ? action.id : null);
   }
 
@@ -194,7 +213,7 @@ export function mountControllerSetup(root) {
     const step = stepById.get(id);
     action = actionById.get(id);
     captureSource = source;
-    const travel = kind === 'gamepad' ? null : step?.travel;
+    const travel = kind === 'gamepad' && id !== 'heli.liftPosition' ? null : step?.travel;
     capture = createControlCapture(pad, {signed: step?.signed, travel, restingAxes});
     const firstPrompt = (travel || step?.signed) && step.prompt
       || 'Press or move what you want for ' + action.label.toLowerCase() + '.';
@@ -259,6 +278,11 @@ export function mountControllerSetup(root) {
       begin(action.id, pad, captureSource);
       setText(recorded, 'That control already does ' + actionById.get(otherMenuAction).label.toLowerCase() + '. Choose a different one.');
       return;
+    }
+    if (action.id === 'car.steering') {
+      const previous = bindings(pad)?.[action.id];
+      if (previous?.travelDegrees) binding.travelDegrees = previous.travelDegrees;
+      if (previous?.lockDegrees) binding.lockDegrees = previous.lockDegrees;
     }
     if (!saveControllerBinding(pad.id, action.id, binding)) {
       begin(action.id, pad, captureSource);
@@ -347,6 +371,24 @@ export function mountControllerSetup(root) {
     }
   }
 
+  function saveRotation() {
+    const pad = findSelected();
+    const wheel = bindings(pad)?.['car.steering'];
+    if (!wheel || !travelDegrees.reportValidity()) return;
+    if (this === travelDegrees && lockDegrees.valueAsNumber > travelDegrees.valueAsNumber) {
+      lockDegrees.value = travelDegrees.value;
+    }
+    lockDegrees.max = travelDegrees.value;
+    if (!lockDegrees.reportValidity()) return;
+    const setting = {...wheel, travelDegrees: travelDegrees.valueAsNumber, lockDegrees: lockDegrees.valueAsNumber};
+    if (saveControllerBinding(pad.id, 'car.steering', setting)) {
+      stored = readControllerSettings();
+      setText(recorded, 'Wheel rotation saved.');
+    } else setText(recorded, 'Could not save wheel rotation. Try again.');
+  }
+
+  travelDegrees.addEventListener('change', saveRotation);
+  lockDegrees.addEventListener('change', saveRotation);
   launch.addEventListener('click', () => open());
   device.addEventListener('change', () => selectDevice(pads.find(pad => controllerSlot(pad) === device.value)));
   actionSelect.addEventListener('change', showAction);

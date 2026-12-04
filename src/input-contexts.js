@@ -1,3 +1,4 @@
+import {controllerActionAmount, wheelRotation} from './input-setup.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
@@ -116,6 +117,7 @@ const heliActions = Object.freeze({
   'heli-radio': inputBinding('edge', ['KeyR'], {button: 5}),
   'heli-map': inputBinding('edge', ['KeyN']),
   mute: inputBinding('edge', ['KeyM']),
+  liftPosition: inputBinding('held'), // Calibrated slider, from minimum to maximum collective.
   liftUp: inputBinding('held', ['KeyW'], rawStickAxis(3, -1)),
   liftDown: inputBinding('held', ['KeyS'], rawStickAxis(3, 1)),
   pitchForward: inputBinding('held', ['ArrowUp'], rawStickAxis(1, -1)),
@@ -258,6 +260,30 @@ export function carGamepadDrive(pad, pressed, context = 'car') {
   };
 }
 
+// Calibrated controls use the whole measured travel, including small inputs
+// near centre. The standard stick keeps its own dead zone.
+export function calibratedCarDrive(pad, bindings, context, drive) {
+  const binding = name => bindings?.[context + '.' + name] ?? bindings?.['car.' + name];
+  const wheel = binding('steering');
+  if (wheel?.kind === 'axis') {
+    const {travel, lock} = wheelRotation(wheel);
+    const angle = controllerActionAmount(pad, wheel, 0) * travel / 2;
+    drive.steer = Math.max(-1, Math.min(1, angle / (lock / 2)));
+  }
+  for (const pedal of ['throttle', 'brake']) {
+    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), 0));
+  }
+  return drive;
+}
+
+export function calibratedLiftPosition(pad, bindings) {
+  // First-use setup already learns this slider for the machine. Ignore the
+  // signed bucket axis from older machine-only joystick profiles.
+  const slider = bindings?.['heli.liftPosition'] ?? bindings?.['machine.bucket'];
+  if (slider?.kind !== 'axis' || slider.negative != null || !Number.isFinite(pad.axes?.[slider.index])) return undefined;
+  return controllerActionAmount(pad, slider, 0);
+}
+
 const stick = value => Math.abs(value || 0) >= .18 ? value : 0;
 
 export function footPointerAction(button) {
@@ -318,7 +344,7 @@ export function preventCarKeyDefault(code, targetIsButton = false) {
 
 // Each flight axis is signed. When keys and stick disagree, keep the
 // stronger input and give an exactly equal input to the keyboard.
-export function heliControls(keys = {}, pad = null) {
+export function heliControls(keys = {}, pad = null, liftPosition) {
   const keyboard = {keys}, controller = {pad};
   const axis = (plus, minus) => {
     const read = device => actionAmount('heli', plus, device) - actionAmount('heli', minus, device);
@@ -331,6 +357,7 @@ export function heliControls(keys = {}, pad = null) {
     roll: axis('rollRight', 'rollLeft'),
     yaw: axis('yawRight', 'yawLeft'),
   };
+  if (!controls.lift && Number.isFinite(liftPosition)) controls.liftPosition = liftPosition;
   if (actionAmount('heli', 'pour', {keys, pad}) > 0) controls.pour = true;
   const reel = axis('reelOut', 'reelIn');
   if (reel) controls.reel = reel;

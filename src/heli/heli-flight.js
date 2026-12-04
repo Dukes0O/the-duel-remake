@@ -149,7 +149,7 @@ function cushionedClimb(climb, heightAboveGround) {
 }
 
 // controls: {lift, pitch, roll, yaw}, each -1..1 (W/S, up/down arrows,
-// right/left arrows, D/A). env: {ground, external: {x, y, z} newtons from
+// right/left arrows, D/A), with optional absolute liftPosition (0..1). env: {ground, external: {x, y, z} newtons from
 // the cable, commands (autopilot targets {pitch, roll, yawRate, climb}) }.
 // The autorotation flare is sized from the weight it carries, not the
 // rotor's powered limit: it is a short cushion, not a hover.
@@ -163,6 +163,7 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
     yawRate: finite(env.commands.yawRate), climb: finite(env.commands.climb)} : null;
   const lift = clamp(finite(controls.lift), -1, 1), pitchIn = clamp(finite(controls.pitch), -1, 1);
   const rollIn = clamp(finite(controls.roll), -1, 1), yawIn = clamp(finite(controls.yaw), -1, 1);
+  const slider = !commands && Number.isFinite(controls.liftPosition) ? clamp(controls.liftPosition, 0, 1) : null;
   const mass = heliMass(state);
   const groundY = ground ? ground.height(state.x, state.z) : 0;
   const agl = state.y - groundY;
@@ -197,7 +198,9 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
   if (state.engine) {
     state.rotor = approach(state.rotor, 1, 0.5 * dt);
     state.rotorEnergy = approach(state.rotorEnergy, 1, 0.5 * dt);
-    if (assistedLaws) {
+    if (slider !== null) {
+      state.collective = slider;
+    } else if (assistedLaws) {
       let climb = commands ? clamp(commands.climb, -KESTREL.assistedClimb, KESTREL.assistedClimb) : lift * KESTREL.assistedClimb;
       climb = cushionedClimb(climb, agl);
       const target = state.onGround && climb <= 0 ? 0 : heldCollective(state, climb, external, mass, thrustCap, axis.y);
@@ -224,7 +227,9 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
     // sink near 8 m/s. Raising the collective spends the rotor's stored
     // energy for a short cushion (a flare): full collective lasts about
     // 2.5 s. With the lever down the air spins the rotor back up.
-    if (assistedLaws && !state.onGround) {
+    if (slider !== null) {
+      state.collective = slider;
+    } else if (assistedLaws && !state.onGround) {
       // Assisted: glide with the lever down; holding W within 15 m of the
       // ground flares toward a gentle touchdown of about 1 m/s.
       const wantSink = Math.min(KESTREL.autorotationSink, 0.8 + 0.8 * Math.max(0, agl));

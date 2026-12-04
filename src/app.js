@@ -119,7 +119,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftPosition,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -539,12 +539,12 @@ export class App {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
       if(this.heliSession&&this.duel.state.status==='heli'){
         // The pad is read even while paused, so its Start button can resume.
-        const pad=this._readGamepad(SIMULATION_STEP).pad;
+        const {pad, liftPosition} = this._readGamepad(SIMULATION_STEP);
         // SKI-VIEW: on skis the same keys are the ski keys; keys still held when the pilot climbs back in wait to be let go
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
@@ -3284,14 +3284,34 @@ export class App {
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
+    const drive = {...neutral, interact: false};
+    let liftPosition;
     for (const pad of pads) {
-      if (pad.mapping !== 'standard') continue;
+      const standardPad = pad.mapping === 'standard';
+      const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
+      const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
+      let padLift;
+      if (!blocked && !menuFocus) {
+        const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
+        if (context === 'car' || context === 'firetruck') {
+          const base = standardPad ? carGamepadDrive(pad, undefined, context) : {...neutral};
+          const input = calibratedCarDrive(pad, bindings, context, base);
+          drive.throttle = Math.max(drive.throttle, input.throttle);
+          drive.brake = Math.max(drive.brake, input.brake);
+          if (Math.abs(input.steer) > Math.abs(drive.steer)) drive.steer = input.steer;
+          drive.boost ||= input.boost;
+          drive.interact ||= !!input.interact;
+        } else if (context === 'heli') {
+          padLift = calibratedLiftPosition(pad, bindings);
+          liftPosition ??= padLift;
+        }
+      }
+      if (!standardPad) continue;
       const slot = controllerSlot(pad);
       const previous = this._controllerButtons.get(slot) ?? [];
       const pressed = pad.buttons.map(button => button.pressed);
       current.set(slot, pressed);
-      if (this._controllerSetupCaptured || this.controllerSetup?.open) continue;
-      if ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id)) continue;
+      if (blocked) continue;
       const actions = gamepadEdgeActions(context, pressed, previous);
       for (const action of actions) {
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
@@ -3305,6 +3325,8 @@ export class App {
       }
       if (menuFocus) continue;
       for (const [index, value] of pad.axes.entries()) {
+        // A calibrated slider replaces this device's standard climb-rate axis.
+        if (padLift != null && index === INPUT_CONTEXTS.heli.actions.liftUp.gamepad.axis) continue;
         if (Math.abs(value) > Math.abs(standard.axes[index] ?? 0)) standard.axes[index] = value;
       }
       for (const [index, button] of pad.buttons.entries()) {
@@ -3318,9 +3340,9 @@ export class App {
     if (pressed.some(Boolean)) this.audio.unlock();
     for (const action of edgeActions) this._inputAction(action);
     const nextContext = this.activeInputContext();
-    if (nextContext === 'heli') return {...neutral, pad: standard};
+    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition};
     if (nextContext === 'foot') return footGamepadInput(standard, pressed, dt);
-    return carGamepadDrive(standard, pressed, nextContext === 'firetruck' ? 'firetruck' : 'car');
+    return drive;
   }
 
   // Scripted full-stage driver: floors it, follows the racing line, dodges
