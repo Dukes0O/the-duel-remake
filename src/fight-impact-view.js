@@ -78,9 +78,12 @@ export function createFightImpactView(host, renderer) {
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2;
       // Taper the hot edge toward the end of the swing, across the contact point.
       ctx.fillStyle = pale ? '#ffe5bdcf' : '#fff2d4';
-      ctx.beginPath(); ctx.moveTo(x - w * .15, y - h * .035);
-      ctx.quadraticCurveTo(x + w * .08, y + h * .15, x + w * .30, y + h * .07);
-      ctx.quadraticCurveTo(x + w * .09, y + h * .21, x - w * .15, y - h * .035); ctx.fill();
+      ctx.save(); ctx.translate(x, y);
+      if (pale) ctx.scale(.56, .68);
+      ctx.beginPath(); ctx.moveTo(-w * .15, -h * .035);
+      ctx.quadraticCurveTo(w * .08, h * .15, w * .30, h * .07);
+      ctx.quadraticCurveTo(w * .09, h * .21, -w * .15, -h * .035); ctx.fill();
+      ctx.restore();
     }
     normal.after(sheet);
     host.classList.toggle('fight-silhouette', hit.kind === 'down' || hit.kind === 'car');

@@ -97,7 +97,8 @@ export async function run(context) {
     const app = window.__qaApp, {state, course} = app.duel;
     const world = state.arena.worldJob, scout = world.actors.find(a => a.id === 'night-2-scout');
     state.onFoot = false; state.status = 'racing'; state.paused = false; world.night2.camera = null;
-    Object.assign(scout, road, course.nearest(road.x, road.z), {yaw: Math.PI});
+    const foot = course.nearest(road.x, road.z);
+    Object.assign(scout, road, {s: foot.s, lateral: foot.lateral, yaw: Math.PI});
     const near = course.nearest(scout.x, scout.z - 5), at = course.worldAt(near.s,near.lateral);
     Object.assign(state, {s:near.s, prevS:near.s, lateral:near.lateral, prevLateral:near.lateral,
       groundHeight:course.groundAt(near.s,near.lateral).y, speedMph: 18,
