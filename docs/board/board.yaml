@@ -1421,7 +1421,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["input"]
     flag: "controls-setup"
@@ -1434,7 +1435,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["busy-game-files", "controls-help"]
     flag: "controls-setup"
@@ -1592,7 +1594,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: [BELT-NOTICED]
     locks: ["onfoot-hands"]
@@ -1646,7 +1649,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-NOTICED]
     locks: ["wall-town", "story-people"]
@@ -1660,7 +1664,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-HOLDS-LOOK]
     locks: ["first-person-hands"]
