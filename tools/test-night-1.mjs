@@ -1819,8 +1819,8 @@ function driveEastRam(response) {
 }
 
 
-{
-  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, 6);
+function drivePastSpentShooter(seed, lead, side) {
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, seed);
   const {tx, tz} = step.bridgeAsh;
   const heading = Math.atan2(tx, tz), exit = step.path.at(-1).position;
   worldJob.night1.ledger.feud = 'Raiding';
@@ -1839,16 +1839,15 @@ function driveEastRam(response) {
   assert(fireWeapon(duel, 'crossbow', true, shooter), 'a native bolt saves the moving driver’s aim');
   const releaseAt = shooter.roadRider.attack.releaseAt;
 
-  // Seed 6 was stopped by release. The shooter had driven ahead, on the left,
-  // and used to turn back through the player’s restart instead of passing.
+  // The driver has stopped. The shooter is ahead and wants to turn back for his station.
   state.speedMph = 0;
-  place(shooter, fromCar(12, -11), roadHeading - .15);
+  place(shooter, fromCar(lead, side), roadHeading - .15);
   shooter.speedMph = 67 / 1.609344;
   state.stageTimeSec = releaseAt;
   state.combat.aiTimer = 20;
   stepCombatAI(duel, 1 / 60);
   const pass = worldJobPilotGoal(duel, shooter, 1 / 60);
-  assert.equal(pass.fixedLine, true, 'the spent crossbow rider continues past the stopped car before turning back');
+  assert.equal(pass.fixedLine, true, 'seed ' + seed + ' shooter continues past the stopped car before turning back');
   let touched = false;
   for (let tick = 0; tick < 120; tick++) {
     const road = worldPose(duel, state);
@@ -1857,8 +1856,12 @@ function driveEastRam(response) {
     duel.step(1 / 60);
     touched ||= duel._combatRamIncidents.has('-1:0');
   }
-  assert.equal(touched, false, 'the rider does not touch the braking car when it drives on');
+  assert.equal(touched, false, 'seed ' + seed + ' shooter does not touch the restarting car');
 }
+
+// Seed 6 turned 12 m ahead. Seed 8 began the same turn about 27 m ahead.
+drivePastSpentShooter(6, 12, -11);
+drivePastSpentShooter(8, 27, -11.6);
 
 function eastRamFixture() {
   const {duel, state, worldJob, step, place, atStep} = combatFixture('cross-bridge');

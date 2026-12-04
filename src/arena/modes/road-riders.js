@@ -269,7 +269,11 @@ function eastRiderPassingGoal(duel, car, target, me, goal) {
   const closing = (target.speedMph - car.speedMph * facing) * DRIVE.mphToWorld;
   const reachesCar = Math.abs(lead) < clearance ||
     lead * closing > 0 && Math.abs(lead) - Math.abs(closing) * .6 < clearance;
-  const turningBack = lead > 0 && lead < 2 * passClearanceMetres && facing >= 0 && along(goal) < lead;
+  // Keep the forward line until there is room for the turn and the driver's travel during it.
+  const turnSeconds = Math.PI / DRIVE.yawRate;
+  const turnSpeed = Math.min(R.turnMph, Math.abs(car.speedMph));
+  const turnRoom = clearance + (turnSpeed + Math.max(0, target.speedMph)) * DRIVE.mphToWorld * turnSeconds;
+  const turningBack = lead > 0 && lead < turnRoom && facing >= 0 && along(goal) < lead;
   if (Math.abs(laneGap) > passClearanceMetres ||
       !turningBack && (!reachesCar || Math.abs(laneGap) > clearance && across(goal) * side > clearance)) return goal;
   // Hold the rider's side and direction until a turn back will clear the car.
