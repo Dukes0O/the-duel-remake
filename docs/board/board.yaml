@@ -1062,7 +1062,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["night-1-road"]
