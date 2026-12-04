@@ -13,7 +13,7 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
-import {heldFootItem, initializeFootWeapons, stepFootWeapons} from '../src/onfoot-weapons.js';
+import {heldFootItem, stepFootWeapons} from '../src/onfoot-weapons.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {scablandsNaturalHeightAt, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsInteriorAt,
@@ -1272,20 +1272,22 @@ check('a drawn weapon closes off trade and putting it away restores the shop', (
     'a Sworn trader also completes a sale while armed');
 });
 
+const legacyShopDuel = new Duel({seed: 42});
+legacyShopDuel.featureFlags = {enabled: () => false};
+legacyShopDuel.state.wastelandGateDiscovered = true;
+assert(legacyShopDuel.startArenaEvent({venueId: 'scablands', mode: 'world-job',
+  job: {id: 'legacy-shop', steps: [{kind: 'roam'}]}}));
+Object.assign(legacyShopDuel.state, {onFoot: true, fighter: {}});
+assert.equal(legacyShopDuel.state.footWeapons.selected, 'rpg');
+assert.equal(legacyShopDuel.featureFlags.enabled('belt'), false);
 for (const shop of TOWN_SHOPS) {
   check('first belt-off visit to Ratchet shop ' + shop.id, () => {
-    const game = new Duel({seed: 42});
-    game.featureFlags = {enabled: name => name === 'combat-armor' || name === 'on-foot'};
-    initializeFootWeapons(game);
-    Object.assign(game.state, {onFoot: true, fighter: {}});
-    assert.equal(game.state.footWeapons.selected, 'rpg');
-    assert.equal(game.featureFlags.enabled('belt'), false);
     const f = tradeFixture({eggs: 24, scrap: 100, pie: 1});
     f.world.ledger.words[shop.group] = 'Friendly';
     const {origin, floor} = f.view.wallTown;
     const [x, z] = shop.at;
     assert.equal(f.world.open.wallTown.memories[shop.person], undefined);
-    const opened = f.step({interact: true, weaponDrawn: heldFootItem(game.state)?.weapon === true,
+    const opened = f.step({interact: true, weaponDrawn: heldFootItem(legacyShopDuel.state)?.weapon === true,
       fighter: {position: {x: origin.x + x, y: floor, z: origin.z + z}}});
     assert.equal(opened.state.menu?.kind, 'shop/' + shop.id, 'the launcher selection does not close the shop');
     // Ratchet remembers a customer after a fair trade. Complete one during this first visit.
@@ -1910,7 +1912,7 @@ check('permitted Ratchet guards count a weapon according to their own group', ()
   world.open.wallTown.trade.basket.scrap = 5;
   world.ledger.words['ratchet-works'] = 'Sworn';
   const feet = {x: 103, y: 0, z: -16};
-  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], ways: [], solids: [],
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
     spots: {bell: {...feet, z: -10}}, roomAt: () => null};
   // The live guards all belong to Sump. A guard from the Works supplies a second group for this rule test.
   const guards = ['ratchet-back-guard', 'test-worker-guard'].map((id, index) => ({
