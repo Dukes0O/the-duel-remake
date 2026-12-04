@@ -22,7 +22,7 @@ const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
-    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
+    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, passClearanceMetres: 12, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
     easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyLandedHitHeat: 30},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
@@ -161,7 +161,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit,
-    ...(view.night1EastPursuit && view.difficulty === 'easy' ? {
+    ...(view.night1EastRiderHit && view.difficulty === 'easy' ? {
       hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap} : {}),
     landedHitHeat: view.night1EastRiderHit && view.difficulty === 'easy'

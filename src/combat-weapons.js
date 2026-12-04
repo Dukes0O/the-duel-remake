@@ -426,6 +426,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         vx: dx * speed + carryX,
         vz: dz * speed + carryZ,
         vy, age: 0,
+        ...(eastRider && warnedAttack && weapon === 'crossbow' ? {night1WarnedBolt: true} : {}),
         ...(modernProjectile && weapon === 'crossbow' && !straightShot && !warnedAttack ? {
           targetIndex: enemy ? (state.arena && target !== state ? state.opponents.indexOf(target) : -1)
             : state.opponents.indexOf(target),

@@ -130,7 +130,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       halfWidth: 4, halfDepth: 2, height: 1.5, burnable: false, openSide: i === 0 ? 'left' : 'right'};
   });
   const pursuit = [-1, 1].map((side, index) => ({
-    start: {...place('rider-post', bridgePoint(160 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
+    start: {...place('rider-post', bridgePoint(160 + index * 12, side * 8)).position, heading: Math.atan2(-tx, -tz)},
     home: bridgePoint(175, side * 22),
   }));
   const eastPursuit = {pursuit, pursuitStart: bridgePoint(115), direction: {tx, tz}};

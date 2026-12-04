@@ -36,7 +36,7 @@ export function eastRiderMayWarn(duel, car, target = duel.state) {
 
 export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const rider = car.roadRider;
-  if (rider.phase !== 'fighting' || rider.attack) return false;
+  if (rider.phase !== 'fighting' || rider.approach || rider.attack) return false;
   const now = duel.state.stageTimeSec;
   const releaseAt = now + NIGHT_1_RIDER_WARNING_SECONDS;
   const player = duel.state;
@@ -61,6 +61,12 @@ export function activeNight1RiderWarning(state) {
   if (state.onFoot || state.arena?.worldJob?.checkpointRoad?.id !== 'night-1-east-pursuit') return null;
   return state.opponents?.find(car => car.roadRider?.eastPursuit && car.roadRider.phase === 'fighting' &&
     !car.combatWrecking && car.roadRider.attack?.releaseAt > state.stageTimeSec) ?? null;
+}
+
+export function noteNight1EastAttack(duel, kind) {
+  const world = night1Combat(duel);
+  if (world?.checkpointRoad?.id === 'night-1-east-pursuit')
+    world.night1EastAttack = {kind, at: duel.state.stageTimeSec};
 }
 
 export function night1RiderRamReady(car, now) {

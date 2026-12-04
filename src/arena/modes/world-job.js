@@ -2051,9 +2051,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, hitKmh, dt) {
     chapter.scavengerHolding = !guard.knockedDown && !guard.tookLump && !state.onFoot && guard.grabTime > 0;
   } else chapter.scavengerHolding = false;
   return {softGround: ground.soft, washScoutCanSee, washScoutSaw: chapter.washScoutSaw,
-    night1SheetHit: sheet?.hit ? Math.max(0, kmh - risk.knockKmh) : 0, night1ScavengerTakes, night1ScavengerGrabs,
-    night1EastPursuit: world.checkpointRoad?.id === 'night-1-east-pursuit' &&
-      state.opponents.some(car => car.roadRider?.phase === 'fighting')};
+    night1SheetHit: sheet?.hit ? Math.max(0, kmh - risk.knockKmh) : 0, night1ScavengerTakes, night1ScavengerGrabs};
 }
 
 function playNight1Danger(duel, event) {
@@ -2560,7 +2558,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   const landedRiderHit = driver?.lastHitAt === state.stageTimeSec &&
     worldJob.riderFight?.riders.includes(driver.lastHitBy);
   const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 || landedRiderHit;
-  const night1EastRiderHit = landedRiderHit && worldJob.checkpointRoad?.id === 'night-1-east-pursuit';
+  const night1EastRiderHit = worldJob.night1EastAttack?.at === state.stageTimeSec ? worldJob.night1EastAttack.kind : null;
   const hitKmh = Math.max(Number.isFinite(worldJob.lastKmh) ? Math.max(0, worldJob.lastKmh - kmh - (worldJob.riderContactShedKmh || 0)) : 0, state.scablandsHitKmh || 0, worldJob.riderHitKmh || 0);
   const severeHit = state.scablandsLongFall === true ||
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);

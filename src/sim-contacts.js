@@ -31,7 +31,7 @@ import {arenaJunkSpec, contactArenaJunk} from './arena/arena-junk.js';
 import {carAlongPush,dampCarAlongPush,addCarAlongPush,clearCarAlongPush} from './arsenal/car-effects.js';
 import {actorForTarget} from './arsenal/targeting.js';
 import {CONVOY_BODY, isConvoyRig} from './arena/modes/convoy-raid.js';
-import {night1RiderRamReady} from './world/jobs/night-1-combat.js';
+import {night1RiderRamReady, noteNight1EastAttack} from './world/jobs/night-1-combat.js';
 import {scablandsContactObstacles} from './sim-scablands.js';
 
 const BOWL_CONTACT_TURN_SECONDS = .25;
@@ -304,7 +304,10 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
           contactPoint: hitPosition,
           damageMultiplier: modifiers.multiplier * (victim === duel.state ? attacker.openMissionRamDamageScale ?? 1 : 1),
           ...(dvDamage ? {dvMph: dvOf(victim)} : {})});
-      if (eastRam && armorRemoved > 0) attacker.roadRider.attack.hit = true;
+      if (eastRam && armorRemoved > 0) {
+        attacker.roadRider.attack.hit = true;
+        noteNight1EastAttack(duel, 'ram');
+      }
       const sawHit = armorRemoved > 0 && (modifiers.sideSaws || modifiers.warlordMove);
       // This existing bounded spark pool is already drawn by combat effects.
       // Ordinary contacts never add a burst or a new simulation field.

@@ -12,10 +12,12 @@ import {worldPose} from '../src/arena/arena-floor.js';
 import {activeNight1RiderWarning, eastRiderAtStation, night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 import {NIGHT_1_ROAD_RISK, nearNight1Sand} from '../src/world/jobs/night-1-rule.js';
 import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
+import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
 const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
-function run(route, seed, steadyKmh = null, responsive = false) {
+function run(route, seed, steadyKmh = null, driver = 'plain') {
+  const responsive = driver !== 'plain';
   const bridgeChoice = ['break-out', 'tip-half'].includes(route);
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
@@ -45,14 +47,23 @@ function run(route, seed, steadyKmh = null, responsive = false) {
     chase: {seconds: 0, speedSum: 0, min: Infinity, max: 0, cleanLongest: 0}, scavengers: {},
     ashHits: 0, ashWarningsAtHits: [], bogs: 0, grabs: 0, pursuitHeat: 0, pursuitArmor: 0,
     noticeableArmor: duel.state.maxArmor / 4, riderWarnings: {ram: 0, crossbow: 0, 'ash-sack': 0},
-    riderResponses: 0, riderStations: [], riderCrossbowShots: 0, riderRamHits: 0};
+    riderResponses: 0, riderBrakeFrames: 0, riderSteerFrames: 0,
+    riderStations: [], riderCrossbowShots: 0, riderRamHits: 0,
+    riderImpacts: Object.fromEntries(['ram', 'bolt', 'sack', 'touch'].map(kind => [kind, {hits: 0, heat: 0, cost: false}]))};
   duel.onChange((state, event) => {
     if (event.night1RiderWarning) measurements.riderWarnings[event.night1RiderWarning.kind]++;
     if (event.weaponFired === 'crossbow' && event.actor?.roadRider?.eastPursuit) measurements.riderCrossbowShots++;
     if (event.combatRamHit && event.victimIndex === -1 && event.armorRemoved > 0 &&
         state.opponents[event.attackerIndex]?.roadRider?.eastPursuit) measurements.riderRamHits++;
+    const sack = event.riderAsh, world = state.arena?.worldJob;
+    if (sack && world?.checkpointRoad?.id === 'night-1-east-pursuit' && world.riderFight.riders.includes(sack.ownerId)) {
+      const player = worldPose(duel, state);
+      if (Math.hypot(player.x - sack.position.x, player.z - sack.position.z) <= RIDER_RULE.ashRadius)
+        measurements.riderImpacts.sack.hits++;
+    }
   });
-  let answeredTell;
+  const answeredTells = new Set();
+  let riderReply;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
@@ -121,16 +132,16 @@ function run(route, seed, steadyKmh = null, responsive = false) {
           response = notices[0]; nextResponse = elapsed + .6;
         }
         const tell = response.riderTell;
-        if (tell && state.stageTimeSec <= tell.releaseAt + child.seeLateSec) {
-          const heading = Math.atan2(target.x - at.x, target.z - at.z);
-          const across = (tell.point.x - at.x) * Math.cos(heading) - (tell.point.z - at.z) * Math.sin(heading);
-          const dodgeSide = across > 0 ? -1 : 1;
-          target = {x: at.x + Math.sin(heading) * 14 + Math.cos(heading) * dodgeSide * 4,
-            z: at.z + Math.cos(heading) * 14 - Math.sin(heading) * dodgeSide * 4};
+        if (tell && state.stageTimeSec < tell.releaseAt) {
           const tellId = tell.id + ':' + tell.releaseAt;
-          if (answeredTell !== tellId) {
+          if (!answeredTells.has(tellId) && (driver === 'brake' || state.stageTimeSec >= (riderReply?.until ?? 0))) {
+            const heading = worldPose(duel, state).heading;
+            const across = (tell.point.x - at.x) * Math.cos(heading) - (tell.point.z - at.z) * Math.sin(heading);
+            riderReply = driver === 'brake'
+              ? {until: Math.max(tell.releaseAt, riderReply?.until ?? 0)}
+              : {until: state.stageTimeSec + .25, steer: across >= 0 ? 1 : -1};
             measurements.riderResponses++;
-            answeredTell = tellId;
+            answeredTells.add(tellId);
           }
         }
       }
@@ -197,9 +208,16 @@ function run(route, seed, steadyKmh = null, responsive = false) {
           watch = null;
         }
       }
-      if (reverse > 0) duel.setInput({throttle: 0, brake: 1, steer: side, boost: false, interact: false});
-      else duel.setInput({throttle: !stopping && speed < kmh ? 1 : 0, brake: stopping || speed > kmh + 4 ? 1 : 0,
-        steer: Math.max(-1, Math.min(1, -turn * 2)), boost: false, interact: false});
+      const roadSteer = Math.max(-1, Math.min(1, -turn * 2));
+      const answering = state.stageTimeSec < (riderReply?.until ?? 0) - 1e-9;
+      const braking = answering && driver === 'brake';
+      const steering = answering && driver === 'steer';
+      if (braking) measurements.riderBrakeFrames++;
+      if (steering) measurements.riderSteerFrames++;
+      if (reverse > 0 && !answering) duel.setInput({throttle: 0, brake: 1, steer: side, boost: false, interact: false});
+      else duel.setInput({throttle: !braking && !stopping && speed < kmh ? 1 : 0,
+        brake: braking || !steering && (stopping || speed > kmh + 4) ? 1 : 0,
+        steer: steering ? riderReply.steer : roadSteer, boost: false, interact: false});
       carried = true;
     }
     const armor = state.armor, ashHit = job.stepState.bridgeAsh?.hitFall;
@@ -207,6 +225,8 @@ function run(route, seed, steadyKmh = null, responsive = false) {
     const takes = w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.tookLump).length ?? 0;
     const holding = new Set(w.waveZones?.['night-1-scavengers']?.raiders.filter(r => r.grabTime > 0).map(r => r.id));
     const hadSheetHit = w.night1.wreckSheet?.hit;
+    const eastPursuit = w.checkpointRoad?.id === 'night-1-east-pursuit';
+    const previousContacts = eastPursuit ? new Set(duel._combatRamIncidents) : null;
     duel.step(DT); elapsed += DT;
     const pot = w.night1.pot, driving = step.kind === 'night-1-drive';
     const after = w.job.stepState;
@@ -221,6 +241,18 @@ function run(route, seed, steadyKmh = null, responsive = false) {
       w.riderFight?.riders.includes(player.lastHitBy);
     if (riderHit) dangerArmor += Math.max(0, armor - state.armor);
     const heatLoss = (before.lumps - pot.lumps) * 100 + before.ember - pot.ember;
+    const newTouch = eastPursuit && state.opponents.some((rider, index) =>
+      rider.roadRider?.eastPursuit && duel._combatRamIncidents.has('-1:' + index) && !previousContacts.has('-1:' + index));
+    const attack = w.night1EastAttack?.at === state.stageTimeSec ? w.night1EastAttack.kind : null;
+    const source = attack ?? (newTouch ? 'touch' : null);
+    if (source) {
+      const impact = measurements.riderImpacts[source];
+      impact.hits++;
+      if (pot.joltCount > before.joltCount && !ashCost) {
+        impact.heat += heatLoss;
+        impact.cost ||= pot.lumps < before.lumps || heatLoss >= 10;
+      }
+    }
     if (ashCost) {
       measurements.ashHits++;
       measurements.ashWarningsAtHits.push(ashWarning);
@@ -231,9 +263,10 @@ function run(route, seed, steadyKmh = null, responsive = false) {
     measurements.grabs += grabCount;
     if (pursuit) {
       measurements.pursuitArmor = dangerArmor;
-      if (riderHit && !ashCost && heatLoss >= 10) measurements.pursuitHeat += heatLoss;
+      if ((riderHit || newTouch) && !ashCost && heatLoss >= 10) measurements.pursuitHeat += heatLoss;
     }
-    const dangerEvent = ashCost || bogCost || sheetHit || grabCost || riderHit && (state.armor < armor || heatLoss >= 10);
+    const dangerEvent = ashCost || bogCost || sheetHit || grabCost ||
+      (riderHit || newTouch) && (state.armor < armor || heatLoss >= 10);
     dangerCost ||= driving && (grabStarts && pot.lumps < before.lumps ||
       dangerEvent && (pot.lumps < before.lumps || heatLoss >= 10) || dangerArmor >= state.maxArmor / 4);
     if (driving) {
@@ -278,11 +311,12 @@ for (const route of routes.filter(route => route !== 'lamp')) {
   } else if (difficulty === 'easy') assert(wins / seedCount >= .6, route + ': at least six in ten Easy child-pace drives bring red fire home');
   if (results.some(r => r.safety.length)) acceptance.push(route + ': unsafe lump loss');
   if (['east', 'wash', 'boneyard'].includes(route)) {
-    const careful = Array.from({length: seedCount}, (_, i) => run(route, i + 1, null, true));
+    const driver = route === 'east' ? 'brake' : 'responsive';
+    const careful = Array.from({length: seedCount}, (_, i) => run(route, i + 1, null, driver));
     const wins = careful.filter(r => r.ok).length, cost = careful.filter(r => r.dangerCost).length;
     const lumpDifference = (careful.reduce((sum, r) => sum + r.lumps, 0) -
       results.reduce((sum, r) => sum + r.lumps, 0)) / seedCount;
-    console.log(JSON.stringify({route, driver: 'responsive', wins, cost, met: careful.filter(r => r.dangerMet).length,
+    console.log(JSON.stringify({route, driver, wins, cost, met: careful.filter(r => r.dangerMet).length,
       total: seedCount, plainMinusResponsive: -lumpDifference, averageLumps: careful.reduce((sum, r) => sum + r.lumps, 0) / seedCount, results: careful}));
     if (seedCount === 10 && difficulty === 'easy') {
       if (lumpDifference < .5) acceptance.push(route + ': responsive drivers brought home ' + lumpDifference +
@@ -291,14 +325,25 @@ for (const route of routes.filter(route => route !== 'lamp')) {
       if (wins < 9) acceptance.push(route + ': responsive red-fire arrival in ' + wins + '/10, expected at least 9');
     }
     if (route === 'east') {
-      for (const [danger, metKey, costAt] of [
-        ['ash', 'ashMet', m => m.ashHits > 0],
-        ['riders', 'riderMet', m => m.pursuitHeat >= 10 || m.pursuitArmor >= m.noticeableArmor],
-      ]) {
-        for (const [driver, drives] of [['plain', results], ['responsive', careful]]) {
+      const steering = Array.from({length: seedCount}, (_, i) => run(route, i + 1, null, 'steer'));
+      console.log(JSON.stringify({route, driver: 'steer', total: seedCount, wins: steering.filter(r => r.ok).length,
+        met: steering.filter(r => r.dangerMet).length, cost: steering.filter(r => r.dangerCost).length,
+        averageLumps: steering.reduce((sum, r) => sum + r.lumps, 0) / seedCount, results: steering}));
+      for (const [driver, drives] of [['plain', results], ['brake', careful], ['steer', steering]]) {
+        for (const [danger, metKey, costAt] of [
+          ['ash', 'ashMet', m => m.ashHits > 0],
+          ['riders', 'riderMet', m => m.pursuitHeat >= 10 || m.pursuitArmor >= m.noticeableArmor],
+        ]) {
           console.log(JSON.stringify({route, danger, driver, met: drives.filter(r => r[metKey]).length,
             cost: drives.filter(r => r.measurements && costAt(r.measurements)).length, wins: drives.filter(r => r.ok).length}));
         }
+        const impacts = Object.fromEntries(['ram', 'bolt', 'sack', 'touch'].map(kind => {
+          const sources = drives.map(r => r.measurements?.riderImpacts[kind]).filter(Boolean);
+          return [kind, {hits: sources.reduce((sum, r) => sum + r.hits, 0),
+            heat: Math.round(sources.reduce((sum, r) => sum + r.heat, 0) * 10) / 10,
+            cost: sources.filter(r => r.cost).length}];
+        }));
+        console.log(JSON.stringify({route, driver, impacts}));
       }
     }
     if (careful.some(r => r.safety.length)) acceptance.push(route + ': responsive unsafe lump loss');

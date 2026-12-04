@@ -209,6 +209,22 @@ function openingGoal(duel, car, target, me, participant) {
   return {...at,speedMph:car.arenaTellSec > 0 ? Math.min(speed,R.openingTellMph) : speed,boost:false};
 }
 
+function eastRiderFirstPass(duel, rider, target, me) {
+  if (!rider.approach) return null;
+  const line = rider.eastMeetingLine;
+  const travelX = Math.sin(line.heading), travelZ = Math.cos(line.heading);
+  const player = worldPose(duel, target);
+  const clearBehind = (player.x - me.x) * travelX + (player.z - me.z) * travelZ;
+  if (clearBehind <= -NIGHT_1_ROAD_RISK.pursuit.passClearanceMetres) {
+    rider.approach = false;
+    return null;
+  }
+  // Keep the authored sideways offset until both bumpers are safely past.
+  const lateral = (line.x - me.x) * travelZ - (line.z - me.z) * travelX;
+  return {x: me.x + travelX * R.openingAvoidLook + travelZ * lateral,
+    z: me.z + travelZ * R.openingAvoidLook - travelX * lateral, speedMph: diff(duel).approachMph, boost: false};
+}
+
 function eastRiderStationGoal(duel, car, target, me, goal, elapsed) {
   const pursuit = NIGHT_1_ROAD_RISK.pursuit;
   const player = worldPose(duel, target);
@@ -302,7 +318,11 @@ export function roadRiderGoal(duel,car,dt) {
   }
   const participant=arenaParticipant(duel,car);
   // The ordinary driver can pursue for us, but the East Road owns its own attack tell.
-  if (rider.eastPursuit) participant.chargeReady = true;
+  if (rider.eastPursuit) {
+    participant.chargeReady = true;
+    const firstPass = eastRiderFirstPass(duel, rider, target, me);
+    if (firstPass) return reachableGoal(duel, car, firstPass);
+  }
   const opening=!rider.eastPursuit && rider.approach && openingGoal(duel,car,target,me,participant);
   const brain=opening || thinkBrain(duel,participant,car,dt);
   const tune=diff(duel);
@@ -621,7 +641,10 @@ function startNight1Riders(duel, world, id, vehicles, pursuit = {}) {
     riderCar.weaponLoadout = [weapon];
     riderCar.openMissionRamDamageScale = {easy: .04, medium: .12, hard: .25}[duel.state.cpuDifficulty] ?? .12;
     Object.assign(riderCar.roadRider, {targetId: 'player', weapon, approach: true, ...pursuit});
-    if (pursuit.eastPursuit) riderCar.roadRider.stationSide = index % 2 ? 1 : -1;
+    if (pursuit.eastPursuit) {
+      riderCar.roadRider.stationSide = index % 2 ? 1 : -1;
+      riderCar.roadRider.eastMeetingLine = vehicles[index].start;
+    }
     arenaParticipant(duel, riderCar).targetId = 'player';
   }
   duel.state.opponentCount = duel.state.opponents.length;
