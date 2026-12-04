@@ -132,7 +132,7 @@ def story_reference(name, x, y, shipped):
 
 
 def reference_for(file, name, size):
-    if file in ("town/walkers", "night-1/clinker"):
+    if file == "town/walkers":
         im = photo(f"{file.split('/')[0]}/{name}.jpg")
         assert im.size == size
         sky = im.getpixel((8,8))

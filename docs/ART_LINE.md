@@ -1019,7 +1019,7 @@ fault mends it in the builder and writes the cure here.
 
 - **Rest the arms after painting.** Project the sleeves while the arms expose their sides in the photograph. Rotate
   each sleeve, its hand and its joint centres together about the shoulder before export. Curl each successive finger
-  joint towards the palm with a smaller bend at the thumb.
+  joint towards the palm with a smaller bend at the thumb. Ease the index finger open a little more than the ring finger.
 - **Carve the face before projecting its portrait.** Trace smooth rings around the occupied front and profile
   silhouettes. The nose projects beyond the cheek only near the centre of the face. Blend the portraits by the
-  angle around the head; the side of the nose should still take colour from the front photograph.
+  angle around the head. The side of the nose should still take colour from the front photograph.

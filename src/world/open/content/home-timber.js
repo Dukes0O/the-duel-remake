@@ -112,7 +112,7 @@ export const TIMBER_WORDS = Object.freeze({
 });
 
 export const SAWPIT_PEOPLE = Object.freeze([
-  {id: 'agnes', figure: 'auntie-solder', name: 'Agnes', x: -4, z: 2, yaw: Math.PI, words: TIMBER_WORDS.empty},
+  {id: 'agnes', figure: 'auntie-solder-folk', name: 'Agnes', x: -4, z: 2, yaw: Math.PI, words: TIMBER_WORDS.empty},
   {id: 'bram', figure: 'dace', name: 'Bram', x: 5, z: -4, yaw: .4, words: TIMBER_WORDS.bram},
   {id: 'tolly', figure: 'finch', name: 'Tolly', x: 8, z: 4, yaw: -1.2, words: TIMBER_WORDS.tolly},
 ]);

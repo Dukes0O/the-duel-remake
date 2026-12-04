@@ -9,7 +9,7 @@ import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js';
 
-const {walkers: WALKERS, folk: FOLK, night1Clinker: NIGHT_1_CLINKER, tin: TIN_PEOPLE,
+const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
   'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
 const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
@@ -18,8 +18,8 @@ const SIDES = Object.freeze([['L', -1], ['R', 1]]);
 const tinCast = new Set(Object.keys(STORY_FIGURES).filter(id => CAST_BODIES[storyBodyId(id)].source === TIN_PEOPLE));
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
-function sourceFor(person, night1) {
-  const body = storyBodyId(person.figure ?? person.id, night1);
+function sourceFor(person) {
+  const body = storyBodyId(person.figure ?? person.id);
   if (!allowsCastBody(person.id, body)) throw new Error(person.id + ' has an unlisted body: ' + body);
   return trialSource(person) ?? CAST_BODIES[body].source;
 }
@@ -119,9 +119,9 @@ function soleVertices(body, floor, height) {
   return [...new Set(best.flatMap(side => [...side.values()].map(point => point.index)))];
 }
 
-function makeFigure(id, asset, night1 = false, trial = null) {
+function makeFigure(id, asset, trial = null) {
   const profile = STORY_FIGURES[id];
-  const {source, node: bodyNode} = trial ? {source: trial, node: null} : CAST_BODIES[storyBodyId(id, night1)];
+  const {source, node: bodyNode} = trial ? {source: trial, node: null} : CAST_BODIES[storyBodyId(id)];
   const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
   if (!piece) throw new Error('Story cast is missing ' + id);
   const model = cloneSkin(piece);
@@ -157,9 +157,7 @@ function makeFigure(id, asset, night1 = false, trial = null) {
   const height = bounds.max.y - bounds.min.y;
   const scale = profile.height / height;
   model.scale.multiplyScalar(scale);
-  // The rebuilt story trials already carry the photographed width in the mesh.
-  const measuredTrial = trial && /\/(auntie-solder|dot|clinker)\.glb$/.test(trial);
-  model.scale.x *= measuredTrial ? 1 : profile.width;
+  model.scale.x *= profile.width;
   model.position.y -= bounds.min.y * scale;
   const root = new THREE.Group();
   root.name = 'story-person-' + id;
@@ -175,22 +173,16 @@ function makeFigure(id, asset, night1 = false, trial = null) {
   if (source === FOLK) bindClothing(model, body, joints, owned);
   model.traverse(node => {
     if (!node.isMesh) return;
-    if (source === NIGHT_1_CLINKER) node.material.color.setRGB(.35, .38, .40);
     node.castShadow = node.receiveShadow = true;
     node.frustumCulled = false; // the bounded actor root handles distance culling
   });
   const anchor = new THREE.Object3D();
   anchor.name = 'story-bubble-' + id;
   joints.head.bone.add(anchor);
-  anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + .12, 0)));
+  anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + (id === 'dot' ? 0 : .12), 0)));
   const soles = soleVertices(body, 0, profile.height);
-  const footSurfaces = [];
-  if (source === NIGHT_1_CLINKER) model.traverse(node => {
-    if (node.isSkinnedMesh) footSurfaces.push({body: node, soles: soleVertices(node, 0, profile.height)});
-  });
-  else footSurfaces.push({body, soles});
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
-  return {root, model, joints, body, owned, soles, footSurfaces, props, work, routineProp: null,
+  return {root, model, joints, body, owned, soles, props, work, routineProp: null,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
     first:true, seated:0, asleep:0, armReach:0};
 }
@@ -311,8 +303,8 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   root.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
   let lowest = Infinity;
-  for (const surface of figure.footSurfaces) for (const index of surface.soles) {
-    surface.body.getVertexPosition(index, foot).applyMatrix4(surface.body.matrixWorld);
+  for (const index of figure.soles) {
+    figure.body.getVertexPosition(index, foot).applyMatrix4(figure.body.matrixWorld);
     lowest = Math.min(lowest, foot.y);
   }
   if (sideRest > .001) {
@@ -446,15 +438,15 @@ export function createStoryPeopleView(loadAsset) {
   group.visible = false;
   const assets = new Map(), figures = new Map();
   let cast = EMPTY, time = null, disposed = false;
-  const populate = async (people, open, night1) => {
-    const sources = people.map(person => sourceFor(person, night1));
+  const populate = async (people, open) => {
+    const sources = people.map(sourceFor);
     for (const url of sources) {
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
     await Promise.all(people.map(async (person, index) => {
       const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
-      const figure = makeFigure(person.figure ?? person.id, asset, night1, trialSource(person));
+      const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person));
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
@@ -471,7 +463,7 @@ export function createStoryPeopleView(loadAsset) {
         figures.clear();
         cast = people;
         group.userData.loadError = null;
-        group.userData.ready = populate(people, !!worldJob?.open, !!worldJob?.night1).catch(error => {
+        group.userData.ready = populate(people, !!worldJob?.open).catch(error => {
           if (cast === people && !disposed) group.userData.loadError = String(error.message || error);
         });
       }

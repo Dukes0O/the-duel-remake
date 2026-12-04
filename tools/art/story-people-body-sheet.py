@@ -31,10 +31,11 @@ donors.update({'dot':'walker-b','odessa':'walker-g','moss':'walker-vane',
                'road-rat-lookout':'walker-c'})
 
 def photograph(name):
+    if name in ('auntie-solder','clinker','dot'):
+        source = 'dot-mulligan' if name == 'dot' else name
+        return Image.open(root / 'tools/blender/references/night-1' / (source+'-front.jpg')).convert('RGB')
     if name in donors:
         return Image.open(town / (donors[name]+'-front.jpg')).convert('RGB')
-    if name == 'clinker-night-1':
-        return Image.open(root / 'tools/blender/references/night-1/clinker-front.jpg').convert('RGB')
     sheet = 2 if name == 'cinder' else 1
     photo = Image.open(root / f'tools/blender/references/shared/wasteland-crew-{sheet}.png').convert('RGB')
     return photo.crop((1014,60,1222,650) if name == 'jax' else (0,40,214,650))

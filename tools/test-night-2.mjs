@@ -203,7 +203,7 @@ const newer = {story: {version: 7}, wasteland: {scrap: 91}};
 assert.equal(settleNight2(newer, opening.view).profile, newer);
 
 const nightScene = createScablandsScene(opening.duel.course, {loadAsset: async path => {
-  if (path === SCABLANDS_ASSETS.folk ||
+  if (path === SCABLANDS_ASSETS.folk || path.includes('/wasteland/people/') ||
       path.endsWith('/story-walkers.glb') || path.endsWith('/cinder.glb')) {
     const bytes = await readFile(new URL('../public' + path, import.meta.url));
     const loader = new GLTFLoader();

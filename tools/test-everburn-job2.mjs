@@ -747,15 +747,18 @@ figure.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(
   new Array(figure.geometry.attributes.position.count * 4).fill(0), 4));
 figure.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(
   Array.from({length: figure.geometry.attributes.position.count * 4}, (_, i) => i % 4 === 0 ? 1 : 0), 4));
-auntieSource.add(bone, figure);
+const dressed = new THREE.Group();
+dressed.add(bone, figure);
 figure.bind(new THREE.Skeleton([bone]));
 folk.add(auntieSource);
 const auntieView = createBrandAuntie();
-auntieView.install(folk);
+auntieView.install(folk, dressed);
+const townAuntie = folk.getObjectByName('Auntie Solder in Tin Town');
 const auntieJob = {job: actualJob}, auntieBefore = JSON.stringify(auntieJob);
 auntieView.update(auntieJob);
 assert.equal(auntieView.group.visible, true);
-assert.equal(auntieSource.visible, false, 'Only one Auntie is drawn during the job.');
+assert.equal(auntieSource.visible, false, 'The folk stand-in is hidden.');
+assert.equal(townAuntie.visible, false, 'Only the forge copy is visible during the job.');
 assert.equal(auntieView.group.position.y, auntieAt.y);
 const bounds = new THREE.Box3().setFromObject(auntieView.group);
 assert(Math.abs(bounds.min.y - auntieAt.y) < 1e-6);
@@ -768,13 +771,14 @@ assert.equal(copiedBody.geometry, figure.geometry, 'The shipped body is reused.'
 assert.equal(JSON.stringify(auntieJob), auntieBefore);
 auntieView.update(null);
 assert.equal(auntieView.group.visible, false);
-assert.equal(auntieSource.visible, true);
+assert.equal(auntieSource.visible, false);
+assert.equal(townAuntie.visible, true);
 auntieView.update(auntieJob);
 auntieView.dispose();
 assert.equal(auntieView.group.children.length, 0);
-assert.equal(auntieSource.visible, true);
+assert.equal(townAuntie.parent, null);
 figure.skeleton.dispose();figure.geometry.dispose();figure.material.dispose();
-console.log('PASS Light the Town: grounded folk figure, independent skeleton and solid Auntie.');
+console.log('PASS Light the Town: grounded dressed figure, independent skeleton and solid Auntie.');
 
 // Job 2.2: the load stays with the existing fighter, remains a dark stick
 // after burnout, and casts light only while carried and burning.

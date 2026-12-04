@@ -143,6 +143,23 @@ export async function run(context) {
       await context.screenshot(quality + '-' + name);
     }
     for (const id of ['note', 'gate', 'dot']) await shot(id + '-close', specimen(id), null);
+    const dotClearance = await call(context, () => {
+      const {renderer, scene, camera} = window.__render;
+      const actor = scene.getObjectByName('story-person-dot');
+      const speech = document.querySelector('.story-speech');
+      if (!actor || !speech?.checkVisibility()) throw Error('Dot and her speech plate must both be visible');
+      const skin = actor.getObjectByProperty('isSkinnedMesh', true);
+      const rect = renderer.domElement.getBoundingClientRect();
+      const point = camera.position.clone();
+      let top = Infinity;
+      for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
+        top = Math.min(top, rect.top + (1 - point.y) * .5 * rect.height);
+      }
+      return top - speech.getBoundingClientRect().bottom;
+    });
+    if (dotClearance <= 0) throw Error('The plate overlaps her scarf by ' + (-dotClearance) + ' px');
+    snapshots.push({quality, name:'dot-close', scarfClearancePx:dotClearance});
     const gateOptions = specimen('gate');
     const gateStep = gateOptions.job.steps[gateOptions.job.stepIndex];
     let gateTalk = startTalk(gateStep.scene);

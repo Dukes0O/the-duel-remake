@@ -110,7 +110,7 @@ parser.add_argument('--only', default='')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
-OUT = root / 'public/assets/models/wasteland/trial'
+OUT = root / 'public/assets/models/wasteland/people'
 if args.paths_only:
     print(json.dumps({'blend': [], 'glb': [str(OUT / row['out']) for row in PEOPLE.values()]}))
     raise SystemExit(0)
@@ -636,7 +636,7 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
 class Base:
     def __init__(self, kind):
         if not BASE_ZIP.exists():
-            raise SystemExit(f'people-trial-b: base library not found at {BASE_ZIP}; set DUEL_ART_LIBRARY')
+            raise SystemExit(f'people-story: base library not found at {BASE_ZIP}; set DUEL_ART_LIBRARY')
         stem = f'Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_{kind}_FullBody'
         CACHE.mkdir(parents=True, exist_ok=True)
         gltf = CACHE / f'{kind}.gltf'
@@ -1048,7 +1048,7 @@ def build(key, spec):
                               export_animations=False, export_image_format='JPEG', export_image_quality=spec['quality'])
     size = target.stat().st_size
     print(f'{key}: {count} triangles (limit {spec["max_triangles"]}), {size} bytes (limit {spec["max_bytes"]}), {target}')
-    assert count <= spec['max_triangles'] and size <= spec['max_bytes'], 'over the trial budget'
+    assert count <= spec['max_triangles'] and size <= spec['max_bytes'], 'over the character budget'
     if args.render:
         review(person, body, rig, Path(args.render))
 

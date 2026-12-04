@@ -51,7 +51,7 @@ import {riverDepthAt} from '../src/world/scablands-regions.js';
 
 const course=new Course(SCABLANDS_VENUE,1989);
 function addFolkFixture(root,path){
-  if(path!==SCABLANDS_ASSETS.folk)return;
+  if(path!==SCABLANDS_ASSETS.folk && path!==SCABLANDS_ASSETS.auntie)return;
   const auntie=new THREE.Group();auntie.name='auntie-solder_root';
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,2,.4),new THREE.MeshStandardMaterial());
   body.position.y=1;auntie.add(body);root.add(auntie);
@@ -83,7 +83,7 @@ const scene=createScablandsScene(course,{loadAsset:async path=>{
 assert.equal(await scene.ready,true,'all placed art loads');
 assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.color.r-.42)<.001,
   'a material shared by many parts is tinted once, not once for every part');
-assert.equal(loaded.length,8,'each required art family loads once');
+assert.equal(loaded.length,9,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
@@ -91,7 +91,7 @@ const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
   job:{stepIndex:0,steps:townLampJob.steps,stepState:{}},actors:[]}}});
 assert.equal(townAuntie.visible,true,'the scene shows Auntie for Light the Town');
-assert.equal(townAuntie.children.length,1,'the scene installs the folk figure');
+assert.equal(townAuntie.children.length,1,'the scene installs Auntie’s own model');
 assert.equal(townAuntie.position.x,townLampJob.steps[0].auntie.position.x);
 syncScene(scene.group,{});
 assert.equal(townAuntie.visible,false,'Auntie leaves the forge drawing outside job 2');

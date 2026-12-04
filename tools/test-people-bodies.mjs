@@ -1,5 +1,5 @@
 // Measure exported geometry in its bind pose. No renderer or player storage.
-// With no argument every body is measured. `node tools/test-people-bodies.mjs trial/clinker-b` measures the
+// With no argument every body is measured. `node tools/test-people-bodies.mjs people/clinker` measures the
 // files whose path holds that text and compares them with their own rows of the list below, nothing else.
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
@@ -18,8 +18,8 @@ function models(folder, prefix = '') {
 const paths = [
   ...models(wasteland + 'crew/'), ...models(wasteland + 'first-person/hands/'),
   ...['town/walkers', 'town/story-walkers', 'town/open-figures', 'scablands/open-figures-2',
-    'scablands/folk', 'night-1/clinker'].map(id => wasteland + id + '.glb'),
-  ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
+    'scablands/folk'].map(id => wasteland + id + '.glb'),
+  ...models(wasteland + 'people/'), ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
   // PEOPLE-TRIAL bodies. The game draws none of them, and each has to pass both checks: none goes on the list below.
   ...models(wasteland + 'trial/'),
 ];
@@ -361,7 +361,6 @@ models/ski/skier-lean-right no-joint
 models/ski/skier-stand no-joint
 models/ski/skier-tuck no-joint
 models/ski/skier-tumble no-joint
-night-1/clinker arm
 town/open-figures/tin-child backdrop
 town/open-figures/tin-cook backdrop
 town/story-walkers/dace backdrop

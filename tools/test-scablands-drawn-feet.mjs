@@ -22,7 +22,7 @@ const riverField = createRiverField(SCABLANDS_LAYOUT);
 const course = new Course(SCABLANDS_VENUE, 1989);
 const scene = createScablandsScene(course, {loadAsset: async path => {
   const root = new THREE.Group();
-  if(path.endsWith('/folk.glb')){
+  if(path.endsWith('/folk.glb') || path.endsWith('/auntie-solder.glb')){
     const auntie=new THREE.Mesh(new THREE.BoxGeometry(.5,1.7,.4),new THREE.MeshStandardMaterial());
     auntie.name='auntie-solder root';root.add(auntie);
   }

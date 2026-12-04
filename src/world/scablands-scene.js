@@ -1,3 +1,4 @@
+import {CAST_BODIES} from './cast.js';
 import {createNight1Look} from './night-1-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
@@ -63,6 +64,7 @@ export const SCABLANDS_ASSETS = Object.freeze({
   everburn: '/assets/models/wasteland/scablands/everburn.glb',
   kit: '/assets/models/wasteland/scablands/kit.glb',
   folk: '/assets/models/wasteland/scablands/folk.glb',
+  auntie: CAST_BODIES['auntie-solder'].source,
   bess: '/assets/models/wasteland/scablands/big-bess.glb',
   furnace: '/assets/models/wasteland/scablands/old-smoke.glb',
 });
@@ -802,7 +804,10 @@ export function createScablandsScene(course,options={}){
       return cache.get(key);
     };
     await Promise.all(SCABLANDS_PLACES.map(async place=>{
-      const assets=await Promise.all(placeAssets[place.id].map(load));
+      const [assets, auntie] = await Promise.all([
+        Promise.all(placeAssets[place.id].map(load)),
+        place.id === 'tin-town' ? load('auntie') : null,
+      ]);
       if(retired)return;
       const lod=new THREE.LOD();lod.name=`${place.name} detail LOD`;
       const full=new THREE.Group();full.name=`${place.name} full detail`;
@@ -816,7 +821,7 @@ export function createScablandsScene(course,options={}){
         if(!source)throw Error(`Scablands ${key} art is missing its ${place.id} model.`);
         // The people carry their own look, and the two trucks their own wear.
         const model=key==='folk'?cloneSkeleton(source):source.clone(true);
-        if(key==='folk')brandAuntie.install(model);
+        if(key==='folk')brandAuntie.install(model, auntie.scene);
         // The well's flame is drawn in code (src/world/everburn-fire.js); the model's own flame solids are not drawn.
         if(key==='everburn'){
           const solids=[];model.traverse(node=>{if(/flame/i.test(node.name))solids.push(node);});
