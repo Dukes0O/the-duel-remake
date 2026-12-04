@@ -176,14 +176,14 @@ export const BOWL_EVENT_NAMES = Object.freeze({
 // What the player must do now: the HUD's one line for each event.
 export const BOWL_GOALS = Object.freeze({
   // BOWL-REX-FIGHT: what to do now, by what the Scrapasaurus is doing.
-  scrapasaurus: ({phase, hook, boxes = [], beam = null, bomb = null} = {}) => {
+  scrapasaurus: ({phase, hook, boxes = [], beam = null, bomb = null} = {}, release = 'F') => {
     if (phase === 'fallen') return 'THE SCRAPASAURUS IS DOWN';
     if (phase === 'tell' || phase === 'fire') return 'ITS CHEST IS GLOWING, SO GET CLEAR';
     if (hook?.phase === 'attached') return hook.tight ? 'KEEP PULLING' : 'DRIVE AWAY AND PULL';
     // BOWL-REX-3. An open box's lines come first; no line points at a bomb's ring.
     if (phase === 'beam' && beam?.phase === 'aim') return 'TURN ACROSS THE RED LINE';
     if (phase === 'lift' || phase === 'throw') return 'Dodge the thrown car.';
-    if (hook?.phase === 'dragging' && !hook.bomb) return 'PRESS F TO RELEASE';
+    if (hook?.phase === 'dragging' && !hook.bomb) return release ? `PRESS ${release.toUpperCase()} TO RELEASE` : 'RELEASE THE BOX';
     if (phase === 'rest') return 'HOOK THE GLOWING BOX';
     if (bomb?.onCable) return 'DRAG IT INTO ITS LEGS';
     if (bomb?.canBite) return 'HOOK THE BOMB';

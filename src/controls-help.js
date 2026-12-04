@@ -66,7 +66,7 @@ const keyboardName = code => arrows[code] ?? ({
   Escape: 'Esc', Slash: '/', ShiftLeft: 'Shift', ShiftRight: 'Shift', BracketLeft: '[', BracketRight: ']',
 })[code] ?? code.replace(/^(Key|Digit)/, '');
 
-function controllerName(context, name, pad, bindings) {
+function controllerName(context, name, pad, bindings, motion) {
   const kind = configuredControllerKind(pad, bindings);
   const device = deviceNames[kind];
   if (name === 'help') {
@@ -77,11 +77,14 @@ function controllerName(context, name, pad, bindings) {
   // The ski run uses the ordinary pad controls even when the flying controls
   // have been learned on other hardware.
   if (name === 'pause' && backPauseBinding(context, pad, bindings)) return 'Back';
-  const binding = context === 'ski' ? null : configuredBinding(context, name, bindings) ??
-    ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, pad, bindings) : null);
+  const direct = context === 'ski' ? null : configuredBinding(context, name, bindings);
+  const binding = direct ?? (context !== 'ski' && (kind === 'wheel' || kind === 'joystick')
+    ? suggestedBinding(context, name, pad, bindings) : null);
   const steering = (context === 'car' || context === 'firetruck') && /^steer/.test(name) &&
     configuredBinding(context, 'steering', bindings);
-  if (steering && kind === 'wheel') return 'Wheel';
+  if (motion && !direct && steering?.kind === 'axis')
+    return (kind === 'wheel' ? 'Wheel' : device + ' axis ' + (steering.index + 1)) + ' ' + motion;
+  if (!motion && steering && kind === 'wheel') return 'Wheel';
   if (binding?.kind === 'button') return device + ' button ' + (binding.index + 1);
   if (binding?.kind === 'axis') {
     if (kind === 'wheel') {
@@ -98,7 +101,10 @@ function controllerName(context, name, pad, bindings) {
         context !== 'ski' && !standardButtonBinding(context, name, pad, bindings)) return null;
     return standardButtons[fallback.button];
   }
-  if (fallback?.axis != null) return fallback.axis < 2 ? 'Left stick' : 'Right stick';
+  if (fallback?.axis != null) {
+    const stick = fallback.axis < 2 ? 'Left stick' : 'Right stick';
+    return motion ? stick + ' ' + motion : stick;
+  }
   return null;
 }
 
@@ -159,26 +165,29 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   return controlGesture(label.includes(' axis ') ? 'move' : 'press', deviceLabel, gesture);
 }
 
-export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion} = {}) {
+export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode} = {}) {
   const sentence = form === 'sentence';
   const labels = names.flatMap(name => {
     if (device) return controllers.flatMap(({pad, bindings}) =>
       (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
-        controllerName(context, name, pad, bindings)) ?? []);
+        controllerName(context, name, pad, bindings, motion)) ?? []);
     const binding = inputActions(context, true)?.[name];
     if (!binding) return [];
+    // Some move diagrams show one of the action's keyboard alternatives.
+    const keys = binding.keyboard.includes(keyCode) ? [keyCode] : binding.keyboard;
     if (sentence) {
-      const keys = [...new Set(binding.keyboard.map(keyInSentence))].join(' or ');
+      const keyboard = [...new Set(keys.map(keyInSentence))].join(' or ');
       const mouseButton = ({0: 'the left mouse button', 2: 'the right mouse button'})[binding.mouse?.button];
       return [
-        ...(keys ? [controlGesture('press', keys, gesture)] : []),
+        ...(keyboard ? [controlGesture('press', keyboard, gesture)] : []),
         ...(mouseButton ? [controlGesture('click', mouseButton, gesture)] : []),
         ...(binding.mouse?.delta ? [controlGesture('move', 'the mouse' + (motion ? ' ' + motion : ''), gesture)] : []),
       ];
     }
     const mouse = binding.mouse?.delta ? 'Mouse' :
       ({0: 'Left click', 2: 'Right click'})[binding.mouse?.button];
-    return [...binding.keyboard.map(keyboardName), ...(mouse ? [mouse] : [])];
+    return [...keys.map(code => form === 'arrow-words' && arrowWords[code] ? code.slice(5) : keyboardName(code)),
+      ...(mouse ? [mouse] : [])];
   });
   return [...new Set(labels)].join(sentence || !device && names.includes('help') ? ' or ' : ' / ');
 }

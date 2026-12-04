@@ -13,11 +13,12 @@ const hardCoded = new RegExp([
   String.raw`\b(?:[Pp]ress|PRESS|[Hh]old|HOLD|[Tt]ap|TAP|[Rr]elease|RELEASE)\s+${key}(?=\s+(?:to|TO|for|FOR|again|first|at|and|beside|by|or|near|until)\b|[.!?;,:)]|$)`,
   String.raw`\b${key}\s+(?:to|TO|for|FOR)\s+(?:hook|pour|spray|pause|help|jump|boost|sprint|fire|exit|leave|open|close|talk|enter|walk|drive|steer|use|dig|build|return|release|get)\b`,
   String.raw`\b[A-Z]\s*/\s*[A-Z](?:\s*/\s*[A-Z])?\s*:\s*(?:move|turn|sidestep|walk|drive|steer)\b`,
+  String.raw`^[A-Z]\s+·\s*$`,
 ].join('|'), 'g');
 
 function findings(source) {
   const hits = [];
-  if (![...source.matchAll(hardCoded)].length) return hits;
+  if (!source.includes('·') && ![...source.matchAll(hardCoded)].length) return hits;
   const pending = [parseAst(source)];
   while (pending.length) {
     const node = pending.pop();
@@ -45,14 +46,14 @@ function* sources(dir, relative = '') {
 assert.equal(findings('const p = "Hold F to get out.";').length, 1);
 assert.equal(findings('const p = "<kbd>ENTER</kbd> to cruise.";').length, 1);
 assert.equal(findings('const p = `Press ${name} to hook`; // Press H to hook').length, 0);
+assert.equal(findings('const p = `F · ${weapon}`;').length, 1);
+assert.equal(findings('const p = `${use} · ${weapon}`;').length, 0);
 assert.equal(findings('const key = "KeyF"; const p = "Hold a steady line.";').length, 0);
 
 // Existing debt by path and maximum count. When migrating a file, lower its
 // limit or remove the row. CTRL-PROMPTS-REST owns the remaining conversions.
 const remaining = new Map([
-  ['bowl/bowl-hud.js', 4],
-  ['bowl/bowl-lines.js', 2],
-  ['bowl/bowl-school.js', 5],
+  ['bowl/bowl-lines.js', 1],
   ['bowl/bowl-screens.js', 1],
   ['convoy-prompt.js', 3],
   ['deep/deep-objectives.js', 3],

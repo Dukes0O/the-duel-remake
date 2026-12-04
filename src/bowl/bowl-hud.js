@@ -3,7 +3,9 @@ import {crowdAfter} from './bowl-show.js';
 import {SECRETS, secretOf} from './bowl-secrets.js';
 import {BOWL_FLOOR} from './bowl-course.js';
 import {rexPullProgress} from './bowl-rex.js';
+import {heldThrottleReason} from './bowl-school.js';
 import {BIG_MO, BOWL_GOALS} from './bowl-lines.js';
+import {helpBindingName} from '../controls-help.js';
 export const BOWL_HUD_SOUNDS = Object.freeze({
   'bowl.health.hit': 'bowl.health.hit',
   'bowl.health.danger': 'bowl.health.danger',
@@ -11,17 +13,46 @@ export const BOWL_HUD_SOUNDS = Object.freeze({
 });
 
 export const BOWL_TRICK_GUIDE = Object.freeze([
-  {kind: 'wheelie', name: 'Wheelie', keys: [['W', 'Space']], points: '8 per second. Add 25 at 3 seconds.'},
-  {kind: 'stoppie', name: 'Stoppie', keys: [['S', 'Space']], points: '10 per second.'},
-  {kind: 'donut', name: 'Donut', keys: [['W', 'Space', '← or →']], points: '15 to 40 per turn. Three turns earn a 30-point Cyclone.'},
-  {kind: 'spin', name: 'Spin', keys: [['← or →']], points: 'Tap Left or Right. Keep it held for another turn. 30, 120 or 270 points.'},
-  {kind: 'frontFlip', name: 'Front flip', keys: [['W']], points: 'Tap W. Keep it held for another turn. 50, 200 or 450 points.'},
-  {kind: 'backflip', name: 'Backflip', keys: [['S']], points: 'Tap S. Keep it held for another turn. 50, 200 or 450 points.'},
-  {kind: 'barrelRoll', name: 'Barrel roll', keys: [['Space', '← or →']], points: 'Tap Space and Left or Right. Keep it held for another turn. 60, 240 or 540 points.'},
-  {kind: 'sideFlip', name: 'Side flip', keys: [['← or →'], ['Space', '← or →']], points: 'Tap Space and Left or Right while sideways. Keep it held for another turn. 80, 320 or 720 points.'},
+  {kind: 'wheelie', name: 'Wheelie', controls: [['throttle', 'boost']], points: '8 per second. Add 25 at 3 seconds.'},
+  {kind: 'stoppie', name: 'Stoppie', controls: [['brake', 'boost']], points: '10 per second.'},
+  {kind: 'donut', name: 'Donut', controls: [['throttle', 'boost', 'turn']],
+    points: '15 to 40 per turn. Three turns earn a 30-point Cyclone.'},
+  {kind: 'spin', name: 'Spin', controls: [['turn']], points: '30, 120 or 270 points.', repeat: true},
+  {kind: 'frontFlip', name: 'Front flip', controls: [['throttle']], points: '50, 200 or 450 points.', repeat: true},
+  {kind: 'backflip', name: 'Backflip', controls: [['brake']], points: '50, 200 or 450 points.', repeat: true},
+  {kind: 'barrelRoll', name: 'Barrel roll', controls: [['boost', 'turn']], points: '60, 240 or 540 points.', repeat: true},
+  {kind: 'sideFlip', name: 'Side flip', controls: [['turn'], ['boost', 'turn']], points: '80, 320 or 720 points.', repeat: true},
 ]);
 
-function shortGoal(view, event, rivalName) {
+const trickKeys = {throttle: 'KeyW', brake: 'KeyS'};
+const steeringMotion = {steerLeft: 'left', steerRight: 'right'};
+const secretControls = {Up: 'throttle', Down: 'brake', Left: 'steerLeft', Right: 'steerRight'};
+const secretKeys = {throttle: 'ArrowUp', brake: 'ArrowDown'};
+
+function trickControlName(action, options, {words = false, secret = false} = {}) {
+  if (action === 'turn') {
+    const directions = ['steerLeft', 'steerRight'].map(side => trickControlName(side, options, {words})).filter(Boolean);
+    return [...new Set(directions)].join(' or ');
+  }
+  return helpBindingName('car', [action], {...options, keyCode: (secret ? secretKeys : trickKeys)[action],
+    form: words ? 'arrow-words' : undefined, motion: steeringMotion[action]});
+}
+
+export function bowlLessonInstruction(lesson, guide, options) {
+  const names = Object.fromEntries(guide.controls.flat().map(action => [action, trickControlName(action, options)]));
+  if (Object.values(names).some(name => !name)) return '';
+  return lesson.how({...names, turn: options.device ? names.turn : 'an arrow key',
+    firstTurn: options.device ? names.turn : 'an arrow', sameTurn: options.device ? 'the same control' : 'that arrow'});
+}
+
+export function bowlLessonReason(detail, options) {
+  return detail.reason === 'heldThrottle' && options.device
+    ? heldThrottleReason(trickControlName('throttle', options)) : detail.text;
+}
+
+function shortGoal(view, event, rivalName, inputOptions) {
+  if (view.event === 'scrapasaurus' && event?.rex?.hook?.phase === 'dragging')
+    return BOWL_GOALS.scrapasaurus(event.rex, helpBindingName('car', ['interact'], inputOptions));
   const text = view.goal?.trim();
   if (text && text.split(/\s+/).length <= (view.event === 'scrapasaurus' ? 5 : 8)) return text;
   switch (view.event) {
@@ -79,7 +110,7 @@ export function bowlGateLabel(state) {
   return gate ? `${gate.name.toUpperCase()} · ${whole(Math.max(0, gate.metres))} m` : '';
 }
 
-export function bowlStrip(state, view, rivalName = () => null) {
+export function bowlStrip(state, view, rivalName = () => null, inputOptions) {
   if (!view) return null;
   const night = state.bowlNight, event = night?.event;
   const crush = view.event === 'carCrush' && Number.isFinite(event?.count);
@@ -97,7 +128,7 @@ export function bowlStrip(state, view, rivalName = () => null) {
   const crowd = showingTrick ? Math.round((trick.multiplier - 1) * 100) : view.crowd;
   const multiplier = showingTrick ? popupMultiplier(trick.multiplier) : (1 + crowd / 100).toFixed(1);
   return {
-    name: view.name, goal: shortGoal(view, event, rivalName), driver: view.driver,
+    name: view.name, goal: shortGoal(view, event, rivalName, inputOptions), driver: view.driver,
     points: challenger ? '' : `${whole(view.score)} points`,
     time: view.timeLeft == null && view.event !== 'scrapasaurus' ? '' : clock(view.timeLeft ?? state.stageTimeSec ?? 0),
     crowd, crowdLabel: `CROWD x${multiplier}`, caption: view.caption,
@@ -205,19 +236,34 @@ function secretPicture(trick) {
   }).join('');
   return '<svg class="bowl-trick-picture" viewBox="0 0 98 35" role="img" aria-label="'+trick.name+' in three poses">'+samples+'</svg>';
 }
-export function secretCardMarkup(found = []) {
+export function secretCardMarkup(found = [], options) {
   const rows = SECRETS.map(trick => {
     if (!found.includes(trick.id)) return '<li aria-label="Undiscovered secret trick">? ? ?</li>';
-    const entry = {kind: trick.id, name: trick.name, points: trick.points + ' points.',
-      keys: (trick.code.length ? trick.code : ['Front flip', 'Backflip']).map(key => [key])};
-    return '<li>' + bowlTrickEntryMarkup(entry, true) + '</li>';
+    const entry = {kind: trick.id, name: trick.name, points: trick.points + ' points.'};
+    const names = trick.code.length ? trick.code.map(step =>
+      trickControlName(secretControls[step], options, {words: true, secret: true})) : ['Front flip', 'Backflip'];
+    return '<li>' + trickEntryMarkup(entry, names.map(name => [name]), entry.points, true) + '</li>';
   });
   return '<h3>SECRET TRICKS: ' + SECRETS.filter(t => found.includes(t.id)).length + ' of 7</h3><ul>' + rows.join('') + '</ul>';
 }
-export function bowlTrickEntryMarkup(entry, done = false) {
-  const keys = entry.keys.map(group => group.map(key => `<kbd>${key}</kbd>`).join(' ')).join(' then ');
+
+export function bowlTrickEntryMarkup(entry, done = false, options) {
+  const names = entry.controls.map(group => group.map(action => trickControlName(action, options)));
+  let points = entry.points;
+  if (points && entry.repeat) {
+    const move = entry.controls.at(-1).map(action => trickControlName(action, options, {words: true}));
+    if (move.every(Boolean)) {
+      const sideways = entry.kind === 'sideFlip' ? ' while sideways' : '';
+      points = `Tap ${move.join(' and ')}${sideways}. Keep it held for another turn. ${points}`;
+    }
+  }
+  return trickEntryMarkup(entry, names, points, done);
+}
+
+function trickEntryMarkup(entry, names, points, done) {
+  const keys = names.map(group => group.map(name => `<kbd>${name || 'No control set'}</kbd>`).join(' ')).join(' then ');
   return `${secretOf(entry.kind) ? secretPicture(secretOf(entry.kind)) : `<div class="bowl-trick-picture" data-trick="${entry.kind}" aria-hidden="true"><i></i></div>`}
-    <div><b>${entry.name}</b><p>${keys}</p><small>${entry.points}</small></div>
+    <div><b>${entry.name}</b><p>${keys}</p><small>${points}</small></div>
     ${done ? '<span class="bowl-trick-tick" aria-label="Landed tonight">✓</span>' : ''}`;
 }
 
