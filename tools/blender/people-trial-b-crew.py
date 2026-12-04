@@ -19,7 +19,7 @@ A crew fighter differs from a story person in four ways, and each has its own co
 4. The base head is bald. Her hair is one more shell measured from the photographs. Round the face
    and in front of the ears the shell runs inside the head, so the face shows.
 
-The arm lines and the arm's depth on the profile are the measures of tools/blender/people-trial-a.py.
+The arm lines and the arm's depth on the profile were measured on her front, back and side photographs.
 Columns in the table below are the sheet's own columns.
 
 blender -b --factory-startup -t 2 --python tools/blender/people-trial-b-crew.py -- --root . [--render DIR]

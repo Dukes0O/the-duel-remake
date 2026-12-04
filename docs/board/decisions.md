@@ -110,6 +110,6 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 - Draw fire, smoke, sparks, light, dust, water, weather and surface wear in game code. Use HTML for flat story art, portraits, maps, menus and Lab pictures.
   Build models for shapes players drive around. Use photo surfaces and avoid visible repeats on large ground. Judge the gritty look in the game renderer.
-- Fit new art where it is needed. A named character has one body. It is assigned to that character and used wherever the character appears. Nobody is given another character's body because it was convenient. (Kyle, 3 December 2026) Keep the first-person hands and Rustwall. Nell, Odessa, Wren, Cinder and Vesper are women. Vesper Blackiron is the Baron's daughter.
+- Fit new art where it is needed. A named character has one body. It is assigned to that character and used wherever the character appears. Nobody is given another character's body because it was convenient. (Kyle, 3 December 2026) Keep Rustwall. Nell, Odessa, Wren, Cinder and Vesper are women. Vesper Blackiron is the Baron's daughter.
 - Raiders use Bill's voice. Ski radio stays on-screen text.
   See [the art line](../ART_LINE.md) and [Wasteland art](../WASTELAND_ART.md).
