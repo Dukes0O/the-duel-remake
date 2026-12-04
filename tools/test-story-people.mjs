@@ -14,7 +14,10 @@ import {WALL_TOWN_PEOPLE} from '../src/world/open/content/wall-town-people.js';
 import {townNamed} from '../src/world/open/wall-town-notice-rule.js';
 import {flagPeople, FLAG_ID} from '../src/world/open/content/somebody-elses-flag-places.js';
 import {runawayPeople} from '../src/world/open/content/runaway-places.js';
-import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, createSolidGrid} from '../src/world/scablands-solids.js';
+import {scablandsActorHeightAt, scablandsGroundEdit, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {createGroundEdit} from '../src/world/ground-edit.js';
+import {armedRetreat} from '../src/world/open/town-armed-rule.js';
 import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
@@ -296,10 +299,6 @@ console.log('Story people: every actual figure loads, and the photographed Walke
 const {Duel} = await import('../src/game.js');
 const {placeActor} = await import('../src/arena/arena-event.js');
 const {createFighter, stepFighter} = await import('../src/onfoot.js');
-const {scablandsActorHeightAt, scablandsGroundEdit, scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
-const {createGroundEdit} = await import('../src/world/ground-edit.js');
-const {createSolidGrid} = await import('../src/world/scablands-solids.js');
-const {armedRetreat} = await import('../src/world/open/town-armed-rule.js');
 const {roadPointFrom, ROAD_NET} = await import('../src/world/scablands-road.js');
 const {LAND} = await import('../src/world/scablands-names.js');
 const site = roadPointFrom(ROAD_NET.road('east-road'),LAND.yard.x,LAND.yard.z,500);
