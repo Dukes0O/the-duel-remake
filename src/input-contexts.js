@@ -194,7 +194,13 @@ const previewActions = {
   car: {...carActions, help: sharedHelp},
   foot: {...footActions, help: sharedHelp},
   heli: {...heliActions, help: reservedHelp},
-  firetruck: {...INPUT_CONTEXTS.firetruck.actions, help: reservedHelp},
+  firetruck: {
+    ...INPUT_CONTEXTS.firetruck.actions,
+    help: reservedHelp,
+    // The truck uses the first vehicle weapon button for its water cannon.
+    'weapon:ufo': inputBinding('edge', carActions['weapon:ufo'].keyboard),
+    spray: inputBinding('held', carActions.help.keyboard, carActions['weapon:ufo'].gamepad),
+  },
 };
 const skiActions = {
   turnLeft: inputBinding('held', ['KeyA', 'ArrowLeft'], rawStickAxis(0, -1)),
@@ -369,11 +375,11 @@ function usesControl(context, bindings, control) {
   });
 }
 
-function standardButtonBinding(context, name, pad, bindings) {
-  const button = INPUT_CONTEXTS[context]?.actions?.[name]?.gamepad?.button;
+export function standardButtonBinding(context, name, pad, bindings) {
+  const button = inputActions(context, true)?.[name]?.gamepad?.button;
   if (pad.mapping !== 'standard' || button == null) return undefined;
   const binding = {kind: 'button', index: button};
-  return usesControl(context, bindings, binding) ? undefined : binding;
+  return usesControl(context, bindings, binding) || sameControl(bindings?.[CONTROLLER_HELP], binding) ? undefined : binding;
 }
 
 export function backPauseBinding(context, pad, bindings) {
@@ -406,17 +412,17 @@ export function configuredAmount(context, name, pad, bindings) {
     return INPUT_CONTEXTS[context].actions[name].mode === 'delta' ? amount : Math.max(0, amount);
   }
   if (pad.mapping !== 'standard') return 0;
-  const action = INPUT_CONTEXTS[context]?.actions?.[name];
+  const action = inputActions(context, true)?.[name];
   if (action?.gamepad?.button != null && !standardButtonBinding(context, name, pad, bindings)) return 0;
   if (action?.mode === 'delta') {
     const value = pad.axes?.[action.gamepad.axis] || 0;
     return Math.abs(value) >= .18 ? value : 0;
   }
-  return actionAmount(context, name, {pad});
+  return actionAmount(context, name, {pad, controlsSetup: true});
 }
 
 export function configuredEdges(context, pad, previous, bindings) {
-  return Object.entries(INPUT_CONTEXTS[context]?.actions ?? {})
+  return Object.entries(inputActions(context, true) ?? {})
     .filter(([name, action]) =>
       action.mode === 'edge' && configuredAmount(context, name, pad, bindings) >= .5 &&
       (!previous || configuredAmount(context, name, previous, bindings) < .5))

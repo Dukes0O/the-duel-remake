@@ -15,7 +15,7 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {scablandsDriveAt} from './scablands-regions.js';
 import {EMBER_SCOOP} from './jobs/ember-rule.js';
 import {groupKg, haulLine} from './jobs/steps/haul.js';
-import {controlsHelpOptions, helpBindingName} from '../controls-help.js';
+import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import {douseLine, groupLitres} from './jobs/steps/douse.js';
 import {towLine} from './jobs/steps/tow.js';
 import {repairLine} from './jobs/steps/repair.js';
@@ -188,7 +188,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray}, places);
@@ -238,22 +238,26 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
   }
   const chapter = worldJob?.night2;
+  const exit = controlNames?.exit ?? 'F';
+  const entry = controlNames?.entry ?? 'F';
+  const use = controlNames?.use ?? 'F';
+  const fire = controlNames?.fire ?? 'the left mouse button';
   if (chapter && onFoot && (step?.kind === 'reach' || step?.brand || ['board', 'chase'].includes(step?.action))) {
     const route = chapter.routes[0];
     next.target = route ? markerOf({name: route.name, position: route.point}, places) : null;
-    if (step.inCar) next.line = 'Find your car and hold F to get in.';
+    if (step.inCar) next.line = entry ? `Find your car and hold ${entry} to get in.` : 'Find your car.';
     if (step.brand && job.stepState.brandSeconds > 0) next.line = job.stepState.lightingLamp
       ? 'Stay by the pump lamp.' : 'Carry the brand to the pump lamp.';
   }
   // STORY-NIGHT-2-FLOW item 4: say when the Ash scout is within the hand flamer's reach.
   if (chapter && step?.id === 'scout' && chapter.scoutReach) next.line = {
-    burn: 'The scout is in reach. Hold the left mouse button to burn him.',
-    aim: 'The scout is in reach. Aim at his chest and hold the left mouse button.',
-    turn: 'The scout is in reach. Turn to face him and hold the left mouse button.',
+    burn: fire ? `The scout is in reach. Hold ${fire} to burn him.` : 'The scout is in reach.',
+    aim: fire ? `The scout is in reach. Aim at his chest and hold ${fire}.` : 'The scout is in reach. Aim at his chest.',
+    turn: fire ? `The scout is in reach. Turn to face him and hold ${fire}.` : 'The scout is in reach. Turn to face him.',
   }[chapter.scoutReach];
   if (step?.pickup?.atCar && !job.stepState.loaded) {
     next.target = markerOf({name: 'Your car', position: worldJob.marker}, places);
-    next.line = onFoot ? 'Find your car and hold F to get in with the ember.' : 'Stop the car to load the ember.';
+    next.line = onFoot ? (entry ? `Find your car and hold ${entry} to get in with the ember.` : 'Bring the ember to your car.') : 'Stop the car to load the ember.';
   }
   const night1Handoff = worldJob?.night1 && step?.id === 'walk-hearth';
   if (night1Handoff) {
@@ -312,7 +316,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const hearth = NIGHT_2_SITES.hearthFront.position;
   const hearthPrompt = phase && step?.kind === 'roam' && onFoot && at &&
     Math.hypot(at.x - hearth.x, at.z - hearth.z) <= 2.5 ?
-    (phase === 'dusk' || phase === 'dark' ? 'F TO TALK AT THE HEARTH' : '') : '';
+    (use && (phase === 'dusk' || phase === 'dark') ? `${use} TO TALK AT THE HEARTH` : '') : '';
   const learner = worldJob?.definition?.routineRun?.passenger;
   const bess = learner && worldJob.actors?.find(actor => actor.id === step?.actorId);
   const progress = bess?.position && step?.path ? pathShare(bess.position, bess.pathIndex, step.path).share : null;
@@ -327,8 +331,12 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
-    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT) : potOnCar && step.id !== 'dot-oven' ? 'Hold F by your car to get back in.' :
-      worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt || (step?.kind==='onfoot' && !job?.stepState?.townEnding ? (onFoot ? 'HOLD F TO RETURN TO YOUR CAR' : 'HOLD F TO GET OUT') : ''),
+    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT :
+      exit ? NIGHT_1_GATE_PROMPT.replace('hold F', 'hold ' + exit) : 'Stop and get out. Carry the pot to the hearth.') :
+      potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
+      worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt ||
+      (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
+        (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
     home: worldJob?.open?.parts.home?.on === true && !step?.openPerson ? homeHudOf(worldJob) : null,
     wave: step?.kind==='defend' ? {value:worldJob?.job?.stepState?.wave??0,max:step.waveCount??3} : null,
@@ -762,15 +770,21 @@ export function createWorldHud({host, app = null, picture = null}) {
         ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
       const job = state.arena.worldJob?.job;
       const douse = job?.steps[job.stepIndex]?.kind === 'douse';
-      let spray;
-      if (douse && duel.featureFlags?.enabled?.('controls-setup')) {
-        const options = controlsHelpOptions(app, app?.fireTruckInputDevice ?? null);
-        const control = helpBindingName('firetruck', ['spray'], options) || helpBindingName('firetruck', ['spray']);
-        spray = 'hold ' + control + ' to spray';
+      let spray, controlNames;
+      if (duel.featureFlags?.enabled?.('controls-setup')) {
+        const options = promptControlOptions(app);
+        const name = (context, action) => helpBindingName(context, [action], options);
+        if (douse) {
+          const control = name('firetruck', 'spray');
+          spray = control ? `hold ${control} to spray` : 'use the water cannon';
+        } else {
+          controlNames = {exit: name('car', 'interact'), entry: name('foot', 'enter-car'),
+            use: name('foot', 'use'), fire: name('foot', 'fire')};
+        }
       }
       const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
         found: profile?.world?.found ?? [],
-        spray});
+        spray, controlNames});
       line.textContent = model.line;
       line.hidden = !model.line;
       const nextPocket = model.pocket.map(row => row.id).join('|');

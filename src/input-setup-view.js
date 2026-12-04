@@ -173,6 +173,8 @@ export function mountControllerSetup(root) {
   let backSince = null;
   let reuseStep = null;
   let reportedPauseGaps = null;
+  let helpUpgrade = false;
+  const declinedHelp = new Set();
 
   const bindings = pad => stored.devices.get(pad?.id);
   const findSelected = () => pads.find(pad => controllerSlot(pad) === selected);
@@ -181,6 +183,7 @@ export function mountControllerSetup(root) {
     const kind = configuredControllerKind(pad, actions);
     return !setupComplete(actions, kind === 'wheel' || kind === 'joystick');
   };
+  const shouldOfferSetup = pad => !declinedHelp.has(pad.id) && needsSetup(pad);
   const guideSteps = () => [...menuSteps, ...(controllerLayout[kind] ?? [])];
   const stepFor = id => controllerLayout[kind]?.find(step => step.id === id) ?? stepById.get(id) ?? customCapture[id];
 
@@ -212,6 +215,11 @@ export function mountControllerSetup(root) {
 
   function dismissSetup() {
     const pad = findSelected();
+    if (helpUpgrade && pad && !bindings(pad)?.[CONTROLLER_HELP]) {
+      declinedHelp.add(pad.id);
+      dialog.close();
+      return;
+    }
     const missingPause = pauseGaps().join(', ');
     if (pad && page !== 'more' && missingPause && missingPause !== reportedPauseGaps) showFinish(pad);
     else dialog.close();
@@ -319,6 +327,7 @@ export function mountControllerSetup(root) {
   }
 
   function selectDevice(pad, helpOnly = false) {
+    helpUpgrade = helpOnly;
     selected = pad ? controllerSlot(pad) : null;
     device.value = selected ?? '';
     device.disabled = pads.length < 2;
@@ -402,8 +411,11 @@ export function mountControllerSetup(root) {
       restingAxes[binding.index] = binding.center;
       menuRestingAxes[binding.index] = binding.center;
     }
-    const control = stepFor(action.id)?.control;
-    const saved = 'Saved: ' + (control ? 'the ' + control : action.label) + '.';
+    const physical = guideSteps().find(step => captureSource === 'guide' ? step.id === action.id :
+      sameControl(binding, bindings(pad)?.[step.id]));
+    const control = physical?.control;
+    const saved = 'Saved: ' + (control ? 'the ' + control :
+      binding.kind === 'button' ? kind + ' ' + describeControl(binding) : describeControl(binding)) + '.';
     stored = readControllerSettings();
     menuDown = readMenu(pad);
     capture = null;
@@ -565,14 +577,14 @@ export function mountControllerSetup(root) {
       launch.hidden = !atMenu || doc.querySelector('#stage')?.classList.contains('in-race');
       if (!atMenu && dialog.open) dialog.close();
       const wasOpen = dialog.open;
-      const offered = offer(atMenu ? pads : [], now, needsSetup);
-      const unconfigured = atMenu && !wasOpen ? pads.filter(needsSetup) : [];
+      const offered = offer(atMenu ? pads : [], now, shouldOfferSetup);
+      const unconfigured = atMenu && !wasOpen ? pads.filter(shouldOfferSetup) : [];
       prompt.hidden = !unconfigured.length;
       if (unconfigured.length) setText(prompt,
         unconfigured.map(pad => 'Press any button on the ' + configuredControllerKind(pad, bindings(pad)) + ' to set it up.').join(' '));
       if (!wasOpen) {
         if (offered) {
-          open(offered, needsSetup(offered) && setupComplete(bindings(offered)));
+          open(offered, shouldOfferSetup(offered) && setupComplete(bindings(offered)));
           prompt.hidden = true;
         }
         return;
