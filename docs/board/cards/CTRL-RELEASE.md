@@ -44,3 +44,9 @@ Found at the merges of 3 December 2026, to judge in the same play:
   must not make the walker creep; the trigger is both the hook and, held, the pour; a controller that already
   holds a digger profile now also flies and walks with those movements, so try one. Lab walking and the town
   builder are not part of that card: they are LAB-EITHER-SET and CTRL-TOWN-BUILDER.
+- from CTRL-SETUP-LEARNS (merged 4 December 2026 with no browser run by Claude, because the disk had no room): run
+  `controls-two-sets-wheel` and `controls-first-use` and read the picture of each setup step for wording a player
+  with no keyboard can follow. In play with the pair: a joystick alone has no control to reel, to answer the radio,
+  to open the map or to accept cruise sooner, so decide whether its base buttons take them; passing over the
+  trigger's step takes two presses of Back; the digger has a Pause button on the joystick's base but is not in the
+  setup's list of activities checked for Pause (that belongs to CTRL-MACHINES).
