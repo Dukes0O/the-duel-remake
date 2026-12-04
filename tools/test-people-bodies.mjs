@@ -1,4 +1,6 @@
 // Measure exported geometry in its bind pose. No renderer or player storage.
+// With no argument every body is measured. `node tools/test-people-bodies.mjs trial/clinker-b` measures the
+// files whose path holds that text and compares them with their own rows of the list below, nothing else.
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -18,7 +20,13 @@ const paths = [
   ...['town/walkers', 'town/story-walkers', 'town/open-figures', 'scablands/open-figures-2',
     'scablands/folk', 'night-1/clinker'].map(id => wasteland + id + '.glb'),
   ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
+  // PEOPLE-TRIAL bodies. The game draws none of them, and each has to pass both checks: none goes on the list below.
+  ...models(wasteland + 'trial/'),
 ];
+const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
+const only = process.argv[2] ?? '';
+const chosen = paths.filter(path => path.includes(only));
+assert.ok(chosen.length, 'no body file has "'+only+'" in its path');
 
 // Each nonzero mask entry is either source-confirmed (1) or needs evidence
 // of a cut edge (2). Index only candidates and their four edge neighbours.
@@ -264,7 +272,7 @@ async function measure(path) {
   const {scene, parser} = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.length), '');
   scene.updateMatrixWorld(true);
   const json = parser.json, cache = new Map(), groups = new Map();
-  const file = path.replace(wasteland,'').replace(/\.glb$/,'');
+  const file = bodyFile(path);
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const lineage = [];
@@ -372,7 +380,7 @@ town/walkers/walker-vane no-joint backdrop
 `.trim().split('\n').flatMap(row => {
   const [body, ...checks] = row.split(' ');
   return checks.map(check => body+' '+check);
-});
-for (const path of paths) await measure(path);
+}).filter(row => !only || chosen.some(path => (row.split(' ')[0]+'/').startsWith(bodyFile(path)+'/')));
+for (const path of chosen) await measure(path);
 console.log(bodyCount+' bodies, '+actual.length+' body/check failures measured');
 assert.deepEqual(actual.sort(),expected.sort(), 'new failure or repaired body still in the list');

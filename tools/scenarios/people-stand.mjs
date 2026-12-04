@@ -1,6 +1,9 @@
 // PEOPLE_STAND=clinker,cinder,hands (default), a single ID, or all.
 // The full run reads the named cast when available. Unbuilt story roles are listed in the evidence.
 // The harness writes evidence by default. PEOPLE_STAND_PUBLISH=1 updates the current sheets in docs/board/looks/people/.
+// PEOPLE_STAND_TRIAL=clinker-b with PEOPLE_STAND=clinker puts today's body (left) and the trial body of that name from
+// public/assets/models/wasteland/trial/ (right) in the same rows on one sheet. Published, it goes to
+// docs/board/looks/people-trial/<trial name>.jpg and leaves the current sheets alone.
 import {existsSync} from 'node:fs';
 import {mkdir, writeFile, rename} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -104,7 +107,7 @@ function prepareCamera(at, night2, open, diner) {
   w.night1.camera=null;
 }
 
-async function setSubject(id, person, height, rows) {
+async function setSubject(id, person, height, rows, trial = null) {
   const q=window.peopleStand;
   q.id=id; q.height=height;
   q.night1.route='boneyard';
@@ -121,22 +124,32 @@ async function setSubject(id, person, height, rows) {
     q.labModel=model;
   }
   q.people=person?[person]:[];
+  q.shift=0;
   q.w.night1=id==='clinker'?q.night1:null;
   q.w.open=id==='clinker'?null:q.open;
   q.w.storyPeople=q.people;
   q.canvas=document.createElement('canvas');
   q.width=id==='hands'?260:202;
   q.heightPx=id==='hands'?159:212;
-  q.canvas.width=(id==='hands'?6:5)*q.width;
+  q.canvas.width=(id==='hands'?6:trial?10:5)*q.width;
   q.canvas.height=38+rows.length*(q.heightPx+23);
   const g=q.canvas.getContext('2d');
   g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
   g.fillStyle='#fff'; g.font='bold 20px sans-serif';
   const title=id==='hands'?'Player’s hands':id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
-  g.fillText(title,10,26);
+  g.fillText(trial?title+': the body the game draws today':title,10,26);
+  if (trial) g.fillText('Trial body '+trial,5*q.width+10,26);
   g.font='14px sans-serif';
   rows.forEach((row,i)=>g.fillText(row.label,8,55+i*(q.heightPx+23)));
   q.w.storySpeaker=null;
+}
+
+// The second pass of a trial sheet: the same person wearing the trial body, drawn in the right-hand columns.
+function setBody(person, shift) {
+  const q=window.peopleStand;
+  q.people=[person];
+  q.w.storyPeople=q.people;
+  q.shift=shift;
 }
 
 function setPose(kind, action, t, owner, row, belt) {
@@ -282,6 +295,7 @@ function ready() {
 function photograph(row, column, angle) {
   const q=window.peopleStand,{api,actor,kind,action,t}=q, {camera,scene,renderer}=api;
   api.renderFrame();
+  const left=(column+q.shift)*q.width;
   if (kind!=='hands') {
     const pos=actor.getWorldPosition(camera.position.clone()), h=q.height;
     const distance=Math.max(2.45,h*1.56);
@@ -297,7 +311,7 @@ function photograph(row, column, angle) {
   const draw=()=>{renderer.clear();renderer.render(scene,camera);};
   try {
     draw();
-    const x=column*q.width, y=61+row*(q.heightPx+23);
+    const x=left, y=61+row*(q.heightPx+23);
     const crop=Math.min(view.width,view.height*q.width/q.heightPx);
     g.drawImage(view,(view.width-crop)/2,0,crop,view.height,x,y,q.width,q.heightPx);
     if (kind!=='hands' || actor?.visible) {
@@ -316,8 +330,8 @@ function photograph(row, column, angle) {
     const labels=action==='rest'?['Left side','Front','Right side']:
       !q.belt?['Before / ready','In hand','Walking','Walking','Walking']:action==='rpg-reload'?
       ['Before','Ready','Recoil','Reload','Reload','Ready']:[action==='ember-pot'?'On car':'Before','Draw','In hand','Walk','Stow','Empty'];
-    g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(column*q.width,61+row*(q.heightPx+23),93,18);
-    g.fillStyle='white';g.fillText(labels[column],column*q.width+4,75+row*(q.heightPx+23));
+    g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(left,61+row*(q.heightPx+23),93,18);
+    g.fillStyle='white';g.fillText(labels[column],left+4,75+row*(q.heightPx+23));
     if (q.belt && (action==='rpg' || action==='rpg-reload')) {
       const ammo=document.querySelector('.combat-foot-gear strong');
       const held=q.s.footWeapons.selected==='rpg';
@@ -356,8 +370,16 @@ export async function run(context) {
   if (selection==='all' && absent.length) console.log('No current body to photograph: '+absent.join(', '));
   const subjects=selection==='all'?[...new Set([...roster.filter(id=>ids.has(id)),'hands'])]:selection.split(',').map(id=>id.trim());
   for (const id of subjects) if (!ids.has(id)) throw Error('Unknown person: '+id);
+  const trial=process.env.PEOPLE_STAND_TRIAL??'';
+  if (trial) {
+    if (!/^[a-z0-9-]+$/.test(trial)) throw Error('PEOPLE_STAND_TRIAL names a file in the trial folder, such as clinker-b');
+    if (subjects.length!==1 || !cast.has(subjects[0]) || crew.has(subjects[0]))
+      throw Error('A trial sheet photographs one story person: set PEOPLE_STAND to that person');
+    if (!existsSync(new URL('../../public/assets/models/wasteland/trial/'+trial+'.glb',import.meta.url)))
+      throw Error('No trial body named '+trial);
+  }
   const call=(fn,...args)=>context.evaluate(script(fn,...args));
-  const root=fileURLToPath(new URL('../../docs/board/looks/people/',import.meta.url));
+  const root=fileURLToPath(new URL(trial?'../../docs/board/looks/people-trial/':'../../docs/board/looks/people/',import.meta.url));
   const publish=process.env.PEOPLE_STAND_PUBLISH==='1';
   if (publish) await mkdir(root,{recursive:true});
   await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
@@ -383,8 +405,11 @@ export async function run(context) {
   for (const id of ordered) {
     const person=cast.get(id), rows=rowsFor(id,person);
     const actor=person?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
-    await call(setSubject,id,actor,actor?.height??1.78,rows);
-    for (const [i,row] of rows.entries()) {
+    await call(setSubject,id,actor,actor?.height??1.78,rows,trial||null);
+    // A trial sheet runs the rows twice: today's body, then the same person wearing the trial body.
+    for (const [n,row] of (trial?[...rows,...rows]:rows).entries()) {
+      const i=n%rows.length;
+      if (n===rows.length) await call(setBody,{...createStoryPeople([{id,figure:person.figure,position:at}])[0],trialBody:trial},5);
       if (row.belt && !rows[i-1]?.belt) {
         const released = await call(count => {
           const q=window.peopleStand;
@@ -413,15 +438,15 @@ export async function run(context) {
       }
     }
     const jpg=Buffer.from(await call(sheet),'base64');
-    const output=join(context.outputDir,id+'.jpg');
+    const output=join(context.outputDir,(trial||id)+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);
     if (publish) {
-      const current=join(root,id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
+      const current=join(root,trial?trial+'.jpg':id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
-    report.sheets.push({id,storyFigure:person?.figure??null,rows:rows.map(row=>row.label),bytes:jpg.length});
+    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBody:trial}:{}),rows:rows.map(row=>row.label),bytes:jpg.length});
     console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
   }
   await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');
