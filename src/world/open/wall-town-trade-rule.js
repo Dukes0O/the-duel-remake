@@ -3,7 +3,7 @@ import {applyTownAsk, nearbyTownAsk, townAskWords} from './wall-town-asks-rule.j
 import {armedTradeRefusal} from './town-armed-rule.js';
 import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_HEARD} from './content/wall-town-trade.js';
 import {TOWN_GOODS, TOWN_FOODS, PACK_GOODS, homeBasketCount, packTownBasket, returnTownBasket} from './wall-town-trade-record.js';
-import {townAction, townPriceMultiplier, readableTown} from './wall-town-notice-rule.js';
+import {townAction, townPriceMultiplier, readableTown, townSpeaker} from './wall-town-notice-rule.js';
 import {gateOf, pieceInLand, upgradeHome} from './home-rule.js';
 import {HOME_BUILDS, layInterval} from './content/home-ground.js';
 import {WALL_TOWN_SAVE_VERSION} from './wall-town-kept-record.js';
@@ -79,11 +79,12 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     armedTradeRefusal('ratchet', person, requests, events);
   };
   const cue = key => events.push({type: 'homeCue', cue: TOWN_TRADE_CUES[key]});
-  const say = (person, text, id) => requests.push({type: 'say', speaker: person, text, lineId: 'wall/' + id});
+  const say = (person, text, id) => requests.push({type: 'say', speaker: townSpeaker(person), text, lineId: 'wall/' + id});
   const talk = (kind, person, words, options, amounts) => {
+    const speaker = townSpeaker(person);
     state.menu = {kind, person, scene: 'ratchet/trade/' + kind};
-    requests.push({type: 'talk', id: state.menu.scene, person, speaker: person, scene: {
-      lines: words ? [{speaker: person, words}] : [], choices: options,
+    requests.push({type: 'talk', id: state.menu.scene, person, speaker, scene: {
+      lines: words ? [{speaker, words}] : [], choices: options,
       ...(amounts ? {walking: false, amounts, amountSummary: 'Your basket: ' + townBasketWords(basket) + '.'} : {})}});
   };
   const gate = home && gateOf(home), atHome = feet && gate && near(feet, pieceInLand(gate)) <= 3;
@@ -173,6 +174,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     (!shop.friendly || friendly(world.ledger.words[shop.group])) && townPriceMultiplier(world.ledger.words[shop.group], next.lamps) !== null &&
     (visit.tag || visit.notice?.worn === 'jacket' || visit.notice?.worn === 'apron' || friendly(world.ledger.words['ratchet-market']));
   const shopAt = shop => near(feet, point(town, shop.at)) <= 3 && Math.abs(feet.y - town.floor) < 2.5;
+  const helpShop = (shop, person) => shop.person === person && townPeople.some(row => row.id === person &&
+    near(feet, row.position ?? row.target) <= 3);
   const equipped = id => id === 'tag' ? !!visit.tag?.owned : id === (state.dress ?? visit.notice?.worn);
   const stockAt = shop => townShopStock(shop, {...next, marketWord: ledger.words['ratchet-market']}, home, world.seed);
   const sellLimit = (shop, goods) => goods !== 'scrap' && Object.hasOwn(TOWN_GOODS, goods) &&
@@ -225,7 +228,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     }
     return {max, prices};
   }
-  const menuShop = (shop, refresh = false) => {
+  const menuShop = (shop, refresh = false, fromHelp = false) => {
     const options = [], amounts = [];
     for (const id of stockAt(shop)) {
       const quote = tradeQuote(shop, id, false);
@@ -244,12 +247,15 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     const words = refresh ? '' : shop.id === 'flat-tyre' && (basket.eggs || basket.darkEggs) ? freshWords('ma-eggs') :
       !next.memories[shop.person] ? TOWN_ASK_WORDS[shop.id === 'flat-tyre' ? 'ma-greet' : shop.id === 'magpie' ? 'magpie-greet' : ''] : '';
     talk('shop/' + shop.id, shop.person, words, options, amounts);
+    state.menu.fromHelp = fromHelp;
   };
   const packMenu = () => talk('pack', 'you', '', [
+    ...(homeBasketCount(home, 'eggs') >= 12 ? [{id: 'pack/dozen', stay: true, words: 'Pack a dozen eggs'}] : []),
+    ...(homeBasketCount(home, 'eggs') > 0 ? [{id: 'pack/eggs', stay: true, words: 'Pack one egg'}] : []),
     ...(Object.values(basket).some(n => n > 0) ? [{id: 'unpack', stay: true, words: 'Carry the basket back into store.'}] : []),
     ...['bike', 'buggy'].filter(id => rides?.[id] > 0).map(id => ({id: 'ride/' + id, words: 'Take your ' + TOWN_GOODS[id] + '.'})),
     {id: 'leave', words: 'Take the basket and go.'},
-  ], PACK_GOODS.filter(id => homeBasketCount(home, id) > 0).map(id => ({
+  ], PACK_GOODS.filter(id => id !== 'eggs' && homeBasketCount(home, id) > 0).map(id => ({
     id: 'pack/' + id, max: homeBasketCount(home, id), words: 'Pack ' + TOWN_GOODS[id],
   })));
   const askMenu = id => {
@@ -292,7 +298,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       } else if (menu.kind === 'pack' && atHome) {
         if (id.startsWith('pack/')) {
           if (validAmount) {
-            const packed = packTownBasket(upgradeHome(home), basket, id.slice(5), amount);
+            const dozen = id === 'pack/dozen';
+            const packed = packTownBasket(upgradeHome(home), basket, dozen ? 'eggs' : id.slice(5), dozen ? 12 : amount);
             if (packed.basket !== basket) {
               home = packed.home; basket = packed.basket;
               homeBasketAction = true; cue('pack');
@@ -311,7 +318,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
           } else if (person !== 'chain') t.asks[person] = 'accepted';
         }
       } else if (t && shop) {
-        if (shopAt(shop) && shopOpen(shop)) {
+        if ((shopAt(shop) || menu.fromHelp && helpShop(shop, shop.person)) && shopOpen(shop)) {
           const [verb, goods] = id.split('/');
           const quote = ['buy', 'sell'].includes(verb) && validAmount ? tradeQuote(shop, goods, verb === 'sell') : null;
           if (quote && amount <= quote.max && verb === 'buy') {
@@ -372,7 +379,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
             requests.push({type: 'threadFootPosition', place: point(town, [160, -18], 4)});
             say('you', 'The loft is yours. The night passes at your own hearth.', 'loft'); cue('loft');
           }
-          if (!state.menu && !state.loft && id !== 'leave') menuShop(shop, selected.stay === true);
+          if (!state.menu && !state.loft && id !== 'leave') menuShop(shop, selected.stay === true || menu.fromHelp, menu.fromHelp);
         }
       } else if (t && menu.kind === 'child') {
         if (id === 'dough' && basket.dough > 0 || id === 'ride') {
@@ -397,13 +404,18 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       }
     } else if (closed) state.menu = null;
   }
+  const requestedShop = context.helpShop && TOWN_SHOPS.find(shop => helpShop(shop, context.helpShop) && shopOpen(shop));
+  if (requestedShop && !state.menu) {
+    if (refusesWeapon(requestedShop)) refuse(requestedShop.person);
+    else menuShop(requestedShop, true, true);
+  }
   const keptTalk = view.jobEvents?.find(event => event.type === 'wallTownTalk');
-  if (keptTalk && !state.menu && !visit.notice?.challenge) openNewAsk(keptTalk.person);
+  if (keptTalk && !state.menu && !visit.notice?.challenge && !visit.notice?.help) openNewAsk(keptTalk.person);
   if (t && inside) {
     if (asks.magpieAlly && next.lamps > (previous.lamps ?? next.lamps))
       say('magpie', 'The lamps are going up. You should go.', 'magpie/lamps/' + next.visits);
     state.lamps = next.lamps;
-    if (tap && !visit.notice?.challenge) {
+    if (tap && !visit.notice?.challenge && !visit.notice?.help) {
       const people = townPeople.filter(person => person.task !== 'sleep' && near(feet, person.position ?? person.target) < 3);
       if (!visit.tag && !['jacket', 'apron'].includes(visit.notice?.worn)) {
         const seller = people.find(person => person.id.includes('stallholder'));
@@ -416,18 +428,18 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     }
     if (visit.returnedBorrowedTag && t.lastTagReturn !== next.visits) { t.tagReturns++; t.lastTagReturn = next.visits; }
     delete visit.returnedBorrowedTag;
-    if (visit.notice?.inside === false && previous.inside && previous.borrowedTag) t.tagMissed = true;
+    if (visit.notice?.inside === false && previous.inside && previous.borrowedTag && !visit.notice?.caught) t.tagMissed = true;
     if (part === 'dusk' && t.heard.includes('pies/' + next.visits) && !t.heard.includes('pies-said/' + next.visits) && near(feet, point(town, [160, -18])) < 8) {
       t.heard.push('pies-said/' + next.visits); say('ma-clutch', 'Those eggs you sold me are in the pies this evening.', 'pies/' + next.visits); cue('heard');
     }
     const listens = TOWN_HEARD;
     let spoken = false;
     for (const line of listens) {
-      const applies = !t.heard.includes(line.id) && near(feet, point(town, line.at)) <= 5 && Math.abs(feet.y - town.floor) < 2 &&
+      const applies = !visit.notice?.bell?.remaining && !visit.notice?.search && !next.bell.pen && !t.heard.includes(line.id) && near(feet, point(town, line.at)) <= 5 && Math.abs(feet.y - town.floor) < 2 &&
         (line.needs !== 'won' || home?.raids.won > 0) && (line.needs !== 'day' || ['day', 'dawn'].includes(part)) &&
         (line.person !== 'sump' || (view.daySeconds ?? 0) < 9 * 60);
       state.timers[line.id] = applies ? (state.timers[line.id] ?? 0) + dt : 0;
-      if (!spoken && state.timers[line.id] >= 3 && !view.homeTalking && !state.menu && !visit.talk && !visit.notice?.challenge) {
+      if (!spoken && state.timers[line.id] >= 3 && !view.homeTalking && !state.menu && !visit.talk && !visit.notice?.challenge && !visit.notice?.help) {
         t.heard.push(line.id); spoken = true; say(line.person, line.words, 'heard/' + line.id); cue('heard'); mark('heard/' + line.id.replaceAll(' ', '-').replaceAll("'", ''));
         if (line.id === 'ride') t.earlyRaid = true;
       }
@@ -440,7 +452,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     }
   }
   const atShop = usable && feet && TOWN_SHOPS.find(shop => shopAt(shop) && shopOpen(shop));
-  if (tap && !context.keptOwnsUse && !state.menu && !visit.talk && !visit.notice?.challenge) {
+  if (tap && !context.keptOwnsUse && !state.menu && !visit.talk && !visit.notice?.challenge && !visit.notice?.help) {
     const gift = offeredGift();
     if (atShop && refusesWeapon(atShop)) refuse(atShop.person);
     else if (gift) talk('gift', gift.person, '', [{id: gift.id, words: gift.words}, {id: 'leave', words: 'Leave.'}]);
@@ -476,7 +488,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     const returned = returnTownBasket(home, basket); home = returned.home; basket = returned.basket;
     homeBasketAction ||= home !== world.open.home;
   }
-  if (t && previous.borrowedTag && !inside && previous.inside) t.tagMissed = true;
+  if (t && previous.borrowedTag && !inside && previous.inside && !visit.notice?.caught) t.tagMissed = true;
   state.basket = basket; state.tag = !!visit.tag; state.borrowedTag = !!visit.tag && !visit.tag.owned; state.inside = !!inside; state.atHome = !!atHome;
   if (next) {
     next.trade.basket = basket;
