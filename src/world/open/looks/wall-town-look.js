@@ -193,13 +193,12 @@ export function buildWallTown(town) {
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
   const details = dressTown(town, {add, box, beam, setRoom, setThing});
-  // Keep the short closure at the tail of the steel index. Hiding just that
-  // suffix leaves the room cutaway and the twelve existing batches intact.
+  // The room cutaway owns the indices. Keep the short latch at the tail of
+  // the steel positions; it folds into its post without another draw.
   const {anchor, shortLinks} = details.gateLatch;
-  const latchCount = shortLinks.reduce((n, link) => n + link.index.count, 0);
+  const latchVertices = shortLinks.reduce((n, link) => n + link.index.count, 0);
   batches.steel.push(...shortLinks);
-  let gateSteel, steelCount = 0;
-  const drawLatch = () => gateSteel.setDrawRange(0, steelCount - (anchor.visible ? 0 : latchCount));
+  let setGateClosed;
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
   const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
   const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
@@ -255,9 +254,19 @@ export function buildWallTown(town) {
     geometry.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
     geometry.setDrawRange(0, start);
     if (kind === 'steel') {
-      gateSteel = geometry;
-      steelCount = start;
-      drawLatch();
+      const position = geometry.attributes.position;
+      const first = position.count - latchVertices;
+      const closed = position.array.slice(first * 3);
+      let previous;
+      setGateClosed = show => {
+        if (previous === show) return;
+        previous = anchor.visible = show;
+        if (show) position.array.set(closed, first * 3);
+        else for (let i = first; i < position.count; i++) position.setXYZ(i, closed[0], closed[1], closed[2]);
+        position.addUpdateRange(first * 3, closed.length);
+        position.needsUpdate = true;
+      };
+      setGateClosed(false);
     }
     cutawayBatches.push({geometry, ranges});
     for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
@@ -324,8 +333,7 @@ export function buildWallTown(town) {
     return light;
   });
   group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
-    anchor.visible = phase !== 'day' || bellRinging;
-    drawLatch();
+    setGateClosed(phase !== 'day' || bellRinging);
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
     const playing = townBandPlaying(phase, darkSeconds, extraSong);
     paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);
@@ -482,10 +490,7 @@ export function buildWallTown(town) {
         for (let i = range.start; i < range.start + range.count; i++) indices[count++] = i;
       }
       geometry.index.needsUpdate = true;
-      if (geometry === gateSteel) {
-        steelCount = count;
-        drawLatch();
-      } else geometry.setDrawRange(0, count);
+      geometry.setDrawRange(0, count);
     }
   };
   group.userData.draws = group.children.filter(child => child.isMesh).length;
