@@ -20,6 +20,7 @@ draws today is written: the output goes to public/assets/models/wasteland/trial/
 import argparse
 import copy
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -102,6 +103,28 @@ SUBJECTS = {
                   (265, 290, 256), (285, 293, 262), (300, 300, 265), (320, 303, 268), (340, 303, 274),
                   (365, 300, 280), (385, 298, 284)],
         'ball': .045, 'voxel': .007, 'arm_triangles': 640,
+    },
+    # The player's own arms. The camera stand photographs Rook's, so these are carved from Rook's
+    # photographs and laid along the wrists of today's first-person file, which keeps its joints,
+    # its two tool mounts and its eight movements.
+    'arms': {
+        'base': 'public/assets/models/wasteland/crew/rook.glb',
+        'first_person': 'public/assets/models/wasteland/first-person/hands/rook.glb',
+        'sheet': 'tools/blender/references/shared/wasteland-crew-1.png',
+        'studio': (534, 539), 'crown': 62, 'sole': 650, 'height': 1.83,
+        'crops': [(0, 215, 112), (215, 333, 265), (333, 534, 437)],
+        'bounds': ((-.38, .38), (.76, 1.58), (-.15, .21)),
+        'window': 6,
+        'arms': {
+            -1: {'front': {'armpit': (58, 240), 'seam': (56, 165), 'bend': (41, 320), 'gap': (33, 386)},
+                 'back': {'armpit': (159, 250), 'seam': (158, 165), 'bend': (168, 320), 'gap': (172, 386)}},
+            1: {'front': {'armpit': (172, 240), 'seam': (172, 165), 'bend': (184, 320), 'gap': (188, 386)},
+                'back': {'armpit': (54, 245), 'seam': (56, 165), 'bend': (34, 325), 'gap': (37, 386)}},
+        },
+        'depth': [(170, 295, 236), (200, 298, 237), (240, 286, 245), (260, 285, 246), (275, 291, 255),
+                  (290, 290, 258), (310, 293, 265), (330, 299, 275), (345, 309, 281), (360, 313, 284),
+                  (375, 314, 286), (388, 311, 291)],
+        'ball': .05, 'voxel': .005, 'arm_triangles': 1500, 'grip': .02,
     },
 }
 subject = SUBJECTS[args.subject]
@@ -206,6 +229,93 @@ class PanelView:
         self.favour = None
 
 
+def first_person(subject, rig, near, far, arms, material):
+    """The player's own arms: the carved arms laid along the wrists of today's first-person file.
+
+    A hand in a crew photograph is about fifty pixels long, so it carves as a closed glove
+    with no fingers. Past the knuckles the glove is bent round a handle's width, because a
+    straight glove would lie beside the tool instead of holding it. Each whole arm follows
+    its wrist joint: with no fingers there is nothing for the finger joints to move.
+    """
+    body = {}
+    for obj, s in zip(arms, subject['arms']):
+        side = 'L' if s < 0 else 'R'
+        low = sorted((v.co.copy() for v in obj.data.vertices), key=lambda c: c.z)[:12]
+        body[s] = (obj, rig.data.bones[f'hand.{side}'].head_local.copy(), sum(low, Vector()) / len(low))
+    for old in (near, far, rig):
+        bpy.data.objects.remove(old, do_unlink=True)
+    for action in list(bpy.data.actions):
+        bpy.data.actions.remove(action)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(root / subject['first_person']))
+    fresh = [o for o in bpy.data.objects if o not in before]
+    hands = next(o for o in fresh if o.type == 'ARMATURE')
+    for obj in fresh:
+        if obj.type == 'MESH':
+            bpy.data.objects.remove(obj, do_unlink=True)
+    if hands.animation_data:
+        hands.animation_data.action = None
+    for bone in hands.pose.bones:
+        bone.matrix_basis.identity()
+    bpy.context.view_layer.update()
+    world, bones, report = hands.matrix_world, hands.data.bones, {}
+    fingers = ('index', 'middle', 'ring', 'pinky')
+    for letter, s in (('R', -1), ('L', 1)):   # the rig's L is the picture's left, which is the person's right arm
+        obj, wrist_was, tip_was = body[s]
+        wrist = world @ bones[f'wrist_{letter}'].head_local
+        knuckle = sum((world @ bones[f'finger_{n}_0_{letter}'].head_local for n in fingers), Vector()) / 4
+        last = sum((world @ bones[f'finger_{n}_2_{letter}'].head_local for n in fingers), Vector()) / 4
+        ahead = (knuckle - wrist).normalized()
+        palm = (last - knuckle) - (last - knuckle).dot(ahead) * ahead
+        palm.normalize()
+        thumb = ahead.cross(palm)
+        ahead_was = (tip_was - wrist_was).normalized()
+        palm_was = Vector((-s, 0, 0))                    # a hanging hand's palm faces the thigh
+        palm_was = (palm_was - palm_was.dot(ahead_was) * ahead_was).normalized()
+        thumb_was = ahead_was.cross(palm_was)
+        reach, grip, most = (knuckle - wrist).length, subject['grip'], 3.3
+        for vertex in obj.data.vertices:
+            local = vertex.co - wrist_was
+            a, q, h = local.dot(ahead_was), local.dot(palm_was), local.dot(thumb_was)
+            if a > reach:
+                turn = min((a - reach) / grip, most)
+                beyond = max(0, a - reach - most * grip)
+                radius = max(grip - q, .003)
+                a = reach + radius * math.sin(turn) + beyond * math.cos(turn)
+                q = grip - radius * math.cos(turn) + beyond * math.sin(turn)
+            vertex.co = wrist + a * ahead + q * palm + h * thumb
+        obj.vertex_groups.clear()
+        obj.vertex_groups.new(name=f'wrist_{letter}').add([v.index for v in obj.data.vertices], 1, 'REPLACE')
+        report[letter] = {'triangles': sum(len(p.vertices) - 2 for p in obj.data.polygons),
+                          'hand_length': round((tip_was - wrist_was).length, 3), 'wrist_to_knuckles': round(reach, 3)}
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in arms:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = arms[0]
+    bpy.ops.object.join()
+    mesh = arms[0]
+    mesh.name = mesh.data.name = 'rook carved arms and gloves'
+    mesh.parent = hands
+    mesh.matrix_parent_inverse = world.inverted()
+    mesh.modifiers.new('Armature', 'ARMATURE').object = hands
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in (hands, mesh):
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = hands
+    bpy.context.scene.frame_set(1)
+    trial.mkdir(parents=True, exist_ok=True)
+    out = trial / (args.subject + '-a.glb')
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', use_selection=True, export_yup=True,
+        export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
+        export_vertex_color='NAME', export_vertex_color_name=mesh.data.color_attributes[0].name,
+        export_all_vertex_colors=False,
+        export_skins=True, export_materials='EXPORT', export_extras=True)
+    print('PEOPLE-TRIAL A', json.dumps({
+        'subject': args.subject, 'file': str(out), 'bytes': out.stat().st_size,
+        'triangles': sum(len(p.vertices) - 2 for p in mesh.data.polygons), 'arms': report,
+        'seconds': round(time.time() - started, 1)}))
+
+
 def rebuild_arms(subject):
     """A crew fighter keeps her trunk, skeleton and movements. Each arm is carved again.
 
@@ -263,7 +373,7 @@ def rebuild_arms(subject):
 
         def filled(name, outer, reach):
             """The arm's rows in one photograph, from its outline to the arm line, holes closed."""
-            region, edge = arm_region(masks[name], arm[name], outer, window=10, touching=True)
+            region, edge = arm_region(masks[name], arm[name], outer, window=subject.get('window', 10), touching=True)
             cover = np.zeros_like(region)
             outline = np.zeros(region.shape[0])
             columns = np.arange(region.shape[1])
@@ -352,6 +462,10 @@ def rebuild_arms(subject):
                         'depth': round(max(p.y for p in points) - min(p.y for p in points), 3),
                         'move': shoulder - old_shoulder}
         arms.append(obj)
+
+    if 'first_person' in subject:
+        first_person(subject, rig, near, far, arms, material)
+        return
 
     # No photograph shows the trunk under an arm. Today's body draws the front photograph's arm
     # line straight back across it, which is bare skin beside the vest. Slide the picture on
