@@ -133,8 +133,7 @@ The game pauses while the card is open. Press the same control, Esc or controlle
 the card. The card shows the controls for the activity and the set that opened it. Setup asks for one
 unused button per wheel and joystick and keeps that button for help.
 
-H opens the card in the helicopter and the fire truck. Use Y to work the helicopter's hook, and hold
-Y to pour or spray water. The Bowl's trick card opens from Pause.
+Use Up and Down or the controller's directional controls to scroll. The Bowl's trick card opens from Pause.
 
 ## On-foot belt in Preview
 

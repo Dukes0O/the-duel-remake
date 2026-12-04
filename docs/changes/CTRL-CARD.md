@@ -1,15 +1,15 @@
 # CTRL-CARD
 
-The Preview card shows the active bindings for a car, fighter, helicopter, fire truck or skier. H and each device's reserved help button open it. The Bowl's trick card moves to Pause. Help is silent.
-- On bc28629c0, the 17 named and affected suites passed, including core, both replay guards and world composition. The fingerprints matched.
-- On 688254686, production build and the four guards plus five affected suites passed. Private browser passed controls-help, controls-first-use and both controls-two-sets scenarios, without warnings or errors. The learned buttons opened the card and could not be reassigned.
-- The source combination with CTRL-SETUP-LEARNS c6ed1669f passed those four browser scenarios and the Controls Setup and Input Contexts suites. Evidence is in the lane's ignored .evidence/2026-12-04/CTRL-CARD.
-- The board and repository placement checks passed.
-- Changed assertions in the older browser proofs expect the extra required help step and use Y for the Preview helicopter hook; the legacy H bindings are covered.
-- **Removed** Preview's old static help rows, HUD shortcut strip and stale camera tip, plus the separate per-activity Help assignments. Legacy behavior stays behind the switch until CTRL-RELEASE.
+Round 2 joins the full CTRL-SETUP-LEARNS guide with Preview Help. Slash opens Help in all five activities. H keeps hook, pour and spray and also opens Help in the car, on foot and on skis. Help pauses play and supports scrolling and dismissal from either set.
+Help is the last required wheel and joystick step. Existing setups are offered that step. Douse names the active set's spray control with a keyboard fallback, and Night 1 keeps the hearth directions with the learned use control.
+- Node 22.23.5 at `46121bfe3` passed 48 Rule 23 and older suites, including all four guards, the card suites and board/hygiene checks. The supplemental helicopter, machine input and Dig suites passed there too.
+- The broad Night 1 Easy selection was stopped in favor of the affected East Road slice. At `a23e18456` that slice passed 10/10 seeds, and seven targeted screen and browser-runner suites passed.
+- At `911f0e2a6` 281 browser page program shapes parsed with `new Function`. Browser runs and pictures are pending. At `e19f7f811` all 14 final checks passed, including the four guards and the corrected lifecycle check, and the production build passed. `git grep -n 'KeyY' -- src` was empty. No fingerprints changed.
+- **Changed assertions** Help now checks the first row, Slash and H by activity, the paused clock, Esc and Back, scrolling, douse controls and switch-off photo input. Setup expects Trigger and Help, preserves the skipped-step checks, and verifies saved steering, both pedals and guided play after reload. Older menu and lesson fixtures reserve Help while keeping their existing assertions.
+- **Removed** Preview's Y binding, standing shortcut hints, stale camera tip and small-screen Help override. This round supersedes the historical keyboard question.
 
 ## For Claude to review
-Use Y for hook, pour and spray as recorded in the question. Combine both import sets and scenario rows. Keep the SETUP-LEARNS layout, append the required help step to both hardware guides, and keep button-only capture and reservation checks in the view and storage. Use its device-aware binding API in the card. Learn help last in the older scenarios and use Y for their keyboard hook and pour.
+Review the six overlapping hooks, the button reservation and old-settings upgrade, and the assertions above. The lifecycle rerun covers Escape before feature switches are available.
 
 ## For Claude to run
-Open the card in a car, on foot, in the helicopter and in the fire truck during the hand drive.
+Run `node tools/run-browser-scenarios.mjs --scenarios controls-help,controls-first-use,controls-two-sets-keyboard,controls-two-sets-wheel,menus-by-wheel,menus-by-wheel-rest,drive-lesson-either-set,ski-view,town-fire-save --jobs 4` with private memory-only saves. Open Help by hand in a car, on foot, on skis, in flight and in the fire truck, and take the pictures. Run the applicable laptop suites `test-course-kit`, `test-earned-cars-ui` and `test-full-check`.
