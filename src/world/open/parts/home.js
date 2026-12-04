@@ -1,3 +1,4 @@
+import {RANSOM_CAR_NEWS} from '../content/wall-town-bell.js';
 import {BOARD_POINTER} from '../../../story/mission-board.js';
 import {openCollectionSitting, stepCollection, collectionNews, collectionMarks, COLLECTION_DEPOT} from '../home-collection-rule.js';
 import {COLLECTION_CUES} from '../content/home-collection.js';
@@ -1247,6 +1248,8 @@ export const homePart = {
         prompt: next.tower.progress === 1 ? HOME_WORDS.towerDown : HOME_WORDS.towerClimbing});
     } else if (ladder && !next.naming && !next.building) next.prompt = HOME_WORDS.towerUp;
 
+    if (context.events?.some(event => event.type === 'wallTownRansomCarHome'))
+      next.opened = {...next.opened, news: shortBoardLines([RANSOM_CAR_NEWS, ...(next.opened?.news ?? [])])};
     // Read the board only beside it, down on foot. Refresh its news after gathering, laying or building this tick.
     const canReadBoard = fighter && news && !next.above && (atOrders || distance(fighter.position, news) <= BOARD_NEAR);
     if (canReadBoard && !next.boardShown && !next.building && !next.naming) {
