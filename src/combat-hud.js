@@ -436,7 +436,12 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const watching = state.arena?.mode === 'world-job' && state.arena.worldJob?.job?.stepState?.townEnding === true;
     if (host.hidden === (active && !watching)) host.hidden = !active || watching;
     if (playerArmor.hidden === (active && !onFoot)) playerArmor.hidden = !active || onFoot;
-    if (footHealth.hidden === (onFoot && !watching)) footHealth.hidden = !onFoot || watching;
+    const night = state.arena?.worldJob;
+    const lampFight = night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
+    const showHealth = onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
+    footHealth.hidden = !showHealth;
+    const hurtAge = night?.clockSec - night?.lampHurtAt;
+    host.classList.toggle('lamp-hurt', !!lampFight && onFoot && hurtAge >= 0 && hurtAge < .46);
     const stage = root.querySelector('#stage');
     stage.classList.toggle('combat-upgraded', active);
     stage.classList.toggle('on-foot', onFoot);

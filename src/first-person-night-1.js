@@ -78,7 +78,25 @@ export function createNight1HandTool(kind) {
     }
     const flame = add(new THREE.PlaneGeometry(.22, .43), createFlameMaterial(), 0, .59, 0);
     flame.name = 'Brand flame';
-    scene.userData.animate = (seconds, heat, model) => {
+    // A thin, tapered ember afterimage between the grip and its previous position.
+    const trailShape = new THREE.BufferGeometry(), vertices = [];
+    for (let i = 0; i < 12; i++) {
+      const pair = t => {
+        const x = Math.sin(t * .95) * .48, y = .49 - (1 - Math.cos(t * .95)) * .29;
+        return [[x, y, 0], [x, y + .055 * (1 - t), 0]];
+      };
+      const [a,b] = pair(i / 12), [c,d] = pair((i + 1) / 12);
+      vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+    }
+    trailShape.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    const trail = add(trailShape, new THREE.MeshBasicMaterial({color: 0xffa34a, transparent: true,
+      opacity: .65, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}), 0, 0, 0);
+    trail.name = 'Brand swing arc';
+    trail.visible = false;
+    scene.userData.animate = (seconds, heat, model, swing) => {
+      const arc = model.getObjectByName('Brand swing arc');
+      arc.visible = heat > 0 && swing > .18 && swing < .72;
+      if (arc.visible) arc.scale.x = Math.sin((swing - .18) / .54 * Math.PI);
       flame.material.uniforms.uTime.value = seconds;
       model.getObjectByName('Brand flame').visible = heat > 0;
     };
@@ -93,6 +111,6 @@ export function createNight1HandTool(kind) {
     parts.forEach(part => part.dispose());
   } else iron.dispose();
   const animate = scene.userData.animate;
-  scene.userData.animate = (seconds, heat, model) => { wear.follow(model); animate?.(seconds, heat, model); };
+  scene.userData.animate = (seconds, heat, model, swing) => { wear.follow(model); animate?.(seconds, heat, model, swing); };
   return {scene, animations: []};
 }

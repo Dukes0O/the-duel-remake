@@ -58,6 +58,21 @@ figures.update(roster, {active: true});
 assert.ok(position(figures.meshes.joints, 11 * 5).y < local.y + .7,
   'knockdown lays the helmet close to the ground');
 
+// The gate poses use travel and the fight clock, including two paints of a paused step.
+const foe = fighter(), lampPose = {gait: .29, fall: 0, strike: 0};
+const draw = () => figures.update([{fighter: foe, lampPose}], {active: true});
+draw();
+const boot = position(figures.meshes.plates, 6);
+assert(boot.z > foe.z + .35);
+draw();
+assert.deepEqual(position(figures.meshes.plates, 6), boot);
+const idleHand = position(figures.meshes.plates, 8);
+lampPose.strike = .85; draw();
+assert(position(figures.meshes.plates, 8).y > idleHand.y + .5);
+lampPose.burner = {x: 1, y: 5, z: 20}; lampPose.climb = 1; draw();
+for (const i of [7, 8]) assert(position(figures.meshes.plates, i).distanceTo(
+  new THREE.Vector3(1, 5, 20)) < .2, 'both gloves cover the lantern');
+
 figures.update(roster, {active: false});
 assert.equal(figures.group.visible, false);
 assert.ok(meshes.every(mesh => mesh.count === 0), 'flag-off and ordinary races draw no figures');

@@ -207,7 +207,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
       : ['wrench', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
-    if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model);
+    if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model, selected.carry.swing);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);
     else if (tool.clip) {
       tool.mixer.stopAllAction();
@@ -223,6 +223,18 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const low = selected.lowered && !busy;
     motion.position.set(Math.sin(phase) * amount, Math.cos(phase * 2) * amount * .55 - (low ? .16 : 0), 0);
     motion.rotation.x = low ? -.22 : 0;
+    motion.rotation.z = 0;
+    if (selected.weapon === 'burning-brand' && selected.carry?.swing != null) {
+      const t = selected.carry.swing;
+      // Draw back, sweep the grip across the body, then return it to the right.
+      const reach = t < .18 ? -.24 * Math.sin(t / .18 * Math.PI / 2)
+        : t < .57 ? -.24 + 1.24 * THREE.MathUtils.smoothstep(t, .18, .57)
+        : 1 - THREE.MathUtils.smoothstep(t, .57, 1);
+      motion.rotation.z = reach * .72;
+      motion.rotation.x -= reach * .18;
+      motion.position.x -= reach * .31;
+      motion.position.y += reach * .09;
+    }
     if (selected.weapon === 'ember-pot') {
       motion.position.y += .20;
       motion.position.z -= .16;

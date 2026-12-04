@@ -1548,6 +1548,7 @@ export function applyBrandRequest(duel, worldJob, request) {
   if (request.type === 'footFightHealth') {
     const fighter = duel.state.onFoot && duel.state.fighter;
     if (!fighter) return true;
+    if (request.health < fighter.health) worldJob.lampHurtAt = worldJob.clockSec;
     fighter.health = request.recovery ? 0 : request.health;
     if (request.recovery) {
       knockdownFighter(fighter);
@@ -1799,6 +1800,13 @@ export function moveJobRaiders(duel, worldJob, dt) {
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
     }
     if (actor.riderCrew && (actor.x !== from.x || actor.z !== from.z)) actor.steps++;
+    if (actor.footFightKind) {
+      const metres = Math.hypot(actor.x - from.x, actor.z - from.z);
+      if (metres > 0) {
+        actor.walkedMetres = (actor.walkedMetres ?? 0) + metres;
+        actor.walkedAt = worldJob.clockSec;
+      }
+    }
     if (actor.missionRetreat && Math.hypot(actor.x - actor.missionRetreat.x, actor.z - actor.missionRetreat.z) < 2) {
       actor.missionDeparted = true;
       actor.approachTarget = null;
@@ -2701,13 +2709,18 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
   if (currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
+    if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
+    if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};
     if (!['footEnemyHit', 'footEnemyDown', 'footStrikeWindup', 'ashThrow'].includes(event.type)) continue;
     const foe = worldJob.actors.find(actor => actor.id === event.id);
     if (!foe) continue;
     if (event.target) {
       foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
       foe.approachTarget = null;
-    } else Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
+    } else {
+      Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
+      if (foe.knockedDown) foe.fellAt = worldJob.clockSec;
+    }
   }
   moveJobRaiders(duel, worldJob, dt);
   if (worldJob.actors.some(actor => actor.missionDeparted))

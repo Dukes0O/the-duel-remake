@@ -75,7 +75,11 @@ const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.ove
   'night.one.rider.crew-bail', 'night.one.world.ash.throw', 'night.one.rider.breaks-off',
   'night.one.rider.won', 'night.one.rider.surrounded',
   // LAMP-HANDS adds the swing when the Night 1 brand is in hand.
-  'world.brand.swing']);
+  'world.brand.swing', 'night.lamp.strike', 'night.lamp.sack', 'night.lamp.gutter']);
+for (const id of ['night.lamp.strike', 'night.lamp.sack', 'night.lamp.gutter']) {
+  assert.equal(SOUND_BANK[id].flag, 'story-choices');
+  assert(SOUND_BANK[id].layers.length >= 2);
+}
 for (const source of ['rider.crew-bail', 'world.ash.throw', 'rider.breaks-off', 'rider.won', 'rider.surrounded']) {
   assert.deepEqual(SOUND_BANK['night.one.' + source], {...SOUND_BANK[source], aliasOf: source,
     flag: 'story-choices', loop: false}, 'the Night 1 alias keeps the complete native sound behind story-choices');

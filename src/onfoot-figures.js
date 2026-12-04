@@ -113,7 +113,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     part.scale.set(width, length, width);
     store('limbs', actor, index);
   }
-  function pose(fighter, actor, drawnShift) {
+  function pose(fighter, actor, drawnShift, lampPose) {
     const appearance=crewAppearance(fighter.crewId);
     const last = lastPositions.get(fighter);
     const distance = last ? Math.hypot(fighter.x - last.x, fighter.z - last.z) : 0;
@@ -121,12 +121,24 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     else lastPositions.set(fighter, {x: fighter.x, z: fighter.z});
     const down = !!fighter.knockedDown, airborne = !down && fighter.airHeight > .05;
     const flight = fighter.flightPose;
-    const gait = flight ? flight.flail * .5 : !down && !airborne && distance > .003
+    const gait = lampPose ? lampPose.gait : flight ? flight.flail * .5 : !down && !airborne && distance > .003
       ? Math.sin((fighter.steps || 0) * .11) * .17 : 0;
     root.position.set(fighter.x, fighter.y + (down ? .48 : 0), fighter.z);
     actorShifts[actor]=drawnShift?.(fighter.x,fighter.z,fighter.groundY??fighter.y-(fighter.airHeight||0),fighter.airHeight>0?fighter.y:undefined,feetRigs[actor],fighter)??0;
     root.position.y+=actorShifts[actor];
     root.rotation.set(down ? -Math.PI / 2 : 0, fighter.yaw || 0, 0, 'YXZ');
+    if (lampPose) {
+      const {fall, burner, climb} = lampPose;
+      root.rotation.x = -Math.PI / 2 * fall;
+      root.position.y = fighter.y + actorShifts[actor] + .24 * fall;
+      if (burner) {
+        // He pulls himself up the post's rung and folds both hands over the lantern.
+        const yaw = Math.atan2(burner.x - fighter.x, burner.z - fighter.z);
+        root.rotation.y = yaw;
+        root.position.lerp(to.set(burner.x - Math.sin(yaw) * .49, burner.y - 1.57,
+          burner.z - Math.cos(yaw) * .49), climb);
+      }
+    }
     if (flight) root.rotation.set(flight.pitch, fighter.yaw || 0, flight.roll, 'YXZ');
     root.updateMatrix();
 
@@ -156,12 +168,24 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
       const offset = side < 0 ? 0 : 2;
       const step = side * gait, lift = flight ? .35 + side * flight.flail * .2 : airborne ? .15 : 0;
       const work=pitCrew?Number(fighter.work)||0:0;
-      const handZ = work ? .32 +Math.sin(work*18)*.07:-step * .9 + (airborne ? .16 : 0);
-      const elbowZ = -step * .4 + (airborne ? .08 : 0);
+      let handZ = work ? .32 + Math.sin(work * 18) * .07 : -step * .9 + (airborne ? .16 : 0);
+      let elbowZ = -step * .4 + (airborne ? .08 : 0);
+      let handY = (work ? .65 : .84) + lift, handX = side * .45, elbowY = 1.08 + lift * .4;
+      if (lampPose?.burner) {
+        const t = lampPose.climb;
+        handY = THREE.MathUtils.lerp(handY, 1.61, t);
+        handX = THREE.MathUtils.lerp(handX, side * .16, t);
+        handZ = THREE.MathUtils.lerp(handZ, .49, t);
+        elbowY += .43 * t; elbowZ += .26 * t;
+      } else if (lampPose && side > 0 && (lampPose.strike || lampPose.throwing)) {
+        const wind = lampPose.strike;
+        handY = 1.44 + .18 * wind; handZ = .35 - .54 * wind;
+        elbowY = 1.34; elbowZ = -.11 - .19 * wind;
+      }
       limb(actor, offset, side * .32, 1.32, 0,
-        side * .41, 1.08 + lift * .4, elbowZ, .17);
-      limb(actor, offset + 1, side * .41, 1.08 + lift * .4, elbowZ,
-        side * .45, (work ? .65 : .84) + lift, handZ, .14);
+        side * .41, elbowY, elbowZ, .17);
+      limb(actor, offset + 1, side * .41, elbowY, elbowZ,
+        handX, handY, handZ, .14);
       limb(actor, 4 + offset, side * .16, .68, 0,
         side * .17, .42 + lift, step * .3 + lift, .22);
       limb(actor, 5 + offset, side * .17, .42 + lift, step * .3 + lift,
@@ -169,7 +193,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
       const boxIndex = side < 0 ? 5 : 6;
       block('plates', actor, boxIndex, side * .18, .115 + lift,
         step + .11 + lift * .5, .24, .20, .36);
-      block('plates', actor, boxIndex + 2, side * .45, (work ? .64 : .83) + lift,
+      block('plates', actor, boxIndex + 2, handX, handY - .01,
         handZ, .15, .16, .16);
     }
   }
@@ -193,7 +217,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     ordered.forEach((entry, index) => {
       const fighter=entry.fighter||entry;
       paint(index,fighter.crewId||entry.crewId||'rook');
-      pose(fighter,index,drawnShift);
+      pose(fighter,index,drawnShift,entry.lampPose);
     });
     localShift=localFighter?actorShifts[ordered.length-1]:0;
     for (const mesh of Object.values(meshes)) mesh.instanceMatrix.needsUpdate = true;

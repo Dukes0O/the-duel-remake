@@ -58,4 +58,14 @@ If the lamp goes dark before the player wakes, they still return to the hearth d
 | Thrower | 3.5 m/s | 40 | 20 at 1.2 m | A sack that takes 1 second to land |
 
 Both wind up for half a second. Easy gives the player more time between strikes than Medium.
+A brand swing carries the gloved hand across the view. The burning tip leaves a short amber arc and makes a swish
+(`world.brand.swing`). The men's footsteps follow the distance they walk. Before a strike, the right hand draws back.
+A landed blow makes a short knock (`night.lamp.strike`). The tied sack leaves the thrower's hand, then bursts into
+a grey puff with a soft thud and hiss at its landing point (`night.lamp.sack`).
+
+A fallen man hits the ground with a low thump (`night.ash-man.down`). His body stays together and a small dark red
+pool settles beneath him, following Kyle's limit for blood. When the guard reaches a lit lamp, he climbs its rung
+and cups his hands around the lantern. Its light sputters across the ground with a broken hiss (`night.lamp.gutter`).
+A hit shades the edge of the player's view red for a moment. The health gauge stays visible until health is full.
+
 The fight table in `src/world/jobs/foot-fight-rule.js` holds the settings.

@@ -72,7 +72,7 @@ export function stepFootFight(state, view, orders, dt) {
       man.health = countDown(man.health, R.brand.damage);
       if (man.health === 0) man.strike = null;
       events.push({type: man.health === 0 ? 'footEnemyDown' : 'footEnemyHit',
-        id: target.id, health: man.health, position: {...at(target)}, cue: man.health === 0 ? 'night.ash-man.down' : 'world.ember.spark'});
+        id: target.id, health: man.health, position: {...at(target)}, cue: man.health === 0 ? 'night.ash-man.down' : 'night.lamp.strike'});
     }
   }
   for (const enemy of view.ashMen ?? []) {
@@ -85,7 +85,7 @@ export function stepFootFight(state, view, orders, dt) {
       const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
       man.ash = ash.remaining > 0 ? ash : null;
       if (!man.ash) {
-        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'world.bridge.ash'});
+        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack'});
         if (canUseFrom(ash.position, here, kind.throws.radius, view.walkingGrid)) {
           if (Number.isFinite(health)) health = countDown(health, kind.throws.damage * difficulty.damage);
           brandAshed = true;
@@ -102,7 +102,7 @@ export function stepFootFight(state, view, orders, dt) {
         man.attackWait = difficulty.recoverySeconds;
         if (inReach && Number.isFinite(health)) {
           health = countDown(health, kind.damage * difficulty.damage);
-          events.push({type: 'footPlayerHit', id: enemy.id, position: {...here}, cue: 'world.ember.spark'});
+          events.push({type: 'footPlayerHit', id: enemy.id, position: {...here}, cue: 'night.lamp.strike'});
           if (health === 0) here = null;
         }
       }
