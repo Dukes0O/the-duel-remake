@@ -299,3 +299,49 @@ Easy run of all five routes. Report the table as in round 2, with the new lumps 
 mean) for each road. After the merge, Claude drives the three roads and the break-out by hand
 (`FOUNDATIONS-FINISH`).
 
+**4 December 2026, on the round 3 question (`docs/board/questions/NIGHT-1-RISK-TUNE.md`, branch at `bba25f7ee`):
+take your recommended answer, and the rulings of 3 and 4 December are settled here.** Claude's answer of 4 December
+was written without the hand-drive answer of 3 December above it, because Claude read the card from the branch,
+which did not yet carry it. That was Claude's mistake. Round 3 built the 4 December answer, and its measurements meet
+the Wash's, the Boneyard's and both bridge choices' bounds, so the 4 December answer stands where you built it: the
+half-lump price with the six-win floor, the Wash at 36 heat a bog on Easy, the moving door in the Boneyard, and the
+ash warning at two seconds with the bank gaps clear. From the 3 December answer, items 5 and 6 (a lost lump always
+named; the four faults) stand, and the change note says they are done. Its other items are replaced by the above.
+
+**The East Road riders:** give each ram and each shot an answer. Before every ram or shot, the rider swings out for
+one second with the horn, and the top line says "A rider is swinging in. Brake or steer away." Keep pass 2's pace,
+shot range, heat cap and turn-back numbers. The responsive driver brakes or steers away when the line shows, with
+his existing late sight; the plain driver does nothing. Measure the same ten seeds. If the responsive driver still
+pays in more than two drives, a second pass lowers the heat of a landed hit on Easy to 30 (the 3 December number),
+still never more than one lump. Stop there and report: no third rider pass. Keep the East assertions as they are.
+
+After the round, Claude drives the East Road and the Boneyard by hand and runs the browser scenarios listed in the
+change note before the merge.
+
+**For Claude at the hand drive after round 3 (nothing here for Codex to build).** Two checks carried over from the
+3 December drive: (1) first see whether a rider ever reaches ramming or shot range of a car that keeps moving, since
+in that drive the riders stayed 124 m behind for 22 seconds; if none does, the cure is the 3 December closing margin
+(up to 25 km/h faster until within 8 m); (2) the ash cost neither scripted driver in round 3, so judge whether the
+bridge's ash still reads as a danger, and whether the top line should state its rule on the deck ("Ash falls on the
+dark patches. Cross each one just after its ash has come down.").
+
+**4 December 2026, on the round 4 question (`docs/board/questions/NIGHT-1-RISK-TUNE.md`, branch at `327b1c144`):
+the closing margin is authorized now, without waiting for a hand drive.** The trace answers what a hand drive would
+ask. In seed 1 the first rider ended its warning 7.2 m to the side and behind the car and never touched it again;
+the crossbow rider never came within its 18 m on a scheduled shot in ten drives; and in Claude's drive of 3 December
+the riders stayed 124 m behind a moving car for 22 seconds. A warned attack teaches nothing while the riders cannot
+reach a car that keeps moving, so the riders must come to him:
+
+- For the first 20 seconds of the chase, each rider may run up to 25 km/h faster than the car, above the Easy speed
+  cap if need be, until it is within 8 m. It then holds station beside or just behind the car, and from there it
+  makes the warned ram or shot exactly as round 4 built it (one second, the horn, the line).
+- After the 20 seconds, pass 2's turn-back rule stays as it is. Pace, shot range, heat cap and the ash-sack rider
+  stay as they are.
+- The plain driver keeps going and pays; the responsive driver brakes or steers away when the line shows.
+- Passes, at most three, in this order: the closing margin as above; then the station distance (8 m towards 5 m)
+  if the plain driver still pays in fewer than five; then the 30 heat a landed hit on Easy if the responsive driver
+  pays in more than two. Keep every assertion as it is, and report the table as before.
+
+The hand drive of the East Road and the Boneyard, with the two checks above, comes after this round and before the
+merge.
+

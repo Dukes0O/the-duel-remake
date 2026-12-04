@@ -66,6 +66,8 @@ import {BURNED_SCOUT} from '../../world/open/content/burned-scout.js';
 import {BURNED_PEN} from '../../world/open/content/burned-pen.js';
 import {abandonOpenMission} from '../../world/open/parts/missions.js';
 import {installSiteGround} from '../../world/open/site-ground.js';
+import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
+import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {sitePosition} from '../../world/open/site-rule.js';
@@ -420,6 +422,10 @@ export function initializeWorldJob(duel, definition) {
       const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
       grid.replacedSiteSolids = release.wallTown.replacedSolids;
       grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
+      const savedWorld = definition.open.world;
+      const chain = townGateChainRequest(release.wallTown, daySecondsOf(savedWorld) >= DUSK_START ||
+        ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0);
+      grid.setOpenSolids(chain.id, chain.solids);
       const openings = definition.open.world.open.wallTown?.kept?.openings;
       grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
@@ -2931,7 +2937,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
         continue;
       } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
         applyRequests(duel, worldJob, [request]);
-      } else if (checkpointsEnabled && request.type === 'threadCarPosition' && !state.onFoot) {
+      } else if (request.type === 'threadCarPosition' &&
+          (checkpointsEnabled && !state.onFoot || worldJob.wallTown && request.townKept)) {
         placeThreadCar(duel, request.place, request.armour);
       } else if ((checkpointsEnabled || worldJob.wallTown && request.townKept) && request.type === 'threadFootPosition' && state.onFoot && state.fighter) {
         putFighterOnGround(duel, state.fighter, request.place);

@@ -884,6 +884,7 @@ the game.
   and wrap one face through front, side and rear views; inspect the boots from those same views.
 - An apron or poncho is hanging cloth, not a capped body tube. Open its hem and overlap rear clothing with trouser
   hips. Inspect back views for waist gaps after shortening a rear apron.
+  In a rear photograph, check that the front apron shows between the thighs down to its hem and the backdrop shows below it.
 - Refit inherited goggles, scarves and coat panels when replacing the body beneath them. Budget the complete
   dressed person, including retained accessories, against the triangle limit.
 - A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left

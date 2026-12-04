@@ -1,4 +1,4 @@
-import {TOWN_GATE_CHAIN, townPenChair} from '../wall-town-bell-rule.js';
+import {townPenChair} from '../wall-town-bell-rule.js';
 // Ratchet round 3. All supports and openings still come from the ground slice.
 // These meshes never supply collision or change the town record.
 import * as THREE from 'three';
@@ -193,6 +193,12 @@ export function buildWallTown(town) {
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
   const details = dressTown(town, {add, box, beam, setRoom, setThing});
+  // The room cutaway owns the indices. Keep the short latch at the tail of
+  // the steel positions; it folds into its post without another draw.
+  const {anchor, shortLinks} = details.gateLatch;
+  const latchVertices = shortLinks.reduce((n, link) => n + link.index.count, 0);
+  batches.steel.push(...shortLinks);
+  let setGateClosed;
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
   const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
   const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
@@ -247,6 +253,21 @@ export function buildWallTown(town) {
     for (let i = 0; i < start; i++) indices[i] = i;
     geometry.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
     geometry.setDrawRange(0, start);
+    if (kind === 'steel') {
+      const position = geometry.attributes.position;
+      const first = position.count - latchVertices;
+      const closed = position.array.slice(first * 3);
+      let previous;
+      setGateClosed = show => {
+        if (previous === show) return;
+        previous = anchor.visible = show;
+        if (show) position.array.set(closed, first * 3);
+        else for (let i = first; i < position.count; i++) position.setXYZ(i, closed[0], closed[1], closed[2]);
+        position.addUpdateRange(first * 3, closed.length);
+        position.needsUpdate = true;
+      };
+      setGateClosed(false);
+    }
     cutawayBatches.push({geometry, ranges});
     for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
     const material = new THREE.MeshStandardMaterial({color: COLORS[kind], vertexColors: true, roughness: .94, side: THREE.DoubleSide});
@@ -312,6 +333,7 @@ export function buildWallTown(town) {
     return light;
   });
   group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
+    setGateClosed(phase === 'dusk' || phase === 'dark' || bellRinging);
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
     const playing = townBandPlaying(phase, darkSeconds, extraSong);
     paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);
@@ -328,18 +350,7 @@ export function buildWallTown(town) {
   lamps.name = 'Ratchet/lit-lamps'; lamps.count = 1;
   for (let i = 0; i < 3; i++) lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(103 + (i - 1) * .5, floor + 5.4, -10));
   group.add(lamps);
-  const chain = new THREE.Group();
-  chain.name = 'Ratchet/gate-chain';
-  chain.position.set(TOWN_GATE_CHAIN.x, town.spots['guard-gate'].y + 1.08, TOWN_GATE_CHAIN.z);
-  const link = new THREE.TorusGeometry(.1, .025, 5, 9);
-  const iron = new THREE.MeshStandardMaterial({color: 0x4f4c45, roughness: .82});
-  for (let i = 0; i < 48; i++) {
-    const t = i / 47;
-    const ring = new THREE.Mesh(link, iron);
-    ring.position.set(0, -.32 * Math.sin(Math.PI * t), (2 * t - 1) * TOWN_GATE_CHAIN.halfWidth);
-    ring.rotation.y = Math.PI / 2 + (i % 2) * Math.PI / 3;
-    chain.add(ring);
-  }
+  let bellRinging = false;
   const chair = new THREE.Group();
   chair.name = 'Ratchet/Sump-chair';
   const at = townPenChair(town);
@@ -356,11 +367,11 @@ export function buildWallTown(town) {
   }
   const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);
   penLamp.position.set(at.x - origin.x - 2, at.y + 2.4, at.z - origin.z + 2);
-  chain.visible = chair.visible = penLamp.visible = false;
-  group.add(chain, chair, penLamp);
+  chair.visible = penLamp.visible = false;
+  group.add(anchor, chair, penLamp);
   group.userData.updateLamps = (record, bell) => {
     lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1));
-    chain.visible = bell?.remaining > 0;
+    bellRinging = bell?.remaining > 0;
     chair.visible = penLamp.visible = !!bell?.inPen;
   };
   wear.follow(wearFloor); grain.follow(wearFloor);

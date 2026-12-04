@@ -1,10 +1,12 @@
-import {gateOf, groundCentre, pieceInLand} from './home-rule.js';
+import {DARK_START} from './day-rule.js';
+import {TOWN_GATE_GAP} from './content/wall-town-way-in.js';
+import {gateOf, groundCentre, pieceInLand, crateSpot} from './home-rule.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
-import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from './content/wall-town-bell.js';
+import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_CHAIN_TAG, SUMP_SHRUG, PEN_DRAIN_LINE, PEN_DRAIN_PROMPT, RANSOM_CAR_NEWS, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from './content/wall-town-bell.js';
 import {townHidingLine, townSpannerHasList} from './wall-town-asks-rule.js';
 
 export const TOWN_BELL_SECONDS = 300;
-export const TOWN_BELL_CUES = {bell: 'wall.bell', chain: 'wall.gate.chain', taken: 'open.taken'};
+export const TOWN_BELL_CUES = {bell: 'wall.bell', chain: 'wall.gate.chain', taken: 'open.taken', grating: 'open.pen.chain'};
 const distance = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const point = (town, x, z, rise = 0) => ({x: town.origin.x + x, z: town.origin.z + z, y: town.floor + rise});
 const surfacePoint = (town, x, z) => {
@@ -15,16 +17,31 @@ const line = (speaker, words) => ({speaker, words});
 const option = (id, words) => ({id, words});
 const PEN = 'ratchet/pen';
 const EXIT = 'ratchet/escape';
+const SHRUG = 'ratchet/pen/shrug';
 export const TOWN_GATE_CHAIN = {x: -45, z: 29, halfWidth: 3.8};
 export const townPenPlace = town => surfacePoint(town, 1, -24);
 export const townPenChair = town => surfacePoint(town, 3, -25);
 
-export function townGateChainRequest(town, chained) {
-  const at = point(town, TOWN_GATE_CHAIN.x, TOWN_GATE_CHAIN.z);
-  return {type: 'solids', id: 'ratchet/gate-chain', solids: chained ? [{
-    id: 'ratchet/gate-chain', kind: 'gate', shape: 'box', x: at.x, z: at.z,
-    base: town.spots?.['guard-gate']?.y ?? at.y, height: 1.12, halfX: .15, halfZ: TOWN_GATE_CHAIN.halfWidth,
-  }] : []};
+export function townGateChainRequest(town, closed) {
+  const {x, z, halfWidth} = TOWN_GATE_CHAIN;
+  const inset = closed ? 0 : TOWN_GATE_GAP / 2;
+  const at = point(town, x, z - inset);
+  const base = surfacePoint(town, x, z).y;
+  const solid = (id, center, halfZ, height) =>
+    ({id, kind: 'gate', shape: 'box', x: at.x, z: center, base, height, halfX: .15, halfZ});
+  // The end posts meet the rising banks of the cutting. Keep a full metre
+  // between the near bank and the open chain, including in the collision grid.
+  const bank = 2.6;
+  const solids = [solid('ratchet/gate-chain', at.z, halfWidth - inset, 1.12),
+    solid('ratchet/gate-bank-hut', town.origin.z + z + halfWidth + bank, bank, 2),
+    solid('ratchet/gate-bank-far', town.origin.z + z - halfWidth - bank, bank, 2)];
+  return {type: 'solids', id: 'ratchet/gate-chain', solids};
+}
+
+function nearPipe(feet, a, b) {
+  const x = Math.max(Math.min(a.x, b.x), Math.min(Math.max(a.x, b.x), feet.x));
+  const z = Math.max(Math.min(a.z, b.z), Math.min(Math.max(a.z, b.z), feet.z));
+  return Math.hypot(x - feet.x, z - feet.z) <= 1.5;
 }
 
 export const wallTownDrawingDress = record => record?.bell?.drawingDress ?? null;
@@ -82,10 +99,16 @@ export function stepTownBell(previous, record, context, dt) {
   const south = view.wallTownDrainOutside ?? surfacePoint(town, 36, 112);
   const gate = surfacePoint(town, -58, 29);
   const pen = townPenPlace(town);
-  const sendHome = () => {
+  const sendHome = withCar => {
     const fence = home?.pieces && gateOf(home);
     const at = fence ? pieceInLand(fence) : home?.pieces ? groundCentre(home) : gate;
     move({...at, y: scablandsActorHeightAt(at.x, at.z, at.y ?? town.floor)});
+    if (withCar) {
+      const parking = fence ? crateSpot(fence, home) : {...at, x: at.x - 3};
+      requests.push({type: 'threadCarPosition', place: parking, townKept: true});
+      requests.push({type: 'say', speaker: 'you', lineId: 'ratchet/ransom-car', text: RANSOM_CAR_NEWS});
+      events.push({type: 'wallTownRansomCarHome'});
+    }
   };
   const spendHome = amount => {
     if (amount && home && home.scrap >= amount)
@@ -111,7 +134,6 @@ export function stepTownBell(previous, record, context, dt) {
   } else state.remaining = Math.max(0, state.remaining - dt);
   if (bell.pen) bell.pen.remaining = state.remaining;
   if (started) {
-    requests.push(townGateChainRequest(town, true));
     bell.night = night;
     bell.drawingDress = dress;
     next.lamps = 3;
@@ -121,7 +143,6 @@ export function stepTownBell(previous, record, context, dt) {
   }
   if (previous?.remaining > 0 && state.remaining === 0) {
     next.lamps = 3;
-    requests.push(townGateChainRequest(town, false));
     events.push({type: 'wallTownBellStopped'});
     if (state.hidden) {
       state.hidden = false;
@@ -138,7 +159,7 @@ export function stepTownBell(previous, record, context, dt) {
   const penTalk = stage => {
     bell.pen.stage = stage;
     const lines = stage === 'opening'
-      ? [...(bell.knownDoor ? SUMP_OPEN : [SUMP_NO_DOOR]), ...(bell.pen.pumpkin ? [SUMP_PUMPKIN] : [])].map(sump)
+      ? [...(bell.pen.chainTag ? [SUMP_CHAIN_TAG] : bell.knownDoor ? SUMP_OPEN : [SUMP_NO_DOOR]), ...(bell.pen.pumpkin ? [SUMP_PUMPKIN] : [])].map(sump)
       : stage === 'list' ? SPANNER_LIST.map(words => line('you', words))
         : stage.startsWith('ask/') ? [sump(SUMP_QUESTIONS[stage.slice(4)][1])] : [];
     talk(PEN, lines, penOptions());
@@ -157,20 +178,37 @@ export function stepTownBell(previous, record, context, dt) {
     state.inPen = false;
     state.buying = false;
     if (ending === 'fireworks') move(gate);
-    else sendHome();
+    else sendHome(ending === 'ransom');
+  };
+  const shrug = () => talk(SHRUG, [line('you', SUMP_SHRUG)], []);
+  const introduceDrain = () => {
+    const friend = bell.pen.helper ?? (view.wallTownFinchAway || state.friends?.includes('finch') ? 'slack' : 'finch');
+    requests.push({type: 'say', speaker: friend, lineId: 'ratchet/pen-grating', text: PEN_DRAIN_LINE});
+    cue('grating');
+    events.push({type: 'wallTownPenHelp', friend});
+  };
+  const inDrain = feet && feet.y < town.floor - 2 &&
+    (nearPipe(feet, point(town, 10, -8), point(town, 36, -8)) ||
+      nearPipe(feet, point(town, 36, -8), point(town, 36, 88)));
+  const drainPrompt = () => {
+    if (inDrain) state.inDrain = true;
+    state.prompt = state.inDrain ? undefined : PEN_DRAIN_PROMPT;
   };
   if (restoring) {
     const {stage, ransomOnly, friends} = bell.pen;
     Object.assign(state, {ransomOnly, friends: friends.slice(), creep: stage === 'creep',
       inPen: !stage.startsWith('exit/') && stage !== 'creep'});
-    requests.push(townGateChainRequest(town, state.remaining > 0));
     if (stage.startsWith('exit/')) {
       if (stage === 'exit/tunnel') talk(PEN, [sump(SUMP_ENDINGS.tunnel[1])], []);
       exitPen(stage.slice(5));
     } else if (!state.creep) {
       move(pen);
-      if (stage === 'buying') buyMenu();
+      if (stage === 'creep/wait') shrug();
+      else if (stage === 'buying') buyMenu();
       else penTalk(stage);
+    } else {
+      drainPrompt();
+      if (!state.inDrain) introduceDrain();
     }
     // A restored stage is shown before any old input or catch can act on it.
     return {state, record: next, choices, events, requests, started, caught: state.inPen};
@@ -183,6 +221,9 @@ export function stepTownBell(previous, record, context, dt) {
     if (state.inPen) return;
     state.ransomOnly ||= state.creep;
     state.creep = false;
+    state.prompt = undefined;
+    state.inDrain = false;
+    state.waitedForDark = false;
     state.inPen = true;
     bell.questions = [];
     bell.ending = null;
@@ -192,7 +233,7 @@ export function stepTownBell(previous, record, context, dt) {
     move(pen);
     state.friends = [...new Set((view.wallTownParty ?? view.homeRaidParty ?? []).filter(id => id !== 'slack'))];
     bell.pen = {stage: 'opening', ransomOnly: !!state.ransomOnly, friends: state.friends.slice(), remaining: state.remaining,
-      pumpkin: wallTownPumpkinPassed(view)};
+      pumpkin: wallTownPumpkinPassed(view), ...(context.chainTag && {chainTag: true})};
     penTalk('opening');
     events.push({type: 'wallTownFriendsTaken', people: state.friends});
   };
@@ -200,6 +241,25 @@ export function stepTownBell(previous, record, context, dt) {
   const picked = scene => view.jobEvents?.find(event => event.type === 'talkChoice' && event.scene === scene)?.id;
   if (caught && view.onFoot) catchPlayer();
   if (state.inPen) {
+    if (bell.pen.stage === 'creep/wait') {
+      const closed = (view.jobEvents ?? []).some(event => event.scene === SHRUG &&
+        ['openTalkClosed', 'openTalkSkipped'].includes(event.type));
+      if (closed || state.waitedForDark) {
+        if (part === 'dark') {
+          state.inPen = false;
+          state.creep = true;
+          bell.pen.stage = 'creep';
+          move(surfacePoint(town, 11.8, -28));
+          introduceDrain();
+          drainPrompt();
+        } else {
+          state.waitedForDark = true;
+          const waitSeconds = Math.max(0, DARK_START - (view.daySeconds ?? view.clockSec ?? 0));
+          return {state, record: next, choices, events, requests, started, caught: true, waitSeconds};
+        }
+      }
+      return {state, record: next, choices, events, requests, started, caught: state.inPen};
+    }
     if (distance(feet, pen) > 2 && !requests.some(row => row.type === 'threadFootPosition')) move(pen);
     const id = picked(PEN);
     if (penOptions().some(row => row.id === id)) {
@@ -221,12 +281,9 @@ export function stepTownBell(previous, record, context, dt) {
         exitPen(id);
       } else if (id === 'silence') {
         bell.ending = id;
-        state.inPen = false;
-        state.creep = true;
-        bell.pen.stage = 'creep';
-        move(surfacePoint(town, 11.8, -28));
-        const friend = view.wallTownFinchAway || state.friends.includes('finch') ? 'slack' : 'finch';
-        events.push({type: 'wallTownPenHelp', friend});
+        bell.pen.stage = 'creep/wait';
+        bell.pen.helper = view.wallTownFinchAway || state.friends.includes('finch') ? 'slack' : 'finch';
+        shrug();
       } else {
         buyMenu();
       }
@@ -263,7 +320,8 @@ export function stepTownBell(previous, record, context, dt) {
   const key = bell.debtPaid || next.kept.keys.includes('pen');
   const noneCarried = next.kept.cargo.length === 0 && next.asks.bonnet !== 'carried' && !view.wallTownCarrying && !view.carrying;
   const options = [];
-  const finishCreep = () => { state.creep = false; bell.pen = null; };
+  if (state.creep) drainPrompt();
+  const finishCreep = () => { state.creep = false; state.prompt = undefined; bell.pen = null; };
   const actions = new Map();
   const offer = (id, label, action) => { options.push(option(id, label)); actions.set(id, action); };
   const freePrisoner = () => {
