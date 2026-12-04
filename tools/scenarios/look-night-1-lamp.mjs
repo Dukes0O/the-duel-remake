@@ -10,7 +10,7 @@ const script = (fn, ...args) => {
   return source;
 };
 
-function pose(label, fight, lamp, entries, maxHealth) {
+function pose(label, fight, lamp, entries, maxHealth, deadline) {
   const app = window.__qaApp, state = app.duel.state, world = state.arena.worldJob;
   const step = world.job.steps[world.job.stepIndex], light = step.places[0].id;
   const at = (x, z) => ({x: lamp.x + x, y: lamp.y, z: lamp.z + z});
@@ -23,7 +23,7 @@ function pose(label, fight, lamp, entries, maxHealth) {
   world.clockSec = state.stageTimeSec = 12;
   world.sackLanding = null; delete world.lampHurtAt; delete world.brandSwungAt;
   world.job.stepState = {brandSeconds: 60, brandsUsed: 1, brandAsh: fight, defendersStarted: true,
-    elapsed: 15, lamps: {[light]: true}};
+    elapsed: 15, lastLamp: light, lamps: {[light]: true}};
   world.night1.camera = null;
   const hand = fight.men[thrower.id];
   let eye = at(1.5, -5.3), aim = at(-.8, -1.5), pitch = -.11;
@@ -49,6 +49,10 @@ function pose(label, fight, lamp, entries, maxHealth) {
     if (label.startsWith('smother') || label.startsWith('post-')) {
       Object.assign(guard, step.places[0].smotherFoot);
       world.job.stepState.smothering = true; world.job.stepState.smotherSeconds = 1.08;
+    }
+    if (label === 'out-before-dawn') {
+      world.job.stepState.lamps[light] = false;
+      world.job.stepState.elapsed = deadline - 15;
     }
     if (label.startsWith('post-')) {
       const side = label === 'post-gate' ? entries[0].position : step.hearth.position;
@@ -104,8 +108,8 @@ export async function run(context) {
   });
   const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
   for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m',
-    'post-hearth', 'post-gate', 'post-windup']) {
-    await call(pose, label, createFootFight(foes), lamp, entries, maxHealth);
+    'out-before-dawn', 'post-hearth', 'post-gate', 'post-windup']) {
+    await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
     await context.waitFor("(()=>{window.__render.renderFrame(); return window.__render.scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'})()", 'brand and hands', 60000);
     await call(async () => {
       for (let i=0;i<12;i++) { window.__render.renderFrame(); await new Promise(requestAnimationFrame); }
@@ -117,7 +121,15 @@ export async function run(context) {
     }
     const seen = await call(() => {
       const scene = window.__render.scene, gear = scene.getObjectByName('First-person hands and gear');
-      return {arc: gear.getObjectByName('Brand swing arc')?.visible,
+      const lampProgress = document.querySelector('.combat-lamp-progress');
+      const dawn = document.querySelector('.world-hud-dawn');
+      return {top: document.querySelector('.world-hud-line > span')?.textContent,
+        dawnLine: document.querySelector('.world-hud-dawn-line:not([hidden])')?.textContent,
+        dawn: dawn?.checkVisibility() && dawn.querySelector('b').textContent,
+        dawnWidth: parseFloat(dawn?.querySelector('i').style.width),
+        lampFraction: lampProgress?.checkVisibility()
+          ? Number(lampProgress.querySelector('i').style.transform.match(/^scaleX\(([^)]+)\)$/)?.[1]) : null,
+        arc: gear.getObjectByName('Brand swing arc')?.visible,
         sack: scene.getObjectByName('Knotted ash sack')?.visible, puff: scene.getObjectByName('Ash sack landing puff')?.visible,
         down: scene.getObjectByName('Gate lamp fight')?.children.some(n => n.name.startsWith('Small ground stain') && n.visible !== false),
         hurt: !!document.querySelector('.combat-upgraded-hud.lamp-hurt'),
@@ -129,6 +141,14 @@ export async function run(context) {
         // The renderer draws anything whose flag is not exactly false, so a pool under a standing man is caught here.
         (label === 'fallen') !== !!seen.down || label.startsWith('smother') && !(seen.light < .45))
       throw Error(label + ': ' + JSON.stringify(seen));
+    if (label.startsWith('smother') && (
+        seen.top !== 'An Ash Man is smothering the gate lamp. Knock him down before it goes out.' ||
+        seen.lampFraction !== .73 || seen.dawn !== 'DAWN' || seen.dawnLine))
+      throw Error('Smothering HUD: ' + JSON.stringify(seen));
+    if (label === 'out-before-dawn' && (
+        seen.top !== 'The gate lamp is out. Light it again before dawn.' || seen.dawnLine !== 'Dawn is close.' ||
+        seen.lampFraction !== null || seen.dawn !== 'DAWN' || !(Math.abs(seen.dawnWidth - 1500 / FOOT_FIGHT_RULE.lamp.deadline) < .1)))
+      throw Error('Dark lamp HUD: ' + JSON.stringify(seen));
     if (label.startsWith('post-')) await call(() => {
       const {scene, camera} = window.__render;
       const coat = scene.getObjectByName('Town Ash Men').getObjectByName('fighter-plates');

@@ -3,7 +3,7 @@ import {canUseFrom} from './steps/reach.js';
 const sack = Object.freeze({reach: 8, damage: 24, flightSeconds: 1, radius: 1.4, cooldown: 3.2});
 export const FOOT_FIGHT_RULE = Object.freeze({
   kinds: Object.freeze({
-    'ash-smotherer': Object.freeze({pace: 3.2, health: 60, reach: 1.2, damage: 25, throws: null}),
+    'ash-smotherer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
@@ -18,7 +18,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, healthShare: .5, notice: 'Down. Returning to the hearth.'}),
   // clearSeconds: with the lamp lit and every attacker down, the lamp counts as held after this long.
-  lamp: Object.freeze({deadline: 120, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
+  lamp: Object.freeze({deadline: 90, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
 });
 
 const R = FOOT_FIGHT_RULE;
