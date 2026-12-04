@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {register} from 'node:module';
 import {Duel} from '../src/game.js';
 import {bowlHudView, sayBowlLine} from '../src/bowl/bowl-night.js';
 import {bowlHealth, bowlHealthHit, bowlResultReady, bowlStrip, bowlTrickPopup, bowlTrickPopups, bowlWaypoint,
@@ -19,6 +20,208 @@ function start(night, eventIndex, options = {}) {
   captions.length = 0;
   assert.ok(duel.startBowlNight({night, eventIndex, cpuDifficulty: 'easy', ...options}));
   return duel.state.bowlNight;
+}
+
+// Exercise the actual screen caller in Node, with only its CSS import and DOM stubbed. module.register works on
+// the laptop's Node 22.14 (registerHooks needs 22.15); the hook answers for this one CSS file only.
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(specifier, context, next) {
+  if (specifier === './bowl-screens.css' && context.parentURL?.endsWith('/bowl-screens.js'))
+    return {url: 'data:text/javascript,', shortCircuit: true};
+  return next(specifier, context);
+}`));
+const {createBowlScreens} = await import('../src/bowl/bowl-screens.js');
+
+function bowlScreenFixture() {
+  function element() {
+    const nodes = new Map();
+    return {
+      style: {}, dataset: {}, children: [], classList: {toggle() {}}, setAttribute() {}, getAttribute() {},
+      querySelector(selector) {
+        if (!nodes.has(selector)) nodes.set(selector, element());
+        return nodes.get(selector);
+      },
+      querySelectorAll() { return []; },
+      get firstElementChild() { return element(); },
+      get lastElementChild() { return element(); },
+      getContext() {
+        return {clearRect() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, arc() {}, fillRect() {}};
+      },
+    };
+  }
+  const document = {createElement: element, defaultView: new EventTarget()};
+  const stage = {...element(), ownerDocument: document, append(child) { this.children.push(child); }};
+  const screenDuel = new Duel({seed: 1989});
+  screenDuel.featureFlags = {enabled: name => ['titan-bowl', 'controls-setup'].includes(name)};
+  const app = {duel: screenDuel};
+  const previous = globalThis.document;
+  globalThis.document = document;
+  let screens;
+  try {
+    screens = createBowlScreens({app, ui: {stage}, escapeHTML: String});
+  } finally {
+    globalThis.document = previous;
+  }
+  return {app, screens, stage, duel: screenDuel};
+}
+
+const controlRows = markup => Array.from(markup.matchAll(/<p>(<kbd>.*?)<\/p>/g), match =>
+  match[1].replaceAll(/<\/?kbd>/g, ''));
+const scoringRows = markup => Array.from(markup.matchAll(/<small>(.*?)<\/small>/g), match => match[1]);
+
+{
+  const {app, duel, screens, stage} = bowlScreenFixture();
+  const wheel = {id: 'Test wheel', index: 0, mapping: ''};
+  const stick = {id: 'Test joystick', index: 1, mapping: ''};
+  const pad = {id: 'Test pad', index: 2, mapping: 'standard'};
+  const axis = (index, negative) => ({kind: 'axis', index, center: 0, positive: 1, negative});
+  const button = index => ({kind: 'button', index});
+  const wheelBindings = {
+    'car.steering': axis(0, -1), 'car.throttle': axis(1), 'car.brake': axis(2),
+    'car.boost': button(5), 'car.interact': button(6),
+  };
+  app._controllerFrame = [wheel, stick, pad];
+  app.controllerSetup = {bindingsFor: id => id === wheel.id ? wheelBindings : undefined};
+  assert.ok(duel.startBowlNight({night: 1, eventIndex: 1}));
+  const state = duel.state;
+  state.paused = true;
+  state.bowlNight.foundTricks = ['yoYo', 'corkscrew', 'gyro'];
+  assert.ok(screens.handle({dataset: {action: 'show-night-tricks'}}));
+  const keyboard = screens.modal(state);
+  assert.deepEqual(controlRows(keyboard), [
+    'W Space', 'S Space', 'W Space ← or →', '← or →', 'W', 'S', 'Space ← or →', '← or → then Space ← or →',
+    'Front flip then Backflip', 'Up then Up then Down then Down', 'Up then Right then Down then Left',
+  ]);
+  assert.deepEqual(scoringRows(keyboard), [
+    '8 per second. Add 25 at 3 seconds.', '10 per second.',
+    '15 to 40 per turn. Three turns earn a 30-point Cyclone.',
+    'Tap Left or Right. Keep it held for another turn. 30, 120 or 270 points.',
+    'Tap W. Keep it held for another turn. 50, 200 or 450 points.',
+    'Tap S. Keep it held for another turn. 50, 200 or 450 points.',
+    'Tap Space and Left or Right. Keep it held for another turn. 60, 240 or 540 points.',
+    'Tap Space and Left or Right while sideways. Keep it held for another turn. 80, 320 or 720 points.',
+    '100 points.', '300 points.', '350 points.',
+  ]);
+  assert.equal(Array.from(keyboard.matchAll(/Undiscovered secret trick/g)).length, 4);
+  assert.doesNotMatch(keyboard, /The Tornado|The Full Works|The Rocking Horse|The Tumble Dryer/);
+
+  const keyboardKey = screens.key(state);
+  app.activePromptDevice = stick;
+  assert.notEqual(screens.key(state), keyboardKey, 'switching sets repaints the open Trick Card');
+  const controllerCard = screens.modal(state);
+  const wheelTurn = 'Wheel left or Wheel right';
+  assert.deepEqual(controlRows(controllerCard), [
+    'Accelerator Wheel button 6', 'Brake pedal Wheel button 6',
+    'Accelerator Wheel button 6 ' + wheelTurn, wheelTurn, 'Accelerator', 'Brake pedal',
+    'Wheel button 6 ' + wheelTurn, wheelTurn + ' then Wheel button 6 ' + wheelTurn,
+    'Front flip then Backflip', 'Accelerator then Accelerator then Brake pedal then Brake pedal',
+    'Accelerator then Wheel right then Brake pedal then Wheel left',
+  ], 'the wheel and pedals name their learned controls even after the paired joystick was last used');
+  assert.equal(scoringRows(controllerCard)[7],
+    'Tap Wheel button 6 and Wheel left or Wheel right while sideways. Keep it held for another turn. 80, 320 or 720 points.');
+  assert.equal(Array.from(controllerCard.matchAll(/Undiscovered secret trick/g)).length, 4);
+  assert.doesNotMatch(controllerCard, /The Tornado|The Full Works|The Rocking Horse|The Tumble Dryer/);
+
+  const wheelKey = screens.key(state);
+  wheelBindings['car.steerLeft'] = button(9);
+  assert.notEqual(screens.key(state), wheelKey, 'rebinding the open card invalidates its layout');
+  assert.equal(controlRows(screens.modal(state))[3], 'Wheel button 10 or Wheel right');
+  delete wheelBindings['car.steerLeft'];
+
+  app.activePromptDevice = pad;
+  assert.equal(controlRows(screens.modal(state))[2], 'RT A Left stick left or Left stick right');
+  app._controllerFrame = [stick, pad];
+  app.activePromptDevice = stick;
+  const unbound = screens.modal(state);
+  assert.equal(controlRows(unbound)[4], 'No control set');
+  assert.equal(scoringRows(unbound)[4], '50, 200 or 450 points.');
+  app.activePromptDevice = wheel;
+  assert.equal(screens.key(state), keyboardKey, 'disconnecting the active controller restores the keyboard card');
+  assert.equal(screens.modal(state), keyboard);
+
+  assert.ok(duel.startBowlNight({night: 3, eventIndex: 2}));
+  duel.state.status = 'racing';
+  duel.state.paused = false;
+  duel.state.bowlWeapon = {kind: 'hammer', phase: 'rest', time: 1.5};
+  screens.hud(duel.state);
+  assert.equal(stage.children[0].querySelector('.bowl-hud-gap').textContent, 'F · Hammer · 1.5 s');
+  app._controllerFrame = [wheel, stick, pad];
+  screens.hud(duel.state);
+  const gap = stage.children[0].querySelector('.bowl-hud-gap');
+  assert.equal(gap.textContent, 'Wheel button 7 · Hammer · 1.5 s');
+  app.activePromptDevice = pad;
+  screens.hud(duel.state);
+  assert.equal(gap.textContent, 'X · Hammer · 1.5 s');
+  app.activePromptDevice = wheel;
+  duel.featureFlags = {enabled: name => name === 'titan-bowl'};
+  screens.hud(duel.state);
+  assert.equal(gap.textContent, 'F · Hammer · 1.5 s', 'the released switch-off HUD keeps its label');
+
+  duel.featureFlags = {enabled: name => ['titan-bowl', 'controls-setup'].includes(name)};
+  assert.ok(duel.startBowlNight({night: 5, eventIndex: 2}));
+  const rex = duel.state.bowlNight.event.rex;
+  rex.phase = 'walk';
+  rex.hook.phase = 'dragging';
+  app.activePromptDevice = null;
+  screens.hud(duel.state);
+  const goal = stage.children[0].querySelector('.bowl-hud-goal');
+  assert.equal(goal.textContent, 'PRESS F TO RELEASE');
+  app.activePromptDevice = wheel;
+  screens.hud(duel.state);
+  assert.equal(goal.textContent, 'PRESS WHEEL BUTTON 7 TO RELEASE');
+  app._controllerFrame = [stick];
+  app.activePromptDevice = stick;
+  screens.hud(duel.state);
+  assert.equal(goal.textContent, 'RELEASE THE BOX');
+}
+
+{
+  const {app, duel, screens, stage} = bowlScreenFixture();
+  const wheel = {id: 'Test wheel', index: 0, mapping: ''};
+  app._controllerFrame = [wheel];
+  app.controllerSetup = {bindingsFor: () => ({
+    'car.throttle': {kind: 'axis', index: 1, center: 0, positive: 1},
+    'car.boost': {kind: 'button', index: 5},
+  })};
+
+  assert.ok(screens.handle({dataset: {action: 'show-night-open'}}));
+  assert.ok(screens.handle({dataset: {action: 'show-night-start', night: '1'}}));
+  assert.deepEqual(controlRows(screens.modal(duel.state)), ['W Space', 'W Space ← or →', 'S']);
+  const openingKey = screens.key(duel.state);
+  app.activePromptDevice = wheel;
+  assert.notEqual(screens.key(duel.state), openingKey);
+  assert.equal(controlRows(screens.modal(duel.state))[0], 'Accelerator Wheel button 6');
+  assert.ok(screens.handle({dataset: {action: 'show-night-back'}}));
+
+  assert.ok(duel.startBowlNight({school: {completed: []}}));
+  app.activePromptDevice = null;
+  screens.hud(duel.state);
+  const school = stage.children.find(node => node.className?.includes('bowl-school-lesson'));
+  assert.deepEqual(controlRows(school.innerHTML), ['W Space']);
+  const event = duel.state.bowlNight.event;
+  for (const [kind, line] of [
+    ['wheelie', 'From a crawl, hold W and Space until the front wheels have been up for a second.'],
+    ['stoppie', 'Get above 25 mph, then hold S and Space for a second.'],
+    ['donut', 'From a crawl, hold W, Space and an arrow key until the truck turns all the way around.'],
+    ['spin', 'Drive off the Table, then tap an arrow key in the air.'],
+    ['backflip', 'Tap S in the air for one turn, or keep it held for another turn if there is time.'],
+    ['frontFlip', 'Let go of W as you leave the ramp, then tap it for one turn or hold it for another.'],
+    ['barrelRoll', 'In the air, hold Space and tap an arrow key while the truck is still pointing forward.'],
+    ['sideFlip', 'Tap an arrow to turn sideways, then hold Space and press that arrow again.'],
+  ]) {
+    event.lesson = kind;
+    screens.hud(duel.state);
+    assert.ok(school.innerHTML.includes('<p>' + line + '</p>'), 'keyboard lesson wording for ' + kind);
+  }
+  event.lesson = 'wheelie';
+  event.schoolReason = {reason: 'heldThrottle', until: 5,
+    text: 'You kept W held from the run-up, so let go after takeoff and tap it again.'};
+  screens.hud(duel.state);
+  assert.ok(school.innerHTML.includes(event.schoolReason.text));
+  app.activePromptDevice = wheel;
+  screens.hud(duel.state);
+  assert.deepEqual(controlRows(school.innerHTML), ['Accelerator Wheel button 6'],
+    'the on-course lesson diagram updates without restarting the lesson');
+
 }
 
 for (const [night, index, name, goal] of [
