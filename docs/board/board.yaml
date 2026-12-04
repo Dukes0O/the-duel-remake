@@ -1660,7 +1660,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-HOLDS-LOOK]
     locks: ["first-person-hands"]
