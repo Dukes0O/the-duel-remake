@@ -1,5 +1,9 @@
 # NIGHT-1-RISK-TUNE
 
+**Back to Codex, round 6 (4 December 2026).** Claude drove round 5 by hand. The answer is the last entry under
+"Claude answers" below: a two-second rider warning, a stopped car that is not safe, the Boneyard line's side, a door
+that can be seen, a two-second grab.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 **For Codex's cloud** (Kyle, 1 December 2026): build on `codex/night-1-risk-tune` from
@@ -345,3 +349,66 @@ reach a car that keeps moving, so the riders must come to him:
 The hand drive of the East Road and the Boneyard, with the two checks above, comes after this round and before the
 merge.
 
+**4 December 2026, Claude's hand drive of round 5 (`4a0095b23`) and the answer to its question. Not merged: round 6,
+in a laptop lane.** Driven by hand in visible Chrome with real keys on Easy, the road car, the game stepped in
+pieces of 0.15 to 0.5 seconds so that each cue could be timed. The guards, ten suites that name what the card
+changed and `test-night-1` passed on the merged result. The East Road's two failing bounds are answered in item 1.
+Items 3 to 5 are faults the drive found in the Boneyard.
+
+What the drive showed on the East Road. The two riders came out 33 m and 48 m ahead as the car left the bridge, and
+the car met the ash-sack rider on the road (40 heat). Within four seconds the crossbow rider held station 2 m behind
+and 6 m to the side, and its first bolt landed on a car that kept going: 12 armour and 30 heat, as your trace says.
+The riders now reach a car that keeps moving. A ram warned at 11.8 seconds of the chase was answered by braking
+half a second after the line showed: the rider slowed with the car and never touched it.
+
+1. **Every rider warning lasts two seconds.** `NIGHT_1_RIDER_WARNING_SECONDS` becomes 2 for the ram, the bolt and
+   the ash sack: the horn, the line and the swing out all last the two seconds. The bolt keeps its rule: it flies
+   to the point fixed when the warning starts, where the car would be at the end of the warning if it held its
+   speed and its line, and it does not follow the car. Measured by hand at 95 km/h, as the distance between the car
+   and the place it would have reached untouched one second after the cue:
+
+   | The player acts after | Braking leaves the car short by | Steering moves the car sideways by |
+   | --- | ---: | ---: |
+   | 0.3 s | 5.8 m | 7.5 m |
+   | 0.5 s | 3.4 m | 3.7 m |
+   | 0.7 s | 1.5 m | 1.1 m |
+
+   A one-second warning is answered only by a player who acts within half a second, and the scripted child acts at
+   up to 0.9 seconds, which is why he paid in ten drives of ten. With two seconds, a child who acts after a full
+   second still has the whole first row. Braking and steering both answer it; neither is preferred.
+   Passes, at most two: two seconds as above; then 1.5 seconds, only if the plain driver now pays in fewer than
+   five drives. If the responsive driver still pays in more than two drives at two seconds, stop and report one
+   trace as in round 5. The 30 heat a landed hit and every other number stay as round 5 left them.
+2. **A car that stops is not safe from the riders.** After the braking above the car stood still for four seconds
+   with both riders 8 m to 13 m away, and neither attacked, because an attack needs the rider inside the 8 m
+   station and a rider beside a standing car settles just outside it. When the car has been slower than 20 km/h for
+   two seconds, a rider within 12 m may make its warned attack. Nothing else about the station changes.
+3. **The Boneyard's line names the wrong side.** The line says "Scavengers are dragging a door across the gap, so
+   go round it on the left." Claude pressed the left key 0.6 seconds after it showed, and the car went into the
+   door at 97 km/h: the door and the three men stand to the driver's left of the road line, and the open ground is
+   on the right. The comment in `night-1-rule.js`, "A positive lateral offset is to the driver's right", is the
+   wrong way round for this world: the left key moves the car towards positive `across`. Keep the door, the men and
+   the scripted driver where they are. Change the line to "Scavengers are dragging a door across the gap, so go
+   round it on the right." and correct the comment. Add a test, written to fail first, that steers with the game's
+   own input towards the side the line names and passes the door untouched, and towards the other side and hits
+   it, so that the words and the world cannot part again.
+4. **The door must be seen.** From 50 m to 15 m the door is a pale rectangle that the road shows through, and the
+   three men seem to stand in the road with nothing between them. Draw it solid and dark, as rusted steel, so that
+   it reads as a door from 50 m (`src/world/night-1-look.js`). In `night-1-look`, the door's specimen counts at
+   least as many drawn pixels from 40 m as one of the men beside it.
+5. **The scavenger's grab lasts two seconds.** `grabSeconds` becomes 2. The line "A scavenger is hanging on to the
+   car. Swerve hard to shake him off." showed, and the lump was gone one second later, before the line could be
+   read. The plain driver, who does not swerve, still loses the lump.
+6. **"Two Ash riders are ahead." shows once.** It showed again five seconds into the chase, when both riders were
+   behind the car. Show it once, when they come out.
+7. **The Wash's line is a full sentence.** "Soft sand ahead. Keep your speed under 65 km/h." becomes "There is soft
+   sand ahead. Keep your speed under 65 km/h." Every other line the branch adds reads well.
+
+Seen and left alone: a plain driver who holds the accelerator reaches 140 to 190 km/h in this car, so the riders'
+25 km/h margin took them past 130 km/h, and the chase looked right at that speed; a door hit at speed costs about
+53 heat before the lump, which is the plain driver's price and stays. Not judged in this drive: the falls of ash
+on the deck (Claude drove into the first ash bank and restarted past the bridge), and the sounds.
+
+Keep every assertion as it is and report the table as before. For Claude at the next review: the East Road by hand
+with a two-second warning, braking and steering a full second after the cue; the Boneyard by hand on the side the
+line names; the scenarios listed in the change note.
