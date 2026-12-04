@@ -2,25 +2,15 @@
 // functions of the session's jobStatus() and hookPrompt() (heli-session.js), drawn by heli-ui.js. Nothing here changes
 // flight or job state. Kyle, 31 October 2026: "The job doesn't come up on screen, so I've forgotten where I'm supposed
 // to deliver the car", and "There isn't clear instruction on how to hook up or release the hook."
-import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import {CARS} from '../config.js';
 import {HELI_DESTINATIONS_WITH_SUMMIT, placeName} from './heli-jobs.js';
 import {payWords} from './heli-pay.js';
 
 // The keys the game uses (src/input-contexts.js, the helicopter's keyboard): H hooks and lets go, N opens the map,
 // P turns the autopilot on and off.
-const promptActions = {
-  hook: 'heli-hook', map: 'heli-map', autopilot: 'heli-autopilot', radio: 'heli-radio',
-  cruise: 'heli-cruise', pour: 'pour', pause: 'pause', camera: 'heli-camera',
-};
-export const JOB_KEYS = Object.freeze(Object.fromEntries(Object.entries(promptActions)
-  .map(([name, action]) => [name, helpBindingName('heli', [action])])));
-
-export function heliPromptKeys(app) {
-  const options = promptControlOptions(app);
-  return Object.fromEntries(Object.entries(promptActions).map(([name, action]) =>
-    [name, helpBindingName('heli', [action], options)]));
-}
+export const JOB_KEYS = Object.freeze({
+  hook: 'H', map: 'N', autopilot: 'P', radio: 'R', cruise: 'Enter', pour: 'H', pause: 'Esc', camera: 'C',
+});
 // How long the card says "Delivered" after the pay, in seconds.
 export const DELIVERED_SECONDS = 5;
 

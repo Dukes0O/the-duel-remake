@@ -1,6 +1,6 @@
 import {registerMenuScope} from '../menu-navigation.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
-import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
+import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
@@ -234,8 +234,12 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       return Math.hypot(dx, dz) <= 80 && dx * step.bridgeAsh.exitX + dz * step.bridgeAsh.exitZ >= -2;
     });
     if (bank) next.line = `An ash bank blocks the ${bank.openSide === 'left' ? 'right' : 'left'} side. Pass it on the ${bank.openSide}.`;
-    if (job.stepState.stuckSeconds >= 6) next.line = 'Press R to put the car back on the road. The pot keeps its lumps.';
-    if (fell) next.line = 'Press R to put the car back on the bridge. The pot keeps its lumps.';
+    const recover = controlNames?.recover ?? 'R';
+    if (fell || job.stepState.stuckSeconds >= 6) {
+      const place = fell ? 'bridge' : 'road';
+      const how = recover ? `Press ${recover} to put` : 'Put';
+      next.line = `${how} the car back on the ${place}. The pot keeps its lumps.`;
+    }
   }
   const chapter = worldJob?.night2;
   const exit = controlNames?.exit ?? 'F';
@@ -272,14 +276,17 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     (step.barriers ?? []).some(barrier => (!worldJob.night1 || barrier.burnable !== false) &&
       !(job.stepState.burntBarricades ?? []).includes(barrier.id) &&
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
-  if (nearbyFence && !job.stepState.out) next.line = 'Burn the fence: get close and press 4.';
+  const flame = controlNames?.flame ?? '4';
+  if (nearbyFence && !job.stepState.out) next.line = flame
+    ? `Burn the fence: get close and press ${flame}.` : 'Get close to burn the fence.';
   // Slow Ride's blocks burn the same way, and the flame reaches 9 m: say so while one stands near (Claude flamed one
   // from 11 m for five seconds and nothing told him it was out of reach). Not before the meeting with Moss: until then
   // flame on a block counts for nothing.
   const nearbyBlock = step?.gasLoad && job.stepState?.gasLoaded && finitePoint(player) && !onFoot &&
     (step.barriers ?? []).some(barrier => !(job.stepState?.burntBarricades ?? []).includes(barrier.id) &&
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
-  if (nearbyBlock) next.line = 'Burn the block: get within 9 m and hold 4.';
+  if (nearbyBlock) next.line = flame
+    ? `Burn the block: get within 9 m and hold ${flame}.` : 'Get within 9 m to burn the block.';
   if (step?.ember && step.pickup && !step.pickup.atCar && finitePoint(player) && !onFoot) {
     const loaded = job.stepState.loaded;
     const ring = loaded ? step.destination : step.pickup.place;
@@ -331,8 +338,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
-    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT :
-      exit ? NIGHT_1_GATE_PROMPT.replace('hold F', 'hold ' + exit) : 'Stop and get out. Carry the pot to the hearth.') :
+    prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
       worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
@@ -779,7 +785,8 @@ export function createWorldHud({host, app = null, picture = null}) {
           spray = control ? `hold ${control} to spray` : 'use the water cannon';
         } else {
           controlNames = {exit: name('car', 'interact'), entry: name('foot', 'enter-car'),
-            use: name('foot', 'use'), fire: name('foot', 'fire')};
+            use: name('foot', 'use'), fire: name('foot', 'fire'),
+            recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
         }
       }
       const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,

@@ -633,9 +633,11 @@ assert.equal(drawing.group.children.length, 0);
 // Claude flamed one from 11 m for five seconds, and the flame reaches 9 m).
 {
   const block = step.blocks[0], state = {gas: 100, holes: 0, burntBarricades: [], gasLoaded: true};
-  const hudAt = (player, stepState = state, onFoot = false) => worldHudModel({worldJob: {definition, job: {stepIndex: 0, steps: [step], stepState}, actors: []}, player, onFoot});
+  const hudAt = (player, stepState = state, onFoot = false, controlNames) => worldHudModel({worldJob: {definition, job: {stepIndex: 0, steps: [step], stepState}, actors: []}, player, onFoot, controlNames});
   const near = {x: block.position.x + 20, z: block.position.z}, far = {x: block.position.x + 41, z: block.position.z};
   assert.equal(hudAt(near).line, 'Burn the block: get within 9 m and hold 4.');
+  assert.equal(hudAt(near, state, false, {flame: 'Wheel button 5'}).line,
+    'Burn the block: get within 9 m and hold Wheel button 5.');
   assert.notEqual(hudAt(far).line, 'Burn the block: get within 9 m and hold 4.');
   assert.notEqual(hudAt(near, {...state, burntBarricades: [block.id]}).line, 'Burn the block: get within 9 m and hold 4.');
   assert.notEqual(hudAt(near, {...state, gasLoaded: false}).line, 'Burn the block: get within 9 m and hold 4.', 'Not before the meeting with Moss.');

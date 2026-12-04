@@ -75,7 +75,6 @@ const remaining = new Map([
   ['story/far-lines.js', 2],
   ['story/iron-lines.js', 4],
   ['story/mission-board-briefing.js', 2],
-  ['story/night-1-guidance.js', 1],
   ['story/rail-lines.js', 4],
   ['story/sea-lines.js', 1],
   ['story/talk-view.js', 1],
@@ -103,7 +102,7 @@ const remaining = new Map([
   ['world/open/looks/home-ground-look.js', 1],
   ['world/open/parts/home.js', 16],
   ['world/open/parts/mission-board.js', 1],
-  ['world/world-hud.js', 11],
+  ['world/world-hud.js', 6],
   ['yard-things-to-try.js', 1],
 ]);
 const failure = [];

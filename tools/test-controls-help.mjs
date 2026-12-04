@@ -3,8 +3,8 @@ import {App} from '../src/app.js';
 import {actionAmount, controlsHelpButton, heliControls, inputActions, keyboardAction, INPUT_CONTEXTS} from '../src/input-contexts.js';
 import {controlsHelp, controlsHelpMarkup, helpBindingName, promptControlOptions} from '../src/controls-help.js';
 import {createPretendPads} from './pretend-pads.mjs';
-import {heliPromptKeys, hookPromptText, jobCardText} from '../src/heli/heli-job-card.js';
-import {instrumentsMarkup} from '../src/heli/heli-ui.js';
+import {hookPromptText, jobCardText} from '../src/heli/heli-job-card.js';
+import {heliPromptKeys, instrumentsMarkup} from '../src/heli/heli-ui.js';
 
 // Kyle (4 October 2026): the key controls sat in the middle of the Mad Max
 // screen the whole time. They now appear only on request: the H key (or

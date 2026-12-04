@@ -1,3 +1,4 @@
+import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import {shelfMarkup} from './heli-logbook-ui.js';
 // Kestrel One's instruments and the helicopter's page parts
 // (docs/HELICOPTER.md section 8). Drawn in the page like the speedometer.
@@ -24,7 +25,7 @@ import {CABLE} from './heli-cable.js';
 import {compassBearing} from './heli-flight.js';
 import {atAnyPad} from './heli-board.js';
 import {SUMMIT_PADS} from '../ski/runs/summit-zones.js';
-import {jobCardText, jobCardMarkup, hookPromptText, heliPromptKeys, JOB_KEYS, DELIVERED_SECONDS} from './heli-job-card.js'; // HELI-JOB-CLARITY
+import {jobCardText, jobCardMarkup, hookPromptText, JOB_KEYS, DELIVERED_SECONDS} from './heli-job-card.js'; // HELI-JOB-CLARITY
 
 
 export const LESSON_TEXT = Object.freeze({
@@ -78,6 +79,16 @@ export function instrumentReadings(readout) {
     lowFuel: readout.fuelKg <= 60, lowRotor: readout.rotorPct < 90 && !readout.engine && readout.heightM > 0.1,
     heavy: readout.weightKg > readout.maxLiftKg,
   };
+}
+
+const flightPromptActions = {
+  hook: 'heli-hook', map: 'heli-map', autopilot: 'heli-autopilot', radio: 'heli-radio',
+  cruise: 'heli-cruise', pour: 'pour', pause: 'pause', camera: 'heli-camera',
+};
+export function heliPromptKeys(app) {
+  const options = promptControlOptions(app);
+  return Object.fromEntries(Object.entries(flightPromptActions).map(([name, action]) =>
+    [name, helpBindingName('heli', [action], options)]));
 }
 
 // What a session event says on screen, if anything.
