@@ -1,3 +1,4 @@
+import {suggestedBinding} from './input-contexts.js';
 import {
   controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
   controllerKind, migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
@@ -20,6 +21,7 @@ const actionGroups = [
     forward: 'Walk forward', back: 'Walk back', left: 'Step left', right: 'Step right',
     turnLeft: 'Turn left', turnRight: 'Turn right', lookX: 'Look left and right', lookY: 'Look up and down',
     sprint: 'Sprint', jump: 'Jump', use: 'Use', 'enter-car': 'Get in the car', fire: 'Fire weapon', aim: 'Aim',
+    'belt:draw': 'Draw or put away', 'belt:previous': 'Previous item', 'belt:next': 'Next item',
     'gear:1': 'Choose gear 1', 'gear:2': 'Choose gear 2', 'gear:3': 'Choose gear 3',
     'foot-camera-cycle': 'Change camera', pause: 'Pause', help: 'Show controls',
   }],
@@ -28,7 +30,7 @@ const actionGroups = [
     rollLeft: 'Tilt left', rollRight: 'Tilt right', yawLeft: 'Turn left', yawRight: 'Turn right',
     'heli-hook': 'Use hook', 'heli-autopilot': 'Toggle autopilot', 'heli-camera': 'Change camera',
     'heli-cruise': 'Toggle cruise', 'heli-radio': 'Answer radio', 'heli-map': 'Show map',
-    pour: 'Pour water', pause: 'Pause', mute: 'Mute',
+    pour: 'Pour water', reelIn: 'Reel in', reelOut: 'Reel out', pause: 'Pause', mute: 'Mute',
   }],
   ['Photo mode', 'photo', {
     'photo-exit': 'Exit photo mode', 'photo-capture': 'Take photo', 'photo-forward': 'Move forward',
@@ -74,6 +76,34 @@ const deviceSteps = {
 };
 const stepById = new Map(Object.values(deviceSteps).flat().map(step => [step.id, step]));
 stepById.set('heli.liftPosition', {travel: 'slider', prompt: 'Move the slider from minimum lift to maximum, then back.'});
+stepById.set('foot.lookX', {signed: true, prompt: deviceSteps.joystick[0].prompt, opposite: deviceSteps.joystick[0].opposite});
+stepById.set('foot.lookY', {signed: true,
+  prompt: 'Move the stick all the way forward, then all the way back.', opposite: 'Now move the stick all the way back.'});
+
+const wheelSuggestions = {
+  'menu.menu-up': 'direction pad up', 'menu.menu-down': 'direction pad down',
+  'menu.menu-left': 'direction pad left', 'menu.menu-right': 'direction pad right',
+  'menu.menu-previous': 'left paddle', 'menu.menu-next': 'right paddle',
+  'car.shift-down': 'left paddle', 'car.shift-up': 'right paddle',
+  'car.boost': 'wheel button', 'car.interact': 'wheel button', 'car.camera-cycle': 'wheel button',
+  'car.weapon:ufo': 'wheel button', 'car.weapon:bomb': 'wheel button',
+  'car.weapon:crossbow': 'wheel button', 'car.weapon:star': 'wheel button',
+  'foot.forward': 'accelerator', 'foot.back': 'brake pedal', 'foot.sprint': 'accelerator',
+  'foot.jump': 'wheel button', 'foot.use': 'wheel button', 'foot.enter-car': 'wheel button',
+  'foot.belt:draw': 'wheel button', 'foot.belt:previous': 'left paddle', 'foot.belt:next': 'right paddle',
+};
+const joystickSuggestions = {
+  'menu.menu-confirm': 'trigger', 'menu.menu-back': 'thumb button',
+  'menu.menu-up': 'thumb switch up', 'menu.menu-down': 'thumb switch down',
+  'menu.menu-left': 'thumb switch left', 'menu.menu-right': 'thumb switch right',
+  'foot.lookX': 'stick left and right', 'foot.lookY': 'stick forward and back',
+  'foot.left': 'twist left', 'foot.right': 'twist right', 'foot.fire': 'trigger', 'foot.aim': 'thumb button',
+  'heli.pitchForward': 'stick forward', 'heli.pitchBack': 'stick back',
+  'heli.rollLeft': 'stick left', 'heli.rollRight': 'stick right',
+  'heli.yawLeft': 'twist left', 'heli.yawRight': 'twist right', 'heli.liftPosition': 'slider',
+  'heli.heli-hook': 'trigger', 'heli.pour': 'trigger', 'heli.heli-autopilot': 'thumb button',
+  'heli.heli-camera': 'thumb switch',
+};
 const EXTRA_BACK_HOLD_MS = 1000;
 
 function describeControl(binding) {
@@ -103,7 +133,7 @@ export function mountControllerSetup(root) {
       <p id="controller-setup-active" hidden></p>
       <p id="controller-setup-instruction"></p>
       <p id="controller-setup-recorded"></p>
-      <p id="controller-setup-back-hint" hidden>On a wheel, Back pauses while driving, walking or flying if you have not set another Pause control.</p>
+      <p id="controller-setup-back-hint" hidden>Back pauses during play if you have not assigned Pause or given Back another job in that activity.</p>
     </div>
     <div id="controller-setup-actions" hidden>
       <label>Action <select id="controller-setup-action"></select></label>
@@ -171,7 +201,14 @@ export function mountControllerSetup(root) {
   const guideSteps = () => [...menuSteps, ...(deviceSteps[kind] ?? [])];
 
   function showAction() {
-    setText(mapped, describeControl(bindings(findSelected())?.[actionSelect.value]));
+    const id = actionSelect.value;
+    const assigned = bindings(findSelected());
+    const [context, name] = id.split('.');
+    const learned = assigned?.[id];
+    const suggestion = (kind === 'wheel' ? wheelSuggestions : kind === 'joystick' ? joystickSuggestions : null)?.[id];
+    const shared = suggestedBinding(context, name, assigned);
+    const current = learned ? describeControl(learned) : shared ? 'Uses ' + (suggestion ?? describeControl(shared)) : 'No control set';
+    setText(mapped, !learned && !shared && suggestion ? current + '. Suggested control is ' + suggestion + '.' : current);
     backHint.hidden = actionSelect.value !== MENU_BACK;
   }
 

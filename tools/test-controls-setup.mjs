@@ -443,3 +443,97 @@ test('menu directions repeat on schedule and simultaneous menu presses share a f
   }
   assert.deepEqual(paused, [['car', 'pause'], ['foot', 'pause'], ['heli', 'pause']]);
 });
+
+test('the wheel and stick share calibrated controls and honor a direct binding in each context', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  devices.connect('joystick');
+  const button = index => ({kind: 'button', index});
+  const stick = (index, positive = 1) => ({kind: 'axis', index, center: 0, positive, negative: -positive});
+  const wheel = {
+    'car.throttle': {kind: 'axis', index: 1, center: 1, positive: -1},
+    'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},
+    'car.shift-up': button(10), 'foot.belt:draw': button(3),
+    'foot.jump': button(5), 'foot.use': button(6),
+  };
+  const joystick = {
+    'machine.swing': stick(0), 'machine.boom': stick(1, -1), 'machine.arm': stick(2),
+    'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
+    'foot.aim': button(1), 'foot.fire': button(0),
+    'heli.heli-hook': button(0), 'heli.heli-camera': button(16),
+  };
+  app.controllerSetup = {bindingsFor: id => id.includes('Wheel') ? wheel : joystick};
+  const actions = [];
+  app._inputAction = action => actions.push(action);
+  app.audio.unlock = () => {};
+  app.duel.state.status = 'racing';
+  function sample() {
+    app._controllerFrame = connectedControllers(devices);
+    return app._readGamepad();
+  }
+
+  app.setInputContext('foot');
+  devices.axis('wheel', 1, 0);
+  devices.axis('wheel', 2, .5);
+  devices.axis('joystick', 0, .8);
+  devices.axis('joystick', 1, .6);
+  devices.axis('joystick', 2, -.6);
+  for (const index of [3, 5, 6, 10]) devices.button('wheel', index, true);
+  devices.button('joystick', 0, true);
+  devices.button('joystick', 1, true);
+  const walking = sample();
+  assert.deepEqual(actions, ['belt:draw', 'belt:next']);
+  assert.equal(walking.forward, .25);
+  assert.equal(walking.back, .125);
+  assert.ok(walking.left > 0 && walking.lookX > 0 && walking.lookY > 0);
+  assert.ok(walking.jump && walking.interact && walking.aim && walking.fire && !walking.sprint);
+
+  devices.axis('wheel', 1, -1);
+  assert.equal(sample().sprint, true);
+  assert.equal(actions.length, 2, 'held belt controls do not repeat');
+  wheel['foot.belt:next'] = button(4);
+  devices.button('wheel', 4, true);
+  sample();
+  assert.equal(actions.at(-1), 'belt:next', 'a chosen belt control overrides the car paddle');
+  devices.disconnect('wheel');
+  assert.equal(sample().forward, 0);
+  assert.equal(sample().interact, false);
+
+  app.setInputContext('heli');
+  const prior = actions.length;
+  devices.axis('joystick', 1, -.6);
+  devices.axis('joystick', 3, .4);
+  devices.button('joystick', 16, true);
+  const flight = sample();
+  assert.equal(actions.length, prior + 1);
+  assert.equal(actions.at(-1), 'heli-camera', 'a trigger held while changing context does not hook');
+  assert.ok(flight.flight.pitch > 0 && flight.flight.roll > 0 && flight.flight.yaw < 0);
+  assert.equal(flight.flight.pour, true);
+  assert.ok(Math.abs(flight.liftPosition - .7) < 1e-9);
+  devices.button('joystick', 0, false);
+  assert.equal(sample().flight.pour, false);
+  devices.button('joystick', 0, true);
+  sample();
+  assert.equal(actions.at(-1), 'heli-hook', 'a new trigger press hooks');
+});
+
+test('a newly assigned standard pad button does not also send its previous action', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  app.setInputContext('car');
+  app.duel.state.status = 'racing';
+  app.controllerSetup = {bindingsFor: () => ({'car.camera-cycle': {kind: 'button', index: 5}})};
+  const devices = createPretendPads();
+  devices.connect('standard');
+  devices.button('standard', 5, true);
+  devices.button('standard', 12, true);
+  app._controllerFrame = connectedControllers(devices);
+  app.audio.unlock = () => {};
+  const actions = [];
+  app._inputAction = action => actions.push(action);
+  app._readGamepad();
+  app._readGamepad();
+  assert.deepEqual(actions, ['camera-cycle', 'weapon:ufo']);
+});

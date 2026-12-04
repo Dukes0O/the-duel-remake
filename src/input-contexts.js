@@ -1,4 +1,4 @@
-import {controllerActionAmount, controllerKind, wheelRotation} from './input-setup.js';
+import {controllerActionAmount, controllerKind, sameControl, wheelRotation} from './input-setup.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
@@ -270,6 +270,8 @@ export function carGamepadDrive(pad, pressed, context = 'car') {
   };
 }
 
+const WHEEL_PEDAL_REST = .03;
+
 // Only a wheel turns through a physical steering angle. Sticks keep their normal range.
 export function calibratedCarDrive(pad, bindings, context, drive) {
   const binding = name => bindings?.[context + '.' + name] ?? bindings?.['car.' + name];
@@ -283,7 +285,7 @@ export function calibratedCarDrive(pad, bindings, context, drive) {
     }
   }
   for (const pedal of ['throttle', 'brake']) {
-    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), .03));
+    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), WHEEL_PEDAL_REST));
   }
   return drive;
 }
@@ -295,7 +297,73 @@ export function calibratedLiftBinding(bindings) {
   return slider?.kind === 'axis' && slider.negative == null ? slider : undefined;
 }
 
-const stick = value => Math.abs(value || 0) >= .18 ? value : 0;
+// The setup guide learns physical controls once. A binding learned for an
+// individual action takes priority over the suggested use of that control.
+const sharedControls = {
+  menu: {'menu-previous': ['car.shift-down', 1], 'menu-next': ['car.shift-up', 1]},
+  foot: {
+    forward: ['car.throttle', 1], sprint: ['car.throttle', 1],
+    back: ['car.brake', 1], left: ['machine.arm', -1], right: ['machine.arm', 1],
+    lookX: ['machine.swing', 1], lookY: ['machine.boom', -1],
+    'belt:previous': ['car.shift-down', 1], 'belt:next': ['car.shift-up', 1],
+    'enter-car': ['foot.use', 1],
+  },
+  heli: {
+    pitchForward: ['machine.boom', 1], pitchBack: ['machine.boom', -1],
+    rollLeft: ['machine.swing', -1], rollRight: ['machine.swing', 1],
+    yawLeft: ['machine.arm', -1], yawRight: ['machine.arm', 1],
+    pour: ['heli.heli-hook', 1],
+  },
+};
+
+export function configuredBinding(context, name, bindings) {
+  return bindings?.[context + '.' + name] ?? (context === 'firetruck' ? bindings?.['car.' + name] : undefined);
+}
+
+export function suggestedBinding(context, name, bindings) {
+  return name === 'liftPosition' && context === 'heli' ? bindings?.['machine.bucket'] :
+    bindings?.[sharedControls[context]?.[name]?.[0]];
+}
+
+export function configuredAmount(context, name, pad, bindings) {
+  const direct = configuredBinding(context, name, bindings);
+  if (direct) {
+    const amount = controllerActionAmount(pad, direct);
+    return INPUT_CONTEXTS[context]?.actions?.[name]?.mode === 'delta' ? amount : Math.max(0, amount);
+  }
+  const shared = sharedControls[context]?.[name] && suggestedBinding(context, name, bindings);
+  if (shared) {
+    const [id, direction] = sharedControls[context][name];
+    const zone = id === 'car.throttle' || id === 'car.brake' ? WHEEL_PEDAL_REST : .12;
+    const amount = direction * controllerActionAmount(pad, shared, zone);
+    if (name === 'sprint') return Number(amount >= .9);
+    // The lower half of the fighter's analog pace range is walking.
+    if (context === 'foot' && (name === 'forward' || name === 'back')) return Math.max(0, amount) / 2;
+    return INPUT_CONTEXTS[context].actions[name].mode === 'delta' ? amount : Math.max(0, amount);
+  }
+  if (pad.mapping !== 'standard') return 0;
+  const action = INPUT_CONTEXTS[context]?.actions?.[name];
+  if (action?.gamepad?.button != null && bindings) {
+    const fallback = {kind: 'button', index: action.gamepad.button};
+    const reused = Object.entries(bindings).some(([id, binding]) =>
+      (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) &&
+      sameControl(binding, fallback));
+    if (reused) return 0;
+  }
+  if (action?.mode === 'delta') {
+    const value = pad.axes?.[action.gamepad.axis] || 0;
+    return Math.abs(value) >= .18 ? value : 0;
+  }
+  return actionAmount(context, name, {pad});
+}
+
+export function configuredEdges(context, pad, previous, bindings) {
+  return Object.entries(INPUT_CONTEXTS[context]?.actions ?? {})
+    .filter(([name, action]) =>
+      action.mode === 'edge' && configuredAmount(context, name, pad, bindings) >= .5 &&
+      (!previous || configuredAmount(context, name, previous, bindings) < .5))
+    .map(([name]) => name);
+}
 
 export function footPointerAction(button) {
   return footMouseButtons[button] ?? null;
@@ -308,18 +376,33 @@ export function accumulateFootPointerLook(pointer, event) {
   }
 }
 
-export function footGamepadInput(pad, pressed, dt = 1 / 120) {
-  const device = {pad, pressed};
-  const amount = name => actionAmount('foot', name, device);
-  const look = name => stick(pad.axes?.[footActions[name].gamepad.axis]) * 850 * dt;
+function footDeviceInput(amount, dt) {
   return {
     forward: amount('forward'), back: amount('back'),
     left: amount('left'), right: amount('right'),
-    sprint: amount('sprint') > 0, jump: amount('jump') > 0,
-    interact: amount('use') > 0 || amount('enter-car') > 0,
+    sprint: amount('sprint') >= .5, jump: amount('jump') >= .5,
+    interact: amount('use') >= .5 || amount('enter-car') >= .5,
     // Fighter look values are mouse-pixel equivalents consumed at 120 Hz.
-    lookX: look('lookX'), lookY: look('lookY'),
-    fire: amount('fire') > 0, aim: amount('aim') > 0,
+    lookX: amount('lookX') * 850 * dt, lookY: amount('lookY') * 850 * dt,
+    fire: amount('fire') >= .5, aim: amount('aim') >= .5,
+  };
+}
+
+export function footGamepadInput(pad, pressed, dt = 1 / 120) {
+  const device = {pad, pressed};
+  return footDeviceInput(name => {
+    const action = footActions[name];
+    if (action.mode !== 'delta') return actionAmount('foot', name, device);
+    const value = pad.axes?.[action.gamepad.axis] || 0;
+    return Math.abs(value) >= .18 ? value : 0;
+  }, dt);
+}
+
+export function configuredFootInput(pad, bindings, dt) {
+  const amount = name => configuredAmount('foot', name, pad, bindings);
+  return {
+    ...footDeviceInput(amount, dt),
+    turnLeft: amount('turnLeft') >= .5, turnRight: amount('turnRight') >= .5,
   };
 }
 
@@ -332,7 +415,7 @@ export function footControlInput(keys, pad = {}, pointer = {}) {
   return {
     forward: move('forward'), back: move('back'),
     left: move('left'), right: move('right'),
-    turnLeft: held('turnLeft'), turnRight: held('turnRight'),
+    turnLeft: held('turnLeft') || !!pad.turnLeft, turnRight: held('turnRight') || !!pad.turnRight,
     sprint: held('sprint') || !!pad.sprint,
     jump: held('jump') || !!pad.jump,
     interact: held('use') || held('enter-car') || !!pad.interact,
@@ -355,26 +438,41 @@ export function preventCarKeyDefault(code, targetIsButton = false) {
 
 // Each flight axis is signed. When keys and stick disagree, keep the
 // stronger input and give an exactly equal input to the keyboard.
-export function heliControls(keys = {}, pad = null, liftPosition) {
+export function configuredFlightInput(pad, bindings, hasSlider) {
+  // An absolute slider replaces this device's default climb-rate axis. A
+  // separately learned climb or descent control can still override it.
+  const amount = name => hasSlider && (name === 'liftUp' || name === 'liftDown') &&
+    !configuredBinding('heli', name, bindings) ? 0 : configuredAmount('heli', name, pad, bindings);
+  return {
+    lift: amount('liftUp') - amount('liftDown'),
+    pitch: amount('pitchForward') - amount('pitchBack'),
+    roll: amount('rollRight') - amount('rollLeft'),
+    yaw: amount('yawRight') - amount('yawLeft'),
+    reel: amount('reelOut') - amount('reelIn'),
+    pour: amount('pour') >= .5,
+  };
+}
+
+export function heliControls(keys = {}, pad = null, liftPosition, flight) {
   const keyboard = {keys}, controller = {pad};
-  const axis = (plus, minus) => {
+  const axis = (name, plus, minus) => {
     const read = device => actionAmount('heli', plus, device) - actionAmount('heli', minus, device);
-    const key = read(keyboard), stick = read(controller);
+    const key = read(keyboard), stick = flight?.[name] ?? read(controller);
     return Math.abs(stick) > Math.abs(key) ? stick : key;
   };
   const controls = {
-    lift: axis('liftUp', 'liftDown'),
-    pitch: axis('pitchForward', 'pitchBack'),
-    roll: axis('rollRight', 'rollLeft'),
-    yaw: axis('yawRight', 'yawLeft'),
+    lift: axis('lift', 'liftUp', 'liftDown'),
+    pitch: axis('pitch', 'pitchForward', 'pitchBack'),
+    roll: axis('roll', 'rollRight', 'rollLeft'),
+    yaw: axis('yaw', 'yawRight', 'yawLeft'),
   };
   if (Number.isFinite(liftPosition)) {
     const up = actionAmount('heli', 'liftUp', keyboard), down = actionAmount('heli', 'liftDown', keyboard);
     if (up || down) controls.lift = up - down;
     else if (!controls.lift) controls.liftPosition = liftPosition;
   }
-  if (actionAmount('heli', 'pour', {keys, pad}) > 0) controls.pour = true;
-  const reel = axis('reelOut', 'reelIn');
+  if (actionAmount('heli', 'pour', {keys}) > 0 || (flight?.pour ?? actionAmount('heli', 'pour', {pad}) > 0)) controls.pour = true;
+  const reel = axis('reel', 'reelOut', 'reelIn');
   if (reel) controls.reel = reel;
   return controls;
 }
