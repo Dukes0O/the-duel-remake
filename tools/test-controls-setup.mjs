@@ -621,10 +621,10 @@ test('the finish list includes the actions of a skipped control without removing
   const [pad] = connectedControllers(devices);
   const bindings = {'car.weapon:crossbow': {kind: 'button', index: 10}};
   const skipped = controllerLayout.wheel.find(step => step.id === 'menu.menu-down');
-  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'machine.slopeDown', 'machine.machine-lever']);
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'machine.slopeDown']);
   assert.equal(configuredAmount('car', 'weapon:crossbow', pad, {}), 0);
   delete bindings['car.weapon:crossbow'];
-  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'car.weapon:crossbow', 'machine.slopeDown', 'machine.machine-lever']);
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'car.weapon:crossbow', 'machine.slopeDown']);
 });
 
 test('wheel directions and joystick thumb switch apply in their respective contexts', () => {

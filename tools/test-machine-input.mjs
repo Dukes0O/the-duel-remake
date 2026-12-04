@@ -4,7 +4,7 @@ import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY, findMovedAxis, MENU_BACK,
   migrateMachineInput, readControllerSettings, saveControllerBinding} from '../src/input-setup.js';
 import {digMachineControls, digMachineIds} from '../src/machines/controls-view.js';
 import {closeDigSandbox, createDigSandbox, digSandboxMachineState, stepDigSandbox} from '../src/machines/dig-sandbox.js';
-import {digStepControls, machineControllerEdges, machineDrive, machineJoints, readMachineInput} from '../src/machines/input.js';
+import {digStepControls, machineControllerEdges, machineDrive, machineHomeActions, machineJoints, readMachineInput} from '../src/machines/input.js';
 
 const axis = (index, center = 0, positive = 1, negative = -1) =>
   ({kind: 'axis', index, center, positive, ...(negative === null ? {} : {negative})});
@@ -16,7 +16,7 @@ const pad = (id, index, axes = [], down = [], mapping = '') => ({
 const wheelBindings = {
   'car.steering': axis(0), 'car.throttle': axis(2, -1, 1, null), 'car.brake': axis(3, 1, -1, null),
   'car.boost': button(6), 'car.interact': button(7), 'car.shift-down': button(8), 'car.shift-up': button(9),
-  'car.camera-cycle': button(10), 'menu.menu-up': button(11), 'menu.menu-right': button(12),
+  'car.camera-cycle': button(10), 'foot.jump': button(17), 'foot.belt:draw': button(18), 'menu.menu-up': button(11), 'menu.menu-right': button(12),
   'menu.menu-down': button(13), 'menu.menu-left': button(14), [MENU_BACK]: button(15), [CONTROLLER_HELP]: button(16),
 };
 const stickBindings = {
@@ -99,6 +99,15 @@ const captured = machineControllerEdges(pressed, new Map(), true);
 assert.equal(captured.pressed.length, 0, 'setup owns input while open');
 assert.equal(machineControllerEdges(pressed, captured.current).pressed.length, 0, 'held setup buttons cannot leak');
 assert.equal(digStepControls('excavator', 'work', sample(), true).action, 'load');
+const wheelJob = machineHomeActions(sample({}, wheel([0, 0, -1, 1], [18])));
+assert(wheelJob.job && !wheelJob.interact, 'choose a bucket job without stepping out');
+assert.equal(machineHomeActions(sample({}, wheel([0, 0, -1, 1], [14]))).job, false);
+assert.equal(machineHomeActions(sample({}, stick([0, 0, 0, 0], [16]))).job, false, 'the camera button leaves the bucket job alone');
+assert.equal(machineHomeActions(sample({}, stick([0, 0, 0, 0], [19]))).job, true);
+const slopeOnly = [wheel([0, 0, -1, 1], [11, 13])];
+assert.equal(machineControllerEdges(slopeOnly, new Map()).pressed.length, 0, 'slope controls cannot send or hand over the bore');
+assert.deepEqual(machineControllerEdges([wheel([0, 0, -1, 1], [17, 18])], new Map()).pressed.map(row => row.name),
+  ['machine-send', 'machine-lever']);
 const rebound = standard([0, 0, 0, 0], [12]);
 rebound.bindings = {'machine.work': button(12)};
 assert.equal(routed('dozer', 'drive', {}, rebound).controls.working, true);

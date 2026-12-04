@@ -216,7 +216,7 @@ export function machineHelpGroups(id, {home = false, device = null} = {}) {
     ...(workRows[id] ?? []),
     ...(home ? [
       ...(id === 'excavator' ? [['Choose the bucket job', 'machine-home-job']] : []),
-      ['Step out or get back in', 'interact'],
+      ['Hold to step out', 'interact'],
     ] : [['Choose another machine', 'machine-switch']]),
     ['Change the camera', 'camera-cycle'],
     ...(!device ? [['Mute', 'mute']] : []),
