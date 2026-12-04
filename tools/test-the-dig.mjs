@@ -1,5 +1,9 @@
 import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
+import test from 'node:test';
+import {Group, Texture, TextureLoader} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK} from '../src/input-setup.js';
 import {readFile} from 'node:fs/promises';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
 import {keyboardAction} from '../src/input-contexts.js';
@@ -70,6 +74,146 @@ for (const type of ['keydown', 'keyup']) {
     }
   }
 }
+
+// Stub the browser and the model requests while running the real mounted Dig.
+async function withDigPage(run) {
+  const saved = new Map(), hosts = [], frames = new Map(), pads = [];
+  const originals = Object.fromEntries(['document', 'window', 'navigator', 'localStorage', 'devicePixelRatio',
+    'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', '__theDigGroundMemory']
+    .map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  const set = (name, value) => Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
+  function node() {
+    const children = new Map(), events = new EventTarget();
+    return {style: {}, dataset: {}, append() {}, after() {}, setAttribute() {}, clientWidth: 800, clientHeight: 600,
+      remove() { this.removed = true; },
+      addEventListener: events.addEventListener.bind(events),
+      dispatchEvent: events.dispatchEvent.bind(events),
+      querySelector(selector) {
+        if (!children.has(selector)) children.set(selector, node());
+        return children.get(selector);
+      },
+    };
+  }
+  const document = new EventTarget();
+  document.createElement = node;
+  document.body = {append: host => hosts.push(host)};
+  set('document', document);
+  set('window', new EventTarget());
+  set('navigator', {getGamepads: () => pads});
+  set('localStorage', {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value)});
+  set('__theDigGroundMemory', {});
+  set('devicePixelRatio', 1);
+  set('ResizeObserver', class { observe() {} disconnect() {} });
+  let nextFrame = 0;
+  set('requestAnimationFrame', callback => { frames.set(++nextFrame, callback); return nextFrame; });
+  set('cancelAnimationFrame', id => frames.delete(id));
+  let now = performance.now();
+  function frame() {
+    now = Math.max(performance.now(), now + 20);
+    for (const [id, callback] of [...frames]) { frames.delete(id); callback(now); }
+  }
+  const renderer = {shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() { this.disposed = true; }};
+  const app = {
+    inputContext: null, setInputContext(context) { this.inputContext = context; },
+    menuNavigation: {active: true, sync() { this.active = app.inputContext !== 'machine'; }},
+    controllerSetup: {open: false, show() { this.open = true; }},
+  };
+  const scene = new Group();
+  for (const name of ['excavator', 'dump-truck', 'trencher', 'drill-rig', 'dozer', 'borer']) {
+    const group = new Group(); group.name = name; scene.add(group);
+  }
+  const originalTexture = TextureLoader.prototype.load, originalModel = GLTFLoader.prototype.loadAsync;
+  TextureLoader.prototype.load = () => new Texture();
+  GLTFLoader.prototype.loadAsync = () => Promise.resolve({scene: scene.clone(true)});
+  const keyboard = (type, code) => document.dispatchEvent(Object.assign(new Event(type, {cancelable: true}), {code}));
+  try {
+    await run({app, renderer, pads, saved, hosts, frame, frames, keyboard, scene});
+  } finally {
+    TextureLoader.prototype.load = originalTexture;
+    GLTFLoader.prototype.loadAsync = originalModel;
+    closeDigSandbox();
+    for (const [name, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor); else delete globalThis[name];
+    }
+  }
+}
+
+await test('a failure after taking machine input frees the yard and the renderer', () => withDigPage(async ({app, renderer, hosts}) => {
+  const failure = new Error('ground setup failed after the machine took input');
+  renderer.setPixelRatio = () => {
+    assert.equal(app.inputContext, 'machine');
+    assert.equal(app.menuNavigation.active, false);
+    throw failure;
+  };
+  await assert.rejects(startTheDig({app, createRenderer: () => renderer}), error => error === failure);
+  assert.equal(hosts[0].removed, true, 'a failed opening removes the layer');
+  assert.equal(app.inputContext, null, 'a failed opening restores the yard input context');
+  assert.equal(app.menuNavigation.active, true, 'the yard accepts menu inputs again');
+  assert.equal(renderer.disposed, true, 'a failed opening releases the renderer');
+}));
+
+await test('a model rejection removes the layer and enables the yard menu', () => withDigPage(async ({app, renderer, hosts}) => {
+  const failure = new Error('yard model request failed');
+  GLTFLoader.prototype.loadAsync = () => Promise.reject(failure);
+  await assert.rejects(startTheDig({app, createRenderer: () => renderer}), error => error === failure);
+  assert.equal(hosts[0].removed, true);
+  assert.equal(app.inputContext, null);
+  assert.equal(app.menuNavigation.active, true);
+  assert.equal(renderer.disposed, true);
+}));
+
+await test('Back works on the first loading frames, without replaying the opening press',
+  () => withDigPage(async ({app, renderer, pads, hosts, frame, frames, scene}) => {
+    const back = {pressed: true, value: 1};
+    const pad = {id: 'Test wheel', index: 0, connected: true, mapping: '', axes: [], buttons: [back]};
+    pads.push(pad);
+    app.controllerSetup.bindingsFor = () => ({[MENU_BACK]: {kind: 'button', index: 0}});
+    let finishLoading;
+    const pending = new Promise(resolve => { finishLoading = resolve; });
+    GLTFLoader.prototype.loadAsync = () => pending;
+    let exits = 0;
+    const opening = startTheDig({app, createRenderer: () => renderer, onExit: () => { exits++; }});
+    try {
+      assert.ok(frames.size, 'input is scheduled while the models are still loading');
+      frame();
+      assert.equal(exits, 0, 'holding the opener cannot close the machine');
+      back.pressed = false; back.value = 0; frame();
+      back.pressed = true; back.value = 1; frame();
+      back.pressed = false; back.value = 0; frame();
+      assert.equal(exits, 1, 'a complete new tap during loading closes the machine once');
+      assert.equal(hosts[0].removed, true);
+    } finally {
+      finishLoading({scene});
+      const result = await opening;
+      result?.stop();
+    }
+  }));
+
+await test('the borer takes the device selected in setup as soon as setup closes',
+  () => withDigPage(async ({app, renderer, pads, saved, frame, keyboard}) => {
+    const old = {id: 'Old rig control', index: 0, connected: true, mapping: '', axes: [0, 0, 0, 0], buttons: []};
+    const next = {...old, id: 'New rig control', index: 1, axes: [0, 0, 0, 0]};
+    pads.push(old, next);
+    saved.set(CONTROLLER_INPUT_STORAGE_KEY, JSON.stringify({machineDeviceId: old.id, devices: {}}));
+    const dig = await startTheDig({app, createRenderer: () => renderer});
+    try {
+      frame();
+      for (let step = 0; step < 5; step++) {
+        keyboard('keydown', 'KeyQ'); keyboard('keyup', 'KeyQ'); frame();
+      }
+      assert.equal(dig.simulation.activeMachine, 'borer');
+      dig.host.querySelector('[data-setup]').dispatchEvent(new Event('click'));
+      frame();
+      const before = dig.simulation.borer;
+      app.controllerSetup.selectedDevice = next;
+      app.controllerSetup.open = false;
+      next.axes[1] = -.8;
+      frame();
+      const after = dig.simulation.borer;
+      assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 0,
+        'the newly selected device drives without a storage event on the first frame after setup');
+    } finally { dig.stop(); }
+  }));
 
 for (const cue of [...Object.values(MACHINE_SOUND_CUES), ...Object.keys(DIG_MACHINE_TONES)]) {
   assert.ok(SOUND_BANK[cue], `the Dig's machine cue ${cue} exists in the sound bank`);

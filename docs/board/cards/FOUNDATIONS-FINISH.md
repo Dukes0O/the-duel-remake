@@ -9,6 +9,9 @@ The short board entry controls current state, ownership, dependencies and locks.
 Several cards of this plan change what a player of the released game sees, and each waits behind its switch until
 Claude has played it by hand on the merged game and Kyle has tried what he asked to try:
 
+- with `home-ground` on, from the merge of CTRL-MACHINES-LEFT (4 December 2026): work a borrowed digger and a drill rig
+  on the keyboard (the arrow keys move the arm and the drill feed, P pauses) and on the wheel and joystick, and open a
+  talk while seated with a key held: the mast and arm stay still;
 - the click that worked with nothing in the hand (LAMP-HANDS), in every released place on foot;
 - a man hit by a car, with `raider-flight-seen` on, in a race and in the arena;
   the look of 3 December (`tools/scenarios/raider-flight-seen.mjs`) passed; still to judge at the wheel: by day the words
