@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {App} from '../src/app.js';
 import {groundFromCourse} from '../src/heli/heli-ground.js';
+import {isCourseUnlocked} from '../src/course-access.js';
 import {HELI_DESTINATIONS, HOME_COURSE} from '../src/heli/heli-jobs.js';
 import {createHeliSession} from '../src/heli/heli-session.js';
 import {createHeliUi, lessonsMarkup} from '../src/heli/heli-ui.js';
@@ -975,6 +976,26 @@ test('crash, pause, restart and return to the course list stay free and leave ca
     assert.equal(app.heliSession, null);
     assert.equal(app.duel, original);
     checkCareer();
+  } finally { ui.dispose(); menu.dispose(); app.dispose(); }
+});
+
+test('a practice landing at an owned course cannot start a career race', () => {
+  const {app, menu} = makeApp(false);
+  const {ui, node} = practiceHeliHud(app);
+  try {
+    app.profile = {...app.profile, courses: {version: 1, unlocked: [HOME_COURSE]}};
+    assert(isCourseUnlocked(app.profile, HOME_COURSE));
+    const profile = structuredClone(app.profile), writes = saveWrites;
+    assert(app.startControlCourse('heli'));
+    const practice = app.controlCourse;
+    assert(app.heliSession.stopLesson());
+    const view = ui.update();
+    assert(view.heli.onGround && !view.lesson);
+    assert.equal(node('.heli-arrival-host').innerHTML, '');
+    assert.equal(app.heliLanded('race'), false);
+    assert.equal(app.controlCourse, practice);
+    assert.deepEqual(app.profile, profile);
+    assert.equal(saveWrites, writes);
   } finally { ui.dispose(); menu.dispose(); app.dispose(); }
 });
 

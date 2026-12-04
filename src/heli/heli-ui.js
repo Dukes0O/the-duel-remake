@@ -318,6 +318,7 @@ export function instrumentsMarkup(view, {cameraIndex = 0, credits = null, contro
 // HELI-LANDED: read-only arrival eligibility, shared by the panel and its actions.
 // skiPanel (HELI-JOB-CLARITY): the ski panel is on screen now with a run to pick; the card says to use it only then.
 export function landedArrival(view, profile = null, {skiPanel = false} = {}) {
+  if (view?.controlPractice) return null;
   const summitPad = view?.phase === 'flying' && view.courseId === 'summit-run' && view.heli?.onGround &&
     Object.values(SUMMIT_PADS).some(pad => Math.hypot(view.heli.x - pad.x, view.heli.z - pad.z) <= CABLE.landingRadius);
   if (!(atAnyPad(view) || summitPad) || Math.hypot(view.heli.vx ?? 0, view.heli.vy ?? 0, view.heli.vz ?? 0) > CABLE.setDownSpeed ||
