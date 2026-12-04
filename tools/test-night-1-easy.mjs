@@ -9,7 +9,7 @@ import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
 import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {worldPose} from '../src/arena/arena-floor.js';
-import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
+import {activeNight1RiderWarning, night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 import {NIGHT_1_ROAD_RISK, nearNight1Sand} from '../src/world/jobs/night-1-rule.js';
 import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,7 +44,11 @@ function run(route, seed, steadyKmh = null, responsive = false) {
   const measurements = {wreck: {seconds: 0, speedSum: 0, min: Infinity, max: 0, slowest: null, bins: {}},
     chase: {seconds: 0, speedSum: 0, min: Infinity, max: 0, cleanLongest: 0}, scavengers: {},
     ashHits: 0, ashWarningsAtHits: [], bogs: 0, grabs: 0, pursuitHeat: 0, pursuitArmor: 0,
-    noticeableArmor: duel.state.maxArmor / 4};
+    noticeableArmor: duel.state.maxArmor / 4, riderWarnings: {ram: 0, crossbow: 0, 'ash-sack': 0}, riderResponses: 0};
+  duel.onChange((_, event) => {
+    if (event.night1RiderWarning) measurements.riderWarnings[event.night1RiderWarning.kind]++;
+  });
+  let answeredTell;
   for (let tick = 0; tick < 1500 / DT; tick++) {
     const state = duel.state, w = state.arena.worldJob, job = w.job, step = job.steps[job.stepIndex];
     const here = bridgeChoice ? duel.course.groundAt(state.s, state.lateral) : null;
@@ -96,24 +100,28 @@ function run(route, seed, steadyKmh = null, responsive = false) {
         }
       }
       if (responsive) {
+        const warningRider = route === 'east' && activeNight1RiderWarning(state);
+        const riderTell = warningRider ? {point: worldPose(duel, warningRider), id: warningRider.arenaId,
+          releaseAt: warningRider.roadRider.attack.releaseAt} : null;
         notices.push({at: elapsed, sand: nearNight1Sand(step, at) && !job.stepState.passedSand,
-          pursuit: Boolean(w.night1.eastPursuit), scavengers: Boolean(w.night1.scavengersSpawned),
+          pursuit: Boolean(w.night1.eastPursuit), scavengers: Boolean(w.night1.scavengersSpawned), riderTell,
           ash: step.bridgeAsh ? bridgeAshFall(job.stepState.bridgeAsh, step.bridgeAsh) : null,
-          foes: [...(w.waveZones?.['night-1-scavengers']?.raiders ?? []).filter(r => !r.knockedDown)
-            .map(r => ({x: r.x, z: r.z})),
-          ...state.opponents.filter(c => c.roadRider?.eastPursuit && c.roadRider.phase === 'fighting')
-            .map(c => worldPose(duel, c))]});
+        });
         while (notices.length > 1 && notices[1].at <= elapsed - child.seeLateSec) notices.shift();
         if (elapsed >= nextResponse && elapsed - notices[0].at >= child.seeLateSec) {
           response = notices[0]; nextResponse = elapsed + .6;
         }
-        if (response.pursuit && response.foes.length) {
-          const nearest = response.foes.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+        const tell = response.riderTell;
+        if (tell && state.stageTimeSec <= tell.releaseAt + child.seeLateSec) {
           const heading = Math.atan2(target.x - at.x, target.z - at.z);
-          if (Math.hypot(nearest.x - at.x, nearest.z - at.z) < 45) {
-            const side = (nearest.x - at.x) * Math.cos(heading) - (nearest.z - at.z) * Math.sin(heading) > 0 ? -1 : 1;
-            target = {x: next.position.x + Math.cos(heading) * side * 3,
-              z: next.position.z - Math.sin(heading) * side * 3};
+          const across = (tell.point.x - at.x) * Math.cos(heading) - (tell.point.z - at.z) * Math.sin(heading);
+          const dodgeSide = across > 0 ? -1 : 1;
+          target = {x: at.x + Math.sin(heading) * 14 + Math.cos(heading) * dodgeSide * 4,
+            z: at.z + Math.cos(heading) * 14 - Math.sin(heading) * dodgeSide * 4};
+          const tellId = tell.id + ':' + tell.releaseAt;
+          if (answeredTell !== tellId) {
+            measurements.riderResponses++;
+            answeredTell = tellId;
           }
         }
       }

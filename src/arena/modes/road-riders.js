@@ -14,7 +14,7 @@ import {ROAD_GROUPS} from '../../world/open/content/checkpoints.js';
 import {ROAD_REQUEST, nearestRoadPoint} from '../../world/open/encounter-rule.js';
 import {nameOf} from '../../world/open/register.js';
 import {SOUND_BANK} from '../../sound-bank.js';
-import {point, predictedPoint} from '../../combat-actors.js';
+import {point, predictedPoint, velocity} from '../../combat-actors.js';
 import {thinkBrain} from '../arena-brains.js';
 import {addHazard} from '../../arsenal/hazards.js';
 import {carEffect, setCarEffect} from '../../arsenal/car-effects.js';
@@ -23,7 +23,7 @@ import {scablandsActorHeightAt} from '../../world/scablands-ground.js';
 import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
-import {night1BridgeLaneGoal} from '../../world/jobs/night-1-combat.js';
+import {night1BridgeLaneGoal, night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -196,7 +196,7 @@ function openingGoal(duel, car, target, me, participant) {
     rider.chargeAt=elapsed+R.openingTellSec;
     car.arenaTellSec=R.openingTellSec;
     duel.emit({arenaTell:{id:participant.id,targetId:rider.targetId,
-      cue:rider.eastPursuit ? 'world.ashmen.horn' : 'arena.tell', seconds:R.openingTellSec,position:point(duel,car)}});
+      cue:'arena.tell', seconds:R.openingTellSec,position:point(duel,car)}});
   }
   car.arenaTellSec=Math.max(0,(rider.chargeAt ?? elapsed)-elapsed);
   if (rider.chargeAt !== undefined && elapsed >= rider.chargeAt) {
@@ -206,6 +206,32 @@ function openingGoal(duel, car, target, me, participant) {
   }
   const speed=Math.min(diff(duel).approachMph,Math.max(0,(gap-R.openingBrakeMetres)*R.openingBrakeGain));
   return {...at,speedMph:car.arenaTellSec > 0 ? Math.min(speed,R.openingTellMph) : speed,boost:false};
+}
+
+function eastRiderAttackGoal(duel, car, target, me, goal) {
+  const rider = car.roadRider, now = duel.state.stageTimeSec;
+  const at = worldPose(duel, target);
+  const dx = at.x - me.x, dz = at.z - me.z, gap = Math.hypot(dx, dz);
+  const bearing = wrapHeading(Math.atan2(dx, dz) - me.heading);
+  if (rider.attack?.kind === 'ram' && now > rider.attack.endAt) delete rider.attack;
+  const own = velocity(car, point(duel, car)), other = velocity(target, point(duel, target));
+  const closing = ((own.x - other.x) * dx + (own.z - other.z) * dz) / Math.max(1, gap);
+  if (!rider.attack && !target.onFoot && Math.abs(bearing) <= R.openingAlignRadians &&
+      gap <= Math.max(8, closing * NIGHT_1_RIDER_WARNING_SECONDS + 8)) {
+    warnNight1RiderAttack(duel, car, 'ram', point(duel, car), bearing > 0 ? -1 : 1);
+  }
+  const attack = rider.attack;
+  car.arenaTellSec = Math.max(0, (attack?.releaseAt ?? now) - now);
+  if (car.arenaTellSec > 0) {
+    const heading = attack.heading;
+    return {...goal, x: me.x + Math.sin(heading) * R.openingAvoidLook,
+      z: me.z + Math.cos(heading) * R.openingAvoidLook, boost: false};
+  }
+  if (night1RiderRamReady(car, now)) {
+    const aim = predictedPoint(duel, target, .6);
+    return {...goal, x: aim.x, z: aim.z, boost: false};
+  }
+  return goal;
 }
 
 export function roadRiderGoal(duel,car,dt) {
@@ -254,7 +280,9 @@ export function roadRiderGoal(duel,car,dt) {
     return rider.missionPace ? {...goal, speedMph: Math.min(goal.speedMph, rider.missionPace), boost: false} : goal;
   }
   const participant=arenaParticipant(duel,car);
-  const opening=rider.approach && openingGoal(duel,car,target,me,participant);
+  // The ordinary driver can pursue for us, but the East Road owns its own attack tell.
+  if (rider.eastPursuit) participant.chargeReady = true;
+  const opening=!rider.eastPursuit && rider.approach && openingGoal(duel,car,target,me,participant);
   const brain=opening || thinkBrain(duel,participant,car,dt);
   const tune=diff(duel);
   let speedMph=opening ? brain.speedMph : brain.speedMph*tune.pace, boost=brain.boost;
@@ -271,7 +299,8 @@ export function roadRiderGoal(duel,car,dt) {
     speedMph = rider.eastPursuit && !opening ? pace : Math.min(speedMph, pace);
     boost = false;
   }
-  const authored = {...brain,speedMph,boost};
+  const chaseGoal = {...brain,speedMph,boost};
+  const authored = rider.eastPursuit ? eastRiderAttackGoal(duel, car, target, me, chaseGoal) : chaseGoal;
   const world = duel.state.arena.worldJob;
   const lane = world.checkpointRoad?.id === 'night-1-breakout'
     ? night1BridgeLaneGoal(world.job.steps[world.riderFight.index], me, authored) : authored;
@@ -395,16 +424,22 @@ function stepAsh(duel,world,step,dt) {
 }
 
 // The arena's scheduled CPU attack calls this only on its allotted turn. Ash is aimed at a point, so a moving car can dodge it.
-export function throwRiderAsh(duel,car) {
+export function throwRiderAsh(duel,car, warnedAttack = null) {
   const rider=car.roadRider, fight=duel.state.arena?.worldJob?.riderFight;
   if (car.impactTimer>0 || car.weaponsDisabledUntil>duel.state.stageTimeSec || carEffect(car,'disabled') ||
       rider?.weapon!=='ash-sack' || rider.phase!=='fighting' || rider.ashWait>0 || !fight || fight.outcome) return false;
   const target=targetFor(duel,car,{range:R.ashRange}), at=worldPose(duel,car);
   if (!target) return false;
   const aim=predictedPoint(duel,target,R.ashFlightSec*diff(duel).lead);
+  if (warnedAttack && (warnedAttack !== rider.attack || warnedAttack.releaseAt > duel.state.stageTimeSec)) return false;
   const bearing=Math.atan2(aim.x-at.x,aim.z-at.z)-at.heading;
-  if (dist(at,aim)>R.ashRange || Math.abs(Math.atan2(Math.sin(bearing),Math.cos(bearing)))>diff(duel).aim) return false;
-  const position={x:aim.x,y:scablandsActorHeightAt(aim.x,aim.z,target.groundHeight),z:aim.z};
+  if (dist(at,aim)>R.ashRange || !warnedAttack && Math.abs(wrapHeading(bearing))>diff(duel).aim) return false;
+  if (rider.eastPursuit && !warnedAttack) {
+    const landing = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS + R.ashFlightSec * diff(duel).lead);
+    return warnNight1RiderAttack(duel, car, 'ash-sack', point(duel, car), wrapHeading(bearing) > 0 ? -1 : 1, landing);
+  }
+  const landing = warnedAttack?.aim ?? aim;
+  const position={x:landing.x,y:scablandsActorHeightAt(landing.x,landing.z,target.groundHeight),z:landing.z};
   fight.ash.push({ownerId:car.arenaId,from:{x:at.x,y:car.groundHeight,z:at.z},position,remaining:R.ashFlightSec});
   rider.ashWait=R.ashCooldownSec;
   duel.emit({arenaTell:{id:rider.id,targetId:rider.targetId,seconds:R.ashFlightSec,cue:fightCue(duel, 'world.ash.throw'),position:point(duel,car)}});

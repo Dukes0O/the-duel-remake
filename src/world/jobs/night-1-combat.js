@@ -1,3 +1,8 @@
+import {RIDER_RULE} from './rider-rule.js';
+
+export const NIGHT_1_RIDER_WARNING = 'A rider is swinging in. Brake or steer away.';
+export const NIGHT_1_RIDER_WARNING_SECONDS = 1;
+
 // The live Night 1 job owns these targets. The car's usual combat rules can
 // query them without knowing about conversations, the pot or the road choice.
 export function night1Combat(duel) {
@@ -5,6 +10,38 @@ export function night1Combat(duel) {
   const world = arena?.mode === 'world-job' && arena.worldJob;
   return world?.night1 && !world.settled && !arena.result &&
     duel.featureFlags?.enabled('story-choices') === true ? world : null;
+}
+
+export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
+  const rider = car.roadRider;
+  if (rider.phase !== 'fighting' || rider.attack) return false;
+  const now = duel.state.stageTimeSec;
+  const releaseAt = now + NIGHT_1_RIDER_WARNING_SECONDS;
+  const player = duel.state;
+  const lane = duel.course.worldAt(player.s, player.lateral);
+  const driverHeading = lane.heading + (player.headingError || 0);
+  const riderHeading = at.heading + (car.headingError || 0);
+  const travel = Math.cos(riderHeading - driverHeading) >= 0 ? driverHeading : driverHeading + Math.PI;
+  const across = (at.x - lane.x) * Math.cos(travel) - (at.z - lane.z) * Math.sin(travel);
+  // An inward-pointing rider still has to move away from the driver's lane.
+  const heading = travel + (Math.sign(across) || side) * RIDER_RULE.swerveRadians / 5;
+  rider.attack = {kind, releaseAt, heading, aim,
+    ...(kind === 'ram' ? {endAt: releaseAt + RIDER_RULE.openingChargeSec} : {shot: duel.state.combat.aiShot})};
+  car.arenaTellSec = NIGHT_1_RIDER_WARNING_SECONDS;
+  duel.emit({arenaTell: {id: car.arenaId, targetId: rider.targetId, cue: 'world.ashmen.horn',
+    seconds: NIGHT_1_RIDER_WARNING_SECONDS, position: at}, night1RiderWarning: {rider: car.arenaId, kind, releaseAt}});
+  return true;
+}
+
+export function activeNight1RiderWarning(state) {
+  if (state.onFoot || state.arena?.worldJob?.checkpointRoad?.id !== 'night-1-east-pursuit') return null;
+  return state.opponents?.find(car => car.roadRider?.eastPursuit && car.roadRider.phase === 'fighting' &&
+    !car.combatWrecking && car.roadRider.attack?.releaseAt > state.stageTimeSec) ?? null;
+}
+
+export function night1RiderRamReady(car, now) {
+  const attack = car.roadRider?.attack;
+  return car.roadRider?.phase === 'fighting' && !car.combatWrecking && attack?.kind === 'ram' && !attack.hit && now >= attack.releaseAt && now <= attack.endAt;
 }
 
 export function night1BridgeBodies(duel) {
