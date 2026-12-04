@@ -14,7 +14,7 @@ the rules page (`docs/board/decisions.md`, "Keep these").
 
 CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS were held on this card from 3 December 2026, because both would have
 built bodies by the way that the trial was testing. Both are closed now: what they asked for is in
-`PEOPLE-REBUILD-CREW`, `PEOPLE-REBUILD-KIT` and `PEOPLE-REBUILD-NIGHT-1`.
+`PEOPLE-REBUILD-CREW` and `PEOPLE-REBUILD-NIGHT-1`.
 
 ## Kyle's verdict (4 December 2026)
 
@@ -50,32 +50,6 @@ to be working the rebuilds if possible, likley an Astra job. but we'll rebuilt w
   these"), and nobody changes a line there except on Kyle's explicit word. The question for Kyle: may way B's
   arms replace today's first-person hands? If yes, the line becomes "Keep Rustwall" and `PEOPLE-REBUILD-ARMS`
   starts. If no, that card is closed and today's hands stay.
-
-### Kyle's suggestion: a few body types (4 December 2026)
-
-Kyle, after the cards were cut: "We aren't building bodies from scratch. We should have just a few body types
-built, then the art that goes on them is the change. We could probably build body types. 4 male, 4 female.
-young, middle age, old. skinny, robust, large, average. then we can reuse them without rebuilding 70 minutes per
-person. Just a suggestion, not a rule, I need your feedback on this."
-
-Claude's answer: yes, with four changes, and the rebuild now starts with `PEOPLE-REBUILD-KIT`. The method is in
-`docs/ART_LINE.md`, "Body types and a wardrobe".
-
-- *Where the minutes went.* The trial already used two library bodies and built none from scratch. Its minutes
-  went on measuring each person's clothes off the photographs and on rounds of pictures. Body types alone would
-  save part of that. Types, a wardrobe of garments that fit every type, and photographs laid on by rows save
-  most of it.
-- *Eight adult builds, and age left out of the body.* Four builds for a man and four for a woman, as Kyle lists.
-  Age is set in the head, the hands and the stance, so young, middle-aged and old need no bodies of their own.
-- *Two children's bodies added.* Nine named people are children of six to fourteen (Wim, Bo, Finch, Dace,
-  Slack, Sprat, Jinx, Spanner, Clinker's boy), and a child is not a small adult.
-- *The head stays the person's own,* carved from the head photographs. The likeness is in it, and it costs a
-  second of the model job.
-- *What it gives up, and how that is checked.* A body measured to one person's photographs. Clinker is built
-  both ways on one sheet in `PEOPLE-REBUILD-NIGHT-1`, with the minutes of each.
-- *What is not known yet.* The minutes a person takes as a row of the kit. Claude expects ten to twenty; the
-  kit card times Auntie Solder, and the next card times Dot and Clinker. The cast list names 61 people, so at
-  the trial's 45 to 70 minutes each the rebuild was 46 to 71 hours of building.
 
 ### The three examples Kyle sent
 

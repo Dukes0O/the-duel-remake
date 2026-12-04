@@ -937,8 +937,8 @@ the head carved from the photographs. Every person seen close is built this way 
 
 1. *The body.* Quaternius's "Universal Base Characters [Standard]", CC0, read from `DUEL_ART_LIBRARY` (nothing from
    the library is copied into the repository). A woman is built on the female body and a man on the male body. The
-   body gives the hands with their fingers, and the joints. Clothes are shells bound to the same joints, and they
-   wear the person's photographs. One picture wraps the body.
+   body gives the hands with their fingers, and the joints. Clothes are shells measured from the person's
+   photographs, a ring every few centimetres, bound to the same joints. One picture wraps the body.
 2. *The head.* The head, the hair and the neck are carved from the person's photographs, as the carved bodies were,
    and follow the head and neck joints only, so the head turns as one piece and no edge stretches. The cut lies
    under the collar or scarf; the body keeps its own neck inside the carved one. Hold every point of the head inside
@@ -950,35 +950,7 @@ the head carved from the photographs. Every person seen close is built this way 
    arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
    today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder-c node tools/browser-harness.mjs scenario people-stand`.
 
-**Body types and a wardrobe (Kyle's suggestion of 4 December 2026, taken up by Claude; not a standing rule).**
-Kyle: "We should have just a few body types built, then the art that goes on them is the change ... then we can
-reuse them without rebuilding 70 minutes per person." The library gives two bodies, a man and a woman, both
-athletic. The trial spent its minutes measuring each person's clothes off the photographs ring by ring, and on
-rounds of pictures. So the saving needs three things built once, and `PEOPLE-REBUILD-KIT` builds them:
-
-- *Ten body types,* each the library's body shaped by one row of numbers (shoulders, chest, waist, hips, the girth
-  of each limb, the neck): a woman and a man in four builds each (slight, average, robust, large), and two
-  children (a small child of six to nine, an older child of ten to fourteen). A child is not a small adult: the
-  head is larger for the height, the limbs are shorter, and the chest and hips are plain. Age is not a body
-  type. An old person and a young one differ in the head, the skin of the hands and the way of standing, and each
-  of those is set for the person. Every type is checked once: the seam check, sitting and sleeping with no crack,
-  fingers that curl at rest.
-- *A wardrobe.* A garment is a shell described on the body's own surface (where it starts and ends, how far it
-  stands off the skin, where it flares, where it is slit), so it fits every type with no new measuring. Without
-  shaped garments a person's clothes are paint on a bare body. A garment is built by the first batch that needs
-  it, and every later person wears it.
-- *Photographs laid on by rows.* On each row of a photograph, the garment's left and right edges are laid on the
-  shell's left and right edges, so a person photographed broader or narrower than the type still lands on the
-  garment. New photographs are made with a picture of the type, standing with the arms held out, as the guide for
-  the pose.
-
-A person is then one row: the type, the height, a small widening if the person is known for breadth, the
-garments, the photographs, the hard pieces, and the head carved from the head photographs. The head stays the
-person's own, because the likeness is in it. What this gives up is a body measured to one person's photographs.
-Clinker's trial body is such a body, and `PEOPLE-REBUILD-NIGHT-1` puts it beside Clinker built on a type, on one
-sheet, so the loss can be seen and the minutes compared.
-
-**The three worked examples** of the trial, each measured from one person's photographs. The kit is made from them.
+**The three worked examples.** Give a builder the one nearest to its person, and few pieces at a time.
 
 | Kind of person | Builder | What a new person needs |
 | --- | --- | --- |
@@ -1001,8 +973,7 @@ fault mends it in the builder and writes the cure here.
    `tools/blender/references/night-1/people-photos.md`: front, left side and back with the arms held out, and the
    head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
    (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
-3. *One person at a time.* Build the person as one row of the kit (the type, the garments, the photographs, the
-   head), into
+3. *One person at a time.* Build the body by the worked example nearest to it, into
    `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, stay
    within 8,000 triangles, and be no larger than the file it replaces.
 4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
