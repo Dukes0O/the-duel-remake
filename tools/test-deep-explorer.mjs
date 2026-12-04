@@ -14,14 +14,13 @@ import {deepObjectives, deepNextStep} from '../src/deep/deep-objectives.js';
 import {deepMapGeometry, deepMapData} from '../src/deep/deep-map.js';
 import {rockContact, driveIntoDeepRocks, deepRocks, deepGoalPoints, pushKeeps, SMALL_ROCK, BOUNCE_KEEPS, CRAWL_MPH} from '../src/deep/deep-rocks.js';
 import {SIRENA_FINDS} from '../src/deep/deep-sirena.js';
-import {DEEP_PHONE_LINES} from '../src/deep/deep-phone-lines.js';
 import {createSeaLifeState, stepSeaLifeState} from '../src/deep/sea-life-rules.js';
 import {stepDeepStory} from '../src/deep/deep-story.js';
 import {surfaceLocalPoint, deepWorldPose} from '../src/deep/deep-journey.js';
 import {createLog, stepLog, loggingProgress, DEEP_LOG_PAGES} from '../src/deep/deep-log.js';
 import {keyboardAction} from '../src/input-contexts.js';
 import {controlsHelp} from '../src/controls-help.js';
-import {createSirenaHud} from '../src/deep/sirena-view.js';
+import {createAnaPhone, createSirenaHud} from '../src/deep/sirena-view.js';
 
 const DT = 1 / 120;
 function race(seed = 1989, save = {}) {
@@ -295,6 +294,13 @@ test('mounted Deep HUD keeps the keyboard text across dive prompts and Ana capti
   const lift = root.querySelector('.deep-lift').querySelector('span');
   const caption = root.querySelector('.sirena-caption').querySelector('span');
   const captionIds = ['deep.ana.sonar', 'deep.ana.bag', 'deep.ana.squeak', 'deep.ana.duck'];
+  const record = id => {
+    const ana = createAnaPhone({audio: null, now: () => 0});
+    ana.say(id);
+    const recorded = ana.update();
+    ana.dispose();
+    return recorded;
+  };
   // The originals are in the integration HUD and transcripts. The snapshots
   // below exercise them after the live chart and lift state have been sampled.
   const wheel = d.deepStory.sirena.finds.find(find => find.id === 'sirena-steering-wheel');
@@ -313,7 +319,7 @@ test('mounted Deep HUD keeps the keyboard text across dive prompts and Ana capti
   assert.equal(distance.textContent, 'R · sonar');
 
   for (const id of captionIds) {
-    line = {id, text: DEEP_PHONE_LINES[id].text};
+    line = record(id);
     hud.update();
     assert.equal(caption.textContent, line.text, id);
   }
@@ -358,7 +364,7 @@ test('mounted Deep HUD keeps the keyboard text across dive prompts and Ana capti
     ['deep.ana.squeak', "Press joystick button 5 and tell me I'm not going mad."],
     ['deep.ana.duck', 'Stop right beside it and press wheel button 6.'],
   ]) {
-    line = {id, text: DEEP_PHONE_LINES[id].text};
+    line = record(id);
     hud.update();
     assert.ok(caption.textContent.includes(phrase), caption.textContent);
   }
