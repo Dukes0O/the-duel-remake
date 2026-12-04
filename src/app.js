@@ -1,4 +1,5 @@
 import {onFootHint} from './onfoot-hints.js';
+import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
 import {helpBindingName, promptControlOptions} from './controls-help.js';
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
@@ -259,6 +260,12 @@ export class App {
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
     this.duel.onChange((state, event) => {
+      if (this.controlCourse || event.controlCourseEnded) {
+        this.audio.event(event, state, this.duel.course);
+        if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
+          this.audio._playCue('story.journal.note');
+        return;
+      }
       this._syncHiddenRoadDiscovery();
       this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
@@ -401,7 +408,7 @@ export class App {
         const state = this.duel.state;
         this._controllerFrame = connectedControllers();
         const wasOpen = this.controllerSetup.open;
-        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused && !this.controlsHelpOpen, t);
+        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || !this.controlCourse && state.paused && !this.controlsHelpOpen, t);
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
         this._readMenuNavigation(this._controllerFrame, t);
       }
@@ -447,6 +454,7 @@ export class App {
     return !gate||gate.ready&&gate.state===this.duel.state&&gate.course===this.duel.course;
   }
   dispose(){
+    if (this.controlCourse) this.endControlCourse();
     this._clearDriveLesson();this._driveLessonUi?.dispose();this._cancelStoryThanks();this._storyRadio?.dispose();this._storyRadioChain?.dispose?.();this._storyCaptionView?.dispose();
     this._leaveHeli();this.deepAudio.dispose();this.heliAudio.dispose();
     this.duel.clearDeep();
@@ -533,6 +541,16 @@ export class App {
   }
 
   _simulate(seconds) {
+    if (this.controlCourse) {
+      if (!this.visualReady) { this._stepAccumulator = 0; return; }
+      this._stepAccumulator += seconds;
+      while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP && this.controlCourse) {
+        this._applyInput(SIMULATION_STEP);
+        this.controlCourse?.step(SIMULATION_STEP);
+        this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
+      }
+      return;
+    }
     if(this.duel.drivingLesson&&this.driveLessonBriefing)return;
     if(typeof document!=='undefined'){
       const host=document.querySelector('#stage');
@@ -1127,6 +1145,11 @@ export class App {
     this._applyRaceSettings(settings,customSeed);this.duel.emit({raceSettingsChanged:true});return this.getRaceChoices();
   }
   restart() {
+    if (this.controlCourse) {
+      const id = this.controlCourse.controlCourseId, device = this.activePromptDevice;
+      this.endControlCourse();
+      return this.startControlCourse(id, device);
+    }
     if (this.duel.state.arena?.worldJob?.night1 && retryWorldNight1(this.duel)) {
       this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
@@ -2988,6 +3011,55 @@ export class App {
     const result=unlockCar(this.profile,car);
     if(result.ok){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true});}return result;
   }
+  startControlCourse(id, device = null) {
+    const flags = this._switches();
+    if (!flags.enabled('control-courses') || !flags.enabled('controls-setup') ||
+        !Object.hasOwn(CONTROL_COURSES, id) || this.duel.state.status !== 'menu' || this.labOpen) return false;
+    const practice = new ControlCourse(id, flags);
+    // Keep the renderer and HUD subscriptions while the normal Duel remains
+    // parked at the menu with all its race and profile state intact.
+    practice.listeners = this.duel.listeners;
+    practice.practiceDevice = device;
+    this._beforeControlCourse = {duel: this.duel, camera: this.cameraMode};
+    this.controlCourse = this.duel = practice;
+    this.cameraMode = 'chase';
+    this.activePromptDevice = device;
+    this.helpVisible = false;
+    this.keys = {};
+    this._resetKeyboardInput();
+    this._stepAccumulator = 0;
+    this.audio.unlock();
+    this.audio.setPaused(false);
+    practice.emit(practice.state.arena ? {arenaLoaded: practice.state.arena.venueId} :
+      {stageLoaded: practice.state.stageIndex});
+    return true;
+  }
+
+  endControlCourse() {
+    const previous = this._beforeControlCourse;
+    if (!previous) return false;
+    this.duel = previous.duel;
+    this.cameraMode = previous.camera;
+    this.controlCourse = this._beforeControlCourse = null;
+    this.helpVisible = false;
+    this.activePromptDevice = null;
+    this.keys = {};
+    this._resetKeyboardInput();
+    Object.assign(this._footPointer, {lookX: 0, lookY: 0, fire: false, aim: false, capture: null});
+    if (footMouseLocked()) document.exitPointerLock();
+    this._stepAccumulator = 0;
+    this.audio.setPaused(false);
+    // Reset presentation against the restored Duel without running career settlement.
+    this.duel.emit({menu: true, controlCourseEnded: true});
+    return true;
+  }
+
+  closeControlCourseYard() {
+    if (!this.controlCourse?.closeYard()) return false;
+    this.togglePause();
+    return true;
+  }
+
   get controlsHelpOpen() {
     return this.helpVisible === true && this._switches()?.enabled?.('controls-setup') === true;
   }
@@ -3008,13 +3080,18 @@ export class App {
       const panel = globalThis.document?.getElementById('controls-help');
       if (panel) panel.scrollTop = 0;
       this.togglePause();
+      if (this.controlsHelpOpen) this.controlCourse?.visitOverlay('help', true);
     }
   }
   togglePause() {
+    if (this.controlCourse?.yardOpen) return this.closeControlCourseYard();
     const st = this.duel.state;
     if (!['racing', 'countdown', 'exploring', 'heli'].includes(st.status)) return;
-    if (st.paused && this.controlsHelpOpen) this.helpVisible = false;
+    const wasHelpOpen = this.controlsHelpOpen;
+    if (st.paused && wasHelpOpen) this.helpVisible = false;
     st.paused = !st.paused;
+    if (wasHelpOpen && !st.paused) this.controlCourse?.visitOverlay('help', false);
+    if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
     if (st.paused) {
@@ -3042,6 +3119,7 @@ export class App {
   }
   resume() { if (this.duel.state.paused) this.togglePause(); }
   returnToMenu() {
+    if (this.controlCourse) return this.endControlCourse();
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
     this.activePromptDevice = null;
@@ -3087,6 +3165,7 @@ export class App {
       ? 'overhead' : 'first-person';
   }
   setFootCamera(mode) {
+    if (this.controlCourse) return this.footCameraMode;
     if (!['first-person', 'overhead'].includes(mode) ||
         !wastelandRulesActive(this.duel.state)) return this.footCameraMode;
     this._refreshPlayer();
@@ -3107,7 +3186,9 @@ export class App {
     if(['front','right','left'].includes(mode))mode='chase';
     if(mode==='hood'&&this._inWorkTruck())mode='chase';
     if(!CAMERA_MODES.includes(mode))return this.cameraMode;
+    const changed = this.cameraMode !== mode;
     this.cameraMode=mode;
+    if (changed && !this.duel.state.paused) this.controlCourse?.advanceStep('camera');
     this.duel.emit({ camera: this.cameraMode });
     return this.cameraMode;
   }
@@ -3231,7 +3312,7 @@ export class App {
       return;
     }
     if (context !== 'car' && context !== 'firetruck') {this._resetKeyboardInput();return;}
-    if (this.autopilot) {this._resetKeyboardInput();this._driveAutopilot(dt);return;}
+    if (this.autopilot && !this.controlCourse) {this._resetKeyboardInput();this._driveAutopilot(dt);return;}
     const k = this.keys;
     const arena=this.duel.course?.def.venue===true&&this.duel.course?.def.arena===true;
     if(this._keyboardArena!==arena){this._resetKeyboardInput();this._keyboardArena=arena;}
@@ -3658,8 +3739,9 @@ export class App {
       this.keys[e.code] = false;
       this._resetReleasedCarInput();
     }, {signal});
-    window.addEventListener('pointerdown', () => {
-      if (!this.controlsHelpOpen) this.activePromptDevice = null;
+    window.addEventListener('pointerdown', event => {
+      const courseContinue = this.controlCourse && event.target?.closest?.('[data-action="control-course-skip"]');
+      if (!this.controlsHelpOpen && !courseContinue) this.activePromptDevice = null;
       this.audio.unlock();
     }, { passive: true,signal });
     // Mouse events report each button in a chord; pointerdown only reports

@@ -20,7 +20,7 @@ check(FEATURE_STATES['career-backup'] === 'dev' && !Object.hasOwn(FEATURE_STATES
   && FEATURE_STATES.arsenal === 'on' && FEATURE_STATES['salt-flats'] === 'on'
   && FEATURE_STATES['bounty-hunt'] === 'on' && FEATURE_STATES['crew-gear'] === 'on'
   && ['fight-voices', 'arsenal-wave3', 'convoy-raid', 'tollkeeper', 'cpu-crews', 'ambush-alley', 'gunn', 'blackiron',
-    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 76 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
+    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 77 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
     && FEATURE_STATES['gear-find'] === 'on'
     && FEATURE_STATES['titan-bowl'] === 'on'
     && ['raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-everburn', 'story-choices', 'mission-board', 'save-points', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-cars', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'far-rain', 'far-jobs', 'bowl-rex-3', 'home-ground', 'iron-line', 'deck-town'].every(name => FEATURE_STATES[name] === 'dev')
@@ -44,6 +44,12 @@ check(!createFeatureFlags({storage: null, qa: false, search: '?flags=belt'}).ena
   'a production URL cannot open the belt');
 check(createFeatureFlags({storage: null, qa: true, search: '?flags=belt'}).enabled('belt'),
   'Preview can opt into the belt');
+check(FEATURE_STATES['control-courses'] === 'dev', 'practice courses start in development');
+check(!productionFlags.enabled('control-courses'), 'practice courses stay off in ordinary production');
+check(!createFeatureFlags({storage: null, qa: false, search: '?flags=control-courses'}).enabled('control-courses'),
+  'a production query cannot open the practice courses');
+check(createFeatureFlags({storage: null, qa: true, search: '?flags=control-courses'}).enabled('control-courses'),
+  'private Preview can open the practice courses');
 check(FEATURE_STATES['controls-setup'] === 'dev', 'controller setup starts in development');
 check(!productionFlags.enabled('controls-setup'), 'ordinary production keeps controller setup off');
 check(!createFeatureFlags({storage: null, qa: false, search: '?flags=controls-setup'}).enabled('controls-setup'),

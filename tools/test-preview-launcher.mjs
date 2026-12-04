@@ -85,6 +85,8 @@ check('launcher binds a private strict port', () => {
 check('preview launch requests every current dev switch', () => {
   // Course flags come from their manifests; other dev switches retain their
   // actual batch list. Career backup stays excluded from memory-only Preview.
+  assert.match(launcher, /PREVIEW_FLAGS=[^\r\n]*\bcontrol-courses\b/,
+    'the private Preview offers the practice courses');
   const literalFlags = launcher.match(/set "PREVIEW_FLAGS=([^"\r\n]*)"/)?.[1];
   assert.ok(literalFlags, 'launcher keeps its explicit non-course flag list');
   assert.match(launcher, /node tools\\preview-flags\.mjs/,

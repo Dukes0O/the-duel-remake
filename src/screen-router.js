@@ -1,3 +1,6 @@
+import {CONTROL_COURSES} from './control-courses.js';
+import {controlCourseMenuScope, controlCourseModal, controlCourseScreen, runControlCourseAction}
+  from './control-course-view.js';
 import {useYardMissionBoard} from './story/mission-board-ui.js';
 import './lessons/drive-lesson-ui.css';
 import {createDeepUi} from './deep/deep-ui.js';
@@ -183,7 +186,25 @@ const currentDoorFacts=()=>frontDoorFacts({profile:profile(),flags:app._switches
 const nextUpOn=app._switches?.().enabled('menu-next-up')===true&&!frontDoorOn;
 root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML,
   controlsSetup: app._switches?.().enabled('controls-setup') === true, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
-const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root) : null;
+const controlCoursesOn = app._switches?.().enabled('controls-setup') &&
+  app._switches?.().enabled('control-courses');
+const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, controlCoursesOn ? {
+  controlCourses: CONTROL_COURSES,
+  startCourse: (id, pad) => app.startControlCourse(id, pad),
+  coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
+} : undefined) : null;
+const coursePrompt = controlCoursesOn ? root.ownerDocument.createElement('aside') : null;
+const coursePromptText = coursePrompt?.appendChild(root.ownerDocument.createElement('p'));
+if (coursePrompt) {
+  coursePrompt.className = 'control-course-prompt';
+  coursePromptText.setAttribute('role', 'status');
+  coursePrompt.hidden = true;
+  coursePrompt.insertAdjacentHTML('beforeend',
+    '<button type="button" class="secondary-button" data-action="control-course-skip" hidden>Continue</button>');
+  root.querySelector('#overlay').append(coursePrompt);
+}
+const courseContinue = coursePrompt?.querySelector('button');
+let practiceScreen = null;
 app.controllerSetup = controllerSetup;
 if (app._switches().enabled('heli-real-mode')) root.insertAdjacentHTML('beforeend', `
   <dialog id="heli-flight-mode" class="heli-flight-mode" aria-labelledby="heli-flight-mode-title">
@@ -464,6 +485,14 @@ root.addEventListener('click',e => {
   }
   if (bowlScreens.handle(button)) { lastScreen = null; renderState(app.duel.state); return; }
   switch (button.dataset.action) {
+    case 'control-course-yard-open':
+    case 'control-course-yard-close':
+    case 'control-course-skip': runControlCourseAction(app, button.dataset.action); break;
+    case 'control-course-setup':
+      runControlCourseAction(app, button.dataset.action, {
+        renderMenu: renderState, showCourses: result => controllerSetup?.showCourses(result),
+      });
+      return;
     case 'yard-career': openYardPanel('career'); return;
     case 'yard-territory': openYardPanel('territory'); return;
     case 'yard-armory': openYardPanel('armory'); return;
@@ -649,6 +678,15 @@ function renderState(s) {
   }
   if (teamRoom.isOpen && (app.player.id !== teamRoomPlayerId ||
       !['menu', 'stage_result', 'complete'].includes(s.status) || !app._switches().enabled('grand-prix'))) teamRoom.close();
+  const practice = app.controlCourse;
+  if (coursePrompt) {
+    practiceScreen = controlCourseScreen(app);
+    coursePrompt.hidden = !practice || app.controlsHelpOpen;
+    const message = practiceScreen?.text ?? '';
+    if (coursePromptText.textContent !== message) coursePromptText.textContent = message;
+    courseContinue.hidden = !practiceScreen?.skip || practiceScreen.showModal;
+    ui.stage.classList.toggle('in-control-course', !!practice);
+  }
   const yardActive=app.isYardHomeActive?.()===true;
   // MENU-NEXT-UP: closing the Lab can change what is next, and it does not change the screen key below.
   if(nextUpOn&&s.status==='menu'&&labWasOpen!==(app.labOpen===true)){labWasOpen=app.labOpen===true;refreshNextUp();}
@@ -657,7 +695,7 @@ function renderState(s) {
   if(s.status==='menu'&&discoveryKey!==menuDiscoveryKey){menuDiscoveryKey=discoveryKey;updateMenuScene();lastScreen=null;}
   const helpText=app.wastelandUnlocked()?upgradedCombatHelp:legacyCombatHelp;
   if(combatHelp.textContent!==helpText)combatHelp.textContent=helpText;
-  const combat=s.combat,upgradedCombat=combatHudEnabled(app.duel,s),hideWeaponHud=yardActive||!combat||s.status==='menu'||upgradedCombat;
+  const combat=s.combat,upgradedCombat=combatHudEnabled(app.duel,s),hideWeaponHud=!!practice||yardActive||!combat||s.status==='menu'||upgradedCombat;
   if(weaponHud.hidden!==hideWeaponHud)weaponHud.hidden=hideWeaponHud;
   if(combat&&!upgradedCombat){
     const ufo=combat.cooldowns.ufo<=0&&s.status==='racing'?ufoDestination(app.duel):null;
@@ -694,11 +732,11 @@ function renderState(s) {
   const promptOptions = yardActive && yardPanel === 'scrapdome' && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
   const promptDevice = promptOptions.device;
-  const screen=`${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}`;
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}`;
   if (screen!==lastScreen) {
     const modalLayer = ui['modal-layer'];
     // Invalidating the markup does not mean that the player opened a different panel.
-    const modalScope = `${app.player.id}:${s.status}:${!!s.paused}:${yardActive ? yardPanel : ''}`;
+    const modalScope = `${app.player.id}:${s.status}:${!!s.paused}:${yardActive ? yardPanel : ''}:${practiceScreen?.preferred ?? ''}:${practiceScreen?.yardOpen ?? ''}`;
     const previous = modalScope === lastModalScope && !modalLayer.hidden ? captureModalView(modalLayer) : null;
     lastModalScope = modalScope;
     lastScreen=screen; const menu=s.status==='menu'; ui.stage.classList.toggle('in-menu',menu); ui.stage.classList.toggle('in-race',!menu);ui.stage.classList.toggle('yard-home-active',yardActive); ui['menu-screen'].hidden=!menu; if(menu&&nextUpOn)refreshNextUp(); ui['race-hud'].hidden=menu||yardActive; ui['menu-location'].hidden=!menu; root.querySelectorAll('.race-only').forEach(el=>{el.hidden=menu||yardActive;});
@@ -714,11 +752,11 @@ function renderState(s) {
       : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
-    const modal=heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
+    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;
     if (menuNavigation && journalOpen)
       modalLayer.querySelector('.story-journal .yard-home-content')?.setAttribute('tabindex', '0');
-    if (s.paused) controllerSetup?.attachPause(modalLayer.querySelector('.result-actions'));
+    if (s.paused && !practice) controllerSetup?.attachPause(modalLayer.querySelector('.result-actions'));
     modalLayer.hidden = !modal;
     ui.stage.classList.toggle('has-modal', !!modal);
     ui['countdown'].hidden = s.status !== 'countdown' || !!s.paused;
@@ -747,7 +785,9 @@ function renderState(s) {
     if (modal && !restored) {
       const selectedYardAction = `yard-${yardPanel === 'home' ? 'career' : yardPanel}`;
       const yardDefault = yardActive ? modalLayer.querySelector(`[data-action="${selectedYardAction}"]`) : null;
-      const primary = menuNavigation && (modalLayer.querySelector('[data-action="resume"]') ||
+      const primary = menuNavigation && ((practiceScreen?.preferred &&
+        modalLayer.querySelector(`[data-action="${practiceScreen.preferred}"]`)) ||
+        modalLayer.querySelector('[data-action="resume"]') ||
         modalLayer.querySelector('.result-actions .start-button:not(:disabled)') ||
         modalLayer.querySelector('[data-garage-car][aria-pressed="true"]'));
       (yardDefault || primary || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
@@ -812,7 +852,12 @@ function closeHeliFlightMode() {
 }
 
 function activeMenu() {
-  if (controllerSetup.open) return null;
+  if (controllerSetup?.open) return null;
+  if (practiceScreen?.showModal) return controlCourseMenuScope(practiceScreen, ui['modal-layer'], {
+    back: backFromModal, closeYard: () => runControlCourseAction(app, 'control-course-yard-close'),
+  });
+  if (practiceScreen?.skip && !courseContinue?.hidden && !coursePrompt?.hidden)
+    return controlCourseMenuScope(practiceScreen, coursePrompt, {back: () => app.togglePause()});
   if (app.driveLessonBoardOpen || app.duel.drivingLesson) return app._driveLessonUi?.menuScope() ?? null;
   const flightMode = ui['heli-flight-mode'];
   if (flightMode?.open) return {root: flightMode, back: closeHeliFlightMode};
