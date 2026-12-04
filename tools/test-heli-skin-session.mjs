@@ -4,6 +4,7 @@
 // 91ab8a10, before any change) and proves the session is the same with the
 // heli-skins and wildlife switches off. Memory only: no real save is read or
 // written, and nothing here uses a clock or Math.random.
+import {heliControls} from '../src/input-contexts.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Course} from '../src/course.js';
@@ -523,6 +524,9 @@ ok(/% \(this\.heliSession\?\.cameraCount \?\? 4\)/.test(readFileSync(new URL('..
   near(line('medevac', {pour: true, lift: 1}, 20), 5, 'the line stops at 5 m');
   near(line('medevac', {pour: true, lift: -1}, 40), 40, 'and at 40 m');
   near(line('medevac', {reel: -1}, 2), 12, 'controls.reel works as well');
+  near(line('medevac', heliControls({BracketLeft: true}), 2), 12, 'the left bracket reels in without H');
+  near(line('medevac', heliControls({BracketRight: true}), 2), 18, 'the right bracket pays out without H');
+  same(line('stock', heliControls({BracketRight: true}), 2), null, 'the bracket keys require a fitted winch');
   near(line('medevac', {lift: 1}, 2), 15, 'W alone does not reel (H must be held)');
   same(line('stock', {pour: true, lift: 1}, 2), null, 'stock paint has no winch');
   same(winch('medevac', {}, 1).view.skins.gear.reelSpeed, 1.5, 'the gear table is the worn coat\'s');
