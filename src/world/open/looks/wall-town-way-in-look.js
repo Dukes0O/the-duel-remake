@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TOWN_GATE_CHAIN} from '../wall-town-bell-rule.js';
 import {TOWN_GATE_GAP} from '../content/wall-town-way-in.js';
 
@@ -25,15 +24,11 @@ export function dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign
   }
   for (const link of links(outer, latch, .29)) add('steel', link);
   const shortLinks = links(latch, hut, .075);
-  const gateLatch = new THREE.Mesh(mergeGeometries(shortLinks),
-    new THREE.MeshStandardMaterial({color: 0x65625c, metalness: .35, roughness: .75}));
-  for (const link of shortLinks) link.dispose();
-  // The existing bell camera aims at this object's origin in the cutting.
-  gateLatch.position.set(x, eye(z), z);
-  gateLatch.geometry.translate(-x, -eye(z), -z);
-  gateLatch.name = 'Ratchet/gate-chain';
-  gateLatch.castShadow = true;
-  gateLatch.visible = false;
+  // The bell camera aims at this anchor. Its links are batched with static steel.
+  const anchor = new THREE.Object3D();
+  anchor.position.set(x, eye(z), z);
+  anchor.name = 'Ratchet/gate-chain';
+  anchor.visible = false;
 
   // Chain's slate hangs to the chain side of the post, clear of the gap.
   const slateZ = latch - .33, slateY = eye(latch);
@@ -141,5 +136,5 @@ export function dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign
     box('wood',cx,y+1.24,cz+dz,2.42,.14,.065);
   }
   crate(cx+.32,y+.87,cz);
-  return gateLatch;
+  return {anchor, shortLinks};
 }

@@ -193,6 +193,13 @@ export function buildWallTown(town) {
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
 
   const details = dressTown(town, {add, box, beam, setRoom, setThing});
+  // Keep the short closure at the tail of the steel index. Hiding just that
+  // suffix leaves the room cutaway and the twelve existing batches intact.
+  const {anchor, shortLinks} = details.gateLatch;
+  const latchCount = shortLinks.reduce((n, link) => n + link.index.count, 0);
+  batches.steel.push(...shortLinks);
+  let gateSteel, steelCount = 0;
+  const drawLatch = () => gateSteel.setDrawRange(0, steelCount - (anchor.visible ? 0 : latchCount));
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
   const grain = createGrainWear({bleach: .22, blotch: .5, dusty: .25});
   const wearFloor = new THREE.Object3D(); wearFloor.position.y = floor; group.add(wearFloor);
@@ -247,6 +254,11 @@ export function buildWallTown(town) {
     for (let i = 0; i < start; i++) indices[i] = i;
     geometry.setIndex(new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage));
     geometry.setDrawRange(0, start);
+    if (kind === 'steel') {
+      gateSteel = geometry;
+      steelCount = start;
+      drawLatch();
+    }
     cutawayBatches.push({geometry, ranges});
     for (let i = 0; i < converted.length; i++) if (converted[i] !== parts[i]) converted[i].dispose();
     const material = new THREE.MeshStandardMaterial({color: COLORS[kind], vertexColors: true, roughness: .94, side: THREE.DoubleSide});
@@ -312,7 +324,8 @@ export function buildWallTown(town) {
     return light;
   });
   group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
-    details.gateLatch.visible = phase !== 'day' || bellRinging;
+    anchor.visible = phase !== 'day' || bellRinging;
+    drawLatch();
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
     const playing = townBandPlaying(phase, darkSeconds, extraSong);
     paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);
@@ -347,7 +360,7 @@ export function buildWallTown(town) {
   const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);
   penLamp.position.set(at.x - origin.x - 2, at.y + 2.4, at.z - origin.z + 2);
   chair.visible = penLamp.visible = false;
-  group.add(details.gateLatch, chair, penLamp);
+  group.add(anchor, chair, penLamp);
   group.userData.updateLamps = (record, bell) => {
     lamps.count = Math.max(1, Math.min(3, record?.lamps ?? 1));
     bellRinging = bell?.remaining > 0;
@@ -469,7 +482,10 @@ export function buildWallTown(town) {
         for (let i = range.start; i < range.start + range.count; i++) indices[count++] = i;
       }
       geometry.index.needsUpdate = true;
-      geometry.setDrawRange(0, count);
+      if (geometry === gateSteel) {
+        steelCount = count;
+        drawLatch();
+      } else geometry.setDrawRange(0, count);
     }
   };
   group.userData.draws = group.children.filter(child => child.isMesh).length;
