@@ -97,3 +97,43 @@ With the riders on separate approach lines, the same brake replay had zero car c
 The driver saw the second ram cue and braked after 0.700 s. It reached 0 km/h with the brake still held at the two-second release. The rider was 8.47 m away. The driver then drove on. The ram hit 1.333 s after release while the car was moving at 67.8 km/h. It took about 0.77 armor and 30 heat plus regular cooling. The first ram cue in that drive also got a full brake response and missed.
 
 **Decision needed.** Decide how braking should answer a ram as well as a bolt. Try committing the ram to the line shown at the cue, so braking can make it overshoot while a fresh warned attack against a stopped car still works. The other option is to give the ram its own steering instruction. That would need a ruling on using the braking driver for all attacks. Keep the two red assertions until the design is settled.
+
+## Round 8 decision for Claude
+
+The East ram saves the same projected point as a bolt when the horn starts. It swings outward, then lines up on that point while the horn is still sounding. From release it follows the fixed line. It spends its charge at one second or six metres past the point, whichever comes first. The next attack has a fresh warning, and touches outside the armed window use the ordinary jolt.
+
+### Four real inputs
+
+The same inputs on the old game failed to deliver the two required charges. On the new game, the moving car stopped by release when braking and took no ram charge. Full steering for 15 ticks also avoided the charge. The straight driver was charged at 0.183 seconds and the stationary car at 0.233 seconds after release. At the selected values each took 60 heat. The focused checks also move the driver after release, prove the line holds, and check both ends of the charge window through the game callers.
+
+| Easy East bolt / ram heat | Plain met / cost / red fire, lumps | Brake met / cost / red fire, lumps | Steer met / cost / red fire, lumps | Brake advantage |
+| --- | --- | --- | --- | ---: |
+| 30 / 30 | 10 / 10 / 10, 4.7 | 10 / 3 / 10, 4.9 | 10 / 9 / 9, 4.4 | 0.2 |
+| 45 / 60 | 10 / 10 / 10, 4.2 | 10 / 3 / 10, 4.9 | 10 / 9 / 9, 4.2 | 0.7 |
+
+The 0.7 advantage passes the 0.5 minimum. The pass rule stops at 45 / 60 once the advantage reaches its floor. The remaining red assertion is three paid braking drives against at most two. Both safety limits passed for all three drivers in both passes. Deck ash cost none.
+
+| Other Easy routes | Plain met / cost / red fire, lumps | Responsive met / cost / red fire, lumps |
+| --- | --- | --- |
+| Wash | 10 / 10 / 9, 2.0 | 10 / 0 / 10, 4.0 |
+| Boneyard | 10 / 10 / 10, 3.0 | 10 / 1 / 10, 4.9 |
+| Break-out | 6 red-fire wins, 3.7 lumps | |
+| Tip half | 10 red-fire wins, 3.0 lumps | |
+
+All three steady Wash runs brought home four lumps.
+
+| East driver at 45 / 60 | Ram | Bolt | Ash sack | Ordinary touch |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 8 / 480.0 / 4 | 12 / 540.1 / 10 | 0 / 0 / 0 | 27 / 100.7 / 5 |
+| Brake | 3 / 180.0 / 2 | 1 / 45.0 / 1 | 6 / 0 / 0 | 31 / 45.3 / 1 |
+| Steer | 15 / 988.5 / 4 | 6 / 270.0 / 6 | 0 / 0 / 0 | 17 / 33.4 / 2 |
+
+The cells show contacts / observed heat on impact ticks / drives with a cost from that source. One drive can pay from more than one source. The six sack contacts took zero pot heat.
+
+### The three paid braking drives
+
+- **Seed 1, one ram, 60 heat.** The car was moving at 60.9 km/h when the horn began. The driver answered after 0.833 seconds and held the brake. At release the car was moving at 5.8 km/h and was 1.83 m from the saved point. The ram hit 0.233 seconds after release. The rider was still 2.50 m short of the point along the fixed line.
+- **Seed 4, one unguided bolt, 45 heat.** The driver answered after 1.117 seconds. At release it was still braking at about 29 km/h, 4.30 m from the saved point. The bolt hit 0.033 seconds later.
+- **Seed 6, one ordinary cost-qualified touch and two rams.** The ordinary bump took 38.34 heat. The following ram horns began while the car was stopped and while it was reversing slowly. The two rams hit 0.200 and 0.950 seconds after their releases, taking 60 heat each. The touch was enough to count this drive even without the two rams.
+
+**Decision needed.** Drive seed 1's moving ram and seed 4's bolt by hand, and decide whether to give one of those moving encounters more room to answer. Seed 6 already pays for its ordinary touch, and the 45 / 60 pass meets the lump target. Keep the two-drive limit while reviewing the response window.

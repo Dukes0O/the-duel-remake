@@ -1,18 +1,20 @@
 # NIGHT-1-RISK-TUNE
 
-Round 7 clears the first meeting and corrects the child test inputs. Two East acceptance bounds need Claude’s decision.
+Round 8 fixes the moving ram. One East acceptance bound still needs Claude’s decision.
 
-- East riders hold their own approach lines until clear, then turn back into the chase. The reproduced stationary rider had lost 40.1 armor in two ordinary contacts, then withdrew and parked. The same native drive now keeps both riders moving within 11 m after 20 seconds.
-- Ordinary contact takes normal Night 1 jolt heat. Only a landed warned ram or fixed-aim bolt takes the East attack charge. The sack keeps its smoke and smother effect. The two-second `night.one.rider.warning` horn stays.
-- Matched Easy East runs gave plain 10 / 10 / 10 at 4.8 lumps, brake 10 / 5 / 10 at 4.9, and steer 10 / 9 / 10 at 5.0, as met / cost / red fire. The cost limit is two, and the 0.1-lump advantage misses the 0.5 minimum. Plain cost met its floor, so the conditional heat and range passes did not run. The branch question holds the full routes, impacts and real brake trace.
-- Changed assertions: the East acceptance uses real braking with the same late sight and clock. Its ordinary stuck-car recovery pauses while braking. Steering measures 0.25 s at full input. The native first-pass test failed first, and the pot test now checks ordinary bumps separately. The existing numeric acceptance bounds stay.
-- At `87f4a433b` the native Night 1 tests and all 65 affected suites passed, including the four guards and P4. At test-only `9bd12bf54`, the matched East rerun preserved the two red bounds. `road-riders`, `night-1-look`, combat balance 34/34, Hot Delivery Easy 10/10 and the build passed.
-- **Removed** the early inward turn and the pursuit-wide heat multiplier on ordinary contact.
+- East rams save the same aim point a bolt would at the two-second horn, line up during the warning, then follow that line. The charge ends after one second or six metres past the point. Ordinary jolt heat applies outside the armed window.
+- Real-input tests failed first. Braking and the 15-tick steer clear the ram. The straight car and the stopped car take the charge inside the window. Moving the driver leaves the saved line fixed.
+- At 30 bolt / 30 ram heat, the braking advantage was 0.2 lumps. At 45 / 60 it was 0.7, meeting the 0.5 minimum and stopping the passes. Final East plain, brake and steer averaged 4.2, 4.9 and 4.2 lumps. Braking paid in 3/10 against 2/10 allowed.
+- Seed 1 took a ram, seed 4 took a bolt, and seed 6 took an ordinary cost-qualified touch and two rams. The branch question has native timing, the complete route table and both passing safety checks.
+- Changed assertions cover the fixed line, the two charge limits, the real driver reactions and separate bolt and ram heat. The numeric acceptance assertions, bolt range and horn line stay.
+- At `d7ffbddf6`, 69 affected and older suites passed, including four guards and P4 audio. The native Night 1 check, `road-riders` and `night-1-look` browser scenarios, balance (34/34), Hot Delivery (10/10) and build passed.
+- On the refreshed `c0041b0d7` source, native Night 1, Road Riders and input contexts passed. Board and hygiene passed. The refreshed guards and build are waiting for a laptop slot.
+- **Removed** the live steer toward the player during the East ram’s charge.
 
 ## For Claude to review
 
-Review the second warned ram in the branch trace. The car stopped by release and was hit after it drove on. Decide whether the ram should commit to its warned line or have its own instruction.
+Review the three paid braking drives. Seed 1’s moving ram and seed 4’s bolt offer the clearest remaining comparison.
 
 ## For Claude to run
 
-Drive the first East meeting and answer a ram by hand. Run `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
+Drive the first meeting and answer a ram by braking and by steering. Run `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
