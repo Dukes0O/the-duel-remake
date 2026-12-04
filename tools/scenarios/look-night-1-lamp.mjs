@@ -1,6 +1,7 @@
 // Fixed samples of the attacked gate lamp. Each picture uses the game's own scene and HUD.
 import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../src/world/jobs/foot-fight-rule.js';
+import {drawnPixels} from './night-1-look.mjs';
 import {pageFunctions as yard} from './everburn-job2.mjs';
 
 const script = (fn, ...args) => {
@@ -42,9 +43,11 @@ function pose(label, fight, lamp, maxHealth) {
   } else if (label === 'fallen') {
     thrower.knockedDown = true; thrower.fellAt = 11.3; hand.health = 0; pitch = -.38;
   } else {
-    const wide = label === 'smother-at-20m';
+    const wide = label.endsWith('at-20m');
     eye = at(wide ? 0 : 2, wide ? -20 : -4.5); aim = lamp; pitch = wide ? .03 : .13;
-    world.job.stepState.smothering = true; world.job.stepState.smotherSeconds = 1.08;
+    if (label.startsWith('smother')) {
+      world.job.stepState.smothering = true; world.job.stepState.smotherSeconds = 1.08;
+    }
   }
   Object.assign(state.fighter, eye, {groundY: eye.y, yaw: Math.atan2(aim.x-eye.x, aim.z-eye.z),
     pitch, knockedDown: false, airHeight: 0});
@@ -79,17 +82,22 @@ export async function run(context) {
     return app.duel.state.fighter.maxHealth;
   });
   const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
-  for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'smother-at-20m']) {
+  for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m']) {
     await call(pose, label, createFootFight(foes), lamp, maxHealth);
     await context.waitFor("(()=>{window.__render.renderFrame(); return window.__render.scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'})()", 'brand and hands', 60000);
     await call(async () => {
       for (let i=0;i<12;i++) { window.__render.renderFrame(); await new Promise(requestAnimationFrame); }
     });
+    const subject = {'fallen': 'Small ground stain 2', 'landing-and-health': 'Ash sack landing puff'}[label];
+    if (subject) {
+      const pixels = await call(drawnPixels, subject);
+      if (pixels.count - pixels.noise < 90) throw Error(subject + ' is hidden: ' + JSON.stringify(pixels));
+    }
     const seen = await call(() => {
       const scene = window.__render.scene, gear = scene.getObjectByName('First-person hands and gear');
       return {arc: gear.getObjectByName('Brand swing arc')?.visible,
         sack: scene.getObjectByName('Knotted ash sack')?.visible, puff: scene.getObjectByName('Ash sack landing puff')?.visible,
-        down: scene.getObjectByName('Gate lamp fight')?.children.some(n => n.name === 'Small ground stain' && n.visible),
+        down: scene.getObjectByName('Gate lamp fight')?.children.some(n => n.name.startsWith('Small ground stain') && n.visible),
         hurt: !!document.querySelector('.combat-upgraded-hud.lamp-hurt'),
         health: document.querySelector('.combat-foot-health')?.checkVisibility(),
         light: scene.getObjectByName('Glow of the town lamp: night-1-gate-lamp')?.material.opacity};

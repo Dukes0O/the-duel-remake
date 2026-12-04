@@ -1,6 +1,7 @@
 // The town's opponents use the existing foot figures. This view reads their
 // rule positions and ash countdown; it never moves or attacks for them.
 import * as THREE from 'three';
+import {createSmokeMaterial} from './scrap-look.js';
 import {createOnFootFigures} from '../onfoot-figures.js';
 import {BRAND_RULE as R} from './jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE as F} from './jobs/foot-fight-rule.js';
@@ -25,9 +26,9 @@ function createLampEffects() {
   const stainShape = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
   const stainMat = new THREE.MeshBasicMaterial({color: 0x6e0a0a, transparent: true, opacity: .85,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
-  const stains = Array.from({length: 2}, () => {
+  const stains = Array.from({length: 2}, (_, i) => {
     const stain = new THREE.Mesh(stainShape, stainMat);
-    stain.name = 'Small ground stain'; stain.visible = false; group.add(stain);
+    stain.name = 'Small ground stain ' + (i + 1); stain.renderOrder = 2; stain.visible = false; group.add(stain);
     return stain;
   });
   const cloth = new THREE.MeshStandardMaterial({color: 0x9b9383, roughness: 1, flatShading: true});
@@ -37,10 +38,14 @@ function createLampEffects() {
   const bag = new THREE.Mesh(bagShape, cloth), neck = new THREE.Mesh(neckShape, cloth);
   bag.scale.set(.86, 1.12, .88); neck.position.y = .21; neck.rotation.z = Math.PI;
   sack.add(bag, neck); group.add(sack);
-  const ashShape = new THREE.IcosahedronGeometry(1, 1);
-  const dust = new THREE.MeshBasicMaterial({color: 0xbdb3a3, transparent: true, opacity: 0, depthWrite: false});
+  const ashShape = new THREE.PlaneGeometry(1, 1);
+  const dust = createSmokeMaterial(0x6b655d);
   const puff = new THREE.Group(); puff.name = 'Ash sack landing puff';
-  for (let i = 0; i < 8; i++) puff.add(new THREE.Mesh(ashShape, dust));
+  for (let i = 0; i < 8; i++) {
+    const cloud = new THREE.Mesh(ashShape, dust);
+    cloud.renderOrder = 3;
+    puff.add(cloud);
+  }
   group.add(puff);
   return {group, sack,
     update(actors, world, drawnShift, figures) {
@@ -50,9 +55,10 @@ function createLampEffects() {
         stain.visible = !!actor?.footFightKind && actor.knockedDown && (age >= .2 || actor.fellAt == null);
         if (!stain.visible) continue;
         const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
-        stain.scale.set(.41 * amount, 1, .52 * amount);
+        stain.scale.set(.48 * amount, 1, .55 * amount);
         stain.rotation.y = actor.yaw;
-        stain.position.set(actor.x - .92 * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .035,
+        // Above the road strip laid 6 cm over the terrain at the gate.
+        stain.position.set(actor.x - .92 * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
           actor.z - .92 * Math.cos(actor.yaw));
       }
       const landed = world.sackLanding, age = now - landed?.at;
@@ -61,11 +67,12 @@ function createLampEffects() {
       const target = landed.position, t = age / .53;
       const shift = drawnShift?.(target.x, target.z, target.y, undefined, puff) ?? 0;
       puff.position.set(target.x, target.y + shift + .12, target.z);
-      dust.opacity = .58 * (1 - t) ** 1.5;
+      dust.uniforms.uFade.value = .90 * (1 - t) ** .8;
+      dust.uniforms.uSeed.value = t * .13;
       for (const [i, cloud] of puff.children.entries()) {
         const a = i * 2.4, reach = (.23 + .7 * t) * (i % 3 + 1) / 3;
-        cloud.position.set(Math.sin(a) * reach, .05 + t * (.22 + (i % 3) * .10), Math.cos(a) * reach);
-        cloud.scale.setScalar(.12 + .29 * t + .023 * (i % 3));
+        cloud.position.set(Math.sin(a) * reach, .10 + t * (.65 + (i % 3) * .21), Math.cos(a) * reach);
+        cloud.scale.setScalar(.48 + .85 * t + .11 * (i % 3));
       }
     },
     dispose() { for (const item of [stainShape, stainMat, bagShape, neckShape, cloth, ashShape, dust]) item.dispose(); },
