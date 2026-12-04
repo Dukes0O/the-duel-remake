@@ -83,7 +83,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-night-1-lamp'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
     'src/onfoot-figures.js','src/first-person-gear.js','src/first-person-night-1.js','src/world/night-1-presentation.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-1-rule.js','src/arena/modes/world-job.js',
-    'src/combat-hud.js','src/combat-hud.css','src/sound-bank.js']},
+    'src/combat-hud.js','src/combat-hud.css','src/world/world-hud.js','src/world/world-hud.css','src/sound-bank.js']},
   {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/world/jobs/night-1.js','src/first-person-night-1.js',
     'src/world/night-1-presentation.js','src/story/ledger-ui.js','src/story/talk-view.css','src/world/night-1-bridge.js',
     'src/world/ember-ways-look.js']},

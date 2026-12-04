@@ -19,6 +19,7 @@ import {convoyPrompt} from './convoy-prompt.js';
 import {TIN_TOWN_GATE} from './world/tin-town-gate.js';
 import {brandHudStep} from './world/world-hud.js';
 import {BRAND_RULE} from './world/jobs/brand-rule.js';
+import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
 import {brandWaysFor, prepareBrandWays, townCarWay} from './world/jobs/brand-ways.js';
 import {brandSites} from './world/jobs/brand-sites.js';
 import {bowlHealth, bowlSegmentsMarkup, drawBowlSegments} from './bowl/bowl-hud.js';
@@ -55,7 +56,11 @@ export function footBrandDirection(state) {
 export function footLampProgress(state) {
   const job = state?.arena?.mode === 'world-job' && state.arena.worldJob?.job;
   const step = job?.steps?.[job.stepIndex], count = job?.stepState;
-  if (!state.onFoot || !step?.brand || count?.townEnding || !(count?.brandSeconds > 0)) return null;
+  if (!state.onFoot || !step?.brand || count?.townEnding) return null;
+  if (step.kind === 'night-1-lamp' && step.attacked && count?.smothering)
+    return {text: 'SMOTHERING THE GATE LAMP',
+      fraction: clamp(1 - count.smotherSeconds / FOOT_FIGHT_RULE.lamp.smotherSeconds)};
+  if (!(count?.brandSeconds > 0)) return null;
   const lamp = step.places?.find(place => place.id === count.lightingLamp);
   if (!lamp || !(count.lightingSeconds > 0)) return null;
   return {text: `LIGHTING THE ${(lamp.name ?? `${lamp.id} lamp`).toUpperCase()}`,

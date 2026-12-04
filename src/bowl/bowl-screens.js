@@ -10,7 +10,8 @@ import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Tu
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
 import {BOWL_RIVALS} from './bowl-rivals.js';
-import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
+import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
+import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import './bowl-screens.css';
 
 const LEVELS = [['easy', 'EASY'], ['medium', 'MEDIUM'], ['hard', 'HARD']];
@@ -25,6 +26,9 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
   const moLine = (id, text = BIG_MO[id]) => text ? `<p class="bowl-mo">${escapeHTML(text)}</p>` : '';
   const night = () => app.duel.state.bowlNight ?? null;
+  const promptOptions = () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
+  const promptKey = ({controllers = []}) => JSON.stringify(
+    controllers.map(({pad, bindings}) => [pad.id, pad.mapping, bindings]));
   let fallenEvent=null, firstFallFrame=0;
   function resultReady(show){
     const event=show?.event;
@@ -59,11 +63,11 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
 
   function trickCard(state) {
     const show = state.bowlNight ?? arenaShow(state);
-    const landed = show.trickKinds;
+    const landed = show.trickKinds, options = promptOptions();
     return `<section class="bowl-panel bowl-trick-card" role="dialog" aria-modal="true" aria-labelledby="bowl-title">
       <h2 id="bowl-title">Trick card</h2>
-      <ul>${BOWL_TRICK_GUIDE.map(entry => `<li>${bowlTrickEntryMarkup(entry, landed.includes(entry.kind))}</li>`).join('')}</ul>
-      ${secretCardMarkup(show.foundTricks)}
+      <ul>${BOWL_TRICK_GUIDE.map(entry => `<li>${bowlTrickEntryMarkup(entry, landed.includes(entry.kind), options)}</li>`).join('')}</ul>
+      ${secretCardMarkup(show.foundTricks, options)}
       <footer>${button(help.resume ? 'Keep driving' : 'Back to pause', 'show-night-tricks-close', '', true)}</footer>
     </section>`;
   }
@@ -71,9 +75,9 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   function openingCard() {
     const choices = app.showNightChoices?.(), offer = choices?.offerSchool && openingNight === 1;
     const definition = SHOW_NIGHTS[openingNight - 1];
-    const featured = featuredBowlTricks(openingNight);
+    const featured = featuredBowlTricks(openingNight), options = promptOptions();
     const illustrations = featured.flatMap(kind => BOWL_TRICK_GUIDE.filter(entry => entry.kind === kind))
-      .map(entry => `<li>${bowlTrickEntryMarkup({...entry, points: ''})}</li>`).join('');
+      .map(entry => `<li>${bowlTrickEntryMarkup({...entry, points: ''}, false, options)}</li>`).join('');
     return `<section class="bowl-panel bowl-opening${offer ? ' bowl-school-offer' : ''}" role="dialog" aria-modal="true" aria-labelledby="bowl-title">
       <h2 id="bowl-title">${escapeHTML(definition.name)}</h2>
       ${bowlOpeningLines(openingNight, choices?.lent).map(line => `<p class="bowl-mo">${escapeHTML(line)}</p>`).join('')}
@@ -126,12 +130,14 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     const guide = BOWL_TRICK_GUIDE.find(entry => entry.kind === kind);
     const done = BOWL_SCHOOL_LESSONS.filter(item => show.school.completed.includes(item.kind))
       .map(item => BOWL_TRICK_GUIDE.find(entry => entry.kind === item.kind).name);
-    const why = schoolReason?.until > show.clock ? schoolReason.text : '';
-    const key = [kind, done.join(','), why, state.bowlSchoolSavePending].join('|');
+    const options = promptOptions();
+    const why = schoolReason?.until > show.clock ? bowlLessonReason(schoolReason, options) : '';
+    const key = [kind, done.join(','), why, state.bowlSchoolSavePending, promptKey(options)].join('|');
     if (renderedLesson !== key) {
       renderedLesson = key;
+      const instruction = lesson && guide ? bowlLessonInstruction(lesson, guide, options) : '';
       const content = lesson && guide
-        ? `<div class="bowl-school-move">${bowlTrickEntryMarkup({...guide, points: ''})}</div>${say(lesson.meaning)}${say(lesson.how)}`
+        ? `<div class="bowl-school-move">${bowlTrickEntryMarkup({...guide, points: ''}, false, options)}</div>${say(lesson.meaning)}${instruction ? say(instruction) : ''}`
         : moLine('school.done');
       schoolPanel.innerHTML = `<b class="bowl-hud-event">TRICK SCHOOL</b><p class="bowl-hud-gate" hidden></p>${content}
         ${done.length ? `<small aria-label="Completed lessons">${done.map(name => '✓ ' + escapeHTML(name)).join(' · ')}</small>` : ''}
@@ -221,7 +227,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     // The parts of the screen that change what the modal layer shows.
     key(state) {
       const show = night();
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}`;
+      const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}`;
     },
     modal(state, {yardActive = false} = {}) {
       if (state.status === 'bowl_weapon_pick') {
@@ -256,15 +263,18 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       const view = !state.paused && (eventIsRunning(state) || watchingFinish) ? bowlHudView(state, course) : null;
       const arenaHud = !state.paused && arenaShow(state) && eventIsRunning(state);
       lessonPanel(state, !!show?.school && !!view);
-      const strip = arenaHud ? arenaTrickStrip(state) : bowlStrip(state, show?.school ? null : view, id => BOWL_RIVALS[id]?.name);
+      const options = view?.event === 'lastTruckRolling' || view?.event === 'scrapasaurus' ? promptOptions() : undefined;
+      const strip = arenaHud ? arenaTrickStrip(state)
+        : bowlStrip(state, show?.school ? null : view, id => BOWL_RIVALS[id]?.name, options);
       if (strip && show?.event?.go && !show.turn && view.event !== 'bestTrick') {
         strip.gapLabel = `Go ${show.event.go.number} of 3`;
       }
       if (strip && view?.event === 'lastTruckRolling' && state.bowlWeapon?.kind) {
         const weapon = state.bowlWeapon, warning = state.opponents.find(rival => rival.bowlWeapon?.phase === 'tell');
+        const use = helpBindingName('car', ['interact'], options);
         const ready = weapon.phase === 'rest' ? ` · ${Math.max(0,weapon.time).toFixed(1)} s` : '';
         strip.gapLabel = warning ? `${BOWL_RIVALS[warning.bowlRival].name}: ${warning.bowlWeapon.kind}!`
-          : `F · ${SHOW_WEAPONS[weapon.kind].name}${ready}`;
+          : [use, SHOW_WEAPONS[weapon.kind].name].filter(Boolean).join(' · ') + ready;
       }
       renderHud(state, course, strip, !!(show?.school && view && state.bowlOutside?.gate));
     },

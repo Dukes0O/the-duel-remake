@@ -2,6 +2,15 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026 (Claude): the Bowl area merged (pull request 176 at `feec17d2a`); the next area is the Deep.**
+Keyboard words in the Bowl are unchanged. Three things to fix in the next pull request, because the wheel's Bowl
+screen shows them: (1) a control's name never breaks across two lines inside its box on the trick card and the school
+panel ("Wheel left or Wheel right" did); (2) the wheel's steering reads "Wheel left or right", not "Wheel left or Wheel
+right"; (3) in a sentence, a controller's control is named in plain words through the sentence form the help already
+has, so "Tap Accelerator." reads "Press the accelerator." and "hold Accelerator and Wheel button 6" reads "hold the
+accelerator and wheel button 6". At the merge Claude changed `tools/test-bowl-hud.mjs` to load the screen with
+`module.register`, because `registerHooks` needs Node 22.15 and the laptop runs 22.14; write new tests the same way.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: each area's words are in that area's own files.
 **Order:** after `CTRL-PROMPTS-CORE`. `CTRL-RELEASE` was taken out of this order on 4 December 2026 (Claude): Codex's
 cloud had nothing else it could start. One area in each pull request, in this order: the Bowl's screen
