@@ -3894,5 +3894,67 @@
         "public/assets/textures/scablands-gravel-road-relief.jpg"
       ]
     }
+  ],
+  "generatedPhotoSets": [
+    {
+      "id": "auntie-solder-night-1",
+      "character": "Auntie Solder",
+      "card": "PEOPLE-PHOTOS-NIGHT-1",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-04",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/auntie-solder-front.jpg",
+          "sha256": "adb3feb0321e57109d551bc6b05694e1fdb0b015b3182bb2a3f459c7f59743ab"
+        },
+        {
+          "path": "tools/blender/references/night-1/auntie-solder-left.jpg",
+          "sha256": "87038c9c1432d1a26f1b9128afa52606262c1bd21a4b8733c833868f1e02f7e5"
+        },
+        {
+          "path": "tools/blender/references/night-1/auntie-solder-rear.jpg",
+          "sha256": "54a903db72be6fbb67618c6885d3deaa65dfc78332239f70e3c3d3132ec227e3"
+        },
+        {
+          "path": "tools/blender/references/night-1/auntie-solder-head-front.jpg",
+          "sha256": "012118a766311ae9db8fa26a4befefdcde329bc5e7b8d134fd03f21821a0a773"
+        },
+        {
+          "path": "tools/blender/references/night-1/auntie-solder-head-left.jpg",
+          "sha256": "2abdd9e455d4645b89b389384e3019a777e6711be5465c69a82ed0ae14400e29"
+        }
+      ]
+    },
+    {
+      "id": "dot-mulligan-night-1",
+      "character": "Dot Mulligan",
+      "card": "PEOPLE-PHOTOS-NIGHT-1",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-04",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/dot-mulligan-front.jpg",
+          "sha256": "668bf7b7ec350a35f0f68db81167f3cf94b2f6e343f91c9d1fba60a7bb5dcd6f"
+        },
+        {
+          "path": "tools/blender/references/night-1/dot-mulligan-left.jpg",
+          "sha256": "9a945f333910ff6da0ff4a238bd8c0e629eabd8638b426bb202592b0528b8496"
+        },
+        {
+          "path": "tools/blender/references/night-1/dot-mulligan-rear.jpg",
+          "sha256": "f6f7e2c9170cf9233134bc79fc8d4668c4b7e8bdf0497b1b5beffc76ff81d92b"
+        },
+        {
+          "path": "tools/blender/references/night-1/dot-mulligan-head-front.jpg",
+          "sha256": "eb850943eb1790068d0d4931536829a288f0d293813d50fa151f1845b69ec36a"
+        },
+        {
+          "path": "tools/blender/references/night-1/dot-mulligan-head-left.jpg",
+          "sha256": "ca4d94f1d12816744aa01291464980ee15b092026ae9725b76e03f7c8c419503"
+        }
+      ]
+    }
   ]
 }
