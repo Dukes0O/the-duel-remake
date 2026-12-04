@@ -454,7 +454,7 @@ export function holdShare(view) {
 }
 
 // onMenu: called after the helicopter visit ends in the menu, so the menu's own copy of the race choices is read again.
-export function createHeliUi({host, app, onMenu = null}) {
+export function createHeliUi({host, app, onMenu = null, navigation = false}) {
   const doc = host.ownerDocument, section = doc.createElement('section');
   section.className = 'heli-panel';
   section.hidden = true;
@@ -473,7 +473,7 @@ export function createHeliUi({host, app, onMenu = null}) {
   let lastJob = '', delivered = null;
   const shelf = section.querySelector('.heli-shelf-host');
   const boardHost = section.querySelector('.heli-board-host');
-  const board = createDispatchBoard({root: boardHost, app});
+  const board = createDispatchBoard({root: boardHost, app, navigation});
   let pilotMap = null; // MAP-VIEW: made the first time the view carries the pilot's map (never with the switch off)
   let lastLessons = '';
   // SKI-VIEW: the ski box (home pad) and run menu (drop pads) at the top of the side panel, and the run HUD (made on the
@@ -550,10 +550,13 @@ export function createHeliUi({host, app, onMenu = null}) {
   const set = (node, html, last) => { if (html !== last) node.innerHTML = html; return html; };
 
   return {
+    dispatchBoard() {
+      return !section.hidden && !boardHost.hidden && boardHost.querySelector('.heli-board-jobs button:not(:disabled)') ? boardHost : null;
+    },
     update(now = performance.now() / 1000) {
       if (disposed) return null;
       const view = app.duel?.state?.status === 'heli' ? app.heliView?.() : null;
-      if (view?.secrets !== undefined) (pilotMap ??= createPilotMapUi({host, app})).update(view); else pilotMap?.update(view); // MAP-VIEW
+      if (view?.secrets !== undefined) (pilotMap ??= createPilotMapUi({host, app, navigation})).update(view); else pilotMap?.update(view); // MAP-VIEW
       section.hidden = !view;
       if (!view) { shown = []; radioLine = null; seenLog = null; skiHud?.update(null, now); heat?.update(null); return null; }
       // New events since the last frame become notices and radio subtitles.
