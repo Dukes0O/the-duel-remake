@@ -125,6 +125,9 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   const layoutStep = controllerLayout[kind]?.find(step => step.id === context + '.' + name);
   if (kind === 'wheel' && layoutStep?.paddle && binding?.paddle === layoutStep.paddle && binding.kind === 'button')
     return controlGesture('pull', 'the ' + layoutStep.paddle + ' paddle', gesture);
+  if (layoutStep?.thumbSwitch && binding?.thumbSwitch === layoutStep.thumbSwitch)
+    return gesture === 'release' ? 'let go of the thumb switch' :
+      `${gesture ?? 'press'} ${layoutStep.thumbSwitch} on the thumb switch`;
   if (kind === 'joystick' && !binding) {
     const job = layoutJob(kind, context + '.' + name)?.step.id;
     if (job === 'machine.arm') return 'twist the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));

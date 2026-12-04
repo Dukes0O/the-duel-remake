@@ -459,6 +459,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
   // HELI-PAY-CONTINUE: a delivery is clean when no repair of these kinds was charged since it began.
   let damageCount = 0, jobMark = 0, storyMark = 0;
   const charge = (kind, amount) => {
+    if (controlPractice) return;
     if (DAMAGE_KINDS.includes(kind)) damageCount++;
     const result = commit(chargeRepair(save, amount, flag));
     emit({type: 'charged', kind, amount, charged: result.charged ?? 0, forgiven: result.forgiven ?? 0});
@@ -751,7 +752,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
   // so there the free tank is no help (SKI-FINISH review).
   function strandedOnGround() {
     if (!heli.onGround || heli.engine || heli.fuelKg > 0) return false;
-    if (!pumpHere()) return true;
+    if (controlPractice || !pumpHere()) return true;
     const tank = heliOf(save);
     return (tank.refuels > 0 || !onHome()) && save.credits < Math.ceil(KESTREL.tankKg * KESTREL.lowFuelShare * (padPrice() ?? HELI_MONEY.creditsPerKg));
   }
@@ -1951,13 +1952,17 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
       if (challenge) stepChallengeNow(dt);
       ranksAtHome();
       if (strandedOnGround()) {
-        storeFuel();
-        const truck = commit(fuelTruck(save, flag));
-        refuelHeli(heli, heliOf(save).fuelKg);
-        if (challenge) challengeEvents.push({type: 'refuelled'});
-        emit({type: 'charged', kind: 'fuelTruck', amount: (truck.charged ?? 0) + (truck.forgiven ?? 0),
-          charged: truck.charged ?? 0, forgiven: truck.forgiven ?? 0});
-        emit({type: 'radio', line: 'heli.radio.fuel.truck'});
+        if (controlPractice) {
+          refuelHeli(heli, KESTREL.tankKg);
+        } else {
+          storeFuel();
+          const truck = commit(fuelTruck(save, flag));
+          refuelHeli(heli, heliOf(save).fuelKg);
+          if (challenge) challengeEvents.push({type: 'refuelled'});
+          emit({type: 'charged', kind: 'fuelTruck', amount: (truck.charged ?? 0) + (truck.forgiven ?? 0),
+            charged: truck.charged ?? 0, forgiven: truck.forgiven ?? 0});
+          emit({type: 'radio', line: 'heli.radio.fuel.truck'});
+        }
       }
       if (skiOn) {
         skiPadStep();
@@ -2100,7 +2105,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
     },
     // Only while flying: a cruise leg in progress keeps its destination.
     setDestination(courseId) {
-      if (phase !== 'flying' || courseId !== null && (scOn || !isDestination(courseId, dflag))) return false;
+      if (controlPractice || phase !== 'flying' || courseId !== null && (scOn || !isDestination(courseId, dflag))) return false;
       if (challenge?.id === 'headings') return false;
       aim(courseId);
       return true;
@@ -2108,7 +2113,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
     // Accept the cruise leg: fade out, take the leg's fuel, arrive 1.5 km
     // out from the destination's zone at 150 m (a ski flight to Summit Run: beside the ski pads, enter()).
     acceptCruise() {
-      if (phase !== 'flying' || !cruiseOffered || !destination) return false;
+      if (controlPractice || phase !== 'flying' || !cruiseOffered || !destination) return false;
       const fuel = legFuelKg(site.courseId, destination, dflag);
       if (fuel === null || heli.fuelKg < fuel) {
         cruiseIn = null; cruiseShort = fuel ?? 0;
@@ -2130,6 +2135,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
     // Fuel from the pump: only on the home pad, with the engine idling on
     // the ground. Infinity fills the tank (the free first tank).
     buyFuel(kg = Infinity) {
+      if (controlPractice) return {ok: false};
       if (phase !== 'flying' || !pumpHere()) return {ok: false, reason: 'The pump is at the home pad.'};
       if (!pumpOpen()) return {ok: false, reason: 'Finish lesson 3, landing, to use the pump.'};
       storeFuel();
@@ -2689,6 +2695,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
     view() {
       const fireInfo = fire?.view(heli) ?? null;
       return Object.freeze({
+        ...(controlPractice ? {controlPractice: true} : {}),
         phase, courseId: site?.courseId ?? null, destination: challenge?.id === 'headings' ? null : destination, cruiseOffered, autopilot: autopilot.engaged,
         // HELI-EDGE: the cruise leg's countdown, a refused leg's fuel, the edge holding her in with nowhere chosen, and
         // the heading and distance to where she is going.

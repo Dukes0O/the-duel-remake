@@ -47,7 +47,7 @@ export const controllerLayout = {
       jobs: {'heli.heli-hook': 1, 'heli.pour': 1}},
     {id: 'foot.aim', control: 'thumb button', prompt: 'Press the thumb button.', reuse: MENU_BACK,
       jobs: {'heli.heli-autopilot': 1}},
-    {id: 'heli.heli-camera', control: 'thumb switch up', label: 'Thumb switch up', prompt: 'Press up on the thumb switch.',
+    {id: 'heli.heli-camera', control: 'thumb switch up', thumbSwitch: 'up', label: 'Thumb switch up', prompt: 'Press up on the thumb switch.',
       jobs: {'menu.menu-up': 1}},
     direction('right', 'Thumb switch'),
     direction('down', 'Thumb switch'),

@@ -2637,7 +2637,7 @@ export class App {
   // MAP-VIEW: the pilot's map screen (docs/PILOT_MAP.md section 3). The map only draws; the one thing it
   // does is set the destination through the session, as the dispatch board does. It never pauses or moves the helicopter.
   heliMapAvailable() {
-    return !!this.heliSession && this._switches().enabled('pilot-map') === true;
+    return !this.controlCourse?.flight && !!this.heliSession && this._switches().enabled('pilot-map') === true;
   }
   setHeliMap(open) {
     const next = open === true && this.heliMapAvailable();
