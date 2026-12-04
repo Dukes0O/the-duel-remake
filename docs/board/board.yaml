@@ -1062,7 +1062,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["night-1-road"]
     flag: "story-choices"
@@ -1505,7 +1506,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["crew-art"]
