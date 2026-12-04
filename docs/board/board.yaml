@@ -1062,7 +1062,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["night-1-road"]
@@ -1417,7 +1418,9 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "review"
+    waiting_on: "claude"
+    claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["machines-input"]
     details: "docs/board/cards/CTRL-MACHINES-LEFT.md"
@@ -1493,7 +1496,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["story-people"]
@@ -1519,7 +1523,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["crew-art"]
     details: "docs/board/cards/PEOPLE-REBUILD-ARMS.md"
