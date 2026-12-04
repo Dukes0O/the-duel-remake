@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from '../../world/scablands.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
+import {TOWN_CELL_METRES} from '../town-world-data.js';
 import {TOWN_CHUNK_METRES, visibleTownChunks, townChunkLod} from './town-chunks.js';
-import {buildTownChunkInstances, createTownPlacementGhost} from './town-instances.js';
+import {buildTownChunkInstances, createTownPlacementGhost, TOWN_INSTANCE_COLORS} from './town-instances.js';
 import {createTownCamera, moveTownCamera, resizeTownCamera, updateTownCamera} from './town-camera.js';
 import {pickTownGround, pickTownItem} from './town-pick.js';
 import {GROUND_UV, groundColour} from '../../world/ground-view.js';
@@ -133,9 +134,71 @@ export function createTownScene({town, loadModel=url=>loadGltf(url).then(result=
     }
     for(const place of SCABLANDS_PLACES){const beacon=new THREE.Mesh(new THREE.CylinderGeometry(0.4,2,Math.max(3,place.height||8),6),new THREE.MeshStandardMaterial({color:0x8b6b48,roughness:.95}));beacon.position.set(place.x,(place.height||0)/2,place.z);beacon.name=`Scablands ${place.id||'place'}`;assets.add(beacon);}
   };
-  const setPlacement=(x,z,{valid=true,width=1,depth=1}={})=>{ghost.geometry.dispose();ghost.geometry=new THREE.BoxGeometry(width*8*.85,1.2,depth*8*.85);ghost.material.color.set(valid?0x56b56f:0xc94d42);ghost.name=valid?'Valid town placement':'Invalid town placement';ghost.userData.placementValid=valid;ghost.position.set((x+width/2)*8,(scablandsSurfaceHeightAt((x+width/2)*8,(z+depth/2)*8)||0)+1,(z+depth/2)*8);ghost.visible=true;return ghost;};
+  let placementCells;
+  const clearPlacement = () => {
+    ghost.visible = false;
+    if (placementCells) placementCells.visible = false;
+  };
+  const disposePlacementCells = () => {
+    if (!placementCells) return;
+    scene.remove(placementCells);
+    placementCells.dispose();
+    placementCells.geometry.dispose();
+    placementCells.material.dispose();
+  };
+  const setPlacementCells = (cells, valid = () => true) => {
+    clearPlacement();
+    if (!cells.length) return;
+    if (!placementCells || placementCells.instanceMatrix.count < cells.length) {
+      const capacity = Math.max(cells.length, (placementCells?.instanceMatrix.count ?? 0) * 2);
+      disposePlacementCells();
+      const {geometry, material} = createTownPlacementGhost();
+      material.color.setHex(0xffffff);
+      placementCells = new THREE.InstancedMesh(geometry, material, capacity);
+      placementCells.name = 'Town placement cells';
+      placementCells.frustumCulled = false;
+      scene.add(placementCells);
+    }
+    const transform = new THREE.Matrix4(), color = new THREE.Color();
+    cells.forEach(({x, z}, index) => {
+      const worldX = (x + .5) * TOWN_CELL_METRES, worldZ = (z + .5) * TOWN_CELL_METRES;
+      transform.makeTranslation(worldX, scablandsSurfaceHeightAt(worldX, worldZ) + 1, worldZ);
+      placementCells.setMatrixAt(index, transform);
+      color.setHex(valid(x, z) ? TOWN_INSTANCE_COLORS.ghostValid : TOWN_INSTANCE_COLORS.ghostInvalid);
+      placementCells.setColorAt(index, color);
+    });
+    placementCells.count = cells.length;
+    placementCells.instanceMatrix.needsUpdate = true;
+    placementCells.instanceColor.needsUpdate = true;
+    placementCells.visible = true;
+  };
+  const projectGroundCell = ({x, z}, rect) => {
+    const worldX = (x + .5) * TOWN_CELL_METRES, worldZ = (z + .5) * TOWN_CELL_METRES;
+    const chunkKey = `${Math.floor(worldX / TOWN_CHUNK_METRES)}:${Math.floor(worldZ / TOWN_CHUNK_METRES)}`;
+    const mesh = ground.children.find(child => child.userData.chunkKey === chunkKey);
+    if (!mesh) return null;
+    const down = new THREE.Raycaster(new THREE.Vector3(worldX, camera.far, worldZ), new THREE.Vector3(0, -1, 0));
+    const [hit] = down.intersectObject(mesh, false);
+    if (!hit) return null;
+    camera.updateMatrixWorld();
+    const point = hit.point.project(camera);
+    if (point.z < -1 || point.z > 1 || !Number.isFinite(point.z)) return null;
+    return {x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2};
+  };
+  const panGroundCell = (dx, dz) => {
+    const target = camera.userData.townView.target;
+    camera.position.x += dx * TOWN_CELL_METRES;
+    camera.position.z += dz * TOWN_CELL_METRES;
+    target.x += dx * TOWN_CELL_METRES;
+    target.z += dz * TOWN_CELL_METRES;
+    camera.updateMatrixWorld();
+  };
+  const setPlacement=(x,z,{valid=true,width=1,depth=1}={})=>{clearPlacement();ghost.geometry.dispose();ghost.geometry=new THREE.BoxGeometry(width*8*.85,1.2,depth*8*.85);ghost.material.color.set(valid?0x56b56f:0xc94d42);ghost.name=valid?'Valid town placement':'Invalid town placement';ghost.userData.placementValid=valid;ghost.position.set((x+width/2)*8,(scablandsSurfaceHeightAt((x+width/2)*8,(z+depth/2)*8)||0)+1,(z+depth/2)*8);ghost.visible=true;return ghost;};
   const pointer=(x,y,rect)=>{state.selected=life.pickPerson(camera,x,y,rect)??pickTownItem(camera,[...ground.children,...buildings.children],x,y,rect);return state.selected;};
-  const pickGround=(x,y,rect)=>pickTownGround(camera,ground.children,x,y,rect);
+  const pickGround=(x,y,rect)=>{
+    camera.updateMatrixWorld();
+    return pickTownGround(camera,ground.children,x,y,rect);
+  };
   const setUnderground=value=>{state.underground=Boolean(value);overlays.clear();if(state.underground){
     const routeLayers=[['pipes',0x377e9d],['sewers',0x775343],['wires',0xd5b754]];
     for(const [layer,color] of routeLayers)for(const segment of town.utilities?.[layer]||[]){
@@ -148,10 +211,10 @@ export function createTownScene({town, loadModel=url=>loadGltf(url).then(result=
     for(const building of town.buildings||[])if(/pipe|sewer|wire/.test(building.buildingId||'')){const material=new THREE.MeshBasicMaterial({color:building.buildingId.startsWith('wire')?0xd5b754:building.buildingId.startsWith('sewer')?0x775343:0x377e9d});const line=new THREE.Mesh(new THREE.BoxGeometry(4,.25,4),material);line.position.set((building.x+.5)*8,(building.groundY??0)-1,(building.z+.5)*8);overlays.add(line);}
   }update();};
   const setCalendar=(calendar,{hour=calendar?.hour??state.timeOfDay}={})=>{state.season=String(calendar?.season||state.season).toLowerCase();state.timeOfDay=hour;sun.color.set(state.season==='winter'?0xc7dcff:0xffe4b6);update();};
-  const dispose=()=>{state.disposed=true;life.dispose();fx.dispose();art.dispose();artLibrary.dispose();for(const root of [ground,buildings,overlays,lights,assets,ghost,farGround])root.traverse(object=>{if(object.userData.sharedTownAsset&&root===buildings)return;object.geometry?.dispose?.();if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material?.dispose?.();});groundMaterial.dispose();dirtTexture?.dispose?.();};
+  const dispose=()=>{state.disposed=true;disposePlacementCells();life.dispose();fx.dispose();art.dispose();artLibrary.dispose();for(const root of [ground,buildings,overlays,lights,assets,ghost,farGround])root.traverse(object=>{if(object.userData.sharedTownAsset&&root===buildings)return;object.geometry?.dispose?.();if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material?.dispose?.();});groundMaterial.dispose();dirtTexture?.dispose?.();};
   update(); void addLandmarks();
   return {scene,camera,state,update:()=>update(),move:input=>moveTownCamera(camera,input),resize:(w,h)=>resizeTownCamera(camera,w,h),step:delta=>{updateTownCamera(camera,delta);update({force:false,dt:delta});stepLife(delta);},
     artStats:()=>art.stats(),
     mapMarkers:()=>buildTownMapMarkers(town),layoutMarkers:(options={})=>layoutTownMapMarkers(options.markers||buildTownMapMarkers(town),camera,options),
-    pick:pointer,pickPerson:(x,y,rect)=>life.pickPerson(camera,x,y,rect),selectPerson:id=>life.select(id),pickGround,setPlacement,setUnderground,setCalendar,dispose};
+    pick:pointer,pickPerson:(x,y,rect)=>life.pickPerson(camera,x,y,rect),selectPerson:id=>life.select(id),pickGround,projectGroundCell,panGroundCell,setPlacement,setPlacementCells,clearPlacement,setUnderground,setCalendar,dispose};
 }
