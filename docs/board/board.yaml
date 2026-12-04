@@ -1082,14 +1082,13 @@ tasks:
     details: "docs/board/cards/NIGHT-1-WASH-LOOK.md"
 
   - id: NIGHT-1-RISK-TUNE
-    title: "Night 1's dangers reach the player: riders he must pass, scavengers he sees coming, ash he can answer; Easy about six in ten for each"
+    title: "Night 1's dangers reach the player: riders he must pass, scavengers he sees coming, ash he can answer; each costs a plain driver lumps that a careful one keeps"
     owner: "codex"
     model: "sol"
     lane: "SIM"
     size: "S"
     status: "ready"
-    waiting_on: "claude"
-    needs: []
+    needs: ["DISK-ROOM"]
     locks: ["night-1"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
