@@ -3364,6 +3364,10 @@ export class App {
         id: pad.id, mapping: pad.mapping, axes: [...pad.axes],
         buttons: pad.buttons.map(({pressed, value}) => ({pressed, value})),
       };
+      const axisStart = previous?.promptAxes ?? [];
+      const moved = snapshot.axes.some((axis, index) => Math.abs(axis - (axisStart[index] ?? 0)) >= .04);
+      // Keep the prior reference across slow stick movement and idle noise.
+      snapshot.promptAxes = moved || !previous ? snapshot.axes : axisStart;
       current.set(slot, snapshot);
       const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
       const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
@@ -3416,7 +3420,6 @@ export class App {
         else edgeActions.add('pause');
       }
       if (menuFocus) continue;
-      const moved = snapshot.axes.some((axis, index) => Math.abs(axis - (previous?.axes[index] ?? 0)) >= .04);
       const pressed = snapshot.buttons.some((button, index) =>
         (button.pressed || button.value >= .2) && !(previous?.buttons[index]?.pressed || previous?.buttons[index]?.value >= .2));
       const used = input => !paused && (moved || pressed) && Object.values(input).some(Boolean);

@@ -172,9 +172,11 @@ check('flight input changes the job and hook prompts before Help is ever used', 
   app._controllerFrame = devices.getGamepads().filter(Boolean);
   app._readGamepad();
   assert.equal(heliPromptKeys(app).hook, 'H');
-  devices.axis('joystick', 0, .7);
-  app._controllerFrame = devices.getGamepads().filter(Boolean);
-  app._readGamepad();
+  for (let step = 1; step <= 35; step++) {
+    devices.axis('joystick', 0, step * .02);
+    app._controllerFrame = devices.getGamepads().filter(Boolean);
+    app._readGamepad();
+  }
   const keys = heliPromptKeys(app);
   assert.equal(keys.hook, 'Joystick button 5');
   assert.equal(hookPromptText({kind: 'hook', ready: true}, {keys}), 'Press Joystick button 5 to hook');
