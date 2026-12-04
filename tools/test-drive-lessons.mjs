@@ -27,11 +27,15 @@ test('four steps: practice never passes, Your turn completes, Beat me earns gold
   assert.deepEqual(DRIVE_LESSON_STEPS.map(s => s.id), ['watch', 'follow', 'your-turn', 'beat']);
   const l = createDriveLesson('corner', {corner, instructor});
   for (const stage of ['watch', 'follow']) {assert.equal(run(l, {seconds: 8}).passed, false); assert.equal(l.stage, stage); assert.equal(l.bestMargin, 0);}
-  assert.equal(run(l, {seconds: 11}).passed, true); assert.equal(l.stage, 'your-turn');
+  const first = run(l, {seconds: 11});
+  assert.equal(first.passed, true); assert.equal(first.lessonPassed, true); assert.equal(l.stage, 'your-turn');
   assert.equal(l.done, true); assert.equal(l.bestMargin, 0); assert.equal(l.gold, false);
-  assert.equal(run(l, {seconds: 9}).passed, true); assert.equal(l.stage, 'beat');
+  const challenge = run(l, {seconds: 9});
+  assert.equal(challenge.passed, true); assert.equal(challenge.lessonPassed, false); assert.equal(l.stage, 'beat');
   assert.equal(l.done, true); assert.equal(l.gold, true); assert.equal(l.bestMargin, 1);
-  assert.equal(createDriveLesson('corner', {corner, instructor, retake: true}).stage, 'your-turn');
+  const retake = createDriveLesson('corner', {corner, instructor, retake: true});
+  assert.equal(retake.stage, 'your-turn'); assert.equal(retake.done, true);
+  assert.equal(run(retake).lessonPassed, false);
 });
 test('brake window includes -15/+5 metres, requires 50%, and keeps the first press', () => {
   for (const [brakeS, expected] of [[65, true], [85, true], [64.99, false], [85.01, false]])
@@ -47,8 +51,9 @@ test('clean faster Your turn overrides missed zones; equal/slower and dirty runs
   assert.equal(run(lesson(), {brakeS: 40}).passed, false);
   assert.equal(run(lesson('beat')).passed, false);
   const challenge = lesson('beat');
-  assert.equal(run(challenge, {seconds: 8}).passed, true);
-  assert.equal(challenge.done, false); assert.equal(challenge.gold, true);
+  const result = run(challenge, {seconds: 8});
+  assert.equal(result.passed, true); assert.equal(result.lessonPassed, true);
+  assert.equal(challenge.done, true); assert.equal(challenge.gold, true);
   for (const extra of [{wall: true}, {slip: 1.01}, {offRoad: true}]) {
     const r = run(lesson(), {seconds: 9, ...extra}); assert.equal(r.passed, false); assert.equal(r.clean, false);
   }

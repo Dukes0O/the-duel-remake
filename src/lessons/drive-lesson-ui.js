@@ -144,7 +144,7 @@ function currentLesson(props) {
   return lesson;
 }
 const scoredRunPassed = lesson => lesson?.phase === 'result' && lesson.lastAttempt?.passed === true &&
-  lesson.lastAttempt?.finished === true && (lesson.stage === 'beat' || lesson.stage === 'your-turn' && lesson.done === true);
+  lesson.lastAttempt?.finished === true && lesson.done === true && (lesson.stage === 'beat' || lesson.stage === 'your-turn');
 // All helpers below only read the native plan and observations.
 export function driveLessonTarget(lesson, s, mph) {
   const corner = rows(lesson?.instructor?.corners).find(c => s <= c.turnOutS);
@@ -253,7 +253,7 @@ export function driveLessonResultMarkup(props = {}) {
   if (!lesson || lesson.phase !== 'result' || !lesson.lastAttempt) return '';
   const result = lesson.lastAttempt;
   return `<section class="drive-lesson-result" aria-label="Attempt result" aria-live="polite">
-    <h2>${scoredRunPassed(lesson) && lesson.stage === 'your-turn' ? 'Lesson passed' : result.passed ? 'Run passed' : lesson.failed ? 'Try again' : 'Practice complete'}</h2>
+    <h2>${scoredRunPassed(lesson) && result.lessonPassed === true ? 'Lesson passed' : result.passed ? 'Run passed' : lesson.failed ? 'Try again' : 'Practice complete'}</h2>
     <p>${result.finished ? 'You ' + seconds(result.elapsedSeconds) : 'Did not finish'}. Instructor ${seconds(lesson.instructor.timeSec)}</p>
     ${runPicker(lesson)}
     <div class="drive-lesson-results-scroll"><table><thead><tr><th>Corner</th><th>Braking</th><th>Speed / target</th><th>Tyres</th></tr></thead><tbody>${rows(result.corners).map(c => `<tr><th>${escape(c.name)}</th><td>${c.checks?.brake == null ? 'n/a' : c.checks.brake ? '✓' : '✗'} ${c.kind === 'flat' ? 'No brake needed' : c.kind === 'lift' ? 'Lift only' : c.brakeDeltaM == null ? 'No brake press' : Math.abs(c.brakeDeltaM).toFixed(0) + ' m ' + (c.brakeDeltaM > 0 ? 'late' : 'early')}</td><td>${c.checks?.speed ? '✓' : '✗'} ${c.minMph == null ? 'Not reached' : speedKph(c.minMph) + ' / ' + formatSpeed(c.targetMph)}</td><td>${c.checks?.quiet ? '✓ Quiet' : '✗ Slid'} / ${(c.screechSeconds ?? 0).toFixed(1)} s</td></tr>`).join('')}</tbody></table></div><p class="drive-lesson-advice">${escape(driveLessonDisplayAdvice(result.corners))}</p>
