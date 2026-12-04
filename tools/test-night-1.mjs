@@ -649,6 +649,21 @@ for (const feud of ['Watching', 'Raiding']) {
     assert(attack.events.some(e => e.type === 'lampSmothering' && e.actorId === 'night-1-thrower-1'));
     assert(attack.events.some(e => e.type === 'lampSmothered'), 'one Ash Man can finish smothering the lamp while the player is down');
     assert(attack.events.some(e => e.type === 'night1Lamp' && !e.held));
+    // A standing player with a burning brand does not stop the smothering by being near.
+    const near = stepNight1Lamp(gate, held, {onFoot: true,
+      fighter: {position: {...at, x: at.x + 2.5}, health: 110, maxHealth: 110},
+      ashMen: [{id: 'night-1-thrower-1', position: at}]}, FIGHT.lamp.smotherSeconds);
+    assert(near.events.some(e => e.type === 'night1Lamp' && !e.held), 'one Ash Man smothers the lamp while the player stands by with a burning brand');
+    // With the lamp lit and both Ash Men down, the lamp is held two seconds later, not at the two-minute clock.
+    const men = Object.fromEntries(Object.entries(first.state.brandAsh.men).map(([id, man]) => [id, {...man, health: 0}]));
+    const won = {...held, brandAsh: {...first.state.brandAsh, men}};
+    const standing = {onFoot: true, fighter: {position: {...at, x: at.x + 2.5}, health: 110, maxHealth: 110}, ashMen: []};
+    const soon = stepNight1Lamp(gate, won, standing, FIGHT.lamp.clearSeconds / 2);
+    assert(!soon.complete, 'the last man has a moment to fall before the lamp is called held');
+    const cleared = stepNight1Lamp(gate, soon.state, standing, FIGHT.lamp.clearSeconds / 2);
+    assert(cleared.complete && cleared.events.some(e => e.type === 'night1Lamp' && e.held), 'both Ash Men down and the lamp lit: held');
+    const dark = stepNight1Lamp(gate, {...won, lamps: {}, brandSeconds: 0}, standing, FIGHT.lamp.clearSeconds);
+    assert(!dark.complete, 'both Ash Men down and the lamp not yet lit: the player still has to light it');
   }
 }
 assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'),

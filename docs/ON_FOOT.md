@@ -48,7 +48,8 @@ at arm's length. A burning brand hurts the nearest opponent in front of the play
 At the hearth, a brazier or an unthreatened lit lamp, the brand relights and health comes back
 within 3 m. At zero health the player goes down and wakes at the hearth with half health.
 The lamp's clock and the Ash Men keep going, including when the player leaves to heal.
-The fight ends when the guard smothers a lit lamp for four seconds or the two-minute clock runs out.
+The fight ends when the guard smothers a lit lamp for four seconds, when the lamp is lit and both Ash Men have been
+down for two seconds, or when the two-minute clock runs out.
 If the lamp goes dark before the player wakes, they still return to the hearth during the closing conversation.
 
 | Ash Man | Walk | Health | Strike | Throws |

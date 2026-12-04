@@ -14,6 +14,13 @@ With `tools/hand-drive.mjs` (visible Chrome, real keys), on the merged game:
   LAMP-WALK-SOLIDS: a low stone that stops a walker must read as a thing to step around, or it gets a lower cut-off;
 - the attacked route with the lamp held, and again with the lamp lost after waking at the hearth;
 - the arrival without an attack, once;
+- from LAMP-FIGHT-RULE: the fight is decided in about half a minute. The smotherer puts a lit lamp out in four
+  seconds, so a player who leaves to heal loses the lamp; go to the hearth and come back, and judge whether four
+  seconds is fair or needs to be longer. The lamp counts as held two seconds after the last Ash Man falls (changed
+  at the merge; before, a winner stood for about 90 seconds until the two-minute clock ran out): judge whether the
+  fall is seen before the closing talk opens. Waking at the hearth has no moment of safety: go down with an Ash Man
+  near the hearth and see whether he strikes at once. Skip the closing talk quickly while down and check that the
+  player still wakes at the hearth and not at the car;
 - at least one loss on Medium.
 
 Pictures are taken in the real game with its screens up and go to Kyle with a note on which earlier choices bring

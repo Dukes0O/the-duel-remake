@@ -17,7 +17,8 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, healthShare: .5, notice: 'Down. Returning to the hearth.'}),
-  lamp: Object.freeze({deadline: 120, smotherSeconds: 4, smotherReach: 2, guardReach: 19}),
+  // clearSeconds: with the lamp lit and every attacker down, the lamp counts as held after this long.
+  lamp: Object.freeze({deadline: 120, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
 });
 
 const R = FOOT_FIGHT_RULE;

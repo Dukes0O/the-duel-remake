@@ -15,6 +15,10 @@ Claude has played it by hand on the merged game and Kyle has tried what he asked
   "RAIDER DOWN / +STYLE" sit over the place where a rocket man bursts, and the daylight sparks are pale;
 - amounts in a conversation (MENU-AMOUNTS), with `under-the-wall` on: at a nest, F and then Enter gathers every egg; one
   batch bought and one batch sold at a stall, with the total on the row matching the scrap that moves;
+- the helicopter on the keyboard after CTRL-ACTIONS-HELI: one whole dispatch job from the radio call to the pay, the
+  `Fly Real` choice with `heli-real-mode` on through one paid job (it pays 25% more), and both bracket keys with the
+  Medevac winch fitted. Flown by hand at the merge: the climb, tilt, turn, camera and hook keys in Assisted, and in
+  Real the collective and the tilt staying where they were left;
 - the belt in the three released arena fights on foot, with `belt` on;
 - harm and its consequences, with `people-harm` on;
 - save points, with `save-points` on, through the four walked sequences;

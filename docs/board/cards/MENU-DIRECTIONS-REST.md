@@ -6,7 +6,8 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Order:** after `MENU-DIRECTIONS`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, "Downstream". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
-Four screens can be worked only with the mouse: the helicopter's job board, the pilot's map, the Deep's buttons
+Five screens can be worked only with the mouse or the keyboard: the Helipad's "Choose how to fly" card (added by
+CTRL-ACTIONS-HELI behind `heli-real-mode`, in `src/screen-router.js`), the helicopter's job board, the pilot's map, the Deep's buttons
 (`src/deep/deep-ui.js:89-92`) and the Bowl's weapon choice (`src/bowl/bowl-screens.js:46-49`). Each takes the
 highlight of MENU-DIRECTIONS. Typing a name (a hen, your ground, a new player) still needs the keyboard, so each
 place that asks for a name also offers a short list of ready names to pick from.
