@@ -238,7 +238,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   if (justDown && state.brandSeconds > 0) events.push({type: 'brandOut'});
   if (smothering) events.push({type: 'lampSmothering', id: lamp.id, actorId: guard.id,
     position: lamp.position, seconds: smotherSeconds, duration: FIGHT.lamp.smotherSeconds,
-    ...(state.smothering ? {} : {cue: 'world.ember.out'})});
+    ...(state.smothering ? {} : {cue: 'night.lamp.gutter'})});
   if (complete) events.push({type: 'night1Lamp', held: !smothered && Boolean(outcome.state.lamps[lamp.id])});
   const requests = [...outcome.requests];
   if (!complete) {

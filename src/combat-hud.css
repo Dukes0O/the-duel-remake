@@ -88,3 +88,5 @@
 .combat-home-leaf i{position:absolute;bottom:0;left:0;width:100%;background:#84974e}
 .combat-home-leaf.is-ending i{background:#b29a58}
 .combat-home-powers[hidden],.combat-home-leaf[hidden]{display:none}
+
+.combat-upgraded-hud.lamp-hurt::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(126,24,15,.68) 100%);pointer-events:none}
