@@ -13,7 +13,7 @@ function clearStep(grid, from, to, person) {
   if (Math.abs(from.y - to.y) > length * FOOT_GRADE) return false;
   const body = {halfWidth: person.halfX, halfLength: person.halfZ, height: person.height};
   return !grid.near(from.x, from.z, to.x, to.z, person.halfX).some(solid =>
-    solid.id !== person.id && sweepObstacle(from, to, solid, 0, body));
+    solid.id !== person.id && !(solid.ownerId === person.id && solid.walkState === 'ladle') && sweepObstacle(from, to, solid, 0, body));
 }
 
 // Search outward from the villager's place in quarter-metre steps. The side
@@ -41,9 +41,11 @@ function nearestSideStep(grid, player, direction, person, radius, cross) {
   return null;
 }
 
-export function stepNight1WalkPeople(grid, player, direction, radius, dt) {
+export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) {
   for (const home of grid.walkPeople) {
     if (ENEMIES.has(home.id)) continue;
+    const person = cast && cast.find(actor => actor.id === home.id);
+    if (person && person.action !== 'stand') continue;
     const pose = grid.walkPose(home.id);
     const at = pose?.position ?? home;
     let goal = pose?.goal;

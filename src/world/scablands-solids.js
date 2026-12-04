@@ -221,6 +221,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
+  let walkProps;
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
     people: [],
@@ -247,6 +248,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (walking && walkCamp) {
         for (const solid of walkCamp.near(ax, az, bx, bz, pad))
           if (solid.walkState === 'always' || visibleState(solid.walkState)) found.push(solid);
+        if (walkProps) found.push(...walkProps.near(ax, az, bx, bz, pad));
       } else for (const solid of this.camp) found.push(solid);
       if (openSolids.size) {
         for (const grid of openSolids.values()) for (const solid of grid.near(ax, az, bx, bz, pad))
@@ -277,13 +279,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       const solid = {...home, ...position, minY: position.y, maxY: position.y + home.height};
       walkPoses.set(home.id, {home, solid, position, goal, distance});
     },
-    setWalkingCamp(rows, isVisible, isPersonPresent = () => true) {
+    setWalkingProps(grid) { walkProps = grid; },
+    setWalkingCamp(rows, isVisible, isPersonPresent = () => true, prefix = 'night-1-walk-') {
       visibleState = isVisible;
       presentOnFoot = isPersonPresent;
       if (rows === walkRows) return;
       walkRows = rows;
       walkCamp = createSolidGrid(rows.map(([walkState, z, y, west, east], index) => ({
-        id: 'night-1-walk-' + index, kind: 'walk-cell', shape: 'box', heading: 0, walkState,
+        id: prefix + index, kind: 'walk-cell', shape: 'box', heading: 0, walkState,
         x: (west + east) / 8, z: (z + .5) / 4, halfX: (east - west) / 8, halfZ: .125,
         y: y / 4, height: .25, minY: y / 4, maxY: (y + 1) / 4, verticalClearance: true,
       })), null, 2);
@@ -360,7 +363,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // A town drive's own solids (src/town/town-world.js gives them in its layout). Each row is {id, kind, shape, x, z, halfX, halfZ,
     // heading, height, base}; `base` is the ground it stands on.
     setTown(solids) { this.town = solids.map(solid => make(solid)); this.townGrid = this.town.length ? createSolidGrid(this.town) : null; },
-    // STORY-NIGHT-2-FLOW: the Walkers' camp at the Wash (its lean-tos, carts and lit fires) stops a car and a man on foot.
+    // STORY-NIGHT-2-FLOW: the Walkers' camp at the Wash (its lean-tos, carts and lit fires) stops a car. Walkers use the drawing's outlines.
     setCamp(solids) { this.camp = solids.map(solid => make(solid)); },
     setTownGate(gate, progress = 0) {
       const pose = gate && tinTownDoorPose(gate, progress);
