@@ -1,20 +1,19 @@
 # NIGHT-1-RISK-TUNE
 
-The Wash, Boneyard and both bridge choices meet their measured goals. East still needs Claude’s decision.
+Round 4 is ready for Claude’s design review. The East Road still misses two Easy targets.
 
-- At the narrow Boneyard passage, the moving door slows the car to 20 km/h. The waiting scavenger can take one lump. The left gap avoids it.
-- Easy Wash bogs cost 36 heat. East ash warns for two seconds, and the bank gaps are clear. The first rider charge has a horn and a top line. The route, stall, diner, sand and lump messages follow the current danger.
-- Ten Easy seeds per choice. East plain vs responsive mean 4.5 vs 4.7, red fire 10/10 for both. Rider costs 10/10 for both and ash costs 0/10. Remaining East failures are responsive cost 10/10 (at most 2) and a 0.2-lump price (at least 0.5).
-- Wash 10/10/9 at 2.0 vs 10/0/10 at 4.0. Boneyard 10/10/10 at 3.0 vs 10/1/10 at 4.8. Each triple gives met, cost and red fire home. Break-out 6/10 at 3.7 and tip-half 10/10 at 3.0. The steady Wash drives each brought four; lamp Easy 26/40 and Medium 6/40.
-- Claude’s `d3c0d8f91` ruling replaces the plain driver's eight-win ceiling with a half-lump price on matched seeds and retains the six-win floor. Related assertions cover timings, actual route and rider impact, the three-second HUD, and the unchanged exact walking outline. No fingerprints regenerated.
-- Node 22.14.0. At `42b9e6806`, 49/50 older suites and guards passed. At `38e1c121d`, the repaired walk outline, focused Night 1, eight affected checks including the guards, Hot Delivery 10/10 and production build passed. Full Easy was measured before the cue-only fix (`375db97d9`, East final `e92cd5611`).
+- Each East Road ram, bolt and ash sack swings out, sounds the Ash Men’s horn and shows “A rider is swinging in. Brake or steer away.” for one second. The normal weapon and contact callers enforce the warning. The rider pace, range, heat cap and turn-back stay as ruled.
+- Ten matched seeds at `de74e75fc`. Both drivers met the riders in 10/10, paid in 0/10 and brought red fire home in 10/10 with a mean of 5.0 lumps. Plain cost must reach 5/10 and the gap must reach half a lump. The responsive cost passed, so the 30-heat fallback did not apply.
+- Seed 1 passed the riders during the tell. No native contact landed in the armed part of either ram. The focused test forces the same native bumper contact on each side of the timer and proves that the armed ram can deal damage. The detailed trace is in the branch question.
+- Checks at `de74e75fc`, Node 22.14. Focused Night 1, the four guards, related suites, Hot Delivery Easy 10/10 and production build passed. Combat balance passed all 34 checks on its single quiet rerun after the parallel import deadline. No fingerprints were regenerated. East acceptance remains red as above.
+- Assertions now exercise the warned swing, horn, full wait and single attack through the existing HUD, shot scheduler and collision code. The existing East bounds are unchanged.
 
 ## For Claude to review
 
-- Review the two red assertions and the rider question in `docs/board/questions/NIGHT-1-RISK-TUNE.md`. PR #144 lists the screen lines, sound cues and the three East passes.
+- Decide whether to authorize the existing proposed closing margin after the hand drive. See `docs/board/questions/NIGHT-1-RISK-TUNE.md` for the trace and options.
 
 ## For Claude to run
 
-- Hand-drive the three roads and break-out. Run `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
+- Hand-drive the East Road and the Boneyard. Run `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
 
-**Removed** the all-runner Boneyard grab, the chase ending on a route change, and the eight-win ceiling replaced by the measured lump price.
+**Removed** the East Road’s opening-only notice. Each attack now owns its warning. Prior Wash, Boneyard, ash, route and pot guidance remains in effect.

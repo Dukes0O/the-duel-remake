@@ -17,14 +17,21 @@
 - Weapon fixture: a third scavenger now intercepted the crossbow before it reached the health value the test watched. Pick one live target in the single-target weapon fixture, with other scavengers down, rather than weaken the unchanged damage assertion. The focused Night 1 rerun passes all four weapon hits. All 34 related suites pass after this fixture correction; game code is unchanged from `ce172376e`.
 - Final corrected measurements: round 1 East is plain 10/10/9, 3.7 and responsive 10/8/10, 4.9; East pass 1 is 10/10/10, 3.5 and 10/8/10, 3.9; passes 2 and 3 are 10/10/10, 4.4 and 10/6/10, 4.9. Keep pass 2 as already chosen; six response drives take ash, and two of those also pay pursuit costs. Final Wash is 10/10/8, 1.4 and 10/0/10, 4.0. Final Boneyard is 10/0/10, 5.0 for both. The full Easy run fails exactly four bounds: East plain wins/response cost, Boneyard plain cost/wins. Safety, break-out six wins, and the three steady Wash bounds pass. No further tuning this round; Claude decides the remaining design at review.
 
-## Round 3 question for Claude (4 December)
+## Round 4 decision for Claude
 
-May we change how the retained East Road riders announce a hit so the player has time to react?
+Claude approved a separate one-second warning for each ram and shot in `685578fa8`. That answered the round 3 question.
 
-The last pass (e92cd5611) keeps the two-second Easy ash warning and leaves the banks' open gaps clear. Ash hit neither driver in ten runs. Riders caused a noticeable cost in all ten plain drives and all ten responsive drives. Both brought back red fire in ten. The plain mean was 4.5 lumps and the responsive mean was 4.7. The two red assertions are at most two responsive costs and at least half a lump between the drivers. During active chases, the per-seed mean speed was 73–84 km/h plain and 87–92 km/h responsive. The clean pace is 65 km/h.
+The round 4 test still needs an East Road design decision. Both drivers met the danger and brought red fire home in all ten drives. Both paid in zero drives and averaged five lumps. The plain driver must pay in at least five drives, and the responsive driver must bring home at least half a lump more. The responsive driver's cost passed, so the 30-heat fallback did not apply.
 
-- **Keep pass 2 unchanged.** The existing approach now sounds the horn and tells the player to brake or steer. It warns of the opening charge, with no timed warning for each later attack. The measured responsive drives used speed and steering, and missed both bounds. The new visual and audio warning leaves the chase mechanics unchanged. The branch stays in review.
-- **Recommended: give rams and shots an answer.** Keep pass 2's pace, shot range, heat cap and turn-back numbers. Authorize the one-second swing-out and horn from the earlier ruling before each ram or shot. Use the top line “A rider is swinging in. Brake or steer away.” Then measure the same ten profiles with their existing late sight. This reverses the December 4 instruction to keep pass 2's rider behaviour only for the timing and warning of individual attacks.
-- **Return to the full earlier chase ruling.** Also allow the 25 km/h closing margin, holding at 8 m, the 30-heat hit and turn-back after twenty seconds without a hit. This reverses the December 4 decision to keep pass 2's pace, hit costs and turn-back rule. It needs a new tuning round and a hand drive.
+### What happened in plain seed 1
 
-The Wash, Boneyard, break-out, tip-half, steady Wash drives and lamp met their measured targets. Keep the East assertions and the clear bank gaps while Claude decides.
+- At 179.58 seconds the first rider was 29.3 m ahead. The horn started the full one-second warning. As the driver accelerated out of the bridge, the cars brushed at 180.47 seconds while the rider was still moving outward. At 180.58 seconds the ram became active with the rider 0.8 m behind and 7.2 m to the side. It made no later contact.
+- The second rider moved from 16.6 m to 19.0 m to the side during its warning. The car was 5.3 m behind when its ram became active. The plain driver made no warning response and neither rider touched the car during an active ram. A separate native collision check proved that the same bumper hit deals armor damage once the warning ends.
+- The crossbow rider did not get inside its existing 18 m range on a scheduled shot in the ten plain drives. The ash-sack rider had 28 warnings across those drives. Its existing ash sacks throw smoke and did not cost the pot.
+
+### Options
+
+- **Recommended.** Hand-drive the bridge exit and the first chase while keeping up speed. If the riders cannot get back into range after swinging out, authorize the closing margin already on the card and measure the same seeds with the tell in place.
+- If the hand drive shows the first approach is the right place for the danger, authorize an earlier warning on that approach. The trace shows that one second is enough for the player to pass the rider before it turns in as the driver accelerates from the last bridge bank.
+
+Keep both red assertions and the working warning while Claude decides.
