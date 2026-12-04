@@ -291,12 +291,12 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   }
 
   async function hiddenRoad() {
-    await evaluate('(() => { const wheel = __qaPhysicalStorage.getItem(' + JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY) + ');' +
-      '__qaPhysicalStorage.clear(); __qaPhysicalStorage.setItem(' + JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY) + ', wheel); })()');
     await navigate('/tools/menu-check.html?flags=controls-setup,hidden-road&memory-backups=1');
     await connectWheel();
-    await evaluate('(() => {const app = window.__qaApp;' +
-      'app.profile = {...app.profile, wasteland: {...app.profile.wasteland, pacificFinishes: 10}}; app._saveProfile(); })()');
+    await evaluate('(() => {const app = window.__qaApp; app.addPlayer("Hidden Road QA");' +
+      'if (app.player.name !== "Hidden Road QA") throw Error("Could not create the temporary discovery player");' +
+      'app.profile = {...app.profile, wasteland: {...app.profile.wasteland, pacificFinishes: 10}};' +
+      'if (!app._saveProfile()) throw Error("Could not save the temporary finish count"); })()');
     await choose('[data-mode="wasteland"]');
     await choose('#start-engine');
     await waitFor('window.__qaApp.duel.state.status === "racing" && !!window.__qaApp.duel.course.hiddenRoad', 'Mad Max Duel starts');
