@@ -85,6 +85,7 @@ import {NIGHT_2_ID, night2Banked, night2Job, night2Page, night2Remembered} from 
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {keepNight2Replay, settleNight2} from './story/night-2-save.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
+import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {worldForProfile} from './world/open/open-world.js';
@@ -1649,43 +1650,58 @@ export class App {
   }
   _checkOpenSavePoint(state) {
     const job = state.arena?.worldJob;
-    if (job?.definition.open?.dayClock !== true || state.status !== 'racing' || state.paused ||
-        this._switches().enabled('save-points') !== true) return;
+    if (job?.definition.open?.dayClock !== true || state.status !== 'racing' || state.paused) return;
+    const flags = this._switches();
+    if (flags.enabled('save-points') !== true) return;
     const player = state.onFoot ? state.fighter : worldJobPosition(this.duel, state);
-    const point = player && savePointAt(job, player, job.savePointVisit?.id);
+    const hearth = NIGHT_2_SITES.hearthFront.position;
+    if (player && !job.savePointAwayFromHearth && Math.hypot(player.x - hearth.x, player.z - hearth.z) > 250)
+      job.savePointAwayFromHearth = true;
+    const point = player && savePointAt(job, player, job.savePointVisit?.id, flags);
     if (!point) {
       job.savePointVisit = null;
       return;
     }
     if (job.savePointVisit?.id !== point.id) job.savePointVisit = {id: point.id, retryAt: 0, saved: false};
     const visit = job.savePointVisit;
-    if (visit.saved || state.stageTimeSec < visit.retryAt || !canSaveOpenArrival(state, job)) return;
+    if (visit.saved || (point.returnOnly && !job.savePointAwayFromHearth) ||
+        state.stageTimeSec < visit.retryAt || !canSaveOpenArrival(state, job)) return;
 
     // A rejected write can retry here while the player is still at the stop.
     visit.retryAt = state.stageTimeSec + 1;
+    if (this._writeOpenSavePoint(state, job, point.id, flags)) {
+      visit.saved = true;
+      this.duel._storyCallout('Saved at ' + point.name, 2.5, true);
+      playJournalNote(this.audio);
+    } else if (!visit.refused) {
+      visit.refused = true;
+      const previous = savedRoamPoint(job.savedOpenAtStart?.open, flags);
+      this.duel._storyCallout(previous ? `The game could not save here. Your last save is still at ${previous.name}.` :
+        'The game could not save here.', 4, true, true);
+    }
+  }
+  _writeOpenSavePoint(state, job, pointId, flags) {
     const ownerId = this._runPlayerId;
-    if (!ownerId || ownerId !== this.player.id || ownerId !== state.playerId) return;
+    if (!ownerId || ownerId !== this.player.id || ownerId !== state.playerId) return false;
     const {registry} = readPlayerRegistry();
-    if (registry?.activePlayerId !== ownerId) return;
+    if (registry?.activePlayerId !== ownerId) return false;
     const owner = activePlayer(registry);
     const verified = this._gasSaveOwner?.ownerId === ownerId ? this._gasSaveOwner : this._warlordVerifiedOwner;
-    if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return;
+    if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return false;
 
     const source = this.profileSaved === false ? this.profile : owner.profile;
     const {world, daySeconds} = job.open;
     const open = {...world.open, car: {...world.open.car, armour: state.armor}};
-    const kept = settleOpenSavePoint(source, {...world, open}, {pointId: point.id, daySeconds,
-      atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart, flags: this._switches()});
-    if (!kept.ok) return;
+    const kept = settleOpenSavePoint(source, {...world, open}, {pointId, daySeconds,
+      atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart, flags});
+    if (!kept.ok) return false;
     const write = writeOwnedProfile(registry, ownerId, kept.profile);
-    if (!write.saved) return;
+    if (!write.saved) return false;
 
     job.definition.open.world = kept.atStart;
     job.savedOpenAtStart = kept.savedAtStart;
-    visit.saved = true;
     this._adoptWarlordRegistry(write.players, true);
-    this.duel._storyCallout('Saved at ' + point.name, 2.5, true);
-    playJournalNote(this.audio);
+    return true;
   }
   _settleArenaResult(event,state){
     if (state?.arena?.mode === 'warlord') return this._settleWarlordResult(event, state);

@@ -58,6 +58,13 @@ export function yardNextStep(profile, {featureFlags} = {}) {
   return `Next up: ${warlord.name}. Win ${wins} more ${places}${places.includes(', or ') ? ',' : ''} to open the fight.`;
 }
 
+export function runOpenRoamAction(app, {choice, vehicle}) {
+  const started = choice ? app.chooseOpenRoamReturn(choice) : app.startOpenRoam(vehicle);
+  if (started || choice === 'cancel') return '';
+  if (app._switches().enabled('save-points') !== true) return null;
+  return 'The outing could not start. Try again from the Story Wall.';
+}
+
 export function openRoamReturnScreen(point, escapeHTML) {
   return `<section class="result-panel" role="dialog" aria-modal="true" aria-labelledby="open-roam-return-title">
     <h2 id="open-roam-return-title">Where do you want to start?</h2>
@@ -66,6 +73,7 @@ export function openRoamReturnScreen(point, escapeHTML) {
       <button type="button" class="secondary-button" data-action="open-roam-return-tin-town">Start in Tin Town</button>
       <button type="button" class="secondary-button" data-action="open-roam-return-cancel">Cancel</button>
     </div>
+    <p>If you start in Tin Town, your save at ${escapeHTML(point.name)} is replaced at the next save point you reach.</p>
   </section>`;
 }
 

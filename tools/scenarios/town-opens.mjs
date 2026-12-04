@@ -1,4 +1,88 @@
-const entry='/tools/menu-check.html?flags=wasteland-town';
+import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {cellIsReserved} from '../../src/town/town-world-data.js';
+import {createPretendPads} from '../pretend-pads.mjs';
+
+const entry='/tools/menu-check.html?flags=wasteland-town,controls-setup';
+const wheelId='Pretend T128P Wheel';
+const buttons={confirm:7,back:6,next:11,up:13,right:14,down:15,left:16};
+const settings={devices:{[wheelId]:Object.fromEntries(Object.entries(buttons)
+  .map(([action,index])=>['menu.menu-'+action,{kind:'button',index}]))}};
+const memory=() => window.name.startsWith('__duel_qa_tab_v2:') &&
+  !!Object.getOwnPropertyDescriptor(window,'localStorage')?.value && !!window.__qaApp;
+
+function program(fn, ...args) {
+  const source='('+fn.toString()+')(...'+JSON.stringify(args)+')';
+  new Function('return '+source);
+  return source;
+}
+export const controlSource = {
+  pads: () => 'window.__pretendPads = (' + createPretendPads.toString() + ')();' +
+    'Object.defineProperty(navigator, "getGamepads", {value: window.__pretendPads.getGamepads});',
+  memory: () => program(memory),
+  settings: () => program((key,saved)=>window.localStorage.setItem(key,saved),CONTROLLER_INPUT_STORAGE_KEY,JSON.stringify(settings)),
+  connect: () => program(()=>window.__pretendPads.connect('wheel')),
+  pad: (action,down) => program((index,pressed)=>{
+    window.__pretendPads.button('wheel',index,pressed);
+    return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  },buttons[action],down),
+  focused: selector => program(target=>document.activeElement?.matches(target) &&
+    document.activeElement.hasAttribute('data-menu-focus'),selector),
+  reticle: () => program(()=>{
+    const host=document.querySelector('.town-entry'),cursor=host.querySelector('.town-map-cursor');
+    const cell=host.__townPickGround(parseFloat(cursor.style.left),parseFloat(cursor.style.top));
+    return cell && {x:cell.x,z:cell.z,occupied:host.__town.buildings.some(row =>
+      cell.x>=row.x && cell.x<row.x+row.width && cell.z>=row.z && cell.z<row.z+row.depth)};
+  }),
+  placed: (id,cell) => program((kind,{x,z})=>document.querySelector('.town-entry').__town.buildings
+    .some(row=>row.buildingId===kind && row.x===x && row.z===z),id,cell),
+};
+
+async function steppedPlans(context) {
+  const evaluate = source => context.evaluate(source);
+  const wheel = async action => {
+    for (const down of [true,false]) await evaluate(controlSource.pad(action,down));
+  };
+  const focus = async selector => {
+    await context.waitFor(program(target=>!!document.querySelector(target),selector),'the selected town control is ready');
+    for (let step=0;step<65;step++) {
+      if (await evaluate(controlSource.focused(selector))) return;
+      await wheel('next');
+    }
+    throw Error('The configured wheel could not reach '+selector);
+  };
+  const enter = async code => {
+    for (const type of ['keyDown','keyUp']) await context.command('Input.dispatchKeyEvent',{
+      type,code,key:code,windowsVirtualKeyCode:code==='Enter'?13:38,
+    });
+  };
+  const openCell = async (move, earlier) => {
+    for (let step=0;step<12;step++) {
+      await move();
+      const cell = await evaluate(controlSource.reticle());
+      if (cell && !cell.occupied && !cellIsReserved('scablands',cell.x,cell.z,1,1) &&
+          (!earlier || cell.x!==earlier.x || cell.z!==earlier.z)) return cell;
+    }
+    throw Error('Could not step to a free map cell');
+  };
+  const canvas = '.town-entry > canvas';
+  await focus('[data-town-build="road-dirt"]:not(:disabled)');
+  await wheel('confirm');
+  await context.waitFor(controlSource.focused(canvas),'Confirm enters the real canvas');
+  const start = await openCell(()=>wheel('up'));
+  await wheel('confirm');
+  const end = await openCell(()=>wheel('right'),start);
+  await wheel('confirm');
+  for (const cell of line(start,end)) await context.waitFor(controlSource.placed('road-dirt',cell),'road cell placed by the configured wheel');
+  await wheel('back');
+  await focus('[data-town-tab="water"]');
+  await wheel('confirm');
+  await focus('[data-town-build="hand-well"]:not(:disabled)');
+  await enter('Enter');
+  await context.waitFor(controlSource.focused(canvas),'keyboard Confirm enters the real canvas');
+  const building = await openCell(()=>enter('ArrowUp'));
+  await enter('Enter');
+  await context.waitFor(controlSource.placed('hand-well',building),'keyboard placed the well');
+}
 
 async function picture(context,name){
   await context.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
@@ -17,7 +101,15 @@ function line(start,end){
 }
 
 export async function run(context){
+  const pads=controlSource.pads();
+  new Function(pads);
+  await context.command('Page.addScriptToEvaluateOnNewDocument',{source:pads});
   await context.navigate(entry);
+  await context.waitFor(controlSource.memory(),'memory-only QA storage');
+  await context.evaluate(controlSource.settings());
+  await context.navigate(entry);
+  await context.waitFor(controlSource.memory(),'memory-only QA storage after configuring the wheel');
+  await context.evaluate(controlSource.connect());
   await context.waitFor(`document.readyState==='complete'&&!!window.__qaApp`,'the QA game',90_000);
   await context.waitFor(`window.__qaApp.visualReady===true`,'the yard renderer',60_000);
   await context.evaluate(`(() => {const app=window.__qaApp;app.audio.setMuted?.(true);app.addPlayer('Town QA');app.profile={...app.profile,wasteland:{...app.profile.wasteland,discoveredGate:true}};app._saveProfile();if(!app.visitWasteland())throw Error('Could not enter the Wasteland.');app.advance(8);})()`);
@@ -40,6 +132,7 @@ export async function run(context){
   for(const cell of expected)if(!placed.cells.some(row=>row.x===cell.x&&row.z===cell.z))throw new Error(`The road is missing expected cell ${cell.x}, ${cell.z}.`);
   if(placed.next!=='Road laid.')throw new Error(`The road message was not plain and clear: ${placed.next}`);
   await picture(context,'town-road');
+  await steppedPlans(context);
   await context.evaluate(`(() => {const t=document.querySelector('.town-entry').__town;window.__townRoadExpected={id:t.id,cells:${JSON.stringify(expected)}};document.querySelector('[data-town-action="yard"]').click();})()`);
   await context.waitFor(`!document.querySelector('.town-entry')`,'return to yard',30_000);
   await picture(context,'town-left');

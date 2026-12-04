@@ -17,6 +17,9 @@ assert.doesNotMatch(router,/^import .*town\//m,'the router has no static town im
 assert.match(entry,/catch\(error\).*message=error\?\.message/,'a failed save is shown as a plain status and does not stop the loop');
 assert.match(entry,/cancelAnimationFrame\(raf\).*sceneView\?\.dispose\(\).*renderer\?\.dispose\(\)/,'leaving cancels the loop and frees scene and renderer resources');
 assert.match(entry,/const QA_TOWN_MEMORY=\{towns:new Map\(\),copies:new Map\(\)\}/,'QA towns share memory across entries for one page');
+assert.match(router,/app\.townMenuScope\?\.\(\)/,'the main menu navigator routes into the town overlay');
+assert.match(entry,/canvasInput=bindTownCanvas\(canvas,\{\s*tools:input,command,pick:host\.__townPickGround/,
+  'the real canvas uses the shared stepped and mouse placement handler and the live town command');
 assert.doesNotMatch(entry,/map\.append\(sceneView\.canvas\)/,'painting leaves the full-screen canvas in place');
 assert.match(ui,/till:town\.till\?\?0/,'a new town shows a zero till');
 const newTownScreen=townScreenModel(createTown(53,'New Town'));
@@ -24,6 +27,11 @@ assert.equal(newTownScreen.till,0);assert.equal(newTownScreen.people,0,'a new to
 assert.match(scenario,/Input\.dispatchMouseEvent/,'the browser scenario places roads through a real pointer path');
 assert.match(scenario,/town\.buildings\.filter\(row=>row\.buildingId==='road-dirt'\)/,'the browser scenario checks placed road cells in town state');
 
+const {controlSource} = await import('./scenarios/town-opens.mjs');
+for (const [name, source] of Object.entries(controlSource)) {
+  const args = {pad: ['up', true], focused: ['canvas'], placed: ['road-dirt', {x: 19, z: -12}]}[name] ?? [];
+  new Function((name === 'pads' ? '' : 'return ') + source(...args));
+}
 const storageData=new Map(),storage={getItem:key=>storageData.get(key)??null,setItem:(key,value)=>storageData.set(key,value),removeItem:key=>storageData.delete(key)};
 const memory={},store=createTownStore({memoryOnly:true,memory,storage});
 const town=createTown(814,'Tin Flat',[]);town.mayors=[];

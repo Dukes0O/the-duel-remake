@@ -15,3 +15,38 @@
 .town-workshop progress { width: 100%; }
 .town-workshop button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 700px) { .town-workshop { inset: 4%; } }
+
+.town-entry .town-map-controls {
+  position: absolute;
+  right: 0;
+  bottom: .5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  pointer-events: none;
+}
+.town-entry .town-map-controls button { pointer-events: auto }
+.town-entry .town-map-cursor {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+  color: #fff2bf;
+  padding: .3em .5em;
+  margin: .7em 0 0 .7em;
+  background: #15211dee;
+  white-space: nowrap;
+}
+.town-entry .town-map-cursor:empty { background: transparent }
+.town-entry .town-map-cursor::before {
+  content: '';
+  position: absolute;
+  top: -.7em;
+  left: -.7em;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 2px solid #fff2bf;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #15211d;
+  transform: translate(-50%, -50%);
+}

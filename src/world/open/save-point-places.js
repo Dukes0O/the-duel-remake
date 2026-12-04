@@ -10,9 +10,11 @@ import {TOWN_GATE_CHAIN} from './wall-town-bell-rule.js';
 import {sitePosition} from './site-rule.js';
 import {wallTownEnabled} from './wall-town-ground.js';
 
-const row = (id, name, radius, positionFor) => Object.freeze({id, name, radius, positionFor,
-  position: job => positionFor(job?.open.world.open, {home: job?.open.parts.home?.on,
-    ratchet: job?.wallTown?.origin, sites: job?.openSitePositions?.at})});
+const row = (id, name, radius, positionFor, returnOnly = false) => Object.freeze({
+  id, name, radius, returnOnly, positionFor,
+  position: (job, flags) => positionFor(job?.open.world.open, {home: job?.open.parts.home?.on,
+    ratchet: job?.wallTown?.origin, sites: job?.openSitePositions?.at, flags}),
+});
 const home = row('home-ground', 'Home Ground', 15, (open, {home}) => {
   if (!home) return null;
   const record = open.home;
@@ -29,7 +31,8 @@ const outpostPoints = OUTPOSTS_WORLD.map(outpost => {
   // The road-facing side leads through the fence. Stop outside it so the point
   // can also be used as an arrival location.
   let approach;
-  return row(outpost.id, outpost.name, 16, () => {
+  return row(outpost.id, outpost.name, 16, (_open, {flags}) => {
+    if (flags?.enabled('wasteland-town') !== true) return null;
     if (!approach) {
       const {x, z, faces} = placeOutpost(outpost);
       const distance = Math.hypot(faces.x - x, faces.z - z) || 1;
@@ -44,12 +47,12 @@ const campPoints = CAMP_SITES.map(site => row(site.id, site.name, 24, (open, {si
 
 // Several roads end at the same place. They share the point and its saved ID.
 export const ROAD_SAVE_POINTS = Object.freeze([
-  {id: 'tin-town-east-road', name: 'Tin Town’s East Road entrance', roads: ['east-road']},
+  {id: 'tin-town-east-road', name: 'Tin Town’s East Road entrance', roads: ['east-road'], returnOnly: true},
   {id: 'boneyard', name: 'The Boneyard', roads: ['boneyard-road', 'mall-boneyard-road']},
   {id: 'tin-road', name: 'The Tin Road turnoff', roads: ['tin-road']},
   {id: 'ships-in-sand', name: 'The Ships in the Sand', roads: ['salt-road']},
   {id: 'ridge', name: 'The Ridge', roads: ['ridge-spur']},
-  {id: 'tin-town-ridge-road', name: 'Tin Town’s Ridge Road entrance', roads: ['ridge-road']},
+  {id: 'tin-town-ridge-road', name: 'Tin Town’s Ridge Road entrance', roads: ['ridge-road'], returnOnly: true},
   {id: 'iron-line', name: 'The Iron Line', roads: ['west-road']},
   {id: 'dry-dam', name: 'The Dry Dam', roads: ['dam-road']},
   {id: 'everburn', name: 'The Everburn', roads: ['burn-road', 'mall-burn-road']},
@@ -57,14 +60,15 @@ export const ROAD_SAVE_POINTS = Object.freeze([
 ].map(point => Object.freeze({...point, roads: Object.freeze(point.roads)})));
 
 export const SAVE_POINT_PLACES = Object.freeze([home, ratchet, ...outpostPoints, ...campPoints,
-  ...ROAD_SAVE_POINTS.map(({id, name, roads}) => row(id, name, 18, () => ROAD_NET.road(roads[0]).points.at(-1))),
+  ...ROAD_SAVE_POINTS.map(({id, name, roads, returnOnly}) =>
+    row(id, name, 18, () => ROAD_NET.road(roads[0]).points.at(-1), returnOnly)),
 ]);
 
 export function savedRoamPoint(open, flags) {
-  if (!open?.savePointId || flags.enabled('save-points') !== true) return null;
+  if (!open?.savePointId || flags?.enabled('save-points') !== true) return null;
   const point = SAVE_POINT_PLACES.find(point => point.id === open.savePointId);
   const position = point?.positionFor(open, {home: flags.enabled('home-ground') === true,
-    ratchet: wallTownEnabled(flags) ? sitePosition('rats-nest', open.landSeed) : null});
+    ratchet: wallTownEnabled(flags) ? sitePosition('rats-nest', open.landSeed) : null, flags});
   if (!position) return null;
 
   // Park outside camp buildings. Look for dry ground with room to board the car.
@@ -90,10 +94,10 @@ export function savedRoamPoint(open, flags) {
   return null;
 }
 
-export function savePointAt(job, player, currentId) {
+export function savePointAt(job, player, currentId, flags) {
   let nearest = null, best = Infinity;
   for (const point of SAVE_POINT_PLACES) {
-    const position = point.position(job);
+    const position = point.position(job, flags);
     if (!position) continue;
     const current = point.id === currentId;
     const distance = Math.hypot(player.x - position.x, player.z - position.z);

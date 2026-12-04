@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Claude's card.** Codex does not start it.
-**Order:** after `CTRL-SETUP-LEARNS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-TIDY`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING`, `CTRL-MACHINES`, `CTRL-TOWN-BUILDER` and `LAB-EITHER-SET`.
+**Order:** after `CTRL-SETUP-LEARNS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-TIDY`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING` and `LAB-EITHER-SET`. `CTRL-MACHINES` and `CTRL-TOWN-BUILDER` no longer wait for it (4 December 2026): they change only parts that are switched off for players.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, "By Christmas" and "Proved when". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 Before 25 December 2026. Claude does all of this twice, once on the keyboard and mouse alone and once on the
