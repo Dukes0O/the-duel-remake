@@ -1,0 +1,128 @@
+import {canUseFrom} from './steps/reach.js';
+
+const sack = Object.freeze({reach: 8, damage: 24, flightSeconds: 1, radius: 1.4, cooldown: 3.2});
+export const FOOT_FIGHT_RULE = Object.freeze({
+  kinds: Object.freeze({
+    'ash-smotherer': Object.freeze({pace: 3.2, health: 60, reach: 1.2, damage: 25, throws: null}),
+    'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
+  }),
+  difficulty: Object.freeze({
+    easy: Object.freeze({damage: 1, recoverySeconds: 1.05}),
+    medium: Object.freeze({damage: 1.05, recoverySeconds: .72}),
+    hard: Object.freeze({damage: 1.25, recoverySeconds: .55}),
+  }),
+  bodyRadius: .4,
+  bodyHeight: 1.8,
+  strikeWindup: .5,
+  brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
+  warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
+  down: Object.freeze({seconds: 2.5, healthShare: .5}),
+  lamp: Object.freeze({deadline: 120, smotherSeconds: 4, smotherReach: 2, guardReach: 19}),
+});
+
+const R = FOOT_FIGHT_RULE;
+const at = value => value?.position ?? value;
+export const footFightGap = (a, b) => a && b
+  ? Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z) : Infinity;
+const countDown = (remaining, dt) => Math.max(0, remaining - dt);
+
+export function createFootFight(foes) {
+  return {swingWait: 0, men: Object.fromEntries(foes.map(({id, kind}) =>
+    [id, {kind, health: R.kinds[kind].health, strike: null, attackWait: 0, ash: null, throwWait: 0}]))};
+}
+
+export function footFightBody(id, position, radius = R.bodyRadius) {
+  const {x, y, z} = position;
+  return {id, x, y, z, kind: 'person', shape: 'ellipse', heading: 0, halfX: radius, halfZ: radius,
+    height: R.bodyHeight, minY: y, maxY: y + R.bodyHeight, verticalClearance: true};
+}
+
+function brandTarget(view, fighter, men) {
+  let nearest = R.brand.reach;
+  let target;
+  for (const enemy of view.ashMen ?? []) {
+    const point = at(enemy), gap = footFightGap(fighter.position, point);
+    if (!(men[enemy.id]?.health > 0) || gap > nearest ||
+        !canUseFrom(fighter.position, point, R.brand.reach, view.walkingGrid)) continue;
+    const bearing = Math.atan2(point.x - fighter.position.x, point.z - fighter.position.z);
+    if (Math.cos(bearing - (fighter.yaw ?? 0)) < Math.cos(R.brand.halfArc)) continue;
+    target = enemy;
+    nearest = gap;
+  }
+  return target;
+}
+
+// Combat owns hit points, strike clocks and the fixed endpoints of each sack.
+// The job supplies opponents' orders. The arena owns walking and posing.
+export function stepFootFight(state, view, orders, dt) {
+  const difficulty = R.difficulty[view.difficulty] ?? R.difficulty.medium;
+  const fighter = view.onFoot ? view.fighter : null;
+  let health = fighter?.health;
+  let here = !fighter?.knockedDown && (health === undefined || health > 0) ? fighter?.position : null;
+  let brandAshed = false;
+  const events = [], requests = [];
+  const men = Object.fromEntries(Object.entries(state.men).map(([id, man]) => [id, {...man}]));
+  let swingWait = countDown(state.swingWait, dt);
+  if (here && view.brandSwing && view.brandSeconds > 0 && swingWait === 0) {
+    swingWait = R.brand.cooldown;
+    const target = brandTarget(view, fighter, men);
+    if (target) {
+      const man = men[target.id];
+      man.health = countDown(man.health, R.brand.damage);
+      if (man.health === 0) man.strike = null;
+      events.push({type: man.health === 0 ? 'footEnemyDown' : 'footEnemyHit',
+        id: target.id, health: man.health, position: {...at(target)}, cue: man.health === 0 ? 'night.ash-man.down' : 'world.ember.spark'});
+    }
+  }
+  for (const enemy of view.ashMen ?? []) {
+    const man = men[enemy.id];
+    if (!man) continue;
+    const point = at(enemy), kind = R.kinds[man.kind];
+    man.attackWait = countDown(man.attackWait, dt);
+    man.throwWait = countDown(man.throwWait, dt);
+    if (man.ash) {
+      const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
+      man.ash = ash.remaining > 0 ? ash : null;
+      if (!man.ash) {
+        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'world.bridge.ash'});
+        if (canUseFrom(ash.position, here, kind.throws.radius, view.walkingGrid)) {
+          if (Number.isFinite(health)) health = countDown(health, kind.throws.damage * difficulty.damage);
+          brandAshed = true;
+        }
+      }
+    }
+    if (health === 0) here = null;
+    if (man.health === 0) continue;
+    const inReach = canUseFrom(point, here, kind.reach, view.walkingGrid);
+    if (man.strike !== null) {
+      man.strike = countDown(man.strike, dt);
+      if (man.strike === 0) {
+        man.strike = null;
+        man.attackWait = difficulty.recoverySeconds;
+        if (inReach && Number.isFinite(health)) {
+          health = countDown(health, kind.damage * difficulty.damage);
+          events.push({type: 'footPlayerHit', id: enemy.id, position: {...here}, cue: 'world.ember.spark'});
+          if (health === 0) here = null;
+        }
+      }
+      continue;
+    }
+    if (inReach && man.attackWait === 0) {
+      man.strike = R.strikeWindup;
+      events.push({type: 'footStrikeWindup', id: enemy.id, position: {...point}, target: {...here}, cue: 'arena.tell'});
+      continue;
+    }
+    // A thrower stays at the release point until this sack lands.
+    if (man.ash || inReach) continue;
+    if (kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
+      man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
+        flightSeconds: kind.throws.flightSeconds};
+      man.throwWait = kind.throws.cooldown;
+      events.push({type: 'ashThrow', id: enemy.id, position: man.ash.from, target: man.ash.position});
+      continue;
+    }
+    const place = orders[enemy.id];
+    if (place) requests.push({type: 'moveBrandAsh', id: enemy.id, place});
+  }
+  return {state: {swingWait, men}, events, requests, health, brandAshed};
+}

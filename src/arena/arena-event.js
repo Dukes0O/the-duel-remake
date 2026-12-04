@@ -332,7 +332,8 @@ export function stepArenaEvent(duel, dt) {
       state.fighterInput = input;
       state.input.interact = interact;
     }
-    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0);
+    // A fight can end and open a talk while the player is still down.
+    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0, dt);
     if (decision) finish(duel, decision.reason, decision.winnerId);
     return;
   }
