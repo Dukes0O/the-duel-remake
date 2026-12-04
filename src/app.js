@@ -260,7 +260,7 @@ export class App {
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
     this.duel.onChange((state, event) => {
-      if (this.controlCourse) {
+      if (this.controlCourse || event.controlCourseEnded) {
         this.audio.event(event, state, this.duel.course);
         if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
           this.audio._playCue('story.journal.note');
@@ -3019,6 +3019,7 @@ export class App {
     // Keep the renderer and HUD subscriptions while the normal Duel remains
     // parked at the menu with all its race and profile state intact.
     practice.listeners = this.duel.listeners;
+    practice.practiceDevice = device;
     this._beforeControlCourse = {duel: this.duel, camera: this.cameraMode};
     this.controlCourse = this.duel = practice;
     this.cameraMode = 'chase';
@@ -3048,9 +3049,8 @@ export class App {
     if (footMouseLocked()) document.exitPointerLock();
     this._stepAccumulator = 0;
     this.audio.setPaused(false);
-    // The practice session did not change career state. Use only the audio
-    // menu reset and let the renderer detect the restored menu on its frame.
-    this.audio.event({menu: true}, this.duel.state, this.duel.course);
+    // Reset presentation against the restored Duel without running career settlement.
+    this.duel.emit({menu: true, controlCourseEnded: true});
     return true;
   }
 
@@ -3080,16 +3080,18 @@ export class App {
       const panel = globalThis.document?.getElementById('controls-help');
       if (panel) panel.scrollTop = 0;
       this.togglePause();
-      if (this.controlsHelpOpen) this.controlCourse?.advanceStep('help');
+      if (this.controlsHelpOpen) this.controlCourse?.visitOverlay('help', true);
     }
   }
   togglePause() {
     if (this.controlCourse?.yardOpen) return this.closeControlCourseYard();
     const st = this.duel.state;
     if (!['racing', 'countdown', 'exploring', 'heli'].includes(st.status)) return;
-    if (st.paused && this.controlsHelpOpen) this.helpVisible = false;
+    const wasHelpOpen = this.controlsHelpOpen;
+    if (st.paused && wasHelpOpen) this.helpVisible = false;
     st.paused = !st.paused;
-    if (st.paused && !this.controlsHelpOpen) this.controlCourse?.advanceStep('pause');
+    if (wasHelpOpen && !st.paused) this.controlCourse?.visitOverlay('help', false);
+    if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
     if (st.paused) {
@@ -3234,7 +3236,6 @@ export class App {
     else if (action === 'camera-cycle') this.cycleCamera();
     else if (action.startsWith('camera:')) this.setCamera(action.slice(7));
     else if (action.startsWith('weapon:')) {
-      if (this.controlCourse) { this.controlCourse.weaponAction(action); return; }
       const baseId=action.slice(7),slot=WEAPON_IDS.indexOf(baseId);
       this.duel.fireWeapon(slot>=0&&this.duel.state.weaponLoadout?
         this.duel.state.weaponLoadout[slot]:baseId);
@@ -3738,8 +3739,9 @@ export class App {
       this.keys[e.code] = false;
       this._resetReleasedCarInput();
     }, {signal});
-    window.addEventListener('pointerdown', () => {
-      if (!this.controlsHelpOpen) this.activePromptDevice = null;
+    window.addEventListener('pointerdown', event => {
+      const courseContinue = this.controlCourse && event.target?.closest?.('[data-action="control-course-skip"]');
+      if (!this.controlsHelpOpen && !courseContinue) this.activePromptDevice = null;
       this.audio.unlock();
     }, { passive: true,signal });
     // Mouse events report each button in a chord; pointerdown only reports

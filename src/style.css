@@ -222,3 +222,6 @@
   top: auto;
   bottom: 24px;
 }
+
+.control-course-prompt > p { margin: 0; }
+.control-course-prompt > button { margin-top: 10px; }

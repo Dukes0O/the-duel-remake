@@ -156,7 +156,7 @@ export class Duel {
   emit(ev) {
     if(this.drivingLesson&&(ev.crash||ev.scrape||ev.boundaryReset||ev.checkpointReset||ev.terrainRescue))this.drivingLesson.wallHit=true;
     ev = qualifyingLapEvent(this, ev);
-    if (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete)
+    if (!ev.controlCourseEnded && (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete))
       clearArsenalState(this);
     observeBowlNight(this, ev); // Show Night reads the stunts the race announces (BOWL-HOOKS)
     for (const fn of this.listeners) fn(this.state, ev);

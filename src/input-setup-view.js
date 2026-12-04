@@ -89,6 +89,10 @@ function setText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
+export function practiceCourseLabel({id, name}, completed) {
+  return completed.has(id) ? name + ' (Done)' : name;
+}
+
 export function mountControllerSetup(root, {controlCourses, startCourse, coursesAvailable = () => true} = {}) {
   let stored = migrateMachineInput();
   const doc = root.ownerDocument;
@@ -100,6 +104,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   dialog.className = 'controller-setup';
   dialog.setAttribute('aria-labelledby', 'controller-setup-title');
   dialog.innerHTML = `<h2 id="controller-setup-title" tabindex="-1">Set up your controller</h2>
+    <div id="controller-setup-guide">
     <label>Controller <select id="controller-setup-device"></select></label>
     <ol id="controller-setup-steps" aria-label="Setup steps" hidden></ol>
     <div role="status" aria-live="polite">
@@ -122,16 +127,20 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
       <label>Rotation for full steering (degrees)
         <input id="controller-wheel-lock" type="number" min="1" max="2160" step="1"></label>
     </fieldset>
+    </div>
     <button type="button" id="controller-setup-close">Done</button>`;
   root.append(prompt, dialog);
   const title = dialog.querySelector('h2');
+  const guide = dialog.querySelector('#controller-setup-guide');
   const courseButtons = [];
+  const coursesDone = new Set();
   const courseList = controlCourses && doc.createElement('section');
   if (courseList) {
     const list = courseList;
     list.className = 'controller-setup-courses';
     list.setAttribute('aria-label', 'Practice courses');
     const heading = doc.createElement('h3');
+    heading.id = 'controller-setup-courses-title';
     heading.textContent = 'Practice courses';
     const description = doc.createElement('p');
     description.textContent = 'Each course takes a few minutes. Pick one to practice at your own pace.';
@@ -143,7 +152,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
       button.textContent = course.name;
       button.addEventListener('click', () => launchCourse(id));
       list.append(button);
-      courseButtons.push({button, id});
+      courseButtons.push({button, id, name: course.name});
     }
     dialog.querySelector('#controller-setup-close').before(list);
   }
@@ -244,6 +253,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   }
 
   function dismissSetup() {
+    if (page === 'courses') { dialog.close(); return; }
     const pad = findSelected();
     if (helpUpgrade && pad && !bindings(pad)?.[CONTROLLER_HELP]) {
       declinedHelp.add(pad.id);
@@ -392,10 +402,31 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   function open(pad = pads[0], helpOnly = false) {
     if (dialog.open) return;
     stored = migrateMachineInput();
+    guide.hidden = false;
+    dialog.setAttribute('aria-labelledby', title.id);
     if (courseList) courseList.hidden = !coursesAvailable();
     dialog.showModal();
     title.focus();
     selectDevice(pad, helpOnly);
+  }
+
+  function showCourses({id, device: courseDevice, complete}) {
+    if (!courseList || !coursesAvailable()) return false;
+    if (complete) coursesDone.add(id);
+    for (const row of courseButtons) row.button.textContent = practiceCourseLabel(row, coursesDone);
+    const slot = courseDevice && controllerSlot(courseDevice);
+    const pad = pads.find(pad => controllerSlot(pad) === slot) ?? findSelected() ?? pads[0];
+    selected = pad ? controllerSlot(pad) : null;
+    capture = null;
+    page = 'courses';
+    menuDown = pad ? readMenu(pad) : [false, false];
+    courseUp = courseDown = false;
+    guide.hidden = true;
+    courseList.hidden = false;
+    dialog.setAttribute('aria-labelledby', 'controller-setup-courses-title');
+    if (!dialog.open) dialog.showModal();
+    (courseButtons.find(course => course.id === id) ?? courseButtons[0]).button.focus();
+    return true;
   }
 
   function finishBinding(pad, binding, reused = false) {
@@ -480,7 +511,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   }
 
   function navigateCourses(pad, confirmPressed, backPressed) {
-    if (!courseList || courseList.hidden || page !== 'more') return false;
+    if (!courseList || courseList.hidden || !['more', 'courses'].includes(page)) return false;
     const assigned = bindings(pad);
     const pressed = name => controllerActionAmount(pad, assigned?.['menu.' + name] ??
       standardButtonBinding('menu', name, pad, assigned)) >= .5;
@@ -489,13 +520,14 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
     courseUp = up;
     courseDown = down;
     const index = courseButtons.findIndex(({button}) => button === doc.activeElement);
+    if (page === 'courses' && backPressed) { dialog.close(); return true; }
     if (index < 0) {
-      if (move > 0) courseButtons[0].button.focus();
-      return move > 0;
+      if (move > 0 || page === 'courses' && move < 0) courseButtons[0].button.focus();
+      return page === 'courses' || move > 0;
     }
-    if (backPressed || index === 0 && move < 0) title.focus();
+    if (page === 'more' && (backPressed || index === 0 && move < 0)) title.focus();
     else if (confirmPressed) launchCourse(courseButtons[index].id, pad);
-    else if (move) courseButtons[Math.min(index + move, courseButtons.length - 1)].button.focus();
+    else if (move) courseButtons[Math.max(0, Math.min(index + move, courseButtons.length - 1))].button.focus();
     return true;
   }
 
@@ -599,6 +631,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   return {
     get open() { return dialog.open; },
     show: open,
+    showCourses,
     isConfigured(id) { return setupComplete(stored.devices.get(id)); },
     bindingsFor(id) { return stored.devices.get(id); },
     attachPause(container) {
