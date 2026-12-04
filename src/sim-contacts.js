@@ -273,7 +273,7 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
     playerKnockMinDvMph: duel.state.mode !== 'wasteland' ? 0 : duel.state.arena ?
       CRASH_TUNING.armoredPlayerKnockDvMph : CRASH_TUNING.madMax.playerKnockDvMph});
   recordBoardingCrash(duel, a, b, crash);
-  // A committed nose hitting a real body can jolt the pot below the arena's armor-damage speed.
+  // A real armed ram can jolt the pot below the arena's armor-damage speed.
   if (warnedEastRam && impactMph >= COMBAT_TUNING.roadside.minimumImpactMph &&
     !combatShielded(duel, a) && !arenaDamageBlocked(duel, a, combatOwnerId(duel, b))) {
     b.roadRider.attack.hit = true;

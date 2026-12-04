@@ -47,14 +47,17 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const across = (at.x - lane.x) * Math.cos(travel) - (at.z - lane.z) * Math.sin(travel);
   // An inward-pointing rider still has to move away from the driver's lane.
   const away = Math.sign(across) || side;
-  const heading = travel + away * RIDER_RULE.swerveRadians / 5;
-  rider.attack = {kind, releaseAt, heading, aim, shot: duel.state.combat.aiShot};
+  const attack = {kind, releaseAt, aim};
   if (kind === 'ram') {
     const swing = away * duel._vehicleSpec(car).halfWidth;
-    Object.assign(rider.attack, {endAt: releaseAt + NIGHT_1_ROAD_RISK.pursuit.ramSeconds,
+    Object.assign(attack, {endAt: releaseAt + NIGHT_1_ROAD_RISK.pursuit.ramSeconds,
       speedMph: Math.abs(player.speedMph), windup: {
         x: at.x + Math.cos(travel) * swing, z: at.z - Math.sin(travel) * swing, heading: travel}});
+  } else {
+    attack.heading = travel + away * RIDER_RULE.swerveRadians / 5;
+    attack.shot = duel.state.combat.aiShot;
   }
+  rider.attack = attack;
   car.arenaTellSec = NIGHT_1_RIDER_WARNING_SECONDS;
   const chapter = night1Combat(duel)?.night1;
   if (chapter) delete chapter.eastRiderAnnouncementUntil;
