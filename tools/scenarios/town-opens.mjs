@@ -1,5 +1,6 @@
 import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
-import {cellIsReserved} from '../../src/town/town-world-data.js';
+import {TOWN_ZOOM} from '../../src/town/view/town-camera.js';
+import {cellIsReserved, TOWN_CELL_METRES} from '../../src/town/town-world-data.js';
 import {createPretendPads} from '../pretend-pads.mjs';
 
 const entry='/tools/menu-check.html?flags=wasteland-town,controls-setup';
@@ -33,6 +34,22 @@ export const controlSource = {
     return cell && {x:cell.x,z:cell.z,occupied:host.__town.buildings.some(row =>
       cell.x>=row.x && cell.x<row.x+row.width && cell.z>=row.z && cell.z<row.z+row.depth)};
   }),
+  zoom: direction => program((deltaY) => {
+    document.querySelector('.town-entry > canvas').dispatchEvent(new WheelEvent('wheel', {deltaY, cancelable: true}));
+  }, direction),
+  zoomSettled: () => program((street, far) => {
+    const camera = document.querySelector('.town-entry').__townLife().camera;
+    const view = camera.userData.townView;
+    return Math.abs(camera.position.distanceTo(view.target) - (street + view.zoom * (far - street))) < .1;
+  }, TOWN_ZOOM.street, TOWN_ZOOM.scablands),
+  drawn: cells => program((expected, cellSize) => {
+    const view = document.querySelector('.town-entry')?.__townLife();
+    const mesh = view?.scene.getObjectByName('Town placement cells');
+    if (!mesh?.visible || mesh.count !== expected.length) return false;
+    const matrices = mesh.instanceMatrix.array;
+    return expected.every(({x,z}, index) => Math.floor(matrices[index * 16 + 12] / cellSize) === x &&
+      Math.floor(matrices[index * 16 + 14] / cellSize) === z);
+  }, cells, TOWN_CELL_METRES),
   placed: (id,cell) => program((kind,{x,z})=>document.querySelector('.town-entry').__town.buildings
     .some(row=>row.buildingId===kind && row.x===x && row.z===z),id,cell),
 };
@@ -51,8 +68,9 @@ async function steppedPlans(context) {
     throw Error('The configured wheel could not reach '+selector);
   };
   const enter = async code => {
+    const keyCode = {Enter: 13, ArrowUp: 38, KeyM: 77}[code];
     for (const type of ['keyDown','keyUp']) await context.command('Input.dispatchKeyEvent',{
-      type,code,key:code,windowsVirtualKeyCode:code==='Enter'?13:38,
+      type,code,key:code==='KeyM'?'m':code,windowsVirtualKeyCode:keyCode,
     });
   };
   const openCell = async (move, earlier) => {
@@ -68,11 +86,33 @@ async function steppedPlans(context) {
   await focus('[data-town-build="road-dirt"]:not(:disabled)');
   await wheel('confirm');
   await context.waitFor(controlSource.focused(canvas),'Confirm enters the real canvas');
+  const checkTenCells = async label => {
+    const start = await evaluate(controlSource.reticle());
+    if (!start) throw Error('The reticle did not pick the ground ' + label);
+    for (let step = 1; step <= 10; step++) {
+      await wheel('right');
+      const cell = await evaluate(controlSource.reticle());
+      if (cell?.x !== start.x + step || cell.z !== start.z)
+        throw Error(`Right press ${step} did not pick the next cell ${label}`);
+    }
+    for (let step = 0; step < 10; step++) await wheel('left');
+  };
+  const zoomTwice = async direction => {
+    for (let step = 0; step < 2; step++) await evaluate(controlSource.zoom(direction));
+    await context.waitFor(controlSource.zoomSettled(), 'town camera finishes zooming');
+  };
+  await checkTenCells('at the opening zoom');
+  await zoomTwice(1);
+  await checkTenCells('after two zoom-out steps');
+  await zoomTwice(-1);
   const start = await openCell(()=>wheel('up'));
   await wheel('confirm');
+  await context.waitFor(controlSource.drawn([start]), 'the first road cell stays marked');
   const end = await openCell(()=>wheel('right'),start);
+  const cells = line(start,end);
+  await context.waitFor(controlSource.drawn(cells), 'every cell of the stepped road is previewed');
   await wheel('confirm');
-  for (const cell of line(start,end)) await context.waitFor(controlSource.placed('road-dirt',cell),'road cell placed by the configured wheel');
+  for (const cell of cells) await context.waitFor(controlSource.placed('road-dirt',cell),'road cell placed by the configured wheel');
   await wheel('back');
   await focus('[data-town-tab="water"]');
   await wheel('confirm');
@@ -82,16 +122,27 @@ async function steppedPlans(context) {
   const building = await openCell(()=>enter('ArrowUp'));
   await enter('Enter');
   await context.waitFor(controlSource.placed('hand-well',building),'keyboard placed the well');
+  await wheel('back');
+  await focus('[data-town-action="ledger"]');
+  await wheel('confirm');
+  await context.waitFor(controlSource.focused('[data-town-ledger-close]'), 'the open ledger owns menu focus');
+  await enter('KeyM');
+  if (!(await evaluate(controlSource.focused('[data-town-ledger-close]'))))
+    throw Error('M took focus away from the ledger');
+  if (await evaluate(program(() => !!document.querySelector('.town-wasteland-map'))))
+    throw Error('M opened the Wasteland map over the ledger');
+  await wheel('back');
 }
 
 async function picture(context,name){
   await context.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
   await context.screenshot(name);
 }
-async function drag(context,from,to){
+async function drag(context,from,to,cells){
   await context.command('Input.dispatchMouseEvent',{type:'mouseMoved',x:from.x,y:from.y});
   await context.command('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,x:from.x,y:from.y});
   await context.command('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:to.x,y:to.y});
+  await context.waitFor(controlSource.drawn(cells), 'every cell of the held mouse road is previewed');
   await context.command('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x:to.x,y:to.y});
 }
 function line(start,end){
@@ -126,7 +177,7 @@ export async function run(context){
   const cells=await context.evaluate(`(() => {const h=document.querySelector('.town-entry'),r=h.querySelector(':scope>canvas').getBoundingClientRect();return {from:h.__townPickGround(r.left+r.width*.43,r.top+r.height*.53),to:h.__townPickGround(r.left+r.width*.57,r.top+r.height*.53)};})()`);
   if(!cells.from||!cells.to)throw new Error('The map points did not hit the town ground.');
   const expected=line(cells.from,cells.to);
-  await drag(context,points.from,points.to);
+  await drag(context,points.from,points.to,expected);
   await context.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
   const placed=await context.evaluate(`(() => {const town=document.querySelector('.town-entry').__town;return {cells:town.buildings.filter(row=>row.buildingId==='road-dirt').map(({x,z})=>({x,z})),next:document.querySelector('.town-next span').textContent};})()`);
   for(const cell of expected)if(!placed.cells.some(row=>row.x===cell.x&&row.z===cell.z))throw new Error(`The road is missing expected cell ${cell.x}, ${cell.z}.`);
