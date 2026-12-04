@@ -45,7 +45,7 @@ export function controlCoursePrompt(course, options = {}) {
     case 'enter-car': return `Stay near the car, let go, then hold ${named('foot', 'enter-car')} to get back in.`;
     case 'open-yard': return `Press ${car('pause')} and choose Open the yard with ${menu('menu-confirm')}. The yard is where you prepare your car between events.`;
     case 'close-yard': return `Press ${menu('menu-back')} or choose Close the yard to return to the car.`;
-    case 'wreck': return `Press ${car('weapon:crossbow')} to fire the crossbow on the front of the car at the wreck, the broken car ahead.`;
+    case 'wreck': return `The crossbow on the front of the car shoots short arrows. Press ${car('weapon:crossbow')} to hit the wreck, the broken car ahead.`;
     case 'rear-weapon': return `Press ${car('weapon:bomb')} to switch to the rear weapon and spill slippery oil behind the car.`;
     case 'change-weapon': return `Press ${car('weapon:star')} to switch from oil back to the front crossbow.`;
     case 'moving-target': return `Press ${car('weapon:crossbow')} to fire the crossbow and hit the moving car.`;
