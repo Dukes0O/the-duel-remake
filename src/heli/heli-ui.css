@@ -5,6 +5,18 @@
 .heli-active #race-hud,.heli-active .weapon-hud,.heli-active .combat-upgraded-hud,.heli-active .rear-view-frame{display:none}
 .heli-panel{position:absolute;inset:0;z-index:6;pointer-events:none;color:var(--ink,#f3eddf);text-shadow:0 2px 10px #0008}
 .heli-panel[hidden]{display:none}
+.heli-flight-mode {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--ink, #f3eddf);
+  background: #101b17;
+  border: 1px solid #536357;
+  border-radius: 6px;
+}
+.heli-flight-mode::backdrop { background: #080a08bb; }
+.heli-flight-mode h2 { margin: 0 0 1rem; }
+.heli-flight-mode p { line-height: 1.5; }
+.heli-flight-mode .result-actions { margin-top: 1.25rem; }
 .heli-top{position:absolute;left:24px;right:24px;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .heli-instruments{display:flex;align-items:stretch;gap:6px;padding:10px 12px;background:#0f1614d9;border:1px solid #ffffff1f;
   border-radius:6px;backdrop-filter:blur(6px)}

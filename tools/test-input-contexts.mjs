@@ -7,7 +7,7 @@ import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 globalThis.cancelAnimationFrame ??= () => {};
 
 // TOWN-FIRE-JOB: the fire truck's own context, the car's keys with H holding the water.
-assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'machine', 'firetruck']);
+assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'photo', 'machine', 'firetruck']);
 assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray only has a held binding');
 assert.equal(heldInput('firetruck', 'spray', { KeyH: true }), true);
 assert.equal(heldInput('car', 'spray', { KeyH: true }), false, 'H never sprays in any other car');
@@ -33,8 +33,9 @@ assert.equal(keyboardAction('foot', 'KeyQ'), null, 'Q sidesteps while held, not 
 assert.equal(keyboardAction('foot', 'KeyE'), null, 'E sidesteps while held, not on press alone');
 assert.equal(keyboardAction('car', 'Digit1'), 'weapon:ufo');
 assert.equal(keyboardAction('foot', 'Digit1'), 'gear:1');
-assert.equal(keyboardAction('heli', 'Digit1'), null, 'the helicopter cannot fire a car weapon');
+assert.equal(keyboardAction('photo', 'Digit1'), null, 'photo mode cannot fire a car weapon');
 assert.equal(keyboardAction('menu', 'Escape'), 'menu-back');
+assert.equal(keyboardAction('photo', 'Space'), 'photo-capture');
 assert.equal(keyboardAction('heli', 'KeyH'), 'heli-hook');
 assert.equal(actionAmount('heli', 'pour', {keys: {KeyH: true}}), 1);
 assert.equal(actionAmount('heli', 'reelIn', {keys: {BracketLeft: true}}), 1);
