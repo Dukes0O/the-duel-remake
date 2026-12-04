@@ -4,7 +4,7 @@ import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {FightStop, fightImpact} from '../src/fight-stop.js';
 import {createFootFight, stepFootFight} from '../src/world/jobs/foot-fight-rule.js';
-import {launchRaider, stepRaiderFlights} from '../src/raider-flight.js';
+import {stepRaiderFlights} from '../src/raider-flight.js';
 
 test('the foot rule distinguishes a landed blow, a finishing blow and the enemy striking back', () => {
   const foe = {id: 'test', kind: 'ash-thrower', position: {x: 0, y: 0, z: 1}};
@@ -49,15 +49,18 @@ test('reduced motion and closely spaced hits keep their holds without drawing an
   assert.equal(stop.active(state), true);
 });
 
-test('a story car throws a struck enemy along its line with bounded speed, height and distance', () => {
+test('the native car sweep throws an enemy along its line with bounded speed, height and distance', () => {
   for (const kmh of [30, 60, 120]) {
     const duel = new Duel({seed: 29, featureFlags: {'fight-hit-feel': true}});
     duel.startCampaign({mode: 'wasteland', startStage: 0, discoveredGate: true});
     const state = duel.state, foe = state.raids.zones[0].raiders[0];
     foe.brandAsh = true;
-    state.speedMph = kmh / 1.609344;
+    Object.assign(state, {status: 'racing', countdown: 0, s: foe.s - 3, prevS: foe.s - 3,
+      lateral: foe.lateral, prevLateral: foe.lateral, speedMph: kmh / 1.609344});
     const events = []; duel.onChange((_, event) => events.push(event));
-    const flight = launchRaider(duel, foe);
+    for (let i = 0; i < 120 && !foe.knockedDown; i++) duel.step(1/120);
+    const flight = foe.launch;
+    assert(flight?.bounded);
     assert.equal(events.find(e => e.fightImpact)?.fightImpact.frames, 4);
     let last = {...flight.figure}, high = 0;
     for (let frame = 0; frame < 240 && !flight.landed; frame++) {
@@ -68,6 +71,7 @@ test('a story car throws a struck enemy along its line with bounded speed, heigh
     }
     assert(high > 0 && high <= 2.5 && flight.landed);
     assert(Math.hypot(last.x - foe.x, last.z - foe.z) <= 18);
+    assert(Math.abs(Math.atan2(flight.dx, flight.dz) - flight.yaw) < 1e-7);
     assert.equal(state.combat.bursts.at(-1).kind, 'fight-ash');
   }
 });

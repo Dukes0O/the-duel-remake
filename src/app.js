@@ -134,6 +134,7 @@ import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
+import {hostile} from './combat-teams.js';
 import {FightStop, carFightEnabled, fightImpact} from './fight-stop.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
@@ -268,8 +269,8 @@ export class App {
       // Direct rule and replay drivers own their own time. Only the app's frame loop holds.
       if (this._frameStepping) {
         let hit = event.fightImpact;
-        if (event.combatWreck && event.victim === 'rival' && event.owner === 'player' &&
-            !['ram', 'ram-dv'].includes(event.source) && carFightEnabled(this.duel))
+        if (event.combatWreck && event.victim === 'rival' && !['ram', 'ram-dv'].includes(event.source) &&
+            carFightEnabled(this.duel) && hostile(this.duel, state, state.opponents[event.opponentIndex]))
           hit = fightImpact({type: 'enemyWreck', position: event.hitPosition});
         if (hit) this.fightStop.request(state, hit);
       }
