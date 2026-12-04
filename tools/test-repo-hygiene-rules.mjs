@@ -98,6 +98,7 @@ try {
     ['raw video in tools', 'tools/captures/race.webm', 'RAW VIDEO'],
     ['raw JPG in tools', 'tools/captures/race.jpg', 'RAW JPG'],
     ['raw people portrait', 'docs/board/looks/people/clinker-front.jpg', 'RAW FRAME'],
+    ['raw trial portrait', 'docs/board/looks/people-trial/clinker-front.jpg', 'RAW FRAME'],
     ['rejected Night 2 paint take', 'tools/art/story-plates/night-2-try-1.jpg', 'UNSELECTED TAKE'],
     ['raw Night 2 Blender capture', 'docs/board/looks/story-plates/night-2-base.jpg', 'RAW FRAME'],
     ['unapproved second plate', 'tools/art/story-plates/night-3-painting.jpg', 'UNAPPROVED PLATE'],
