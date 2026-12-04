@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial,createScrapWear,scrapNoise} from '../../scrap-look.js';
 import {WALL_TOWN_ROOMS} from '../content/wall-town.js';
+import {TOWN_MARKET_TRACK} from '../content/wall-town-way-in.js';
 
 import scrapyardWrecks from './rats-nest-wrecks.json' with {type: 'json'};
 
@@ -1226,6 +1227,11 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     ruts([[-89,32],[-79,29.6],[-62,29.8],[-44,29.3],[-25,28.8],[-17,27],[-10,21],[-7,11],[-6.7,-1],[-7.1,-11],[-4,-17],[1,-18.6]],2,.60);
     ruts([[-23,29],[-16,29.5],[-13,31.2],[-10,34],[-8.5,35]],3);
     ruts([[-8,18],[-4,12],[-.5,10],[2,7],[1,3]],4,.55);
+    if (underTheWall) {
+      // Dust is scuffed pale at the shoulders and beaten smooth down the middle.
+      trail(TOWN_MARKET_TRACK, [0], 1.45, tone(0xc6a177), .93, 83);
+      trail(TOWN_MARKET_TRACK, [.08], .72, tone(0x9d7756), .86, 27);
+    }
     for (const [i,bay] of L.bays.entries()) {
       const x=bay.x, bend=26.9-i*.85;
       const way = [[x,bay.z+.8],[x-.04,32],[x-.7,bend+1.2],
