@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 parser = argparse.ArgumentParser()
 parser.add_argument("evidence", type=Path)
+parser.add_argument("--round", type=int, required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 width, height = 448, 252
@@ -24,7 +25,7 @@ for row, (event, title, frames) in enumerate([
         draw.text((x + 9, y + 12), caption, fill="#ffe4bf", font=bold if col == 0 else font)
         with Image.open(args.evidence / f"{event}-{phase}.png") as frame:
             sheet.paste(frame.convert("RGB").resize((width, height), Image.Resampling.LANCZOS), (x, y + 43))
-target = root / "docs/board/looks/fight-hit-feel/round-3.jpg"
+target = root / "docs/board/looks/fight-hit-feel" / f"round-{args.round}.jpg"
 target.parent.mkdir(parents=True, exist_ok=True)
 for quality in (84, 76, 68, 60):
     sheet.save(target, quality=quality, optimize=True)

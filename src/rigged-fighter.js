@@ -239,7 +239,10 @@ export function createRiggedFighterFigures({
     let missing = 0;
     for (let index = 0; index < count; index++) {
       const entry = roster[index];
-      const record = enabled ? request(bodyOf(entry)) : null;
+      const fighter = entry.fighter || entry;
+      // The town draws Ash Men with the instanced foot rig. Keep that body through the throw.
+      const storyAsh = fighter.brandAsh && fighter.flightPose;
+      const record = enabled && !storyAsh ? request(bodyOf(entry)) : null;
       if (record?.asset) pose(record.figures[record.used++], entry, time, options, index);
       else fallbackRoster[missing++] = entry;
     }

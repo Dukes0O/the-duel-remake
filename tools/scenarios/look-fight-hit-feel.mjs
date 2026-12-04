@@ -112,12 +112,21 @@ export async function run(context) {
     return app.fightStop.active(state) ? app.fightStop.hit.kind : null;
   });
   await call(() => {
-    const app = window.__qaApp; app.keys.ArrowDown = true; app.advance(.32); app.onFrame(app.duel.state); window.__render.renderFrame();
+    const app = window.__qaApp; app.keys.ArrowDown = true; app.advance(.55); app.onFrame(app.duel.state); window.__render.renderFrame();
   });
   await context.screenshot('car-flight');
-  await call(() => {
-    const app = window.__qaApp; app.advance(.8); app.onFrame(app.duel.state); window.__render.renderFrame();
-    if (!app.duel.state.combat.bursts.some(b => b.kind === 'fight-ash')) throw Error('Scout did not land in ash');
+  const landing = await call(() => {
+    const app = window.__qaApp, {scene, camera} = window.__render;
+    app.keys.ArrowDown = false; app.advance(.58); app.onFrame(app.duel.state); window.__render.renderFrame();
+    const burst = app.duel.state.combat.bursts.find(b => b.kind === 'fight-ash');
+    const cloud = scene.getObjectByName('Enemy landing ash');
+    if (!burst || !cloud) throw Error('Scout did not land in visible ash');
+    const at = cloud.children[0].getWorldPosition(camera.position.clone());
+    const screen = at.clone().project(camera);
+    if (Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || screen.z >= 1 || screen.z < -1)
+      throw Error('The landing cloud is outside the driver’s view');
+    return {burst, drawn: at.toArray(), screen: screen.toArray()};
   });
+  await writeFile(join(context.outputDir, 'landing.json'), JSON.stringify(landing));
   await context.screenshot('car-ash');
 }

@@ -48,8 +48,9 @@ export function launchRaider(duel, raider, {impact, speedMps, carHit = true} = {
     // The initial vertical component is at most 6 m/s; together with the forward motion it stays under 14.
     const forward = Math.min(12.6, speed * 1.5), distance = forward * duration;
     const figure = {id: raider.id, x: raider.x, y: raider.y, z: raider.z, groundY: raider.y,
-      yaw, crewId: raider.crewId || 'tusk', knockedDown: true, airHeight: 0, flightPose: {pitch: 0, roll: 0, flail: 0}};
-    const flight = {bounded: true, ash: !!(raider.brandAsh || raider.riderCrew || raider.footFightKind), figure, x: raider.x, y: raider.y, z: raider.z, yaw,
+      yaw, crewId: raider.crewId || 'tusk', brandAsh: !!(raider.brandAsh || raider.riderCrew || raider.footFightKind),
+      knockedDown: true, airHeight: 0, flightPose: {pitch: 0, roll: 0, flail: 0}};
+    const flight = {bounded: true, ash: figure.brandAsh, figure, x: raider.x, y: raider.y, z: raider.z, yaw,
       dx: Math.sin(yaw) * distance, dz: Math.cos(yaw) * distance, height: duration * Math.min(6, speed * .7) / 4,
       duration, age: 0, landed: false, hidden: false};
     raider.launch = flight;
@@ -142,7 +143,7 @@ export function stepRaiderFlights(duel, dt) {
       if (share >= 1) {
         flight.hidden = flight.ash;
         flight.finished = flight.landed = true;
-        flight.landedAt = duel.state.stageTimeSec;
+        flight.landedAt = duel.state.arena?.worldJob?.clockSec ?? duel.state.stageTimeSec;
         burst(combat, {x: flight.figure.x, y: flight.figure.y, z: flight.figure.z}, flight.ash ? 'fight-ash' : 'raider-dust');
       }
       continue;

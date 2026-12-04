@@ -942,8 +942,13 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
           puff.visible = false;
           if (!view.ashCloud) {
             view.ashCloud = new THREE.Group();
-            view.ashMaterial = createSmokeMaterial(0x827b70);
-            for (let n = 0; n < 6; n++) view.ashCloud.add(new THREE.Mesh(ashPlane, view.ashMaterial));
+            view.ashCloud.name = 'Enemy landing ash';
+            view.ashMaterial = createSmokeMaterial(0xb1aba1);
+            for (let n = 0; n < 6; n++) {
+              const puff = new THREE.Mesh(ashPlane, view.ashMaterial);
+              puff.renderOrder = 3;
+              view.ashCloud.add(puff);
+            }
             g.add(view.ashCloud);
           }
           const t = b.age / 1.5;
@@ -951,9 +956,9 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
           view.ashMaterial.uniforms.uSeed.value = b.id * .19 + t * .13;
           view.ashCloud.position.set(.8 * t, .12 + t * .48, .32 * t);
           view.ashCloud.children.forEach((cloud, n) => {
-            const reach = (.2 + t) * (1 + n % 3) * .38;
-            cloud.position.set(Math.sin(n * 2.4) * reach, .35 + (n % 3) * (.2 + t * .24), Math.cos(n * 2.4) * reach);
-            cloud.scale.setScalar(.78 + n % 3 * .13 + 1.7 * t);
+            const reach = (.28 + t) * (1 + n % 3) * .82;
+            cloud.position.set(Math.sin(n * 2.4) * reach, .42 + (n % 3) * (.34 + t * .35), Math.cos(n * 2.4) * reach);
+            cloud.scale.setScalar(1.32 + n % 3 * .20 + 2.1 * t);
           });
         } else puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
         puff.position.y = .2 + b.age * .5;
