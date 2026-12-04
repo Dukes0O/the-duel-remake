@@ -1595,7 +1595,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [MENU-DIRECTIONS]
     locks: ["screen-router"]
     flag: "controls-setup"
