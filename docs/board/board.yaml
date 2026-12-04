@@ -1593,7 +1593,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-CORE]
     locks: ["onfoot-hands"]
@@ -1607,7 +1608,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-CORE]
     locks: ["wall-town", "story-people"]
@@ -1621,7 +1623,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [BELT-CORE]
     locks: ["first-person-hands"]
     flag: "belt"
