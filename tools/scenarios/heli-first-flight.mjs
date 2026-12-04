@@ -28,6 +28,8 @@ export async function run(context) {
   if (!button) throw Error('The HELIPAD button is not shown with the helicopter switch on.');
   await context.evaluate(`(() => { window.__qaApp.audio.setMuted?.(true); document.querySelector('#heli-visit').click(); })()`);
   await context.waitFor(`window.__qaApp.duel.state.status==='heli' && window.__qaApp.visualReady`, 'helipad scene', 120_000);
+  const mode = await context.evaluate(`window.__qaApp.heliSession.mode`);
+  if (mode !== 'assisted') throw Error('The existing Helipad button should start an Assisted flight.');
   const fuel = await context.evaluate(`window.__qaApp.heliBuyFuel().cost`);
   if (fuel !== 0) throw Error(`The first tank should be free, it cost ${fuel}`);
   await context.screenshot('heli-pad');
@@ -122,5 +124,19 @@ export async function run(context) {
   }
   await context.evaluate(`window.__qaApp.returnToMenu()`);
   await context.waitFor(`window.__qaApp.duel.state.status==='menu' && window.__qaApp.heliSession===null`, 'back to the menu', 30_000);
+  await context.navigate(`${entry},heli-real-mode`);
+  await context.waitFor(`window.__qaApp?.duel.state.status==='menu' && !document.querySelector('#heli-visit')?.hidden`, 'flight choice entry', 30_000);
+  await context.evaluate(`document.querySelector('#heli-visit').click()`);
+  await context.waitFor(`document.querySelector('#heli-flight-mode').open &&
+    document.activeElement?.dataset.action==='heli-launch-assisted'`, 'Assisted has initial focus', 5_000);
+  await context.evaluate(`document.querySelector('[data-action="heli-flight-back"]').click()`);
+  await context.waitFor(`!document.querySelector('#heli-flight-mode').open &&
+    window.__qaApp.duel.state.status==='menu'`, 'Back leaves the flight unstarted', 5_000);
+  await context.evaluate(`document.querySelector('#heli-visit').click()`);
+  await context.screenshot('heli-flight-mode');
+  await context.evaluate(`document.querySelector('[data-action="heli-launch-real"]').click()`);
+  await context.waitFor(`window.__qaApp.heliSession?.mode==='real' &&
+    window.__qaApp.heliView().heli.mode==='real'`, 'Real reaches the flight rules', 5_000);
+  await context.evaluate(`window.__qaApp.returnToMenu()`);
   console.log(`Helicopter first flight: ${JSON.stringify(state)}`);
 }

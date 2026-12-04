@@ -36,11 +36,21 @@ assert.equal(keyboardAction('foot', 'Digit1'), 'gear:1');
 assert.equal(keyboardAction('photo', 'Digit1'), null, 'photo mode cannot fire a car weapon');
 assert.equal(keyboardAction('menu', 'Escape'), 'menu-back');
 assert.equal(keyboardAction('photo', 'Space'), 'photo-capture');
+assert.equal(keyboardAction('heli', 'KeyH'), 'heli-hook');
+assert.equal(actionAmount('heli', 'pour', {keys: {KeyH: true}}), 1);
+assert.equal(actionAmount('heli', 'reelIn', {keys: {BracketLeft: true}}), 1);
+assert.equal(actionAmount('heli', 'reelOut', {keys: {BracketRight: true}}), 1);
+assert.equal(actionAmount('car', 'reelIn', {keys: {BracketLeft: true}}), 0);
 assert.equal(heldInput('car', 'throttle', { KeyW: true }), true);
 assert.equal(heldInput('car', 'throttle', { KeyD: true }), false);
 assert.equal(heldInput('car', 'boost', { Space: true }), true);
 
 const pressed = Array(16).fill(false), previous = Array(16).fill(false);
+for (const index of [9, 2, 3, 1, 0, 5]) pressed[index] = true;
+assert.deepEqual(gamepadEdgeActions('heli', pressed, previous), [
+  'pause', 'heli-hook', 'heli-camera', 'heli-autopilot', 'heli-cruise', 'heli-radio',
+], 'helicopter controller edges keep the same order and right shoulder radio');
+pressed.fill(false);
 for (const index of [9, 3, 5, 4, 12, 15, 13, 14]) pressed[index] = true;
 assert.deepEqual(gamepadEdgeActions('car', pressed, previous), [
   'pause', 'camera-cycle', 'shift-up', 'shift-down',
@@ -155,4 +165,4 @@ assert.deepEqual(diggerKeys(world.homeDrillKeys), [false, true, false, true, fal
 app.duel.state.arena = null;
 app.dispose();
 
-console.log('Input contexts: car, menu, foot and photo mappings, controller edges, pedals and focused-button Space passed.');
+console.log('Input contexts: car, menu, foot, helicopter and fire-truck mappings, controller edges, pedals and focused-button Space passed.');

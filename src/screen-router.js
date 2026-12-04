@@ -181,6 +181,17 @@ const nextUpOn=app._switches?.().enabled('menu-next-up')===true&&!frontDoorOn;
 root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
 const controllerSetup = app._switches().enabled('controls-setup') ? mountControllerSetup(root) : null;
 app.controllerSetup = controllerSetup;
+if (app._switches().enabled('heli-real-mode')) root.insertAdjacentHTML('beforeend', `
+  <dialog id="heli-flight-mode" class="heli-flight-mode" aria-labelledby="heli-flight-mode-title">
+    <h2 id="heli-flight-mode-title">Choose how to fly</h2>
+    <p>Assisted keeps the helicopter level and holds its height when you release the controls.</p>
+    <p>Real leaves both to you and pays more for dispatch jobs.</p>
+    <div class="result-actions">
+      <button type="button" class="secondary-button" data-action="heli-launch-assisted" autofocus>Fly Assisted</button>
+      <button type="button" class="secondary-button" data-action="heli-launch-real">Fly Real</button>
+      <button type="button" class="secondary-button" data-action="heli-flight-back">Back</button>
+    </div>
+  </dialog>`);
 // Listen before the story dialogue's window handler can consume a held key.
 bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
 const hiddenRoadUi=createHiddenRoadUi({host:root.querySelector('#stage'),
@@ -325,6 +336,12 @@ ui['driver-select'].addEventListener('change',event=>{if(app.duel.state.status!=
 function openGarage(car = choices.car) {
   if (app.duel.state.status !== 'menu') return;
   garageCar = car; garageMessage = ''; garageOpen = true; armoryOpen=false; coursesOpen=playersOpen=leaderboardOpen=false; app.menuCar = car; lastScreen = null; renderState(app.duel.state);
+}
+function launchHeli(mode) {
+  if (app.duel.state.status !== 'menu' || !app.heliAvailable?.()) return;
+  armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false;
+  app.visitHeli({mode});
+  lastScreen = null;
 }
 function closeGarage() { garageOpen = false; lastScreen = null; updateMenuCar(); renderState(app.duel.state); ui['garage-open'].focus({preventScroll:true}); }
 function refreshGarage(message) {
@@ -501,7 +518,20 @@ root.addEventListener('click',e => {
     case 'yard-home': openYardPanel('home'); return;
     case 'yard-menu': if(app.isYardHomeActive()){yardPanel='home';app.requestNavigation('menu');lastScreen=null;renderState(app.duel.state);} return;
     case 'wasteland-visit': if(app.duel.state.status!=='menu'||!hiddenRoadHints(app.getHiddenRoadDiscovery?.()).showMenu)return;armoryOpen=coursesOpen=garageOpen=playersOpen=leaderboardOpen=false;app.visitWasteland();lastScreen=null;break;
-    case 'heli-visit': if(app.duel.state.status!=='menu'||!app.heliAvailable?.())return;armoryOpen=coursesOpen=garageOpen=playersOpen=leaderboardOpen=false;app.visitHeli();lastScreen=null;break;
+    case 'heli-visit':
+      if (app.duel.state.status !== 'menu' || !app.heliAvailable?.()) return;
+      if (ui['heli-flight-mode']) { ui['heli-flight-mode'].showModal(); return; }
+      launchHeli('assisted');
+      break;
+    case 'heli-launch-assisted':
+    case 'heli-launch-real':
+      if (!ui['heli-flight-mode']?.open) return;
+      ui['heli-flight-mode'].close();
+      launchHeli(button.dataset.action === 'heli-launch-real' ? 'real' : 'assisted');
+      break;
+    case 'heli-flight-back':
+      ui['heli-flight-mode']?.close();
+      return;
     case 'start': armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false; app.startCampaign(choices); break;
     case 'courses':if(app.duel.state.status!=='menu')return;coursesOpen=true;garageOpen=playersOpen=leaderboardOpen=false;courseMessage='';lastScreen=null;break;
     case 'courses-close':coursesOpen=false;lastScreen=null;break;

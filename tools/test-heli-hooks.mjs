@@ -16,6 +16,7 @@ import {CARS, COURSE} from '../src/config.js';
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
 
+globalThis.cancelAnimationFrame ??= () => {};
 const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const memory = new Map();
 const storage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)),
@@ -56,6 +57,7 @@ try {
     ok(app.heliAvailable(), 'on: available');
     ok(app.visitHeli(), 'HELIPAD: the visit starts');
     assert.equal(app.duel.state.status, 'heli'); checks++;
+    assert.equal(app.heliView().heli.mode, 'assisted', 'a visit without a mode stays Assisted'); checks++;
     assert.equal(app.duel.course.def.id, 'tremblant-woods', 'at Tremblant Woods'); checks++;
     assert.equal(app.activeInputContext(), 'heli', 'the heli keys are active'); checks++;
     const before = {s: app.duel.state.s, speed: app.duel.state.speedMph};
@@ -81,6 +83,17 @@ try {
     const kept = heliOf(app.profile);
     ok(kept.fuelKg > 0 && kept.fuelKg < 400 && kept.refuels === 1, `the fuel left is saved (${kept.fuelKg} kg)`);
     ok(heliOf(makeApp(true).profile).fuelKg === kept.fuelKg, 'and survives a reload of the memory save');
+  }
+
+  // The menu can pass the opt-in mode through to the actual flight.
+  {
+    const app = makeApp(true);
+    ok(app.visitHeli({mode: 'real'}), 'the Real flight starts from the helipad');
+    assert.equal(app.heliView().heli.mode, 'real'); checks++;
+    app.returnToMenu();
+    ok(app.visitHeli(), 'a fresh visit can start Assisted again');
+    assert.equal(app.heliView().heli.mode, 'assisted'); checks++;
+    app.dispose();
   }
 
   // Race here: from a helicopter visit to the normal race with that car.

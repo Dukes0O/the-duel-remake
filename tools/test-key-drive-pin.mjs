@@ -130,3 +130,92 @@ try {
   footApp.dispose();
   delete globalThis.document;
 }
+
+// These commands are pinned before the helicopter's bindings move to actions.
+function pressKey(code, down = true, repeat = false) {
+  const event = new Event(down ? 'keydown' : 'keyup', {cancelable: true});
+  Object.assign(event, {code, repeat});
+  window.dispatchEvent(event);
+}
+
+memory = new Map();
+const heliApp = new App();
+heliApp.audio.unlock = () => {};
+heliApp.audio.setPaused = () => {};
+try {
+  let controls;
+  const edges = [];
+  heliApp.duel.state.status = 'heli';
+  heliApp.heliSession = {
+    phase: 'flying',
+    step(input) { controls = input; return []; },
+    hookKey() { edges.push('hook'); },
+    pressAutopilot() { edges.push('autopilot'); },
+    acceptCruise() { edges.push('cruise'); },
+    pressRadio() { edges.push('radio'); },
+    takeEvents() { return []; },
+  };
+  const checkHeli = (label, expected) => {
+    controls = null;
+    heliApp.advance(dt, dt);
+    assert.deepEqual(controls, expected, label);
+  };
+  const neutral = {lift: 0, pitch: 0, roll: 0, yaw: 0};
+  checkHeli('heli: idle', neutral);
+  for (const code of ['KeyW', 'ArrowUp', 'ArrowLeft', 'KeyD', 'KeyH']) pressKey(code);
+  checkHeli('heli: rising, pitching and turning while H is held', {lift: 1, pitch: 1, roll: -1, yaw: 1, pour: true});
+  pressKey('KeyH', true, true);
+  pressKey('KeyH', false);
+  for (const code of ['KeyW', 'ArrowUp', 'ArrowLeft', 'KeyD']) pressKey(code, false);
+  for (const code of ['KeyS', 'ArrowDown', 'ArrowRight', 'KeyA']) pressKey(code);
+  checkHeli('heli: opposite axes and pour released', {lift: -1, pitch: -1, roll: 1, yaw: -1});
+  for (const code of ['KeyW', 'ArrowUp', 'ArrowLeft', 'KeyD']) pressKey(code);
+  checkHeli('heli: opposite keys cancel', neutral);
+  for (const code of ['KeyP', 'Enter', 'KeyR', 'KeyC']) pressKey(code);
+  assert.deepEqual(edges, ['hook', 'autopilot', 'cruise', 'radio']);
+  assert.equal(heliApp.heliCamera, 1);
+  pressKey('Escape');
+  checkHeli('heli: Esc pauses the flight', null);
+  pressKey('Escape', false);
+  pressKey('Escape');
+  checkHeli('heli: Esc resumes the flight', neutral);
+  console.log('heli: flight axes, held water and key edges match.');
+} finally {
+  heliApp.heliSession = null;
+  heliApp.dispose();
+}
+
+// The truck pin stops at the driving and water commands, before the job runs.
+memory = new Map();
+const truckApp = new App();
+truckApp.audio.unlock = () => {};
+truckApp.audio.setPaused = () => {};
+try {
+  truckApp.startCampaign({car: 'falcone_f42', startStage: 0, mode: 'timetrial', difficulty: 'casual', seed: 1989});
+  const state = truckApp.duel.state;
+  const worldJob = {vehicle: {id: 'fire-truck', bell: {rings: 0}}};
+  Object.assign(state, {status: 'racing', arena: {mode: 'world-job', worldJob}});
+  assert.equal(truckApp.activeInputContext(), 'firetruck');
+  const calls = [];
+  const setInput = truckApp.duel.setInput.bind(truckApp.duel);
+  truckApp.duel.setInput = input => { calls.push(input); setInput(input); };
+  const checkTruck = (expected, sprays) => {
+    calls.length = 0;
+    truckApp._applyInput(dt);
+    assert.deepEqual(calls, [expected]);
+    assert.equal(state.input.spray, sprays);
+  };
+  const neutral = {throttle: 0, brake: 0, steer: 0, boost: false, interact: false};
+  checkTruck(neutral, false);
+  for (const code of ['KeyH', 'KeyW', 'ArrowRight']) pressKey(code);
+  checkTruck({...neutral, throttle: 0.006944444444444445, steer: 0.55625}, true);
+  for (const code of ['KeyH', 'KeyW', 'ArrowRight']) pressKey(code, false);
+  pressKey('KeyS');
+  checkTruck({...neutral, brake: 1}, false);
+  pressKey('KeyB');
+  pressKey('KeyB', true, true);
+  assert.equal(worldJob.vehicle.bell.rings, 1);
+  console.log('fire truck: driving, held water and bell match.');
+} finally {
+  truckApp.dispose();
+}
