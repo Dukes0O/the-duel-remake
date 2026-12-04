@@ -143,6 +143,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       t.magpie[e.goods] = e.amount;
   }
   let ledger = world.ledger;
+  const refusesWeapon = shop => view.weaponDrawn && ledger.words[shop.group] !== 'Sworn';
   const tradeChoice = choice => {
     choices.push(choice);
     if (choice.effects.some(effect => effect.type === 'word')) ledger = applyChoice(ledger, choice).ledger;
@@ -266,8 +267,9 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     if (selected) {
       const menu = state.menu, id = selected.id, amount = selected.amount ?? 1;
       const validAmount = Number.isSafeInteger(amount) && amount > 0;
+      const shop = TOWN_SHOPS.find(row => 'shop/' + row.id === menu.kind);
       state.menu = null;
-      if (view.weaponDrawn && menu.kind.startsWith('shop/')) refuse(menu.person);
+      if (shop && refusesWeapon(shop)) refuse(menu.person);
       else if (menu.kind.startsWith('people-ask/')) {
         const person = menu.kind.slice('people-ask/'.length);
         if (askInteraction(person)?.options.some(option => option.id === id)) {
@@ -308,9 +310,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
             basket.scrap -= 5; t.secondTag = true; done('chain');
           } else if (person !== 'chain') t.asks[person] = 'accepted';
         }
-      } else if (t && menu.kind.startsWith('shop/')) {
-        const shop = TOWN_SHOPS.find(s => 'shop/' + s.id === menu.kind);
-        if (shop && shopAt(shop) && shopOpen(shop)) {
+      } else if (t && shop) {
+        if (shopAt(shop) && shopOpen(shop)) {
           const [verb, goods] = id.split('/');
           const quote = ['buy', 'sell'].includes(verb) && validAmount ? tradeQuote(shop, goods, verb === 'sell') : null;
           if (quote && amount <= quote.max && verb === 'buy') {
@@ -441,7 +442,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   const atShop = usable && feet && TOWN_SHOPS.find(shop => shopAt(shop) && shopOpen(shop));
   if (tap && !context.keptOwnsUse && !state.menu && !visit.talk && !visit.notice?.challenge) {
     const gift = offeredGift();
-    if (atShop && view.weaponDrawn) refuse(atShop.person);
+    if (atShop && refusesWeapon(atShop)) refuse(atShop.person);
     else if (gift) talk('gift', gift.person, '', [{id: gift.id, words: gift.words}, {id: 'leave', words: 'Leave.'}]);
     else if (atHome) packMenu();
     else if (!atShop && openNewAsk()) { /* The named person owns this interaction. */ }
