@@ -48,3 +48,38 @@ The three sheets, each with what the game draws today, way A and way B in the sa
   replaces those files, so that line changes only on Kyle's word.
 
 Nothing the game draws today has changed. The trial bodies are drawn only for the camera stand.
+
+## Kyle's first word, and a way C (4 December 2026)
+
+Kyle, on the three sheets: "way B is a significant improvement. is there a way C that we should trial that would
+be more efficient without losing fidelity?" He sent three examples. Both verdicts are still open.
+
+**What the examples are.**
+
+- *A guide to game characters* (Kensei, on X). Things with straight measures are built by code in Blender. A
+  character is made by a picture-to-model generator from a front, side and back picture (a paid service, or a
+  free program that needs a graphics card with 8 GB of memory or more), and comes back as one welded shell with
+  its picture already on it. The joints and the movements are then added in Blender by rules, much as way B does.
+  The author measures the result: with the rules, the worst edge still stretches 16 times when the arms go up.
+  Our own check allows 1.6 times.
+- *The Golden Line* (a train ride, all code). Fine light, haze, grass and paint, and everything in it is a thing
+  that could be measured with a ruler. There is not one person in it: the dining car is laid for dinner and empty.
+- *A robot spider and fish taken apart* (Nyxera, on X). All code again, and all machines: shells, gears and glass.
+  The author's own rule is that a smooth surface "reads as a toy". The useful part is the working method (a
+  written list of what the picture stands on, each line graded against the picture, a counted measure), which is
+  how the art line already works.
+
+**What a way C would be here.** Not a whole generated person: a welded shell has no fingers, tears at the armpit
+and fails the seam check that both trial ways pass. The part worth trying is narrower. Way B keeps its jointed
+body, its hands and its checks, and a generator makes only what way B does worst and what never bends: the head
+with its hair, and hard things worn on the body (a gas mask, pouches). Those are fixed to one joint each, so
+nothing stretches. Hair and collar took about half of the picture rounds on Cinder, so this is also where the
+time would come back.
+
+**What it needs.** This laptop's graphics card has 6 GB of memory, under what the free program needs, so the
+trial would use the paid service: an account, a key kept outside the repository, and a small fee for each model.
+Money, accounts and keys wait for Kyle. The generator would be a workshop tool only; the game asks nothing of it.
+
+**Claude's recommendation.** Begin the rebuild by way B without waiting, because way B's parts are separate and a
+better head can replace the first one later. If Kyle agrees to the account, try one generated head, Cinder's, and
+put it on her way B body on the same sheet.
