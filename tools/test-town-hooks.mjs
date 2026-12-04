@@ -161,8 +161,9 @@ class TownElement extends EventTarget {
       if (selector.includes(':disabled') && !!this.disabled === selector.includes(':not(:disabled)')) return false;
       const className = selector.match(/^\.([\w-]+)/)?.[1];
       if (className && !this.className?.split(' ').includes(className)) return false;
-      const attr = selector.match(/\[([\w-]+)(?:="([^"]*)")?\]/);
-      if (attr && (!this.hasAttribute(attr[1]) || attr[2] !== undefined && this.attributes.get(attr[1]) !== attr[2])) return false;
+      const attr = selector.match(/\[([\w-]+)(?:=(?:"([^"]*)"|([\w-]+)))?\]/);
+      const attrValue = attr?.[2] ?? attr?.[3];
+      if (attr && (!this.hasAttribute(attr[1]) || attrValue !== undefined && this.attributes.get(attr[1]) !== attrValue)) return false;
       return !!(tag || className || attr || selector === ':disabled');
     });
   }
@@ -322,6 +323,19 @@ await test('a refused take-over save exits onboarding without assigning a mayor'
   assert.equal(reported, refusal);
   assertYardRestored(fx);
   assert.deepEqual((await pageTownStore().load(fx.town.id)).town.mayors, []);
+});
+
+await test('an initial town creation error exits the naming screen cleanly', async () => {
+  const fx = await townEntryFixture({owner: false});
+  let reported;
+  const pending = fx.open({onOpenError: error => { reported = error; }});
+  await new Promise(resolve => setImmediate(resolve));
+  const form = fx.document.body.querySelector('form');
+  form.querySelector('[name="name"]').value = '   ';
+  form.dispatchEvent(new Event('submit', {cancelable: true}));
+  await pending;
+  assert.match(reported?.message, /Give the town a name/);
+  assertYardRestored(fx);
 });
 
 for (const kind of ['road', 'paint', 'clear']) for (const stepped of [true, false]) {

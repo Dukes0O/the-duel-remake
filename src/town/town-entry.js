@@ -212,8 +212,10 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
       host.querySelector('form').addEventListener('submit',event=>{
         event.preventDefault();
         if(takingOver||closed)return;
-        startNew(host.querySelector('[name=name]').value);
-        resolve();
+        try {
+          startNew(host.querySelector('[name=name]').value);
+          resolve();
+        } catch(error) { reject(error); }
       });
       townMenu.sync();
     });
