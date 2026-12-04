@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPretendPads} from './pretend-pads.mjs';
 import {App} from '../src/app.js';
-import {heliControls} from '../src/input-contexts.js';
+import {availablePauseBinding, configuredAmount, configuredFlightInput, configuredFootInput, heliControls} from '../src/input-contexts.js';
+import {controllerLayout, unassignedLayoutJobs} from '../src/controller-layout.js';
 import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
 import {
   connectedControllers, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
@@ -536,4 +537,85 @@ test('a newly assigned standard pad button does not also send its previous actio
   app._readGamepad();
   app._readGamepad();
   assert.deepEqual(actions, ['camera-cycle', 'weapon:ufo']);
+});
+
+test('a standard pad with an older digger profile keeps its normal walking and flight sticks', () => {
+  const devices = createPretendPads();
+  devices.connect('standard');
+  const [pad] = connectedControllers(devices);
+  pad.axes = [.75, -.4, -.65, .8];
+  const old = memoryStorage([['duel_machine_input_v1',
+    JSON.stringify({deviceId: pad.id, axes: {swing: 0, boom: 1, arm: 2, bucket: 3}})]]);
+  const bindings = migrateMachineInput(old).devices.get(pad.id);
+  assert.deepEqual(configuredFootInput(pad, bindings, 1 / 120), configuredFootInput(pad, null, 1 / 120));
+  assert.deepEqual(configuredFlightInput(pad, bindings, false), configuredFlightInput(pad, null, false));
+  assert.ok(configuredFootInput(pad, bindings, 1 / 120).forward > 0);
+  assert.ok(configuredFlightInput(pad, bindings, false).pitch > 0);
+});
+
+test('a dedicated joystick Pause can be used in flight and on foot while Back still aims and flies autopilot', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  const devices = createPretendPads();
+  devices.connect('joystick');
+  const button = index => ({kind: 'button', index});
+  const bindings = {
+    [MENU_CONFIRM]: button(0), [MENU_BACK]: button(1), 'foot.aim': button(1), 'heli.pause': button(7),
+  };
+  app.controllerSetup = {bindingsFor: () => bindings};
+  app.duel.state.status = 'racing';
+  app.audio.unlock = () => {};
+  const actions = [];
+  app._inputAction = action => actions.push(action);
+  const sample = () => {
+    app._controllerFrame = connectedControllers(devices);
+    return app._readGamepad();
+  };
+  for (const context of ['foot', 'heli']) {
+    app.setInputContext(context);
+    devices.button('joystick', 1, true);
+    sample();
+    devices.button('joystick', 1, false);
+    sample();
+    devices.button('joystick', 7, true);
+    sample();
+    sample();
+    devices.button('joystick', 7, false);
+    sample();
+  }
+  assert.deepEqual(actions, ['pause', 'heli-autopilot', 'pause']);
+  const [pad] = connectedControllers(devices);
+  delete bindings['heli.pause'];
+  assert.equal(availablePauseBinding('foot', pad, bindings), undefined);
+  assert.equal(availablePauseBinding('heli', pad, bindings), undefined);
+});
+
+test('the finish list includes the actions of a skipped control without removing any separate assignment', () => {
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  const [pad] = connectedControllers(devices);
+  const bindings = {'car.weapon:crossbow': {kind: 'button', index: 10}};
+  const skipped = controllerLayout.wheel.find(step => step.id === 'menu.menu-down');
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down']);
+  assert.equal(configuredAmount('car', 'weapon:crossbow', pad, {}), 0);
+  delete bindings['car.weapon:crossbow'];
+  assert.deepEqual(unassignedLayoutJobs([skipped], id => Boolean(bindings[id])), ['menu.menu-down', 'car.weapon:crossbow']);
+});
+
+test('wheel directions and joystick thumb switch apply in their respective contexts', () => {
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  devices.connect('joystick');
+  for (const [direction, weapon, index] of [
+    ['up', 'ufo', 13], ['right', 'bomb', 14], ['down', 'crossbow', 15], ['left', 'star', 16],
+  ]) {
+    devices.hat('wheel', direction, true);
+    const [wheel] = connectedControllers(devices);
+    const learned = {['menu.menu-' + direction]: {kind: 'button', index}};
+    assert.equal(configuredAmount('car', 'weapon:' + weapon, wheel, learned), 1);
+    devices.hat('wheel', direction, false);
+  }
+  devices.hat('joystick', 'up', true);
+  const [, joystick] = connectedControllers(devices);
+  assert.equal(configuredAmount('menu', 'menu-up', joystick, {'heli.heli-camera': {kind: 'button', index: 16}}), 1);
 });

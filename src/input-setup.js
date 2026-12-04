@@ -106,11 +106,13 @@ export function saveMachineInput(mapping, storage = browserStorage()) {
 }
 
 // Old calibrations have no recorded type. Use the same hardware names as first-use setup.
-export function controllerKind(pad, steering) {
-  if (['wheel', 'joystick', 'gamepad'].includes(steering?.deviceType)) return steering.deviceType;
+export function controllerKind(pad, steering, confirm) {
+  const recorded = confirm?.deviceType ?? steering?.deviceType;
+  if (['wheel', 'joystick', 'gamepad'].includes(recorded)) return recorded;
+  if (pad.mapping === 'standard') return 'gamepad';
   if (/wheel|t128/i.test(pad.id)) return 'wheel';
   if (/joystick|t[. ]?16000/i.test(pad.id)) return 'joystick';
-  return pad.mapping === 'standard' ? 'gamepad' : 'controller';
+  return 'controller';
 }
 
 // Browsers report calibrated travel but no physical angle. The wheel setup

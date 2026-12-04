@@ -119,7 +119,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
   configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
@@ -3257,14 +3257,10 @@ export class App {
         const used = Object.entries(stored).some(([id, binding]) =>
           id.startsWith('menu.') && sameControl(binding, fallback));
         const fallbackBinding = pad.mapping === 'standard' && !used ? fallback : null;
-        return [name, stored['menu.' + name] ?? suggestedBinding('menu', name, stored) ?? fallbackBinding];
+        return [name, stored['menu.' + name] ?? suggestedBinding('menu', name, pad, stored) ?? fallbackBinding];
       });
-      const back = stored['menu.menu-back'];
-      const backUsedInPlay = Object.entries(stored).some(([id, binding]) =>
-        (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) && sameControl(binding, back));
-      if (pad.mapping !== 'standard' && !backUsedInPlay && !configuredBinding(context, 'pause', stored)) {
-        mappings.push(['pause', back]);
-      }
+      const back = backPauseBinding(context, pad, stored);
+      if (back) mappings.push(['pause', back]);
       const slot = controllerSlot(pad);
       const last = previous.get(slot);
       const pressed = new Map();
@@ -3329,7 +3325,7 @@ export class App {
       const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
       // Native Gamepad objects may be updated in place by the browser.
       const snapshot = {
-        mapping: pad.mapping, axes: [...pad.axes],
+        id: pad.id, mapping: pad.mapping, axes: [...pad.axes],
         buttons: pad.buttons.map(({pressed, value}) => ({pressed, value})),
       };
       current.set(slot, snapshot);
@@ -3337,7 +3333,7 @@ export class App {
       const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
       if (blocked) continue;
 
-      const slider = context === 'heli' && calibratedLiftBinding(bindings);
+      const slider = context === 'heli' && calibratedLiftBinding(pad, bindings);
       if (slider) {
         const raw = pad.axes?.[slider.index];
         let reading = this._sliderReadings.get(slot);

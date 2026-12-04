@@ -1,4 +1,5 @@
-import {controllerActionAmount, controllerKind, sameControl, wheelRotation} from './input-setup.js';
+import {controllerActionAmount, controllerKind, MENU_BACK, MENU_CONFIRM, sameControl, wheelRotation} from './input-setup.js';
+import {layoutJob} from './controller-layout.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
@@ -277,7 +278,7 @@ export function calibratedCarDrive(pad, bindings, context, drive) {
   const binding = name => bindings?.[context + '.' + name] ?? bindings?.['car.' + name];
   const steering = binding('steering');
   if (steering?.kind === 'axis') {
-    if (controllerKind(pad, steering) === 'wheel') {
+    if (configuredControllerKind(pad, bindings) === 'wheel') {
       const {travel, lock} = wheelRotation(steering);
       drive.steer = Math.max(-1, Math.min(1, controllerActionAmount(pad, steering, 0) * travel / lock));
     } else {
@@ -290,39 +291,64 @@ export function calibratedCarDrive(pad, bindings, context, drive) {
   return drive;
 }
 
-export function calibratedLiftBinding(bindings) {
-  // First-use setup already learns this slider for the machine. Ignore the
-  // signed bucket axis from older machine-only joystick profiles.
-  const slider = bindings?.['heli.liftPosition'] ?? bindings?.['machine.bucket'];
-  return slider?.kind === 'axis' && slider.negative == null ? slider : undefined;
+export function configuredControllerKind(pad, bindings) {
+  return controllerKind(pad, bindings?.['car.steering'], bindings?.[MENU_CONFIRM]);
 }
 
-// The setup guide learns physical controls once. A binding learned for an
-// individual action takes priority over the suggested use of that control.
-const sharedControls = {
-  menu: {'menu-previous': ['car.shift-down', 1], 'menu-next': ['car.shift-up', 1]},
-  foot: {
-    forward: ['car.throttle', 1], sprint: ['car.throttle', 1],
-    back: ['car.brake', 1], left: ['machine.arm', -1], right: ['machine.arm', 1],
-    lookX: ['machine.swing', 1], lookY: ['machine.boom', -1],
-    'belt:previous': ['car.shift-down', 1], 'belt:next': ['car.shift-up', 1],
-    'enter-car': ['foot.use', 1],
-  },
-  heli: {
-    pitchForward: ['machine.boom', 1], pitchBack: ['machine.boom', -1],
-    rollLeft: ['machine.swing', -1], rollRight: ['machine.swing', 1],
-    yawLeft: ['machine.arm', -1], yawRight: ['machine.arm', 1],
-    pour: ['heli.heli-hook', 1],
-  },
-};
+export function calibratedLiftBinding(pad, bindings) {
+  // Ignore the signed bucket axis from older machine-only profiles.
+  const slider = bindings?.['heli.liftPosition'] ?? suggestedBinding('heli', 'liftPosition', pad, bindings);
+  return slider?.kind === 'axis' && slider.negative == null ? slider : undefined;
+}
 
 export function configuredBinding(context, name, bindings) {
   return bindings?.[context + '.' + name] ?? (context === 'firetruck' ? bindings?.['car.' + name] : undefined);
 }
 
-export function suggestedBinding(context, name, bindings) {
-  return name === 'liftPosition' && context === 'heli' ? bindings?.['machine.bucket'] :
-    bindings?.[sharedControls[context]?.[name]?.[0]];
+function suggestedControl(context, name, pad, bindings) {
+  if (!bindings) return undefined;
+  const kind = configuredControllerKind(pad, bindings);
+  const job = layoutJob(kind, context + '.' + name) ??
+    (context === 'firetruck' ? layoutJob(kind, 'car.' + name) : undefined);
+  // Honor separately taught controls from older wheel and stick setups.
+  const legacySource = kind === 'wheel' && context === 'foot' && name === 'enter-car' ? 'foot.use' :
+    kind === 'joystick' && context === 'heli' && name === 'pour' ? 'heli.heli-hook' : null;
+  const legacyBinding = legacySource ? bindings[legacySource] : undefined;
+  const binding = legacyBinding ?? bindings[job?.step.id];
+  if (binding) return {binding, direction: job?.direction ?? 1, source: job?.step.id};
+  return undefined;
+}
+
+export function suggestedBinding(context, name, pad, bindings) {
+  return suggestedControl(context, name, pad, bindings)?.binding;
+}
+
+function usesControl(context, bindings, control) {
+  return Object.entries(bindings ?? {}).some(([id, binding]) => {
+    return (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) &&
+      sameControl(binding, control);
+  });
+}
+
+function standardButtonBinding(context, name, pad, bindings) {
+  const button = INPUT_CONTEXTS[context]?.actions?.[name]?.gamepad?.button;
+  if (pad.mapping !== 'standard' || button == null) return undefined;
+  const binding = {kind: 'button', index: button};
+  return usesControl(context, bindings, binding) ? undefined : binding;
+}
+
+export function backPauseBinding(context, pad, bindings) {
+  const back = bindings?.[MENU_BACK];
+  if (pad.mapping === 'standard' || !back || configuredBinding(context, 'pause', bindings) ||
+      suggestedBinding(context, 'pause', pad, bindings) || usesControl(context, bindings, back)) return undefined;
+  const conflicts = Object.keys(INPUT_CONTEXTS[context]?.actions ?? {}).some(name =>
+    sameControl(back, suggestedBinding(context, name, pad, bindings)));
+  return conflicts ? undefined : back;
+}
+
+export function availablePauseBinding(context, pad, bindings) {
+  return configuredBinding(context, 'pause', bindings) ?? suggestedBinding(context, 'pause', pad, bindings) ??
+    standardButtonBinding(context, 'pause', pad, bindings) ?? backPauseBinding(context, pad, bindings);
 }
 
 export function configuredAmount(context, name, pad, bindings) {
@@ -331,11 +357,10 @@ export function configuredAmount(context, name, pad, bindings) {
     const amount = controllerActionAmount(pad, direct);
     return INPUT_CONTEXTS[context]?.actions?.[name]?.mode === 'delta' ? amount : Math.max(0, amount);
   }
-  const shared = sharedControls[context]?.[name] && suggestedBinding(context, name, bindings);
+  const shared = suggestedControl(context, name, pad, bindings);
   if (shared) {
-    const [id, direction] = sharedControls[context][name];
-    const zone = id === 'car.throttle' || id === 'car.brake' ? WHEEL_PEDAL_REST : .12;
-    const amount = direction * controllerActionAmount(pad, shared, zone);
+    const zone = shared.source === 'car.throttle' || shared.source === 'car.brake' ? WHEEL_PEDAL_REST : .12;
+    const amount = shared.direction * controllerActionAmount(pad, shared.binding, zone);
     if (name === 'sprint') return Number(amount >= .9);
     // The lower half of the fighter's analog pace range is walking.
     if (context === 'foot' && (name === 'forward' || name === 'back')) return Math.max(0, amount) / 2;
@@ -343,13 +368,7 @@ export function configuredAmount(context, name, pad, bindings) {
   }
   if (pad.mapping !== 'standard') return 0;
   const action = INPUT_CONTEXTS[context]?.actions?.[name];
-  if (action?.gamepad?.button != null && bindings) {
-    const fallback = {kind: 'button', index: action.gamepad.button};
-    const reused = Object.entries(bindings).some(([id, binding]) =>
-      (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) &&
-      sameControl(binding, fallback));
-    if (reused) return 0;
-  }
+  if (action?.gamepad?.button != null && !standardButtonBinding(context, name, pad, bindings)) return 0;
   if (action?.mode === 'delta') {
     const value = pad.axes?.[action.gamepad.axis] || 0;
     return Math.abs(value) >= .18 ? value : 0;
