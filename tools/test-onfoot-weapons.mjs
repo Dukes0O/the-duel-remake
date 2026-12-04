@@ -7,6 +7,7 @@ import {footActionPresentation, footAmmoPresentation} from '../src/combat-hud.js
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {combatResultSnapshot} from '../src/combat-scoring.js';
 import {COMBAT_TUNING} from '../src/wasteland-tuning.js';
+import {checkpointRoadView} from '../src/arena/modes/road-riders.js';
 
 const STEP = 1 / 120;
 const ticks = (duel, count) => {for (let index = 0; index < count; index++) duel.step(STEP);};
@@ -256,6 +257,31 @@ test('the belt uses the game clock and discards presses before the item is raise
     ticks(duel, 1);
     assert.equal(weapons.ammo, 1, 'the first new press fires');
   }
+});
+
+test('the mending wrench on the road waits for the raise and for a new press, and works at once without the belt', () => {
+  const duel = race({belt: true, opponents: 0}), {state} = duel;
+  leaveCar(duel);
+  const mending = () => checkpointRoadView(duel, {actors: []}).wrench;
+  duel.setFighterInput({fire: true});
+  duel.selectFootGear(2);
+  ticks(duel, 4);
+  assert.equal(heldFootItem(state).id, 'wrench');
+  assert.equal(mending(), false, 'a wrench still on its way up mends nothing');
+  ticks(duel, 40);
+  assert.equal(footItemRaised(state.footWeapons, state.stageTimeSec), true);
+  assert.equal(mending(), false, 'a press held through the draw is not a press on the raised wrench');
+  duel.setFighterInput({fire: false});
+  ticks(duel, 1);
+  duel.setFighterInput({fire: true});
+  ticks(duel, 1);
+  assert.equal(mending(), true, 'the first new press mends');
+  const plain = race({opponents: 0});
+  leaveCar(plain);
+  plain.selectFootGear(2);
+  plain.setFighterInput({fire: true});
+  ticks(plain, 1);
+  assert.equal(checkpointRoadView(plain, {actors: []}).wrench, true, 'without the belt the first press mends');
 });
 
 test('with the belt, only a successful shot spends a rocket and the car restocks both', () => {

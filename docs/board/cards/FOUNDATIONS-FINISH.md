@@ -57,3 +57,10 @@ Owed from the merges of 4 December 2026, made while the disk had no room for a b
   (BELT-NOTICED-FRIENDS);
 - the Bellows defence at Hollis's well now refills two rockets, not three, with `belt` on. Play it and judge
   whether two are enough (WEAPON-ROCKETS-RARE).
+- an item now acts only once it is in the hand: 0.26 seconds from empty hands, 0.48 seconds from one item to
+  another, less after a change of mind part-way (BELT-ACTS-WHEN-RAISED). Judge the draw and the change of mind by
+  feel in each of the three fights. Three things to look for: on leaving the car and at the start of Ambush Alley
+  the first shot waits 0.26 seconds; a press made in the very frame the item arrives is dropped and must be made
+  again; the on-screen prompt ("HOLD FIRE TO BUILD", "DRAW THE TONGS") can stand for a quarter of a second before
+  the press is taken. A belt record with no change in progress (an old picture, the people-stand sheet) shows the
+  item in the hand at once.

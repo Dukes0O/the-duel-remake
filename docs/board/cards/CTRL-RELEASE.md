@@ -50,3 +50,13 @@ Found at the merges of 3 December 2026, to judge in the same play:
   to open the map or to accept cruise sooner, so decide whether its base buttons take them; passing over the
   trigger's step takes two presses of Back; the digger has a Pause button on the joystick's base but is not in the
   setup's list of activities checked for Pause (that belongs to CTRL-MACHINES).
+- from CTRL-CARD (merged 4 December 2026 on its suites and a review, with no browser run by Codex or by Claude,
+  because Codex's cloud has no browser and the laptop's disk had no room): run `controls-help`,
+  `controls-first-use`, `controls-two-sets-keyboard`, `controls-two-sets-wheel`, `menus-by-wheel`,
+  `menus-by-wheel-rest`, `drive-lesson-either-set`, `ski-view` and `town-fire-save`. The scenario
+  `controls-help` is new and has never been run. Then open the card by hand in a car, on foot, on skis, in
+  flight and in the fire truck, on the keyboard and on the pair, and take a picture of each. Things to judge in
+  that play: on foot the card releases the mouse and closing it does not take the mouse back, so the player clicks
+  to look around again, as after a pause; a key held while the card opens does nothing after it closes until it
+  is pressed again; in the Bowl, see that the Bowl's own paused screens do not stand over the card and that its
+  TRICK CARD button still opens the trick card; Ctrl with H or with / also opens the card.

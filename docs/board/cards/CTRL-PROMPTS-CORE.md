@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: it follows the controls card in shared files.
+**Builder:** Codex, model Sol. **Cloud:** yes since 4 December 2026: the controls card it follows is merged, and the laptop has no room for a lane (`DISK-ROOM`). The browser scenarios are Claude's to run at the merge.
 **Order:** after `CTRL-CARD`. It opens `CTRL-PROMPTS-REST`, `CTRL-COURSES-DRIVE`, `CTRL-RELEASE` and `CTRL-VOICE-LINES`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, part 2d. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
@@ -27,3 +27,22 @@ each one is listed in the change note.
 Seen in the pictures of `CTRL-TWO-SETS` (3 December 2026), in a play made on the wheel and joystick with no key and
 no mouse: on foot the screen says "Click the picture to capture the mouse."; in the helicopter it says "Press H to
 hook" and its bottom row names the keys P, C, H and N. These three are in this card's scope.
+
+## Also in this card, from the review of CTRL-CARD (4 December 2026)
+
+These four are small and stand in the same files. Each gets a test.
+
+1. **The fire truck's line on a game pad.** A standard game pad has no control that sprays in the fire truck
+   (`src/input-contexts.js`, the fire truck's row), so the douse line names H to a player holding a pad. Give the
+   pad's fire button the spray in the fire truck through the table, and the line then names it.
+2. **The helicopter's job card.** `controlsHelpOptions` in `src/heli-ui.js` reads `app.controlsHelpDevice`,
+   which is set only when the controls card is opened. The job card therefore names the control of the set that
+   last opened the controls card, and H until a controller has opened it. It names the set being flown with.
+3. **"Saved: the ..." for a control chosen by hand.** `stepById` looks across every kind of controller, so a
+   wheel player who assigns `foot.fire` by hand can read "Saved: the trigger." The line names the control on the
+   controller being set up.
+4. **Declining the one-step offer.** A wheel or joystick set up before the kept button existed is offered that one
+   step. A player who closes the offer with Done or Esc is offered it again on the next button press at the menu,
+   every time, until a button is kept. Closing it is an answer for the rest of that sitting: the offer does not
+   come back until the game is next opened, and the controls page still shows the step as not done. Nothing new is
+   written to the saved settings for this.
