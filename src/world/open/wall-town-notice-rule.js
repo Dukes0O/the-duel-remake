@@ -289,6 +289,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const inside = savedPen && savedPen.stage !== 'creep' || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
     Math.abs(feet.z - town.origin.z) <= 80 && feet.y >= town.floor - 5;
   let record = world.open.wallTown;
+  let waitSeconds = 0;
   const choices = [], events = [], requests = [];
   const state = {...previous, people: {...previous?.people}, used: {...previous?.used},
     vouched: {...previous?.vouched}, failed: {...previous?.failed}, dress: previous?.dress ?? 'own'};
@@ -552,6 +553,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       chainTag: !!visit.tag && !visit.tag.owned && visit.tag.hung !== false,
       entered: !previous?.inside, seen: seenBy.length > 0, trigger: bang || noise === 'bang' && previous?.noise !== 'bang' ? feet : shout, caught}, dt);
     state.noise = noise;
+    waitSeconds = bell.waitSeconds ?? 0;
     if (bell.started) {
       state.search = null;
       state.noticed = true;
@@ -565,7 +567,6 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
         if (state.worn === 'tag') state.worn = state.dress;
       }
     }
-    state.waitSeconds = bell.waitSeconds;
     state.bell = bell.state;
     record = bell.record;
     const menu = bell.requests.find(row => row.id === 'ratchet/escape');
@@ -640,8 +641,6 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   if (record.lamps !== beforeLamps) cue(record.lamps > beforeLamps ? 'lampUp' : 'lampDown');
   state.lamps = record.lamps;
   if (JSON.stringify(record) !== JSON.stringify(world.open.wallTown)) choices.push({id: 'ratchet/record', effects: [{type: 'wallTown', record}]});
-  const waitSeconds = state.waitSeconds ?? 0;
-  delete state.waitSeconds;
   return {state, choices, events, requests, waitSeconds, ownsUse: !!(state.challenge || state.help || state.bell?.menu || state.bell?.inPen ||
     state.bell?.hidden || record.bell.pen || requests.some(row => row.type === 'talk'))};
 }

@@ -1,7 +1,7 @@
 import {actOnTalk, startTalk, talkScreen} from '../src/story/talk.js';
 import {stepTownBell, townPenOptions, townRansom, townSearchStart, TOWN_BELL_CUES} from '../src/world/open/wall-town-bell-rule.js';
 import {readableTownBell} from '../src/world/open/wall-town-bell-record.js';
-import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from '../src/world/open/content/wall-town-bell.js';
+import {CHAIN_OUT, SUMP_OPEN, SUMP_NO_DOOR, SUMP_CHAIN_TAG, SUMP_PUMPKIN, SUMP_QUESTIONS, SUMP_ENDINGS, SPANNER_LIST} from '../src/world/open/content/wall-town-bell.js';
 import {startTimberRun} from '../src/world/open/home-timber-rule.js';
 import {TOWN_ASK_WORDS} from '../src/world/open/content/wall-town-asks.js';
 import {applyTownAsk, settleDunkDuty, townAskInteraction, townAskBandTime, townAskTomorrow,
@@ -2136,6 +2136,94 @@ function bellFixFixture(at = [93, 27], part = 'day', ringing = true) {
     get session() {return session;}, get state() {return state;}, view};
 }
 
+function borrowGateTag(f) {
+  const gate = {position: town.spots['guard-gate']};
+  const menu = f.tick({fighter: gate, partOfDay: 'day', interact: true}).requests.find(row => row.id === 'ratchet/gate');
+  assert(menu?.scene.choices.some(row => row.id === 'tag'), 'Chain offers the borrowed tag by day');
+  f.choose(menu.id, 'tag');
+  assert.deepEqual(f.state.townVisit.tag, {hung: true});
+}
+
+function surrenderAtPen(f) {
+  f.tick({fighter: {position: world(1, -24)}, wallTownShot: 1});
+  const escape = f.tick({interact: true}).requests.find(row => row.id === 'ratchet/escape');
+  assert(escape?.scene.choices.some(row => row.id === 'hands'));
+  return f.choose(escape.id, 'hands');
+}
+
+for (const [ending, path] of [
+  ['ransom', ['ransom']], ['tunnel', ['ask/tunnel', 'tunnel']],
+  ['silence', ['silence']], ['fireworks', ['fireworks', '1']],
+]) check('a borrowed gate tag is confiscated before the ' + ending + ' ending, even across loads', () => {
+  for (const reload of [false, true]) {
+    const f = bellFixFixture([-39, 29], 'day', false);
+    const {bell, trade} = f.session.open.wallTown;
+    bell.knownDoor = 'east';
+    trade.basket = {eggs: 1, scrap: 2};
+    trade.tagReturns = 2;
+    f.view.wallTownTunnelTrade = true;
+    borrowGateTag(f);
+    assert.equal(f.session.open.wallTown.departure.tag, true);
+    const catchStep = surrenderAtPen(f);
+    const pen = catchStep.requests.find(row => row.id === 'ratchet/pen');
+    assert.deepEqual(pen.scene.lines.map(row => row.words), [SUMP_CHAIN_TAG]);
+    assert.equal(f.state.townVisit.tag, null, 'the borrowed tag leaves the visit at the catch');
+    assert.equal(f.state.townVisit.trade.borrowedTag, false);
+    assert.notEqual(f.state.townVisit.notice.worn, 'tag');
+    assert.equal(f.session.open.wallTown.departure.tag, false);
+    if (reload) {
+      f.reload();
+      f.tick();
+    }
+    let release;
+    if (ending === 'silence') release = startCreep(f);
+    else for (const id of path) release = f.choose(id === '1' ? 'ratchet/fireworks' : 'ratchet/pen', id);
+    const at = release.requests.find(row => row.type === 'threadFootPosition').place;
+    assert.equal(f.session.open.wallTown.bell.ending, ending);
+    if (reload) f.reload();
+    const resumed = f.tick({fighter: {position: at}});
+    const resumedExit = resumed.requests.find(row => row.type === 'threadFootPosition');
+    if (resumedExit) f.tick({fighter: {position: resumedExit.place}});
+    if (ending === 'silence') {
+      const atChain = f.tick({fighter: {position: town.spots['guard-gate']}, partOfDay: 'dark', interact: true});
+      assert(atChain.requests.find(row => row.id === 'ratchet/escape')?.scene.choices.some(row => row.id === 'hands'));
+      assert(!atChain.requests.some(row => row.id === 'ratchet/return'));
+      assert(!f.state.townVisit.tag);
+    }
+    f.tick({fighter: {position: world(345, 0)}}, 301);
+    const departed = f.session.open.wallTown;
+    assert.equal(departed.bell.pen, null);
+    assert.equal(departed.departure, undefined);
+    assert.equal(departed.trade.tagReturns, 2, 'confiscation never counts as a return');
+    assert.equal(departed.trade.tagMissed, false, 'confiscation never counts as a missed return');
+
+    // One proper return on a later visit takes the tally from two to three.
+    departed.trade.basket.scrap = 2;
+    borrowGateTag(f);
+    const gate = {position: town.spots['guard-gate']};
+    const returning = f.tick({fighter: gate, partOfDay: 'dusk', interact: true});
+    assert(returning.requests.some(row => row.id === 'ratchet/return'));
+    f.choose('ratchet/return', 'return');
+    assert.equal(f.session.open.wallTown.trade.tagReturns, 3);
+    assert(townAskReady('chain', f.session.open.wallTown));
+  }
+});
+
+check('a caught player keeps an owned gate tag in the basket through a load and ransom', () => {
+  const f = bellFixFixture([1, -24], 'day', false);
+  f.session.open.wallTown.trade.basket.tag = 1;
+  f.state.townVisit.trade = {dress: 'tag'};
+  surrenderAtPen(f);
+  assert.equal(f.session.open.wallTown.trade.basket.tag, 1);
+  f.reload();
+  f.tick();
+  const release = f.choose('ratchet/pen', 'ransom');
+  f.tick({fighter: {position: release.requests.find(row => row.type === 'threadFootPosition').place}});
+  assert.equal(f.session.open.wallTown.trade.basket.tag, 1);
+  assert.equal(f.session.open.wallTown.trade.tagReturns, 0);
+  assert.equal(f.session.open.wallTown.trade.tagMissed, false);
+});
+
 check('bell fix 1: one vehicle ever, including another bell and save/load', () => {
   const record = newTownRecord(), town = {origin: {x: 0, z: 0}, floor: 0};
   const context = {world: {ledger: {night: 5}, open: {}}, words: {}, view: {wallTown: town, onFoot: true},
@@ -2250,6 +2338,17 @@ for (const onFoot of [true, false]) {
     assert.equal(bell.remaining, 200);
   });
 }
+
+check('a creep saved before confiscation was added does not restore the borrowed tag', () => {
+  const f = releasedCreep();
+  f.session.open.wallTown.departure.tag = true;
+  f.reload();
+  f.tick();
+  assert(!f.state.townVisit.tag);
+  assert.equal(f.session.open.wallTown.departure.tag, false);
+  f.tick({fighter: {position: world(345, 0)}});
+  assert.equal(f.session.open.wallTown.trade.tagMissed, false);
+});
 
 check('a loaded creep walks out with the same lamps and visits as uninterrupted play', () => {
   const depart = reload => {
