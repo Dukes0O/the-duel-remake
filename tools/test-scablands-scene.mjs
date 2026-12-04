@@ -846,7 +846,8 @@ const worn=createScablandsScene(course,{loadAsset:async path=>{
   const steel=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'plain steel',color:0x808080}));steel.name='steel';
   const lamp=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'forge lamp glass lit',color:0xffaa44,emissive:0xff8820,emissiveIntensity:2}));lamp.name='lamp';
   const person=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'person cloth',color:0x806040}));person.name='person';
-  root.add(path===SCABLANDS_ASSETS.folk?person:steel,...(path===SCABLANDS_ASSETS.folk?[]:[lamp]));
+  if (path === SCABLANDS_ASSETS.folk || path === SCABLANDS_ASSETS.auntie) root.add(person);
+  else root.add(steel, lamp);
   addFolkFixture(root,path);return {scene:root};
 }});
 assert.equal(await worn.ready,true,'the worn scene loads');
