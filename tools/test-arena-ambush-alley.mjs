@@ -648,16 +648,30 @@ for (const venueId of ['pit', 'salt-flats']) test(venueId + ': the first wave gi
   ok(f.state.raids.shots > 0, 'the first wave remains a real fight after its approach');
 });
 
-test('the entry panel teaches Ambush controls before its start button', () => {
-  const featureFlags = {enabled: () => true};
+test('the entry panel teaches the active Ambush controls before its start button', () => {
   const profile = {wasteland: {rank: 30, discoveredGate: true}};
-  const html = arenaYardPanel({mode: 'ambush-alley', profile, featureFlags});
-  for (const words of ['20 seconds', 'Q / E', 'A / D', 'separate click', '40 health', 'Hold F', 'H for help']) {
-    ok(html.includes(words), 'the entry instructions include ' + words);
-    ok(html.indexOf(words) < html.indexOf('data-action="arena-start"'), 'the instructions appear before entering');
+  const panel = (controlsSetup, promptOptions) => arenaYardPanel({mode: 'ambush-alley', profile,
+    featureFlags: {enabled: name => name !== 'controls-setup' || controlsSetup}, promptOptions});
+  const wheel = {id: 'Pretend wheel', mapping: ''};
+  const joystick = {id: 'Pretend joystick', mapping: ''};
+  const bind = index => ({kind: 'button', index});
+  const options = {device: joystick, controllers: [
+    {pad: wheel, bindings: {'car.interact': bind(4)}},
+    {pad: joystick, bindings: {'foot.fire': bind(0), 'foot.aim': bind(1), 'controller.help': bind(8)}},
+  ]};
+  const proofs = [
+    [panel(false), ['Q / E', 'A / D', 'separate click', 'Hold F', 'H for help']],
+    [panel(true), ['Step sideways with Q / E', 'Turn with A / ← / D / →', 'Use Left click once for each rocket', 'Hold F', 'Show Help with / or H']],
+    [panel(true, options), ['Aim with Joystick button 2', 'Use Joystick button 1 once for each rocket',
+      'Hold Wheel button 5', 'Show Help with Joystick button 9']],
+  ];
+  for (const [html, controls] of proofs) {
+    for (const words of ['20 seconds', '40 health', ...controls]) {
+      ok(html.includes(words), 'the entry instructions include ' + words);
+      ok(html.indexOf(words) < html.indexOf('data-action="arena-start"'), 'the instructions appear before entering');
+    }
   }
 });
-
 
 test('wave-one rockets are spaced apart and wave two keeps its existing cadence', () => {
   const f = fight({venueId: 'salt-flats'});

@@ -1,3 +1,5 @@
+import {onFootHint} from './onfoot-hints.js';
+import {helpBindingName, promptControlOptions} from './controls-help.js';
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
@@ -3042,7 +3044,7 @@ export class App {
   returnToMenu() {
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
-    this.fireTruckInputDevice = null;
+    this.activePromptDevice = null;
     this._settleAbandoned();
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
@@ -3241,10 +3243,6 @@ export class App {
     }));
     if (context === 'firetruck') {
       const spray = actionAmount(context, 'spray', {keys: k}) > 0;
-      if (this._switches().enabled('controls-setup') &&
-          ['throttle', 'brake', 'steerLeft', 'steerRight', 'spray'].some(name => actionAmount(context, name, {keys: k}))) {
-        this.fireTruckInputDevice = null;
-      }
       setJobVehicleSpray(this.duel, spray || !!pad.spray);
     }
   }
@@ -3306,7 +3304,10 @@ export class App {
           // Keep the cadence on a slow frame without sending a burst of presses.
           next += (Math.floor((now - next) / MENU_REPEAT_INTERVAL_MS) + 1) * MENU_REPEAT_INTERVAL_MS;
         }
-        if (!down) actions.add(action);
+        if (!down) {
+          actions.add(action);
+          if (canNavigate && !helpOpen) this.activePromptDevice = pad;
+        }
         pressed.set(action, next);
       }
     }
@@ -3363,6 +3364,10 @@ export class App {
         id: pad.id, mapping: pad.mapping, axes: [...pad.axes],
         buttons: pad.buttons.map(({pressed, value}) => ({pressed, value})),
       };
+      const axisStart = previous?.promptAxes ?? [];
+      const moved = snapshot.axes.some((axis, index) => Math.abs(axis - (axisStart[index] ?? 0)) >= .04);
+      // Keep the prior reference across slow stick movement and idle noise.
+      snapshot.promptAxes = moved || !previous ? snapshot.axes : axisStart;
       current.set(slot, snapshot);
       const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
       const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
@@ -3373,7 +3378,13 @@ export class App {
         const raw = pad.axes?.[slider.index];
         let reading = this._sliderReadings.get(slot);
         if (Number.isFinite(raw) && Math.abs(raw) <= 1) {
-          reading = {position: controllerActionAmount(pad, slider, 0), age: 0};
+          const position = controllerActionAmount(pad, slider, 0);
+          let lastPromptPosition = reading?.lastPromptPosition ?? position;
+          if (!paused && !menuFocus && Math.abs(position - lastPromptPosition) >= .04) {
+            this.activePromptDevice = pad;
+            lastPromptPosition = position;
+          }
+          reading = {position, lastPromptPosition, age: 0};
         } else if (reading) {
           reading.age += dt;
         }
@@ -3399,13 +3410,19 @@ export class App {
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
-        else edgeActions.add(action);
+        else {
+          edgeActions.add(action);
+          if (!paused && !menuFocus) this.activePromptDevice = pad;
+        }
       }
       if (paused && this._pausedStarts.has(slot)) {
         if (amount('pause') >= .5) starts.add(slot);
         else edgeActions.add('pause');
       }
       if (menuFocus) continue;
+      const pressed = snapshot.buttons.some((button, index) =>
+        (button.pressed || button.value >= .2) && !(previous?.buttons[index]?.pressed || previous?.buttons[index]?.value >= .2));
+      const used = input => !paused && (moved || pressed) && Object.values(input).some(Boolean);
 
       if (context === 'car' || context === 'firetruck') {
         const input = calibratedCarDrive(pad, bindings, context, {
@@ -3420,19 +3437,22 @@ export class App {
         drive.throttle = Math.max(drive.throttle, input.throttle);
         drive.brake = Math.max(drive.brake, input.brake);
         drive.steer = stronger(drive.steer, input.steer);
-        drive.boost ||= amount('boost') >= .5;
-        drive.interact ||= amount('interact') >= .5;
-        if (context === 'firetruck' && !paused) {
-          const spray = amount('spray') >= .5;
-          if (spray || input.throttle || input.brake || input.steer) this.fireTruckInputDevice = pad;
-          drive.spray ||= spray;
-        }
+        const boost = amount('boost') >= .5;
+        const interact = amount('interact') >= .5;
+        const spray = context === 'firetruck' && amount('spray') >= .5;
+        if (used(input) || !paused && pressed && (boost || interact || spray)) this.activePromptDevice = pad;
+        drive.boost ||= boost;
+        drive.interact ||= interact;
+        drive.spray ||= spray;
       } else if (context === 'foot') {
-        for (const [name, value] of Object.entries(configuredFootInput(pad, bindings, dt))) {
+        const input = configuredFootInput(pad, bindings, dt);
+        if (used(input)) this.activePromptDevice = pad;
+        for (const [name, value] of Object.entries(input)) {
           foot[name] = typeof value === 'boolean' ? Boolean(foot[name] || value) : stronger(foot[name] ?? 0, value);
         }
       } else if (context === 'heli') {
         const input = configuredFlightInput(pad, bindings, Boolean(slider));
+        if (used(input)) this.activePromptDevice = pad;
         for (const [name, value] of Object.entries(input)) {
           flight[name] = typeof value === 'boolean' ? Boolean(flight[name] || value) : stronger(flight[name] ?? 0, value);
         }
@@ -3574,9 +3594,18 @@ export class App {
     d.setInput({throttle,brake,steer,boost:false});
   }
 
+  get footEntryHint() {
+    const state = this.duel.state;
+    if (!state.onFoot || state.paused || state.arena?.mode === 'world-job' ||
+        !this._switches()?.enabled?.('controls-setup')) return null;
+    return onFootHint(this.duel, helpBindingName('foot', ['enter-car'], promptControlOptions(this)), false, true);
+  }
+
   get footMouseHint() {
     if (!footMouseActive(this.duel.state)) return '';
-    if (this._footPointer.capture === 'held') return 'Esc frees the mouse';
+    const namedPrompts = this._switches()?.enabled?.('controls-setup');
+    if (namedPrompts && promptControlOptions(this).device) return '';
+    if (this._footPointer.capture === 'held') return namedPrompts ? '' : 'Esc frees the mouse';
     if (this._footPointer.capture === 'refused') return 'Mouse capture unavailable. Move over the picture to look.';
     return 'Click the picture to capture the mouse.';
   }
@@ -3599,6 +3628,10 @@ export class App {
         if(footMouseLocked()){document.exitPointerLock();e.preventDefault();return;}
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
+      }
+      if (preview && !e.repeat && action !== 'help' &&
+          (action || Object.values(inputActions(context, true) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
+        this.activePromptDevice = null;
       }
       if(e.defaultPrevented)return;
       if(this._turnHandoffKey(e))return; // BOWL-TURNS: the next driver's key press, never a held driving key
@@ -3625,7 +3658,10 @@ export class App {
       this.keys[e.code] = false;
       this._resetReleasedCarInput();
     }, {signal});
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { passive: true,signal });
+    window.addEventListener('pointerdown', () => {
+      if (!this.controlsHelpOpen) this.activePromptDevice = null;
+      this.audio.unlock();
+    }, { passive: true,signal });
     // Mouse events report each button in a chord; pointerdown only reports
     // the first button, losing left-click while right-click is already held.
     window.addEventListener('mousedown', e => {
@@ -3658,6 +3694,7 @@ export class App {
       // browser refuses pointer lock. Menus and the rest of the page stay inert.
       const picture = document.pointerLockElement ?? e.target;
       if (!(picture instanceof Element && picture.closest('#view3d canvas'))) return;
+      if (e.movementX || e.movementY) this.activePromptDevice = null;
       accumulateFootPointerLook(this._footPointer, e);
     }, {signal});
     window.addEventListener('contextmenu',e=>{

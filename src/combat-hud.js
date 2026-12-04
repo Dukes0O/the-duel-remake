@@ -560,7 +560,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const belt = state.footWeapons?.belt;
       const holstered = !belt && chapter?.holstered === true;
       const handsReady = !belt || (!!heldFootItem(state) && footItemRaised(state.footWeapons, state.stageTimeSec));
-      footGearBox.hidden = holstered && !app.footMouseHint;
+      const controlHint = app.footEntryHint || app.footMouseHint;
+      footGearBox.hidden = holstered && !controlHint;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
       footAction.hidden = holstered || state.footWeapons?.lowered === true;
@@ -569,7 +570,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       setText(footGearAmmo, gear.ammo);
       footRestock.hidden = !gear.restock;
       setText(footRestock, gear.restock ?? '');
-      setText(footMouse, app.footMouseHint || '');
+      setText(footMouse, controlHint || '');
       const action = footActionPresentation(state);
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);

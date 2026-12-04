@@ -135,6 +135,11 @@ unused button per wheel and joystick and keeps that button for help.
 
 Use Up and Down or the controller's directional controls to scroll. The Bowl's trick card opens from Pause.
 
+Driving, on-foot and helicopter prompts use the last set you played with. A paired wheel and joystick share a set.
+The standard gamepad's D-pad Up fires the fire truck's water cannon, leaving its triggers free for driving.
+A previously configured wheel or joystick offers its missing Help step at the menu. Done or Esc postpones that offer
+until you reopen the game. You can still teach the button from Controller setup.
+
 ## On-foot belt in Preview
 
 | Action | Keyboard | Standard gamepad |

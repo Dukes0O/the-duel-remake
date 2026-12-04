@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
 import {actionAmount, controlsHelpButton, heliControls, inputActions, keyboardAction, INPUT_CONTEXTS} from '../src/input-contexts.js';
-import {controlsHelp, controlsHelpMarkup} from '../src/controls-help.js';
+import {controlsHelp, controlsHelpMarkup, helpBindingName, promptControlOptions} from '../src/controls-help.js';
+import {createPretendPads} from './pretend-pads.mjs';
+import {hookPromptText, jobCardText} from '../src/heli/heli-job-card.js';
+import {heliPromptKeys, instrumentsMarkup} from '../src/heli/heli-ui.js';
 
 // Kyle (4 October 2026): the key controls sat in the middle of the Mad Max
 // screen the whole time. They now appear only on request: the H key (or
@@ -136,6 +139,58 @@ check('Preview uses the reserved wheel and joystick buttons and does not list ke
   assert.ok(result.rows.some(([key, name]) => key === 'No control set' && name === 'Sprint'));
   assert.equal(controlsHelpButton({id: 'Standard', mapping: 'standard'}, {}), 8);
   assert.equal(controlsHelpButton(wheel, {'controller.help': {kind: 'axis', index: 10}}), null);
+});
+
+check('the fire truck uses the standard pad vehicle fire button for spray without accelerating', () => {
+  const app = appFixture(), devices = createPretendPads();
+  app._switches = () => preview;
+  race(app);
+  app.setInputContext('firetruck');
+  devices.connect('standard');
+  devices.button('standard', 12, true);
+  app._controllerFrame = devices.getGamepads().filter(Boolean);
+  const edges = [];
+  app._inputAction = action => edges.push(action);
+  const drive = app._readGamepad();
+  assert.equal(drive.spray, true);
+  assert.equal(drive.throttle, 0);
+  assert.deepEqual(edges, []);
+  assert.equal(helpBindingName('firetruck', ['spray'], promptControlOptions(app)), 'D-pad ↑');
+  app.dispose();
+});
+
+check('flight input changes the job and hook prompts before Help is ever used', () => {
+  const app = appFixture(), devices = createPretendPads();
+  app._switches = () => preview;
+  app.setInputContext('heli');
+  app.duel.state.status = 'heli';
+  devices.connect('joystick');
+  app.controllerSetup = {dispose() {}, bindingsFor: () => ({
+    'foot.fire': {kind: 'button', index: 4},
+    'machine.swing': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
+  })};
+  app._controllerFrame = devices.getGamepads().filter(Boolean);
+  app._readGamepad();
+  assert.equal(heliPromptKeys(app).hook, 'H');
+  for (let step = 1; step <= 35; step++) {
+    devices.axis('joystick', 0, step * .02);
+    app._controllerFrame = devices.getGamepads().filter(Boolean);
+    app._readGamepad();
+  }
+  const keys = heliPromptKeys(app);
+  assert.equal(keys.hook, 'Joystick button 5');
+  assert.equal(hookPromptText({kind: 'hook', ready: true}, {keys}), 'Press Joystick button 5 to hook');
+  const job = {kind: 'crate', from: 'tremblant-woods', to: 'tremblant-snow', stage: 'hook'};
+  assert.match(jobCardText(job, {keys}).next, /press Joystick button 5/);
+  assert.doesNotMatch(instrumentsMarkup({readout: {}, secrets: {}}, {controlsSetup: true, keys}), /<kbd>/);
+  assert.equal(app.controlsHelpDevice, undefined);
+  app.duel.state.status = 'racing';
+  app.duel.state.onFoot = true;
+  assert.equal(app.footMouseHint, '', 'a controller player does not need mouse capture');
+  devices.disconnect('joystick');
+  app._controllerFrame = [];
+  assert.equal(heliPromptKeys(app).hook, 'H', 'a disconnected controller cannot name the controls');
+  app.dispose();
 });
 
 check('the legacy list ends with how to close it', () => {

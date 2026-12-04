@@ -52,8 +52,31 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   const active = 'document.querySelector("#controller-setup-active").textContent';
   const saved = `JSON.parse(__qaPhysicalStorage.getItem(${JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY)})).devices`;
   const assignment = (id, action) => `${saved}[${JSON.stringify(id)}][${JSON.stringify(action)}]`;
+  const offered = `${setup}.open && ${active} === "Setting up: Show controls"`;
   await pressController('wheel', wheelHelp);
-  await waitFor(`${setup}.open && ${active} === "Setting up: Show controls"`, 'wheel asks for the reserved help button');
+  await waitFor(offered, 'wheel offers the missing Help step');
+  const beforeDecline = await evaluate(saved);
+  await evaluate('document.querySelector("#controller-setup-close").click()');
+  await waitFor(`!${setup}.open`, 'Done declines the wheel upgrade');
+  await pressController('wheel', wheelHelp);
+  assert.equal(await evaluate(setup + '.open'), false, 'Done suppresses the offer for this sitting');
+  await pressController('joystick', joystickHelp);
+  await waitFor(offered, 'the joystick is offered its own missing Help step');
+  await pressKeyboard('Escape');
+  await waitFor(`!${setup}.open`, 'Escape declines the joystick upgrade');
+  await pressController('joystick', joystickHelp);
+  assert.equal(await evaluate(setup + '.open'), false, 'Escape suppresses the offer for this sitting');
+  assert.deepEqual(await evaluate(saved), beforeDecline, 'declining writes no settings');
+
+  await evaluate('document.querySelector("#controller-setup-menu").click()');
+  await waitFor(`${setup}.open && Array.from(document.querySelectorAll("#controller-setup-steps li")).some(step => step.textContent === "Show controls" && step.dataset.state !== "set")`,
+    'manual setup still lists Help as missing');
+  await navigate(entry);
+  await waitFor('__qaApp?.visualReady && document.querySelector("#controller-setup-menu")', 'game reopens', 120_000);
+  await evaluate(`document.querySelector('.qa-temporary-saves').hidden = true;
+    __qaApp.audio.setMuted(true); __pretendPads.connect('wheel'); __pretendPads.connect('joystick');`);
+  await pressController('wheel', wheelHelp);
+  await waitFor(offered, 'wheel offers Help again after reload');
   await pressController('wheel', 7);
   await pressController('wheel', 7);
   await waitFor('document.querySelector("#controller-setup-recorded").textContent.includes("already does confirm")',
@@ -62,6 +85,17 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await pressController('wheel', wheelHelp);
   await waitFor(`${assignment('Pretend T128P Wheel', CONTROLLER_HELP)}?.index === ${wheelHelp}`, 'saved wheel help');
   await screenshot('wheel-help-learned');
+  await evaluate(`(() => {
+    const action = document.querySelector('#controller-setup-action');
+    action.value = 'foot.fire';
+    action.dispatchEvent(new Event('change'));
+    document.querySelector('#controller-setup-learn').click();
+  })()`);
+  await waitFor(`${active} === "Setting up: Fire weapon"`, 'teach wheel Fire by hand');
+  await pressController('wheel', 9);
+  await pressController('wheel', 9);
+  await waitFor('document.querySelector("#controller-setup-recorded").textContent === "Saved: wheel button 10."',
+    'the saved confirmation names the wheel control');
   await evaluate(`(() => {
     const action = document.querySelector('#controller-setup-action');
     action.value = 'car.boost';
@@ -75,6 +109,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'the reserved help button cannot be reassigned to Boost');
   assert.equal(await evaluate(assignment('Pretend T128P Wheel', 'car.boost') + '.index'), 3);
   await evaluate('document.querySelector("#controller-setup-close").click()');
+  await waitFor(`!${setup}.open`, 'close the unsuccessful reassignment');
   await pressController('joystick', joystickHelp);
   await waitFor(`${active} === "Setting up: Show controls"`, 'joystick asks for the reserved help button');
   await pressController('joystick', joystickHelp);
@@ -196,6 +231,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await evaluate('document.querySelector(".town-mission-card [data-town-mission-go]").click()');
   await waitFor('__qaApp.activeInputContext() === "firetruck" && __qaApp.visualReady && __qaApp.duel.state.status === "racing"',
     'real fire truck ready', 120_000);
+  await pressKeyboard('B');
   await checkHelp('FIRE TRUCK', {'Hold to spray water': 'H', 'Show or hide this card': '/'},
     () => pressKeyboard('/'), 'fire-truck');
   const jobPrompt = await evaluate('document.querySelector(".world-hud-line").textContent');
@@ -203,6 +239,11 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await pressController('wheel', 3);
   await waitFor('/hold Wheel button 4 to spray/i.test(document.querySelector(".world-hud-line").textContent)',
     'douse names the wheel button');
+  await evaluate('__pretendPads.connect("standard")');
+  await pressController('standard', 12);
+  await waitFor('document.querySelector(".world-hud-line").textContent.includes("hold D-pad ↑ to spray")',
+    'douse names the standard pad vehicle fire button');
+  await evaluate('__pretendPads.disconnect("standard")');
   await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('wheel', wheelHelp));
   await pressController('wheel', wheelHelp);

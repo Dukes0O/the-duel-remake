@@ -1,5 +1,5 @@
 import {canLeaveCar} from './onfoot-transition.js';
-import {configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, suggestedBinding} from './input-contexts.js';
+import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
 import {connectedControllers, controllerSlot} from './input-setup.js';
 import {drivingFireTruck} from './arena/modes/world-job.js';
 const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
@@ -75,8 +75,9 @@ function controllerName(context, name, pad, bindings) {
   }
   // The ski run uses the ordinary pad controls even when the flying controls
   // have been learned on other hardware.
+  if (name === 'pause' && backPauseBinding(context, pad, bindings)) return 'Back';
   const binding = context === 'ski' ? null : configuredBinding(context, name, bindings) ??
-    ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, bindings) : null);
+    ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, pad, bindings) : null);
   const steering = (context === 'car' || context === 'firetruck') && /^steer/.test(name) &&
     configuredBinding(context, 'steering', bindings);
   if (steering && kind === 'wheel') return 'Wheel';
@@ -92,7 +93,8 @@ function controllerName(context, name, pad, bindings) {
   if (pad.mapping !== 'standard') return null;
   const fallback = inputActions(context, true)?.[name]?.gamepad;
   if (fallback?.button != null) {
-    if (fallback.button === controlsHelpButton(pad, bindings)) return null;
+    if (fallback.button === controlsHelpButton(pad, bindings) ||
+        context !== 'ski' && !standardButtonBinding(context, name, pad, bindings)) return null;
     return standardButtons[fallback.button];
   }
   if (fallback?.axis != null) return fallback.axis < 2 ? 'Left stick' : 'Right stick';
@@ -120,6 +122,15 @@ export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
     ['wheel', 'joystick'].includes(kind(device)) && ['wheel', 'joystick'].includes(kind(pad)))
     .map(pad => ({pad, bindings: bindingsFor(pad)}));
   return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
+}
+
+// Prompts follow play input. Help itself still describes the set that opened it.
+export function promptControlOptions(app) {
+  const device = app?.activePromptDevice;
+  if (!device) return {};
+  const pads = app._controllerFrame ?? connectedControllers();
+  const connected = pads.find(pad => controllerSlot(pad) === controllerSlot(device));
+  return connected ? controlsHelpOptions(app, connected) : {};
 }
 
 function previewHelp(duel, options = {}) {

@@ -568,6 +568,7 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
   const stuck = stepNight1Drive(road, {}, {carPosition: here}, 6);
   w.job.stepState = stuck.state;
   assert.match(worldHudModel({worldJob: w, player: here}).line, /Press R/);
+  assert.match(worldHudModel({worldJob: w, player: here, controlNames: {recover: 'B'}}).line, /Press B/);
   assert.equal(stepNight1Drive(road, stuck.state, {carPosition: {x: 3, z: 0}}, 1).state.stuckSeconds, 0);
   for (const road of w.job.steps.filter(s => s.kind === 'night-1-drive' && !s.bridge)) {
     road.pathStart = {x: 1, y: 0, z: 1};

@@ -348,8 +348,9 @@ export function createPilotMapUi({host, app, navigation = false}) {
   section.setAttribute('role', 'dialog'); section.setAttribute('aria-label', "Pilot's map");
   if (navigation) section.setAttribute('aria-modal', 'true');
   const hint = navigation ? 'Choose a place to set your destination' : 'Click a place to fly there';
+  const legacyKeys = navigation ? '' : ` · <kbd>${MAP_KEY}</kbd> or <kbd>ESC</kbd> to close`;
   const chart = `<canvas class="pilot-map-canvas" width="${SIZE}" height="${SIZE}" aria-label="Chart of the region"></canvas>`;
-  section.innerHTML = `<header><b>PILOT'S MAP</b><span class="pilot-map-hint">${hint} · <kbd>${MAP_KEY}</kbd> or <kbd>ESC</kbd> to close</span>
+  section.innerHTML = `<header><b>PILOT'S MAP</b><span class="pilot-map-hint">${hint}${legacyKeys}</span>
     <button type="button" class="pilot-map-close" data-pilot-map="close">CLOSE</button></header>
     ${navigation ? `<div class="pilot-map-chart">${chart}<div class="pilot-map-places"></div></div>` : chart}
     <p class="pilot-map-info" role="status"></p>
@@ -375,7 +376,8 @@ export function createPilotMapUi({host, app, navigation = false}) {
     if (!place.isDestination || place.isHere) {
       message = place.isHere ? `You are at ${place.name}.` : place.noLanding ? `${place.name}: the search found no landing zone, so it is not a destination.` : `${place.name} is not a destination yet.`;
     } else if (app.heliMapPick?.(place.destination)) {
-      message = `Destination: ${place.name}${place.legKg !== null ? ` · ${place.legKg} kg of fuel` : ''}${place.reachable ? '' : ' · more than your tank holds'}. Fly clear of the area and press ENTER to cruise.`;
+      const instruction = navigation ? 'Fly clear of the area to cruise.' : 'Fly clear of the area and press ENTER to cruise.';
+      message = `Destination: ${place.name}${place.legKg !== null ? ` · ${place.legKg} kg of fuel` : ''}${place.reachable ? '' : ' · more than your tank holds'}. ${instruction}`;
     } else message = 'You can set a destination while flying.';
     if (navigation) info.textContent = message;
     lastKey = null;
