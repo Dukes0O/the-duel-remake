@@ -144,8 +144,8 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
     if (closed || !canvas || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
         event.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (event.code === 'KeyM') {
-      if (activeTownPanel()) return;
       event.preventDefault();
+      if (activeTownPanel()) return;
       if (mapOpen) closeWastelandMap();
       else openWastelandMap();
     } else if (event.code === 'KeyR' && !ui.contains(event.target) && input.rotate()) {

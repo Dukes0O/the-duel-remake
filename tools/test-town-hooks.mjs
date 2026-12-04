@@ -219,8 +219,10 @@ async function townEntryFixture({owner = true, withMission = false} = {}) {
         'target', {value: document.activeElement});
       const event = keyEvent();
       window.dispatchEvent(event);
-      if (!event.defaultPrevented) document.dispatchEvent(keyEvent());
+      const forwarded = event.defaultPrevented ? event : keyEvent();
+      if (forwarded !== event) document.dispatchEvent(forwarded);
       window.dispatchEvent(Object.assign(new Event('keyup'), {code}));
+      return forwarded.defaultPrevented;
     },
   };
   return fx;
@@ -415,7 +417,7 @@ await test('M leaves the Workshop, ledger and mission card open on their own', a
     const button = host.querySelector(close);
     assert.ok(button, 'the entry rendered ' + close);
     button.focus();
-    fx.key('KeyM');
+    assert.ok(fx.key('KeyM'), 'the panel keeps M from reaching the yard mute shortcut');
     assert.ok(!host.querySelector('.town-wasteland-map'), close);
     assert.ok(fx.document.activeElement === button, 'M leaves panel focus in place');
     button.click();
