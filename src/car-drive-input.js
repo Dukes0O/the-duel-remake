@@ -1,7 +1,7 @@
-import {actionAmount, keyboardSteeringDirection, readHomeDiggerActions} from './input-contexts.js';
+import {actionAmount, keyboardSteeringDirection} from './input-contexts.js';
 
 // Combine the keyboard ramps with the controller values before they reach Duel.
-export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, throttle, homeDigger}) {
+export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, throttle}) {
   const st = duel.state;
   const tyreKeyboard = st.tyreSlipRules === true && !st.airborne && st.speedMph >= 0
     ? {tyreSlip: true, car: duel.car, grip: duel.car.grip,
@@ -18,6 +18,5 @@ export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, thr
     steer: keyboardSteer || pad.steer,
     boost: amount('boost') > 0 || pad.boost,
     interact: amount('interact') > 0 || !!pad.interact,
-    ...(homeDigger ? {homeDiggerActions: readHomeDiggerActions(context, keyboard)} : {}),
   };
 }

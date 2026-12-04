@@ -14,7 +14,8 @@ export const page = {
   storage: `(() => JSON.stringify(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)])))()`,
   open: `(() => { document.querySelector('[data-action="yard-the-dig"]').click(); return true; })()`,
   loaded: `(() => !!document.querySelector('.the-dig-machine')?.textContent.includes('EXCAVATOR'))()`,
-  controls: `(() => !document.querySelector('.the-dig-controls')?.hidden && document.querySelector('.the-dig-control-content')?.textContent.includes('Space digs'))()`,
+  controls: `(() => !document.querySelector('.the-dig-controls')?.hidden && document.querySelector('.the-dig-control-content')?.textContent.includes('Dig with the bucket') &&
+    [...document.querySelectorAll('.the-dig-control-content dt')].some(row => row.textContent === 'Space'))()`,
   modelReady: `(() => !!document.querySelector('.the-dig')?.digForCheck)()`,
   modelFailed: `(() => document.querySelector('.the-dig').digForCheck.failed)()`,
   excavated: `(() => document.querySelector('.the-dig').digForCheck.simulation.excavatedM3 > .3)()`,

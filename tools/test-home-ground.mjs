@@ -1673,18 +1673,18 @@ const memory = values => {
   const marked = homeOf(out.open), at = wellInLand(marked.well);
   const drive = extra => viewOf(null, {}, {homeClock: 1100, homeVehicle: 'drill', carPosition: at, homeCarHeading: 0,
     speedKmh: 0, ...extra});
-  out = stepOpenLand(land(marked), drive({homeDrillKeys: {KeyB: true}}), DT, parts);
+  out = stepOpenLand(land(marked), drive({homeMachineInput: {toggle: true, drive: {}, joints: {}, drill: {feed: 0}}}), DT, parts);
   check(out.open.parts.home.drilling && cues(out.events).includes(HOME_CUES.drillLower), 'B lowers the stopped borrowed rig over the mark');
-  out = stepOpenLand(out.open, drive({homeDrillKeys: {Space: true}}), 20, parts);
+  out = stepOpenLand(out.open, drive({homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}}), 20, parts);
   const depth = homeOf(out.open).well.depth;
   check(depth > 0, 'Space feeds the real drill through the home part');
   const middle = JSON.parse(JSON.stringify(homeOf(out.open)));
   out = stepOpenLand(land(middle), drive({homeClock: 5000}), DT, parts);
   equal(homeOf(out.open).well.depth, depth, 'an outing away never drills on the real clock');
-  out = stepOpenLand(out.open, drive({homeClock: 5000, homeDrillKeys: {KeyB: true}}), DT, parts);
+  out = stepOpenLand(out.open, drive({homeClock: 5000, homeMachineInput: {toggle: true, drive: {}, joints: {}, drill: {feed: 0}}}), DT, parts);
   const drillEvents = [];
   for (let seconds = 0; homeOf(out.open).well.depth < middle.well.water && seconds < 600; seconds += .25) {
-    out = stepOpenLand(out.open, drive({homeClock: 5000, homeDrillKeys: {Space: true}}), .25, parts);
+    out = stepOpenLand(out.open, drive({homeClock: 5000, homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}}), .25, parts);
     drillEvents.push(...out.events);
   }
   equal(homeOf(out.open).well.depth, middle.well.water, 'the resumed outing stops at the same water depth');
@@ -2220,12 +2220,12 @@ const memory = values => {
   const tip = machineToolPosition(definition, machine, 'bucket'), aim = buildInLand(shed);
   machine.x = aim.x - tip.x; machine.z = aim.z - tip.z;
   const state = {machine, mode: 'work', kind: 'tear', seconds: 0, heldKind: false, targetKey: null, evacuation: null};
-  const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeDrillKeys: {Space: true}};
+  const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}};
   const working = stepHomeDigger(state, cellar, drive, HOME_DIG.seconds);
   equal(working.home.builds.find(row => row.kind === 'shed').stage, 3, 'the real excavator bucket removes a stage');
   check(cues(working.events).includes(HOME_CUES.digBite) && cues(working.events).includes(HOME_CUES.digTear), 'a bite and teardown name their sound cues');
   equal(stepHomeDigger(working.state, working.home, drive, HOME_DIG.seconds).home, working.home, 'a full bucket cannot keep biting');
-  const emptied = stepHomeDigger(working.state, working.home, {...drive, homeDrillKeys: {KeyE: true}}, 1);
+  const emptied = stepHomeDigger(working.state, working.home, {...drive, homeMachineInput: {unload: true, drive: {}, joints: {}, drill: {feed: 0}}}, 1);
   check(cues(emptied.events).includes(HOME_CUES.digDump), 'emptying uses the existing excavator load transfer and dump cue');
   const coop = {...shed, kind: 'coop'}, flockHome = {...base, builds: [tank, coop],
     boxes: [{i: 3, j: 6, eggs: 0}, {i: 4, j: 6, eggs: 0}, {i: 3, j: 7, eggs: 0}]};
@@ -2234,8 +2234,8 @@ const memory = values => {
   check(waiting.state.evacuation && waiting.prompt === HOME_WORDS.digHens, 'the scoop asks the real flock to walk out first');
   const high = {...machine, jointAngles: {...machine.jointAngles, boom: .95}};
   equal(homeDigTarget(cellar, high, 'tear', () => 0).reason, 'digLower', 'a bucket high above the roof asks for a lower boom');
-  const loweredHint = stepHomeDigger({...state, machine: high}, cellar, {...drive, homeDrillKeys: {}}, 0);
-  equal(loweredHint.prompt, HOME_WORDS.digLower, 'the digger prompt gives only the next lowering action');
+  const loweredHint = stepHomeDigger({...state, machine: high}, cellar, {...drive, homeMachineInput: {drive: {}, joints: {}, drill: {feed: 0}}}, 0);
+  equal(loweredHint.prompt, 'Lower the boom with S to reach it.', 'the digger prompt gives only the next lowering action');
   for (const version of [8, 9]) {
     const legacy = {...base, version, loads: {...base.loads}};
     delete legacy.loads.hut; delete legacy.folk; delete legacy.shown;
@@ -3196,7 +3196,7 @@ const memory = values => {
   const definition = machineDefinition('excavator'), machine = createMachineState(definition); machine.jointAngles.boom = 0;
   const tip = machineToolPosition(definition, machine, 'bucket'); machine.x = at.x - tip.x; machine.z = at.z - tip.z;
   const digging = {machine, mode: 'work', kind: 'tear', seconds: 0, heldKind: false, targetKey: null};
-  const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeDrillKeys: {Space: true}};
+  const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}};
   const torn = stepHomeDigger(digging, kiosk, drive, HOME_DIG.seconds);
   check(torn.home.vane.torn === kiosk.raids.sittings && !torn.home.vane.land, 'the real bucket tears the kiosk down before the letter');
   equal(vaneSolids(torn.home), [], 'tearing down removes the collision body');

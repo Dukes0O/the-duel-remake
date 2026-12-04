@@ -1,22 +1,15 @@
 export const CONTROLLER_INPUT_STORAGE_KEY = 'controller-input-v1';
 const LEGACY_MACHINE_INPUT_KEY = 'duel_machine_input_v1';
-export const MACHINE_INPUT_STORAGE_KEY = CONTROLLER_INPUT_STORAGE_KEY;
 const MACHINE_AXES = ['swing', 'boom', 'arm', 'bucket'];
 export const MENU_CONFIRM = 'menu.menu-confirm';
 export const MENU_BACK = 'menu.menu-back';
 export const CONTROLLER_HELP = 'controller.help';
 const AXIS_MOVEMENT = .35;
 const REOPEN_DELAY_MS = 5000;
-const mappingListeners = new Set();
 const buttonDown = button => button?.pressed === true || button?.value >= .5;
 
 function browserStorage() {
   try { return globalThis.localStorage; } catch { return null; }
-}
-
-export function onMachineInputChange(listener) {
-  mappingListeners.add(listener);
-  return () => mappingListeners.delete(listener);
 }
 
 function validIndex(index) {
@@ -84,27 +77,6 @@ export function migrateMachineInput(storage = browserStorage()) {
     try { storage.removeItem?.(LEGACY_MACHINE_INPUT_KEY); } catch {}
   }
   return settings;
-}
-
-export function loadMachineInput(storage = browserStorage()) {
-  const settings = readControllerSettings(storage);
-  const actions = settings.devices.get(settings.machineDeviceId);
-  const axes = Object.fromEntries(MACHINE_AXES.filter(name => actions?.['machine.' + name]?.kind === 'axis')
-    .map(name => [name, actions['machine.' + name].index]));
-  return Object.keys(axes).length ? {deviceId: settings.machineDeviceId, axes} : readLegacyMachineInput(storage);
-}
-
-export function saveMachineInput(mapping, storage = browserStorage()) {
-  const bindings = machineBindings(mapping?.axes);
-  if (typeof mapping?.deviceId !== 'string' || !bindings.length) return false;
-  const settings = migrateMachineInput(storage);
-  const actions = {...settings.devices.get(mapping.deviceId)};
-  for (const name of MACHINE_AXES) delete actions['machine.' + name];
-  settings.devices.set(mapping.deviceId, {...actions, ...Object.fromEntries(bindings)});
-  settings.machineDeviceId = mapping.deviceId;
-  if (!writeSettings(storage, settings)) return false;
-  for (const listener of mappingListeners) listener();
-  return true;
 }
 
 // Old calibrations have no recorded type. Use the same hardware names as first-use setup.

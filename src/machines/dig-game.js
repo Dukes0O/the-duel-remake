@@ -3,11 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {machineDefinition} from './content/machines.js';
 import {createMachineView, MACHINE_SOUND_CUES} from './view.js';
 import {updateMachineCamera} from './camera.js';
-import {DIG_MACHINE_HELP, DIG_MACHINE_CONTROLS, digMachineControls, digMachineIds} from './controls-view.js';
-import {machineControlInput} from '../input-contexts.js';
-import {loadMachineInput, onMachineInputChange, MACHINE_INPUT_STORAGE_KEY} from '../input-setup.js';
+import {DIG_MACHINE_HELP, digMachineControls, digMachineIds, machineControlName} from './controls-view.js';
+import {inputActions, keyboardAction} from '../input-contexts.js';
+import {connectedControllers, controllerSlot, migrateMachineInput, CONTROLLER_INPUT_STORAGE_KEY} from '../input-setup.js';
+import {controlsHelpOptions} from '../controls-help.js';
+import {digStepControls, machineControllerEdges, readMachineInput} from './input.js';
 import {borerHasFace, createBorerSurveyCache} from './borer.js';
-import {boreBoard,boreBoardWords,borerWatchingWords,borerYardControls,canSendBorer,sendBorer,closeDigSandbox,createDigBorer,createDigSandboxForApp, createPendingDigActions, cycleDigCamera, digBoreSurveyPosition, digSandboxMachineState, PARKED_DOZER, stepDigSandbox, switchDigMachine, teachBorerForCheck, toggleBoreLever, visitBore} from './dig-sandbox.js';
+import {boreBoard,boreBoardWords,borerWatchingWords,canSendBorer,sendBorer,closeDigSandbox,createDigBorer,createDigSandboxForApp, createPendingDigActions, cycleDigCamera, digBoreSurveyPosition, digSandboxMachineState, PARKED_DOZER, stepDigSandbox, switchDigMachine, teachBorerForCheck, toggleBoreLever, visitBore} from './dig-sandbox.js';
 import {createGroundView,groundColour,GROUND_UV} from '../world/ground-view.js';
 import {createDigFx} from '../world/dig-fx.js';
 import {scablandsNaturalHeightAt,scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
@@ -21,14 +23,13 @@ import {createGroundLook, createHillField, loadGroundPhotos, createTunnelMesh} f
 import {HILLS,scablandsTerrainHeightAt} from '../world/scablands-height.js';
 import {tunnelPortalShape, tunnelPortalSurface} from '../world/tunnel-look.js';
 import {machineToolPosition} from './machine.js';
-import {drillYardControls} from './drill.js';
 import {createDrillSounds, createDrillView, createYardWellheadView, createDrillCuttingsView, drillDepthWords} from './drill-view.js';
 import {createRoadSounds, createRoadWorkView, createRoadMachinePose, roadMachineModel, ROAD_MACHINE_SEATS} from './roads-view.js';
-import {roadYardControls, roadYardWords} from './roads.js';
+import {roadYardWords} from './roads.js';
 import {createBorerSounds} from './borer-sounds.js';
 import {createSparks} from '../world/scrap-look.js';
 import {createPlantYardView} from './plant-view.js';
-import {isPlantMachine, plantCameraOrbit, plantYardControls, plantYardWords} from './plant-yard.js';
+import {isPlantMachine, plantCameraOrbit, plantYardWords} from './plant-yard.js';
 
 const MODEL='/assets/models/wasteland/town/machines-1.glb';
 // The roller, the paver and the drill rig are in the second family of machines.
@@ -227,7 +228,7 @@ export function updateBorerCamera(camera, state, cameraIndex, ground, dt, reset 
   camera.lookAt(camera.userData.borerTarget);camera.updateMatrixWorld();
 }
 const BORER_DIAL_CSS=`.the-dig-head{display:flex;gap:8px;align-items:center;font-size:13px}.the-dig-head[hidden]{display:none}.the-dig-head svg{width:76px;height:44px}.the-dig-head path{fill:none;stroke:#d0aa69;stroke-width:5}.the-dig-head line{stroke:#fff1d8;stroke-width:3}.the-dig-head .good{stroke:#69c988;stroke-width:7}.the-dig-head meter{width:65px}`;
-const css=`.the-dig{position:fixed;inset:0;z-index:10000;background:#6e604d;color:#f7edd9;font:16px/1.35 system-ui,sans-serif}.the-dig canvas{display:block;width:100%;height:100%}.the-dig-hud{position:absolute;left:12px;top:12px;display:grid;gap:5px;max-width:min(310px,calc(100vw - 24px));padding:10px 12px;background:#15211de8;border:1px solid #9d875c}.the-dig-hud h1{font-size:18px;margin:0}.the-dig-hud p{margin:0;font-size:13px}.the-dig-line{color:#f0bf74}.the-dig button{background:#344137;color:#fff1d8;border:1px solid #aa986f;padding:6px 9px;font:inherit;cursor:pointer}.the-dig-controls{position:absolute;right:12px;top:12px;width:220px;padding:8px 11px;background:#15211de8;border:1px solid #9d875c}.the-dig-controls h2{font-size:14px;margin:0}.the-dig-controls svg{width:100%;height:auto}.the-dig-controls svg rect{fill:#334137;stroke:#d0aa69}.the-dig-controls svg text{fill:#fff1d8;font:12px system-ui}.the-dig-controls p{margin:3px 0;font-size:12px}.the-dig-error{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);padding:16px 20px;background:#221c17;color:white}.the-dig-close{position:absolute;right:12px;bottom:12px}.the-dig-message{min-height:1.4em}@media(max-width:700px){.the-dig-controls{top:auto;bottom:54px;right:8px;width:200px}.the-dig-hud{left:8px;top:8px;padding:8px;font-size:13px}.the-dig-close{right:8px;bottom:8px}}`;
+const css=`.the-dig{position:fixed;inset:0;z-index:10000;background:#6e604d;color:#f7edd9;font:16px/1.35 system-ui,sans-serif}.the-dig canvas{display:block;width:100%;height:100%}.the-dig-hud{position:absolute;left:12px;top:12px;display:grid;gap:5px;max-width:min(310px,calc(100vw - 24px));padding:10px 12px;background:#15211de8;border:1px solid #9d875c}.the-dig-hud h1{font-size:18px;margin:0}.the-dig-hud p{margin:0;font-size:13px}.the-dig-line{color:#f0bf74}.the-dig button{background:#344137;color:#fff1d8;border:1px solid #aa986f;padding:6px 9px;font:inherit;cursor:pointer}.the-dig-controls{position:absolute;right:12px;top:12px;width:220px;padding:8px 11px;background:#15211de8;border:1px solid #9d875c}.the-dig-controls h2{font-size:14px;margin:0}.the-dig-controls svg{width:100%;height:auto}.the-dig-controls svg rect{fill:#334137;stroke:#d0aa69}.the-dig-controls svg text{fill:#fff1d8;font:12px system-ui}.the-dig-controls p{margin:3px 0;font-size:12px}.the-dig-error{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);padding:16px 20px;background:#221c17;color:white}.the-dig-buttons{position:absolute;right:12px;bottom:12px;margin:0}.the-dig-controls{max-height:calc(100% - 80px);overflow:auto}.the-dig-controls dl{margin:6px 0;display:grid;gap:7px}.the-dig-controls dt{font-weight:bold}.the-dig-controls dd{margin:0;font-size:13px}.the-dig-message{min-height:1.4em}@media(max-width:700px){.the-dig-controls{top:auto;bottom:54px;right:8px;width:200px}.the-dig-hud{left:8px;top:8px;padding:8px;font-size:13px}.the-dig-close{right:8px;bottom:8px}}`;
 
 function material(color,roughness=1){return new THREE.MeshStandardMaterial({color,roughness});}
 // A finer window keeps steep faces faithful to the surface used by the Dig.
@@ -344,7 +345,7 @@ export function gateDigKey(event) {
 
 /** Starts the page-only sandbox. All digging and driving are fixed-step simulation work. */
 export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new THREE.WebGLRenderer(options)}={}){
-  const host=document.createElement('div');host.className='the-dig';host.innerHTML=`<style>${css}</style><canvas aria-label="The Dig machine yard"></canvas><section class="the-dig-hud"><h1>THE DIG</h1><p class="the-dig-machine"></p><p class="the-dig-load"></p><p class="the-dig-hint">${DIG_MACHINE_HELP} Press C to change the view.</p><p class="the-dig-message" role="status"></p></section><section class="the-dig-controls"><div class="the-dig-control-content">${digMachineControls('excavator')}</div><button type="button" data-dismiss>Hide controls</button></section><button type="button" class="the-dig-close">Escape · Yard</button>`;
+  const host=document.createElement('div');host.className='the-dig';host.innerHTML=`<style>${css}</style><canvas aria-label="The Dig machine yard"></canvas><section class="the-dig-hud"><h1>THE DIG</h1><p class="the-dig-machine"></p><p class="the-dig-load"></p><p class="the-dig-hint">${DIG_MACHINE_HELP}</p><p class="the-dig-message" role="status"></p></section><section class="the-dig-controls"><div class="the-dig-control-content">${digMachineControls('excavator')}</div><button type="button" data-dismiss>Hide controls</button></section><p class="the-dig-buttons"><button type="button" data-controls>Controls</button> ${app?.controllerSetup ? '<button type="button" data-setup>Controller setup</button> ' : ''}<button type="button" class="the-dig-close">Return to yard</button></p>`;
   const dialStyle=document.createElement('style');dialStyle.textContent=BORER_DIAL_CSS;host.append(dialStyle);
   const dial=document.createElement('div');dial.className='the-dig-head';dial.hidden=true;
   dial.innerHTML='<span>Head speed</span><svg viewBox="0 0 80 46" role="img"><path d="M 6 40 A 34 34 0 0 1 74 40"/><path class="good" d="M 57 11 A 34 34 0 0 1 74 40"/><line x1="40" y1="40" x2="10" y2="40"/></svg><label>Thrust <meter min="0" max="1" value="0"></meter></label>';
@@ -368,11 +369,11 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   document.body.append(host);
   const canvas=host.querySelector('canvas'),message=host.querySelector('.the-dig-message'),controlsPanel=host.querySelector('.the-dig-controls');
   let sim=createDigSandboxForApp(app),stopped=false,failed=false,lastTime=performance.now(),accumulator=0,soundAfter=0;
-  let savedMapping=loadMachineInput();
-  const refreshMapping=()=>{savedMapping=loadMachineInput();};
-  const unsubscribeMapping=onMachineInputChange(refreshMapping);
-  const onStorage=event=>{if(event.key===MACHINE_INPUT_STORAGE_KEY || event.key===null)refreshMapping();};
-  window.addEventListener('storage',onStorage);
+  let settings = migrateMachineInput(), promptDevice = null, buttons = null;
+  const onStorage = event => { if (event.key === CONTROLLER_INPUT_STORAGE_KEY || event.key === null) settings = migrateMachineInput(); };
+  window.addEventListener('storage', onStorage);
+  const contextBefore = app?.inputContext ?? null;
+  let promptOptions = {};
   let shownMessage='',messageUntil=0, muckUntil=0, borerFxAfter=0, previousCameraMachine='', sampleCentre=false, checkOverview=false, checkFarMouth=false;
   const keys=Object.create(null),pending=createPendingDigActions(),scene=new THREE.Scene();scene.background=new THREE.Color(0xb4a286);scene.fog=new THREE.Fog(0xb4a286,90,260);
   scene.add(new THREE.HemisphereLight(0xb2cde0,0x714226,1.65));
@@ -382,9 +383,10 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   let renderer;
   try { renderer=createRenderer({canvas,antialias:true,alpha:false}); }
   catch (error) {
-    window.removeEventListener('storage',onStorage);unsubscribeMapping();host.remove();closeDigSandbox();
+    window.removeEventListener('storage',onStorage);host.remove();closeDigSandbox();
     throw error;
   }
+  app?.setInputContext?.('machine');
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   const world=new THREE.Group();scene.add(world);
   const dirtTexture=new THREE.TextureLoader().load('/assets/textures/ground-color.jpg');dirtTexture.colorSpace=THREE.SRGBColorSpace;dirtTexture.wrapS=dirtTexture.wrapT=THREE.RepeatWrapping;dirtTexture.anisotropy=8;
@@ -420,36 +422,46 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   };
   function resize(){const width=host.clientWidth,height=host.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  const actionFor=()=>{
-    const space=!!keys.Space;
-    if(sim.mode!=='work'||!space)return null;
-    if(sim.activeMachine==='excavator')return 'dig';
-    if(sim.activeMachine==='dumpTruck')return 'tip';
-    return 'trench';
+  const commands = {
+    'machine-mode-toggle': 'mode', 'machine-switch': 'machine', 'camera-cycle': 'camera',
+    'machine-lever': 'lever', 'machine-send': 'send', unload: 'load',
   };
-  function keyboard(event,down){
-    gateDigKey(event);
-    if(['Tab','Escape','KeyQ','KeyC','Space','KeyW','KeyA','KeyS','KeyD','KeyI','KeyK','KeyJ','KeyL','KeyE','KeyF','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
-    if(!down&&event.code==='Space')keys.Space=false;
-    else if(down&&!event.repeat&&event.code==='Escape'){event.stopImmediatePropagation();stop();return;}
-    else if(down&&!event.repeat&&event.code==='Tab'){event.stopImmediatePropagation();pending.push('mode');return;}
-    else if(down&&!event.repeat&&event.code==='KeyQ'){event.stopImmediatePropagation();pending.push('machine');return;}
-    else if(down&&!event.repeat&&event.code==='KeyV'){event.stopImmediatePropagation();pending.push('lever');return;}
-    else if(down&&!event.repeat&&event.code==='KeyF'){event.stopImmediatePropagation();pending.push('send');return;}
-    else if(down&&!event.repeat&&event.code==='KeyC'){event.stopImmediatePropagation();pending.push('camera');return;}
-    if(down&&!event.repeat&&event.code==='KeyE'&&sim.activeMachine==='excavator')pending.push('load');
-    keys[event.code]=down;
+  const toggleControls = () => { controlsPanel.hidden = !controlsPanel.hidden; };
+  function command(name) {
+    if (name === 'pause') { stop(); return; }
+    if (name === 'help') { toggleControls(); return; }
+    if (name === 'mute') { app?.audio?.toggleMute(); return; }
+    if (['machine-send', 'machine-lever'].includes(name) && sim.activeMachine !== 'borer') return;
+    if (name === 'unload' && sim.activeMachine !== 'excavator') return;
+    if (commands[name]) pending.push(commands[name]);
   }
-  const onDown=e=>keyboard(e,true),onUp=e=>keyboard(e,false),onBlur=()=>{for(const key of Object.keys(keys))keys[key]=false;};
-  document.addEventListener('keydown',onDown,true);document.addEventListener('keyup',onUp,true);window.addEventListener('blur',onBlur);
+  const machineActions = Object.values(inputActions('machine'));
+  const isMachineKey = code => machineActions.some(binding => binding.keyboard.includes(code));
+  function keyboard(event, down) {
+    if (!down) { delete keys[event.code]; return; }
+    if (app?.controllerSetup?.open || event.target?.closest?.('button') && ['Enter', 'Space'].includes(event.code)) return;
+    gateDigKey(event);
+    if (!isMachineKey(event.code)) return;
+    event.preventDefault();
+    promptDevice = null;
+    keys[event.code] = true;
+    if (!event.repeat) {
+      const name = inputActions('machine').unload.keyboard.includes(event.code) ? 'unload' : keyboardAction('machine', event.code, false, true);
+      if (name !== 'mute') command(name); // The game underneath owns the shared keyboard mute edge.
+    }
+  }
+  const onDown = event => keyboard(event, true), onUp = event => keyboard(event, false);
+  const onBlur = () => { for (const key of Object.keys(keys)) delete keys[key]; };
+  document.addEventListener('keydown', onDown, true);
+  document.addEventListener('keyup', onUp, true);
+  window.addEventListener('blur', onBlur);
   sendButton.addEventListener('click',()=>pending.push('send'));
   visitButton.addEventListener('click',()=>pending.push('visit'));
   leverButton.addEventListener('click',()=>pending.push('lever'));
-  // The machine's own keys are on the right-hand panel. The left line repeats them only once that panel has been hidden.
-  let hintWords='';
-  const fillHint=(words=hintWords)=>{hintWords=words;host.querySelector('.the-dig-hint').textContent=`${controlsPanel.hidden&&words?words+' ':''}${DIG_MACHINE_HELP} Press C to change the view.`;};
-  host.querySelector('[data-dismiss]').addEventListener('click',()=>{controlsPanel.hidden=true;fillHint();});
-  host.querySelector('.the-dig-close').addEventListener('click',stop);
+  host.querySelector('[data-dismiss]').addEventListener('click', toggleControls);
+  host.querySelector('[data-controls]').addEventListener('click', toggleControls);
+  host.querySelector('[data-setup]')?.addEventListener('click', () => { onBlur(); app.controllerSetup.show(); });
+  host.querySelector('.the-dig-close').addEventListener('click', stop);
   try{
     const [machineAsset,domeAsset,borerAsset,machineAsset2]=await Promise.all([new GLTFLoader().loadAsync(MODEL),new GLTFLoader().loadAsync(DOME),new GLTFLoader().loadAsync(BORER_MODEL),machines2Load]);
     if(stopped){renderer.dispose();return {stop(){}};}
@@ -493,17 +505,29 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   }
   function stop(){
     if(stopped)return;stopped=true;document.removeEventListener('keydown',onDown,true);document.removeEventListener('keyup',onUp,true);
-    window.removeEventListener('blur',onBlur);window.removeEventListener('storage',onStorage);unsubscribeMapping();observer.disconnect();for(const view of machineViews.values())view.dispose();
+    window.removeEventListener('blur',onBlur);window.removeEventListener('storage',onStorage);app?.setInputContext?.(contextBefore);observer.disconnect();for(const view of machineViews.values())view.dispose();
     plantView?.dispose();borerSounds.dispose();roadSounds.dispose();roadView.dispose();roadPose.dispose();drillSounds.dispose();wellheadView.dispose();cuttingsView.dispose();effects.dispose();groundView.dispose();disposeScene(world);riverField.texture.dispose();hillField.texture.dispose();groundPhotos.dispose();renderer.dispose();closeDigSandbox();host.remove();onExit();
   }
   function frame(now){
     if(stopped)return;
     const elapsed=Math.min(.1,(now-lastTime)/1000);lastTime=now;accumulator+=elapsed;
-    const padKeys={...keys};
-    let pad=null;
-    try { pad=Array.from(navigator.getGamepads?.() || []).find(device=>device?.connected) || null; } catch {}
-    const axes=savedMapping && (!pad || savedMapping.deviceId===pad.id) ? savedMapping.axes : {};
-    const borerMapping={drive:{steer:axes.swing ?? 0,forward:axes.boom ?? 1},slope:axes.arm ?? 3};
+    const pads = connectedControllers();
+    const bindingsFor = id => app?.controllerSetup?.bindingsFor?.(id) ?? settings.devices.get(id);
+    const controllers = pads.map(pad => ({pad, bindings: bindingsFor(pad.id)}));
+    const blocked = app?.controllerSetup?.open || app?._controllerSetupCaptured;
+    const edges = machineControllerEdges(controllers, buttons ?? new Map(), blocked || !buttons);
+    buttons = edges.current;
+    for (const {name, pad} of edges.pressed) {
+      promptDevice = pad;
+      command(name);
+      if (stopped) return;
+    }
+    const sample = readMachineInput(blocked ? {} : keys, blocked ? [] : controllers,
+      sim.activeMachine === 'borer' ? settings.machineDeviceId : null);
+    if (sample.device && !Object.values(sample.keyboard).some(Boolean)) promptDevice = sample.device;
+    const activePad = pads.find(pad => promptDevice && controllerSlot(pad) === controllerSlot(promptDevice));
+    promptOptions = activePad ? controlsHelpOptions({_controllerFrame: pads, controllerSetup: {bindingsFor}}, activePad) : {};
+    const label = action => machineControlName(action, promptOptions);
     // Material loading is one clear action. It transfers real bucket contents to the truck.
     const frameEvents=[], previousBoreDistance=sim.borer.distanceM;
     while(accumulator>=1/60){
@@ -513,12 +537,9 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
       if(pending.consume('visit')) {sim=visitBore(sim,sim.activeBoreId);previousCameraMachine='';}
       if(pending.consume('lever'))sim=toggleBoreLever(sim);
       if(pending.consume('send') && sendOffered)sim=sendBorer(sim,surveyLine);
-      const roadMachine=!!sim.roadMachines[sim.activeMachine];
-      let stepControls=sim.activeMachine==='borer'?borerYardControls(padKeys,pad,borerMapping,sim.mode):sim.activeMachine==='drill'?drillYardControls(padKeys,sim.mode):machineControlInput(padKeys,null,roadMachine||sim.activeMachine==='trencher'?'drive':sim.mode);
-      if(roadMachine)stepControls=roadYardControls(sim.activeMachine,stepControls,padKeys);
-      if(isPlantMachine(sim.activeMachine))stepControls=plantYardControls(sim.activeMachine,padKeys,sim.mode);
-      const action=pending.consume('load')?'load':actionFor();
-      sim=stepDigSandbox(sim,{controls:stepControls,action,borerSurvey:!surveyPanel.hidden ? surveyLine : null},1/60);frameEvents.push(...sim.events);accumulator-=1/60;
+      const {controls, action} = digStepControls(sim.activeMachine, sim.mode, sample, pending.consume('load'));
+      if (!blocked) sim = stepDigSandbox(sim, {controls, action, borerSurvey: !surveyPanel.hidden ? surveyLine : null}, 1 / 60);
+      frameEvents.push(...sim.events);accumulator-=1/60;
     }
     if(drillView && machineViews.has('drill'))drillView.update(sim.drill,machineViews.get('drill').body,elapsed);
     if(sim.activeMachine==='drill'){
@@ -589,11 +610,13 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     plantView?.update(sim,elapsed,frameEvents);
     wellheadView.update(sim.drill.wellheads,elapsed,sim.drill);
     cuttingsView.update(sim.drill.hole,elapsed,sim.drill.machine.heading);
-    if(controlsMachine!==sim.activeMachine){
-      controlsMachine=sim.activeMachine;
-      const words = DIG_MACHINE_CONTROLS[controlsMachine].words;
-      controlsPanel.querySelector('.the-dig-control-content').innerHTML=digMachineControls(controlsMachine);
-      fillHint(words);
+    const card = digMachineControls(sim.activeMachine, promptOptions);
+    if (controlsMachine !== card) {
+      controlsMachine = card;
+      controlsPanel.querySelector('.the-dig-control-content').innerHTML = card;
+      host.querySelector('.the-dig-hint').textContent =
+        `Change machine with ${label('machine-switch')}. Change view with ${label('camera-cycle')}.`;
+      host.querySelector('.the-dig-close').textContent = `${label('pause')} · Yard`;
     }
     const active=digSandboxMachineState(sim),definition=machineDefinition(sim.activeMachine==='dumpTruck'?'dumpTruck':sim.activeMachine);
     for(const id of digMachineIds(sim.town)){
@@ -602,7 +625,7 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
         if(id==='borer')poseBorerSlope(view,state);
         view.root.visible=true;}
     }
-    roadPose.update({machines:sim.roadMachines,bladeLoad:sim.roadWork.bladeLoad,active:sim.activeMachine,working:!!keys.Space,views:machineViews,dt:elapsed});
+    roadPose.update({machines:sim.roadMachines,bladeLoad:sim.roadWork.bladeLoad,active:sim.activeMachine,working:digStepControls(sim.activeMachine, sim.mode, sample).controls.working === true,views:machineViews,dt:elapsed});
     if(modelAsset){
       const isBorer=sim.activeMachine==='borer';
       const y=isBorer?active.y:machineHeight(sim.ground,sim.activeMachine,active),mode=MODES[sim.cameraIndex]||'chase',wide=sim.activeMachine==='excavator';
@@ -635,7 +658,7 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
       nearGround.refreshBounds(expanded); yardFloor.userData.refreshGround(expanded);
     }
     effects.update(elapsed);
-    const name=sim.activeMachine==='borer'?sim.borer.name:LABELS[sim.activeMachine],load=plantYardWords(sim)?.load ?? (sim.activeMachine==='borer'?`${sim.borer.distanceM.toFixed(1)} m cut.`:sim.roadMachines[sim.activeMachine] ? roadYardWords(sim.activeMachine,sim.roadWork,sim.roadMachines[sim.activeMachine].machine).load : sim.activeMachine==='drill'?drillDepthWords(sim.drill.hole) : sim.activeMachine==='trencher'?`${sim.trencher.cutVolumeM3.toFixed(1)} m³ cut · ${sim.trencher.ridgeLooseVolumeM3.toFixed(1)} m³ in the ridge`:
+    const name=sim.activeMachine==='borer'?sim.borer.name:LABELS[sim.activeMachine],load=plantYardWords(sim, label)?.load ?? (sim.activeMachine==='borer'?`${sim.borer.distanceM.toFixed(1)} m cut.`:sim.roadMachines[sim.activeMachine] ? roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).load : sim.activeMachine==='drill'?drillDepthWords(sim.drill.hole) : sim.activeMachine==='trencher'?`${sim.trencher.cutVolumeM3.toFixed(1)} m³ cut · ${sim.trencher.ridgeLooseVolumeM3.toFixed(1)} m³ in the ridge`:
       sim.activeMachine==='excavator'?`${Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in bucket · ${Object.values(sim.haul.machines.dumpTruck.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in truck`:
       `${Object.values(sim.haul.machines.dumpTruck.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in truck`);
     host.querySelector('.the-dig-machine').textContent=`${name.toUpperCase()} · ${sim.mode.toUpperCase()} MODE`;
@@ -683,17 +706,28 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     const boreNotice=frameEvents.find(event=>event.type==='bore-call'||event.type==='bore-daylight');
     if(boreNotice){shownMessage=boreNotice.message;messageUntil=now+8000;}
     if(now<messageUntil)message.textContent=shownMessage;
-    else if(!failed&&plantYardWords(sim))message.textContent=plantYardWords(sim).hint;
+    else if(!failed&&plantYardWords(sim, label))message.textContent=plantYardWords(sim, label).hint;
     else if(!failed&&sim.activeMachine==='excavator'){
       const tip=machineToolPosition(machineDefinition('excavator'),digSandboxMachineState(sim,'excavator'),'bucket');
       const full=Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0)>=machineDefinition('excavator').tools.bucket.capacityM3-.01;
-      message.textContent=full?'The bucket is full. Press E over the truck bed to load it.':tip&&tip.y>sim.ground.heightAt(tip.x,tip.z)+.05?'Lower the boom until the bucket touches the ground.':'The bucket is on the ground. Hold Space to dig.';
-    } else if(!failed && sim.activeMachine==='borer' && sim.activeBoreId && sim.boreOrders.some(order=>order.id===sim.activeBoreId && order.status!=='finished'))message.textContent=sim.borePlayerAtLever?'You have the lever. Press V to hand it back.':'Pim is cutting. Press V to take the lever.';
-    else if(!failed && sim.activeMachine==='borer')message.textContent=sim.mode==='drive'?'Drive to the rock. Press Tab to start work.':'Hold W to push the lever forward and S to pull it back. Keep the head turning.';
-    else if(!failed && sim.activeMachine==='drill')message.textContent=sim.drill.hole?.jammed?'The bit is jammed. Hold S to back it out.':sim.drill.hole?.struckWater?'Water reached. Press Tab to lay the mast down before driving on.':'Drive to a spot. Press Tab to stand the mast up. Hold Space to drill. Add W for a harder feed. Hold S to reverse.';
-    else if(!failed && sim.roadMachines[sim.activeMachine])message.textContent=roadYardWords(sim.activeMachine,sim.roadWork,sim.roadMachines[sim.activeMachine].machine).hint;
-    else if(!failed)message.textContent=sim.activeMachine==='dumpTruck'?'Drive with W, A, S and D. Press Tab, then hold Space to tip the load.':'Drive with W, A, S and D. Press Tab, then hold Space to lower the chain and cut a ditch while you drive.';
-    const controlsSvg=controlsPanel.querySelector('svg');if(controlsSvg)controlsSvg.setAttribute('aria-label',`${name} controls`);
+      message.textContent = full ? `The bucket is full. Use ${label('unload')} over the truck bed to load it.` :
+        tip && tip.y > sim.ground.heightAt(tip.x, tip.z) + .05 ? 'Lower the boom until the bucket touches the ground.' :
+        `The bucket is on the ground. Hold ${label('work')} to dig.`;
+    } else if (!failed && sim.activeMachine === 'borer' && sim.activeBoreId && sim.boreOrders.some(order => order.id === sim.activeBoreId && order.status !== 'finished'))
+      message.textContent = sim.borePlayerAtLever ? `You have the lever. Use ${label('machine-lever')} to hand it back.` :
+        `Pim is cutting. Use ${label('machine-lever')} to take the lever.`;
+    else if (!failed && sim.activeMachine === 'borer') message.textContent = sim.mode === 'drive' ?
+      `Drive to the rock. Use ${label('machine-mode-toggle')} to start work.` :
+      `Use ${label('driveForward')} to push the lever forward and ${label('driveBack')} to pull it back. Keep the head turning.`;
+    else if (!failed && sim.activeMachine === 'drill') message.textContent = sim.drill.hole?.jammed ?
+      `The bit is jammed. Hold ${label('drillReverse')} to back it out.` : sim.drill.hole?.struckWater ?
+        `Water reached. Use ${label('machine-mode-toggle')} to lay the mast down before driving on.` :
+        `Drive to a spot. Use ${label('machine-mode-toggle')} to stand the mast up. Hold ${label('work')} to drill. Add ${label('drillFast')} for a harder feed. Hold ${label('drillReverse')} to reverse.`;
+    else if (!failed && sim.roadMachines[sim.activeMachine])
+      message.textContent = roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).hint;
+    else if (!failed) message.textContent = sim.activeMachine === 'dumpTruck' ?
+      `Park the truck. Use ${label('machine-mode-toggle')}, then hold ${label('work')} to tip the load.` :
+      `Use ${label('machine-mode-toggle')}, then hold ${label('work')} to lower the chain and cut a ditch while you drive.`;
     renderer.render(scene,camera);
     // Read immediately after drawing, before the browser clears the drawing buffer.
     if(sampleCentre) {

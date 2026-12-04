@@ -1,3 +1,4 @@
+import {borrowedMachine} from '../../machines/input.js';
 // HOME-GROUND-4: connect the home rule's poses to the existing Rat hit bodies.
 // No save, timer, raid outcome or random choice belongs to this adapter.
 import {createRaidZones} from '../../raiders.js';
@@ -23,10 +24,12 @@ export function prepareHomeDrillControls(duel, world, input) {
     Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, reverseHoldSec: 0});
     return true;
   }
-  if (world.definition.id !== 'open-roam' || !['drill', 'excavator'].includes(world.vehicle?.id) ||
-      duel.featureFlags?.enabled?.('home-ground') !== true || duel.state.onFoot) return false;
-  world.homeDrillKeys = {...(world.vehicle.id === 'excavator' ? input.homeDiggerKeys : {}), KeyW: input.throttle > 0, KeyS: input.brake > 0,
-    KeyA: input.steer < 0, KeyD: input.steer > 0, Space: input.boost === true, KeyB: world.homeDrillToggle === true};
+  if (!borrowedMachine(duel.state, duel.featureFlags)) return false;
+  const sample = world.homeMachineInput;
+  const drive = {forward: (input.throttle ?? 0) - (input.brake ?? 0), steer: input.steer ?? 0};
+  world.homeMachineInput = {...(sample ?? {drive, joints: {}, work: input.boost, drill: {
+    feed: input.brake > 0 ? -1 : input.boost ? input.throttle > 0 ? 1 : .5 : 0}}),
+    toggle: world.homeDrillToggle === true};
   world.homeDrillToggle = false;
   Object.assign(input, {throttle: 0, brake: 0, steer: 0, boost: false});
   Object.assign(duel.state, {speedMph: 0, pushVelocity: 0, reverseHoldSec: 0, boost: 0});

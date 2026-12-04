@@ -1,3 +1,4 @@
+import {borrowedMachine, homeMachineLabels, machineHomeActions, readMachineInput} from './machines/input.js';
 import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
@@ -543,6 +544,7 @@ export class App {
   }
 
   _simulate(seconds) {
+    if (this.inputContext === 'machine') return; // The Dig runs its own fixed steps over the yard.
     if (this.controlCourse) {
       if (!this.visualReady) { this._stepAccumulator = 0; return; }
       this._stepAccumulator += seconds;
@@ -3264,7 +3266,8 @@ export class App {
   activeInputContext() {
     return this.inputContext ?? (this.duel.state.status === 'menu' ? 'menu' :
       this.duel.state.status === 'heli' && this.heliSession ? 'heli' :
-      this.duel.state.onFoot ? 'foot' : drivingFireTruck(this.duel.state) ? 'firetruck' : 'car'); // TOWN-FIRE-JOB: H sprays
+      this.duel.state.onFoot ? 'foot' : borrowedMachine(this.duel.state, this._switches()) ? 'machine' :
+      drivingFireTruck(this.duel.state) ? 'firetruck' : 'car'); // TOWN-FIRE-JOB: H sprays
   }
   setInputContext(context = null) {
     if (context !== null && !INPUT_CONTEXTS[context]) throw new Error(`Unknown input context: ${context}`);
@@ -3313,6 +3316,9 @@ export class App {
     }
     else if (action === 'deep-surface') this.duel.deepSurface(); // DEEP-EXPLORER
     else if (action === 'deep-ping') this.duel.deepPing(); // DEEP-SIRENA-VIEW: R under water
+    else if (action === 'home-machine-mode' || action === 'machine-mode-toggle') {
+      if (borrowedMachine(this.duel.state, this._switches())) ringJobVehicleBell(this.duel);
+    }
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck
     else if (action === 'mute') { this.audio.toggleMute(); if (this.audio.muted) this._storyRadio?.mute(); this.duel.emit({ mute: this.audio.muted }); }
     else if (action === 'restart' && this.duel.state.status !== 'menu') this.requestNavigation('restart');
@@ -3365,6 +3371,21 @@ export class App {
       this._footPointer.lookX=this._footPointer.lookY=0;
       return;
     }
+    if (context === 'machine') {
+      this._resetKeyboardInput();
+      const pads = this._controllerSetupCaptured || this.controllerSetup?.open || this._menuInputCaptured ? [] :
+        (this._controllerFrame ?? connectedControllers());
+      const input = readMachineInput(this.keys, pads.map(pad => ({pad, bindings: this.controllerSetup?.bindingsFor?.(pad.id)})));
+      if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
+      const world = st.arena?.worldJob;
+      if (world) {
+        const options = promptControlOptions(this);
+        const labels = homeMachineLabels(name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device);
+        world.homeMachineInput = {...machineHomeActions(input), labels};
+      }
+      this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: world?.homeMachineInput?.interact});
+      return;
+    }
     if (context !== 'car' && context !== 'firetruck') {this._resetKeyboardInput();return;}
     if (this.autopilot && !this.controlCourse) {this._resetKeyboardInput();this._driveAutopilot(dt);return;}
     const k = this.keys;
@@ -3374,7 +3395,6 @@ export class App {
       arena,
       steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
       throttle: this._keyboardThrottle,
-      homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
     }));
     if (context === 'firetruck') {
       const spray = actionAmount(context, 'spray', {keys: k}) > 0;
@@ -3384,7 +3404,7 @@ export class App {
 
   _readGamepad(dt = 1 / 120) {
     const neutral = { throttle: 0, brake: 0, steer: 0, boost: false };
-    if (this._switches().enabled('controls-setup')) return this._readControllerInputs(dt, neutral);
+    if (this._switches().enabled('controls-setup') || this.activeInputContext() === 'machine') return this._readControllerInputs(dt, neutral);
     if (typeof navigator === 'undefined' || !navigator.getGamepads) return neutral;
     let pad;
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
@@ -3401,7 +3421,7 @@ export class App {
   }
 
   _readMenuNavigation(pads, now) {
-    if (!this.menuNavigation) return;
+    if (!this.menuNavigation || this.inputContext === 'machine') return;
     this.menuNavigation.sync();
     const previous = this._menuButtons;
     this._menuButtons = new Map();
@@ -3787,6 +3807,7 @@ export class App {
       if (!e.repeat) this._inputAction(action);
       this.keys[e.code] = true;
       this._resetReleasedCarInput();
+      if (context === 'machine' && action) e.preventDefault();
       if (preventCarKeyDefault(e.code, e.target instanceof Element && !!e.target.closest('button'))) e.preventDefault();
     },{signal});
     window.addEventListener('keyup', (e) => {
