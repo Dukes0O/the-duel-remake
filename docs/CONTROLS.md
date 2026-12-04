@@ -31,3 +31,25 @@ car at the Night 1 bridge. Work trucks use B to ring the bell. In the fire
 truck, hold H to spray water and use gamepad Back for help. The borrowed
 excavator uses I and K for the arm, J and L for the bucket, E to empty it,
 and G to change the job.
+
+## Controller setup
+
+In a build with `controls-setup` enabled, connect your wheel, pedals, joystick
+or pad. When the browser reports a new controller, the game asks you to press
+any button on it. You can also open **Controller setup** from the main menu or
+the pause card. Hold one button for five seconds at a menu to reopen setup for
+that controller.
+
+Set Confirm first, then Back. Press a button or move a control. The screen says
+what it recorded. Let go and use that same control again to keep it. Use a
+different control to replace the choice. Confirm and Back need different
+controls. Once both are set, Back closes the setup screen.
+
+Choose an action to set up more controls. For steering, turn fully left and
+then fully right. The game learns where the control rests and how far it moves
+in each direction. The laptop remembers the choices for each device across
+careers. Older excavator bindings carry over.
+
+Setup saves the choices now. The wheel and machine updates connect those
+choices to driving and working. Standard gamepads can still use their usual
+driving layout.
