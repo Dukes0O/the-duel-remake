@@ -48,22 +48,27 @@ controls. On a wheel or joystick, Back also pauses during play if you have
 not assigned Pause or given Back another job in that activity. A pedal or stick used in a menu must move away
 from its recorded resting position to count as a press.
 
-The screen then asks for steering, acceleration and braking on a wheel, or
-the two stick movements, twist and slider on a joystick. Follow each prompt
-through the whole movement. Press Back to skip a step. A standard gamepad has
-no extra required steps. If the game cannot tell what you connected, use
-Confirm for Yes and Back for No when it asks.
+On a wheel, the guide learns steering, both pedals, the paddles, the
+direction pad, and buttons for boost, use, jump, draw and camera. On a
+joystick, it learns the stick movements, twist, slider, trigger, thumb
+button, thumb switch and a Pause button on the base. If the trigger and thumb
+button already serve as Confirm and Back, you can reuse those controls.
 
-When the guided steps are done, the screen says "All set" and offers a
-choice: Confirm sets up more controls and Back finishes. To set up more, use
+Follow the movement prompts through the whole range. Press Back to skip a
+step. The finish screen lists the actions you skipped and any activity in
+which the connected controllers cannot pause. A standard gamepad has no
+extra required steps. If the game cannot tell what you connected, use Confirm
+for Yes and Back for No when it asks.
+
+At the end of the guide, press Confirm to set up more controls or Back to finish. To set up more, use
 Confirm to learn the action on screen, Back to go to the next action, or hold Back for one second to finish.
 You can also use the mouse to pick an action from the list. The laptop
 remembers the choices for each device across careers. Older excavator
 bindings carry over.
 
-On a wheel or joystick, use **Set up more controls** to learn the buttons
-and paddles you want. Setup suggests where to place them. Standard gamepads
-keep their usual controls for actions you leave unassigned.
+Use **Set up more controls** to assign a different control or finish a
+skipped step. Standard gamepads keep their usual controls for actions you
+leave unassigned.
 
 ## Wheel, pedals and joystick
 
@@ -87,25 +92,27 @@ keyboard and mouse alone.
 | Accelerator | Accelerate | Walk. Press to the floor to sprint. | |
 | Brake | Brake, then reverse | Step back | |
 | Paddles | Shift down and up | Previous and next belt item | |
-| Wheel buttons | Boost, camera, weapons, leave the car | Jump, use, draw or put away | |
+| Direction pad | Four weapons | | |
+| Wheel buttons | Boost, camera, leave the car | Jump, use, get in the car, draw or put away | |
 | Stick left and right | | Turn | Tilt left and right |
 | Stick forward and back | | Look up and down | Tilt forward and back |
 | Twist | | Sidestep | Turn the nose |
 | Slider | | | Lift |
 | Trigger | | Use what you are holding | Use the hook, or hold to pour |
 | Thumb button | | Aim | Autopilot |
-| Thumb switch | | | Change camera |
+| Thumb switch | | | Up changes camera |
+| Pause button on the joystick base | Pause | Pause | Pause |
 
 Setup shares calibrated pedals and stick movement across these activities.
-When you assign gear paddles, they also step through the on-foot belt and menu choices.
+The paddles also step through the on-foot belt and menu choices. The wheel's
+direction pad and the joystick's thumb switch move through the menu in four directions.
 You can give any of these actions a different control in setup.
 
 ## Menus
 
 With `controls-setup` on, every menu and conversation shows one highlight. The arrow keys or a pad's directions move
 it to the nearest choice, Enter or Confirm takes the choice, and Tab and Shift with Tab step to the next and the
-previous choice. A standard gamepad steps with its shoulder buttons, and a wheel owner assigns Next and Previous in
-Controller setup. Holding a direction on a pad or wheel moves once, waits 0.4 seconds, then moves every 0.12 seconds.
+previous choice. A standard gamepad steps with its shoulder buttons, and setup assigns those actions to the wheel paddles. Holding a direction on a pad or wheel moves once, waits 0.4 seconds, then moves every 0.12 seconds.
 Confirm, Back, Next and Previous act once per press. In a conversation's amount row, Up and Down change the amount.
 Left and Right move to the previous or next control when you reach the edge of the row.
 

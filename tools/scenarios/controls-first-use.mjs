@@ -106,7 +106,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   }
 
   async function chooseExtra(kind, confirm, back, id) {
-    assert.equal(await evaluate(instruction), 'All set. Confirm sets up more controls. Back finishes.');
+    await tells('Confirm sets up more controls. Back finishes.');
     const options = await evaluate('Array.from(' + actionSelect + '.options, option => [option.value, option.label])');
     assert.ok(options.some(([value, label]) => value === 'car.weapon:ufo' && label === 'Fire weapon 1'));
     assert.ok(options.some(([value, label]) => value === 'car.boost' && label === 'Boost'));
@@ -129,6 +129,15 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await setButton(kind, back, false);
   };
 
+  async function teachButtons(kind, rows) {
+    for (const [name, button] of rows) {
+      await at(name);
+      await press(kind, button);
+      await press(kind, button);
+    }
+  }
+
+  const missing = 'document.querySelector("#controller-setup-missing").textContent';
   // Both devices are connected, but every setup action comes from its own device.
   await learnMenu('wheel', wheelId, [11, 3, 5, 9]);
   assert.equal(await evaluate('document.querySelector("#controller-setup-back-hint").hidden'), true);
@@ -149,6 +158,13 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.deepEqual(await skips(), ['Brake']);
   assert.deepEqual(await setSteps(), ['Confirm', 'Back', 'Steer', 'Accelerate']);
   await screenshot('wheel-skipped-brake');
+  await teachButtons('wheel', [
+    ['Left paddle', 10], ['Right paddle', 11], ['Direction pad up', 13], ['Direction pad right', 14],
+    ['Direction pad down', 15], ['Direction pad left', 16], ['Boost', 4], ['Use', 6], ['Jump', 2],
+    ['Draw or put away', 7], ['Change camera', 8],
+  ]);
+  assert.match(await evaluate(missing), /Car – Brake.*On foot – Walk back/);
+  assert.equal((await deviceSettings(wheelId))['car.brake'], undefined);
   await chooseExtra('wheel', 5, 9, 'car.brake');
   await learnTravel('wheel', 'Brake', 2, 1, 'wheel-extra-brake', wheelId);
   await screenshot('wheel-more-controls');
@@ -159,6 +175,12 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1, deviceType: 'wheel'},
     'car.throttle': {kind: 'axis', index: 1, center: -1, positive: 1},
     'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},
+    'car.shift-down': {kind: 'button', index: 10}, 'car.shift-up': {kind: 'button', index: 11},
+    'menu.menu-up': {kind: 'button', index: 13}, 'menu.menu-right': {kind: 'button', index: 14},
+    'menu.menu-down': {kind: 'button', index: 15}, 'menu.menu-left': {kind: 'button', index: 16},
+    'car.boost': {kind: 'button', index: 4}, 'car.interact': {kind: 'button', index: 6},
+    'foot.jump': {kind: 'button', index: 2}, 'foot.belt:draw': {kind: 'button', index: 7},
+    'car.camera-cycle': {kind: 'button', index: 8},
   });
 
   // A second device can start its own offer even though it is second in the browser's list.
@@ -175,11 +197,36 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await at('Slider');
   await screenshot('joystick-slider');
   await learnTravel('joystick', 'Slider', 3, -1, 'joystick-slider-recorded', joyId);
-  assert.deepEqual(await skips(), ['Twist']);
-  await screenshot('joystick-skipped-twist');
+  await tells('Is the trigger already set as Confirm?');
+  await press('joystick', 6);
+  await teachButtons('joystick', [['Fire weapon', 0]]);
+  await tells('Is the thumb button already set as Back?');
+  await press('joystick', 10);
+  await teachButtons('joystick', [
+    ['Thumb switch up', 16], ['Thumb switch right', 17],
+    ['Thumb switch down', 18], ['Thumb switch left', 19],
+  ]);
+  // Test the combined-set warning without the wheel's Back button covering for the joystick.
+  await evaluate('__pretendPads.disconnect("wheel")');
+  await at('Pause');
+  await press('joystick', 6);
+  assert.deepEqual(await skips(), ['Twist', 'Pause']);
+  assert.match(await evaluate(missing), /Machines – Twist.*On foot – Step left.*Helicopter – Turn left.*Helicopter – Pause/);
+  const actionText = async id => evaluate(`(() => {
+    const select = ${actionSelect};
+    select.value = ${JSON.stringify(id)};
+    select.dispatchEvent(new Event('change'));
+    return document.querySelector('#controller-setup-current').textContent;
+  })()`);
+  assert.equal(await actionText('heli.pour'), 'Uses the trigger');
+  assert.equal(await actionText('heli.yawLeft'), 'No control set. Suggested control is the twist.');
+  assert.match(await evaluate('document.querySelector("#controller-setup-pause-warning:not([hidden])").textContent'),
+    /No Pause control for play on foot, flight/);
+  await screenshot('joystick-skipped-twist-and-pause');
   await chooseExtra('joystick', 10, 6, 'machine.arm');
   await learnSigned('joystick', 'Twist', 2);
   await finishExtras('joystick', 6);
+  await evaluate('__pretendPads.connect("wheel")');
   assert.deepEqual(await deviceSettings(joyId), {
     [MENU_CONFIRM]: {kind: 'button', index: 10},
     [MENU_BACK]: {kind: 'button', index: 6},
@@ -187,6 +234,10 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'machine.boom': {kind: 'axis', index: 1, center: 0, positive: 1, negative: -1},
     'machine.arm': {kind: 'axis', index: 2, center: 0, positive: 1, negative: -1},
     'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
+    'foot.fire': {kind: 'button', index: 0}, 'foot.aim': {kind: 'button', index: 6},
+    'heli.heli-camera': {kind: 'button', index: 16},
+    'menu.menu-right': {kind: 'button', index: 17}, 'menu.menu-down': {kind: 'button', index: 18},
+    'menu.menu-left': {kind: 'button', index: 19},
   });
 
   // A configured wheel has no first-use offer. Any held button can reopen it.
@@ -236,6 +287,8 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await press('joystick', 10);
   await at('Stick left and right');
   assert.equal(await highlighted(), 'Stick left and right');
+  assert.equal((await deviceSettings('Unknown USB input'))[MENU_CONFIRM].deviceType, 'joystick',
+    'the answer is stored even before the stick movements are learned');
 
   await navigate(entry);
   await waitFor(ready + ' && !!document.querySelector(".qa-temporary-saves")', 'ready for the new standard pad', 90_000);
