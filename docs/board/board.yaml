@@ -1184,7 +1184,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [LAMP-WALK-SOLIDS]
     locks: ["night-1", "onfoot"]
@@ -1487,7 +1488,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [CTRL-ACTIONS-CAR]
     locks: ["busy-game-files", "input"]
@@ -1512,7 +1514,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [CTRL-ACTIONS-CAR]
     locks: ["busy-game-files", "input", "input-setup"]
     flag: "controls-setup"
@@ -1696,7 +1699,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 3 December 2026"
     needs: []
     locks: ["lessons"]
