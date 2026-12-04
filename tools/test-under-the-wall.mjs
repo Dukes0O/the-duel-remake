@@ -13,7 +13,7 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
-import {stepFootWeapons} from '../src/onfoot-weapons.js';
+import {heldFootItem, stepFootWeapons} from '../src/onfoot-weapons.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {scablandsNaturalHeightAt, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsInteriorAt,
@@ -48,7 +48,7 @@ import {newTownRecord, readableTown, WALL_TOWN_SAVE_VERSION, TOWN_DRESSES, TOWN_
   TOWN_ANSWERS, TOWN_NOTICE_CUES, townBelongs, townQuestions, stepTownNotice, townSees, townHears,
   townAction, townAnswer, calmTownAway, stepWallTownNotice, townNoticeTarget, townSearchRoute, townSearchClimb, townPriceMultiplier} from '../src/world/open/wall-town-notice-rule.js';
 
-import {newHome, readableHome, gateOf, pieceInLand} from '../src/world/open/home-rule.js';
+import {newHome, readableHome, gateOf, pieceInLand, coopBoxes} from '../src/world/open/home-rule.js';
 import {migrateTown, packTownBasket, returnTownBasket, PACK_GOODS, homeBasketCount} from '../src/world/open/wall-town-trade-record.js';
 import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_HEARD} from '../src/world/open/content/wall-town-trade.js';
 import {townTradePrice, townAskReady, stepWallTownTrade, townFirecrackerTargets, stepTownFirecrackers} from '../src/world/open/wall-town-trade-rule.js';
@@ -1272,6 +1272,64 @@ check('a drawn weapon closes off trade and putting it away restores the shop', (
     'a Sworn trader also completes a sale while armed');
 });
 
+const legacyShopDuel = new Duel({seed: 42});
+legacyShopDuel.featureFlags = {enabled: () => false};
+legacyShopDuel.state.wastelandGateDiscovered = true;
+assert(legacyShopDuel.startArenaEvent({venueId: 'scablands', mode: 'world-job',
+  job: {id: 'legacy-shop', steps: [{kind: 'roam'}]}}));
+Object.assign(legacyShopDuel.state, {onFoot: true, fighter: {}});
+assert.equal(legacyShopDuel.state.footWeapons.selected, 'rpg');
+assert.equal(legacyShopDuel.featureFlags.enabled('belt'), false);
+const unnamedShops = new Set(['parts', 'dough', 'outside', 'family']);
+for (const shop of TOWN_SHOPS) {
+  check('first belt-off visit to Ratchet shop ' + shop.id, () => {
+    const f = tradeFixture({eggs: 24, scrap: 100, pie: 1});
+    if (shop.id === 'family') {
+      const home = f.world.open.home;
+      home.builds = [{kind: 'coop', i: 2, j: 8, turn: 0, stage: 4}];
+      home.boxes = coopBoxes(home).map(cell => ({...cell, eggs: 0}));
+      assert(readableHome(home), 'the finished coop has valid nesting boxes');
+    }
+    f.world.ledger.words[shop.group] = 'Friendly';
+    const {origin, floor} = f.view.wallTown;
+    const [x, z] = shop.at;
+    assert.equal(f.world.open.wallTown.memories[shop.person], undefined);
+    const opened = f.step({interact: true, weaponDrawn: heldFootItem(legacyShopDuel.state)?.weapon === true,
+      fighter: {position: {x: origin.x + x, y: floor, z: origin.z + z}}});
+    assert.equal(opened.state.menu?.kind, 'shop/' + shop.id, 'the launcher selection does not close the shop');
+    const [goods] = Object.keys(shop.sells);
+    const purchase = 'buy/' + goods;
+    const menu = opened.requests.find(row => row.id === opened.state.menu.scene);
+    const quote = menu?.scene.amounts.find(row => row.id === purchase);
+    assert(quote?.max >= 1, 'the shop offers one unit at its displayed price');
+    const before = structuredClone(f.world.open.wallTown);
+    const hensBefore = f.world.open.home.hens.length;
+    f.choose(purchase, 1);
+    const after = f.world.open.wallTown;
+    assert.equal(after.trades, 1, 'the first visit completes a trade');
+    assert.equal(after.trade.basket.scrap, before.trade.basket.scrap - quote.prices[0].price,
+      'one unit costs the scrap shown in its row');
+
+    if (unnamedShops.has(shop.id)) {
+      if (goods === 'hens') {
+        assert.equal(quote.pies, true, 'the hen row also asks for a pie');
+        assert.equal(after.trade.basket.pie, before.trade.basket.pie - 1);
+        assert.equal(f.world.open.home.hens.length, hensBefore + 2, 'one Family shop purchase delivers a pair of hens');
+      } else {
+        assert.equal(after.trade.basket[goods], (before.trade.basket[goods] ?? 0) + 1,
+          'the basket receives one unit of the listed goods');
+      }
+      f.reload();
+      assert.deepEqual(f.world.open.wallTown.memories, before.memories, 'the save gains no shopkeeper memory');
+      assert.equal(f.world.ledger.encounters[shop.person], undefined, 'the save gains no shopkeeper encounter');
+    } else {
+      assert.equal(after.memories[shop.person]?.word, 'A customer', shop.person + ' records the first meeting');
+      f.reload();
+      assert.equal(f.world.open.wallTown.memories[shop.person]?.word, 'A customer', shop.person + ' remembers the customer');
+    }
+  });
+}
+
 check('scripted trade: eggs, sales, once-only word, evening pies and carried scrap', () => {
   const f = tradeFixture();
   f.step({interact: true}); assert.equal(f.state.menu.kind, 'shop/flat-tyre');
@@ -1878,6 +1936,59 @@ check('Sworn Ratchet people ignore a drawn weapon, and permission never excuses 
     assert.equal(tick(selected.state, {}, 4, [guard]).state.people[guard.id].step, 0);
     const alarm = tick(selected.state, {weaponDrawn: true}, 4, [guard]);
     assert(alarm.state.bell.remaining > 0, 'a weapon is a new offence after ' + id);
+  }
+});
+
+check('permitted Ratchet guards count a weapon according to their own group', () => {
+  const world = sampleWorld('first-night');
+  world.open.wallTown = newTownRecord();
+  world.open.wallTown.trade.basket.scrap = 5;
+  world.ledger.words['ratchet-works'] = 'Sworn';
+  const feet = {x: 103, y: 0, z: -16};
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
+    spots: {bell: {...feet, z: -10}}, roomAt: () => null};
+  // The live guards all belong to Sump. A guard from the Works supplies a second group for this rule test.
+  const guards = ['ratchet-back-guard', 'test-worker-guard'].map((id, index) => ({
+    id, position: {x: 103 + index * 2, y: 0, z: -11}, awake: true, yaw: Math.PI,
+  }));
+  const [nonSworn, sworn] = guards.map(({id}) => id);
+  const view = {wallTown: town, onFoot: true, fighter: {position: feet}, partOfDay: 'day'};
+  const tick = (previous, patch, dt = 0) => stepWallTownNotice(previous, {tag: {hung: true}},
+    {world, seconds: 15, view: {...view, ...patch}}, dt, guards);
+  for (const id of ['bribe', townAnswer(world.seed, world.open.wallTown.visits, world.open.wallTown.lamps)]) {
+    for (const guard of [nonSworn, sworn]) {
+      const other = guard === sworn ? nonSworn : sworn;
+      const scene = 'ratchet/challenge/' + guard;
+      const passed = tick({inside: true, people: {[other]: {passed: true}}, challenge: {person: guard, scene}},
+        {jobEvents: [{type: 'talkChoice', scene, id}]}).state;
+      assert(passed.people[guard].passed, guard + ' lets the player pass after ' + id);
+      const bare = tick(passed, {}, 4).state;
+      const armed = tick(passed, {weaponDrawn: true}, 4).state;
+      assert.deepEqual(armed.people[sworn], bare.people[sworn], 'the permitted Sworn guard ignores the weapon after ' + id);
+      assert(armed.people[nonSworn].step > bare.people[nonSworn].step, 'the other permitted guard counts the weapon after ' + id);
+    }
+  }
+});
+
+check('Ratchet civilians refuse a retreat up the steep edge of the cutting', () => {
+  const release = installSiteGround(0, undefined, {underTheWall: true});
+  try {
+    const town = release.wallTown;
+    const x = town.origin.x + 8, z = town.origin.z - 8;
+    const y = scablandsActorHeightAt(x, z);
+    const position = {x, y, z};
+    const driver = {...position, z: z - 2};
+    assert(scablandsActorHeightAt(x, z + 1.25, y) > y + 1.25, 'the retreat would climb out of the cutting');
+    const magpie = {id: 'magpie', position, awake: true, yaw: Math.PI};
+    const land = sampleWorld('first-night');
+    land.open.wallTown = newTownRecord();
+    const out = stepWallTownNotice({inside: true}, {tag: {hung: true}}, {world: land, seconds: 15,
+      view: {wallTown: town, onFoot: true, fighter: {position: driver}, weaponDrawn: true,
+        peopleGrid: {near: () => []}}}, 0, [magpie]);
+    assert(out.requests.some(row => row.lineId === 'ratchet/armed/magpie'), 'Magpie sees the weapon in the cutting');
+    assert.deepEqual(out.state.people.magpie.retreat, {...position, task: 'stand', yaw: Math.PI, blocked: true});
+  } finally {
+    release();
   }
 });
 

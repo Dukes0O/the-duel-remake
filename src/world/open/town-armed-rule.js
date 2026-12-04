@@ -2,7 +2,8 @@ import {sweepObstacle} from '../../collision.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
 
 const WARNING_CUE = 'open.encounter.leave';
-const MAX_RETREAT_GRADE = Math.tan(40 * Math.PI / 180); // The on-foot slope limit.
+// Use the on-foot slope limit so stepping back cannot put a person up or down ground they could not walk.
+const MAX_RETREAT_GRADE = Math.tan(40 * Math.PI / 180);
 // Keep a reaction while the player is near enough to see the end of the step back.
 export const ARMED_RETREAT_RANGE = 17;
 

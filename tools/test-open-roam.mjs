@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
+import {Duel} from '../src/game.js';
+import {createFighter} from '../src/onfoot.js';
+import {cleanupWorldJobLoan, stepWorldJob} from '../src/arena/modes/world-job.js';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
 import {createResultsScreen} from '../src/screen-results.js';
 import {footActionPresentation} from '../src/combat-hud.js';
@@ -10,6 +13,7 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {WALL_TOWN_PEOPLE} from '../src/world/open/content/wall-town-people.js';
 import {newTownRecord, stepWallTownNotice} from '../src/world/open/wall-town-notice-rule.js';
 import {TOWN_BELL_CUES, TOWN_BELL_SECONDS} from '../src/world/open/wall-town-bell-rule.js';
 import {peoplePart, talkFor} from '../src/world/open/parts/people.js';
@@ -241,6 +245,7 @@ assert.equal(heldFootItem(state), null, 'the legacy launcher selection is never 
 const legacyCaptions = [];
 app.duel.onStoryCaption = text => legacyCaptions.push(text);
 for (const post of forgePosts('day', scablandsSurfaceHeightAt)) {
+  assert.equal(worldJob.open.world.ledger.encounters[post.id], undefined, post.id + ' has never been met');
   app.advance(.05);
   const {x, y, z} = post.position, {s, lateral} = app.duel.course.nearest(x, z);
   Object.assign(state.fighter, {x, y, z, groundY: y, s, lateral});
@@ -328,4 +333,57 @@ assert.equal(heldFootItem(beltState).id, 'wrench');
 use();
 assert.equal(beltJob.job.steps[beltJob.job.stepIndex].openPerson, 'odessa', 'a held wrench leaves the shop open');
 delete globalThis.window;
+
+function ratchetGuardWalk(selected, belt = false) {
+  const duel = new Duel({seed: 42});
+  duel.featureFlags = {enabled: id => ['story-choices', 'under-the-wall', 'home-ground', 'combat-armor', 'on-foot'].includes(id) || belt && id === 'belt'};
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', job: {
+    id: 'ratchet-guard-walk', steps: [{kind: 'roam'}], open: {world: sampleWorld('first-night')},
+  }}));
+  const state = duel.state, job = state.arena.worldJob;
+  try {
+    const {origin, floor} = job.wallTown;
+    const at = (x, z) => ({x: origin.x + x, y: floor, z: origin.z + z});
+    const start = at(102, -16);
+    Object.assign(state, {status: 'racing', paused: false, onFoot: true});
+    state.fighter = createFighter(duel.course, state, {...duel.course.nearest(start.x, start.z), height: start.y});
+    assert.equal(duel.featureFlags.enabled('belt'), belt);
+    if (belt) assert(duel.selectFootGear(1));
+    else state.footWeapons.selected = selected;
+    assert.equal(state.footWeapons.selected, selected);
+    stepWorldJob(duel, 0);
+
+    const people = job.open.parts.people;
+    const ids = ['chain', 'ratchet-back-guard', 'ratchet-lamp-guard'];
+    const guards = ids.map((id, index) => ({
+      id, figure: WALL_TOWN_PEOPLE.find(person => person.id === id).figure, position: at(101 + index * 2, -10),
+      awake: true, task: 'stand', yaw: Math.PI,
+    }));
+    people.townVisit.tag = {hung: true};
+    const notice = people.townVisit.notice;
+    assert.equal(notice.inside, true);
+    // A guard who sees empty hands resets his suspicion after letting the player pass.
+    for (const id of ids) notice.people[id] = {passed: true, step: 1};
+    for (const x of [102, 103, 104]) {
+      const people = job.open.parts.people;
+      people.cast = [...people.cast.filter(person => !ids.includes(person.id)), ...guards];
+      const point = at(x, -16);
+      Object.assign(state.fighter, duel.course.nearest(point.x, point.z), point, {groundY: point.y});
+      stepWorldJob(duel, 4 / 3);
+    }
+    const seen = job.open.parts.people.townVisit.notice.people;
+    return ids.map(id => [id, seen[id].step, seen[id].clear]);
+  } finally {
+    cleanupWorldJobLoan(duel);
+  }
+}
+
+const emptyHandCounts = ratchetGuardWalk(null);
+assert.deepEqual(emptyHandCounts.map(([, step, clear]) => [step, clear]), [[0, 0], [0, 0], [0, 0]],
+  'all three guards saw and cleared their counts for the empty-handed walk');
+assert.deepEqual(ratchetGuardWalk('rpg'), emptyHandCounts,
+  'each guard counts the same walk with the legacy launcher and with empty hands through the world-job view');
+assert(ratchetGuardWalk('rpg', true).every(([, step]) => step > 0),
+  'all three guards register a drawn belt weapon on the same walk');
 console.log('test-open-roam: ok');
