@@ -1037,7 +1037,11 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
   const contacts = scablandsContactObstacles({state: {arena: {worldJob: {solidGrid: grid}}}}, {}, {x: 6000, z: -10}, {x: 6000, z: 10}, []);
   assert(grid.townPeople.every(solid => contacts.includes(solid)), 'car sweeps read every town body');
   assert(!grid.near(6000, -10, 6000, 10, 3).some(solid => solid.id.startsWith('tin-town-folk-')), 'old town foot routes remain clear');
-  assert.equal(grid.townPeople.length, 7, 'Tin Town decorative figures also have solid bodies');
+  // Auntie Solder stands at the hearth as a story person all through Night 1, so her standing copy in the row of
+  // town folk is neither drawn nor solid: she was in Tin Town twice, 16 m apart (seen by hand, 4 December 2026).
+  assert.equal(grid.townPeople.length, 6, 'Tin Town decorative figures also have solid bodies, all but Auntie Solder');
+  assert(!grid.townPeople.some(solid => solid.id === 'tin-town-folk-0'), 'Auntie Solder is solid once, at the hearth');
+  assert(w.storyPeople.some(person => person.id === 'auntie-solder'), 'Auntie Solder is at the hearth in every scene of Night 1');
   for (const solid of grid.townPeople) assert(sweepObstacle({x: solid.x, y: solid.y, z: solid.z - 6}, {x: solid.x, y: solid.y, z: solid.z + 6}, solid, 0, {halfWidth: 1, halfLength: 2, height: 1.5}));
   assert(w.storyPeople.every(person => person.action === 'stand'));
   grid.setTownPeople(false); assert.equal(grid.townPeople.length, 0, 'the released game keeps its off-switch behaviour');

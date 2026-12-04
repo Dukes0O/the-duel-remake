@@ -13,7 +13,7 @@ export const PROFILES = Object.freeze([
   ['walker-8', 'walker-h', 1.68, .94, 1.32],
   ['auntie-solder', 'auntie-solder', 1.70, 1, 1.16],
   ['cinder', 'cinder', 1.70, 1, 1.4],
-  ['clinker', 'clinker', 1.85, 1.11, 1.37],
+  ['clinker', 'clinker', 1.85, 1, 1.37],
 
   // The Glasshouse, Radio Hill and the Road Rats (OPEN-FIGURES-2).
   ['marigold', 'marigold', 1.64, 1.21, 1.09, 'open-figures-2'],
@@ -34,6 +34,9 @@ export const PROFILES = Object.freeze([
   ['tin-porter', 'tin-porter', 1.80, 1.04, 1.34],
   ['tin-child', 'tin-child', 1.24, .92, 1.42],
   ['jax', 'jax', 1.86, 1, 1.30],
+  ['dot', 'dot', 1.63, 1, 1.18],
+  ['auntie-solder-folk', 'auntie-solder', 1.70, 1, 1.16],
+  ['clinker-folk', 'clinker', 1.85, 1.11, 1.37],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -118,20 +121,18 @@ export const CAST = Object.freeze(Object.fromEntries(Object.entries(characters).
 export const STORY_SOURCES = Object.freeze({
   walkers: '/assets/models/wasteland/town/story-walkers.glb',
   folk: '/assets/models/wasteland/scablands/folk.glb',
-  night1Clinker: '/assets/models/wasteland/night-1/clinker.glb',
+  people: '/assets/models/wasteland/people/',
   tin: '/assets/models/wasteland/town/open-figures.glb',
   'open-figures-2': '/assets/models/wasteland/scablands/open-figures-2.glb',
   crew: '/assets/models/wasteland/crew/',
 });
 
 const body = (source, node = null, donor = null) => Object.freeze({source, node, donor});
-const {walkers, folk, night1Clinker, tin, crew} = STORY_SOURCES;
+const {walkers, folk, people, tin, crew} = STORY_SOURCES;
 
 // A figure ID is a posing profile. Its current body can differ from the
 // canonical body, including when the same profile is used as a guest's stand-in.
 const legacyFigureBodies = Object.freeze({
-  'auntie-solder': 'auntie-solder-folk',
-  clinker: 'clinker-folk',
   moss: 'moss-town',
   odessa: 'odessa-town',
 });
@@ -154,22 +155,17 @@ export const CAST_BODIES = Object.freeze({
   'clinker-folk': body(folk, 'ash-man-raider-1_root', 'rook'),
   'moss-folk': body(folk, 'moss_root', 'rook'),
   'cinder-procedural': body('src/world/ember-pot.js#createCinderFigure'),
-  clinker: body(night1Clinker),
+  ...Object.fromEntries(['auntie-solder', 'dot', 'clinker'].map(id => [id, body(people + id + '.glb')])),
   brian: body('/assets/models/lab/brian.glb'),
 });
 
-export function storyBodyId(figure, night1 = false) {
-  if (night1 && figure === 'clinker') return CAST.clinker.body;
+export function storyBodyId(figure) {
   return Object.hasOwn(legacyFigureBodies, figure) ? legacyFigureBodies[figure] : CAST[figure]?.body ?? figure;
 }
 
 // Use the actual drawn body here, even when it is an already-dressed copy
 // of another body. The donor above records shared geometry beneath the clothes.
 export const CAST_STAND_INS = Object.freeze([
-  ['dot', 'walker-2', 'Night 1 diner window and doorstep, the open diner outpost, Market Day'],
-  ['dot', 'hetty', 'Mall Road Toll at the diner'],
-  ['clinker', 'clinker-folk', 'Night 2 Walkers’ camp, Dry Pump and Runaway'],
-  ['auntie-solder', 'auntie-solder-folk', 'Tin Town folk, Everburn forge, Nights 1–2 and open Scablands'],
   ['captain-imre', 'walker-1', 'Runaway at the ships and the Home Ground Filter House shore'],
   ['captain-imre', 'walker-3', 'Deck Town outpost'],
   ['captain-imre', 'walker-4', 'Market Day'],

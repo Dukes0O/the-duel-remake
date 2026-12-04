@@ -1,7 +1,7 @@
 // HOME-GROUND-8. The fight numbers belong to this outing, never to ordinary racing.
 export const RAIDOUT_PLAN = 'home-ground/raidout-plan';
 export const RAIDOUT_FRIENDS = Object.freeze([
-  {id: 'rook', name: 'Rook', figure: 'clinker', words: 'I can keep a buggy busy while you load the truck.'},
+  {id: 'rook', name: 'Rook', figure: 'clinker-folk', words: 'I can keep a buggy busy while you load the truck.'},
   {id: 'wren', name: 'Wren', figure: 'dace', words: 'I can shoot straight, even when Rook is in the way.'},
   {id: 'finch', name: 'Finch', figure: 'finch', words: "I know the inside of the Nest. There's a back way through the wire."},
   {id: 'dace', name: 'Dace', figure: 'dace', words: 'I can keep up with you, and I know when to run.'},

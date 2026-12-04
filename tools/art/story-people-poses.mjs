@@ -93,11 +93,11 @@ function bake(group) {
 // Bake the exact in-game skinned vertices, tools and seats in each review cell.
 if (process.argv.includes('--body-fix')) {
   const measurements = {};
-  for (const id of [...Object.keys(STORY_FIGURES),'clinker-night-1','dot']) {
+  for (const id of Object.keys(STORY_FIGURES)) {
+    if (id.endsWith('-folk')) continue; // These are body profiles lent to other people.
     const view = createStoryPeopleView(loadAsset);
-    const profile = id === 'clinker-night-1' ? 'clinker' : id === 'dot' ? 'walker-2' : id;
-    const job = {night1:id==='clinker-night-1',
-      storyPeople:createStoryPeople([{id,figure:profile,position:{x:0,y:0,z:0}}])};
+    const job = {night1:id==='clinker',
+      storyPeople:createStoryPeople([{id,position:{x:0,y:0,z:0}}])};
     const observer = {x:0,z:4};
     view.update(job, observer, 0);
     await view.group.userData.ready;

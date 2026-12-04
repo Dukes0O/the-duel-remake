@@ -679,7 +679,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       if (nextCrewKey !== crewKey) {
         crewKey = nextCrewKey;
         crewCast = createStoryPeople(people.map(person => ({id: person.id,
-          figure: person.id === 'rook' ? 'clinker' : 'dace',
+          figure: person.id === 'rook' ? 'clinker-folk' : 'dace',
           position: {x: person.x, y: ground(person.x, person.z), z: person.z}, yaw: person.yaw})));
       }
       crewCast.forEach((person, index) => {

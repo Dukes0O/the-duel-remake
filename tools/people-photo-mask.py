@@ -132,7 +132,7 @@ def story_reference(name, x, y, shipped):
 
 
 def reference_for(file, name, size):
-    if file in ("town/walkers", "night-1/clinker"):
+    if file == "town/walkers":
         im = photo(f"{file.split('/')[0]}/{name}.jpg")
         assert im.size == size
         sky = im.getpixel((8,8))
@@ -195,4 +195,12 @@ if __name__ == "__main__":
                          for xx,yy in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)]
                          if 0 <= xx < im.width and 0 <= yy < im.height):
                     mask[i] = 2
+    # The cook's and smith's elevations use a saturated studio blue.
+    # Their registered backdrop is (32,88,213); filtering can soften the exact colour at a cut.
+    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot'):
+        blue = ImageChops.multiply(ImageChops.subtract(b,r).point(lambda c: 255 if c >= 115 else 0),
+                                   ImageChops.subtract(b,g).point(lambda c: 255 if c >= 85 else 0))
+        for i, value in enumerate(blue.tobytes()):
+            if value:
+                mask[i] = 1
     sys.stdout.buffer.write(struct.pack(">II", *im.size) + mask)

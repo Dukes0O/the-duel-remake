@@ -51,7 +51,7 @@ import {riverDepthAt} from '../src/world/scablands-regions.js';
 
 const course=new Course(SCABLANDS_VENUE,1989);
 function addFolkFixture(root,path){
-  if(path!==SCABLANDS_ASSETS.folk)return;
+  if(path!==SCABLANDS_ASSETS.folk && path!==SCABLANDS_ASSETS.auntie)return;
   const auntie=new THREE.Group();auntie.name='auntie-solder_root';
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,2,.4),new THREE.MeshStandardMaterial());
   body.position.y=1;auntie.add(body);root.add(auntie);
@@ -83,7 +83,7 @@ const scene=createScablandsScene(course,{loadAsset:async path=>{
 assert.equal(await scene.ready,true,'all placed art loads');
 assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.color.r-.42)<.001,
   'a material shared by many parts is tinted once, not once for every part');
-assert.equal(loaded.length,8,'each required art family loads once');
+assert.equal(loaded.length,9,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
@@ -91,7 +91,7 @@ const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
   job:{stepIndex:0,steps:townLampJob.steps,stepState:{}},actors:[]}}});
 assert.equal(townAuntie.visible,true,'the scene shows Auntie for Light the Town');
-assert.equal(townAuntie.children.length,1,'the scene installs the folk figure');
+assert.equal(townAuntie.children.length,1,'the scene installs Auntie’s own model');
 assert.equal(townAuntie.position.x,townLampJob.steps[0].auntie.position.x);
 syncScene(scene.group,{});
 assert.equal(townAuntie.visible,false,'Auntie leaves the forge drawing outside job 2');
@@ -846,7 +846,8 @@ const worn=createScablandsScene(course,{loadAsset:async path=>{
   const steel=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'plain steel',color:0x808080}));steel.name='steel';
   const lamp=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'forge lamp glass lit',color:0xffaa44,emissive:0xff8820,emissiveIntensity:2}));lamp.name='lamp';
   const person=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'person cloth',color:0x806040}));person.name='person';
-  root.add(path===SCABLANDS_ASSETS.folk?person:steel,...(path===SCABLANDS_ASSETS.folk?[]:[lamp]));
+  if (path === SCABLANDS_ASSETS.folk || path === SCABLANDS_ASSETS.auntie) root.add(person);
+  else root.add(steel, lamp);
   addFolkFixture(root,path);return {scene:root};
 }});
 assert.equal(await worn.ready,true,'the worn scene loads');
