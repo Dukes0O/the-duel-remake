@@ -2315,7 +2315,15 @@ check('bell fix 3: catch and every pen stage survive a real memory-only load', (
     f.reload();
     f.view.fighter = {position: path.at(-1) === 'silence' ? world(11.8, -28) : world(400, 0)};
     assert.deepEqual(f.session.open.wallTown, before);
-    const resumed = f.tick();
+    const fighter = f.view.fighter;
+    for (const onFoot of [true, false]) {
+      const absent = f.tick({onFoot, fighter: onFoot ? {} : fighter, carPosition: undefined}, 5);
+      assert.deepEqual(absent.requests, [], before.bell.pen.stage + ' sends no requests without a position');
+      assert.deepEqual(absent.events, [], before.bell.pen.stage + ' emits no events without a position');
+      assert.deepEqual(absent.choices, [], before.bell.pen.stage + ' writes nothing without a position');
+      assert.deepEqual(f.session.open.wallTown, before);
+    }
+    const resumed = f.tick({onFoot: true, fighter});
     const moved = resumed.requests.find(row => row.type === 'threadFootPosition');
     if (moved) f.view.fighter = {position: moved.place};
     assert.equal(f.session.open.home.scrap, scrap, 'load never charges twice');

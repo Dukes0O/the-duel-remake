@@ -121,6 +121,8 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const {world, view, seconds} = context, town = view.wallTown;
   if (!town) return {state: previous, requests: [], events: [], choices: []};
   const part = view.partOfDay ?? 'day', feet = view.onFoot && view.fighter?.position;
+  if (world.open.wallTown?.bell?.pen && !(view.onFoot ? feet : view.carPosition))
+    return {state: previous, requests: [], events: [], choices: [], waitSeconds: 0};
   const state = {...previous, held: !!view.interact, darkSeconds: part === 'dark'
     ? (previous.part === 'dark' ? previous.darkSeconds ?? 0 : 0) + dt : 0, part};
   const requests = [], events = [], choices = [];
