@@ -215,7 +215,7 @@
   pointer-events: none;
 }
 .in-control-course :is(.race-progress, .race-heading, .race-clock, .race-position, .route-hud,
-  .arena-board, .combat-upgraded-hud) {
+  .arena-board, .combat-upgraded-hud, .race-callout) {
   display: none;
 }
 .in-control-course.has-modal .control-course-prompt {

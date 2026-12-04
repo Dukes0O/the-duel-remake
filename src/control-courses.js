@@ -87,6 +87,7 @@ export class ControlCourse extends Duel {
 
   get stepId() { return this.definition.steps[this.progress]; }
   get complete() { return this.progress === this.definition.steps.length; }
+  get scoreMultiplier() { return 0; }
   get diff() {
     return this.controlCourseId === 'race' ? {...super.diff, autoShift: false, engineBlow: false} : super.diff;
   }

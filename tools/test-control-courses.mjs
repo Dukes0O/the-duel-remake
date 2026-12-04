@@ -181,8 +181,9 @@ for (const wheel of [false, true]) {
       set('throttle', true);
       finishStep(input, 'ramp');
       assert(scrap.course.state.airHeight >= .2);
-      for (let i = 0; i < 45; i++) tick();
+      for (let i = 0; i < 150; i++) tick();
       assert.equal(scrap.course.stepId, 'air-turn', 'coasting through the air does not count as steering');
+      assert.equal(scrap.course.state.score, 0, 'a practice jump awards no points');
       finishStep(input, 'air-turn', state => steer(state.airborne ? .8 : 0));
       set('throttle', false);
       steer(0);
