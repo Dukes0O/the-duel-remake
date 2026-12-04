@@ -119,7 +119,8 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftPosition,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftPosition,suggestedBinding,
+  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -543,12 +544,12 @@ export class App {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
       if(this.heliSession&&this.duel.state.status==='heli'){
         // The pad is read even while paused, so its Start button can resume.
-        const {pad, liftPosition} = this._readGamepad(SIMULATION_STEP);
+        const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
         // SKI-VIEW: on skis the same keys are the ski keys; keys still held when the pilot climbs back in wait to be let go
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
@@ -3216,7 +3217,7 @@ export class App {
       throttle: this._keyboardThrottle,
       homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
     }));
-    if (context === 'firetruck') setJobVehicleSpray(this.duel, actionAmount(context, 'spray', {keys: k}) > 0); // TOWN-FIRE-JOB: hold H to spray
+    if (context === 'firetruck') setJobVehicleSpray(this.duel, (actionAmount(context, 'spray', {keys: k}) > 0 || !!pad.spray)); // TOWN-FIRE-JOB: hold H to spray
   }
 
   _readGamepad(dt = 1 / 120) {
@@ -3246,6 +3247,7 @@ export class App {
     const canNavigate = menuActive && !this._controllerSetupCaptured;
     let heldMenuInput = false;
     const actions = new Set();
+    const context = this.activeInputContext();
     for (const pad of pads) {
       if (!this.controllerSetup.isConfigured(pad.id)) continue;
       const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
@@ -3253,10 +3255,14 @@ export class App {
         const fallback = {kind: 'button', index: gamepad.button};
         const used = Object.entries(stored).some(([id, binding]) =>
           id.startsWith('menu.') && sameControl(binding, fallback));
-        return [name, stored['menu.' + name] ?? (pad.mapping === 'standard' && !used ? fallback : null)];
+        const fallbackBinding = pad.mapping === 'standard' && !used ? fallback : null;
+        return [name, stored['menu.' + name] ?? suggestedBinding('menu', name, stored) ?? fallbackBinding];
       });
-      if (pad.mapping !== 'standard') {
-        mappings.push(['pause', stored[this.activeInputContext() + '.pause'] ?? stored['menu.menu-back']]);
+      const back = stored['menu.menu-back'];
+      const backUsedInPlay = Object.entries(stored).some(([id, binding]) =>
+        (id.startsWith(context + '.') || context === 'firetruck' && id.startsWith('car.')) && sameControl(binding, back));
+      if (pad.mapping !== 'standard' && !backUsedInPlay && !configuredBinding(context, 'pause', stored)) {
+        mappings.push(['pause', back]);
       }
       const slot = controllerSlot(pad);
       const last = previous.get(slot);
@@ -3304,69 +3310,88 @@ export class App {
     const current = new Map();
     const starts = new Set();
     const edgeActions = new Set();
-    const standard = {axes: [], buttons: []};
     const context = this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     const drive = {...neutral, interact: false};
+    const foot = {};
+    const flight = {};
+    // Skiing still reads the standard pad's original axes and buttons.
+    const standard = {axes: [], buttons: []};
+    const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     for (const pad of pads) {
-      const standardPad = pad.mapping === 'standard';
+      const slot = controllerSlot(pad);
+      const previous = this._controllerButtons.get(slot);
+      const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
+      // Native Gamepad objects may be updated in place by the browser.
+      const snapshot = {
+        mapping: pad.mapping, axes: [...pad.axes],
+        buttons: pad.buttons.map(({pressed, value}) => ({pressed, value})),
+      };
+      current.set(slot, snapshot);
       const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
       const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
-      let padLift;
-      if (!blocked && !menuFocus) {
-        const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
-        if (context === 'car' || context === 'firetruck') {
-          const base = standardPad ? carGamepadDrive(pad, undefined, context) : {...neutral};
-          const input = calibratedCarDrive(pad, bindings, context, base);
-          drive.throttle = Math.max(drive.throttle, input.throttle);
-          drive.brake = Math.max(drive.brake, input.brake);
-          if (Math.abs(input.steer) > Math.abs(drive.steer)) drive.steer = input.steer;
-          drive.boost ||= input.boost;
-          drive.interact ||= !!input.interact;
-        } else if (context === 'heli') {
-          padLift = calibratedLiftPosition(pad, bindings);
-          liftPosition ??= padLift;
-        }
-      }
-      if (!standardPad) continue;
-      const slot = controllerSlot(pad);
-      const previous = this._controllerButtons.get(slot) ?? [];
-      const pressed = pad.buttons.map(button => button.pressed);
-      current.set(slot, pressed);
       if (blocked) continue;
-      const actions = gamepadEdgeActions(context, pressed, previous);
-      for (const action of actions) {
+
+      const amount = name => configuredAmount(context, name, pad, bindings);
+      for (const action of configuredEdges(context, pad, previous, bindings)) {
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
-        // In the pause card, Start waits for release so the setup hold can win.
+        // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
         else edgeActions.add(action);
       }
       if (paused && this._pausedStarts.has(slot)) {
-        if (pressed[9]) starts.add(slot);
+        if (amount('pause') >= .5) starts.add(slot);
         else edgeActions.add('pause');
       }
       if (menuFocus) continue;
-      for (const [index, value] of pad.axes.entries()) {
-        // A calibrated slider replaces this device's standard climb-rate axis.
-        if (padLift != null && index === INPUT_CONTEXTS.heli.actions.liftUp.gamepad.axis) continue;
-        if (Math.abs(value) > Math.abs(standard.axes[index] ?? 0)) standard.axes[index] = value;
-      }
-      for (const [index, button] of pad.buttons.entries()) {
-        const combined = standard.buttons[index] ?? {value: 0, pressed: false};
-        standard.buttons[index] = {value: Math.max(combined.value, button.value), pressed: combined.pressed || button.pressed};
+
+      if (context === 'car' || context === 'firetruck') {
+        const input = calibratedCarDrive(pad, bindings, context, {
+          throttle: amount('throttle'), brake: amount('brake'),
+          steer: amount('steerRight') - amount('steerLeft'),
+        });
+        if (configuredBinding(context, 'steerRight', bindings) || configuredBinding(context, 'steerLeft', bindings)) {
+          const right = configuredBinding(context, 'steerRight', bindings) ? amount('steerRight') : Math.max(0, input.steer);
+          const left = configuredBinding(context, 'steerLeft', bindings) ? amount('steerLeft') : Math.max(0, -input.steer);
+          input.steer = right - left;
+        }
+        drive.throttle = Math.max(drive.throttle, input.throttle);
+        drive.brake = Math.max(drive.brake, input.brake);
+        drive.steer = stronger(drive.steer, input.steer);
+        drive.boost ||= amount('boost') >= .5;
+        drive.interact ||= amount('interact') >= .5;
+        if (context === 'firetruck') drive.spray ||= amount('spray') >= .5;
+      } else if (context === 'foot') {
+        for (const [name, value] of Object.entries(configuredFootInput(pad, bindings, dt))) {
+          foot[name] = typeof value === 'boolean' ? Boolean(foot[name] || value) : stronger(foot[name] ?? 0, value);
+        }
+      } else if (context === 'heli') {
+        const padLift = calibratedLiftPosition(pad, bindings);
+        liftPosition ??= padLift;
+        const input = configuredFlightInput(pad, bindings, padLift != null);
+        for (const [name, value] of Object.entries(input)) {
+          flight[name] = typeof value === 'boolean' ? Boolean(flight[name] || value) : stronger(flight[name] ?? 0, value);
+        }
+        if (this.heliSession?.phase !== 'skiing' || pad.mapping !== 'standard') continue;
+        for (const [index, value] of pad.axes.entries()) standard.axes[index] = stronger(standard.axes[index], value);
+        for (const [index, button] of pad.buttons.entries()) {
+          const prior = standard.buttons[index];
+          standard.buttons[index] = {
+            value: Math.max(prior?.value ?? 0, button.value), pressed: Boolean(prior?.pressed || button.pressed),
+          };
+        }
       }
     }
     this._controllerButtons = current;
     this._pausedStarts = starts;
-    const pressed = standard.buttons.map(button => button.pressed);
-    if (pressed.some(Boolean)) this.audio.unlock();
+    if ([...current.values()].some(pad => pad.buttons.some(button => button.pressed))) this.audio.unlock();
     for (const action of edgeActions) this._inputAction(action);
     const nextContext = this.activeInputContext();
-    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition};
-    if (nextContext === 'foot') return footGamepadInput(standard, pressed, dt);
+    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
+    if (nextContext === 'foot') return foot;
     return drive;
   }
 

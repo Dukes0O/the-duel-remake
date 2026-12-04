@@ -44,8 +44,8 @@ that controller.
 Set Confirm first, then Back. Press a button or move a control. The screen says
 what it recorded. Let go and use the same control again to keep it. Use a
 different control to replace the choice. Confirm and Back need different
-controls. On a wheel, Back pauses while driving, walking or flying if you have
-not set another Pause control. A pedal or stick used in a menu must move away
+controls. On a wheel or joystick, Back also pauses during play if you have
+not assigned Pause or given Back another job in that activity. A pedal or stick used in a menu must move away
 from its recorded resting position to count as a press.
 
 The screen then asks for steering, acceleration and braking on a wheel, or
@@ -61,9 +61,9 @@ You can also use the mouse to pick an action from the list. The laptop
 remembers the choices for each device across careers. Older excavator
 bindings carry over.
 
-Setup saves the choices now. The wheel and machine updates connect those
-choices to driving and working. Standard gamepads can still use their usual
-driving layout.
+On a wheel or joystick, use **Set up more controls** to learn the buttons
+and paddles you want. Setup suggests where to place them. Standard gamepads
+keep their usual controls for actions you leave unassigned.
 
 ## Wheel, pedals and joystick
 
@@ -72,6 +72,28 @@ holds two numbers for each wheel: how far the wheel in your hands turns from loc
 with) and how much of that turn gives full steering in the game (360 degrees to begin with). Each pedal sends how
 far it is pressed, and holding the brake at a stop reverses, as on the keys. A joystick's slider sets the
 helicopter's lift by its position.
+
+The wheel, pedals and joystick can be used together. You can also play with
+keyboard and mouse alone.
+
+| Control | Car | On foot | Helicopter |
+| --- | --- | --- | --- |
+| Wheel | Steer | | |
+| Accelerator | Accelerate | Walk. Press to the floor to sprint. | |
+| Brake | Brake, then reverse | Step back | |
+| Paddles | Shift down and up | Previous and next belt item | |
+| Wheel buttons | Boost, camera, weapons, leave the car | Jump, use, draw or put away | |
+| Stick left and right | | Turn | Tilt left and right |
+| Stick forward and back | | Look up and down | Tilt forward and back |
+| Twist | | Sidestep | Turn the nose |
+| Slider | | | Lift |
+| Trigger | | Use what you are holding | Use the hook, or hold to pour |
+| Thumb button | | Aim | Autopilot |
+| Thumb switch | | | Change camera |
+
+Setup shares calibrated pedals and stick movement across these activities.
+When you assign gear paddles, they also step through the on-foot belt and menu choices.
+You can give any of these actions a different control in setup.
 
 ## Menus
 
