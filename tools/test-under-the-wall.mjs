@@ -48,7 +48,7 @@ import {newTownRecord, readableTown, WALL_TOWN_SAVE_VERSION, TOWN_DRESSES, TOWN_
   TOWN_ANSWERS, TOWN_NOTICE_CUES, townBelongs, townQuestions, stepTownNotice, townSees, townHears,
   townAction, townAnswer, calmTownAway, stepWallTownNotice, townNoticeTarget, townSearchRoute, townSearchClimb, townPriceMultiplier} from '../src/world/open/wall-town-notice-rule.js';
 
-import {newHome, readableHome, gateOf, pieceInLand} from '../src/world/open/home-rule.js';
+import {newHome, readableHome, gateOf, pieceInLand, coopBoxes} from '../src/world/open/home-rule.js';
 import {migrateTown, packTownBasket, returnTownBasket, PACK_GOODS, homeBasketCount} from '../src/world/open/wall-town-trade-record.js';
 import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_HEARD} from '../src/world/open/content/wall-town-trade.js';
 import {townTradePrice, townAskReady, stepWallTownTrade, townFirecrackerTargets, stepTownFirecrackers} from '../src/world/open/wall-town-trade-rule.js';
