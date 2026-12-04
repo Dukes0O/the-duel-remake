@@ -1551,7 +1551,8 @@ export function applyBrandRequest(duel, worldJob, request) {
     fighter.health = request.recovery ? 0 : request.health;
     if (request.recovery) {
       knockdownFighter(fighter);
-      worldJob.footFightRecovery = {step: request.recovery, remaining: FOOT_FIGHT_RULE.down.seconds};
+      const {seconds, notice} = FOOT_FIGHT_RULE.down;
+      worldJob.footFightRecovery = {step: request.recovery, remaining: seconds, notice};
     }
     return true;
   }

@@ -246,7 +246,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     ...(justDown ? {recovery: {hearth: step.hearth, hearthFront: step.hearthFront}} : {})});
   return {complete, state: {...outcome.state, elapsed, defendersStarted: true, smothered, smothering, smotherSeconds,
     brandAsh: fight.state, brandKnockdown: down,
-    returnNotice: down ? {text: 'Down. Returning to the hearth.'} : null}, events, requests};
+    returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
 }
 
 export function stepNight1Hearth(step, state, view, dt) {

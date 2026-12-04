@@ -3,6 +3,7 @@ import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
 import {sweepObstacle} from '../src/collision.js';
 import {onFootHint} from '../src/onfoot-hints.js';
+import {worldReturnNotice} from '../src/screen-hud.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {night1Job, followNight1Road, talkCamera, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
@@ -1134,6 +1135,7 @@ for (const loseWhileDown of [false, true]) {
     assert.equal(lampCost.after, lampCost.before - 1, 'losing the lamp costs one ember before dawn');
     assert.equal(worldJob.night1.lamps[lamp.id], false);
     assert(fighter.knockedDown, 'the lamp can fall before the fighter wakes');
+    assert.match(worldReturnNotice(state), /returning to the hearth/i, 'closing talk still names the hearth');
   } else {
     assert(worldJob.job.stepState.elapsed > fightTime, 'the clock runs through the knockdown');
     assert(worldJob.job.stepState.smotherSeconds > FIGHT.strikeWindup, 'smothering still builds while down');
@@ -1142,6 +1144,7 @@ for (const loseWhileDown of [false, true]) {
     for (let tick = 0; tick < Math.ceil((FIGHT.down.seconds - .6) / FIGHTER_STEP_SECONDS); tick++) duel.step(FIGHTER_STEP_SECONDS);
   } else stepWorldJob(duel, FIGHT.down.seconds - .6);
   assert(!fighter.knockedDown);
+  assert.equal(worldReturnNotice(state), '', 'the notice clears when the player wakes');
   assert.equal(fighter.health, fighter.maxHealth / 2);
   assert.deepEqual({x: fighter.x, z: fighter.z}, {x: step.hearth.position.x, z: step.hearth.position.z});
   if (!loseWhileDown) {

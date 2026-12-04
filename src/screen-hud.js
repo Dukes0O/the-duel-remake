@@ -132,8 +132,9 @@ const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactT
   (s.combatWrecking === true || s.catastrophic === true);
 export function worldReturnNotice(state) {
   if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
-  const job = state.arena.worldJob?.job;
+  const world = state.arena.worldJob, job = world?.job;
   if (state.onFoot && state.fighter?.knockedDown) {
+    if (world?.footFightRecovery) return world.footFightRecovery.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }
