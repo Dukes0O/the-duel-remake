@@ -1439,7 +1439,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [CTRL-SETUP-SCREEN, CTRL-RELEASE]
+    needs: [CTRL-SETUP-SCREEN]
     locks: ["machines-input"]
     details: "docs/board/cards/CTRL-MACHINES.md"
 
@@ -1451,7 +1451,7 @@ tasks:
     lane: "UI"
     size: "M"
     status: "ready"
-    needs: [MENU-DIRECTIONS, CTRL-RELEASE]
+    needs: [MENU-DIRECTIONS]
     locks: ["town-input"]
     flag: "wasteland-town"
     details: "docs/board/cards/CTRL-TOWN-BUILDER.md"

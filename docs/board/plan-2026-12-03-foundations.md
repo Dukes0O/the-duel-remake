@@ -863,8 +863,8 @@ the cards that must merge first. Claude's cards are plays, designs, art trials a
 | CTRL-RELEASE | Release the controls, the courses and the lessons before Christmas | Claude |  | CTRL-TWO-SETS, CTRL-CARD, CTRL-PROMPTS-CORE, CTRL-COURSES-FOOT-HELI, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN, LESSON-EITHER-SET |
 | CTRL-HARDWARE-SITTING | Christmas: one sitting with the real wheel and joystick to set rotation, pedal travel and the stick's centre | Kyle |  | CTRL-RELEASE |
 | CTRL-VOICE-LINES | The 11 recorded lines that name a key, reworded to name the action and recorded again | Claude |  | CTRL-PROMPTS-CORE |
-| CTRL-MACHINES | The machines read their controls through the one table and the one setup screen | Codex, Sol | yes | CTRL-SETUP-SCREEN, CTRL-RELEASE |
-| CTRL-TOWN-BUILDER | The town builder worked from either set of controls | Codex, Sol | yes | MENU-DIRECTIONS, CTRL-RELEASE |
+| CTRL-MACHINES | The machines read their controls through the one table and the one setup screen | Codex, Sol | yes | CTRL-SETUP-SCREEN |
+| CTRL-TOWN-BUILDER | The town builder worked from either set of controls | Codex, Sol | yes | MENU-DIRECTIONS |
 | MENU-STAY-PUT | Menus stay put: after a purchase the list stays where it was and the highlight stays on the same row | Codex, Sol | no | can start now |
 | MENU-AMOUNTS | Trading with an amount: up and down set how many, one confirm moves the lot, and the conversation stays open | Codex, Sol | yes | can start now |
 | MENU-DIRECTIONS | Every menu and conversation worked with directions, confirm and back, and next and previous as Tab does | Codex, Sol | no | CTRL-SETUP-SCREEN, MENU-STAY-PUT, MENU-AMOUNTS |
