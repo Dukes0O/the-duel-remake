@@ -1,10 +1,10 @@
 # NIGHT-1-RISK-TUNE
 
-**Back to Codex, round 9 (4 December 2026).** Claude read round 8 (`9b4a4151d`), its question, and a separate
-reviewer's report. The fixed line, the two limits, the four real-input tests and the 45 and 60 heat are right and
-stay. One check is still red (the braking driver pays in three drives of ten against two), and the reviewer read a
-way for a standing car to be rammed again and again. The four items are the last entry under "Claude answers"
-below. In a laptop lane.
+**Back to Codex, round 10 (4 December 2026).** Claude read round 9 (`5f9dd4cbc`), its question, and a separate
+reviewer's report. All four items of round 9 are built as asked and nothing was loosened. Two results of the Easy
+East measure are still red, and both are right to be red: the braking driver pays in three drives of ten against
+two, and keeps 0.4 lumps more than the plain driver against half a lump. The three things to build are the last
+entry under "Claude answers" below. In a laptop lane.
 
 The short board entry controls current state, ownership, dependencies and locks.
 
@@ -558,3 +558,42 @@ the paid braking drives one by one if any remain. Checks: `test-night-1`, `test-
 `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and
 `story-talk-look`, and by hand the first meeting, a ram answered by braking late, and a ram answered by steering.
 
+**4 December 2026, Claude's answer to round 9 (`5f9dd4cbc`). Not merged: round 10, in a laptop lane.**
+
+Round 9 did what was asked. The spent ram, the six-second rest, the passing line after a spent attack and the two
+pinned numbers are there, each with a test that drives the game's own step, and a separate reviewer found no changed
+bound and no loosened assertion. The answer to the question: both results stay as written, two drives of ten and
+half a lump, and neither is moved. Three causes are left, and each has a cure.
+
+1. **Braking inside the warning answers a bolt, as it answers a ram.** The two bolts that landed on the braking
+   driver (seeds 3 and 8) hit a car that had done what the line told its driver. A bolt is aimed at the point the
+   car would have reached, and a car that brakes can still be standing on the bolt's path to that point. The ram's
+   rule now holds for the bolt: when the car's speed at the release is under half its speed at the horn, and its
+   speed at the horn was at least 20 km/h, that bolt cannot charge the car. It is still shot. It is drawn passing
+   over the car and coming down at the saved point, and the rider's attack ends and his six-second rest begins as
+   after any bolt. A car that keeps its speed is hit as today, and so is a car that stands still at the horn and at
+   the release. New tests, written to fail first, with real inputs: seed 3's brake timing and seed 8's each take no
+   heat from that bolt; a car that keeps its speed takes the bolt's heat; a car standing still at both moments takes
+   it.
+2. **The second heat pass that round 7 named.** The plain driver keeps 4.6 lumps of five, so ignoring the horn
+   costs too little. On Easy a landed warned bolt costs 60 heat and a landed warned ram 90. The two pinned
+   assertions change to 60 and 90, and no other heat changes: an ordinary touch stays at ordinary jolt heat, and
+   Medium and Hard stay. Both safety limits still pass in all 30 drives and in the standing-car test. This is the
+   last pass. There is no third.
+3. **Seed 10's jolt.** The braking driver lost 45 heat to a knock that nothing warned. 45 is the Easy ceiling for
+   any knock that sheds 58 km/h or more. Report it as seed 6 was reported: which rider, the closing speed, what he
+   was doing (holding his station, returning, lining up), and which of the two was the faster along the line between
+   them. If the rider drove into the car, cure it where it comes from: outside his own attack window an East rider
+   keeps clear of the car. Round 9's passing line covers only the return turn after a spent attack, and the reviewer
+   read no rule for a rider on his way to his station, or for one closing from behind on a car that braked for the
+   other rider's horn. Add a native test from seed 10's inputs, written to fail first. If the driver drove into the
+   rider, it stays an ordinary jolt, the drive counts as paid, and the report says so.
+
+Then measure the three East drivers again with the same ten seeds and report the table as in round 9. The steering
+driver's numbers are reported and its bounds are not read; the line on the screen does not change, and whether
+"steer away" stays on it is Claude's to judge at the hand drive. If either result on the braking driver is still
+red after these three items, leave it failing, list the paying drives one by one and stop: no further pass and no
+changed bound. Checks: `test-night-1`, `test-night-1-easy`, `test-road-riders`, `test-p4-audio`,
+`test-world-job-mode`, the four guards and the build. For Claude at the merge: the scenarios `night-1-look`,
+`road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`, and by
+hand the first meeting, a ram answered by braking late, a bolt answered by braking, and a ram answered by steering.
