@@ -82,7 +82,7 @@ PEOPLE = [('rell','walker-d','coat'), ('dace','story-dace','teen'),
           ('walker-h','walker-h','green')]
 ROLLS = {
  'rell': [('main',(0,0,0),(0,0,0),1),('roll',(0,0,0),(0,0,0),1)],
- 'walker-a': [('roll',(-.08,.06,-.19),(2,64,-8),1.10)],
+ 'walker-a': [('roll',(0,0,0),(0,0,0),1.10)],
  'walker-f': [('roll',(.11,.08,.21),(-7,23,17),1.38)],
  'walker-c': [('main',(-.21,.01,-.18),(2,-16,-19),.84)],
 }
@@ -356,6 +356,21 @@ def make_person(index, ident, source, style):
             pack.data.uv_layers.active.data[loop.index].uv=(
                 (pack_x+u-pack_crop[0])/atlas_width,(pack_y+pack_crop[3]-y)/atlas_height)
         pack.data.transform(matrix)
+        if ident == 'walker-a' and part == 'roll':
+            # In the game the former roll reached 0.43 m behind her centre and only
+            # 0.23 m across. Centre the long axis across the strap on the small of her back.
+            points = np.array([v.co[:] for v in pack.data.vertices])
+            centre = points.mean(axis=0)
+            _, axes = np.linalg.eigh(np.cov((points - centre).T))
+            along = Vector(axes[:, -1])
+            turn = np.array(along.rotation_difference(Vector((1,0,0))).to_matrix())
+            level = (points - centre) @ turn.T
+            waist = 1.20
+            back = max(v.co.y for v in skin.data.vertices if abs(v.co.z-waist)<.09 and abs(v.co.x)<.13)
+            level += np.array([0., back - level[:,1].min() - .008, waist])
+            for vertex, point in zip(pack.data.vertices, level):
+                vertex.co = point
+
         pack.data.materials.clear()
         pack.data.materials.append(material)
         pack.vertex_groups.new(name='chest').add(list(range(len(pack.data.vertices))),1,'REPLACE')

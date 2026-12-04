@@ -1,6 +1,6 @@
 """PEOPLE-TRIAL, way B for a crew fighter: Cinder on the jointed base body, on today's crew skeleton.
 
-The method is the one tools/blender/people-trial-b.py describes, and this file runs that file as a
+The method is the one tools/blender/people-story.py describes, and this file runs that file as a
 library without changing it. The base body's head and hands are kept and fitted to the photographs.
 Every garment is a shell of rings measured from the photographs. One picture wraps the whole person.
 
@@ -116,7 +116,7 @@ started = time.time()
 # does not hold makes it define everything and build nobody.
 own_arguments = sys.argv[:]
 sys.argv = [own_arguments[0], '--', '--root', str(root), '--only', 'nobody'] + (['--render', args.render] if args.render else [])
-B = runpy.run_path(str(root / 'tools/blender/people-trial-b.py'), run_name='people_trial_b')
+B = runpy.run_path(str(root / 'tools/blender/people-story.py'), run_name='people_trial_b')
 sys.argv = own_arguments
 
 import bpy

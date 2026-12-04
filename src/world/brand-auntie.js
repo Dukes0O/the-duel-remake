@@ -1,6 +1,7 @@
-// Reuse Auntie's shipped folk figure, including its skeleton and smith's apron.
+// The forge and Tin Town each place a copy of Auntie's own dressed body.
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {disposeFigureAsset} from '../rigged-fighter.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 
 const FOLK = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
@@ -10,10 +11,10 @@ export function createBrandAuntie() {
   const group = new THREE.Group();
   group.name = 'Auntie Solder at the forge';
   group.visible = false;
-  let source = null, sourceVisible = true, model = null;
+  let source = null, model = null, dressedBody = null;
   const villagers = [];
   return {group,
-    install(folk) {
+    install(folk, body) {
       if (model) return;
       folk.traverse(node => {
         const name = node.name.replace(/_/g, ' ');
@@ -23,8 +24,9 @@ export function createBrandAuntie() {
         if (index === 0) source = node;
       });
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
-      sourceVisible = source.visible;
-      model = clone(source);
+      dressedBody = body;
+      model = clone(body);
+      model.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       model.position.set(0, 0, 0);
       model.visible = true;
       model.updateMatrixWorld(true);
@@ -35,6 +37,18 @@ export function createBrandAuntie() {
       model.updateMatrixWorld(true);
       model.position.y -= new THREE.Box3().setFromObject(model).min.y;
       group.add(model);
+      // Keep the town placement and walking offsets from the folk kit, while
+      // drawing the same fitted body in both places.
+      const town = clone(model);
+      town.name = 'Auntie Solder in Tin Town';
+      town.position.add(source.position);
+      town.quaternion.copy(source.quaternion);
+      source.parent.add(town);
+      source.visible = false;
+      const resident = villagers.find(v => v.node === source);
+      resident.node = town;
+      resident.home = town.position.clone();
+      source = town;
     },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
@@ -48,15 +62,20 @@ export function createBrandAuntie() {
         }
       }
       group.visible = Boolean(model && step?.brand && step.auntie);
-      if (source) source.visible = group.visible || worldJob?.night2 ? false : sourceVisible;
+      if (source) source.visible = !(group.visible || worldJob?.night2);
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);
       group.rotation.y = Math.atan2(bay.x - at.x, bay.z - at.z);
     },
     dispose() {
-      if (source) source.visible = sourceVisible;
+      if (source) {
+        source.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+        source.removeFromParent();
+      }
       model?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+      disposeFigureAsset({scene:dressedBody});
+      dressedBody = null;
       group.clear();
       villagers.length = 0;
       model = null;

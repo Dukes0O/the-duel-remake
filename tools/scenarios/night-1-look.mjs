@@ -143,6 +143,23 @@ export async function run(context) {
       await context.screenshot(quality + '-' + name);
     }
     for (const id of ['note', 'gate', 'dot']) await shot(id + '-close', specimen(id), null);
+    const dotClearance = await call(context, () => {
+      const {renderer, scene, camera} = window.__render;
+      const actor = scene.getObjectByName('story-person-dot');
+      const speech = document.querySelector('.story-speech');
+      if (!actor || !speech?.checkVisibility()) throw Error('Dot and her speech plate must both be visible');
+      const skin = actor.getObjectByProperty('isSkinnedMesh', true);
+      const rect = renderer.domElement.getBoundingClientRect();
+      const point = camera.position.clone();
+      let top = Infinity;
+      for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
+        top = Math.min(top, rect.top + (1 - point.y) * .5 * rect.height);
+      }
+      return top - speech.getBoundingClientRect().bottom;
+    });
+    if (dotClearance <= 0) throw Error('The plate overlaps her scarf by ' + (-dotClearance) + ' px');
+    snapshots.push({quality, name:'dot-close', scarfClearancePx:dotClearance});
     const gateOptions = specimen('gate');
     const gateStep = gateOptions.job.steps[gateOptions.job.stepIndex];
     let gateTalk = startTalk(gateStep.scene);
@@ -200,7 +217,37 @@ export async function run(context) {
     snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
-    await shot('clinker-taking', specimen('bridge-lost', car), null);
+    const taking = specimen('bridge-lost', car);
+    await shot('clinker-taking', taking, null);
+    // Pull back along the talk camera's own bearing to include both boots and the coat hem.
+    const fullBody = await call(context, () => {
+      const {scene, camera} = window.__render;
+      const actor = scene.getObjectByName('story-person-clinker');
+      const target = actor.getWorldPosition(camera.position.clone());
+      target.y += .93;
+      const bearing = camera.position.clone().sub(target);
+      bearing.y = 0;
+      const position = bearing.normalize().multiplyScalar(5.6).add(target);
+      position.y += .20;
+      return {position:{x:position.x,y:position.y,z:position.z}, target:{x:target.x,y:target.y,z:target.z}, fov:48};
+    });
+    // A chapter camera takes precedence over the general inspection camera during a spoken line.
+    taking.night1.camera = fullBody;
+    await shot('clinker-coat-and-boots', taking, null);
+    const bodyBounds = await call(context, () => {
+      const {camera, scene} = window.__render;
+      const skin = scene.getObjectByName('story-person-clinker').getObjectByProperty('isSkinnedMesh', true);
+      const point = camera.position.clone();
+      let bottom = Infinity, top = -Infinity;
+      for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
+        bottom = Math.min(bottom, point.y);
+        top = Math.max(top, point.y);
+      }
+      if (bottom < -.98 || top > .98 || top - bottom < .5) throw Error('Bridge coat and boots must fit in the picture');
+      return {bottom, top};
+    });
+    snapshots.push({quality, name:'clinker-coat-and-boots', ...bodyBounds});
     const walking = specimen('walk-bridge-home', car);
     walking.night1.pot = {...walking.night1.pot, lumps: 1};
     walking.night1.carUnavailable = true;

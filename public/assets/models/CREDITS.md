@@ -195,9 +195,11 @@ netting are original project geometry with flat colours; no outside model, textu
 
 `wasteland/town/walkers.glb` and its recipe `tools/blender/town-walkers.py` reuse the Quaternius **Universal Base Characters, Standard** figures, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). The recipe imports the existing standing models from `heli/people/`, applies low-poly reduction and town pivots, then adds the town's original outfit details. It does not include Quaternius source textures. Photo-cloth crops and their prompts are recorded in `tools/blender/references/town/CREDITS.md`.
 
-## Trial people (PEOPLE-TRIAL)
+## Night 1 story people
 
-`wasteland/trial/clinker-b.glb` and its recipe `tools/blender/people-trial-b.py` take the head and hands of the Quaternius **Universal Base Characters, Standard** male figure, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), fitted to Clinker's four photographs in `tools/blender/references/night-1/` (the same photographs as `wasteland/night-1/clinker.glb`). The coat, sleeves, trousers and boots are original geometry measured from those photographs, and the one picture on the body is made from them. It does not include Quaternius source textures. The game draws this file only for the camera stand.
+Auntie Solder, Dot Mulligan and Clinker in `wasteland/people/` use the female or male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). The photographed heads, hair, clothes, visor and scarf are original geometry. The photographs are in `tools/blender/references/night-1/`. The builders are `tools/blender/people-story.py` and `tools/blender/people-head.py`. Each person uses one original photo atlas. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Trial people (PEOPLE-TRIAL)
 
 `wasteland/trial/arms-b.glb` and its recipe `tools/blender/people-trial-b-arms.py` take both arms and hands of the same Quaternius male figure, cut at the shoulder and fitted to the joints and movements of `wasteland/first-person/hands/rook.glb`. The skin is cropped from the figure's own skin picture (CC0 1.0) and tinted to the forearm in Rook's photographs (`tools/blender/references/shared/wasteland-crew-1.png`); the sleeve cloth is cut from the same photographs. The game draws this file only for the camera stand.
 

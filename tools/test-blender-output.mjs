@@ -60,10 +60,9 @@ const generators = [
   {script:'tools/blender/open-figures.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/open-figures.glb']},
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
-  {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb','public/assets/models/wasteland/night-1/clinker.glb']},
-  // The jointed bodies of PEOPLE-TRIAL (Kyle chose way B on 4 December 2026). Only the camera stand draws them, until
-  // PEOPLE-REBUILD's batches put each body in its own place.
-  {script:'tools/blender/people-trial-b.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/clinker-b.glb']},
+  {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
+  // The Night 1 cast has its own fitted bodies. Crew and first-person trials still live on the camera stand.
+  {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
   {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
@@ -466,7 +465,9 @@ function beaverPlanCall(fixtureRoot, output, model = 'beaver', viewOnly = false,
   return call;
 }
 check('all Blender asset generators are covered', () => {
-  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','photo_carve.py','evidence_date.py'].includes(name))
+  assert.ok(readFileSync(join(root,'tools/blender/people-story.py'),'utf8').includes("'tools/blender/people-head.py'"),
+    'the registered story generator loads its head-carving library');
+  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','photo_carve.py','evidence_date.py'].includes(name))
     .map(name => `tools/blender/${name}`);
   assert.deepEqual(actual.sort(), [...generators.filter(item => item.script.startsWith('tools/blender/')), ...reviewHelpers, ...privateGenerators, ...nativeGenerators, ...kitGenerators].map(item => item.script).sort());
 });

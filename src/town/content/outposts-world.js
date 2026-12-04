@@ -40,7 +40,7 @@ export const OUTPOSTS_WORLD = Object.freeze([
       [1, 6, 2, 9, 3.6], [-1, 7, 1, 9, 3.7]].map(Object.freeze)),
     fence: row({gate: '-x'}),
     people: Object.freeze([
-      row({figure: 'walker-2', who: 'Dot', at: [-7, -1.5], look: [-1, 0], aside: [-7.5, -8.5]}),
+      row({figure: 'dot', who: 'Dot', at: [-7, -1.5], look: [-1, 0], aside: [-7.5, -8.5]}),
       row({figure: 'walker-7', who: 'A driver with a pie', at: [-7.2, 3.4], look: [-.6, -1], aside: [-7.5, 9]}),
       row({figure: 'rell', who: 'A driver waiting for coffee', at: [-6.6, 6.4], look: [-1, -.4], aside: [-3, 10.6]}),
     ]),

@@ -52,9 +52,9 @@ function castList(catalogue) {
     }
     cast.set(id,row);
   }
-  for (const id of Object.keys(STORY_FIGURES)) add(id,id);
-  // The first night is the reference appearance for Dot and Clinker.
-  add('dot',MARKET_FIGURES.dot);
+  for (const id of Object.keys(STORY_FIGURES)) {
+    if (!id.endsWith('-folk')) add(id,id);
+  }
   for (const row of [...PEOPLE,...LIGHTS_CAST,...DRY_PUMP_CAST,...TOLL_CAST,...SAWPIT_PEOPLE,...RAIDOUT_FRIENDS,
     ...TOWN_BACKGROUND,...WALKER_COMPANIONS,...WALL_TOWN_PEOPLE]) add(row.id,row.figure,row.routine);
   for (const [id,figure] of Object.entries({...MARKET_FIGURES,parrot:'road-rat-lookout','miss-pell':'hetty',
@@ -104,7 +104,7 @@ function trialRows(id, person) {
     .flatMap(row => near.has(row.action) ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
 const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
-  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Trial body '+name;
+  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Rebuilt body / carved head';
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
 
@@ -465,7 +465,7 @@ export async function run(context) {
       }
     }
     const jpg=Buffer.from(await call(sheet),'base64');
-    const name=id==='hands'&&trial?'arms':id;
+    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&trial?'arms':id;
     const output=join(context.outputDir,name+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);
