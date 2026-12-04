@@ -267,7 +267,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const feet = view.onFoot ? view.fighter?.position : view.carPosition;
   const sitting = world.open.home?.raids?.sittings ?? 0;
   const savedPen = world.open.wallTown?.bell?.pen;
-  if (!feet && savedPen?.stage === 'creep') return {state: previous, choices: [], events: [], requests: []};
+  if (!feet && savedPen) return {state: previous, choices: [], events: [], requests: []};
   const inside = savedPen && savedPen.stage !== 'creep' || feet && feet.x >= town.origin.x - 55 && feet.x <= town.origin.x + 180 &&
     Math.abs(feet.z - town.origin.z) <= 80 && feet.y >= town.floor - 5;
   let record = world.open.wallTown;
@@ -305,7 +305,6 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   // A loaded creep inside Ratchet is still on the visit that ended in the pen.
   const resumingCreep = pending && inside && savedPen?.stage === 'creep';
   if (pending) Object.assign(state, pending, {failed: {...pending.failed}});
-  if (resumingCreep && pending.tag) visit.tag ??= {hung: true};
   if ((pending && !resumingCreep) || !inside && previous?.inside) {
     if (!state.caught && (pending ? pending.tag : visit.tag && !visit.tag.owned)) {
       action({kind: 'tag-missing'}, 'tag-missing');
@@ -513,7 +512,15 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       state.search = null;
       state.noticed = true;
     }
-    if (bell.caught) state.caught = true;
+    if (bell.caught) {
+      state.caught = true;
+      if (visit.tag && !visit.tag.owned) {
+        visit.tag = null;
+        visit.admitted = false;
+        if (state.dress === 'tag') state.dress = 'own';
+        if (state.worn === 'tag') state.worn = state.dress;
+      }
+    }
     state.bell = bell.state;
     record = bell.record;
     const menu = bell.requests.find(row => row.id === 'ratchet/escape');
