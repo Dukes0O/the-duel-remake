@@ -337,7 +337,7 @@ function dressing(chapter, step, car) {
 
 // Authored cuts change the cast, light and camera. The player’s position
 // stays under the fighter or car controls throughout the chapter.
-export function enterNight2Step(worldJob, car) {
+export function enterNight2Step(worldJob, car, {belt = false} = {}) {
   const chapter = worldJob.night2, step = worldJob.job.steps[worldJob.job.stepIndex];
   chapter.routes = [];
   chapter.daceTrack = null;
@@ -346,7 +346,7 @@ export function enterNight2Step(worldJob, car) {
     if (chapter.answer !== 'watch') record(chapter, 'unseen-scout', NIGHT_2_EFFECTS['unseen-scout']);
     close(chapter);
   }
-  chapter.holstered = step.id !== 'scout';
+  if (!belt) chapter.holstered = step.id !== 'scout';
   if (step.kind === 'talk') step.scene = sceneFor(step, chapter);
   if (step.id === 'gate' && worldJob.open?.world.open.car.dirt === 0)
     step.scene = {...step.scene, lines: step.scene.lines.map(line =>

@@ -37,9 +37,9 @@ const ok = (actual, message) => { checks++; assert.ok(actual, message); };
 test.after(() => console.log(`Convoy Raid: ${checks} acceptance checks executed.`));
 const FIELD = [{car: 'stuttgart_959s'}, {car: 'dusthawk_rally'}, {car: 'aurora_gt'}];
 
-function admitted({venueId = 'salt-flats', discovered = true, enabled = true, difficulty = 'medium', seed = 307} = {}) {
+function admitted({venueId = 'salt-flats', discovered = true, enabled = true, difficulty = 'medium', seed = 307, belt = false} = {}) {
   const flags = createFeatureFlags({storage: null, qa: true,
-    overrides: {'convoy-raid': enabled, 'salt-flats': true, 'crew-gear': true,
+    overrides: {'convoy-raid': enabled, 'salt-flats': true, 'crew-gear': true, belt,
       // Preserve the historical straight-ray, ten-damage geometry fixtures.
       'seeker-rockets': false}});
   const duel = new Duel({seed, featureFlags: flags});
@@ -53,6 +53,15 @@ function fight(options) {
   duel.state.countdown = 0; duel.step(1 / 120); duel.step(1 / 120);
   return duel;
 }
+
+test('Convoy Raid draws the launcher on the existing F hold with the belt on', () => {
+  const duel = fight({belt: true}), {state} = duel;
+  state.speedMph = 0;
+  duel.setInput({interact: true});
+  for (let i = 0; i < 48; i++) duel.step(DT);
+  equal(state.onFoot, true, 'the actual Convoy Raid exit works');
+  equal(state.footWeapons.selected, 'rpg', 'the arena fighter draws without a separate action');
+});
 
 function exposedFight(options) {
   const duel = fight(options), rig = duel.state.opponents[0];

@@ -61,3 +61,13 @@ bindings carry over.
 Setup saves the choices now. The wheel and machine updates connect those
 choices to driving and working. Standard gamepads can still use their usual
 driving layout.
+
+## On-foot belt in Preview
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Draw or put away the held item | Z | Y |
+| Draw the previous or next belt item | [ or ] | Left or right shoulder button |
+| Draw launcher, wrench or crew gear | 1, 2 or 3 | D-pad Up, Right or Down |
+| Use the held item | Left mouse button | Right trigger |
+| Draw the hammer at Home Ground | B | Cycle to the hammer |

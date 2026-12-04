@@ -3067,6 +3067,7 @@ export class App {
         this.duel.state.weaponLoadout[slot]:baseId);
     }
     else if (action.startsWith('gear:')) this.duel.selectFootGear(Number(action.slice(5)));
+    else if (action.startsWith('belt:')) this.duel.footBeltAction(action.slice(5));
     else if (action === 'shift-up') this.duel.setInput({ shiftUp: true });
     else if (action === 'shift-down') this.duel.setInput({ shiftDown: true });
     // SKI-VIEW: on skis C changes the ski camera and H shows the ski keys (the hook means nothing there).

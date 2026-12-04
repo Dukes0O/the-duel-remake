@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {LegacyRoadsideDuel} from './legacy-roadside-duel.mjs';
+import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {damageFighter} from '../src/onfoot.js';
-import {resetFootWeaponUser} from '../src/onfoot-weapons.js';
+import {heldFootItem, resetFootWeaponUser, stepFootWeapons} from '../src/onfoot-weapons.js';
+import {footActionPresentation, footAmmoPresentation} from '../src/combat-hud.js';
+import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {combatResultSnapshot} from '../src/combat-scoring.js';
 import {COMBAT_TUNING} from '../src/wasteland-tuning.js';
 
 const STEP = 1 / 120;
 const ticks = (duel, count) => {for (let index = 0; index < count; index++) duel.step(STEP);};
 
-function race({mode = 'wasteland', enabled = true, opponents = 1} = {}) {
-  const duel = new LegacyRoadsideDuel({seed: 1989});
+function race({mode = 'wasteland', enabled = true, opponents = 1, belt = false} = {}) {
+  const duel = new LegacyRoadsideDuel({seed: 1989, featureFlags: {...PRE_RELEASE_FLAGS, belt}});
   duel.startCampaign({mode, car: 'falcone_f42', startStage: 0, seed: 1989, discoveredGate: enabled,
     opponentCount: opponents});
   const state = duel.state;
@@ -177,5 +179,90 @@ test('RPG ammo remains spent after re-entry in the same stage', () => {
   assert.equal(state.onFoot, true);
   assert.equal(state.footGear.ammo, 2);
   resetFootWeaponUser(duel);
+  assert.equal(state.footWeapons.ammo, 2);
+});
+
+test('belt draws, stows and cycles one held item; a held trigger cannot fire on draw', () => {
+  const duel = race({belt: true, opponents: 0}), {state} = duel;
+  assert.equal(duel.footBeltAction('draw'), false, 'the belt cannot be used in the car');
+  leaveCar(duel);
+  const {footWeapons: weapons} = state;
+  const presentation = () => selectFirstPersonPresentation({fighter: state.fighter, weapons,
+    input: state.fighterInput, heldItem: heldFootItem(state)});
+  assert.equal(heldFootItem(state), null);
+  assert.equal(presentation().weapon, null);
+  assert.deepEqual(footAmmoPresentation(state), {name: 'EMPTY HANDS', ammo: ''});
+  duel.setFighterInput({fire: true, aim: true});
+  ticks(duel, 1);
+  assert.equal(weapons.ammo, 3);
+  assert.equal(duel.footBeltAction('draw'), true);
+  ticks(duel, 1);
+  assert.equal(weapons.ammo, 3, 'the trigger was already down when the item was drawn');
+  duel.setFighterInput({fire: false});
+  ticks(duel, 1);
+  duel.setFighterInput({fire: true});
+  ticks(duel, 1);
+  assert.equal(weapons.ammo, 2);
+  assert.deepEqual(footAmmoPresentation(state), {name: 'LONGHORN RPG', ammo: 'ROCKETS 2'});
+  assert.equal(presentation().weapon, 'rpg');
+  duel.setFighterInput({fire: false});
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'wrench');
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(presentation().weapon, 'hammer');
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'rpg', 'next wraps to the first item');
+  assert.equal(duel.footBeltAction('previous'), true);
+  assert.equal(heldFootItem(state).id, 'hammer', 'previous wraps to the last item');
+  assert.equal(duel.selectFootGear(2), true);
+  assert.equal(duel.footBeltAction('draw'), true);
+  assert.equal(heldFootItem(state), null);
+  assert.equal(duel.footBeltAction('draw'), true);
+  assert.equal(heldFootItem(state).id, 'wrench', 'redraw remembers the chosen item');
+});
+
+test('with the belt, the car restocks rockets and ordinary exits start empty again', () => {
+  const duel = race({belt: true, opponents: 0}), {state} = duel;
+  leaveCar(duel);
+  duel.selectFootGear(1);
+  state.footWeapons.ammo = 1;
+  duel.setFighterInput({fire: true});
+  ticks(duel, 1);
+  assert.equal(state.footWeapons.ammo, 0);
+  assert.match(footActionPresentation(state).text, /MORE ROCKETS FROM YOUR CAR/);
+  duel.setFighterInput({fire: false});
+  duel.setInput({interact: true});
+  ticks(duel, 72);
+  assert.equal(state.onFoot, false);
+  assert.equal(state.footWeapons.ammo, 3);
+  duel.setInput({interact: false});
+  ticks(duel, 1);
+  leaveCar(duel);
+  assert.equal(heldFootItem(state), null);
+});
+
+test('Home Ground B draws the hammer without firing; the watchtower admits only the launcher', () => {
+  const duel = race({belt: true, opponents: 0}), {state} = duel;
+  leaveCar(duel);
+  const home = {on: true};
+  state.arena = {worldJob: {job: {steps: [], stepIndex: 0}, open: {parts: {home}}}};
+  duel.setFighterInput({homeBuild: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(heldFootItem(state).id, 'hammer');
+  assert.equal(state.footWeapons.ammo, 3);
+  assert.equal(state.fighterInput.fire, undefined, 'B never injects a fire press');
+  home.tower = {progress: .5};
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
+  assert.equal(heldFootItem(state).id, 'rpg');
+  assert.equal(duel.selectFootGear(2), false);
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'rpg');
+  assert.equal(state.footWeapons.ammo, 3, 'the climb cannot launch a rocket');
+  home.tower.progress = 1;
+  duel.setFighterInput({fire: false, homeBuild: false});
+  stepFootWeapons(duel, STEP);
+  duel.setFighterInput({fire: true});
+  stepFootWeapons(duel, STEP);
   assert.equal(state.footWeapons.ammo, 2);
 });

@@ -203,8 +203,9 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
 }
 
 export function stepNight1Hearth(step, state, view, dt) {
-  if (step.lumps > 0 && !(view.onFoot && canUseFrom(view.player?.position, step.hearth,
-    step.hearth.radius, view.walkingGrid)))
+  if (step.lumps > 0 && (!(view.onFoot && canUseFrom(view.player?.position, step.hearth,
+    step.hearth.radius, view.walkingGrid)) ||
+      (view.heldTool !== undefined && view.heldTool !== 'ember-pot')))
     return {state, complete: false, requests: [{type: 'marker', place: step.hearth}]};
   const elapsed = (state.elapsed ?? 0) + dt;
   const placed = Math.min(step.lumps, Math.floor(elapsed / .6));

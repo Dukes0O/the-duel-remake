@@ -124,9 +124,9 @@ for (const venueId of ['pit', 'salt-flats']) test(`native Ambush Alley entry adm
 });
 
 function enter({venueId = 'pit', enabled = true, discovered = true, seed = 305,
-  difficulty = 'medium', crewId = 'rook'} = {}) {
+  difficulty = 'medium', crewId = 'rook', belt = false} = {}) {
   const duel = new Duel({seed, featureFlags: createFeatureFlags({storage: null, qa: true,
-    overrides: {'salt-flats': true, 'crew-gear': true, 'ambush-alley': enabled}})});
+    overrides: {'salt-flats': true, 'crew-gear': true, 'ambush-alley': enabled, belt}})});
   duel.state.wastelandGateDiscovered = discovered;
   const before = structuredClone(duel.state);
   const started = duel.startArenaEvent({venueId, mode: 'ambush-alley', car: 'falcone_f42',
@@ -235,6 +235,14 @@ test('native Ambush entry starts a healthy fort, parked car, RPG, wrench and sel
   equal(selectFootGear(f.duel, 1), true, 'the actual RPG remains selectable');
   equal(selectFootGear(f.duel, 2), true, 'the actual wrench remains selectable');
   ok(f.state.crewGear, 'the existing selected crew gear is initialized');
+});
+
+test('Ambush Alley starts with the launcher when the belt is on', () => {
+  const f = fight({belt: true});
+  equal(f.state.footWeapons.selected, 'rpg', 'the opening wave is ready to fight');
+  f.duel.setFighterInput({fire: true});
+  stepFootWeapons(f.duel, DT);
+  equal(f.state.footWeapons.ammo, 2, 'the launcher still fires immediately in an arena');
 });
 
 for (let wave = 1; wave <= 5; wave++) test(`native wave ${wave} has ${WAVE_COUNTS[wave - 1]} fighters and the settled buggy field`, () => {

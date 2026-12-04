@@ -218,6 +218,7 @@ export function stepFootTransition(duel, dt) {
     const departing = state.fighter;
     const rockets = state.footWeapons?.ammo ?? 0;
     refillCrewGear(duel);
+    if (state.footWeapons?.belt) state.footWeapons.ammo = T.rpgAmmo;
     state.footPresentation = {fighter: {crewId: departing.crewId,
       x: departing.x, y: departing.y, z: departing.z, yaw: departing.yaw},
       presentation: {clip: 'enter', startedAt: state.stageTimeSec, duration: .65,
@@ -228,7 +229,7 @@ export function stepFootTransition(duel, dt) {
     transition.heldSeconds = 0;
     transition.needsRelease = true;
     duel.emit({fighterEntered: true});
-    const refilled = home?.on && state.footWeapons?.ammo > rockets;
+    const refilled = (home?.on || state.footWeapons?.belt) && state.footWeapons?.ammo > rockets;
     duel._callout(refilled ? HOME_ROCKET_REFILL_WORDS : 'BACK IN THE CAR', refilled ? 4 : 1.2);
     return false;
   }

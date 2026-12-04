@@ -1005,8 +1005,8 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
 
 // NIGHT-1-COMBAT. Use the native world-job entry point and its actual
 // crossing, then isolate weapon updates from driving.
-function combatFixture(id) {
-  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-choices': true,
+function combatFixture(id, belt = false) {
+  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-choices': true, belt,
     arsenal: true, 'arsenal-wave3': true}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
@@ -1068,6 +1068,38 @@ function combatFixture(id) {
   press(true);
   assert.equal(state.armor, armor, 'Carrying the pot cannot repair a nearby car');
   assert.equal(weapons.repairing, false);
+}
+
+{
+  const {duel, state, step, worldJob, atStep} = combatFixture('light-gate', true);
+  state.fighter = {...step.hearth.position, crewId: 'cinder', yaw: 0, pitch: 0, health: 100};
+  Object.assign(state, {crewId: 'cinder', onFoot: true});
+  initializeCrewGear(duel);
+  const press = fire => {
+    duel.setFighterInput({fire});
+    stepFootWeapons(duel, 1 / 120);
+    return brandCombatView(state, worldJob);
+  };
+  assert.equal(press(true).brandSwing, false, 'empty hands cannot swing or burn');
+  assert.equal(state.footWeapons.selected, null);
+  worldJob.job.stepState = {brandsUsed: 1, brandSeconds: 90};
+  press(false);
+  assert.equal(state.footWeapons.selected, 'burning-brand');
+  const swing = press(true);
+  assert.deepEqual(swing, {brandSwing: true, handFlamerHits: []});
+  assert.equal(stepNight1Lamp(step, worldJob.job.stepState, swing, 1 / 120).events
+    .find(event => event.type === 'night1Cue')?.cue, 'world.brand.swing');
+  assert.equal(press(true).brandSwing, false, 'the held trigger cannot repeat the swing');
+  press(false);
+  assert(duel.footBeltAction('draw'), 'the brand can be put away');
+  assert.equal(press(true).brandSwing, false, 'a stowed brand cannot swing');
+  press(false);
+  atStep('walk-hearth');
+  press(false);
+  assert.equal(state.footWeapons.selected, 'ember-pot');
+  assert.equal(press(true).brandSwing, false);
+  assert.equal(state.fighter.flaming, false);
+  assert.equal(state.footWeapons.ammo, 3);
 }
 
 {

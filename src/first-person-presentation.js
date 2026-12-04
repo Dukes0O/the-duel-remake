@@ -17,14 +17,22 @@ export function selectFirstPersonPresentation(entry, {time = 0} = EMPTY, out = {
   out.weapon = weapons.selected === 'hand-flamer' && entry?.night2 ? 'hand-flamer'
     : ['shock-charge', 'wrench'].includes(weapons.selected) ? weapons.selected : 'rpg';
   out.lowered = weapons.lowered === true;
+  const heldItem = entry?.heldItem;
+  if (weapons.belt) {
+    out.weapon = heldItem?.id ?? null;
+    out.lowered = false;
+  }
   // HOME-GROUND-2: while he builds on his own ground he holds a hammer, or a wrench for the gate's hinges, and `strike` is
   // how far through a blow he is (src/world/open/parts/home.js). The launcher is on his back meanwhile.
-  const homeTool = entry?.homeTool === 'hammer' || entry?.homeTool === 'wrench' ? entry.homeTool : null;
+  const homeTool = weapons.belt ? heldItem?.use === 'build' ? heldItem.id : null
+    : entry?.homeTool === 'hammer' || entry?.homeTool === 'wrench' ? entry.homeTool : null;
   out.homeTool = homeTool;
   out.strike = homeTool && Number.isFinite(entry.homeStrike) ? fraction(entry.homeStrike) : null;
   if (homeTool) { out.weapon = homeTool; out.lowered = false; }
   out.carry = entry?.night1Carry ?? null;
   if (out.carry) { out.weapon = out.carry.tool; out.lowered = false; }
+  out.hold = weapons.belt ? heldItem?.hold ?? null
+    : ['shock-charge', 'wrench', 'hammer', 'hand-flamer'].includes(out.weapon) || out.carry ? 'wrench' : 'rpg';
   out.aim = !out.lowered && out.weapon === 'rpg' && input.aim === true;
   out.loaded = out.weapon === 'rpg' && weapons.ammo > 0;
   out.action = 'idle';

@@ -557,6 +557,23 @@ const given = () => {
   check(!model().building, 'putting away the tool restores the weapon panel');
 }
 
+// The belt keeps building tied to the hammer and its use input.
+{
+  const world = newWorld({seed: 5, night: 2});
+  const well = {i: 12, j: 12, depth: 10, water: 10, pump: false};
+  const home = {...newHome('Belt building'), well};
+  const at = wellInLand(well), foot = {...at, z: at.z - 1.6, yaw: 0};
+  let outing = openLand({...world, open: {...world.open, home}});
+  outing = run(outing, viewOf(foot, {belt: true, fire: true}), 6.2).open;
+  check(!homeOf(outing).well.pump, 'empty-handed use cannot fit the pump');
+  outing = run(outing, viewOf(foot, {belt: true, hammer: true}), DT).open;
+  equal(outing.parts.home.tool, 'hammer', 'drawn hammer is ready before use');
+  check(!homeOf(outing).well.pump, 'drawing alone does not fit the pump');
+  const fitted = run(outing, viewOf(foot, {belt: true, hammer: true, build: true}), 6.2);
+  check(homeOf(fitted.open).well.pump, 'using the held hammer fits the pump');
+  check(cues(fitted.events).includes(HOME_CUES.hammer), 'using the hammer plays the building cue');
+}
+
 // ---- The switch off: nothing is read, written or asked to be drawn. ---------------------------------------------
 {
   let open = openLand();

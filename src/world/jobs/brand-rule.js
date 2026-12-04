@@ -355,7 +355,8 @@ export function stepBrand(step, state, view, dt) {
     next.brandSeconds = view.brandAshed || ash?.brandAshed ? 0 : Math.max(0, next.brandSeconds - dt);
     if (next.brandSeconds === 0) events.push({type: 'brandOut'});
   }
-  const source = here && [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])]
+  const brandInHand = view.heldTool === undefined || view.heldTool === 'burning-brand';
+  const source = here && (brandInHand || !carried) && [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])]
     .find(place => canUseFrom(here, place, rule.relightRadius, view.walkingGrid));
   if (source) {
     if (next.brandSeconds === 0) {
@@ -365,7 +366,7 @@ export function stepBrand(step, state, view, dt) {
     next.brandSeconds = rule.burnSeconds;
   }
 
-  const lamp = here &&
+  const lamp = here && brandInHand &&
     next.brandSeconds > 0 && lamps.find(candidate =>
     !next.lamps[candidate.id] && canUseFrom(here, candidate, rule.lampRadius, view.walkingGrid));
   next.lightingLamp = lamp ? lamp.id : null;
