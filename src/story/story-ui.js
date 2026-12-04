@@ -1,3 +1,4 @@
+import {registerMenuScope} from '../menu-navigation.js';
 // The stories on screen. The Kogane Invitation (docs/story/kogane-invitation.md section 3): the Story card, the
 // main menu button and its red dot, the garage panel and plaque, Daichi's lines on the results
 // screen and the Deep log's lead line. Words and markup only: nothing here changes a race, a
@@ -280,6 +281,13 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
       else if (actions[`${key}.${id}`] ?? actions[id]) (actions[`${key}.${id}`] ?? actions[id])();
       // One action for every step of a story (the Water Road's chapters): it is told which step.
       else actions[key]?.(id);
+    });
+    registerMenuScope(layer, {
+      handle(action) {
+        if (action !== 'menu-back') return false;
+        close();
+        return true;
+      },
     });
     layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
     host.append(layer);

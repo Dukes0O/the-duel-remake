@@ -1,3 +1,4 @@
+import {registerMenuScope} from '../menu-navigation.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
@@ -699,6 +700,23 @@ export function createWorldHud({host, app = null, picture = null}) {
     if (!value && app) { app.worldMapOpen = false; if (pausedByMap && app.duel.state.paused) app.togglePause(); pausedByMap = false; }
     if (mapOpen && lastFrame) drawBig(lastFrame);
   };
+  registerMenuScope(map, {
+    handle(action) {
+      if (action !== 'menu-back') return false;
+      setMapOpen(false);
+      return true;
+    },
+  });
+  registerMenuScope(nameBox, {
+    handle(action) {
+      if (action === 'menu-confirm') nameBox.requestSubmit();
+      else if (action === 'menu-back') {
+        app?.duel?.homeNameInput(null);
+        nameInput.blur();
+      } else return false;
+      return true;
+    },
+  });
   const click = event => {
     if (event.target.closest?.('[data-world-map-close]')) setMapOpen(false);
     else if (event.target.closest?.('.world-hud-map-button')) setMapOpen(!mapOpen);

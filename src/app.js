@@ -118,8 +118,8 @@ import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
-import {connectedControllers, controllerSlot} from './input-setup.js';
-import {INPUT_CONTEXTS,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
+import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -359,6 +359,7 @@ export class App {
       }
     });
     this._gamepadButtons = [];
+    this._menuButtons = new Map();
     this._controllerButtons = new Map();
     this._pausedStarts = new Set();
     this.inputContext = null;
@@ -394,6 +395,7 @@ export class App {
         const wasOpen = this.controllerSetup.open;
         this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused, t);
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
+        this._readMenuNavigation(this._controllerFrame);
       }
       const diagnostics=this.frameDiagnostics;
       if(diagnostics?.active){
@@ -3167,6 +3169,47 @@ export class App {
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
   }
 
+  _readMenuNavigation(pads) {
+    if (!this.menuNavigation) return;
+    this.menuNavigation.sync();
+    const previous = this._menuButtons;
+    this._menuButtons = new Map();
+    const menuActive = this.menuNavigation.active;
+    let heldMenuInput = false;
+    const actions = new Set();
+    for (const pad of pads) {
+      if (!this.controllerSetup.isConfigured(pad.id)) continue;
+      const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
+      const mappings = Object.entries(MENU_NAVIGATION).map(([name, {gamepad}]) => {
+        const fallback = {kind: 'button', index: gamepad.button};
+        const used = Object.entries(stored).some(([id, binding]) =>
+          id.startsWith('menu.') && sameControl(binding, fallback));
+        return [name, stored['menu.' + name] ?? (pad.mapping === 'standard' && !used ? fallback : null)];
+      });
+      if (pad.mapping !== 'standard') {
+        mappings.push(['pause', stored[this.activeInputContext() + '.pause'] ?? stored['menu.menu-back']]);
+      }
+      const slot = controllerSlot(pad);
+      const pressed = new Set(mappings.filter(([, binding]) => controllerActionAmount(pad, binding) >= .5)
+        .map(([action]) => action));
+      this._menuButtons.set(slot, pressed);
+      for (const action of pressed) {
+        if (Object.hasOwn(MENU_NAVIGATION, action)) heldMenuInput = true;
+        if (!previous.get(slot)?.has(action)) actions.add(action);
+      }
+    }
+    // A button still held when a panel closes cannot become a driving control.
+    this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
+    if (this._controllerSetupCaptured) return;
+    if (menuActive) {
+      const action = [...actions].find(action => Object.hasOwn(MENU_NAVIGATION, action));
+      if (action) { this.audio.unlock(); this.menuNavigation.handle(action, 'controller'); }
+    } else if (actions.has('pause')) {
+      this.audio.unlock();
+      this._inputAction('pause');
+    }
+  }
+
   _readControllerInputs(dt, neutral) {
     const pads = this._controllerFrame ?? connectedControllers();
     const current = new Map();
@@ -3176,6 +3219,7 @@ export class App {
     const context = this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
+    const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     for (const pad of pads) {
       if (pad.mapping !== 'standard') continue;
       const slot = controllerSlot(pad);
@@ -3186,6 +3230,7 @@ export class App {
       if ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id)) continue;
       const actions = gamepadEdgeActions(context, pressed, previous);
       for (const action of actions) {
+        if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, Start waits for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
         else edgeActions.add(action);
@@ -3194,6 +3239,7 @@ export class App {
         if (pressed[9]) starts.add(slot);
         else edgeActions.add('pause');
       }
+      if (menuFocus) continue;
       for (const [index, value] of pad.axes.entries()) {
         if (Math.abs(value) > Math.abs(standard.axes[index] ?? 0)) standard.axes[index] = value;
       }

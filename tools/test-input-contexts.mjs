@@ -35,6 +35,16 @@ assert.equal(keyboardAction('car', 'Digit1'), 'weapon:ufo');
 assert.equal(keyboardAction('foot', 'Digit1'), 'gear:1');
 assert.equal(keyboardAction('photo', 'Digit1'), null, 'photo mode cannot fire a car weapon');
 assert.equal(keyboardAction('menu', 'Escape'), 'menu-back');
+assert.equal(keyboardAction('menu', 'Enter'), 'menu-confirm');
+assert.equal(keyboardAction('menu', 'Tab'), 'menu-next');
+assert.equal(keyboardAction('menu', 'Tab', true), 'menu-previous');
+for (const [direction, button] of [['Up', 12], ['Down', 13], ['Left', 14], ['Right', 15]]) {
+  const action = 'menu-' + direction.toLowerCase();
+  assert.equal(keyboardAction('menu', 'Arrow' + direction), action);
+  assert.deepEqual(gamepadEdgeActions('menu', {[button]: true}, []), [action]);
+  assert.deepEqual(gamepadEdgeActions('menu', {[button]: true}, {[button]: true}), []);
+}
+assert.deepEqual(gamepadEdgeActions('menu', {4: true, 5: true}, []), ['menu-next', 'menu-previous']);
 assert.equal(keyboardAction('photo', 'Space'), 'photo-capture');
 assert.equal(heldInput('car', 'throttle', { KeyW: true }), true);
 assert.equal(heldInput('car', 'throttle', { KeyD: true }), false);
@@ -50,7 +60,8 @@ assert.deepEqual(gamepadEdgeActions('car', pressed, pressed), [], 'held buttons 
 assert.deepEqual(gamepadEdgeActions('foot', pressed, previous), [
   'pause', 'gear:1', 'gear:2', 'gear:3',
 ], 'foot gear buttons cannot fire car weapons');
-assert.deepEqual(gamepadEdgeActions('menu', pressed, previous), ['camera-cycle']);
+assert.deepEqual(gamepadEdgeActions('menu', pressed, previous),
+  ['menu-up', 'menu-down', 'menu-left', 'menu-right', 'menu-next', 'menu-previous', 'camera-cycle']);
 
 const buttons = Array.from({ length: 16 }, () => ({ value: 0 }));
 buttons[7].value = .63;

@@ -39,9 +39,10 @@ const specimens = [
 export async function run(context) {
   const currentCss = await readFile('src/story/talk-view.css', 'utf8');
   const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
-  // The view is evaluated in the page as plain text, where an import cannot run: its one import, the danger skull, is
-  // given as a value instead (the import came with NIGHT-1-PLAY-FIX; the view at the base commit has none).
-  const plain = text => text.replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';');
+  // The photographed specimens use the view and its skull value without mounting the shared menu navigator.
+  const plain = text => text
+    .replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';')
+    .replace(/^import \{registerMenuScope\} from '\.\.\/menu-navigation\.js';$/m, 'const registerMenuScope = () => {};');
   const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
   const oldView = plain(execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'}));
   for (const view of [currentView, oldView]) new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;');

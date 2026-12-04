@@ -1,3 +1,4 @@
+import {registerMenuScope} from '../menu-navigation.js';
 import {missionSkull} from './mission-board-look.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
@@ -248,6 +249,42 @@ export function mountTalkView(stage, send) {
       history.scrollTop = history.scrollHeight;
     }
   }
+  registerMenuScope(root, {
+    controls: () => opened >= 0 ? boardHand : root,
+    preferred() {
+      if (!history.hidden) return recall;
+      if (opened >= 0) return handBack?.previousElementSibling;
+      if (current?.phase === 'amounts') return amountRows.get(current.amounts[0]?.id)?.value;
+      if (current?.phase === 'options') return optionButtons.find(button => !button.disabled);
+      return next;
+    },
+    handle(action, focused) {
+      if (action === 'menu-back') {
+        if (!history.hidden) toggleHistory();
+        else if (opened >= 0) closeNote(true);
+        else if (readingBoard() && current?.phase === 'options')
+          choose(current.options.findIndex(option => option.note?.op === 'leave'));
+        else return false;
+        return true;
+      }
+      const vertical = action === 'menu-up' || action === 'menu-down';
+      const step = action === 'menu-up' ? 1 : -1;
+      if (vertical && (!history.hidden || handText)) {
+        (history.hidden ? handText : history).scrollTop -= step * 50;
+        return true;
+      }
+      const row = current?.phase === 'amounts' && focused?.closest('[data-amount-id]');
+      if (row && vertical) {
+        sendAmount('adjustAmount', row.dataset.amountId, {by: step});
+        return true;
+      }
+      if (row && action === 'menu-confirm' && focused === amountRows.get(row.dataset.amountId)?.value) {
+        sendAmount('confirmAmount', row.dataset.amountId);
+        return true;
+      }
+      return false;
+    },
+  });
   function key(event) {
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code) ?? /^([0-9])$/.exec(event.key);
