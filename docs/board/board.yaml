@@ -1492,7 +1492,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["story-people"]
     flag: "story-choices"
