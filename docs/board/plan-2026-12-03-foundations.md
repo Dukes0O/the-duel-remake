@@ -857,7 +857,7 @@ the cards that must merge first. Claude's cards are plays, designs, art trials a
 | CTRL-TWO-SETS | Two complete sets: keyboard with mouse, or wheel, pedals and joystick, each enough alone | Codex, Sol | no | CTRL-WHEEL-BASIC |
 | CTRL-CARD | A controls card called up by one kept control, and no key hints standing on the playing screen | Codex, Sol | no | CTRL-TWO-SETS |
 | CTRL-PROMPTS-CORE | Prompts name the control you are using: the car, on foot and the helicopter | Codex, Sol | no | CTRL-CARD |
-| CTRL-PROMPTS-REST | Prompts name the control you are using: every other part of the game, one area at a time | Codex, Sol | yes | CTRL-PROMPTS-CORE, CTRL-RELEASE |
+| CTRL-PROMPTS-REST | Prompts name the control you are using: every other part of the game, one area at a time | Codex, Sol | yes | CTRL-PROMPTS-CORE |
 | CTRL-COURSES-DRIVE | Short courses that teach the controls: a race, the Scrapdome, and weapons from the car | Codex, Sol | no | CTRL-PROMPTS-CORE |
 | CTRL-COURSES-FOOT-HELI | Short courses that teach the controls: on foot, and the helicopter | Codex, Sol | no | CTRL-COURSES-DRIVE |
 | CTRL-RELEASE | Release the controls, the courses and the lessons before Christmas | Claude |  | CTRL-TWO-SETS, CTRL-CARD, CTRL-PROMPTS-CORE, CTRL-COURSES-FOOT-HELI, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN, LESSON-EITHER-SET |

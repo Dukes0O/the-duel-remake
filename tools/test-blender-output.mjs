@@ -61,12 +61,12 @@ const generators = [
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb','public/assets/models/wasteland/night-1/clinker.glb']},
-  // PEOPLE-TRIAL way B: bodies only the camera stand draws, until Kyle's verdict.
+  // The jointed bodies of PEOPLE-TRIAL (Kyle chose way B on 4 December 2026). Only the camera stand draws them, until
+  // PEOPLE-REBUILD's batches put each body in its own place.
   {script:'tools/blender/people-trial-b.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/clinker-b.glb']},
-  // PEOPLE-TRIAL way A (one run for each --subject) and way B's own arms for the player.
-  {script:'tools/blender/people-trial-a.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-a.glb','public/assets/models/wasteland/trial/cinder-a.glb','public/assets/models/wasteland/trial/clinker-a.glb']},
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
+  {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},

@@ -144,7 +144,8 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    | Subject | Kit | Worked example |
    | --- | --- | --- |
    | Vehicles, buildings, anything that curves every way | **`carve_object` in `photo_carve.py`: fill in a table, write no carving code** | Dot's Diner in `town-outposts.py`; the table at the top of `photo_carve.py` |
-   | People, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
+   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-trial-b.py`, `people-trial-b-crew.py` with `people-trial-c-head.py`, `people-trial-b-arms.py` |
+   | A person's head, a crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
    | Lattices, booms, masts, anything with open holes | `trace` and `slab` in `photo_model.py` | the tow rig's boom in `town-trucks-1.py` |
    | Plate-work, planks, drums, a steam engine | `photo_model.py` flat parts and lathes | `rail-trains.py` |
    | Wheels, lamps, reels, cannon | `tyre`, `headlamp` and `lathe` | `town-trucks-1.py` |
@@ -926,10 +927,71 @@ the game.
 - **A heap in code:** a fine grid, a rounded-square foot, lumps from a fixed pattern, flat-shaded faces, dark at the
   foot and pale at the top, one lump in nine nearly black. A smooth pale mound reads as a pillow.
 
-### A person on a jointed base body (PEOPLE-TRIAL way B, Clinker, 4 December)
+### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
-The recipe is `tools/blender/people-trial-b.py`; a person is one row of its `PEOPLE` table. The trial is not judged
-yet (`docs/board/cards/PEOPLE-TRIAL-VERDICT.md`), so these are the faults met while building it, not a chosen method.
+Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
+and chose it for the player's own arms the same day ("We will go with B"). Every person seen close is built this way from now on. The batches are the
+`PEOPLE-REBUILD-*` cards.
+
+**The recipe, in four parts.**
+
+1. *The body.* Quaternius's "Universal Base Characters [Standard]", CC0, read from `DUEL_ART_LIBRARY` (nothing from
+   the library is copied into the repository). A woman is built on the female body and a man on the male body. The
+   body gives the hands with their fingers, and the joints. Clothes are shells measured from the person's
+   photographs, a ring every few centimetres, bound to the same joints. One picture wraps the body.
+2. *The head.* The head, the hair and the neck are carved from the person's photographs, as the carved bodies were,
+   and follow the head and neck joints only, so the head turns as one piece and no edge stretches. The cut lies
+   under the collar or scarf; the body keeps its own neck inside the carved one. Hold every point of the head inside
+   an oval seen from above (`oval` in the head builder): a carve cuts the front outline against the side outline and
+   leaves corners that stand out of the brow as spikes from a three-quarter view.
+3. *Hard things worn on the body* (a mask, a visor, a pack, pouches) are solid pieces fixed to one joint each. They
+   are never painted flat on a shell that bends.
+4. *The checks.* `tools/test-people-bodies.mjs`: no edge outside the shoulder stretches more than 1.6 times when the
+   arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
+   today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder-c node tools/browser-harness.mjs scenario people-stand`.
+
+**The three worked examples.** Give a builder the one nearest to its person, and few pieces at a time.
+
+| Kind of person | Builder | What a new person needs |
+| --- | --- | --- |
+| A story person, who stands, sits, walks and talks | `tools/blender/people-trial-b.py` (Clinker) | One row of `PEOPLE`: the crops, the joints read off the front photograph, the hand boxes, the rows where each garment starts and ends. Four to six rounds of pictures. |
+| A crew fighter, with today's skeleton and its twelve movements | `tools/blender/people-trial-b-crew.py` (Cinder), then `people-trial-c-head.py` for her carved head | One row for the body and one for the head. The shoulder joint moves to the middle of the arm. A second, lighter level for far off is still to be built. |
+| The player's own arms | `tools/blender/people-trial-b-arms.py` (Rook) | One row: three boxes on the photographs (bare forearm, glove, sleeve cloth) and the length of the rolled sleeve. |
+
+**Still to mend, from the trial's sheets:** fingers that stand open at rest; a long coat that opens over the lap when
+its wearer sits or sleeps; a fighter's chest painted flat where a mask and pouches should stand off it; no lighter
+level for fighters far off; the player's fingers do not close fully round a handle. The first batch that meets each
+fault mends it in the builder and writes the cure here.
+
+**How a batch of the rebuild runs** (every `PEOPLE-REBUILD-*` card; the card names the people).
+
+1. *Room and one model job.* Before every Blender or browser run: at least 6 GB of memory and 20 GB of drive C: free.
+   List the processes named `blender`; if one is running that is not this card's, wait and look again. Never stop a
+   process that is not this card's. Blender is `C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe`,
+   run without a window.
+2. *Photographs first.* A person who has not been photographed gets a set by the recipe in
+   `tools/blender/references/night-1/people-photos.md`: front, left side and back with the arms held out, and the
+   head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
+   (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
+3. *One person at a time.* Build the body by the worked example nearest to it, into
+   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, stay
+   within 8,000 triangles, and be no larger than the file it replaces.
+4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
+   in `docs/board/looks/people-trial/`, named with one word and no hyphen (`auntie.jpg`, `armsrook.jpg`: the
+   placement check takes a hyphen there for a raw photograph), 500 KB at most. Look at the sheet, and write in the change note
+   what is still wrong on it, in plain words, with the measures: bytes, triangles, seam, arm travel, backdrop, and
+   the minutes the person took.
+5. *The move, as a second commit on the same branch.* The body goes to its own place (a story person to
+   `public/assets/models/wasteland/people/<id>.glb`, a crew fighter to `crew/<id>.glb`, a player's arms to
+   `first-person/hands/<id>.glb`). The cast list points at it, and that person's stand-in rows and exceptions are
+   deleted. Today's file, and the part of its builder that made it, are deleted when nobody else uses them. The
+   person's lines leave the list of expected failures in `tools/test-people-bodies.mjs`. The builder is entered
+   in `tools/test-blender-output.mjs` and the body in `public/assets/models/CREDITS.md`. The copy in `trial/` is
+   deleted.
+6. Claude judges the sheet and looks at the person in the game before the merge. A fault that needs another round
+   comes back on the card.
+
+**Faults met while building the first one (Clinker).**
 
 - **The game holds no recorded movements for a story person.** Its code turns seventeen named joints each frame,
   about the standing figure's own axes, from the pose the file rests in (`poseBone` in
