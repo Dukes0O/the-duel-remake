@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Claude's card.** Codex does not start it.
-**Order:** after `CTRL-SETUP-LEARNS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-FOOT-HELI`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING`, `CTRL-MACHINES`, `CTRL-TOWN-BUILDER` and `LAB-EITHER-SET`.
+**Order:** after `CTRL-SETUP-LEARNS`, `CTRL-CARD`, `CTRL-PROMPTS-CORE`, `CTRL-COURSES-TIDY`, `MENU-DIRECTIONS`, `LESSON-PASS-YOUR-TURN` and `LESSON-EITHER-SET`. It opens `CTRL-PROMPTS-REST`, `CTRL-HARDWARE-SITTING`, `CTRL-MACHINES`, `CTRL-TOWN-BUILDER` and `LAB-EITHER-SET`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, "By Christmas" and "Proved when". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 Before 25 December 2026. Claude does all of this twice, once on the keyboard and mouse alone and once on the
@@ -80,3 +80,16 @@ Found at the merges of 3 December 2026, to judge in the same play:
   player how to close it; after "Return to the course list" look at the menu behind the setup for anything left of
   the road or the arena; a course marks itself "(Done)" for the sitting; the Star Shield's five seconds are long
   enough to be seen; a click of the mouse during a course gives the keyboard's names until the wheel is used again.
+- from CTRL-COURSES-FOOT-HELI (merged 4 December 2026 on its suites and one review, with no browser run): run the
+  scenario `control-course-yard` (it has never run; it takes the real pause screen with Confirm and closes the yard
+  with Back) and `node tools/test-course-kit.mjs`. Take "On foot" and "The helicopter" once on the keyboard and
+  mouse, once on the wheel and joystick and once on a standard game pad, with memory-only saves, and read every
+  line aloud. Things to look at: the supply box is a pickup of the kind "armor" and its line speaks of rockets, so
+  see that the box on the ground looks like a box of supplies; the target car stands 17 m ahead; the helicopter's
+  lesson panel stays beside the course line; after "Return to the course list" the helicopter's camera, log and
+  map are as they were. At the merge Claude corrected the joystick's look line (forward looks up, back looks
+  down), so try both on the real stick at `CTRL-HARDWARE-SITTING`. A paddle step in controller setup stores the
+  name "paddle" for whatever button was pressed, so a player who pressed another button there reads "pull the
+  right paddle" afterwards: judge whether that needs a cure. **Release order:** the on-foot course teaches the
+  belt (`belt` is on inside the course). The released game has `belt` off, so the on-foot course is released
+  with the belt or after it, never before. `CTRL-COURSES-TIDY` cures the other faults the review found.

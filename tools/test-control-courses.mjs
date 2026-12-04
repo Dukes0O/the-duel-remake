@@ -90,6 +90,7 @@ function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
       menu.paint();
     },
     steer: amount => pads.axis('wheel', 0, amount),
+    stick: (index, amount) => pads.axis('joystick', index, amount),
   };
 }
 
@@ -598,6 +599,23 @@ test('the on-foot course uses the native belt, fighter inputs, rockets and car e
     assert.equal(app.duel, original);
     assert.deepEqual(app.profile, profile);
     assert.equal(saveWrites, writes);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('the joystick looks up and down the way the course line says', () => {
+  const input = makeApp(true, {paired: true});
+  const {app, menu, device} = input;
+  try {
+    assert(app.startControlCourse('foot', device));
+    const course = app.controlCourse;
+    for (const step of ['foot-walk', 'foot-sprint', 'foot-turn']) assert(course.advanceStep(step));
+    // Controller setup asks for "all the way back" first and stores it as the negative end; forward is the positive end.
+    for (const [step, word, end] of [['look-up', 'forward', 1], ['look-down', 'back', -1]]) {
+      assert.match(controlCourseScreen(app).text, new RegExp('push the joystick ' + word + ' to look', 'i'), step);
+      input.stick(1, end);
+      finishStep(input, step);
+      input.stick(1, 0);
+    }
   } finally { menu.dispose(); app.dispose(); }
 });
 

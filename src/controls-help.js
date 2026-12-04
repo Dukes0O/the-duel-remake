@@ -129,7 +129,7 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
     const job = layoutJob(kind, context + '.' + name)?.step.id;
     if (job === 'machine.arm') return 'twist the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
     if (job === 'machine.swing') return 'push the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
-    if (job === 'machine.boom') return 'push the joystick ' + (context === 'foot' ? motion === 'up' ? 'back' : 'forward' :
+    if (job === 'machine.boom') return 'push the joystick ' + (context === 'foot' ? motion === 'up' ? 'forward' : 'back' :
       name.endsWith('Back') ? 'back' : 'forward');
     if (job === 'foot.fire') return controlGesture('squeeze', 'the trigger', gesture);
     if (job === 'foot.aim') return controlGesture('press', 'the thumb button', gesture);
