@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {createSmokeMaterial} from './scrap-look.js';
 import {createOnFootFigures} from '../onfoot-figures.js';
 import {BRAND_RULE as R} from './jobs/brand-rule.js';
-import {FOOT_FIGHT_RULE as F} from './jobs/foot-fight-rule.js';
+import {FOOT_FIGHT_RULE as F, footFightGap} from './jobs/foot-fight-rule.js';
 import {RIDER_RULE} from './jobs/rider-rule.js';
 
 function lampFighterPose(actor, state, now, burner) {
@@ -82,6 +82,25 @@ function createLampEffects() {
   };
 }
 
+function createAshHealthBars(capacity) {
+  const group = new THREE.Group();
+  group.name = 'Ash Man health bars';
+  const materials = [0xf3d8aa, 0x201915, 0xff9f4d].map(color =>
+    new THREE.SpriteMaterial({color, toneMapped: false, fog: false, depthWrite: false}));
+  const bars = Array.from({length: capacity}, () => {
+    const bar = new THREE.Group();
+    const fill = new THREE.Sprite(materials[2]);
+    const layers = [new THREE.Sprite(materials[0]), new THREE.Sprite(materials[1]), fill];
+    layers[0].scale.set(.72, .12, 1);
+    layers[1].scale.set(.68, .088, 1);
+    fill.name = 'Health fill';
+    layers.forEach((sprite, index) => { sprite.renderOrder = 4 + index; bar.add(sprite); });
+    group.add(bar);
+    return {bar, fill};
+  });
+  return {group, bars, dispose() { materials.forEach(material => material.dispose()); }};
+}
+
 export function createBrandAshView({road = false} = {}) {
   const group = new THREE.Group();
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
@@ -105,23 +124,41 @@ export function createBrandAshView({road = false} = {}) {
     group.add(warning);
     return {warning, ash, mark};
   });
-  let lampEffects;
+  let lampEffects, healthBars;
   return {group, figures,
-    update(worldJob, drawnShift, burner) {
+    update(worldJob, drawnShift, burner, player) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
-      const fight = worldJob?.riderFight;
+      const fight = worldJob?.riderFight, state = job?.stepState;
+      const footFight = !road && state?.brandAsh?.strikeCues ? state.brandAsh : null;
       // A scout knocked down by the car stays on the ground where he fell for the rest of the night's scenes.
       // OPEN-CHECKPOINTS: use the standing figure rig for the driver even before the road fight view exists.
       const driver = worldJob?.checkpointRoad?.driver;
       group.visible = road ? Boolean(fight) :
-        Boolean(driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
+        Boolean(footFight || driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
       const actors = group.visible ? (worldJob.actors ?? []).filter(actor => road
-        ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver) : [];
+        ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
       const gate = !road && worldJob?.night1 && step?.kind === 'night-1-lamp' && step.attacked;
-      const state = job?.stepState;
       const roster = gate ? actors.map(fighter => ({fighter,
         lampPose: lampFighterPose(fighter, state, worldJob.clockSec, burner)})) : actors;
       figures.update(roster, {active: group.visible, drawnShift});
+      if (footFight && !healthBars) {
+        healthBars = createAshHealthBars(capacity);
+        group.add(healthBars.group);
+      }
+      if (healthBars) healthBars.group.visible = Boolean(footFight);
+      if (footFight) for (const [index, {bar, fill}] of healthBars.bars.entries()) {
+        const actor = actors[index], man = footFight.men[actor?.id];
+        const full = F.kinds[man?.kind]?.health;
+        bar.visible = Boolean(man?.health > 0 && full && !actor.knockedDown &&
+          (man.health < full || footFightGap(player, actor) <= 6));
+        if (!bar.visible) continue;
+        const feet = actor.y + figures.drawnShiftAt(index);
+        const pose = roster[index].lampPose;
+        const height = pose?.burner ? THREE.MathUtils.lerp(feet, pose.burner.y - 1.57, pose.climb) : feet;
+        bar.position.set(actor.x, height + 2, actor.z);
+        fill.scale.set(.64 * Math.min(1, man.health / full), .048, 1);
+        fill.center.x = .32 / fill.scale.x;
+      }
       if (gate && !lampEffects) { lampEffects = createLampEffects(); group.add(lampEffects.group); }
       if (lampEffects) { lampEffects.group.visible = !!gate; lampEffects.sack.visible = false; }
       if (gate) lampEffects.update(actors, worldJob, drawnShift, figures);
@@ -157,6 +194,7 @@ export function createBrandAshView({road = false} = {}) {
     },
     dispose() {
       lampEffects?.dispose();
+      healthBars?.dispose();
       figures.dispose();
       ashShape.dispose(); ashMaterial.dispose(); markShape.dispose(); markMaterial.dispose();
       group.clear(); group.visible = false;

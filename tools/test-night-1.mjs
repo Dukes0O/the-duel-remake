@@ -39,7 +39,7 @@ import {createNight1Look} from '../src/world/night-1-look.js';
 import {night1Carry, night1CarPot} from '../src/world/night-1-presentation.js';
 import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
-import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
+import {footAmmoPresentation, footActionPresentation, footStrikeReady} from '../src/combat-hud.js';
 import {night2DawnMarkup} from '../src/story/ledger-ui.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {createFighter, FIGHTER_RULES, FIGHTER_STEP_SECONDS, stepFighter} from '../src/onfoot.js';
@@ -1203,6 +1203,161 @@ function combatFixture(id, belt = false, arsenal = true, seed = 29) {
   assert(contested.state.smothering);
   assert.equal(contested.state.brandSeconds, 0);
   assert(!contested.requests.some(req => req.type === 'footFightHealth'));
+}
+
+// The shared fight reads reach once for the blow, its reason and the aiming mark.
+{
+  const kind = 'ash-smotherer', id = 'guard';
+  const foe = {id, kind};
+  const hp = FIGHT.kinds[kind].health;
+  const fighter = {position: {x: 0, y: 0, z: 0}, yaw: 0, health: 100};
+  const post = {id: 'post', x: 0, y: 0, z: .75, halfX: .18, halfZ: .18, height: 3};
+  const swing = (distance, angle = 0, facts = {}) => stepFootFight(createFootFight([foe]), {
+    onFoot: true, fighter, brandSwing: true, brandSeconds: 90,
+    ashMen: [{id, position: {x: distance * Math.sin(angle), y: 0, z: distance * Math.cos(angle)}}],
+    ...facts,
+  }, {}, 0);
+  const far = swing(3);
+  assert.equal(far.missed, 'far');
+  assert.equal(far.state.men[id].health, hp);
+  assert.equal(swing(1.5).missed, undefined);
+  assert.equal(swing(1.5).state.men[id].health, hp - 20);
+  const blocked = swing(1.5, 0, {walkingGrid: {near: () => [post]}});
+  assert.equal(blocked.missed, 'blocked');
+  assert.equal(blocked.state.men[id].health, hp);
+  assert.equal(blocked.state.strikeCues.ready, false);
+  assert.equal(swing(1.5, 0, {walkingGrid: {near: () => [post]}, onPost: {id, useSolidId: post.id}}).state.men[id].health, hp - 20);
+  assert.equal(swing(5.01).missed, undefined);
+  assert.equal(swing(1.5, Math.PI).missed, undefined);
+  for (const [distance, angle, ready] of [[1.7, 0, true], [1.8, 0, false],
+    [1.7, FIGHT.brand.halfArc, true], [1.7, FIGHT.brand.halfArc + .001, false]]) {
+    const aim = swing(distance, angle, {brandSwing: false});
+    assert.equal(aim.state.strikeCues.ready, ready);
+    assert.equal(swing(distance, angle).state.men[id].health < hp, ready);
+  }
+  // A blow that lands takes down the reason left by the miss before it.
+  const landed = stepFootFight({...far.state, swingWait: 0}, {onFoot: true, fighter, brandSwing: true, brandSeconds: 90,
+    ashMen: [{id, position: {x: 0, y: 0, z: 1.5}}]}, {}, 1 / 60);
+  assert.equal(landed.state.men[id].health, hp - 20);
+  assert.equal(landed.state.strikeCues.missSeconds, 0);
+  assert.equal(landed.state.strikeCues.missed, undefined);
+}
+
+// Native player inputs drive both HUDs and the scene bars, even while the lamp smothers.
+{
+  const {duel, state, worldJob, atStep} = combatFixture('light-gate');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const step = atStep('light-gate'), [lamp] = step.places;
+  const foot = lamp.smotherFoot;
+  const fighter = createFighter(duel.course, state, duel.course.nearest(foot.x, foot.z));
+  Object.assign(state, {onFoot: true, fighter, fighterInput: {}, cpuDifficulty: 'easy'});
+  function stand(at, yaw = -Math.PI / 2) {
+    const {s, lateral} = duel.course.nearest(at.x, at.z);
+    Object.assign(fighter, at, {s, lateral, groundY: at.y, yaw});
+  }
+  const fromGuard = metres => ({...foot, x: foot.x + metres});
+  stand(fromGuard(3));
+  stepWorldJob(duel, 0);
+  const [guard, thrower] = worldJob.actors.filter(actor => actor.footFightKind);
+  Object.assign(guard, foot, {approachTarget: null});
+  Object.assign(thrower, {x: foot.x - 100, approachTarget: null});
+  Object.assign(worldJob.job.stepState, {lamps: {[lamp.id]: true}, lastLamp: lamp.id, brandSeconds: 90, brandsUsed: 1});
+  const ash = createBrandAshView();
+  const hud = () => worldHudModel({worldJob, onFoot: true, player: fighter});
+  const draw = () => {
+    ash.update(worldJob, undefined, undefined, fighter);
+    return ash.group.getObjectByName('Ash Man health bars').children[0];
+  };
+  const tick = (dt = 0, fire = false) => {
+    duel.setFighterInput({fire});
+    stepWorldJob(duel, dt);
+  };
+  tick(0, true);
+  assert.equal(hud().line, 'Too far. Step closer to strike.');
+  assert.equal(footStrikeReady(state), false);
+  assert.equal(guard.health, 80);
+  assert(draw().visible);
+  assert.equal(draw().getObjectByName('Health fill').scale.x, .64);
+  stand(fromGuard(6));
+  assert(draw().visible, 'an unhurt man shows his bar at six metres');
+  stand(fromGuard(6.01));
+  assert(!draw().visible, 'unhurt and beyond six metres');
+  tick(1.99);
+  assert.equal(hud().line, 'Too far. Step closer to strike.');
+  tick(.011);
+  assert.match(hud().line, /smothering the gate lamp/);
+  for (const [metres, yaw, ready] of [[1.7, -Math.PI / 2, true], [1.8, -Math.PI / 2, false],
+    [1.7, -Math.PI / 2 + FIGHT.brand.halfArc - .001, true], [1.7, -Math.PI / 2 + FIGHT.brand.halfArc + .001, false]]) {
+    stand(fromGuard(metres), yaw);
+    tick();
+    assert.equal(footStrikeReady(state), ready);
+  }
+  stand(fromGuard(1.5));
+  for (const health of [60, 40, 20, 0]) {
+    tick(0, true);
+    assert.equal(guard.health, health);
+    if (health > 0) {
+      assert(draw().visible);
+      assert.equal(draw().getObjectByName('Health fill').scale.x, .64 * health / 80);
+      stand(fromGuard(7));
+      assert(draw().visible, 'an injured fighter keeps his bar beyond six metres');
+      stand(fromGuard(1.5));
+    } else assert(!draw().visible, 'the fallen fighter loses his bar');
+    tick(FIGHT.brand.cooldown);
+  }
+  assert.equal(footStrikeReady(state), false);
+  ash.dispose();
+}
+
+// A dark gate's post really blocks the strike. Incoming damage uses the native health request.
+{
+  const {duel, state, worldJob, atStep} = combatFixture('light-gate');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const [lamp] = atStep('light-gate').places, foot = lamp.smotherFoot;
+  const fighter = createFighter(duel.course, state, duel.course.nearest(foot.x, foot.z));
+  Object.assign(state, {onFoot: true, fighter, fighterInput: {}, cpuDifficulty: 'easy'});
+  const side = Math.atan2(lamp.position.x - foot.x, lamp.position.z - foot.z);
+  function stand(metres, bearing = Math.PI / 2) {
+    const x = foot.x + metres * Math.sin(bearing), z = foot.z + metres * Math.cos(bearing);
+    const {s, lateral} = duel.course.nearest(x, z);
+    Object.assign(fighter, {x, z, y: foot.y, s, lateral, groundY: foot.y, yaw: bearing + Math.PI});
+  }
+  function tick(dt = 0, fire = false) {
+    duel.setFighterInput({fire});
+    stepWorldJob(duel, dt);
+    return worldHudModel({worldJob, onFoot: true, player: fighter}).line;
+  }
+  stand(1.5, side);
+  tick();
+  const [guard, thrower] = worldJob.actors.filter(actor => actor.footFightKind);
+  Object.assign(guard, foot, {approachTarget: null});
+  Object.assign(thrower, {x: foot.x - 100, approachTarget: null});
+  Object.assign(worldJob.job.stepState, {brandSeconds: 90, brandsUsed: 1});
+  assert.equal(tick(0, true), 'Something is in the way.');
+  assert.equal(guard.health, 80);
+  assert.equal(footStrikeReady(state), false);
+  stand(7);
+  const ordinary = 'Carry the brand to a dark lamp.';
+  assert.equal(tick(2.001), ordinary);
+
+  function takeHit(health) {
+    stand(1.05);
+    fighter.health = health;
+    tick();
+    const line = tick(FIGHT.strikeWindup);
+    assert.equal(fighter.health, health - 25);
+    stand(7);
+    return line;
+  }
+  const hurtLine = 'You are badly hurt. The hearth will warm you.';
+  assert.equal(takeHit(65), 'Stay by the lamp.', 'exactly 40 does not warn');
+  tick(FIGHT.difficulty.easy.recoverySeconds);
+  assert.equal(takeHit(40), hurtLine);
+  assert.equal(tick(2.999), hurtLine);
+  assert.equal(tick(.002), ordinary);
+  assert.equal(takeHit(60), 'Stay by the lamp.', 'exactly 60 does not rearm');
+  tick(FIGHT.difficulty.easy.recoverySeconds);
+  assert.equal(takeHit(61), hurtLine, 'above 60 re-arms the warning');
 }
 
 // Follow the actual gate approach and compare the combatant to the coat the renderer paints.

@@ -172,3 +172,31 @@ assert.equal((await yearImport.load('soak-town')).town.year, 30, 'Year 30 town s
   assert.ok(JSON.parse(current.getItem(TOWN_POINTER_KEY)).restoreId, 'the career keeps the restored pointer');
 }
 console.log('town store: byte-safe legacy career, isolated writes, rolling fallback, durable restore recovery, complete export/import, and Year 30 store roundtrip passed');
+
+// A different page can write the same database without sharing the in-memory pending map.
+// Keep the exact same timestamp to prove the guard compares the saved record too.
+{
+  const durable = {towns: new Map(), copies: new Map()};
+  const local = storage();
+  const memoryStore = createTownStore({memoryOnly: true, memory: durable, storage: local, now: timer.now});
+  const original = {...first, id: 'pending-race'};
+  const before = await saveTown(original, {store: memoryStore, storage: local});
+  const retry = memoryStore.keepTownSave('player-a', {...original, year: 10}, before, 'leaving visit');
+  assert.equal(await memoryStore.canRetryTownSave(retry), true);
+  const replacement = {...before, town: {...original, year: 20}};
+  durable.towns.set(original.id, replacement);
+  await assert.rejects(saveTown(retry.town, {store: memoryStore, storage: local, retry}),
+    /An unsaved copy of this town was older than the saved one and was not used\./);
+  assert.deepEqual((await memoryStore.towns([original.id]))[0], replacement);
+  assert.equal([...durable.copies.values()].length, 1, 'the refused old write adds no rolling copy');
+}
+
+// Several successful saves can share their wall-clock stamp. Keep and load
+// the copy matching the primary row rather than one tied by that stamp.
+{
+  const durable = {towns: new Map(), copies: new Map()};
+  const memoryStore = createTownStore({memoryOnly: true, memory: durable, now: timer.now});
+  for (let year = 1; year <= 5; year++) await memoryStore.save({...first, id: 'tied-saves', year});
+  assert.equal((await memoryStore.load('tied-saves')).town.year, 5);
+  assert.ok([...durable.copies.values()].some(copy => copy.town.year === 5));
+}

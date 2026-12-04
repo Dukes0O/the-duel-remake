@@ -475,7 +475,7 @@ export function createStoryPeopleView(loadAsset) {
       for (const person of people) {
         const figure = figures.get(person.id);
         if (!figure) continue;
-        const yieldPose = worldJob.night1 && worldJob.solidGrid?.walkPose?.(person.id);
+        const yieldPose = worldJob.solidGrid?.walkPose?.(person.id);
         const at = yieldPose?.position ?? person.position;
         if (person.cart) {
           if (!figure.cart) {

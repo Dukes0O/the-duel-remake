@@ -43,6 +43,17 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
     state.fighter.health = maxHealth - 24; world.lampHurtAt = 11.86; pitch = -.34;
   } else if (label === 'fallen') {
     thrower.knockedDown = true; thrower.fellAt = 11.3; hand.health = 0; pitch = -.38;
+  } else if (label.startsWith('strike-')) {
+    Object.assign(guard, step.places[0].smotherFoot);
+    Object.assign(thrower, {x: guard.x - 100});
+    const distance = label === 'strike-far' ? 3 : label === 'strike-wounded' ? 1.05 : 1.5;
+    const side = label === 'strike-blocked' ? Math.atan2(lamp.x - guard.x, lamp.z - guard.z) : Math.PI / 2;
+    eye = {x: guard.x + distance * Math.sin(side), y: guard.y, z: guard.z + distance * Math.cos(side)};
+    // Level with the man's chest, as a player faces him, so his bar stands clear above the lamp's own gauge.
+    aim = guard; pitch = -.05;
+    if (label === 'strike-blocked') world.job.stepState.lamps[light] = false;
+    if (label === 'strike-wounded') state.fighter.health = 60;
+    if (label === 'strike-downed') fight.men[guard.id].health = guard.health = 20;
   } else {
     const wide = label.endsWith('at-20m');
     eye = at(wide ? 0 : 2, wide ? -20 : -4.5); aim = lamp; pitch = wide ? .03 : .13;
@@ -69,6 +80,12 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
   const near = app.duel.course.nearest(eye.x, eye.z);
   Object.assign(state.fighter, {s: near.s, lateral: near.lateral});
   state.paused = false; state.onFoot = true; state.status = 'racing';
+  if (label.startsWith('strike-')) {
+    app.duel.setFighterInput({fire: label !== 'strike-wounded'});
+    app.duel.step(1 / 120);
+    app.duel.setFighterInput({fire: false});
+    if (label === 'strike-wounded') for (let i = 0; i < 61; i++) app.duel.step(1 / 120);
+  }
   if (label === 'post-windup') {
     app.duel.setFighterInput({fire: false});
     for (let i = 0; i < 42; i++) app.duel.step(1 / 120);
@@ -77,6 +94,8 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
   }
   app.onFrame(state);
   window.__render.renderFrame();
+  // The aiming mark is placed from the camera of the frame before, so the screen is laid out once more for this camera.
+  app.onFrame(state);
 }
 
 export async function run(context) {
@@ -108,13 +127,15 @@ export async function run(context) {
   });
   const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
   for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m',
-    'out-before-dawn', 'post-hearth', 'post-gate', 'post-windup']) {
+    'out-before-dawn', 'post-hearth', 'post-gate', 'post-windup',
+    'strike-far', 'strike-blocked', 'strike-ready', 'strike-wounded', 'strike-downed']) {
     await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
     await context.waitFor("(()=>{window.__render.renderFrame(); return window.__render.scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'})()", 'brand and hands', 60000);
     await call(async () => {
       for (let i=0;i<12;i++) { window.__render.renderFrame(); await new Promise(requestAnimationFrame); }
     });
-    const subject = {'fallen': 'Small ground stain 2', 'landing-and-health': 'Ash sack landing puff'}[label];
+    const subject = {'fallen': 'Small ground stain 2', 'landing-and-health': 'Ash sack landing puff',
+      'strike-ready': 'Ash Man health bars'}[label];
     if (subject) {
       const pixels = await call(drawnPixels, subject);
       if (pixels.count - pixels.noise < 90) throw Error(subject + ' is hidden: ' + JSON.stringify(pixels));
@@ -123,7 +144,14 @@ export async function run(context) {
       const scene = window.__render.scene, gear = scene.getObjectByName('First-person hands and gear');
       const lampProgress = document.querySelector('.combat-lamp-progress');
       const dawn = document.querySelector('.world-hud-dawn');
-      return {top: document.querySelector('.world-hud-line > span')?.textContent,
+      const reticle = document.querySelector('.combat-foot-reticle');
+      const mark = reticle?.checkVisibility() ? {
+        ready: reticle.classList.contains('can-strike'), width: reticle.getBoundingClientRect().width,
+        colour: getComputedStyle(reticle.firstElementChild).backgroundColor,
+      } : null;
+      const bar = scene.getObjectByName('Ash Man health bars')?.children[0];
+      return {mark, guardBar: bar?.visible ? bar.getObjectByName('Health fill').scale.x : null,
+        top: document.querySelector('.world-hud-line > span')?.textContent,
         dawnLine: document.querySelector('.world-hud-dawn-line:not([hidden])')?.textContent,
         dawn: dawn?.checkVisibility() && dawn.querySelector('b').textContent,
         dawnWidth: parseFloat(dawn?.querySelector('i').style.width),
@@ -149,6 +177,18 @@ export async function run(context) {
         seen.top !== 'The gate lamp is out. Light it again before dawn.' || seen.dawnLine !== 'Dawn is close.' ||
         seen.lampFraction !== null || seen.dawn !== 'DAWN' || !(Math.abs(seen.dawnWidth - 1500 / FOOT_FIGHT_RULE.lamp.deadline) < .1)))
       throw Error('Dark lamp HUD: ' + JSON.stringify(seen));
+    const prompt = {'strike-far': 'Too far. Step closer to strike.',
+      'strike-blocked': 'Something is in the way.',
+      'strike-wounded': 'You are badly hurt. The hearth will warm you.'}[label];
+    if (prompt && seen.top !== prompt) throw Error(label + ': ' + JSON.stringify(seen));
+    if (label.startsWith('strike-')) {
+      const ready = label === 'strike-ready' || label === 'strike-wounded';
+      const barWidth = label === 'strike-downed' ? null : label === 'strike-ready' ? .48 : .64;
+      if (!seen.mark || seen.mark.ready !== ready || (seen.mark.width > 24) !== ready ||
+          seen.mark.colour !== (ready ? 'rgb(255, 173, 85)' : 'rgb(255, 242, 212)') ||
+          seen.guardBar !== barWidth)
+        throw Error('Strike mark or health bar: ' + JSON.stringify({label, seen}));
+    }
     if (label.startsWith('post-')) await call(() => {
       const {scene, camera} = window.__render;
       const coat = scene.getObjectByName('Town Ash Men').getObjectByName('fighter-plates');

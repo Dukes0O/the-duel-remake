@@ -50,3 +50,9 @@ copied to Night 2 as it stands, with the cues of `LAMP-STRIKE-CUES`. His words, 
   `LAMP-KNOCKED-OUT`; build Night 2 on today's rule (`down` in the fight rule) and read no number of it anywhere
   else, so that one change there changes both nights.
 - **The endings.** Both closing scenes matched what happened at the gate. He said nothing against the walking.
+
+**Left by the merge of `WALK-SOLIDS-NIGHT-2` (Claude, 4 December 2026).** Its test of the scout struck by the car now
+parks the car beside the watch post before the whistle, and the fighter walks 2.5 m to it. Nothing tests the walk a
+player really makes: from the watch post by the pump to the car at its home (`sites.car`) and into it while the scout
+is still on the road. Add that test in this card with real walking inputs, and report how many seconds the walk
+leaves him. If he cannot reach the car in time on Easy, say so in the change note and change no number.

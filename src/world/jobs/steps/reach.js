@@ -12,7 +12,7 @@ export function canUseFrom(from, place, radius, walkingGrid) {
   const target = {...to, y: (to.y ?? 0) + REACH_HEIGHT};
   const targetSolid = place.useSolidId;
   return !walkingGrid.near(hand.x, hand.z, target.x, target.z, 0).some(solid =>
-    solid.id !== targetSolid && sweepObstacle(hand, target, solid, 0, LINE));
+    solid.id !== targetSolid && (!targetSolid || solid.ownerId !== targetSolid) && sweepObstacle(hand, target, solid, 0, LINE));
 }
 
 export function stepReach(step, state, view) {
