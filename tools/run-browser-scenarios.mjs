@@ -12,7 +12,7 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
-  {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js','src/menu-navigation.js',
+  {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js','src/controller-layout.js','src/menu-navigation.js',
     'src/screen-router.js','src/screen-team-room.js','src/hidden-road-ui.js','src/story/story-ui.js','src/story/ledger-ui.js',
     'src/story/talk-view.js','src/world/world-hud.js','src/screen-yard-home.js','src/screen-results.js','src/screen-arena.js','src/style.css','tools/pretend-pads.mjs']},
   {prefixes:['menus-by-wheel-rest'], paths:['src/heli/','src/bowl/bowl-screens.js',
@@ -44,8 +44,9 @@ export const SCENARIO_AREAS = [
     'src/input-setup.js','src/menu-navigation.js','src/screen-router.js','tools/pretend-pads.mjs']},
   {prefixes:['drive-lesson-'], paths:['src/lessons/']},
   {prefixes:['controls-help'], paths:['src/controls-help.js','src/input-contexts.js','src/app.js',
-    'src/screen-hud.js','src/screen-menu.js','src/screen-router.js','src/ski/ski-view.js','src/heli/heli-ui.js','src/style.css']},
-  {prefixes:['controls-first-use','controls-two-sets-'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js',
+    'src/screen-hud.js','src/screen-menu.js','src/screen-router.js','src/ski/ski-view.js','src/heli/heli-ui.js','src/style.css',
+    'src/controller-layout.js','src/world/jobs/steps/douse.js','src/world/world-hud.js']},
+  {prefixes:['controls-first-use','controls-two-sets-'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js','src/controller-layout.js',
     'src/input-setup.css','src/menu-navigation.js','tools/pretend-pads.mjs']},
   {prefixes:['controls-two-sets-'], paths:['tools/controls-two-sets.mjs','tools/fixtures/key-drive-pin.json',
     'src/heli/heli-flight.js','src/heli/heli-session.js']},

@@ -134,7 +134,7 @@ export const buildingsPart = {
       events.some(event => event.type === 'askMossForWash');
     state.held = !!view.interact;
     if (state.payment) deliver(state, changes, choices, requests);
-    else if (state.offer && view.weaponDrawn) {
+    else if (state.offer && view.weaponDrawn && wordOf(world, 'tin-town') !== 'Sworn') {
       armedTradeRefusal('tin-town', state.offer.who, requests);
       state.offer = null;
     } else if (state.offer) answer(state, world, view, holds, choices, requests);
@@ -150,11 +150,13 @@ export const buildingsPart = {
         view.people?.find(p => p.id === service.by)?.position) <= 2.5);
       if (service && !isHeld(holds, 'services')) {
         const person = service.by;
-        if (!world.ledger.encounters[person]) choices.push({id: row.id + '/meet', effects: [
-          {type: 'met', person, text: `You met ${STORY_PEOPLE[person]} at ${service.id === 'repair' ? 'the forge' : 'the wash'} in Tin Town.`},
-        ]});
-        if (view.weaponDrawn) armedTradeRefusal('tin-town', person, requests);
-        else speakTo(state, row, service, world, view, requests);
+        if (view.weaponDrawn && wordOf(world, row.place) !== 'Sworn') armedTradeRefusal('tin-town', person, requests);
+        else {
+          if (!world.ledger.encounters[person]) choices.push({id: row.id + '/meet', effects: [
+            {type: 'met', person, text: `You met ${STORY_PEOPLE[person]} at ${service.id === 'repair' ? 'the forge' : 'the wash'} in Tin Town.`},
+          ]});
+          speakTo(state, row, service, world, view, requests);
+        }
       }
     } else if (feet && view.people && !world.open.car.dirt && !state.looseDust) {
       const wim = view.people.find(person => person.id === 'wim');

@@ -3,31 +3,13 @@ import {readFile} from 'node:fs/promises';
 import {createPretendPads} from './pretend-pads.mjs';
 import {CONTROLLER_INPUT_STORAGE_KEY} from '../src/input-setup.js';
 
-const entry = '/tools/menu-check.html?flags=controls-setup,helicopter,belt,story-choices&memory-backups=1';
+const entry = '/tools/menu-check.html?flags=controls-setup,helicopter,belt,story-choices,lab,heli-skins&memory-backups=1';
 const ready = 'window.__qaApp?.visualReady && window.__duelQaBackupStore';
 const dialog = 'document.querySelector(".controller-setup")';
 const wheelId = 'Pretend T128P Wheel';
 const joystickId = 'Pretend T.16000M Joystick';
 const storage = JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY);
 const settings = 'JSON.parse(__qaPhysicalStorage.getItem(' + storage + '))';
-const button = index => ({kind: 'button', index});
-const axis = (index, positive = 1) => ({kind: 'axis', index, center: 0, positive, negative: -positive});
-
-const wheelBindings = {
-  'menu.menu-next': button(11), 'menu.menu-previous': button(10),
-  'car.shift-up': button(11), 'car.shift-down': button(10),
-  'car.boost': button(4), 'car.interact': button(5),
-  'foot.use': button(5), 'foot.belt:draw': button(4), 'foot.jump': button(3),
-};
-const joystickBindings = {
-  'menu.menu-confirm': button(0), 'menu.menu-back': button(1),
-  'machine.swing': axis(0), 'machine.boom': axis(1, -1), 'machine.arm': axis(2),
-  'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
-  'foot.fire': button(0), 'foot.aim': button(1),
-  'heli.heli-hook': button(0), 'heli.heli-autopilot': button(1),
-  'heli.heli-cruise': button(2), 'heli.heli-camera': button(16),
-};
-
 function inBrowser(useWheel) {
   const app = window.__qaApp;
   app.audio.setMuted(true);
@@ -65,6 +47,16 @@ function inBrowser(useWheel) {
     advance();
     if (useWheel) pads.button('joystick', index, false);
     else key(code, false);
+    advance();
+  }
+  function pauseWithJoystickOnly() {
+    if (!useWheel) return;
+    pads.disconnect('wheel');
+    flightEdge(7);
+    if (!app.duel.state.paused) throw Error('The joystick base button did not pause ' + app.activeInputContext());
+    flightEdge(7);
+    if (app.duel.state.paused) throw Error('The joystick base button did not resume ' + app.activeInputContext());
+    pads.connect('wheel');
     advance();
   }
   const pulse = {};
@@ -121,59 +113,108 @@ function inBrowser(useWheel) {
     throw Error('Flight target timed out: ' + JSON.stringify({course: v.courseId, x, y, z, groundY, vx, vy, vz, fuelKg,
       collective, target: target?.(v), autopilot: app.heliSession.autopilotOn, cruise: app.heliSession.cruiseOffered}));
   }
-  window.__twoSets = {advance, app, axes, flightEdge, fly, key, quietFlight, render, signedError};
+  window.__twoSets = {advance, app, axes, flightEdge, fly, key, pauseWithJoystickOnly, quietFlight, render, signedError};
   return true;
 }
 
-async function wheelAlone(context) {
+async function learnControllers(context) {
   const {evaluate, waitFor, screenshot} = context;
-  const frame = (method, ...args) => evaluate(`(async () => {
-    __pretendPads[${JSON.stringify(method)}]("wheel", ...${JSON.stringify(args)});
+  const frame = (method, kind, ...args) => evaluate(`(async () => {
+    __pretendPads[${JSON.stringify(method)}](${JSON.stringify(kind)}, ...${JSON.stringify(args)});
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   })()`);
-  const press = async index => {
-    await frame('button', index, true);
-    await frame('button', index, false);
+  const press = async (kind, index) => {
+    await frame('button', kind, index, true);
+    await frame('button', kind, index, false);
   };
+  const axis = (kind, index, position) => frame('axis', kind, index, position);
   const at = step => waitFor(`document.querySelector('#controller-setup-active').textContent === ${JSON.stringify('Setting up: ' + step)}`, step);
   const tells = message => waitFor(`document.querySelector('#controller-setup-instruction').textContent.includes(${JSON.stringify(message)})`, message);
+  const close = () => waitFor('!' + dialog + '.open', 'the controller closes the finished guided setup');
+  const shot = (kind, step) => screenshot(kind + '-setup-' + step.toLowerCase().replaceAll(' ', '-'));
+
+  async function learnButton(kind, step, index) {
+    await at(step);
+    await shot(kind, step);
+    await press(kind, index);
+    await press(kind, index);
+  }
+
+  async function learnSigned(kind, step, index, first = -1) {
+    await at(step);
+    await shot(kind, step);
+    await axis(kind, index, first);
+    await tells('Now');
+    await axis(kind, index, -first);
+    await axis(kind, index, 0);
+    await axis(kind, index, first);
+    await axis(kind, index, 0);
+  }
+
+  async function learnTravel(kind, step, index, rest) {
+    await at(step);
+    await shot(kind, step);
+    await axis(kind, index, -rest);
+    await axis(kind, index, rest);
+    await tells('Do the full movement again');
+    await axis(kind, index, -rest);
+    await axis(kind, index, rest);
+  }
+
   await evaluate('__pretendPads.connect("wheel")');
   await waitFor('document.querySelector(".controller-setup-offer")?.textContent.includes("on the wheel")', 'wheel-alone setup offer');
   assert.deepEqual(await evaluate('navigator.getGamepads().filter(Boolean).map(pad => pad.id)'), [wheelId]);
   assert.equal(await evaluate(settings), null, 'wheel starts fresh with no controller settings');
-  await press(12);
-  await at('Confirm');
   await screenshot('wheel-alone-first-press');
-  await press(7);
-  await press(7);
-  await at('Back');
-  await press(6);
-  await press(6);
-  await at('Steer');
-  await frame('axis', 0, -1);
-  await tells('Now turn');
-  await frame('axis', 0, 1);
-  await frame('axis', 0, 0);
-  await frame('axis', 0, -1);
-  await frame('axis', 0, 0);
-  for (const [index, label] of [[1, 'Accelerate'], [2, 'Brake']]) {
-    await at(label);
-    await frame('axis', index, -1);
-    await frame('axis', index, 1);
-    await tells('Do the full movement again');
-    await frame('axis', index, -1);
-    await frame('axis', index, 1);
-  }
-  await at('Show controls');
-  await press(12);
-  await press(12);
+  await press('wheel', 12);
+  await learnButton('wheel', 'Confirm', 7);
+  await learnButton('wheel', 'Back', 6);
+  await learnSigned('wheel', 'Steer', 0);
+  await learnTravel('wheel', 'Accelerate', 1, 1);
+  await learnTravel('wheel', 'Brake', 2, 1);
+  for (const [step, index] of [
+    ['Left paddle', 10], ['Right paddle', 11], ['Direction pad up', 13], ['Direction pad right', 14],
+    ['Direction pad down', 15], ['Direction pad left', 16], ['Boost', 4], ['Use', 5], ['Jump', 3],
+    ['Draw or put away', 2], ['Change camera', 8],
+  ]) await learnButton('wheel', step, index);
+  await learnButton('wheel', 'Show controls', 12);
   await tells('All set');
   await screenshot('wheel-alone-ready');
-  await press(6);
-  await waitFor('!' + dialog + '.open', 'wheel alone closes the finished guided setup');
-  const bindings = (await evaluate(settings)).devices[wheelId];
-  assert.ok(bindings['car.steering'] && bindings['car.throttle'] && bindings['car.brake']);
-  assert.equal(bindings['controller.help']?.index, 12);
+  await press('wheel', 6);
+  await close();
+  const wheel = (await evaluate(settings)).devices[wheelId];
+  assert.ok(wheel['car.steering'], 'guided setup saved wheel turn');
+  assert.ok(wheel['car.throttle'], 'guided setup saved the accelerator');
+  assert.ok(wheel['car.brake'], 'guided setup saved the brake');
+
+  await evaluate('__pretendPads.disconnect("wheel"); __pretendPads.connect("joystick")');
+  await waitFor('document.querySelector(".controller-setup-offer")?.textContent.includes("on the joystick")', 'joystick-alone setup offer');
+  assert.deepEqual(await evaluate('navigator.getGamepads().filter(Boolean).map(pad => pad.id)'), [joystickId]);
+  assert.equal((await evaluate(settings)).devices[joystickId], undefined, 'joystick has no saved controls');
+  await press('joystick', 12);
+  await learnButton('joystick', 'Confirm', 0);
+  await learnButton('joystick', 'Back', 1);
+  await learnSigned('joystick', 'Stick left and right', 0);
+  await learnSigned('joystick', 'Stick forward and back', 1, 1);
+  await learnSigned('joystick', 'Twist', 2);
+  await learnTravel('joystick', 'Slider', 3, -1);
+  await tells('Is the trigger already set as Confirm?');
+  await shot('joystick', 'Reuse trigger');
+  await press('joystick', 0);
+  await tells('Is the thumb button already set as Back?');
+  await shot('joystick', 'Reuse thumb button');
+  await press('joystick', 0);
+  for (const [step, index] of [
+    ['Thumb switch up', 16], ['Thumb switch right', 17], ['Thumb switch down', 18], ['Thumb switch left', 19],
+    ['Pause', 7],
+  ]) await learnButton('joystick', step, index);
+  await learnButton('joystick', 'Show controls', 9);
+  await tells('All set');
+  await screenshot('joystick-alone-ready');
+  await press('joystick', 1);
+  await close();
+  assert.deepEqual(Object.keys((await evaluate(settings)).devices).sort(), [joystickId, wheelId].sort());
+  await evaluate('__pretendPads.connect("wheel")');
 }
 
 async function race(context, useWheel) {
@@ -267,15 +308,16 @@ async function fight(context, useWheel) {
       transition: s.footTransition, gate: s.wastelandGateDiscovered, mode: s.mode, status: s.status,
       input: s.input, paused: s.paused, context: app.activeInputContext(),
     }));
+    __twoSets.pauseWithJoystickOnly();
     const f = s.fighter;
     const at = {x: f.x, z: f.z};
     if (wheel) wheel.axis('wheel', 1, -.2); else key('KeyW', true);
     advance(.4);
     if (wheel) wheel.axis('wheel', 1, 1); else key('KeyW', false);
     advance();
-    if (wheel) wheel.button('wheel', 4, true); else key('KeyZ', true);
+    if (wheel) wheel.button('wheel', 2, true); else key('KeyZ', true);
     advance();
-    if (wheel) wheel.button('wheel', 4, false); else key('KeyZ', false);
+    if (wheel) wheel.button('wheel', 2, false); else key('KeyZ', false);
     render();
     return {metres: Math.hypot(f.x - at.x, f.z - at.z), weapon: s.footWeapons.selected};
   })()`);
@@ -350,14 +392,33 @@ async function flight(context) {
     app.profile = {...app.profile, credits: 20000,
       courses: {version: 1, unlocked: [...new Set([...(app.profile.courses?.unlocked || []),
         'tremblant-woods', 'tremblant-snow', 'panorama-ridge'])]},
+      lab: {version: 1, owned: {retardant: true}},
       heli: {version: 1, fuelKg: 400, refuels: 1, lessons: {liftoff: true, hover: true, landing: true, carry: true},
-        playDay: {last: day, count: 4}}};
+        skins: {owned: ['medevac'], worn: 'medevac'}, playDay: {last: day, count: 4}}};
     app._saveProfile();
-    if (!app.visitHeli()) throw Error('The home helicopter did not start');
+    if (!app.visitHeli({mode: 'assisted'})) throw Error('The home helicopter did not start');
   })()`);
   await waitFor(`(${ready}) && __qaApp.duel.state.status === 'heli'`, 'Assisted helicopter on its home pad', 120_000);
+  assert.equal(await evaluate('__qaApp.heliSession.mode'), 'assisted');
   await evaluate(`(() => {
-    const {app, advance} = __twoSets, session = app.heliSession;
+    const {app, advance, key, pauseWithJoystickOnly} = __twoSets, session = app.heliSession;
+    pauseWithJoystickOnly();
+    if (!__pretendPads) {
+      const line = () => app.heliView().skins.line;
+      const originalLine = line();
+      key('BracketLeft', true);
+      advance(1);
+      key('BracketLeft', false);
+      if (!(originalLine - line() > 1)) throw Error('The keyboard did not reel in the winch');
+      if (!session.fitBucket().ok || !session.loadBucket('retardant').ok) throw Error('The bucket fixture was not ready');
+      const full = app.heliView().bucket.water;
+      key('KeyH', true);
+      advance(.3);
+      key('KeyH', false);
+      advance();
+      if (!(full - app.heliView().bucket.water > 100)) throw Error('Holding the hook key did not pour the bucket');
+      if (!session.takeOffBucket().ok) throw Error('The bucket could not be removed before the dispatch');
+    }
     const job = session.boardJobs().find(job => job.from === 'tremblant-woods' && job.to === 'tremblant-snow');
     if (!job || !session.takeJob(job.id).ok) throw Error('The dispatch job is unavailable');
     __twoSets.credits = app.profile.credits;
@@ -367,17 +428,19 @@ async function flight(context) {
       __pretendPads.axis('joystick', 3, 0);
       advance(.18);
       __twoSets.assistedSlider = app.heliView().heli.collective < .2;
+      if (!__twoSets.assistedSlider) throw Error('A centered slider must hold height in Assisted flight');
     }
     const {fly, flightEdge} = __twoSets;
+    const hookHeight = (app.heliView().skins.line ?? 15) + .2;
     fly(80, v => {
       const load = v.loads.find(l => l.job);
-      return {x: load.x, z: load.z, y: load.y + 15.2};
+      return {x: load.x, z: load.z, y: load.y + hookHeight};
     }, v => {
       const h = v.heli, load = v.loads.find(l => l.job);
-      return Math.hypot(h.x - load.x, h.z - load.z) < 1 && Math.abs(h.y - load.y - 15.2) < .6 &&
+      return Math.hypot(h.x - load.x, h.z - load.z) < 1 && Math.abs(h.y - load.y - hookHeight) < .6 &&
         Math.hypot(h.vx, h.vy, h.vz) < .55;
     });
-    flightEdge(0, 'KeyY');
+    flightEdge(0, 'KeyH');
     if (!app.heliView().loads.some(load => load.job && load.hooked)) throw Error('The dispatch car did not hook');
     __twoSets.render();
   })()`);
@@ -386,7 +449,10 @@ async function flight(context) {
     const {app, fly, flightEdge} = __twoSets;
     flightEdge(1, 'KeyP');
     fly(400, null, () => app.heliSession.cruiseOffered || app.heliSession.phase === 'cruise');
-    if (app.heliSession.cruiseOffered) flightEdge(2, 'Enter');
+    if (app.heliSession.cruiseOffered) {
+      if (__pretendPads) fly(10, null, () => app.heliSession.phase === 'cruise');
+      else flightEdge(2, 'Enter');
+    }
   })()`);
   // The normal loader changes the active course asynchronously.
   for (let n = 0; n < 32; n++) {
@@ -402,7 +468,7 @@ async function flight(context) {
     flightEdge(1, 'KeyP');
     fly(100, v => ({x: v.zone.x, z: v.zone.z, y: v.zone.y + 14.9, speed: 1}),
       v => v.loads.some(load => load.job && load.hooked && load.onGround));
-    flightEdge(0, 'KeyY');
+    flightEdge(0, 'KeyH');
     render();
     return {paid: app.profile.credits > __twoSets.credits, loaded: app.heliView().loads.some(load => load.job && load.hooked)};
   })()`);
@@ -412,10 +478,20 @@ async function flight(context) {
 
 export async function runTwoSets(context, useWheel) {
   assert.notEqual(new URL(context.baseURL).port, '5174');
-  await context.command('Page.addScriptToEvaluateOnNewDocument', {source: useWheel
+  const gamepads = useWheel
     ? 'window.__pretendPads = (' + createPretendPads.toString() + ')();' +
       'Object.defineProperty(navigator, "getGamepads", {value: window.__pretendPads.getGamepads});'
-    : 'window.__pretendPads = null; Object.defineProperty(navigator, "getGamepads", {value: () => []});'});
+    : 'window.__pretendPads = null; Object.defineProperty(navigator, "getGamepads", {value: () => []});';
+  await context.command('Page.addScriptToEvaluateOnNewDocument', {source: gamepads + `
+    window.__physicalEvents = {keydown: 0, mousedown: 0, pointerLock: 0};
+    for (const event of ['keydown', 'mousedown']) {
+      window.addEventListener(event, () => window.__physicalEvents[event]++, {capture: true});
+    }
+    const requestPointerLock = Element.prototype.requestPointerLock;
+    Element.prototype.requestPointerLock = function (...args) {
+      window.__physicalEvents.pointerLock++;
+      return Reflect.apply(requestPointerLock, this, args);
+    };`});
   await context.navigate(entry);
   await context.waitFor(ready + ' && document.querySelector(".qa-temporary-saves")', 'private game menu and memory-only backup store', 90_000);
   await context.evaluate(`(() => {
@@ -424,20 +500,19 @@ export async function runTwoSets(context, useWheel) {
     document.querySelector('.qa-temporary-saves').hidden = true;
   })()`);
   if (useWheel) {
-    await wheelAlone(context);
-    await context.evaluate(`(() => {
-      const saved = ${settings};
-      Object.assign(saved.devices[${JSON.stringify(wheelId)}], ${JSON.stringify(wheelBindings)});
-      saved.devices[${JSON.stringify(joystickId)}] = ${JSON.stringify(joystickBindings)};
-      __qaPhysicalStorage.setItem(${storage}, JSON.stringify(saved));
-    })()`);
+    await learnControllers(context);
+    const learned = await context.evaluate(settings);
     await context.navigate(entry);
-    await context.waitFor(ready + ' && document.querySelector(".qa-temporary-saves")', 'private wheel and joystick menu', 90_000);
+    await context.waitFor(ready + ' && document.querySelector(".qa-temporary-saves")',
+      'private wheel and joystick menu after reload', 90_000);
+    assert.deepEqual(await context.evaluate(settings), learned, 'the full learned layout survives reload');
     await context.evaluate('document.querySelector(".qa-temporary-saves").hidden = true; __pretendPads.connect("wheel"); __pretendPads.connect("joystick")');
   }
+  else assert.equal(await context.evaluate('navigator.getGamepads().filter(Boolean).length'), 0, 'keyboard starts with no controller');
   await context.evaluate('(' + inBrowser.toString() + ')(' + useWheel + ')');
   await race(context, useWheel);
   await fight(context, useWheel);
   await flight(context);
+  if (useWheel) assert.deepEqual(await context.evaluate('__physicalEvents'), {keydown: 0, mousedown: 0, pointerLock: 0});
   assert.equal(await context.evaluate('navigator.getGamepads().filter(Boolean).length'), useWheel ? 2 : 0);
 }

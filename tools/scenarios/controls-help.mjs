@@ -52,7 +52,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   const active = 'document.querySelector("#controller-setup-active").textContent';
   const saved = `JSON.parse(__qaPhysicalStorage.getItem(${JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY)})).devices`;
   const assignment = (id, action) => `${saved}[${JSON.stringify(id)}][${JSON.stringify(action)}]`;
-  await evaluate('document.querySelector("#controller-setup-menu").click()');
+  await pressController('wheel', wheelHelp);
   await waitFor(`${setup}.open && ${active} === "Setting up: Show controls"`, 'wheel asks for the reserved help button');
   await pressController('wheel', 7);
   await pressController('wheel', 7);
@@ -74,11 +74,8 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor('document.querySelector("#controller-setup-recorded").textContent.includes("already does show controls")',
     'the reserved help button cannot be reassigned to Boost');
   assert.equal(await evaluate(assignment('Pretend T128P Wheel', 'car.boost') + '.index'), 3);
-  await evaluate(`(() => {
-    const device = document.querySelector('#controller-setup-device');
-    device.selectedIndex = Array.from(device.options).findIndex(option => option.textContent.includes('Joystick'));
-    device.dispatchEvent(new Event('change'));
-  })()`);
+  await evaluate('document.querySelector("#controller-setup-close").click()');
+  await pressController('joystick', joystickHelp);
   await waitFor(`${active} === "Setting up: Show controls"`, 'joystick asks for the reserved help button');
   await pressController('joystick', joystickHelp);
   await pressController('joystick', joystickHelp);
@@ -100,8 +97,10 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.equal(await evaluate('document.querySelector("#camera-toggle").title'), 'Change camera');
 
   async function key(code, pressed) {
+    const codes = {'/': ['Slash', '/', 191], Escape: ['Escape', 'Escape', 27]};
+    const [physical, label, virtual] = codes[code] ?? ['Key' + code, code.toLowerCase(), code.charCodeAt(0)];
     await command('Input.dispatchKeyEvent', {
-      type: pressed ? 'keyDown' : 'keyUp', code: 'Key' + code, key: code.toLowerCase(), windowsVirtualKeyCode: code.charCodeAt(0),
+      type: pressed ? 'keyDown' : 'keyUp', code: physical, key: label, windowsVirtualKeyCode: virtual,
     });
   }
   async function pressKeyboard(code) {
@@ -124,14 +123,23 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await waitFor('!(' + visible + ')', title + ' help closes with the same control');
   }
 
-  await checkHelp('CONTROLS', {'Hide this help': 'H'}, () => pressKeyboard('H'), 'car-keyboard');
-  await checkHelp('CONTROLS', {'Hide this help': 'Wheel button 13 / Joystick button 10'},
+  await checkHelp('CONTROLS', {'Show or hide this card': '/ or H'}, () => pressKeyboard('/'), 'car-keyboard');
+  await pressKeyboard('/');
+  await waitFor('(' + visible + ') && __qaApp.duel.state.paused', 'the card pauses the race');
+  const clock = '__qaApp.duel.state.stageTimeSec';
+  const pausedAt = await evaluate(clock);
+  await evaluate('__qaApp.advance(1)');
+  assert.equal(await evaluate(clock), pausedAt, 'the race clock stays still under the card');
+  await pressKeyboard('Escape');
+  await waitFor('!(' + visible + ') && !__qaApp.duel.state.paused && !document.querySelector("[data-action=resume]")',
+    'Esc closes help and resumes without opening Pause');
+  await checkHelp('CONTROLS', {'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('wheel', wheelHelp), 'car-wheel');
   await key('F', true);
   await waitFor('__qaApp.duel.state.onFoot', 'hold F to step out');
   await key('F', false);
-  await checkHelp('ON FOOT', {'Sprint': 'Shift', 'Hide this help': 'H'}, () => pressKeyboard('H'), 'foot-keyboard');
-  await checkHelp('ON FOOT', {'Jump': 'Wheel button 3', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+  await checkHelp('ON FOOT', {'Sprint': 'Shift', 'Show or hide this card': '/ or H'}, () => pressKeyboard('H'), 'foot-keyboard');
+  await checkHelp('ON FOOT', {'Jump': 'Wheel button 3', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('joystick', joystickHelp), 'foot-joystick');
 
   await evaluate(`(() => {
@@ -142,9 +150,9 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor('__qaApp.duel.state.status === "heli" && __qaApp.visualReady && document.querySelector(".heli-status")',
     'helicopter in flight view', 120_000);
   assert.equal(await evaluate('document.querySelectorAll(".heli-status kbd").length'), 0);
-  await checkHelp('KESTREL ONE', {'Hook or release a load': 'Y', 'Hold to pour': 'Y', 'Hide this help': 'H'},
-    () => pressKeyboard('H'), 'helicopter-keyboard');
-  await checkHelp('KESTREL ONE', {'Hook or release a load': 'Joystick button 1', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+  await checkHelp('KESTREL ONE', {'Hook or release a load': 'H', 'Hold to pour': 'H', 'Show or hide this card': '/'},
+    () => pressKeyboard('/'), 'helicopter-keyboard');
+  await checkHelp('KESTREL ONE', {'Hook or release a load': 'Joystick button 1', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('joystick', joystickHelp), 'helicopter-joystick');
 
   await evaluate(`(() => {
@@ -175,11 +183,32 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await evaluate('document.querySelector(".town-mission-card [data-town-mission-go]").click()');
   await waitFor('__qaApp.activeInputContext() === "firetruck" && __qaApp.visualReady && __qaApp.duel.state.status === "racing"',
     'real fire truck ready', 120_000);
-  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Y', 'Hide this help': 'H'},
-    () => pressKeyboard('H'), 'fire-truck');
+  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'H', 'Show or hide this card': '/'},
+    () => pressKeyboard('/'), 'fire-truck');
   const jobPrompt = await evaluate('document.querySelector(".world-hud-line").textContent');
-  assert.match(jobPrompt, /water cannon/);
-  assert.doesNotMatch(jobPrompt, /hold H/i);
-  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+  assert.match(jobPrompt, /hold H to spray/i);
+  await pressController('wheel', 3);
+  await waitFor('/hold Wheel button 4 to spray/i.test(document.querySelector(".world-hud-line").textContent)',
+    'douse names the wheel button');
+  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('wheel', wheelHelp));
+  await pressController('wheel', wheelHelp);
+  await waitFor(visible, 'the wheel opens the card');
+  await pressController('wheel', 6);
+  await waitFor('!(' + visible + ') && !__qaApp.duel.state.paused', 'controller Back closes help and resumes');
+
+  await navigate('/tools/menu-check.html?memory-backups=1');
+  await waitFor('window.__qaApp?.visualReady && window.__duelQaBackupStore', 'memory-only game with setup off', 90_000);
+  await evaluate(`(() => {
+    const app = __qaApp;
+    if (app._switches().enabled('controls-setup')) throw Error('Controls setup must be off');
+    if (!app.startCampaign({mode: 'timetrial', startStage: 0, seed: 1989})) throw Error('Could not start photo run');
+    app.duel.state.status = 'racing';
+    app.setInputContext('photo');
+    __pretendPads.connect('standard');
+  })()`);
+  await waitFor('__qaApp.visualReady', 'photo run ready', 90_000);
+  await pressController('standard', 8);
+  assert.equal(await evaluate(visible), false, 'legacy button 8 does nothing in photo mode');
+  assert.equal(await evaluate('__qaApp.activeInputContext()'), 'photo');
 }

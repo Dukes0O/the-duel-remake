@@ -10,6 +10,8 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {newTownRecord, stepWallTownNotice} from '../src/world/open/wall-town-notice-rule.js';
+import {TOWN_BELL_CUES, TOWN_BELL_SECONDS} from '../src/world/open/wall-town-bell-rule.js';
 import {peoplePart, talkFor} from '../src/world/open/parts/people.js';
 import {TOWN_PEOPLE} from '../src/world/open/content/people-town.js';
 import {forgePosts} from '../src/world/open/content/people-forge.js';
@@ -233,6 +235,11 @@ app.keys.KeyF = true;
 app.advance(.8);
 app.keys.KeyF = false;
 assert(state.onFoot && state.fighter);
+assert.equal(app.duel.featureFlags.enabled('belt'), false);
+state.footWeapons.selected = 'rpg';
+assert.equal(heldFootItem(state), null, 'the legacy launcher selection is never a drawn belt weapon');
+const legacyCaptions = [];
+app.duel.onStoryCaption = text => legacyCaptions.push(text);
 for (const post of forgePosts('day', scablandsSurfaceHeightAt)) {
   app.advance(.05);
   const {x, y, z} = post.position, {s, lateral} = app.duel.course.nearest(x, z);
@@ -246,6 +253,43 @@ for (const post of forgePosts('day', scablandsSurfaceHeightAt)) {
 }
 assert.deepEqual(markedServices().map(({id, icon}) => [id, icon]), [['forge-shed', 'spanner'], ['bess-shed', 'bucket']]);
 assert.deepEqual(markedServices(false), []);
+assert(!worldJob.open.parts.people.cast.some(person => person.armedRetreat), 'the legacy launcher never causes a retreat');
+assert(!legacyCaptions.some(text => /put that weapon away/.test(text)), 'the legacy launcher never causes a warning or refusal');
+
+{
+  const feet = {x: 103, y: 0, z: -16}, bell = {x: 103, y: 0, z: -10};
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
+    spots: {bell}, roomAt: () => null};
+  const world = sampleWorld('first-night');
+  world.open.wallTown = newTownRecord();
+  const guards = ['chain', 'ratchet-back-guard', 'ratchet-lamp-guard'].map((id, index) => ({
+    id, position: {x: 103 + index * 2, y: 0, z: -10}, awake: true, yaw: Math.PI,
+  }));
+  const initial = {inside: true, people: Object.fromEntries(guards.map(({id}) => [id, {passed: true}]))};
+  const tick = (previous, weaponDrawn, dt, position = feet) => stepWallTownNotice(previous, {tag: {hung: true}},
+    {world, seconds: 15, view: {wallTown: town, onFoot: true, partOfDay: 'day',
+      fighter: {position}, weaponDrawn}}, dt, guards);
+  assert.deepEqual(tick(initial, heldFootItem(state)?.weapon === true, 4).state.people,
+    tick(initial, false, 4).state.people, 'the legacy launcher and empty hands give all three guards the same counts');
+
+  const bellRings = out => out.events.filter(row => row.cue === TOWN_BELL_CUES.bell).length;
+  const staggered = {...initial, people: {...initial.people, chain: {passed: true, step: 2, clear: 1.9}}};
+  const ring = tick(staggered, true, .1);
+  assert.equal(bellRings(ring), 1, 'the first of the three guards rings the bell');
+  assert.equal(ring.state.people.chain.step, 3);
+  assert.equal(ring.state.people['ratchet-back-guard'].step, 0);
+  assert.equal(ring.state.people['ratchet-lamp-guard'].step, 0);
+  const far = {...feet, x: 20, z: -68};
+  const quiet = tick(ring.state, true, TOWN_BELL_SECONDS, far);
+  assert.equal(quiet.state.bell.remaining, 0);
+  const sameDraw = tick(quiet.state, true, 4);
+  assert(guards.every(({id}) => sameDraw.state.people[id].step === 3), 'all three guards see and count the same draw');
+  assert.equal(bellRings(sameDraw), 0, 'another guard cannot ring the bell for that draw');
+  const holstered = tick(sameDraw.state, false, 0);
+  assert.equal(bellRings(holstered), 0);
+  const redrawn = tick(holstered.state, true, 4);
+  assert.equal(bellRings(redrawn), 1, 'drawing again rings the bell once for all three guards');
+}
 assert(app.leaveWorldJob());
 assert.deepEqual(savedLedger(app.profile).encounters, worldJob.open.world.ledger.encounters);
 assert(app.returnToYard());
@@ -260,7 +304,7 @@ assert.equal(heldFootItem(beltState), null, 'Tin Town starts with empty hands');
 assert.equal(beltState.footWeapons.lowered, undefined, 'the belt owns the choice in Tin Town');
 app.duel.setFighterInput({fire: true});
 stepFootWeapons(app.duel, 1 / 120);
-assert.equal(beltState.footWeapons.ammo, 3, 'Fire does not draw the launcher or spend a rocket');
+assert.equal(beltState.footWeapons.ammo, 2, 'Fire does not draw the launcher or spend a rocket');
 app.duel.setFighterInput({fire: false});
 assert(app.duel.footBeltAction('draw'));
 assert.equal(heldFootItem(beltState).id, 'rpg');

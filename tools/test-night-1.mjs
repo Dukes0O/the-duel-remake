@@ -1302,7 +1302,7 @@ for (const loseWhileDown of [false, true]) {
   assert.equal(state.footWeapons.selected, 'ember-pot');
   assert.equal(press(true).brandSwing, false);
   assert.equal(state.fighter.flaming, false);
-  assert.equal(state.footWeapons.ammo, 3);
+  assert.equal(state.footWeapons.ammo, 2, 'the belt stock survives the story tools');
 }
 
 {

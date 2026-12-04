@@ -15,6 +15,7 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {scablandsDriveAt} from './scablands-regions.js';
 import {EMBER_SCOOP} from './jobs/ember-rule.js';
 import {groupKg, haulLine} from './jobs/steps/haul.js';
+import {controlsHelpOptions, helpBindingName} from '../controls-help.js';
 import {douseLine, groupLitres} from './jobs/steps/douse.js';
 import {towLine} from './jobs/steps/tow.js';
 import {repairLine} from './jobs/steps/repair.js';
@@ -759,9 +760,17 @@ export function createWorldHud({host, app = null, picture = null}) {
       // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
       const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
         ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
+      const job = state.arena.worldJob?.job;
+      const douse = job?.steps[job.stepIndex]?.kind === 'douse';
+      let spray;
+      if (douse && duel.featureFlags?.enabled?.('controls-setup')) {
+        const options = controlsHelpOptions(app, app?.fireTruckInputDevice ?? null);
+        const control = helpBindingName('firetruck', ['spray'], options) || helpBindingName('firetruck', ['spray']);
+        spray = 'hold ' + control + ' to spray';
+      }
       const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
         found: profile?.world?.found ?? [],
-        spray: duel.featureFlags?.enabled?.('controls-setup') ? 'use the water cannon' : undefined});
+        spray});
       line.textContent = model.line;
       line.hidden = !model.line;
       const nextPocket = model.pocket.map(row => row.id).join('|');

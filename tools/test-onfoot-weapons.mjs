@@ -194,16 +194,18 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.deepEqual(footAmmoPresentation(state), {name: 'EMPTY HANDS', ammo: ''});
   duel.setFighterInput({fire: true, aim: true});
   ticks(duel, 1);
-  assert.equal(weapons.ammo, 3);
+  assert.equal(weapons.ammo, 2);
   assert.equal(duel.footBeltAction('draw'), true);
   ticks(duel, 1);
-  assert.equal(weapons.ammo, 3, 'the trigger was already down when the item was drawn');
+  assert.equal(weapons.ammo, 2, 'the trigger was already down when the item was drawn');
   duel.setFighterInput({fire: false});
   ticks(duel, 1);
   duel.setFighterInput({fire: true});
   ticks(duel, 1);
-  assert.equal(weapons.ammo, 2);
-  assert.deepEqual(footAmmoPresentation(state), {name: 'LONGHORN RPG', ammo: 'ROCKETS 2'});
+  assert.equal(weapons.ammo, 1);
+  assert.deepEqual(footAmmoPresentation(state), {name: 'LONGHORN RPG', ammo: 'ROCKETS 1',
+    restock: 'Get back in your car for more rockets.'});
+  assert.match(footActionPresentation(state).text, /^RELOADING /, 'the low-ammo sentence leaves the reload cue visible');
   assert.equal(presentation().weapon, 'rpg');
   duel.setFighterInput({fire: false});
   assert.equal(duel.footBeltAction('next'), true);
@@ -221,24 +223,37 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.equal(heldFootItem(state).id, 'wrench', 'redraw remembers the chosen item');
 });
 
-test('with the belt, the car restocks rockets and ordinary exits start empty again', () => {
+test('with the belt, only a successful shot spends a rocket and the car restocks both', () => {
   const duel = race({belt: true, opponents: 0}), {state} = duel;
+  const {footWeapons: weapons} = state;
   leaveCar(duel);
   duel.selectFootGear(1);
-  state.footWeapons.ammo = 1;
+  assert.deepEqual(footAmmoPresentation(state), {name: 'LONGHORN RPG', ammo: 'ROCKETS 2'});
+  assert.equal(weapons.belt.shot, undefined, 'drawing the launcher makes no shot');
+  for (const remaining of [1, 0]) {
+    duel.setFighterInput({fire: true});
+    ticks(duel, 1);
+    assert.equal(weapons.ammo, remaining);
+    assert.deepEqual(weapons.belt.shot, {at: state.stageTimeSec, weapon: 'rpg'});
+    assert.equal(footAmmoPresentation(state).restock, 'Get back in your car for more rockets.');
+    duel.setFighterInput({fire: false});
+    ticks(duel, 270);
+  }
+  const shot = weapons.belt.shot;
   duel.setFighterInput({fire: true});
   ticks(duel, 1);
-  assert.equal(state.footWeapons.ammo, 0);
-  assert.match(footActionPresentation(state).text, /MORE ROCKETS FROM YOUR CAR/);
+  assert.equal(weapons.belt.shot, shot, 'pulling an empty trigger cannot raise another alarm');
   duel.setFighterInput({fire: false});
   duel.setInput({interact: true});
   ticks(duel, 72);
   assert.equal(state.onFoot, false);
-  assert.equal(state.footWeapons.ammo, 3);
+  assert.equal(weapons.ammo, 2);
   duel.setInput({interact: false});
   ticks(duel, 1);
   leaveCar(duel);
-  assert.equal(heldFootItem(state), null);
+  assert.equal(heldFootItem(state), null, 'ordinary exits start empty-handed again');
+  duel.selectFootGear(1);
+  assert.equal(footAmmoPresentation(state).restock, undefined);
 });
 
 test('Home Ground B draws the hammer without firing; the watchtower admits only the launcher', () => {
@@ -249,7 +264,7 @@ test('Home Ground B draws the hammer without firing; the watchtower admits only 
   duel.setFighterInput({homeBuild: true});
   stepFootWeapons(duel, STEP);
   assert.equal(heldFootItem(state).id, 'hammer');
-  assert.equal(state.footWeapons.ammo, 3);
+  assert.equal(state.footWeapons.ammo, 2);
   assert.equal(state.fighterInput.fire, undefined, 'B never injects a fire press');
   home.tower = {progress: .5};
   duel.setFighterInput({fire: true});
@@ -258,13 +273,14 @@ test('Home Ground B draws the hammer without firing; the watchtower admits only 
   assert.equal(duel.selectFootGear(2), false);
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(heldFootItem(state).id, 'rpg');
-  assert.equal(state.footWeapons.ammo, 3, 'the climb cannot launch a rocket');
+  assert.equal(state.footWeapons.ammo, 2, 'the climb cannot launch a rocket');
   home.tower.progress = 1;
   duel.setFighterInput({fire: false, homeBuild: false});
   stepFootWeapons(duel, STEP);
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
-  assert.equal(state.footWeapons.ammo, 2);
+  assert.equal(state.footWeapons.ammo, 1);
+  assert.equal(footAmmoPresentation(state).restock, 'Climb down and get more rockets from your car.');
 });
 
 test('the watchtower remembers trigger releases and damage taken during the climb', () => {
@@ -277,18 +293,22 @@ test('the watchtower remembers trigger releases and damage taken during the clim
 
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
-  assert.equal(weapons.ammo, 2, 'start the climb after using the launcher');
+  assert.equal(weapons.ammo, 1, 'start the climb after using the launcher');
   home.tower = {progress: .5};
   duel.setFighterInput({fire: false});
   stepFootWeapons(duel, STEP);
 
   home.tower.progress = 1;
   state.stageTimeSec += 10;
+  // A second rocket is put in the launcher by hand, so the held press below has one to fire if the guard fails.
+  weapons.ammo = 2;
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
   assert.equal(weapons.ammo, 1, 'the first press after reaching the top fires');
+  state.stageTimeSec += 10;
   stepFootWeapons(duel, STEP);
-  assert.equal(weapons.ammo, 1, 'holding that press does not fire again');
+  assert.equal(weapons.ammo, 1, 'holding that press does not fire again, with a rocket left and the reload over');
+  assert.equal(weapons.serial, 2, 'holding that press does not fire again');
 
   home.tower.progress = .5;
   duel.setFighterInput({fire: false});

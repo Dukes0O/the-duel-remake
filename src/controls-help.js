@@ -1,6 +1,6 @@
 import {canLeaveCar} from './onfoot-transition.js';
-import {configuredBinding, controlsHelpButton, inputActions, INPUT_CONTEXTS, suggestedBinding} from './input-contexts.js';
-import {connectedControllers, controllerKind, controllerSlot} from './input-setup.js';
+import {configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, suggestedBinding} from './input-contexts.js';
+import {connectedControllers, controllerSlot} from './input-setup.js';
 import {drivingFireTruck} from './arena/modes/world-job.js';
 const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
   ({BracketLeft: '[', BracketRight: ']'})[code] ?? code.replace(/^Key/, '')).join(' / ');
@@ -62,11 +62,11 @@ const standardButtons = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'St
   'Left stick press', 'Right stick press', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →'];
 const deviceNames = {wheel: 'Wheel', joystick: 'Joystick', gamepad: 'Gamepad', controller: 'Controller'};
 const keyboardName = code => arrows[code] ?? ({
-  Escape: 'Esc', ShiftLeft: 'Shift', ShiftRight: 'Shift', BracketLeft: '[', BracketRight: ']',
+  Escape: 'Esc', Slash: '/', ShiftLeft: 'Shift', ShiftRight: 'Shift', BracketLeft: '[', BracketRight: ']',
 })[code] ?? code.replace(/^(Key|Digit)/, '');
 
 function controllerName(context, name, pad, bindings) {
-  const kind = controllerKind(pad, bindings?.['car.steering']);
+  const kind = configuredControllerKind(pad, bindings);
   const device = deviceNames[kind];
   if (name === 'help') {
     const button = controlsHelpButton(pad, bindings);
@@ -108,19 +108,18 @@ export function helpBindingName(context, names, {device, controllers = []} = {})
       ({0: 'Left click', 2: 'Right click'})[binding.mouse?.button];
     return [...binding.keyboard.map(keyboardName), ...(mouse ? [mouse] : [])];
   });
-  return [...new Set(labels)].join(' / ');
+  return [...new Set(labels)].join(!device && names.includes('help') ? ' or ' : ' / ');
 }
 
-export function controlsHelpOptions(app) {
-  const device = app.controlsHelpDevice;
+export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
   const selected = device && controllerSlot(device);
   const bindingsFor = pad => app.controllerSetup?.bindingsFor?.(pad.id);
-  const kind = pad => controllerKind(pad, bindingsFor(pad)?.['car.steering']);
+  const kind = pad => configuredControllerKind(pad, bindingsFor(pad));
   const pads = device ? (app._controllerFrame ?? connectedControllers()) : [];
   const controllers = pads.filter(pad => controllerSlot(pad) === selected ||
     ['wheel', 'joystick'].includes(kind(device)) && ['wheel', 'joystick'].includes(kind(pad)))
     .map(pad => ({pad, bindings: bindingsFor(pad)}));
-  return {device, controllers, skiing: app.heliSession?.phase === 'skiing'};
+  return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
 }
 
 function previewHelp(duel, options = {}) {
@@ -191,7 +190,8 @@ function previewHelp(duel, options = {}) {
       ['Mute', 'mute'],
     ];
   }
-  groups.push(['Pause', 'pause'], ['Hide this help', 'help']);
+  groups.unshift(['Show or hide this card', 'help']);
+  groups.push(['Pause', 'pause']);
   return {title, rows: groups.map(([label, ...names]) =>
     [helpBindingName(context, names, options) || 'No control set', label])};
 }

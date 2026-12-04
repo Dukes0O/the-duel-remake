@@ -7,7 +7,7 @@ import {createFighter, damageFighter, FIGHTER_STEP_SECONDS,
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {crewPerks} from './crew.js';
 import {strikeFighterFromVehicles} from './onfoot-race.js';
-import {resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
+import {footRocketCapacity, resetFootWeaponUser, stepFootWeapons} from './onfoot-weapons.js';
 import {crewGearEnabled, refillCrewGear, resetCrewGearUser, stepGearGrapple}
   from './crew-gear/signature.js';
 import {actorForTarget} from './arsenal/targeting.js';
@@ -218,7 +218,7 @@ export function stepFootTransition(duel, dt) {
     const departing = state.fighter;
     const rockets = state.footWeapons?.ammo ?? 0;
     refillCrewGear(duel);
-    if (state.footWeapons?.belt) state.footWeapons.ammo = T.rpgAmmo;
+    if (state.footWeapons?.belt) state.footWeapons.ammo = footRocketCapacity(state);
     state.footPresentation = {fighter: {crewId: departing.crewId,
       x: departing.x, y: departing.y, z: departing.z, yaw: departing.yaw},
       presentation: {clip: 'enter', startedAt: state.stageTimeSec, duration: .65,

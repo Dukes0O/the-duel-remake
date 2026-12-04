@@ -95,11 +95,11 @@ globalThis.cancelAnimationFrame ??= () => {};
   app.returnToMenu();app.dispose?.();
 }
 
-function start({complete = false, seed = 1989, job: suppliedJob = null} = {}) {
+function start({complete = false, seed = 1989, job: suppliedJob = null, belt = false} = {}) {
   values.clear();
   const app = new App();
   app.audio.unlock = () => {};
-  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: flags});
+  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {...flags, belt}});
   app.profile = {...app.profile, wasteland: {...app.profile.wasteland,
     discoveredGate: true, loadout: ['bomb', 'crossbow', 'ufo', 'star']}};
   assert.equal(app._saveProfile(), true, 'the baseline player profile is saved through the normal path');
@@ -123,13 +123,13 @@ function start({complete = false, seed = 1989, job: suppliedJob = null} = {}) {
 
 // The real mode refills only after a cleared wave, and a nearby raider can
 // wear down the defend place until the current wave restarts.
-{
+for (const belt of [false, true]) {
   const place = {position: {x: 0, y: 0, z: 0}};
   const job = {id: 'test-defend', seed: 307, lend: ['flamethrower'], steps: [{kind: 'defend', place,
     placeId: 'test-well', health: .1, waveCount: 2, waves: [{count: 1}, {count: 1}],
     raiderEntry: place, refill: {place, crateId: 'hollis-test-crate',
       carWeapon: 'flamethrower', footAmmo: 'rpg'}}]};
-  const {app} = start({job});
+  const {app} = start({job, belt});
   const worldJob = app.duel.state.arena.worldJob;
   const hud = () => worldHudModel({worldJob:app.duel.state.arena.worldJob,
     player:app.duel.course.worldAt(app.duel.state.s,app.duel.state.lateral)});
@@ -137,7 +137,7 @@ function start({complete = false, seed = 1989, job: suppliedJob = null} = {}) {
   assert.equal(hud().well.max,.1,'live HUD receives the actual defend place health');
   assert.equal(hud().wave.max,2,'live HUD receives the actual wave count');
   app.duel.state.combat.cooldowns.flamethrower = 7;
-  app.duel.state.footWeapons = {ammo: 1};
+  app.duel.state.footWeapons.ammo = 1;
   app.duel.state.footGear = {name: 'LONGHORN RPG', ammo: 1};
   for (let n = 0; n < 3; n++) app.duel.step(dt);
   assert(app.duel.state.combat.cooldowns.flamethrower > 0 &&
@@ -163,15 +163,15 @@ function start({complete = false, seed = 1989, job: suppliedJob = null} = {}) {
   app.duel.step(dt);
   assert.equal(app.duel.state.combat.cooldowns.flamethrower, 0,
     'the cleared wave refills the car weapon at the crate');
-  assert.equal(app.duel.state.footWeapons.ammo, 3,
-    'the cleared wave refills RPG ammo at the crate');
+  assert.equal(app.duel.state.footWeapons.ammo, belt ? 2 : 3,
+    'the cleared wave refills RPG ammo at the crate up to its capacity');
   assert.equal(worldJob.refillCrate.id, 'hollis-test-crate');
   app.duel.state.combat.cooldowns.flamethrower = 6;
-  app.duel.state.footWeapons.ammo = 2;
+  app.duel.state.footWeapons.ammo = 1;
   app.duel.step(dt);
   assert(app.duel.state.combat.cooldowns.flamethrower > 0,
     'the next wave does not repeat the refill');
-  assert.equal(app.duel.state.footWeapons.ammo, 2,
+  assert.equal(app.duel.state.footWeapons.ammo, 1,
     'the next wave does not repeat the RPG refill');
   app.returnToMenu(); app.dispose?.();
 }

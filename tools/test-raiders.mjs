@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {COURSE} from '../src/config.js';
 import {Duel} from '../src/game.js';
+import {createFeatureFlags} from '../src/feature-flags.js';
 import {supportsCombat} from '../src/combat-weapons.js';
 import {stepRaiders} from '../src/raiders.js';
 import {stepProjectiles} from '../src/combat-projectiles.js';
@@ -9,8 +10,8 @@ import {createRaiderMarkers} from '../src/raider-markers.js';
 import {createSalvageMarkers} from '../src/salvage-markers.js';
 import {sweepObstacle} from '../src/collision.js';
 
-function race(stageIndex = 0, discovered = true, seed = 1989) {
-  const duel = new Duel({seed});
+function race(stageIndex = 0, discovered = true, seed = 1989, belt = false) {
+  const duel = new Duel({seed, featureFlags: createFeatureFlags({storage: null, overrides: {belt}})});
   duel.startCampaign({mode: 'wasteland', startStage: stageIndex, opponentCount: 1, discoveredGate: discovered});
   duel.state.status = 'racing';
   duel.state.combat.pickupTimer = Infinity;
@@ -116,6 +117,18 @@ test('ledge salvage is visible, foot-only, and collected at most once', () => {
   markers.update(race(0, false));
   assert.equal(markers.group.visible, false);
   markers.dispose();
+});
+
+test('ledge salvage still gives a rocket with the belt, up to the smaller capacity', () => {
+  for (const ammo of [0, 1, 2]) {
+    const duel = race(0, true, 1989, true), {state} = duel, {salvage} = state.raids.zones[0];
+    state.onFoot = true;
+    state.fighter = {...salvage, crewId: 'rook', knockedDown: false};
+    state.footWeapons.ammo = ammo;
+    stepRaiders(duel, 1 / 120);
+    assert.equal(state.footWeapons.ammo, Math.min(2, ammo + 1));
+    assert.equal(salvage.collected, true);
+  }
 });
 
 test('full-resource salvage requires a discovered Wasteland career', () => {

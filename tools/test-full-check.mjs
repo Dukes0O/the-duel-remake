@@ -8,7 +8,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, NIGHT_FULL_FILES, saveFile, realFrameScope, browserStageNames } from './full-check.mjs';
+import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, NIGHT_FULL_FILES, saveFile, realFrameScope, browserStageNames, NIGHT_FREE_BYTES } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS } from './run-browser-scenarios.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
@@ -58,6 +58,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
       }
       return change&&heads++>0?'d'.repeat(40):head;
     },
+    freeBytes:async()=>64*2**30,
     createCopy:async source=>{copies.push(['create',source]);return {root:copyRoot,source};},
     removeCopy:async copy=>{
       if(files.get(copyRoot+'/'+reportName)!==sourceReport||files.has(copyRoot+'/src/game.js'))throw Error('Copy is changed; nonforced cleanup refused.');
@@ -995,4 +996,19 @@ test('a partial night pass is never a full-tier pass for a release',async()=>{
   const record=JSON.parse(f.files.get(`${root}/docs/board/checks/night-${date}.json`));
   assert.equal(record.size,'partial');assert.equal(record.status,'passed');assert.equal(nightIsFullTierPass(record),false);
   assert.equal(packet.size,'partial');
+});
+
+test('a night that would start with too little room on the disk does not start, and says so',async()=>{
+  const f=fixture(),written=[];
+  const deps={...f.deps,freeBytes:async()=>NIGHT_FREE_BYTES-1,writeText:async(file,body)=>{written.push([file,body]);}};
+  await assert.rejects(runNight(opts(),deps),/NOT RUN\. The disk has 10\.0 GB free and a night needs 10 GB/);
+  assert.equal(f.copies.length,0);assert.equal(f.calls.length,0);
+  assert.equal(written.length,1);
+  assert.ok(written[0][0].endsWith('FAC-03/night/not-run.txt'));
+  // Exactly enough room starts the night, and a disk that cannot be measured does not stop it.
+  for(const free of [NIGHT_FREE_BYTES,NaN]) {
+    const g=fixture(),packet=await runNight(opts(),{...g.deps,freeBytes:async()=>free});
+    assert.equal(g.copies.filter(row=>row[0]==='create').length,1);
+    assert.ok(packet.stages.length>0);
+  }
 });

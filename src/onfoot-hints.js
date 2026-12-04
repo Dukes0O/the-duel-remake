@@ -12,8 +12,10 @@ export function onFootHint(duel, control = CONTROL) {
     return null;
 
   const world = state.arena?.worldJob;
-  if (control === CONTROL && world?.night1 && world.job.steps[world.job.stepIndex]?.id === 'walk-hearth')
-    return state.onFoot ? NIGHT_1_HEARTH_PROMPT : NIGHT_1_GATE_PROMPT;
+  if (world?.night1 && world.job.steps[world.job.stepIndex]?.id === 'walk-hearth') {
+    if (state.onFoot) return NIGHT_1_HEARTH_PROMPT;
+    return control === CONTROL ? NIGHT_1_GATE_PROMPT : NIGHT_1_GATE_PROMPT.replace('hold F', 'hold ' + control);
+  }
   if (state.onFoot) {
     const fighter = state.fighter;
     if (!fighter || fighter.knockedDown || fighter.bailTumbleSeconds > 0)

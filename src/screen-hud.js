@@ -181,7 +181,7 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     }
     // Controls are shown only on request (the H key), never by themselves.
     const controlsSetup = app.duel.featureFlags?.enabled?.('controls-setup') === true;
-    const helpShown = app.helpVisible === true && !s.paused &&
+    const helpShown = app.helpVisible === true && (controlsSetup || !s.paused) &&
       (['racing', 'countdown', 'exploring'].includes(s.status) || controlsSetup && s.status === 'heli');
     const helpOptions = helpShown && controlsSetup ? controlsHelpOptions(app) : undefined;
     ui['controls-help'].hidden = !helpShown;

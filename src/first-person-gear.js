@@ -223,7 +223,8 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
   const records = [];
   const orientation = new THREE.Quaternion();
   let disposed = false, viewCamera = null, shownHands = null, shownTool = null;
-  let beltWeapon, beltFighter, changeAt = 0, lastTime = 0, loweredFrom = 0;
+  // Travel is zero in hand and one below the frame. Reverse along the same curve.
+  let beltWeapon = null, beltFighter, lastTime = 0, travel = 1, speed = 0;
 
   function beltPose(lower) {
     beltMotion.position.set(.085 * lower, -.59 * lower, .065 * lower);
@@ -317,38 +318,40 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     if (disposed || options.enabled !== true || options.active !== true ||
         options.firstPerson !== true || !options.camera?.isCamera || !entry?.fighter ||
         entry.fighter.knockedDown) {
-      beltWeapon = beltFighter = undefined;
+      beltFighter = undefined;
       return;
     }
     const belt = !!entry.weapons?.belt;
     const now = options.time;
     if (!belt || beltFighter !== entry.fighter || now < lastTime) {
-      beltWeapon = undefined;
-      beltFighter = entry.fighter;
+      beltWeapon = null;
+      beltFighter = belt ? entry.fighter : undefined;
+      travel = 1;
+      speed = 0;
       beltPose(0);
     }
-    lastTime = now;
-    clock.time = options.time;
-    const selected = selectFirstPersonPresentation(entry, clock, presentation);
-    if (!selected.weapon) {
-      if (!belt || beltWeapon === undefined || !shownTool) return;
-      if (beltWeapon !== null) {
-        loweredFrom = THREE.MathUtils.clamp(-beltMotion.position.y / .59, 0, 1);
-        beltWeapon = null;
-        changeAt = now;
-      }
-      const stow = THREE.MathUtils.smoothstep(now - changeAt, 0, .22);
-      if (stow < 1) {
-        beltPose(loweredFrom + (1 - loweredFrom) * stow);
-        show(options.camera);
-      }
-      return;
+    if (belt) {
+      travel = THREE.MathUtils.clamp(travel + (now - lastTime) * speed, 0, 1);
+      beltPose(THREE.MathUtils.smoothstep(travel, 0, 1));
     }
-    const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
+    lastTime = now;
+    clock.time = now;
+    const selected = selectFirstPersonPresentation(entry, clock, presentation);
+    const hands = selected.weapon && request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
     const fitted = belt && (selected.weapon === 'shock-charge' || selected.weapon === 'hand-flamer');
-    const tool = request(fitted ? 'belt-' + selected.weapon : selected.weapon);
+    const tool = selected.weapon && request(fitted ? 'belt-' + selected.weapon : selected.weapon);
+    if (belt && beltWeapon !== selected.weapon) {
+      if (travel < 1) {
+        // Keep the outgoing model and grip together until both are out of view.
+        speed = 1 / .22;
+        show(options.camera);
+        return;
+      }
+      beltWeapon = null;
+      speed = 0;
+    }
+    if (!selected.weapon) return;
     if (hands.status !== 'ready' || tool.status !== 'ready') {
-      if (belt) beltWeapon = undefined;
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
       return;
     }
@@ -361,11 +364,8 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       shownTool = tool;
     }
     if (belt) {
-      if (beltWeapon !== selected.weapon) {
-        changeAt = now;
-        beltWeapon = selected.weapon;
-      }
-      beltPose(1 - THREE.MathUtils.smoothstep(now - changeAt, 0, .26));
+      beltWeapon = selected.weapon;
+      speed = -1 / .26;
     }
     hands.model.visible = true;
     tool.model.visible = true;
@@ -413,7 +413,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       motion.rotation.x += swing * .22;
       motion.position.y += Math.min(0, swing) * .05;
     }
-    show(options.camera);
+    if (!belt || travel < 1) show(options.camera);
   }
 
   function dispose() {

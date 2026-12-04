@@ -290,6 +290,65 @@ check('belt draw and stow move the held grip together and finish with empty hand
   } finally {view.dispose();}
 });
 
+check('a belt change lowers the launcher out of view before the wrench rises', async () => {
+  const snapshot = entry('rook', 'rpg', {heldItem:{id:'rpg', hold:'rpg'}});
+  Object.assign(snapshot.weapons, {belt:{}, serial:0});
+  const {view, camera} = await ready(snapshot);
+  try {
+    const frame = time => {
+      view.update(snapshot, options(camera, time));
+      const tools = meshes(view.group).filter(mesh => ['rpg','wrench'].includes(mesh.name) && visible(mesh));
+      assert.ok(tools.length <= 1, 'two tools never share the frame');
+      return tools[0];
+    };
+    const height = mesh => mesh.getWorldPosition(new THREE.Vector3()).y;
+    const raised = height(frame(11));
+    snapshot.weapons.selected = 'wrench';
+    snapshot.heldItem = {id:'wrench', hold:'wrench'};
+    assert.equal(frame(11).name, 'rpg');
+    const lowering = frame(11.12);
+    assert.equal(lowering?.name, 'rpg');
+    const halfwayDown = height(lowering);
+    assert.ok(halfwayDown < raised - .05);
+    assert.equal(height(frame(11.12)), halfwayDown, 'pausing holds the outgoing launcher');
+    assert.equal(frame(11.24), undefined, 'nothing is raised at the handoff');
+    await settle();
+    frame(11.24);
+    const incoming = frame(11.36);
+    assert.equal(incoming?.name, 'wrench');
+    const rising = height(incoming);
+    assert.equal(height(frame(11.36)), rising, 'pausing holds the incoming wrench');
+    assert.ok(height(frame(11.54)) > rising + .05, 'the wrench rises into view');
+  } finally {view.dispose();}
+});
+
+check('a partial stow and a partial draw reverse from the current grip height', async () => {
+  const item = {id:'grapple', hold:'wrench'};
+  const snapshot = entry('jax', 'grapple', {heldItem:item});
+  snapshot.weapons.belt = {};
+  const {view, camera} = await ready(snapshot);
+  try {
+    const grip = view.group.getObjectByName('Leather grip');
+    const height = (time, selected) => {
+      snapshot.heldItem = selected;
+      snapshot.weapons.selected = selected?.id ?? null;
+      view.update(snapshot, options(camera, time));
+      assert.ok(visible(grip));
+      return grip.getWorldPosition(new THREE.Vector3()).y;
+    };
+    const raised = height(11, item);
+    height(11, null);
+    const lowering = height(11.1, null);
+    assert.ok(lowering < raised - .05);
+    const tolerance = .59 * .05; // Five percent of the hand's full vertical travel.
+    assert.ok(Math.abs(height(11.1, item) - lowering) <= tolerance, 'drawing cannot jump down first');
+    const rising = height(11.15, item);
+    assert.ok(rising > lowering);
+    assert.ok(Math.abs(height(11.15, null) - rising) <= tolerance, 'stowing cannot jump up first');
+    assert.ok(height(11.21, null) < rising);
+  } finally {view.dispose();}
+});
+
 check('last rocket hides its loaded mesh without hiding the empty launcher', async () => {
   const snapshot = entry(); snapshot.weapons.ammo = 0;
   const {view, camera} = await ready(snapshot);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {peoplePart} from '../src/world/open/parts/people.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {CREW, VESPER} from '../src/crew.js';
@@ -594,11 +595,14 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   const spot = LAND.at('tin-town');
   const position = {...spot, y: scablandsSurfaceHeightAt(spot.x, spot.z)};
   const driver = {...position, x: position.x + 2};
-  const initial = {...peoplePart.begin(), cast: [{id: 'auntie-solder', figure: 'auntie-solder',
-    position, task: 'stand', yaw: Math.PI / 2, radius: .3, distance: 0}]};
-  const world = sampleWorld('first-night');
+  const auntie = {id: 'auntie-solder', figure: 'auntie-solder',
+    position, task: 'stand', yaw: Math.PI / 2, radius: .3, distance: 0};
+  const dace = {...auntie, id: 'dace', figure: 'dace', position: {...position, z: position.z + 1}};
+  const initial = {...peoplePart.begin(), cast: [auntie, dace]};
+  const world = applyEffects(sampleWorld('first-night'), {id: 'test/armed-town',
+    effects: [{type: 'mark', id: 'walkers-inside'}]}).world;
   const view = {openRoam: true, onFoot: true, fighter: {position: driver}, peopleGrid: {near: () => []}};
-  const run = (state, patch) => peoplePart.step(state, {world, seed: world.seed, seconds: 1,
+  const run = (state, patch, currentWorld = world) => peoplePart.step(state, {world: currentWorld, seed: world.seed, seconds: 1,
     view: {...view, ...patch}}, .2);
   const warning = row => row.type === 'say' && row.speaker === 'auntie-solder';
   assert(!run(initial, {heldTool: 'hammer'}).requests.some(warning));
@@ -609,7 +613,34 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   const retreating = armed.state.cast.find(person => person.id === 'auntie-solder');
   assert(retreating.position.x < position.x, 'Auntie Solder steps away from the drawn weapon');
   assert(armed.requests.some(warning) && armed.events.some(row => row.cue === 'open.encounter.leave'));
+  assert(armed.requests.some(row => row.lineId === 'tin-town/armed/dace'), 'both people can warn on the same draw');
   assert(!run(armed.state, {weaponDrawn: true}).requests.some(warning), 'the warning is said once');
-  assert(!run(armed.state, {}).state.cast.find(person => person.id === 'auntie-solder').armedRetreat);
+  const outOfRange = run(armed.state, {weaponDrawn: true, fighter: {position: {...driver, x: driver.x - 25}}});
+  const returned = {...outOfRange.state, cast: initial.cast};
+  assert(!run(returned, {weaponDrawn: true}).requests.some(warning), 're-entering range in the same draw is silent');
+  const holstered = run(returned, {});
+  assert(!holstered.state.cast.find(person => person.id === 'auntie-solder').armedRetreat);
+  assert(run({...holstered.state, cast: initial.cast}, {weaponDrawn: true}).requests.some(warning),
+    'drawing again lets the same person warn');
+
+  const sworn = applyEffects(world, {id: 'test/sworn-town',
+    effects: [{type: 'word', person: 'tin-town', set: 'Sworn'}]}).world;
+  const friends = run(initial, {weaponDrawn: true, interact: true}, sworn);
+  assert(!friends.state.cast.find(person => person.id === auntie.id).armedRetreat);
+  assert(!friends.requests.some(warning));
+  assert(friends.requests.some(row => row.type === 'talk' && row.person === auntie.id));
+  assert(friends.state.cast.find(person => person.id === dace.id).armedRetreat);
+  assert(friends.requests.some(row => row.type === 'say' && row.speaker === dace.id));
+  assert(!friends.requests.some(row => row.type === 'talk' && row.person === dace.id));
+
+  const wallBehind = {...barrier, x: position.x - 1.25};
+  const backedAgainstWall = run(initial, {weaponDrawn: true, interact: true,
+    peopleGrid: {near: () => [], walking: {near: () => [wallBehind]}}});
+  const backed = backedAgainstWall.state.cast.find(person => person.id === auntie.id);
+  assert.deepEqual(backed.position, position, 'the walking grid prevents the step back');
+  assert.equal(backed.task, 'stand');
+  assert.equal(backed.yaw, Math.PI / 2);
+  assert(backedAgainstWall.requests.some(warning));
+  assert(!backedAgainstWall.requests.some(row => row.type === 'talk' && row.person === auntie.id));
 }
 console.log('Story people: Tin Town residents step back and warn only when they see a drawn weapon.');

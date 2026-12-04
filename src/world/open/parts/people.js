@@ -11,6 +11,8 @@ import {NIGHT_2_SITES} from '../../jobs/night-2-sites.js';
 import {scablandsActorHeightAt} from '../../scablands-ground.js';
 import {stepMover, FOOT_GRADE} from '../../scablands-movers.js';
 import {isTrue} from '../facts.js';
+import {wordOf} from '../open-record.js';
+import {nameRow} from '../register.js';
 import {createRoutineRouteStep, followRoutine, routinePose} from '../routine-rule.js';
 import {DRY_PUMP_CAST, PEOPLE, LIGHTS_CAST, TOLL_CAST} from '../content/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../content/people-town.js';
@@ -93,7 +95,8 @@ export const peoplePart = {
     const driver = fighter?.position;
     let {active, asked, heard} = state;
     const choices = [], events = [], warnings = [];
-    const armedInTinTown = onFoot && view.weaponDrawn && inTinTown(driver);
+    const armedWarnings = view.weaponDrawn ? new Set(state.armedWarnings) : null;
+    const armedInTinTown = armedWarnings && onFoot && inTinTown(driver);
     const forgePeople = armedInTinTown && view.serviceSheds ? forgePosts(partOfDay, scablandsActorHeightAt) : [];
     const routeStep = createRoutineRouteStep(context.seconds);
     const walkRoutine = (person, target, options) => followRoutine(person, target, dt, {...options, routeStep});
@@ -240,7 +243,9 @@ export const peoplePart = {
         }
         const notice = townVisit.state.notice?.people[row.id];
         const retreat = notice?.bell ? null : notice?.retreat;
-        const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} :
+        const escort = townVisit.state.escort?.id === row.id && driver;
+        if (retreat?.blocked && !escort) return [{...person, yaw: retreat.yaw, task: 'stand'}];
+        const target = escort ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           retreat || townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
         if (!retreat && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
         return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
@@ -250,7 +255,8 @@ export const peoplePart = {
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
       }
       let person = state.cast.find(item => item.id === row.id);
-      if (armedInTinTown) {
+      const group = armedInTinTown && (nameRow(row.id)?.of ?? (WALKER_COMPANIONS.includes(row) ? 'walkers' : row.home));
+      if (armedInTinTown && wordOf(world, group) !== 'Sworn') {
         const post = forgePeople.find(post => post.id === row.id);
         if (!person && post) {
           const yaw = Math.atan2(driver.x - post.position.x, driver.z - post.position.z);
@@ -260,9 +266,10 @@ export const peoplePart = {
             distanceToPerson(person, driver) <= ARMED_RETREAT_RANGE) {
           let retreat = person.armedRetreat;
           if (!retreat && townSees({...person, awake: true}, driver, {grid: peopleGrid?.walking ?? peopleGrid, part: partOfDay})) {
-            retreat = armedRetreat(person, driver);
-            armedWarning('tin-town', person.id, warnings, events);
+            retreat = armedRetreat(person, driver, peopleGrid);
+            armedWarning('tin-town', person.id, armedWarnings, warnings, events);
           }
+          if (retreat?.blocked) return [{...person, yaw: retreat.yaw, task: 'stand', armedRetreat: retreat}];
           if (retreat) return [{...walkRoutine(person, retreat, {pace: STORY_FIGURES[row.figure].pace,
             radius: person.radius, car: carPosition, grid: peopleGrid}), armedRetreat: retreat}];
         }
@@ -361,7 +368,7 @@ export const peoplePart = {
       }
     }
     return {routeStep, state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {}),
-      ...(townVisit ? {townVisit: townVisit.state} : {})}, choices, requests, events,
+      ...(armedWarnings ? {armedWarnings} : {}), ...(townVisit ? {townVisit: townVisit.state} : {})}, choices, requests, events,
     ...(townVisit ? {waitSeconds: townVisit.waitSeconds} : {})};
   },
 };
