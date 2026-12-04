@@ -6,7 +6,7 @@ Round 5 restores real rider attacks from the 8 m station. East Road still needs 
 - Ten matched Easy seeds, given as met / cost / red fire. Closing only gives plain 10 / 10 / 10 at 3.0 lumps and responsive 10 / 10 / 10 at 3.3. At 30 heat per landed hit the means rise to 4.0 and 4.3, with the same counts.
 - Plain cost passed at 8 m, so station distance stayed. Responsive cost still misses at 10/10 against a maximum of two, and the 0.3-lump advantage misses the 0.5 minimum. Both safety bounds passed.
 - Responsive seed 1 saw the first bolt cue and steered without braking 0.117 s before release. The bolt kept its warned aim and did not track. It took 12 armor, 30 heat and one lump. The branch question has the trace details.
-- At `ce5bb8b7f`, focused Night 1 proved the closing cap, station, inward ram, committed shot and 30 heat through the real callers. All 39 affected suites, the four guards, combat balance, Hot Delivery Easy 10/10 and production build passed. The Easy assertions remain unchanged. No fingerprints regenerated.
+- At `ce5bb8b7f`, focused Night 1 proved the closing cap, station, inward ram, committed shot and 30 heat through the real callers. All 39 affected suites, the four guards, combat balance, Hot Delivery Easy 10/10 and production build passed. The Easy assertions remain unchanged. No fingerprints regenerated. Final board checks passed. Repository hygiene found the existing integration run log at 401 lines (limit 400). That file is identical on both branches.
 
 ## For Claude to review
 
