@@ -1,17 +1,17 @@
 # NIGHT-1-RISK-TUNE
 
-Round 9 fixes the late ram and return-turn faults. Easy East braking still pays in 3/10 against a maximum of 2 and keeps 0.4 more lumps against a 0.5 minimum. All 30 drives passed both safety limits.
+Round 10 passes both Easy East bounds in the single matched run. Braking paid in 0/10 and kept 5.0 lumps against 4.5 plain, exactly 0.5 more. All 30 drives passed both safety limits. No braking seed paid.
 
-- A drop below half of the horn speed spends a moving ram at release. Each rider gets six seconds of rest and only one attack can be live at a time, including projectile flight.
-- Seed 1 failed first with an armed ram at tick 50’s late response. The old parked trial also failed its six-second gap. Both native regressions and all four round 8 inputs now pass. Seed 6’s crossbow rider hit at 104.09 km/h after his own warning. The return now keeps its side until clear. Native restart tests cover the 12 m and 27 m return turns. The final paid drives are two bolts (3 and 8) and one ordinary jolt (10).
-- Changed assertions pin the landed heat to literal 60 and 45, exercise the late brake and parked cadence, and wait for real ranged flight before proving the rest. The two-second horn still uses `night.one.rider.warning`.
-- `dcf0a91ea1` passed 46 affected suites and build. `a58738c09` passed the 10 focused suites, all four guards, P4 audio, character checks and build. The final East run on `a58738c09` has only the two acceptance reds above. Board and hygiene passed. The later Town visit merge was reviewed upstream and leaves these paths intact. The earlier private `road-riders` and final `night-1-look` and `look-night-1-lamp` cases passed.
-- **Removed** the spent rider's direct turn across the nearby car and immediate repeat warnings.
+- Braking below half the horn speed now sends a warned bolt over the car to the saved point. The station pilot keeps off the car’s line outside the rider’s attack. The 60 bolt / 90 ram heat is the approved final Easy pass.
+- Seed 3 and 8 bolt tests and the seed 10 station-return test failed first and now pass. Seed 10’s original jolt was from the rider crossing the road at 134.68 km/h closing.
+- Changed assertions pin 60 bolt and 90 ram heat, retain hits for a moving straight car and a parked car, and verify the lofted flight and swept station-turn contact. The two-second horn still uses `night.one.rider.warning`.
+- `161c39b30` passed the matched East run, 49 affected suites including four guards and P4 audio, and build. `6923445d3` passed six shared-file interaction suites and build after incorporating current integration. The measured road files stayed identical.
+- **Removed** the damaging bolt path after the driver brakes and the unguarded station turn.
 
 ## For Claude to review
 
-Review the two East acceptance misses with the attack spacing and the 45/60 heat kept fixed. See the branch question for each paid drive and the corrected record of Round 8’s steering safety.
+Review the updated 60/90 assertions, bolt overflight and seed 10 station clearance. Claude’s hand drive still decides the steering wording.
 
 ## For Claude to run
 
-Drive the first meeting, then answer a ram by braking late and by steering. Run `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`.
+Run `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`, `raider-flight`, `story-night-2` and `story-talk-look`. Drive the first meeting, answer a ram by braking late, answer a bolt by braking, then answer a ram by steering.

@@ -177,3 +177,36 @@ Each paid drive kept five lumps. No warned ram, ash sack or deck ash took heat f
 Round 8’s paid braking seeds 1, 4 and 6 all came home without a qualifying cost on the final build.
 
 **Decision needed.** The two remaining bolts and the ordinary jolt keep the braking cost one drive above the limit. The braking driver already brought home five lumps in all ten drives, and the plain driver’s 4.6 leaves 0.4 lumps of separation. Review those two acceptance results with the safer attack spacing and the original thresholds in view.
+
+## Round 10 review for Claude
+
+The two-second horn stays. A car going at least 20 km/h at the horn avoids a bolt if its release speed is below half that speed. The shooter still fires. The bolt passes over the car and comes down at the saved point, and the same flight and rest rules apply. The moving straight car and the car standing still at the horn and release still take a native hit. The approved Easy heat values are 60 for a bolt and 90 for a ram. Ordinary jolts and Medium and Hard use their existing heat rules.
+
+| Before the fix | Speed at horn | Delay before braking | Speed at release | Observed old cost |
+| --- | ---: | ---: | ---: | ---: |
+| Seed 3 | 95.16 km/h | 1.083 s | 25.87 km/h | 45 heat from bolt |
+| Seed 8 | 95.06 km/h | 0.950 s | 15.78 km/h | 45 heat from bolt |
+
+Both native bolt cases failed first and now clear the car and reach the saved point. The native tests also pin heat for a straight or still target and keep the parked-car safety test.
+
+Seed 10’s old jolt came from crossbow rider car 1 at 134.68 km/h closing, with no attack active. He was returning to his station. At the end of his rest he had 21.5 m of lead and was 11.6 m beside the car. Then he turned back across the lane. The driver held about 95 km/h with no brake and small steering corrections. Along the line between the cars, the driver contributed 92.58 km/h and the rider 41.92 km/h to the closure. The rider made the crossing. The station pilot now uses the passing clearance after the rest and as it closes on station. The native 95 km/h seed 10 test failed first and now makes no swept contact.
+
+### Easy East Road at 60 bolt / 90 ram heat
+
+Measured once on `161c39b30` with ten matched seeds per driver. Both original braking bounds pass.
+
+| Driver | Met | Cost | Red-fire arrivals | Mean lumps | Safety violations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain | 10/10 | 10/10 | 10/10 | 4.5 | 0 |
+| Brake | 10/10 | 0/10 | 10/10 | 5.0 | 0 |
+| Steer | 10/10 | 9/10 | 10/10 | 4.5 | 0 |
+
+The braking driver kept exactly 0.5 more lumps than the plain driver. All ten braking seeds kept five lumps, and none paid. Both safety limits passed in all 30 drives and the parked-car test. Deck ash took no heat. The steering figures are for hand review.
+
+| East driver | Ram | Bolt | Ash sack | Ordinary touch |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 5 / 450.0 / 4 | 10 / 600.1 / 10 | 0 / 0 / 0 | 8 / 47.3 / 4 |
+| Brake | 0 / 0 / 0 | 0 / 0 / 0 | 3 / 0 / 0 | 7 / 0 / 0 |
+| Steer | 5 / 450.0 / 5 | 9 / 540.1 / 9 | 0 / 0 / 0 | 3 / 0 / 0 |
+
+Cells show contacts / observed heat on the impact ticks / drives paying for that cause. A drive can pay for more than one cause. The wording on steering remains for Claude’s hand drive.
