@@ -1,4 +1,4 @@
-import {controllerActionAmount, controllerKind, sameControl, wheelRotation} from './input-setup.js';
+import {CONTROLLER_HELP, controllerActionAmount, controllerKind, sameControl, wheelRotation} from './input-setup.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
@@ -187,7 +187,6 @@ export const INPUT_CONTEXTS = Object.freeze({
 
 // Preview keeps one help control across all activities. The legacy contexts
 // retain H for water and the hook until the controls switch is released.
-export const CONTROLLER_HELP = 'controller.help';
 const helpAction = carActions.help;
 const previewWaterKey = ['KeyY'];
 const previewFlight = {

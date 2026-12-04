@@ -164,12 +164,16 @@ async function wheelAlone(context) {
     await frame('axis', index, -1);
     await frame('axis', index, 1);
   }
+  await at('Show controls');
+  await press(12);
+  await press(12);
   await tells('All set');
   await screenshot('wheel-alone-ready');
   await press(6);
   await waitFor('!' + dialog + '.open', 'wheel alone closes the finished guided setup');
   const bindings = (await evaluate(settings)).devices[wheelId];
   assert.ok(bindings['car.steering'] && bindings['car.throttle'] && bindings['car.brake']);
+  assert.equal(bindings['controller.help']?.index, 12);
 }
 
 async function race(context, useWheel) {

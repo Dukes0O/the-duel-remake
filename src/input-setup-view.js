@@ -1,7 +1,7 @@
 import {suggestedBinding} from './input-contexts.js';
 import {
-  controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
-  controllerKind, migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
+  controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, CONTROLLER_HELP, MENU_BACK, MENU_CONFIRM,
+  controllerKind, migrateMachineInput, readControllerSettings, reservedHelpConflict, sameControl, saveControllerBinding, setupComplete, wheelRotation,
 } from './input-setup.js';
 
 const actionGroups = [
@@ -10,12 +10,13 @@ const actionGroups = [
     'menu-left': 'Move left', 'menu-right': 'Move right', 'menu-next': 'Next choice',
     'menu-previous': 'Previous choice', mute: 'Mute', 'camera-cycle': 'Change camera',
   }],
+  ['Any activity', 'controller', {help: 'Show controls'}],
   ['Car', 'car', {
     steering: 'Steer', throttle: 'Accelerate', brake: 'Brake', boost: 'Boost',
     steerLeft: 'Steer left', steerRight: 'Steer right', 'camera-cycle': 'Change camera',
     'weapon:ufo': 'Fire weapon 1', 'weapon:bomb': 'Fire weapon 2', 'weapon:crossbow': 'Fire weapon 3',
     'weapon:star': 'Fire weapon 4', 'shift-up': 'Shift up', 'shift-down': 'Shift down', interact: 'Use',
-    pause: 'Pause', help: 'Show controls', restart: 'Restart', mute: 'Mute',
+    pause: 'Pause', restart: 'Restart', mute: 'Mute',
   }],
   ['On foot', 'foot', {
     forward: 'Walk forward', back: 'Walk back', left: 'Step left', right: 'Step right',
@@ -23,7 +24,7 @@ const actionGroups = [
     sprint: 'Sprint', jump: 'Jump', use: 'Use', 'enter-car': 'Get in the car', fire: 'Fire weapon', aim: 'Aim',
     'belt:draw': 'Draw or put away', 'belt:previous': 'Previous item', 'belt:next': 'Next item',
     'gear:1': 'Choose gear 1', 'gear:2': 'Choose gear 2', 'gear:3': 'Choose gear 3',
-    'foot-camera-cycle': 'Change camera', pause: 'Pause', help: 'Show controls',
+    'foot-camera-cycle': 'Change camera', pause: 'Pause',
   }],
   ['Helicopter', 'heli', {
     liftUp: 'Climb', liftDown: 'Descend', liftPosition: 'Lift slider', pitchForward: 'Tilt forward', pitchBack: 'Tilt back',
@@ -46,7 +47,7 @@ const actionGroups = [
   ['Fire truck', 'firetruck', {
     throttle: 'Accelerate', brake: 'Brake', boost: 'Boost', steerLeft: 'Steer left', steerRight: 'Steer right',
     'camera-cycle': 'Change camera', spray: 'Spray water', 'shift-up': 'Shift up', 'shift-down': 'Shift down',
-    interact: 'Use', pause: 'Pause', help: 'Show controls', restart: 'Restart', mute: 'Mute',
+    interact: 'Use', pause: 'Pause', restart: 'Restart', mute: 'Mute',
     'weapon:ufo': 'Fire weapon 1', 'weapon:bomb': 'Fire weapon 2', 'weapon:crossbow': 'Fire weapon 3',
     'weapon:star': 'Fire weapon 4',
   }],
@@ -56,12 +57,17 @@ const actions = actionGroups.flatMap(([group, context, labels]) =>
 const actionById = new Map(actions.map(action => [action.id, action]));
 const menuSteps = [{id: MENU_CONFIRM}, {id: MENU_BACK}];
 const pedalPrompt = 'Press the pedal all the way down, then let it go.';
+const helpStep = {
+  id: CONTROLLER_HELP,
+  prompt: 'Press an unused button to open the controls card. This button is reserved for help.',
+};
 const deviceSteps = {
   wheel: [
     {id: 'car.steering', signed: true, prompt: 'Turn the wheel all the way left, then all the way right.',
       opposite: 'Now turn the wheel all the way right.'},
     {id: 'car.throttle', travel: 'pedal', prompt: pedalPrompt},
     {id: 'car.brake', travel: 'pedal', prompt: pedalPrompt},
+    helpStep,
   ],
   joystick: [
     {id: 'machine.swing', signed: true, prompt: 'Move the stick all the way left, then all the way right.',
@@ -71,6 +77,7 @@ const deviceSteps = {
     {id: 'machine.arm', signed: true, prompt: 'Twist the stick all the way left, then all the way right.',
       opposite: 'Now twist the stick all the way right.'},
     {id: 'machine.bucket', travel: 'slider', prompt: 'Move the slider from one end to the other, then back.'},
+    helpStep,
   ],
   gamepad: [],
 };
@@ -245,17 +252,19 @@ export function mountControllerSetup(root) {
     showSteps(pad, page === 'capture' && captureSource === 'guide' ? action.id : null);
   }
 
+  const skippable = id => id !== CONTROLLER_HELP && stepById.has(id);
+
   function begin(id, pad, source) {
     const step = stepById.get(id);
     action = actionById.get(id);
     captureSource = source;
     const travel = kind === 'gamepad' && id !== 'heli.liftPosition' ? null : step?.travel;
     const menu = id.startsWith('menu.');
-    capture = createControlCapture(pad, {signed: step?.signed, travel, menu,
+    capture = createControlCapture(pad, {signed: step?.signed, travel, menu, buttonsOnly: id === CONTROLLER_HELP,
       restingAxes: menu ? menuRestingAxes : restingAxes});
-    const firstPrompt = (travel || step?.signed) && step.prompt
+    const firstPrompt = (id === CONTROLLER_HELP || travel || step?.signed) && step.prompt
       || 'Press or move what you want for ' + action.label.toLowerCase() + '.';
-    show(pad, 'capture', firstPrompt + (source === 'guide' && step ? ' Press Back to skip.' : ''),
+    show(pad, 'capture', firstPrompt + (source === 'guide' && skippable(id) ? ' Press Back to skip.' : ''),
       'Setting up: ' + action.label);
   }
 
@@ -326,6 +335,13 @@ export function mountControllerSetup(root) {
       setText(recorded, 'That control already does ' + actionById.get(otherMenuAction).label.toLowerCase() + '. Choose a different one.');
       return;
     }
+    const reserved = reservedHelpConflict(bindings(pad), action.id, binding);
+    if (reserved) {
+      begin(action.id, pad, captureSource);
+      const usedBy = actionById.get(reserved)?.label ?? 'another action';
+      setText(recorded, 'That button already does ' + usedBy.toLowerCase() + '. Choose a different button.');
+      return;
+    }
     if (action.id === 'car.steering') {
       binding.deviceType = kind;
       const previous = bindings(pad)?.[action.id];
@@ -370,7 +386,7 @@ export function mountControllerSetup(root) {
     setText(recorded, 'Recorded ' + (step?.signed ? 'a control that moves both ways' : describeControl(capture.candidate)) + '.');
     const next = capture.phase === 'opposite' ? step.opposite
       : 'Let it return to rest, then use the same control again to keep it. Use another control to replace it.';
-    setText(instruction, next + (captureSource === 'guide' && step ? ' Press Back to skip.' : ''));
+    setText(instruction, next + (captureSource === 'guide' && skippable(action.id) ? ' Press Back to skip.' : ''));
   }
 
   function updateDialog(pad, now) {
@@ -396,7 +412,7 @@ export function mountControllerSetup(root) {
       }
     }
     if (capture) {
-      if (captureSource === 'guide' && stepById.has(action.id) && backPressed) {
+      if (captureSource === 'guide' && skippable(action.id) && backPressed) {
         skipped.add(action.id);
         nextGuided(pad);
         return;

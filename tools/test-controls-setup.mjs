@@ -5,7 +5,7 @@ import {App} from '../src/app.js';
 import {heliControls} from '../src/input-contexts.js';
 import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
 import {
-  connectedControllers, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
+  connectedControllers, CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
   loadMachineInput, MENU_BACK, MENU_CONFIRM, migrateMachineInput, readControllerSettings, saveControllerBinding, setupComplete,
 } from '../src/input-setup.js';
 
@@ -76,6 +76,21 @@ test('each unconfigured device can open setup and replace a wrong raw button bef
   assert.equal(readControllerSettings(storage).devices.size, 2);
   devices.disconnect('wheel');
   assert.deepEqual(current().map(pad => pad.index), [3]);
+});
+
+test('each wheel or joystick reserves one button for the controls card across every action', () => {
+  const storage = memoryStorage();
+  const button = index => ({kind: 'button', index});
+  const wheel = 'Wheel', joystick = 'Joystick';
+  assert.equal(saveControllerBinding(wheel, MENU_CONFIRM, button(0), storage), true);
+  assert.equal(saveControllerBinding(wheel, CONTROLLER_HELP, button(0), storage), false);
+  assert.equal(saveControllerBinding(wheel, CONTROLLER_HELP, {kind: 'axis', index: 1, center: 0, positive: 1}, storage), false);
+  assert.equal(saveControllerBinding(wheel, CONTROLLER_HELP, button(1), storage), true);
+  assert.equal(saveControllerBinding(wheel, 'foot.use', button(1), storage), false);
+  assert.equal(saveControllerBinding(wheel, MENU_BACK, button(1), storage), false);
+  assert.equal(saveControllerBinding(joystick, CONTROLLER_HELP, button(1), storage), true);
+  assert.equal(saveControllerBinding(wheel, CONTROLLER_HELP, button(2), storage), true);
+  assert.equal(saveControllerBinding(wheel, 'foot.use', button(1), storage), true);
 });
 
 test('signed calibration learns each end and orientation; a pedal learns its resting end', () => {

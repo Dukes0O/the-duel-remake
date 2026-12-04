@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createPretendPads} from '../pretend-pads.mjs';
-import {CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK, MENU_CONFIRM} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK, MENU_CONFIRM} from '../../src/input-setup.js';
 
 const entry = '/tools/menu-check.html?flags=controls-setup&memory-backups=1';
 const ready = 'Boolean(window.__qaApp && document.querySelector("#controller-setup-menu"))';
@@ -105,6 +105,14 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
       + JSON.stringify(kind === 'joystick' ? 'machine.bucket' : axis === 1 ? 'car.throttle' : 'car.brake') + '] != null', name + ' is saved');
   }
 
+  async function learnHelp(kind, index) {
+    await at('Show controls');
+    await tells('an unused button');
+    await press(kind, index);
+    await tells('same control again');
+    await press(kind, index);
+  }
+
   async function chooseExtra(kind, confirm, back, id) {
     assert.equal(await evaluate(instruction), 'All set. Confirm sets up more controls. Back finishes.');
     const options = await evaluate('Array.from(' + actionSelect + '.options, option => [option.value, option.label])');
@@ -146,8 +154,9 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await at('Brake');
   await screenshot('wheel-brake');
   await press('wheel', 9);
+  await learnHelp('wheel', 12);
   assert.deepEqual(await skips(), ['Brake']);
-  assert.deepEqual(await setSteps(), ['Confirm', 'Back', 'Steer', 'Accelerate']);
+  assert.deepEqual(await setSteps(), ['Confirm', 'Back', 'Steer', 'Accelerate', 'Show controls']);
   await screenshot('wheel-skipped-brake');
   await chooseExtra('wheel', 5, 9, 'car.brake');
   await learnTravel('wheel', 'Brake', 2, 1, 'wheel-extra-brake', wheelId);
@@ -156,6 +165,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.deepEqual(await deviceSettings(wheelId), {
     [MENU_CONFIRM]: {kind: 'button', index: 5},
     [MENU_BACK]: {kind: 'button', index: 9},
+    [CONTROLLER_HELP]: {kind: 'button', index: 12},
     'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1, deviceType: 'wheel'},
     'car.throttle': {kind: 'axis', index: 1, center: -1, positive: 1},
     'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},
@@ -175,6 +185,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await at('Slider');
   await screenshot('joystick-slider');
   await learnTravel('joystick', 'Slider', 3, -1, 'joystick-slider-recorded', joyId);
+  await learnHelp('joystick', 9);
   assert.deepEqual(await skips(), ['Twist']);
   await screenshot('joystick-skipped-twist');
   await chooseExtra('joystick', 10, 6, 'machine.arm');
@@ -183,6 +194,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.deepEqual(await deviceSettings(joyId), {
     [MENU_CONFIRM]: {kind: 'button', index: 10},
     [MENU_BACK]: {kind: 'button', index: 6},
+    [CONTROLLER_HELP]: {kind: 'button', index: 9},
     'machine.swing': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
     'machine.boom': {kind: 'axis', index: 1, center: 0, positive: 1, negative: -1},
     'machine.arm': {kind: 'axis', index: 2, center: 0, positive: 1, negative: -1},

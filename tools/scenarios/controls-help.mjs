@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 import {createPretendPads} from '../pretend-pads.mjs';
 
 const entry = '/tools/menu-check.html?flags=controls-setup,helicopter,wasteland-town&memory-backups=1';
@@ -8,13 +8,13 @@ const wheelHelp = 12, joystickHelp = 9;
 const axis = (index, center, positive, negative) => ({kind: 'axis', index, center, positive, negative});
 const settings = {devices: {
   'Pretend T128P Wheel': {'menu.menu-confirm': button(7), 'menu.menu-back': button(6),
-    'controller.help': button(wheelHelp), 'car.steering': axis(0, 0, 1, -1),
+    'car.steering': axis(0, 0, 1, -1),
     'car.throttle': axis(1, 1, -1), 'car.brake': axis(2, 1, -1), 'car.boost': button(3),
     'car.camera-cycle': button(4), 'car.shift-down': button(10), 'car.shift-up': button(11),
     'foot.jump': button(2), 'foot.use': button(5), 'foot.belt:draw': button(8),
     'firetruck.spray': button(3)},
   'Pretend T.16000M Joystick': {'menu.menu-confirm': button(0), 'menu.menu-back': button(1),
-    'controller.help': button(joystickHelp), 'heli.heli-hook': button(0), 'foot.fire': button(0), 'foot.aim': button(1),
+    'heli.heli-hook': button(0), 'foot.fire': button(0), 'foot.aim': button(1),
     'foot.pause': button(2), 'heli.pause': button(2), 'heli.heli-camera': button(16),
     'heli.heli-autopilot': button(1), 'heli.heli-radio': button(5), 'heli.heli-cruise': button(6),
     'machine.swing': axis(0, 0, 1, -1), 'machine.boom': axis(1, 0, 1, -1),
@@ -46,6 +46,48 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     app._saveProfile();
     __pretendPads.connect('wheel');
     __pretendPads.connect('joystick');
+  })()`);
+  await waitFor('document.querySelector("#controller-setup-menu:not([hidden])")', 'controller setup button');
+  const setup = 'document.querySelector(".controller-setup")';
+  const active = 'document.querySelector("#controller-setup-active").textContent';
+  const saved = `JSON.parse(__qaPhysicalStorage.getItem(${JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY)})).devices`;
+  const assignment = (id, action) => `${saved}[${JSON.stringify(id)}][${JSON.stringify(action)}]`;
+  await evaluate('document.querySelector("#controller-setup-menu").click()');
+  await waitFor(`${setup}.open && ${active} === "Setting up: Show controls"`, 'wheel asks for the reserved help button');
+  await pressController('wheel', 7);
+  await pressController('wheel', 7);
+  await waitFor('document.querySelector("#controller-setup-recorded").textContent.includes("already does confirm")',
+    'Confirm cannot be reused for help');
+  await pressController('wheel', wheelHelp);
+  await pressController('wheel', wheelHelp);
+  await waitFor(`${assignment('Pretend T128P Wheel', CONTROLLER_HELP)}?.index === ${wheelHelp}`, 'saved wheel help');
+  await screenshot('wheel-help-learned');
+  await evaluate(`(() => {
+    const action = document.querySelector('#controller-setup-action');
+    action.value = 'car.boost';
+    action.dispatchEvent(new Event('change'));
+    document.querySelector('#controller-setup-learn').click();
+  })()`);
+  await waitFor(`${active} === "Setting up: Boost"`, 'reassignment attempt opens');
+  await pressController('wheel', wheelHelp);
+  await pressController('wheel', wheelHelp);
+  await waitFor('document.querySelector("#controller-setup-recorded").textContent.includes("already does show controls")',
+    'the reserved help button cannot be reassigned to Boost');
+  assert.equal(await evaluate(assignment('Pretend T128P Wheel', 'car.boost') + '.index'), 3);
+  await evaluate(`(() => {
+    const device = document.querySelector('#controller-setup-device');
+    device.selectedIndex = Array.from(device.options).findIndex(option => option.textContent.includes('Joystick'));
+    device.dispatchEvent(new Event('change'));
+  })()`);
+  await waitFor(`${active} === "Setting up: Show controls"`, 'joystick asks for the reserved help button');
+  await pressController('joystick', joystickHelp);
+  await pressController('joystick', joystickHelp);
+  await waitFor(`${assignment('Pretend T.16000M Joystick', CONTROLLER_HELP)}?.index === ${joystickHelp}`, 'saved joystick help');
+  await screenshot('joystick-help-learned');
+  await pressController('joystick', 1);
+  await waitFor(`!${setup}.open`, 'setup closes after learning help');
+  await evaluate(`(() => {
+    const app = window.__qaApp;
     if (!app.startCampaign({mode: 'wasteland', startStage: 0, seed: 1989})) throw Error('Could not start driving.');
     const state = app.duel.state;
     Object.assign(state, {status:'racing', countdown:0, s:500, prevS:500, speedMph:0,
