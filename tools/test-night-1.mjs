@@ -17,6 +17,7 @@ import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
   worldJobHitTargets, worldJobPilotGoal, brandCombatView} from '../src/arena/modes/world-job.js';
 import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
+import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {bridgeAshFall, EMBER_SCOOP} from '../src/world/jobs/ember-rule.js';
@@ -112,7 +113,7 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
         brandSeconds: held ? 90 : 0, brandsUsed: 1,
         lamps: {[step.places[0].id]: true}, elapsed: held ? 119 : 0};
       tick(w, {onFoot: true, fighter: {position: {x: at.x + 20, y: at.y, z: at.z}}, player: {position: at},
-        ashMen: held ? [] : [{id: 'night-1-thrower-1', position: at}]}, held ? 1 : 4);
+        ashMen: held ? [] : [{id: 'night-1-thrower-1', position: step.places[0].smotherFoot}]}, held ? 1 : 4);
     } else if (step.kind === 'night-1-hearth')
       tick(w, {onFoot: true, player: {position: step.hearth.position}}, step.lumps * .6 + .01);
     else tick(w, {onFoot: true, player: {position: step.place.position}});
@@ -644,7 +645,7 @@ for (const feud of ['Watching', 'Raiding']) {
     const at = gate.places[0].position;
     const held = {...first.state, lamps: {[gate.places[0].id]: true}, brandSeconds: 90, brandsUsed: 1};
     const attack = stepNight1Lamp(gate, held, {onFoot: true, fighter: {position: at, knockedDown: true, health: 0},
-      ashMen: [{id: 'night-1-thrower-1', position: at}]}, FIGHT.lamp.smotherSeconds);
+      ashMen: [{id: 'night-1-thrower-1', position: gate.places[0].smotherFoot}]}, FIGHT.lamp.smotherSeconds);
     assert.equal(attack.state.elapsed, FIGHT.lamp.smotherSeconds, 'the clock runs while down');
     assert(attack.events.some(e => e.type === 'lampSmothering' && e.actorId === 'night-1-thrower-1'));
     assert(attack.events.some(e => e.type === 'lampSmothered'), 'one Ash Man can finish smothering the lamp while the player is down');
@@ -652,7 +653,7 @@ for (const feud of ['Watching', 'Raiding']) {
     // A standing player with a burning brand does not stop the smothering by being near.
     const near = stepNight1Lamp(gate, held, {onFoot: true,
       fighter: {position: {...at, x: at.x + 2.5}, health: 110, maxHealth: 110},
-      ashMen: [{id: 'night-1-thrower-1', position: at}]}, FIGHT.lamp.smotherSeconds);
+      ashMen: [{id: 'night-1-thrower-1', position: gate.places[0].smotherFoot}]}, FIGHT.lamp.smotherSeconds);
     assert(near.events.some(e => e.type === 'night1Lamp' && !e.held), 'one Ash Man smothers the lamp while the player stands by with a burning brand');
     // With the lamp lit and both Ash Men down, the lamp is held two seconds later, not at the two-minute clock.
     const men = Object.fromEntries(Object.entries(first.state.brandAsh.men).map(([id, man]) => [id, {...man, health: 0}]));
@@ -1103,11 +1104,72 @@ function combatFixture(id, belt = false) {
     assert(result.requests.some(req => req.type === 'footFightHealth' && req.health > 40), source.id + ' restores health');
   }
   const fighter = {position: {...lamp.position, x: lamp.position.x - 2.5}, health: 40, maxHealth: 100};
-  const guard = {id: 'night-1-thrower-1', position: lamp.position};
+  const guard = {id: 'night-1-thrower-1', position: lamp.smotherFoot};
   const contested = stepNight1Lamp(step, state, {onFoot: true, fighter, ashMen: [guard]}, .25);
   assert(contested.state.smothering);
   assert.equal(contested.state.brandSeconds, 0);
   assert(!contested.requests.some(req => req.type === 'footFightHealth'));
+}
+
+// Follow the actual gate approach and compare the combatant to the coat the renderer paints.
+{
+  const {duel, state, worldJob, atStep} = combatFixture('light-gate');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const step = atStep('light-gate'), lamp = step.places[0], foot = lamp.smotherFoot;
+  const far = step.hearth.position;
+  const fighter = createFighter(duel.course, state, duel.course.nearest(far.x, far.z));
+  Object.assign(fighter, far, {groundY: far.y});
+  Object.assign(state, {onFoot: true, fighter, fighterInput: {}, cpuDifficulty: 'easy'});
+  stepWorldJob(duel, 0);
+  const guard = worldJob.actors.find(a => a.footFightKind === 'ash-smotherer');
+  worldJob.job.stepState.lamps = {[lamp.id]: true};
+  worldJob.job.stepState.brandSeconds = 90;
+  worldJob.job.stepState.brandsUsed = 1;
+  for (let i = 0; i < 600 && !worldJob.job.stepState.smothering; i++) {
+    const before = Math.hypot(guard.x - foot.x, guard.z - foot.z);
+    stepWorldJob(duel, 1 / 60);
+    if (before >= .02) assert(!worldJob.job.stepState.smothering, 'the clock waits for his feet');
+  }
+  assert(worldJob.job.stepState.smothering, 'he walks all the way to the post from the gate');
+  const lamps = createBrandLamps(), ash = createBrandAshView();
+  function checkDrawing() {
+    lamps.update(worldJob);
+    ash.update(worldJob, undefined, lamps.firstLantern);
+    const coat = ash.figures.meshes.plates, matrix = coat.matrix.clone();
+    coat.getMatrixAt(0, matrix);
+    const [x,,z] = matrix.elements.slice(12, 15);
+    assert(Math.hypot(guard.x - x, guard.z - z) < .3, 'the coat stays at the measured place');
+  }
+  for (const until of [.02, 2, 3.98]) {
+    while (worldJob.job.stepState.smotherSeconds < until) stepWorldJob(duel, .01);
+    assert(worldJob.job.stepState.smothering);
+    checkDrawing();
+  }
+  // The first ray crosses the solid post. Check three further sides at right angles.
+  const angle = Math.atan2(lamp.position.x - guard.x, lamp.position.z - guard.z);
+  for (let i = 0; i < 4; i++) for (const range of [1.5, 2.2]) {
+    const bearing = angle + i * Math.PI / 2;
+    const position = {x: guard.x + range * Math.sin(bearing), y: guard.y, z: guard.z + range * Math.cos(bearing)};
+    const hit = stepNight1Lamp(step, worldJob.job.stepState, {onFoot: true, brandSwing: true,
+      fighter: {position, yaw: bearing + Math.PI, health: 100}, ashMen: [guard], walkingGrid: worldJob.footFightWalking}, 0);
+    assert.equal(hit.state.brandAsh.men[guard.id].health, range === 1.5 ? 40 : 60, 'swing from side ' + i + ' at ' + range);
+  }
+  const near = {...foot, x: foot.x + 1.05};
+  const {s, lateral} = duel.course.nearest(near.x, near.z);
+  Object.assign(fighter, near, {s, lateral, yaw: -Math.PI / 2, groundY: near.y});
+  worldJob.job.stepState.brandAsh.men[guard.id].health = FIGHT.brand.damage;
+  duel.setFighterInput({fire: true});
+  stepWorldJob(duel, 0);
+  assert(guard.knockedDown && guard.fellFromLamp, JSON.stringify({guard: [guard.x, guard.y, guard.z, guard.health],
+    player: [fighter.x, fighter.y, fighter.z], hit: worldJob.job.events}));
+  for (const dt of [0, .16, .45]) {
+    state.stageTimeSec += dt;
+    stepWorldJob(duel, dt);
+    checkDrawing();
+  }
+  const mark = ash.group.getObjectByName('Small ground stain 1');
+  assert(mark.visible && Math.hypot(mark.position.x - foot.x, mark.position.z - foot.z) < .3);
+  lamps.dispose(); ash.dispose();
 }
 
 for (const loseWhileDown of [false, true]) {
@@ -1116,14 +1178,14 @@ for (const loseWhileDown of [false, true]) {
   worldJob.night1.ledger.marks.push('ash-saw-pot');
   worldJob.night1.ledger.stocks.embers = 2;
   const step = atStep('light-gate'), lamp = step.places[0];
-  const here = {...lamp.position, x: lamp.position.x - 2.55};
+  const here = {...lamp.smotherFoot, x: lamp.smotherFoot.x + 1.05};
   const pose = duel.course.nearest(here.x, here.z);
   const fighter = createFighter(duel.course, state, pose);
   Object.assign(fighter, here, {s: pose.s, lateral: pose.lateral, groundY: here.y, health: 10});
   Object.assign(state, {onFoot: true, fighter, fighterInput: {}, cpuDifficulty: 'easy'});
   stepWorldJob(duel, 0);
   const [guard, thrower] = worldJob.actors.filter(actor => actor.footFightKind);
-  Object.assign(guard, lamp.position, {x: lamp.position.x - 1.5, approachTarget: null});
+  Object.assign(guard, lamp.smotherFoot, {approachTarget: null});
   Object.assign(thrower, here, {x: here.x - 5, approachTarget: null});
   const ashAt = {x: thrower.x, y: thrower.y, z: thrower.z};
   const tells = [];

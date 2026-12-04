@@ -15,8 +15,8 @@ function lampFighterPose(actor, state, now, burner) {
     ? THREE.MathUtils.smoothstep(Number.isFinite(actor.fellAt) ? now - actor.fellAt : 1, 0, .32) : 0;
   const strike = man?.strike != null ? .25 + .75 * (1 - man.strike / F.strikeWindup) : 0;
   return {gait: actor.knockedDown ? 0 : gait, fall, strike, throwing: !!man?.ash,
-    burner: actor.footFightKind === 'ash-smotherer' && !actor.knockedDown ? burner : null,
-    climb: THREE.MathUtils.smoothstep(state.smotherSeconds || 0, 0, .35)};
+    burner: actor.footFightKind === 'ash-smotherer' && (state.smothering || actor.fellFromLamp) ? burner : null,
+    climb: THREE.MathUtils.smoothstep(actor.fellFromLamp || state.smotherSeconds || 0, 0, .35) * (1 - fall)};
 }
 
 // The two ash fighters share a sack, a short-lived landing cloud and two matte ground marks.
@@ -60,8 +60,9 @@ function createLampEffects() {
         stain.scale.set(.48 * amount, 1, .55 * amount);
         stain.rotation.y = actor.yaw;
         // Above the road strip laid 6 cm over the terrain at the gate.
-        stain.position.set(actor.x - .92 * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
-          actor.z - .92 * Math.cos(actor.yaw));
+        const behind = actor.fellFromLamp ? 0 : .92;
+        stain.position.set(actor.x - behind * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
+          actor.z - behind * Math.cos(actor.yaw));
       }
       const landed = world.sackLanding, age = now - landed?.at;
       puff.visible = age >= 0 && age < .53;

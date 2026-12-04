@@ -69,9 +69,14 @@ assert.deepEqual(position(figures.meshes.plates, 6), boot);
 const idleHand = position(figures.meshes.plates, 8);
 lampPose.strike = .85; draw();
 assert(position(figures.meshes.plates, 8).y > idleHand.y + .5);
-lampPose.burner = {x: 1, y: 5, z: 20}; lampPose.climb = 1; draw();
+lampPose.strike = 0;
+lampPose.burner = {x: foe.x + .49, y: 5, z: foe.z}; lampPose.climb = 1; draw();
 for (const i of [7, 8]) assert(position(figures.meshes.plates, i).distanceTo(
-  new THREE.Vector3(1, 5, 20)) < .2, 'both gloves cover the lantern');
+  new THREE.Vector3().copy(lampPose.burner)) < .2, 'both gloves cover the lantern');
+const left = position(figures.meshes.plates, 7), right = position(figures.meshes.plates, 8);
+lampPose.strike = .85; draw();
+assert.deepEqual(position(figures.meshes.plates, 7), left, 'one hand stays over the light');
+assert(position(figures.meshes.plates, 8).distanceTo(right) > .45, 'the other hand draws back for the strike');
 
 figures.update(roster, {active: false});
 assert.equal(figures.group.visible, false);
