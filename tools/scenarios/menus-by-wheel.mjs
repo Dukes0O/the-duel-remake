@@ -209,6 +209,9 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await choose('[data-action="story-open-roam"]');
     await waitFor('window.__qaApp.openRoamReturnPrompt()?.id === "glasshouse"', 'saved location question');
     await waitFocus('[data-action="open-roam-return-saved"]', 'save question starts on Carry on');
+    const warning = 'If you start in Tin Town, your save at The Glasshouse is replaced at the next save point you reach.';
+    assert.equal(await evaluate('document.querySelector("#open-roam-return-title + .result-actions + p")?.textContent'),
+      warning, 'the question explains when the held save is replaced');
     await initial('.result-panel', 'wheel-where-to-start');
     await press('back');
     await waitFor('!window.__qaApp.openRoamReturnPrompt() && window.__qaApp.isYardHomeActive()', 'Back cancels the question');

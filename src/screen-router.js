@@ -24,7 +24,7 @@ import {createPlayerScreen} from './screen-players.js';
 import {createLeaderboardScreen} from './screen-leaderboard.js';
 import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneAction} from './screen-garage.js';
 import {createArmoryScreen} from './screen-armory.js';
-import {openRoamReturnScreen, yardHomeScreen} from './screen-yard-home.js';
+import {openRoamReturnScreen, runOpenRoamAction, yardHomeScreen} from './screen-yard-home.js';
 import {createBowlScreens} from './bowl/bowl-screens.js'; // BOWL-HOOKS: Show Night
 import {bindLedgerReplayKeys, handleLedgerMenuAction, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
 import {night2Page} from './world/jobs/night-2.js';
@@ -388,6 +388,13 @@ function openYardPanel(panel){
   if(!app.isYardHomeActive())return false;
   yardPanel=panel;garageMessage='';lastScreen=null;renderState(app.duel.state);return true;
 }
+function handleOpenRoamAction(options) {
+  const message = runOpenRoamAction(app, options);
+  if (message === null) return;
+  garageMessage = message;
+  lastScreen = null;
+  renderState(app.duel.state);
+}
 root.addEventListener('click',e => {
   const button = e.target.closest('button,[data-action]'); if (!button) return;
   if (button.dataset.teamRoom) {e.preventDefault();teamRoom.open(button.dataset.teamRoom, button);return;}
@@ -554,15 +561,12 @@ root.addEventListener('click',e => {
     case 'open-roam-return-saved':
     case 'open-roam-return-tin-town':
     case 'open-roam-return-cancel':
-      app.chooseOpenRoamReturn(button.dataset.action.slice('open-roam-return-'.length));
-      lastScreen = null;
-      renderState(app.duel.state);
-      return;
-    case 'story-open-roam': if (app.startOpenRoam?.()) { lastScreen = null; renderState(app.duel.state); } return;
-    case 'story-open-flatbed': if (app.startOpenRoam?.('flatbed')) { lastScreen = null; renderState(app.duel.state); } return;
-    case 'story-open-timber': if (app.startOpenRoam?.('timber')) { lastScreen = null; renderState(app.duel.state); } return;
-    case 'story-open-drill': if (app.startOpenRoam?.('drill')) { lastScreen = null; renderState(app.duel.state); } return;
-    case 'story-open-digger': if (app.startOpenRoam?.('excavator')) { lastScreen = null; renderState(app.duel.state); } return;
+      return handleOpenRoamAction({choice: button.dataset.action.slice('open-roam-return-'.length)});
+    case 'story-open-roam': return handleOpenRoamAction({});
+    case 'story-open-flatbed': return handleOpenRoamAction({vehicle: 'flatbed'});
+    case 'story-open-timber': return handleOpenRoamAction({vehicle: 'timber'});
+    case 'story-open-drill': return handleOpenRoamAction({vehicle: 'drill'});
+    case 'story-open-digger': return handleOpenRoamAction({vehicle: 'excavator'});
     case 'yard-cards': if(app.wastelandUnlocked() && (app._switches().enabled('warlord-cards') || app._switches().enabled('story-choices'))){useYardMissionBoard(app);openYardPanel('cards');root.querySelector('.water-road-wall [data-water-step]')?.scrollIntoView({block:'nearest'});} return;
     case 'yard-home': openYardPanel('home'); return;
     case 'yard-menu': if(app.isYardHomeActive()){yardPanel='home';app.requestNavigation('menu');lastScreen=null;renderState(app.duel.state);} return;

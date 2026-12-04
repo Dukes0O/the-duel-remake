@@ -45,6 +45,7 @@ assert.match(prompt, /role="dialog" aria-modal="true"/);
 assert.match(prompt, /data-action="open-roam-return-saved">Carry on from Glasshouse &amp; Camp/);
 assert.match(prompt, /data-action="open-roam-return-tin-town">Start in Tin Town/);
 assert.match(prompt, /data-action="open-roam-return-cancel">Cancel/);
+assert.match(prompt, /Cancel<\/button>\s*<\/div>\s*<p>If you start in Tin Town, your save at Glasshouse &amp; Camp is replaced at the next save point you reach\.<\/p>/);
 
 app.duel.featureFlags = on;
 assert(app.visitWasteland());
