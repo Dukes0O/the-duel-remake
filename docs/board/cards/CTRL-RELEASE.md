@@ -32,3 +32,9 @@ Found at the merges of 3 December 2026, to judge in the same play:
   page a talk's line with no choices puts the highlight on that page's own panel: look for a stray highlight in
   the real preview. Back on the mission board now pauses, as Escape did. Left or Right at the end of a
   conversation's amount row goes round to the far end of the screen's controls, as Next and Previous do.
+- from CTRL-WHEEL-REST: fly one Assisted job with the pretend joystick's slider alone (take off, hold height with
+  the slider in its middle band, land), and in Real flight let go of W with the slider low: the lift moves to the
+  slider's place within 0.15 seconds, and the review doubted that this reads as smooth. A wheel set up before
+  this card is known as a wheel only by its name ("wheel" or "T128"); any other wheel steers as a stick until its
+  owner goes through Controller setup again. Press the brake only a little past its rest at a stop and see that
+  reverse is still chosen (the test holds it to the floor).

@@ -59,3 +59,19 @@ Still to play: the three proofs of step 1, the walk into each drawn solid, the a
 lost after waking with its closing talk, the trip to the hearth and back against the four seconds, waking with an
 Ash Man near the hearth, skipping the closing talk while down, the ash puff from the side, a retry with no stray
 mark, the small dark rectangle, and a loss on Medium.
+
+## After LAMP-SMOTHER-PLACE (merged 3 December 2026): to play and judge
+
+The smotherer now walks to a spot on the hearth's side of the post, 0.76 m from it, and the four seconds begin
+only while he stands exactly there. Play the attacked route from both sides of the post, and judge these, which
+the review raised from the code:
+
+- a player standing within about 0.7 m of that spot keeps him off it, and the lamp then counts as held at two
+  minutes. Stand there and see whether guarding the post by standing at it reads as fair play or as a trick, and
+  whether he fights the player while he is kept off;
+- the thrower, who walks to the lamp when the brand is out, may stand on the smotherer's spot. Put the brand out
+  on purpose and watch;
+- his route to the spot is worked out once. Push him away from the post with the car or by standing in his way,
+  then step aside, and see whether he finds the spot again or stands still;
+- before the lamp is lit the post still shields him from a swing made across it;
+- the pictures of him on the post were taken looking up. See from eye level at 1.5 m whether he is in the view.

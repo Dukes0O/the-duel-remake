@@ -26,6 +26,12 @@ Claude has played it by hand on the merged game and Kyle has tried what he asked
   step along launcher, wrench and hammer, 1 picks the launcher, and a rocket fired takes the count from 3 to 2.
   Still to judge there: with empty hands the next-item key draws the item after the one last held, and nothing of
   the arms is drawn while the hands are empty (BELT-HOLDS-LOOK);
+- with `belt` on, from the merges of 3 December 2026: stow the ember pot at Night 1's hearth and the tongs at
+  Dot's oven, read each line that names the tool, draw it and see the line go (BELT-TELLS). Walk through Tin Town
+  and Ratchet with the launcher drawn and again with it put away, then try a shop with the wrench in the hand, and
+  listen for the warning and Ratchet's bell (BELT-NOTICED). Judge each of the fourteen items in the glove at full
+  size: on the first sheet the crew's gear is small in the view and built of plain blocks, which may read as toys
+  (BELT-HOLDS-LOOK);
 - harm and its consequences, with `people-harm` on;
 - save points, with `save-points` on, through the four walked sequences;
 - the rebuilt bodies and the first-person arms.

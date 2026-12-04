@@ -2157,10 +2157,10 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
         owner: request.id, kind: 'ring', radius: 12}))];
   } else if (request.type === 'missionDefence') {
     if (request.entries.length) {
-      const beltBrand = state.footWeapons?.belt && request.weapons.includes('brand');
+      // A loaned brand burns for the whole fight, with the belt or without it: this fight has nowhere to relight
+      // one. `brandBurnsUntil` stays in the rule for a fight that sets it (FIGHT-WALL decides).
       worldJob.threadDefence = {id: request.id, weapons: request.weapons,
-        crew: state.crewId, selected: state.footWeapons?.selected,
-        ...(beltBrand && {brandBurnsUntil: state.stageTimeSec + BRAND_RULE.burnSeconds})};
+        crew: state.crewId, selected: state.footWeapons?.selected};
       if (request.weapons.includes('hand-flamer')) {
         state.crewId = 'cinder';
         initializeCrewGear(duel);
