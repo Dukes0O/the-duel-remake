@@ -227,11 +227,27 @@ export async function run(context) {
       target.y += .93;
       const bearing = camera.position.clone().sub(target);
       bearing.y = 0;
-      const position = bearing.normalize().multiplyScalar(4).add(target);
+      const position = bearing.normalize().multiplyScalar(5.6).add(target);
       position.y += .20;
-      return {position:position.toArray(), target:target.toArray()};
+      return {position:{x:position.x,y:position.y,z:position.z}, target:{x:target.x,y:target.y,z:target.z}, fov:48};
     });
-    await shot('clinker-coat-and-boots', taking, null, -.18, fullBody);
+    // A chapter camera takes precedence over the general inspection camera during a spoken line.
+    taking.night1.camera = fullBody;
+    await shot('clinker-coat-and-boots', taking, null);
+    const bodyBounds = await call(context, () => {
+      const {camera, scene} = window.__render;
+      const skin = scene.getObjectByName('story-person-clinker').getObjectByProperty('isSkinnedMesh', true);
+      const point = camera.position.clone();
+      let bottom = Infinity, top = -Infinity;
+      for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
+        bottom = Math.min(bottom, point.y);
+        top = Math.max(top, point.y);
+      }
+      if (bottom < -.98 || top > .98 || top - bottom < .5) throw Error('Bridge coat and boots must fit in the picture');
+      return {bottom, top};
+    });
+    snapshots.push({quality, name:'clinker-coat-and-boots', ...bodyBounds});
     const walking = specimen('walk-bridge-home', car);
     walking.night1.pot = {...walking.night1.pot, lumps: 1};
     walking.night1.carUnavailable = true;
