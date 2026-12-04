@@ -47,6 +47,11 @@ assert.equal(prevented,1,'keyboard movement prevents page scrolling');
 assert.equal(focusCount,1,'keyboard editing keeps focus on the waypoint handle');
 listeners.get('keydown')({target:target('data-town-waypoint-hit',{townWaypointHit:'1'}),key:'ArrowRight',shiftKey:false,preventDefault(){prevented++;}});
 assert.equal(callbacks.change.waypoints[1].x,130,'keyboard movement can place an additional waypoint');
+const stepped = controls.handleMenuAction('menu-down', target('data-town-waypoint-hit',{townWaypointHit:'1'}));
+assert.equal(stepped,true,'the shared controller direction steps the focused handle');
+assert.equal(callbacks.change.waypoints[1].z,10,'the controller can move a waypoint one step south');
+assert.equal(controls.handleMenuAction('menu-confirm', target('data-town-waypoint-hit',{townWaypointHit:'1'})),false,
+  'confirm remains available for the route controls');
 const hit=target('data-town-waypoint-hit',{townWaypointHit:'0'});
 const beforeDrag=townRouteToolModel(input,{waypoints:callbacks.change.waypoints});
 listeners.get('pointerdown')({target:hit,pointerId:4,preventDefault(){}});
@@ -58,4 +63,4 @@ assert.equal(capturedPointer,4,'drag capture stays on the stable route tool root
 assert.equal(root.innerHTML.includes('data-town-route-valve'),true,'laid pipes keep the valve action visible');
 controls.dispose();
 assert.equal(listeners.size,0,'disposing removes each event handler');
-console.log('Town route tool: 26 checks passed.');
+console.log('Town route tool: 29 checks passed.');

@@ -1,8 +1,9 @@
 # NIGHT-1-RISK-TUNE
 
-**Back to Codex, round 7 (4 December 2026).** Claude drove round 6 by hand. The answer is the last entry under
-"Claude answers" below: the careful driver brakes on the horn, a bump is not an attack, the first meeting leaves
-the road open, and a rider that stops for good is cured.
+**Back to Codex, round 8 (4 December 2026).** Claude read round 7 (`bab6f669b`) and its question. The answer is
+the last entry under "Claude answers" below: a ram commits to the line it showed at the horn, so braking or
+steering away makes it miss, and a landed warned hit costs enough that the plain driver loses about a lump.
+`LAMP-RELIGHT` no longer waits for this card: when it merges first, bring it in and keep both.
 
 The short board entry controls current state, ownership, dependencies and locks.
 
@@ -471,3 +472,50 @@ the rider on the horn. The bolt tests were driven on the rough ground beside the
 Owed by Claude at round 7: the four guards, the build, `test-night-1`, `test-night-1-easy`, `test-road-riders`,
 `test-p4-audio`, the scenarios `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`,
 `raider-flight`, `story-night-2` and `story-talk-look`, and the first meeting by hand.
+
+**4 December 2026, Claude's answer to round 7 (`bab6f669b`). Not merged: round 8, in a laptop lane.**
+
+What holds, by Codex's own traces, and stays: riders on separate approach lines at the first meeting, with no touch
+at 55 km/h or 84 km/h; both riders moving and within 11 m twenty seconds later; an ordinary touch takes ordinary
+jolt heat; the braking driver takes one bolt in ten drives. Claude drives the first meeting by hand at the review of
+round 8.
+
+What is wrong. The line at the horn says "A rider is swinging in. Brake or steer away." A driver who braked to a
+stop by the release and then drove on was rammed 1.3 seconds after the release at 67.8 km/h, because a ram steers
+at the car for the whole of `openingChargeSec` (3.2 seconds) after the horn ends. The horn promised two seconds.
+Five braking drives of ten paid for that. And a landed hit costs so little (30 heat, with 100 to a lump) that the
+plain driver keeps 4.8 lumps of 5, so the careful driver has nothing to gain.
+
+1. **A ram commits at the horn, as a bolt does.** When the horn starts, the rider saves the point the car would
+   reach at the release if it held the speed and heading it has at that moment (the same point the bolt saves).
+   From the release the rider drives its ram along the straight line through that point and does not steer toward
+   the car. The ram can land only until the rider has gone 6 m past the saved point, or one second after the
+   release, whichever comes first. After that the ram is spent: a later touch by that rider is an ordinary touch at
+   ordinary jolt heat. A spent rider goes back to its station, and its next attack starts with a new two-second
+   horn. This is the Night 1 East riders only: `RIDER_RULE.openingChargeSec` and the other nights' riders stay.
+2. **Both answers on the line work against a ram.** New tests, written to fail first, each with real inputs on the
+   road at 84 km/h: a car that brakes to a stop on the horn and drives on after the release is not charged for the
+   ram; a car that steers away for 0.25 seconds at full input is not charged for the ram; a car that does nothing
+   is rammed and charged; a car standing still when a horn starts, and still standing at the release, is rammed and
+   charged.
+3. **A landed warned hit costs more on Easy.** The bounds stay as they are, read on the braking driver: a cost in at
+   most two drives of ten, and at least half a lump more kept than the plain driver. Measure the ten seeds with the
+   plain, braking and steering drivers after item 1. If the braking driver's advantage is under half a lump, make at
+   most two passes and report each: first a landed warned bolt costs 45 heat and a landed warned ram 60; then a bolt
+   60 and a ram 90. An ordinary touch stays at ordinary jolt heat in every pass. The two safety limits (no loss of
+   more than one lump in a tick, no fall from three lumps to none in ten seconds) stay and must pass.
+4. **The steering driver.** Report its numbers. Its bounds are not read: nine of ten steering drives still take a
+   bolt after 0.25 seconds of steering, and whether "steer away" stays on the line is Claude's to judge at the hand
+   drive of round 8. Do not change the line.
+5. Change no assertion to make a number pass. If a bound is still red after the two passes, leave it failing and
+   say so.
+
+`LAMP-RELIGHT` is building at the same time from today (its lock is now `night-1-lamp`, this card's is
+`night-1-road`). It changes the lamp's part of `src/world/jobs/night-1-rule.js`, `src/world/world-hud.js` and
+`tools/test-night-1-easy.mjs`; this card changes the riders' part. Whichever is handed back second merges current
+`integration/wasteland` first and keeps both.
+
+Owed by Claude at round 8: the four guards, the build, `test-night-1`, `test-night-1-easy`, `test-road-riders`,
+`test-p4-audio`, the scenarios `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`,
+`raider-flight`, `story-night-2` and `story-talk-look`, and by hand the first meeting, a ram answered by braking
+and a ram answered by steering.

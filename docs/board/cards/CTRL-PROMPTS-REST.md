@@ -3,14 +3,21 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: each area's words are in that area's own files.
-**Order:** after `CTRL-PROMPTS-CORE` and `CTRL-RELEASE`.
+**Order:** after `CTRL-PROMPTS-CORE`. `CTRL-RELEASE` was taken out of this order on 4 December 2026 (Claude): Codex's
+cloud had nothing else it could start. One area in each pull request, in this order: the Bowl's screen
+(`src/bowl/bowl-hud.js`; the Bowl's open cards do not hold it), the Deep, the skis; then the machines and Home Ground
+once `CTRL-MACHINES` has merged; then the story and world screens once `NIGHT-1-RISK-TUNE` and `LAMP-RELIGHT` have
+merged, because both change `src/world/world-hud.js`.
+**The released game.** The Deep and the skis are played today. A keyboard player reads the same words after each pull
+request as before it, apart from the fixes this card lists. The change note lists every line that a keyboard player
+sees changed.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, part 2d. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 **For Codex's cloud:** build on `codex/ctrl-prompts-rest` from `origin/integration/wasteland` and open a pull
 request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). A cloud cannot run Blender or a browser:
 list those under "For Claude to run".
 
-After Christmas. The formatter of CTRL-PROMPTS-CORE is used in every remaining area until the list in
+The formatter of CTRL-PROMPTS-CORE is used in every remaining area until the list in
 `tools/test-prompt-names.mjs` is empty: the Bowl (`src/bowl/bowl-hud.js:14-21`), the machines
 (`src/machines/controls-view.js:4-15`), the Deep, the skis, the story and world screens, and Home Ground
 (`src/arena/modes/home-ground.js:274`). Do one area in each pull request, after the open cards of that area have
