@@ -1,8 +1,8 @@
 # NIGHT-1-RISK-TUNE
 
-**Back to Codex, round 6 (4 December 2026).** Claude drove round 5 by hand. The answer is the last entry under
-"Claude answers" below: a two-second rider warning, a stopped car that is not safe, the Boneyard line's side, a door
-that can be seen, a two-second grab.
+**Back to Codex, round 7 (4 December 2026).** Claude drove round 6 by hand. The answer is the last entry under
+"Claude answers" below: the careful driver brakes on the horn, a bump is not an attack, the first meeting leaves
+the road open, and a rider that stops for good is cured.
 
 The short board entry controls current state, ownership, dependencies and locks.
 
@@ -412,3 +412,62 @@ on the deck (Claude drove into the first ash bank and restarted past the bridge)
 Keep every assertion as it is and report the table as before. For Claude at the next review: the East Road by hand
 with a two-second warning, braking and steering a full second after the cue; the Boneyard by hand on the side the
 line names; the scenarios listed in the change note.
+
+**4 December 2026, Claude's hand drive of round 6 (`a91bcde4a`) and the answer to its question. Not merged: round 7,
+in a laptop lane.** Round 6 did all seven things asked. One bound of `tools/test-night-1-easy.mjs` is still red
+(East Road, the careful driver pays in 8 drives of 10 against at most 2), so the card does not merge yet. Driven in
+visible Chrome with real keys on Easy, on the merged result of round 6 and `integration/wasteland` at `ada5340b5`.
+
+What round 6 got right, seen by hand:
+
+- **The Boneyard.** The line names the right, the door is a dark solid panel that three men carry, and it can be
+  read from the first moment the line shows (58 m out at 52 km/h). Claude went round it on the right at 47 km/h:
+  no touch, no grab, six lumps home. Nothing more is asked of the Boneyard.
+- **The answer to Codex's question: both answers clear the bolt.** One second after the horn, with the crossbow
+  rider at his station (4.6 m behind, 6.9 m to the right, both cars at 84 km/h):
+  - *brake only* (held for the last second): the car stopped inside that second and the bolt missed. Armour 121,
+    no heat lost;
+  - *steer away only* (the left key for a quarter of a second): the bolt missed. Armour 121, no heat lost. The car
+    left the road, which is the price of that answer.
+  So the warning and the bolt stay exactly as round 6 has them. The red bound comes from the test's careful driver,
+  who never brakes and only moves his aim 4 m to the side.
+
+What round 7 changes, in this order:
+
+1. **The careful driver does what the line says.** The line is "A rider is swinging in. Brake or steer away." Codex's
+   proposal is approved: measure the two answers separately on the same ten seeds, each with the same late sight
+   and the same 0.6-second clock as today. The braking driver lifts off and holds the brake from the moment he
+   answers until the release has passed, then drives on. The steering driver steers fully away from the rider's
+   side for a quarter of a second and then steers back to the road. The acceptance bounds are read on the braking
+   driver, because braking is the line's first word and keeps the car on the road. Report the steering driver's
+   numbers beside them. No bound changes.
+2. **A bump is not an attack.** On Easy on the East Road every loss of speed from a touch is multiplied by three
+   and capped at 90 heat (`easyHitHeatScale`, `hitHeatCap` in `coolNight1Pot`'s input). Claude drove straight down
+   the road at 84 km/h at the first meeting, twice: a rider crossed into the car's line, the cars met nose to
+   nose 1.2 seconds after the riders came into view, the speed fell from 84 to 27 km/h and the pot lost 90 heat,
+   with no horn and no line but "Two Ash riders are ahead. Keep moving or fight them off." That is a lump taken
+   with no warning, which the card's own rule forbids. The scale and the cap apply only to an attack whose
+   two-second warning ran: a ram that lands, a bolt, an ash sack. Any other touch costs what a touch costs
+   everywhere else in Night 1.
+3. **The first meeting leaves the road open.** The riders start ahead and drive toward the car, and the crossbow
+   rider steers onto the car's own line (from 8.6 m to the side to 0.3 m in under a second). A car that holds the
+   middle of the road at any speed up to 95 km/h passes both riders at the first meeting without touching either;
+   they turn and take their stations from behind as they do now. Write that as a test that fails first.
+4. **A rider that stops for good.** In both of Claude's drives one of the two riders stood still for the rest of
+   the road after the first meeting: the crossbow rider after the bump, near (3340, 195), and in the other drive
+   the ash-sack rider after a clean pass, 13 m to the side of the car's line near (3345, 190). He was not wrecked
+   and he never moved again, so the player met one rider only. Find the cause and cure it. Test: twenty seconds
+   after the first meeting, with the car holding 84 km/h, every rider that is not wrecked is moving and within
+   60 m of the car.
+5. **Measure again and report the table** as in round 6, with the plain driver, the braking driver and the
+   steering driver, and the East Road riders split by what took the heat: a ram, a bolt, an ash sack or a plain
+   touch. If the plain driver now pays in fewer than five drives of ten, make at most two passes, in this order,
+   and report each: the bolt's landed heat raised from 30 (not above 45), then the Easy shot range raised from 18 m
+   (not above 24 m). Change no assertion. If a bound is still red after that, leave it failing and say so.
+
+Not judged by hand in this sitting: the ash falls on the deck (Claude started past them again), and steering toward
+the rider on the horn. The bolt tests were driven on the rough ground beside the road, where the car held 84 km/h.
+
+Owed by Claude at round 7: the four guards, the build, `test-night-1`, `test-night-1-easy`, `test-road-riders`,
+`test-p4-audio`, the scenarios `night-1-look`, `road-riders`, `everburn-job1`, `look-mission-board`,
+`raider-flight`, `story-night-2` and `story-talk-look`, and the first meeting by hand.
