@@ -859,6 +859,8 @@ function closeHeliFlightMode() {
 
 function activeMenu() {
   if (controllerSetup?.open) return null;
+  const town = app.townMenuScope?.();
+  if (town) return town;
   if (practiceScreen?.showModal) return controlCourseMenuScope(practiceScreen, ui['modal-layer'], {
     back: backFromModal, closeYard: () => runControlCourseAction(app, 'control-course-yard-close'),
   });

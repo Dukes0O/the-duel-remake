@@ -1,3 +1,6 @@
+import {keyboardAction} from '../../input-contexts.js';
+import {registerMenuScope} from '../../menu-navigation.js';
+import {TOWN_POINTER_DIRECTIONS} from './town-input.js';
 import {makeTownRouteWorkOrder,planTownRoutes} from '../town-routes.js';
 
 const COLORS=['#c46a31','#4f91a8','#d7b04d'];
@@ -142,20 +145,25 @@ export function bindTownRouteTool(root,input,{onAgree=()=>{},onPlantFlags=()=>{}
   };
   const move=event=>{if(draggingIndex!==null){const point=pointFromEvent(event);if(point)moveWaypoint(point,draggingIndex);}};
   const up=()=>{draggingIndex=null;};
-  const keydown=event=>{
-    const handle=event.target.closest?.('[data-town-waypoint-hit]');
-    if(!handle)return;
-    const index=Number(handle.dataset.townWaypointHit)||0;
-    const currentPoint=current.waypoints[index]||{x:(current.start.x+current.end.x)/2,z:(current.start.z+current.end.z)/2};
-    const step=event.shiftKey?100:10;let {x,z}=currentPoint;
-    if(event.key==='ArrowLeft')x-=step;else if(event.key==='ArrowRight')x+=step;else if(event.key==='ArrowUp')z-=step;else if(event.key==='ArrowDown')z+=step;else return;
-    event.preventDefault();moveWaypoint({x,z},index);root.querySelector(`[data-town-waypoint-hit="${index}"]`)?.focus?.();
+  const stepWaypoint = (action, target, step = 10) => {
+    const handle = target?.closest?.('[data-town-waypoint-hit]'), direction = TOWN_POINTER_DIRECTIONS[action];
+    if (!handle || !direction) return false;
+    const index = Number(handle.dataset.townWaypointHit) || 0;
+    const point = current.waypoints[index] || {x: (current.start.x + current.end.x) / 2, z: (current.start.z + current.end.z) / 2};
+    moveWaypoint({x: point.x + direction[0] * step, z: point.z + direction[1] * step}, index);
+    root.querySelector(`[data-town-waypoint-hit="${index}"]`)?.focus?.();
+    return true;
   };
+  const keydown = event => {
+    if (stepWaypoint(keyboardAction('menu', event.code ?? event.key), event.target, event.shiftKey ? 100 : 10))
+      event.preventDefault();
+  };
+  registerMenuScope(root, {handle: (action, target) => stepWaypoint(action, target)});
   const change=event=>{
     const select=event.target.closest?.('[data-town-route-kind]');if(!select)return;
     current={...current,kind:select.value};selectedRouteId=null;agreedRouteId=null;draw();onPlanChange({kind:current.kind,plan:planTownRoutes(current)});
   };
   root.addEventListener('click',click);root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);root.addEventListener('keydown',keydown);root.addEventListener('change',change);
   draw();
-  return {getPlan:()=>planTownRoutes(current),markRouteLaid:id=>{laidRouteIds=[...new Set([...laidRouteIds,id])];draw();},dispose(){root.removeEventListener('click',click);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);root.removeEventListener('keydown',keydown);root.removeEventListener('change',change);}};
+  return {handleMenuAction:stepWaypoint,getPlan:()=>planTownRoutes(current),stepWaypoint,markRouteLaid:id=>{laidRouteIds=[...new Set([...laidRouteIds,id])];draw();},dispose(){registerMenuScope(root, {});root.removeEventListener('click',click);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);root.removeEventListener('keydown',keydown);root.removeEventListener('change',change);}};
 }
