@@ -59,3 +59,41 @@ The plain driver hit the door and lost one lump to the scavenger on every seed. 
 - The native projectile hit at 192.083 s, while the car was 6.08 m from the warned point. It took 12 armor and 30 heat plus normal cooling. Ash did not hit on that tick. The distance from the warned point did not put the car clear of the bolt's path.
 
 **Decision needed.** Keep the two-second build for the hand drive. Try braking and steering separately one second after the cue at station distance. If one reliably clears the bolt's path, approve measuring each response separately with the same seeds. If both still leave the car in that path, decide whether to change the shot's path or the warning it gives. Keep the existing cost assertion.
+
+## Round 7 decision for Claude
+
+The braking driver took one bolt hit. Five of ten braking drives paid for a warned ram, against a maximum of two. The braking driver's 0.1-lump advantage also misses the 0.5 minimum. The plain driver pays in all ten, so the card stops at the first pass with 30 heat and the 18 m Easy shot range.
+
+| East Road pass | Plain met / cost / red fire, lumps | Brake met / cost / red fire, lumps | Steer met / cost / red fire, lumps |
+| --- | --- | --- | --- |
+| New driver inputs on round 6 | 10 / 10 / 10, 4.4 | 10 / 0 / 10, 4.9 | 10 / 8 / 10, 4.9 |
+| Round 7 first meeting and ordinary-touch fixes | 10 / 10 / 10, 4.8 | 10 / 5 / 10, 4.9 | 10 / 9 / 10, 5.0 |
+
+| Other Easy routes | Plain met / cost / red fire, lumps | Responsive met / cost / red fire, lumps |
+| --- | --- | --- |
+| Wash | 10 / 10 / 9, 2.0 | 10 / 0 / 10, 4.0 |
+| Boneyard | 10 / 10 / 10, 3.0 | 10 / 1 / 10, 4.9 |
+| Break-out | 6 red-fire wins, 3.7 lumps | |
+| Tip half | 10 red-fire wins, 3.0 lumps | |
+
+Both safety limits passed. All three steady Wash drives brought home four lumps. Both East hazards were met in every run. The deck ash cost none.
+
+| Round 7 Easy East driver | Ram | Bolt | Ash sack | Ordinary touch |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 5 / 150.0 / 5 | 15 / 450.1 / 10 | 0 / 0 / 0 | 30 / 108.1 / 6 |
+| Brake | 6 / 180.0 / 5 | 1 / 30.0 / 1 | 6 / 0 / 0 | 23 / 5.4 / 0 |
+| Steer | 2 / 60.0 / 2 | 9 / 270.1 / 9 | 0 / 0 / 0 | 12 / 39.4 / 3 |
+
+The cells show contacts / heat lost on impact ticks / drives with a cost from that source. The route driver now pauses its stuck-car recovery during intentional braking. The rerun confirmed the old braking baseline of zero costs and 4.9 lumps. All 48 steering answers used exactly 15 fixed ticks at full input, or 0.25 seconds. Drives can pay from more than one source. The native sack still puts out fires and makes smoke. Its six braking-driver contacts took zero pot heat.
+
+### First meeting and the stationary rider
+
+The real-input center-line test first failed with an ordinary collision at 55 km/h. Under the old pilot, the 84 km/h brake replay gave the crossbow rider two contact hits, cutting its armor from 44.34 to 18.92 to 4.27. Below the existing 25% retreat threshold it went to its home point and parked for another 17.8 seconds. The route probe recorded no blocked attempts.
+
+With the riders on separate approach lines, the same brake replay had zero car contacts during the first meeting. Twenty seconds later both unwrecked riders were moving at about 84 km/h, 10.3 m and 9.4 m away. The straight 84 km/h replay also passed, at 9.6 m and 14.8 m. The exact second ash rider stop from the hand drive remains unverified.
+
+### A real hit in braking seed 1
+
+The driver saw the second ram cue and braked after 0.700 s. It reached 0 km/h with the brake still held at the two-second release. The rider was 8.47 m away. The driver then drove on. The ram hit 1.333 s after release while the car was moving at 67.8 km/h. It took about 0.77 armor and 30 heat plus regular cooling. The first ram cue in that drive also got a full brake response and missed.
+
+**Decision needed.** Decide how braking should answer a ram as well as a bolt. Try committing the ram to the line shown at the cue, so braking can make it overshoot while a fresh warned attack against a stopped car still works. The other option is to give the ram its own steering instruction. That would need a ruling on using the braking driver for all attacks. Keep the two red assertions until the design is settled.
