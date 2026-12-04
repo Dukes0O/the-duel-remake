@@ -165,7 +165,7 @@ app.requestNavigation = action => { navigation = action; };
 app._inputAction('restart');
 assert.equal(navigation, 'restart');
 
-// Keep the borrowed excavator's legacy machine inputs at the Duel boundary.
+// The borrowed excavator enters the machine context and sends named motions to Home Ground.
 const world = {definition: {id: 'open-roam'}, vehicle: {id: 'excavator'}};
 app.duel.state.arena = {worldJob: world};
 app.duel.featureFlags = {enabled: name => name === 'home-ground'};
@@ -173,12 +173,45 @@ app.autopilot = false;
 app.keys = {KeyI: true, KeyJ: true, KeyE: true, KeyG: true};
 app._applyInput(1 / 120);
 assert.equal(prepareHomeDrillControls(app.duel, world, app.duel.state.input), true);
-const diggerKeys = ({KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG}) => [KeyI, KeyK, KeyJ, KeyL, KeyE, KeyG];
-assert.deepEqual(diggerKeys(world.homeDrillKeys), [true, false, true, false, true, true]);
+assert.equal(app.activeInputContext(), 'machine');
+assert.deepEqual(world.homeMachineInput.joints, {swing: 0, boom: 0, arm: -1, bucket: -1});
+assert.equal(world.homeMachineInput.unload, true);
+assert.equal(world.homeMachineInput.job, true);
 app.keys = {KeyK: true, KeyL: true};
 app._applyInput(1 / 120);
 prepareHomeDrillControls(app.duel, world, app.duel.state.input);
-assert.deepEqual(diggerKeys(world.homeDrillKeys), [false, true, false, true, false, false]);
+assert.deepEqual(world.homeMachineInput.joints, {swing: 0, boom: 0, arm: 1, bucket: 1});
+assert.equal(world.homeMachineInput.unload, false);
+assert.equal(world.homeMachineInput.job, false);
+// Exercise actual App sampling and the world adapter with a wheel and stick
+// on both borrowed rigs. The same controls also drive the Dig yard.
+const pedals = {id: 'Pretend T128 Wheel', index: 1, connected: true, mapping: '', axes: [.7, 1, 1],
+  buttons: Array.from({length: 8}, (_, index) => ({value: index === 6 ? 1 : 0, pressed: index === 6}))};
+const joystick = {id: 'Pretend T.16000M Joystick', index: 3, connected: true, mapping: '', axes: [0, -1, -.8, 0],
+  buttons: Array.from({length: 8}, () => ({value: 0, pressed: false}))};
+const axis = (index, center, negative, positive) => ({kind: 'axis', index, center, negative, positive});
+const pedalBindings = {'car.steering': axis(0, 0, -1, 1), 'car.throttle': axis(1, -1, null, 1),
+  'car.brake': axis(2, 1, null, -1), 'car.boost': {kind: 'button', index: 6}};
+const joystickBindings = {'machine.boom': axis(1, 0, 1, -1), 'machine.arm': axis(2, 0, -1, 1)};
+app.controllerSetup = {bindingsFor: id => id === pedals.id ? pedalBindings : joystickBindings,
+  open: false, dispose() {}};
+app._controllerFrame = [pedals, joystick];
+app.keys = {};
+app._applyInput(1 / 120);
+assert.equal(world.homeMachineInput.drive.forward, 1);
+assert(world.homeMachineInput.drive.steer > 0);
+assert(world.homeMachineInput.joints.arm < 0);
+assert.equal(world.homeMachineInput.work, true);
+assert.match(world.homeMachineInput.labels.work, /Boost button/);
+world.vehicle.id = 'drill';
+app._applyInput(1 / 120);
+assert.equal(world.homeMachineInput.drill.feed, 1);
+pedals.axes[2] = -1;
+app._applyInput(1 / 120);
+assert.equal(world.homeMachineInput.drill.feed, -1);
+app._controllerSetupCaptured = true;
+app._applyInput(1 / 120);
+assert.equal(world.homeMachineInput.drill.feed, 0, 'setup owns the controls while it is open');
 app.duel.state.arena = null;
 app.dispose();
 

@@ -17,7 +17,6 @@ import {RIVER, RIVER_LAND, riverDistanceAt} from '../world/scablands-regions.js'
 import {createTrencherState, stepTrencher} from './trencher.js';
 import {createDrillRigState, stepDrillRig} from './drill.js';
 import {createRoadMachineState, createRoadWork, stepRoadMachine} from './roads.js';
-import {machineControlInput} from '../input-contexts.js';
 import {createYardPlant, fillYardRockHeap, isPlantMachine, stepYardPlant, tipTruckIntoHopper} from './plant-yard.js';
 import {machineFootprint, machineMoveContact, stoppedControls} from './yard-solids.js';
 
@@ -40,15 +39,6 @@ const RESERVATIONS = Object.freeze([
 const STEP = 1 / 60;
 
 /** Use the machines' drive mapping for thrust and steering; arrows set the slope. */
-export function borerYardControls(keys = {}, pad = null, mapping = null, mode = 'work') {
-  const keyboard = machineControlInput(keys, null, 'drive');
-  const drive = machineControlInput({}, pad, 'drive', mapping);
-  const keyboardSlope = Number(!!keys.ArrowUp) - Number(!!keys.ArrowDown);
-  const axis = mapping?.slope;
-  const value = Number.isInteger(axis) && axis >= 0 ? -(pad?.axes?.[axis] || 0) : 0;
-  return {forward:keyboard.forward || drive.forward, keyboardLever:!!keyboard.forward, padLever:mode === 'work' && !!pad, steer:keyboard.steer || drive.steer,
-    slope:keyboardSlope || (Math.abs(value) < .12 ? 0 : Math.max(-1, Math.min(1, value)))};
-}
 
 /** Park outside the mesa's steep side, facing its centre. */
 export function createDigBorer(ground) {
@@ -632,7 +622,7 @@ function fixedStep(sim,input) {
       if(input.action==='dig'){
         next={...next,excavatedM3:next.excavatedM3+(operation?.movedVolumeM3||0)};
         if(operation?.groundResult?.ok && operation.movedVolumeM3<0.00001)
-          next={...next,lastMessage:'The bucket has reached the bottom here. Press A or D to swing to fresh dirt.'};
+          next={...next,lastMessage:'The bucket has reached the bottom here. Swing the bucket to fresh dirt.'};
       }
       if(input.action==='load')next={...next,loadedM3:next.loadedM3+(operation?.movedVolumeM3||0)};
       if(input.action==='tip'){

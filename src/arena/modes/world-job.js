@@ -2717,8 +2717,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers, homeDaySeconds: worldJob.open.daySeconds,
-        homeDrillKeys: worldJob.homeDrillKeys ?? null} : {})}, dt);
-    worldJob.homeDrillKeys = null;
+        homeMachineInput: worldJob.homeMachineInput ?? null} : {})}, dt);
+    worldJob.homeMachineInput = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;
     worldJob.ashHit = false;
     const clearings = openStep.open.parts.sites?.clearings;

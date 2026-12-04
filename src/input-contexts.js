@@ -9,17 +9,6 @@ function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
   });
 }
 
-// These keys reach the borrowed excavator only while it is being driven.
-// Its existing machine adapter still takes a key-shaped command record.
-const homeDigger = Object.freeze({
-  diggerArmIn: inputBinding('held', ['KeyI']),
-  diggerArmOut: inputBinding('held', ['KeyK']),
-  diggerBucketCurl: inputBinding('held', ['KeyJ']),
-  diggerBucketDump: inputBinding('held', ['KeyL']),
-  diggerEmptyBucket: inputBinding('held', ['KeyE']),
-  diggerChangeJob: inputBinding('held', ['KeyG']),
-});
-
 const carActions = Object.freeze({
   // Keep the dispatch order when several controller buttons are pressed together.
   pause: inputBinding('edge', ['Escape', 'KeyP'], {button: 9}),
@@ -42,7 +31,6 @@ const carActions = Object.freeze({
   steerRight: inputBinding('held', ['ArrowRight'], {axis: 0, direction: 1, deadZone: .12}),
   boost: inputBinding('held', ['Space'], {button: 0}),
   interact: inputBinding('held', ['KeyF'], {button: 2}), // Leave the car, lift a part in the dive, or work a Bowl weapon.
-  ...homeDigger,
 });
 
 export const MENU_NAVIGATION = Object.freeze({
@@ -141,6 +129,49 @@ const heliActions = Object.freeze({
   reelOut: inputBinding('held', ['BracketRight']),
 });
 
+const machineActions = Object.freeze({
+  pause: inputBinding('edge', ['Escape'], {button: 1}),
+  help: inputBinding('edge', ['Slash', 'KeyH'], {button: 8}),
+  'machine-mode-toggle': inputBinding('edge', ['Tab'], {button: 0}),
+  'home-machine-mode': inputBinding('edge', ['KeyB']),
+  'machine-switch': inputBinding('edge', ['KeyQ'], {button: 3}),
+  'camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 11}),
+  'machine-send': inputBinding('edge', ['KeyF'], {button: 12}),
+  'machine-lever': inputBinding('edge', ['KeyV'], {button: 13}),
+  'machine-home-job': inputBinding('held', ['KeyG'], {button: 14}),
+  mute: inputBinding('edge', ['KeyM']),
+  driveForward: inputBinding('held', ['KeyW'], rawStickAxis(1, -1)),
+  driveBack: inputBinding('held', ['KeyS'], rawStickAxis(1, 1)),
+  driveLeft: inputBinding('held', ['KeyA'], rawStickAxis(0, -1)),
+  driveRight: inputBinding('held', ['KeyD'], rawStickAxis(0, 1)),
+  arrowForward: inputBinding('held', ['ArrowUp']),
+  arrowBack: inputBinding('held', ['ArrowDown']),
+  arrowLeft: inputBinding('held', ['ArrowLeft']),
+  arrowRight: inputBinding('held', ['ArrowRight']),
+  swing: inputBinding('delta'),
+  boom: inputBinding('delta'),
+  arm: inputBinding('delta'),
+  bucket: inputBinding('delta'),
+  swingLeft: inputBinding('held', ['KeyA'], rawStickAxis(0, -1)),
+  swingRight: inputBinding('held', ['KeyD'], rawStickAxis(0, 1)),
+  boomUp: inputBinding('held', ['KeyW'], rawStickAxis(1, -1)),
+  boomDown: inputBinding('held', ['KeyS'], rawStickAxis(1, 1)),
+  armIn: inputBinding('held', ['KeyI'], rawStickAxis(2, -1)),
+  armOut: inputBinding('held', ['KeyK'], rawStickAxis(2, 1)),
+  bucketCurl: inputBinding('held', ['KeyJ'], rawStickAxis(3, -1)),
+  bucketDump: inputBinding('held', ['KeyL'], rawStickAxis(3, 1)),
+  work: inputBinding('held', ['Space'], {button: 7, threshold: .2}),
+  unload: inputBinding('held', ['KeyE'], {button: 5}),
+  slow: inputBinding('held', ['ShiftLeft', 'ShiftRight'], {button: 4}),
+  drillFast: inputBinding('held', ['KeyW'], {button: 6, threshold: .2}),
+  drillReverse: inputBinding('held', ['KeyS'], {button: 2}),
+  slopeUp: inputBinding('held', ['ArrowUp'], rawStickAxis(3, -1)),
+  slopeDown: inputBinding('held', ['ArrowDown'], rawStickAxis(3, 1)),
+  chuteLeft: inputBinding('held', ['KeyA', 'ArrowLeft'], rawStickAxis(2, -1)),
+  chuteRight: inputBinding('held', ['KeyD', 'ArrowRight'], rawStickAxis(2, 1)),
+  interact: inputBinding('held', ['KeyF'], {button: 10}),
+});
+
 // Use the same lookups as the other contexts during their migration.
 function actionContext(actions) {
   const keyboard = {}, gamepad = [], held = {};
@@ -169,14 +200,7 @@ export const INPUT_CONTEXTS = Object.freeze({
   photo: Object.freeze({ keyboard: Object.freeze({ Escape: 'photo-exit', Space: 'photo-capture',
     ArrowUp: 'photo-forward', ArrowDown: 'photo-back', ArrowLeft: 'photo-left', ArrowRight: 'photo-right' }),
     gamepad: Object.freeze([[1, 'photo-exit'], [0, 'photo-capture']]), held: Object.freeze({}) }),
-  machine: Object.freeze({ keyboard: Object.freeze({ Escape: 'pause', Tab: 'machine-mode-toggle', KeyQ: 'machine-switch' }),
-    gamepad: Object.freeze([[9, 'pause'], [0, 'machine-mode-toggle']]),
-    held: Object.freeze({ driveForward: Object.freeze(['KeyW']), driveBack: Object.freeze(['KeyS']),
-      driveLeft: Object.freeze(['KeyA']), driveRight: Object.freeze(['KeyD']),
-      swingLeft: Object.freeze(['KeyA']), swingRight: Object.freeze(['KeyD']),
-      boomUp: Object.freeze(['KeyW']), boomDown: Object.freeze(['KeyS']),
-      armIn: Object.freeze(['KeyI']), armOut: Object.freeze(['KeyK']),
-      bucketCurl: Object.freeze(['KeyJ']), bucketDump: Object.freeze(['KeyL']) }) }),
+  machine: actionContext(machineActions),
   // TOWN-FIRE-JOB: the fire truck is driven as a car, but H is the water, as it is in the helicopter (Claude, 5 November: one
   // key for water everywhere is easier for a child to remember). Holding H sprays; help stays on the gamepad's Back button.
   firetruck: actionContext(Object.freeze({
@@ -230,31 +254,6 @@ export function controlsHelpButton(pad, bindings) {
     ? sharedHelp.gamepad.button : null;
 }
 
-const MACHINE_AXES = Object.freeze(['swing', 'boom', 'arm', 'bucket']);
-const deadzone = value => Math.abs(value || 0) < .12 ? 0 : Math.max(-1, Math.min(1, value));
-
-export function machineControlInput(keys = {}, pad = null, mode = 'drive', mapping = null) {
-  const held = (name) => heldInput('machine', name, keys);
-  const controls = mode === 'work'
-    ? { swing: Number(held('swingRight')) - Number(held('swingLeft')),
-      boom: Number(held('boomUp')) - Number(held('boomDown')),
-      arm: Number(held('armOut')) - Number(held('armIn')),
-      bucket: Number(held('bucketDump')) - Number(held('bucketCurl')) }
-    : { forward: Number(held('driveForward')) - Number(held('driveBack')),
-      steer: Number(held('driveRight')) - Number(held('driveLeft')) };
-  if (pad?.axes && mapping?.axes && mode === 'work') {
-    for (const name of MACHINE_AXES) {
-      const axis = mapping.axes[name];
-      if (Number.isInteger(axis) && axis >= 0 && axis < pad.axes.length) controls[name] = deadzone(pad.axes[axis]);
-    }
-  } else if (pad?.axes && mapping?.drive && mode === 'drive') {
-    const { steer, forward } = mapping.drive;
-    if (Number.isInteger(steer) && steer < pad.axes.length) controls.steer = deadzone(pad.axes[steer]);
-    if (Number.isInteger(forward) && forward < pad.axes.length) controls.forward = -deadzone(pad.axes[forward]);
-  }
-  return controls;
-}
-
 export function keyboardAction(context, code, shiftKey = false, controlsSetup = false) {
   if (controlsSetup && inputActions(context, true)?.help?.keyboard.includes(code)) return 'help';
   if (controlsSetup && code === 'Slash') return null;
@@ -295,14 +294,6 @@ export function actionAmount(context, name, {keys, pad, pressed, pointer, contro
 export function keyboardSteeringDirection(keys, context = 'car') {
   const keyboard = {keys};
   return actionAmount(context, 'steerRight', keyboard) - actionAmount(context, 'steerLeft', keyboard);
-}
-
-export function readHomeDiggerActions(context, keyboard) {
-  return Object.fromEntries(Object.keys(homeDigger).map(name => [name, actionAmount(context, name, keyboard)]));
-}
-
-export function legacyHomeDiggerKeys(actions) {
-  return Object.fromEntries(Object.entries(homeDigger).map(([name, binding]) => [binding.keyboard[0], !!actions[name]]));
 }
 
 export function carGamepadDrive(pad, pressed, context = 'car') {
@@ -416,7 +407,7 @@ export function configuredAmount(context, name, pad, bindings) {
   const action = inputActions(context, true)?.[name];
   if (action?.gamepad?.button != null && !standardButtonBinding(context, name, pad, bindings)) return 0;
   if (action?.mode === 'delta') {
-    const value = pad.axes?.[action.gamepad.axis] || 0;
+    const value = pad.axes?.[action.gamepad?.axis] || 0;
     return Math.abs(value) >= .18 ? value : 0;
   }
   return actionAmount(context, name, {pad, controlsSetup: true});

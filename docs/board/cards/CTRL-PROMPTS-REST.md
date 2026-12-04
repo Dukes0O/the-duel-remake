@@ -30,6 +30,16 @@ each one is listed in the change note.
 
 **For Claude to run:** read the prompts of each area once.
 
+## Also in this card, from the review of CTRL-MACHINES (4 December 2026)
+
+`CTRL-MACHINES` merged on 4 December 2026, so the machines and Home Ground area can start. The reviewer found
+lines there that still name a key, and the scanner passes them: `src/machines/plant.js` "Push into the pile with W to
+fill the bucket.", and the Home Ground lines that say "W, A, S and D" and "Press B" (and R, G, V)
+(`src/world/open/home-ground.js`, the help above the rig). `tools/test-prompt-names.mjs` learns the two shapes it
+misses, "with W" and "W, A, S and D", with a test that fails first. `CTRL-MACHINES-LEFT` changes the same files'
+key reading, not their words: whichever of the two is handed back second merges current `integration/wasteland`
+first and keeps both.
+
 ## Also in this card, from the review of CTRL-PROMPTS-CORE (4 December 2026)
 
 1. **A mouse button named inside a sentence.** The table's name for a mouse button is "Left click" or "Right

@@ -1,7 +1,8 @@
+import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
-import {machineControlInput,keyboardAction} from '../src/input-contexts.js';
+import {keyboardAction} from '../src/input-contexts.js';
 import {closeDigSandbox,createDigSandbox,createPendingDigActions,DIG_HEAP,digSandboxMachineState,stepDigSandbox,switchDigMachine} from '../src/machines/dig-sandbox.js';
 import {machineLoadVolume} from '../src/machines/tools.js';
 import {machineToolPosition} from '../src/machines/machine.js';
@@ -55,14 +56,14 @@ for (const type of ['keydown', 'keyup']) {
     assert.equal(nodes[0].removed, true, 'failed start removes its host');
     assert.equal(listeners.has('storage'), false, 'failed start removes its storage listener');
     const before = reads;
-    const {saveMachineInput} = await import('../src/input-setup.js');
+    const {saveControllerBinding} = await import('../src/input-setup.js');
     // The writer now reads and verifies its own storage. Count only reads
     // from listeners asked to refresh the Dig's storage.
     const written = new Map();
     const writer = {getItem: key => written.get(key) ?? null,
       setItem: (key, value) => written.set(key, value)};
-    assert.equal(saveMachineInput({deviceId:'test', axes:{swing:0}}, writer), true);
-    assert.equal(reads, before, 'failed start unsubscribes from mapping changes');
+    assert.equal(saveControllerBinding('test', 'machine.swing', {kind:'axis', index:0, center:0, positive:1, negative:-1}, writer), true);
+    assert.equal(reads, before, 'failed start stays detached when general setup changes');
   } finally {
     for (const [name, value] of Object.entries(originals)) {
       if (value === undefined) delete globalThis[name]; else globalThis[name] = value;
@@ -99,7 +100,7 @@ assert.match(home(flags(true)),/data-action="yard-the-dig">THE DIG/,'the enabled
 const router=await readFile(new URL('../src/screen-router.js',import.meta.url),'utf8');
 assert.match(router,/import\('\.\/machines\/dig-game\.js'\)/,'the renderer and machine game load only after entry');
 
-const dt=1/60, pressed=(key,mode)=>machineControlInput({[key]:true},null,mode);
+const dt=1/60, pressed=(key,mode)=>digStepControls('excavator', mode, readMachineInput({[key]:true})).controls;
 const turnRight=stepDigSandbox({...createDigSandbox({seed:9}),activeMachine:'dumpTruck',mode:'drive'},{controls:{forward:1,steer:1}},1);
 assert.ok(turnRight.haul.machines.dumpTruck.heading<0,'D steers to the right on screen, which is a falling heading when facing +z');
 const pending=createPendingDigActions();
@@ -141,8 +142,8 @@ for(let i=0;i<126;i++)truckSide=stepDigSandbox(truckSide,{controls:{swing:-1}},d
 for(let i=0;i<54;i++)truckSide=stepDigSandbox(truckSide,{controls:{boom:-1}},dt);
 for(let i=0;i<150;i++)truckSide=stepDigSandbox(truckSide,{action:'dig'},dt);
 assert.ok(truckSide.excavatedM3<.1,'the truck-side cut removes only a little ground');
-assert.equal(truckSide.lastMessage,'The bucket has reached the bottom here. Press A or D to swing to fresh dirt.');
-const work=machineControlInput({},null,'work');
+assert.equal(truckSide.lastMessage,'The bucket has reached the bottom here. Swing the bucket to fresh dirt.');
+const work=digStepControls('excavator', 'work', readMachineInput()).controls;
 const beforeDigTip=tipNow(sim);
 const heightBeforeDig=sim.ground.heightAt(beforeDigTip.x,beforeDigTip.z);
 for(let i=0;i<360;i++)sim=stepDigSandbox(sim,{controls:work,action:'dig'},dt);
