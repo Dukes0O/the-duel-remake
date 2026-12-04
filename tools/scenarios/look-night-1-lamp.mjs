@@ -49,7 +49,8 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
     const distance = label === 'strike-far' ? 3 : label === 'strike-wounded' ? 1.05 : 1.5;
     const side = label === 'strike-blocked' ? Math.atan2(lamp.x - guard.x, lamp.z - guard.z) : Math.PI / 2;
     eye = {x: guard.x + distance * Math.sin(side), y: guard.y, z: guard.z + distance * Math.cos(side)};
-    aim = guard; pitch = Math.atan2(.65, distance);
+    // Level with the man's chest, as a player faces him, so his bar stands clear above the lamp's own gauge.
+    aim = guard; pitch = -.05;
     if (label === 'strike-blocked') world.job.stepState.lamps[light] = false;
     if (label === 'strike-wounded') state.fighter.health = 60;
     if (label === 'strike-downed') fight.men[guard.id].health = guard.health = 20;
@@ -93,6 +94,8 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
   }
   app.onFrame(state);
   window.__render.renderFrame();
+  // The aiming mark is placed from the camera of the frame before, so the screen is laid out once more for this camera.
+  app.onFrame(state);
 }
 
 export async function run(context) {

@@ -150,7 +150,8 @@ export function stepFootFight(state, view, orders, dt) {
   const cues = state.strikeCues ?? {};
   const hurtArmed = cues.hurtArmed !== false || fighter?.health > STRIKE_CUES.rearmAbove;
   const badlyHurt = here && hurtArmed && fighter.health >= STRIKE_CUES.hurtBelow && health < STRIKE_CUES.hurtBelow;
-  const missSeconds = missed ? STRIKE_CUES.missSeconds : countDown(cues.missSeconds ?? 0, dt);
+  // A blow that lands takes the reason for the miss before it off the screen.
+  const missSeconds = missed ? STRIKE_CUES.missSeconds : swinging && target ? 0 : countDown(cues.missSeconds ?? 0, dt);
   const hurtSeconds = badlyHurt ? STRIKE_CUES.hurtSeconds : countDown(cues.hurtSeconds ?? 0, dt);
   const strikeCues = {ready: Boolean(here && reachable > 0 && (reachable > 1 || men[target.id].health > 0)),
     missed: missSeconds > 0 ? missed ?? cues.missed : undefined,

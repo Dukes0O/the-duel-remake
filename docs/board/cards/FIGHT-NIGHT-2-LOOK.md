@@ -16,3 +16,7 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** a browser scenario of the scout fight; listen to each new cue.
+
+**Left by the merge of `LAMP-STRIKE-CUES` (Claude, 4 December 2026).** The aiming mark turns orange when a swing will
+land. Orange is faint against an Ash Man's pale face at 1.5 m (`.evidence` picture `strike-ready` of the scenario
+`look-night-1-lamp`). Give the mark a dark edge or a second shape that reads on a pale ground, in this card's look.

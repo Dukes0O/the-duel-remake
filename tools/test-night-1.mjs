@@ -1219,6 +1219,12 @@ function combatFixture(id, belt = false) {
     assert.equal(aim.state.strikeCues.ready, ready);
     assert.equal(swing(distance, angle).state.men[id].health < hp, ready);
   }
+  // A blow that lands takes down the reason left by the miss before it.
+  const landed = stepFootFight({...far.state, swingWait: 0}, {onFoot: true, fighter, brandSwing: true, brandSeconds: 90,
+    ashMen: [{id, position: {x: 0, y: 0, z: 1.5}}]}, {}, 1 / 60);
+  assert.equal(landed.state.men[id].health, hp - 20);
+  assert.equal(landed.state.strikeCues.missSeconds, 0);
+  assert.equal(landed.state.strikeCues.missed, undefined);
 }
 
 // Native player inputs drive both HUDs and the scene bars, even while the lamp smothers.
