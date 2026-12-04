@@ -1594,7 +1594,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 3 December 2026"
     needs: [BELT-NOTICED]
     locks: ["onfoot-hands"]
     flag: "belt"
