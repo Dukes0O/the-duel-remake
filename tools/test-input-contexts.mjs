@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { INPUT_CONTEXTS, keyboardAction, heldInput, gamepadEdgeActions,
-  actionAmount, carGamepadDrive, preventCarKeyDefault } from '../src/input-contexts.js';
+  actionAmount, carGamepadDrive, footPointerAction, preventCarKeyDefault } from '../src/input-contexts.js';
 import { App } from '../src/app.js';
 import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 
@@ -29,8 +29,8 @@ for (const [name, code] of [['forward', 'ArrowUp'], ['back', 'ArrowDown'], ['tur
   ['left', 'KeyQ'], ['right', 'KeyE']])
   assert.equal(heldInput('foot', name, { [code]: true }), true, `${code} moves the fighter ${name}`);
 assert.equal(heldInput('foot', 'left', { ArrowLeft: true }), false, 'the left arrow turns, it does not strafe');
-assert.equal(keyboardAction('foot', 'KeyQ'), null, 'Q is a held strafe key on foot, not an action');
-assert.equal(keyboardAction('foot', 'KeyE'), null, 'E is a held strafe key on foot, not an action');
+assert.equal(keyboardAction('foot', 'KeyQ'), null, 'Q sidesteps while held, not on press alone');
+assert.equal(keyboardAction('foot', 'KeyE'), null, 'E sidesteps while held, not on press alone');
 assert.equal(keyboardAction('car', 'Digit1'), 'weapon:ufo');
 assert.equal(keyboardAction('foot', 'Digit1'), 'gear:1');
 assert.equal(keyboardAction('photo', 'Digit1'), null, 'photo mode cannot fire a car weapon');
@@ -78,6 +78,34 @@ assert.equal(amount('camera-cycle', {keys: {KeyC: true}}), 1);
 assert.equal(amount('camera-cycle', {pressed}), 1);
 assert.equal(amount('interact', {pressed: xPressed}), 1);
 assert.equal(amount('restart', {keys: {KeyR: true}, pressed}), 0);
+
+const footAmount = (name, devices) => actionAmount('foot', name, devices);
+assert.equal(footAmount('forward', {keys: {KeyW: true}}), 1);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.17]}}), 0);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.18]}}), .18);
+assert.equal(footAmount('forward', {pad: {axes: [0, -.5]}}), .5);
+assert.equal(footAmount('left', {pad: {axes: [-.7, 0]}}), .7);
+assert.equal(footAmount('jump', {keys: {Space: true}}), 1);
+assert.equal(footAmount('jump', {pressed: [true]}), 1);
+assert.equal(footAmount('use', {keys: {KeyF: true}}), 1);
+assert.equal(footAmount('enter-car', {pressed: xPressed}), 1);
+assert.equal(footAmount('fire', {pad: {buttons}}), 1);
+assert.equal(footAmount('aim', {pad: {buttons}}), 0);
+buttons[6].value = .2;
+assert.equal(footAmount('aim', {pad: {buttons}}), 0, 'a trigger at the threshold does not aim');
+buttons[6].value = .201;
+assert.equal(footAmount('aim', {pad: {buttons}}), 1);
+assert.equal(footPointerAction(0), 'fire');
+assert.equal(footPointerAction(2), 'aim');
+assert.equal(footPointerAction(1), null);
+assert.equal(footAmount('fire', {pointer: {fire: true}}), 1);
+assert.equal(footAmount('aim', {pointer: {aim: true}}), 1);
+assert.equal(keyboardAction('foot', 'Space'), null, 'the fighter handles the jump press from held input');
+assert.equal(keyboardAction('foot', 'KeyF'), null, 'car entry and use need a hold');
+const heldButtons = Array(16).fill(false);
+for (const index of [0, 2, 6, 7, 10]) heldButtons[index] = true;
+assert.deepEqual(gamepadEdgeActions('foot', heldButtons, previous), [],
+  'jump, use, fire, aim and sprint are sampled during the fixed tick');
 
 assert.equal(preventCarKeyDefault('Space', true), false, 'focused buttons keep their Space click');
 assert.equal(preventCarKeyDefault('Space', false), true);

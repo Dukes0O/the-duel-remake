@@ -971,7 +971,11 @@ export class Duel {
   setFighterInput(partial = {}) {
     if (!this.state.onFoot || !this.state.fighter) return false;
     const input = this.state.fighterInput;
-    for (const key of ['forward', 'back', 'left', 'right', 'turnLeft', 'turnRight', 'sprint', 'jump',
+    for (const key of ['forward', 'back', 'left', 'right']) {
+      const amount = partial[key];
+      if (amount != null) input[key] = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : !!amount;
+    }
+    for (const key of ['turnLeft', 'turnRight', 'sprint', 'jump',
       'fire', 'aim', 'homeBuild', 'homeTurn', 'homePiece', 'homeView', 'homeBurst',
       'homeEat1', 'homeEat2', 'homeEat3', 'homeProtein'])
       if (partial[key] != null) input[key] = !!partial[key];

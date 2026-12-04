@@ -100,5 +100,37 @@ connected = false;
 setButton(14, true);
 app._readGamepad();
 equal(fired.length, baseline, 'a disconnected pad cannot fire');
+// In foot context the same controller sends the fighter named held actions
+// and uses D-pad presses to change gear without reaching the car's weapons.
+connected = true;
+setButton(14, false);
+app.duel.startCampaign({mode: 'wasteland', car: 'falcone_f42', seed: 1989,
+  startStage: 0, discoveredGate: true});
+const state = app.duel.state;
+Object.assign(state, {status: 'racing', countdown: 0, s: 500, prevS: 500,
+  lateral: 0, prevLateral: 0, traffic: [], opponents: []});
+state.combat.aiTimer = state.combat.pickupTimer = Infinity;
+const step = 1 / 120;
+app.duel.setInput({interact: true});
+for (let tick = 0; tick < 48; tick++) app.duel.step(step);
+equal(state.onFoot, true, 'the fighter normally steps out of the car');
+
+pad.axes = [-.5, .25, .7, -.4];
+for (const button of [0, 2, 6, 7, 10, 15]) setButton(button, true);
+app._applyInput(step);
+equal(state.footWeapons.selected, 'wrench', 'D-pad Right picks foot gear');
+equal(fired.length, baseline, 'the foot D-pad and fire trigger do not fire car weapons');
+const {left, back, turnLeft, jump, aim, fire, sprint, lookX, lookY} = state.fighterInput;
+equal({left, back, turnLeft, jump, aim, fire, sprint},
+  {left: .5, back: .25, turnLeft: false, jump: true, aim: true, fire: true, sprint: true},
+  'left stick sidesteps and walks, and the buttons are sampled while held');
+equal(lookX > 0 && lookY < 0, true, 'right stick looks both ways');
+equal(state.input.interact, true, 'held X reaches the existing use and car-entry rules');
+
+connected = false;
+app._applyInput(step);
+equal(state.input.interact, false, 'disconnect releases use and car entry');
+equal(state.fighterInput.jump || state.fighterInput.fire || state.fighterInput.aim, false,
+  'disconnect releases jump, fire and aim');
 app.dispose();
 console.log(`Gamepad weapons: ${checks} memory-only D-pad, press-edge, pause, mode and disconnect checks passed.`);

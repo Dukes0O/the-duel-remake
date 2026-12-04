@@ -65,3 +65,68 @@ for (const {id, difficulty, durationTicks, keys, commands} of drives) {
     app.dispose();
   }
 }
+
+// These rows were captured before the foot bindings moved into the action table.
+const footTapeUrl = new URL('./fixtures/key-foot-pin.json', import.meta.url);
+const {durationTicks, events, fighterFields, commands: footCommands} =
+  JSON.parse(readFileSync(footTapeUrl, 'utf8'));
+memory = new Map();
+const footApp = new App();
+footApp.audio.unlock = () => {};
+footApp.audio.setPaused = () => {};
+const canvas = new Element();
+canvas.closest = selector => selector === '#view3d canvas' ? canvas : null;
+globalThis.document = new EventTarget();
+document.pointerLockElement = canvas;
+document.querySelector = () => null;
+try {
+  const duel = footApp.duel;
+  duel.startCampaign({mode: 'wasteland', car: 'falcone_f42', seed: 1989, discoveredGate: true, startStage: 0});
+  const state = duel.state;
+  Object.assign(state, {status: 'racing', countdown: 0, s: 500, prevS: 500,
+    lateral: 0, prevLateral: 0, traffic: [], opponents: []});
+  state.combat.aiTimer = state.combat.pickupTimer = Infinity;
+  duel.setInput({interact: true});
+  for (let tick = 0; tick < 48; tick++) duel.step(dt);
+  assert.equal(state.onFoot, true);
+  duel.setInput({interact: false});
+  duel.step(dt);
+
+  const fighterCalls = [], carCalls = [], gear = [];
+  const setFighterInput = duel.setFighterInput.bind(duel);
+  const setInput = duel.setInput.bind(duel);
+  const selectFootGear = duel.selectFootGear.bind(duel);
+  duel.setFighterInput = input => { fighterCalls.push(input); return setFighterInput(input); };
+  duel.setInput = input => { carCalls.push(input); return setInput(input); };
+  duel.selectFootGear = slot => { gear.push(slot); return selectFootGear(slot); };
+
+  let eventIndex = 0;
+  let commandIndex = 0;
+  for (let tick = 0; tick < durationTicks; tick++) {
+    fighterCalls.length = carCalls.length = 0;
+    while (events[eventIndex]?.[0] === tick) {
+      const [, type, ...values] = events[eventIndex++];
+      const event = new Event(type, {cancelable: true});
+      if (type === 'keydown' || type === 'keyup') {
+        Object.assign(event, {code: values[0], repeat: values[1] ?? false});
+      } else {
+        Object.defineProperty(event, 'target', {value: canvas});
+        Object.assign(event, {button: values[0], movementX: values[1], movementY: values[2]});
+      }
+      window.dispatchEvent(event);
+    }
+    footApp.advance(dt, dt);
+    if (footCommands[commandIndex + 1]?.[0] === tick) commandIndex++;
+    const expected = Object.fromEntries(fighterFields.map((key, i) => [key, footCommands[commandIndex][1][i]]));
+    assert.deepEqual(fighterCalls, [expected], `foot: Duel.setFighterInput at tick ${tick}`);
+    assert.deepEqual(carCalls, [{throttle: 0, brake: 0, steer: 0, boost: false, interact: expected.interact}],
+      `foot: only the use action reaches Duel.setInput at tick ${tick}`);
+  }
+  assert.equal(commandIndex + 1, footCommands.length, 'foot: checked every recorded row');
+  assert.equal(eventIndex, events.length, 'foot: played every key and mouse event');
+  assert.deepEqual(gear, [2, 3, 1], 'foot: gear selection lines up with the number keys and ignores repeats');
+  console.log(`foot: ${durationTicks} keyboard and mouse ticks match.`);
+} finally {
+  footApp.dispose();
+  delete globalThis.document;
+}

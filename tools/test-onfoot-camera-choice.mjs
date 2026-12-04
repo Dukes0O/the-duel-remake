@@ -47,9 +47,14 @@ await check('named-player preference persists and remains separate from car came
   const before=JSON.stringify(app.profile);assert.equal(app.footCameraMode,'first-person');app.setFootCamera('first-person');assert.equal(JSON.stringify(app.profile),before);
   app.dispose();
 });
-await check('foot KeyC changes presentation only; car keys and gamepad map remain unchanged',()=>{
+await check('foot KeyC changes only the foot camera and the gamepad keeps its button assignments',()=>{
   assert.equal(keyboardAction('foot','KeyC'),'foot-camera-cycle');assert.equal(keyboardAction('car','KeyC'),'camera-cycle');
-  assert.deepEqual(INPUT_CONTEXTS.foot.gamepad,[[9,'pause'],[8,'help'],[2,'enter-car'],[0,'jump'],[7,'fire'],[6,'aim'],[12,'gear:1'],[15,'gear:2'],[13,'gear:3']]);
+  const {gamepad, actions} = INPUT_CONTEXTS.foot;
+  assert.deepEqual(gamepad, [[9, 'pause'], [8, 'help'], [12, 'gear:1'], [15, 'gear:2'], [13, 'gear:3']]);
+  for (const [action, button] of [['enter-car', 2], ['jump', 0], ['fire', 7], ['aim', 6]]) {
+    assert.equal(actions[action].mode, 'held');
+    assert.equal(actions[action].gamepad.button, button);
+  }
   const app=appFixture();app.startCampaign({mode:'wasteland',startStage:0,seed:1989});
   app.duel.state.status='racing';app.duel.state.countdown=0;app.duel.state.onFoot=true;
   app.setCamera('back');app._footPointer={lookX:4,lookY:-2,fire:true,aim:true};

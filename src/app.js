@@ -118,7 +118,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {INPUT_CONTEXTS,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,
-  footGamepadInput,footControlInput,preventCarKeyDefault,heliControls} from './input-contexts.js';
+  footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
@@ -3267,8 +3267,9 @@ export class App {
     // Mouse events report each button in a chord; pointerdown only reports
     // the first button, losing left-click while right-click is already held.
     window.addEventListener('mousedown', e => {
-      if (!footMouseActive(this.duel.state) ||
-          ![0, 2].includes(e.button) || !(e.target instanceof Element)) return;
+      if (!footMouseActive(this.duel.state) || !(e.target instanceof Element)) return;
+      const action = footPointerAction(e.button);
+      if (!action) return;
       const canvas = e.target.closest('#view3d canvas');
       if (!canvas) return;
       e.preventDefault();
@@ -3283,12 +3284,11 @@ export class App {
         } catch { refused(); }
         return;
       }
-      if (e.button === 0) pointer.fire = true;
-      if (e.button === 2) pointer.aim = true;
+      pointer[action] = true;
     }, {signal});
     window.addEventListener('mouseup', e => {
-      if (e.button === 0) this._footPointer.fire = false;
-      if (e.button === 2) this._footPointer.aim = false;
+      const action = footPointerAction(e.button);
+      if (action) this._footPointer[action] = false;
     }, {signal});
     window.addEventListener('mousemove', e => {
       if (!footMouseActive(this.duel.state)) return;
@@ -3296,8 +3296,7 @@ export class App {
       // browser refuses pointer lock. Menus and the rest of the page stay inert.
       const picture = document.pointerLockElement ?? e.target;
       if (!(picture instanceof Element && picture.closest('#view3d canvas'))) return;
-      if (Number.isFinite(e.movementX)) this._footPointer.lookX += e.movementX;
-      if (Number.isFinite(e.movementY)) this._footPointer.lookY += e.movementY;
+      accumulateFootPointerLook(this._footPointer, e);
     }, {signal});
     window.addEventListener('contextmenu',e=>{
       if(this.duel.state.onFoot && e.target instanceof Element &&

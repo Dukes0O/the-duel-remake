@@ -95,11 +95,11 @@ check('current transition rules hold at the exact exit and bailout boundaries', 
     assert.equal(duel.state.fighter.health, duel.state.fighter.maxHealth - healthLoss);
   }
 });
-check('source controls use keyboard F and gamepad X, while keyboard X remains a car camera', () => {
+check('keyboard F and gamepad X use the car, while keyboard X does not', () => {
   const pad = {axes: [0, 0, 0, 0], buttons: []}, pressed = [false, false, true];
-  for (const context of ['car', 'foot']) {
-    assert.equal(heldInput(context, 'interact', {KeyF: true}), true);
-    assert.equal(heldInput(context, 'interact', {KeyX: true}), false);
+  for (const [context, action] of [['car', 'interact'], ['foot', 'use'], ['foot', 'enter-car']]) {
+    assert.equal(heldInput(context, action, {KeyF: true}), true);
+    assert.equal(heldInput(context, action, {KeyX: true}), false);
   }
   assert.equal(keyboardAction('car', 'KeyX'), null, 'keyboard X is not the exit key and no longer a camera key');
   assert.equal(carGamepadDrive(pad, pressed).interact, true);
