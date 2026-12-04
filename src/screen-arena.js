@@ -347,16 +347,17 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
       action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu')};
 }
 
-export function arenaPauseScreen(state, {metric, action, time, escapeHTML = String}) {
+export function arenaPauseScreen(state, {metric, action, time, escapeHTML = String, savePoints = false}) {
   // A world job (the Everburn's jobs, the gas runs, the battle, the notice-board jobs) has no fight to put on hold: the card names the job and
   // what it asks, shows the time spent on it, and offers BACK TO THE JOB, START AGAIN (the action TRY AGAIN uses on the results screen) and the yard.
   if (state.arena?.mode === 'world-job') {
     const worldJob = state.arena.worldJob, step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
     if (worldJob?.open && worldJob.definition?.steps[0]?.kind === 'roam') return {
       eyebrow: 'THE SCABLANDS / PAUSED', title: 'Out in the open',
-      description: 'Your progress is saved when you go home to the yard.',
+      description: savePoints ? 'Leaving discards progress since your last save.' : 'Your progress is saved when you go home to the yard.',
       metrics: '', extra: '', showPauseHelp: false,
-      actions: action('Back out', 'resume', true) + action('Home to the yard', 'arena-yard'),
+      actions: action('Back out', 'resume', true) +
+        (savePoints ? action('Restart from last save', 'world-job-retry') : '') + action('Home to the yard', 'arena-yard'),
     };
     const name = worldJob?.definition?.name ?? 'The job';
     const place = worldJob?.definition?.id === 'everburn-hot-delivery' ? ', the Scablands' : '';

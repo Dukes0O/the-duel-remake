@@ -139,8 +139,8 @@ test.skip('after exile, Start in Tin Town resumes the same save outside the gate
   const store = memoryStorage(currentFixture);
   // HARM-THROWN-OUT adds exile to this memory fixture before opening the career.
   const saved = profileOf(store), app = appAtYard(store);
-  // SAVE-POINTS-RETURN wires the Start in Tin Town choice.
-  assert(app.startOpenRoam(), 'choose Start in Tin Town');
+  assert(app.startOpenRoam(), 'open the return choice');
+  assert(app.chooseOpenRoamReturn('tin-town'), 'choose Start in Tin Town');
   const {fighter} = app.duel.state;
   assert(fighter.z > NIGHT_2_SITES.gate.z, 'the player arrives on the outside of the gate');
   const {open, ledger, scrap} = jobOf(app).open.world;
@@ -263,6 +263,134 @@ function moveToPoint(app, id, onFoot = true, dx = 0) {
     Object.assign(state, {s: nearby.s, lateral: nearby.lateral, groundHeight: y, speedMph: 0});
   }
 }
+
+test('quitting discards changes after a save and both choices reopen the same progress', () => {
+  const store = memoryStorage(), first = appAtYard(store), before = profileOf(store);
+  assert(first.startOpenRoam());
+  assert.equal(first.openRoamReturnPrompt(), null, 'an old career opens without a question');
+  first.advance(4);
+  jobOf(first).open.world = reward(jobOf(first).open.world);
+  first.duel.state.armor = 57;
+  moveToPoint(first, 'dry-dam');
+  first.advance(.1);
+  const kept = profileOf(store), bytes = store.getItem(PLAYERS_KEY);
+  assert.equal(savedOpenRecord(kept).savePointId, 'dry-dam');
+  assert.equal(kept.wasteland.scrap, before.wasteland.scrap + 17);
+  jobOf(first).open.world = nextStep(jobOf(first).open.world);
+  assert(first.leaveWorldJob());
+  assert.equal(first.duel.state.arena.result.settlementSaved, false);
+  assert.equal(store.getItem(PLAYERS_KEY), bytes);
+
+  const resumed = [];
+  for (const choice of ['saved', 'tin-town']) {
+    const app = appAtYard(store);
+    assert(app.startOpenRoam());
+    assert(app.isYardHomeActive(), 'asking the question does not start the outing');
+    assert.equal(app.openRoamReturnPrompt().name, 'The Dry Dam');
+    assert(app.chooseOpenRoamReturn('cancel'));
+    assert(app.isYardHomeActive());
+    assert.equal(app.openRoamReturnPrompt(), null);
+    assert(app.startOpenRoam());
+    assert(app.chooseOpenRoamReturn(choice));
+    assert.equal(app.openRoamReturnPrompt(), null);
+    const {state, course} = app.duel;
+    const job = jobOf(app), car = course.worldAt(state.s, state.lateral);
+    assert.equal(state.onFoot, true);
+    assert.equal(state.armor, 57);
+    assert.equal(job.open.daySeconds, savedOpenRecord(kept).day.seconds);
+    resumed.push({world: job.open.world, car: state.car});
+    const stop = SAVE_POINT_PLACES.find(point => point.id === 'dry-dam').position(job);
+    if (choice === 'saved') {
+      assert(Math.hypot(state.fighter.x - stop.x, state.fighter.z - stop.z) < 18);
+      assert(Math.hypot(state.fighter.x - car.x, state.fighter.z - car.z) < 3.5);
+      app.advance(5);
+      assert.equal(store.getItem(PLAYERS_KEY), bytes, 'a resumed visit does not immediately save again');
+      moveToPoint(app, 'dry-dam', true, 30);
+      app.advance(.1);
+      moveToPoint(app, 'dry-dam');
+      app.advance(.1);
+      const next = savedOpenRecord(profileOf(store));
+      assert(next.day.seconds > savedOpenRecord(kept).day.seconds, 'leaving and returning opens a new visit');
+      assert.equal(profileOf(store).wasteland.scrap, kept.wasteland.scrap);
+      assert(commit(store, kept));
+    } else {
+      const hearth = NIGHT_2_SITES.hearthFront.position;
+      assert(Math.hypot(state.fighter.x - hearth.x, state.fighter.z - hearth.z) < 2);
+      assert(Math.hypot(car.x - NIGHT_2_SITES.car.x, car.z - NIGHT_2_SITES.car.z) < 2);
+      assert.equal(store.getItem(PLAYERS_KEY), bytes, 'the lift to Tin Town does not write a new save');
+    }
+  }
+  assert.deepEqual(resumed[0], resumed[1]);
+});
+
+test('restart starts at the durable point and drops the current attempt', () => {
+  const store = memoryStorage(currentFixture), app = appAtYard(store), before = store.getItem(PLAYERS_KEY);
+  const kept = worldForProfile(profileOf(store));
+  assert(app.startOpenRoam());
+  assert(app.chooseOpenRoamReturn('tin-town'));
+  const previous = jobOf(app);
+  previous.open.world = nextStep(previous.open.world);
+  app.duel.state.armor = 1;
+  assert(app.worldJobAgain());
+  const next = jobOf(app), {fighter} = app.duel.state;
+  assert.notEqual(next, previous);
+  const camp = SAVE_POINT_PLACES.find(point => point.id === pointId).position(next);
+  assert(Math.hypot(fighter.x - camp.x, fighter.z - camp.z) < 24);
+  assert.deepEqual(next.open.world.open, kept.open);
+  assert.deepEqual(next.open.world.ledger, kept.ledger);
+  assert.equal(next.open.world.scrap, kept.scrap);
+  assert.equal(next.open.daySeconds, time);
+  assert.equal(app.openRoamReturnPrompt(), null);
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+});
+
+test('a different active player cannot use the old yard choice or restart its outing', () => {
+  function switchPlayer(store) {
+    const registry = loadPlayers(store);
+    const other = {...registry.players[0], id: 'other-driver', name: 'Other Driver'};
+    assert(savePlayers({...registry, players: [...registry.players, other], activePlayerId: other.id}, store));
+    return store.getItem(PLAYERS_KEY);
+  }
+  const store = memoryStorage(currentFixture), app = appAtYard(store);
+  assert(app.startOpenRoam());
+  const switched = switchPlayer(store);
+  assert.equal(app.chooseOpenRoamReturn('saved'), false);
+  assert.equal(app.openRoamReturnPrompt(), null);
+  assert(app.isYardHomeActive());
+  assert.equal(app.startOpenRoam(), false);
+  assert.equal(store.getItem(PLAYERS_KEY), switched);
+
+  const secondStore = memoryStorage(currentFixture), second = appAtYard(secondStore);
+  assert(second.startOpenRoam());
+  assert(second.chooseOpenRoamReturn('saved'));
+  const previous = jobOf(second), secondSwitched = switchPlayer(secondStore);
+  assert.equal(second.restartOpenRoamFromSave(), false);
+  assert.equal(jobOf(second), previous);
+  assert.equal(store.getItem(PLAYERS_KEY), secondSwitched);
+});
+
+test('the switch-off path and an unknown point preserve the hearth arrival', () => {
+  const store = memoryStorage(currentFixture);
+  const app = appAtYard(store);
+  app.duel.featureFlags = {enabled: id => id !== 'save-points' && flags.enabled(id)};
+  assert(app.startOpenRoam());
+  assert.equal(app.openRoamReturnPrompt(), null);
+  assert.deepEqual(jobOf(app).definition.steps[0].carStart, NIGHT_2_SITES.car);
+  app.advance(4);
+  const start = profileOf(store).wasteland.scrap;
+  jobOf(app).open.world = nextStep(jobOf(app).open.world);
+  assert(app.leaveWorldJob());
+  assert.equal(profileOf(store).wasteland.scrap, start + 6, 'switch-off Leave still settles the outing');
+
+  const profile = profileOf(store);
+  assert(commit(store, {...profile, story: {...profile.story,
+    open: {...profile.story.open, savePointId: 'missing-stop'}}}));
+  const unknown = appAtYard(store), bytes = store.getItem(PLAYERS_KEY);
+  assert(unknown.startOpenRoam());
+  assert.equal(unknown.openRoamReturnPrompt(), null);
+  assert.deepEqual(jobOf(unknown).definition.steps[0].carStart, NIGHT_2_SITES.car);
+  assert.equal(store.getItem(PLAYERS_KEY), bytes);
+});
 
 test('the places cover every road end, with one ID when roads share a stop', () => {
   const ids = SAVE_POINT_PLACES.map(point => point.id);

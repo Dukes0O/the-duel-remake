@@ -20,3 +20,11 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** one independent save review; SAVE-POINTS-PLAY.
+
+## Return rules
+
+The yard asks where to start when the same player's latest durable save has an available stop. Both choices
+load that record. The chosen outing vehicle goes with the player. A missing or unavailable stop uses the
+usual Tin Town arrival. Starting at a saved point counts as the same visit until the player leaves it.
+Restart from the last save skips the yard choice and any settlement of unfinished work. A hearth bank and
+Bess's road keep their explicit exits. The return prompt uses the existing ledger choice cue.
