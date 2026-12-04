@@ -35,3 +35,27 @@ The plain driver's cost met the bound at 8 m. The responsive driver still paid i
 - The second bolt also hit without tracking. The driver had started steering 0.383 s before release. The trace confirms two actual hits. A detected warning or a fired bolt alone does not count as a cost.
 
 **For the hand drive.** Try braking as well as steering on the bolt cue at station distance. If the cue still gives too little time to get clear, decide whether to change the warning time or the point the bolt aims at before another tuning round. Keep the two East Road assertions in the meantime.
+
+## Round 6 decision for Claude
+
+The two-second warning improved the East result, but eight of ten responsive drives still paid a rider cost. The bound is two. The plain driver paid in all ten, so the card stops after the two-second pass. Red fire, the half-lump advantage and both safety limits passed.
+
+| Easy route or danger | Plain met / cost / red fire, mean lumps | Responsive met / cost / red fire, mean lumps |
+| --- | --- | --- |
+| East Road | 10 / 10 / 10, 4.4 | 10 / 8 / 10, 5.0 |
+| East Road ash alone | 10 / 0 / 10 | 10 / 0 / 10 |
+| East Road riders alone | 10 / 10 / 10 | 10 / 8 / 10 |
+| Wash | 10 / 10 / 9, 2.0 | 10 / 0 / 10, 4.0 |
+| Boneyard | 10 / 10 / 10, 3.0 | 10 / 1 / 10, 4.9 |
+| Break-out | 6 red-fire wins, 3.7 lumps | |
+| Tip half | 10 red-fire wins, 3.0 lumps | |
+
+The plain driver hit the door and lost one lump to the scavenger on every seed. The responsive driver hit the door once and escaped every grab. All three steady Wash drives brought home four lumps. The six successful break-outs took 50.0 to 69.4 seconds. The East riders released 18 plain and 23 responsive warned bolts. Two rams landed on the plain driver and none landed on the responsive driver.
+
+### A real hit in responsive seed 1
+
+- The horn started at 190.000 s at about 95.6 km/h. The driver saw this bolt's warning and steered left 0.883 s later, with no brake. At release he had moved 5.55 m from the predicted point and was holding about 95.9 km/h.
+- At 192.000 s the bolt launched toward the saved point. Its native launch ray came within 0.65 m of that point and 1.98 m of the car's center at release. It had no tracking target.
+- The native projectile hit at 192.083 s, while the car was 6.08 m from the warned point. It took 12 armor and 30 heat plus normal cooling. Ash did not hit on that tick. The distance from the warned point did not put the car clear of the bolt's path.
+
+**Decision needed.** Keep the two-second build for the hand drive. Try braking and steering separately one second after the cue at station distance. If one reliably clears the bolt's path, approve measuring each response separately with the same seeds. If both still leave the car in that path, decide whether to change the shot's path or the warning it gives. Keep the existing cost assertion.
