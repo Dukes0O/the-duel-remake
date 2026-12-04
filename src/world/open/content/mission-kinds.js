@@ -1,9 +1,9 @@
-import {canUseFrom} from '../../jobs/steps/reach.js';
 // The rules for missions in the open land. Each kind sets up its route and returns the events,
 // requests, and outcome of a tick. The runner owns the lifetime and the hold.
 import {market} from './market-mission.js';
 import {ROAD_REQUEST} from '../encounter-rule.js';
 import {distance} from '../site-rule.js';
+import {onFootWithinReach} from '../foot-reach.js';
 import {sees} from '../../scablands-ways.js';
 import {BRAND_RULE} from '../../jobs/brand-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
@@ -738,15 +738,14 @@ const heist = {
       if (route.eject) requests.push({type: 'threadFootPosition', place: route.eject});
       return finish(rule.caught);
     }
-    if (rule.escape && next.seen && isNear(point, route.retreat, rule.within)) return finish(rule.escape);
+    const reachable = place => mission.id?.startsWith('dry-pump/') ? onFootWithinReach(view, place, rule.within)
+      : isNear(point, place, rule.within);
+    if (rule.escape && next.seen && reachable(route.retreat)) return finish(rule.escape);
     // Waving along: each hiding place passed within reach, up to the most that may come.
     if (rule.along) for (const [index, at] of route.along.entries())
       if (next.waved.length < rule.along.atMost && !next.waved.includes(index) && isNear(point, at, rule.along.within))
         next.waved = [...next.waved, index];
     // The pickup is taken by interacting, or by holding the wrench there (`pickupWrenchSeconds`), as on a chain.
-    const reachable = place => isNear(point, place, rule.within) &&
-      (!mission.id?.startsWith('dry-pump/') || !view.walkingGrid ||
-        canUseFrom(point, {...place, y: place.y ?? point.y}, rule.within, view.walkingGrid));
     const byPickup = route.pickup && !state.carrying && reachable(route.pickup);
     if (rule.pickupWrenchSeconds)
       next.pickupWrench = byPickup && view.wrench ? (state.pickupWrench ?? 0) + dt : 0;

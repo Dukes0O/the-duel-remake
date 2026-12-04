@@ -9,6 +9,7 @@ import {stageOf} from '../open-record.js';
 import {campPeople} from '../content/people-sites.js';
 import {STORY_FIGURES} from '../../jobs/story-people.js';
 import {distanceToPerson, TALK_RANGE} from './people.js';
+import {onFootWithinReach} from '../foot-reach.js';
 import {isHeld} from '../holds.js';
 import {DRY_PUMP_MISSIONS, DRY_PUMP_SOLIDS, DRY_PUMP_SPOTS, DRY_PUMP_TALK} from '../content/dry-pump-places.js';
 import {inheritThreadMission, prepareThreadMission} from './missions.js';
@@ -20,7 +21,7 @@ const campTalk = new Set(['asking', 'fitting', 'promise-broken']);
 const entrances = {'front-doors': DRY_PUMP_SPOTS['east-front'], roof: DRY_PUMP_SPOTS['north-side'], tunnel: DRY_PUMP_SPOTS['tunnel-door']};
 const reached = (world, beat) => world.open.journal.findLast(row => row.key === ID && row.type === 'thread' && row.after.beat === beat);
 const opening = firstBeat(dryPump);
-const onFootAt = (view, point, within) => view.onFoot && distance(view.fighter?.position ?? view.player?.position, point) <= within;
+const nearCampSpot = (view, point, within) => view.onFoot && distance(view.fighter?.position ?? view.player?.position, point) <= within;
 const bankedSinceVisit = (world, id) => !world.ledger.marks.includes(visitId(id, world.ledger.night));
 const owing = (world, id) => world.ledger.obligations.find(row => row.type === 'promise' && row.id === `${ID}/${id}`);
 const atCampPump = (world, record, placeAt) => siteSpot(record.cast.camp, world.open.landSeed, 'pump') ?? placeAt('@camp', record.cast);
@@ -136,7 +137,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
       choice(`asked/${event.id}`, [remembered('asked', event.id)]);
     const selected = options.find(row => chose(`${id}/${row.id}`));
     if (selected && near) {
-      if (selected.by === 'do' && entrances[selected.id] && !onFootAt(view, entrances[selected.id], 4)) return false;
+      if (selected.by === 'do' && entrances[selected.id] && !onFootWithinReach(view, entrances[selected.id], 4)) return false;
       captions(`choice/${selected.id}`, selected.lines);
       cue(selected.id, selected.cue);
       move(`choice/${selected.id}/${night}`, selected.next ?? beat.next,
@@ -148,7 +149,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
   }
 
   function mend(row, site, after) {
-    const near = onFootAt(view, site, 2.5);
+    const near = beatId === 'fitting' ? nearCampSpot(view, site, 2.5) : onFootWithinReach(view, site, 2.5);
     if (!state.targetSet) { marker(site); state.targetSet = true; }
     state.work = near && view.wrench ? (state.work ?? 0) + dt : 0;
     if (state.work + 1e-9 < row.wrenchSeconds) return;
@@ -161,7 +162,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
 
   function explore(rows, locations) {
     for (const item of rows ?? []) {
-      if (rule.has('found', item.id) || !onFootAt(view, locations[item.id], 3) || !rule.ask(item.when)) continue;
+      if (rule.has('found', item.id) || !onFootWithinReach(view, locations[item.id], 3) || !rule.ask(item.when)) continue;
       choice(`found/${item.id}`, [remembered('found', item.id), ...rule.effects(item.effects)]);
       say(`clue/${item.id}`, item.thought);
       cue(item.id, item.cue);
@@ -181,7 +182,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
       state.phase = null;
       setMall(false);
     } else if (!attempt && promise) {
-      const atDoor = onFootAt(view, DRY_PUMP_SPOTS['tunnel-door'], 3);
+      const atDoor = onFootWithinReach(view, DRY_PUMP_SPOTS['tunnel-door'], 3);
       if (atDoor && decision.interact && (night >= promise.due || view.outingAvailable !== false && state.secondTried !== night)) {
         decision.interact = false;
         state.pendingPenny = true;
@@ -210,7 +211,8 @@ export function dryPumpStep(context, record, previous, dt, decision) {
         if (row.id === 'the-hearth-that-night' && (!spentOuting(view) || (view.partOfDay ?? 'day') === 'day')) continue;
         const position = row.at ? at(row.at) : view.people?.find(person => person.id === by)?.position ??
           (row.id === 'the-hearth-that-night' ? at(['tin-town', 'hearth']) : null);
-        if ((by === leader ? nearLeader : onFootAt(view, position, 3)) && talk(`${ID}/later/${row.id}`, by, {openingLines: row.lines}))
+        const near = by === leader ? nearLeader : onFootWithinReach(view, position, 3, by);
+        if (near && talk(`${ID}/later/${row.id}`, by, {openingLines: row.lines}))
           state.later = `${ID}/later/${row.id}`;
         if (talkEvents.some(event => event.type === 'openTalkClosed' && event.finished && event.scene === `${ID}/later/${row.id}`))
           choice(`later/${row.id}`, [remembered('later', row.id), ...rule.effects(row.effects)]);
@@ -293,14 +295,14 @@ export function dryPumpStep(context, record, previous, dt, decision) {
       thoughts(beat.thoughts).forEach((text, i) => say(`${beatId}/thought/${i}`, text));
     }
     explore(beat.explore, DRY_PUMP_SPOTS);
-    const options = beat.choices.filter(row => rule.ask(row.when) && onFootAt(view, entrances[row.id], 4));
+    const options = beat.choices.filter(row => rule.ask(row.when) && onFootWithinReach(view, entrances[row.id], 4));
     decide(options, 'you', !!options.length, {questions: beat.questions});
     return out;
   }
 
   if (beatId === 'gallery') {
     if (!state.targetSet) { marker(DRY_PUMP_SPOTS.gallery); state.targetSet = true; }
-    if (onFootAt(view, DRY_PUMP_SPOTS.gallery, 3)) {
+    if (onFootWithinReach(view, DRY_PUMP_SPOTS.gallery, 3)) {
       explore(beat.explore, Object.fromEntries(beat.explore.map(row => [row.id, DRY_PUMP_SPOTS.gallery])));
       move('enter-gallery/' + night, beat.next);
     }
@@ -310,7 +312,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
   if (beatId === 'tunnel' || beatId === 'came-home-empty') {
     const target = beatId === 'tunnel' ? DRY_PUMP_SPOTS['tunnel-door'] : null;
     if (target && !state.targetSet) { marker(target); state.targetSet = true; }
-    if (!target || onFootAt(view, target, 3)) {
+    if (!target || onFootWithinReach(view, target, 3)) {
       marker(null);
       captions(beatId, beat.lines);
       thoughts(beat.thoughts).forEach((text, i) => say(`${beatId}/thought/${i}`, text));
@@ -330,7 +332,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     mend(wrench, beatId === 'fitting' ? pump : spot, after);
     return out;
   }
-  const near = campTalk.has(beatId) ? nearLeader : onFootAt(view, spot, 3.5);
+  const near = campTalk.has(beatId) ? nearLeader : onFootWithinReach(view, spot, 3.5, person);
   if (beatId === 'fitting' && !rule.has('entered', beatId))
     choice('fitting-word', [remembered('entered', beatId), ...rule.effects(beat.effects)]);
   if (near && beatId === 'promise-broken' && !rule.has('entered', beatId))

@@ -43,7 +43,7 @@ import {MALL_ROAD_TALK} from '../content/talk-threads.js';
 import {campPeople} from '../content/people-sites.js';
 import mallRoadToll from '../../../story/threads/content/mall-road-toll.js';
 import {TOLL_GATE, TOLL_ID, TOLL_SITE, stagedToll, tollPlace, tollTalk, tollOffer, tollMissionResult,
-  tollGateStanding, tollGateSolids, tollIgnored, tollPoleUp, atTollPerson,
+  tollGateStanding, tollGateSolids, tollIgnored, tollPoleUp, atTollPerson, atTollBuggy,
   tollAfterEnd, tollParkedCars, unusedTollPass, pastTollPole} from '../content/mall-road-toll-places.js';
 
 import {lightsLater} from '../content/talk-lights.js';
@@ -562,7 +562,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
     if (hill ? !view.onFoot || !rule.ask({reach: [POCKET_ID, item.id], within: 4}) :
       hauling ? !haulerReading(beat, item, context, state, dt) : !view.onFoot) continue;
     if (rule.has('found', item.id) || !rule.ask(item.when) ||
-        toll && distanceBetween(playerPoint(view), tollPlace([TOLL_GATE, 'buggy'])) > 3) continue;
+        toll && !atTollBuggy(view)) continue;
     once('found', item.id, rule.effects(item.effects));
     if (item.thought) text(`clue/${item.id}`, item.thought);
     cue(item.id, item.cue ?? beat.cue);
@@ -602,8 +602,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
       move('choice/' + option.id + '/' + count + '/' + occurrence, option, [remember('chose', option.id),
         ...(option.id === 'send-word' ? [mark(TOLL_ID + '/stood-called')] : [])]);
     }
-    if (beatId === 'round' && view.onFoot && view.wrench &&
-        distanceBetween(playerPoint(view), tollPlace([TOLL_GATE, 'buggy'])) <= 3) {
+    if (beatId === 'round' && view.wrench && atTollBuggy(view)) {
       state.wrench = (state.wrench ?? 0) + dt;
       const strip = beat.choices.find(row => row.id === 'strip');
       if (state.wrench >= beat.notes.choiceNumbers.strip.wrenchSeconds && rule.ask(strip.when)) {

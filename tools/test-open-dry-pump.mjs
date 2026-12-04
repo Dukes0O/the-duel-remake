@@ -306,6 +306,14 @@ assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump'), 'the shop
 mallJob.open = carryingShop;
 assert.ok(!propsAtShop().some(solid => solid.walkState === 'dry-pump/valve'), 'carrying the valve removes its collision');
 assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump'), 'the emptied counter remains solid');
+mallJob.open = penny;
+const nearPenny = (x, z) => {
+  const point = LAND.at('dead-mall', x, z);
+  const feet = {...point, y: scablandsSurfaceHeightAt(point.x, point.z)};
+  return frame(penny, feet, {interact: true, walkingGrid: grid.walking}).requests.some(row => row.type === 'talk');
+};
+assert.equal(nearPenny(43, 6), false, 'the staff wall blocks speaking to Penny from within 3.5 m');
+assert.ok(nearPenny(40, 9), 'Penny answers on the open side of the staff door');
 mallJob.open = hall.open;
 checkTownApproaches(grid, spots['car-park'], ['east-front', 'north-side', 'south-side', 'gallery', 'hall', 'fountain',
   'staff-door', 'penny-pipe', 'shoe-shop', 'tunnel-door'].map(name => [name, spots[name]]), 2.4);

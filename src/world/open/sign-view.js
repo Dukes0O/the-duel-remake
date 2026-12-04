@@ -558,7 +558,7 @@ export function createSignView() {
       if (tollBuggy) disposeMeshes(tollBuggy);
       if (tollLamp) disposeMeshes(tollLamp);
       if (tollLook) {
-        tollLook.sign?.material.map.dispose();
+        tollLook.sign?.material.map?.dispose();
         disposeMeshes(tollLook.root);
       }
       for (const [id, mesh] of smoke) disposeSmoke(id, mesh);
@@ -574,7 +574,7 @@ export function createSignView() {
       disposeMeshes(campHeap);
       for (const {sign} of sheds) {
         sign.geometry.dispose();
-        sign.material.map.dispose();
+        sign.material.map?.dispose();
         sign.material.dispose();
       }
       ash.userData.dispose();

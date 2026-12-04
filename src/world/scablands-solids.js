@@ -220,7 +220,8 @@ export function siteSolidRows(id, at, stage) {
 let townWalkingGrid;
 function measuredTown() {
   return townWalkingGrid ??= createSolidGrid(TIN_TOWN_WALK.map(([walkState,x0,y0,z0,x1,y1,z1], i) => ({
-    id: 'town-walk-' + i, ownerId: walkState.startsWith('lamp/') ? 'town-lamp-' + walkState.slice(5) : undefined, kind: 'walk-cell', walkState, shape: 'box', heading: 0,
+    id: 'town-walk-' + i, kind: 'walk-cell', walkState, shape: 'box', heading: 0,
+    ownerId: walkState.startsWith('lamp/') ? 'town-lamp-' + walkState.slice(5) : walkState === 'toll/buggy' ? walkState : undefined,
     x: (x0+x1)/8, z: (z0+z1)/8, y: y0/4, halfX: (x1-x0)/8, halfZ: (z1-z0)/8,
     height: (y1-y0)/4, minY: y0/4, maxY: y1/4, verticalClearance: true,
   })), null, 2);
