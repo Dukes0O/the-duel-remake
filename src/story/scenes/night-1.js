@@ -78,7 +78,16 @@ export function night1Arrival(count, reserve = false) {
   if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
   return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
 }
-export function night1Closing(count) {
-  if (!count) return scene(auntie("I've put tonight's ember on the hearth, and there are no embers left in the store. We need more fire before tomorrow night."));
-  return scene(auntie(`I've put tonight's ember on the hearth, so there ${count === 1 ? 'is' : 'are'} ${countWord(count)} ${count === 1 ? 'ember' : 'embers'} left in the store. That's ${countWord(count)} more ${count === 1 ? 'night' : 'nights'} of fire. I'll count them again tomorrow, in case I got it wrong.`));
+export function night1Closing(count, {held, reserve} = {}) {
+  const lines = [];
+  if (held === true)
+    lines.push(auntie('You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'));
+  if (held === false) {
+    if (reserve) lines.push(...NIGHT_1_SCENES['last-ember'].lines);
+    else lines.push(auntie('The Ash Men put the gate lamp out, so I have lit it again with an ember from the store.'));
+  }
+  const stock = count
+    ? `I've put tonight's ember on the hearth, so there ${count === 1 ? 'is' : 'are'} ${countWord(count)} ${count === 1 ? 'ember' : 'embers'} left in the store. That's ${countWord(count)} more ${count === 1 ? 'night' : 'nights'} of fire. I'll count them again tomorrow, in case I got it wrong.`
+    : "I've put tonight's ember on the hearth, and there are no embers left in the store. We need more fire before tomorrow night.";
+  return scene(...lines, auntie(stock));
 }
