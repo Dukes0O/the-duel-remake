@@ -682,7 +682,10 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   enterNight1(w);
   const cross = w.job.steps[w.job.stepIndex], plan = cross.bridgeAsh, patch = plan.gaps[0];
   const view = {carPosition: patch, speedKmh: 10};
-  const warning = stepNight1Drive(cross, {}, view, plan.warningSeconds - .001);
+  const mediumWarning = stepNight1Drive(cross, {}, {...view, difficulty: 'medium'}, plan.warningSeconds - .001);
+  const warning = stepNight1Drive(cross, {}, {...view, difficulty: 'easy'}, 1.999);
+  assert.equal(warning.state.bridgeAsh.warningSeconds, 2);
+  assert.equal(warning.state.bridgeAsh.fallSeconds, 2.5);
   assert(warning.events.some(event => event.type === 'bridgeAshWarning' && /Cinder/.test(event.text)));
   assert(!warning.events.some(event => event.type === 'bridgeAshFall'));
   const before = bridgeAshFall(warning.state.bridgeAsh, plan);
@@ -691,11 +694,12 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   drawing.update(before);
   assert(drawing.mesh.visible);
   const easy = stepNight1Drive(cross, warning.state, {...view, difficulty: 'easy'}, .001);
-  const medium = stepNight1Drive(cross, warning.state, {...view, difficulty: 'medium'}, .001);
+  const medium = stepNight1Drive(cross, mediumWarning.state, {...view, difficulty: 'medium'}, .001);
   const after = bridgeAshFall(easy.state.bridgeAsh, plan);
   assert.equal(after.warning, false);
   assert.equal(after.fall, before.fall);
-  assert.equal(easy.state.pot.ember - medium.state.pot.ember, 25);
+  assert.equal(Math.round(easy.state.pot.ember - medium.state.pot.ember), 25);
+  assert.equal(bridgeAshFall(stepNight1Drive(cross, easy.state, {...view, difficulty: 'easy'}, .5).state.bridgeAsh, plan).fall, 1);
   assert(easy.events.some(event => event.type === 'bridgeAshFall'));
   drawing.update(after);
   assert(!drawing.mesh.visible);
@@ -1344,8 +1348,10 @@ for (const loseWhileDown of [false, true]) {
   assert.equal(cross.id, 'cross-bridge');
   const nearBank = cross.path[0].position;
   const model = here => worldHudModel({worldJob, player: here});
-  assert.equal(model(nearBank).line, 'An ash bank blocks the right side. Pass it on the left.');
+  assert.equal(model(nearBank).line, 'Ash falls on the dark patches. Cross each one just after its ash has come down.');
+  assert.equal(model(nearBank).prompt, 'An ash bank blocks the right side. Pass it on the left.');
   assert.doesNotMatch(model(cross.bridgeStart).line, /back on the bridge/);
+  assert.equal(worldJob.job.stepState.stuckSeconds ?? 0, 0, 'Clinker closing the talk takes no road time');
   const centre = NIGHT_1_SITES.bridge.position;
   assert.match(model({...centre, y: centre.y - 8}).line, /back on the bridge/);
 }
@@ -1366,6 +1372,16 @@ for (const loseWhileDown of [false, true]) {
   place(state, clear, Math.atan2(tx, tz));
   stepWorldJob(duel, 0);
   assert.deepEqual(state.opponents, pair, 'the crossing riders stay in the native roster beyond the bridge');
+  worldJob.night1.route = 'east';
+  const wash = NIGHT_1_WAYS.find(way => way.id === 'wash');
+  const ownGround = wash.points.find(point => night1RoadAt(point, 'east', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home) === 'wash');
+  place(state, ownGround);
+  stepWorldJob(duel, 0);
+  assert.equal(worldJob.night1.route, 'wash', 'the player can enter the Wash during a chase');
+  assert.deepEqual(state.opponents, pair, 'changing roads does not end the chase');
+  atStep('east-home');
+  worldJob.night1.route = 'east';
+  place(state, clear, Math.atan2(tx, tz));
   const car = pair[0], before = worldPose(duel, car);
   const goal = worldJobPilotGoal(duel, car, 1 / 60);
   assert(goal.speedMph > 0 && Math.hypot(goal.x - before.x, goal.z - before.z) > 10);
@@ -1429,6 +1445,9 @@ for (const loseWhileDown of [false, true]) {
     groundRegion: 'river-bed', softGround: true, difficulty: 'easy'};
   const free = stepNight1Drive(step, inSand.state, inSandView, wash.bogSeconds);
   assert.equal(free.state.bogSeconds, 0);
+  const pastSand = {x: step.washDanger.sand.x + step.washDanger.sandExit.x * 100,
+    z: step.washDanger.sand.z + step.washDanger.sandExit.z * 100};
+  assert.doesNotMatch(worldHudModel({worldJob, player: pastSand}).line, /Soft sand ahead/);
   const noBog = stepNight1Drive({...step, washDanger: null}, {}, inSandView, 1 / 60);
   assert.equal(noBog.state.pot.ember - inSand.state.pot.ember, wash.easyBogHeat);
   const stillInside = stepNight1Drive(step, free.state, inSandView, 1 / 60);
@@ -1452,24 +1471,48 @@ for (const loseWhileDown of [false, true]) {
 }
 
 {
-  const {duel, state, step, worldJob, place} = combatFixture('bone-home');
-  place(state, {x: step.scavengers.x - 39, z: step.scavengers.z + 8}, Math.PI / 2);
+  const {duel, state, step, worldJob, place, atStep} = combatFixture('bone-home');
+  const passage = step.scavengers, tune = NIGHT_1_ROAD_RISK.boneyard;
+  const along = (forward, across = 0) => ({x: passage.x + passage.tx * forward + passage.tz * across,
+    z: passage.z + passage.tz * forward - passage.tx * across});
+  const driveAt = (point, speed) => {
+    place(state, point, Math.atan2(passage.tx, passage.tz));
+    state.speedMph = speed / 1.609344;
+  };
+  driveAt(along(-61), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet, undefined, 'the door is still beside the road out of range');
+  const start = along(-59);
+  driveAt(start, 75);
   stepWorldJob(duel, 1 / 60);
   const zone = state.raids.zones.find(zone => zone.night1Scavengers);
-  assert.equal(zone.raiders.length, 3, 'three scavengers emerge at the narrow wreck passage');
-  const at = worldPose(duel, state);
-  assert(zone.raiders.every(raider => Math.hypot(raider.x - at.x, raider.z - at.z) >= 25 &&
-    Math.hypot(raider.x - at.x, raider.z - at.z) <= 40));
-  for (const raider of zone.raiders) Object.assign(raider, {x: at.x, y: state.groundHeight, z: at.z});
-  const heat = worldJob.night1.pot.ember;
+  assert.equal(zone.raiders.length, 3, 'two scavengers drag the door and one waits beside it');
+  assert.match(worldHudModel({worldJob, player: start}).line, /go round it on the left/);
+  stepWorldJob(duel, tune.dragSeconds);
+  assert.equal(worldJob.night1.wreckSheet.progress, 1);
+  driveAt(along(0, -3.4), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet.hit, false, 'the gap on the left clears the car');
+  driveAt(along(0), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet.hit, true, 'the middle of the road hits the door');
+  assert.equal(state.speedMph * 1.609344, tune.knockKmh);
+  assert(worldJob.night1.pot.ember < 75, 'the knock uses the pot jolt rule and the grab shakes eight more heat');
+  const guard = zone.raiders[2];
+  assert(guard.grabTime > 0 && !zone.raiders[0].grabTime && !zone.raiders[1].grabTime);
   stepWorldJob(duel, .5);
   assert.equal(worldJob.night1.pot.lumps, 6, 'half a second of hands on the car does not cost a lump');
-  assert(heat - worldJob.night1.pot.ember >= 24 && heat - worldJob.night1.pot.ember < 25,
-    'each initial grab shakes eight heat from the pot');
   stepWorldJob(duel, .5);
-  assert.equal(worldJob.night1.pot.lumps, 3, 'each scavenger takes one lump after a full second');
+  assert.equal(worldJob.night1.pot.lumps, 5, 'the waiting scavenger takes one lump after a full second');
+  assert.match(worldHudModel({worldJob, player: passage}).line, /A scavenger took a lump/);
   stepWorldJob(duel, 1 / 60);
-  assert.equal(worldJob.night1.pot.lumps, 3, 'each scavenger takes one lump at most');
+  assert.equal(worldJob.night1.pot.lumps, 5, 'the scavenger takes one lump at most');
+  state.stageTimeSec += 3.1;
+  stepWorldJob(duel, 1 / 60);
+  assert.doesNotMatch(worldHudModel({worldJob, player: passage}).line, /took a lump/);
+  const diner = atStep('boneyard-road').dinerStop;
+  assert.equal(worldHudModel({worldJob, player: {...diner, x: diner.x + 149}}).line, "Stop beside Dot's diner.");
+  assert.notEqual(worldHudModel({worldJob, player: {...diner, x: diner.x + 151}}).line, "Stop beside Dot's diner.");
 }
 
 for (const [id, expected] of [['cross-bridge', 50], ['escape-bridge', 35]]) {
@@ -1486,8 +1529,10 @@ for (const [id, expected] of [['cross-bridge', 50], ['escape-bridge', 35]]) {
 
 for (const weapon of ['crossbow', 'mortar', 'rockets', 'bomb']) {
   const {duel, state, step, place} = combatFixture('bone-home');
-  place(state, step.scavengers);
-  stepWorldJob(duel, 0);
+  const start = {...step.scavengers, x: step.scavengers.x - step.scavengers.tx * 40,
+    z: step.scavengers.z - step.scavengers.tz * 40};
+  place(state, start);
+  stepWorldJob(duel, 1 / 60);
   const [raider, ...others] = state.raids.zones.find(zone => zone.night1Scavengers).raiders;
   // This is a single-target weapon check. Another scavenger must not intercept
   // the shot before it reaches the target whose health the assertion watches.

@@ -3,6 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, createNight1, enterNight1, night1Page, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createJob} from '../../src/world/jobs/job-engine.js';
+import {NIGHT_1_ROAD_RISK} from '../../src/world/jobs/night-1-rule.js';
 import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
@@ -198,6 +199,21 @@ export async function run(context) {
     if (routeBounds.rows.some(row => !row.visible || row.top < routeBounds.height / 2 || row.bottom > routeBounds.height - 150) ||
         routeBounds.rows[0].bottom >= routeBounds.rows[1].top) throw Error('Night 2 route lines overlap or sit at the foot of the screen');
     snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
+    const wreck = specimen('bone-home');
+    wreck.night1.route = 'boneyard';
+    wreck.night1.wreckSheet = {progress: 0, hit: false};
+    wreck.night1.night = true;
+    wreck.night1.evening = 1;
+    const passage = wreck.job.steps[wreck.job.stepIndex].scavengers;
+    const {range, sheetStart} = NIGHT_1_ROAD_RISK.boneyard;
+    const eye = {x: passage.x - passage.tx * range, z: passage.z - passage.tz * range};
+    const door = {x: passage.x + passage.tz * sheetStart, z: passage.z - passage.tx * sheetStart};
+    wreck.specimenCar = eye;
+    await shot('boneyard-door-from-sixty-metres', wreck, null, -.18,
+      {position: [eye.x, passage.y + 2.6, eye.z], target: [door.x, passage.y + .75, door.z]});
+    const doorSeen = await call(context, drawnPixels, 'Night 1 Boneyard door');
+    if (!doorSeen.visible || doorSeen.count <= doorSeen.noise) throw Error('Show the Boneyard door from its warning distance.');
+    snapshots.push({quality, name: 'boneyard-door-from-sixty-metres', seen: doorSeen});
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
     await shot('clinker-taking', specimen('bridge-lost', car), null);

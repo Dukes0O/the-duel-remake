@@ -1,5 +1,7 @@
 # NIGHT-1-RISK-TUNE
 
+Round 3 assertion decision (Claude, 4 December, d3c0d8f91): keep the six-drive red-fire floor and measure the price of the danger as at least half a lump between the matched drivers. The former eight-drive ceiling forced whole-pot losses against the design.
+
 **Not ready:** East plain wins/response cost and Boneyard plain cost/wins still miss the bounds after three passes. The failing assertions stay.
 - East keeps pass 2: 30 seconds matching pace, Easy shots within 18 m, hit heat x3 capped at 90; the clean pace stays 65 km/h.
 - Boneyard: fixed wreck passage (-8,+8), warning at 40 m, three scavengers, one-second hands, eight heat per grab; measured plain speed 67–86 km/h and no reach.

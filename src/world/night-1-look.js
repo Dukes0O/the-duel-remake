@@ -7,6 +7,8 @@ import {createFlameMaterial, createScrapWear} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {night1BrazierCircle} from './night-1-presentation.js';
+import {NIGHT_1_ROAD_RISK, night1SheetPosition} from './jobs/night-1-rule.js';
+import {smallThingShape} from './scablands-things-look.js';
 import {night1WalkVisible, NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
 function closedTexture() {
   const canvas = globalThis.document?.createElement('canvas');
@@ -57,6 +59,15 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   circle.visible = false;
   group.add(circle);
   let circleAt = null;
+  const sheet = new THREE.Group(); sheet.name = 'Night 1 Boneyard door';
+  const scrap = smallThingShape('scrap').rotateX(Math.PI / 2);
+  const sheetMaterial = new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide,
+    roughness: .62, metalness: .35, emissive: 0xc39c72, emissiveIntensity: .12});
+  const sheetSkin = new THREE.Mesh(scrap, sheetMaterial);
+  sheetSkin.scale.set(NIGHT_1_ROAD_RISK.boneyard.sheetWidth, 2.3, 1.3);
+  sheet.add(sheetSkin);
+  sheet.visible = false;
+  group.add(sheet);
   let disposed = false, ovenAsset, ovenModel;
   group.userData.assetStatus = 'loading';
   const oven = new THREE.Group(); oven.name = "Dot's brick bread oven";
@@ -138,6 +149,14 @@ export function createNight1Look(loadAsset, groundHeightAt) {
     if (!chapter) return;
     const step = worldJob.job.steps[worldJob.job.stepIndex];
     diner.update(here, seconds);
+    const wreckSheet = chapter.wreckSheet;
+    sheet.visible = Boolean(step?.scavengers && wreckSheet);
+    if (sheet.visible) {
+      const passage = step.scavengers;
+      const panel = night1SheetPosition(passage, wreckSheet.hit ? 0 : wreckSheet.progress);
+      sheet.position.set(panel.x, groundHeightAt(panel.x, panel.z) + (wreckSheet.hit ? .28 : .81), panel.z);
+      sheet.rotation.set(wreckSheet.hit ? -1.1 : 0, Math.atan2(passage.tx, passage.tz), wreckSheet.hit ? .25 : 0, 'YXZ');
+    }
     sign.visible = night1WalkVisible('closed', worldJob);
     const stop = night1BrazierCircle(step, here);
     circle.visible = Boolean(stop);

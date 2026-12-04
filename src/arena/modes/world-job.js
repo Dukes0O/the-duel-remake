@@ -1,5 +1,5 @@
 import {NIGHT_1_ID, followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
-import {belowNight1Bridge, night1Recovery, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
+import {belowNight1Bridge, night1Recovery, night1SheetPosition, stepNight1Sheet, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, startNight1Pursuit, endNight1RoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
 import {night1Combat} from '../../world/jobs/night-1-combat.js';
@@ -1475,6 +1475,7 @@ export function runDownRaiders(duel, worldJob, car) {
   if (state.onFoot || state.combatWrecking || Math.abs(state.speedMph || 0) * DRIVE.mphToWorld < AMBUSH_RUN_DOWN_MPS) return;
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !(raider.health > 0) || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
+    if (raider.ambushKey === 'night-1-scavengers' && raider.grabTime > 0 && !raider.tookLump) continue;
     if (Math.hypot(raider.x - car.x, raider.z - car.z) <= AMBUSH_RUN_DOWN_METRES)
       damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
   }
@@ -1960,14 +1961,15 @@ export function retryWorldNight1(duel) {
   return true;
 }
 
-function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
+function night1RoadCombatView(duel, world, step, car, ground, kmh, hitKmh, dt) {
   const chapter = world.night1, state = duel.state;
   const road = world.checkpointRoad?.id;
   const east = step.eastPursuit;
-  if ((road === 'night-1-breakout' && !step.escape) ||
-      (road === 'night-1-east-pursuit' && (!east || state.combatWrecking)) ||
-      (road === 'night-1-wash-pursuit' && (!step.washDanger || state.combatWrecking))) endNight1RoadFight(duel, world);
-  if (east && !state.combatWrecking && !chapter.eastPursuit && chapter.ledger.feud === 'Raiding' &&
+  const pursuit = road === 'night-1-east-pursuit' || road === 'night-1-wash-pursuit';
+  if (road === 'night-1-breakout' && !step.escape ||
+      pursuit && (state.combatWrecking || step.kind !== 'night-1-drive')) endNight1RoadFight(duel, world);
+  const anotherChase = pursuit && !world.riderFight?.outcome;
+  if (east && !anotherChase && !state.combatWrecking && !chapter.eastPursuit && chapter.ledger.feud === 'Raiding' &&
       !chapter.visitedSteps.includes('escape-bridge')) {
     const {pursuitStart, direction} = east;
     if ((car.x - pursuitStart.x) * direction.tx + (car.z - pursuitStart.z) * direction.tz >= 0) {
@@ -1987,57 +1989,75 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, dt) {
       washScoutCanSee = sees(scout, car, {heightAt: scablandsSurfaceHeightAt, actorFloors: true,
         eye: 1.6, target: 2.3, range: washRule.scoutRange, step: 6});
   } else world.actors = world.actors.filter(actor => actor.id !== scoutId);
-  if (step.id === 'wash-home' && chapter.washScoutSaw && !chapter.washPursuit && !state.combatWrecking) {
+  if (step.id === 'wash-home' && chapter.washScoutSaw && !chapter.washPursuit && !anotherChase && !state.combatWrecking) {
     startNight1Pursuit(duel, world, 'night-1-wash-pursuit', wash.pursuit);
     chapter.washPursuit = true;
   }
+  const danger = step.scavengers;
+  if (!danger) clearAmbush(duel, world, scavengerId);
   const risk = NIGHT_1_ROAD_RISK.boneyard;
-  if (!step.scavengers) clearAmbush(duel, world, scavengerId);
-  if (step.scavengers && !chapter.scavengersSpawned && !state.onFoot &&
-      Math.hypot(step.scavengers.x - car.x, step.scavengers.z - car.z) <= risk.range) {
-    const heading = worldPose(duel, state).heading;
-    const direction = {x: Math.sin(heading), z: Math.cos(heading)};
-    const ahead = {x: step.scavengers.x + risk.spawnOffset.x, z: step.scavengers.z + risk.spawnOffset.z};
-    spawnAmbush(duel, world, {key: scavengerId, n: risk.count, at: ahead, direction, night1Scavengers: true});
+  const priorSheet = chapter.wreckSheet;
+  const sheet = danger && !state.onFoot && dt > 0 ? stepNight1Sheet(danger, priorSheet, car, kmh, dt) : null;
+  if (sheet) chapter.wreckSheet = sheet.state;
+  if (sheet?.state && !chapter.scavengersSpawned) {
+    const direction = {x: danger.tx, z: danger.tz};
+    spawnAmbush(duel, world, {key: scavengerId, n: risk.count, at: danger, direction, night1Scavengers: true});
     chapter.scavengersSpawned = true;
-    duel._storyCallout('Scavengers are coming for the pot. Keep moving.', 5);
-    night2Cue(duel, 'arena.tell');
+    night2Cue(duel, 'bowl.wall.scrape');
+  }
+  if (sheet?.hit) {
+    world.lastKmh = Math.min(kmh, risk.knockKmh);
+    state.speedMph = Math.sign(state.speedMph) * world.lastKmh / MPH_TO_KMH;
+    night2Cue(duel, 'world.ember.spark');
   }
   const scavengers = world.waveZones?.[scavengerId]?.raiders ?? [];
   if (scavengers.length) runDownRaiders(duel, world, car);
   const night1ScavengerTakes = [], night1ScavengerGrabs = [];
-  for (const raider of scavengers) {
-    if (raider.tookLump) continue;
-    if (raider.knockedDown) {
-      raider.grabTime = 0;
-      continue;
+  if (danger && scavengers.length) {
+    const panel = night1SheetPosition(danger, chapter.wreckSheet?.progress ?? 0);
+    for (let index = 0; index < 2; index++) {
+      const carrier = scavengers[index];
+      carrier.approachTarget = {x: panel.x + danger.tz * (index ? -1.3 : 1.3),
+        z: panel.z - danger.tx * (index ? -1.3 : 1.3)};
+      carrier.approachSpeed = risk.chaseSpeed;
     }
-    raider.approachTarget = car;
-    raider.approachSpeed = risk.chaseSpeed;
-    const grabbing = Math.hypot(raider.x - car.x, raider.z - car.z) <= risk.grabRange &&
-      Math.abs(raider.y - car.y) <= risk.grabRange;
-    if (grabbing && !raider.grabTime && dt > 0) {
-      night1ScavengerGrabs.push(raider.id);
-      duel._storyCallout('A scavenger has grabbed the car. Pull away to keep the pot.', 2, true);
-      night2Cue(duel, 'world.ember.spark');
+    const guard = scavengers[2];
+    const reach = Math.hypot(guard.x - car.x, guard.z - car.z);
+    if (!guard.knockedDown && !guard.tookLump && !state.onFoot) {
+      if (sheet?.hit || !guard.grabTime && reach <= risk.grabRange && kmh <= risk.knockKmh) {
+        guard.grabTime = dt;
+        guard.shakeSeconds = 0;
+        night1ScavengerGrabs.push(guard.id);
+        night2Cue(duel, 'world.ember.spark');
+      } else if (guard.grabTime > 0) {
+        guard.shakeSeconds = kmh >= 30 && Math.abs(state.input.steer ?? 0) >= .65 ? (guard.shakeSeconds ?? 0) + dt : 0;
+        if (guard.shakeSeconds >= .3 || hitKmh > EMBER_RULE.hitFreeKmh) guard.grabTime = 0;
+        else guard.grabTime += dt;
+      }
+      guard.approachTarget = guard.grabTime > 0 ? car : {x: panel.x + danger.tz * 2.2, z: panel.z - danger.tx * 2.2};
+      guard.approachSpeed = guard.grabTime > 0 ? Math.max(risk.chaseSpeed, kmh / 3.6) : risk.chaseSpeed;
+      if (guard.grabTime >= risk.grabSeconds) {
+        guard.tookLump = true;
+        guard.approachTarget = danger;
+        night1ScavengerTakes.push(guard.id);
+      }
     }
-    raider.grabTime = grabbing ? (raider.grabTime ?? 0) + dt : 0;
-    if (raider.grabTime >= risk.grabSeconds) {
-      raider.tookLump = true;
-      raider.approachTarget = step.scavengers;
-      night1ScavengerTakes.push(raider.id);
-    }
-  }
+    chapter.scavengerHolding = !guard.knockedDown && !guard.tookLump && !state.onFoot && guard.grabTime > 0;
+  } else chapter.scavengerHolding = false;
   return {softGround: ground.soft, washScoutCanSee, washScoutSaw: chapter.washScoutSaw,
-    night1ScavengerTakes, night1ScavengerGrabs,
+    night1SheetHit: sheet?.hit ? Math.max(0, kmh - risk.knockKmh) : 0, night1ScavengerTakes, night1ScavengerGrabs,
     night1EastPursuit: world.checkpointRoad?.id === 'night-1-east-pursuit' &&
       state.opponents.some(car => car.roadRider?.phase === 'fighting')};
 }
 
 function playNight1Danger(duel, event) {
-  if (event.type !== 'night1Danger') return;
-  duel._storyCallout(event.text, 5, true);
-  night2Cue(duel, event.cue);
+  if (event.type === 'night1LumpLost') {
+    duel.state.arena.worldJob.night1.lumpLoss = {text: event.text, until: duel.state.stageTimeSec + 3};
+    if (event.cue) night2Cue(duel, event.cue);
+  } else if (event.type === 'night1Danger') {
+    duel._storyCallout(event.text, 5, true);
+    night2Cue(duel, event.cue);
+  }
 }
 
 function placeNight1Car(duel, place, armour) {
@@ -2530,6 +2550,9 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   applyBellowsRiderHit(duel, worldJob);
   const kmh = Math.abs(state.speedMph || 0) * MPH_TO_KMH;
   // A fall (src/sim-scablands.js) is a hit of its own size whatever speed the car had: the larger of the speed shed and the fall's size.
+  const driver = worldJob.night1 && state.arena.participants.find(actor => actor.id === 'player');
+  const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 ||
+    driver?.lastHitAt === state.stageTimeSec && worldJob.riderFight?.riders.includes(driver.lastHitBy);
   const hitKmh = Math.max(Number.isFinite(worldJob.lastKmh) ? Math.max(0, worldJob.lastKmh - kmh - (worldJob.riderContactShedKmh || 0)) : 0, state.scablandsHitKmh || 0, worldJob.riderHitKmh || 0);
   const severeHit = state.scablandsLongFall === true ||
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);
@@ -2538,6 +2561,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   worldJob.riderHitKmh = 0;
   worldJob.riderContactShedKmh = 0;
   worldJob.lastKmh = kmh;
+  if (worldJob.night1) worldJob.night1.roadClock = state.stageTimeSec;
   const ground = scablandsDriveAt(point.x, point.z);
   if (currentStep?.ember && worldJob.job.stepState?.loaded && ground.id === 'river-bed' && !worldJob.bedColdSaid) {
     worldJob.bedColdSaid = true;
@@ -2567,7 +2591,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     chapter.scoutReach = scout ? scoutReach(state, scout, chapter) : null;
   }
   const night1Road = currentStep && night1Combat(duel) ? night1RoadCombatView(duel, worldJob, currentStep, carriedCar,
-    scablandsDriveAt(carriedCar.x, carriedCar.z), kmh, dt) : {};
+    scablandsDriveAt(carriedCar.x, carriedCar.z), kmh, hitKmh, dt) : {};
   const roadResult = worldJob.riderFight && updateRoadFight(duel,worldJob,dt);
   if (worldJob.night2) watchNight2Camp(worldJob, cue => night2Cue(duel, cue));
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
@@ -2594,6 +2618,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     ashMen: currentStep?.brand ? actors.filter(actor =>
       worldJob.actors.some(source => source.brandAsh && source.id === actor.id)) : [],
     speedKmh: kmh, hitKmh, severeHit, safeKmh: ground.safeKmh, groundRegion: ground.id, roughness: ground.roughness,
+    night1RiderHit, night1RoadRunning: state.status === 'racing' && !state.paused,
     ...(douseHeading !== undefined ? {heading: douseHeading} : {}),
     fighter: state.fighter ? {...state.fighter, position: point} : null,
     carPosition: carriedCar, carGroundRegion:state.onFoot ? scablandsDriveAt(carriedCar.x, carriedCar.z).id : ground.id,

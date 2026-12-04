@@ -4,7 +4,8 @@ import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
 import {createFootFight, FOOT_FIGHT_RULE as FIGHT, footFightGap, stepFootFight} from './foot-fight-rule.js';
 import {canUseFrom} from './steps/reach.js';
-import {distanceToRoad} from '../scablands-road.js';
+import {distanceToRoad, ROAD_NET} from '../scablands-road.js';
+import {scablandsDriveAt} from '../scablands-regions.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
 export const NIGHT_1_BRAZIER_NOTICE_METRES = 60;
@@ -22,9 +23,10 @@ export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
     matchSeconds: 30, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90},
-  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 90,
+  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
-  boneyard: {range: 40, spawnOffset: {x: -8, z: 8}, count: 3,
+  boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
+    sheetWidth: 3.2, sheetStart: 3.7, sheetEnd: .55, knockKmh: 20,
     chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 1, grabHeat: 8},
 });
 // Shared approaches do not choose a road. The wide gap between the thresholds
@@ -34,8 +36,13 @@ export function night1RoadAt(here, route, ways, yard, home) {
   const distances = ways.map(way => ({id: way.id, distance: distanceToRoad(here.x, here.z, way.points)}));
   const current = distances.find(way => way.id === route);
   const nearby = distances.filter(way => way.id !== route).sort((a, b) => a.distance - b.distance);
-  return current?.distance >= 45 && nearby[0]?.distance <= 18 && (nearby[1]?.distance ?? Infinity) >= 45
-    ? nearby[0].id : null;
+  const candidate = nearby[0];
+  if (!(current?.distance >= 45 && candidate?.distance <= 14 && (nearby[1]?.distance ?? Infinity) >= 45)) return null;
+  const road = ROAD_NET.nearest(here.x, here.z)?.road.id;
+  const terrain = scablandsDriveAt(here.x, here.z).id;
+  if (candidate.id === 'east') return road === 'east-road' ? 'east' : null;
+  if (candidate.id === 'boneyard') return ['mall-road', 'mall-boneyard-road', 'boneyard-road', 'tin-road'].includes(road) ? 'boneyard' : null;
+  return terrain === 'river-bed' || terrain === 'steps' || road === 'boneyard-road' ? 'wash' : null;
 }
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
@@ -93,12 +100,39 @@ export function night1Recovery(step, state, here) {
 }
 export function nearNight1Sand(step, here) {
   const wash = NIGHT_1_ROAD_RISK.wash;
-  return step.washDanger && gap(here, step.washDanger.sand) <= wash.noticeMetres + wash.sandRadius;
+  const danger = step.washDanger;
+  if (!danger || !here || gap(here, danger.sand) > wash.noticeMetres + wash.sandRadius) return false;
+  const along = (here.x - danger.sand.x) * (danger.sandExit?.x ?? 0) +
+    (here.z - danger.sand.z) * (danger.sandExit?.z ?? 0);
+  return along <= wash.sandRadius;
+}
+
+// A positive lateral offset is to the driver's right.
+export function night1SheetPosition(passage, progress) {
+  const {sheetStart, sheetEnd} = NIGHT_1_ROAD_RISK.boneyard;
+  const across = sheetStart + (sheetEnd - sheetStart) * progress;
+  return {x: passage.x + passage.tz * across, z: passage.z - passage.tx * across};
+}
+
+export function stepNight1Sheet(passage, previous, car, speed, dt) {
+  const risk = NIGHT_1_ROAD_RISK.boneyard;
+  const dx = car.x - passage.x, dz = car.z - passage.z;
+  const along = dx * passage.tx + dz * passage.tz;
+  if (previous?.hit || !previous && (along > 0 || Math.hypot(dx, dz) > risk.range))
+    return {state: previous, hit: false};
+  const progress = Math.min(1, (previous?.progress ?? 0) + dt / risk.dragSeconds);
+  const sheet = night1SheetPosition(passage, progress);
+  const across = (car.x - sheet.x) * passage.tz - (car.z - sheet.z) * passage.tx;
+  // Front of the car meets the sheet first. Its width leaves the left passage open.
+  const hit = speed > .5 && Math.abs(along) <= 2.5 &&
+    Math.abs(across) <= risk.sheetWidth / 2 + .95;
+  return {state: {progress, hit}, hit};
 }
 
 export function stepNight1Drive(step, state, view, dt = 0) {
   const here = view.carPosition ?? view.player?.position;
-  let pot = state.pot ?? step.pot ?? freshNight1Pot();
+  const priorPot = state.pot ?? step.pot ?? freshNight1Pot();
+  let pot = priorPot;
   const wash = step.washDanger, washRule = NIGHT_1_ROAD_RISK.wash;
   const speed = Math.abs(view.speedKmh ?? 0);
   const driving = !view.onFoot && dt > 0;
@@ -114,12 +148,15 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const dustSeconds = makingDust ? (state.dustSeconds ?? 0) + dt : 0;
   const scoutSaw = !view.washScoutSaw && dustSeconds >= washRule.dustSeconds;
   const onBridge = onNight1Bridge(step, here);
-  const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
+  // Keep the fall on screen for half a second after the longer Easy warning.
+  const ashPlan = step.bridgeAsh && !step.escape && view.difficulty === 'easy'
+    ? {...step.bridgeAsh, warningSeconds: 2, fallSeconds: 2.5} : step.bridgeAsh;
+  const ash = stepBridgeAsh(state.bridgeAsh, ashPlan, {car: here, loaded: true, inBed: onBridge}, dt);
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
   const coolingFast = !step.reserveTrip && bogSeconds === 0 && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
     kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
-  const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
+  const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit,
     ...(view.night1EastPursuit && view.difficulty === 'easy' ? {
@@ -130,19 +167,29 @@ export function stepNight1Drive(step, state, view, dt = 0) {
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];
+  if (pot.lumps < priorPot.lumps) {
+    const cause = ash.loss > 0 ? 'Ash knocked a lump out of the pot.'
+      : bogged ? 'The bog took a lump from the pot.'
+        : view.night1SheetHit ? 'The door knocked a lump out of the pot.'
+          : view.night1RiderHit ? 'A rider knocked a lump out of the pot.'
+            : view.night1ScavengerGrabs?.length ? 'A scavenger shook a lump out of the pot.'
+              : view.hitKmh > EMBER_RULE.hitFreeKmh ? 'A knock cost you a lump from the pot.' : null;
+    if (cause) events.push({type: 'night1LumpLost', text: cause});
+  }
   if (bogged) events.push({type: 'night1Cue', cue: 'world.ground.river-soft'});
   if (scoutSaw) events.push({type: 'night1ScoutSaw'});
   for (const id of view.night1ScavengerTakes ?? []) {
     if (!(pot.lumps > 0)) break;
     pot = {...pot, lumps: pot.lumps - 1, ember: pot.lumps > 1 ? pot.ember : 0, out: pot.lumps === 1};
-    events.push({type: 'night1Danger', cue: 'world.ember.spark', text: 'A scavenger took a lump from the pot.', id});
+    events.push({type: 'night1LumpLost', cue: 'world.ember.spark', text: 'A scavenger took a lump from the pot.', id});
   }
   if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
     text: 'Slow down. The pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
   const brazier = night1BrazierAt(step, here);
-  const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 : (state.stuckSeconds ?? 0) + dt;
+  const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 :
+    (state.stuckSeconds ?? 0) + (view.night1RoadRunning === false ? 0 : dt);
   const stopping = pot.lumps > 0 && brazier && !view.onFoot && speed < EMBER_SCOOP.stoppedKmh;
   const sameStop = stopping && state.scoopBrazier === brazier.id;
   const scoopTime = stopping ? (sameStop ? state.scoopTime ?? 0 : 0) + dt : 0;
