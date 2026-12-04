@@ -157,9 +157,9 @@ function makeFigure(id, asset, night1 = false, trial = null) {
   const height = bounds.max.y - bounds.min.y;
   const scale = profile.height / height;
   model.scale.multiplyScalar(scale);
-  // A trial body takes its person's width from the cast like today's body, so the trial's sheet compares the two
-  // at the same breadth (Clinker is 1.11).
-  model.scale.x *= profile.width;
+  // The rebuilt story trials already carry the photographed width in the mesh.
+  const measuredTrial = trial && /\/(auntie-solder|dot|clinker)\.glb$/.test(trial);
+  model.scale.x *= measuredTrial ? 1 : profile.width;
   model.position.y -= bounds.min.y * scale;
   const root = new THREE.Group();
   root.name = 'story-person-' + id;

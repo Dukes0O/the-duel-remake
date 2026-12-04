@@ -144,7 +144,7 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    | Subject | Kit | Worked example |
    | --- | --- | --- |
    | Vehicles, buildings, anything that curves every way | **`carve_object` in `photo_carve.py`: fill in a table, write no carving code** | Dot's Diner in `town-outposts.py`; the table at the top of `photo_carve.py` |
-   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-trial-b.py`, `people-trial-b-crew.py` with `people-trial-c-head.py`, `people-trial-b-arms.py` |
+   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-trial-b-crew.py` with `people-trial-c-head.py`, `people-trial-b-arms.py` |
    | A person's head, a crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
    | Lattices, booms, masts, anything with open holes | `trace` and `slab` in `photo_model.py` | the tow rig's boom in `town-trucks-1.py` |
    | Plate-work, planks, drums, a steam engine | `photo_model.py` flat parts and lathes | `rail-trains.py` |
@@ -954,12 +954,11 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
 
 | Kind of person | Builder | What a new person needs |
 | --- | --- | --- |
-| A story person, who stands, sits, walks and talks | `tools/blender/people-trial-b.py` (Clinker) | One row of `PEOPLE`: the crops, the joints read off the front photograph, the hand boxes, the rows where each garment starts and ends. Four to six rounds of pictures. |
+| A story person, who stands, sits, walks and talks | `tools/blender/people-story.py` (Clinker) | One row of `PEOPLE`: the crops, the joints read off the front photograph, the hand boxes, the rows where each garment starts and ends. Four to six rounds of pictures. |
 | A crew fighter, with today's skeleton and its twelve movements | `tools/blender/people-trial-b-crew.py` (Cinder), then `people-trial-c-head.py` for her carved head | One row for the body and one for the head. The shoulder joint moves to the middle of the arm. A second, lighter level for far off is still to be built. |
 | The player's own arms | `tools/blender/people-trial-b-arms.py` (Rook) | One row: three boxes on the photographs (bare forearm, glove, sleeve cloth) and the length of the rolled sleeve. |
 
-**Still to mend, from the trial's sheets:** fingers that stand open at rest; a long coat that opens over the lap when
-its wearer sits or sleeps; a fighter's chest painted flat where a mask and pouches should stand off it; no lighter
+**Still to mend, from the trial's sheets:** a fighter's chest painted flat where a mask and pouches should stand off it; no lighter
 level for fighters far off; the player's fingers do not close fully round a handle. The first batch that meets each
 fault mends it in the builder and writes the cure here.
 
@@ -1008,9 +1007,8 @@ fault mends it in the builder and writes the cure here.
 - **Arms away from the body in the photographs give each sleeve its own surface.** The sleeve is measured across
   the arm between shoulder, elbow and wrist on the front photograph. The coat is measured row by row with the arms
   left out below the armpit. Nothing joins the two, so the arm check finds no stretched edge.
-- **A long coat is one closed skirt with real slits.** The ring's point at the front opening and at the back vent
-  is doubled, with no cloth between the pair. Each half follows its own thigh fully in front and half as far behind.
-  A skirt that follows neither leg swings as a bell, and a cap across the hem shows as a drum when the wearer sits.
+- **Keep the front of a long coat joined over the lap.** Give only the back vent separate edges. Blend the two thigh
+  weights across the centre of the front panel, so one raised knee stretches the cloth between them. Never cap the hem.
 - **The neck is a plain column inside the collar.** A strong library body's shoulder muscle climbs beside the neck
   to above the chin's height. Cut off at one height, it stands out over the collar as a frill. Ease the column in
   over three centimetres from just above the chin.
@@ -1018,3 +1016,10 @@ fault mends it in the builder and writes the cure here.
   edge raised only at the back shows sky between neck and collar from the side.
 - **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
   the cracks and open lids a one-sided view shows.
+
+- **Rest the arms after painting.** Project the sleeves while the arms expose their sides in the photograph. Rotate
+  each sleeve, its hand and its joint centres together about the shoulder before export. Curl each successive finger
+  joint towards the palm with a smaller bend at the thumb.
+- **Carve the face before projecting its portrait.** Trace smooth rings around the occupied front and profile
+  silhouettes. The nose projects beyond the cheek only near the centre of the face. Blend the portraits by the
+  angle around the head; the side of the nose should still take colour from the front photograph.

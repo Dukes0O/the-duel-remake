@@ -104,7 +104,7 @@ function trialRows(id, person) {
     .flatMap(row => near.has(row.action) ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
 const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
-  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Trial body '+name;
+  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Rebuilt body / carved head';
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
 
@@ -465,7 +465,7 @@ export async function run(context) {
       }
     }
     const jpg=Buffer.from(await call(sheet),'base64');
-    const name=id==='hands'&&trial?'arms':id;
+    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&trial?'arms':id;
     const output=join(context.outputDir,name+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);

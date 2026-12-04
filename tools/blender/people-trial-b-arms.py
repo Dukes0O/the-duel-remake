@@ -1,7 +1,7 @@
 """PEOPLE-TRIAL, way B: the player's own arms, from the jointed base body's arms and hands.
 
 The card is docs/board/cards/PEOPLE-REBUILD-ARMS.md. The base is Quaternius's CC0 "Universal Base
-Characters [Standard]", read from DUEL_ART_LIBRARY as tools/blender/people-trial-b.py reads it
+Characters [Standard]", read from DUEL_ART_LIBRARY as tools/blender/people-story.py reads it
 (nothing from the library is copied into the repository). Each arm is cut from the base body at
 the shoulder and laid on the joints of today's first-person file, which keeps its wrists, its
 fifteen finger joints a hand, its two tool mounts and its eight movements. Every finger bone of
