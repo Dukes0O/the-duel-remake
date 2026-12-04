@@ -11,3 +11,16 @@ pretend wheel and joystick alone: starts at the menu with no saved settings, set
 mistaken choice, drives Brian's Hairpin Lesson and tries it again, then plays a race, a fight on foot, a helicopter
 job and a trade in Ratchet. Then the release with its full checks, with `controls-setup` and `control-courses`
 switched on. The Release Manager corrects the README's controls table.
+
+Found at the merges of 3 December 2026, to judge in the same play:
+
+- from LESSON-EITHER-SET: Back during a lesson run drops the run and returns to the briefing, as Escape does. On a
+  pad that is one press of B. Judge whether that is too easy to do by accident in the middle of a run;
+- from MENU-DIRECTIONS-REST: the dispatch board and the pilot's map are opened from the helicopter's pause card.
+  Take a job and set a destination that way with the pretend joystick alone. With the map open in flight the
+  directions still fly the helicopter (changed at the merge). Watch whether the board closes by itself when its
+  last job is taken. Pick a ready name for a new player, for your ground and for a hen;
+- from CTRL-WHEEL-BASIC: drive one lap with the pretend wheel and pedals, and fly one job with the pretend
+  joystick. Until CTRL-WHEEL-REST the slider takes Assisted flight's held height away. The measured steering: at
+  65 mph a full turn of the wheel reaches the car 63% after 42 ms and 95% after 125 ms, which is the car's own
+  smoothing and is left as it is until the sitting with the real wheel.

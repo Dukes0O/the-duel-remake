@@ -3,7 +3,7 @@ import {featureFlags} from './feature-flags.js';
 
 function playerNameChoices(players) {
   const used = new Set(players.map(player => player.name.toLowerCase()));
-  const suggestions = ['Roadrunner', 'Dusty', 'Speedy'].filter(name => !used.has(name.toLowerCase()));
+  const suggestions = ['Rusty', 'Dusty', 'Sparks'].filter(name => !used.has(name.toLowerCase()));
   for (let number = 2; suggestions.length < 3; number++) {
     const name = 'Driver ' + number;
     if (!used.has(name.toLowerCase())) suggestions.push(name);

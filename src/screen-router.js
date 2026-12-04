@@ -810,7 +810,9 @@ function activeMenu() {
   if (app.driveLessonBoardOpen || app.duel.drivingLesson) return app._driveLessonUi?.menuScope() ?? null;
   const flightMode = ui['heli-flight-mode'];
   if (flightMode?.open) return {root: flightMode, back: closeHeliFlightMode};
-  const pilotMap = app.heliMapOpen && root.querySelector('.pilot-map:not([hidden])');
+  // In flight the map is a chart to glance at and the directions still fly the helicopter. The highlight takes them
+  // only on the map opened from the pause card.
+  const pilotMap = app.heliMapOpen && app.duel.state.paused && root.querySelector('.pilot-map:not([hidden])');
   if (pilotMap) return {
     root: pilotMap, preferred: '[data-pilot-place][aria-pressed="true"], [data-pilot-place][aria-current="location"]',
     back: () => app.setHeliMap(false),

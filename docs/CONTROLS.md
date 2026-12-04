@@ -62,6 +62,14 @@ Setup saves the choices now. The wheel and machine updates connect those
 choices to driving and working. Standard gamepads can still use their usual
 driving layout.
 
+## Wheel, pedals and joystick
+
+With `controls-setup` on, a wheel steers the car directly, with none of the keyboard's smoothing. Controller setup
+holds two numbers for each wheel: how far the wheel in your hands turns from lock to lock (900 degrees to begin
+with) and how much of that turn gives full steering in the game (360 degrees to begin with). Each pedal sends how
+far it is pressed, and holding the brake at a stop reverses, as on the keys. A joystick's slider sets the
+helicopter's lift by its position.
+
 ## Menus
 
 With `controls-setup` on, every menu and conversation shows one highlight. The arrow keys or a pad's directions move
@@ -72,6 +80,11 @@ Controller setup. In a conversation's amount row, Up and Down change the amount.
 Back does what Escape does on that screen and never chooses for the player: it resumes from the pause card, closes a
 panel, cancels a question that can be cancelled, and pauses at the hidden road's choice. On a results screen Back
 does nothing.
+
+The driving Instructor's board, briefing and results take the same highlight, and Back during a lesson run drops
+the run without a score. The helicopter's pause card opens the dispatch board and the pilot's map, where the
+highlight moves between jobs and between places. Wherever the game asks for a name it also offers three ready
+names; picking one fills the box, and the box's own button still confirms it.
 
 ## On-foot belt in Preview
 
