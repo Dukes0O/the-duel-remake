@@ -38,7 +38,9 @@ import {buildInLand, outsideGarlic, powerStrength} from '../home-rule.js';
 import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
-import {townNoticeTarget, townSearchClimb} from '../wall-town-notice-rule.js';
+import {townNoticeTarget, townSearchClimb, townSees} from '../wall-town-notice-rule.js';
+import {armedRetreat, armedWarning} from '../town-armed-rule.js';
+import {forgePosts} from '../content/people-forge.js';
 
 export const TALK_RANGE = 2.5;
 export const distanceToPerson = (person, point) => point ? Math.hypot(
@@ -46,6 +48,8 @@ export const distanceToPerson = (person, point) => point ? Math.hypot(
 
 const residents = [...PEOPLE, ...TOWN_BACKGROUND, ...WALKER_COMPANIONS];
 const townEdges = [NIGHT_2_SITES.gate, NIGHT_2_SITES.pump.position];
+const tinTown = LAND.at('tin-town');
+const inTinTown = point => point && Math.hypot(point.x - tinTown.x, point.z - tinTown.z) <= 75;
 const standsHere = (row, world) => !row.needs || isTrue(row.needs, world);
 const targetFor = (row, context, partOfDay) => routinePose(
   {id: row.id, pace: STORY_FIGURES[row.figure].pace, ...row.routine}, context.seconds, context.seed, partOfDay);
@@ -88,7 +92,9 @@ export const peoplePart = {
     const {fighter, onFoot, interact, carPosition, peopleGrid, jobEvents = [], partOfDay = 'day'} = view;
     const driver = fighter?.position;
     let {active, asked, heard} = state;
-    const choices = [], events = [];
+    const choices = [], events = [], warnings = [];
+    const armedInTinTown = onFoot && view.weaponDrawn && inTinTown(driver);
+    const forgePeople = armedInTinTown && view.serviceSheds ? forgePosts(partOfDay, scablandsActorHeightAt) : [];
     const routeStep = createRoutineRouteStep(context.seconds);
     const walkRoutine = (person, target, options) => followRoutine(person, target, dt, {...options, routeStep});
     const townVisit = view.wallTown ? stepWallTownVisit(state.townVisit, {...context, townPeople: state.cast, townSpinach: view.homePowers?.superSpinach}, dt, routeStep) : null;
@@ -233,14 +239,37 @@ export const peoplePart = {
           if (climbing) return [climbing];
         }
         const notice = townVisit.state.notice?.people[row.id];
+        const retreat = notice?.bell ? null : notice?.retreat;
         const target = townVisit.state.escort?.id === row.id && driver ? {...driver, x: driver.x + 1.2, task: 'walk'} :
-          townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
-        if (notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
+          retreat || townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
+        if (!retreat && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
         return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
           routeGrade: search ? FOOT_GRADE : undefined,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
+      }
+      let person = state.cast.find(item => item.id === row.id);
+      if (armedInTinTown) {
+        const post = forgePeople.find(post => post.id === row.id);
+        if (!person && post) {
+          const yaw = Math.atan2(driver.x - post.position.x, driver.z - post.position.z);
+          person = firstPose(row, {...post.position, task: post.action, yaw}, peopleGrid);
+        }
+        if (person && inTinTown(person.position) && person.task !== 'sleep' && distanceToPerson(person, driver) <= 8) {
+          let retreat = person.armedRetreat;
+          if (!retreat && distanceToPerson(person, driver) <= 5 &&
+              townSees({...person, awake: true}, driver, {grid: peopleGrid?.walking ?? peopleGrid, part: partOfDay})) {
+            retreat = armedRetreat(person, driver);
+            armedWarning('tin-town', person.id, warnings, events);
+          }
+          if (retreat) return [{...walkRoutine(person, retreat, {pace: STORY_FIGURES[row.figure].pace,
+            radius: person.radius, car: carPosition, grid: peopleGrid}), armedRetreat: retreat}];
+        }
+      }
+      if (person?.armedRetreat) {
+        person = {...person};
+        delete person.armedRetreat;
       }
       if (row.position) {
         const at = row.position;
@@ -254,7 +283,6 @@ export const peoplePart = {
       const plan = row.routine[partOfDay] ?? row.routine.day;
       if (hasNamedSpot(plan)) return [];
       let target = targetFor(row, context, partOfDay);
-      let person = state.cast.find(item => item.id === row.id);
       if (row.vaneRoute) {
         if (!person) person = firstPose(row, {...row.vaneRoute[0], task: 'stand', yaw: 0}, peopleGrid);
         let leg = person.vaneLeg ?? 0;
@@ -304,7 +332,7 @@ export const peoplePart = {
       return {...person, position: {x: moved.x, y: moved.y, z: moved.z}, task: 'walk',
         yaw: Math.atan2(moved.x - driver.x, moved.z - driver.z)};
     });
-    const requests = [...(townVisit?.requests ?? [])];
+    const requests = [...(townVisit?.requests ?? []), ...warnings];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
         !townVisit?.ownsUse &&
         !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
@@ -312,6 +340,7 @@ export const peoplePart = {
       const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {
+        if (person.armedRetreat || townVisit?.state.notice?.people[person.id]?.retreat) continue;
         if (townVisit && vaneRows.some(row => row.id === person.id && row.townPerson) && person.task === 'sleep') continue;
         const thread = view.checkpointsEnabled && (TALK_TABLES[person.id] ?? []).find(row =>
           row.scene.startsWith('runaway/later/') && !heard.includes(row.scene) &&

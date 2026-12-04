@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {peoplePart} from '../src/world/open/parts/people.js';
+import {sampleWorld} from '../src/world/open/samples.js';
 import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {CREW, VESPER} from '../src/crew.js';
 import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
@@ -586,3 +588,28 @@ for (const night1 of [false,true]) {
   bodies.dispose();
 }
 console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');
+
+// In Tin Town, the same belt state drives the retreat and caption. A wall blocks both.
+{
+  const spot = LAND.at('tin-town');
+  const position = {...spot, y: scablandsSurfaceHeightAt(spot.x, spot.z)};
+  const driver = {...position, x: position.x + 2};
+  const initial = {...peoplePart.begin(), cast: [{id: 'auntie-solder', figure: 'auntie-solder',
+    position, task: 'stand', yaw: Math.PI / 2, radius: .3, distance: 0}]};
+  const world = sampleWorld('first-night');
+  const view = {openRoam: true, onFoot: true, fighter: {position: driver}, peopleGrid: {near: () => []}};
+  const run = (state, patch) => peoplePart.step(state, {world, seed: world.seed, seconds: 1,
+    view: {...view, ...patch}}, .2);
+  const warning = row => row.type === 'say' && row.speaker === 'auntie-solder';
+  assert(!run(initial, {heldTool: 'hammer'}).requests.some(warning));
+  const barrier = {shape: 'box', heading: 0, x: position.x + 1, z: position.z, base: position.y,
+    halfX: .1, halfZ: 1, height: 2};
+  assert(!run(initial, {weaponDrawn: true, peopleGrid: {near: () => [barrier]}}).requests.some(warning));
+  const armed = run(initial, {weaponDrawn: true});
+  const retreating = armed.state.cast.find(person => person.id === 'auntie-solder');
+  assert(retreating.position.x < position.x, 'Auntie Solder steps away from the drawn weapon');
+  assert(armed.requests.some(warning) && armed.events.some(row => row.cue === 'open.encounter.leave'));
+  assert(!run(armed.state, {weaponDrawn: true}).requests.some(warning), 'the warning is said once');
+  assert(!run(armed.state, {}).state.cast.find(person => person.id === 'auntie-solder').armedRetreat);
+}
+console.log('Story people: Tin Town residents step back and warn only when they see a drawn weapon.');

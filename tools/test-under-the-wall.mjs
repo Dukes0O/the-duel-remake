@@ -104,6 +104,11 @@ check('three questions, clear time, hearing and all memory words', () => {
   n = stepTownNotice(n, {visible: false, questions}, .01); assert.equal(n.step, 2);
   assert.equal(stepTownNotice({}, {visible: true, questions, wary: true}, 2).step, 2);
   assert.equal(stepTownNotice({}, {visible: false, heard: true, questions}, .1).step, 1);
+  const unarmed = stepTownNotice({}, {visible: true, questions}, 4);
+  const armed = stepTownNotice({}, {visible: true, questions, armed: true}, 4);
+  assert(unarmed.step < 3 && armed.step === 3, 'a guard who sees a weapon reaches the alarm sooner');
+  assert.equal(stepTownNotice({}, {visible: false, questions, armed: true}, 4).step, 0,
+    'a weapon outside the guard’s view adds no suspicion');
   for (const word of TOWN_MEMORIES) {
     const q = townQuestions({...base, memory: {word, dress: 'tag'}});
     if (['A customer', 'A friend'].includes(word)) assert(q.protected, word);
@@ -1190,6 +1195,22 @@ function tradeFixture(basket = {eggs: 24, scrap: 100}) {
     },
     get world() {return world;}, get state() {return state;}};
 }
+check('a drawn weapon closes off trade and putting it away restores the shop', () => {
+  const f = tradeFixture();
+  const armed = f.step({interact: true, weaponDrawn: true, heldTool: 'rpg'});
+  assert(armed.ownsUse && !armed.state.menu);
+  assert(armed.requests.some(row => row.speaker === 'ma-clutch' && /put that weapon away\.$/.test(row.text)));
+  assert(armed.events.some(row => row.cue === 'open.encounter.leave'));
+  f.step({interact: false, weaponDrawn: false, heldTool: 'hammer'});
+  const opened = f.step({interact: true});
+  assert.equal(opened.state.menu.kind, 'shop/flat-tyre');
+  const before = structuredClone(f.world.open.wallTown.trade.basket);
+  const refused = f.step({interact: false, weaponDrawn: true,
+    jobEvents: [{type: 'talkChoice', scene: opened.state.menu.scene, id: 'sell/eggs'}]});
+  assert(refused.ownsUse && !refused.state.menu);
+  assert.deepEqual(f.world.open.wallTown.trade.basket, before);
+});
+
 check('scripted trade: eggs, sales, once-only word, evening pies and carried scrap', () => {
   const f = tradeFixture();
   f.step({interact: true}); assert.equal(f.state.menu.kind, 'shop/flat-tyre');
@@ -1709,6 +1730,20 @@ check('a sure runner can be stopped before the bell, and a bang rings separately
   const view = {wallTown: town, onFoot: true, partOfDay: 'dusk', fighter: {position: feet}};
   const tick = (state, people, patch = {}) => stepWallTownNotice(state, {}, {world, seconds: 15,
     view: {...view, ...patch}}, 0, people);
+  const guard = {...runner, id: 'chain'};
+  const civilian = {...runner, id: 'magpie', target: {...bellAt, z: -12}};
+  const tool = tick({inside: true}, [guard, civilian], {heldTool: 'wrench', weaponDrawn: false});
+  assert.equal(tool.state.bell.remaining, 0);
+  assert(!tool.state.people.magpie.retreat);
+  const watch = stepWallTownNotice({inside: true}, {tag: {hung: true}}, {world, seconds: 15,
+    view: {...view, weaponDrawn: true}}, 4, [guard, civilian]);
+  assert(watch.state.bell.remaining > 0, 'the guard rings the bell before approaching a visible armed player');
+  assert(watch.state.people.magpie.retreat.z > civilian.target.z);
+  assert(watch.requests.some(row => row.speaker === 'magpie' && row.text === 'Please put that weapon away.'));
+  assert(watch.events.some(row => row.cue === 'open.encounter.leave'));
+  const holstered = tick(watch.state, [guard, civilian]);
+  assert(!holstered.state.people.magpie.retreat);
+
   const walking = tick(previous, [{...runner, target: {...bellAt, z: -13}}]);
   assert.equal(walking.state.bell.remaining, 0);
   const witness = {...runner, id: 'ma-clutch', target: {...bellAt, z: -14}};

@@ -1,5 +1,6 @@
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {applyTownAsk, nearbyTownAsk, townAskWords} from './wall-town-asks-rule.js';
+import {armedTradeRefusal} from './town-armed-rule.js';
 import {TOWN_SHOPS, TOWN_TRADE_CUES, TOWN_HEARD} from './content/wall-town-trade.js';
 import {TOWN_GOODS, TOWN_FOODS, PACK_GOODS, homeBasketCount, packTownBasket, returnTownBasket} from './wall-town-trade-record.js';
 import {townAction, townPriceMultiplier, readableTown} from './wall-town-notice-rule.js';
@@ -72,6 +73,11 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   if (visit.tagBought) { basket.scrap -= 2; delete visit.tagBought; }
   if (visit.returnedOwnedTag) { basket.tag = Math.max(0, (basket.tag ?? 0) - 1); delete visit.returnedOwnedTag; }
   const choices = [], events = [], requests = [];
+  let refused = false;
+  const refuse = person => {
+    refused = true;
+    armedTradeRefusal('ratchet', person, requests, events);
+  };
   const cue = key => events.push({type: 'homeCue', cue: TOWN_TRADE_CUES[key]});
   const say = (person, text, id) => requests.push({type: 'say', speaker: person, text, lineId: 'wall/' + id});
   const talk = (kind, person, words, options, amounts) => {
@@ -261,7 +267,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       const menu = state.menu, id = selected.id, amount = selected.amount ?? 1;
       const validAmount = Number.isSafeInteger(amount) && amount > 0;
       state.menu = null;
-      if (menu.kind.startsWith('people-ask/')) {
+      if (view.weaponDrawn && menu.kind.startsWith('shop/')) refuse(menu.person);
+      else if (menu.kind.startsWith('people-ask/')) {
         const person = menu.kind.slice('people-ask/'.length);
         if (askInteraction(person)?.options.some(option => option.id === id)) {
           const result = applyTownAsk(next, person, id, context, home);
@@ -434,7 +441,8 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   const atShop = usable && feet && TOWN_SHOPS.find(shop => shopAt(shop) && shopOpen(shop));
   if (tap && !context.keptOwnsUse && !state.menu && !visit.talk && !visit.notice?.challenge) {
     const gift = offeredGift();
-    if (gift) talk('gift', gift.person, '', [{id: gift.id, words: gift.words}, {id: 'leave', words: 'Leave.'}]);
+    if (atShop && view.weaponDrawn) refuse(atShop.person);
+    else if (gift) talk('gift', gift.person, '', [{id: gift.id, words: gift.words}, {id: 'leave', words: 'Leave.'}]);
     else if (atHome) packMenu();
     else if (!atShop && openNewAsk()) { /* The named person owns this interaction. */ }
     else if (usable) {
@@ -479,5 +487,5 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
   if (home && home !== world.open.home && (!firstBasket || inside)) choices.push({id: 'wall/home-transfer', effects: [{type: 'home', record: home}]});
   if (state.menu) events.push({type: 'wallTownUse'});
   const waitSeconds = state.waitSeconds ?? 0; delete state.waitSeconds;
-  return {state, record, choices, events, requests, waitSeconds, ownsUse: !!state.menu};
+  return {state, record, choices, events, requests, waitSeconds, ownsUse: !!state.menu || refused};
 }
