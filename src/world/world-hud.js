@@ -24,6 +24,7 @@ import {fenceLine} from './jobs/steps/fence.js';
 import {clearLine} from './jobs/steps/clear.js';
 import {holdLine} from './jobs/steps/hold.js';
 import {BRAND_RULE, BRAND_LINES} from './jobs/brand-rule.js';
+import {FOOT_FIGHT_RULE} from './jobs/foot-fight-rule.js';
 import {BELLOWS_RULE, bellowsSentence} from './jobs/bellows-rule.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {passengerLine} from '../story/scenes/routine-offer.js';
@@ -57,8 +58,12 @@ export function brandHudStep(step, state = {}, player = null) {
   if (state.townEnding) return {target: null, line: state.theftStarted ? BRAND_LINES.thief : BRAND_LINES.awake};
   const burning = state.brandSeconds > 0;
   const lamps = step.places ?? [];
-  if (step.kind === 'night-1-lamp' && lamps.every(lamp => state.lamps?.[lamp.id]))
-    return {target: null, line: step.attacked ? 'Keep the gate lamp alight until dawn.' : 'The gate lamp is alight.'};
+  const gate = step.kind === 'night-1-lamp';
+  const attacked = gate && step.attacked;
+  if (attacked && state.smothering)
+    return {target: null, line: 'An Ash Man is smothering the gate lamp. Knock him down before it goes out.'};
+  if (gate && lamps.every(lamp => state.lamps?.[lamp.id]))
+    return {target: null, line: attacked ? 'Keep the gate lamp alight until dawn.' : 'The gate lamp is alight.'};
   const candidates = burning ? lamps.filter(lamp => !state.lamps?.[lamp.id])
     : [step.hearth, ...lamps.filter(lamp => state.lamps?.[lamp.id])];
   const here = pointOf(player);
@@ -66,7 +71,9 @@ export function brandHudStep(step, state = {}, player = null) {
     ? Math.hypot(pointOf(place).x - here.x, pointOf(place).z - here.z) : Infinity;
   const target = candidates.filter(Boolean).reduce((best, place) => !best || gap(place) < gap(best) ? place : best, null);
   const atDarkLamp = !burning && lamps.some(lamp => !state.lamps?.[lamp.id] && gap(lamp) <= BRAND_RULE.lampRadius);
-  const line = state.lightingLamp ? 'Stay by the lamp.'
+  const line = attacked && state.lastLamp
+    ? 'The gate lamp is out. Light it again before dawn.'
+    : state.lightingLamp ? 'Stay by the lamp.'
     : atDarkLamp ? 'The brand is out. Relight it at the hearth or a lit lamp.'
     : burning ? 'Carry the brand to a dark lamp.'
       : state.brandsUsed > 0 ? 'Relight the brand at the hearth or a lit lamp.' : 'Take a brand from the hearth.';
@@ -202,6 +209,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.line = brand.line;
     next.target = markerOf(brand.target, places);
   }
+  const deadline = FOOT_FIGHT_RULE.lamp.deadline;
+  const dawn = step?.kind === 'night-1-lamp' && step.attacked
+    ? {value: Math.max(0, deadline - (job.stepState?.elapsed ?? 0)), max: deadline} : null;
   // Run Him Down starts inside Tin Town's fence with the thief beyond it: until the car is through the gate the arrow
   // leads to the gate (it pointed at the thief through the fence, and Claude's car met a gate post; 17 November 2026).
   if (step?.bellows && step.townGate && !onFoot && finitePoint(player) && !job.stepState?.thiefStopped) {
@@ -360,6 +370,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
       worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt || next.line, kind: next.kind, target, bearing,
+    dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
@@ -673,7 +684,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   }
   const root = doc.createElement('section'); root.className = 'world-hud'; root.hidden = true;
   root.setAttribute('aria-label', 'Scablands job guidance');
-  root.innerHTML = `<div class="world-hud-line" role="status"></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
+  root.innerHTML = `<div class="world-hud-line" role="status"><span></span><span class="world-hud-dawn-line" hidden></span></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-ember world-hud-dawn" hidden><b>DAWN</b><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
@@ -732,6 +743,9 @@ export function createWorldHud({host, app = null, picture = null}) {
   root.append(seenGauge);
   const seenMeter = seenGauge.querySelector('progress');
   const line = root.querySelector('.world-hud-line'), compass = root.querySelector('.world-hud-compass i');
+  const [topLine, dawnLine] = line.children;
+  const dawnGauge = root.querySelector('.world-hud-dawn');
+  const dawnBar = dawnGauge.querySelector('i'), dawnNote = dawnGauge.querySelector('em');
   const prompt = root.querySelector('.world-hud-prompt'), progress = root.querySelector('.world-hud-progress');
   const truckBar = root.querySelector('.world-hud-truck'), truckLabel = truckBar.querySelector('span'), truckMeter = truckBar.querySelector('progress');
   const emberDots = root.querySelector('.world-hud-ember-dots');
@@ -820,7 +834,9 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (doc.createElement && !landCanvas) landCanvas = createPictureCanvas(land, doc);
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
       const model = worldHudFrameModel(duel, state, profile, app);
-      line.textContent = model.line;
+      topLine.textContent = model.line;
+      if (dawnLine.textContent !== model.dawnLine) dawnLine.textContent = model.dawnLine;
+      dawnLine.hidden = !model.dawnLine;
       line.hidden = !model.line;
       const nextPocket = model.pocket.map(row => row.id).join('|');
       pocket.hidden = !nextPocket;
@@ -857,6 +873,12 @@ export function createWorldHud({host, app = null, picture = null}) {
         emberGauge.setAttribute('aria-label', model.lesson.line);
       }
       if (model.bellows) drawBellowsGauge(model.bellows, emberGauge, emberBar, emberLabel, emberNote);
+      dawnGauge.hidden = !model.dawn;
+      if (model.dawn) {
+        const {value, max} = model.dawn;
+        dawnBar.style.width = `${(value / max * 100).toFixed(1)}%`;
+        dawnNote.textContent = `${Math.ceil(value)} s`;
+      }
       if (model.brand) drawBrandGauge(model.brand, emberGauge, emberBar, emberLabel, emberNote);
       emberDots.hidden = model.ember?.lumps === undefined;
       if (!emberDots.hidden) {

@@ -386,7 +386,7 @@ function explainBowlTry(duel, night, ev) {
   else if (trick?.kind === 'barrelRoll' && event.lesson === 'sideFlip') reason = 'rollDirection';
   if (!BOWL_SCHOOL_REASONS[reason] || event.schoolFailures?.includes(reason)) return;
   (event.schoolFailures ??= []).push(reason);
-  event.schoolReason = {text: BOWL_SCHOOL_REASONS[reason], until: night.clock + 5};
+  event.schoolReason = {reason, text: BOWL_SCHOOL_REASONS[reason], until: night.clock + 5};
   duel.emit({bowlSchool: {type: 'why', reason, cue: 'bowl.school.why'}});
 }
 

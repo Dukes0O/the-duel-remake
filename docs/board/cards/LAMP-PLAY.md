@@ -123,8 +123,38 @@ can swing every 0.6 seconds.
 Not judged in this sitting: the five sounds (Claude cannot hear them; the listening stays owed), and whether the
 lamp itself shows that it is being smothered (the pictures of those four seconds faced away from it).
 
-Still to play, after `LAMP-RELIGHT`: the attacked route both ways again; the three proofs of step 1; the walk into
-each drawn solid; waking with an Ash Man near the hearth (in this sitting they never left the lamp); skipping the
-closing talk while down; the ash puff from the side; a retry with no stray pool; standing on the smotherer's spot;
-the thrower on that spot with the brand out; pushing him off his route; the swing across the post before the lamp
-is lit; the view of him from eye level at 1.5 m.
+## Third sitting, 4 December 2026, after LAMP-RELIGHT (one run on Easy, one on Medium)
+
+Played on the merged `LAMP-RELIGHT` with the same tool: the walking, the sprinting and every swing were real keys
+and clicks, and the turning was set between bursts.
+
+- **Held, with the lamp put out once (Easy).** The thrower fell to two swings. The lamp lit from the ring's edge in
+  two seconds. The smotherer put it out in four, the top line read "An Ash Man is smothering the gate lamp. Knock
+  him down before it goes out." with the bar emptying under the crosshair, and the night carried on. The line became
+  "The gate lamp is out. Light it again before dawn." and the lamp began to light again at once, because Claude was
+  still inside the ring. Four swings from 1.3 m felled the smotherer, and two seconds later the closing talk opened
+  with "You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it." The mark
+  `held-town-gate` and Auntie Solder's Friendly word were written. 38 seconds from the hearth.
+- **Down, back, and then lost by the clock (Medium).** Standing still in front of both men took 110 health to none
+  in six seconds. Claude woke at the hearth with a whole brand and 98 health, sprinted back in twelve seconds, felled
+  the thrower with two swings and lit the lamp at 48 seconds of the 90. So a player who goes down once can get back
+  and light the lamp: the plan's sentence now holds. Claude then stepped out of the ring. The lamp was out four
+  seconds later, the DAWN bar ran down, "Dawn is close." showed under the top line for the last thirty seconds, and
+  at 90 seconds the closing talk opened with "The Ash Men put the gate lamp out, so I have lit it again with an
+  ember from the store." No mark was written.
+- **For Kyle to judge at his try.** A player who stands inside the ring and outside the smotherer's 1.2 m reach
+  lights the lamp again two seconds after each smothering, without a swing. The lamp then burns four seconds in
+  every six, so standing still holds the lamp at dawn two times in three. Knocking him down is quicker and certain,
+  and it is the better play, but the lazy way is there.
+- **The answer to the plan's question, again.** Going back to the hearth is now a real choice: the trip is about
+  twelve seconds each way at a sprint, the lamp can be lit again, and 90 seconds leaves room for one trip and a
+  fight, and hardly for two.
+
+Not judged: the five sounds (the listening stays owed), and the smotherer's body beside the lamp, which stands off
+the ground while he smothers (the bodies wait for `PEOPLE-REBUILD-NIGHT-1`).
+
+Still to play, and none of it holds Kyle's try (`LAMP-TRY` is open to him since this sitting): the three proofs of
+step 1; the walk into each drawn solid; waking with an Ash Man near the hearth; skipping the closing talk while
+down; the ash puff from the side; a retry with no stray pool; standing on the smotherer's spot; the thrower on that
+spot with the brand out; pushing him off his route; the swing across the post before the lamp is lit; the view of
+him from eye level at 1.5 m.

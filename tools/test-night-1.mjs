@@ -42,7 +42,7 @@ import {selectFirstPersonPresentation} from '../src/first-person-presentation.js
 import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
 import {night2DawnMarkup} from '../src/story/ledger-ui.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
-import {createFighter, FIGHTER_RULES, FIGHTER_STEP_SECONDS} from '../src/onfoot.js';
+import {createFighter, FIGHTER_RULES, FIGHTER_STEP_SECONDS, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE} from '../src/world/scablands-movers.js';
 import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
@@ -117,7 +117,7 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
       const at = step.places[0].position;
       if (!w.job.stepState.defendersStarted) w.job.stepState = {...stepNight1Lamp(step, {}, {}, 0).state,
         brandSeconds: held ? 90 : 0, brandsUsed: 1,
-        lamps: {[step.places[0].id]: true}, elapsed: held ? 119 : 0};
+        lamps: {[step.places[0].id]: true}, elapsed: FIGHT.lamp.deadline - (held ? 1 : FIGHT.lamp.smotherSeconds)};
       tick(w, {onFoot: true, fighter: {position: {x: at.x + 20, y: at.y, z: at.z}}, player: {position: at},
         ashMen: held ? [] : [{id: 'night-1-thrower-1', position: step.places[0].smotherFoot}]}, held ? 1 : 4);
     } else if (step.kind === 'night-1-hearth')
@@ -225,6 +225,34 @@ assert(createNight2(night2Job(1, {saved: half.ledger})).ledger.marks.includes('a
   assert(!recoverNight1Bridge(duel), 'R cannot restore the lost car during the walk');
 }
 const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.stocks.embers, east.ledger.stocks.embers - 1);
+for (const [route, held, out, words] of [
+  ['east', true, false, 'You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'],
+  ['east', false, false, 'The Ash Men put the gate lamp out, so I have lit it again with an ember from the store.'],
+  ['east', false, true, "That's our last ember. I'm keeping it right here in the hearth."],
+  ['wash', true, false, null],
+  ['wash', true, true, null],
+]) {
+  const seenScenes = [];
+  tellNight1({route, held, out, outAt: route === 'east' ? 'east-home' : undefined, seenScenes});
+  const {scene} = seenScenes.find(s => s.id === 'close');
+  assert.deepEqual(scene.lines.slice(0, -1), words ? [{speaker: 'auntie-solder', words}] : []);
+  const opening = startTalk(scene);
+  if (words) {
+    assert.equal(talkScreen(scene, opening).line.words, words);
+    assert.equal(talkScreen(scene, actOnTalk(scene, opening, {type: 'advance'}).state).line.words, scene.lines.at(-1).words);
+  }
+}
+
+// The Wash scout raises the feud without seeing the pot. The gate's result then changes no stock, so she says nothing of it.
+for (const held of [true, false]) {
+  const w = world();
+  w.night1.ledger = {...w.night1.ledger, feud: 'Raiding'};
+  w.night1.lamps = {[w.job.steps.find(s => s.id === 'light-gate').places[0].id]: held};
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'close');
+  enterNight1(w);
+  assert.equal(w.job.steps[w.job.stepIndex].scene.lines.length, 1, 'no line about an ember that was not spent, or a mark that was not written');
+}
+
 for (const route of ['east', 'wash', 'boneyard']) {
   const earlyOut = tellNight1({route, out: true});
   assert.equal(earlyOut.pot.lumps, 1, 'each road can return for the reserve');
@@ -648,22 +676,67 @@ for (const feud of ['Watching', 'Raiding']) {
   const gate = w.job.steps[w.job.stepIndex];
   const first = stepNight1Lamp(gate, {}, {}, 0);
   assert.equal(first.requests.filter(r => r.type === 'spawnBrandAsh').length, feud === 'Raiding' ? 2 : 0);
+  if (feud === 'Watching') {
+    const model = worldHudModel({worldJob: w});
+    assert.equal(model.dawn, null);
+    assert.equal(model.dawnLine, '');
+  }
   if (feud === 'Raiding') {
     assert.equal(first.state.brandAsh.men['night-1-thrower-1'].kind, 'ash-smotherer');
     assert.equal(SOUND_BANK[first.events.find(e => e.type === 'night1Cue').cue].flag, 'story-choices', 'the arrival cue sounds without the older Everburn switch');
     const at = gate.places[0].position;
-    const held = {...first.state, lamps: {[gate.places[0].id]: true}, brandSeconds: 90, brandsUsed: 1};
+    const held = {...first.state, lamps: {[gate.places[0].id]: true}, lastLamp: gate.places[0].id, brandSeconds: 90, brandsUsed: 1};
     const attack = stepNight1Lamp(gate, held, {onFoot: true, fighter: {position: at, knockedDown: true, health: 0},
       ashMen: [{id: 'night-1-thrower-1', position: gate.places[0].smotherFoot}]}, FIGHT.lamp.smotherSeconds);
     assert.equal(attack.state.elapsed, FIGHT.lamp.smotherSeconds, 'the clock runs while down');
     assert(attack.events.some(e => e.type === 'lampSmothering' && e.actorId === 'night-1-thrower-1'));
     assert(attack.events.some(e => e.type === 'lampSmothered'), 'one Ash Man can finish smothering the lamp while the player is down');
-    assert(attack.events.some(e => e.type === 'night1Lamp' && !e.held));
+    assert(!attack.complete && !attack.events.some(e => e.type === 'night1Lamp'), 'a smothered lamp does not end the night');
+    assert.equal(attack.state.lamps[gate.places[0].id], false);
+    assert.equal(attack.state.smotherSeconds, 0);
+    assert.equal(attack.state.smothering, false);
     // A standing player with a burning brand does not stop the smothering by being near.
     const near = stepNight1Lamp(gate, held, {onFoot: true,
       fighter: {position: {...at, x: at.x + 2.5}, health: 110, maxHealth: 110},
       ashMen: [{id: 'night-1-thrower-1', position: gate.places[0].smotherFoot}]}, FIGHT.lamp.smotherSeconds);
-    assert(near.events.some(e => e.type === 'night1Lamp' && !e.held), 'one Ash Man smothers the lamp while the player stands by with a burning brand');
+    const lamp = gate.places[0], guard = {id: 'night-1-thrower-1', position: lamp.smotherFoot};
+    assert.equal(near.state.lamps[lamp.id], false, 'one Ash Man smothers the lamp while the player stands by with a burning brand');
+    const inReach = {onFoot: true, fighter: {position: {...guard.position, x: guard.position.x + 1}, health: 100, maxHealth: 100},
+      ashMen: [guard]};
+    const windup = stepNight1Lamp(gate, {...near.state, brandSeconds: 0}, inReach, 0);
+    assert(windup.events.some(event => event.type === 'footStrikeWindup' && event.id === guard.id));
+    const strike = stepNight1Lamp(gate, windup.state, inReach, FIGHT.strikeWindup);
+    assert(strike.events.some(event => event.type === 'footPlayerHit'), 'the guard still strikes within reach when the lamp is dark');
+    const tending = {onFoot: true, fighter: {position: {...at, x: at.x + 2.5}, health: 110, maxHealth: 110},
+      ashMen: [guard]};
+    const halfLit = stepNight1Lamp(gate, near.state, tending, BRAND_RULE.lampSeconds / 2);
+    assert.equal(halfLit.state.lamps[lamp.id], false, 'relighting takes the full lighting time');
+    assert(!halfLit.requests.some(request => request.type === 'moveBrandAsh' && request.id === guard.id), 'the guard stays by the post');
+    const relit = stepNight1Lamp(gate, halfLit.state, tending, BRAND_RULE.lampSeconds / 2);
+    assert.equal(relit.state.lamps[lamp.id], true);
+    const again = stepNight1Lamp(gate, relit.state, tending, 1);
+    assert.equal(again.state.smotherSeconds, 1, 'he smothers again from zero');
+    const dawn = FIGHT.lamp.deadline;
+    const lastTick = {onFoot: false, ashMen: [guard]};
+    const atDawn = stepNight1Lamp(gate, {...relit.state, elapsed: dawn - 1}, lastTick, 1);
+    assert(atDawn.complete && atDawn.events.some(event => event.type === 'night1Lamp' && event.held));
+    const darkDawn = stepNight1Lamp(gate, {...near.state, elapsed: dawn - 1}, lastTick, 1);
+    assert(darkDawn.complete && darkDawn.events.some(event => event.type === 'night1Lamp' && !event.held));
+
+    const hud = state => {
+      w.job.stepState = state;
+      return worldHudModel({worldJob: w});
+    };
+    assert.equal(hud(first.state).line, 'Take a brand from the hearth.');
+    assert.deepEqual(hud(first.state).dawn, {value: dawn, max: dawn});
+    assert.equal(hud(again.state).line, 'An Ash Man is smothering the gate lamp. Knock him down before it goes out.');
+    assert.equal(hud(halfLit.state).line, 'The gate lamp is out. Light it again before dawn.');
+    assert.equal(hud({...again.state, elapsed: dawn - 30.01}).dawnLine, '');
+    for (const state of [first.state, again.state, halfLit.state]) {
+      const late = hud({...state, elapsed: dawn - 30});
+      assert.equal(late.dawnLine, 'Dawn is close.');
+      assert.deepEqual(late.dawn, {value: 30, max: dawn});
+    }
     // With the lamp lit and both Ash Men down, the lamp is held two seconds later, not at the two-minute clock.
     const men = Object.fromEntries(Object.entries(first.state.brandAsh.men).map(([id, man]) => [id, {...man, health: 0}]));
     const won = {...held, brandAsh: {...first.state.brandAsh, men}};
@@ -1169,7 +1242,8 @@ function combatFixture(id, belt = false, arsenal = true) {
     const position = {x: guard.x + range * Math.sin(bearing), y: guard.y, z: guard.z + range * Math.cos(bearing)};
     const hit = stepNight1Lamp(step, worldJob.job.stepState, {onFoot: true, brandSwing: true,
       fighter: {position, yaw: bearing + Math.PI, health: 100}, ashMen: [guard], walkingGrid: worldJob.footFightWalking}, 0);
-    assert.equal(hit.state.brandAsh.men[guard.id].health, range === 1.5 ? 40 : 60, 'swing from side ' + i + ' at ' + range);
+    const damage = FIGHT.kinds['ash-smotherer'].health - hit.state.brandAsh.men[guard.id].health;
+    assert.equal(damage, range === 1.5 ? 20 : 0, 'swing from side ' + i + ' at ' + range);
   }
   const near = {...foot, x: foot.x + 1.05};
   const {s, lateral} = duel.course.nearest(near.x, near.z);
@@ -1215,7 +1289,9 @@ for (const loseWhileDown of [false, true]) {
   rule.lamps = {[lamp.id]: true};
   rule.brandSeconds = 90;
   rule.brandsUsed = 1;
-  rule.smotherSeconds = loseWhileDown ? FIGHT.lamp.smotherSeconds - 1 : 0;
+  rule.lastLamp = lamp.id;
+  rule.smotherSeconds = FIGHT.lamp.smotherSeconds - 1;
+  if (loseWhileDown) rule.elapsed = FIGHT.lamp.deadline - 1;
   stepWorldJob(duel, 0);
   assert.deepEqual(tells.find(tell => tell.cue === 'world.ash.throw')?.position, ashAt, 'the throw sounds at its release point');
   stepWorldJob(duel, FIGHT.strikeWindup);
@@ -1226,13 +1302,15 @@ for (const loseWhileDown of [false, true]) {
   if (loseWhileDown) {
     assert.equal(worldJob.job.steps[worldJob.job.stepIndex].id, 'close');
     const lampCost = worldJob.night1.ledger.history.find(change => change.choiceId === 'night-1/gate' && change.key === 'embers');
-    assert.equal(lampCost.after, lampCost.before - 1, 'losing the lamp costs one ember before dawn');
+    assert.equal(lampCost.after, lampCost.before - 1, 'losing the lamp at dawn costs one ember');
     assert.equal(worldJob.night1.lamps[lamp.id], false);
     assert(fighter.knockedDown, 'the lamp can fall before the fighter wakes');
     assert.match(worldReturnNotice(state), /returning to the hearth/i, 'closing talk still names the hearth');
   } else {
     assert(worldJob.job.stepState.elapsed > fightTime, 'the clock runs through the knockdown');
-    assert(worldJob.job.stepState.smotherSeconds > FIGHT.strikeWindup, 'smothering still builds while down');
+    assert.equal(worldJob.job.steps[worldJob.job.stepIndex].id, 'light-gate');
+    assert.equal(worldJob.job.stepState.lamps[lamp.id], false, 'the lamp goes dark while the player is down');
+    assert.equal(worldJob.night1.ledger.stocks.embers, 2, 'smothering alone spends no ember');
   }
   if (loseWhileDown) {
     for (let tick = 0; tick < Math.ceil((FIGHT.down.seconds - .6) / FIGHTER_STEP_SECONDS); tick++) duel.step(FIGHTER_STEP_SECONDS);
@@ -1245,6 +1323,32 @@ for (const loseWhileDown of [false, true]) {
     stepWorldJob(duel, .1);
     assert(fighter.health > fighter.maxHealth / 2, 'the hearth heals the fighter');
     assert(worldJob.job.stepState.brandSeconds > 0, 'the hearth relights the brand');
+
+    // Keep the thrower out of range and sprint through Tin Town's alleys back to the dark gate lamp.
+    Object.assign(thrower, {x: here.x - 100, approachTarget: null});
+    const route = [{x: fighter.x, z: fighter.z + 4}, {x: town.gate.x + 45, z: town.gate.z - 32},
+      {x: town.gate.x, z: town.gate.z - 32}, {x: lamp.position.x - 1.75, z: lamp.position.z}];
+    const stride = FIGHTER_RULES.sprintMetersPerSecond * FIGHTER_STEP_SECONDS;
+    for (const point of route) {
+      const ticks = Math.round(Math.hypot(point.x - fighter.x, point.z - fighter.z) / stride);
+      fighter.yaw = Math.atan2(point.x - fighter.x, point.z - fighter.z);
+      for (let i = 0; i < ticks; i += 6) {
+        const chunk = Math.min(6, ticks - i);
+        for (let j = 0; j < chunk; j++) stepFighter(duel.course, state, fighter, {forward: true, sprint: true});
+        stepWorldJob(duel, chunk * FIGHTER_STEP_SECONDS);
+      }
+      assert(Math.hypot(point.x - fighter.x, point.z - fighter.z) <= stride, 'the returned player reaches the next point on foot');
+    }
+    assert.equal(worldJob.job.stepState.lamps[lamp.id], false);
+    stepWorldJob(duel, BRAND_RULE.lampSeconds);
+    assert.equal(worldJob.job.stepState.lamps[lamp.id], true, 'the returned player relights the gate');
+    worldJob.job.stepState.elapsed = FIGHT.lamp.deadline - .1;
+    stepWorldJob(duel, .1);
+    assert.equal(worldJob.job.steps[worldJob.job.stepIndex].id, 'close');
+    assert.equal(worldJob.night1.lamps[lamp.id], true);
+    assert(worldJob.night1.ledger.marks.includes('held-town-gate'));
+    assert.equal(worldJob.night1.ledger.words['auntie-solder'], 'Friendly');
+    assert(!worldJob.night1.ledger.history.some(change => change.choiceId === 'night-1/gate' && change.key === 'embers'));
   }
 }
 
