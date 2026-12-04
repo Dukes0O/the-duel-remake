@@ -39,6 +39,13 @@ import {selectFirstPersonPresentation} from '../src/first-person-presentation.js
 import {footAmmoPresentation, footActionPresentation} from '../src/combat-hud.js';
 import {night2DawnMarkup} from '../src/story/ledger-ui.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
+import {createFighter, FIGHTER_RULES} from '../src/onfoot.js';
+import {FOOT_GRADE} from '../src/world/scablands-movers.js';
+import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
+import {canUseFrom} from '../src/world/jobs/steps/reach.js';
+import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
+import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {brandAshAim} from '../src/world/jobs/brand-sites.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {createKnowledge} from '../src/world/scablands-map.js';
 import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
@@ -104,7 +111,8 @@ export function tellNight1({route = 'wash', dot = 'pass-dot', surround, escapeLo
         lamps: {[step.places[0].id]: true}, elapsed: held ? 119 : 0, brandAsh: {wave: 2, seen: [], men}};
       tick(w, {onFoot: true, fighter: {position: {x: at.x + 20, y: at.y, z: at.z}}, player: {position: at},
         ashMen: held ? [] : [{id: 'night-1-thrower-1', position: at}]}, held ? 1 : 4);
-    } else if (step.kind === 'night-1-hearth') tick(w, {}, step.lumps * .6 + .01);
+    } else if (step.kind === 'night-1-hearth')
+      tick(w, {onFoot: true, player: {position: step.hearth.position}}, step.lumps * .6 + .01);
     else tick(w, {onFoot: true, player: {position: step.place.position}});
   }
   assert(w.job.done && w.night1.completed, 'the night ends: ' + w.job.steps[w.job.stepIndex]?.id + ' ' + JSON.stringify(w.job.stepState));
@@ -585,7 +593,8 @@ for (const scene of [NIGHT_1_SCENES.dot, NIGHT_2_SCENES.gate]) {
     tick(arrived, {onFoot: true, player: {position: arrived.job.steps[arrived.job.stepIndex].place.position}}, 600);
     talk(arrived);
     assert.equal(arrived.job.steps[arrived.job.stepIndex].lumps, count, 'the hearth receives every HUD lump, even with low heat');
-    tick(arrived, {}, count * .6 + .01);
+    const tip = arrived.job.steps[arrived.job.stepIndex];
+    tick(arrived, {onFoot: true, player: {position: tip.hearth.position}}, count * .6 + .01);
     assert.equal(arrived.night1.ledger.stocks.embers, count);
     assert.match(arrived.job.steps[arrived.job.stepIndex].scene.lines[0].words, new RegExp(count === 1 ? "one ember.*none left" : "embers.*left"));
   }
@@ -676,7 +685,7 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
     assert(side(night1BridgeLaneGoal(escape, from, goal)) > 8, 'both ways around the first bank use its open half');
   }
 }
-// Every side connects to the oven through the actual diner's collision grid.
+// The real flamer leaves the bridge bank standing.
 {
   const definition = night1Job(29), cross = definition.steps.find(step => step.id === 'cross-bridge');
   const bank = cross.barriers[0].position, heading = Math.atan2(cross.bridgeAsh.tx, cross.bridgeAsh.tz);
@@ -692,29 +701,158 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   assert(duel.fireWeapon('flamethrower'), 'the real flamer fires a second burst after four seconds');
   assert(!worldJobHitTargets(duel).some(target => target.id === cross.barriers[0].id), 'an ash bank cannot catch fire');
 }
-// Every side connects to the oven through the actual diner's collision grid.
+// Fill each walk from the preceding stop, over Night 1's active walking grid.
 {
-  const grid = createJobSolidGrid({near: () => []});
-  grid.setCamp(NIGHT_1_DINER.solids);
-  const oven = NIGHT_1_SITES.oven.position, origin = NIGHT_1_DINER;
-  const clear = (x, z) => {
-    const out = pushOutOfSolids(x, z, .45, grid);
-    return Math.hypot(out.x - x, out.z - z) < .01;
-  };
-  const reachable = new Set(), queue = [[0, 0]];
-  const key = (x, z) => x + ',' + z;
-  for (let i = 0; i < queue.length; i++) {
-    const [x, z] = queue[i];
-    if (reachable.has(key(x, z)) || Math.abs(x) > 35 || Math.abs(z) > 35 || !clear(oven.x + x, oven.z + z)) continue;
-    reachable.add(key(x, z));
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) queue.push([x + dx, z + dz]);
+  const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
+  const {state, course} = duel, w = state.arena.worldJob, grid = w.solidGrid;
+  function enter(id, carAt) {
+    w.job.stepIndex = w.job.steps.findIndex(step => step.id === id);
+    w.job.stepState = {};
+    enterNight1(w, carAt);
+    return w.job.steps[w.job.stepIndex];
   }
+
+  function wallBetween(from, to, radius, ignore) {
+    const body = {halfWidth: radius, halfLength: radius, height: 1.7};
+    return grid.walking.near(from.x, from.z, to.x, to.z, radius).some(solid =>
+      solid.id !== ignore && sweepObstacle(from, to, solid, 0, {
+        ...body, height: solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : body.height,
+      }));
+  }
+  const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const floor = (at, feet) => ({...at, y: scablandsActorHeightAt(at.x, at.z, feet.y)});
+  function walkable(from, to, radius = FIGHTER_RULES.radius, ignore) {
+    if (wallBetween(from, to, radius, ignore)) return false;
+    const length = gap(from, to), parts = Math.max(1, Math.ceil(length / .5));
+    let y = from.y;
+    for (let i = 1; i <= parts; i++) {
+      const x = from.x + (to.x - from.x) * i / parts, z = from.z + (to.z - from.z) * i / parts;
+      const next = scablandsActorHeightAt(x, z, y);
+      if (next <= FIGHTER_RULES.seaLevel || Math.abs(next - y) > FOOT_GRADE * length / parts + 1e-6) return false;
+      y = next;
+    }
+    return true;
+  }
+  function fill(start, target, label, solidTarget = false) {
+    const at = target.position, cell = .5, margin = 20;
+    assert(!wallBetween(start, start, FIGHTER_RULES.radius), label + ' starts on clear ground');
+    const goals = [[0, 0]];
+    if (solidTarget) for (const offset of [1, 1.5, 2]) {
+      for (let i = 0; i < 8; i++) goals.push([Math.cos(i * Math.PI / 4) * offset, Math.sin(i * Math.PI / 4) * offset]);
+    }
+    const spots = goals.map(([dx, dz]) => floor({x: at.x + dx, z: at.z + dz}, at))
+      .filter(p => !wallBetween(p, p, FIGHTER_RULES.radius) && canUseFrom(p, target, target.radius ?? 2.5, grid.walking));
+    assert(spots.length, label + ' has a free spot with a clear line to ' + target.id);
+    // Open road legs have a direct connection. Fill the ground around corners
+    // and doorways when no direct edge connects the start to the goal.
+    const direct = spots.find(p => walkable(start, p));
+    if (direct) return direct;
+    const queue = [{x: 0, z: 0, at: start}], visited = new Set(['0,0']);
+    for (const {x, z, at: here} of queue) {
+      const found = spots.find(p => gap(here, p) <= cell && walkable(here, p));
+      if (found) return found;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const i = x + dx, j = z + dz, key = i + ',' + j;
+        if (visited.has(key)) continue;
+        const x0 = start.x + i * cell, z0 = start.z + j * cell;
+        if (x0 < Math.min(start.x, at.x) - margin || x0 > Math.max(start.x, at.x) + margin ||
+            z0 < Math.min(start.z, at.z) - margin || z0 > Math.max(start.z, at.z) + margin) continue;
+        const next = floor({x: x0, z: z0}, here);
+        if (!walkable(here, next)) continue;
+        visited.add(key);
+        queue.push({x: i, z: j, at: next});
+      }
+    }
+    assert.fail(label + ' cannot be reached from ' + start.x + ', ' + start.z);
+  }
+  function leaveCar(at) {
+    const {s, lateral} = course.nearest(at.x, at.z);
+    return createFighter(course, {...state, s, lateral, groundHeight: at.y});
+  }
+
+  const start = w.definition.steps[0].carStart;
+  const bridge = w.job.steps.find(step => step.id === 'cross-bridge');
+  const escape = w.job.steps.find(step => step.id === 'escape-bridge');
+  const bridgeStart = night1Recovery(bridge, {});
+  const bridgeCar = {...bridgeStart, y: scablandsSurfaceHeightAt(bridgeStart.x, bridgeStart.z)};
+  const dinerCar = w.job.steps.find(step => step.id === 'boneyard-road').path.at(-1).position;
+  const townCar = NIGHT_1_SITES.home.position;
+
+  // The long walk after losing the car crosses the banks and follows the
+  // east road. Check each road section in turn to bound the size of the fill.
+  const walkingHome = enter('walk-bridge-home', bridgeCar);
+  let here = leaveCar(bridgeCar);
+  grid.setBarricades(bridge.barriers);
+  for (const p of escape.path) here = fill(here, p, 'Walk over the bridge to ' + p.id);
+  grid.setBarricades([]);
+  for (const p of w.job.steps.find(step => step.id === 'east-home').path)
+    here = fill(here, p, 'Walk the east road to ' + p.id);
+  const gate = fill(here, walkingHome.place, walkingHome.id);
+
+  const townArrival = enter('walk-hearth', townCar);
+  const hearth = fill(gate, townArrival.place, 'Hearth after the bridge loss');
+  fill(leaveCar(townCar), townArrival.place, 'Hearth from the parked car');
+
+  w.night1.route = 'boneyard';
+  const ovenStep = enter('dot-oven', dinerCar);
+  const oven = fill(leaveCar(dinerCar), ovenStep.place, ovenStep.id);
   for (const [dx, dz] of [[20, 0], [-20, 0], [0, 20], [0, -20]]) {
-    assert(reachable.has(key(Math.round(origin.x + dx - oven.x), Math.round(origin.z + dz - oven.z))),
-      'the oven is reachable from side ' + dx + ',' + dz);
+    const side = floor({x: NIGHT_1_DINER.x + dx, z: NIGHT_1_DINER.z + dz}, dinerCar);
+    fill(side, ovenStep.place, 'Oven from diner side ' + dx + ',' + dz);
+  }
+
+  const talks = new Map([
+    ['note', start], ['gate', start], ['reserve', NIGHT_1_SITES.yard.position],
+    ['bridge', bridgeCar], ['surround', bridgeCar], ['bridge-lost', bridgeCar],
+    ['dot', dinerCar], ['promise-dot', dinerCar], ['pass-dot', dinerCar], ['give-dot', oven],
+    ['hearth', hearth], ['count', hearth], ['pie', hearth], ['moss', hearth], ['lamp', hearth],
+    ['company', hearth], ['close', hearth], ['walkers', town.camp.position],
+  ]);
+  for (const [id, from] of talks) {
+    const step = enter(id, from);
+    const speakers = new Set(step.scene.lines?.filter(line => !line.radio).map(line => line.speaker));
+    const onSite = w.storyPeople.filter(person => speakers.has(person.id));
+    for (const person of onSite) {
+      assert(!wallBetween(person.position, person.position, person.radius, person.id),
+        id + ' speaker ' + person.id + ' stands clear of solid things');
+      const listener = ['note', 'gate', 'reserve', 'bridge', 'surround', 'bridge-lost', 'dot', 'promise-dot', 'pass-dot'].includes(id)
+        ? leaveCar(from) : from;
+      fill(listener, {...person, radius: 2.5, useSolidId: person.id}, id + ' talk to ' + person.id, true);
+    }
+    for (const person of w.storyPeople) {
+      let point = person.position;
+      for (const next of person.path) {
+        const at = floor(next, point);
+        assert(walkable(point, at, person.radius, person.id), id + ' fixed path for ' + person.id + ' is clear');
+        point = at;
+      }
+    }
+  }
+  const tip = enter('tip-hearth', townCar);
+  fill(hearth, tip.hearth, 'Tip the pot into the hearth');
+  w.night1.ledger.feud = 'Raiding';
+  const lamp = enter('light-gate', townCar);
+  fill(hearth, lamp.hearth, 'Take a brand');
+  const nearLamp = fill(hearth, lamp.places[0], 'Light the gate lamp', true);
+  for (const entry of lamp.ashEntries) {
+    const actor = {...entry.position};
+    assert(walkable(actor, actor, BRAND_RULE.ashRadiusMetres), entry.id + ' starts clear');
+    for (const goal of [lamp.places[0].position, nearLamp]) {
+      brandAshAim(actor, goal, lamp.ashEntries, grid.movers);
+      let point = entry.position;
+      for (const next of actor.brandAlley.route) {
+        const at = floor(next, point);
+        assert(walkable(point, at, BRAND_RULE.ashRadiusMetres), entry.id + ' uses the gate and clears its wall');
+        point = at;
+      }
+      assert(gap(point, goal) < BRAND_RULE.smotherRadius, entry.id + ' can reach the lamp side');
+      delete actor.brandAlley;
+    }
   }
   for (const id of ['note', 'gate', 'dot']) {
-    const w = world(); w.job.stepIndex = w.job.steps.findIndex(s => s.id === id); enterNight1(w);
+    enter(id);
     const head = w.storyPeople[0].position, eye = w.night1.camera.position;
     assert(Math.hypot(eye.x - head.x, eye.z - head.z) < 4, id + ' opens at talking distance');
   }

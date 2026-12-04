@@ -1,4 +1,5 @@
 import {captionSeconds} from '../../story/caption-queue.js';
+import {canUseFrom} from './steps/reach.js';
 
 // Light the Town's load and lamps. The existing fighter owns all movement.
 // All state here lasts for one job; none of it changes the career save.
@@ -355,7 +356,7 @@ export function stepBrand(step, state, view, dt) {
     if (next.brandSeconds === 0) events.push({type: 'brandOut'});
   }
   const source = here && [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])]
-    .find(place => distance(here, spot(place)) <= rule.relightRadius);
+    .find(place => canUseFrom(here, place, rule.relightRadius, view.walkingGrid));
   if (source) {
     if (next.brandSeconds === 0) {
       next.brandsUsed++;
@@ -366,7 +367,7 @@ export function stepBrand(step, state, view, dt) {
 
   const lamp = here &&
     next.brandSeconds > 0 && lamps.find(candidate =>
-    !next.lamps[candidate.id] && distance(here, spot(candidate)) <= rule.lampRadius);
+    !next.lamps[candidate.id] && canUseFrom(here, candidate, rule.lampRadius, view.walkingGrid));
   next.lightingLamp = lamp ? lamp.id : null;
   next.lightingSeconds = lamp
     ? (state.lightingLamp === lamp.id ? state.lightingSeconds ?? 0 : 0) + dt : 0;

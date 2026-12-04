@@ -5,6 +5,10 @@ import {NIGHT_1_WALK} from '../src/world/night-1-walk-outlines.js';
 import {Duel} from '../src/game.js';
 import {FIGHTER_RULES, FIGHTER_STEP_SECONDS, createFighter, stepFighter} from '../src/onfoot.js';
 import {night1Job, enterNight1, NIGHT_1_SITES, NIGHT_1_DINER} from '../src/world/jobs/night-1.js';
+import {createStoryPeople} from '../src/world/jobs/story-people.js';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
 import {thingPoint} from '../src/town/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
@@ -44,9 +48,12 @@ function enter(id) {
 function active(at, name) {
   return grid.walking.near(at.x, at.z, at.x, at.z, .5).some(solid => solid.walkState === name);
 }
-const {oven, dinerDoor, lamp, washTracks} = NIGHT_1_SITES;
+const {oven, ovenMouth, dinerDoor, lamp, washTracks} = NIGHT_1_SITES;
 assert(active(dinerDoor, 'closed'));
+assert(grid.walkPeople.some(person => person.id === 'tin-town-folk-2'), 'the town folk are in the walking grid');
+assert(!grid.walkPeople.some(person => person.id === 'dot'), 'Dot is at the closed diner window');
 world.night1.route = 'boneyard';
+assert(grid.walkPeople.some(person => person.id === 'dot'), 'Dot is outside when the diner opens');
 assert(!active(dinerDoor, 'closed'));
 world.night1.pie = true;
 enter('give-dot');
@@ -111,7 +118,8 @@ const routes = [
   ['bridge lanes between the ash banks and kerbs', 'walk-bridge-home', [
     bridgePoint(-52, 4.5), bridgePoint(-24, 4.5), bridgePoint(24, -4.5), bridgePoint(52, -4.5)]],
   ['Dot’s roadside passage to the bread oven', 'dot-oven',
-    [parking, diner(-9, -12), diner(-9, -1.5), diner(-10, -1.5)]],
+    [parking, diner(-9, -12), diner(-9, -1.5), diner(-10, -1.5),
+      shifted(oven.position, -2.25, 1.75), shifted(ovenMouth.position, -2, 0)]],
   ['Tin Town gate and alleys into the hearth', 'walk-hearth', arrival],
   ['gap between the wheel marks and the Wash track stones', 'tracks',
     [shifted(tracks, 1.6, -2), shifted(tracks, 1.6, 2)]],
@@ -134,9 +142,58 @@ for (const [label, step, points] of routes) {
         label + ' leg ' + (i + 1) + ' at ' + pace + ' m/s stopped at ' + fighter.x + ', ' + fighter.z);
       assert.equal(fighter.contacts, 0, label + ' cleared the frames');
     }
-    if (step === 'dot-oven') assert(Math.hypot(fighter.x - oven.position.x, fighter.z - oven.position.z) < oven.radius);
-    if (step === 'walk-hearth') assert(Math.hypot(fighter.x - town.hearth.position.x, fighter.z - town.hearth.position.z) < 3);
-    if (step === 'light-gate') assert(Math.hypot(fighter.x - lamp.position.x, fighter.z - lamp.position.z) < lamp.radius);
+    if (step === 'dot-oven') assert(canUseFrom(fighter, ovenMouth, ovenMouth.radius, grid.walking));
+    if (step === 'walk-hearth') {
+      const target = world.job.steps[world.job.stepIndex].place;
+      assert(canUseFrom(fighter, target, target.radius, grid.walking));
+    }
+    if (step === 'light-gate') assert(canUseFrom(fighter, lamp, lamp.radius, grid.walking));
   }
 }
-console.log('Night 1 drawing, walk grid, recovery and real fighter passages passed.');
+// The two lamp positions are both in range and put the real fence between
+// the player and the post only on the outside. Press F through the job input.
+enter('light-gate');
+const behind = start({x: lamp.position.x, z: gate.z + .8});
+const inFront = start({x: lamp.position.x, z: gate.z - 3.75});
+assert(canUseFrom(behind, lamp, lamp.radius), 'the far side would qualify by range alone');
+assert(!canUseFrom(behind, lamp, lamp.radius, grid.walking), 'the real gate fence interrupts reach');
+Object.assign(state, {onFoot: true, fighter: behind, status: 'racing', countdown: 0});
+duel.setInput({interact: true});
+world.job.stepState = {brandSeconds: 90, brandsUsed: 1};
+stepWorldJob(duel, BRAND_RULE.lampSeconds);
+assert.equal(world.job.steps[world.job.stepIndex].id, 'light-gate', 'F through the fence does not advance the job');
+assert.equal(world.job.stepState.lightingSeconds, 0, 'no lighting progress builds through the fence');
+assert(!world.job.stepState.lamps[lamp.id]);
+state.fighter = inFront;
+stepWorldJob(duel, BRAND_RULE.lampSeconds);
+assert.equal(world.night1.lamps[lamp.id], true, 'the same press and time light the lamp from its own side');
+
+enter('walk-hearth');
+const door = {x: gate.x + 3.5, z: gate.z};
+const doorPosition = start(door);
+const doorStart = shifted(door, 0, 2);
+function faceDoor(id) {
+  const person = createStoryPeople([{id, figure: 'moss', position: doorPosition}])[0];
+  grid.setStoryPeople([person]);
+  assert(grid.walking.near(door.x, door.z, door.x, door.z).some(solid => solid.id === id));
+  state.fighter = start(doorStart);
+  state.fighter.yaw = Math.PI;
+  return state.fighter;
+}
+const enemy = faceDoor('clinker');
+for (let tick = 0; tick < 240; tick++) stepFighter(course, state, enemy, {forward: true});
+assert(enemy.z > door.z && !grid.walkPose('clinker'), 'an opponent still blocks the straight walk');
+
+const fighter = faceDoor('door-villager');
+let yielded = false, crossed = false;
+for (let tick = 0; tick < 240; tick++) {
+  stepFighter(course, state, fighter, {forward: true});
+  yielded ||= !!grid.walkPose('door-villager');
+  crossed ||= fighter.z < door.z - 1;
+}
+assert(yielded && crossed, 'the villager yields and the fighter is through in two seconds');
+assert(!grid.walkPose('door-villager'), 'the villager has gone back once the player passes');
+assert(grid.near(door.x, door.z, door.x, door.z).some(solid => solid.id === 'door-villager' && solid.z === doorPosition.z),
+  'the car hull keeps the original story collision');
+
+console.log('Night 1 drawing, walk grid, recovery, wall reach and doorway yielding passed.');

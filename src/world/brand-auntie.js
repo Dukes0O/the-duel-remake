@@ -3,16 +3,24 @@ import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 
+const FOLK = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
+  'tin-town-resident-3'];
+
 export function createBrandAuntie() {
   const group = new THREE.Group();
   group.name = 'Auntie Solder at the forge';
   group.visible = false;
   let source = null, sourceVisible = true, model = null;
+  const villagers = [];
   return {group,
     install(folk) {
       if (model) return;
       folk.traverse(node => {
-        if (node.name.replace(/_/g, ' ') === 'auntie-solder root') source = node;
+        const name = node.name.replace(/_/g, ' ');
+        const index = FOLK.findIndex(person => name === person + ' root');
+        if (index < 0) return;
+        villagers.push({node, index, home: node.position.clone()});
+        if (index === 0) source = node;
       });
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
       sourceVisible = source.visible;
@@ -30,6 +38,15 @@ export function createBrandAuntie() {
     },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+      for (const {node, index, home} of villagers) {
+        const pose = worldJob?.night1 && worldJob.solidGrid?.walkPose?.('tin-town-folk-' + index);
+        node.position.copy(home);
+        if (pose) {
+          node.position.x += pose.position.x - pose.home.x;
+          node.position.y += pose.position.y - pose.home.y;
+          node.position.z += pose.position.z - pose.home.z;
+        }
+      }
       group.visible = Boolean(model && step?.brand && step.auntie);
       if (source) source.visible = group.visible || worldJob?.night2 ? false : sourceVisible;
       if (!group.visible) return;
@@ -41,6 +58,7 @@ export function createBrandAuntie() {
       if (source) source.visible = sourceVisible;
       model?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
       group.clear();
+      villagers.length = 0;
       model = null;
       source = null;
       group.visible = false;

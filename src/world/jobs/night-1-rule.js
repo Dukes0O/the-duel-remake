@@ -2,6 +2,7 @@
 import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './ember-rule.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
+import {canUseFrom} from './steps/reach.js';
 import {distanceToRoad} from '../scablands-road.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
@@ -202,6 +203,9 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
 }
 
 export function stepNight1Hearth(step, state, view, dt) {
+  if (step.lumps > 0 && !(view.onFoot && canUseFrom(view.player?.position, step.hearth,
+    step.hearth.radius, view.walkingGrid)))
+    return {state, complete: false, requests: [{type: 'marker', place: step.hearth}]};
   const elapsed = (state.elapsed ?? 0) + dt;
   const placed = Math.min(step.lumps, Math.floor(elapsed / .6));
   return {state: {elapsed, placed}, complete: placed === step.lumps, events: [], requests: []};
