@@ -1144,7 +1144,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: []
+    needs: ["NIGHT-1-RISK-TUNE"]
     locks: ["night-1"]
     flag: "story-choices"
     details: "docs/board/cards/LAMP-RELIGHT.md"
