@@ -1,15 +1,15 @@
-# TOWN-BUILDER-LEFT
+# TOWN-BUILDER-LEFT · Round 2
 
-Failed town opens free the yard and report the error. Drag previews show the whole road or home plot. Directions snap to the next cell at close zoom. M leaves the Workshop, ledger and mission card alone.
-**Fail-first.** On `d27c13170`, nine entry checks failed across the four faults, including road, paint and clear previews with both pointers.
-**Checked.** On `48d1d626c6290d2398dab9f4a9fa5a554a5a8a91`, Town Hooks, Town Visits and the four Rule 23 guards passed. The other four card suites and 26 related suites passed at `f3a84c27fc6e35f00a81ccae247fc5f467af17ef`. The final build passed with a chunk-size warning. Saves used memory.
-**Changed assertions.** Older expectations and Claude’s highlight regression stayed. Town Hooks adds 13 entry cases covering cleanup, exact preview and commit cells, cell steps, the pixel fallback and M. `town-opens` adds road previews for both inputs and the ledger shortcut.
-**Removed.** The renderer-only error handler, failed-load overlays and endpoint-only drag previews.
+A refused visit saves and reopens the owner's snapshot with the refusal on NEXT. A refused save keeps that owner's snapshot in memory for the next opening. Visited records stay read-only. Damaged take-over rows keep the note open. M closes the map first. The pointer follows drawn ground, pans a whole cell at the inset and ignores stale mouse positions. Close placement zoom uses smaller steps.
+**Fail-first.** Eight new entry cases failed at `189692bd8`. The focused deed bid case also failed before the last fix.
+**Checked.** At `ce794cae56e8feaa828fe5044191ce89baf88743`, all four guards and Town Hooks, Town Visits and Town Wasteland Map passed. The other 32 selected suites passed at `29111974ba5f099387f1d964c147db5dfc2d20d0`. The final build passed. All save checks used memory.
+**Changed assertions.** Older expectations are retained. Town Hooks adds snapshot write counts, unchanged visitor records, recovery and input checks. `town-opens` adds ten right presses at opening zoom and after two zoom-out steps.
+**Removed.** The refused-visit path that lost the owner snapshot, the take-over load error that closed the note, and stale mouse previews.
 
 ## For Claude to review
 
-Review cleanup before the yard reports an error, shared drag footprints and projection near the map edge.
+Arrange an independent save review before merge. Trace the one owner write, pending snapshot retry and read-only visited record.
 
 ## For Claude to run
 
-Run `town-opens` and `test-course-kit` on the laptop. With memory saves, lay one road, paint one home plot and place one building on each configured set. Check the previews and highlight by hand.
+Run `town-opens`, `test-course-kit` and the affected laptop-only suites listed on the PR. Lay one road, paint one home plot and place one building on each set. Check previews and highlight, then visit another town and return using memory saves.
