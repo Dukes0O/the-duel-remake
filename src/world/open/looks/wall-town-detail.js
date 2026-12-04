@@ -1,3 +1,4 @@
+import {dressWayIn} from './wall-town-way-in-look.js';
 import {CAMP_CRATES} from '../wall-town-kept-rule.js';
 // Surface dress only. Never add these pieces to a collision or walking list.
 import * as THREE from 'three';
@@ -569,7 +570,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   let signs = null;
   const labels = ['THE FLAT TYRE', 'MAGPIE', 'BUGGY LINE', 'TYRES', 'TAPPET', 'COUNTING HOUSE', 'SHOW NIGHT', 'WASH HOUSE',
     '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', 'NAN', 'DEN', 'STORES', 'SUMP', 'CHAIN', 'TOOLS', 'FUEL', 'HENS', 'SCRAP',
-    'DO NOT RAID. IT BITES'];
+    'DO NOT RAID. IT BITES', 'MARKET', 'MARKET  ➜', 'TAGS'];
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = labels.length * 64;
     const ctx = canvas.getContext('2d');
@@ -580,15 +581,25 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
         ctx.fillRect(noise(j, i) * 1024, y + noise(j, i + 21) * 64, 1 + noise(j, 13) * 30, 1.5);
       }
       ctx.font = 'bold 41px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#d4c8aa'; ctx.fillText(labels[i], 512, y + 33);
+      if (i >= 28) {
+        ctx.fillStyle = i === 30 ? '#363c38' : '#39544e'; ctx.fillRect(0, y + 3, 1024, 58);
+        ctx.fillStyle = '#e5d3a7'; ctx.font = 'bold 49px sans-serif';
+        ctx.save(); ctx.translate(512, y + 32);
+        ctx.scale(885 / ctx.measureText(labels[i]).width, 1); ctx.fillText(labels[i], 0, 0); ctx.restore();
+        for (let chip = 0; chip < 140; chip++) {
+          ctx.fillStyle = 'rgba(58,42,32,.42)';
+          ctx.fillRect(1024 * noise(chip, i), y + 64 * noise(chip, 26), 2 + 10 * noise(chip, 45), 1.3);
+        }
+      } else {ctx.fillStyle = '#d4c8aa'; ctx.fillText(labels[i], 512, y + 33);}
     }
     signs = new THREE.CanvasTexture(canvas); signs.colorSpace = THREE.SRGBColorSpace;
+    signs.anisotropy = 8;
   }
-  function sign(index, x, y, z, w, yaw = 0) {
+  function sign(index, x, y, z, w, yaw = 0, h = .56) {
     setRoom(town.rooms.find(row => Math.abs(x - row.at[0]) <= row.size[0] / 2 + .5 &&
       Math.abs(z - row.at[1]) <= row.size[1] / 2 + .5));
-    add('wood', new THREE.BoxGeometry(w + .12, .68, .12).rotateY(yaw).translate(x, y, z));
-    const g = new THREE.PlaneGeometry(w, .56), uv = g.attributes.uv;
+    add('wood', new THREE.BoxGeometry(w + .12, h + .12, .12).rotateY(yaw).translate(x, y, z));
+    const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (index + 1 - uv.getY(i)) / labels.length);
     g.rotateY(yaw).translate(x + Math.sin(yaw) * .067, y, z + Math.cos(yaw) * .067); add('sign', g);
     setRoom(null);
@@ -648,8 +659,9 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   for (const dx of [-.14, .14]) beam('steel', [lamp.x + dx, lamp.y - .18, lamp.z], [lamp.x + dx, lamp.y + .22, lamp.z], .018);
   add('rust', new THREE.TorusGeometry(.13, .015, 5, 12, Math.PI).translate(lamp.x, lamp.y + .26, lamp.z));
   windows.push(lamp);
+  const gateLatch = dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign, windows});
   dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube, tyre, cloth});
-  return {signs, fires, windows};
+  return {signs, fires, windows, gateLatch};
 }
 
 // These names belong to the drawing, not to inventory. WALL-KEPT can later

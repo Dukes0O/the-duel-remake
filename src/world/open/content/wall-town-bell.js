@@ -5,6 +5,11 @@ export const SUMP_OPEN = [
   "I've wanted a door of my own for years, and it seems that you've made me one without asking. I can't decide whether I ought to be angry about that or grateful for it.",
 ];
 export const SUMP_NO_DOOR = "I don't know how you got into my town, and I notice that you aren't going to tell me.";
+export const SUMP_CHAIN_TAG = 'You paid Chain two scrap at my front gate, the same as an honest trader, and then you went and did this.';
+export const SUMP_SHRUG = 'Sump shrugs and takes his chair away.';
+export const RANSOM_CAR_NEWS = "Tin Town's people drove your car home when they paid for you.";
+export const PEN_DRAIN_LINE = 'The grating by the pen is up. Go down into the drain and keep your head low, and it will take you out under the south rim.';
+export const PEN_DRAIN_PROMPT = 'Go down the drain by the pen. Keep out of sight.';
 export const SUMP_PUMPKIN = "Wait a moment, because I know you. You're the pumpkin, aren't you? I've been telling people about that pumpkin for weeks, and it turns out that I waved it through my own gate.";
 
 export const SUMP_QUESTIONS = {

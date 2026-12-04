@@ -356,7 +356,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
   return {
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
-    line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' : next.line, kind: next.kind, target, bearing,
+    line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
+      worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt || next.line, kind: next.kind, target, bearing,
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :

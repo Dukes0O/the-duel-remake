@@ -75,3 +75,56 @@ the review raised from the code:
   then step aside, and see whether he finds the spot again or stands still;
 - before the lamp is lit the post still shields him from a swing made across it;
 - the pictures of him on the post were taken looking up. See from eye level at 1.5 m whether he is in the view.
+
+## Second sitting, 4 December 2026 (seven runs: five on Easy, one meant as Medium that ran on Easy, one on Medium)
+
+Played with `tools/hand-drive.mjs` on the merged game (integration at `00057b60f`), started at the hearth with the
+feud at Raiding and the mark `ash-saw-pot` set, as the story sets them. Every number was read from the game while
+it ran. The tool cannot move the mouse, so the view was turned to face a named man or place before each step; the
+walking, the sprinting and every swing were real keys and clicks. The tool swings about once a second, and a hand
+can swing every 0.6 seconds.
+
+- **The attacked route, lamp held, from the hearth's side of the post (Easy).** The thrower fell to two swings and
+  the smotherer to three, all three at the man as he is drawn, 1.1 m away. `LAMP-SMOTHER-PLACE` is cured from this
+  side. The fight took 18 seconds from the hearth, and 20 health of 110 was left.
+- **From the gate's side of the post (Easy).** With short clicks the thrower cost one hit. Standing 1.6 m from the
+  smotherer with the post between, three swings felled him and he never struck back: the brand reaches 1.75 m and
+  he reaches 1.2 m, and while he smothers he does not leave his spot. 90 health of 110 was left. A player who
+  learns this wins every time on Easy without being touched by him. It reads as fair use of a longer weapon, and it
+  is for Kyle to judge at his try.
+- **The ring is wider than this card said.** The lamp began to light from 3.2 m away and took two seconds. A player
+  can light it from outside the smotherer's reach.
+- **Going down (Easy).** Standing still beside the thrower took 110 health to none in nine seconds. The player woke
+  at the hearth with the brand whole and health climbing to full within about four seconds. Neither Ash Man left
+  the lamp, so a player who wakes at the hearth is safe there.
+- **The lamp lost by the clock (Easy).** Claude stayed at the hearth. The top line read "Carry the brand to a dark
+  lamp." for the whole two minutes, nothing showed the time, and at 120 seconds the closing talk opened.
+- **The lamp lost to the smotherer (Easy).** With the thrower down, the lamp was lit from the ring's edge and left
+  alone. He put it out in four seconds and the closing talk opened in the same instant. The top line read "Keep the
+  gate lamp alight until dawn." throughout.
+- **A loss on Medium.** The first try at Medium ran on Easy: the tool's start must set `app.cpuDifficulty`, since
+  the fight reads the player's setting. On Medium, fought the plain way at the tool's pace, the thrower landed two
+  hits (21 each) and the smotherer three (26 each). Claude went down beside the lit lamp with the smotherer at 20
+  health, woke at the hearth with 58 health, and the lamp was out before a step could be taken. The player woke at
+  the hearth and not at the car.
+- **The arrival without an attack.** No Ash Men came, the lamp lit in two seconds, and the thought about the
+  walkers followed. It works.
+- **The closing talk is the same whether the lamp was held or lost.** Auntie Solder speaks only of the ember count.
+- **The small dark rectangle is found and cured here.** It was the action chip under the crosshair
+  (`.combat-foot-action`), drawn with its border and background while it held no words. It is now hidden while
+  empty (`src/combat-hud.css`).
+- **The answer to the plan's question.** Once the lamp is lit, going back to the hearth is not a choice: the
+  smotherer needs four seconds and the trip needs sixteen, and a lamp put out ends the night at once. The plan says
+  a player "can get back in time, or comes back too late to a dark lamp", so the game falls short of the plan.
+  `LAMP-RELIGHT` (Codex) makes a smothered lamp dark and able to be lit again, puts the smothering and the coming
+  dawn on the screen, and gives Auntie Solder a line for each ending. This card is finished after it, and Kyle's try
+  follows.
+
+Not judged in this sitting: the five sounds (Claude cannot hear them; the listening stays owed), and whether the
+lamp itself shows that it is being smothered (the pictures of those four seconds faced away from it).
+
+Still to play, after `LAMP-RELIGHT`: the attacked route both ways again; the three proofs of step 1; the walk into
+each drawn solid; waking with an Ash Man near the hearth (in this sitting they never left the lamp); skipping the
+closing talk while down; the ash puff from the side; a retry with no stray pool; standing on the smotherer's spot;
+the thrower on that spot with the brand out; pushing him off his route; the swing across the post before the lamp
+is lit; the view of him from eye level at 1.5 m.

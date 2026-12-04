@@ -1,14 +1,14 @@
 # Build status
 
-Observed at: 2026-12-04T15:42:58.983Z
+Observed at: 2026-12-04T16:05:42.591Z
 
-Observation commit: 685578fa828a7ba700501ba42b9df8ffa2caf60a
+Observation commit: 00057b60f950486947bb5076ce1fdca792114001
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 685578fa828a7ba700501ba42b9df8ffa2caf60a
+Integration HEAD: 00057b60f950486947bb5076ce1fdca792114001
 
-Integration source: clean (only the full-tier evidence ledger is excluded).
+Integration source: dirty (only the full-tier evidence ledger is excluded).
 
 Live commit: not checked
 
@@ -154,7 +154,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/menu-directions-rest | 0 | unknown | true | false | unknown |
 | codex/menu-stay-put | 0 | unknown | true | false | unknown |
 | codex/night-1-risk-tune | 0 | unknown | false | false | unknown |
-| codex/people-photos-night-1 | 0 | unknown | false | false | unknown |
+| codex/people-photos-night-1 | 0 | unknown | true | false | unknown |
 | codex/perf-high-night | 50 | unknown | false | false | unknown |
 | codex/save-points-places | 0 | unknown | true | false | unknown |
 | codex/save-points-return | 0 | unknown | true | false | unknown |
@@ -163,7 +163,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/wall-asks | 1 | unknown | true | false | unknown |
 | codex/wall-bell-pen | 1 | unknown | true | false | unknown |
 | codex/wall-kept-saves | 1 | unknown | true | false | unknown |
-| codex/wall-way-in-look | 0 | unknown | false | false | unknown |
+| codex/wall-way-in-look | 0 | unknown | true | false | unknown |
 | codex/wild-art-city | 28 | unknown | false | false | unknown |
 | codex/wild-art-desert | 28 | unknown | false | false | unknown |
 | codex/wild-art-waste | 28 | unknown | false | false | unknown |
@@ -177,11 +177,9 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 28 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 28 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/night-1-risk-tune | NIGHT-1 | 2026-12-04T08:37:42-07:00 | 0 | last commit 2026-12-04T08:37:42-07:00 | docs/board/questions/NIGHT-1-RISK-TUNE.md, docs/changes/NIGHT-1-RISK-TUNE.md, src/arena/modes/road-riders.js, src/arena/modes/world-job.js, src/story/night-1-guidance.js |
-| codex/people-photos-night-1 | unknown | 2026-12-04T08:33:34-07:00 | 0 | last commit 2026-12-04T08:33:34-07:00 | docs/ART_LINE.md, docs/board/looks/people-photos/night-1.jpg, docs/changes/PEOPLE-PHOTOS-NIGHT-1.md, tools/art/catalog.json, tools/blender/references/night-1/auntie-solder-front.jpg |
+| codex/night-1-risk-tune | NIGHT-1 | 2026-12-04T09:03:10-07:00 | 0 | last commit 2026-12-04T09:03:10-07:00 | docs/board/questions/NIGHT-1-RISK-TUNE.md, docs/changes/NIGHT-1-RISK-TUNE.md, src/arena/modes/road-riders.js, src/arena/modes/world-job.js, src/combat-ai.js |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 50 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 28 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
-| codex/wall-way-in-look | unknown | 2026-12-04T08:32:14-07:00 | 0 | last commit 2026-12-04T08:32:14-07:00 | docs/changes/WALL-WAY-IN-LOOK.md, src/world/open/content/wall-town-way-in.js, src/world/open/looks/rats-nest-look.js, src/world/open/looks/wall-town-detail.js, src/world/open/looks/wall-town-look.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 28 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 28 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
 | codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 28 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
@@ -199,10 +197,10 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest ordinary tracked file | 1,858,353 B | +0 B | 2,000,000 B |
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 108,587,230 B | +1,244,004 B | 20,000,000 B |
-| Added bytes in last merge | 119,112 B | -159,091 B | 5,000,000 B |
+| Review `looks/` | 108,879,055 B | +291,825 B | 20,000,000 B |
+| Added bytes in last merge | 1,238,707 B | +1,119,595 B | 5,000,000 B |
 | All `public/` | 479,050,879 B | +0 B | unavailable |
-| Git objects | 1,297,774,592 B | +26,849,280 B | unavailable |
+| Git objects | 1,301,632,000 B | +3,857,408 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -211,7 +209,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 685578fa828a7ba700501ba42b9df8ffa2caf60a
+- Local integration/wasteland: 00057b60f950486947bb5076ce1fdca792114001
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -219,4 +217,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 685578fa828a7ba700501ba42b9df8ffa2caf60a.
+- Remote origin/integration/wasteland: matches local; cached commit 00057b60f950486947bb5076ce1fdca792114001.

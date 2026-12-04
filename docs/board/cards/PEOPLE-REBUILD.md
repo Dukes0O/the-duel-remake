@@ -19,3 +19,10 @@ Each batch deletes its characters from the cast list's exceptions and from the f
 the bodies land, and its sheet from the camera stand replaces the old one. This card also decides what becomes of
 CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS: each is rewritten to the winning recipe or closed, and its hold is lifted.
 This card is done when the batch cards are on the board.
+
+**4 December 2026: the photographs of Auntie Solder and Dot Mulligan are made** (PEOPLE-PHOTOS-NIGHT-1, merged).
+Each is a woman of her own, front, left side and back with the arms held out, and a head picture from the front
+and the left: `tools/blender/references/night-1/`, the recipe in `people-photos.md` beside them, the sheet at
+`docs/board/looks/people-photos/night-1.jpg`, all listed in `tools/art/catalog.json`. Claude judged the sheet:
+each reads as a woman from every side, the three views show one person, and the arms and legs stand clear. In the
+side view the near arm points at the camera and looks short, so cut the arms from the front and back views.
