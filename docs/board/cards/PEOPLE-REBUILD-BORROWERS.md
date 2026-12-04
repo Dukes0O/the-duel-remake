@@ -1,0 +1,32 @@
+# PEOPLE-REBUILD-BORROWERS
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Waits for Claude.** Claude cuts this batch into cards of a few people each when `PEOPLE-REBUILD-NIGHT-2` has
+merged. Do not start this card: it is the list from which those cards are cut.
+
+**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane.
+**Order:** the last batch, after `PEOPLE-REBUILD-NIGHT-2`.
+**Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
+
+Kyle, 3 December 2026: a named character has one body, and nobody is given another character's body because it
+was convenient. `CAST_STAND_INS` in `src/world/cast.js` lists every named person who borrows one today, and where.
+This batch gives every one of these people a body of his or her own, main characters first (`main` in `CAST`): Captain Imre, Mr Penny,
+Gasket, Pim, Old Smoke, Bo, Miss Quill, Old Tam, Lug, Mrs Vane, Nan Tallow, Slack, Tally, Mr Crisp, Mr Pell, the
+Tollkeeper, Wick, and Ratchet's named townspeople; then the people who are not main characters. Each person is
+photographed first.
+
+When the last borrower has a body:
+
+- `CAST_STAND_INS` is empty and is deleted with the code that reads it;
+- the folk bodies (`scablands/folk.glb`, `tools/blender/scablands-folk.py`) and every other body nobody draws
+  any more are deleted;
+- the `trial/` folder and the switch that reads it are deleted (`trialBody` in `src/world/story-people-view.js`
+  and `src/rigged-fighter.js`, `trialHands` in `src/first-person-gear.js`, the trial rows of
+  `tools/scenarios/people-stand.mjs`), and the sheets in `docs/board/looks/people-trial/` move to the camera
+  stand's own folder or are deleted;
+- Claude decides, body by body, whether each fixed pose on the list of expected failures (`no-joint`: the
+  helicopter's people, the skiers, Brian in the Lab) needs a jointed body. That is a new card if Kyle wants it.
+
+**Checks, when its cards start:** `test-people-bodies`, `test-story-people`, `test-blender-output`,
+`test-repo-hygiene`, every older suite that names what a card changes, the four guards and `npm run build`.
