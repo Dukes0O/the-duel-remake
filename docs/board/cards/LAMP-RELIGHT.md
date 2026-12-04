@@ -4,9 +4,11 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: rule code, words on the screen and checks, with no laptop picture
 needed to build it.
-**Order:** after `NIGHT-1-RISK-TUNE` has merged, because both cards change Night 1's rule and
-`tools/test-night-1-easy.mjs` (the lock `night-1`). `LAMP-PLAY` (Claude's hand play) is finished after it, and
-`LAMP-TRY` (Kyle's try) follows that.
+**Order:** can start now. It no longer waits for `NIGHT-1-RISK-TUNE` (Claude, 4 December 2026): that card went to
+round 8 and changes the riders' part of `src/world/jobs/night-1-rule.js`, `src/world/world-hud.js` and
+`tools/test-night-1-easy.mjs`, while this card changes the lamp's part. Leave the riders' and the road's code and
+tests as they are. Whichever of the two is handed back second merges current `integration/wasteland` first and keeps
+both. `LAMP-PLAY` (Claude's hand play) is finished after this card, and `LAMP-TRY` (Kyle's try) follows that.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), "Two endings at Night 1's lamp, as
 today": "A player who is knocked down wakes at the hearth and can get back in time, or comes back too late to a dark
 lamp and the ember is lost." and "A lamp shows when an Ash Man is smothering it."

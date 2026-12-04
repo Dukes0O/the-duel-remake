@@ -1062,11 +1062,10 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
+    status: "building"
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
-    locks: ["night-1"]
+    locks: ["night-1-road"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
@@ -1119,9 +1118,10 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
-    needs: ["NIGHT-1-RISK-TUNE"]
-    locks: ["night-1"]
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
+    needs: []
+    locks: ["night-1-lamp"]
     flag: "story-choices"
     details: "docs/board/cards/LAMP-RELIGHT.md"
 
@@ -1371,8 +1371,9 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "ready"
-    needs: [CTRL-PROMPTS-CORE, CTRL-RELEASE]
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
+    needs: [CTRL-PROMPTS-CORE]
     locks: ["prompts-rest"]
     details: "docs/board/cards/CTRL-PROMPTS-REST.md"
 
@@ -1428,7 +1429,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["town-input"]
