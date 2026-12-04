@@ -67,6 +67,7 @@ const generators = [
   {script:'tools/blender/people-trial-a.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-a.glb','public/assets/models/wasteland/trial/cinder-a.glb','public/assets/models/wasteland/trial/clinker-a.glb']},
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
+  {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},

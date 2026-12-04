@@ -104,7 +104,8 @@ function trialRows(id, person) {
     .flatMap(row => near.has(row.action) ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
 const trialTitle = name => name.endsWith('-a') ? 'Way A: carved from the photographs'
-  : name.endsWith('-b') ? 'Way B: on the jointed base body' : 'Trial body '+name;
+  : name.endsWith('-b') ? 'Way B: on the jointed base body'
+  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Trial body '+name;
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
 
