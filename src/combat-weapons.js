@@ -5,7 +5,7 @@ import {makeRng} from './rng.js';
 import {WEAPONS, CPU_COMBAT, COMBAT_TUNING} from './wasteland-tuning.js';
 import {arenaTargetOf, arenaTargetOutOfPlay, combatOwnerId} from './combat-teams.js';
 import {carEffect,clearCarAlongPush} from './arsenal/car-effects.js';
-import {point, aimPoint, velocity, predictedPoint, burst} from './combat-actors.js';
+import {combatCarGround, point, aimPoint, velocity, predictedPoint, burst} from './combat-actors.js';
 import {deployOil} from './arsenal/oil.js';
 import {deploySmoke} from './arsenal/smoke.js';
 import {deployCaltrops} from './arsenal/caltrops.js';
@@ -21,7 +21,8 @@ import {startWaterCannon} from './arsenal/water-cannon.js';
 import {targetFor, targetIdentity} from './arsenal/targeting.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {warlordFight} from './warlords/index.js';
-import {night1BoltTarget, night1Combat, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from './world/jobs/night-1-combat.js';
+import {eastRiderBraked, night1BoltTarget, night1Combat, warnNight1RiderAttack,
+  NIGHT_1_RIDER_WARNING_SECONDS} from './world/jobs/night-1-combat.js';
 
 const cpuCooldowns = new WeakMap();
 const boltLaunchSpeeds = new WeakMap();
@@ -243,6 +244,21 @@ function fireCpuUfo(duel, actor, departure) {
   return true;
 }
 
+function loftNight1Bolt(duel, bolt, aim) {
+  const target = duel.state, car = combatCarGround(duel, target), height = duel._vehicleSpec(target).height;
+  const dx = aim.x - bolt.x, dz = aim.z - bolt.z, span = Math.hypot(dx, dz);
+  const duration = Math.max(1 / 60, span / Math.hypot(bolt.vx, bolt.vz));
+  const projection = ((car.x - bolt.x) * dx + (car.z - bolt.z) * dz) / Math.max(1, span ** 2);
+  const nearCar = Math.max(.1, Math.min(.9, projection));
+  const straightHeight = bolt.y + (aim.groundY - bolt.y) * nearCar;
+  const aboveRoof = car.y + (target.airHeight || 0) + 1.25 * height;
+  const lift = Math.max(4 * height, (aboveRoof - straightHeight) / (nearCar * (1 - nearCar)));
+  bolt.night1Overflight = {x: aim.x, y: aim.groundY, z: aim.z, fromY: bolt.y, duration, lift};
+  bolt.vx = dx / duration;
+  bolt.vz = dz / duration;
+  bolt.vy = (aim.groundY - bolt.y + lift) / duration;
+}
+
 export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.rival, warnedAttack = null) {
   const state = duel.state;
   if (!enemy && state.arena?.worldJob?.arrivalHold) return false;
@@ -305,7 +321,8 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
     if (!target) return false;
     const from = aimPoint(duel, target);
     const prediction = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS);
-    const aim = {...prediction, y: prediction.y + (target.airHeight || 0) + duel._vehicleSpec(target).height / 2};
+    const aim = {...prediction, groundY: prediction.y,
+      y: prediction.y + (target.airHeight || 0) + duel._vehicleSpec(target).height / 2};
     const across = (from.x - at.x) * Math.cos(at.heading) - (from.z - at.z) * Math.sin(at.heading);
     return warnNight1RiderAttack(duel, actor, weapon, at, across > 0 ? -1 : 1, aim);
   }
@@ -439,6 +456,8 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         ...(state.arena ? {ownerId: combatOwnerId(duel, actor)} : {}),
       };
       if (modernProjectile && weapon === 'crossbow') boltLaunchSpeed(projectile);
+      if (projectile.night1WarnedBolt && eastRiderBraked(state, warnedAttack))
+        loftNight1Bolt(duel, projectile, warnedAttack.aim);
       combat.projectiles.push(projectile);
     }
   }

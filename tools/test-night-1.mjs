@@ -1766,7 +1766,7 @@ function driveEastRam(response) {
   assert.deepEqual(results.map(result => !!result.hit), [false, false, true, true],
     'braking and steering clear a ram, while a straight drive and a stationary car are charged: ' + JSON.stringify(results));
   for (const result of results.filter(result => result.hit)) {
-    assert(result.hit.delay <= 1 && Math.abs(result.hit.heat - 60) < .02,
+    assert(result.hit.delay <= 1 && Math.abs(result.hit.heat - 90) < .02,
       'an armed native hit lands inside the attack window and costs the configured heat');
   }
 }
@@ -1823,7 +1823,77 @@ function driveEastRam(response) {
 }
 
 
-function drivePastSpentShooter(seed, lead, side) {
+function driveWarnedEastBolt(seed, hornKmh, brakeTick = Infinity) {
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, seed);
+  const {tx, tz} = step.bridgeAsh;
+  const exit = step.path.at(-1).position;
+  worldJob.night1.ledger.feud = 'Raiding';
+  place(state, exit, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  atStep('east-home');
+  const heading = -4.008, start = {x: 3639.5, z: -74.3};
+  const aheadX = Math.sin(heading), aheadZ = Math.cos(heading);
+  const [shooter, rammer] = state.opponents;
+  for (const car of state.opponents) car.roadRider.approach = false;
+  place(state, start, heading);
+  state.speedMph = hornKmh / 1.609344;
+  place(shooter, {x: start.x - aheadX * 7, z: start.z - aheadZ * 7}, heading);
+  place(rammer, {x: start.x - aheadX * 120, z: start.z - aheadZ * 120}, heading);
+  rammer.weaponsDisabledUntil = 20;
+  assert(fireWeapon(duel, 'crossbow', true, shooter), 'the East bolt sounds its native horn');
+  const {aim, releaseAt} = shooter.roadRider.attack;
+  const dt = 1 / 60;
+  let fired, releaseKmh, heat, height = -Infinity;
+  const listen = duel.onChange((_, event) => {
+    if (event.weaponFired === 'crossbow' && event.actor === shooter && !fired) {
+      fired = state.combat.projectiles.at(-1);
+      releaseKmh = Math.abs(state.speedMph) * 1.609344;
+    }
+  });
+  for (let tick = 0; tick < 270; tick++) {
+    const before = worldJob.night1.pot;
+    const now = state.stageTimeSec;
+    if (fired && !state.combat.projectiles.includes(fired)) break;
+    const driver = worldPose(duel, state);
+    const brake = tick >= brakeTick && now < releaseAt - 1e-9;
+    const bend = heading - driver.heading;
+    duel.setInput({throttle: !brake && state.speedMph * 1.609344 < hornKmh ? 1 : 0,
+      brake: brake ? 1 : 0, steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    if (releaseAt - now <= dt + 1e-9 && !fired) {
+      // Put the real shooter on a line that would cross this car on the way to the saved point.
+      const dx = aim.x - driver.x, dz = aim.z - driver.z;
+      const line = Math.hypot(dx, dz) > 6 ? Math.atan2(dx, dz) : heading;
+      place(shooter, {x: driver.x - Math.sin(line) * 5.5, z: driver.z - Math.cos(line) * 5.5}, line);
+    }
+    duel.step(dt);
+    if (fired) height = Math.max(height, fired.y);
+    if (worldJob.night1EastAttack?.kind === 'bolt' && worldJob.night1EastAttack.at === state.stageTimeSec) {
+      const after = worldJob.night1.pot;
+      heat = (before.lumps - after.lumps) * 100 + before.ember - after.ember;
+    }
+  }
+  listen();
+  return {seed, hornKmh, brakeTick, fired, releaseKmh, heat, height, aim};
+}
+
+{
+  for (const [seed, tick] of [[3, 65], [8, 57]]) {
+    const result = driveWarnedEastBolt(seed, 95, tick);
+    assert(result.fired && result.releaseKmh < 47.5, 'the real brake cuts release speed in half');
+    assert.equal(result.heat, undefined, 'the warned bolt cannot charge the braking driver in seed ' + seed);
+    assert(result.height > result.aim.y + 1, 'the bolt is flown over the car');
+    assert(Math.hypot(result.fired.x - result.aim.x, result.fired.z - result.aim.z) < .01,
+      'the lofted shot comes down at the saved point');
+  }
+  for (const hornKmh of [95, 0]) {
+    const result = driveWarnedEastBolt(3, hornKmh);
+    assert(result.fired && Math.abs(result.releaseKmh - hornKmh) < 4, 'the straight or still driver keeps the horn speed');
+    assert(Math.abs(result.heat - NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat) < .02,
+      'the ordinary warned bolt still hits the straight or still driver: ' + JSON.stringify(result));
+  }
+}
+
+function drivePastSpentShooter(seed, lead, side, speedKmh = 0) {
   const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, seed);
   const {tx, tz} = step.bridgeAsh;
   const heading = Math.atan2(tx, tz), exit = step.path.at(-1).position;
@@ -1850,13 +1920,30 @@ function drivePastSpentShooter(seed, lead, side) {
   state.stageTimeSec = releaseAt;
   state.combat.aiTimer = 20;
   stepCombatAI(duel, 1 / 60);
+  if (speedKmh) {
+    // Seed 10 held road pace. The shooter turned across the lane after its rest ended.
+    for (let tick = 0; shooter.roadRider.attack && tick < 240; tick++) {
+      state.stageTimeSec += 1 / 60;
+      stepProjectiles(duel, 1 / 60);
+      stepCombatAI(duel, 1 / 60);
+    }
+    assert(shooter.roadRider.restUntil, 'the shooter completed its native attack');
+    state.stageTimeSec = shooter.roadRider.restUntil;
+    state.combat.aiTimer = 20;
+    place(state, clear, roadHeading);
+    place(shooter, fromCar(lead, side), roadHeading);
+    state.speedMph = speedKmh / 1.609344;
+    shooter.speedMph = state.speedMph;
+  }
   const pass = worldJobPilotGoal(duel, shooter, 1 / 60);
-  assert.equal(pass.fixedLine, true, 'seed ' + seed + ' shooter continues past the stopped car before turning back');
+  assert.equal(pass.fixedLine, true, 'seed ' + seed + ' shooter continues past the car before turning back');
   let touched = false;
   for (let tick = 0; tick < 120; tick++) {
     const road = worldPose(duel, state);
     const bend = roadHeading - road.heading;
-    duel.setInput({throttle: 1, brake: 0, steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    const speed = state.speedMph * 1.609344;
+    duel.setInput({throttle: !speedKmh || speed < speedKmh ? 1 : 0, brake: speedKmh && speed > speedKmh + .8 ? 1 : 0,
+      steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
     duel.step(1 / 60);
     touched ||= duel._combatRamIncidents.has('-1:0');
   }
@@ -1866,6 +1953,7 @@ function drivePastSpentShooter(seed, lead, side) {
 // Seed 6 turned 12 m ahead. Seed 8 began the same turn about 27 m ahead.
 drivePastSpentShooter(6, 12, -11);
 drivePastSpentShooter(8, 27, -11.6);
+drivePastSpentShooter(10, 21.5, -11.6, 95);
 
 function eastRamFixture() {
   const {duel, state, worldJob, step, place, atStep} = combatFixture('cross-bridge');
@@ -1919,7 +2007,7 @@ function eastRamFixture() {
   assert.equal(rider.roadRider.attack.hit, true, 'a landed ram spends its single warning');
   const heat = worldJob.night1.pot.ember;
   stepWorldJob(duel, 1 / 60);
-  assert(Math.abs(heat - worldJob.night1.pot.ember - 60) < .02,
+  assert(Math.abs(heat - worldJob.night1.pot.ember - 90) < .02,
     'the actual armed ram takes its configured heat through the live pot caller');
 }
 
@@ -1976,14 +2064,14 @@ function eastRamFixture() {
   const eastTouch = stepNight1Drive(step, {}, {...touch, night1EastPursuit: true}, 1 / 60);
   assert.deepEqual(eastTouch.state.pot, stepNight1Drive(step, {}, touch, 1 / 60).state.pot,
     'an unwarned East touch costs the ordinary Night 1 jolt even while a rider chases');
-  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyRamHeat, 60);
-  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat, 45);
+  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyRamHeat, 90);
+  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat, 60);
   for (const attack of ['ram', 'bolt']) {
     const landed = stepNight1Drive(step, {}, {...view, night1EastRiderHit: attack}, 1 / 60);
     const heat = quiet.state.pot.ember - landed.state.pot.ember;
     assert(heat <= 90, 'a warned Easy East attack can take at most ninety heat');
     assert.equal(landed.state.pot.lumps, 6, 'one capped hit cannot take two lumps');
-    const expected = attack === 'ram' ? 60 : 45;
+    const expected = attack === 'ram' ? 90 : 60;
     assert(Math.abs(heat - expected) < 1e-8, 'each landed Easy East attack uses its own heat');
   }
   const starting = {pot: {...freshNight1Pot(), ember: 10}};

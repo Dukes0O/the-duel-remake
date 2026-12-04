@@ -1,5 +1,6 @@
 import {NIGHT_1_RIDER_WARNING_SECONDS, RIDER_RULE} from './rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from './night-1-rule.js';
+import {MPH_TO_KMH} from './ember-rule.js';
 
 export const NIGHT_1_RIDER_WARNING = 'A rider is swinging in. Brake or steer away.';
 export {NIGHT_1_RIDER_WARNING_SECONDS};
@@ -49,11 +50,11 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const across = (at.x - lane.x) * Math.cos(travel) - (at.z - lane.z) * Math.sin(travel);
   // An inward-pointing rider still has to move away from the driver's lane.
   const away = Math.sign(across) || side;
-  const attack = {kind, releaseAt, aim};
+  const attack = {kind, releaseAt, aim, speedMph: Math.abs(player.speedMph)};
   if (kind === 'ram') {
     const swing = away * duel._vehicleSpec(car).halfWidth;
     Object.assign(attack, {endAt: releaseAt + NIGHT_1_ROAD_RISK.pursuit.ramSeconds,
-      speedMph: Math.abs(player.speedMph), windup: {
+      windup: {
         x: at.x + Math.cos(travel) * swing, z: at.z - Math.sin(travel) * swing, heading: travel}});
   } else {
     attack.heading = travel + away * RIDER_RULE.swerveRadians / 5;
@@ -66,6 +67,12 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   duel.emit({arenaTell: {id: car.arenaId, targetId: rider.targetId, cue: 'night.one.rider.warning',
     seconds: NIGHT_1_RIDER_WARNING_SECONDS, position: at}, night1RiderWarning: {rider: car.arenaId, kind, releaseAt}});
   return true;
+}
+
+export function eastRiderBraked(target, attack) {
+  const {brakeAtKmh, brakeSpeedRatio} = NIGHT_1_ROAD_RISK.pursuit;
+  return attack.speedMph * MPH_TO_KMH >= brakeAtKmh &&
+    Math.abs(target.speedMph) < attack.speedMph * brakeSpeedRatio;
 }
 
 export function finishNight1RiderAttack(duel, car) {

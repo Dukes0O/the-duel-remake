@@ -257,6 +257,21 @@ export function tickImpactCooldowns(duel, dt) {
   }
 }
 
+function stepNight1Overflight(bolt, dt) {
+  const flight = bolt.night1Overflight;
+  const advance = Math.min(dt, flight.duration - bolt.age);
+  bolt.age += advance;
+  const progress = Math.min(1, bolt.age / flight.duration);
+  const rise = flight.y - flight.fromY;
+  bolt.x += bolt.vx * advance;
+  bolt.z += bolt.vz * advance;
+  bolt.y = flight.fromY + rise * progress + flight.lift * progress * (1 - progress);
+  bolt.vy = (rise + flight.lift * (1 - 2 * progress)) / flight.duration;
+  if (progress < 1) return true;
+  Object.assign(bolt, {x: flight.x, y: flight.y, z: flight.z});
+  return false;
+}
+
 export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const state = duel.state;
   const combat = state.combat;
@@ -266,6 +281,10 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const night = night1Combat(duel);
   const bridgeBanks = night ? night1BridgeBodies(duel) : [];
   for (const projectile of combat.projectiles) {
+    if (projectile.night1Overflight) {
+      if (stepNight1Overflight(projectile, dt)) live.push(projectile);
+      continue;
+    }
     if (projectile.crewGearShot) {
       if (stepGearProjectile(duel, projectile, dt)) live.push(projectile);
       continue;

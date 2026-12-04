@@ -24,7 +24,7 @@ import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {MPH_TO_KMH} from '../../world/jobs/ember-rule.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
-import {eastRiderAtStation, eastRiderMayWarn, finishNight1RiderAttack, night1BridgeLaneGoal,
+import {eastRiderAtStation, eastRiderBraked, eastRiderMayWarn, finishNight1RiderAttack, night1BridgeLaneGoal,
   night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
@@ -283,12 +283,6 @@ function eastRiderPassingGoal(duel, car, target, me, goal) {
     z: player.z + tz * ahead - tx * side * passClearanceMetres, fixedLine: true};
 }
 
-function eastRiderBraked(target, attack) {
-  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
-  return attack.speedMph * MPH_TO_KMH >= pursuit.ramBrakeAtKmh &&
-    Math.abs(target.speedMph) < attack.speedMph * pursuit.ramBrakeSpeedRatio;
-}
-
 function eastRiderRamApproach(duel, car, target, me, attack, remaining) {
   const riderBody = duel._vehicleSpec(car), targetBody = duel._vehicleSpec(target);
   const clearance = Math.hypot(riderBody.halfLength, riderBody.halfWidth) +
@@ -349,8 +343,8 @@ function eastRiderAttackGoal(duel, car, target, me, goal, elapsed) {
     return {...stationGoal, speedMph: elapsed < pursuit.closingSeconds ? Math.abs(target.speedMph) : goal.speedMph,
       x: me.x + Math.sin(heading) * R.openingAvoidLook, z: me.z + Math.cos(heading) * R.openingAvoidLook};
   }
-  return now < (rider.restUntil ?? 0) || attack?.released
-    ? eastRiderPassingGoal(duel, car, target, me, stationGoal) : stationGoal;
+  // Returning to station can cross the car's line even after the rider's rest.
+  return eastRiderPassingGoal(duel, car, target, me, stationGoal);
 }
 
 export function roadRiderGoal(duel,car,dt) {
