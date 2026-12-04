@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {createPretendPads} from '../pretend-pads.mjs';
+
+const entry = '/tools/menu-check.html?flags=controls-setup,helicopter,wasteland-town&memory-backups=1';
+const button = index => ({kind: 'button', index});
+const wheelHelp = 12, joystickHelp = 9;
+const axis = (index, center, positive, negative) => ({kind: 'axis', index, center, positive, negative});
+const settings = {devices: {
+  'Pretend T128P Wheel': {'menu.menu-confirm': button(7), 'menu.menu-back': button(6),
+    'controller.help': button(wheelHelp), 'car.steering': axis(0, 0, 1, -1),
+    'car.throttle': axis(1, 1, -1), 'car.brake': axis(2, 1, -1), 'car.boost': button(3),
+    'car.camera-cycle': button(4), 'car.shift-down': button(10), 'car.shift-up': button(11),
+    'foot.jump': button(2), 'foot.use': button(5), 'foot.belt:draw': button(8),
+    'firetruck.spray': button(3)},
+  'Pretend T.16000M Joystick': {'menu.menu-confirm': button(0), 'menu.menu-back': button(1),
+    'controller.help': button(joystickHelp), 'heli.heli-hook': button(0), 'foot.fire': button(0), 'foot.aim': button(1),
+    'foot.pause': button(2), 'heli.pause': button(2), 'heli.heli-camera': button(16),
+    'heli.heli-autopilot': button(1), 'heli.heli-radio': button(5), 'heli.heli-cruise': button(6),
+    'machine.swing': axis(0, 0, 1, -1), 'machine.boom': axis(1, 0, 1, -1),
+    'machine.arm': axis(2, 0, 1, -1), 'machine.bucket': axis(3, -1, 1)},
+}};
+const visible = '!document.querySelector("#controls-help").hidden';
+const heading = 'document.querySelector("#controls-help h3")?.textContent';
+const rows = 'Array.from(document.querySelectorAll("#controls-help dl div"), row => Array.from(row.children, el => el.textContent))';
+
+export async function run({command, navigate, waitFor, evaluate, screenshot}) {
+  await command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
+  await command('Page.addScriptToEvaluateOnNewDocument', {source: `
+    window.__pretendPads = (${createPretendPads.toString()})();
+    Object.defineProperty(navigator, 'getGamepads', {value: window.__pretendPads.getGamepads});
+  `});
+  await navigate(entry);
+  await waitFor('window.__qaApp && window.__duelQaBackupStore && window.name.startsWith("__duel_qa_tab_v2:")',
+    'game with temporary storage and in-memory backups', 90_000);
+  await evaluate(`__qaPhysicalStorage.setItem(${JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(settings))})`);
+  await navigate(entry);
+  await waitFor('window.__qaApp?.visualReady && document.querySelector("#start-engine:not(:disabled)")',
+    'game ready with the reserved buttons', 120_000);
+  await evaluate(`(() => {
+    const app = window.__qaApp;
+    document.querySelector('.qa-temporary-saves').hidden = true;
+    app.audio.setMuted(true);
+    app.addPlayer('Controls QA');
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    app._saveProfile();
+    __pretendPads.connect('wheel');
+    __pretendPads.connect('joystick');
+    if (!app.startCampaign({mode: 'wasteland', startStage: 0, seed: 1989})) throw Error('Could not start driving.');
+    const state = app.duel.state;
+    Object.assign(state, {status:'racing', countdown:0, s:500, prevS:500, speedMph:0,
+      lateral:0, prevLateral:0, traffic:[], opponents:[]});
+    if (state.combat) { state.combat.aiTimer = Infinity; state.combat.pickupTimer = Infinity; }
+  })()`);
+  await waitFor('__qaApp.visualReady && document.querySelector("#controls-help")', 'race ready', 90_000);
+  assert.equal(await evaluate(visible), false, 'the card is hidden before a press');
+  assert.equal(await evaluate('document.querySelector(".speed-footer").textContent.includes("HELP")'), false);
+  assert.equal(await evaluate('document.querySelector("#camera-toggle").title'), 'Change camera');
+
+  async function key(code, pressed) {
+    await command('Input.dispatchKeyEvent', {
+      type: pressed ? 'keyDown' : 'keyUp', code: 'Key' + code, key: code.toLowerCase(), windowsVirtualKeyCode: code.charCodeAt(0),
+    });
+  }
+  async function pressKeyboard(code) {
+    await key(code, true);
+    await key(code, false);
+  }
+  async function pressController(device, index) {
+    for (const pressed of [true, false]) await evaluate(`(() => {
+      __pretendPads.button(${JSON.stringify(device)}, ${index}, ${pressed});
+      return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    })()`);
+  }
+  async function checkHelp(title, expected, press, evidence) {
+    await press();
+    await waitFor(`${visible} && ${heading} === ${JSON.stringify(title)}`, title + ' help is visible');
+    const listed = Object.fromEntries((await evaluate(rows)).map(([label, action]) => [action, label]));
+    for (const [action, label] of Object.entries(expected)) assert.equal(listed[action], label, action);
+    if (evidence) await screenshot(evidence);
+    await press();
+    await waitFor('!(' + visible + ')', title + ' help closes with the same control');
+  }
+
+  await checkHelp('CONTROLS', {'Hide this help': 'H'}, () => pressKeyboard('H'), 'car-keyboard');
+  await checkHelp('CONTROLS', {'Hide this help': 'Wheel button 13 / Joystick button 10'},
+    () => pressController('wheel', wheelHelp), 'car-wheel');
+  await key('F', true);
+  await waitFor('__qaApp.duel.state.onFoot', 'hold F to step out');
+  await key('F', false);
+  await checkHelp('ON FOOT', {'Sprint': 'Shift', 'Hide this help': 'H'}, () => pressKeyboard('H'), 'foot-keyboard');
+  await checkHelp('ON FOOT', {'Jump': 'Wheel button 3', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+    () => pressController('joystick', joystickHelp), 'foot-joystick');
+
+  await evaluate(`(() => {
+    const app = __qaApp;
+    app.returnToMenu();
+    if (!app.visitHeli()) throw Error('Could not start the helicopter.');
+  })()`);
+  await waitFor('__qaApp.duel.state.status === "heli" && __qaApp.visualReady && document.querySelector(".heli-status")',
+    'helicopter in flight view', 120_000);
+  assert.equal(await evaluate('document.querySelectorAll(".heli-status kbd").length'), 0);
+  await checkHelp('KESTREL ONE', {'Hook or release a load': 'Y', 'Hold to pour': 'Y', 'Hide this help': 'H'},
+    () => pressKeyboard('H'), 'helicopter-keyboard');
+  await checkHelp('KESTREL ONE', {'Hook or release a load': 'Joystick button 1', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+    () => pressController('joystick', joystickHelp), 'helicopter-joystick');
+
+  await evaluate(`(() => {
+    const app = __qaApp;
+    app.returnToMenu();
+    if (!app.visitWasteland()) throw Error('Could not enter the yard.');
+    app.advance(8);
+  })()`);
+  await waitFor('document.querySelector("[data-action=yard-the-town]")', 'Wasteland yard', 60_000);
+  await evaluate('document.querySelector("[data-action=yard-the-town]").click()');
+  await waitFor('document.querySelector(".town-onboard form")', 'town naming form');
+  await evaluate(`document.querySelector('#town-name').value = 'Fire QA';
+    document.querySelector('.town-onboard form button').click()`);
+  await waitFor('document.querySelector(".town-screen")', 'town opened');
+  await evaluate(`(() => {
+    const host = document.querySelector('.town-entry'), town = host.__town;
+    for (const [buildingId, x, z] of [['soup-kitchen', 1, -6], ['hand-well', -4, -6], ['chicken-run', -1, -6]]) {
+      const placed = host.__townCommand({type:'placeBuilding', buildingId, x, z})[0];
+      if (!placed?.ok) throw Error(buildingId + ': ' + placed?.message);
+    }
+    for (const building of town.buildings) building.state = 'finished';
+    town.story = {facts:{pitsDug:true, wellBuilt:true, salvageDelivered:true, soupBuilt:true, latrineBuilt:true, winterPassed:true},
+      completed:{'town.act1.twelve':true, 'town.act1.water':true, 'town.act1.salvage':true,
+      'town.act1.soup':true, 'town.act1.smell':true, 'town.act1.winter':true}};
+    host.__townCommand({type:'setSpeed', speed:1});
+  })()`);
+  await waitFor('document.querySelector(".town-mission-card [data-town-mission-go]")', 'fire call button');
+  await evaluate('document.querySelector(".town-mission-card [data-town-mission-go]").click()');
+  await waitFor('__qaApp.activeInputContext() === "firetruck" && __qaApp.visualReady && __qaApp.duel.state.status === "racing"',
+    'real fire truck ready', 120_000);
+  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Y', 'Hide this help': 'H'},
+    () => pressKeyboard('H'), 'fire-truck');
+  const jobPrompt = await evaluate('document.querySelector(".world-hud-line").textContent');
+  assert.match(jobPrompt, /water cannon/);
+  assert.doesNotMatch(jobPrompt, /hold H/i);
+  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Hide this help': 'Wheel button 13 / Joystick button 10'},
+    () => pressController('wheel', wheelHelp));
+}

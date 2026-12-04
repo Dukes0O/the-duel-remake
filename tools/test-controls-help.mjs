@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
-import {keyboardAction, INPUT_CONTEXTS} from '../src/input-contexts.js';
+import {actionAmount, controlsHelpButton, heliControls, keyboardAction, INPUT_CONTEXTS} from '../src/input-contexts.js';
 import {controlsHelp, controlsHelpMarkup} from '../src/controls-help.js';
 
 // Kyle (4 October 2026): the key controls sat in the middle of the Mad Max
@@ -70,6 +70,50 @@ check('the list matches the controls: weapons and stepping out in Wasteland, foo
   assert.ok(controlsHelpMarkup(app.duel).startsWith('<h3>ON FOOT</h3>'), 'markup');
   app.dispose();
 });
+const preview = {enabled: name => ['controls-setup', 'pilot-map'].includes(name)};
+check('Preview reserves H across play and moves the two uses of water to Y', () => {
+  for (const context of ['car', 'foot', 'heli', 'firetruck']) {
+    assert.equal(keyboardAction(context, 'KeyH', false, true), 'help');
+  }
+  assert.equal(keyboardAction('heli', 'KeyH'), 'heli-hook');
+  assert.equal(keyboardAction('heli', 'KeyY', false, true), 'heli-hook');
+  assert.equal(heliControls({KeyH: true}).pour, true, 'legacy water');
+  assert.equal(heliControls({KeyH: true}, null, null, null, true).pour, undefined);
+  assert.equal(heliControls({KeyY: true}, null, null, null, true).pour, true);
+  assert.equal(actionAmount('firetruck', 'spray', {keys: {KeyH: true}, controlsSetup: true}), 0);
+  assert.equal(actionAmount('firetruck', 'spray', {keys: {KeyY: true}, controlsSetup: true}), 1);
+});
+
+check('Preview shows the live keyboard bindings for flight, snow, diving and the fire truck', () => {
+  const help = (state, options) => controlsHelp({state, featureFlags: preview}, options);
+  const row = (result, action) => result.rows.find(([, what]) => what === action)?.[0];
+  assert.equal(row(help({status: 'heli'}), 'Hook or release a load'), 'Y');
+  assert.equal(row(help({status: 'heli'}), 'Hold to pour'), 'Y');
+  assert.equal(row(help({status: 'heli'}), "Open the pilot's map"), 'N');
+  assert.equal(row(help({status: 'heli'}, {skiing: true}), 'Tuck'), 'Shift');
+  assert.equal(row(help({deepJourney: {phase: 'underwater'}}), 'Surface'), 'U');
+  const fireTruck = help({arena: {mode: 'world-job', worldJob: {vehicle: {id: 'fire-truck'}}}});
+  assert.equal(fireTruck.title, 'FIRE TRUCK');
+  assert.equal(row(fireTruck, 'Hold to spray water'), 'Y');
+  assert.equal(row(fireTruck, 'Hide this help'), 'H');
+});
+
+check('Preview uses the reserved wheel and joystick buttons and does not list keyboard controls for that set', () => {
+  const wheel = {id: 'Test wheel', index: 0, mapping: ''};
+  const joystick = {id: 'Test joystick', index: 1, mapping: ''};
+  const wheelBindings = {'controller.help': {kind: 'button', index: 10},
+    'foot.jump': {kind: 'button', index: 0}};
+  const stickBindings = {'controller.help': {kind: 'button', index: 7}};
+  const options = {device: wheel, controllers: [{pad: wheel, bindings: wheelBindings},
+    {pad: joystick, bindings: stickBindings}]};
+  const result = controlsHelp({state: {onFoot: true}, featureFlags: preview}, options);
+  assert.deepEqual(result.rows.at(-1), ['Wheel button 11 / Joystick button 8', 'Hide this help']);
+  assert.ok(result.rows.some(([key, name]) => key === 'Wheel button 1' && name === 'Jump'));
+  assert.ok(result.rows.some(([key, name]) => key === 'No control set' && name === 'Sprint'));
+  assert.equal(controlsHelpButton({id: 'Standard', mapping: 'standard'}, {}), 8);
+  assert.equal(controlsHelpButton(wheel, {'controller.help': {kind: 'axis', index: 10}}), null);
+});
+
 check('every list ends with how to close it', () => {
   const app = appFixture();
   race(app);

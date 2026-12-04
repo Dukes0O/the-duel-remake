@@ -120,7 +120,7 @@ import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
 import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,
-  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,
+  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -550,7 +550,7 @@ export class App {
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight,this._switches().enabled('controls-setup'))));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
@@ -2986,9 +2986,13 @@ export class App {
     const result=unlockCar(this.profile,car);
     if(result.ok){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true});}return result;
   }
-  // The controls help is on request only (the H key); it never appears by itself.
-  toggleHelp() {
-    if (!['racing', 'countdown', 'exploring'].includes(this.duel.state.status)) return;
+  // The card uses the set that requested it.
+  toggleHelp(device = null) {
+    const {status, paused} = this.duel.state;
+    const preview = this._switches().enabled('controls-setup');
+    if (!['racing', 'countdown', 'exploring'].includes(status) && !(preview && status === 'heli')) return;
+    if (preview && paused) return;
+    this.controlsHelpDevice = device;
     this.helpVisible = this.helpVisible !== true;
   }
   togglePause() {
@@ -3142,7 +3146,8 @@ export class App {
     else if (action === 'shift-up') this.duel.setInput({ shiftUp: true });
     else if (action === 'shift-down') this.duel.setInput({ shiftDown: true });
     // SKI-VIEW: on skis C changes the ski camera and H shows the ski keys (the hook means nothing there).
-    else if (this.heliSession?.phase === 'skiing' && (action === 'heli-camera' || action === 'heli-hook')) {
+    else if (this.heliSession?.phase === 'skiing' &&
+      (action === 'heli-camera' || action === 'heli-hook' && !this._switches().enabled('controls-setup'))) {
       if (this.duel.state.paused) return;
       if (action === 'heli-camera') this.skiCamera = (this.skiCamera + 1) % SKI_CAMERA_VIEWS.length; else this.skiHelp = !this.skiHelp;
       this.duel.emit({heli: true});
@@ -3218,7 +3223,10 @@ export class App {
       throttle: this._keyboardThrottle,
       homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
     }));
-    if (context === 'firetruck') setJobVehicleSpray(this.duel, (actionAmount(context, 'spray', {keys: k}) > 0 || !!pad.spray)); // TOWN-FIRE-JOB: hold H to spray
+    if (context === 'firetruck') {
+      const controlsSetup = this._switches().enabled('controls-setup');
+      setJobVehicleSpray(this.duel, actionAmount(context, 'spray', {keys: k, controlsSetup}) > 0 || !!pad.spray);
+    }
   }
 
   _readGamepad(dt = 1 / 120) {
@@ -3311,6 +3319,7 @@ export class App {
     const current = new Map();
     const starts = new Set();
     const edgeActions = new Set();
+    let helpDevice = null;
     const context = this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
@@ -3352,8 +3361,18 @@ export class App {
         }
       }
 
+      const helpButton = controlsHelpButton(pad, bindings);
+      if (!paused && !menuFocus && helpButton !== null) {
+        const pressed = frame => {
+          const button = frame?.buttons?.[helpButton];
+          return button?.pressed || button?.value >= .5;
+        };
+        if (pressed(snapshot) && !pressed(previous)) helpDevice ??= pad;
+      }
+
       const amount = name => configuredAmount(context, name, pad, bindings);
       for (const action of configuredEdges(context, pad, previous, bindings)) {
+        if (action === 'help') continue; // The dedicated control owns help in every activity.
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
@@ -3405,6 +3424,7 @@ export class App {
     this._pausedStarts = starts;
     if ([...current.values()].some(pad => pad.buttons.some(button => button.pressed))) this.audio.unlock();
     for (const action of edgeActions) this._inputAction(action);
+    if (helpDevice) this.toggleHelp(helpDevice);
     const nextContext = this.activeInputContext();
     if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
     if (nextContext === 'foot') return foot;
@@ -3555,7 +3575,8 @@ export class App {
         }
       }
       this.audio.unlock();
-      if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code));
+      if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code, false,
+        this._switches().enabled('controls-setup')));
       this.keys[e.code] = true;
       this._resetReleasedCarInput();
       if (preventCarKeyDefault(e.code, e.target instanceof Element && !!e.target.closest('button'))) e.preventDefault();

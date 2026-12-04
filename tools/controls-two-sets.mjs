@@ -373,7 +373,7 @@ async function flight(context) {
       return Math.hypot(h.x - load.x, h.z - load.z) < 1 && Math.abs(h.y - load.y - 15.2) < .6 &&
         Math.hypot(h.vx, h.vy, h.vz) < .55;
     });
-    flightEdge(0, 'KeyH');
+    flightEdge(0, 'KeyY');
     if (!app.heliView().loads.some(load => load.job && load.hooked)) throw Error('The dispatch car did not hook');
     __twoSets.render();
   })()`);
@@ -398,7 +398,7 @@ async function flight(context) {
     flightEdge(1, 'KeyP');
     fly(100, v => ({x: v.zone.x, z: v.zone.z, y: v.zone.y + 14.9, speed: 1}),
       v => v.loads.some(load => load.job && load.hooked && load.onGround));
-    flightEdge(0, 'KeyH');
+    flightEdge(0, 'KeyY');
     render();
     return {paid: app.profile.credits > __twoSets.credits, loaded: app.heliView().loads.some(load => load.job && load.hooked)};
   })()`);

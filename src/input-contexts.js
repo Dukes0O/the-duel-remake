@@ -185,6 +185,50 @@ export const INPUT_CONTEXTS = Object.freeze({
   })),
 });
 
+// Preview keeps one help control across all activities. The legacy contexts
+// retain H for water and the hook until the controls switch is released.
+export const CONTROLLER_HELP = 'controller.help';
+const helpAction = carActions.help;
+const previewWaterKey = ['KeyY'];
+const previewFlight = {
+  ...heliActions,
+  'heli-hook': inputBinding('edge', previewWaterKey, heliHook.gamepad),
+  pour: inputBinding('held', previewWaterKey, heliActions.pour.gamepad),
+  help: helpAction,
+};
+const previewFireTruck = {
+  ...INPUT_CONTEXTS.firetruck.actions,
+  help: helpAction,
+  spray: inputBinding('held', previewWaterKey),
+};
+const skiActions = {
+  turnLeft: inputBinding('held', ['KeyA', 'ArrowLeft'], rawStickAxis(0, -1)),
+  turnRight: inputBinding('held', ['KeyD', 'ArrowRight'], rawStickAxis(0, 1)),
+  skate: inputBinding('held', ['KeyW', 'ArrowUp'], rawStickAxis(1, -1)),
+  skid: inputBinding('held', ['KeyS', 'ArrowDown'], rawStickAxis(1, 1)),
+  brake: inputBinding('held', [], {button: 6}),
+  tuck: inputBinding('held', ['ShiftLeft', 'ShiftRight'], {button: 7}),
+  pop: inputBinding('held', ['Space'], {button: 0}),
+  'heli-camera': heliActions['heli-camera'],
+  pause: heliActions.pause,
+  mute: heliActions.mute,
+  help: helpAction,
+};
+
+export function inputActions(context, controlsSetup = false) {
+  if (context === 'ski') return skiActions;
+  if (controlsSetup && context === 'heli') return previewFlight;
+  if (controlsSetup && context === 'firetruck') return previewFireTruck;
+  return INPUT_CONTEXTS[context]?.actions;
+}
+
+export function controlsHelpButton(pad, bindings) {
+  const assigned = bindings?.[CONTROLLER_HELP];
+  if (assigned?.kind === 'button') return assigned.index;
+  return pad.mapping === 'standard' && controllerKind(pad, bindings?.['car.steering']) === 'gamepad'
+    ? helpAction.gamepad.button : null;
+}
+
 const MACHINE_AXES = Object.freeze(['swing', 'boom', 'arm', 'bucket']);
 const deadzone = value => Math.abs(value || 0) < .12 ? 0 : Math.max(-1, Math.min(1, value));
 
@@ -210,7 +254,14 @@ export function machineControlInput(keys = {}, pad = null, mode = 'drive', mappi
   return controls;
 }
 
-export function keyboardAction(context, code, shiftKey = false) {
+export function keyboardAction(context, code, shiftKey = false, controlsSetup = false) {
+  if (controlsSetup) {
+    if (helpAction.keyboard.includes(code) && context !== 'menu') return 'help';
+    if (context === 'heli') {
+      if (previewFlight['heli-hook'].keyboard.includes(code)) return 'heli-hook';
+      if (heliHook.keyboard.includes(code)) return null;
+    }
+  }
   const key = context === 'menu' && code === 'Tab' && shiftKey ? 'Shift+Tab' : code;
   return INPUT_CONTEXTS[context]?.keyboard[key] ?? null;
 }
@@ -227,8 +278,8 @@ export function gamepadEdgeActions(context, pressed, previous) {
 
 // Actions expose an unsigned amount. Read each device on its own when the
 // driving adapter needs to give a held key priority over an analog control.
-export function actionAmount(context, name, {keys, pad, pressed, pointer} = {}) {
-  const binding = INPUT_CONTEXTS[context]?.actions?.[name];
+export function actionAmount(context, name, {keys, pad, pressed, pointer, controlsSetup} = {}) {
+  const binding = inputActions(context, controlsSetup)?.[name];
   if (!binding || binding.mode === 'delta') return 0;
   if (keys && binding.keyboard.some(code => !!keys[code])) return 1;
   if (binding.mouse?.button != null && pointer?.[name]) return 1;
@@ -453,8 +504,8 @@ export function configuredFlightInput(pad, bindings, hasSlider) {
   };
 }
 
-export function heliControls(keys = {}, pad = null, liftPosition, flight) {
-  const keyboard = {keys}, controller = {pad};
+export function heliControls(keys = {}, pad = null, liftPosition, flight, controlsSetup = false) {
+  const keyboard = {keys, controlsSetup}, controller = {pad};
   const axis = (name, plus, minus) => {
     const read = device => actionAmount('heli', plus, device) - actionAmount('heli', minus, device);
     const key = read(keyboard), stick = flight?.[name] ?? read(controller);
@@ -471,7 +522,7 @@ export function heliControls(keys = {}, pad = null, liftPosition, flight) {
     if (up || down) controls.lift = up - down;
     else if (!controls.lift) controls.liftPosition = liftPosition;
   }
-  if (actionAmount('heli', 'pour', {keys}) > 0 || (flight?.pour ?? actionAmount('heli', 'pour', {pad}) > 0)) controls.pour = true;
+  if (actionAmount('heli', 'pour', keyboard) > 0 || (flight?.pour ?? actionAmount('heli', 'pour', {pad}) > 0)) controls.pour = true;
   const reel = axis('reel', 'reelOut', 'reelIn');
   if (reel) controls.reel = reel;
   return controls;

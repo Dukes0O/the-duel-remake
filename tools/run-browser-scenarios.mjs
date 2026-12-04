@@ -43,6 +43,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['drive-lesson-either-set'], paths:['src/app.js','src/car-drive-input.js','src/input-contexts.js',
     'src/input-setup.js','src/menu-navigation.js','src/screen-router.js','tools/pretend-pads.mjs']},
   {prefixes:['drive-lesson-'], paths:['src/lessons/']},
+  {prefixes:['controls-help'], paths:['src/controls-help.js','src/input-contexts.js','src/app.js',
+    'src/screen-hud.js','src/screen-menu.js','src/screen-router.js','src/ski/ski-view.js','src/heli/heli-ui.js','src/style.css']},
   {prefixes:['controls-first-use','controls-two-sets-'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js',
     'src/input-setup.css','src/menu-navigation.js','tools/pretend-pads.mjs']},
   {prefixes:['controls-two-sets-'], paths:['tools/controls-two-sets.mjs','tools/fixtures/key-drive-pin.json',

@@ -24,7 +24,9 @@ import {CABLE} from './heli-cable.js';
 import {compassBearing} from './heli-flight.js';
 import {atAnyPad} from './heli-board.js';
 import {SUMMIT_PADS} from '../ski/runs/summit-zones.js';
-import {jobCardText, jobCardMarkup, hookPromptText, DELIVERED_SECONDS} from './heli-job-card.js'; // HELI-JOB-CLARITY
+import {jobCardText, jobCardMarkup, hookPromptText, JOB_KEYS, DELIVERED_SECONDS} from './heli-job-card.js'; // HELI-JOB-CLARITY
+
+import {controlsHelpOptions, helpBindingName} from '../controls-help.js';
 
 export const LESSON_TEXT = Object.freeze({
   liftoff: Object.freeze({name: '1 Lift-off', goal: 'Rise to 3 m and hold her there for 5 seconds.'}),
@@ -278,9 +280,10 @@ export function headForGauge(toward) {
 }
 
 // credits: the player's credits, shown in the status row (HELI-PAY-CONTINUE); left out, the row is as it was.
-export function instrumentsMarkup(view, {cameraIndex = 0, credits = null} = {}) {
+export function instrumentsMarkup(view, {cameraIndex = 0, credits = null, controlsSetup = false} = {}) {
   const r = instrumentReadings(view?.readout);
   if (!r) return '';
+  const key = name => controlsSetup ? '' : ' <kbd>' + name + '</kbd>';
   return `<div class="heli-instruments" role="group" aria-label="Kestrel One instruments">
     ${gauge('ALTITUDE', r.altitude, r.altitudeM)}${gauge('HEIGHT', r.height, r.heightM)}
     ${gauge('AIRSPEED', r.airspeed, r.airspeedMs)}${gauge('CLIMB', r.climb, r.climbMs)}
@@ -289,9 +292,9 @@ export function instrumentsMarkup(view, {cameraIndex = 0, credits = null} = {}) 
     ${gauge('FUEL', r.fuel, r.fuelTime, r.lowFuel)}${gauge('WEIGHT', r.weight, `most here ${r.maxLift}`, r.heavy)}
   </div>
   <div class="heli-status">
-    <span>${view.autopilot ? 'AUTOPILOT ON' : 'AUTOPILOT OFF'} <kbd>P</kbd></span>
-    <span>VIEW ${cameraName(view, cameraIndex).toUpperCase()} <kbd>C</kbd></span>
-    <span>${view.bucket ? 'POUR (hold)' : 'HOOK'} <kbd>H</kbd></span>${view.secrets !== undefined ? `<span>MAP <kbd>${MAP_KEY}</kbd></span>` : ''}${Number.isFinite(credits) ? `<span class="heli-credits">CREDITS <b>${Math.floor(credits).toLocaleString('en-US')}</b></span>` : ''}
+    <span>${view.autopilot ? 'AUTOPILOT ON' : 'AUTOPILOT OFF'}${key('P')}</span>
+    <span>VIEW ${cameraName(view, cameraIndex).toUpperCase()}${key('C')}</span>
+    <span>${view.bucket ? 'POUR (hold)' : 'HOOK'}${key('H')}</span>${view.secrets !== undefined ? `<span>MAP${key(MAP_KEY)}</span>` : ''}${Number.isFinite(credits) ? `<span class="heli-credits">CREDITS <b>${Math.floor(credits).toLocaleString('en-US')}</b></span>` : ''}
   </div>${challengeTargetMarkup(view)}${fireLineMarkup(view)}${rescueLineMarkup(view)}`;
 }
 
@@ -605,7 +608,9 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
         : !view.lesson && atHomePad(view) ? skiBoardMarkup(app.heliSession?.skiBoard?.() ?? null, view.ski?.flight ?? null) : '';
       if (skiBox) hud(); // its stylesheet styles the box too
       if (skiHost) lastSki = set(skiHost, skiBox, lastSki);
-      lastTop = set(top, instrumentsMarkup(view, {cameraIndex: app.heliCamera || 0, credits: app.profile?.credits}), lastTop);
+      const controlsSetup = app.duel.featureFlags?.enabled?.('controls-setup') === true;
+      lastTop = set(top, instrumentsMarkup(view, {cameraIndex: app.heliCamera || 0, credits: app.profile?.credits,
+        controlsSetup}), lastTop);
       const controlsHtml = controlsMarkup(view, {credits: app.profile?.credits ?? 0, refuels: tank?.refuels ?? 0});
       if (controlsHtml.replace(LIVE_WORDS, '$1') === lastControls.replace(LIVE_WORDS, '$1')) {
         // Same spans, new words: a press on the panel is never lost.
@@ -619,9 +624,12 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
       // HELI-JOB-CLARITY: the job card, worded from the session's job status; the places in the Fly To list need no map.
       if (delivered && delivered.until <= now) delivered = null;
       const flyToList = Array.isArray(view.destinations) ? view.destinations.filter(id => HELI_DESTINATIONS_WITH_SUMMIT[id]) : Object.keys(HELI_DESTINATIONS);
-      const card = skiing ? null : jobCardText(app.heliSession?.jobStatus?.() ?? null, {flyToList, delivered});
+      const helpOptions = controlsSetup ? controlsHelpOptions(app) : undefined;
+      const keys = controlsSetup ? {...JOB_KEYS,
+        hook: helpBindingName('heli', ['heli-hook'], helpOptions) || 'the hook control'} : JOB_KEYS;
+      const card = skiing ? null : jobCardText(app.heliSession?.jobStatus?.() ?? null, {flyToList, delivered, keys});
       if (jobHost) lastJob = set(jobHost, jobCardMarkup(card), lastJob);
-      const prompt = skiing ? null : hookPromptText(app.heliSession?.hookPrompt?.() ?? null);
+      const prompt = skiing ? null : hookPromptText(app.heliSession?.hookPrompt?.() ?? null, {keys});
       if (hookPrompt) {
         hookPrompt.hidden = !prompt;
         if (prompt && hookPrompt.textContent !== prompt) hookPrompt.textContent = prompt;
