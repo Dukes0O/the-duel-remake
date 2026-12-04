@@ -21,7 +21,7 @@ export function canLeaveCar(duel, {ignorePause = false} = {}) {
   const state = duel.state, stage = duel.stageDef;
   return combatArmorEnabled(duel) && state.status === 'racing' &&
     (!state.arena || ['fuel-run', 'convoy-raid', 'ambush-alley', 'world-job'].includes(state.arena.mode) ||
-      state.arena.format === 'convoy-raid' || duel.controlCourseId === 'scrapdome') &&
+      state.arena.format === 'convoy-raid' || ['scrapdome', 'foot'].includes(duel.controlCourseId)) &&
     (ignorePause || !state.paused) && !state.objective && !stage?.practice &&
     !stage?.stuntTrial && !['chase', 'drift', 'checkpoint'].includes(stage?.kind);
 }
@@ -197,6 +197,7 @@ export function stepFootTransition(duel, dt) {
     // The input applies from the start of the frame, including a frame that finishes a draw.
     latchFootBeltTrigger(state, state.stageTimeSec - dt);
     stepFighterInFixedTime(duel, dt);
+    if (duel.controlCourseId === 'foot' && duel.stepId !== 'foot-enter') return true;
     const home = state.arena?.worldJob?.open?.parts.home;
     if (home?.tower || home?.ladderAvailable) { transition.heldSeconds = 0; return true; }
     // One press of F climbs onto the stopped tanker; it wins over getting

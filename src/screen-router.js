@@ -686,6 +686,8 @@ function renderState(s) {
     if (coursePromptText.textContent !== message) coursePromptText.textContent = message;
     courseContinue.hidden = !practiceScreen?.skip || practiceScreen.showModal;
     ui.stage.classList.toggle('in-control-course', !!practice);
+    ui.stage.classList.toggle('in-flight-practice', !!practice?.flight);
+    ui.stage.classList.toggle('in-foot-practice', practice?.controlCourseId === 'foot');
   }
   const yardActive=app.isYardHomeActive?.()===true;
   // MENU-NEXT-UP: closing the Lab can change what is next, and it does not change the screen key below.

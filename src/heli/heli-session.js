@@ -236,7 +236,7 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
   mode = 'assisted', difficulty = 'pro', today = null, fireEnabled = false, playerName = 'Player', loadFireCourse = null, rescueEnabled = false,
   summitRunEnabled = false, koganePassEnabled = false, skinsEnabled = false, wildlifeEnabled = false, wildlife = null, wildlifeApproved = null, surveyStand = null, labEnabled = false,
   drivingLessonAt = null, pilotMapEnabled = false, secretCourses = [], heliSkiingEnabled = false, logbookEnabled = false, koganeStoryEnabled = false,
-  scablands = null} = {}) {
+  scablands = null, controlPractice = false} = {}) {
   if (enabled !== true) throw new Error('The helicopter switch is off.');
   if (typeof loadCourse !== 'function') throw new Error('createHeliSession needs loadCourse(courseId)');
   const flag = {enabled: true};
@@ -526,9 +526,9 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
     // Only a car on the cable comes along; the others wait where they are.
     const kept = arriveFrom ? carried : null;
     loads = kept ? [kept, ...(kept.netCrates ?? [])] : [];
-    if (!kept?.own) { const own = parkedCar(courseId); if (own) loads.push(own); }
+    if (!controlPractice && !kept?.own) { const own = parkedCar(courseId); if (own) loads.push(own); }
     const job = syncJobCar();
-    if (job && !kept?.job) { const waiting = waitingJobCar(courseId); if (waiting) loads.push(waiting); }
+    if (!controlPractice && job && !kept?.job) { const waiting = waitingJobCar(courseId); if (waiting) loads.push(waiting); }
     phase = 'flying';
     cruiseOffered = false; cruiseIn = null; cruiseShort = null; heldAtEdge = false;
     cruiseTo = null;
@@ -2397,12 +2397,36 @@ export function createHeliSession({profile, enabled = false, loadCourse, persist
       return Object.freeze(LESSON_ORDER.map(id => Object.freeze({id, open: lessonOpen(done, id) || done[id], done: done[id],
         active: lesson?.id === id})));
     },
+    // Reset to a course checkpoint without resuming a career visit. The
+    // lessons and bucket still use the same flight and cargo rules.
+    practiceAtHome(exercise) {
+      if (!controlPractice) return false;
+      autopilot.engaged = false;
+      heli = null;
+      loads = [];
+      destination = null;
+      retryAfterCrash = null;
+      enter(HOME_COURSE);
+      refuelHeli(heli, KESTREL.tankKg);
+      if (LESSON_ORDER.includes(exercise)) return api.startLesson(exercise).ok;
+      if (exercise === 'pour') {
+        const bucket = createBucket({x: heli.x, z: heli.z, heading: heli.heading, ground: world.ground});
+        setBucketWater(bucket, 100);
+        heli.y += CABLE.length + bucket.restHeight + 3;
+        heli.onGround = false;
+        bucket.y = heli.y - CABLE.length - .05;
+        bucket.onGround = false;
+        loads.push(bucket);
+        emit({type: 'bucketFitted'});
+      }
+      return true;
+    },
     // Start (or retake) a lesson: on the ground at the home pad.
     startLesson(id) {
       if (phase !== 'flying' || !onHome()) return {ok: false, reason: 'Lessons start on the home pad.'};
       if (groupAboard) return {ok: false, reason: 'Set the group down first.'};
       const done = lessonsDone();
-      if (!LESSON_ORDER.includes(id) || !(lessonOpen(done, id) || done[id])) return {ok: false, reason: 'That lesson is not open yet.'};
+      if (!LESSON_ORDER.includes(id) || !(controlPractice || lessonOpen(done, id) || done[id])) return {ok: false, reason: 'That lesson is not open yet.'};
       if (id === 'carry' && loads.some(car => car.hooked && !car.labLoad)) return {ok: false, reason: 'Set the load down first.'};
       if (lesson) endLesson();
       if (challenge) endChallenge('stopped');

@@ -154,7 +154,12 @@ with a keyboard. The directions name the controls for the set you are using.
   use the Star Shield and hit a moving car. Each weapon fires from its own place. The practice car
   stays parked while you learn the weapons.
 
-Each course takes a few minutes. It advances as you do each action and there is no time limit, score or
+- **On foot** teaches walking, running, looking, stepping sideways and jumping. Use the supply box,
+  draw the rocket launcher from the belt, aim and hit the target car, put it away and climb into the parked car.
+- **The helicopter** uses the four instructor lessons for lifting off, hovering, landing and carrying a crate.
+  It also teaches tipping the helicopter forward, turning its nose, pouring water, using autopilot and changing the camera.
+
+The short exercises advance as you do each action and there is no time limit, score or
 penalty. If your controller has no control for a step, use Confirm to continue. When you return,
 the list marks finished courses for this sitting. Your career progress and car are kept as they were when you opened the course.
 

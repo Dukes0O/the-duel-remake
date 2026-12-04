@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {App} from '../src/app.js';
+import {stepFlightPractice} from '../src/control-course-flight.js';
 import {CONTROL_COURSES} from '../src/control-courses.js';
 import {controlCourseMenuScope, controlCourseModal, controlCourseScreen, runControlCourseAction} from '../src/control-course-view.js';
 import {helpBindingName} from '../src/controls-help.js';
@@ -35,7 +36,7 @@ const wheelButtons = {
   boost: 3, interact: 4, up: 5, down: 6, camera: 7, pause: 8, help: 9, front: 15, rear: 14, shield: 16, ufo: 13, confirm: 0, back: 1,
 };
 
-function makeApp(wheel, {missing} = {}) {
+function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
   const app = new App();
   app.duel.featureFlags = flags(true);
   const menu = mountCourseMenu(app);
@@ -45,26 +46,37 @@ function makeApp(wheel, {missing} = {}) {
     menu.keys.dispatchEvent(event);
     if (!event.defaultPrevented) window.dispatchEvent(event);
   };
-  if (!wheel) return {app, set: (name, pressed) => setKey(keyboardCodes[name], pressed),
+  if (!wheel && !standard) return {app, setKey, set: (name, pressed) => setKey(keyboardCodes[name], pressed),
     menu, tick: () => { app.advance(dt); menu.paint(); }, steer: amount => {setKey('ArrowRight', amount > .08); setKey('ArrowLeft', amount < -.08);}};
   const pads = createPretendPads();
-  pads.connect('wheel');
+  pads.connect(standard ? 'standard' : 'wheel');
+  if (paired) pads.connect('joystick');
   const device = () => connectedControllers(pads)[0];
   const button = index => ({kind: 'button', index});
+  const axis = index => ({kind: 'axis', index, center: 0, positive: 1, negative: -1});
   const pedal = index => ({kind: 'axis', index, center: 1, positive: -1});
   const learned = {
     [MENU_CONFIRM]: button(0), [MENU_BACK]: button(1), [CONTROLLER_HELP]: button(wheelButtons.help),
     'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, signed: true, travelDegrees: 360, lockDegrees: 360},
     'car.throttle': pedal(1), 'car.brake': pedal(2), 'car.boost': button(wheelButtons.boost),
-    'car.shift-up': button(wheelButtons.up), 'car.shift-down': button(wheelButtons.down),
+    'car.shift-up': {...button(wheelButtons.up), paddle: 'right'},
+    'car.shift-down': {...button(wheelButtons.down), paddle: 'left'},
     'car.pause': button(wheelButtons.pause), 'car.interact': button(wheelButtons.interact),
     'car.camera-cycle': button(wheelButtons.camera), 'menu.menu-right': button(wheelButtons.rear),
     'menu.menu-down': button(wheelButtons.front), 'menu.menu-left': button(wheelButtons.shield),
-    'menu.menu-up': button(wheelButtons.ufo),
+    'menu.menu-up': button(wheelButtons.ufo), 'foot.jump': button(10), 'foot.belt:draw': button(11),
   };
   delete learned[missing];
-  app.controllerSetup = {bindingsFor: () => learned, isConfigured: () => true, dispose() {}};
-  app._controllerFrame = [device()];
+  const stick = {
+    'machine.swing': axis(0), 'machine.boom': axis(1), 'machine.arm': axis(2), 'machine.bucket': axis(3),
+    'foot.fire': button(0), 'foot.aim': button(1), 'heli.heli-camera': button(16), 'heli.pause': button(2),
+    [MENU_CONFIRM]: button(0), [MENU_BACK]: button(1), [CONTROLLER_HELP]: button(7),
+  };
+  app.controllerSetup = {
+    bindingsFor: id => standard ? {[CONTROLLER_HELP]: button(16)} : id.includes('Joystick') ? stick : learned,
+    isConfigured: () => true, dispose() {},
+  };
+  app._controllerFrame = connectedControllers(pads);
   return {
     app, menu, device: device(),
     set(name, pressed) {
@@ -72,7 +84,7 @@ function makeApp(wheel, {missing} = {}) {
       else pads.button('wheel', wheelButtons[name], pressed);
     },
     tick() {
-      app._controllerFrame = [device()];
+      app._controllerFrame = connectedControllers(pads);
       app._readMenuNavigation(app._controllerFrame, app.duel.state.stageTimeSec * 1000);
       app.advance(dt);
       menu.paint();
@@ -194,14 +206,14 @@ function assertSentences(id, prompts, wheel) {
       accelerate: [controls.throttle, /to speed up/], brake: [controls.brake, /until it stops/],
       'first-bend': [controls.throttle, controls.right, /first bend/],
       'second-bend': [controls.throttle, controls.right, /sharper right turn/],
-      'shift-up': [/^A gear changes how fast the car can go at a given engine speed\./, controls.shiftUp],
+      'shift-up': [/^A low gear pulls hard from a stop\. A high gear lets the car go fast\./, controls.shiftUp],
       'shift-down': [controls.shiftDown, /back down a gear/], boost: [controls.throttle, controls.boost, /short burst/],
       camera: [controls.camera, /where you see the car from/],
       pause: [controls.pause, /same control again to return/],
       help: [/^The controls card lists every control\./, controls.help, /same control again to close it/],
     },
     scrapdome: {
-      ramp: [controls.throttle, /slope that launches the car/], 'air-turn': [controls.right, controls.throttle, /while the car is in the air/],
+      ramp: [controls.throttle, /slope that launches the car/], 'air-turn': [controls.right, controls.throttle, /to turn the car right while it is in the air/],
       'leave-car': [controls.brake, controls.interact, /step out/],
       'enter-car': [controls.release, controls.interact, /get back in/],
       'open-yard': [controls.pause, controls.confirm, /where you prepare your car/],
@@ -407,7 +419,7 @@ test('a wheel without a camera binding shows its own message and waits for Confi
     while (course.stepId !== 'camera') course.advanceStep(course.stepId);
     menu.paint();
     assert.deepEqual(controlCourseScreen(app).text,
-      'This wheel has no button for the camera yet. You can set one up in Controller setup. Press wheel button 1 to pass this step.');
+      'This wheel has no control for changing the camera yet. You can set one up in Controller setup. Press wheel button 1 to pass this step.');
     tap(input, 'camera');
     assert.equal(course.stepId, 'camera');
     tap(input, 'confirm');
@@ -475,5 +487,201 @@ test('an actual hit with a different weapon cannot pass either crossbow step', (
       assert.equal(course.stepId, step);
       course.state.combat.cooldowns.bomb = 0;
     }
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('standard gamepad names describe stick motion and stick presses inside a sentence', () => {
+  const {app, menu, device} = makeApp(false, {standard: true});
+  const sentence = (context, action, bindings = {}) =>
+    helpBindingName(context, [action], {device, controllers: [{pad: device, bindings}], form: 'sentence'});
+  try {
+    assert.equal(sentence('car', 'steerRight'), 'push the left stick to the right');
+    assert.equal(sentence('foot', 'sprint'), 'press the left stick in');
+    assert.equal(sentence('car', 'pause', {'car.pause': {kind: 'button', index: 8}}), 'press the Back button');
+    assert.equal(sentence('car', 'shift-down'), 'press LB');
+    assert(app.startControlCourse('race', device));
+    const course = app.controlCourse;
+    course.advanceStep('accelerate');
+    app.controllerSetup.bindingsFor = () => ({'car.camera-cycle': {kind: 'button', index: 6}});
+    assert.match(controlCourseScreen(app).text, /^This gamepad has no control for braking yet\./);
+    assert.doesNotMatch(controlCourseScreen(app).text, /brake pedal/);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('a wheel rebind names its assigned button instead of a paddle', () => {
+  const {app, menu, device} = makeApp(true);
+  const rightPaddle = app.controllerSetup.bindingsFor(device.id)['car.shift-up'];
+  const label = binding => helpBindingName('car', ['shift-up'], {device, form: 'sentence',
+    controllers: [{pad: device, bindings: {'car.shift-up': binding}}]});
+  try {
+    assert.equal(label(rightPaddle), 'pull the right paddle');
+    assert.equal(label({kind: 'button', index: 8}), 'press wheel button 9');
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+for (const set of ['keyboard', 'wheel and joystick', 'gamepad']) {
+  test(`every course step reads a full prompt on ${set}`, () => {
+    const {app, menu, device} = makeApp(set === 'wheel and joystick',
+      {paired: set === 'wheel and joystick', standard: set === 'gamepad'});
+    try {
+      for (const [id, {steps}] of Object.entries(CONTROL_COURSES)) {
+        assert(app.startControlCourse(id, device));
+        const course = app.controlCourse;
+        for (const step of steps) {
+          if (step === 'enter-car') course.state.onFoot = true;
+          if (step === 'close-yard') course.yardOpen = true;
+          const prompt = controlCourseScreen(app);
+          assert.equal(prompt.skip, false, `${set} ${id} ${step}: ${prompt.text}`);
+          assert.match(prompt.text, /^[A-Z].*\.$/, step);
+          assert.doesNotMatch(prompt.text, /undefined|Press  |Press Left stick|press Left stick|Press Back to/);
+          if (set === 'gamepad') assert.doesNotMatch(prompt.text, /arrow key|mouse button|wheel button|joystick/);
+          if (set === 'wheel and joystick') assert.doesNotMatch(prompt.text, /arrow key|mouse button|the space bar/);
+          assert(course.advanceStep(step));
+        }
+        assert.equal(course.complete, true);
+        assert(app.endControlCourse());
+      }
+    } finally { menu.dispose(); app.dispose(); }
+  });
+}
+
+test('the on-foot course uses the native belt, fighter inputs, rockets and car entry', () => {
+  const input = makeApp(false);
+  const {app, menu, setKey, tick} = input;
+  const original = app.duel, profile = structuredClone(app.profile), writes = saveWrites;
+  try {
+    assert(app.startControlCourse('foot'));
+    const course = app.controlCourse;
+    setKey('KeyW', true);
+    finishStep(input, 'foot-walk');
+    setKey('ShiftLeft', true);
+    finishStep(input, 'foot-sprint');
+    setKey('KeyW', false);
+    setKey('ShiftLeft', false);
+    setKey('KeyD', true);
+    finishStep(input, 'foot-turn');
+    setKey('KeyD', false);
+    finishStep(input, 'look-up', () => { app._footPointer.lookY = -10; });
+    finishStep(input, 'look-down', () => { app._footPointer.lookY = 10; });
+    setKey('KeyE', true);
+    finishStep(input, 'sidestep');
+    setKey('KeyE', false);
+    setKey('Space', true);
+    finishStep(input, 'foot-jump');
+    setKey('Space', false);
+    setKey('KeyW', true);
+    setKey('KeyF', true);
+    finishStep(input, 'use-crate');
+    assert.equal(course.state.combat.pickups.length, 0);
+    assert(course.state.footWeapons.ammo > 1);
+    setKey('KeyW', false);
+    setKey('KeyF', false);
+    setKey('KeyZ', true);
+    setKey('KeyZ', false);
+    finishStep(input, 'belt-draw');
+    assert.equal(course.state.footWeapons.selected, 'rpg');
+    app._footPointer.aim = true;
+    finishStep(input, 'foot-aim');
+    app._footPointer.fire = true;
+    finishStep(input, 'foot-fire');
+    assert.equal(course.state.combat.hits, 1);
+    app._footPointer.fire = app._footPointer.aim = false;
+    setKey('KeyZ', true);
+    setKey('KeyZ', false);
+    finishStep(input, 'belt-stow');
+    assert.equal(course.state.footWeapons.selected, null);
+    setKey('KeyF', true);
+    finishStep(input, 'foot-enter');
+    assert.equal(course.state.onFoot, false);
+    assert(course.complete);
+    assert(app.endControlCourse());
+    assert.equal(app.duel, original);
+    assert.deepEqual(app.profile, profile);
+    assert.equal(saveWrites, writes);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('unknown controllers get an action-based missing-control message', () => {
+  const {app, menu} = makeApp(false);
+  const pad = {id: 'Unknown USB device', mapping: '', index: 3, connected: true, axes: [], buttons: []};
+  try {
+    app._controllerFrame = [pad];
+    assert(app.startControlCourse('race', pad));
+    assert.equal(controlCourseScreen(app).text,
+      'This controller has no control for accelerating yet. You can set one up in Controller setup. Choose Continue to pass this step.');
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('the flight course plays all four native lessons and practises real water, autopilot and camera actions', () => {
+  const input = makeApp(false);
+  const {app, menu, setKey, tick} = input;
+  const original = app.duel, profile = structuredClone(app.profile), writes = saveWrites;
+  const lessons = [];
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  try {
+    assert(app.startControlCourse('heli'));
+    const course = app.controlCourse, flight = app.heliSession;
+    assert.equal(course.flight, flight);
+    setKey('KeyW', true);
+    for (let i = 0; i < 42; i++) tick();
+    setKey('KeyW', false);
+    assert(flight.view().heli.y > flight.view().zone.y, 'the live keyboard input lifts the helicopter');
+    let climbed = false;
+    for (let i = 0; i < 18000 && course.stepId !== 'heli-view'; i++) {
+      const {heli, lesson, zone, load} = flight.view();
+      const step = course.stepId;
+      let target = {x: zone.x, z: zone.z, y: zone.y + 3.2};
+      let yaw = 0, pour = false, tilt = 0;
+      if (step === 'heli-landing') {
+        climbed ||= heli.y - zone.y > 2.8;
+        if (climbed) target.y = zone.y - 2;
+      }
+      if (step === 'heli-tilt' && heli.y - zone.y > 1) tilt = .4;
+      if (step === 'heli-yaw') yaw = .8;
+      if (step === 'heli-carry') {
+        if (!load.hooked) {
+          target = {x: load.x, z: load.z, y: load.y + 15.3};
+          if (flight.hookGuide()?.ready) flight.hookKey();
+        } else {
+          const distance = Math.hypot(heli.x - lesson.target.x, heli.z - lesson.target.z);
+          target = {...lesson.target, y: lesson.target.y + (distance < 3 ? 14 : 28)};
+          if (load.onGround && distance < 3 && Math.hypot(load.x - lesson.target.x, load.z - lesson.target.z) < 3)
+            flight.hookKey();
+        }
+      }
+      if (step === 'heli-pour') { target = heli; pour = true; }
+      if (step === 'heli-autopilot') {
+        setKey('KeyP', true);
+        setKey('KeyP', false);
+        continue;
+      }
+
+      // Small flight inputs settle at the instructor's actual pad and crate
+      // ring. Every pass still comes from the session's normal lesson rules.
+      const forward = [Math.sin(heli.heading), Math.cos(heli.heading)];
+      const ax = (clamp((target.x - heli.x) * .38, -12, 12) - heli.vx) * .23;
+      const az = (clamp((target.z - heli.z) * .38, -12, 12) - heli.vz) * .23;
+      const events = stepFlightPractice(course, {
+        lift: clamp((target.y - heli.y) * .34 - heli.vy * .18, -.85, 1),
+        pitch: clamp(forward[0] * ax + forward[1] * az, -.65, .65) + tilt,
+        roll: clamp(-forward[1] * ax + forward[0] * az, -.65, .65), yaw, pour,
+      });
+      for (const event of events) if (event.type === 'lessonPassed') lessons.push(event.lesson);
+      app._heliEvents(events);
+    }
+    assert.deepEqual(lessons, ['liftoff', 'hover', 'landing', 'carry']);
+    assert.equal(course.stepId, 'heli-view');
+    assert(flight.view().bucket.water < 100);
+    assert(flight.autopilotOn);
+    tap(input, 'camera');
+    assert.equal(app.heliCamera, 1);
+    assert(course.complete);
+    assert.deepEqual(app.profile, profile);
+    assert.equal(saveWrites, writes);
+    assert(app.endControlCourse());
+    assert.equal(app.duel, original);
+    assert.equal(app.heliSession, null);
+    assert.deepEqual(app.profile, profile);
+    assert.equal(saveWrites, writes);
   } finally { menu.dispose(); app.dispose(); }
 });
