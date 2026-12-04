@@ -1280,6 +1280,7 @@ assert(legacyShopDuel.startArenaEvent({venueId: 'scablands', mode: 'world-job',
 Object.assign(legacyShopDuel.state, {onFoot: true, fighter: {}});
 assert.equal(legacyShopDuel.state.footWeapons.selected, 'rpg');
 assert.equal(legacyShopDuel.featureFlags.enabled('belt'), false);
+const unnamedShops = new Set(['parts', 'dough', 'outside', 'family']);
 for (const shop of TOWN_SHOPS) {
   check('first belt-off visit to Ratchet shop ' + shop.id, () => {
     const f = tradeFixture({eggs: 24, scrap: 100, pie: 1});
@@ -1296,10 +1297,36 @@ for (const shop of TOWN_SHOPS) {
     const opened = f.step({interact: true, weaponDrawn: heldFootItem(legacyShopDuel.state)?.weapon === true,
       fighter: {position: {x: origin.x + x, y: floor, z: origin.z + z}}});
     assert.equal(opened.state.menu?.kind, 'shop/' + shop.id, 'the launcher selection does not close the shop');
-    // Ratchet remembers a customer after a fair trade. Complete one during this first visit.
-    f.choose('buy/' + Object.keys(shop.sells)[0], 1);
-    assert.equal(f.world.open.wallTown.trades, 1, 'the first visit completes a trade');
-    assert.equal(f.world.open.wallTown.memories[shop.person]?.word, 'A customer', shop.person + ' records the first meeting');
+    const [goods] = Object.keys(shop.sells);
+    const purchase = 'buy/' + goods;
+    const menu = opened.requests.find(row => row.id === opened.state.menu.scene);
+    const quote = menu?.scene.amounts.find(row => row.id === purchase);
+    assert(quote?.max >= 1, 'the shop offers one unit at its displayed price');
+    const before = structuredClone(f.world.open.wallTown);
+    const hensBefore = f.world.open.home.hens.length;
+    f.choose(purchase, 1);
+    const after = f.world.open.wallTown;
+    assert.equal(after.trades, 1, 'the first visit completes a trade');
+    assert.equal(after.trade.basket.scrap, before.trade.basket.scrap - quote.prices[0].price,
+      'one unit costs the scrap shown in its row');
+
+    if (unnamedShops.has(shop.id)) {
+      if (goods === 'hens') {
+        assert.equal(quote.pies, true, 'the hen row also asks for a pie');
+        assert.equal(after.trade.basket.pie, before.trade.basket.pie - 1);
+        assert.equal(f.world.open.home.hens.length, hensBefore + 2, 'one Family shop purchase delivers a pair of hens');
+      } else {
+        assert.equal(after.trade.basket[goods], (before.trade.basket[goods] ?? 0) + 1,
+          'the basket receives one unit of the listed goods');
+      }
+      f.reload();
+      assert.deepEqual(f.world.open.wallTown.memories, before.memories, 'the save gains no shopkeeper memory');
+      assert.equal(f.world.ledger.encounters[shop.person], undefined, 'the save gains no shopkeeper encounter');
+    } else {
+      assert.equal(after.memories[shop.person]?.word, 'A customer', shop.person + ' records the first meeting');
+      f.reload();
+      assert.equal(f.world.open.wallTown.memories[shop.person]?.word, 'A customer', shop.person + ' remembers the customer');
+    }
   });
 }
 
