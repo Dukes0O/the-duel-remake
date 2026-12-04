@@ -1,3 +1,4 @@
+import {heldFootItem} from './onfoot-weapons.js';
 import {helpBindingName, promptControlOptions} from './controls-help.js';
 import {configuredControllerKind} from './input-contexts.js';
 import {yardHomeScreen} from './screen-yard-home.js';
@@ -25,7 +26,16 @@ function lessonPrompt(course, options) {
   const down = () => slider ? slider + ' back from the middle' : heli('liftDown', 'descending', 'hold');
   const tilt = () => heli('pitchForward', 'tilting forward');
   const walk = () => foot('forward', 'walking forward');
-
+  const takeLauncher = () => {
+    const weapons = course.state.footWeapons;
+    if (heldFootItem(course.state)?.id === 'rpg') return '';
+    if (weapons.belt?.choice && weapons.belt.choice !== 'rpg') {
+      const cycle = foot('belt:next') || foot('belt:previous', 'choosing a weapon from the belt');
+      return starting(cycle, 'until you take out the rocket launcher');
+    }
+    return starting(foot('belt:draw', 'taking a weapon from the belt'), 'to take out the rocket launcher');
+  };
+  const liftOffIfNeeded = () => `If the helicopter is on the ground, ${lift()} to lift off.`;
 
   let text;
   switch (course.stepId) {
@@ -99,7 +109,10 @@ function lessonPrompt(course, options) {
     case 'foot-turn':
       text = starting(options.device ? foot('lookX', 'turning right', undefined, 'right') :
         foot('turnRight', 'turning right'), 'to turn right'); break;
-    case 'look-up': text = starting(foot('lookY', 'looking up', undefined, 'up'), 'to look up'); break;
+    case 'look-up':
+      text = (options.device ? '' : 'Click the picture once so the mouse can turn the view. ') +
+        starting(foot('lookY', 'looking up', undefined, 'up'), 'to look up');
+      break;
     case 'look-down': text = starting(foot('lookY', 'looking down', undefined, 'down'), 'to look down'); break;
     case 'sidestep': text = starting(foot('right', 'stepping sideways'), 'to step right without turning'); break;
     case 'foot-jump': text = starting(foot('jump', 'jumping'), 'to jump'); break;
@@ -109,9 +122,12 @@ function lessonPrompt(course, options) {
       text = 'Your belt holds tools and weapons. ' +
         starting(foot('belt:draw', 'taking a weapon from the belt'), 'to take out the rocket launcher'); break;
     case 'foot-aim':
-      text = starting(foot('aim', 'aiming', 'hold'), 'to aim at the target car ahead until the launcher finds it'); break;
+      text = takeLauncher() ||
+        starting(foot('aim', 'aiming', 'hold'), 'to aim at the target car ahead until the launcher finds it');
+      break;
     case 'foot-fire':
-      text = `Keep the target in front of you, then ${foot('fire', 'firing')} to fire a rocket and hit it.`; break;
+      text = takeLauncher() || `Keep the target in front of you, then ${foot('fire', 'firing')} to fire a rocket and hit it.`;
+      break;
     case 'belt-stow':
       text = starting(foot('belt:draw', 'putting a weapon away'), 'again to put the rocket launcher back on the belt'); break;
     case 'foot-enter':
@@ -123,19 +139,22 @@ function lessonPrompt(course, options) {
       break;
     case 'heli-hover':
       text = 'To hover is to stay in the same place in the air. ' +
-        starting(lift(), 'to climb, then stay between two and five metres above the pad for ten seconds');
+        starting(lift(), 'to climb, then stay inside the circle and between two and five metres above the pad for ten seconds');
       break;
     case 'heli-landing':
       text = starting(lift(), `to climb at least two metres, then ${down()} gently to come down on the pad`); break;
     case 'heli-tilt':
-      text = starting(lift(), `if you are on the ground, then ${tilt()} to tip the helicopter forward in the air`); break;
+      text = `${liftOffIfNeeded()} Then ${tilt()} to tip the helicopter forward in the air.`; break;
     case 'heli-yaw':
-      text = starting(lift(), `if you are on the ground, then ${heli('yawRight', 'turning the nose right')} to turn the nose to the right`);
+      text = `${liftOffIfNeeded()} Then ${heli('yawRight', 'turning the nose right')} to turn the nose to the right.`;
       break;
-    case 'heli-carry':
-      text = starting(lift(), `to lift off and ${tilt()} to fly over the crate, then ${heli('heli-hook', 'using the hook')} to hook it`) +
-        ` Fly to the marked circle and ${down()} until the crate rests inside it. Use the hook control again to let it go.`;
+    case 'heli-carry': {
+      const hook = heli('heli-hook', 'using the hook');
+      text = starting(lift(), `to lift off, then ${tilt()} to fly over the crate`) +
+        ` ${starting(hook, 'to hook it')} Fly to the marked circle and ${down()} until the crate rests inside it.` +
+        ` ${starting(hook, 'again to let it go')}`;
       break;
+    }
     case 'heli-pour':
       text = 'The water bucket is ready below you. ' +
         starting(heli('pour', 'pouring water', 'hold'), 'to pour water from the bucket');
@@ -182,7 +201,10 @@ export function controlCourseScreen(app) {
   const buttons = [];
   if (showModal && !course.yardOpen) {
     if (skip) buttons.push({label: 'Continue', action: 'control-course-skip'});
-    if (!course.complete) buttons.push({label: course.flight ? 'Return to the helicopter' : 'Return to practice', action: 'resume'});
+    if (!course.complete) {
+      buttons.push({label: course.flight ? 'Return to the helicopter' : 'Return to practice', action: 'resume'});
+      if (course.flight) buttons.push({label: 'Restart the course', action: 'restart'});
+    }
     if (course.stepId === 'open-yard' && !skip) buttons.push({label: 'Open the yard', action: 'control-course-yard-open'});
     buttons.push({label: 'Return to the course list', action: 'control-course-setup'});
   }

@@ -7,7 +7,7 @@ import {stepProjectiles, tickImpactCooldowns} from './combat-projectiles.js';
 
 export function startFootPractice(course) {
   const state = course.state;
-  course.footTarget = state.rival;
+  course.footTargetTemplate = structuredClone(state.rival);
   state.opponents = [];
   state.onFoot = true;
   state.fighter = createFighter(course.course, state);
@@ -33,10 +33,17 @@ export function prepareFootPracticeStep(course) {
   } else {
     state.combat.pickups = [];
   }
-  if (stepId === 'foot-aim') {
+  if (stepId === 'foot-aim' || stepId === 'foot-fire') {
     const {s, lateral} = placeAhead(course, 17);
-    Object.assign(course.footTarget, {s, lateral, prevS: s, prevLateral: lateral, speedMph: 0});
-    state.opponents = [course.footTarget];
+    const target = structuredClone(course.footTargetTemplate);
+    Object.assign(target, {s, lateral, prevS: s, prevLateral: lateral, speedMph: 0});
+    state.opponents = [target];
+  }
+  if (stepId === 'foot-fire') {
+    // An aim-step shot can neither damage the new target nor count as the shot for this step.
+    state.combat.projectiles = [];
+    state.footWeapons.ammo = footRocketCapacity(state);
+    state.footWeapons.nextFireAt = state.stageTimeSec;
   }
   if (stepId === 'foot-enter') state.opponents = [];
 }
@@ -56,7 +63,7 @@ export function stepFootPractice(course, dt) {
   switch (stepId) {
     case 'foot-walk': if (fighter.locomotion === 'walk') course.footProgress += distance; break;
     case 'foot-sprint': if (fighter.locomotion === 'sprint') course.footProgress += distance; break;
-    case 'foot-turn': course.footProgress += Math.abs(angle); break;
+    case 'foot-turn': course.footProgress += Math.max(0, -angle); break;
     case 'look-up': course.footProgress += Math.max(0, fighter.pitch - pitch); break;
     case 'look-down': course.footProgress += Math.max(0, pitch - fighter.pitch); break;
     case 'sidestep': {
@@ -81,7 +88,8 @@ export function stepFootPractice(course, dt) {
       return;
     case 'foot-aim': {
       const seconds = crewRpgTiming(course, fighter.crewId)?.lockSeconds ?? COMBAT_TUNING.foot.rpgLockSeconds;
-      if (state.footWeapons.lockSeconds >= seconds) course.advanceStep(stepId);
+      if (heldFootItem(state)?.id === 'rpg' && footItemRaised(state.footWeapons, state.stageTimeSec) &&
+          state.footWeapons.lockSeconds >= seconds) course.advanceStep(stepId);
       return;
     }
     case 'foot-fire':

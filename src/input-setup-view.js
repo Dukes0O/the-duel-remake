@@ -459,10 +459,14 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
     if (action.id === MENU_CONFIRM && bindings(pad)?.[MENU_CONFIRM]?.deviceType) {
       binding.deviceType = bindings(pad)[MENU_CONFIRM].deviceType;
     }
-    const paddle = controllerLayout[kind]?.find(step => step.id === action.id)?.paddle;
-    const previousPaddle = bindings(pad)?.[action.id];
-    if (paddle && binding.kind === 'button' && (captureSource === 'guide' ||
-        previousPaddle?.paddle === paddle && sameControl(binding, previousPaddle))) binding.paddle = paddle;
+    const physicalStep = controllerLayout[kind]?.find(step => step.id === action.id);
+    const previousBinding = bindings(pad)?.[action.id];
+    for (const label of ['paddle', 'thumbSwitch']) {
+      const direction = physicalStep?.[label];
+      if (!direction || label === 'paddle' && binding.kind !== 'button') continue;
+      if (captureSource === 'guide' || previousBinding?.[label] === direction && sameControl(binding, previousBinding))
+        binding[label] = direction;
+    }
     if (action.id === 'car.steering') {
       binding.deviceType = kind;
       const previous = bindings(pad)?.[action.id];

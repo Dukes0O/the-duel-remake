@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {App} from '../src/app.js';
+import {groundFromCourse} from '../src/heli/heli-ground.js';
+import {isCourseUnlocked} from '../src/course-access.js';
+import {HELI_DESTINATIONS, HOME_COURSE} from '../src/heli/heli-jobs.js';
+import {createHeliSession} from '../src/heli/heli-session.js';
+import {createHeliUi, lessonsMarkup} from '../src/heli/heli-ui.js';
+import {footRocketCapacity} from '../src/onfoot-weapons.js';
 import {stepFlightPractice} from '../src/control-course-flight.js';
 import {CONTROL_COURSES} from '../src/control-courses.js';
 import {controlCourseMenuScope, controlCourseModal, controlCourseScreen, runControlCourseAction} from '../src/control-course-view.js';
@@ -69,7 +75,7 @@ function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
   delete learned[missing];
   const stick = {
     'machine.swing': axis(0), 'machine.boom': axis(1), 'machine.arm': axis(2), 'machine.bucket': axis(3),
-    'foot.fire': button(0), 'foot.aim': button(1), 'heli.heli-camera': button(16), 'heli.pause': button(2),
+    'foot.fire': button(0), 'foot.aim': button(1), 'heli.heli-camera': {...button(16), thumbSwitch: 'up'}, 'heli.pause': button(2),
     [MENU_CONFIRM]: button(0), [MENU_BACK]: button(1), [CONTROLLER_HELP]: button(7),
   };
   app.controllerSetup = {
@@ -113,6 +119,7 @@ function mountCourseMenu(app) {
   function click(action) {
     result.actions.push(action);
     if (action === 'resume') app.resume();
+    else if (action === 'restart') app.requestNavigation('restart');
     else runControlCourseAction(app, action, {
       renderMenu: state => { assert.equal(state, app.duel.state); assert.equal(state.status, 'menu'); },
       showCourses: info => {
@@ -143,7 +150,8 @@ function mountCourseMenu(app) {
     app.menuNavigation.sync();
   }
   app.menuNavigation = createMenuNavigation(layer, () => scope, {signal: owner.signal});
-  return Object.assign(result, {paint, dispose: () => owner.abort()});
+  return Object.assign(result, {paint, button: action => nodes.find(node => node.action === action),
+    dispose: () => owner.abort()});
 }
 
 function finishStep(input, step, hold = () => {}, ticks = 3600) {
@@ -520,7 +528,46 @@ test('a wheel rebind names its assigned button instead of a paddle', () => {
   } finally { menu.dispose(); app.dispose(); }
 });
 
-for (const set of ['keyboard', 'wheel and joystick', 'gamepad']) {
+const expectedPrompts = {
+  'keyboard': {
+    'foot-walk': 'Press W or the up arrow key to walk forward.',
+    'look-up': 'Click the picture once so the mouse can turn the view. Move the mouse up to look up.',
+    'foot-aim': 'Hold the right mouse button to aim at the target car ahead until the launcher finds it.',
+    'foot-enter': 'Stand beside the parked car and hold F to climb in.',
+    'heli-liftoff': 'Hold W to lift off and climb to about three metres above the pad. Let go when you reach that height and hold steady for five seconds.',
+    'heli-hover': 'To hover is to stay in the same place in the air. Hold W to climb, then stay inside the circle and between two and five metres above the pad for ten seconds.',
+    'heli-tilt': 'If the helicopter is on the ground, hold W to lift off. Then press the up arrow key to tip the helicopter forward in the air.',
+    'heli-yaw': 'If the helicopter is on the ground, hold W to lift off. Then press D to turn the nose to the right.',
+    'heli-carry': 'Hold W to lift off, then press the up arrow key to fly over the crate. Press H to hook it. Fly to the marked circle and hold S until the crate rests inside it. Press H again to let it go.',
+    'heli-view': 'Press C to change where you see the helicopter from.',
+  },
+  'wheel and joystick': {
+    'foot-walk': 'Press the accelerator gently to walk forward.',
+    'look-up': 'Push the joystick forward to look up.',
+    'foot-aim': 'Hold joystick button 2 to aim at the target car ahead until the launcher finds it.',
+    'foot-enter': 'Stand beside the parked car and hold wheel button 5 to climb in.',
+    'heli-liftoff': 'Move the slider forward from the middle to lift off and climb to about three metres above the pad. Move the slider back to the middle to hold your height.',
+    'heli-hover': 'To hover is to stay in the same place in the air. Move the slider forward from the middle to climb, then stay inside the circle and between two and five metres above the pad for ten seconds.',
+    'heli-tilt': 'If the helicopter is on the ground, move the slider forward from the middle to lift off. Then push the joystick forward to tip the helicopter forward in the air.',
+    'heli-yaw': 'If the helicopter is on the ground, move the slider forward from the middle to lift off. Then twist the joystick to the right to turn the nose to the right.',
+    'heli-carry': 'Move the slider forward from the middle to lift off, then push the joystick forward to fly over the crate. Squeeze the trigger to hook it. Fly to the marked circle and move the slider back from the middle until the crate rests inside it. Squeeze the trigger again to let it go.',
+    'heli-view': 'Press up on the thumb switch to change where you see the helicopter from.',
+  },
+  'gamepad': {
+    'foot-walk': 'Push the left stick up gently to walk forward.',
+    'look-up': 'Push the right stick up to look up.',
+    'foot-aim': 'Hold LT to aim at the target car ahead until the launcher finds it.',
+    'foot-enter': 'Stand beside the parked car and hold X to climb in.',
+    'heli-liftoff': 'Push the right stick up to lift off and climb to about three metres above the pad. Let go when you reach that height and hold steady for five seconds.',
+    'heli-hover': 'To hover is to stay in the same place in the air. Push the right stick up to climb, then stay inside the circle and between two and five metres above the pad for ten seconds.',
+    'heli-tilt': 'If the helicopter is on the ground, push the right stick up to lift off. Then push the left stick up to tip the helicopter forward in the air.',
+    'heli-yaw': 'If the helicopter is on the ground, push the right stick up to lift off. Then push the right stick to the right to turn the nose to the right.',
+    'heli-carry': 'Push the right stick up to lift off, then push the left stick up to fly over the crate. Press X to hook it. Fly to the marked circle and push the right stick down until the crate rests inside it. Press X again to let it go.',
+    'heli-view': 'Press Y to change where you see the helicopter from.',
+  },
+};
+
+for (const set of Object.keys(expectedPrompts)) {
   test(`every course step reads a full prompt on ${set}`, () => {
     const {app, menu, device} = makeApp(set === 'wheel and joystick',
       {paired: set === 'wheel and joystick', standard: set === 'gamepad'});
@@ -537,6 +584,8 @@ for (const set of ['keyboard', 'wheel and joystick', 'gamepad']) {
           assert.doesNotMatch(prompt.text, /undefined|Press  |Press Left stick|press Left stick|Press Back to/);
           if (set === 'gamepad') assert.doesNotMatch(prompt.text, /arrow key|mouse button|wheel button|joystick/);
           if (set === 'wheel and joystick') assert.doesNotMatch(prompt.text, /arrow key|mouse button|the space bar/);
+          if (expectedPrompts[set][step]) assert.equal(prompt.text, expectedPrompts[set][step], step);
+          if (step === 'belt-draw') assert(course.footBeltAction('draw'));
           assert(course.advanceStep(step));
         }
         assert.equal(course.complete, true);
@@ -701,5 +750,267 @@ test('the flight course plays all four native lessons and practises real water, 
     assert.equal(app.heliSession, null);
     assert.deepEqual(app.profile, profile);
     assert.equal(saveWrites, writes);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('an early rocket damages the aim target and the fire step starts with a fresh target and loaded launcher', () => {
+  const input = makeApp(false), {app, menu, setKey, tick} = input;
+  try {
+    assert(app.startControlCourse('foot'));
+    const course = app.controlCourse, {state} = course;
+    while (course.stepId !== 'belt-draw') assert(course.advanceStep(course.stepId));
+    setKey('KeyZ', true);
+    setKey('KeyZ', false);
+    finishStep(input, 'belt-draw');
+    const damaged = state.rival, fullArmor = damaged.armor;
+    app._footPointer.fire = true;
+    tick();
+    app._footPointer.fire = false;
+    const earlyRocket = state.combat.projectiles.find(p => p.kind === 'rpg');
+    assert(earlyRocket);
+    assert.equal(earlyRocket.targetIndex, null);
+    for (let i = 0; i < 240 && state.combat.hits === 0; i++) tick();
+    assert.equal(state.combat.hits, 1);
+    assert(damaged.armor < fullArmor && !damaged.wrecked);
+    assert.equal(state.footWeapons.ammo, 0);
+    assert.equal(course.stepId, 'foot-aim');
+
+    app._footPointer.aim = true;
+    finishStep(input, 'foot-aim');
+    assert.equal(course.stepId, 'foot-fire');
+    assert.notEqual(state.rival, damaged);
+    assert.equal(state.rival.armor, fullArmor);
+    assert(!state.rival.wrecked && !state.rival.combatWrecking);
+    assert.equal(state.footWeapons.ammo, footRocketCapacity(state));
+    assert.equal(state.combat.projectiles.length, 0);
+    for (let i = 0; i < 120; i++) tick();
+    assert.equal(course.stepId, 'foot-fire', 'the hit from aiming earns no credit in the fire step');
+    app._footPointer.fire = true;
+    finishStep(input, 'foot-fire');
+    assert.equal(state.combat.hits, 2);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('aim and fire ask for the bound draw control after putting the launcher away', () => {
+  const input = makeApp(false), {app, menu, setKey, tick} = input;
+  const belt = () => { setKey('KeyZ', true); setKey('KeyZ', false); tick(); };
+  try {
+    assert(app.startControlCourse('foot'));
+    const course = app.controlCourse;
+    while (course.stepId !== 'belt-draw') assert(course.advanceStep(course.stepId));
+    belt();
+    finishStep(input, 'belt-draw');
+    for (const step of ['foot-aim', 'foot-fire']) {
+      belt();
+      assert.equal(course.state.footWeapons.selected, null);
+      assert.equal(controlCourseScreen(app).text, 'Press Z to take out the rocket launcher.');
+      app._footPointer.aim = true;
+      for (let i = 0; i < 180; i++) tick();
+      assert.equal(course.stepId, step);
+      belt();
+      assert.equal(course.state.footWeapons.selected, 'rpg');
+      if (step === 'foot-fire') {
+        assert.match(controlCourseScreen(app).text, /click the left mouse button to fire a rocket/);
+        for (let i = 0; i < 40; i++) tick();
+      }
+      finishStep(input, step, () => { if (step === 'foot-fire') app._footPointer.fire = true; });
+    }
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('a left turn earns no credit for the right-turn exercise', () => {
+  const input = makeApp(false), {app, menu, setKey, tick} = input;
+  try {
+    assert(app.startControlCourse('foot'));
+    const course = app.controlCourse;
+    assert(course.advanceStep('foot-walk'));
+    assert(course.advanceStep('foot-sprint'));
+    const yaw = course.state.fighter.yaw;
+    setKey('KeyA', true);
+    for (let i = 0; i < 24; i++) tick();
+    setKey('KeyA', false);
+    assert(course.state.fighter.yaw - yaw > .11);
+    assert.equal(course.stepId, 'foot-turn');
+    assert.equal(course.footProgress, 0);
+    setKey('KeyD', true);
+    finishStep(input, 'foot-turn');
+    assert.equal(course.stepId, 'look-up');
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('a rebound helicopter camera names its button instead of the joystick thumb switch', () => {
+  const {app, menu, device} = makeApp(true, {paired: true});
+  try {
+    assert(app.startControlCourse('heli', device));
+    const course = app.controlCourse;
+    while (course.stepId !== 'heli-view') assert(course.advanceStep(course.stepId));
+    assert.equal(controlCourseScreen(app).text, expectedPrompts['wheel and joystick']['heli-view']);
+    const stick = app._controllerFrame.find(pad => pad.id.includes('Joystick'));
+    app.controllerSetup.bindingsFor(stick.id)['heli.heli-camera'] = {kind: 'button', index: 4};
+    assert.equal(controlCourseScreen(app).text, 'Press joystick button 5 to change where you see the helicopter from.');
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('the practice lesson panel gives key-free goals and release guidance', () => {
+  const {app, menu, device} = makeApp(true, {paired: true});
+  try {
+    assert(app.startControlCourse('heli', device));
+    const course = app.controlCourse;
+    while (course.stepId !== 'heli-carry') assert(course.advanceStep(course.stepId));
+    const view = app.heliView();
+    const ready = {...view, lesson: {...view.lesson, guidance: {ready: true}}};
+    const keys = {hook: 'Joystick button 1'};
+    const practice = lessonsMarkup(ready, [], {keys});
+    assert.match(practice, /Hook the crate, carry it to the yellow circle/);
+    assert.match(practice, /On the mark\. Release the hook\./);
+    assert.doesNotMatch(practice, /\(H\)|Joystick button 1|Stop the lesson/);
+    const released = lessonsMarkup({...ready, controlPractice: false}, []);
+    assert.match(released, /Hook the crate \(H\).*let go \(H\)/);
+    assert.match(released, /Press H to let go\./);
+    assert.match(released, /Stop the lesson/);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+test('the practice helicopter cannot open the pilot map, set a destination or cruise', () => {
+  const input = makeApp(false), {app, menu, setKey, tick} = input;
+  app.duel.featureFlags = createFeatureFlags({storage: null, qa: true,
+    overrides: {'control-courses': true, 'controls-setup': true, 'pilot-map': true}});
+  try {
+    assert(app.startControlCourse('heli'));
+    const course = app.controlCourse, flight = course.flight;
+    assert.equal(app._switches().enabled('pilot-map'), true);
+    const destination = Object.keys(HELI_DESTINATIONS).find(id => id !== HOME_COURSE);
+    assert(destination, 'use a real released destination');
+    assert.equal(app.heliMapAvailable(), false);
+    setKey('KeyN', true);
+    setKey('KeyN', false);
+    assert.equal(app.heliMapOpen, false);
+    assert.equal(app.setHeliMap(true), false);
+    assert.equal(app.heliMapPick(destination), false);
+    assert.equal(app.heliSetDestination(destination), false);
+    assert.equal(flight.setDestination(destination), false);
+    assert.equal(flight.acceptCruise(), false);
+    setKey('Enter', true);
+    setKey('Enter', false);
+    assert.equal(flight.view().destination, null);
+    assert.equal(flight.view().cruiseOffered, false);
+    while (course.stepId !== 'heli-autopilot') assert(course.advanceStep(course.stepId));
+    setKey('KeyP', true);
+    setKey('KeyP', false);
+    for (let i = 0; i < 120; i++) tick();
+    assert(flight.autopilotOn);
+    assert.equal(flight.view().courseId, HOME_COURSE);
+    assert.equal(flight.view().destination, null);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
+// The actual helicopter UI paints into these in-memory nodes.
+function practiceHeliHud(app) {
+  const nodes = new Map();
+  function node(selector) {
+    if (!nodes.has(selector)) nodes.set(selector, {
+      innerHTML: '', textContent: '', dataset: {}, style: {}, setAttribute() {},
+      querySelector: name => name.startsWith('.heli-') && !name.includes(' ') ? node(name) : null,
+      addEventListener() {}, removeEventListener() {}, remove() {},
+    });
+    return nodes.get(selector);
+  }
+  const host = {ownerDocument: {createElement: () => node('section')}, append() {}};
+  return {ui: createHeliUi({host, app}), node};
+}
+
+test('crash, pause, restart and return to the course list stay free and leave career saves alone', () => {
+  const input = makeApp(false), {app, menu, tick} = input;
+  const {ui, node} = practiceHeliHud(app);
+  const original = app.duel;
+  app.profile = {...app.profile, credits: 1234};
+  const profile = structuredClone(app.profile), saved = [...saves], writes = saveWrites;
+  const checkCareer = () => {
+    assert.deepEqual(app.profile, profile);
+    assert.deepEqual([...saves], saved);
+    assert.equal(saveWrites, writes);
+  };
+  const checkHud = () => {
+    ui.update();
+    assert.doesNotMatch(node('.heli-top').innerHTML, /CREDITS/i);
+    assert.doesNotMatch(node('.heli-controls').innerHTML, /data-heli-(?:fuel|map|destination)/);
+    assert.doesNotMatch(node('.heli-notices').innerHTML, /credits|first tank is free|forgiven/i);
+  };
+  try {
+    assert(app.startControlCourse('heli'));
+    const first = app.controlCourse, flight = app.heliSession;
+    checkHud();
+    checkCareer();
+    for (let i = 0; i < 240; i++) tick();
+    assert(flight.view().heli.fuelKg < 400, 'the idling helicopter has room for fuel');
+    assert.equal(app.heliBuyFuel().ok, false);
+    checkHud();
+    let crash;
+    for (let i = 0; i < 600 && !crash; i++) {
+      const tilt = i < 75 ? 0 : .85;
+      const events = stepFlightPractice(first, {lift: i < 130 ? .85 : -1, pitch: tilt, roll: tilt});
+      crash = events.find(e => e.type === 'crashed');
+      app._heliEvents(events);
+    }
+    assert(crash, 'the real flight rules crash the practice helicopter');
+    assert.equal(flight.phase, 'crashed');
+    assert(!app.heliLog.some(event => event.type === 'charged' || event.type === 'fuelBought'));
+    assert.match(node('.heli-top').innerHTML, /ALTITUDE/);
+    checkHud();
+    checkCareer();
+    tap(input, 'pause');
+    assert(first.state.paused);
+    for (let i = 0; i < 120; i++) tick();
+    assert.equal(flight.phase, 'crashed');
+    checkCareer();
+    assert(menu.button('restart'), 'the paused course offers a restart');
+    menu.button('restart').click();
+    assert.notEqual(app.controlCourse, first);
+    assert.equal(app.controlCourse.stepId, 'heli-liftoff');
+    assert.equal(app.heliSession.phase, 'flying');
+    checkHud();
+    checkCareer();
+    tap(input, 'pause');
+    menu.button('control-course-setup').click();
+    assert.deepEqual(menu.returned, {id: 'heli', device: null, complete: false});
+    assert.equal(app.heliSession, null);
+    assert.equal(app.duel, original);
+    checkCareer();
+  } finally { ui.dispose(); menu.dispose(); app.dispose(); }
+});
+
+test('a practice landing at an owned course cannot start a career race', () => {
+  const {app, menu} = makeApp(false);
+  const {ui, node} = practiceHeliHud(app);
+  try {
+    app.profile = {...app.profile, courses: {version: 1, unlocked: [HOME_COURSE]}};
+    assert(isCourseUnlocked(app.profile, HOME_COURSE));
+    const profile = structuredClone(app.profile), writes = saveWrites;
+    assert(app.startControlCourse('heli'));
+    const practice = app.controlCourse;
+    assert(app.heliSession.stopLesson());
+    const view = ui.update();
+    assert(view.heli.onGround && !view.lesson);
+    assert.equal(node('.heli-arrival-host').innerHTML, '');
+    assert.equal(app.heliLanded('race'), false);
+    assert.equal(app.controlCourse, practice);
+    assert.deepEqual(app.profile, profile);
+    assert.equal(saveWrites, writes);
+  } finally { ui.dispose(); menu.dispose(); app.dispose(); }
+});
+
+test('a released helicopter session keeps the instructor lesson order and refuses practice checkpoints', () => {
+  const {app, menu} = makeApp(false);
+  try {
+    assert(app.startControlCourse('heli'));
+    const course = app.duel.course, ground = groundFromCourse(course);
+    const session = createHeliSession({enabled: true, profile: {credits: 1234}, loadCourse: () => ({course, ground})});
+    session.start();
+    assert.equal(session.view().controlPractice, undefined);
+    const before = session.fingerprint();
+    assert.equal(session.practiceAtHome('carry'), false);
+    assert.deepEqual(session.startLesson('carry'), {ok: false, reason: 'That lesson is not open yet.'});
+    assert.equal(session.fingerprint(), before);
+    assert(session.startLesson('liftoff').ok);
   } finally { menu.dispose(); app.dispose(); }
 });

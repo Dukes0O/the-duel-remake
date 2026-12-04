@@ -35,6 +35,11 @@ export const LESSON_TEXT = Object.freeze({
   carry: Object.freeze({name: '4 Carry and set down', goal: 'Hook the crate (H), carry it to the yellow circle, set it down gently and let go (H). Lower until the crate touches, then H.'}),
 });
 
+const PRACTICE_LESSON_GOALS = Object.freeze({
+  landing: 'Land gently on the marked pad.',
+  carry: 'Hook the crate, carry it to the yellow circle, lower it gently until it touches the ground, then release it.',
+});
+
 // What a rescue call is called, and why a rescue failed (docs/HELI_RESCUE.md section 3).
 const RESCUE_WORDS = Object.freeze({hiker: 'Lost hiker', avalanche: 'Avalanche', hoist: 'Driver off the road', supply: 'Supply run'});
 const FAIL_WORDS = Object.freeze({time: 'out of time', crash: 'a crash', left: 'left behind'});
@@ -306,13 +311,14 @@ export function instrumentsMarkup(view, {cameraIndex = 0, credits = null, contro
   <div class="heli-status">
     <span>${view.autopilot ? 'AUTOPILOT ON' : 'AUTOPILOT OFF'}${key(keys.autopilot)}</span>
     <span>VIEW ${cameraName(view, cameraIndex).toUpperCase()}${key(keys.camera)}</span>
-    <span>${view.bucket ? 'POUR (hold)' : 'HOOK'}${key(keys.hook)}</span>${view.secrets !== undefined ? `<span>MAP${key(keys.map)}</span>` : ''}${Number.isFinite(credits) ? `<span class="heli-credits">CREDITS <b>${Math.floor(credits).toLocaleString('en-US')}</b></span>` : ''}
+    <span>${view.bucket ? 'POUR (hold)' : 'HOOK'}${key(keys.hook)}</span>${view.secrets !== undefined ? `<span>MAP${key(keys.map)}</span>` : ''}${!view.controlPractice && Number.isFinite(credits) ? `<span class="heli-credits">CREDITS <b>${Math.floor(credits).toLocaleString('en-US')}</b></span>` : ''}
   </div>${challengeTargetMarkup(view)}${fireLineMarkup(view, keys)}${rescueLineMarkup(view, keys)}`;
 }
 
 // HELI-LANDED: read-only arrival eligibility, shared by the panel and its actions.
 // skiPanel (HELI-JOB-CLARITY): the ski panel is on screen now with a run to pick; the card says to use it only then.
 export function landedArrival(view, profile = null, {skiPanel = false} = {}) {
+  if (view?.controlPractice) return null;
   const summitPad = view?.phase === 'flying' && view.courseId === 'summit-run' && view.heli?.onGround &&
     Object.values(SUMMIT_PADS).some(pad => Math.hypot(view.heli.x - pad.x, view.heli.z - pad.z) <= CABLE.landingRadius);
   if (!(atAnyPad(view) || summitPad) || Math.hypot(view.heli.vx ?? 0, view.heli.vy ?? 0, view.heli.vz ?? 0) > CABLE.setDownSpeed ||
@@ -354,6 +360,8 @@ export function arrivalMarkup(view, jobs = [], profile = null, {skiPanel = false
 // Where to fly, the pump at home, and the cruise prompt.
 export function controlsMarkup(view, {credits = 0, refuels = 0, keys = JOB_KEYS} = {}) {
   if (!view?.heli) return '';
+  if (view.controlPractice) return view.heldAtEdge ?
+    '<div class="heli-prompt" role="status">This is the edge of the practice area. Turn back toward the pad.</div>' : '';
   const here = view.courseId;
   const onPad = here === HOME_COURSE && view.heli.onGround && view.zone &&
     Math.hypot(view.heli.x - view.zone.x, view.heli.z - view.zone.z) <= view.zone.radius || view.scablands?.atPad === true;
@@ -445,16 +453,19 @@ const LIVE_WORDS = /<span class="(heli-pump-label|heli-live-[a-z]+)">([^<]*)<\/s
 export function lessonsMarkup(view, board, {opening = false, driving = null, lab = false, keys = JOB_KEYS} = {}) {
   if (!view?.heli) return '';
   if (view.lesson) {
-    const rules = LESSON_RULES[view.lesson.id], text = LESSON_TEXT[view.lesson.id];
+    const {id, guidance} = view.lesson;
+    const rules = LESSON_RULES[id], text = LESSON_TEXT[id];
+    const practice = view.controlPractice === true;
+    const goal = (practice && PRACTICE_LESSON_GOALS[id]) || text.goal;
+    const stop = practice ? '' : '<button type="button" data-heli-lesson="stop">Stop the lesson</button>';
     // The bar's width is set in place each frame (holdShare), so the panel
     // and its Stop button are not rebuilt while the bar moves.
-    const guidance = view.lesson.guidance;
-    const crate = guidance ? `<p class="heli-carry-guidance">${guidance.ready ? (keys.hook ? `On the mark. Press ${escape(keys.hook)} to let go.` : 'On the mark. Release the hook.') : `Crate: ${Math.round(guidance.distance)} m from the centre · ${Math.round(guidance.height)} m up`}</p>` : '';
+    const crate = guidance ? `<p class="heli-carry-guidance">${guidance.ready ? (!practice && keys.hook ? `On the mark. Press ${escape(keys.hook)} to let go.` : 'On the mark. Release the hook.') : `Crate: ${Math.round(guidance.distance)} m from the centre · ${Math.round(guidance.height)} m up`}</p>` : '';
     const hold = rules?.holdSeconds ? '<div class="heli-lesson-hold"><span></span></div>' : '';
     return `<div class="heli-lessons heli-lesson-on" role="group" aria-label="Lesson"><span>LESSON ${escape(text.name.toUpperCase())}</span>
-      <p>${escape(text.goal)}</p>${crate}${hold}<button type="button" data-heli-lesson="stop">Stop the lesson</button></div>`;
+      <p>${escape(goal)}</p>${crate}${hold}${stop}</div>`;
   }
-  if (!atHomePad(view) || !board?.length) return '';
+  if (view.controlPractice || !atHomePad(view) || !board?.length) return '';
   const rows = board.map(item => ({group: 'Helicopter', id: item.id, name: LESSON_TEXT[item.id].name, open: item.open, done: item.done}));
   const drivingRows = driving?.rows?.length ? driving.rows : [];
   const notes = drivingRows.length ? (driving.notes ?? []).map(note => `<p class="heli-lesson-note">${escape(note)}</p>`).join('') : '';
@@ -480,6 +491,7 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
   const top = section.querySelector('.heli-top'), controls = section.querySelector('.heli-controls');
   const notices = section.querySelector('.heli-notices'), radio = section.querySelector('.heli-radio');
   let seenLog = null, shown = [], radioLine = null, lastTop = '', lastControls = '', lastNotices = '', disposed = false;
+  let practiceSession = null;
   const lessonsHost = section.querySelector('.heli-lessons-host');
   const arrivalHost = section.querySelector('.heli-arrival-host');
   let lastArrival = '', lastShelf = '';
@@ -574,6 +586,10 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
       const view = app.duel?.state?.status === 'heli' ? app.heliView?.() : null;
       if (view?.secrets !== undefined) (pilotMap ??= createPilotMapUi({host, app, navigation})).update(view); else pilotMap?.update(view); // MAP-VIEW
       section.hidden = !view;
+      if (view?.controlPractice && app.heliSession !== practiceSession) {
+        shown = []; radioLine = null; seenLog = null; delivered = null;
+      }
+      practiceSession = view?.controlPractice ? app.heliSession : null;
       if (!view) { shown = []; radioLine = null; seenLog = null; skiHud?.update(null, now); heat?.update(null); return null; }
       const controlsSetup = app.duel.featureFlags?.enabled?.('controls-setup') === true;
       const keys = controlsSetup ? heliPromptKeys(app) : JOB_KEYS;
@@ -651,7 +667,7 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
       const bar = lessonsHost.querySelector('.heli-lesson-hold span');
       if (bar) { const width = `${(holdShare(view) * 100).toFixed(0)}%`; if (bar.style.width !== width) bar.style.width = width; }
       // The dispatch board opens with lesson 3 and hides while a lesson runs.
-      if (!view.lesson && !skiing && app.profile?.heli?.lessons?.landing) board.render(); else boardHost.hidden = true;
+      if (!view.controlPractice && !view.lesson && !skiing && app.profile?.heli?.lessons?.landing) board.render(); else boardHost.hidden = true;
       const speaking = radioLine && radioLine.until > now;
       radio.hidden = !speaking;
       if (speaking && radio.dataset.text !== radioLine.text) { radio.dataset.text = radioLine.text; radio.innerHTML = `<b>RADIO</b> ${escape(radioLine.text)}`; }
