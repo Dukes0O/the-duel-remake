@@ -1421,7 +1421,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [CTRL-SETUP-SCREEN, CTRL-ACTIONS-HELI]
     locks: ["input"]
@@ -1567,7 +1568,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [MENU-DIRECTIONS]
     locks: ["screen-router", "talk", "input"]
     flag: "controls-setup"
@@ -1580,7 +1582,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [MENU-DIRECTIONS]
     locks: ["screen-router"]
@@ -1594,7 +1597,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [CTRL-ACTIONS-CAR, MENU-DIRECTIONS, LESSON-PASS-YOUR-TURN]
     locks: ["lessons"]
