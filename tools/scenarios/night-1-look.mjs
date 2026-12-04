@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, createNight1, enterNight1, night1Page, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createJob} from '../../src/world/jobs/job-engine.js';
-import {NIGHT_1_ROAD_RISK} from '../../src/world/jobs/night-1-rule.js';
+import {NIGHT_1_ROAD_RISK, night1SheetPosition} from '../../src/world/jobs/night-1-rule.js';
 import {startTalk, actOnTalk, talkScreen} from '../../src/story/talk.js';
 import {night2DawnMarkup} from '../../src/story/ledger-ui.js';
 
@@ -108,6 +108,17 @@ export async function run(context) {
           app.duel.step(1 / 60);
           if (s.opponents.length !== 4) throw Error('The bridge needs four native riders');
         }
+        if (world.job.steps[world.job.stepIndex]?.scavengers) {
+          const job = s.arena.worldJob;
+          job.spawnedWaveKeys = [];
+          job.waveZones = {};
+          job.actors = [];
+          s.raids = {zones: [], shots: 0};
+          s.combat.raiderFlights = [];
+          app.duel.step(1 / 60);
+          if (s.raids.zones.find(zone => zone.night1Scavengers)?.raiders.length !== 3)
+            throw Error('The door specimen needs the three native Boneyard scavengers');
+        }
         app.inspectionCamera = inspection; app.setFootCamera(footMode);
         app.onFrame?.(s);
         document.querySelector('[data-world-map-close]')?.click();
@@ -205,15 +216,35 @@ export async function run(context) {
     wreck.night1.night = true;
     wreck.night1.evening = 1;
     const passage = wreck.job.steps[wreck.job.stepIndex].scavengers;
-    const {range, sheetStart} = NIGHT_1_ROAD_RISK.boneyard;
-    const eye = {x: passage.x - passage.tx * range, z: passage.z - passage.tz * range};
-    const door = {x: passage.x + passage.tz * sheetStart, z: passage.z - passage.tx * sheetStart};
-    wreck.specimenCar = eye;
-    await shot('boneyard-door-from-sixty-metres', wreck, null, -.18,
+    const {dragSeconds} = NIGHT_1_ROAD_RISK.boneyard;
+    const door = night1SheetPosition(passage, 1 / (60 * dragSeconds));
+    const eye = {x: door.x - passage.tx * 40, z: door.z - passage.tz * 40};
+    wreck.specimenCar = {x: eye.x - passage.tx * 8, z: eye.z - passage.tz * 8};
+    const doorShot = 'boneyard-door-from-forty-metres';
+    await shot(doorShot, wreck, null, -.18,
       {position: [eye.x, passage.y + 2.6, eye.z], target: [door.x, passage.y + .75, door.z]});
+    // The first carrier is the first entry in the cleared combat rig's roster.
+    const carrierName = 'rigged-fighter-0';
+    await context.waitFor("window.__render.renderFrame(), window.__render.scene.getObjectByName('rigged-fighter-0')?.visible",
+      'the native Boneyard carrier', 15000);
+    const specimenDetails = await call(context, (eye, carrierName) => {
+      const state = window.__qaApp.duel.state, scene = window.__render.scene;
+      const carrier = state.raids.zones.find(zone => zone.night1Scavengers).raiders[0];
+      const figure = scene.getObjectByName(carrierName);
+      const door = scene.getObjectByName('Night 1 Boneyard door skin');
+      return {carrier: carrier.id, followsCarrier: Math.hypot(carrier.x - figure.position.x, carrier.z - figure.position.z) < .1,
+        distance: Math.hypot(door.parent.position.x - eye.x, door.parent.position.z - eye.z),
+        opaque: !door.material.transparent && door.material.opacity === 1 && door.material.depthWrite};
+    }, eye, carrierName);
     const doorSeen = await call(context, drawnPixels, 'Night 1 Boneyard door');
-    if (!doorSeen.visible || doorSeen.count <= doorSeen.noise) throw Error('Show the Boneyard door from its warning distance.');
-    snapshots.push({quality, name: 'boneyard-door-from-sixty-metres', seen: doorSeen});
+    const carrierSeen = await call(context, drawnPixels, carrierName);
+    const doorPixels = doorSeen.count - doorSeen.noise, carrierPixels = carrierSeen.count - carrierSeen.noise;
+    if (!specimenDetails.opaque || Math.abs(specimenDetails.distance - 40) > .05 || !specimenDetails.followsCarrier ||
+      !doorSeen.visible || !carrierSeen.visible || carrierPixels <= 0 || doorPixels < carrierPixels)
+      throw Error('The opaque door at 40 m must draw at least as many pixels as the native carrier beside it: ' +
+        JSON.stringify({specimenDetails, doorPixels, carrierPixels}));
+    snapshots.push({quality, name: doorShot, ...specimenDetails, doorSeen, carrierSeen, doorPixels, carrierPixels});
+    await call(context, () => { window.__qaApp.duel.state.raids.zones = []; });
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
     await shot('clinker-taking', specimen('bridge-lost', car), null);

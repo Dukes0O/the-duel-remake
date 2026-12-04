@@ -1,8 +1,9 @@
-import {RIDER_RULE} from './rider-rule.js';
+import {NIGHT_1_RIDER_WARNING_SECONDS, RIDER_RULE} from './rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from './night-1-rule.js';
 
 export const NIGHT_1_RIDER_WARNING = 'A rider is swinging in. Brake or steer away.';
-export const NIGHT_1_RIDER_WARNING_SECONDS = 1;
+export {NIGHT_1_RIDER_WARNING_SECONDS};
+export const NIGHT_1_RIDER_ARRIVAL_LINE = 'Two Ash riders are ahead. Keep moving or fight them off.';
 
 // The live Night 1 job owns these targets. The car's usual combat rules can
 // query them without knowing about conversations, the pot or the road choice.
@@ -22,6 +23,17 @@ export function eastRiderAtStation(duel, car, target = duel.state) {
     dx * Math.sin(heading) + dz * Math.cos(heading) <= 1;
 }
 
+export function eastRiderMayWarn(duel, car, target = duel.state) {
+  const slowSeconds = duel.state.arena?.worldJob?.riderFight?.slowSeconds ?? 0;
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  if (slowSeconds >= pursuit.slowSeconds) {
+    const player = duel.course.worldAt(target.s, target.lateral);
+    const rider = duel.course.worldAt(car.s, car.lateral);
+    return Math.hypot(rider.x - player.x, rider.z - player.z) <= pursuit.slowAttackMetres;
+  }
+  return eastRiderAtStation(duel, car, target);
+}
+
 export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const rider = car.roadRider;
   if (rider.phase !== 'fighting' || rider.attack) return false;
@@ -38,7 +50,9 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   rider.attack = {kind, releaseAt, heading, aim,
     ...(kind === 'ram' ? {endAt: releaseAt + RIDER_RULE.openingChargeSec} : {shot: duel.state.combat.aiShot})};
   car.arenaTellSec = NIGHT_1_RIDER_WARNING_SECONDS;
-  duel.emit({arenaTell: {id: car.arenaId, targetId: rider.targetId, cue: 'world.ashmen.horn',
+  const chapter = night1Combat(duel)?.night1;
+  if (chapter) delete chapter.eastRiderAnnouncementUntil;
+  duel.emit({arenaTell: {id: car.arenaId, targetId: rider.targetId, cue: 'night.one.rider.warning',
     seconds: NIGHT_1_RIDER_WARNING_SECONDS, position: at}, night1RiderWarning: {rider: car.arenaId, kind, releaseAt}});
   return true;
 }

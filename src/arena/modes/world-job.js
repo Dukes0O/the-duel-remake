@@ -1981,7 +1981,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, hitKmh, dt) {
     if ((car.x - pursuitStart.x) * direction.tx + (car.z - pursuitStart.z) * direction.tz >= 0) {
       startNight1Pursuit(duel, world, 'night-1-east-pursuit', east.pursuit);
       chapter.eastPursuit = true;
-      duel._storyCallout('Two Ash riders are ahead. Keep moving or fight them off.', 5, true);
+      chapter.eastRiderAnnouncementUntil = state.stageTimeSec + 5;
     }
   }
   const wash = step.washDanger, washRule = NIGHT_1_ROAD_RISK.wash;

@@ -8,7 +8,6 @@ import {createSmokeColumn} from './smoke-column.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {night1BrazierCircle} from './night-1-presentation.js';
 import {NIGHT_1_ROAD_RISK, night1SheetPosition} from './jobs/night-1-rule.js';
-import {smallThingShape} from './scablands-things-look.js';
 import {night1WalkVisible, NIGHT_1_DINER, NIGHT_1_SITES as sites} from './jobs/night-1.js';
 function closedTexture() {
   const canvas = globalThis.document?.createElement('canvas');
@@ -44,6 +43,32 @@ function closedSign() {
   return sign;
 }
 
+function boneyardDoor() {
+  const halfWidth = NIGHT_1_ROAD_RISK.boneyard.sheetWidth / 2;
+  const outline = new THREE.Shape();
+  outline.moveTo(-halfWidth + .09, -.71);
+  outline.lineTo(halfWidth - .1, -.67);
+  outline.lineTo(halfWidth - .04, .53);
+  outline.lineTo(halfWidth - .19, .7);
+  outline.lineTo(-halfWidth + .19, .74);
+  outline.lineTo(-halfWidth + .04, .59);
+  outline.closePath();
+  const panel = new THREE.ExtrudeGeometry(outline, {depth: .09, bevelThickness: .03,
+    bevelSize: .04, bevelSegments: 1});
+  panel.translate(0, 0, -.045);
+  const material = new THREE.MeshStandardMaterial({color: 0x4f2b1d, roughness: .87, metalness: .26});
+  const wear = createScrapWear({dust: 0x714525, dustTop: .6});
+  wear.apply(material);
+  const skin = new THREE.Mesh(panel, material);
+  skin.name = 'Night 1 Boneyard door skin';
+  skin.userData.walkThrough = 'moving road obstacle';
+  const group = new THREE.Group();
+  group.name = 'Night 1 Boneyard door';
+  group.add(skin);
+  group.visible = false;
+  return {group, wear};
+}
+
 export function createNight1Look(loadAsset, groundHeightAt) {
   const group = new THREE.Group(); group.name = 'Carry it in';
   const diner = createTownOutpostsScene({outposts: [{...NIGHT_1_DINER, people: [], animals: []}], loadAsset});
@@ -59,16 +84,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   circle.visible = false;
   group.add(circle);
   let circleAt = null;
-  const sheet = new THREE.Group(); sheet.name = 'Night 1 Boneyard door';
-  const scrap = smallThingShape('scrap').rotateX(Math.PI / 2);
-  const sheetMaterial = new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide,
-    roughness: .62, metalness: .35, emissive: 0xc39c72, emissiveIntensity: .12});
-  const sheetSkin = new THREE.Mesh(scrap, sheetMaterial);
-  sheetSkin.name = 'Night 1 Boneyard door skin';
-  sheetSkin.userData.walkThrough = 'moving road obstacle';
-  sheetSkin.scale.set(NIGHT_1_ROAD_RISK.boneyard.sheetWidth, 2.3, 1.3);
-  sheet.add(sheetSkin);
-  sheet.visible = false;
+  const {group: sheet, wear: sheetWear} = boneyardDoor();
   group.add(sheet);
   let disposed = false, ovenAsset, ovenModel;
   group.userData.assetStatus = 'loading';
@@ -158,6 +174,7 @@ export function createNight1Look(loadAsset, groundHeightAt) {
       const panel = night1SheetPosition(passage, wreckSheet.hit ? 0 : wreckSheet.progress);
       sheet.position.set(panel.x, groundHeightAt(panel.x, panel.z) + (wreckSheet.hit ? .28 : .81), panel.z);
       sheet.rotation.set(wreckSheet.hit ? -1.1 : 0, Math.atan2(passage.tx, passage.tz), wreckSheet.hit ? .25 : 0, 'YXZ');
+      sheetWear.follow(sheet);
     }
     sign.visible = night1WalkVisible('closed', worldJob);
     const stop = night1BrazierCircle(step, here);

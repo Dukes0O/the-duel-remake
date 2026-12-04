@@ -24,7 +24,7 @@ import {stepMover, TRUCK_GRADE} from '../../world/scablands-movers.js';
 import {MPH_TO_KMH} from '../../world/jobs/ember-rule.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
-import {eastRiderAtStation, night1BridgeLaneGoal, night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
+import {eastRiderAtStation, eastRiderMayWarn, night1BridgeLaneGoal, night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -236,9 +236,8 @@ function eastRiderStationGoal(duel, car, target, me, goal, elapsed) {
 function eastRiderAttackGoal(duel, car, target, me, goal, elapsed) {
   const rider = car.roadRider, now = duel.state.stageTimeSec;
   const pursuit = NIGHT_1_ROAD_RISK.pursuit;
-  const inStation = eastRiderAtStation(duel, car, target);
   if (rider.attack?.kind === 'ram' && now > rider.attack.endAt) delete rider.attack;
-  if (!rider.attack && !target.onFoot && inStation && rider.weapon !== 'crossbow') {
+  if (!rider.attack && !target.onFoot && rider.weapon !== 'crossbow' && eastRiderMayWarn(duel, car, target)) {
     warnNight1RiderAttack(duel, car, 'ram', point(duel, car), rider.stationSide);
   }
   const stationGoal = eastRiderStationGoal(duel, car, target, me, goal, elapsed);
@@ -482,6 +481,8 @@ export function updateRoadFight(duel, world, dt) {
     const clean = !player.onFoot && !player.impactTimer && !player.combatWrecking &&
       player.speedMph * 1.609344 >= pursuit.cleanAboveKmh;
     fight.cleanRun = clean ? (fight.cleanRun ?? 0) + dt : 0;
+    const slow = !player.onFoot && !player.combatWrecking && Math.abs(player.speedMph) * MPH_TO_KMH < pursuit.slowBelowKmh;
+    fight.slowSeconds = slow ? (fight.slowSeconds ?? 0) + dt : 0;
   }
   stepRiderCrew(duel,world,step,dt);
   for (const car of cars) {

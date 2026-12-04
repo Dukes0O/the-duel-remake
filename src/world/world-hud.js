@@ -5,7 +5,7 @@ import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
 import {belowNight1Bridge, onNight1Bridge, nearNight1Sand, NIGHT_1_ROAD_RISK} from './jobs/night-1-rule.js';
-import {activeNight1RiderWarning, NIGHT_1_RIDER_WARNING} from './jobs/night-1-combat.js';
+import {activeNight1RiderWarning, NIGHT_1_RIDER_ARRIVAL_LINE, NIGHT_1_RIDER_WARNING} from './jobs/night-1-combat.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -231,7 +231,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
     if (!onFoot && !dust && !job.stepState.passedSand && nearNight1Sand(step, here)) next.line =
-      'Soft sand ahead. Keep your speed under ' + NIGHT_1_ROAD_RISK.wash.bogAbove + ' km/h.';
+      'There is soft sand ahead. Keep your speed under ' + NIGHT_1_ROAD_RISK.wash.bogAbove + ' km/h.';
     if (!onFoot && job.stepState.bogSeconds > 0)
       next.line = 'The wheels have dug into soft sand. Ease off and let the car crawl out.';
     const fell = (step.bridge || step.reserveTrip) && belowNight1Bridge(crossing, here);
@@ -248,11 +248,13 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     }
     if (step.dinerStop && here && Math.hypot(here.x - step.dinerStop.x, here.z - step.dinerStop.z) <= 150)
       next.line = "Stop beside Dot's diner.";
-    const {wreckSheet, scavengerHolding, lumpLoss, roadClock} = worldJob.night1;
+    const {wreckSheet, scavengerHolding, lumpLoss, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
     if (step.scavengers && wreckSheet && !wreckSheet.hit && here &&
         (here.x - step.scavengers.x) * step.scavengers.tx + (here.z - step.scavengers.z) * step.scavengers.tz < 4)
-      next.line = 'Scavengers are dragging a door across the gap, so go round it on the left.';
+      next.line = 'Scavengers are dragging a door across the gap, so go round it on the right.';
     if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
+    if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
+      next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
     if (!onFoot && night1RiderTell) next.line = NIGHT_1_RIDER_WARNING;
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';

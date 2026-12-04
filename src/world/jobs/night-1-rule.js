@@ -22,12 +22,13 @@ const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
-    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, stationMetres: 8, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyLandedHitHeat: 30},
+    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
+    easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyLandedHitHeat: 30},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
   boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
     sheetWidth: 3.2, sheetStart: 3.7, sheetEnd: .55, knockKmh: 20,
-    chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 1, grabHeat: 8},
+    chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 2, grabHeat: 8},
 });
 // Shared approaches do not choose a road. The wide gap between the thresholds
 // keeps a driver on one road while crossing a junction or cutting a corner.
@@ -108,7 +109,7 @@ export function nearNight1Sand(step, here) {
   return along <= wash.sandRadius;
 }
 
-// A positive lateral offset is to the driver's right.
+// A positive lateral offset is to the driver's left.
 export function night1SheetPosition(passage, progress) {
   const {sheetStart, sheetEnd} = NIGHT_1_ROAD_RISK.boneyard;
   const across = sheetStart + (sheetEnd - sheetStart) * progress;
@@ -124,7 +125,7 @@ export function stepNight1Sheet(passage, previous, car, speed, dt) {
   const progress = Math.min(1, (previous?.progress ?? 0) + dt / risk.dragSeconds);
   const sheet = night1SheetPosition(passage, progress);
   const across = (car.x - sheet.x) * passage.tz - (car.z - sheet.z) * passage.tx;
-  // Front of the car meets the sheet first. Its width leaves the left passage open.
+  // Front of the car meets the sheet first. Its width leaves the right passage open.
   const hit = speed > .5 && Math.abs(along) <= 2.5 &&
     Math.abs(across) <= risk.sheetWidth / 2 + .95;
   return {state: {progress, hit}, hit};

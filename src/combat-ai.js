@@ -1,4 +1,4 @@
-import {eastRiderAtStation} from './world/jobs/night-1-combat.js';
+import {eastRiderMayWarn} from './world/jobs/night-1-combat.js';
 import {throwRiderAsh} from './arena/modes/road-riders.js';
 import {CPU_COMBAT, WEAPONS, COMBAT_TUNING} from './wasteland-tuning.js';
 import {point, aimPoint, velocity, fireWeapon, arsenalEnabled} from './combat-weapons.js';
@@ -151,7 +151,7 @@ export function stepCombatAI(duel, dt) {
         break;
       }
     }
-    if (opponent.roadRider?.eastPursuit && !eastRiderAtStation(duel, opponent)) continue;
+    if (opponent.roadRider?.eastPursuit && !eastRiderMayWarn(duel, opponent)) continue;
     const attacker = point(duel, opponent);
     if (arsenalEnabled(duel)) {
       let usedArsenal = false;

@@ -304,8 +304,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
   if (eastRider && weapon === 'crossbow' && !warnedAttack) {
     if (!target) return false;
     const from = aimPoint(duel, target);
-    const travel = Math.min(T.crossbow.leadTime, Math.hypot(from.x - at.x, from.z - at.z) / T.crossbow.baseSpeed);
-    const prediction = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS + travel);
+    const prediction = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS);
     const aim = {...prediction, y: prediction.y + (target.airHeight || 0) + duel._vehicleSpec(target).height / 2};
     const across = (from.x - at.x) * Math.cos(at.heading) - (from.z - at.z) * Math.sin(at.heading);
     return warnNight1RiderAttack(duel, actor, weapon, at, across > 0 ? -1 : 1, aim);
