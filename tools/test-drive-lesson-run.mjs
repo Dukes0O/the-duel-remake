@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {DRIVE_RADIO_LINES} from '../src/lessons/drive-radio-lines.js';
 import {createDriveLessonController} from '../src/lessons/drive-lesson-controller.js';
+import {keyboardAction} from '../src/input-contexts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildInstructorRun, buildLessonDemonstration, suggestedDriveLessonRun} from '../src/lessons/drive-lessons.js';
@@ -23,10 +24,11 @@ test('native App: Watch replay, any run from the menu, one winning run, once-onl
       assert.equal(app.openDrivingLessons(), true);
       assert.equal(await app.startLesson({courseId: 'panorama-ridge', car: 'falcone_f42', difficulty: 'casual'}), true);
       const run = app.duel.drivingLesson, state = app.duel.state;
+      const lessonKey = code => app.handleLessonAction(keyboardAction('lesson', code));
       assert.equal(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.corner.intro'].text);
       assert.equal(run.lesson.stage, 'watch'); assert.equal(app.selectPlayer(other), false);
       assert.equal(app.driveLessonBriefing, true); assert.equal(suggestedDriveLessonRun(run.lesson), 'watch');
-      assert.equal(app.nextLessonAttempt(), true, 'Enter on the opening screen starts the highlighted run, Watch me');
+      assert.equal(lessonKey('Enter'), true, 'Enter on the opening screen starts the highlighted run, Watch me');
       assert.equal(app.driveLessonBriefing, false);
       assert.equal(app.driveLessonRadioText, DRIVE_RADIO_LINES['drive.radio.v2.corner.watch-late'].text);
       // Replay real inputs, not injected positions: fixed tick poses equal the recorded native run.
@@ -37,7 +39,7 @@ test('native App: Watch replay, any run from the menu, one winning run, once-onl
         assert.ok(Math.abs(state.lateral - expected.lateral) < 1e-7);
       }
       // Watch me has no Skip any more: it runs to the finish, then the result screen offers the four runs.
-      assert.equal(app.nextLessonAttempt(), false, 'Enter during a run does nothing');
+      assert.equal(lessonKey('Enter'), false, 'Enter during a run does nothing');
       for (let tick = 0; tick < 120 * 120 && run.lesson.phase === 'driving'; tick++) app.duel.step(1 / 120);
       assert.equal(run.lesson.phase, 'result'); assert.equal(run.lesson.runs.watch.done, true);
       assert.equal(suggestedDriveLessonRun(run.lesson), 'follow');
@@ -79,12 +81,12 @@ test('native App: Watch replay, any run from the menu, one winning run, once-onl
       assert.deepEqual(app.profile, paid); assert.deepEqual(app.leaderboard, leaderboard); assert.deepEqual(app.ghosts, ghosts);
       // After a pass any run can still be picked (Kyle, 28 October); nothing is paid twice and the profile stays as saved.
       assert.equal(run.lesson.runs.beat.done, true); assert.equal(suggestedDriveLessonRun(run.lesson), 'your-turn');
-      assert.equal(app.lessonRunKey('Digit1'), true); assert.equal(run.lesson.stage, 'watch'); assert.equal(run.lesson.phase, 'driving');
-      assert.equal(app.lessonRunKey('Digit2'), false, 'the number keys do nothing while a run is going');
-      assert.equal(app.lessonEscape(), true); assert.equal(app.driveLessonBriefing, true, 'Esc in a run returns to the opening screen');
+      assert.equal(lessonKey('Digit1'), true); assert.equal(run.lesson.stage, 'watch'); assert.equal(run.lesson.phase, 'driving');
+      assert.equal(lessonKey('Digit2'), false, 'the number keys do nothing while a run is going');
+      assert.equal(lessonKey('Escape'), true); assert.equal(app.driveLessonBriefing, true, 'Esc in a run returns to the opening screen');
       assert.equal(app.duel.drivingLesson, run); assert.equal(run.lesson.phase, 'driving');
       assert.equal(state.s, run.plan.corner.startS, 'the car is back at the start line under the menu');
-      assert.equal(app.lessonRunKey('Digit4'), true); assert.equal(run.lesson.stage, 'beat'); assert.equal(app.driveLessonBriefing, false);
+      assert.equal(lessonKey('Digit4'), true); assert.equal(run.lesson.stage, 'beat'); assert.equal(app.driveLessonBriefing, false);
       assert.equal((await drive('fast')).passed, true); assert.deepEqual(app.profile, paid, 'a second pass pays nothing more');
       assert.equal(app.lessonEscape(), true); assert.equal(app.duel.drivingLesson, undefined, 'Esc after a run leaves the lesson');
       app.openDrivingLessons();
@@ -349,18 +351,19 @@ test('bindings use fresh player and course props, reject forged actions and clea
 });
 
 
-test('Enter only requests the highlighted run on the opening and result screens, leave delegates without mutating lesson', () => {
-  const d = dom(), calls = []; let props = run(); const before = structuredClone(props);
-  const clean = bindDriveLessonUi(d.root, () => props, {onNext: () => calls.push('next'), onLeave: () => calls.push('leave')});
-  d.emit('click', d.node({driveAction: 'next'})); assert.deepEqual(calls, [], 'there is no Start button any more');
-  const key = d.emit('keydown', d.node({}, 'DIV'), {key: 'Enter', repeat: false});
-  assert.equal(key.prevented, true); assert.deepEqual(calls, ['next']);
-  d.emit('keydown', d.node({}, 'INPUT'), {key: 'Enter'}); assert.equal(calls.length, 1);
+test('lesson buttons dispatch callbacks without reading keys or mutating the lesson', () => {
+  const d = dom(), calls = [], props = run(), before = structuredClone(props);
+  const clean = bindDriveLessonUi(d.root, () => props, {
+    onStep: id => calls.push(id), onLeave: () => calls.push('leave'),
+  });
+  assert.equal(d.handlers.has('keydown'), false, 'the input layer owns keyboard shortcuts');
+  d.emit('click', d.node({driveAction: 'next'}));
+  assert.deepEqual(calls, [], 'there is no Start button any more');
+  d.emit('click', d.node({driveAction: 'step:follow'}));
+  d.emit('click', d.node({driveAction: 'leave'}));
+  assert.deepEqual(calls, ['follow', 'leave']);
   assert.deepEqual(props, before);
-  props.lesson.phase = 'driving'; d.emit('keydown', d.node({}, 'DIV'), {key: 'Enter'}); assert.equal(calls.length, 1, 'Enter does nothing during a run');
-  props.briefing = true; d.emit('keydown', d.node({}, 'DIV'), {key: 'Enter'}); assert.equal(calls.length, 2, 'Enter starts the highlighted run on the opening screen');
-  props = {...run(), runPlayerId: 'son'}; d.emit('keydown', d.node({}, 'DIV'), {key: 'Enter'}); assert.equal(calls.length, 2);
-  d.emit('click', d.node({driveAction: 'leave'})); assert.equal(calls.at(-1), 'leave'); clean();
+  clean();
 });
 
 

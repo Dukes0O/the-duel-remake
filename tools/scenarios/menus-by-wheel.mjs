@@ -92,6 +92,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await walkFocus('#driving-instructor', 'next');
   await press('confirm');
   await waitFor('document.querySelector(".drive-lesson-host:not([hidden])")', 'Instructor opens from the menu');
-  assert.equal(await evaluate('document.querySelector("[data-menu-focus]") !== null'), false,
+  await waitFocus('.drive-lesson-board [data-drive-action="start:corner"]', 'Instructor highlights the first available lesson');
+  assert.equal(await evaluate('document.querySelector("#driving-instructor").hasAttribute("data-menu-focus")'), false,
     'The main menu gives up the highlight while the Instructor is open');
 }

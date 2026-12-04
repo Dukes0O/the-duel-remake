@@ -61,6 +61,15 @@ const menuActions = Object.freeze({
   mute: inputBinding('edge', ['KeyM']),
 });
 
+const lessonActions = Object.freeze({
+  'menu-back': MENU_NAVIGATION['menu-back'],
+  'menu-confirm': inputBinding('edge', ['Enter', 'NumpadEnter']),
+  'lesson-run:watch': inputBinding('edge', ['Digit1', 'Numpad1']),
+  'lesson-run:follow': inputBinding('edge', ['Digit2', 'Numpad2']),
+  'lesson-run:your-turn': inputBinding('edge', ['Digit3', 'Numpad3']),
+  'lesson-run:beat': inputBinding('edge', ['Digit4', 'Numpad4']),
+});
+
 const footUse = inputBinding('held', ['KeyF'], {button: 2});
 const rawStickAxis = (axis, direction) => ({axis, direction, deadZone: .18, raw: true});
 const footActions = Object.freeze({
@@ -154,6 +163,7 @@ export const INPUT_CONTEXTS = Object.freeze({
   menu: actionContext(menuActions),
   foot: actionContext(footActions),
   heli: actionContext(heliActions),
+  lesson: actionContext(lessonActions),
   // The controller setup view uses these bindings to build the Photo mode group.
   photo: Object.freeze({ keyboard: Object.freeze({ Escape: 'photo-exit', Space: 'photo-capture',
     ArrowUp: 'photo-forward', ArrowDown: 'photo-back', ArrowLeft: 'photo-left', ArrowRight: 'photo-right' }),
