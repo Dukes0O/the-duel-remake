@@ -49,10 +49,8 @@ export function createBrandLamps({surface = null} = {}) {
     group.clear();
   }
   return {group,
-    get contestedLantern() {
-      const lamp = lamps.find(site => site.smothered);
-      return lamp?.burner;
-    },
+    // Night 1's only lamp is also the anchor while its defender falls.
+    get firstLantern() { return lamps[0]?.burner; },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const chapter = worldJob?.night1 ?? worldJob?.night2;

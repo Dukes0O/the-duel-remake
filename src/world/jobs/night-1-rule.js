@@ -204,14 +204,15 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   const foes = lampFoes.slice(0, step.ashEntries?.length ?? 0);
   const fighter = view.onFoot ? view.fighter : null;
   const here = !fighter?.knockedDown && fighter?.health !== 0 ? fighter?.position : null;
-  const orders = Object.fromEntries(foes.map(foe => [foe.id,
-    !foe.guardsLamp && footFightGap(here, lamp.position) <= FIGHT.lamp.guardReach ? here : lamp]));
-  const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
-    {...view, brandSeconds: state.brandSeconds}, orders, dt);
   const guard = foes.find(foe => foe.guardsLamp);
   const guardActor = view.ashMen?.find(actor => actor.id === guard?.id);
-  const smothering = Boolean(state.lamps?.[lamp.id] && guardActor && fight.state.men[guard.id]?.health > 0 &&
-    canUseFrom(at(guardActor), lamp, FIGHT.lamp.smotherReach, view.walkingGrid));
+  const atFoot = footFightGap(at(guardActor), lamp.smotherFoot) < .02;
+  const orders = Object.fromEntries(foes.map(foe => [foe.id, foe.guardsLamp
+    ? (atFoot ? null : lamp.smotherFoot) : footFightGap(here, lamp.position) <= FIGHT.lamp.guardReach ? here : lamp]));
+  const onPost = state.lamps?.[lamp.id] && atFoot ? {id: guard.id, useSolidId: lamp.useSolidId} : null;
+  const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
+    {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
+  const smothering = Boolean(onPost && fight.state.men[guard.id]?.health > 0);
   const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
   const smothered = state.smothered || smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
   const warmth = [step.hearth, ...(step.braziers ?? []),

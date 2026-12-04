@@ -1541,7 +1541,7 @@ export function applyBrandRequest(duel, worldJob, request) {
       const step=worldJob.job.steps[worldJob.job.stepIndex];
       const grid = worldJob.solidGrid?.movers ?? worldJob.solidGrid;
       actor.approachTarget = {...brandAshAim(actor, goal, step.ashEntries ?? [], grid,
-        actor.footFightKind ? {grade: FOOT_GRADE} : undefined)};
+        actor.footFightKind ? {grade: FOOT_GRADE, exact: actor.footFightKind === 'ash-smotherer'} : undefined)};
     }
     return true;
   }
@@ -2729,7 +2729,11 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       foe.approachTarget = null;
     } else {
       Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
-      if (foe.knockedDown) foe.fellAt = worldJob.clockSec;
+      if (foe.knockedDown) {
+        foe.fellAt = worldJob.clockSec;
+        if (foe.footFightKind === 'ash-smotherer' && previousStepState.smothering)
+          foe.fellFromLamp = previousStepState.smotherSeconds;
+      }
     }
   }
   moveJobRaiders(duel, worldJob, dt);

@@ -1,5 +1,5 @@
 // Fixed samples of the attacked gate lamp. Each picture uses the game's own scene and HUD.
-import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
+import {night1Job, createNight1, enterNight1, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../src/world/jobs/foot-fight-rule.js';
 import {drawnPixels} from './night-1-look.mjs';
 import {pageFunctions as yard} from './everburn-job2.mjs';
@@ -10,15 +10,16 @@ const script = (fn, ...args) => {
   return source;
 };
 
-function pose(label, fight, lamp, maxHealth) {
+function pose(label, fight, lamp, entries, maxHealth) {
   const app = window.__qaApp, state = app.duel.state, world = state.arena.worldJob;
   const step = world.job.steps[world.job.stepIndex], light = step.places[0].id;
   const at = (x, z) => ({x: lamp.x + x, y: lamp.y, z: lamp.z + z});
   const make = (i, position) => ({id: 'night-1-thrower-' + i, ...position, yaw: Math.PI,
-    brandAsh: true, footFightKind: i === 1 ? 'ash-smotherer' : 'ash-thrower'});
+    health: fight.men['night-1-thrower-' + i].health, brandAsh: true, footFightKind: i === 1 ? 'ash-smotherer' : 'ash-thrower'});
   const guard = make(1, at(-.45, .65)), thrower = make(2, at(-1.35, -1.8));
   world.actors = [guard, thrower];
-  step.attacked = true;
+  step.attacked = true; step.ashEntries = entries;
+  world.brandSwingHeld = false;
   world.clockSec = state.stageTimeSec = 12;
   world.sackLanding = null; delete world.lampHurtAt; delete world.brandSwungAt;
   world.job.stepState = {brandSeconds: 60, brandsUsed: 1, brandAsh: fight, defendersStarted: true,
@@ -45,8 +46,18 @@ function pose(label, fight, lamp, maxHealth) {
   } else {
     const wide = label.endsWith('at-20m');
     eye = at(wide ? 0 : 2, wide ? -20 : -4.5); aim = lamp; pitch = wide ? .03 : .13;
-    if (label.startsWith('smother')) {
+    if (label.startsWith('smother') || label.startsWith('post-')) {
+      Object.assign(guard, step.places[0].smotherFoot);
       world.job.stepState.smothering = true; world.job.stepState.smotherSeconds = 1.08;
+    }
+    if (label.startsWith('post-')) {
+      const side = label === 'post-gate' ? entries[0].position : step.hearth.position;
+      const dx = side.x - guard.x, dz = side.z - guard.z;
+      const distance = label === 'post-windup' ? 1.08 : 1.5;
+      eye = {x: guard.x + dx / Math.hypot(dx, dz) * distance, y: guard.y,
+        z: guard.z + dz / Math.hypot(dx, dz) * distance};
+      aim = guard; pitch = Math.atan2(1.1, distance);
+      Object.assign(thrower, entries[1].position);
     }
   }
   Object.assign(state.fighter, eye, {groundY: eye.y, yaw: Math.atan2(aim.x-eye.x, aim.z-eye.z),
@@ -54,6 +65,12 @@ function pose(label, fight, lamp, maxHealth) {
   const near = app.duel.course.nearest(eye.x, eye.z);
   Object.assign(state.fighter, {s: near.s, lateral: near.lateral});
   state.paused = false; state.onFoot = true; state.status = 'racing';
+  if (label === 'post-windup') {
+    app.duel.setFighterInput({fire: false});
+    for (let i = 0; i < 42; i++) app.duel.step(1 / 120);
+    if (!(world.job.stepState.brandAsh.men[guard.id].strike > 0 && world.job.stepState.smotherSeconds > 1.08))
+      throw Error('Expected a strike warning while the lamp continues dimming');
+  }
   app.onFrame(state);
   window.__render.renderFrame();
 }
@@ -66,6 +83,10 @@ export async function run(context) {
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);
   const job = night1Job(29), step = job.steps.find(s => s.id === 'light-gate'), lamp = NIGHT_1_SITES.lamp.position;
+  const chapter = createNight1(job);
+  chapter.ledger.feud = 'Raiding';
+  enterNight1({night1: chapter, job: {steps: [step], stepIndex: 0, stepState: {}}});
+  const entries = step.ashEntries;
   step.carStart = {x: lamp.x + 12, z: lamp.z - 10, heading: 0};
   step.footStart = {...lamp, z: lamp.z - 5, heading: 0};
   job.steps = [step, ...job.steps.filter(s => s !== step)];
@@ -82,8 +103,9 @@ export async function run(context) {
     return app.duel.state.fighter.maxHealth;
   });
   const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
-  for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m']) {
-    await call(pose, label, createFootFight(foes), lamp, maxHealth);
+  for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m',
+    'post-hearth', 'post-gate', 'post-windup']) {
+    await call(pose, label, createFootFight(foes), lamp, entries, maxHealth);
     await context.waitFor("(()=>{window.__render.renderFrame(); return window.__render.scene.getObjectByName('First-person hands and gear')?.userData.assetStatus === 'ready'})()", 'brand and hands', 60000);
     await call(async () => {
       for (let i=0;i<12;i++) { window.__render.renderFrame(); await new Promise(requestAnimationFrame); }
@@ -107,6 +129,26 @@ export async function run(context) {
         // The renderer draws anything whose flag is not exactly false, so a pool under a standing man is caught here.
         (label === 'fallen') !== !!seen.down || label.startsWith('smother') && !(seen.light < .45))
       throw Error(label + ': ' + JSON.stringify(seen));
+    if (label.startsWith('post-')) await call(() => {
+      const {scene, camera} = window.__render;
+      const coat = scene.getObjectByName('Town Ash Men').getObjectByName('fighter-plates');
+      const matrix = coat.matrix.clone();
+      coat.getMatrixAt(0, matrix);
+      const chest = camera.position.clone().setFromMatrixPosition(matrix).applyMatrix4(coat.matrixWorld);
+      const projected = chest.project(camera);
+      if (!coat.count || ![projected.x, projected.y, projected.z].every(n => Math.abs(n) < 1))
+        throw Error('The drawn defender is outside the picture: ' + projected.toArray());
+    });
     await context.screenshot(label);
+    if (label === 'post-gate' || label === 'post-hearth') await call(() => {
+      const duel = window.__qaApp.duel, world = duel.state.arena.worldJob;
+      const guard = world.actors.find(man => man.footFightKind === 'ash-smotherer'), before = guard.health;
+      const distance = Math.hypot(duel.state.fighter.x - guard.x, duel.state.fighter.z - guard.z);
+      if (Math.abs(distance - 1.5) > .001) throw Error('Expected a 1.5 m swing, got ' + distance);
+      duel.setFighterInput({fire: true});
+      duel.step(1 / 60);
+      duel.setFighterInput({fire: false});
+      if (before - guard.health !== 20) throw Error('One swing took ' + (before - guard.health));
+    });
   }
 }

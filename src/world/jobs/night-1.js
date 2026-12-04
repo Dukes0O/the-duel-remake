@@ -40,6 +40,8 @@ const hearth = {...town.hearthFront, radius: 4.5, name: 'Tin Town hearth'};
 // Stand by the lamp on the town side of the fence, next to the main gate.
 const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 8, z: town.gate.z - 2.25}, BRAND_RULE.lampRadius),
   name: 'Tin Town gate lamp', useSolidId: 'town-lamp-night-1-gate-lamp'};
+// Clear ground beside the post, within an arm's length of the hanging lantern.
+lamp.smotherFoot = night2Point(lamp.position.x + .4, lamp.position.z - .65);
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
 export const NIGHT_1_ID = 'story-night-1';
 export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, ovenMouth, hearth, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};

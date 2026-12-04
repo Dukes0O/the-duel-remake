@@ -38,13 +38,18 @@ export function footFightBody(id, position, radius = R.bodyRadius) {
     height: R.bodyHeight, minY: y, maxY: y + R.bodyHeight, verticalClearance: true};
 }
 
+// A fighter hanging on the lantern is exposed around its own post. Other cover still counts.
+function meleeTarget(id, position, onPost) {
+  return position && onPost?.id === id ? {position, useSolidId: onPost.useSolidId} : position;
+}
+
 function brandTarget(view, fighter, men) {
   let nearest = R.brand.reach;
   let target;
   for (const enemy of view.ashMen ?? []) {
     const point = at(enemy), gap = footFightGap(fighter.position, point);
     if (!(men[enemy.id]?.health > 0) || gap > nearest ||
-        !canUseFrom(fighter.position, point, R.brand.reach, view.walkingGrid)) continue;
+        !canUseFrom(fighter.position, meleeTarget(enemy.id, point, view.onPost), R.brand.reach, view.walkingGrid)) continue;
     const bearing = Math.atan2(point.x - fighter.position.x, point.z - fighter.position.z);
     if (Math.cos(bearing - (fighter.yaw ?? 0)) < Math.cos(R.brand.halfArc)) continue;
     target = enemy;
@@ -94,7 +99,7 @@ export function stepFootFight(state, view, orders, dt) {
     }
     if (health === 0) here = null;
     if (man.health === 0) continue;
-    const inReach = canUseFrom(point, here, kind.reach, view.walkingGrid);
+    const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);
       if (man.strike === 0) {

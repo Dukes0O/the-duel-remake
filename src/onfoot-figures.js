@@ -135,8 +135,11 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
         // He pulls himself up the post's rung and folds both hands over the lantern.
         const yaw = Math.atan2(burner.x - fighter.x, burner.z - fighter.z);
         root.rotation.y = yaw;
-        root.position.lerp(to.set(burner.x - Math.sin(yaw) * .49, burner.y - 1.57,
-          burner.z - Math.cos(yaw) * .49), climb);
+        root.position.y = THREE.MathUtils.lerp(root.position.y, burner.y - 1.57, climb);
+        // Rotate the falling coat about the spot he occupied on the post.
+        const pivot = 1.12 * Math.sin(Math.PI / 2 * fall);
+        root.position.x += Math.sin(yaw) * pivot;
+        root.position.z += Math.cos(yaw) * pivot;
       }
     }
     if (flight) root.rotation.set(flight.pitch, fighter.yaw || 0, flight.roll, 'YXZ');
@@ -171,11 +174,12 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
       let handZ = work ? .32 + Math.sin(work * 18) * .07 : -step * .9 + (airborne ? .16 : 0);
       let elbowZ = -step * .4 + (airborne ? .08 : 0);
       let handY = (work ? .65 : .84) + lift, handX = side * .45, elbowY = 1.08 + lift * .4;
-      if (lampPose?.burner) {
+      if (lampPose?.burner && !(side > 0 && lampPose.strike)) {
         const t = lampPose.climb;
         handY = THREE.MathUtils.lerp(handY, 1.61, t);
         handX = THREE.MathUtils.lerp(handX, side * .16, t);
-        handZ = THREE.MathUtils.lerp(handZ, .49, t);
+        const reach = Math.hypot(lampPose.burner.x - fighter.x, lampPose.burner.z - fighter.z);
+        handZ = THREE.MathUtils.lerp(handZ, reach, t);
         elbowY += .43 * t; elbowZ += .26 * t;
       } else if (lampPose && side > 0 && (lampPose.strike || lampPose.throwing)) {
         const wind = lampPose.strike;
