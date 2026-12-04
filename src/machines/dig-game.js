@@ -344,7 +344,29 @@ export function gateDigKey(event) {
 }
 
 /** Starts the page-only sandbox. All digging and driving are fixed-step simulation work. */
-export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new THREE.WebGLRenderer(options)}={}){
+export async function startTheDig({app, onExit = () => {}, createRenderer = options => new THREE.WebGLRenderer(options)} = {}) {
+  const cleanups = [];
+  let stopped = false;
+  const dispose = () => {
+    if (stopped) return false;
+    stopped = true;
+    for (const cleanup of cleanups.reverse()) {
+      try { cleanup(); }
+      catch (error) { console.warn('THE DIG could not release a resource:', error); }
+    }
+    return true;
+  };
+  const stop = () => { if (dispose()) onExit(); };
+  try {
+    return await mountDig(app, createRenderer, {stop, isStopped: () => stopped, defer: cleanup => cleanups.push(cleanup)});
+  } catch (error) {
+    if (dispose()) throw error;
+    // A load can reject after the player already returned to the yard.
+    return null;
+  }
+}
+
+async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
   const host=document.createElement('div');host.className='the-dig';host.innerHTML=`<style>${css}</style><canvas aria-label="The Dig machine yard"></canvas><section class="the-dig-hud"><h1>THE DIG</h1><p class="the-dig-machine"></p><p class="the-dig-load"></p><p class="the-dig-hint">${DIG_MACHINE_HELP}</p><p class="the-dig-message" role="status"></p></section><section class="the-dig-controls"><div class="the-dig-control-content">${digMachineControls('excavator')}</div><button type="button" data-dismiss>Hide controls</button></section><p class="the-dig-buttons"><button type="button" data-controls>Controls</button> ${app?.controllerSetup ? '<button type="button" data-setup>Controller setup</button> ' : ''}<button type="button" class="the-dig-close">Return to yard</button></p>`;
   const dialStyle=document.createElement('style');dialStyle.textContent=BORER_DIAL_CSS;host.append(dialStyle);
   const dial=document.createElement('div');dial.className='the-dig-head';dial.hidden=true;
@@ -366,12 +388,20 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   let surveyPosition=null, surveyPositionRevision=-1;
   const surveyDisplayCache={};
   let sendOffered=false;
+  defer(() => host.remove());
   document.body.append(host);
   const canvas=host.querySelector('canvas'),message=host.querySelector('.the-dig-message'),controlsPanel=host.querySelector('.the-dig-controls');
-  let sim=createDigSandboxForApp(app),stopped=false,failed=false,lastTime=performance.now(),accumulator=0,soundAfter=0;
-  let settings = migrateMachineInput(), promptDevice = null, buttons = null;
+  defer(closeDigSandbox);
+  let sim = createDigSandboxForApp(app), lastTime = performance.now(), accumulator = 0, soundAfter = 0;
+  let settings = migrateMachineInput(), setupDeviceId = null, setupOpenedHere = false, promptDevice = null;
   const onStorage = event => { if (event.key === CONTROLLER_INPUT_STORAGE_KEY || event.key === null) settings = migrateMachineInput(); };
   window.addEventListener('storage', onStorage);
+  defer(() => window.removeEventListener('storage', onStorage));
+  const bindingsFor = id => app?.controllerSetup?.bindingsFor?.(id) ?? settings.devices.get(id);
+  const controllersFor = pads => pads.map(pad => ({pad, bindings: bindingsFor(pad.id)}));
+  // Take the initial snapshot at entry. Polling only after the models load would
+  // both lose early taps and treat the first fresh held button as the opener.
+  let buttons = machineControllerEdges(controllersFor(connectedControllers()), new Map(), true).current;
   const contextBefore = app?.inputContext ?? null;
   let promptOptions = {};
   let shownMessage='',messageUntil=0, muckUntil=0, borerFxAfter=0, previousCameraMachine='', sampleCentre=false, checkOverview=false, checkFarMouth=false;
@@ -380,19 +410,24 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   const sun=new THREE.DirectionalLight(0xffddac,3.3);sun.position.set(SUN_OFFSET.x,SUN_OFFSET.y,SUN_OFFSET.z);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:240});sun.shadow.bias=-.00035;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
   const camera=new THREE.PerspectiveCamera(55,1,.1,900);
-  let renderer;
-  try { renderer=createRenderer({canvas,antialias:true,alpha:false}); }
-  catch (error) {
-    window.removeEventListener('storage',onStorage);host.remove();closeDigSandbox();
-    throw error;
-  }
+  const renderer = createRenderer({canvas, antialias: true, alpha: false});
+  defer(() => renderer.dispose());
+  defer(() => {
+    try { app?.setInputContext?.(contextBefore); }
+    finally { app?.menuNavigation?.sync(); }
+  });
   app?.setInputContext?.('machine');
   app?.menuNavigation?.sync(); // The yard's menu underneath lets go at once, before the first key (src/screen-router.js, activeMenu).
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   const world=new THREE.Group();scene.add(world);
+  defer(() => disposeScene(world));
   const dirtTexture=new THREE.TextureLoader().load('/assets/textures/ground-color.jpg');dirtTexture.colorSpace=THREE.SRGBColorSpace;dirtTexture.wrapS=dirtTexture.wrapT=THREE.RepeatWrapping;dirtTexture.anisotropy=8;
+  defer(() => dirtTexture.dispose());
   const riverField=createRiverField({halfWidth:SCABLANDS_LAYOUT.halfWidth,halfDepth:SCABLANDS_LAYOUT.halfDepth});
+  defer(() => riverField.texture.dispose());
   const {look:groundLook,hills:hillField,photos:groundPhotos}=createDigGroundLook(riverField);
+  defer(() => hillField.texture.dispose());
+  defer(() => groundPhotos.dispose());
   const groundMaterial=groundLook.apply(new THREE.MeshStandardMaterial({map:dirtTexture,vertexColors:true,roughness:1}),{made:true});
   const yardFloor=staticYard(world,groundMaterial,sim.ground);
   const nearMaterial=groundLook.apply(new THREE.MeshStandardMaterial({color:0x76624b,roughness:1}));
@@ -400,18 +435,29 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   nearGround.follow(0,18);world.add(nearGround.mesh);
   const editedGroup=new THREE.Group();world.add(editedGroup);
   const groundView=createGroundView({group:editedGroup,groundEdit:sim.ground,material:groundMaterial});
+  defer(() => groundView.dispose());
   const wellheadView=createYardWellheadView(world,(x,z)=>sim.ground.heightAt(x,z));
+  defer(() => wellheadView.dispose());
   const cuttingsView=createDrillCuttingsView(world,(x,z)=>sim.ground.heightAt(x,z));
+  defer(() => cuttingsView.dispose());
   const drillSounds=createDrillSounds(app?.audio);
+  defer(() => drillSounds.dispose());
   const roadSounds=createRoadSounds(app?.audio);
+  defer(() => roadSounds.dispose());
   const borerSounds=createBorerSounds(app?.audio);
+  defer(() => borerSounds.dispose());
   const roadView=createRoadWorkView(world,(x,z)=>sim.ground.heightAt(x,z),true), roadPose=createRoadMachinePose();
+  defer(() => roadView.dispose());
+  defer(() => roadPose.dispose());
   let controlsMachine=null;
   const effects=createDigFx({group:world,seed:1});
+  defer(() => effects.dispose());
   // The machines-2 file is fetched once: the road machines, the drill and the plant's loader and mixer all come from it.
   const machines2Load=new GLTFLoader().loadAsync(MODEL_2);machines2Load.catch(()=>{});
   const plantView=sim.plant?createPlantYardView({parent:world,heightAt:(x,z)=>sim.ground.heightAt(x,z),audio:app?.audio,effects,machinesLoad:machines2Load}):null;
-  const machineViews=new Map();let modelAsset=null, drillView=null, borerHead=null, borerDirt=null, beltTime=0;
+  defer(() => plantView?.dispose());
+  const machineViews=new Map();
+  let modelsReady = false, drillView = null, borerHead = null, borerDirt = null, beltTime = 0;
   const borerSparks=createSparks(24);borerSparks.name='Borer face sparks';borerSparks.visible=false;world.add(borerSparks);
   let drawnTunnels=sim.tunnels, drawnTunnelRevision=sim.tunnels.revision, tunnelLining=null, tunnelUpdateAfter=0;
   const portals=new THREE.Group();world.add(portals);let portalKey='';
@@ -422,7 +468,10 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     if(app?.audio?.context&&!app.audio.muted)app.audio._playCue?.(cue,{scale:cue===MACHINE_SOUND_CUES.engine ? .45 : .7});
   };
   function resize(){const width=host.clientWidth,height=host.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
-  const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  const observer = new ResizeObserver(resize);
+  defer(() => observer.disconnect());
+  observer.observe(host);
+  resize();
   const commands = {
     'machine-mode-toggle': 'mode', 'machine-switch': 'machine', 'camera-cycle': 'camera',
     'machine-lever': 'lever', 'machine-send': 'send', unload: 'load',
@@ -462,77 +511,87 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   const onDown = event => keyboard(event, true), onUp = event => keyboard(event, false);
   const onBlur = () => { for (const key of Object.keys(keys)) delete keys[key]; };
   document.addEventListener('keydown', onDown, true);
+  defer(() => document.removeEventListener('keydown', onDown, true));
   document.addEventListener('keyup', onUp, true);
+  defer(() => document.removeEventListener('keyup', onUp, true));
   window.addEventListener('blur', onBlur);
+  defer(() => window.removeEventListener('blur', onBlur));
   sendButton.addEventListener('click',()=>pending.push('send'));
   visitButton.addEventListener('click',()=>pending.push('visit'));
   leverButton.addEventListener('click',()=>pending.push('lever'));
   host.querySelector('[data-dismiss]').addEventListener('click', toggleControls);
   host.querySelector('[data-controls]').addEventListener('click', toggleControls);
-  host.querySelector('[data-setup]')?.addEventListener('click', () => { onBlur(); app.controllerSetup.show(); });
+  host.querySelector('[data-setup]')?.addEventListener('click', () => {
+    onBlur();
+    const preferred = connectedControllers().find(pad => pad.id === (setupDeviceId ?? settings.machineDeviceId));
+    app.controllerSetup.show(preferred);
+    setupOpenedHere = app.controllerSetup.open;
+  });
   host.querySelector('.the-dig-close').addEventListener('click', stop);
-  try{
-    const [machineAsset,domeAsset,borerAsset,machineAsset2]=await Promise.all([new GLTFLoader().loadAsync(MODEL),new GLTFLoader().loadAsync(DOME),new GLTFLoader().loadAsync(BORER_MODEL),machines2Load]);
-    if(stopped){renderer.dispose();return {stop(){}};}
-    modelAsset=machineAsset;
-    const dome=domeAsset.scene;dome.name='Scrapdome';dome.position.set(0,0,0);world.add(dome);
-    const parkedDozer=machineAsset.scene.getObjectByName('dozer')?.clone(true);
-    if(parkedDozer){parkedDozer.name='Parked dozer';parkedDozer.position.set(PARKED_DOZER.x,scablandsNaturalHeightAt(PARKED_DOZER.x,PARKED_DOZER.z),PARKED_DOZER.z);parkedDozer.rotation.y=PARKED_DOZER.heading;parkedDozer.traverse(node=>{if(node.isMesh){node.castShadow=true;dullMetal(node);}});world.add(parkedDozer);}
-    for(const id of digMachineIds(sim.town).filter(id=>!isPlantMachine(id))){
-      let root;
-      if(id==='borer'){
-        const model=machineRoot(borerAsset,'borer');
-        if(model){
-          // The asset faces -Z and its head is at z=-15.45. The simulation faces +Z at the head.
-          model.scale.setScalar(.6);model.rotation.y=Math.PI;model.position.z=-15.45*.6;
-          root=new THREE.Group();root.add(model);
-        }
-      } else if(id==='roller'||id==='paver') root=roadMachineModel(machineRoot(machineAsset2,id));
-      else if(id==='drill'){
-        const rig=machineRoot(machineAsset2,'drill-rig');
-        if(rig){drillView=createDrillView(rig);root=drillView.root;}
-      } else root=machineRoot(machineAsset,id);
-      if(!root)throw new Error(`The machine model is missing ${id}.`);
-      const view=createMachineView({model:root,definition:machineDefinition(id),parent:world,onSound:id==='drill'?null:sound});
-      machineViews.set(id,view);
-      if(id==='borer'){
-        borerHead=view.body.getObjectByName('borerhead');
-        const belt=view.body.getObjectByName('borerbelt');
-        if(belt){
-          borerDirt=new THREE.Group();borerDirt.name='Muck on the conveyor';belt.add(borerDirt);
-          const geometry=new THREE.IcosahedronGeometry(.38,0),dirt=material(0x77624b);
-          for(let i=0;i<12;i++){
-            const clod=new THREE.Mesh(geometry,dirt);clod.scale.set(1+i%3*.18,.45,1.1);borerDirt.add(clod);
-          }
+  let nextFrame;
+  const scheduleFrame = () => { nextFrame = requestAnimationFrame(frame); };
+  defer(() => cancelAnimationFrame(nextFrame));
+  scheduleFrame();
+  const [machineAsset,domeAsset,borerAsset,machineAsset2]=await Promise.all([new GLTFLoader().loadAsync(MODEL),new GLTFLoader().loadAsync(DOME),new GLTFLoader().loadAsync(BORER_MODEL),machines2Load]);
+  if (isStopped()) return null;
+  const dome=domeAsset.scene;dome.name='Scrapdome';dome.position.set(0,0,0);world.add(dome);
+  const parkedDozer=machineAsset.scene.getObjectByName('dozer')?.clone(true);
+  if(parkedDozer){parkedDozer.name='Parked dozer';parkedDozer.position.set(PARKED_DOZER.x,scablandsNaturalHeightAt(PARKED_DOZER.x,PARKED_DOZER.z),PARKED_DOZER.z);parkedDozer.rotation.y=PARKED_DOZER.heading;parkedDozer.traverse(node=>{if(node.isMesh){node.castShadow=true;dullMetal(node);}});world.add(parkedDozer);}
+  for(const id of digMachineIds(sim.town).filter(id=>!isPlantMachine(id))){
+    let root;
+    if(id==='borer'){
+      const model=machineRoot(borerAsset,'borer');
+      if(model){
+        // The asset faces -Z and its head is at z=-15.45. The simulation faces +Z at the head.
+        model.scale.setScalar(.6);model.rotation.y=Math.PI;model.position.z=-15.45*.6;
+        root=new THREE.Group();root.add(model);
+      }
+    } else if(id==='roller'||id==='paver') root=roadMachineModel(machineRoot(machineAsset2,id));
+    else if(id==='drill'){
+      const rig=machineRoot(machineAsset2,'drill-rig');
+      if(rig){drillView=createDrillView(rig);root=drillView.root;}
+    } else root=machineRoot(machineAsset,id);
+    if(!root)throw new Error(`The machine model is missing ${id}.`);
+    const view=createMachineView({model:root,definition:machineDefinition(id),parent:world,onSound:id==='drill'?null:sound});
+    machineViews.set(id,view);
+    defer(() => view.dispose());
+    if(id==='borer'){
+      borerHead=view.body.getObjectByName('borerhead');
+      const belt=view.body.getObjectByName('borerbelt');
+      if(belt){
+        borerDirt=new THREE.Group();borerDirt.name='Muck on the conveyor';belt.add(borerDirt);
+        const geometry=new THREE.IcosahedronGeometry(.38,0),dirt=material(0x77624b);
+        for(let i=0;i<12;i++){
+          const clod=new THREE.Mesh(geometry,dirt);clod.scale.set(1+i%3*.18,.45,1.1);borerDirt.add(clod);
         }
       }
     }
-  }catch(error){
-    failed=true;message.textContent='The yard model could not be loaded. Check the machine and Dome models.';
-    const alert=document.createElement('p');alert.className='the-dig-error';alert.setAttribute('role','alert');alert.textContent='The yard model could not be loaded. You can return to the yard.';host.append(alert);
-    console.warn('THE DIG model load failed:',error?.message||error);
   }
-  function stop(){
-    if(stopped)return;stopped=true;document.removeEventListener('keydown',onDown,true);document.removeEventListener('keyup',onUp,true);
-    window.removeEventListener('blur',onBlur);window.removeEventListener('storage',onStorage);app?.setInputContext?.(contextBefore);app?.menuNavigation?.sync();observer.disconnect();for(const view of machineViews.values())view.dispose();
-    plantView?.dispose();borerSounds.dispose();roadSounds.dispose();roadView.dispose();roadPose.dispose();drillSounds.dispose();wellheadView.dispose();cuttingsView.dispose();effects.dispose();groundView.dispose();disposeScene(world);riverField.texture.dispose();hillField.texture.dispose();groundPhotos.dispose();renderer.dispose();closeDigSandbox();host.remove();onExit();
-  }
+  modelsReady = true;
   function frame(now){
-    if(stopped)return;
-    const elapsed=Math.min(.1,(now-lastTime)/1000);lastTime=now;accumulator+=elapsed;
+    if (isStopped()) return;
+    const elapsed = Math.max(0, Math.min(.1, (now - lastTime) / 1000));
+    lastTime = now;
     const pads = connectedControllers();
-    const bindingsFor = id => app?.controllerSetup?.bindingsFor?.(id) ?? settings.devices.get(id);
-    const controllers = pads.map(pad => ({pad, bindings: bindingsFor(pad.id)}));
-    const blocked = app?.controllerSetup?.open || app?._controllerSetupCaptured;
-    const edges = machineControllerEdges(controllers, buttons ?? new Map(), blocked || !buttons);
+    const controllers = controllersFor(pads);
+    const setup = app?.controllerSetup;
+    if (setupOpenedHere && !setup.open) {
+      setupDeviceId = setup.selectedDevice?.id ?? setupDeviceId;
+      setupOpenedHere = false;
+    }
+    const blocked = setup?.open || app?._controllerSetupCaptured;
+    const edges = machineControllerEdges(controllers, buttons, blocked);
     buttons = edges.current;
     for (const {name, pad} of edges.pressed) {
       promptDevice = pad;
       command(name);
-      if (stopped) return;
+      if (isStopped()) return;
     }
+    if (!modelsReady) { scheduleFrame(); return; }
+    accumulator += elapsed;
     const sample = readMachineInput(blocked ? {} : keys, blocked ? [] : controllers,
-      sim.activeMachine === 'borer' ? settings.machineDeviceId : null);
+      sim.activeMachine === 'borer' ? settings.machineDeviceId : null,
+      sim.activeMachine === 'borer' ? setupDeviceId : null);
     if (sample.device && !Object.values(sample.keyboard).some(Boolean)) promptDevice = sample.device;
     const activePad = pads.find(pad => promptDevice && controllerSlot(pad) === controllerSlot(promptDevice));
     promptOptions = activePad ? controlsHelpOptions({_controllerFrame: pads, controllerSetup: {bindingsFor}}, activePad) : {};
@@ -635,20 +694,17 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
         view.root.visible=true;}
     }
     roadPose.update({machines:sim.roadMachines,bladeLoad:sim.roadWork.bladeLoad,active:sim.activeMachine,working:digStepControls(sim.activeMachine, sim.mode, sample).controls.working === true,views:machineViews,dt:elapsed});
-    if(modelAsset){
-      const isBorer=sim.activeMachine==='borer';
-      const y=isBorer?active.y:machineHeight(sim.ground,sim.activeMachine,active),mode=MODES[sim.cameraIndex]||'chase',wide=sim.activeMachine==='excavator';
-      // A standing mast is a flat lattice: seen from straight behind it is one thin line, so the view moves to its side.
-      const mastUp=sim.activeMachine==='drill'&&sim.drill.hole?.mastDown===true;
-      const toolId=Object.keys(definition.tools??{})[0],target=toolId&&definition.tools[toolId].joint?machineToolPosition(definition,active,toolId):null;
-      if(isBorer) updateBorerCamera(camera,active,sim.cameraIndex,sim.ground,elapsed,previousCameraMachine!=='borer',machineViews.get('borer')?.body);
-      else updateMachineCamera(camera,definition,{...active,y},mode,{distance:wide?17:13,height:wide?9:6,ahead:wide?4:1,target,
-        chaseOrbit:plantCameraOrbit(sim)??(wide?35*Math.PI/180:mastUp?48*Math.PI/180:0),body:mode==='cab'?machineViews.get(sim.activeMachine)?.body??plantView?.body(sim.activeMachine):null,
-        seat:ROAD_MACHINE_SEATS[sim.activeMachine]??(sim.activeMachine==='drill'?drillView?.seat(sim.drill):null)});
-      previousCameraMachine=sim.activeMachine;
-      sun.position.set(active.x+SUN_OFFSET.x,y+SUN_OFFSET.y,active.z+SUN_OFFSET.z);sun.target.position.set(active.x,y,active.z);sun.target.updateMatrixWorld();
-    }
-    else {camera.position.set(0,22,68);camera.lookAt(0,0,30);}
+    const isBorer=sim.activeMachine==='borer';
+    const y=isBorer?active.y:machineHeight(sim.ground,sim.activeMachine,active),mode=MODES[sim.cameraIndex]||'chase',wide=sim.activeMachine==='excavator';
+    // A standing mast is a flat lattice: seen from straight behind it is one thin line, so the view moves to its side.
+    const mastUp=sim.activeMachine==='drill'&&sim.drill.hole?.mastDown===true;
+    const toolId=Object.keys(definition.tools??{})[0],target=toolId&&definition.tools[toolId].joint?machineToolPosition(definition,active,toolId):null;
+    if(isBorer) updateBorerCamera(camera,active,sim.cameraIndex,sim.ground,elapsed,previousCameraMachine!=='borer',machineViews.get('borer')?.body);
+    else updateMachineCamera(camera,definition,{...active,y},mode,{distance:wide?17:13,height:wide?9:6,ahead:wide?4:1,target,
+      chaseOrbit:plantCameraOrbit(sim)??(wide?35*Math.PI/180:mastUp?48*Math.PI/180:0),body:mode==='cab'?machineViews.get(sim.activeMachine)?.body??plantView?.body(sim.activeMachine):null,
+      seat:ROAD_MACHINE_SEATS[sim.activeMachine]??(sim.activeMachine==='drill'?drillView?.seat(sim.drill):null)});
+    previousCameraMachine=sim.activeMachine;
+    sun.position.set(active.x+SUN_OFFSET.x,y+SUN_OFFSET.y,active.z+SUN_OFFSET.z);sun.target.position.set(active.x,y,active.z);sun.target.updateMatrixWorld();
     for(const event of frameEvents)if(event.type==='dirt-plume'||event.type==='tip'||event.type==='spill')effects.burst({x:event.x,y:(event.y||0)+.25,z:event.z,
       direction:{x:Math.sin(active.heading||0),z:Math.cos(active.heading||0)},strength:event.type==='dirt-plume'?3.1:2.4,material:event.material});
     if(checkFarMouth && sim.activeMachine==='borer' && active.finished) {
@@ -715,26 +771,26 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     const boreNotice=frameEvents.find(event=>event.type==='bore-call'||event.type==='bore-daylight');
     if(boreNotice){shownMessage=boreNotice.message;messageUntil=now+8000;}
     if(now<messageUntil)message.textContent=shownMessage;
-    else if(!failed&&plantYardWords(sim, label))message.textContent=plantYardWords(sim, label).hint;
-    else if(!failed&&sim.activeMachine==='excavator'){
+    else if(plantYardWords(sim, label))message.textContent=plantYardWords(sim, label).hint;
+    else if(sim.activeMachine==='excavator'){
       const tip=machineToolPosition(machineDefinition('excavator'),digSandboxMachineState(sim,'excavator'),'bucket');
       const full=Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0)>=machineDefinition('excavator').tools.bucket.capacityM3-.01;
       message.textContent = full ? `The bucket is full. Use ${label('unload')} over the truck bed to load it.` :
         tip && tip.y > sim.ground.heightAt(tip.x, tip.z) + .05 ? 'Lower the boom until the bucket touches the ground.' :
         `The bucket is on the ground. Hold ${label('work')} to dig.`;
-    } else if (!failed && sim.activeMachine === 'borer' && sim.activeBoreId && sim.boreOrders.some(order => order.id === sim.activeBoreId && order.status !== 'finished'))
+    } else if (sim.activeMachine === 'borer' && sim.activeBoreId && sim.boreOrders.some(order => order.id === sim.activeBoreId && order.status !== 'finished'))
       message.textContent = sim.borePlayerAtLever ? `You have the lever. Use ${label('machine-lever')} to hand it back.` :
         `Pim is cutting. Use ${label('machine-lever')} to take the lever.`;
-    else if (!failed && sim.activeMachine === 'borer') message.textContent = sim.mode === 'drive' ?
+    else if (sim.activeMachine === 'borer') message.textContent = sim.mode === 'drive' ?
       `Drive to the rock. Use ${label('machine-mode-toggle')} to start work.` :
       `Use ${label('driveForward')} to push the lever forward and ${label('driveBack')} to pull it back. Keep the head turning.`;
-    else if (!failed && sim.activeMachine === 'drill') message.textContent = sim.drill.hole?.jammed ?
+    else if (sim.activeMachine === 'drill') message.textContent = sim.drill.hole?.jammed ?
       `The bit is jammed. Hold ${label('drillReverse')} to back it out.` : sim.drill.hole?.struckWater ?
         `Water reached. Use ${label('machine-mode-toggle')} to lay the mast down before driving on.` :
         `Drive to a spot. Use ${label('machine-mode-toggle')} to stand the mast up. Hold ${label('work')} to drill. Add ${label('drillFast')} for a harder feed. Hold ${label('drillReverse')} to reverse.`;
-    else if (!failed && sim.roadMachines[sim.activeMachine])
+    else if (sim.roadMachines[sim.activeMachine])
       message.textContent = roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).hint;
-    else if (!failed) message.textContent = sim.activeMachine === 'dumpTruck' ?
+    else message.textContent = sim.activeMachine === 'dumpTruck' ?
       `Park the truck. Use ${label('machine-mode-toggle')}, then hold ${label('work')} to tip the load.` :
       `Use ${label('machine-mode-toggle')}, then hold ${label('work')} to lower the chain and cut a ditch while you drive.`;
     renderer.render(scene,camera);
@@ -747,10 +803,9 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     }
     camera.userData.centrePixels=samples; sampleCentre=false;
     }
-    requestAnimationFrame(frame);
+    scheduleFrame();
   }
-  requestAnimationFrame(frame);
-  const result={stop,get simulation(){return sim;},get failed(){return failed;},host,
+  const result={stop,get simulation(){return sim;},host,
     requestCentreSample(){sampleCentre=true;},
     setCheckOverview(value){checkOverview=!!value;},
     setCheckFarMouth(value){checkFarMouth=!!value;},

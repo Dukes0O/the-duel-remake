@@ -17,7 +17,7 @@ export const page = {
   controls: `(() => !document.querySelector('.the-dig-controls')?.hidden && document.querySelector('.the-dig-control-content')?.textContent.includes('Dig with the bucket') &&
     [...document.querySelectorAll('.the-dig-control-content dt')].some(row => row.textContent === 'Space'))()`,
   modelReady: `(() => !!document.querySelector('.the-dig')?.digForCheck)()`,
-  modelFailed: `(() => document.querySelector('.the-dig').digForCheck.failed)()`,
+  openFailed: `(() => document.body.textContent.includes('The machine yard could not open.'))()`,
   excavated: `(() => document.querySelector('.the-dig').digForCheck.simulation.excavatedM3 > .3)()`,
   loadedTruck: `(() => document.querySelector('.the-dig').digForCheck.simulation.loadedM3 > 0)()`,
   truck: `(() => document.querySelector('.the-dig').digForCheck.simulation.activeMachine === 'dumpTruck')()`,
@@ -84,14 +84,16 @@ export async function run(context) {
   await picture(context, 'the-dig-yard');
   const before = await context.evaluate(page.storage);
   await context.evaluate(page.open);
-  await waitFor(context, page.loaded, 'excavator ready', 60000);
+  const settled = `(${page.loaded}) || (${page.openFailed})`;
+  new Function(`return ${settled};`);
+  await waitFor(context, settled, 'excavator ready or yard error', 60000);
+  assert.equal(await context.evaluate(page.openFailed), false, 'the machine and Dome models load');
   assert.ok(await context.evaluate(page.controls), 'the opening view shows the excavator controls');
   await picture(context, 'the-dig-excavator-ready');
   await waitFor(context, page.modelReady, 'machine yard loaded', 60000);
   await context.evaluate(page.simClock);
   await context.waitFor(`(() => window.__digSimClock.frames >= 5)()`, 'a few drawn frames', 60000);
   slowdown = await context.evaluate(page.slowdown);
-  assert.equal(await context.evaluate(page.modelFailed), false, 'the machine and Dome models load');
   await hold(context, 'KeyD', 2100); await picture(context, 'the-dig-swing-to-heap');
   await hold(context, 'KeyS', 1100); await picture(context, 'the-dig-lowered');
   await press(context, 'KeyC'); await picture(context, 'the-dig-cab');

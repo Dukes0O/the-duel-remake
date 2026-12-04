@@ -246,7 +246,7 @@ test('menu capture keeps lift, and a missing slider never restores the raw climb
 
 test('carry over the old settings outside career storage and retire the old key only after verifying the write', () => {
   const key = 'duel_machine_input_v1';
-  const legacy = {deviceId: 'Pretend T.16000M Joystick', axes: {swing: 2, boom: 1}};
+  const legacy = {deviceId: 'Pretend T.16000M Joystick', axes: {swing: 2, boom: 1, arm: 0, bucket: 3}};
   const storage = memoryStorage([[key, JSON.stringify(legacy)], ['the-duel-players-v1', 'unchanged']]);
   const failedStorage = {...storage, setItem() { throw new Error('write blocked'); }};
   migrateMachineInput(failedStorage);
@@ -260,6 +260,10 @@ test('carry over the old settings outside career storage and retire the old key 
   const restored = readControllerSettings(storage);
   assert.equal(restored.machineDeviceId, legacy.deviceId);
   assert.equal(restored.devices.get(legacy.deviceId)['machine.boom'].index, legacy.axes.boom);
+  assert.deepEqual(restored.devices.get(legacy.deviceId)['machine.arm'],
+    {kind: 'axis', index: 0, center: 0, negative: -1, positive: 1});
+  assert.deepEqual(restored.devices.get(legacy.deviceId)['machine.bucket'],
+    {kind: 'axis', index: 3, center: 0, negative: -1, positive: 1});
   assert.equal(storage.getItem('the-duel-players-v1'), 'unchanged');
   assert.doesNotMatch(CONTROLLER_INPUT_STORAGE_KEY, /^(the-duel-|duel_)/);
   assert.deepEqual(migrateMachineInput(storage).devices, devices);
