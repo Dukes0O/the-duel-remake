@@ -1018,3 +1018,5 @@ fault mends it in the builder and writes the cure here.
   edge raised only at the back shows sky between neck and collar from the side.
 - **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
   the cracks and open lids a one-sided view shows.
+
+- **Check the wrist after reducing the mesh.** Rook's wrist grew 25 open edges when the reducer treated UV seams as separate pieces. Import the base with `merge_vertices=True`, then reduce it. Cut rings at the photographed cuff and glove edge before assigning materials. A long triangle spanning the edge paints a point of leather down bare skin.

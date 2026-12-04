@@ -64,6 +64,7 @@ const generators = [
   // The jointed bodies of PEOPLE-TRIAL (Kyle chose way B on 4 December 2026). Only the camera stand draws them, until
   // PEOPLE-REBUILD's batches put each body in its own place.
   {script:'tools/blender/people-trial-b.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/clinker-b.glb']},
+  {script:'tools/blender/people-arms.py',args:['--person','rook','--trial'],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-rook.glb']},
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
   {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},

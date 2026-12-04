@@ -32,7 +32,9 @@ p.add_argument('--p2-paint')
 p.add_argument('--p2-paint-sha256')
 p.add_argument('--p2-cloth-paint')
 p.add_argument('--p2-cloth-paint-sha256')
-args = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
+# The jointed arm recipe imports the original skeleton and its eight movements.
+args = p.parse_args(sys.argv[sys.argv.index('--') + 1:] if __name__ == '__main__'
+                    else ['--root', str(Path(__file__).resolve().parents[2]), '--round', '1'])
 root = Path(args.root).resolve()
 if args.p1_rook and args.p2_rook:
     p.error('P1 and P2 Rook modes are mutually exclusive')
@@ -74,7 +76,7 @@ if args.p2_cloth_paint or args.p2_cloth_paint_sha256:
                         int.from_bytes(cloth_bytes[20:24], 'big'))
     if (cloth_dimensions[0] != cloth_dimensions[1] or
         not 1024 <= cloth_dimensions[0] <= 2048 or cloth_bytes[25] not in (2, 6)):
-        p.error('P2 cloth paint must be a 1024–2048 square RGB/RGBA PNG')
+        p.error('P2 cloth paint must be a 1024â€“2048 square RGB/RGBA PNG')
 paint_path = args.p2_paint if args.p2_rook else args.p1_paint
 paint_hash = args.p2_paint_sha256 if args.p2_rook else args.p1_paint_sha256
 if paint_path or paint_hash or args.p2_rook:
@@ -159,17 +161,18 @@ import bpy
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 
-if proof_mode:
-    out = candidate_dir
-    blend_dir = candidate_dir
-    selected_names = ['rook']
-    out.mkdir(parents=True, exist_ok=True)
-else:
-    out.mkdir(parents=True, exist_ok=True)
-(out/'hands').mkdir(exist_ok=True)
-blend_dir.mkdir(parents=True, exist_ok=True)
-(blend_dir/'hands').mkdir(exist_ok=True)
-shots.mkdir(parents=True, exist_ok=True)
+if __name__ == '__main__':
+    if proof_mode:
+        out = candidate_dir
+        blend_dir = candidate_dir
+        selected_names = ['rook']
+        out.mkdir(parents=True, exist_ok=True)
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+    (out/'hands').mkdir(exist_ok=True)
+    blend_dir.mkdir(parents=True, exist_ok=True)
+    (blend_dir/'hands').mkdir(exist_ok=True)
+    shots.mkdir(parents=True, exist_ok=True)
 
 CREW = {
     'rook': dict(sleeve=(.25,.32,.32),skin=(.52,.35,.24),leather=(.19,.14,.10),scale=1,roll=.65,sheet=1,crop=[0,40,510,675]),
@@ -995,62 +998,63 @@ def build_hands(name,cfg):
     print('HANDS_ASSET '+json.dumps({'id':name,'triangles':report['triangles'],'seconds':report['seconds']}),flush=True)
     return report
 
-started=time.perf_counter()
-tools=[] if proof_mode else [build_tool(name) for name in ['rpg','wrench']]
-hands=[build_hands(name,CREW[name]) for name in selected_names]
-if proof_mode:
-    anatomy=json.loads(source_json.read_text(encoding='utf-8'))
-    def rel(path):return Path(path).relative_to(root).as_posix()
-    paths=[hands_texture('rook',kind) for kind in ('color','surface','normal')]
-    textures={kind:{'path':rel(path),'sha256':digest(path)}
-              for kind,path in zip(('color','surface','normal'),paths)}
-    asset=hands_glb('rook')
-    proof=dict(schemaVersion=1,mode='p2-rook' if args.p2_rook else 'p1-rook',
-        source=dict(path=rel(p2_source_json if args.p2_rook else source_json),
-            sha256=digest(p2_source_json if args.p2_rook else source_json),
-            referencePath=anatomy['reference']['path'],
-            referenceSha256=anatomy['reference']['sha256'],
-            rpgArmReferencePath=anatomy['rpgArmReference']['path'],
-            rpgArmReferenceSha256=anatomy['rpgArmReference']['sha256']),
-        asset=dict(path=rel(asset),sha256=digest(asset),
-            triangles=hands[0]['triangles'],draws=1,
-            textureBytes=sum(path.stat().st_size for path in paths)),
-        textures=textures,regions=hands[0]['regions'],
-        charts=anatomy['atlas'],clips=CLIPS,
-        sockets={'rpg-mount':list(RPG_GRIP),'wrench-mount':list(WRENCH_GRIP)},
-        captures=hands[0]['captures'])
-    if paint_input:
-        paint_contract=anatomy['paintSource']
-        proof['paintSource']=dict(path=str(paint_input),sha256=paint_hash.lower(),
-            crops=paint_contract['crops'],method=paint_contract['method'],
-            selectedArtwork=paint_hash.lower()==paint_contract['selectedSha256'])
-    if args.p2_rook:
-        proof['parentRecipe']=p2_source['parentRecipe']
-        proof['sleeves']=p2_source['sleeves']
-        if cloth_input:
-            proof['clothPaintSource']=dict(path=str(cloth_input),
-                sha256=args.p2_cloth_paint_sha256.lower(),
-                width=cloth_dimensions[0],height=cloth_dimensions[1],
-                crop=[0,0,cloth_dimensions[0],cloth_dimensions[1]],
-                method='full-square-box-filter-to-240',
-                selectedArtwork=args.p2_cloth_paint_sha256.lower()==p2_source['selectedClothSha256'])
-    (candidate_dir/'manifest.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8',newline='\n')
-    review=dict(family='first-person-p2' if args.p2_rook else 'first-person-p1',round=args.round,
-        scope='Blender source module at authored camera',candidateSha256=digest(asset),
+if __name__ == '__main__':
+    started=time.perf_counter()
+    tools=[] if proof_mode else [build_tool(name) for name in ['rpg','wrench']]
+    hands=[build_hands(name,CREW[name]) for name in selected_names]
+    if proof_mode:
+        anatomy=json.loads(source_json.read_text(encoding='utf-8'))
+        def rel(path):return Path(path).relative_to(root).as_posix()
+        paths=[hands_texture('rook',kind) for kind in ('color','surface','normal')]
+        textures={kind:{'path':rel(path),'sha256':digest(path)}
+                  for kind,path in zip(('color','surface','normal'),paths)}
+        asset=hands_glb('rook')
+        proof=dict(schemaVersion=1,mode='p2-rook' if args.p2_rook else 'p1-rook',
+            source=dict(path=rel(p2_source_json if args.p2_rook else source_json),
+                sha256=digest(p2_source_json if args.p2_rook else source_json),
+                referencePath=anatomy['reference']['path'],
+                referenceSha256=anatomy['reference']['sha256'],
+                rpgArmReferencePath=anatomy['rpgArmReference']['path'],
+                rpgArmReferenceSha256=anatomy['rpgArmReference']['sha256']),
+            asset=dict(path=rel(asset),sha256=digest(asset),
+                triangles=hands[0]['triangles'],draws=1,
+                textureBytes=sum(path.stat().st_size for path in paths)),
+            textures=textures,regions=hands[0]['regions'],
+            charts=anatomy['atlas'],clips=CLIPS,
+            sockets={'rpg-mount':list(RPG_GRIP),'wrench-mount':list(WRENCH_GRIP)},
+            captures=hands[0]['captures'])
+        if paint_input:
+            paint_contract=anatomy['paintSource']
+            proof['paintSource']=dict(path=str(paint_input),sha256=paint_hash.lower(),
+                crops=paint_contract['crops'],method=paint_contract['method'],
+                selectedArtwork=paint_hash.lower()==paint_contract['selectedSha256'])
+        if args.p2_rook:
+            proof['parentRecipe']=p2_source['parentRecipe']
+            proof['sleeves']=p2_source['sleeves']
+            if cloth_input:
+                proof['clothPaintSource']=dict(path=str(cloth_input),
+                    sha256=args.p2_cloth_paint_sha256.lower(),
+                    width=cloth_dimensions[0],height=cloth_dimensions[1],
+                    crop=[0,0,cloth_dimensions[0],cloth_dimensions[1]],
+                    method='full-square-box-filter-to-240',
+                    selectedArtwork=args.p2_cloth_paint_sha256.lower()==p2_source['selectedClothSha256'])
+        (candidate_dir/'manifest.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8',newline='\n')
+        review=dict(family='first-person-p2' if args.p2_rook else 'first-person-p1',round=args.round,
+            scope='Blender source module at authored camera',candidateSha256=digest(asset),
+            camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
+            references=dict(crew=anatomy['reference'],rpgArm=anatomy['rpgArmReference']),
+            tools={name:dict(path=rel(tool_glb(name)),sha256=digest(tool_glb(name)))
+                   for name in ('rpg','wrench')},
+            captures=[{**entry,'scope':'Blender source module'} for entry in hands[0]['captures']])
+        (shots/'blender-manifest.json').write_text(json.dumps(review,indent=2)+'\n',
+            encoding='utf-8',newline='\n')
+        print('GFX-02-P2 ROOK PROOF COMPLETE' if args.p2_rook else 'GFX-02-P1 ROOK PROOF COMPLETE',flush=True)
+        sys.exit(0)
+    manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_counter()-started,
+        command='blender -b --python tools/blender/first-person-gear.py -- --root REPO --round '+str(args.round)+' --crew '+args.crew,
+        scriptSha256=digest(__file__),axis='Camera-local glTF: +X right, +Y up, -Z forward. Identity camera attachment; socket axes identity in rest pose.',
         camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
-        references=dict(crew=anatomy['reference'],rpgArm=anatomy['rpgArmReference']),
-        tools={name:dict(path=rel(tool_glb(name)),sha256=digest(tool_glb(name)))
-               for name in ('rpg','wrench')},
-        captures=[{**entry,'scope':'Blender source module'} for entry in hands[0]['captures']])
-    (shots/'blender-manifest.json').write_text(json.dumps(review,indent=2)+'\n',
-        encoding='utf-8',newline='\n')
-    print('GFX-02-P2 ROOK PROOF COMPLETE' if args.p2_rook else 'GFX-02-P1 ROOK PROOF COMPLETE',flush=True)
-    sys.exit(0)
-manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_counter()-started,
-    command='blender -b --python tools/blender/first-person-gear.py -- --root REPO --round '+str(args.round)+' --crew '+args.crew,
-    scriptSha256=digest(__file__),axis='Camera-local glTF: +X right, +Y up, -Z forward. Identity camera attachment; socket axes identity in rest pose.',
-    camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
-    materials='Authored padded 1024 islands for cloth, leather, skin and steel; seeded grain and localized wear. No reference image projection. Original sheets untouched.',
-    tools=tools,hands=hands,toolReferences=[dict(path='tools/blender/references/shared/wasteland-'+name+'.png',sha256=digest(root/'tools/blender/references/shared'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
-(shots/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
-print('GFX-02 FIRST PERSON EXPORT COMPLETE',flush=True)
+        materials='Authored padded 1024 islands for cloth, leather, skin and steel; seeded grain and localized wear. No reference image projection. Original sheets untouched.',
+        tools=tools,hands=hands,toolReferences=[dict(path='tools/blender/references/shared/wasteland-'+name+'.png',sha256=digest(root/'tools/blender/references/shared'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
+    (shots/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
+    print('GFX-02 FIRST PERSON EXPORT COMPLETE',flush=True)

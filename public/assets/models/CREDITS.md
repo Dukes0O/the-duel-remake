@@ -86,7 +86,7 @@ adds the boarding plate and paired roof lamps, and supplies the approved wear
 and hazard markings. The kept donor choices and checksums are in
 `tools/art/tanker-fit.json` and `tools/art/catalog.json`.
 
-## The Deep — working art only
+## The Deep â€” working art only
 
 `deep/` contains fourteen creature models and four set pieces, for building
 and testing behind `the-deep` dev only. Kyle has accepted none as finished
@@ -200,6 +200,8 @@ netting are original project geometry with flat colours; no outside model, textu
 `wasteland/trial/clinker-b.glb` and its recipe `tools/blender/people-trial-b.py` take the head and hands of the Quaternius **Universal Base Characters, Standard** male figure, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), fitted to Clinker's four photographs in `tools/blender/references/night-1/` (the same photographs as `wasteland/night-1/clinker.glb`). The coat, sleeves, trousers and boots are original geometry measured from those photographs, and the one picture on the body is made from them. It does not include Quaternius source textures. The game draws this file only for the camera stand.
 
 `wasteland/trial/arms-b.glb` and its recipe `tools/blender/people-trial-b-arms.py` take both arms and hands of the same Quaternius male figure, cut at the shoulder and fitted to the joints and movements of `wasteland/first-person/hands/rook.glb`. The skin is cropped from the figure's own skin picture (CC0 1.0) and tinted to the forearm in Rook's photographs (`tools/blender/references/shared/wasteland-crew-1.png`); the sleeve cloth is cut from the same photographs. The game draws this file only for the camera stand.
+
+`wasteland/trial/arms-rook.glb` is Rook's camera-stand fitting from `tools/blender/people-arms.py`. The arms and exposed fingertip texture use the Quaternius Standard male base above (CC0 1.0). The glove, cuff and forearm use Rook's own crew photograph. His original first-person rig supplies the joints, mounts and eight movements.
 
 `wasteland/trial/cinder-b.glb` and its recipe `tools/blender/people-trial-b-crew.py` take the head and hands of the Quaternius **Universal Base Characters, Standard** female figure, CC0 1.0, fitted to Cinder's photographs in `tools/blender/references/shared/wasteland-crew-2.png`. Her clothes, arm shells and hair are original geometry measured from those photographs, and the one picture on the body is made from them. She keeps the joints and movements of `wasteland/crew/cinder.glb`. It does not include Quaternius source textures. The game draws this file only for the camera stand.
 

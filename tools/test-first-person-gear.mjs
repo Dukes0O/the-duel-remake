@@ -90,12 +90,37 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(rockets.length, 'last-rocket state needs a separate loaded-rocket mesh');
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
+// Test the candidate at the camera stand before it takes the released path.
+check('Rook jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
+  const path='public/assets/models/wasteland/trial/arms-rook.glb';
+  const hands=await asset(path);
+  const skins=meshes(hands.scene).filter(mesh=>mesh.isSkinnedMesh);
+  assert.equal(skins.length,1,'one skinned mesh and one colour atlas');
+  assert.equal(skins[0].userData.crewPhoto,'rook');
+  assert.ok(glb(path).length<=3942036,'larger than the previous Rook hands');
+  assert.ok(triangles(skins[0])<=3656,'more triangles than the previous Rook hands');
+  const weighted=new Set(), {skinIndex, skinWeight}=skins[0].geometry.attributes;
+  for(let i=0;i<skinWeight.count;i++) for(let k=0;k<4;k++) {
+    if(skinWeight.getComponent(i,k)>.05)
+      weighted.add(skins[0].skeleton.bones[skinIndex.getComponent(i,k)].name);
+  }
+  for(const side of ['L','R']) for(const finger of ['thumb','index','middle','ring','pinky'])
+    for(let i=0;i<3;i++) assert.ok(weighted.has('finger_'+finger+'_'+i+'_'+side));
+  assert.deepEqual(hands.animations.map(a=>a.name).sort(),[...CLIPS].sort());
+  for(const socket of ['rpg-mount','wrench-mount']) assert.ok(hands.scene.getObjectByName(socket));
+});
 for (const id of CREW) {
   check(`${id}: retained bound hands and actual combined geometry/material budget`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/hands/${id}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
     const hands = await asset(modelPath(`hands/${id}`));
     const skins = meshes(hands.scene).filter(mesh => mesh.isSkinnedMesh);
     assert.ok(skins.length, 'hands need actual bound skin');
+    const limits = {rook:3942036, cinder:3882936, dune:3944780, jax:3651732,
+      nell:3947652, odessa:3994156, tusk:3957548, wren:3996288};
+    assert.ok(glb(modelPath(`hands/${id}`)).length <= limits[id], `${id}: larger than its previous hands`);
+    assert.ok(skins.reduce((sum, mesh) => sum + triangles(mesh), 0) <= (id === 'tusk' ? 3536 : 3656),
+      `${id}: more triangles than its previous hands`);
+    assert.equal(skins[0].userData.crewPhoto, id, `${id}: missing the person's photographed arm`);
     for (const tool of ['rpg', 'wrench']) {
       const loaded = await asset(modelPath(tool)), combined = [...meshes(hands.scene), ...meshes(loaded.scene)];
       assert.ok(combined.reduce((sum, mesh) => sum + triangles(mesh), 0) <= 8000,
