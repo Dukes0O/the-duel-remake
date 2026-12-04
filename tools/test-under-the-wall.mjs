@@ -2517,6 +2517,11 @@ check('first visit: a foot gap by day, and real car impacts at the gate and gap'
     assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 31.8 : 32.8))) < 1e-8);
   }
 
+  const ringing = bellFixFixture([1, -24], 'day', false);
+  ringing.tick();
+  const alarm = ringing.tick({wallTownShot: 1}).requests.find(row => row.id === 'ratchet/gate-chain');
+  assert(alarm);
+  assert.equal(alarm.solids[0].halfZ, 3.8, 'a ringing bell closes the daylight gap');
   for (const clock of [300, DUSK_START]) for (const z of [29, 32.3]) {
     const game = new Duel({seed: 42});
     game.featureFlags = createFeatureFlags({storage: null, qa: true,

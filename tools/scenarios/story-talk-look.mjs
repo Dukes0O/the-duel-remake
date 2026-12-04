@@ -21,9 +21,10 @@ const answerPage = (options, history = gate.lines) => ({phase: 'options', line: 
 const specimens = [
   {id: 'basket-amounts', scene: 'ratchet/trade/pack', page: {
     phase: 'amounts', line: null, history: [], thoughts: [], stocks: {}, amountSummary: 'Your basket: 4 eggs.',
-    amounts: [{id: 'pack/eggs', words: 'Pack eggs', max: 12, amount: 4},
-      {id: 'pack/darkEggs', words: 'Pack dark eggs', max: 6, amount: 0}],
-    options: [{kind: 'say', words: 'Take the basket and go.'}],
+    amounts: [{id: 'pack/darkEggs', words: 'Pack dark eggs', max: 6, amount: 4},
+      {id: 'pack/scrap', words: 'Pack scrap', max: 10, amount: 0}],
+    options: [{kind: 'say', words: 'Pack a dozen eggs'}, {kind: 'say', words: 'Pack one egg'},
+      {kind: 'say', words: 'Carry the basket back into store.'}, {kind: 'say', words: 'Take the basket and go.'}],
   }},
   {id: 'note', scene: 'note', page: talkScreen(NIGHT_1_SCENES.note, startTalk(NIGHT_1_SCENES.note))},
   {id: 'wash-thought', scene: 'tracks', page: talkScreen(NIGHT_1_SCENES.tracks, startTalk(NIGHT_1_SCENES.tracks))},
