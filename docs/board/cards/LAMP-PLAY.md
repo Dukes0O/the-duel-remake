@@ -31,3 +31,31 @@ With `tools/hand-drive.mjs` (visible Chrome, real keys), on the merged game:
 
 Pictures are taken in the real game with its screens up and go to Kyle with a note on which earlier choices bring
 the attack. A small fault is fixed here. Anything that needs another round becomes a Codex card on the board.
+
+## First sitting, 3 December 2026 (Easy, the attacked route, started at the hearth)
+
+Played with `tools/hand-drive.mjs`. Every number below was read from the game while it ran.
+
+- **The run.** From the hearth the brand burns for 90 seconds and the lamp is 72 m away, about 8 seconds at a
+  sprint. The screen says "Carry the brand to a dark lamp." and rings the lamp in orange. The lamp lights after
+  about a second within 1.2 m of it.
+- **The fight.** The thrower falls to two swings and the smotherer to three. The whole fight, from the hearth to
+  the lamp held, took 17 to 20 seconds of play. A clean run still cost 40 health at the thrower and 50 at the
+  smotherer, leaving 20 of 110. The tool swings about once a second, slower than a hand on the mouse, so a player
+  takes fewer hits than this: the health left over is to be judged again by hand after `LAMP-SMOTHER-PLACE`.
+- **Going down.** Standing turned away from the thrower took the player from 110 health to none in about 9
+  seconds. The screen said "Down. Returning to the hearth." The player woke at the hearth with the brand relit and
+  health climbing from 55 to 85 within two seconds.
+- **The lamp held.** Two seconds after the second man fell, the closing talk opened at the hearth with Auntie
+  Solder. The thrower's fall and his mark were seen in that time.
+- **The lamp lost.** The smotherer put the lit lamp out in four seconds, twice.
+- **Fault, carded as `LAMP-SMOTHER-PLACE`.** While he smothers, the smotherer is drawn on the lamp post and
+  measured 1.1 m away. Three swings at the drawn man did nothing, and a swing at an empty place took his health.
+  The attacked route is played again, from both sides of the post, when that card has merged.
+- **Not a fault.** Two things looked wrong and were the tool's doing: only a `hold:Mouse2` step swings, and a start
+  that sets the feud to Raiding without the mark `ash-saw-pot` skips the closing talk.
+
+Still to play: the three proofs of step 1, the walk into each drawn solid, the arrival without an attack, the lamp
+lost after waking with its closing talk, the trip to the hearth and back against the four seconds, waking with an
+Ash Man near the hearth, skipping the closing talk while down, the ash puff from the side, a retry with no stray
+mark, the small dark rectangle, and a loss on Medium.

@@ -31,6 +31,12 @@ finished on the pretend wheel and joystick with no key and no mouse; and the sam
 with no controller connected. The ordinary game pad keeps working, because it is set up the same way. Write the
 layout into `docs/CONTROLS.md`.
 
+Left over from `MENU-DIRECTIONS-PROOF` (3 December 2026): its scenarios prove that a player holding only a new standard
+pad reaches the guided setup and finishes it, and they connect the wheel together with the joystick. In the first
+of the two scenarios here, connect the wheel alone, with no joystick, no key and no mouse, and show that its owner
+reaches the guided setup and finishes it. If the owner cannot, the first press on a new controller opens the
+guided setup.
+
 **Checks:** `test-controls-setup`, `test-input-contexts`, `test-gamepad-weapons`, `test-onfoot-controls-camera`, `test-heli-flight`, `test-browser-scenarios`. Then the lane tier once (`node tools/run-tests.mjs --tier lane --changed --jobs 4`) and `npm run build`.
 Every older suite that names what this card changes is brought up to date in the same card (`git grep -l` in
 `tools/` on the changed files' names). A test's assertions change only because this card changed what is true, and

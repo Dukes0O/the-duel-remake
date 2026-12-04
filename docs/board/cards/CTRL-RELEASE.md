@@ -24,3 +24,11 @@ Found at the merges of 3 December 2026, to judge in the same play:
   joystick. Until CTRL-WHEEL-REST the slider takes Assisted flight's held height away. The measured steering: at
   65 mph a full turn of the wheel reaches the car 63% after 42 ms and 95% after 125 ms, which is the car's own
   smoothing and is left as it is until the sitting with the real wheel.
+- from MENU-DIRECTIONS-PROOF: hold a direction on the pretend wheel in the garage's long list and judge the pace
+  (one move, 0.4 seconds, then a move every 0.12 seconds; only a unit test has held a direction). Hold a pedal down
+  while the main menu opens, then bind a menu action to that pedal: the review doubted that the pedal's rest is
+  read correctly when it is held at that moment. The team room opens with the highlight on its close button, so
+  one Confirm closes it again: judge whether the highlight should start in the room's own list. On the checking
+  page a talk's line with no choices puts the highlight on that page's own panel: look for a stray highlight in
+  the real preview. Back on the mission board now pauses, as Escape did. Left or Right at the end of a
+  conversation's amount row goes round to the far end of the screen's controls, as Next and Previous do.
