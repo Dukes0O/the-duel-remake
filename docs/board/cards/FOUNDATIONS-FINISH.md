@@ -43,3 +43,17 @@ Each part is released when it is green and played, with the frame check and the 
 waits for another. When the last card of the plan has merged, Claude moves whatever design is still only on the
 plan page to the pages the cards named (`docs/ON_FOOT.md`, `docs/CONTROLS.md`, `docs/SAVE_POINTS.md`,
 `docs/ART_LINE.md`) and deletes `docs/board/plan-2026-12-03-foundations.md` and the audit page of the same day.
+
+Owed from the merges of 4 December 2026, made while the disk had no room for a browser check:
+
+- run the scenario `people-stand` (its default run takes the hands with `belt` off and with it on) and judge the
+  sheet `hands.jpg` at its full size: the glove's fit on each item across the eight strips with the belt off and
+  the fifteen with it on. Codex found the folded turret and the marksman crossbow harder to recognise than the
+  grapple;
+- going from one item to another now lowers the first and raises the second, about half a second in all. Judge
+  whether that reads as quick enough in a fight (BELT-HOLDS-SWITCH);
+- in both towns, a person who cannot step back turns once to where the player stood and then stays; see whether
+  that reads as a person minding the weapon. A step back is also refused on a rise or fall of about a metre
+  (BELT-NOTICED-FRIENDS);
+- the Bellows defence at Hollis's well now refills two rockets, not three, with `belt` on. Play it and judge
+  whether two are enough (WEAPON-ROCKETS-RARE).

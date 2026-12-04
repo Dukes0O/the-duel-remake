@@ -300,10 +300,14 @@ test('the watchtower remembers trigger releases and damage taken during the clim
 
   home.tower.progress = 1;
   state.stageTimeSec += 10;
+  // A second rocket is put in the launcher by hand, so the held press below has one to fire if the guard fails.
+  weapons.ammo = 2;
   duel.setFighterInput({fire: true});
   stepFootWeapons(duel, STEP);
-  assert.equal(weapons.ammo, 0, 'the first press after reaching the top fires');
+  assert.equal(weapons.ammo, 1, 'the first press after reaching the top fires');
+  state.stageTimeSec += 10;
   stepFootWeapons(duel, STEP);
+  assert.equal(weapons.ammo, 1, 'holding that press does not fire again, with a rocket left and the reload over');
   assert.equal(weapons.serial, 2, 'holding that press does not fire again');
 
   home.tower.progress = .5;
