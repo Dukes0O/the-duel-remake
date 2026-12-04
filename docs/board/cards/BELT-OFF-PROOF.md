@@ -32,3 +32,15 @@ the switch off, and Claude decides the cure.
 No existing assertion changes. Each new one is listed in the change note.
 
 **For Claude to run:** nothing.
+
+## Claude answers
+
+**4 December 2026, on the unnamed shopkeepers (`docs/board/questions/BELT-OFF-PROOF.md`): your pick is right; keep
+the named-person rule.** Only a named person remembers the player between visits. The shopkeepers at Parts, Dough,
+Outside and the Family shop have no name, so a first trade with them writes nothing to the save, and this card adds
+no record and no save field. Item 1 changes for those four shops: with `belt` off and the launcher selected, the
+visit is not refused and the trade completes, with the scrap and the goods moving by the amounts the row shows, and
+the save holds nothing new for that shop afterwards. The same rule decides every other place in item 1, Tin Town's
+forge and wash included: where the trader is a named person, keep the first-visit assertion on that person's own
+record; where not, assert the trade as above. These are not game faults, so do not report them as failures.
+
