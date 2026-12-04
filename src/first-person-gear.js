@@ -218,6 +218,53 @@ export function loadFootTool(kind, loadAsset = loadFootModel) {
   return {scene, animations: []};
 }
 
+// Three can skip a property write when an animation sample repeats. Read the actual clip
+// sample for each controlled joint so a previous item's rotation can never accumulate.
+const gripCache = new WeakMap();
+export function applyItemGrip(model, source, action, item) {
+  let grip = gripCache.get(model);
+  if (grip === undefined) {
+    const table = source.getObjectByProperty('isSkinnedMesh', true)?.userData.itemGrips;
+    grip = null;
+    if (table) {
+      const fingers = new Map();
+      const items = new Map();
+      for (const [name, entries] of Object.entries(table)) {
+        const offsets = new Map();
+        for (const [joint, rotation] of Object.entries(entries)) {
+          if (!joint.startsWith('finger_')) throw Error('A grip can turn only fingers: '+joint);
+          if (!fingers.has(joint)) fingers.set(joint, {bone:model.getObjectByName(joint),
+            rest:source.getObjectByName(joint).quaternion.clone()});
+          offsets.set(joint,new THREE.Quaternion().fromArray(rotation));
+        }
+        items.set(name,offsets);
+      }
+      grip = {fingers,items,clips:new Map()};
+    }
+    gripCache.set(model,grip);
+  }
+  if (!grip || !action) return;
+  const clip = action.getClip();
+  let samples = grip.clips.get(clip);
+  if (!samples) {
+    samples = new Map();
+    for (const track of clip.tracks) {
+      const joint=track.name.slice(0,-11);
+      if (track.name.endsWith('.quaternion') && grip.fingers.has(joint))
+        samples.set(joint,track.createInterpolant());
+    }
+    grip.clips.set(clip,samples);
+  }
+  const offsets=grip.items.get(item);
+  for (const [name,{bone,rest}] of grip.fingers) {
+    const sampled=samples.get(name);
+    if (sampled) bone.quaternion.fromArray(sampled.evaluate(action.time));
+    else bone.quaternion.copy(rest);
+    const offset=offsets?.get(name);
+    if (offset) bone.quaternion.multiply(offset);
+  }
+}
+
 export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
   const group = new THREE.Group();
   group.name = 'First-person hands and gear';
@@ -285,7 +332,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     const key = kind === 'hands' ? id : kind;
     let record = cache.get(key);
     if (record) return record;
-    record = {status: 'loading', model: null};
+    record = {key, status: 'loading', model: null};
     cache.set(key, record);
     records.push(record);
     Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
@@ -363,6 +410,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
       : selected.hold === 'wrench' && (belt || selected.weapon !== 'shock-charge') ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
+    applyItemGrip(hands.model, hands.asset.scene, hands.actions[clip], tool.key);
     if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model,
       travel === 0 ? selected.carry.swing : null);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);

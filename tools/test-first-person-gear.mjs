@@ -223,6 +223,42 @@ function drawn(view, camera) {
 const bones = root => nodes(root, node => node.isBone);
 const pose = root => {root.updateMatrixWorld(true); return bones(root).flatMap(bone => bone.matrixWorld.toArray());};
 
+check('item grips start from the movement or rest on every frame and clear on a tool swap', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  assert.equal(typeof applyItemGrip,'function');
+  const old=await asset(modelPath('hands/rook')), oldBone=old.scene.getObjectByName('finger_index_2_R');
+  if(!old.scene.getObjectByProperty('isSkinnedMesh',true).userData.itemGrips) {
+    const before=oldBone.quaternion.toArray();
+    applyItemGrip(old.scene,old.scene,null,'ember-pot');
+    assert.deepEqual(oldBone.quaternion.toArray(),before);
+  }
+  const source=new THREE.Group(), tracked=new THREE.Bone(), untracked=new THREE.Bone();
+  tracked.name='finger_index_2_R'; untracked.name='finger_middle_1_R';
+  tracked.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),.12);
+  untracked.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.21);
+  source.add(tracked,untracked);
+  const mesh=new THREE.SkinnedMesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());
+  mesh.userData.itemGrips={'ember-pot':{[tracked.name]:[0,.1,0,Math.sqrt(.99)],
+    [untracked.name]:[0,.2,0,Math.sqrt(.96)]}};
+  source.add(mesh);
+  const track=new THREE.QuaternionKeyframeTrack(tracked.name+'.quaternion',[0,1],
+    [0,0,0,1,.4,0,0,Math.sqrt(.84)]);
+  const movement=new THREE.AnimationClip('wrench-idle',1,[track]);
+  function sample(withPot) {
+    const model=source.clone(), mixer=new THREE.AnimationMixer(model), action=mixer.clipAction(movement);
+    action.play();
+    const update=item=>{mixer.setTime(.25); applyItemGrip(model,source,action,item);};
+    const pose=()=>[tracked,untracked].map(b=>model.getObjectByName(b.name).quaternion.toArray());
+    if(withPot) {
+      update('ember-pot'); const first=pose();
+      assert.notDeepEqual(first[1],untracked.quaternion.toArray());
+      for(let i=0;i<100;i++) update('ember-pot');
+      assert.deepEqual(pose(),first);
+    }
+    update('wrench'); return pose();
+  }
+  assert.deepEqual(sample(true),sample(false));
+});
 check('requests and draws require explicit enabled, active first-person view and matching camera', async () => {
   const create = await factory(), calls = [], camera = new THREE.PerspectiveCamera();
   const view = create({loadAsset: async (kind, id) => {calls.push([kind, id]); return fixture(kind, id);}});
