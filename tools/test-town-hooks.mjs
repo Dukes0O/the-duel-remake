@@ -29,7 +29,7 @@ assert.match(scenario,/town\.buildings\.filter\(row=>row\.buildingId==='road-dir
 
 const {controlSource} = await import('./scenarios/town-opens.mjs');
 for (const [name, source] of Object.entries(controlSource)) {
-  const args = {pad: ['up', true], focused: ['canvas'], placed: ['road-dirt', {x: 19, z: -12}]}[name] ?? [];
+  const args = {pad: ['up', true], focused: ['canvas'], drawn: [[{x: 19, z: -12}]], placed: ['road-dirt', {x: 19, z: -12}]}[name] ?? [];
   new Function((name === 'pads' ? '' : 'return ') + source(...args));
 }
 const storageData=new Map(),storage={getItem:key=>storageData.get(key)??null,setItem:(key,value)=>storageData.set(key,value),removeItem:key=>storageData.delete(key)};
@@ -51,3 +51,363 @@ try{await saveTown(running,{store:failingStore,storage});}catch(error){shown=err
 stepTown(running);assert.equal(running.tick,startingTick+1n,'the town simulation keeps stepping after a rejected save');
 assert.equal(shown,'Town storage could not be saved.','the store sentence is preserved for the screen');
 console.log('TOWN-HOOKS passed: switch-gated route, first save, return load, leaving save and failed-save continuation.');
+
+/* Test startTown itself. Only DOM, WebGL, asset loading and animation scheduling
+   are supplied here. The scene, picker, menus, town commands and store are real. */
+const {register} = await import('node:module');
+const {test} = await import('node:test');
+const {Group, Matrix4, Texture, Vector3} = await import('three');
+const {createTownScene} = await import('../src/town/view/town-scene.js');
+const {pageTownStore} = await import('../src/town/town-page-store.js');
+const {createMenuNavigation} = await import('../src/menu-navigation.js');
+const {TOWN_HAUL_CHAPTER} = await import('../src/world/jobs/town-jobs.js');
+const {TOWN_CELL_METRES} = await import('../src/town/town-world-data.js');
+const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
+
+const entryURL = new URL('../src/town/town-entry.js', import.meta.url).href;
+const moduleMocks = new Map([
+  ['three', 'export const WebGLRenderer = globalThis.townEntryFixture.Renderer; export const ACESFilmicToneMapping = 4;'],
+  ['./view/town-scene.js', 'export const createTownScene = globalThis.townEntryFixture.createScene;'],
+  ['./ui/town-screen.css', ''],
+]);
+let activeFixture;
+globalThis.townEntryFixture = {
+  Renderer: class {
+    shadowMap = {};
+    setPixelRatio() {}
+    setSize() {}
+    dispose() { activeFixture.rendererDisposed = true; }
+    forceContextLoss() {}
+  },
+  createScene(options) {
+    if (activeFixture.sceneError) throw activeFixture.sceneError;
+    const model = async () => new Group();
+    const view = createTownScene({...options, loadModel: model, loadLifeModel: model,
+      loadFxArt: {texture: async () => new Texture(), table: async () => ({size: 1, frames: {}})}});
+    activeFixture.view = view;
+    return view;
+  },
+};
+const loader = `data:text/javascript,${encodeURIComponent(`
+  let entryURL, mocks;
+  export function initialize(options) { ({entryURL, mocks} = options); }
+  export function resolve(specifier, context, next) {
+    if (context.parentURL === entryURL && mocks.has(specifier)) {
+      return {url: 'data:text/javascript,' + encodeURIComponent(mocks.get(specifier)), shortCircuit: true};
+    }
+    return next(specifier, context);
+  }
+`)}`;
+register(loader, {parentURL: import.meta.url, data: {entryURL, mocks: moduleMocks}});
+const {startTown} = await import(entryURL);
+delete globalThis.townEntryFixture;
+
+const rect = {left: 0, top: 0, width: 1280, height: 800};
+const mapRect = {left: 198, top: 100, width: 904, height: 600};
+const dataName = key => key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+class TownElement extends EventTarget {
+  children = [];
+  dataset = {};
+  style = {};
+  attributes = new Map();
+  classList = {add() {}, remove() {}, toggle() {}};
+  markup = '';
+  constructor(localName, ownerDocument) {
+    super();
+    Object.assign(this, {localName, ownerDocument, clientWidth: rect.width, clientHeight: rect.height});
+  }
+  append(...nodes) { for (const node of nodes) { node.parentElement = this; this.children.push(node); } }
+  remove() {
+    const parent = this.parentElement;
+    if (parent) parent.children = parent.children.filter(node => node !== this);
+    this.parentElement = null;
+  }
+  contains(node) { return node === this || this.children.some(child => child.contains(node)); }
+  setAttribute(key, value) {
+    this.attributes.set(key, String(value));
+    if (key.startsWith('data-')) this.dataset[dataName(key)] = String(value);
+    if (key === 'class') this.className = value;
+    if (key === 'disabled') this.disabled = true;
+  }
+  hasAttribute(key) { return this.attributes.has(key); }
+  removeAttribute(key) {
+    this.attributes.delete(key);
+    if (key.startsWith('data-')) delete this.dataset[dataName(key)];
+  }
+  set innerHTML(markup) {
+    for (const child of [...this.children]) child.remove();
+    this.markup = markup;
+    this.insertAdjacentHTML('beforeend', markup);
+  }
+  get innerHTML() { return this.markup; }
+  insertAdjacentHTML(where, markup) {
+    const stack = [where === 'afterbegin' || where === 'beforeend' ? this : this.parentElement];
+    for (const [, end, tag, attrs] of markup.matchAll(/<(\/?)([a-z][a-z0-9-]*)([^<>]*)>/gi)) {
+      if (end) {
+        if (stack.at(-1)?.localName === tag && stack.length > 1) stack.pop();
+        continue;
+      }
+      const node = new TownElement(tag, this.ownerDocument);
+      for (const [, key, value] of attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) node.setAttribute(key, value ?? '');
+      stack.at(-1).append(node);
+      if (!['br','input','img','hr','path'].includes(tag) && !attrs.endsWith('/')) stack.push(node);
+    }
+  }
+  matches(selectors) {
+    return selectors.split(',').some(raw => {
+      const selector = raw.trim();
+      const tag = selector.match(/^[a-z]+(?=\[|:|$)/)?.[0];
+      if (tag && this.localName !== tag) return false;
+      if (selector.includes(':disabled') && !!this.disabled === selector.includes(':not(:disabled)')) return false;
+      const className = selector.match(/^\.([\w-]+)/)?.[1];
+      if (className && !this.className?.split(' ').includes(className)) return false;
+      const attr = selector.match(/\[([\w-]+)(?:="([^"]*)")?\]/);
+      if (attr && (!this.hasAttribute(attr[1]) || attr[2] !== undefined && this.attributes.get(attr[1]) !== attr[2])) return false;
+      return !!(tag || className || attr || selector === ':disabled');
+    });
+  }
+  closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector) ?? null; }
+  querySelectorAll(selector) {
+    return this.children.flatMap(node => [...(node.matches(selector) ? [node] : []), ...node.querySelectorAll(selector)]);
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+  getBoundingClientRect() { return this.matches('.town-map') ? mapRect : rect; }
+  checkVisibility() { return true; }
+  scrollIntoView() {}
+  toggleAttribute(key, force) { if (force) this.setAttribute(key, ''); else this.removeAttribute(key); }
+  focus() {
+    if (this.ownerDocument.activeElement === this) return;
+    this.ownerDocument.activeElement?.dispatchEvent(new Event('blur'));
+    this.ownerDocument.activeElement = this;
+    this.dispatchEvent(new Event('focus'));
+  }
+  click() {
+    for (let node = this; node; node = node.parentElement) {
+      node.dispatchEvent(Object.defineProperty(new Event('click'), 'target', {value: this}));
+    }
+  }
+}
+
+let fixtureNumber = 0;
+async function townEntryFixture({owner = true, withMission = false} = {}) {
+  const id = 'town-hook-' + ++fixtureNumber;
+  const storage = new Map();
+  const window = new EventTarget(), document = new EventTarget();
+  document.defaultView = window;
+  document.createElement = tag => new TownElement(tag, document);
+  document.body = document.createElement('body');
+  const yard = document.createElement('main');
+  yard.innerHTML = '<button data-yard-default>Yard</button>';
+  document.body.append(yard);
+  const pointerStorage = {getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key)};
+  Object.assign(globalThis, {window, document, localStorage: pointerStorage, __DUEL_QA__: true,
+    devicePixelRatio: 1, requestAnimationFrame: () => 1, cancelAnimationFrame() {}});
+  const app = {player: {id}, profile: {}, _switches: () => ({enabled: () => true})};
+  app.menuNavigation = createMenuNavigation(yard, () => app.townMenuScope?.() ?? {root: yard});
+  const town = createTown(53, 'Town hooks');
+  town.id = id;
+  town.mayors = owner ? [id] : [];
+  if (withMission) town.story = {completed: {[TOWN_HAUL_CHAPTER]: true}};
+  await saveTown(town, {store: pageTownStore(), reason: 'test fixture'});
+  const fx = activeFixture = {app, town, document, yard,
+    open: options => startTown({app, ...options}),
+    action: name => app.menuNavigation.handleControllerFrame(['menu-' + name]),
+    key(code) {
+      const keyEvent = () => Object.defineProperty(Object.assign(new Event('keydown', {cancelable: true}), {code}),
+        'target', {value: document.activeElement});
+      const event = keyEvent();
+      window.dispatchEvent(event);
+      if (!event.defaultPrevented) document.dispatchEvent(keyEvent());
+      window.dispatchEvent(Object.assign(new Event('keyup'), {code}));
+    },
+  };
+  return fx;
+}
+
+const coords = ({x,z}) => ({x,z});
+const placementDrawn = fx => {
+  const {state, scene} = fx.view;
+  const position = new Vector3(), matrix = new Matrix4();
+  const cell = at => ({x: Math.floor(at.x / TOWN_CELL_METRES), z: Math.floor(at.z / TOWN_CELL_METRES)});
+  const preview = scene.getObjectByName('Town placement cells');
+  return preview?.visible ? Array.from({length: preview.count}, (_, index) => {
+    preview.getMatrixAt(index, matrix);
+    return cell(position.setFromMatrixPosition(matrix));
+  }) : state.ghost.visible ? [cell(state.ghost.position)] : [];
+};
+const ordered = cells => cells.map(coords).sort((a, b) => a.x - b.x || a.z - b.z);
+function cellScreenPoint(fx, cell) {
+  const x = (cell.x + .5) * TOWN_CELL_METRES, z = (cell.z + .5) * TOWN_CELL_METRES;
+  const p = new Vector3(x, scablandsSurfaceHeightAt(x, z), z).project(fx.view.camera);
+  return {x: (p.x + 1) * rect.width / 2, y: (1 - p.y) * rect.height / 2};
+}
+function dispatchPointer(canvas, type, point) {
+  return canvas.dispatchEvent(Object.assign(new Event(type, {cancelable: true}), {
+    clientX: point.x, clientY: point.y, button: 0, pointerId: 1,
+  }));
+}
+function selectTool(fx, host, kind, stepped) {
+  if (kind !== 'road') host.querySelector('[data-town-tab="homes"]').click();
+  const tool = host.querySelector(kind === 'road' ? '[data-town-build="road-dirt"]' : `[data-town-home-tool="${kind}"]`);
+  if (stepped) { tool.focus(); fx.action('confirm'); }
+  else tool.click();
+}
+function reticleCell(host) {
+  const {style} = host.querySelector('.town-map-cursor');
+  return coords(host.__townPickGround(parseFloat(style.left), parseFloat(style.top)));
+}
+
+function assertYardRestored(fx) {
+  assert.deepEqual({entry: !!fx.document.body.querySelector('.town-entry'), scope: !!fx.app.townMenuScope},
+    {entry: false, scope: false});
+  assert.ok(fx.document.activeElement === fx.yard.querySelector('[data-yard-default]'), 'focus returned to the yard');
+}
+
+await test('a rejected town list restores the yard and releases its controls', async () => {
+  const fx = await townEntryFixture();
+  const clone = globalThis.structuredClone;
+  const refusal = new Error('The fixture refused town storage.');
+  try {
+    globalThis.structuredClone = () => { throw refusal; };
+    await assert.rejects(fx.open(), refusal);
+  } finally { globalThis.structuredClone = clone; }
+  assertYardRestored(fx);
+});
+
+await test('a rejected or damaged town load gives the yard the error', async () => {
+  const fx = await townEntryFixture();
+  const clone = globalThis.structuredClone;
+  let recordReads = 0, reported;
+  const refusal = new Error('The fixture refused to load the record.');
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === fx.town.id && value.town && ++recordReads === 2) throw refusal;
+      return clone(value);
+    };
+    await fx.open({onOpenError: error => { reported = error; }});
+  } finally { globalThis.structuredClone = clone; }
+  assert.equal(reported, refusal);
+  assertYardRestored(fx);
+  await assert.rejects(fx.open({townId: 'missing-town', visiting: true}), /damaged and no good copy/);
+  assertYardRestored(fx);
+});
+
+await test('an error building the scene also disposes the renderer', async () => {
+  const fx = await townEntryFixture();
+  fx.sceneError = new Error('The fixture could not create the scene.');
+  await assert.rejects(fx.open(), fx.sceneError);
+  assert.ok(fx.rendererDisposed);
+  assertYardRestored(fx);
+});
+
+await test('a refused take-over save exits onboarding without assigning a mayor', async () => {
+  const fx = await townEntryFixture({owner: false});
+  let reported;
+  const pending = fx.open({onOpenError: error => { reported = error; }});
+  await new Promise(resolve => setImmediate(resolve));
+  const button = fx.document.body.querySelector('[data-takeover]');
+  assert.ok(button, 'Hollis offers the original unclaimed town');
+  const clone = globalThis.structuredClone;
+  const refusal = new Error('The fixture could not save the new mayor.');
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === fx.town.id && value.mayors?.includes(fx.app.player.id)) throw refusal;
+      return clone(value);
+    };
+    button.focus();
+    fx.action('confirm');
+    await pending;
+  } finally { globalThis.structuredClone = clone; }
+  assert.equal(reported, refusal);
+  assertYardRestored(fx);
+  assert.deepEqual((await pageTownStore().load(fx.town.id)).town.mayors, []);
+});
+
+for (const kind of ['road', 'paint', 'clear']) for (const stepped of [true, false]) {
+  await test(`the real ${kind} preview covers the cells committed by ${stepped ? 'stepping' : 'mouse drag'}`, async () => {
+    const fx = await townEntryFixture();
+    const {host, town} = await fx.open();
+    const canvas = host.querySelector('canvas');
+    selectTool(fx, host, kind, stepped);
+    const start = stepped ? reticleCell(host) : {x: 0, z: 0};
+    const mouseEnd = {x: start.x + 2, z: start.z + 1};
+    if (stepped) fx.action('confirm');
+    else dispatchPointer(canvas, 'pointerdown', cellScreenPoint(fx, start));
+    const initiallyDrawn = placementDrawn(fx);
+    if (stepped) for (const direction of ['right', 'right', 'right', 'down', 'down']) fx.action(direction);
+    else dispatchPointer(canvas, 'pointermove', cellScreenPoint(fx, mouseEnd));
+    const drawn = placementDrawn(fx);
+    if (stepped) assert.equal(host.querySelector('.town-map-cursor').textContent, 'Choose the end point');
+    const end = stepped ? reticleCell(host) : mouseEnd;
+    if (kind === 'clear') {
+      const cells = [];
+      for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x++)
+        for (let z = Math.min(start.z, end.z); z <= Math.max(start.z, end.z); z++) cells.push({x,z});
+      assert.equal(stepTown(town, {type: 'paintHomeGround', cells})[0].ok, true);
+    }
+    const oldPlots = town.homePlots.map(coords);
+    if (stepped) fx.action('confirm');
+    else dispatchPointer(canvas, 'pointerup', cellScreenPoint(fx, end));
+    const committed = kind === 'road' ? town.buildings.filter(row => row.buildingId === 'road-dirt') :
+      kind === 'paint' ? town.homePlots : oldPlots.filter(old => !town.homePlots.some(row => row.x === old.x && row.z === old.z));
+    assert.ok(committed.length > 1, 'the fixture committed more than one cell');
+    assert.deepEqual({start: initiallyDrawn, plan: ordered(drawn)}, {start: [start], plan: ordered(committed)});
+    if (stepped) {
+      fx.action('confirm');
+      fx.action('left');
+      fx.action('back');
+      assert.equal(host.querySelector('.town-map-cursor').textContent, '', 'Back cancels the marked start');
+      assert.ok(placementDrawn(fx).length <= 1, 'Back leaves only the current cell preview');
+    } else assert.deepEqual(placementDrawn(fx), [], 'release clears the held drag preview');
+  });
+}
+
+await test('a single direction press picks the next cell at opening zoom', async () => {
+  const fx = await townEntryFixture(), {host} = await fx.open();
+  selectTool(fx, host, 'road', true);
+  const start = reticleCell(host);
+  fx.action('right');
+  const right = reticleCell(host);
+  fx.key('ArrowDown');
+  assert.deepEqual([right, reticleCell(host)], [{x: start.x + 1, z: start.z}, {x: start.x + 1, z: start.z + 1}]);
+  const cursor = host.querySelector('.town-map-cursor');
+  const downCenter = cellScreenPoint(fx, reticleCell(host));
+  assert.ok(Math.abs(parseFloat(cursor.style.left) - downCenter.x) < .01);
+  assert.ok(Math.abs(parseFloat(cursor.style.top) - downCenter.y) < .01);
+  fx.action('left');
+  fx.key('ArrowUp');
+  assert.deepEqual(reticleCell(host), start, 'all four directions can step by one cell');
+
+  fx.view.move({zoom: .025});
+  fx.view.step(0);
+  const before = parseFloat(cursor.style.left);
+  fx.action('right');
+  assert.ok(Math.abs(parseFloat(cursor.style.left) - before - 24) < .01, 'distant cells retain the pixel step');
+});
+
+await test('M leaves the Workshop, ledger and mission card open on their own', async () => {
+  const fx = await townEntryFixture({withMission: true}), {host} = await fx.open();
+  const panels = [
+    ['[data-workshop-open]', '[data-workshop-close]'],
+    ['[data-town-action="ledger"]', '[data-town-ledger-close]'],
+    ['[data-town-mission-open]', '[data-town-mission-later]'],
+  ];
+  for (const [open, close] of panels) {
+    const opener = host.querySelector(open);
+    assert.ok(opener, 'the entry offers ' + open);
+    if (open.includes('ledger')) opener.click();
+    else { opener.focus(); fx.action('confirm'); }
+    const button = host.querySelector(close);
+    assert.ok(button, 'the entry rendered ' + close);
+    button.focus();
+    fx.key('KeyM');
+    assert.ok(!host.querySelector('.town-wasteland-map'), close);
+    assert.ok(fx.document.activeElement === button, 'M leaves panel focus in place');
+    button.click();
+  }
+  fx.key('KeyM');
+  assert.ok(host.querySelector('.town-wasteland-map'), 'M still opens the map when no town panel is open');
+  fx.key('KeyM');
+  assert.ok(!host.querySelector('.town-wasteland-map'), 'M still closes its own map');
+});

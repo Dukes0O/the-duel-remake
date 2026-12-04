@@ -63,37 +63,60 @@ function roadLine(start, end) {
   }
 }
 
+const isDragTool = ({buildingId, homeTool}) => !!(homeTool || buildingId?.startsWith('road-'));
+
+export function townPlanCells(placement, start, end) {
+  if (placement.homeTool) {
+    const cells = [];
+    for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x++)
+      for (let z = Math.min(start.z, end.z); z <= Math.max(start.z, end.z); z++) cells.push({x, z});
+    return cells;
+  }
+  return isDragTool(placement) ? roadLine(start, end) : [start];
+}
+
 // Both pointer paths use the same footprint, rasterized road and rectangular home tool.
-export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, pan, inspect, cursor}) {
+export function bindTownCanvas(canvas, {tools, command, pick, projectCell, bounds, preview, pan, inspect, cursor}) {
   const events = new AbortController(), options = {signal: events.signal};
-  let mouseStart = null, rightDrag = null, steppedStart = null, position = null;
+  let mouseStart = null, mousePoint = null, rightDrag = null, steppedStart = null, position = null;
   const hasTool = () => {
     const {buildingId, homeTool} = tools.getPlacement();
     return !!(buildingId || homeTool);
   };
-  const dragTool = ({buildingId, homeTool}) => !!(homeTool || buildingId?.startsWith('road-'));
 
   function place(start, end) {
     const placement = tools.getPlacement(), building = townPlacementBuilding(placement);
+    const cells = townPlanCells(placement, start, end);
     preview(null);
     if (placement.homeTool) {
-      const cells = [];
-      for (let x = Math.min(start.x, end.x); x <= Math.max(start.x, end.x); x++)
-        for (let z = Math.min(start.z, end.z); z <= Math.max(start.z, end.z); z++) cells.push({x, z});
       command({type: placement.homeTool === 'paint' ? 'paintHomeGround' : 'clearHomeGround', cells});
     } else if (building) {
-      const cells = dragTool(placement) ? roadLine(start, end) : [start];
       for (const cell of cells) command({type: 'placeBuilding', buildingId: building.id, building, x: cell.x, z: cell.z});
     }
+  }
+
+  const step = 24;
+  function nextCellPoint(rect, x, y, dx, dy, insetX, insetY) {
+    if ((!dx && !dy) || !projectCell || !hasTool()) return null;
+    const cell = pick(rect.left + x, rect.top + y);
+    if (!cell) return null;
+    const center = projectCell(cell);
+    const next = projectCell({x: cell.x + dx, z: cell.z + dy});
+    if (!center || !next || Math.hypot(next.x - center.x, next.y - center.y) < step) return null;
+    const relativeX = next.x - rect.left, relativeY = next.y - rect.top;
+    if (relativeX < insetX || relativeX > rect.width - insetX ||
+        relativeY < insetY || relativeY > rect.height - insetY) return null;
+    return {x: relativeX, y: relativeY};
   }
 
   function positionInMap(dx = 0, dy = 0) {
     const rect = bounds();
     if (!rect?.width || !rect.height) return null;
-    const step = 24;
-    const x = Math.max(0, Math.min(rect.width, (position?.x ?? .5) * rect.width + dx * step));
-    const y = Math.max(0, Math.min(rect.height, (position?.y ?? .5) * rect.height + dy * step));
+    const originX = (position?.x ?? .5) * rect.width, originY = (position?.y ?? .5) * rect.height;
     const insetX = Math.min(5, rect.width / 2), insetY = Math.min(5, rect.height / 2);
+    const next = nextCellPoint(rect, originX, originY, dx, dy, insetX, insetY);
+    const x = next?.x ?? Math.max(0, Math.min(rect.width, originX + dx * step));
+    const y = next?.y ?? Math.max(0, Math.min(rect.height, originY + dy * step));
     position = {
       x: Math.max(insetX, Math.min(rect.width - insetX, x)) / rect.width,
       y: Math.max(insetY, Math.min(rect.height - insetY, y)) / rect.height,
@@ -103,24 +126,31 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
     return {x: rect.left + position.x * rect.width, y: rect.top + position.y * rect.height};
   }
 
+  function previewAt(point, start) {
+    const anchor = isDragTool(tools.getPlacement()) ? start : null;
+    preview(point ?? anchor, anchor);
+  }
+
   function showCursor(dx, dy) {
+    mousePoint = null;
     const point = positionInMap(dx, dy);
     cursor.style.display = point ? '' : 'none';
     if (!point) return;
     cursor.style.left = point.x + 'px';
     cursor.style.top = point.y + 'px';
     cursor.textContent = steppedStart ? 'Choose the end point' : '';
-    if (hasTool()) preview(pick(point.x, point.y));
+    if (hasTool()) previewAt(pick(point.x, point.y), steppedStart);
   }
 
   function reset() {
-    mouseStart = steppedStart = null;
+    mouseStart = mousePoint = steppedStart = null;
     preview(null);
     cursor.textContent = '';
   }
 
   const refresh = () => {
-    if (canvas.ownerDocument.activeElement === canvas) showCursor();
+    if (mousePoint && hasTool()) previewAt(pick(mousePoint.x, mousePoint.y), mouseStart);
+    else if (canvas.ownerDocument.activeElement === canvas) showCursor();
   };
 
   canvas.addEventListener('focus', refresh, options);
@@ -133,11 +163,16 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
     } else if (event.button === 0) {
       reset();
       if (!hasTool()) return;
-      mouseStart = pick(event.clientX, event.clientY);
-      if (mouseStart) canvas.setPointerCapture?.(event.pointerId);
+      mousePoint = {x: event.clientX, y: event.clientY};
+      mouseStart = pick(mousePoint.x, mousePoint.y);
+      if (mouseStart) {
+        canvas.setPointerCapture?.(event.pointerId);
+        previewAt(mouseStart, mouseStart);
+      }
     }
   }, options);
   canvas.addEventListener('pointermove', event => {
+    if (steppedStart && !rightDrag) return;
     cursor.style.display = 'none';
     if (rightDrag) {
       const {clientX, clientY} = event, rect = canvas.getBoundingClientRect();
@@ -145,7 +180,10 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
       if (rightDrag.moved && rect.width && rect.height)
         pan({right: -(clientX - rightDrag.x) / rect.width * 60, forward: (clientY - rightDrag.y) / rect.height * 60});
       Object.assign(rightDrag, {x: clientX, y: clientY});
-    } else if (hasTool()) preview(pick(event.clientX, event.clientY));
+    } else if (hasTool()) {
+      mousePoint = {x: event.clientX, y: event.clientY};
+      previewAt(pick(mousePoint.x, mousePoint.y), mouseStart);
+    }
   }, options);
   canvas.addEventListener('pointerup', event => {
     if (event.button === 2 && rightDrag) {
@@ -153,11 +191,14 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
       rightDrag = null;
     } else if (event.button === 0 && mouseStart) {
       const start = mouseStart;
-      mouseStart = null;
+      mouseStart = mousePoint = null;
       place(start, pick(event.clientX, event.clientY) ?? start);
     }
   }, options);
-  canvas.addEventListener('pointercancel', () => { mouseStart = rightDrag = null; }, options);
+  canvas.addEventListener('pointercancel', () => {
+    rightDrag = null;
+    if (mouseStart) reset();
+  }, options);
   canvas.addEventListener('contextmenu', event => event.preventDefault(), options);
   canvas.addEventListener('click', event => { if (!hasTool()) inspect(event.clientX, event.clientY, false); }, options);
 
@@ -171,7 +212,7 @@ export function bindTownCanvas(canvas, {tools, command, pick, bounds, preview, p
       if (!hasTool()) { inspect(point.x, point.y, true); return true; }
       const cell = pick(point.x, point.y);
       if (!cell) return true;
-      if (!steppedStart && dragTool(tools.getPlacement())) steppedStart = cell;
+      if (!steppedStart && isDragTool(tools.getPlacement())) steppedStart = cell;
       else {
         const start = steppedStart ?? cell;
         steppedStart = null;

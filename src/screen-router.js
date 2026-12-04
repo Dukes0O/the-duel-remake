@@ -514,8 +514,9 @@ root.addEventListener('click',e => {
     }
     case 'yard-the-town': {
       if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
-      void import('./town/town-entry.js').then(({startTown})=>startTown({app,onExit:()=>{lastScreen=null;renderState(app.duel.state);}}))
-        .catch(error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);});
+      const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
+      void import('./town/town-entry.js').then(({startTown})=>startTown({app,onOpenError,onExit:()=>{lastScreen=null;renderState(app.duel.state);}}))
+        .catch(onOpenError);
       return;
     }
     case 'arena-start':
