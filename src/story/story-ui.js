@@ -291,7 +291,10 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
     });
     layer.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
     host.append(layer);
-    const first = layer.querySelector(focus);
+    const closeButton = '[data-story-close]';
+    const first = app._switches?.().enabled('controls-setup')
+      ? layer.querySelector(focus) ?? layer.querySelector(closeButton)
+      : layer.querySelector(focus + ', ' + closeButton);
     first?.focus?.({preventScroll: true});
     // A long story (the Water Road's nine chapters) keeps its open step's button in view.
     first?.scrollIntoView?.({block: 'nearest'});
@@ -303,7 +306,7 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
     const all = visible();
     if (key === undefined && all.length > 1) {
       close();
-      return mount(storyChooserMarkup(all), '[data-story-choose], [data-story-close]');
+      return mount(storyChooserMarkup(all), '[data-story-choose]');
     }
     // The only story, or the one asked for. With nothing to show, the first story whose switch is on is still asked (it answers no).
     const chosen = key ?? all[0]?.key ?? storyCardKeys().find(name => storyOn(app, name));
@@ -313,7 +316,7 @@ export function createStoryUi({host, app, actions = {}, onChange = () => {}, onR
     if (!current) { onChange(); return false; }
     close();
     openKey = chosen;
-    return mount(storyCardMarkup(current), '[data-story-step]:not([disabled]), [data-story-close]');
+    return mount(storyCardMarkup(current), '[data-story-step]:not([disabled])');
   }
   return {open, close, view, views: visible, get isOpen() { return layer !== null; }, dispose: close};
 }

@@ -204,6 +204,7 @@ function axisDirection(value, center) {
 function newlyMovedAxis(restingAxes, previousAxes, axes) {
   return findMovedAxis(restingAxes, axes.map((value, index) => {
     const center = restingAxes[index];
+    if (!validAxis(center)) return undefined;
     const direction = axisDirection(value, center);
     return direction && direction !== axisDirection(previousAxes[index], center) ? value : center;
   }));
@@ -273,8 +274,14 @@ function createTravelCapture(initial, restingAxes, slider) {
   return {update, get candidate() { return candidate; }, get phase() { return confirmed ? 'travel-verify' : 'travel'; }};
 }
 
-export function createControlCapture(initial, {signed = false, travel = null, restingAxes = Array.from(initial.axes)} = {}) {
-  if (travel) return createTravelCapture(initial, restingAxes, travel === 'slider');
+export function createControlCapture(initial, {signed = false, travel = null, restingAxes, menu = false} = {}) {
+  const centers = Array.from(initial.axes, (value, index) => {
+    if (validAxis(restingAxes?.[index])) return restingAxes[index];
+    // Without a measured rest, do not take a held pedal or stick as neutral.
+    if (menu && Math.abs(value) > AXIS_MOVEMENT) return undefined;
+    return value;
+  });
+  if (travel) return createTravelCapture(initial, centers, travel === 'slider');
   let previousButtons = pressedButtons(initial);
   let previousAxes = Array.from(initial.axes);
   let candidate = null;
@@ -289,9 +296,9 @@ export function createControlCapture(initial, {signed = false, travel = null, re
     const buttons = pressedButtons(pad);
     const axes = Array.from(pad.axes);
     const button = signed ? -1 : buttons.findIndex((down, index) => down && !previousButtons[index]);
-    const axis = newlyMovedAxis(restingAxes, previousAxes, axes);
+    const axis = newlyMovedAxis(centers, previousAxes, axes);
     const move = button >= 0 ? {kind: 'button', index: button} :
-      axis < 0 ? null : {kind: 'axis', index: axis, center: restingAxes[axis], positive: axes[axis]};
+      axis < 0 ? null : {kind: 'axis', index: axis, center: centers[axis], positive: axes[axis]};
     previousButtons = buttons;
     previousAxes = axes;
     if (candidate?.kind === 'axis') {

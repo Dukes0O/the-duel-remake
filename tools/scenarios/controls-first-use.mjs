@@ -67,6 +67,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await at('Back');
     assert.deepEqual(await setSteps(), ['Confirm']);
     assert.equal(await highlighted(), 'Back');
+    assert.match(await evaluate('document.querySelector("#controller-setup-back-hint:not([hidden])")?.textContent'), /Back pauses/);
     await screenshot(shot + '-back');
     await press(kind, back);
     await waitFor(`${recorded}.includes("button ${back + 1}")`, 'Back recorded for ' + kind);
@@ -130,6 +131,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
 
   // Both devices are connected, but every setup action comes from its own device.
   await learnMenu('wheel', wheelId, [11, 3, 5, 9]);
+  assert.equal(await evaluate('document.querySelector("#controller-setup-back-hint").hidden'), true);
   await at('Steer');
   await tells('Turn the wheel all the way left, then all the way right.');
   assert.equal(await highlighted(), 'Steer');
@@ -234,4 +236,34 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await press('joystick', 10);
   await at('Stick left and right');
   assert.equal(await highlighted(), 'Stick left and right');
+
+  await navigate(entry);
+  await waitFor(ready + ' && !!document.querySelector(".qa-temporary-saves")', 'ready for the new standard pad', 90_000);
+  await evaluate('document.querySelector(".qa-temporary-saves").hidden = true; window.__pretendPads.connect("standard")');
+  await learnMenu('standard', 'Pretend Standard Pad', [11, 3, 0, 1], 'standard-default-pad');
+  await tells('All set. Confirm sets up more controls. Back finishes.');
+  await press('standard', 1);
+  await waitFor('!' + dialog + '.open', 'standard pad finishes guided setup');
+  const focused = selector => 'document.activeElement?.matches(' + JSON.stringify(selector + '[data-menu-focus]') + ')';
+  const atFocus = selector => waitFor(focused(selector), 'pad highlights ' + selector);
+  async function stepTo(selector, button) {
+    for (let i = 0; i < 50 && !await evaluate(focused(selector)); i++) await press('standard', button);
+    await atFocus(selector);
+  }
+  await atFocus('#start-engine');
+  await screenshot('standard-menu');
+  await stepTo('#garage-open', 4);
+  await press('standard', 0);
+  await atFocus('[data-garage-car][aria-pressed="true"]');
+  await screenshot('standard-garage');
+  await press('standard', 1);
+  await waitFor('document.querySelector("#modal-layer").hidden', 'standard pad Back closes Garage');
+  await stepTo('#start-engine', 5);
+  await press('standard', 0);
+  await waitFor('["countdown", "racing"].includes(__qaApp.duel.state.status)', 'standard pad starts a real race');
+  await press('standard', 9);
+  await atFocus('[data-action="resume"]');
+  await screenshot('standard-pause');
+  await press('standard', 1);
+  await waitFor('!__qaApp.duel.state.paused', 'standard pad Back resumes a race');
 }

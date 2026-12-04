@@ -90,8 +90,12 @@ export function createMenuNavigation(host, getScope, {signal, onKey} = {}) {
     if (options()?.handle?.(action, active, source)) { sync(); return true; }
     if (select && select !== active) editSelect(null);
     if (action === 'menu-back') {
-      if (select) editSelect(null);
-      else scope.back?.();
+      if (!select) {
+        const handled = scope.back != null && scope.back() !== false;
+        sync();
+        return handled;
+      }
+      editSelect(null);
     } else if (action === 'menu-confirm') {
       if (!active?.matches('[aria-disabled="true"]')) {
         if (active?.matches('select')) editSelect(select ? null : active);
@@ -116,7 +120,15 @@ export function createMenuNavigation(host, getScope, {signal, onKey} = {}) {
         const next = index < 0 ? (step > 0 ? list[0] : list.at(-1)) : list[(index + step + list.length) % list.length];
         showFocus(next, true);
       } else if (active) {
-        const next = nearest(list, active, directions[action]);
+        const group = directions[action][0] && options()?.horizontalGroup?.(active);
+        const row = group ? list.filter(element => group.contains(element)) : list;
+        let next = nearest(row, active, directions[action]);
+        if (!next && group) {
+          const step = directions[action][0];
+          const edge = step < 0 ? row[0] : row.at(-1);
+          const adjacent = list[(list.indexOf(edge) + step + list.length) % list.length];
+          if (adjacent && !group.contains(adjacent)) next = adjacent;
+        }
         if (next) showFocus(next, true);
       } else showFocus(list[0], true);
     }
@@ -146,5 +158,14 @@ export function createMenuNavigation(host, getScope, {signal, onKey} = {}) {
     if (captured.delete(event.code)) event.preventDefault();
   }, {capture: true, signal});
   doc.defaultView.addEventListener('blur', () => captured.clear(), {signal});
-  return {get active() { return !!scope; }, handle, sync};
+  function handleControllerFrame(actions) {
+    const initial = scope;
+    for (const action of actions) {
+      const handled = handle(action, 'controller');
+      // Back comes first. If it acted, a pending Confirm must not choose on the screen it left behind.
+      if ((action === 'menu-back' && handled) || scope?.root !== initial?.root || scope?.key !== initial?.key) break;
+    }
+  }
+
+  return {get active() { return !!scope; }, handleControllerFrame, sync};
 }

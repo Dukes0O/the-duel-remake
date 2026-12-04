@@ -12,9 +12,9 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
-  {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup-view.js','src/menu-navigation.js',
+  {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js','src/menu-navigation.js',
     'src/screen-router.js','src/screen-team-room.js','src/hidden-road-ui.js','src/story/story-ui.js','src/story/ledger-ui.js',
-    'src/story/talk-view.js','src/world/world-hud.js','src/style.css']},
+    'src/story/talk-view.js','src/world/world-hud.js','src/screen-yard-home.js','src/screen-results.js','src/screen-arena.js','src/style.css','tools/pretend-pads.mjs']},
   {prefixes:['menus-by-wheel-rest'], paths:['src/heli/','src/bowl/bowl-screens.js',
     'src/screen-results.js','src/screen-players.js','src/world/world-hud.css']},
   {prefixes:['people-stand'], paths:['src/world/jobs/story-people.js','src/world/story-people-view.js',
@@ -43,7 +43,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['drive-lesson-either-set'], paths:['src/app.js','src/car-drive-input.js','src/input-contexts.js',
     'src/input-setup.js','src/menu-navigation.js','src/screen-router.js','tools/pretend-pads.mjs']},
   {prefixes:['drive-lesson-'], paths:['src/lessons/']},
-  {prefixes:['controls-first-use'], paths:['src/input-setup.js','src/input-setup-view.js','src/input-setup.css','tools/pretend-pads.mjs']},
+  {prefixes:['controls-first-use'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js',
+    'src/input-setup.css','src/menu-navigation.js','tools/pretend-pads.mjs']},
   {prefixes:['circuit-','ardennes-','eifel-','kogane-','p4-','tremblant-','harbour-','stavelot-','summit-'], paths:['src/circuits/','src/circuit-intel/','src/circuit-landmarks.js','src/circuit-variants.js','src/circuit-winter.js','src/course.js']},
   {prefixes:['combat-','field-battle'], paths:['src/combat.js','src/combat-actors.js','src/combat-ai.js','src/combat-armor.js','src/combat-effects.js','src/combat-hud.js','src/combat-pickups.js','src/combat-projectiles.js','src/combat-scene.js','src/combat-scoring.js','src/combat-teams.js','src/combat-weapons.js']},
   {prefixes:['audio-','weapon-audio','fight-voices'], paths:['src/audio.js','src/audio-output.js']},
