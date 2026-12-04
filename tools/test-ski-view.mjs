@@ -11,6 +11,8 @@ import {createSkiRun, stepSkiRun, skiRunView, skiRunFingerprint, SKI_RUN_IDS} fr
 import {skiZone} from '../src/ski/runs/summit-zones.js';
 import {aerialsTips} from '../src/lab/benches/launch.js';
 import {SKI_PADS} from '../src/ski/ski-session.js';
+import {createPretendPads} from './pretend-pads.mjs';
+import {readControllerSettings, saveControllerBinding} from '../src/input-setup.js';
 import {groundFromCourse} from '../src/heli/heli-ground.js';
 
 const DEG = Math.PI / 180;
@@ -164,13 +166,18 @@ test('in the App: the ski keys drive the run, C and H change only the view, and 
   const {createFeatureFlags} = await import('../src/feature-flags.js');
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), memory = new Map();
   const savedCancel = Object.getOwnPropertyDescriptor(globalThis, 'cancelAnimationFrame');
+  const savedNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const pads = createPretendPads();
+  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {getGamepads: pads.getGamepads}});
   Object.defineProperty(globalThis, 'cancelAnimationFrame', {configurable: true, value: () => {}});
   Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: {getItem: key => memory.get(key) ?? null,
     setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key)}});
   let app;
   try {
     app = new App();
-    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {helicopter: true, 'forest-fire': true, rescue: true, 'summit-run': true, 'heli-skiing': true}, qa: true});
+    const overrides = {helicopter: true, 'forest-fire': true, rescue: true, 'summit-run': true, 'heli-skiing': true,
+      lab: false, 'controls-setup': false};
+    app.duel.featureFlags = createFeatureFlags({storage: null, overrides, qa: true});
     app.profile = {...app.profile, credits: 2000, courses: {version: 1, unlocked: ['tremblant-woods', 'summit-run']},
       heli: {version: 1, fuelKg: 400, lessons: {liftoff: true, hover: true, landing: true, carry: true}, refuels: 3}};
     app._saveProfile();
@@ -218,7 +225,7 @@ test('in the App: the ski keys drive the run, C and H change only the view, and 
     }
     assert.equal(session.fingerprint(), skiing, 'drawing the run, its HUD and the panel changes nothing');
     assert.ok(host.made.some(node => node.className === 'ski-hud' && node.hidden === false), 'the run HUD shows');
-    ui.dispose(); zone.dispose();
+    zone.dispose();
     assert.equal(session.restartSkiRun().ok, true);
     assert.equal(session.view().ski.run.difficulty, 'casual', 'restart keeps the difficulty');
     // The keys: W skates off, then D turns right (the heading falls).
@@ -233,10 +240,86 @@ test('in the App: the ski keys drive the run, C and H change only the view, and 
     assert.equal(session.view().ski.run.t, 0, 'the run starts over');
     assert.equal(app.heliSki('leave').ok, true, 'Leave the run');
     assert.equal(session.phase, 'flying', 'the helicopter has the pilot back');
+
+    // Step out at the Aerials pad so the normal helicopter panel mounts the live loading card and inrun line.
+    flyToPad(session, () => groundFromCourse(app.duel.course), 'pickup');
+    assert.equal(app.heliSki('stepOut', 'aerials').ok, true);
+    const skiHud = host.made.find(node => node.className === 'ski-hud');
+    const line = skiHud.querySelector('.ski-line'), card = skiHud.querySelector('.ski-card-host');
+    const strip = skiHud.querySelector('.ski-keys'), help = skiHud.querySelector('.ski-help');
+    const viewName = skiHud.querySelector('.ski-view-name');
+    let now = 4;
+    const frame = () => {
+      if (overrides['controls-setup']) app._controllerFrame = pads.getGamepads().filter(Boolean);
+      app._simulate(1 / 60);
+      ui.update(now += 1 / 60);
+    };
+    const advice = expected => {
+      assert.ok(card.innerHTML.includes(expected + '.'), card.innerHTML);
+      assert.ok(line.innerHTML.includes(expected + '</span>'), line.innerHTML);
+    };
+    frame();
+    advice('Hold down Shift to tuck on the inrun');
+    assert.equal(strip.textContent, 'A D turn · S skid · SHIFT tuck · W skate · SPACE pop · C camera · H help');
+    assert.equal(viewName.textContent, 'VIEW CHASE (C)');
+
+    pads.connect('standard');
+    frame();
+    advice('Hold down Shift to tuck on the inrun');
+    pads.button('standard', 7, true);
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, true);
+    advice('Hold the right trigger to tuck on the inrun');
+    assert.match(strip.textContent, /RT tuck/);
+    assert.equal(viewName.textContent, 'VIEW CHASE (Y)');
+    pads.button('standard', 2, true);
+    frame();
+    assert.equal(help.hidden, false);
+    assert.match(help.innerHTML, /<dt>RT<\/dt><dd>Tuck \(no hard turns\)<\/dd>/);
+    pads.disconnect('standard');
+    frame();
+    advice('Hold down Shift to tuck on the inrun');
+    assert.equal(help.hidden, false);
+    assert.match(help.innerHTML, /<dt>SHIFT<\/dt>/);
+
+    // Preview reuses the learned controls and reads manual replacements from the same memory-only settings.
+    overrides['controls-setup'] = true;
+    pads.connect('wheel');
+    pads.connect('joystick');
+    const [, wheel, , joystick] = pads.getGamepads();
+    const bind = (pad, action, index) => assert.equal(saveControllerBinding(pad.id, action, {kind: 'button', index}), true);
+    bind(wheel, 'car.boost', 4);
+    bind(joystick, 'foot.aim', 1);
+    app.controllerSetup = {bindingsFor: id => readControllerSettings().devices.get(id), dispose() {}};
+    pads.button('joystick', 1, true);
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, true);
+    advice('Hold wheel button 5 or hold the thumb button to tuck on the inrun');
+    assert.equal(strip.hidden, true, 'Preview uses Help instead of the standing strip');
+
+    pads.button('joystick', 1, false);
+    pads.button('wheel', 4, true);
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, true, 'wheel boost button tucks in the ski context');
+    bind(wheel, 'ski.tuck', 6);
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, false, 'previous button no longer tucks');
+    advice('Hold wheel button 7 or hold the thumb button to tuck on the inrun');
+    pads.button('wheel', 6, true);
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, true);
+
+    pads.disconnect('wheel');
+    pads.disconnect('joystick');
+    frame();
+    assert.equal(session.view().ski.run.skier.tucked, false);
+    advice('Hold down Shift to tuck on the inrun');
+    ui.dispose();
   } finally {
     app?.dispose();
     if (saved) Object.defineProperty(globalThis, 'localStorage', saved); else delete globalThis.localStorage;
     if (savedCancel) Object.defineProperty(globalThis, 'cancelAnimationFrame', savedCancel); else delete globalThis.cancelAnimationFrame;
+    if (savedNavigator) Object.defineProperty(globalThis, 'navigator', savedNavigator); else delete globalThis.navigator;
   }
 });
 
@@ -278,6 +361,9 @@ function flyTo(session, ground, padName) {
   fly(session, 120, v => pilot(v, {x: v.heli.x - 300, z: v.heli.z + 300, y: 100}, {speed: 30, sink: 8}), v => v.cruiseOffered);
   assert.equal(session.acceptCruise(), true);
   fly(session, 10, () => ({lift: 0}), v => v.phase === 'flying' && v.courseId === 'summit-run');
+  flyToPad(session, ground, padName);
+}
+function flyToPad(session, ground, padName) {
   const summit = ground(), pad = SKI_PADS[padName];
   fly(session, 900, v => {
     const h = v.heli, d = Math.hypot(pad.x - h.x, pad.z - h.z) || 1, ux = (pad.x - h.x) / d, uz = (pad.z - h.z) / d;

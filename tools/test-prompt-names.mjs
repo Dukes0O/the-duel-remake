@@ -10,7 +10,7 @@ import {parseAst} from 'rolldown/parseAst';
 const key = String.raw`(?:[A-Z0-9]|Esc(?:ape)?|ENTER|Enter|SPACE(?:BAR)?|Space(?:bar)?|SHIFT|Shift|Tab|[Aa]rrow keys|[Ll]eft.click|[Rr]ight.click|(?:the )?(?:left|right) mouse button)`;
 const hardCoded = new RegExp([
   String.raw`<(?:kbd)\b[^>]*>\s*${key}\s*</kbd>`,
-  String.raw`\b(?:[Pp]ress|PRESS|[Hh]old|HOLD|[Tt]ap|TAP|[Rr]elease|RELEASE)\s+${key}(?=\s+(?:to|TO|for|FOR|again|first|at|and|beside|by|or|near|until)\b|[.!?;,:)]|$)`,
+  String.raw`\b(?:[Pp]ress|PRESS|[Hh]old(?: down)?|HOLD(?: DOWN)?|[Tt]ap|TAP|[Rr]elease|RELEASE)\s+${key}(?=\s+(?:to|TO|for|FOR|again|first|at|and|beside|by|or|near|until)\b|[.!?;,:)]|$)`,
   String.raw`\b${key}\s+(?:to|TO|for|FOR)\s+(?:hook|pour|spray|pause|help|jump|boost|sprint|fire|exit|leave|open|close|talk|enter|walk|drive|steer|use|dig|build|return|release|get)\b`,
   String.raw`\b[A-Z]\s*/\s*[A-Z](?:\s*/\s*[A-Z])?\s*:\s*(?:move|turn|sidestep|walk|drive|steer)\b`,
   String.raw`^[A-Z]\s+·\s*$`,
@@ -55,6 +55,8 @@ function* sources(dir, relative = '') {
 }
 
 assert.equal(findings('const p = "Hold F to get out.";').length, 1);
+assert.equal(findings('const p = "Hold down Shift to tuck on the inrun.";').length, 1);
+assert.equal(findings('const p = `Hold down ${name} to tuck on the inrun.`;').length, 0);
 assert.equal(findings('const p = "<kbd>ENTER</kbd> to cruise.";').length, 1);
 assert.equal(findings('const p = `Press ${name} to hook`; // Press H to hook').length, 0);
 assert.equal(findings('const p = `F · ${weapon}`;').length, 1);
