@@ -859,6 +859,8 @@ function closeHeliFlightMode() {
 
 function activeMenu() {
   if (controllerSetup?.open) return null;
+  // The Dig lies over the yard and reads its own keys. The yard's menu underneath takes none of them.
+  if (app.inputContext === 'machine') return null;
   const town = app.townMenuScope?.();
   if (town) return town;
   if (practiceScreen?.showModal) return controlCourseMenuScope(practiceScreen, ui['modal-layer'], {

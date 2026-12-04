@@ -35,10 +35,15 @@ export const page = {
   simSeconds: `(() => window.__digSimClock.seconds)()`,
   slowdown: `(() => { const clock = window.__digSimClock, real = (performance.now() - clock.started) / 1000; return real > 0 ? Math.max(1, real / Math.max(clock.seconds, .001)) : 1; })()`,
   returned: `(() => !document.querySelector('.the-dig') && window.__qaApp.isYardHomeActive())()`,
+  // A mouse click on one of the Dig's buttons leaves the keyboard focus on it. Two clicks leave the card as it was.
+  clickControls: `(() => { const button = document.querySelector('.the-dig [data-controls]'); button.focus(); button.click(); button.click();
+    return document.activeElement === button; })()`,
+  muted: `(() => window.__qaApp.audio.muted === true)()`,
 };
 
+// Keys go to whatever holds the keyboard focus, as a real key press does.
 const key = (context, code, type) => {
-  const expression = `(() => { document.dispatchEvent(new KeyboardEvent(${JSON.stringify(type)}, {code:${JSON.stringify(code)}, bubbles:true, cancelable:true})); })()`;
+  const expression = `(() => { (document.activeElement ?? document).dispatchEvent(new KeyboardEvent(${JSON.stringify(type)}, {code:${JSON.stringify(code)}, bubbles:true, cancelable:true})); })()`;
   new Function(expression);
   return context.evaluate(expression);
 };
@@ -70,7 +75,9 @@ async function holdUntil(context, code, expression, label, timeout) {
 }
 
 export async function run(context) {
-  await context.navigate('/tools/menu-check.html?flags=the-dig');
+  // With the controls setup on, the yard's menu lies under The Dig and must not take its keys (found by hand at the
+  // merge of CTRL-MACHINES, 4 December 2026: Tab moved the yard's highlight and the drill's mast never stood up).
+  await context.navigate('/tools/menu-check.html?flags=the-dig,controls-setup');
   await waitFor(context, page.ready, 'isolated test game', 60000);
   await context.evaluate(page.enter);
   await waitFor(context, page.yard, 'The Dig button without the town', 60000);
@@ -90,8 +97,15 @@ export async function run(context) {
   await press(context, 'KeyC'); await picture(context, 'the-dig-cab');
   await press(context, 'KeyC'); await picture(context, 'the-dig-work-view');
   await press(context, 'KeyC');
+  // Found at the merge of CTRL-MACHINES (4 December 2026): after a click on a Dig button, Space no longer worked the
+  // machine, and M no longer muted.
+  assert.ok(await context.evaluate(page.clickControls), 'a clicked Dig button holds the keyboard focus');
+  const mutedBefore = await context.evaluate(page.muted);
+  await press(context, 'KeyM');
+  assert.equal(await context.evaluate(page.muted), !mutedBefore, 'M mutes and unmutes inside The Dig');
+  await press(context, 'KeyM');
   await key(context, 'Space', 'keydown');
-  await waitFor(context, page.excavated, 'excavator dug dirt', 30000);
+  await waitFor(context, page.excavated, 'excavator dug dirt with a Dig button focused', 30000);
   await key(context, 'Space', 'keyup'); await picture(context, 'the-dig-excavated');
   await hold(context, 'KeyW', 700); await hold(context, 'KeyA', 4200); await picture(context, 'the-dig-swing-to-truck');
   await press(context, 'KeyE'); await waitFor(context, page.loadedTruck, 'truck loaded from bucket', 10000);

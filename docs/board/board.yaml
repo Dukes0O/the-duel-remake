@@ -1445,6 +1445,18 @@ tasks:
     locks: ["machines-input"]
     details: "docs/board/cards/CTRL-MACHINES.md"
 
+  - id: CTRL-MACHINES-LEFT
+    title: "The machines: what the merge of the two control sets left"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["machines-input"]
+    details: "docs/board/cards/CTRL-MACHINES-LEFT.md"
+
   - id: TOWN-BUILDER-LEFT
     title: "The town builder: what the merge of the two control sets left"
     owner: "codex"

@@ -387,6 +387,7 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
     throw error;
   }
   app?.setInputContext?.('machine');
+  app?.menuNavigation?.sync(); // The yard's menu underneath lets go at once, before the first key (src/screen-router.js, activeMenu).
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   const world=new THREE.Group();scene.add(world);
   const dirtTexture=new THREE.TextureLoader().load('/assets/textures/ground-color.jpg');dirtTexture.colorSpace=THREE.SRGBColorSpace;dirtTexture.wrapS=dirtTexture.wrapT=THREE.RepeatWrapping;dirtTexture.anisotropy=8;
@@ -438,11 +439,19 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   const machineActions = Object.values(inputActions('machine'));
   const isMachineKey = code => machineActions.some(binding => binding.keyboard.includes(code));
   function keyboard(event, down) {
-    if (!down) { delete keys[event.code]; return; }
-    if (app?.controllerSetup?.open || event.target?.closest?.('button') && ['Enter', 'Space'].includes(event.code)) return;
+    const setupOpen = app?.controllerSetup?.open;
+    if (!down) {
+      // Letting Space go must not click a Dig button that a mouse click left focused.
+      if (!setupOpen && event.code === 'Space') event.preventDefault();
+      delete keys[event.code];
+      return;
+    }
+    // Enter presses a focused button. Space always works the machine, as it did before the shared table.
+    if (setupOpen || event.code === 'Enter' && event.target?.closest?.('button')) return;
     gateDigKey(event);
     if (!isMachineKey(event.code)) return;
-    event.preventDefault();
+    // The game underneath mutes on M, and it ignores a key whose default was prevented.
+    if (keyboardAction('machine', event.code) !== 'mute') event.preventDefault();
     promptDevice = null;
     keys[event.code] = true;
     if (!event.repeat) {
@@ -505,7 +514,7 @@ export async function startTheDig({app,onExit=()=>{},createRenderer=options=>new
   }
   function stop(){
     if(stopped)return;stopped=true;document.removeEventListener('keydown',onDown,true);document.removeEventListener('keyup',onUp,true);
-    window.removeEventListener('blur',onBlur);window.removeEventListener('storage',onStorage);app?.setInputContext?.(contextBefore);observer.disconnect();for(const view of machineViews.values())view.dispose();
+    window.removeEventListener('blur',onBlur);window.removeEventListener('storage',onStorage);app?.setInputContext?.(contextBefore);app?.menuNavigation?.sync();observer.disconnect();for(const view of machineViews.values())view.dispose();
     plantView?.dispose();borerSounds.dispose();roadSounds.dispose();roadView.dispose();roadPose.dispose();drillSounds.dispose();wellheadView.dispose();cuttingsView.dispose();effects.dispose();groundView.dispose();disposeScene(world);riverField.texture.dispose();hillField.texture.dispose();groundPhotos.dispose();renderer.dispose();closeDigSandbox();host.remove();onExit();
   }
   function frame(now){

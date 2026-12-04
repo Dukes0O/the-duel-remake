@@ -468,6 +468,19 @@ test('menu directions repeat on schedule and simultaneous menu presses share a f
     frame(1050 + index * 30);
   }
   assert.deepEqual(paused, [['car', 'pause'], ['foot', 'pause'], ['heli', 'pause']]);
+
+  // The button that closes a machine is still held when the menu underneath takes over.
+  app.setInputContext('machine');
+  frame(1200, 1);
+  app.setInputContext(null);
+  app.menuNavigation.active = true;
+  const framesBefore = frames.length;
+  frame(1210, 1);
+  frame(1220, 1);
+  assert.equal(frames.length, framesBefore, 'Back held while a machine closes is not a new press on the menu underneath');
+  frame(1230);
+  frame(1240, 1);
+  assert.deepEqual(frames.slice(framesBefore), [['menu-back']], 'the next press of Back acts');
 });
 
 test('the wheel and stick share calibrated controls and honor a direct binding in each context', () => {

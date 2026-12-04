@@ -3421,7 +3421,10 @@ export class App {
   }
 
   _readMenuNavigation(pads, now) {
-    if (!this.menuNavigation || this.inputContext === 'machine') return;
+    if (!this.menuNavigation) return;
+    // A machine reads its own buttons. The one that closes it is still held on the next frame, and the menu
+    // underneath must not take it as a new press.
+    if (this.inputContext === 'machine') { this._menuAfterMachine = true; return; }
     this.menuNavigation.sync();
     const previous = this._menuButtons;
     this._menuButtons = new Map();
@@ -3466,6 +3469,7 @@ export class App {
         pressed.set(action, next);
       }
     }
+    if (this._menuAfterMachine) { actions.clear(); this._menuAfterMachine = false; }
     // A button still held when a panel closes cannot become a driving control.
     this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
     if (this._controllerSetupCaptured) return;
