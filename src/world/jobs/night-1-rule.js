@@ -254,9 +254,12 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
 }
 
+export function night1HearthReachable(step, here, walkingGrid) {
+  return canUseFrom(here, step.hearth, step.hearth.radius, walkingGrid);
+}
+
 export function stepNight1Hearth(step, state, view, dt) {
-  if (step.lumps > 0 && (!(view.onFoot && canUseFrom(view.player?.position, step.hearth,
-    step.hearth.radius, view.walkingGrid)) ||
+  if (step.lumps > 0 && (!(view.onFoot && night1HearthReachable(step, view.player?.position, view.walkingGrid)) ||
       (view.heldTool !== undefined && view.heldTool !== 'ember-pot')))
     return {state, complete: false, requests: [{type: 'marker', place: step.hearth}]};
   const elapsed = (state.elapsed ?? 0) + dt;

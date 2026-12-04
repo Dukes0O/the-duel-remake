@@ -1606,7 +1606,10 @@ export function brandCombatView(state, worldJob) {
         handFlamerHits.push(actor.id);
     }
   }
-  return {brandSwing, handFlamerHits};
+  const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
+  return {brandSwing, handFlamerHits, ...(defenceWithBelt && {
+    brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
+  })};
 }
 
 // Only collection releases the waiting furnace. Repeated requests cannot
@@ -2154,8 +2157,10 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
         owner: request.id, kind: 'ring', radius: 12}))];
   } else if (request.type === 'missionDefence') {
     if (request.entries.length) {
+      const beltBrand = state.footWeapons?.belt && request.weapons.includes('brand');
       worldJob.threadDefence = {id: request.id, weapons: request.weapons,
-        crew: state.crewId, selected: state.footWeapons?.selected};
+        crew: state.crewId, selected: state.footWeapons?.selected,
+        ...(beltBrand && {brandBurnsUntil: state.stageTimeSec + BRAND_RULE.burnSeconds})};
       if (request.weapons.includes('hand-flamer')) {
         state.crewId = 'cinder';
         initializeCrewGear(duel);

@@ -132,6 +132,12 @@ const spot = value => value?.position ?? value;
 const distance = (a, b) => a && b
   ? Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z) : Infinity;
 
+// Defence loans use the same burn time as a brand taken from the hearth.
+export function defenceBrandSeconds(threadDefence, seconds) {
+  if (!threadDefence?.weapons.includes('brand')) return null;
+  return Math.max(0, (threadDefence.brandBurnsUntil ?? Infinity) - seconds);
+}
+
 // Night 1 can swing the held brand in open air. Hit range is checked separately.
 export function brandSwingReady(state, heldItem) {
   const world = state.arena?.mode === 'world-job' && state.arena.worldJob;
@@ -297,6 +303,8 @@ export function stepBrand(step, state, view, dt) {
     brandSeconds: state.brandSeconds ?? 0, brandsUsed: state.brandsUsed ?? 0,
     brandElapsed: state.brandElapsed ?? 0};
   const events = [], requests = [...briefing];
+  const belt = view.heldTool !== undefined;
+  if (belt) next.brandWorkInReach = false;
   const lamps = step.places ?? [];
   const ash = step.ashEntries?.length ? stepBrandAsh(step, state.brandAsh ?? {},
     {...view, lamps: next.lamps, brandSeconds: next.brandSeconds}, dt) : null;
@@ -355,11 +363,11 @@ export function stepBrand(step, state, view, dt) {
     next.brandSeconds = view.brandAshed || ash?.brandAshed ? 0 : Math.max(0, next.brandSeconds - dt);
     if (next.brandSeconds === 0) events.push({type: 'brandOut'});
   }
-  const brandInHand = view.heldTool === undefined || view.heldTool === 'burning-brand';
+  const brandInHand = !belt || view.heldTool === 'burning-brand';
   const litSources = view.brandWarmth?.sources ?? [step.hearth, ...lamps.filter(lamp => next.lamps[lamp.id])];
   const relightRadius = view.brandWarmth?.reach ?? rule.relightRadius;
-  const source = here && (brandInHand || !carried) && litSources.find(place => canUseFrom(here, place, relightRadius, view.walkingGrid));
-  if (source) {
+  const source = here && litSources.find(place => canUseFrom(here, place, relightRadius, view.walkingGrid));
+  if (source && (brandInHand || !carried)) {
     if (next.brandSeconds === 0) {
       next.brandsUsed++;
       events.push({type: 'brandCatch', id: source.id});
@@ -367,9 +375,10 @@ export function stepBrand(step, state, view, dt) {
     next.brandSeconds = rule.burnSeconds;
   }
 
-  const lamp = here && brandInHand &&
-    next.brandSeconds > 0 && lamps.find(candidate =>
+  const lampInReach = here && next.brandSeconds > 0 && lamps.find(candidate =>
     !next.lamps[candidate.id] && canUseFrom(here, candidate, rule.lampRadius, view.walkingGrid));
+  if (belt) next.brandWorkInReach = carried && !!(source || lampInReach);
+  const lamp = brandInHand && lampInReach;
   next.lightingLamp = lamp ? lamp.id : null;
   next.lightingSeconds = lamp
     ? (state.lightingLamp === lamp.id ? state.lightingSeconds ?? 0 : 0) + dt : 0;

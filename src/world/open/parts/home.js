@@ -244,6 +244,7 @@ export const homePart = {
     const where = fighter?.position ?? view.carPosition ?? null;
     let now = context.seconds ?? 0;
     let next = {...state, held, on: true, refusal: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
+    if (keys.belt) next.canHammerBuild = false;
     const home = readableHome(world.open.home) ? world.open.home : null;
 
     // On foot, anywhere in the open land: the sprint is the game's own; its cue is named here. The burst is this card's.
@@ -1095,11 +1096,11 @@ export const homePart = {
         } else if (facedBox) {
           piece = {kind: 'box', i: facedBox.box.i, j: facedBox.box.j};
           outline = {mode: 'lift', piece, target: piece, boxIndex: facedBox.index, marked: false};
-        } else if (next.building && kind === 'box') {
+        } else if ((next.building || keys.belt) && kind === 'box') {
           piece = boxSlotInFront(fighter.position, fighter.yaw);
           const reason = boxRefusal(record, piece);
           outline = reason ? {mode: 'refused', reason, piece, marked: false} : {mode: 'build', piece, marked: false};
-        } else if (next.building) {
+        } else if (next.building || keys.belt) {
           piece = slotInFront(kind, fighter.position, fighter.yaw, next.turns);
           const ahead = {x: fighter.position.x + Math.sin(fighter.yaw) * HOME_REACH, z: fighter.position.z + Math.cos(fighter.yaw) * HOME_REACH};
           const mark = record.marks.filter(row => row.kind === kind).map(row => ({row, at: pieceInLand(row)}))
@@ -1107,6 +1108,10 @@ export const homePart = {
             .filter(({distance: far}) => far <= HOME_REACH).sort((a, b) => a.distance - b.distance)[0];
           if (mark) piece = mark.row;
           outline = outlineFor(record, piece);
+        }
+        if (keys.belt) {
+          next.canHammerBuild = outline?.mode === 'build';
+          if (!next.building && outline?.mode !== 'lift') { outline = null; piece = null; }
         }
         const slotKey = JSON.stringify(piece);
         let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
@@ -1353,7 +1358,7 @@ export const homePart = {
     }
     if (keys.belt && fighter && next.prompt) {
       if (next.prompt === HOME_WORDS.startBuild)
-        next.prompt = 'Draw the hammer with B. Hold fire to build. Press V to look down on your ground.';
+        next.prompt = 'Press V to look down on your ground.';
       else if (keys.hammer)
         next.prompt = next.prompt.replaceAll('Press B to', 'Press fire to').replaceAll('press B to', 'press fire to')
           .replaceAll('Hold B to', 'Hold fire to').replaceAll('hold B to', 'hold fire to')
@@ -1422,6 +1427,7 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
     return record;
   }
   const reason = bedRefusal(record, slot), slotKey = JSON.stringify(slot);
+  if (keys.belt) next.canHammerBuild = !next.above && !reason;
   let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
   if (reason && pressed('build')) events.push(cue(HOME_CUES.refused));
   if (!reason && keys.build && !next.above) {
@@ -1559,6 +1565,7 @@ function stepBracing({state, next, record, row, keys, dt, events}) {
       events.push(cue(record.bracing ? HOME_CUES.levelBrace : HOME_CUES.levelDone));
     }
   } else hammer = working && hammer && (hammer.released ?? 0) + dt < 2 ? {...hammer, released: (hammer.released ?? 0) + dt} : null;
+  if (keys.belt) next.canHammerBuild = working && !!record.bracing;
   next.hammer = hammer;
   next.outline = {piece: row, mode: 'brace', progress: hammer ? hammer.seconds / HOME_BRACING.hammer : 0};
   next.prompt = job && !record.bracing ? HOME_WORDS.braceDone : working ? HOME_WORDS.braceHammer : job ? HOME_WORDS.braceBring :
@@ -1602,6 +1609,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
     }
   } else hammer = null;
   if (changed) { setRecord(record); choices.push(choice('building', record)); }
+  if (keys.belt) next.canHammerBuild = !next.above && !!row && row.stage < 4 && buildHasLoad(record, row);
   next.hammer = hammer;
   next.outline = next.building || next.above ? {piece: row ?? slot, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_BUILDS[kind].hammer : 0, marked: !!row, shake: !!reason && pressed('build')} : null;
@@ -1640,6 +1648,7 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
   } else hammer = null;
   next.hammer = hammer;
   const piece = {kind: 'well', ...(atWell ? record.well ?? cell : cell)};
+  if (keys.belt) next.canHammerBuild = !next.above && !!well && well.depth >= well.water && !record.well?.pump;
   next.outline = next.building || next.above ? {piece, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_WELL.pumpSeconds : 0, marked: !!record.well, shake: !!reason && pressed('build')} : null;
   next.refusal = reason;

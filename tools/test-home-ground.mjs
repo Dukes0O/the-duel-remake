@@ -27,7 +27,7 @@ import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.
 import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
   stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
 import {TIMBER, TIMBER_CUES, sawpitSolids} from '../src/world/open/content/home-timber.js';
-import {footCarDirection} from '../src/combat-hud.js';
+import {footActionPresentation, footCarDirection} from '../src/combat-hud.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {coopBoxes} from '../src/world/open/home-rule.js';
 import {HOME_CROPS, HOME_EXTRA_FOODS} from '../src/world/open/content/home-ground.js';
@@ -564,14 +564,23 @@ const given = () => {
   const home = {...newHome('Belt building'), well};
   const at = wellInLand(well), foot = {...at, z: at.z - 1.6, yaw: 0};
   let outing = openLand({...world, open: {...world.open, home}});
+  const action = (open, fighter, selected) => footActionPresentation({onFoot: true, fighter,
+    footWeapons: {belt: {}, selected}, arena: {worldJob: {open, job: {steps: [{kind: 'roam'}], stepIndex: 0}}}}).text;
   outing = run(outing, viewOf(foot, {belt: true, fire: true}), 6.2).open;
   check(!homeOf(outing).well.pump, 'empty-handed use cannot fit the pump');
+  equal(action(outing, foot, null), 'DRAW THE HAMMER TO BUILD', 'the action line names a stowed hammer at the well');
   outing = run(outing, viewOf(foot, {belt: true, hammer: true}), DT).open;
   equal(outing.parts.home.tool, 'hammer', 'drawn hammer is ready before use');
+  equal(action(outing, foot, 'hammer'), 'HOLD FIRE TO BUILD', 'fire is shown while the hammer can build');
+  const away = {...foot, x: foot.x + 100};
+  const awayOuting = run(outing, viewOf(away, {belt: true, hammer: true}), DT).open;
+  equal(action(awayOuting, away, 'hammer'), '', 'a hammer far from Home Ground gives no action line');
   check(!homeOf(outing).well.pump, 'drawing alone does not fit the pump');
   const fitted = run(outing, viewOf(foot, {belt: true, hammer: true, build: true}), 6.2);
   check(homeOf(fitted.open).well.pump, 'using the held hammer fits the pump');
   check(cues(fitted.events).includes(HOME_CUES.hammer), 'using the hammer plays the building cue');
+  const atFinishedWell = run(fitted.open, viewOf(foot, {belt: true, hammer: true}), DT).open;
+  equal(action(atFinishedWell, foot, 'hammer'), '', 'a finished pump gives no action line');
 }
 
 // ---- The switch off: nothing is read, written or asked to be drawn. ---------------------------------------------
