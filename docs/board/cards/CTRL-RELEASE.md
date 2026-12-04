@@ -60,3 +60,15 @@ Found at the merges of 3 December 2026, to judge in the same play:
   to look around again, as after a pause; a key held while the card opens does nothing after it closes until it
   is pressed again; in the Bowl, see that the Bowl's own paused screens do not stand over the card and that its
   TRICK CARD button still opens the trick card; Ctrl with H or with / also opens the card.
+- from CTRL-PROMPTS-CORE (merged 4 December 2026 on its suites and a review, with no browser run): run
+  `controls-help`, `arena-ambush-alley`, `onfoot-controls-camera`, `heli-jobs` and `town-fire-save`. The
+  new part of `controls-help` reloads the page and goes on without adding the player again, so see that it
+  really runs to its end. Then read the prompts of the car, on foot and the helicopter on each set. Things to
+  judge in that play: a prompt takes the names of the set last played with, and a pedal or stick that reads 0.04
+  off its rest counts as play, so see that a wheel left alone does not take the names from a keyboard player; a
+  click anywhere gives the keyboard's names until the next controller input; the Scrapdome's panel is drawn again
+  when the set changes, so see that a list being scrolled is not thrown back to its top; with the switch on, the
+  standing line "Esc frees the mouse" is gone for a keyboard player as every standing key hint is, so see that the
+  controls card tells him how to free the mouse; on a standard game pad the fire truck sprays from B (Claude moved
+  it from the direction pad at the merge, because the left thumb steers), so see that B does nothing else in the
+  truck.

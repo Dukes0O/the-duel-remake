@@ -197,9 +197,10 @@ const previewActions = {
   firetruck: {
     ...INPUT_CONTEXTS.firetruck.actions,
     help: reservedHelp,
-    // The truck uses the first vehicle weapon button for its water cannon.
-    'weapon:ufo': inputBinding('edge', carActions['weapon:ufo'].keyboard),
-    spray: inputBinding('held', carActions.help.keyboard, carActions['weapon:ufo'].gamepad),
+    // On a standard pad the water cannon is B, under the right thumb, because the left thumb steers. B's other job
+    // in a car (sonar in the dive, the Night 1 bridge) has no part in the truck, so it gives the button up here.
+    'deep-ping': inputBinding('edge', carActions['deep-ping'].keyboard),
+    spray: inputBinding('held', carActions.help.keyboard, carActions['deep-ping'].gamepad),
   },
 };
 const skiActions = {

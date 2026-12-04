@@ -141,13 +141,13 @@ check('Preview uses the reserved wheel and joystick buttons and does not list ke
   assert.equal(controlsHelpButton(wheel, {'controller.help': {kind: 'axis', index: 10}}), null);
 });
 
-check('the fire truck uses the standard pad vehicle fire button for spray without accelerating', () => {
+check('the fire truck sprays from B on a standard pad, without accelerating and with the steering thumb free', () => {
   const app = appFixture(), devices = createPretendPads();
   app._switches = () => preview;
   race(app);
   app.setInputContext('firetruck');
   devices.connect('standard');
-  devices.button('standard', 12, true);
+  devices.button('standard', 1, true);
   app._controllerFrame = devices.getGamepads().filter(Boolean);
   const edges = [];
   app._inputAction = action => edges.push(action);
@@ -155,7 +155,7 @@ check('the fire truck uses the standard pad vehicle fire button for spray withou
   assert.equal(drive.spray, true);
   assert.equal(drive.throttle, 0);
   assert.deepEqual(edges, []);
-  assert.equal(helpBindingName('firetruck', ['spray'], promptControlOptions(app)), 'D-pad ↑');
+  assert.equal(helpBindingName('firetruck', ['spray'], promptControlOptions(app)), 'B');
   app.dispose();
 });
 

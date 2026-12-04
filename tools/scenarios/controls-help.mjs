@@ -240,9 +240,9 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor('/hold Wheel button 4 to spray/i.test(document.querySelector(".world-hud-line").textContent)',
     'douse names the wheel button');
   await evaluate('__pretendPads.connect("standard")');
-  await pressController('standard', 12);
-  await waitFor('document.querySelector(".world-hud-line").textContent.includes("hold D-pad ↑ to spray")',
-    'douse names the standard pad vehicle fire button');
+  await pressController('standard', 1);
+  await waitFor('document.querySelector(".world-hud-line").textContent.includes("hold B to spray")',
+    'douse names the standard pad spray button');
   await evaluate('__pretendPads.disconnect("standard")');
   await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('wheel', wheelHelp));

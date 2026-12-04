@@ -22,3 +22,18 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** read the prompts of each area once.
+
+## Also in this card, from the review of CTRL-PROMPTS-CORE (4 December 2026)
+
+1. **A mouse button named inside a sentence.** The table's name for a mouse button is "Left click" or "Right
+   click", which is right in the controls card's rows. Put into a sentence it reads "Use Left click once for each
+   rocket", "Aim with Right click" and "hold Left click" (the Ambush Alley briefing in `src/screen-arena.js`),
+   while the Night 2 line in `src/world/world-hud.js` says "the left mouse button" when no name is passed. Give
+   the formatter one form for a sentence ("the left mouse button", "the right mouse button") and use it in every
+   sentence. The rows of the controls card keep the short form.
+2. **The other lines of a fire truck's douse step.** In `src/world/world-hud.js` the names for the set in use
+   are built only when the step is not a douse step, so any other line shown during one falls back to the
+   keyboard's F, R or "the left mouse button" for a wheel player. Build the names once for every step.
+3. **The scanner.** `tools/test-prompt-names.mjs` skips only `src/lab` at the top; make it skip no other folder
+   named `lab`. It misses a key followed by a verb outside its list ("H hooks a crate") and a key joined to its
+   sentence with `+`; add both forms, and count whatever they find in the files this card has not yet done.

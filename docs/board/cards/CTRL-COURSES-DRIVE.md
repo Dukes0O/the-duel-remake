@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: it has to be driven and read on the laptop.
+**Builder:** Codex, model Sol. **Cloud:** yes since 4 December 2026: the laptop has no room for a lane (`DISK-ROOM`), and the card's own checks need no browser. Codex builds it and runs those checks in its cloud. The driving and the reading on the laptop are Claude's, after the merge.
 **Order:** after `CTRL-PROMPTS-CORE`. It opens `CTRL-COURSES-FOOT-HELI`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 2, part 2i. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
