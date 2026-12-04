@@ -755,7 +755,7 @@ function backFromModal() {
     lastScreen = null;
     renderState(state);
     layer.querySelector('[data-action="story-journal"]')?.focus({preventScroll: true});
-  } else if (app.chooseNight2Replay('cancel')) {
+  } else if (app.chooseOpenRoamReturn('cancel') || app.chooseNight2Replay('cancel')) {
     lastScreen = null;
     renderState(state);
   } else if (app.isYardHomeActive?.()) {
@@ -769,7 +769,9 @@ function backFromModal() {
     updateMenuCar();
     renderState(state);
   } else {
-    const back = layer.querySelector('[data-action="resume"], [data-action="menu"], [data-action="arena-yard"]');
+    // Only a card that can go back into the game is left by Back. A results screen keeps its choices, because Back
+    // there would throw away a campaign or leave an arena (MENU-DIRECTIONS-PROOF decides each such screen).
+    const back = layer.querySelector('[data-action="resume"]');
     if (!layer.hidden) back?.click();
     if (!back && !state.paused) return false;
   }
@@ -777,7 +779,8 @@ function backFromModal() {
 }
 
 function activeMenu() {
-  if (controllerSetup.open || app.driveLessonBoardOpen || app.duel.drivingLesson) return null;
+  // A card the browser itself holds open (the Helipad's flight choice) keeps its own keys until MENU-DIRECTIONS-REST.
+  if (controllerSetup.open || ui['heli-flight-mode']?.open || app.driveLessonBoardOpen || app.duel.drivingLesson) return null;
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};
@@ -787,7 +790,7 @@ function activeMenu() {
   if (name?.checkVisibility()) return {root: name};
   if (!ui['modal-layer'].hidden) return {root: ui['modal-layer'], key: lastScreen, back: backFromModal};
   const hiddenRoad = lastHiddenRoadView?.active && root.querySelector('[data-hidden-road-dialog]:not([hidden])');
-  if (hiddenRoad) return {root: hiddenRoad};
+  if (hiddenRoad) return {root: hiddenRoad, back: () => app.togglePause()};
   if (ui.stage.classList.contains('in-story-talk')) {
     const talk = root.querySelector('.story-talk:not([hidden])');
     if (talk) return {root: talk, key: talk.dataset.turn, back: () => app.togglePause()};

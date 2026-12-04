@@ -61,3 +61,14 @@ bindings carry over.
 Setup saves the choices now. The wheel and machine updates connect those
 choices to driving and working. Standard gamepads can still use their usual
 driving layout.
+
+## Menus
+
+With `controls-setup` on, every menu and conversation shows one highlight. The arrow keys or a pad's directions move
+it to the nearest choice, Enter or Confirm takes the choice, and Tab and Shift with Tab step to the next and the
+previous choice. A standard gamepad steps with its shoulder buttons, and a wheel owner assigns Next and Previous in
+Controller setup. In a conversation's amount row, Up and Down change the amount. The mouse works as before.
+
+Back does what Escape does on that screen and never chooses for the player: it resumes from the pause card, closes a
+panel, cancels a question that can be cancelled, and pauses at the hidden road's choice. On a results screen Back
+does nothing.

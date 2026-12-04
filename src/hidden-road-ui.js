@@ -251,8 +251,9 @@ export function createHiddenRoadUi({ host, onChoose, onMenu }) {
   });
   registerMenuScope(section, {
     handle(action) {
-      if (action !== 'menu-back') return false;
-      (view?.choiceReady ? back : menu).click();
+      // At the choice, Back pauses (the scope's own back). It never answers the question for the player.
+      if (action !== 'menu-back' || view?.choiceReady) return false;
+      menu.click();
       return true;
     },
   });

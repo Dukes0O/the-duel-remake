@@ -366,7 +366,7 @@ test('a different active player cannot use the old yard choice or restart its ou
   const previous = jobOf(second), secondSwitched = switchPlayer(secondStore);
   assert.equal(second.restartOpenRoamFromSave(), false);
   assert.equal(jobOf(second), previous);
-  assert.equal(store.getItem(PLAYERS_KEY), secondSwitched);
+  assert.equal(secondStore.getItem(PLAYERS_KEY), secondSwitched);
 });
 
 test('the switch-off path and an unknown point preserve the hearth arrival', () => {
