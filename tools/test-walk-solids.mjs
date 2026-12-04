@@ -196,4 +196,7 @@ assert(!grid.walkPose('door-villager'), 'the villager has gone back once the pla
 assert(grid.near(door.x, door.z, door.x, door.z).some(solid => solid.id === 'door-villager' && solid.z === doorPosition.z),
   'the car hull keeps the original story collision');
 
+// Night 2 and the other jobs never set a walking camp, and their state is still written out as text (found at the merge).
+const {createJobSolidGrid} = await import('../src/world/scablands-solids.js');
+assert.doesNotThrow(() => JSON.stringify(createJobSolidGrid()), 'a job grid with no walking camp can be written out as text');
 console.log('Night 1 drawing, walk grid, recovery, wall reach and doorway yielding passed.');

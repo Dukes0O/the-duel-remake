@@ -219,7 +219,9 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
   const openSolids = new Map();
   const walkPoses = new Map();
-  let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot;
+  // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
+  // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
+  let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
     people: [],
     storyPeople: [],

@@ -30,6 +30,9 @@ test('finish records best and grants one brake level once without mutating the p
   assert.deepEqual(retake.profile.upgrades, first.profile.upgrades);
   assert.equal(retake.profile.credits, old.credits);
   assert.equal(winChallenge(retake.profile, 'corner', .2, 'falcone_f42').profile.drivingLessons.best.corner, .8);
+  // A Your turn pass after a Beat me win has nothing left to record.
+  const later = finishDriveLesson(retake.profile, 'corner', 0, 'falcone_f42', {stage: 'your-turn'});
+  assert.equal(later.ok, true);assert.equal(later.changed, false);assert.equal(later.profile, retake.profile);
   assert.deepEqual(grantDriveLessonReward(retake.profile, 'corner', 'falcone_f42').profile, retake.profile);
 });
 
