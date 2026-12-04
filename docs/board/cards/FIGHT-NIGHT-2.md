@@ -3,14 +3,14 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: rules and their tests in Night 2's own files.
-**Order:** after `LAMP-TRY` and `WALK-SOLIDS-NIGHT-2`. It opens `FIGHT-NIGHT-2-LOOK`, `FIGHT-EVERBURN-TOWN`, `FIGHT-WALL`, `FIGHT-HOME-RAIDS`, `HARM-PEOPLE-RULE` and `WEAPON-BOP-GUN`.
+**Order:** after `LAMP-STRIKE-CUES` and `WALK-SOLIDS-NIGHT-2`. Kyle tried the lamp on 4 December 2026. It opens `FIGHT-NIGHT-2-LOOK`, `FIGHT-EVERBURN-TOWN`, `FIGHT-WALL`, `FIGHT-HOME-RAIDS`, `HARM-PEOPLE-RULE` and `WEAPON-BOP-GUN`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, part 4b. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 **For Codex's cloud:** build on `codex/fight-night-2` from `origin/integration/wasteland` and open a pull
 request into `integration/wasteland` (`docs/CODEX_PLAYBOOK.md` section 15). A cloud cannot run Blender or a browser:
 list those under "For Claude to run".
 
-Read Kyle's answer on LAMP-TRY first (under "Claude answers" in this card once he has tried it). The rule of
+Read Kyle's answer on his try of the lamp first (under "Claude answers" at the foot of this card). The rule of
 `src/world/jobs/foot-fight-rule.js` (`docs/ON_FOOT.md`, "The fight") is used for every man on foot in Night 2.
 
 - Night 2's men are new rows in the table. The scout's own rules stay (`scoutTurned` and `scoutDowned` in
@@ -29,3 +29,24 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** play Night 2's scout and chase by hand and lose at least once on Medium.
+
+## Claude answers
+
+**4 December 2026: Kyle tried Night 1's lamp twice on the preview, with W, A, S and D and the mouse.** The fight is
+copied to Night 2 as it stands, with the cues of `LAMP-STRIKE-CUES`. His words, by subject:
+
+- **The fight and the choice.** "The choice between running back to the hearth and staying and fight was actually a
+  decision that I didn't realize I was making. I took a bunch of damage, then I'm like, whoa, gotta put an end to
+  this. But it was too late." "You gotta take the guy out. And that's, that's good."
+- **Reach and a man's health.** "I kept lighting the lamp without being able to strike him. I didn't realize I was
+  too far away from him." "I don't even remember if he had a damage bar." Both are built in `LAMP-STRIKE-CUES`,
+  in the shared rule and view, so Night 2 shows them too. Do not build a second set here.
+- **The fall.** "He just went flat. He didn't collapse." A fall that is seen is in `PEOPLE-REBUILD-ASH-MEN`.
+- **Lighting the lamp again from the ring, out of reach.** "It's not a cheat because the lamp relights, but then he
+  puts it out and the lamp relights and he puts it out. And eventually, this battle is going to end because there
+  are other timers. So I think that's a fine thing to leave in." Keep the same behaviour wherever Night 2 has a
+  thing to keep alight.
+- **Being knocked out.** He asks whether it should end the player's night. The question is open on
+  `LAMP-KNOCKED-OUT`; build Night 2 on today's rule (`down` in the fight rule) and read no number of it anywhere
+  else, so that one change there changes both nights.
+- **The endings.** Both closing scenes matched what happened at the gate. He said nothing against the walking.

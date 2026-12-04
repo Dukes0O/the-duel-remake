@@ -25,13 +25,13 @@ import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, w
 // allowed once its appearance changes. Adding a borrower, or swapping its
 // stand-in for another named person's body, needs a different body instead.
 const originalBorrowers = {
-  'auntie-solder-folk': 'agnes auntie-solder nan-sprocket',
+  'auntie-solder-folk': 'agnes nan-sprocket',
   'cinder-procedural': 'cinder moss',
-  'clinker-folk': 'clinker old-smoke rook slack',
+  'clinker-folk': 'old-smoke rook slack',
   dace: 'bram spanner wren',
   finch: 'tolly',
   'grower-1': 'tappet',
-  hetty: 'dot miss-pell',
+  hetty: 'miss-pell',
   marigold: 'tally',
   'moss-folk': 'moss',
   'moss-town': 'moss nan-tallow',
@@ -42,7 +42,7 @@ const originalBorrowers = {
   'tin-child': 'slack sprat',
   'tin-cook': 'ma-clutch wick',
   'walker-1': 'captain-imre fathom pim',
-  'walker-2': 'dot magpie mr-pell the-tollkeeper',
+  'walker-2': 'magpie mr-pell the-tollkeeper',
   'walker-3': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
   'walker-4': 'captain-imre mrs-vane',
   'walker-6': 'gasket miss-quill',
@@ -157,10 +157,10 @@ invalidView.update({storyPeople: createStoryPeople([
 await invalidView.group.userData.ready;
 assert.match(invalidView.group.userData.loadError, /dot has an unlisted body: wim/);
 invalidView.dispose();
-assertListedAppearance('dot', 'walker-2', true);
+assertListedAppearance('dot', 'dot', true);
 assertListedAppearance('clinker', 'clinker', true);
 assertListedAppearance('clinker', 'clinker', false);
-assert.notEqual(storyBodyId('clinker', true), storyBodyId('clinker', false));
+assert.equal(storyBodyId('clinker', true), storyBodyId('clinker', false));
 
 const view = createStoryPeopleView(loadRealAsset);
 const namedCast = createStoryPeople([...walkerGroupAt({x:0,y:0,z:0}, 0),
@@ -228,7 +228,7 @@ for (const id of ['auntie-solder','clinker']) {
       id + ' wears each bound garment at her or his position');
     clothing++;
   });
-  assert.ok(clothing >= 2);
+  assert.equal(clothing, 1, id + ' draws its own dressed body once');
 }
 const runner = namedCast[1];
 setStoryPersonAction(runner, 'run', [{x:3, z:20}]);
@@ -571,20 +571,16 @@ for (const night1 of [false,true]) {
         }
       });
       assert.ok(triangles <= 8000,id+' keeps its complete dressed figure within 8,000 triangles');
-      assert.equal(primary.length,night1?4:1,id+' has exactly one body (one draw per exported material)');
+      assert.equal(primary.length,1,id+' has exactly one body (one draw per exported material)');
       for (const side of ['L','R']) {
         assert.ok(regions['foot'+side].length,id+' has a weighted boot '+side);
         const sole=Math.min(...regions['foot'+side].map(p=>p.y));
         assert.ok(sole >= -.01 && sole <= .02,id+' plants both boots; '+side+' is '+sole+' m above ground');
       }
-      if (regions.neck.length) {
-        const chin=Math.min(...regions.head.map(p=>p.y));
-        const collar=Math.max(...regions.neck.map(p=>p.y));
-        assert.ok(chin-collar <= .01,id+' has no visible air gap between head and neck: '+(chin-collar)+' m');
-      } else {
-        // Clinker's continuous carved head/neck use head and chest weights.
-        assert.ok(night1 && id==='clinker','Only the continuous Night 1 hull omits a separate neck group');
-      }
+      assert.ok(regions.neck.length, id + ' has an independently weighted neck');
+      const chin = Math.min(...regions.head.map(p => p.y));
+      const collar = Math.max(...regions.neck.map(p => p.y));
+      assert.ok(chin - collar <= .01, id + ' has no visible air gap between head and neck: ' + (chin - collar) + ' m');
     }
   }
   assert.equal(JSON.stringify(bodyJob),original,'Drawing the repaired cast does not write race state');

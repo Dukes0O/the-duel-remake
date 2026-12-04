@@ -1,9 +1,7 @@
-"""Night 1 oven and Clinker's cloth coat, from the built-in image tool, 30 November 2026.
+"""Night 1 oven, from the built-in image tool, 30 November 2026.
 
 Prompts: one squat weathered brick bread oven, front/right/rear/top on pale grey,
 with a hollow arched mouth, stone sill and rear chimney; no fire or food.
-One lean middle-aged stoker, ash-grey knee-length canvas coat, gloves and boots,
-front/right/rear/left on pale grey; no armour, weapon or pack. Same subject per set.
 The JPEGs in tools/blender/references/night-1 are the cropped source photographs.
 
 blender -b -t 2 --python tools/blender/night-1.py -- --root .
@@ -20,14 +18,12 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = args.root.resolve()
 if args.paths_only:
     folder = root / 'public/assets/models/wasteland/night-1'
-    print(json.dumps({'blend': [], 'glb': [str(folder / 'oven.glb'), str(folder / 'clinker.glb')]}))
+    print(json.dumps({'blend': [], 'glb': [str(folder / 'oven.glb')]}))
     raise SystemExit(0)
 sys.path.insert(0, str(root / 'tools/blender'))
 
 import bpy
 import numpy as np
-from mathutils import Vector
-from mathutils.kdtree import KDTree
 from photo_carve import edge_seeds
 from photo_model import Photo
 from hull_model import View, occupancy, largest_part, carve_hull
@@ -74,70 +70,3 @@ bpy.context.view_layer.objects.active = oven
 bpy.ops.export_scene.gltf(filepath=str(folder / 'oven.glb'), use_selection=True,
     export_format='GLB', export_yup=True, export_animations=False,
     export_image_format='JPEG', export_image_quality=90)
-
-# The coat is carved from the front, back and two profiles. The front's air
-# between sleeves and coat, and the split below the hem, must remain air.
-bpy.ops.wm.read_factory_settings(use_empty=True)
-height = 1.83
-measures = {'front': (319, 613, 13), 'rear': (319, 625, 15),
-            'side': (264, 614, 13), 'left': (263, 625, 15)}
-views = []
-for name, (centre, ground, crown) in measures.items():
-    photo = Photo(textures / ('clinker-' + name + '.jpg'))
-    scale = height / (ground - crown)
-    def pick(x, y, z, name=name, centre=centre, ground=ground, scale=scale):
-        across = x if name == 'front' else -x if name == 'rear' else -z if name == 'side' else z
-        return centre + across / scale, ground - y / scale
-    def trim(mask, ground=ground):
-        mask[ground:, :] = False
-        return mask
-    normal = {'front': (0, 0, 1), 'rear': (0, 0, -1), 'side': (1, 0, 0), 'left': (-1, 0, 0)}[name]
-    seeds = [(8, 8), (580, 8), (8, 630), (580, 630)]
-    # The floor shadow seals the pale gap between the boots away from the
-    # image border. Seed that air explicitly so it cannot become a white web.
-    if name in ('front', 'rear'):
-        seeds.append((319, 510))
-    views.append(View(name, photo, seeds, pick, normal, trim, tolerance=36))
-
-solid, xs, ys, zs = occupancy(((-.45, .45), (0, height + .02), (-.27, .30)), .012,
-    [views[0].covers, views[1].covers, lambda x, y, z: views[2].covers(x, y, z) | views[3].covers(x, y, z)])
-for view in views:
-    view.photo.bleed(view.mask)
-body = carve_hull('skin-clinker', views, {v.name: v.photo.material(.94) for v in views},
-    largest_part(solid), xs, ys, zs, .012, 6500)
-
-# Transfer the shipped cloth rig's weights in its bind pose. The donor is a
-# coat, so the hem follows thighs rather than inheriting a rigid chest plate.
-bpy.ops.import_scene.gltf(filepath=str(root / 'public/assets/models/wasteland/town/story-walkers.glb'))
-donor = bpy.data.objects['skin-rell']
-rig = next(mod.object for mod in donor.modifiers if mod.type == 'ARMATURE')
-rig.animation_data_clear()
-for bone in rig.pose.bones:
-    bone.matrix_basis.identity()
-bpy.context.view_layer.update()
-tree = KDTree(len(donor.data.vertices))
-for vertex in donor.data.vertices:
-    tree.insert(donor.matrix_world @ vertex.co, vertex.index)
-tree.balance()
-groups = {g.index: body.vertex_groups.new(name=g.name) for g in donor.vertex_groups}
-for vertex in body.data.vertices:
-    neighbours = tree.find_n(body.matrix_world @ vertex.co, 3)
-    total = sum(1 / max(distance, .008) ** 2 for _, _, distance in neighbours)
-    weights = {}
-    for _, index, distance in neighbours:
-        share = 1 / max(distance, .008) ** 2 / total
-        for group in donor.data.vertices[index].groups:
-            weights[group.group] = weights.get(group.group, 0) + group.weight * share
-    for index, weight in sorted(weights.items(), key=lambda pair: -pair[1])[:4]:
-        groups[index].add([vertex.index], weight, 'REPLACE')
-body.parent = rig
-body.matrix_parent_inverse = rig.matrix_world.inverted()
-body.modifiers.new('Clinker cloth rig', 'ARMATURE').object = rig
-bpy.ops.object.select_all(action='DESELECT')
-for obj in (body, rig):
-    obj.select_set(True)
-bpy.context.view_layer.objects.active = rig
-bpy.ops.export_scene.gltf(filepath=str(folder / 'clinker.glb'), use_selection=True,
-    export_format='GLB', export_yup=True, export_animations=False,
-    export_image_format='JPEG', export_image_quality=90)
-print('Night 1: exported oven and skinned Clinker.')

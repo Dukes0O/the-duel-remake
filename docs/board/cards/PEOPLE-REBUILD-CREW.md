@@ -16,6 +16,28 @@ It replaces CREW-BODY-TRUE, which was closed on 4 December 2026: its four faults
 cut thin, a waist taper that cuts cloth, sleeves past the outline) are all faults of the carved trunk and arms,
 and those are the parts this batch replaces.
 
+## Before the crew: what batch 1's merge left (Claude, 4 December 2026)
+
+`PEOPLE-REBUILD-NIGHT-1` is merged. These are settled first, because the crew's bodies are drawn by the same code.
+
+1. **A photographed body is too bright in the sun.** On the bridge in `night-1-look` (`clinker-coat-and-boots`)
+   the sunlit chest of Clinker's coat measures red 152, green 135, blue 99; the same cloth in his photograph is
+   91, 84, 79. Dot's shirt in shade is 111, 100, 77 against 127, 122, 98 in hers, so the shaded side is right and
+   the sunlit side is about 1.6 times too bright and yellow. The old Night 1 Clinker was darkened in
+   `src/world/story-people-view.js`, and that line went with his file. Settle one answer for every body in
+   `people/` (in the surface the builder writes, or in the view) and show before and after for Clinker on the
+   bridge, Auntie at Tin Town's gate by day and at the hearth by night, and Dot at the diner. Her face and his must
+   keep their detail on the bright side.
+2. **Auntie's standing copy in Tin Town is not toned as her neighbours are.** `brandAuntie.install` now runs after
+   `tintArt` in `src/world/scablands-scene.js`, so the copy in the row of town folk misses the darkening the other
+   six get. Whatever item 1 settles applies to her there too, and the released game shows it.
+3. **Clinker's coat flares like a bell when he sits**, and **Dot's apron opens over a dark shape on her right side
+   when she walks and runs** (both sheets, rows "sit", "walk" and "run"). Auntie's jaw is blunt in profile and
+   Clinker's face is soft; say what a better head photograph would need.
+4. **Two small things in the checks.** `tools/test-story-people.mjs` still loops over `night1` and passes a second
+   argument that nothing reads. `tools/test-scablands-scene.mjs` does not assert that Tin Town has Auntie's own body
+   in her standing place with the old folk figure hidden.
+
 ## The people, in this order
 
 1. **Cinder,** the worked example. `trial/cinder-b.glb` is her jointed body (`people-trial-b-crew.py`) and

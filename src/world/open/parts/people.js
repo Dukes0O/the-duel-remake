@@ -57,8 +57,7 @@ const targetFor = (row, context, partOfDay) => routinePose(
   {id: row.id, pace: STORY_FIGURES[row.figure].pace, ...row.routine}, context.seconds, context.seed, partOfDay);
 
 function firstPose(row, target, grid) {
-  const {height, width} = STORY_FIGURES[row.figure];
-  const radius = .4 * width * height / 1.7;
+  const {height, radius} = STORY_FIGURES[row.figure];
   const {x, y, z} = row.elevation ? {...target, y: scablandsActorHeightAt(target.x, target.z)} :
     stepMover(target, target, {radius, grade: FOOT_GRADE, grid, ...(row.townPerson ? {height: target.y} : {})});
   return {id: row.id, figure: row.figure, position: {x, y: scablandsActorHeightAt(x, z, y) + (row.elevation ?? 0), z},
@@ -280,9 +279,9 @@ export const peoplePart = {
       }
       if (row.position) {
         const at = row.position;
-        const {height, width} = STORY_FIGURES[row.figure];
+        const {height, radius} = STORY_FIGURES[row.figure];
         return [{id: row.id, figure: row.figure, position: {...at, y: (at.y ?? scablandsActorHeightAt(at.x, at.z)) + (row.elevation ?? 0)},
-          yaw: row.yaw ?? 0, task: row.task ?? 'stand', radius: .4 * width * height / 1.7, height, distance: 0}];
+          yaw: row.yaw ?? 0, task: row.task ?? 'stand', radius, height, distance: 0}];
       }
       // A parallel card can supply a resolver for building or site spots.
       const hasNamedSpot = plan => (plan.stops?.some(stop => stop.at.length === 2) ||

@@ -18,6 +18,8 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, healthShare: .5, notice: 'Down. Returning to the hearth.'}),
   // clearSeconds: with the lamp lit and every attacker down, the lamp counts as held after this long.
+  // Kyle, 4 December 2026, after his own try: lighting the lamp again from its ring, out of the smotherer's reach,
+  // stays. "It's not a cheat because the lamp relights, but then he puts it out", and the other clocks end the fight.
   lamp: Object.freeze({deadline: 90, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
 });
 
