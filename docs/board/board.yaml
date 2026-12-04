@@ -1136,13 +1136,27 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
 
+  - id: LAMP-RELIGHT
+    title: "A smothered lamp is dark and can be lit again; the screen says he is smothering it and when dawn comes; Auntie Solder says how the gate went"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["night-1"]
+    flag: "story-choices"
+    details: "docs/board/cards/LAMP-RELIGHT.md"
+
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
     owner: "claude"
     lane: "FINISH"
     size: "S"
-    status: "backlog"
-    needs: [LAMP-WALK-SOLIDS, LAMP-REACH, LAMP-HANDS, LAMP-FIGHT-RULE, LAMP-FIGHT-LOOK, LAMP-SMOTHER-PLACE]
+    status: "building"
+    claimed_by: "Claude, since 4 December 2026 (second sitting played; finished after LAMP-RELIGHT)"
+    needs: [LAMP-WALK-SOLIDS, LAMP-REACH, LAMP-HANDS, LAMP-FIGHT-RULE, LAMP-FIGHT-LOOK, LAMP-SMOTHER-PLACE, LAMP-RELIGHT]
     locks: []
     flag: "story-choices"
     details: "docs/board/cards/LAMP-PLAY.md"
