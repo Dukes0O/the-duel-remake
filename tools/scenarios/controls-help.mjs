@@ -12,11 +12,11 @@ const settings = {devices: {
     'car.throttle': axis(1, 1, -1), 'car.brake': axis(2, 1, -1), 'car.boost': button(3),
     'car.camera-cycle': button(4), 'car.shift-down': button(10), 'car.shift-up': button(11),
     'foot.jump': button(2), 'foot.use': button(5), 'foot.belt:draw': button(8),
-    'firetruck.spray': button(3)},
+    'firetruck.spray': button(3), 'menu.menu-down': button(15)},
   'Pretend T.16000M Joystick': {'menu.menu-confirm': button(0), 'menu.menu-back': button(1),
     'heli.heli-hook': button(0), 'foot.fire': button(0), 'foot.aim': button(1),
     'foot.pause': button(2), 'heli.pause': button(2), 'heli.heli-camera': button(16),
-    'heli.heli-autopilot': button(1), 'heli.heli-radio': button(5), 'heli.heli-cruise': button(6),
+    'menu.menu-down': button(18), 'heli.heli-autopilot': button(1), 'heli.heli-radio': button(5), 'heli.heli-cruise': button(6),
     'machine.swing': axis(0, 0, 1, -1), 'machine.boom': axis(1, 0, 1, -1),
     'machine.arm': axis(2, 0, 1, -1), 'machine.bucket': axis(3, -1, 1)},
 }};
@@ -97,7 +97,8 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.equal(await evaluate('document.querySelector("#camera-toggle").title'), 'Change camera');
 
   async function key(code, pressed) {
-    const codes = {'/': ['Slash', '/', 191], Escape: ['Escape', 'Escape', 27]};
+    const codes = {'/': ['Slash', '/', 191], Escape: ['Escape', 'Escape', 27],
+      ArrowUp: ['ArrowUp', 'ArrowUp', 38], ArrowDown: ['ArrowDown', 'ArrowDown', 40]};
     const [physical, label, virtual] = codes[code] ?? ['Key' + code, code.toLowerCase(), code.charCodeAt(0)];
     await command('Input.dispatchKeyEvent', {
       type: pressed ? 'keyDown' : 'keyUp', code: physical, key: label, windowsVirtualKeyCode: virtual,
@@ -130,6 +131,18 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   const pausedAt = await evaluate(clock);
   await evaluate('__qaApp.advance(1)');
   assert.equal(await evaluate(clock), pausedAt, 'the race clock stays still under the card');
+  const panel = 'document.querySelector("#controls-help")';
+  await evaluate(panel + '.style.maxHeight = "90px"');
+  await pressKeyboard('ArrowDown');
+  assert.ok(await evaluate(panel + '.scrollTop > 0'), 'Down scrolls the card');
+  await pressKeyboard('ArrowUp');
+  assert.equal(await evaluate(panel + '.scrollTop'), 0, 'Up scrolls back');
+  await pressController('wheel', 15);
+  assert.ok(await evaluate(panel + '.scrollTop > 0'), 'the wheel direction pad scrolls the card');
+  await evaluate(panel + '.scrollTop = 0');
+  await pressController('joystick', 18);
+  assert.ok(await evaluate(panel + '.scrollTop > 0'), 'the joystick thumb switch scrolls the card');
+  await evaluate(panel + '.style.removeProperty("max-height")');
   await pressKeyboard('Escape');
   await waitFor('!(' + visible + ') && !__qaApp.duel.state.paused && !document.querySelector("[data-action=resume]")',
     'Esc closes help and resumes without opening Pause');

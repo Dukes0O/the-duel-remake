@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import {createPretendPads} from '../pretend-pads.mjs';
-import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 import {giveHens, newHome} from '../../src/world/open/home-rule.js';
 
 const flags = 'controls-setup,helicopter,heli-real-mode,pilot-map,the-deep,titan-bowl,hidden-road,story-choices,crew-gear,warlord-cards,home-ground';
-const entry = '/tools/menu-check.html?flags=' + flags + '&harness=story-night-2';
+const entry = '/tools/menu-check.html?flags=' + flags + '&harness=story-night-2&memory-backups=1';
 const wheel = 'Pretend T128P Wheel';
 const buttons = {confirm: 7, back: 6, previous: 10, next: 11, up: 13, right: 14, down: 15, left: 16};
-const bindings = Object.fromEntries(Object.entries(buttons).map(([name, index]) => ['menu.menu-' + name, {kind: 'button', index}]));
+const bindings = {
+  ...Object.fromEntries(Object.entries(buttons).map(([name, index]) => ['menu.menu-' + name, {kind: 'button', index}])),
+  [CONTROLLER_HELP]: {kind: 'button', index: 12},
+};
 const storage = JSON.stringify({devices: {[wheel]: bindings}});
 const memory = `!!window.__qaApp && !!Object.getOwnPropertyDescriptor(window, 'localStorage')?.value && window.name.startsWith('__duel_qa_tab_v2:')`;
 const ready = `${memory} && document.querySelector('#start-engine:not(:disabled)')`;

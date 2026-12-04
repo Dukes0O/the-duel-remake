@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {TIN_TOWN_GATE} from '../../src/world/tin-town-gate.js';
 import {createPretendPads} from '../pretend-pads.mjs';
-import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 
 const url = '/tools/menu-check.html?flags=controls-setup&memory-backups=1';
 const wheel = 'Pretend T128P Wheel';
 const buttons = {confirm: 7, back: 6, previous: 10, next: 11, up: 13, right: 14, down: 15, left: 16};
 const bind = (action, index) => ['menu.menu-' + action, {kind: 'button', index}];
-const settings = {devices: {[wheel]: Object.fromEntries(Object.entries(buttons).map(([action, index]) => bind(action, index)))}};
+const settings = {devices: {[wheel]: {
+  ...Object.fromEntries(Object.entries(buttons).map(([action, index]) => bind(action, index))),
+  [CONTROLLER_HELP]: {kind: 'button', index: 12},
+}}};
 const appReady = '!!window.__qaApp && !!document.querySelector(".qa-temporary-saves")';
 
 export async function run({command, navigate, waitFor, evaluate, screenshot}) {
