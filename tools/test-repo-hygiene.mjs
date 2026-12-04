@@ -148,6 +148,8 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       name === 'docs/board/looks/people-photos/night-1.jpg' ||
       name === 'docs/board/looks/story-people/body-fix-round-1.jpg' ||
       /^docs\/board\/looks\/people\/[a-z0-9]+(?:-[a-z0-9]+)*\.sheet\.jpg$/.test(name) ||
+      // PEOPLE-TRIAL: one camera-stand sheet for each subject (clinker.jpg), today's body beside the trial bodies.
+      /^docs\/board\/looks\/people-trial\/[a-z0-9]+\.jpg$/.test(name) ||
       name === 'docs/board/looks/wildlife/north-woods-round-1.jpg' ||
       name === 'docs/board/looks/wildlife/north-woods-round-3.jpg' ||
       /^docs\/board\/looks\/wildlife\/west-australia-round-[1-3][ab]?\.jpg$/.test(name) ||

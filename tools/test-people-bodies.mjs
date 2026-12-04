@@ -1,4 +1,6 @@
 // Measure exported geometry in its bind pose. No renderer or player storage.
+// With no argument every body is measured. `node tools/test-people-bodies.mjs trial/clinker-b` measures the
+// files whose path holds that text and compares them with their own rows of the list below, nothing else.
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -18,7 +20,18 @@ const paths = [
   ...['town/walkers', 'town/story-walkers', 'town/open-figures', 'scablands/open-figures-2',
     'scablands/folk', 'night-1/clinker'].map(id => wasteland + id + '.glb'),
   ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
+  // PEOPLE-TRIAL bodies. The game draws none of them, and each has to pass both checks: none goes on the list below.
+  ...models(wasteland + 'trial/'),
 ];
+const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
+// A trial file is measured as the kind of body it stands in for: `trial/arms-a` as the player's own arms (its
+// joints are the wrists), `trial/cinder-a` as a crew fighter (its near and far levels are never drawn together).
+const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
+const ownArms = file => file.includes('/hands/') || /^trial\/arms-[a-z0-9]+$/.test(file);
+const crewBody = file => file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
+const only = process.argv[2] ?? '';
+const chosen = paths.filter(path => path.includes(only));
+assert.ok(chosen.length, 'no body file has "'+only+'" in its path');
 
 // Each nonzero mask entry is either source-confirmed (1) or needs evidence
 // of a cut edge (2). Index only candidates and their four edge neighbours.
@@ -264,7 +277,7 @@ async function measure(path) {
   const {scene, parser} = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.length), '');
   scene.updateMatrixWorld(true);
   const json = parser.json, cache = new Map(), groups = new Map();
-  const file = path.replace(wasteland,'').replace(/\.glb$/,'');
+  const file = bodyFile(path);
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const lineage = [];
@@ -288,7 +301,7 @@ async function measure(path) {
   for (const [id, meshes] of groups) {
     const faults = [];
     for (const side of ['L','R']) {
-      const fault = armMotion(id, scene, meshes, side, file.includes('/hands/'));
+      const fault = armMotion(id, scene, meshes, side, ownArms(file));
       if (fault) faults.push(side+' '+fault);
     }
     // 'no-joint' is a fixed pose with no arm joint at all; 'arm' is a jointed body whose arm drags other parts along.
@@ -309,7 +322,7 @@ async function measure(path) {
       }
       // Near and far geometry are alternate representations of the same
       // body. Only surfaces drawn together can contribute to one patch.
-      const level = file.startsWith('crew/') ? mesh.name : 'body';
+      const level = crewBody(file) ? mesh.name : 'body';
       if (!levels.has(level)) levels.set(level,[]);
       levels.get(level).push({mesh,image:cache.get(source)});
     }
@@ -372,7 +385,7 @@ town/walkers/walker-vane no-joint backdrop
 `.trim().split('\n').flatMap(row => {
   const [body, ...checks] = row.split(' ');
   return checks.map(check => body+' '+check);
-});
-for (const path of paths) await measure(path);
+}).filter(row => !only || chosen.some(path => (row.split(' ')[0]+'/').startsWith(bodyFile(path)+'/')));
+for (const path of chosen) await measure(path);
 console.log(bodyCount+' bodies, '+actual.length+' body/check failures measured');
 assert.deepEqual(actual.sort(),expected.sort(), 'new failure or repaired body still in the list');

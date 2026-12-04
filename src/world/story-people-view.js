@@ -21,7 +21,14 @@ const carrying = new Set(['haul-sack', 'carry-bucket']);
 function sourceFor(person, night1) {
   const body = storyBodyId(person.figure ?? person.id, night1);
   if (!allowsCastBody(person.id, body)) throw new Error(person.id + ' has an unlisted body: ' + body);
-  return CAST_BODIES[body].source;
+  return trialSource(person) ?? CAST_BODIES[body].source;
+}
+
+// PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`.
+function trialSource(person) {
+  if (!person.trialBody) return null;
+  if (!/^[a-z0-9-]+$/.test(person.trialBody)) throw new Error('Not a trial body: ' + person.trialBody);
+  return '/assets/models/wasteland/trial/' + person.trialBody + '.glb';
 }
 
 function poseBone(joint, pitch = 0, yaw = 0, roll = 0) {
@@ -112,9 +119,9 @@ function soleVertices(body, floor, height) {
   return [...new Set(best.flatMap(side => [...side.values()].map(point => point.index)))];
 }
 
-function makeFigure(id, asset, night1 = false) {
+function makeFigure(id, asset, night1 = false, trial = null) {
   const profile = STORY_FIGURES[id];
-  const {source, node: bodyNode} = CAST_BODIES[storyBodyId(id, night1)];
+  const {source, node: bodyNode} = trial ? {source: trial, node: null} : CAST_BODIES[storyBodyId(id, night1)];
   const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
   if (!piece) throw new Error('Story cast is missing ' + id);
   const model = cloneSkin(piece);
@@ -150,6 +157,8 @@ function makeFigure(id, asset, night1 = false) {
   const height = bounds.max.y - bounds.min.y;
   const scale = profile.height / height;
   model.scale.multiplyScalar(scale);
+  // A trial body takes its person's width from the cast like today's body, so the trial's sheet compares the two
+  // at the same breadth (Clinker is 1.11).
   model.scale.x *= profile.width;
   model.position.y -= bounds.min.y * scale;
   const root = new THREE.Group();
@@ -445,7 +454,7 @@ export function createStoryPeopleView(loadAsset) {
     await Promise.all(people.map(async (person, index) => {
       const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
-      const figure = makeFigure(person.figure ?? person.id, asset, night1);
+      const figure = makeFigure(person.figure ?? person.id, asset, night1, trialSource(person));
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;

@@ -187,8 +187,16 @@ function signatureHandAsset(kind) {
   return {scene, animations: []};
 }
 
-const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(
-  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
+const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(kind === 'hands' && id.startsWith('trial/')
+  ? `/assets/models/wasteland/${id}.glb`
+  : `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
+// PEOPLE-TRIAL: only the camera stand names trial arms on a fighter. No job, save or screen sets `trialHands`.
+function handsOf(fighter, crewId) {
+  const trial = fighter.trialHands;
+  if (!trial) return crewId === 'vesper' ? 'odessa' : crewId;
+  if (!/^[a-z0-9-]+$/.test(trial)) throw new Error('Not a trial body: ' + trial);
+  return 'trial/' + trial;
+}
 
 export function loadFootTool(kind, loadAsset = loadFootModel) {
   if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
@@ -334,7 +342,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       ? {...entry, heldItem: pose.item, night1Carry: pose.item?.carry ?? null}
       : entry, clock, presentation);
     if (!selected.weapon) return;
-    const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
+    const hands = request('hands', handsOf(entry.fighter, selected.crewId));
     const tool = requestTool(selected.weapon, belt);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
