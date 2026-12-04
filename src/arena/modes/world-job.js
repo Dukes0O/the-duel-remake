@@ -2557,8 +2557,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   const driver = worldJob.night1 && state.arena.participants.find(actor => actor.id === 'player');
   const landedRiderHit = driver?.lastHitAt === state.stageTimeSec &&
     worldJob.riderFight?.riders.includes(driver.lastHitBy);
-  const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 || landedRiderHit;
   const night1EastRiderHit = worldJob.night1EastAttack?.at === state.stageTimeSec ? worldJob.night1EastAttack.kind : null;
+  const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 || landedRiderHit || night1EastRiderHit !== null;
   const hitKmh = Math.max(Number.isFinite(worldJob.lastKmh) ? Math.max(0, worldJob.lastKmh - kmh - (worldJob.riderContactShedKmh || 0)) : 0, state.scablandsHitKmh || 0, worldJob.riderHitKmh || 0);
   const severeHit = state.scablandsLongFall === true ||
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);

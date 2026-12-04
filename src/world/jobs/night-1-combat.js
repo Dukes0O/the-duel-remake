@@ -46,9 +46,15 @@ export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {
   const travel = Math.cos(riderHeading - driverHeading) >= 0 ? driverHeading : driverHeading + Math.PI;
   const across = (at.x - lane.x) * Math.cos(travel) - (at.z - lane.z) * Math.sin(travel);
   // An inward-pointing rider still has to move away from the driver's lane.
-  const heading = travel + (Math.sign(across) || side) * RIDER_RULE.swerveRadians / 5;
-  rider.attack = {kind, releaseAt, heading, aim,
-    ...(kind === 'ram' ? {endAt: releaseAt + RIDER_RULE.openingChargeSec} : {shot: duel.state.combat.aiShot})};
+  const away = Math.sign(across) || side;
+  const heading = travel + away * RIDER_RULE.swerveRadians / 5;
+  rider.attack = {kind, releaseAt, heading, aim, shot: duel.state.combat.aiShot};
+  if (kind === 'ram') {
+    const swing = away * duel._vehicleSpec(car).halfWidth;
+    Object.assign(rider.attack, {endAt: releaseAt + NIGHT_1_ROAD_RISK.pursuit.ramSeconds,
+      speedMph: Math.abs(player.speedMph), windup: {
+        x: at.x + Math.cos(travel) * swing, z: at.z - Math.sin(travel) * swing, heading: travel}});
+  }
   car.arenaTellSec = NIGHT_1_RIDER_WARNING_SECONDS;
   const chapter = night1Combat(duel)?.night1;
   if (chapter) delete chapter.eastRiderAnnouncementUntil;
@@ -69,9 +75,13 @@ export function noteNight1EastAttack(duel, kind) {
     world.night1EastAttack = {kind, at: duel.state.stageTimeSec};
 }
 
-export function night1RiderRamReady(car, now) {
+export function night1RiderRamReady(duel, car, now = duel.state.stageTimeSec) {
   const attack = car.roadRider?.attack;
-  return car.roadRider?.phase === 'fighting' && !car.combatWrecking && attack?.kind === 'ram' && !attack.hit && now >= attack.releaseAt && now <= attack.endAt;
+  if (car.roadRider?.phase !== 'fighting' || car.combatWrecking || attack?.kind !== 'ram' || attack.hit ||
+    attack.ramHeading === undefined || now < attack.releaseAt || now >= attack.endAt) return false;
+  const at = duel.course.worldAt(car.s, car.lateral);
+  const past = (at.x - attack.aim.x) * Math.sin(attack.ramHeading) + (at.z - attack.aim.z) * Math.cos(attack.ramHeading);
+  return past < NIGHT_1_ROAD_RISK.pursuit.ramPastMetres;
 }
 
 export function night1BridgeBodies(duel) {

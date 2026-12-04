@@ -15,9 +15,9 @@ import {combatContactCleared, combatCrashThresholdMph, combatFrontSpikes,
 import { breakableScenery, roadsideScenery, roadsideTrafficDecision, sceneryIdentity,
   trafficDestruction } from './destructibles.js';
 import { GLANCING_WALL_NORMAL_FRACTION, clamp, freshDamageZones } from './sim-common.js';
-import {applyArmorDamage, applyRamArmorDamage, applySceneryArmorDamage, combatArmorEnabled} from './combat-armor.js';
+import {applyArmorDamage, applyRamArmorDamage, applySceneryArmorDamage, combatArmorEnabled, combatShielded} from './combat-armor.js';
 import {wastelandRulesActive} from './wasteland-access.js';
-import {combatOwnerId} from './combat-teams.js';
+import {arenaDamageBlocked, combatOwnerId} from './combat-teams.js';
 import {warlordFight} from './warlords/index.js';
 import {vehicleContactModifiers} from './vehicle-contact-modifiers.js';
 import {burst} from './combat-weapons.js';
@@ -231,6 +231,7 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
   impactMph, zoneA, zoneB, pairKey, worldFrame}) {
   const incidents = duel._combatRamIncidents;
   const firstImpact = !incidents.has(pairKey);
+  const warnedEastRam = a === duel.state && b.roadRider?.eastPursuit && night1RiderRamReady(duel, b);
   const correction = Math.max(0, nx ? width + .04 - end.x * nx : length + .04 - end.z * nz);
   const shareA = specB.mass / (specA.mass + specB.mass), shareB = 1 - shareA;
   // Continue to separate solid bodies while the incident is latched. Only the
@@ -272,6 +273,12 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
     playerKnockMinDvMph: duel.state.mode !== 'wasteland' ? 0 : duel.state.arena ?
       CRASH_TUNING.armoredPlayerKnockDvMph : CRASH_TUNING.madMax.playerKnockDvMph});
   recordBoardingCrash(duel, a, b, crash);
+  // A committed nose hitting a real body can jolt the pot below the arena's armor-damage speed.
+  if (warnedEastRam && impactMph >= COMBAT_TUNING.roadside.minimumImpactMph &&
+    !combatShielded(duel, a) && !arenaDamageBlocked(duel, a, combatOwnerId(duel, b))) {
+    b.roadRider.attack.hit = true;
+    noteNight1EastAttack(duel, 'ram');
+  }
   for (const actor of [a, b]) if (actor !== duel.state)
     actor.ramRecoverySec = Math.max(actor.ramRecoverySec || 0, response.recoverySeconds);
   emitVehicleSmash(duel, {a, b, crash, zone: zoneB});
@@ -294,7 +301,7 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
       z: rigContact ? crash.result.point.z : (pointA.z + pointB.z) / 2};
     const report = (attacker, victim, face, victimFace) => {
       const eastRam = victim === duel.state && attacker.roadRider?.eastPursuit;
-      if (eastRam && !night1RiderRamReady(attacker, duel.state.stageTimeSec)) return;
+      if (eastRam && !warnedEastRam) return;
       const attackerIndex = attacker === duel.state ? -1 : duel.state.opponents.indexOf(attacker);
       const victimIndex = victim === duel.state ? -1 : duel.state.opponents.indexOf(victim);
       const spiked = combatFrontSpikes(attacker, face);
@@ -304,10 +311,6 @@ function armoredVehicleContact(duel, {a, b, nx, nz, end, width, length, specA, s
           contactPoint: hitPosition,
           damageMultiplier: modifiers.multiplier * (victim === duel.state ? attacker.openMissionRamDamageScale ?? 1 : 1),
           ...(dvDamage ? {dvMph: dvOf(victim)} : {})});
-      if (eastRam && armorRemoved > 0) {
-        attacker.roadRider.attack.hit = true;
-        noteNight1EastAttack(duel, 'ram');
-      }
       const sawHit = armorRemoved > 0 && (modifiers.sideSaws || modifiers.warlordMove);
       // This existing bounded spark pool is already drawn by combat effects.
       // Ordinary contacts never add a burst or a new simulation field.
