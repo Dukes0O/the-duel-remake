@@ -17,21 +17,21 @@
 - Weapon fixture: a third scavenger now intercepted the crossbow before it reached the health value the test watched. Pick one live target in the single-target weapon fixture, with other scavengers down, rather than weaken the unchanged damage assertion. The focused Night 1 rerun passes all four weapon hits. All 34 related suites pass after this fixture correction; game code is unchanged from `ce172376e`.
 - Final corrected measurements: round 1 East is plain 10/10/9, 3.7 and responsive 10/8/10, 4.9; East pass 1 is 10/10/10, 3.5 and 10/8/10, 3.9; passes 2 and 3 are 10/10/10, 4.4 and 10/6/10, 4.9. Keep pass 2 as already chosen; six response drives take ash, and two of those also pay pursuit costs. Final Wash is 10/10/8, 1.4 and 10/0/10, 4.0. Final Boneyard is 10/0/10, 5.0 for both. The full Easy run fails exactly four bounds: East plain wins/response cost, Boneyard plain cost/wins. Safety, break-out six wins, and the three steady Wash bounds pass. No further tuning this round; Claude decides the remaining design at review.
 
-## Round 4 decision for Claude
+## Round 5 decision for Claude
 
-Claude approved a separate one-second warning for each ram and shot in `685578fa8`. That answered the round 3 question.
+The 20-second closing margin authorized in `02ab89ed3` gets the riders into the 8 m station. They fired real warned bolts on every seed, and two rams landed on the plain driver. The responsive driver took no ram or ash cost. The remaining question is how the player should answer the crossbow warning.
 
-The round 4 test still needs an East Road design decision. Both drivers met the danger and brought red fire home in all ten drives. Both paid in zero drives and averaged five lumps. The plain driver must pay in at least five drives, and the responsive driver must bring home at least half a lump more. The responsive driver's cost passed, so the 30-heat fallback did not apply.
+| Pass | Plain met / cost / red fire, mean lumps | Responsive met / cost / red fire, mean lumps | Responsive advantage |
+| --- | --- | --- | ---: |
+| Closing margin and 8 m station | 10 / 10 / 10, 3.0 | 10 / 10 / 10, 3.3 | 0.3 |
+| Same station, 30 heat per landed Easy hit | 10 / 10 / 10, 4.0 | 10 / 10 / 10, 4.3 | 0.3 |
 
-### What happened in plain seed 1
+The plain driver's cost met the bound at 8 m. The responsive driver still paid in 10/10 drives against a maximum of two. Its 0.3-lump advantage was below the half-lump minimum. The fallback raised both means by one lump without changing the hit counts. No measured drive broke the safety bounds.
 
-- At 179.58 seconds the first rider was 29.3 m ahead. The horn started the full one-second warning. As the driver accelerated out of the bridge, the cars brushed at 180.47 seconds while the rider was still moving outward. At 180.58 seconds the ram became active with the rider 0.8 m behind and 7.2 m to the side. It made no later contact.
-- The second rider moved from 16.6 m to 19.0 m to the side during its warning. The car was 5.3 m behind when its ram became active. The plain driver made no warning response and neither rider touched the car during an active ram. A separate native collision check proved that the same bumper hit deals armor damage once the warning ends.
-- The crossbow rider did not get inside its existing 18 m range on a scheduled shot in the ten plain drives. The ash-sack rider had 28 warnings across those drives. Its existing ash sacks throw smoke and did not cost the pot.
+### A real hit in responsive seed 1
 
-### Options
+- The first crossbow warning started at 190.000 s. The driver saw it and steered right without braking at 190.883 s, 0.117 s before release. The car was still about 1.1 m from the point the rider had aimed at when the warning began.
+- The bolt released at 191.000 s toward the point saved at the warning. It carried no tracking target and its horizontal velocity stayed the same through contact at 191.017 s. Armor fell from 121 to 109 and the pot lost 30 heat, plus normal cooling, and one lump.
+- The second bolt also hit without tracking. The driver had started steering 0.383 s before release. The trace confirms two actual hits. A detected warning or a fired bolt alone does not count as a cost.
 
-- **Recommended.** Hand-drive the bridge exit and the first chase while keeping up speed. If the riders cannot get back into range after swinging out, authorize the closing margin already on the card and measure the same seeds with the tell in place.
-- If the hand drive shows the first approach is the right place for the danger, authorize an earlier warning on that approach. The trace shows that one second is enough for the player to pass the rider before it turns in as the driver accelerates from the last bridge bank.
-
-Keep both red assertions and the working warning while Claude decides.
+**For the hand drive.** Try braking as well as steering on the bolt cue at station distance. If the cue still gives too little time to get clear, decide whether to change the warning time or the point the bolt aims at before another tuning round. Keep the two East Road assertions in the meantime.
