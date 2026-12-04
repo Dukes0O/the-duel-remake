@@ -643,6 +643,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
 
   return {
     get open() { return dialog.open; },
+    get selectedDevice() { return findSelected(); },
     show: open,
     showCourses,
     isConfigured(id) { return setupComplete(stored.devices.get(id)); },

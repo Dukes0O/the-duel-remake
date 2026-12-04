@@ -1654,6 +1654,17 @@ const memory = values => {
   }
 }
 
+{
+  const home = newHome('Seated conversation');
+  const view = {onFoot: false, homeTalking: true, carPosition: {...groundPoint(12, 11)}, homeCarHeading: 0,
+    homeMachineInput: {toggle: true, job: true, work: true, unload: true, drive: {forward: 1}, joints: {boom: 1}}};
+  const seated = stepHomeDigger(null, home, {...view, homeTalking: false, homeMachineInput: {toggle: true, joints: {}, drive: {}}}, DT);
+  const talking = stepHomeDigger(seated.state, home, view, DT);
+  equal(talking.state.machine, seated.state.machine, 'a seated talk leaves the excavator pose alone');
+  equal(talking.state.mode, seated.state.mode, 'held machine commands do not change mode in a talk');
+  equal(talking.events, [], 'a seated talk produces no machine work events');
+}
+
 // Step 5 through the enabled part: choose a mark, drill, leave, resume, fit the pump and read a tank.
 {
   let home = newHome('Well and tank', 1000);
@@ -1678,6 +1689,13 @@ const memory = values => {
   out = stepOpenLand(out.open, drive({homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}}), 20, parts);
   const depth = homeOf(out.open).well.depth;
   check(depth > 0, 'Space feeds the real drill through the home part');
+  const seated = out.open.parts.home;
+  const talking = stepOpenLand(out.open, drive({homeTalking: true,
+    homeMachineInput: {toggle: true, work: true, drive: {forward: 1}, drill: {feed: 1}}}), DT, parts);
+  equal(talking.open.parts.home.drilling, true, 'talk leaves the borrowed drill mast deployed');
+  equal(talking.open.parts.home.drillRig, seated.drillRig, 'talk leaves the drill pose and hole alone');
+  equal(homeOf(talking.open).well.depth, depth, 'held feed does no work while talking');
+
   const middle = JSON.parse(JSON.stringify(homeOf(out.open)));
   out = stepOpenLand(land(middle), drive({homeClock: 5000}), DT, parts);
   equal(homeOf(out.open).well.depth, depth, 'an outing away never drills on the real clock');
