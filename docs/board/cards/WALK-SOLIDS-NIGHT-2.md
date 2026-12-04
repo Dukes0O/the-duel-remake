@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** yes: the method is proved by then and the work stays in Night 2's own files and the walking list.
-**Order:** after `LAMP-TRY`. It opens `WALK-SOLIDS-TIN-TOWN` and `FIGHT-NIGHT-2`.
+**Order:** can start now. Kyle tried the lamp on 4 December 2026 and said nothing against the walking. It opens `WALK-SOLIDS-TIN-TOWN` and `FIGHT-NIGHT-2`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 1. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 **For Codex's cloud:** build on `codex/walk-solids-night-2` from `origin/integration/wasteland` and open a pull

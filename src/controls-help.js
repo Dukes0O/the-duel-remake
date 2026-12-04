@@ -307,7 +307,7 @@ function previewHelp(duel, options = {}) {
     ];
   }
   groups.unshift(['Show or hide this card', 'help']);
-  groups.push(['Pause', 'pause']);
+  groups.push(context === 'machine' ? ['Pause', 'pause', 'home-machine-pause'] : ['Pause', 'pause']);
   return {title, rows: groups.map(([label, ...names]) =>
     [helpBindingName(context, names, options) || 'No control set', label])};
 }

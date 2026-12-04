@@ -48,7 +48,8 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
 }
 
 export function stepHomeDigger(previous, home, view, seconds, flock = []) {
-  const driving = !view.onFoot && !view.homeTalking;
+  if (view.homeTalking && !view.onFoot) return {home, state: previous, events: [], prompt: ''};
+  const driving = !view.onFoot;
   const input = (driving && view.homeMachineInput) || machineHomeActions(readMachineInput());
   let state = previous ?? {machine: createMachineState(definition, {...view.carPosition, heading: view.homeCarHeading ?? 0}),
     mode: 'drive', kind: 'tear', heldKind: false, seconds: 0, targetKey: null, evacuation: null};
