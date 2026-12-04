@@ -27,7 +27,7 @@ import {raiseFind, raiseJoke, JOKE_FIND} from './deep/deep-sirena.js';
 import {recordLogged,recordPearl,phoneLineFor,DEEP_CREATURES} from './deep/deep-log.js';
 import {createDeepAudio} from './deep/deep-audio.js';
 import {createHeliSession, courseSite} from './heli/heli-session.js';
-import {skiKeys, SKI_CAMERA_VIEWS, skiDeepSnow} from './ski/ski-view.js'; // SKI-VIEW: the ski keys and cameras
+import {skiKeys, skiPadInput, SKI_CAMERA_VIEWS, skiDeepSnow} from './ski/ski-view.js'; // SKI-VIEW: the ski keys and cameras
 import {createLabLap} from './lab/lab-lap.js'; // LAB-VIEW
 import {passLesson as labPassLesson} from './lab/lab-save.js'; // LAB-VIEW
 import {carbonPlatesOwned} from './lab/lab-shop.js'; // CARBON-PLATES-WIRE
@@ -576,12 +576,12 @@ export class App {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
       if(this.heliSession&&this.duel.state.status==='heli'){
         // The pad is read even while paused, so its Start button can resume.
-        const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
+        const {pad, liftPosition, flight, ski} = this._readGamepad(SIMULATION_STEP);
         // SKI-VIEW: on skis the same keys are the ski keys; keys still held when the pilot climbs back in wait to be let go
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad,ski):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
@@ -3335,7 +3335,11 @@ export class App {
       restart: 'restartSkiRun', leave: 'leaveSkiRun'}[action];
     if (!session || !call || typeof session[call] !== 'function' || this.duel.state.paused) return {ok: false};
     const result = session[call](...args);
-    if (action === 'stepOut' && result?.ok) { this.skiCamera = 0; this.skiHelp = false; }
+    if (action === 'stepOut' && result?.ok) {
+      this.skiCamera = 0;
+      this.skiHelp = false;
+      this._releasedSkiInput = null;
+    }
     this._heliEvents(session.takeEvents());
     return result;
   }
@@ -3420,10 +3424,19 @@ export class App {
     let pad;
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
     catch (_) { return neutral; } // Some embedded browsers disable gamepad permission.
-    if (!pad) { this._gamepadButtons = []; return neutral; }
+    if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    for (const action of gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)) this._inputAction(action);
+    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons);
+    if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
+      const ski = skiPadInput(pad);
+      const previous = this._releasedSkiInput;
+      const used = Object.entries(ski).some(([key, value]) => value && Math.abs(value - (previous?.[key] ?? 0)) >= .04);
+      if (!this.duel.state.paused && (used || actions.some(action => action === 'heli-camera' || action === 'heli-hook')))
+        this.activePromptDevice = pad;
+      this._releasedSkiInput = ski;
+    } else this._releasedSkiInput = null;
+    for (const action of actions) this._inputAction(action);
     this._gamepadButtons = pressed;
     const context = this.activeInputContext();
     if (context === 'heli') return {...neutral, pad};
@@ -3444,7 +3457,7 @@ export class App {
     const canNavigate = menuActive && !this._controllerSetupCaptured;
     let heldMenuInput = false;
     const actions = new Set();
-    const context = this.activeInputContext();
+    const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
     for (const pad of pads) {
       if (!helpOpen && !this.controllerSetup.isConfigured(pad.id)) continue;
       const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
@@ -3513,15 +3526,14 @@ export class App {
     const edgeActions = new Set();
     let helpDevice = null;
     const helpOpen = this.controlsHelpOpen;
-    const context = this.activeInputContext();
+    const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
-    // Skiing still reads the standard pad's original axes and buttons.
-    const standard = {axes: [], buttons: []};
+    const ski = skiPadInput(null);
     const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     const sliderReadings = new Map();
@@ -3626,14 +3638,14 @@ export class App {
         for (const [name, value] of Object.entries(input)) {
           flight[name] = typeof value === 'boolean' ? Boolean(flight[name] || value) : stronger(flight[name] ?? 0, value);
         }
-        if (this.heliSession?.phase !== 'skiing' || pad.mapping !== 'standard') continue;
-        for (const [index, value] of pad.axes.entries()) standard.axes[index] = stronger(standard.axes[index], value);
-        for (const [index, button] of pad.buttons.entries()) {
-          const prior = standard.buttons[index];
-          standard.buttons[index] = {
-            value: Math.max(prior?.value ?? 0, button.value), pressed: Boolean(prior?.pressed || button.pressed),
-          };
-        }
+      } else if (context === 'ski') {
+        const input = skiPadInput(pad, bindings, true);
+        if (used(input)) this.activePromptDevice = pad;
+        ski.turn = stronger(ski.turn, input.turn);
+        ski.flip = stronger(ski.flip, input.flip);
+        ski.brake ||= input.brake;
+        ski.tuck ||= input.tuck;
+        ski.pop ||= input.pop;
       }
     }
     this._sliderReadings = sliderReadings;
@@ -3643,7 +3655,7 @@ export class App {
     for (const action of edgeActions) this._inputAction(action);
     if (helpDevice) this.toggleHelp(helpDevice);
     const nextContext = this.activeInputContext();
-    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
+    if (nextContext === 'heli') return {...neutral, ski, liftPosition, flight};
     if (nextContext === 'foot') return foot;
     return drive;
   }
@@ -3786,7 +3798,7 @@ export class App {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
       const preview = this._switches()?.enabled?.('controls-setup') === true;
-      const context = preview && this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
+      const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
       const action = keyboardAction(context, e.code, false, preview);
       if (this.controlsHelpOpen) {
         if (!e.repeat && (e.code === 'Escape' || action === 'help')) this.toggleHelp();
@@ -3799,8 +3811,8 @@ export class App {
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
-      if (preview && !e.repeat && action !== 'help' &&
-          (action || Object.values(inputActions(context, true) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
+      if ((preview || context === 'ski') && !e.repeat && action !== 'help' &&
+          (action || Object.values(inputActions(context, preview) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
         this.activePromptDevice = null;
       }
       if(e.defaultPrevented)return;

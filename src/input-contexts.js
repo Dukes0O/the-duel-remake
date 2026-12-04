@@ -228,7 +228,7 @@ const previewActions = {
     spray: inputBinding('held', carActions.help.keyboard, carActions['deep-ping'].gamepad),
   },
 };
-const skiActions = {
+const skiActions = Object.freeze({
   turnLeft: inputBinding('held', ['KeyA', 'ArrowLeft'], rawStickAxis(0, -1)),
   turnRight: inputBinding('held', ['KeyD', 'ArrowRight'], rawStickAxis(0, 1)),
   skate: inputBinding('held', ['KeyW', 'ArrowUp'], rawStickAxis(1, -1)),
@@ -240,10 +240,11 @@ const skiActions = {
   pause: heliActions.pause,
   mute: heliActions.mute,
   help: sharedHelp,
-};
+});
+const releasedSkiActions = Object.freeze({...skiActions, help: heliActions['heli-hook']});
 
 export function inputActions(context, controlsSetup = false) {
-  if (context === 'ski') return skiActions;
+  if (context === 'ski') return controlsSetup ? skiActions : releasedSkiActions;
   if (controlsSetup && previewActions[context]) return previewActions[context];
   return INPUT_CONTEXTS[context]?.actions;
 }
@@ -340,7 +341,9 @@ export function calibratedLiftBinding(pad, bindings) {
 }
 
 export function configuredBinding(context, name, bindings) {
-  return bindings?.[context + '.' + name] ?? (context === 'firetruck' ? bindings?.['car.' + name] : undefined);
+  const inherited = context === 'firetruck' ? 'car' :
+    context === 'ski' && ['heli-camera', 'pause', 'mute'].includes(name) ? 'heli' : null;
+  return bindings?.[context + '.' + name] ?? (inherited ? bindings?.[inherited + '.' + name] : undefined);
 }
 
 function suggestedControl(context, name, pad, bindings) {
@@ -372,14 +375,17 @@ export function standardButtonBinding(context, name, pad, bindings) {
   const button = inputActions(context, true)?.[name]?.gamepad?.button;
   if (pad.mapping !== 'standard' || button == null) return undefined;
   const binding = {kind: 'button', index: button};
-  return usesControl(context, bindings, binding) || sameControl(bindings?.[CONTROLLER_HELP], binding) ? undefined : binding;
+  const inherited = context === 'ski' && ['heli-camera', 'pause', 'mute'].some(action =>
+    sameControl(configuredBinding(context, action, bindings), binding));
+  return inherited || usesControl(context, bindings, binding) ||
+    sameControl(bindings?.[CONTROLLER_HELP], binding) ? undefined : binding;
 }
 
 export function backPauseBinding(context, pad, bindings) {
   const back = bindings?.[MENU_BACK];
   if (pad.mapping === 'standard' || !back || configuredBinding(context, 'pause', bindings) ||
       suggestedBinding(context, 'pause', pad, bindings) || usesControl(context, bindings, back)) return undefined;
-  const conflicts = Object.keys(INPUT_CONTEXTS[context]?.actions ?? {}).some(name =>
+  const conflicts = Object.keys(inputActions(context) ?? {}).some(name =>
     sameControl(back, suggestedBinding(context, name, pad, bindings)));
   return conflicts ? undefined : back;
 }
@@ -402,7 +408,7 @@ export function configuredAmount(context, name, pad, bindings) {
     if (name === 'sprint') return Number(amount >= .9);
     // The lower half of the fighter's analog pace range is walking.
     if (context === 'foot' && (name === 'forward' || name === 'back')) return Math.max(0, amount) / 2;
-    return INPUT_CONTEXTS[context].actions[name].mode === 'delta' ? amount : Math.max(0, amount);
+    return inputActions(context, true)?.[name]?.mode === 'delta' ? amount : Math.max(0, amount);
   }
   if (pad.mapping !== 'standard') return 0;
   const action = inputActions(context, true)?.[name];
