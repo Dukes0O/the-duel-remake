@@ -134,6 +134,7 @@ const machineActions = Object.freeze({
   help: inputBinding('edge', ['Slash', 'KeyH'], {button: 8}),
   'machine-mode-toggle': inputBinding('edge', ['Tab'], {button: 0}),
   'home-machine-mode': inputBinding('edge', ['KeyB']),
+  'home-machine-pause': inputBinding('edge', ['KeyP']),
   'machine-switch': inputBinding('edge', ['KeyQ'], {button: 3}),
   'camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 11}),
   'machine-send': inputBinding('edge', ['KeyF'], {button: 12}),

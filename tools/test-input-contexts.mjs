@@ -183,6 +183,32 @@ prepareHomeDrillControls(app.duel, world, app.duel.state.input);
 assert.deepEqual(world.homeMachineInput.joints, {swing: 0, boom: 0, arm: 1, bucket: 1});
 assert.equal(world.homeMachineInput.unload, false);
 assert.equal(world.homeMachineInput.job, false);
+// Before CTRL-MACHINES the car aliases became the borrowed rig's W/S/A/D.
+for (const [keys, boom, swing, feed] of [
+  [{ArrowUp: true, ArrowLeft: true, Space: true}, 1, -1, 1],
+  [{ArrowDown: true, ArrowRight: true}, -1, 1, -1],
+]) {
+  world.vehicle.id = 'excavator';
+  app.keys = keys;
+  app._applyInput(1 / 120);
+  assert.equal(world.homeMachineInput.joints.boom, boom, 'the arrow key works the borrowed boom');
+  assert.equal(world.homeMachineInput.joints.swing, swing, 'the arrow key swings the borrowed arm');
+  assert.deepEqual(world.homeMachineInput.drive, {forward: boom, steer: swing}, 'the arrows still drive');
+  world.vehicle.id = 'drill';
+  app._applyInput(1 / 120);
+  assert.equal(world.homeMachineInput.drill.feed, feed, 'the arrow key sets the borrowed drill feed');
+}
+const pause = app.togglePause;
+let rigPauses = 0;
+app.togglePause = () => { rigPauses++; };
+for (const id of ['excavator', 'drill']) {
+  world.vehicle.id = id;
+  app._inputAction(keyboardAction(app.activeInputContext(), 'KeyP'));
+}
+assert.equal(rigPauses, 2, 'P pauses each borrowed rig through the machine table');
+app.togglePause = pause;
+world.vehicle.id = 'excavator';
+
 // Exercise actual App sampling and the world adapter with a wheel and stick
 // on both borrowed rigs. The same controls also drive the Dig yard.
 const pedals = {id: 'Pretend T128 Wheel', index: 1, connected: true, mapping: '', axes: [.7, 1, 1],
@@ -212,6 +238,14 @@ assert.equal(world.homeMachineInput.drill.feed, -1);
 app._controllerSetupCaptured = true;
 app._applyInput(1 / 120);
 assert.equal(world.homeMachineInput.drill.feed, 0, 'setup owns the controls while it is open');
+app._controllerSetupCaptured = false;
+world.job = {steps: [{kind: 'talk'}], stepIndex: 0};
+app.keys = {ArrowUp: true, Space: true, KeyF: true};
+app.duel.state.footTransition = {};
+app.duel.state.input.interact = true;
+app._applyInput(1 / 120);
+assert.equal(world.homeMachineInput, null, 'an open talk does not sample held controls for the seated rig');
+assert.equal(app.duel.state.input.interact, false, 'the rig does not read use during a talk');
 app.duel.state.arena = null;
 app.dispose();
 

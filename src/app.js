@@ -3278,6 +3278,10 @@ export class App {
       shiftUp: false, shiftDown: false, interact: false });
   }
   _inputAction(action) {
+    if (action === 'home-machine-pause') {
+      if (!borrowedMachine(this.duel.state, this._switches())) return;
+      action = 'pause';
+    }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
     if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
@@ -3317,7 +3321,9 @@ export class App {
     else if (action === 'deep-surface') this.duel.deepSurface(); // DEEP-EXPLORER
     else if (action === 'deep-ping') this.duel.deepPing(); // DEEP-SIRENA-VIEW: R under water
     else if (action === 'home-machine-mode' || action === 'machine-mode-toggle') {
-      if (borrowedMachine(this.duel.state, this._switches())) ringJobVehicleBell(this.duel);
+      const state = this.duel.state, job = state.arena?.worldJob?.job;
+      if (borrowedMachine(state, this._switches()) && job?.steps?.[job.stepIndex]?.kind !== 'talk')
+        ringJobVehicleBell(this.duel);
     }
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck
     else if (action === 'mute') { this.audio.toggleMute(); if (this.audio.muted) this._storyRadio?.mute(); this.duel.emit({ mute: this.audio.muted }); }
@@ -3373,11 +3379,16 @@ export class App {
     }
     if (context === 'machine') {
       this._resetKeyboardInput();
+      const world = st.arena?.worldJob;
+      if (world?.job?.steps?.[world.job.stepIndex]?.kind === 'talk') {
+        world.homeMachineInput = null;
+        this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
+        return;
+      }
       const pads = this._controllerSetupCaptured || this.controllerSetup?.open || this._menuInputCaptured ? [] :
         (this._controllerFrame ?? connectedControllers());
       const input = readMachineInput(this.keys, pads.map(pad => ({pad, bindings: this.controllerSetup?.bindingsFor?.(pad.id)})));
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
-      const world = st.arena?.worldJob;
       if (world) {
         const options = promptControlOptions(this);
         const labels = homeMachineLabels(name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device);

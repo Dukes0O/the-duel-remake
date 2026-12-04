@@ -645,7 +645,7 @@ export const homePart = {
       record = result.record; drillPrompt = result.prompt;
     } else { next.drillRig = null; next.drilling = false; }
     if (view.homeVehicle === 'excavator' && view.carPosition) {
-      if (view.homeMachineInput?.work) catchUp();
+      if (!view.onFoot && !view.homeTalking && view.homeMachineInput?.work) catchUp();
       const result = stepHomeDigger(state.digger, record, view, dt, next.flock);
       next.digger = result.state; record = result.home; drillPrompt = result.prompt; events.push(...result.events);
     } else next.digger = null;
@@ -1663,7 +1663,8 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
 }
 
 function stepHomeRig(state, next, record, view, seed, now, dt, events) {
-  const driving = !view.onFoot && !view.homeTalking;
+  if (view.homeTalking && !view.onFoot) return {record, prompt: ''};
+  const driving = !view.onFoot;
   const input = (driving && view.homeMachineInput) || machineHomeActions(readMachineInput());
   let rig = state.drillRig ?? createDrillRigState(seed, {...view.carPosition, heading: view.homeCarHeading ?? 0});
   const before = {...rig.machine, ...view.carPosition, heading: view.homeCarHeading ?? rig.machine.heading};
