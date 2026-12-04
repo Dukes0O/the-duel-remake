@@ -148,8 +148,9 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
     return false;
   });
   document.addEventListener('keydown', event => {
-    if (closed || !canvas || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-        event.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+    if (closed || !canvas || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const editing = event.target?.matches?.('input,textarea,select,[contenteditable="true"]');
+    if (editing && !(mapOpen && event.code === 'KeyM')) return;
     if (event.code === 'KeyM') {
       event.preventDefault();
       if (mapOpen) closeWastelandMap();

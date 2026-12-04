@@ -61,6 +61,7 @@ const {createTownScene} = await import('../src/town/view/town-scene.js');
 const {pageTownStore} = await import('../src/town/town-page-store.js');
 const {createMenuNavigation} = await import('../src/menu-navigation.js');
 const {TOWN_HAUL_CHAPTER} = await import('../src/world/jobs/town-jobs.js');
+const {TOWN_DEEDS} = await import('../src/town/content/deeds.js');
 const {TOWN_CELL_METRES} = await import('../src/town/town-world-data.js');
 const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
 
@@ -543,6 +544,16 @@ await test('M closes a map over a newly open mission card', async () => {
   fx.key('KeyM');
   assert.ok(!host.querySelector('.town-wasteland-map'), 'M closes the map first');
   assert.ok(host.querySelector('.town-mission-card'), 'the mission card remains open');
+  host.querySelector('[data-town-mission-later]').click();
+  const [deed] = TOWN_DEEDS;
+  host.__town.deeds = {items: {[deed.id]: {ownerId: 'vane'}}};
+  host.__town.dispatch = {explored: [deed.territoryId]};
+  fx.key('KeyM');
+  const offer = host.querySelector('input[type="number"]');
+  assert.ok(offer, 'the open map offers a numeric bid');
+  offer.focus();
+  fx.key('KeyM');
+  assert.ok(!host.querySelector('.town-wasteland-map'), 'M closes the map while the bid field has focus');
 });
 
 await test('a plan keeps stepping a cell when the pointer reaches the inset', async () => {
