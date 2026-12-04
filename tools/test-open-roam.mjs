@@ -260,7 +260,7 @@ assert.equal(heldFootItem(beltState), null, 'Tin Town starts with empty hands');
 assert.equal(beltState.footWeapons.lowered, undefined, 'the belt owns the choice in Tin Town');
 app.duel.setFighterInput({fire: true});
 stepFootWeapons(app.duel, 1 / 120);
-assert.equal(beltState.footWeapons.ammo, 3, 'Fire does not draw the launcher or spend a rocket');
+assert.equal(beltState.footWeapons.ammo, 2, 'Fire does not draw the launcher or spend a rocket');
 app.duel.setFighterInput({fire: false});
 assert(app.duel.footBeltAction('draw'));
 assert.equal(heldFootItem(beltState).id, 'rpg');

@@ -143,7 +143,7 @@ function setPose(kind, action, t, owner, row) {
   s.onFoot=true; s.stageTimeSec=12+t;
   Object.assign(f,at,{groundY:at.y,yaw:0,pitch:-.17,speed:0,crewId:kind==='crew'?id:'rook',
     knockedDown:false,knockdownDuration:1,knockdownRemaining:1,verticalSpeed:0,airHeight:0,locomotion:'idle',presentation:null});
-  Object.assign(s.footWeapons,{selected:'rpg',ammo:3,serial:0,repairing:false,nextFireAt:0,lastFireAt:undefined});
+  Object.assign(s.footWeapons,{selected:'rpg',ammo:s.footWeapons.belt ? 2 : 3,serial:0,repairing:false,nextFireAt:0,lastFireAt:undefined});
   s.fighterInput={};
   app.inspectionCamera = kind==='hands'?null:{position:[at.x,at.y+1.5,at.z+3],target:[at.x,at.y+.92,at.z]};
   if (kind==='story') {
@@ -209,7 +209,7 @@ function setPose(kind, action, t, owner, row) {
     weapon.selected = t < 0 ? null : tool;
     s.stageTimeSec = t < 0 ? base-.1 : base + .4 + t * 1.2;
     if (reload) {
-      if (t > 0) Object.assign(weapon, {serial:1, ammo:2, lastFireAt:base+.6, nextFireAt:base+1.6});
+      if (t > 0) Object.assign(weapon, {serial:1, ammo:1, lastFireAt:base+.6, nextFireAt:base+1.6});
     } else if (t >= .75) {
       if (t === .75) {
         weapon.selected = null;
@@ -305,6 +305,10 @@ function photograph(row, column, angle) {
       const held=q.s.footWeapons.selected==='rpg';
       if (held && (!ammo?.getClientRects().length || ammo.textContent!=='ROCKETS '+q.s.footWeapons.ammo))
         throw Error('Launcher count is missing from the on-foot HUD');
+      const restock = document.querySelector('.combat-foot-restock');
+      if (held && q.s.footWeapons.ammo === 1 &&
+          (restock?.hidden !== false || restock.textContent !== 'Get back in your car for more rockets.'))
+        throw Error('The last rocket does not show where to restock');
       if (!held && ammo?.textContent?.includes('ROCKETS')) throw Error('The stowed launcher still shows a rocket count');
       if (held) {
         g.fillStyle='#15191d';g.fillRect(column*q.width+q.width-83,61+row*(q.heightPx+23),83,18);

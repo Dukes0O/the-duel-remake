@@ -1587,21 +1587,6 @@ tasks:
     flag: "belt"
     details: "docs/board/cards/WEAPON-TASER.md"
 
-  - id: WEAPON-ROCKETS-RARE
-    title: "The rocket launcher is rare and loud, and the screen says where to get more rockets"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 3 December 2026"
-    needs: [BELT-NOTICED]
-    locks: ["onfoot-hands"]
-    flag: "belt"
-    details: "docs/board/cards/WEAPON-ROCKETS-RARE.md"
-
   - id: PEOPLE-FIRST-SHEET
     title: "The first sheet of today's cast to Kyle, with a count of who needs a body"
     owner: "claude"

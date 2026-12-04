@@ -32,6 +32,9 @@ Claude has played it by hand on the merged game and Kyle has tried what he asked
   listen for the warning and Ratchet's bell (BELT-NOTICED). Judge each of the fourteen items in the glove at full
   size: on the first sheet the crew's gear is small in the view and built of plain blocks, which may read as toys
   (BELT-HOLDS-LOOK);
+- with `belt` on, from the merge of WEAPON-ROCKETS-RARE (4 December 2026): in Tin Town fire both rockets, read the
+  sentence under the count at one and at none, follow it to the car and see the count come back to two; in Ratchet
+  fire one and hear the bell; in one arena fight on foot, check the launcher still carries three;
 - harm and its consequences, with `people-harm` on;
 - save points, with `save-points` on, through the four walked sequences;
 - the rebuilt bodies and the first-person arms.

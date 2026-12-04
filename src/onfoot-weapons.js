@@ -33,7 +33,15 @@ for (const gear of Object.values(SIGNATURE_GEAR)) {
 }
 const DIRECT_SLOTS = Object.freeze({1: 'rpg', 2: 'wrench'});
 const FOOT_ARENAS = ['fuel-run', 'convoy-raid', 'ambush-alley'];
-export const ROCKET_REFILL_HINT = 'GET MORE ROCKETS FROM YOUR CAR';
+const BELT_ROCKET_CAPACITY = 2;
+
+function isFootArena(arena) {
+  return FOOT_ARENAS.includes(arena?.mode) || arena?.format === 'convoy-raid';
+}
+
+export function footRocketCapacity(state) {
+  return state.footWeapons?.belt && !isFootArena(state.arena) ? BELT_ROCKET_CAPACITY : T.rpgAmmo;
+}
 
 function isWatchtower(state) {
   return !!state.arena?.worldJob?.open?.parts?.home?.tower;
@@ -69,8 +77,7 @@ export function heldFootItem(state) {
   const carry = item.use === 'carry' || item.use === 'swing' ? storyCarry(state) : null;
   if ((item.use === 'carry' || item.use === 'swing') && carry?.tool !== id) return null;
   return {id, ...item, carry, name: carry?.name ?? item.name,
-    ammo: id === 'rpg' ? state.footWeapons.ammo : item.weapon ? state.crewGear.ammo : null,
-    restock: id === 'rpg' ? ROCKET_REFILL_HINT : null};
+    ammo: id === 'rpg' ? state.footWeapons.ammo : item.weapon ? state.crewGear.ammo : null};
 }
 
 export function usingHeldFootItem(state, use) {
@@ -186,6 +193,7 @@ export function initializeFootWeapons(duel) {
     state.footWeapons.selected = null;
     state.footWeapons.belt = {choice: 'rpg', lastWeapon: 'rpg', waitForRelease: false,
       gift: null, tower: false, buildHeld: false};
+    state.footWeapons.ammo = footRocketCapacity(state);
   }
   initializeCrewGear(duel);
   showGear(duel);
@@ -207,8 +215,7 @@ export function resetFootWeaponUser(duel) {
   weapons.lastZ = state.fighter.z;
   resetCrewGearUser(duel);
   if (weapons.belt) {
-    const {arena} = state;
-    const fight = FOOT_ARENAS.includes(arena?.mode) || arena?.format === 'convoy-raid';
+    const fight = isFootArena(state.arena);
     const lastWeapon = weapons.belt.lastWeapon;
     const arenaWeapon = beltItems(state).includes(lastWeapon) ? lastWeapon : 'rpg';
     equipBeltItem(duel, fight ? arenaWeapon : null, true);
@@ -364,6 +371,7 @@ function launchRpg(duel, weapons, fighter, dt, direction) {
   weapons.ammo--;
   weapons.lastFireAt = state.stageTimeSec;
   weapons.nextFireAt = state.stageTimeSec + (timing?.reloadSeconds ?? T.rpgReloadSeconds);
+  if (weapons.belt) weapons.belt.shot = {at: state.stageTimeSec, weapon: 'rpg'};
   noteRpgTiming(duel);
   showGear(duel);
   duel.emit({weaponFired: 'rpg', footWeaponFired: 'rpg'});
@@ -470,9 +478,14 @@ export function stepHeldFootItem(duel, dt, heldItem) {
   // Signature gear still needs upkeep, even when stowed.
   const signature = item?.use === 'signature' ? state.crewGear : null;
   const crewUsedAt = signature?.lastFireAt, turretUsedAt = signature?.lastTurretFireAt;
+  const wasFlaming = fighter.flaming;
   const signatureSelected = stepSignatureGear(duel, dt, input);
-  if (signatureSelected && signature && (fighter.flaming || signature.lastFireAt !== crewUsedAt ||
-      signature.lastTurretFireAt !== turretUsedAt)) belt.lastWeapon = item.id;
+  if (signatureSelected && signature) {
+    const fired = (fighter.flaming && !wasFlaming) || signature.lastFireAt !== crewUsedAt ||
+      signature.lastTurretFireAt !== turretUsedAt;
+    if (fired) belt.shot = {at: state.stageTimeSec, weapon: item.id};
+    if (fired || fighter.flaming) belt.lastWeapon = item.id;
+  }
   const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;
   if (!signatureSelected && use === 'rpg' && !fighter.knockedDown &&
       !(fighter.bailTumbleSeconds > 0)) {

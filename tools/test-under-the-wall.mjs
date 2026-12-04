@@ -13,6 +13,8 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
+import {stepFootWeapons} from '../src/onfoot-weapons.js';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {scablandsNaturalHeightAt, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsInteriorAt,
   scablandsGroundEdit, getScablandsSiteInteriors} from '../src/world/scablands-ground.js';
@@ -1105,6 +1107,33 @@ for (const flags of [[], ['under-the-wall'], ['home-ground'], ['under-the-wall',
   assert.equal(!!duel.state.arena.worldJob.wallTown, flags.length === 2, 'both switches gate the installed town');
   if (flags.length !== 2) assert.deepEqual(scablandsGroundEdit.siteGround.toSave(), baseline);
 }
+check('a belt rocket rings the Ratchet bell on launch, while a signature shot only draws nearby notice', () => {
+  const dt = 1 / 120;
+  for (const slot of [3, 1]) {
+    const game = new Duel({seed: 42});
+    game.featureFlags = {enabled: name => ['belt', 'crew-gear', 'story-choices', 'home-ground',
+      'under-the-wall', 'combat-armor', 'on-foot'].includes(name)};
+    game.state.wastelandGateDiscovered = true;
+    assert(game.startArenaEvent({venueId: 'scablands', mode: 'world-job', crewId: 'nell',
+      job: {id: 'ratchet-shot-check', steps: [{kind: 'roam'}], open: {world: sampleWorld('first-night')}}}));
+    const state = game.state, job = state.arena.worldJob;
+    const {x, z} = job.wallTown.spots.bell;
+    const p = {x: x - 8, z};
+    Object.assign(state, {status: 'racing', paused: false, onFoot: true, stageTimeSec: 1});
+    state.fighter = createFighter(game.course, state, {...game.course.nearest(p.x, p.z),
+      height: scablandsSurfaceHeightAt(p.x, p.z), yaw: Math.PI});
+    assert(game.selectFootGear(slot));
+    game.setFighterInput({fire: true});
+    stepFootWeapons(game, dt);
+    assert.equal(state.footWeapons.belt.shot?.weapon, slot === 1 ? 'rpg' : 'sticky-bomb');
+    stepWorldJob(game, dt);
+    const notice = job.open.parts.people.townVisit.notice;
+    assert.equal(notice.inside, true);
+    assert.equal(notice.noise, slot === 1 ? 'bang' : 'crate');
+    assert.equal(notice.bell.remaining, slot === 1 ? 300 : 0);
+  }
+});
+
 // A normal event tears down the outing's lease without reading a player profile.
 const climbRuns = [30, 60, 144].map(fps => {
   const game = new Duel({seed: 42});
