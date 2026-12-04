@@ -214,7 +214,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
   const smothering = Boolean(onPost && fight.state.men[guard.id]?.health > 0);
   const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
-  const smothered = state.smothered || smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
+  const smothered = smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
   const warmth = [step.hearth, ...(step.braziers ?? []),
     ...(state.lamps?.[lamp.id] && !smothering ? [lamp] : [])];
   const down = Boolean(fighter?.knockedDown || fight.health === 0);
@@ -222,17 +222,22 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   const prior = {...state, brandKnockdown: false};
   if (down) prior.brandSeconds = 0;
   const outcome = stepBrand({...step, ashEntries: []}, prior,
-    {...view, onFoot: view.onFoot && !down, brandWarmth: {sources: warmth, reach: FIGHT.warmth.reach}, brandAshed: fight.brandAshed,
-      smotheredLamps: smothered ? [lamp.id] : []}, dt);
+    {...view, onFoot: view.onFoot && !down, brandWarmth: {sources: warmth, reach: FIGHT.warmth.reach}, brandAshed: fight.brandAshed}, dt);
+  // Finish putting the lamp out after the brand step so relighting starts on the next step.
+  if (smothered) {
+    outcome.state.lamps[lamp.id] = false;
+    outcome.events.push({type: 'lampSmothered', id: lamp.id});
+  }
   let health = fight.health;
   if (here && !down && !view.footFightWoke && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
       warmth.some(place => canUseFrom(here, place, FIGHT.warmth.reach, view.walkingGrid)))
     health = Math.min(fighter.maxHealth, health + FIGHT.warmth.healthPerSecond * dt);
   const healthChanged = health !== fighter?.health;
   // With nobody left to fight, the lamp is held: the player does not wait out the clock beside two fallen men.
-  const clear = Boolean(outcome.state.lamps?.[lamp.id]) && foes.length > 0 && foes.every(foe => fight.state.men[foe.id]?.health === 0);
+  const held = Boolean(outcome.state.lamps[lamp.id]);
+  const clear = held && foes.length > 0 && foes.every(foe => fight.state.men[foe.id]?.health === 0);
   const clearSeconds = clear ? (state.clearSeconds ?? 0) + dt : 0;
-  const complete = Boolean(smothered || elapsed + 1e-9 >= FIGHT.lamp.deadline ||
+  const complete = Boolean(elapsed + 1e-9 >= FIGHT.lamp.deadline ||
     clearSeconds + 1e-9 >= FIGHT.lamp.clearSeconds);
   const events = [...outcome.events, ...fight.events, ...swing];
   if (starting) events.push({type: 'night1Cue', cue: 'night.whistle'});
@@ -240,7 +245,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   if (smothering) events.push({type: 'lampSmothering', id: lamp.id, actorId: guard.id,
     position: lamp.position, seconds: smotherSeconds, duration: FIGHT.lamp.smotherSeconds,
     ...(state.smothering ? {} : {cue: 'night.lamp.gutter'})});
-  if (complete) events.push({type: 'night1Lamp', held: !smothered && Boolean(outcome.state.lamps[lamp.id])});
+  if (complete) events.push({type: 'night1Lamp', held});
   const requests = [...outcome.requests];
   if (!complete) {
     requests.push(...fight.requests);
@@ -249,7 +254,8 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   }
   if (justDown || healthChanged) requests.push({type: 'footFightHealth', health,
     ...(justDown ? {recovery: {hearth: step.hearth, hearthFront: step.hearthFront}} : {})});
-  return {complete, state: {...outcome.state, elapsed, defendersStarted: true, smothered, smothering, smotherSeconds, clearSeconds,
+  return {complete, state: {...outcome.state, elapsed, defendersStarted: true,
+    smothering: smothering && !smothered, smotherSeconds: smothered ? 0 : smotherSeconds, clearSeconds,
     brandAsh: fight.state, brandKnockdown: down,
     returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
 }

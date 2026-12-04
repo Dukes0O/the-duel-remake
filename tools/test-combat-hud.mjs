@@ -29,6 +29,20 @@ test('lamp bar reads the rule count, and the lamp row names its circle and preci
   assert.equal(footLampProgress(state), null);
 });
 
+test('the attacked gate uses the lighting bar to show time left before smothering', () => {
+  const step = {kind: 'night-1-lamp', attacked: true, brand: true};
+  const count = {smothering: true, smotherSeconds: 1, brandSeconds: 0};
+  const state = {onFoot: true, arena: {mode: 'world-job', worldJob: {job: {steps: [step], stepIndex: 0, stepState: count}}}};
+  assert.deepEqual(footLampProgress(state), {text: 'SMOTHERING THE GATE LAMP', fraction: .75});
+  count.smotherSeconds = 3;
+  assert.equal(footLampProgress(state).fraction, .25);
+  count.smothering = false;
+  assert.equal(footLampProgress(state), null);
+  count.smothering = true;
+  step.attacked = false;
+  assert.equal(footLampProgress(state), null);
+});
+
 test('the belt names Night 1 tools only where the player can use them', () => {
   const place = {position: {x: 0, y: 0, z: 0}, radius: 2.5};
   const job = {steps: [], stepIndex: 0, stepState: {}};

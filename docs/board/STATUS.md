@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-04T18:55:23.213Z
+Observed at: 2026-12-04T20:49:10.578Z
 
-Observation commit: de223c7280975b9eb04a597759e593a8626fb518
+Observation commit: 23430f35491f470562cd76181608527bc0b4e561
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: de223c7280975b9eb04a597759e593a8626fb518
+Integration HEAD: 23430f35491f470562cd76181608527bc0b4e561
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -129,8 +129,8 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/belt-noticed | 0 | unknown | true | false | unknown |
 | codex/belt-noticed-friends | 0 | unknown | true | false | unknown |
 | codex/belt-tells | 0 | unknown | true | false | unknown |
-| codex/bowl-art-rex | 28 | unknown | false | false | unknown |
-| codex/bowl-batch3-fix | 12 | true | true | false | .lanes/bowl-batch3-fix |
+| codex/bowl-art-rex | 29 | unknown | false | false | unknown |
+| codex/bowl-batch3-fix | 13 | true | true | false | .lanes/bowl-batch3-fix |
 | codex/car-art-bully | 28 | unknown | false | false | unknown |
 | codex/ctrl-actions-car | 0 | unknown | true | false | unknown |
 | codex/ctrl-actions-foot | 0 | unknown | true | false | unknown |
@@ -155,6 +155,8 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/menu-stay-put | 0 | unknown | true | false | unknown |
 | codex/night-1-risk-tune | 0 | unknown | false | false | unknown |
 | codex/people-photos-night-1 | 0 | unknown | true | false | unknown |
+| codex/people-rebuild-arms | 0 | true | false | false | outside people-rebuild-arms |
+| codex/people-rebuild-night-1 | 0 | false | false | false | outside people-rebuild-night-1 |
 | codex/perf-high-night | 50 | unknown | false | false | unknown |
 | codex/save-points-places | 0 | unknown | true | false | unknown |
 | codex/save-points-return | 0 | unknown | true | false | unknown |
@@ -175,9 +177,11 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 
 | Branch | Card | Last commit | Age (days) | Activity | Holds |
 | --- | --- | --- | ---: | --- | --- |
-| codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 28 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
+| codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 29 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 28 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/night-1-risk-tune | NIGHT-1 | 2026-12-04T11:49:20-07:00 | 0 | last commit 2026-12-04T11:49:20-07:00 | docs/board/questions/NIGHT-1-RISK-TUNE.md, docs/changes/NIGHT-1-RISK-TUNE.md, src/arena/modes/road-riders.js, src/arena/modes/world-job.js, src/combat-ai.js |
+| codex/night-1-risk-tune | NIGHT-1 | 2026-12-04T13:16:36-07:00 | 0 | last commit 2026-12-04T13:16:36-07:00 | docs/board/questions/NIGHT-1-RISK-TUNE.md, docs/changes/NIGHT-1-RISK-TUNE.md, src/arena/arena-pilot.js, src/arena/modes/road-riders.js, src/arena/modes/world-job.js |
+| codex/people-rebuild-arms | unknown | 2026-12-04T13:37:20-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/board/questions/PEOPLE-REBUILD-ARMS.md, tools/blender/first-person-gear.py, tools/scenarios/people-stand.mjs, tools/test-first-person-gear.mjs, public/assets/models/wasteland/trial/arms-rook.glb |
+| codex/people-rebuild-night-1 | unknown | 2026-12-04T13:48:20-07:00 | 0 | last commit 2026-12-04T13:48:20-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/auntie.jpg, docs/board/looks/people-trial/clinker.jpg, docs/board/looks/people-trial/dot.jpg, docs/changes/PEOPLE-REBUILD-NIGHT-1.md |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 50 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 28 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 28 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
@@ -192,15 +196,15 @@ Targets are advisory. Change compares with the previous status observation when 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
 | Build `dist/` | 493,398,341 B | +0 B | 250,000,000 B |
-| Wasteland models | 264,818,801 B | +0 B | 60,000,000 B |
+| Wasteland models | 261,498,853 B | -3,319,948 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 1,858,353 B | +0 B | 2,000,000 B |
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 110,177,005 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 115,911 B | -367,958 B | 5,000,000 B |
-| All `public/` | 484,351,526 B | +0 B | unavailable |
-| Git objects | 1,232,367,616 B | +2,922,496 B | unavailable |
+| Review `looks/` | 110,177,543 B | +538 B | 20,000,000 B |
+| Added bytes in last merge | 4,802,471 B | +4,686,560 B | 5,000,000 B |
+| All `public/` | 481,031,389 B | -3,320,137 B | unavailable |
+| Git objects | 1,238,738,944 B | +6,371,328 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -209,7 +213,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: de223c7280975b9eb04a597759e593a8626fb518
+- Local integration/wasteland: 23430f35491f470562cd76181608527bc0b4e561
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -217,4 +221,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit de223c7280975b9eb04a597759e593a8626fb518.
+- Remote origin/integration/wasteland: matches local; cached commit 23430f35491f470562cd76181608527bc0b4e561.
