@@ -1082,7 +1082,7 @@ export function createScablandsScene(course,options={}){
         dustHere.y = fighter?.y ?? scablandsSurfaceHeightAt(dustHere.x, dustHere.z);
         dustNight.update(storm, dustSeconds, dustHere);
       }
-      brandAshView.update(worldJob, drawnShift, brandLamps.firstLantern);
+      brandAshView.update(worldJob, drawnShift, brandLamps.firstLantern, state?.onFoot ? state.fighter : here);
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true});
         group.add(roadRidersView.group);

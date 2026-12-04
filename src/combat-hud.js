@@ -53,6 +53,14 @@ export function footBrandDirection(state) {
     angle: Math.round(Math.atan2(Math.sin(bearing), Math.cos(bearing)) * 180 / Math.PI)};
 }
 
+export function footStrikeReady(state) {
+  const job = state.arena?.mode === 'world-job' && state.arena.worldJob?.job;
+  const step = job?.stepState, fighter = state.fighter;
+  return Boolean(state.onFoot && fighter && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0) &&
+    step?.brandSeconds > 0 && step.brandAsh?.strikeCues?.ready && (!state.footWeapons?.belt ||
+      heldFootItem(state)?.id === 'burning-brand' && footItemRaised(state.footWeapons, state.stageTimeSec)));
+}
+
 export function footLampProgress(state) {
   const job = state?.arena?.mode === 'world-job' && state.arena.worldJob?.job;
   const step = job?.steps?.[job.stepIndex], count = job?.stepState;
@@ -579,6 +587,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const action = footActionPresentation(state);
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);
+      footReticle.classList.toggle('can-strike', footStrikeReady(state));
       const aim=projectFootAim();
       footReticle.hidden=holstered || !handsReady || state.footWeapons?.lowered === true || aim?.visible===false;
       const left=`${((aim?.x??.5)*100).toFixed(3)}%`,top=`${((aim?.y??.5)*100).toFixed(3)}%`;
