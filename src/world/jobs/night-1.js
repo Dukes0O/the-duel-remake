@@ -139,12 +139,16 @@ export function night1Job(seed, {dotFriend = false} = {}) {
     warningSeconds: 1.5, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
+  // A car taking the open half beside a bank is clear of the falling ash.
+  // The break-out keeps its own timing and patch placement.
+  const crossBridgeAsh = {...bridgeRun.bridgeAsh, gaps: bridgeRun.bridgeAsh.gaps.map((gap, index) =>
+    index === 0 ? gap : {...gap, ...bridgePoint(index === 1 ? -22 : 46)})};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
     dotFriend, steps: [
       {...talk('note'), carStart: hot.carStart},
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},
       drive('east-road', before, 'bridge'), talk('bridge'),
-      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, eastPursuit, pathRadius: 14}),
+      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, bridgeAsh: crossBridgeAsh, eastPursuit, pathRadius: 14}),
       drive('east-home', [...after, home.position], 'walk-hearth', {eastPursuit, stopAtDestination: true, townArrival: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
       drive('escape-bridge', escapePath, 'east-home', {...bridgeRun, escape: true, pathRadius: 14,

@@ -681,6 +681,10 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'cross-bridge');
   enterNight1(w);
   const cross = w.job.steps[w.job.stepIndex], plan = cross.bridgeAsh, patch = plan.gaps[0];
+  for (const bank of cross.barriers) for (const gap of plan.gaps) {
+    const separation = Math.abs((gap.x - bank.position.x) * plan.tx + (gap.z - bank.position.z) * plan.tz);
+    assert(separation > gap.halfLength + bank.halfDepth, 'the open side of each bank is clear of ash');
+  }
   const view = {carPosition: patch, speedKmh: 10};
   const mediumWarning = stepNight1Drive(cross, {}, {...view, difficulty: 'medium'}, plan.warningSeconds - .001);
   const warning = stepNight1Drive(cross, {}, {...view, difficulty: 'easy'}, 1.999);
