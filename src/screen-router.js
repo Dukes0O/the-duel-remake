@@ -682,7 +682,8 @@ function renderState(s) {
       const selectedYardAction = `yard-${yardPanel === 'home' ? 'career' : yardPanel}`;
       const yardDefault = yardActive ? modalLayer.querySelector(`[data-action="${selectedYardAction}"]`) : null;
       const primary = menuNavigation && (modalLayer.querySelector('[data-action="resume"]') ||
-        modalLayer.querySelector('.result-actions .start-button:not(:disabled)'));
+        modalLayer.querySelector('.result-actions .start-button:not(:disabled)') ||
+        modalLayer.querySelector('[data-garage-car][aria-pressed="true"]'));
       (yardDefault || primary || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
     }
   }

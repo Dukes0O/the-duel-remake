@@ -68,7 +68,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await walkFocus('#garage-open', 'previous');
   await press('confirm');
   await waitFor('window.__qaApp.duel.state.status === "menu" && !document.querySelector("#modal-layer").hidden', 'Garage opens');
-  assert.ok(await evaluate('document.querySelector("#modal-layer").contains(document.activeElement)'), 'Garage owns the focus');
+  await waitFocus('[data-garage-car][aria-pressed="true"]', 'Garage starts on the selected car');
   await screenshot('wheel-garage');
   await press('back');
   await waitFor('document.querySelector("#modal-layer").hidden', 'Back closes the Garage');

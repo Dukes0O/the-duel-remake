@@ -95,7 +95,8 @@ export function createMenuNavigation(host, getScope, {signal, onKey} = {}) {
     } else if (action === 'menu-confirm') {
       if (!active?.matches('[aria-disabled="true"]')) {
         if (active?.matches('select')) editSelect(select ? null : active);
-        else active?.click();
+        else if (active?.click) active.click();
+        else active?.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
       }
     } else if (select && directions[action]) {
       const step = action === 'menu-up' || action === 'menu-left' ? -1 : 1;
