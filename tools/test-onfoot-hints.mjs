@@ -109,11 +109,12 @@ check('keyboard F and gamepad X use the car, while keyboard X does not', () => {
 });
 check('Night 1 keeps its hearth directions with a learned use button', () => {
   const duel = race();
-  duel.state.arena = {worldJob: {night1: {}, job: {steps: [{id: 'walk-hearth'}], stepIndex: 0}}};
+  duel.state.arena = {mode: 'world-job', worldJob: {night1: {}, job: {steps: [{id: 'walk-hearth'}], stepIndex: 0}}};
+  duel.state.paused = true;
   const control = 'Wheel button 6';
-  assert.equal(hints.onFootHint(duel, control), 'Stop and hold Wheel button 6 to get out. Carry the pot to the hearth.');
+  assert.equal(hints.onFootHint(duel, control, true), 'Stop and hold Wheel button 6 to get out. Carry the pot to the hearth.');
   duel.state.onFoot = true;
-  assert.equal(hints.onFootHint(duel, control), 'Carry the pot to the hearth.');
+  assert.equal(hints.onFootHint(duel, control, true), 'Carry the pot to the hearth.');
 });
 
 check('normal exit takes a .4-second hold below 40 km/h and keeps full crew health', () => {

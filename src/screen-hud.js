@@ -195,7 +195,7 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const transition = helpOptions ? (helpBindingName(s.onFoot ? 'foot' : 'car',
       [s.onFoot ? 'enter-car' : 'interact'], helpOptions) || null) : undefined;
     const footHint = helpShown && s.status !== 'heli' && !(controlsSetup && drivingFireTruck(s))
-      ? onFootHint(app.duel, transition) : null;
+      ? onFootHint(app.duel, transition, controlsSetup) : null;
     ui['onfoot-hint'].hidden = footHint === null;
     text('onfoot-hint', footHint ?? '');
     text('race-time',time(s.stageTimeSec));

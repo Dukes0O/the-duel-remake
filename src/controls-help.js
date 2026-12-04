@@ -181,7 +181,7 @@ function previewHelp(duel, options = {}) {
       ...(state.deepJourney?.phase === 'underwater' ? [
         ['Surface', 'deep-surface'], ['Sonar ping', 'deep-ping'], ['Lift bag', 'interact'],
       ] : []),
-      ...(!fireTruck && canLeaveCar(duel) ? [['Hold to step out or bail out', 'interact']] : []),
+      ...(!fireTruck && canLeaveCar(duel, {ignorePause: true}) ? [['Hold to step out or bail out', 'interact']] : []),
       ...(fireTruck ? [['Hold to spray water', 'spray'], ['Ring the bell', 'town-bell']] : []),
       ...(state.arena?.worldJob?.vehicle?.id === 'excavator' ? [
         ['Move the arm', 'diggerArmIn', 'diggerArmOut'], ['Move the bucket', 'diggerBucketCurl', 'diggerBucketDump'],

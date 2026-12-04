@@ -6,9 +6,9 @@ const T = COMBAT_TUNING.foot;
 const CONTROL = 'F (keyboard) / X (gamepad)';
 
 // Presentation only: share availability and tuning with the real transition.
-export function onFootHint(duel, control = CONTROL) {
+export function onFootHint(duel, control = CONTROL, showingControls = false) {
   const state = duel?.state;
-  if (!control || !state?.footTransition || !canLeaveCar(duel) || state.combatWrecking)
+  if (!control || !state?.footTransition || !canLeaveCar(duel, {ignorePause: showingControls}) || state.combatWrecking)
     return null;
 
   const world = state.arena?.worldJob;
