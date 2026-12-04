@@ -33,7 +33,7 @@ const campWalk = place('wash-edge', camp.position.x + 14, camp.position.z - 4, 5
 const washApproach = place('wash-fight-approach', camp.position.x + 110, camp.position.z - 25, 25);
 const carHome = place('wash-car-home', gate.x, gate.z + 26, 8);
 const hearthApproach = place('hearth-approach', town.hearthFront.position.x, town.hearthFront.position.z + 2.2, 2.2);
-const pump = town.lamps[0];
+const pump = {...town.lamps[0], useSolidId: 'town-lamp-' + town.lamps[0].id};
 const watchPost = place('watch-post', pump.position.x + 3, pump.position.z + 9, 3);
 export const NIGHT_2_SITES = {
   ...town, gate, gateTalk, gateView, gateOutside, westGap, westCut, scoutWall, scoutGate, store, storeApproach, chaseLamps, camp, campWalk, washApproach, carHome, hearthApproach, around, pump, watchPost,
@@ -74,7 +74,7 @@ export function night2Cast(set, daceAt) {
     return people;
   };
   const campPeople = () => {
-    const people = walkerGroupAt(night2Point(camp.position.x + 2, camp.position.z), Math.PI / 2, heightAt);
+    const people = walkerGroupAt(night2Point(camp.position.x + 4, camp.position.z), Math.PI / 2, heightAt);
     sitWimOnCart(people);
     return people;
   };

@@ -2567,7 +2567,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     onFoot: !!state.onFoot, heldTool, weaponDrawn: heldItem?.weapon === true,
     ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
-    walkingGrid: worldJob.night1 ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
+    walkingGrid: worldJob.night1 || worldJob.night2 && state.onFoot
+      ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
     footFightWoke,
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
