@@ -51,10 +51,21 @@ export function createFightImpactView(host, renderer) {
     if (hit.kind !== 'hurt') {
       collect(scene, hit.id, pale);
       flat.background = pale ? null : new THREE.Color(0x170f0c);
+      let eye = camera;
+      if (hit.kind === 'car' && flat.children.length) {
+        // At bumper contact the hood eye can be inside a sleeve. Keep its viewing angle
+        // and fit the whole struck silhouette into this one ink frame.
+        const bounds = new THREE.Box3().setFromObject(flat);
+        const centre = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3());
+        eye = camera.clone();
+        const distance = Math.max(1.45, size.y * .72 / Math.tan(eye.fov * Math.PI / 360));
+        eye.position.copy(centre).addScaledVector(camera.getWorldDirection(aim), -distance);
+        eye.lookAt(centre); eye.updateMatrixWorld();
+      }
       const autoClear = renderer.autoClear;
       try {
         renderer.autoClear = !pale;
-        renderer.clearDepth(); renderer.render(flat, camera);
+        renderer.clearDepth(); renderer.render(flat, eye);
       } finally { renderer.autoClear = autoClear; flat.clear(); }
     }
     const ctx = copy(sheet), w = sheet.width, h = sheet.height;

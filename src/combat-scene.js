@@ -1,3 +1,4 @@
+import {createSmokeMaterial} from './world/scrap-look.js';
 import {createFlameResources, createFlameView, createFlameScorch, createFlameLighting} from './flame-view.js';
 import {FLAME_RULES} from './arsenal/flamethrower.js';
 import {waterStreamStart} from './arsenal/water-cannon.js';
@@ -452,6 +453,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
   const flightGlow = new THREE.DataTexture(glowPixels, 32, 32);
   flightGlow.magFilter = flightGlow.minFilter = THREE.LinearFilter;
   flightGlow.needsUpdate = true;
+  const ashPlane = new THREE.PlaneGeometry(1, 1);
   const bursts=Array.from({
     length:32
   },()=>{
@@ -885,12 +887,13 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     const headsPerShell = Math.min(64, Math.floor(starBudget / Math.max(1, shellCount) / 3));
     let starCount = 0;
     const positions = starGeometry.attributes.position, colours = starGeometry.attributes.color;
-    bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards,puff
-    },i)=>{
+    bursts.forEach((view,i)=>{
+      const {g,flame,smoke,wave,saucer,shards,puff} = view;
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
+      const ash = b.kind === 'fight-ash';
+      if (view.ashCloud) view.ashCloud.visible = ash;
       const firework = b.kind === 'raider-fireworks';
       puff.visible = b.kind === 'fight-ash' || b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
@@ -935,9 +938,24 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        const ash = b.kind === 'fight-ash';
-        puff.material.opacity = (ash ? .85 : .6) * Math.max(0, 1 - b.age / (ash ? 1.5 : 1.4));
-        if (ash) { g.position.x += b.age * .75; g.position.z += b.age * .28; }
+        if (ash) {
+          puff.visible = false;
+          if (!view.ashCloud) {
+            view.ashCloud = new THREE.Group();
+            view.ashMaterial = createSmokeMaterial(0x827b70);
+            for (let n = 0; n < 6; n++) view.ashCloud.add(new THREE.Mesh(ashPlane, view.ashMaterial));
+            g.add(view.ashCloud);
+          }
+          const t = b.age / 1.5;
+          view.ashMaterial.uniforms.uFade.value = .88 * (1 - t) ** 1.3;
+          view.ashMaterial.uniforms.uSeed.value = b.id * .19 + t * .13;
+          view.ashCloud.position.set(.8 * t, .12 + t * .48, .32 * t);
+          view.ashCloud.children.forEach((cloud, n) => {
+            const reach = (.2 + t) * (1 + n % 3) * .38;
+            cloud.position.set(Math.sin(n * 2.4) * reach, .35 + (n % 3) * (.2 + t * .24), Math.cos(n * 2.4) * reach);
+            cloud.scale.setScalar(.78 + n % 3 * .13 + 1.7 * t);
+          });
+        } else puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
         puff.position.y = .2 + b.age * .5;
         if (b.kind === 'raider-smoke') puff.scale.set(2 + b.age * 3, 6 + b.age * 4, 1);
         else puff.scale.setScalar(1 + b.age * 3);
@@ -979,7 +997,8 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       flightGlow.dispose();
       starGeometry.dispose();
       stars.material.dispose();
-      for (const {puff} of bursts) puff.material.dispose();
+      ashPlane.dispose();
+      for (const view of bursts) { view.puff.material.dispose(); view.ashMaterial?.dispose(); }
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();

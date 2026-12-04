@@ -3,6 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {prepareLampLook, pose} from './look-night-1-lamp.mjs';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../src/world/jobs/foot-fight-rule.js';
+import {NIGHT_2_SITES} from '../../src/world/jobs/night-2-sites.js';
 import {night2Job} from '../../src/world/jobs/night-2.js';
 
 export async function run(context) {
@@ -92,16 +93,17 @@ export async function run(context) {
     app.setCamera('hood');
   }, job);
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.arena.worldJob.actors.some(a=>a.id==='night-2-scout')", 'Night 2 scout');
-  await call(() => {
+  await call(road => {
     const app = window.__qaApp, {state, course} = app.duel;
     const world = state.arena.worldJob, scout = world.actors.find(a => a.id === 'night-2-scout');
     state.onFoot = false; state.status = 'racing'; state.paused = false; world.night2.camera = null;
-    const near = course.nearest(scout.x, scout.z - 4.6), at = course.worldAt(near.s,near.lateral);
+    Object.assign(scout, road, course.nearest(road.x, road.z), {yaw: Math.PI});
+    const near = course.nearest(scout.x, scout.z - 5), at = course.worldAt(near.s,near.lateral);
     Object.assign(state, {s:near.s, prevS:near.s, lateral:near.lateral, prevLateral:near.lateral,
       groundHeight:course.groundAt(near.s,near.lateral).y, speedMph: 18,
       headingError:Math.atan2(scout.x-at.x,scout.z-at.z)-course.at(near.s).heading});
     document.querySelector('[data-world-map-close]')?.click(); app.onFrame(state); window.__render.renderFrame();
-  });
+  }, NIGHT_2_SITES.gateOutside.position);
   await recordHit('car', () => {
     const app = window.__qaApp, state = app.duel.state;
     for (let i = 0; i < 120 && !app.fightStop.active(state); i++) app.advance(1/120);
@@ -109,7 +111,7 @@ export async function run(context) {
     return app.fightStop.active(state) ? app.fightStop.hit.kind : null;
   });
   await call(() => {
-    const app = window.__qaApp; app.advance(.32); app.onFrame(app.duel.state); window.__render.renderFrame();
+    const app = window.__qaApp; app.keys.ArrowDown = true; app.advance(.32); app.onFrame(app.duel.state); window.__render.renderFrame();
   });
   await context.screenshot('car-flight');
   await call(() => {
