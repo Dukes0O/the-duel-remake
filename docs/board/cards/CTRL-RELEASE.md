@@ -72,3 +72,11 @@ Found at the merges of 3 December 2026, to judge in the same play:
   controls card tells him how to free the mouse; on a standard game pad the fire truck sprays from B (Claude moved
   it from the direction pad at the merge, because the left thumb steers), so see that B does nothing else in the
   truck.
+- from CTRL-COURSES-DRIVE (merged 4 December 2026 after two rounds, on its suites and two reviews, with no browser
+  run): take each of the three courses once on the keyboard and once on the wheel with `control-courses` and
+  `controls-setup` on and memory-only saves, and read every line aloud. Things to look at: the line of the course
+  was moved in front of the picture, so see that it covers nothing the player needs and can be read against the
+  road and the arena; the line is hidden while the controls card is up, so see that the card itself tells the
+  player how to close it; after "Return to the course list" look at the menu behind the setup for anything left of
+  the road or the arena; a course marks itself "(Done)" for the sitting; the Star Shield's five seconds are long
+  enough to be seen; a click of the mouse during a course gives the keyboard's names until the wheel is used again.
