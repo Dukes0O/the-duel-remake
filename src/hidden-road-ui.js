@@ -1,3 +1,4 @@
+import {registerMenuScope} from './menu-navigation.js';
 import { onHiddenRoad } from './hidden-road.js';
 import { directionalCameraPose } from './camera-views.js';
 
@@ -247,6 +248,13 @@ export function createHiddenRoadUi({ host, onChoose, onMenu }) {
   });
   listen(menu, 'click', () => {
     if (!disposed && view?.arrivalReady && !section.hidden) onMenu();
+  });
+  registerMenuScope(section, {
+    handle(action) {
+      if (action !== 'menu-back') return false;
+      (view?.choiceReady ? back : menu).click();
+      return true;
+    },
   });
   listen(section, 'keydown', (event) => {
     if (section.hidden) return;

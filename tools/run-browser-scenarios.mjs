@@ -12,6 +12,9 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
+  {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup-view.js','src/menu-navigation.js',
+    'src/screen-router.js','src/screen-team-room.js','src/hidden-road-ui.js','src/story/story-ui.js','src/story/ledger-ui.js',
+    'src/story/talk-view.js','src/world/world-hud.js','src/style.css']},
   {prefixes:['people-stand'], paths:['src/world/jobs/story-people.js','src/world/story-people-view.js',
     'src/world/night-1-presentation.js','src/first-person-gear.js','src/rigged-fighter.js','src/world/open/content/',
     'public/assets/models/wasteland/']},

@@ -4,7 +4,11 @@ import {
 } from './input-setup.js';
 
 const actionGroups = [
-  ['Menus', 'menu', {'menu-confirm': 'Confirm', 'menu-back': 'Back', mute: 'Mute', 'camera-cycle': 'Change camera'}],
+  ['Menus', 'menu', {
+    'menu-confirm': 'Confirm', 'menu-back': 'Back', 'menu-up': 'Move up', 'menu-down': 'Move down',
+    'menu-left': 'Move left', 'menu-right': 'Move right', 'menu-next': 'Next choice',
+    'menu-previous': 'Previous choice', mute: 'Mute', 'camera-cycle': 'Change camera',
+  }],
   ['Car', 'car', {
     steering: 'Steer', throttle: 'Accelerate', brake: 'Brake', boost: 'Boost',
     steerLeft: 'Steer left', steerRight: 'Steer right', 'camera-cycle': 'Change camera',
@@ -356,6 +360,7 @@ export function mountControllerSetup(root) {
   return {
     get open() { return dialog.open; },
     isConfigured(id) { return setupComplete(stored.devices.get(id)); },
+    bindingsFor(id) { return stored.devices.get(id); },
     attachPause(container) {
       if (!container) return;
       const pause = doc.createElement('button');

@@ -37,6 +37,13 @@ export function bindLedgerReplayKeys(window, currentPage, signal) {
   window.addEventListener('blur', () => pressedOn.clear(), {signal});
 }
 
+export function handleLedgerMenuAction(action, focused) {
+  if (!focused?.matches('.story-replay-comparison, .story-journal .yard-home-content') ||
+      !['menu-up', 'menu-down'].includes(action)) return false;
+  focused.scrollTop += action === 'menu-up' ? -50 : 50;
+  return true;
+}
+
 export const LEDGER_MARK_LINES = Object.freeze({
   ...NIGHT_1_MARKS,
   'know-south-ford': 'The Walkers told you about the South Ford.',

@@ -23,7 +23,7 @@ import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneA
 import {createArmoryScreen} from './screen-armory.js';
 import {openRoamReturnScreen, yardHomeScreen} from './screen-yard-home.js';
 import {createBowlScreens} from './bowl/bowl-screens.js'; // BOWL-HOOKS: Show Night
-import {bindLedgerReplayKeys, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
+import {bindLedgerReplayKeys, handleLedgerMenuAction, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
 import {night2Page} from './world/jobs/night-2.js';
 import {OPEN_ROAM_ID} from './world/open/roam-job.js';
 import {arenaYardPanel} from './screen-arena.js';
@@ -50,6 +50,7 @@ import {WEAPONS, ufoDestination} from './combat.js';
 import {WEAPON_IDS} from './weapon-upgrades.js';
 import './screen-menu.css';
 import {mountControllerSetup} from './input-setup-view.js';
+import {createMenuNavigation, registerMenuScope} from './menu-navigation.js';
 import './input-setup.css';
 import './screen-front-door.css';
 import './screen-players.css';
@@ -193,7 +194,13 @@ if (app._switches().enabled('heli-real-mode')) root.insertAdjacentHTML('beforeen
     </div>
   </dialog>`);
 // Listen before the story dialogue's window handler can consume a held key.
-bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
+const menuNavigation = controllerSetup ? createMenuNavigation(root, activeMenu, {
+  signal: domEvents.signal, onKey: () => app.audio.unlock(),
+}) : null;
+app.menuNavigation = menuNavigation;
+// The shared navigator owns the guard against held activation when its switch is on.
+if (!menuNavigation)
+  bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
 const hiddenRoadUi=createHiddenRoadUi({host:root.querySelector('#stage'),
   onChoose:choice=>app.chooseHiddenRoad(choice),onMenu:()=>app.requestNavigation('menu')});
 const deepUi=createDeepUi({host:root.querySelector('#stage'),onChoose:choice=>app.chooseDeep(choice)});
@@ -223,6 +230,7 @@ combatHelp.textContent=legacyCombatHelp;root.querySelector('.race-setup').append
 root.querySelector('#cpu-target-label').parentElement.insertAdjacentHTML('afterend',`<details id="rival-customization" class="rival-customization"><summary>CUSTOMIZE YOUR RIVAL</summary><div class="setup-line"><label class="field-label" for="rival-car">CAR</label><select id="rival-car"><option value="match">Match my car (default)</option>${shownCars(app._switches?.().enabled('earned-cars')===true).map(([key,car])=>`<option value="${key}">${car.name}</option>`).join('')}</select></div><div class="setup-line"><label class="field-label" for="rival-driver">DRIVER</label><select id="rival-driver">${Object.values(DRIVERS).map(driver=>`<option value="${driver.id}">${driver.name}</option>`).join('')}</select></div><div class="setup-line"><label class="field-label" for="rival-upgrades">UPGRADES</label><select id="rival-upgrades">${['Stock','Level 1','Level 2','Max / Level 3'].map((label,i)=>`<option value="${i}">${label}</option>`).join('')}</select></div><p id="rival-skill-note" class="event-brief"></p><p class="event-brief">CPU difficulty still controls driving skill. Rival choices do not unlock cars or drivers for you. Custom rival bests are tracked separately.</p></details>`);
 root.querySelector('.boost-readout .field-label').id='nitro-label';
 const ui = Object.fromEntries([...root.querySelectorAll('[id]')].map(el => [el.id, el]));
+if (menuNavigation) registerMenuScope(ui['modal-layer'], {handle: handleLedgerMenuAction});
 function refreshFrontDoor(){
   if(!frontDoorOn||uiDisposed)return;
   const facts=currentDoorFacts(),stage=COURSE[choices.startStage]||COURSE[0];
@@ -681,6 +689,8 @@ function renderState(s) {
     ui.stage.classList.toggle('story-dawn-active', dawn);
     const modal=openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;
+    if (menuNavigation && journalOpen)
+      modalLayer.querySelector('.story-journal .yard-home-content')?.setAttribute('tabindex', '0');
     if (s.paused) controllerSetup?.attachPause(modalLayer.querySelector('.result-actions'));
     modalLayer.hidden = !modal;
     ui.stage.classList.toggle('has-modal', !!modal);
@@ -706,10 +716,14 @@ function renderState(s) {
     ui['pause-button'].setAttribute('aria-label',s.paused?'Resume race':'Pause race');
     const samePanel = previous && previous.panel === modalPanelIdentity(modalLayer.firstElementChild);
     if (!samePanel) modalLayer.scrollTo({top: 0, left: 0, behavior: 'instant'});
-    if (modal && !(samePanel && restoreModalView(modalLayer, previous))) {
+    const restored = modal && samePanel && restoreModalView(modalLayer, previous);
+    if (modal && !restored) {
       const selectedYardAction = `yard-${yardPanel === 'home' ? 'career' : yardPanel}`;
       const yardDefault = yardActive ? modalLayer.querySelector(`[data-action="${selectedYardAction}"]`) : null;
-      (yardDefault || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
+      const primary = menuNavigation && (modalLayer.querySelector('[data-action="resume"]') ||
+        modalLayer.querySelector('.result-actions .start-button:not(:disabled)') ||
+        modalLayer.querySelector('[data-garage-car][aria-pressed="true"]'));
+      (yardDefault || primary || modalLayer.querySelector('button:not(:disabled)'))?.focus({preventScroll: true});
     }
   }
   const muted=!!app.audio?.muted; ui['sound-toggle'].classList.toggle('muted',muted); ui['sound-toggle'].setAttribute('aria-label',muted?'Enable sound':'Mute sound'); text('sound-caption',muted?'SOUND OFF':'SOUND ON'); ui['test-driver'].hidden=!app.autopilot;
@@ -729,8 +743,63 @@ function renderState(s) {
   const hudOpacity=String(journeyView?.hudOpacity??1);
   if(ui.stage.style.getPropertyValue('--hidden-road-hud-opacity')!==hudOpacity)
     ui.stage.style.setProperty('--hidden-road-hud-opacity',hudOpacity);
+  menuNavigation?.sync();
 }
+
+function backFromModal() {
+  const state = app.duel.state;
+  const layer = ui['modal-layer'];
+  // From the journal, return to the pause card and its journal button.
+  if (journalOpen) {
+    journalOpen = false;
+    lastScreen = null;
+    renderState(state);
+    layer.querySelector('[data-action="story-journal"]')?.focus({preventScroll: true});
+  } else if (app.chooseNight2Replay('cancel')) {
+    lastScreen = null;
+    renderState(state);
+  } else if (app.isYardHomeActive?.()) {
+    if (yardPanel !== 'home') yardPanel = 'home';
+    else app.requestNavigation('menu');
+    lastScreen = null;
+    renderState(app.duel.state);
+  } else if (armoryOpen || coursesOpen || garageOpen || playersOpen || leaderboardOpen) {
+    armoryOpen = coursesOpen = garageOpen = playersOpen = leaderboardOpen = false;
+    lastScreen = null;
+    updateMenuCar();
+    renderState(state);
+  } else {
+    const back = layer.querySelector('[data-action="resume"], [data-action="menu"], [data-action="arena-yard"]');
+    if (!layer.hidden) back?.click();
+    if (!back && !state.paused) return false;
+  }
+  return true;
+}
+
+function activeMenu() {
+  if (controllerSetup.open || app.driveLessonBoardOpen || app.duel.drivingLesson) return null;
+  if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
+  const story = root.querySelector('.story-layer');
+  if (story) return {root: story};
+  const map = app.worldMapOpen && root.querySelector('.world-hud-map:not([hidden])');
+  if (map) return {root: map};
+  const name = root.querySelector('.world-hud-name:not([hidden])');
+  if (name?.checkVisibility()) return {root: name};
+  if (!ui['modal-layer'].hidden) return {root: ui['modal-layer'], key: lastScreen, back: backFromModal};
+  const hiddenRoad = lastHiddenRoadView?.active && root.querySelector('[data-hidden-road-dialog]:not([hidden])');
+  if (hiddenRoad) return {root: hiddenRoad};
+  if (ui.stage.classList.contains('in-story-talk')) {
+    const talk = root.querySelector('.story-talk:not([hidden])');
+    if (talk) return {root: talk, key: talk.dataset.turn, back: () => app.togglePause()};
+  }
+  if (app.duel.state.status === 'menu' && !app.labOpen) return {
+    root: ui.overlay, preferred: '#start-engine', waitForPreferred: true,
+  };
+  return null;
+}
+
 document.addEventListener('keydown',e=>{
+  if (menuNavigation) return;
   // STORY-NIGHT-2-FLOW: Esc in the journal goes back to the pause card, not on into the game.
   if (e.code === 'Escape' && !e.defaultPrevented && journalOpen) {
     e.preventDefault();

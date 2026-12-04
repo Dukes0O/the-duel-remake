@@ -1,6 +1,5 @@
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
-const cameras = Object.freeze({ [CAMERA_CYCLE_KEY]: 'camera-cycle' });
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
   return Object.freeze({
     mode, keyboard: Object.freeze(keyboard),
@@ -42,6 +41,23 @@ const carActions = Object.freeze({
   boost: inputBinding('held', ['Space'], {button: 0}),
   interact: inputBinding('held', ['KeyF'], {button: 2}), // Leave the car, lift a part in the dive, or work a Bowl weapon.
   ...homeDigger,
+});
+
+export const MENU_NAVIGATION = Object.freeze({
+  'menu-back': inputBinding('edge', ['Escape'], {button: 1}),
+  'menu-confirm': inputBinding('edge', ['Enter', 'NumpadEnter', 'Space'], {button: 0}),
+  'menu-up': inputBinding('edge', ['ArrowUp'], {button: 12}),
+  'menu-down': inputBinding('edge', ['ArrowDown'], {button: 13}),
+  'menu-left': inputBinding('edge', ['ArrowLeft'], {button: 14}),
+  'menu-right': inputBinding('edge', ['ArrowRight'], {button: 15}),
+  'menu-next': inputBinding('edge', ['Tab'], {button: 5}),
+  'menu-previous': inputBinding('edge', ['Shift+Tab'], {button: 4}),
+});
+
+const menuActions = Object.freeze({
+  ...MENU_NAVIGATION,
+  'camera-cycle': inputBinding('edge', [CAMERA_CYCLE_KEY], {button: 3}),
+  mute: inputBinding('edge', ['KeyM']),
 });
 
 const footUse = inputBinding('held', ['KeyF'], {button: 2});
@@ -130,8 +146,7 @@ function actionContext(actions) {
 // The active context keeps these controls from reaching another mode.
 export const INPUT_CONTEXTS = Object.freeze({
   car: actionContext(carActions),
-  menu: Object.freeze({ keyboard: Object.freeze({ Escape: 'menu-back', KeyM: 'mute', ...cameras }),
-    gamepad: Object.freeze([[1, 'menu-back'], [0, 'menu-confirm'], [3, 'camera-cycle']]), held: Object.freeze({}) }),
+  menu: actionContext(menuActions),
   foot: actionContext(footActions),
   heli: actionContext(heliActions),
   // The controller setup view uses these bindings to build the Photo mode group.
@@ -180,8 +195,9 @@ export function machineControlInput(keys = {}, pad = null, mode = 'drive', mappi
   return controls;
 }
 
-export function keyboardAction(context, code) {
-  return INPUT_CONTEXTS[context]?.keyboard[code] ?? null;
+export function keyboardAction(context, code, shiftKey = false) {
+  const key = context === 'menu' && code === 'Tab' && shiftKey ? 'Shift+Tab' : code;
+  return INPUT_CONTEXTS[context]?.keyboard[key] ?? null;
 }
 
 export function heldInput(context, name, keys) {
