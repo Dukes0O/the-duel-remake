@@ -37,11 +37,12 @@ if args.paths_only:
     raise SystemExit(0)
 sys.path.insert(0, str(root / 'tools/blender'))
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
-from photo_model import Photo, shrink
+from photo_model import Photo, shrink, tidy
 from hull_model import View, occupancy, largest_part, carve_hull
 
 started = time.time()
@@ -82,30 +83,31 @@ SUBJECTS = {
         'voxel': .010, 'trunk_triangles': 4700, 'arm_triangles': 800,
         'donor': ('public/assets/models/wasteland/town/story-walkers.glb', 'skin-rell'),
     },
+    # A crew fighter. Her three photographs stand side by side on one sheet with a
+    # dark studio; columns below are the sheet's, as in crew-fighters.py's CREW table.
+    'cinder': {
+        'base': 'public/assets/models/wasteland/crew/cinder.glb',
+        'sheet': 'tools/blender/references/shared/wasteland-crew-2.png',
+        'studio': (535, 540), 'crown': 44, 'sole': 650, 'height': 1.76,
+        'crops': [(0, 216, 111), (216, 342, 262), (342, 535, 439)],
+        'bounds': ((-.36, .36), (.62, 1.48), (-.16, .22)),
+        'arms': {
+            -1: {'front': {'armpit': (64, 238), 'seam': (59, 160), 'bend': (58, 285), 'gap': (38, 388)},
+                 'back': {'armpit': (139, 238), 'seam': (150, 160), 'gap': (163, 388)}},
+            1: {'front': {'armpit': (159, 238), 'seam': (163, 160), 'bend': (163, 280), 'gap': (194, 388)},
+                'back': {'armpit': (46, 238), 'seam': (44, 160), 'bend': (44, 285), 'gap': (20, 388)}},
+        },
+        # (row, the arm's front edge, its back edge) on the profile.
+        'depth': [(165, 290, 248), (180, 293, 247), (200, 291, 250), (220, 288, 253), (240, 290, 252),
+                  (265, 290, 256), (285, 293, 262), (300, 300, 265), (320, 303, 268), (340, 303, 274),
+                  (365, 300, 280), (385, 298, 284)],
+        'ball': .045, 'voxel': .007, 'arm_triangles': 640,
+    },
 }
 subject = SUBJECTS[args.subject]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-height = subject['height']
-normals = {'front': (0, 0, 1), 'rear': (0, 0, -1), 'side': (1, 0, 0), 'left': (-1, 0, 0)}
-scales, views = {}, {}
-for name, (centre, ground, crown) in subject['measures'].items():
-    photo = Photo(root / subject['photos'].format(name))
-    scale = scales[name] = height / (ground - crown)
-
-    def pick(x, y, z, name=name, centre=centre, ground=ground, scale=scale):
-        across = x if name == 'front' else -x if name == 'rear' else -z if name == 'side' else z
-        return centre + across / scale, ground - y / scale
-
-    def trim(mask, ground=ground):
-        mask[ground:, :] = False
-        return mask
-
-    seeds = [(8, 8), (photo.w - 15, 8), (8, photo.h - 22), (photo.w - 15, photo.h - 22)]
-    # The floor shadow seals the pale gap between the boots away from the
-    # picture's border. Seed that air, or it becomes a white web.
-    seeds += subject['air'].get(name, [])
-    views[name] = View(name, photo, seeds, pick, normals[name], trim, tolerance=36)
+REACH = 12  # pixels by which an arm runs into the trunk above the armpit
 
 
 def runs(line):
@@ -118,26 +120,30 @@ def along(a, b, rows):
     return a[0] + (b[0] - a[0]) * (rows - a[1]) / (b[1] - a[1])
 
 
-def arm_region(mask, marks, outer, reach=0):
+def arm_region(mask, marks, outer, reach=0, window=14, touching=False):
     """The arm's pixels in one photograph. `outer` is -1 when the arm is at the picture's left.
 
     Above the armpit the arm ends at the sleeve seam, below it at a line that
     runs down the air between sleeve and coat. `reach` moves that edge into
     the trunk, so that the two solids overlap instead of meeting on one plane.
+    The line may turn once, at `bend`. Where `touching` is set, a row with no
+    air (a glove against a pouch) keeps the measured line.
     """
     armpit, seam, gap = marks['armpit'], marks['seam'], marks['gap']
+    bend = marks.get('bend', gap)
     rows = np.arange(mask.shape[0], dtype=np.float64)[:, None]
     cols = np.arange(mask.shape[1], dtype=np.float64)[None, :]
-    edge = np.where(rows < armpit[1], along(seam, armpit, rows), along(armpit, gap, rows))
+    edge = np.where(rows < armpit[1], along(seam, armpit, rows),
+                    np.where(rows < bend[1], along(armpit, bend, rows), along(bend, gap, rows) if bend != gap else along(armpit, gap, rows)))
     # The air is not a straight strip (a pocket flap, a cuff). On each row take
     # the middle of the air nearest the measured line.
     for row in range(armpit[1], gap[1] + 1):
         guess = int(round(edge[row, 0]))
-        air = runs(~mask[row, guess - 14:guess + 15])
+        air = runs(~mask[row, guess - window:guess + window + 1])
         if air:
-            a, b = min(air, key=lambda run: abs((run[0] + run[1] - 1) / 2 - 14))
-            edge[row, 0] = guess - 14 + (a + b - 1) / 2
-        elif row > armpit[1] + 8:
+            a, b = min(air, key=lambda run: abs((run[0] + run[1] - 1) / 2 - window))
+            edge[row, 0] = guess - window + (a + b - 1) / 2
+        elif not touching and row > armpit[1] + 8:
             raise SystemExit(f'No air beside the arm line at row {row}: measure the air again.')
     return mask & ((cols - edge) * outer > -reach) & (rows >= seam[1]) & (rows <= gap[1]), edge[:, 0]
 
@@ -177,6 +183,258 @@ def round_levels(solid, levels, power=2.5, head_above=None, face_power=1.6):
     return out
 
 
+
+class Panel:
+    """One of the three photographs in a crew body's packed picture."""
+
+    def __init__(self, index, width, top, bottom):
+        self.left, self.right = round(index * 1024 / 3), round((index + 1) * 1024 / 3)
+        self.width, self.top, self.bottom = width, top, bottom
+
+    def uv(self, px, py):
+        return ((self.left + px / self.width * (self.right - self.left)) / 1024,
+                (self.bottom - py) / (self.bottom - self.top))
+
+
+class PanelView:
+    """A view of the figure that wears a panel of the packed picture."""
+    covers = View.covers
+
+    def __init__(self, name, photo, pick, normal, mask):
+        self.name, self.photo, self.pick, self.mask = name, photo, pick, mask
+        self.normal = np.array(normal, dtype=np.float64)
+        self.favour = None
+
+
+def rebuild_arms(subject):
+    """A crew fighter keeps her trunk, skeleton and movements. Each arm is carved again.
+
+    Today's crew arm is rounded inside the whole profile, so it is as deep as
+    the trunk (Cinder's: 32 cm) and reads as a lump when it is raised. Here the
+    arm's depth is read from the profile row by row, and the shoulder joint
+    moves from the arm's outer surface to its middle.
+    """
+    crown, sole, height = subject['crown'], subject['sole'], subject['height']
+    scale = height / (sole - crown)
+    sheet = Photo(root / subject['sheet']).rgb().astype(np.float64)
+    # The studio is dark grey. A pixel belongs to the figure when it differs from its row's studio colour.
+    border = np.median(sheet[:sole + 3, subject['studio'][0]:subject['studio'][1]], axis=1)
+    masks, centres, panels, picks = {}, {}, {}, {}
+    for index, (name, (left, right, axis)) in enumerate(zip(('front', 'side', 'back'), subject['crops'])):
+        masks[name] = tidy(np.linalg.norm(sheet[:sole + 3, left:right] - border[:, None, :], axis=2) > 26, 1)
+        centres[name] = axis - left
+        panels[name] = Panel(index, right - left, crown - 12, sole + 2)
+
+        def pick(x, y, z, name=name, centre=axis - left):
+            across = x if name == 'front' else z if name == 'side' else -x
+            return centre + across / scale, sole - y / scale
+        picks[name] = pick
+
+    bpy.ops.import_scene.gltf(filepath=str(root / subject['base']))
+    rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    near = next(o for o in bpy.data.objects if o.type == 'MESH' and o.get('lod') == 'near')
+    far = next(o for o in bpy.data.objects if o.type == 'MESH' and o.get('lod') == 'far')
+    material = near.data.materials[0]
+    rig.animation_data.action = None
+    for bone in rig.pose.bones:
+        bone.matrix_basis.identity()
+    bpy.context.view_layer.update()
+
+    # Take today's arms out of the near body. They are separate solids, tied only to arm joints.
+    arm_groups = {g.index for g in near.vertex_groups if g.name.split('.')[0] in ('upper_arm', 'forearm', 'hand')}
+    old = [v.co.copy() for v in near.data.vertices if sum(g.weight for g in v.groups if g.group in arm_groups) > .5]
+    before = max(p.y for p in old) - min(p.y for p in old)
+    mesh = bmesh.new()
+    mesh.from_mesh(near.data)
+    deform = mesh.verts.layers.deform.verify()
+    bmesh.ops.delete(mesh, geom=[v for v in mesh.verts if sum(w for g, w in v[deform].items() if g in arm_groups) > .5],
+                     context='VERTS')
+    mesh.to_mesh(near.data)
+    mesh.free()
+
+    voxel = subject['voxel']
+    solid, xs, ys, zs = occupancy(subject['bounds'], voxel, [])
+    grid_x, grid_y, grid_z = np.meshgrid(xs, ys, zs, indexing='ij')
+    smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    side_left = subject['crops'][1][0]
+    arms, report = [], {}
+    for s, arm in subject['arms'].items():
+        side = 'L' if s < 0 else 'R'
+
+        def filled(name, outer, reach):
+            """The arm's rows in one photograph, from its outline to the arm line, holes closed."""
+            region, edge = arm_region(masks[name], arm[name], outer, window=10, touching=True)
+            cover = np.zeros_like(region)
+            outline = np.zeros(region.shape[0])
+            columns = np.arange(region.shape[1])
+            for row in np.flatnonzero(region.any(axis=1)):
+                found = np.flatnonzero(region[row])
+                outline[row] = found[0] if outer < 0 else found[-1] + 1
+                lo, hi = sorted((outline[row], edge[row] - outer * reach))
+                cover[row] = (columns >= lo - 1) & (columns <= hi + 1)
+            return region.any(axis=1), outline, edge, cover
+
+        valid, outline, edge, front_cover = filled('front', s, REACH)
+        back_cover = filled('back', -s, 3)[3]
+        armpit_row = arm['front']['armpit'][1]
+        all_rows = np.arange(len(valid))
+        into = REACH * np.clip((armpit_row - all_rows) / 10, 0, 1)
+        inner = edge - s * into
+        middle, half = (outline + inner) / 2, np.abs(inner - outline) / 2
+        rows_valid = np.flatnonzero(valid)
+        kernel = np.ones(7) / 7
+        middle[rows_valid] = np.convolve(np.pad(middle[rows_valid], 3, mode='edge'), kernel, mode='valid')
+        half[rows_valid] = np.convolve(np.pad(half[rows_valid], 3, mode='edge'), kernel, mode='valid')
+        # A hand this small in the photograph has no fingers to carve. Keep it as wide as a
+        # closed glove down to its end and round the end off, so that it does not end in a point.
+        wrist_row = int(round(sole - rig.data.bones[f'hand.{side}'].head_local.z / scale))
+        hand_rows = rows_valid[rows_valid >= wrist_row]
+        if len(hand_rows) > 8:
+            from_end = np.clip((hand_rows[-1] - hand_rows) / 7, 0, 1)
+            round_off = np.sqrt(1 - (1 - from_end) ** 2)
+            half[hand_rows] = np.maximum(half[hand_rows], .8 * half[hand_rows].max()) * np.maximum(round_off, .4)
+
+        # (row, front edge, back edge) of the arm on the profile, in the sheet's columns. She faces the picture's right.
+        table = sorted(((sole - row) * scale, (a - side_left - centres['side']) * scale,
+                        (b - side_left - centres['side']) * scale) for row, a, b in subject['depth'])
+        levels = np.array([t[0] for t in table])
+        depth_mid = np.array([(t[1] + t[2]) / 2 for t in table])
+        depth_half = np.array([abs(t[1] - t[2]) / 2 for t in table])
+
+        bones = rig.data.bones
+        old_shoulder = bones[f'upper_arm.{side}'].head_local.copy()
+        shoulder_row = int(round(sole - old_shoulder.z / scale))
+        shoulder = Vector(((((outline[shoulder_row] + edge[shoulder_row]) / 2) - centres['front']) * scale,
+                           -float(np.interp(old_shoulder.z, levels, depth_mid)), old_shoulder.z))
+
+        px, py = picks['front'](grid_x, grid_y, grid_z)
+        row = np.clip(np.round(py).astype(np.int64), 0, len(valid) - 1)
+        u = (px - middle[row]) / np.maximum(half[row], 1)
+        v = (grid_z - np.interp(grid_y, levels, depth_mid)) / np.interp(grid_y, levels, depth_half)
+        sleeve = valid[row] & (np.abs(u) ** 2.2 + np.abs(v) ** 2.2 <= 1)
+        ball = (grid_x - shoulder.x) ** 2 + (grid_y - shoulder.z) ** 2 + (grid_z + shoulder.y) ** 2 <= subject['ball'] ** 2
+
+        profile_mask = np.zeros_like(masks['side'])
+        for row_px in range(subject['depth'][0][0], subject['depth'][-1][0] + 1):
+            y = (sole - row_px) * scale
+            a = centres['side'] + (np.interp(y, levels, depth_mid) - np.interp(y, levels, depth_half)) / scale
+            b = centres['side'] + (np.interp(y, levels, depth_mid) + np.interp(y, levels, depth_half)) / scale
+            profile_mask[row_px, max(0, int(a) - 3):int(b) + 4] = True
+        arm_views = [PanelView('front', panels['front'], picks['front'], (0, 0, 1), front_cover),
+                     PanelView('back', panels['back'], picks['back'], (0, 0, -1), back_cover),
+                     PanelView('side', panels['side'], picks['side'], (s, 0, 0), profile_mask),
+                     PanelView('inner', panels['side'], picks['side'], (-s, 0, 0), profile_mask)]
+        obj = carve_hull(f'arm-{side}', arm_views, {view.name: material for view in arm_views},
+                         largest_part(sleeve | ball), xs, ys, zs, voxel, subject['arm_triangles'])
+        for polygon in obj.data.polygons:
+            polygon.material_index = 0
+        while len(obj.data.materials) > 1:
+            obj.data.materials.pop(index=len(obj.data.materials) - 1)
+        # The body's material multiplies the picture by a painted shadow. The new arm carries none.
+        for attribute in near.data.color_attributes:
+            paint = obj.data.color_attributes.new(name=attribute.name, type=attribute.data_type, domain=attribute.domain)
+            for item in paint.data:
+                item.color = (1, 1, 1, 1)
+
+        elbow, wrist = bones[f'forearm.{side}'].head_local, bones[f'hand.{side}'].head_local
+        fore_axis = (wrist - elbow).normalized()
+        hand_axis = (bones[f'hand.{side}'].tail_local - wrist).normalized()
+        upper, fore, hand = (obj.vertex_groups.new(name=f'{n}.{side}') for n in ('upper_arm', 'forearm', 'hand'))
+        for vertex in obj.data.vertices:
+            below_elbow = float(smooth(((vertex.co - elbow).dot(fore_axis) + .04) / .08))
+            below_wrist = float(smooth(((vertex.co - wrist).dot(hand_axis) + .025) / .05))
+            upper.add([vertex.index], 1 - below_elbow, 'REPLACE')
+            fore.add([vertex.index], below_elbow * (1 - below_wrist), 'REPLACE')
+            hand.add([vertex.index], below_elbow * below_wrist, 'REPLACE')
+        points = [v.co for v in obj.data.vertices]
+        report[side] = {'shoulder_was': [round(c, 3) for c in old_shoulder], 'shoulder': [round(c, 3) for c in shoulder],
+                        'triangles': sum(len(p.vertices) - 2 for p in obj.data.polygons),
+                        'depth': round(max(p.y for p in points) - min(p.y for p in points), 3),
+                        'move': shoulder - old_shoulder}
+        arms.append(obj)
+
+    # No photograph shows the trunk under an arm. Today's body draws the front photograph's arm
+    # line straight back across it, which is bare skin beside the vest. Slide the picture on
+    # those faces inwards until it lies on the vest's own cloth.
+    image = next(n.image for n in material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'color' in n.image.name)
+    wide, tall = image.size
+    light = np.array(image.pixels[:], dtype=np.float32).reshape(tall, wide, 4)[:, :, :3] @ np.array([.3, .6, .1], dtype=np.float32)
+    layer = near.data.uv_layers.active.data
+    front_centre = panels['front'].uv(centres['front'], 0)[0]
+    # Every corner at one point moves by the same amount, so that no point has to be stored twice.
+    flank = {v.index for v in near.data.vertices
+             if 1.0 < v.co.z < 1.40 and abs(v.co.x) > .10 and abs(v.normal.x) > .5}
+    flank_faces = 0
+    for loop in near.data.loops:
+        p = layer[loop.index].uv
+        if loop.vertex_index not in flank or p.x > 1 / 3:
+            continue
+        row, column, step = int(np.clip(p.y * tall, 0, tall - 1)), int(p.x * wide), 1 if p.x < front_centre else -1
+        for shift in range(34):
+            if max(light[row, column + step * (shift + k)] for k in range(4)) < .26:
+                p.x += step * (shift + 2) / wide
+                flank_faces += 1
+                break
+
+    # Move each shoulder joint into the middle of its arm. The bone keeps its
+    # direction, so every movement keyed on it turns the arm the same way as before.
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    for side, entry in report.items():
+        bone = rig.data.edit_bones[f'upper_arm.{side}']
+        bone.head, bone.tail = bone.head + entry['move'], bone.tail + entry['move']
+        del entry['move']
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in (*arms, near):
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = near
+    bpy.ops.object.join()
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in (rig, near, far):
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.context.scene.frame_set(1)
+    trial.mkdir(parents=True, exist_ok=True)
+    out = trial / (args.subject + '-a.glb')
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', use_selection=True, export_yup=True,
+        export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
+        export_vertex_color='NAME', export_vertex_color_name=near.data.color_attributes[0].name,
+        export_all_vertex_colors=False,
+        export_skins=True, export_materials='EXPORT', export_extras=True)
+    print('PEOPLE-TRIAL A', json.dumps({
+        'subject': args.subject, 'file': str(out), 'bytes': out.stat().st_size,
+        'near_triangles': sum(len(p.vertices) - 2 for p in near.data.polygons),
+        'far_triangles': sum(len(p.vertices) - 2 for p in far.data.polygons),
+        'arm_depth_before': round(before, 3), 'flank_corners': flank_faces, 'arms': report, 'seconds': round(time.time() - started, 1)}))
+
+
+if 'base' in subject:
+    rebuild_arms(subject)
+    raise SystemExit(0)
+
+height = subject['height']
+normals = {'front': (0, 0, 1), 'rear': (0, 0, -1), 'side': (1, 0, 0), 'left': (-1, 0, 0)}
+scales, views = {}, {}
+for name, (centre, ground, crown) in subject['measures'].items():
+    photo = Photo(root / subject['photos'].format(name))
+    scale = scales[name] = height / (ground - crown)
+
+    def pick(x, y, z, name=name, centre=centre, ground=ground, scale=scale):
+        across = x if name == 'front' else -x if name == 'rear' else -z if name == 'side' else z
+        return centre + across / scale, ground - y / scale
+
+    def trim(mask, ground=ground):
+        mask[ground:, :] = False
+        return mask
+
+    seeds = [(8, 8), (photo.w - 15, 8), (8, photo.h - 22), (photo.w - 15, photo.h - 22)]
+    # The floor shadow seals the pale gap between the boots away from the
+    # picture's border. Seed that air, or it becomes a white web.
+    seeds += subject['air'].get(name, [])
+    views[name] = View(name, photo, seeds, pick, normals[name], trim, tolerance=36)
+
 front, rear = views['front'], views['rear']
 # A studio floor's shadow joins the boots along the ground. Below the ankles keep
 # only what stands under the boots themselves.
@@ -185,7 +443,6 @@ for view, name in ((front, 'front'), (rear, 'rear')):
     ankle = view.mask[ground - 14]
     under = ankle | np.roll(ankle, 3) | np.roll(ankle, -3)
     view.mask[ground - 13:ground] &= under[None, :]
-REACH = 12
 front_arm, front_edge, front_reach, rear_arm = {}, {}, {}, {}
 for s, arm in subject['arms'].items():
     front_arm[s], front_edge[s] = arm_region(front.mask, arm['front'], s)
