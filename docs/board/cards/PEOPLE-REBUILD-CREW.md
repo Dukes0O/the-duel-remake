@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built in Blender and judged in pictures of the running game.
-**Order:** after `PEOPLE-REBUILD-NIGHT-1`, which writes the head builder this batch uses.
+**Order:** after `PEOPLE-REBUILD-NIGHT-1`. The body types, the wardrobe and the head builder come from `PEOPLE-REBUILD-KIT`.
 **Design:** Kyle's verdict of 4 December 2026 on [PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md). The recipe, the worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 
 The eight crew and Vesper are fighters: each keeps today's skeleton and its twelve movements, and is seen close
@@ -18,7 +18,9 @@ and those are the parts this batch replaces.
 
 ## The people, in this order
 
-1. **Cinder,** the worked example. `trial/cinder-b.glb` is her jointed body (`people-trial-b-crew.py`) and
+1. **Cinder,** the worked example. Each fighter is a body type of the kit (`docs/ART_LINE.md`, "Body types and a
+   wardrobe") bound to today's crew skeleton, wearing garments from the wardrobe; salvage armour is a new set of
+   hard pieces. `trial/cinder-b.glb` is her jointed body measured from her own photographs (`people-trial-b-crew.py`) and
    `trial/cinder-c.glb` is that body with her carved head (`people-trial-c-head.py`);
    [her sheet](../looks/people-trial/cinder.jpg) shows both beside today's body. Finish her before starting anyone
    else, by mending what the sheet shows:

@@ -9,11 +9,11 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Order:** after `PEOPLE-REBUILD-ASH-MEN`.
 **Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
 
-Night 2's own people, each on a jointed body with a carved head: the Walkers at their camp (Rell, Dace and Wim
+Night 2's own people, each a row of the kit with a carved head: the Walkers at their camp (Rell, Dace and Wim
 first, who are main characters, then the eight walkers), and Moss, who today is drawn three different ways
 (`moss-town`, `moss-folk` and a figure drawn in code, in `CAST_STAND_INS`, `src/world/cast.js`). Wim is six and
-Dace is fourteen: a child is not a small adult, so Claude settles how a child's body is made from the base body
-before this card starts. Clinker is already rebuilt by the first batch.
+Dace is fourteen: each is built on a child's type of the kit (`PEOPLE-REBUILD-KIT`). Clinker is already rebuilt
+by `PEOPLE-REBUILD-NIGHT-1`.
 
 The walkers' bodies are also the crowd of the town, where they are seen far off and many at once. Claude settles
 on this card whether a walker keeps a lighter carved body for the crowd.

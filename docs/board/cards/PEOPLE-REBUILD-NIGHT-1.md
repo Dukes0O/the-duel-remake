@@ -3,52 +3,38 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built in Blender and judged in pictures of the running game.
-**Order:** the first batch of the rebuild. `PEOPLE-REBUILD-CREW` follows it.
-**Design:** Kyle's verdict of 4 December 2026 on [PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md): "we'll rebuilt with way B and try the head." The recipe, the three worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
+**Order:** after `PEOPLE-REBUILD-KIT`, which builds the body types, the first garments, the head builder and Auntie Solder. `PEOPLE-REBUILD-CREW` follows this card.
+**Design:** Kyle's verdict of 4 December 2026 on [PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md). The recipe, the kit ("Body types and a wardrobe") and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 
-Kyle, 4 December 2026: "Auntie Solder is still a man and the ashmen are still a collection of rudimentary
-geometry. I thought those were to be fixed". Kyle, 1 December 2026: people who stand still must look human. Kyle,
-3 December 2026: a named character has one body, used wherever the character appears. This batch gives Night 1's three story people a body of their own,
-built on the jointed base body with the head carved from the person's photographs. Behind `story-choices` (rule 23).
+Kyle, 3 December 2026: a named character has one body, used wherever the character appears. Auntie Solder is built
+by `PEOPLE-REBUILD-KIT`. This batch builds Dot and Clinker as rows of the kit, each with the head carved from the
+person's photographs, and finishes Night 1's people. Behind `story-choices` (rule 23).
 
 ## The people, in this order
 
-1. **Auntie Solder.** Today she is drawn on a man's body (`auntie-solder-folk` in `src/world/cast.js`, from
-   `scablands/folk.glb`). Her photographs are made: `tools/blender/references/night-1/auntie-solder-*.jpg`, front,
-   left and back with the arms held out, and the head from the front and the left. A broad older woman, a welder,
-   on the female base body: a leather apron that hangs as cloth, and a welding visor pushed up on her head as a
-   solid piece fixed to the head joint. In the side view the near arm points at the camera and looks short, so
-   measure the arms on the front and back views.
-2. **Dot Mulligan.** Today she is drawn as `walker-2`, a bearded man in a poncho and hood, and as `hetty` at the
-   toll. Her photographs are made: `dot-mulligan-*.jpg` in the same folder. The diner's cook, in a waist apron and
-   a headscarf, with her arms free to fold. The other places that use `walker-2` and `hetty` keep them. Set her
-   speech-bubble anchor (`story-bubble-dot`) at the top of her headscarf, and check `dot-close` in `night-1-look`:
-   clear background has to show between the plate and her head.
-3. **Clinker.** The trial built him: `trial/clinker-b.glb`, by `tools/blender/people-trial-b.py`, from
-   `clinker-*.jpg` in the same folder. Give him the carved head, mend the two faults his sheet shows (below), and
-   draw this one body wherever Clinker stands: Night 1's bridge, Night 2's Walkers' camp, Dry Pump and Runaway. The
-   cast list gives him a width of 1.11; build that breadth into his shoulders and coat, and set his width in the
-   cast list to 1 so that his head is not widened with them.
+1. **Dot Mulligan.** Today she is drawn as `walker-2`, a bearded man in a poncho and hood, and as `hetty` at the
+   toll. Her photographs are made: `tools/blender/references/night-1/dot-mulligan-*.jpg`. The type is the woman of
+   average build. She is the diner's cook, in a waist apron and a headscarf, with her arms free to fold. The other
+   places that use `walker-2` and `hetty` keep those bodies. Set her speech-bubble anchor (`story-bubble-dot`) at
+   the top of her headscarf, and check `dot-close` in `night-1-look`: clear background has to show between the
+   plate and her head.
+2. **Clinker.** The trial built him measured from his own photographs: `trial/clinker-b.glb`, from `clinker-*.jpg`
+   in the same folder. Build him again as a row of the kit: the man of large build, in the long coat, with the
+   head carved from his full-length photographs. Put the two on one sheet, with the minutes each took, so Claude
+   and Kyle can see what a body type loses against a measured body. The kit's Clinker is the one the game draws,
+   wherever Clinker stands: Night 1's bridge, Night 2's Walkers' camp, Dry Pump and Runaway. The cast list gives
+   him a width of 1.11; put that breadth in his row (shoulders and coat), and set his width in the cast list to 1
+   so that his head is not widened with the rest.
 
 ## What this batch builds besides the bodies
 
-- **The head builder.** `tools/blender/people-trial-c-head.py` shows the fitting: which points are the head, the
-  weights (head and neck joints only), the oval that removes the carve's corners, the cut under the collar, and
-  the picture cut down to the rows the head uses. It takes its head from a carved body that already exists. Auntie
-  and Dot have none, so this batch writes `tools/blender/people-head.py`: it carves the head, hair and neck from
-  the person's two head photographs with the kit the carved people use (`hull_model.py`; `town-walkers.py` and
-  `crew-fighters.py` are the worked examples of carving a person), then fits it as the trial file does. Clinker's
-  head is carved from his full-length photographs. `people-trial-c-head.py` stays until `PEOPLE-REBUILD-CREW`
-  replaces it.
-- **The story builder's own name.** `tools/blender/people-trial-b.py` becomes `tools/blender/people-story.py`
-  (`people-trial-b-crew.py` runs it as a library: change that path in the same commit).
-- **Two faults of the trial's Clinker, mended in the builder** and written into `docs/ART_LINE.md`: his fingers
-  stand open like claws at rest (give the hands a resting curl), and his coat opens over the lap when he sits or
-  sleeps, with dark shapes showing through (the skirt has to stay closed over the thighs when seated).
+- **Two garments for the wardrobe:** the waist apron and the long coat. The long coat is one closed skirt with
+  slits, and it has to stay closed over the thighs when its wearer sits or sleeps: the trial's Clinker opens at
+  the lap with dark shapes showing through.
 - **Clinker's boards.** Away from Night 1 he wears four flat boards with orange blocks (`clinker-folk`). After this
   batch Clinker and Auntie Solder never wear the folk bodies again. The two folk bodies themselves stay in
   `scablands/folk.glb`, because other people still borrow them (Old Smoke, Slack and Rook borrow `clinker-folk`;
-  Agnes and Nan Sprocket borrow `auntie-solder-folk`). They go with `PEOPLE-REBUILD-BORROWERS`.
+  Agnes and Nan Sprocket borrow `auntie-solder-folk`). Both go with `PEOPLE-REBUILD-BORROWERS`.
 - **Where each is drawn.** `CAST_STAND_INS` in `src/world/cast.js` lists every place. Name in the change note any
   place a rebuilt person is drawn that is not behind an off switch; that part needs the wider checks of the
   released game before it merges.
@@ -70,10 +56,10 @@ the lane, run it again asking for approval.
 
 **Checks:** `test-people-bodies`, `test-story-people`, `test-night-1`, `test-night-2`, `test-blender-output`,
 `test-repo-hygiene`, `test-runtime-art-sources`, and every older suite that names what this card changes
-(`git grep -l` in `tools/` for `folk.glb`, `walker-2`, `auntie-solder`, `clinker`, `people-trial-b`), each brought
-up to date in the same card. Behind an off switch (rule 23): run these, the four guards once and `npm run build`,
-from PowerShell.
+(`git grep -l` in `tools/` for `folk.glb`, `walker-2`, `clinker`), each brought up to date in the same card.
+Behind an off switch (rule 23): run these, the four guards once and `npm run build`, from PowerShell.
 
-**Done when** the three sheets are in `docs/board/looks/people-trial/` (`auntie.jpg`, `dot.jpg`, `clinker.jpg`), the three bodies stand in `public/assets/models/wasteland/people/`, the cast list has no stand-in
-row left for Auntie Solder, Dot or Clinker, `night-1/clinker arm` is off the list of expected failures, and the
-change note says what is still wrong on each sheet.
+**Done when** the two sheets are in `docs/board/looks/people-trial/` (`dot.jpg`, and `clinker.jpg` with the
+measured body beside the kit's), the two bodies stand in `public/assets/models/wasteland/people/`, the cast list
+has no stand-in row left for Dot or Clinker, `night-1/clinker arm` is off the list of expected failures, and the
+change note gives the minutes each person took and says what is still wrong on each sheet.

@@ -1506,8 +1506,8 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-TRIAL-VERDICT.md"
 
-  - id: PEOPLE-REBUILD-NIGHT-1
-    title: "The rebuild, batch 1: Auntie Solder, Dot and Clinker each on a jointed body of their own, with the head carved from the photographs"
+  - id: PEOPLE-REBUILD-KIT
+    title: "The rebuild, first card: ten body types, the first garments and the head builder, proved and timed on Auntie Solder (Kyle, 4 December)"
     owner: "codex"
     model: "astra"
     cloud: "no"
@@ -1515,6 +1515,19 @@ tasks:
     size: "L"
     status: "ready"
     needs: []
+    locks: ["story-people"]
+    flag: "story-choices"
+    details: "docs/board/cards/PEOPLE-REBUILD-KIT.md"
+
+  - id: PEOPLE-REBUILD-NIGHT-1
+    title: "The rebuild, batch 1: Dot and Clinker as rows of the kit; Clinker beside his measured trial body, with the minutes of each"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [PEOPLE-REBUILD-KIT]
     locks: ["story-people"]
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-1.md"
