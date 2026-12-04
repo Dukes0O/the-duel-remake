@@ -299,3 +299,29 @@ Easy run of all five routes. Report the table as in round 2, with the new lumps 
 mean) for each road. After the merge, Claude drives the three roads and the break-out by hand
 (`FOUNDATIONS-FINISH`).
 
+**4 December 2026, on the round 3 question (`docs/board/questions/NIGHT-1-RISK-TUNE.md`, branch at `bba25f7ee`):
+take your recommended answer, and the rulings of 3 and 4 December are settled here.** Claude's answer of 4 December
+was written without the hand-drive answer of 3 December above it, because Claude read the card from the branch,
+which did not yet carry it. That was Claude's mistake. Round 3 built the 4 December answer, and its measurements meet
+the Wash's, the Boneyard's and both bridge choices' bounds, so the 4 December answer stands where you built it: the
+half-lump price with the six-win floor, the Wash at 36 heat a bog on Easy, the moving door in the Boneyard, and the
+ash warning at two seconds with the bank gaps clear. From the 3 December answer, items 5 and 6 (a lost lump always
+named; the four faults) stand, and the change note says they are done. Its other items are replaced by the above.
+
+**The East Road riders:** give each ram and each shot an answer. Before every ram or shot, the rider swings out for
+one second with the horn, and the top line says "A rider is swinging in. Brake or steer away." Keep pass 2's pace,
+shot range, heat cap and turn-back numbers. The responsive driver brakes or steers away when the line shows, with
+his existing late sight; the plain driver does nothing. Measure the same ten seeds. If the responsive driver still
+pays in more than two drives, a second pass lowers the heat of a landed hit on Easy to 30 (the 3 December number),
+still never more than one lump. Stop there and report: no third rider pass. Keep the East assertions as they are.
+
+After the round, Claude drives the East Road and the Boneyard by hand and runs the browser scenarios listed in the
+change note before the merge.
+
+**For Claude at the hand drive after round 3 (nothing here for Codex to build).** Two checks carried over from the
+3 December drive: (1) first see whether a rider ever reaches ramming or shot range of a car that keeps moving, since
+in that drive the riders stayed 124 m behind for 22 seconds; if none does, the cure is the 3 December closing margin
+(up to 25 km/h faster until within 8 m); (2) the ash cost neither scripted driver in round 3, so judge whether the
+bridge's ash still reads as a danger, and whether the top line should state its rule on the deck ("Ash falls on the
+dark patches. Cross each one just after its ash has come down.").
+
