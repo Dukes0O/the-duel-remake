@@ -35,7 +35,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'game with temporary storage and in-memory backups', 90_000);
   await evaluate(`__qaPhysicalStorage.setItem(${JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(settings))})`);
   await navigate(entry);
-  await waitFor('window.__qaApp?.visualReady && document.querySelector("#start-engine:not(:disabled)")',
+  await waitFor('window.__qaApp?.visualReady && document.querySelector("#start-engine:not(:disabled)") && document.querySelector(".qa-temporary-saves")',
     'game ready with the reserved buttons', 120_000);
   await evaluate(`(() => {
     const app = window.__qaApp;
@@ -72,7 +72,8 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor(`${setup}.open && Array.from(document.querySelectorAll("#controller-setup-steps li")).some(step => step.textContent === "Show controls" && step.dataset.state !== "set")`,
     'manual setup still lists Help as missing');
   await navigate(entry);
-  await waitFor('__qaApp?.visualReady && document.querySelector("#controller-setup-menu")', 'game reopens', 120_000);
+  // Right after a page load the game is not made yet, and a bare name that does not exist stops the wait with an error.
+  await waitFor('window.__qaApp?.visualReady && document.querySelector("#controller-setup-menu") && document.querySelector(".qa-temporary-saves")', 'game reopens', 120_000);
   await evaluate(`document.querySelector('.qa-temporary-saves').hidden = true;
     __qaApp.audio.setMuted(true); __pretendPads.connect('wheel'); __pretendPads.connect('joystick');`);
   await pressController('wheel', wheelHelp);
