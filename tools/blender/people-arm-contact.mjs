@@ -108,6 +108,8 @@ function triangles(tool, item, mount, side) {
 // Solve in the posed rig. The original joints supply the lengths. Each rotation moves
 // the already-skinned end along a circular arc about a real joint.
 const fit = process.argv.includes('--fit');
+const stored = process.argv.includes('--stored');
+if (fit && stored) throw Error('Choose fitting or measuring stored rotations, not both');
 const grips = {};
 function jointOffsets(tool, mount, side, shapes) {
   const result={};
@@ -162,6 +164,13 @@ for (const tool of tools) {
   const action=mixer.clipAction(asset.animations.find(c=>c.name===clip));
   mount.add(item.scene);
   action.play(); mixer.setTime(.25); asset.scene.updateMatrixWorld(true);
+  if(stored) {
+    const authored=skins[0].userData.itemGrips;
+    if(!authored) throw Error('No per-item finger rotations on this hand');
+    for(const [bone,rotation] of Object.entries(authored[tool]??{}))
+      asset.scene.getObjectByName(bone).quaternion.multiply(new Quaternion().fromArray(rotation));
+    asset.scene.updateMatrixWorld(true);
+  }
   const sides=tool==='rpg'?['L','R']:['R'];
   const result={forearmDegrees:forearmAngle(tool)};
   for(const side of sides) {
@@ -178,4 +187,4 @@ for (const tool of tools) {
   }
   measurements[tool]=result; item.scene.removeFromParent(); action.stop();
 }
-console.log(JSON.stringify({source,units:'mm',tipBand:3,measurements,...(fit?{grips}:{})},null,2));
+console.log(JSON.stringify({source,mode:fit?'fit':stored?'stored item rotations':'native animation',units:'mm',tipBand:3,measurements,...(fit?{grips}:{})},null,2));
