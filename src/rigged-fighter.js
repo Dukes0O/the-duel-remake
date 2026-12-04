@@ -13,6 +13,14 @@ const crewOf = entry => {
   const id = (entry?.fighter || entry)?.crewId;
   return CREW.has(id) ? id : 'rook';
 };
+// PEOPLE-TRIAL: only the camera stand names a trial body on a fighter. No job, save or screen sets `trialBody`.
+const bodyOf = entry => {
+  const trial = (entry?.fighter || entry)?.trialBody;
+  if (!trial) return crewOf(entry);
+  if (!/^[a-z0-9-]+$/.test(trial)) throw new Error('Not a trial body: ' + trial);
+  return 'trial/' + trial;
+};
+const bodyFile = id => `/assets/models/wasteland/${id.startsWith('trial/') ? id : 'crew/' + id}.glb`;
 
 export function disposeFigureAsset(asset) {
   const geometries = new Set(), materials = new Set(), textures = new Set(), skeletons = new Set();
@@ -50,7 +58,7 @@ function detailOf(mesh) {
 }
 
 export function createRiggedFighterFigures({
-  loadAsset = id => new GLTFLoader().loadAsync(`/assets/models/wasteland/crew/${id}.glb`),
+  loadAsset = id => new GLTFLoader().loadAsync(bodyFile(id)),
 } = {}) {
   const group = new THREE.Group();
   group.name = 'Rigged on-foot fighters';
@@ -230,7 +238,7 @@ export function createRiggedFighterFigures({
     let missing = 0;
     for (let index = 0; index < count; index++) {
       const entry = roster[index];
-      const record = enabled ? request(crewOf(entry)) : null;
+      const record = enabled ? request(bodyOf(entry)) : null;
       if (record?.asset) pose(record.figures[record.used++], entry, time, options, index);
       else fallbackRoster[missing++] = entry;
     }

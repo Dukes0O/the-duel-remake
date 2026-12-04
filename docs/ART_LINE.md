@@ -925,3 +925,34 @@ the game.
   scenario's `report.json` issues after adding a shader.
 - **A heap in code:** a fine grid, a rounded-square foot, lumps from a fixed pattern, flat-shaded faces, dark at the
   foot and pale at the top, one lump in nine nearly black. A smooth pale mound reads as a pillow.
+
+### A person on a jointed base body (PEOPLE-TRIAL way B, Clinker, 4 December)
+
+The recipe is `tools/blender/people-trial-b.py`; a person is one row of its `PEOPLE` table. The trial is not judged
+yet (`docs/board/cards/PEOPLE-TRIAL-VERDICT.md`), so these are the faults met while building it, not a chosen method.
+
+- **The game holds no recorded movements for a story person.** Its code turns seventeen named joints each frame,
+  about the standing figure's own axes, from the pose the file rests in (`poseBone` in
+  `src/world/story-people-view.js`). A body meets that with the same joint names placed at the person's own joints.
+  The library body's sixty-five joints and their names are not needed in the file.
+- **Join the library body's split skin before thinning it.** The body arrives split along the edges of its own
+  picture (down the back of the head, round each ear, round the neck). Thinning opens each split into a crack. Import
+  it with `merge_vertices=True`.
+- **A mask's outermost pixels are half backdrop.** Spreading colour outward from the whole mask spreads that pale
+  rim, and a stretch of cloth that no photograph sees then fills with pale stripes. Spread from the mask shrunk by
+  two pixels (`shrink` in `photo_model.py`).
+- **A point that no photograph sees repeats the cloth beside it, folded back and forth.** Repeating the one nearest
+  pixel draws a ladder of stripes.
+- **Arms away from the body in the photographs give each sleeve its own surface.** The sleeve is measured across
+  the arm between shoulder, elbow and wrist on the front photograph. The coat is measured row by row with the arms
+  left out below the armpit. Nothing joins the two, so the arm check finds no stretched edge.
+- **A long coat is one closed skirt with real slits.** The ring's point at the front opening and at the back vent
+  is doubled, with no cloth between the pair. Each half follows its own thigh fully in front and half as far behind.
+  A skirt that follows neither leg swings as a bell, and a cap across the hem shows as a drum when the wearer sits.
+- **The neck is a plain column inside the collar.** A strong library body's shoulder muscle climbs beside the neck
+  to above the chin's height. Cut off at one height, it stands out over the collar as a frill. Ease the column in
+  over three centimetres from just above the chin.
+- **A collar's edge is one sloping plane,** low at the throat and high at the nape, drawn in to the neck behind. An
+  edge raised only at the back shows sky between neck and collar from the side.
+- **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
+  the cracks and open lids a one-sided view shows.

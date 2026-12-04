@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {App} from '../src/app.js';
+import {createResultsScreen} from '../src/screen-results.js';
+import {runOpenRoamAction, yardHomeScreen} from '../src/screen-yard-home.js';
+import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {ROAD_SAVE_POINTS, SAVE_POINT_PLACES} from '../src/world/open/save-point-places.js';
@@ -53,6 +56,15 @@ function appAtYard(store) {
   app.advance(8);
   assert(app.isYardHomeActive());
   return app;
+}
+
+const withTown = {enabled: id => id === 'wasteland-town' || flags.enabled(id)};
+
+function seedPoint(store, id) {
+  const profile = profileOf(store);
+  assert(commit(store, {...profile, story: {...profile.story,
+    open: {...profile.story.open, savePointId: id}}}));
+  return store.getItem(PLAYERS_KEY);
 }
 
 function finishableJob(app, world) {
@@ -251,10 +263,14 @@ test('banking the first telling of Night 2 also leaves the last save at the hear
 });
 
 function moveToPoint(app, id, onFoot = true, dx = 0) {
-  const {duel} = app, {state, course} = duel;
-  const point = SAVE_POINT_PLACES.find(row => row.id === id).position(jobOf(app));
+  const point = SAVE_POINT_PLACES.find(row => row.id === id).position(jobOf(app), app.duel.featureFlags);
   assert(point, 'the outing has a position for ' + id);
-  const x = point.x + dx, z = point.z, y = scablandsSurfaceHeightAt(x, z);
+  moveTo(app, {x: point.x + dx, z: point.z}, onFoot);
+}
+
+function moveTo(app, {x, z}, onFoot = true) {
+  const {state, course} = app.duel;
+  const y = scablandsSurfaceHeightAt(x, z);
   const nearby = course.nearest(x, z);
   state.onFoot = onFoot;
   if (onFoot) {
@@ -290,6 +306,7 @@ test('quitting discards changes after a save and both choices reopen the same pr
     assert(app.chooseOpenRoamReturn('cancel'));
     assert(app.isYardHomeActive());
     assert.equal(app.openRoamReturnPrompt(), null);
+    assert.equal(store.getItem(PLAYERS_KEY), bytes, 'cancelling preserves the saved career');
     assert(app.startOpenRoam());
     assert(app.chooseOpenRoamReturn(choice));
     assert.equal(app.openRoamReturnPrompt(), null);
@@ -419,6 +436,10 @@ test('arriving on foot or by car writes once per visit and only pays new scrap',
 
   job.open.world = reward(job.open.world);
   app.duel.state.armor = 57;
+  // This visit is on the return leg of the outing.
+  const hearth = NIGHT_2_SITES.hearthFront.position;
+  moveTo(app, {x: hearth.x + 251, z: hearth.z});
+  app._checkOpenSavePoint(app.duel.state);
   moveToPoint(app, 'tin-town-east-road');
   app.advance(.1);
   const first = profileOf(store);
@@ -458,7 +479,9 @@ test('an unfinished step and a failed write leave the last saved progress and pa
   app.advance(4);
   const job = jobOf(app), atStart = job.definition.open.world, savedAtStart = job.savedOpenAtStart;
   const notices = [];
-  app.duel.onStoryCaption = line => { if (line.startsWith('Saved at ')) notices.push(line); };
+  app.duel.onStoryCaption = line => {
+    if (line.startsWith('Saved at ') || line.startsWith('The game could not save here.')) notices.push(line);
+  };
   let writes = 0, denied = true;
   globalThis.localStorage = {...store, setItem(key, value) {
     if (key === PLAYERS_KEY) {
@@ -478,23 +501,29 @@ test('an unfinished step and a failed write leave the last saved progress and pa
   app._checkOpenSavePoint(app.duel.state);
   assert.equal(writes, 0, 'an unfinished mission cannot start the write');
   delete job.open.parts.threads.mission;
+  assert.deepEqual(notices, [], 'waiting for an unfinished step is silent');
 
-  app.advance(.1);
+  const state = app.duel.state;
+  app._checkOpenSavePoint(state);
   assert.equal(writes, 1);
   assert.deepEqual(profileOf(store), before);
   assert.equal(job.definition.open.world, atStart);
   assert.equal(job.savedOpenAtStart, savedAtStart);
-  assert.deepEqual(notices, []);
+  assert.deepEqual(notices, ['The game could not save here.']);
+  assert.equal(state.calloutTimer, 4);
+  app.advance(1.1);
+  assert.equal(writes, 2, 'a denied write still retries each second');
+  assert.deepEqual(notices, ['The game could not save here.'], 'the retry is silent within the visit');
 
   // Another part of the career can add scrap before storage is available again.
   assert(commit(store, {...before, wasteland: {...before.wasteland, scrap: before.wasteland.scrap + 4}}));
   denied = false;
   app.advance(1.1);
-  assert.equal(writes, 2, 'a denied write retries once storage returns');
+  assert.equal(writes, 3, 'a denied write retries once storage returns');
   assert.equal(profileOf(store).wasteland.scrap, before.wasteland.scrap + 21);
   assert.equal(job.definition.open.world.scrap, before.wasteland.scrap + 17);
   assert.deepEqual(job.savedOpenAtStart, marksOf(profileOf(store)));
-  assert.deepEqual(notices, ['Saved at The Dry Dam']);
+  assert.deepEqual(notices, ['The game could not save here.', 'Saved at The Dry Dam']);
 });
 
 test('the arrival path requires the switch and the same durable player', () => {
@@ -537,4 +566,135 @@ test('Home Ground and Ratchet use their entrances, and a camp uses its discovere
   moveToPoint(app, 'radio-hill', true, 17);
   app.advance(.1);
   assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'radio-hill');
+});
+
+test('the five outposts save and return only when the town draws them', () => {
+  for (const outpost of OUTPOSTS_WORLD) {
+    const store = memoryStorage(currentFixture), app = appAtYard(store);
+    assert(app.startOpenRoam());
+    assert(app.chooseOpenRoamReturn('tin-town'));
+    app.advance(4);
+    const row = SAVE_POINT_PLACES.find(point => point.id === outpost.id);
+    const approach = row.position(jobOf(app), withTown);
+    const before = store.getItem(PLAYERS_KEY);
+    moveTo(app, approach);
+    app._checkOpenSavePoint(app.duel.state);
+    assert.equal(store.getItem(PLAYERS_KEY), before, outpost.name + ' cannot save when hidden');
+
+    app.duel.featureFlags = withTown;
+    app._checkOpenSavePoint(app.duel.state);
+    assert.equal(savedOpenRecord(profileOf(store)).savePointId, outpost.id);
+    const kept = store.getItem(PLAYERS_KEY);
+    assert(app.leaveWorldJob());
+    assert(app.returnToYard());
+
+    assert(app.startOpenRoam());
+    assert.equal(app.openRoamReturnPrompt()?.name, outpost.name);
+    assert(app.chooseOpenRoamReturn('saved'));
+    assert.equal(jobOf(app).savePointVisit?.saved, true);
+    assert.equal(store.getItem(PLAYERS_KEY), kept);
+
+    const fallback = appAtYard(store);
+    assert(fallback.startOpenRoam());
+    assert.equal(fallback.openRoamReturnPrompt(), null);
+    assert.deepEqual(jobOf(fallback).definition.steps[0].carStart, NIGHT_2_SITES.car);
+    const profile = profileOf(store), {open, ledger, scrap} = jobOf(fallback).open.world;
+    assert.deepEqual({open, ledger}, marksOf(profile));
+    assert.equal(scrap, profile.wasteland.scrap);
+    assert.equal(store.getItem(PLAYERS_KEY), kept);
+  }
+});
+
+for (const entrance of ['tin-town-east-road', 'tin-town-ridge-road']) {
+  test(entrance + ' saves on return after going more than 250 m from the hearth', () => {
+    const store = memoryStorage(currentFixture), app = appAtYard(store);
+    const before = store.getItem(PLAYERS_KEY), hearth = NIGHT_2_SITES.hearthFront.position;
+    assert(app.startOpenRoam());
+    assert(app.chooseOpenRoamReturn('tin-town'));
+    app.advance(4);
+    const check = () => app._checkOpenSavePoint(app.duel.state);
+    for (const distance of [63, 250]) {
+      moveTo(app, {x: hearth.x + distance, z: hearth.z});
+      check();
+      moveToPoint(app, entrance);
+      check();
+      assert.equal(store.getItem(PLAYERS_KEY), before);
+    }
+    moveTo(app, {x: hearth.x + 251, z: hearth.z});
+    check();
+    moveToPoint(app, entrance);
+    check();
+    assert.equal(savedOpenRecord(profileOf(store)).savePointId, entrance);
+    const kept = store.getItem(PLAYERS_KEY);
+    assert(app.leaveWorldJob());
+    assert(app.returnToYard());
+    assert(app.startOpenRoam());
+    assert.equal(app.openRoamReturnPrompt()?.id, entrance);
+    assert(app.chooseOpenRoamReturn('saved'));
+    assert.equal(jobOf(app).savePointVisit?.saved, true);
+    app.advance(4);
+    assert.equal(store.getItem(PLAYERS_KEY), kept);
+  });
+}
+
+test('The Tin Road turnoff still saves on the way out', () => {
+  const store = memoryStorage(), app = appAtYard(store);
+  assert(app.startOpenRoam());
+  app.advance(4);
+  moveToPoint(app, 'tin-road');
+  app._checkOpenSavePoint(app.duel.state);
+  assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'tin-road');
+});
+
+test('the pause card names the held save, and a refused write names it once per visit', () => {
+  const store = memoryStorage(currentFixture), app = appAtYard(store), before = seedPoint(store, 'iron-line');
+  const line = 'The game could not save here. Your last save is still at The Iron Line.';
+  const notices = [];
+  assert(app.startOpenRoam());
+  assert(app.chooseOpenRoamReturn('tin-town'));
+  app.advance(4);
+  app.togglePause();
+  const pause = createResultsScreen({app, profile: () => app.profile, escapeHTML: String, credits: String, time: String});
+  assert.match(pause(app.duel.state), /You last saved at The Iron Line\. If you go home now, you lose what you have done since then\./);
+  app.togglePause();
+
+  // Refusal before settlement: the saved career is temporarily unreadable.
+  globalThis.localStorage = {...store, getItem(key) {
+    if (key === PLAYERS_KEY) throw Error('Read denied');
+    return store.getItem(key);
+  }};
+  app.duel.onStoryCaption = (text, urgent, state, duration) => {
+    if (text === line) notices.push(duration);
+  };
+  moveToPoint(app, 'dry-dam');
+  app._checkOpenSavePoint(app.duel.state);
+  app.advance(1.1);
+  assert.deepEqual(notices, [4]);
+  moveToPoint(app, 'dry-dam', true, 30);
+  app._checkOpenSavePoint(app.duel.state);
+  moveToPoint(app, 'dry-dam');
+  app._checkOpenSavePoint(app.duel.state);
+  assert.deepEqual(notices, [4, 4]);
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+});
+
+test('a refused outing shows the yard message and cancelling a choice is silent', () => {
+  const refusal = 'The outing could not start. Try again from the Story Wall.';
+  for (const choice of [undefined, 'saved', 'tin-town', 'cancel']) {
+    const store = memoryStorage(currentFixture), app = appAtYard(store);
+    if (choice) assert(app.startOpenRoam());
+    const before = store.getItem(PLAYERS_KEY);
+    globalThis.localStorage = {...store, getItem(key) {
+      if (key === PLAYERS_KEY) throw Error('Read denied');
+      return store.getItem(key);
+    }};
+    const message = runOpenRoamAction(app, {choice});
+    assert.equal(message, choice === 'cancel' ? '' : refusal);
+    const wall = yardHomeScreen({profile: app.profile, playerName: app.player.name,
+      escapeHTML: String, panel: 'cards', featureFlags: flags, message});
+    assert.equal(wall.includes(refusal), choice !== 'cancel');
+    assert.equal(app.openRoamReturnPrompt(), null);
+    assert(app.isYardHomeActive());
+    assert.equal(store.getItem(PLAYERS_KEY), before);
+  }
 });
