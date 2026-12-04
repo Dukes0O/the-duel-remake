@@ -1435,7 +1435,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: []
     locks: ["busy-game-files", "controls-help"]
     flag: "controls-setup"
