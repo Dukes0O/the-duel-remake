@@ -41,14 +41,22 @@ the pause card. Hold one button for five seconds at a menu to reopen setup for
 that controller.
 
 Set Confirm first, then Back. Press a button or move a control. The screen says
-what it recorded. Let go and use that same control again to keep it. Use a
+what it recorded. Let go and use the same control again to keep it. Use a
 different control to replace the choice. Confirm and Back need different
-controls. Once both are set, Back closes the setup screen.
+controls.
 
-Choose an action to set up more controls. For steering, turn fully left and
-then fully right. The game learns where the control rests and how far it moves
-in each direction. The laptop remembers the choices for each device across
-careers. Older excavator bindings carry over.
+The screen then asks for steering, acceleration and braking on a wheel, or
+the two stick movements, twist and slider on a joystick. Follow each prompt
+through the whole movement. Press Back to skip a step. A standard gamepad has
+no extra required steps. If the game cannot tell what you connected, use
+Confirm for Yes and Back for No when it asks.
+
+When the guided steps are done, the screen says "All set" and offers a
+choice: Confirm sets up more controls and Back finishes. To set up more, use
+Confirm to learn the action on screen, Back to go to the next action, or hold Back for one second to finish.
+You can also use the mouse to pick an action from the list. The laptop
+remembers the choices for each device across careers. Older excavator
+bindings carry over.
 
 Setup saves the choices now. The wheel and machine updates connect those
 choices to driving and working. Standard gamepads can still use their usual

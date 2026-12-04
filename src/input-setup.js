@@ -186,7 +186,87 @@ export function createSetupOffer() {
   };
 }
 
-export function createControlCapture(initial, {signed = false, restingAxes = Array.from(initial.axes)} = {}) {
+const TRAVEL_REST_TOLERANCE = .07;
+const TRAVEL_SETTLE_MS = 180;
+
+function axisDirection(value, center) {
+  return Math.abs(value - center) > AXIS_MOVEMENT ? Math.sign(value - center) : 0;
+}
+
+function newlyMovedAxis(restingAxes, previousAxes, axes) {
+  return findMovedAxis(restingAxes, axes.map((value, index) => {
+    const center = restingAxes[index];
+    const direction = axisDirection(value, center);
+    return direction && direction !== axisDirection(previousAxes[index], center) ? value : center;
+  }));
+}
+
+function createTravelCapture(initial, restingAxes, slider) {
+  const initialAxes = [...restingAxes];
+  let previousAxes = Array.from(initial.axes);
+  let sweep = null;
+  let candidate = null;
+  let confirmed = null;
+  let settledSince = null;
+
+  function update(pad, now = performance.now()) {
+    const index = newlyMovedAxis(initialAxes, previousAxes, Array.from(pad.axes));
+    previousAxes = Array.from(pad.axes);
+    if (index !== -1 && sweep?.index !== index) {
+      const center = initialAxes[index];
+      const value = pad.axes[index];
+      const wakeRest = Math.abs(center) <= TRAVEL_REST_TOLERANCE && Math.abs(value) >= .9 ? value : null;
+      sweep = {
+        index, center, wakeRest, firstDirection: Math.sign(value - center), leftWakeRest: false,
+        low: Math.min(wakeRest ?? center, value), high: Math.max(wakeRest ?? center, value),
+      };
+      candidate = {kind: 'axis', index};
+      settledSince = null;
+    }
+    if (!sweep) return null;
+    const {center, wakeRest} = sweep;
+    const value = pad.axes[sweep.index];
+    if (!validAxis(value)) return null;
+    sweep.low = Math.min(sweep.low, value);
+    sweep.high = Math.max(sweep.high, value);
+    const {low, high} = sweep;
+    const close = (first, second) => Math.abs(first - second) <= TRAVEL_REST_TOLERANCE;
+    if (wakeRest != null && Math.abs(value - wakeRest) > AXIS_MOVEMENT) sweep.leftWakeRest = true;
+
+    // A gamepad can wake up at the pedal's resting end. It has to travel
+    // away from that end and return before that position counts as rest.
+    const firstEnd = sweep.firstDirection < 0 ? low : high;
+    const backAtRest = close(value, center) || sweep.leftWakeRest && close(value, wakeRest)
+      || slider && Math.abs(center) < .9 && close(value, firstEnd) && high - low >= .9;
+    const resting = close(value, low) ? low : close(value, high) ? high : null;
+    if (resting == null || !backAtRest || high - low <= AXIS_MOVEMENT) {
+      settledSince = null;
+      return null;
+    }
+    settledSince ??= now;
+    if (now - settledSince < TRAVEL_SETTLE_MS) return null;
+
+    const binding = {kind: 'axis', index: sweep.index, center: resting, positive: resting === low ? high : low};
+    // Stay ready for another full movement while the same control is at rest.
+    if (confirmed && close(binding.center, confirmed.center) && sameControl(binding, confirmed)) {
+      if (Math.abs(confirmed.positive - binding.center) > Math.abs(binding.positive - binding.center)) {
+        binding.positive = confirmed.positive;
+      }
+      return binding;
+    }
+    confirmed = binding;
+    candidate = binding;
+    settledSince = null;
+    initialAxes[sweep.index] = resting;
+    sweep = null;
+    return null;
+  }
+
+  return {update, get candidate() { return candidate; }, get phase() { return confirmed ? 'travel-verify' : 'travel'; }};
+}
+
+export function createControlCapture(initial, {signed = false, travel = null, restingAxes = Array.from(initial.axes)} = {}) {
+  if (travel) return createTravelCapture(initial, restingAxes, travel === 'slider');
   let previousButtons = pressedButtons(initial);
   let previousAxes = Array.from(initial.axes);
   let candidate = null;
@@ -197,19 +277,11 @@ export function createControlCapture(initial, {signed = false, restingAxes = Arr
     first = choice.positive;
     phase = signed ? 'opposite' : 'verify';
   }
-  function direction(value, center) {
-    return Math.abs(value - center) > AXIS_MOVEMENT ? Math.sign(value - center) : 0;
-  }
   function update(pad) {
     const buttons = pressedButtons(pad);
     const axes = Array.from(pad.axes);
     const button = signed ? -1 : buttons.findIndex((down, index) => down && !previousButtons[index]);
-    const axisCrossed = axes.map((value, index) => {
-      const center = restingAxes[index];
-      const current = direction(value, center);
-      return current && current !== direction(previousAxes[index], center) ? value : center;
-    });
-    const axis = findMovedAxis(restingAxes, axisCrossed);
+    const axis = newlyMovedAxis(restingAxes, previousAxes, axes);
     const move = button >= 0 ? {kind: 'button', index: button} :
       axis < 0 ? null : {kind: 'axis', index: axis, center: restingAxes[axis], positive: axes[axis]};
     previousButtons = buttons;
