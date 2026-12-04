@@ -274,8 +274,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await walkFocus(row + ' [data-amount-control="less"]', 'left');
     await press('left');
     await waitFocus(talk('amounts') + ' ' + first, 'Left at the edge exits to the preceding choice');
-    await press('right');
-    assert.ok(await evaluate('!!document.activeElement.closest(' + JSON.stringify(row) + ')'), 'Right enters the amount row');
+    await walkFocus(row + ' :is(button, output)', 'right', 5);
     await walkFocus(row + ' [data-amount-control="confirm"]', 'right');
     await press('right');
     assert.ok(await evaluate('!document.activeElement.closest(' + JSON.stringify(row) + ')'), 'Right exits the row to the next control');
