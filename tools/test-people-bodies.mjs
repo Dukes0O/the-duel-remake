@@ -24,6 +24,11 @@ const paths = [
   ...models(wasteland + 'trial/'),
 ];
 const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
+// A trial file is measured as the kind of body it stands in for: `trial/arms-a` as the player's own arms (its
+// joints are the wrists), `trial/cinder-a` as a crew fighter (its near and far levels are never drawn together).
+const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
+const ownArms = file => file.includes('/hands/') || /^trial\/arms-[a-z0-9]+$/.test(file);
+const crewBody = file => file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
 const only = process.argv[2] ?? '';
 const chosen = paths.filter(path => path.includes(only));
 assert.ok(chosen.length, 'no body file has "'+only+'" in its path');
@@ -296,7 +301,7 @@ async function measure(path) {
   for (const [id, meshes] of groups) {
     const faults = [];
     for (const side of ['L','R']) {
-      const fault = armMotion(id, scene, meshes, side, file.includes('/hands/'));
+      const fault = armMotion(id, scene, meshes, side, ownArms(file));
       if (fault) faults.push(side+' '+fault);
     }
     // 'no-joint' is a fixed pose with no arm joint at all; 'arm' is a jointed body whose arm drags other parts along.
@@ -317,7 +322,7 @@ async function measure(path) {
       }
       // Near and far geometry are alternate representations of the same
       // body. Only surfaces drawn together can contribute to one patch.
-      const level = file.startsWith('crew/') ? mesh.name : 'body';
+      const level = crewBody(file) ? mesh.name : 'body';
       if (!levels.has(level)) levels.set(level,[]);
       levels.get(level).push({mesh,image:cache.get(source)});
     }

@@ -63,6 +63,9 @@ const generators = [
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb','public/assets/models/wasteland/night-1/clinker.glb']},
   // PEOPLE-TRIAL way B: bodies only the camera stand draws, until Kyle's verdict.
   {script:'tools/blender/people-trial-b.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/clinker-b.glb']},
+  // PEOPLE-TRIAL way A (one run for each --subject) and way B's own arms for the player.
+  {script:'tools/blender/people-trial-a.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-a.glb','public/assets/models/wasteland/trial/cinder-a.glb','public/assets/models/wasteland/trial/clinker-a.glb']},
+  {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},

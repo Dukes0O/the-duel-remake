@@ -34,7 +34,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = args.root.resolve()
 trial = root / 'public/assets/models/wasteland/trial'
 if args.paths_only:
-    print(json.dumps({'blend': [], 'glb': [str(trial / (args.subject + '-a.glb'))]}))
+    print(json.dumps({'blend': [], 'glb': [str(trial / (name + '-a.glb')) for name in ('arms', 'cinder', 'clinker')]}))
     raise SystemExit(0)
 sys.path.insert(0, str(root / 'tools/blender'))
 
@@ -59,6 +59,9 @@ SUBJECTS = {
         'photos': 'tools/blender/references/night-1/clinker-{}.jpg',
         'skin': 'skin-clinker',
         'height': 1.83,
+        # The game multiplies today's Clinker by this colour (story-people-view.js). It does not for a trial
+        # body, so the file carries it.
+        'tint': (.35, .38, .40),
         # view: (centre column, ground row, crown row)
         'measures': {'front': (319, 613, 13), 'rear': (319, 625, 15), 'side': (264, 614, 13), 'left': (263, 625, 15)},
         'air': {'front': [(319, 510)], 'rear': [(319, 510)]},
@@ -626,6 +629,16 @@ trunk_views[0].favour = favour_face
 trunk_views[1] = copy.copy(rear)
 trunk_views[1].favour = favour_head
 materials = {name: view.photo.material(.94) for name, view in views.items()}
+for material in set(materials.values()):
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = nodes['Principled BSDF']
+    picture = shader.inputs['Base Color'].links[0].from_socket
+    mix = nodes.new('ShaderNodeMix')
+    mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+    mix.inputs[0].default_value = 1
+    mix.inputs[7].default_value = (*subject['tint'], 1)
+    links.new(picture, mix.inputs[6])
+    links.new(mix.outputs[2], shader.inputs['Base Color'])
 trunk_solid = largest_part(whole & with_mask(front, trunk_front).covers(grid_x, grid_y, grid_z))
 trunk = carve_hull(subject['skin'], trunk_views, materials, trunk_solid, xs, ys, zs, voxel, subject['trunk_triangles'])
 bpy.context.view_layer.update()
