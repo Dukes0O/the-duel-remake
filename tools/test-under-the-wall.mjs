@@ -1280,7 +1280,7 @@ for (const shop of TOWN_SHOPS) {
     Object.assign(game.state, {onFoot: true, fighter: {}});
     assert.equal(game.state.footWeapons.selected, 'rpg');
     assert.equal(game.featureFlags.enabled('belt'), false);
-    const f = tradeFixture();
+    const f = tradeFixture({eggs: 24, scrap: 100, pie: 1});
     f.world.ledger.words[shop.group] = 'Friendly';
     const {origin, floor} = f.view.wallTown;
     const [x, z] = shop.at;
@@ -1288,7 +1288,10 @@ for (const shop of TOWN_SHOPS) {
     const opened = f.step({interact: true, weaponDrawn: heldFootItem(game.state)?.weapon === true,
       fighter: {position: {x: origin.x + x, y: floor, z: origin.z + z}}});
     assert.equal(opened.state.menu?.kind, 'shop/' + shop.id, 'the launcher selection does not close the shop');
-    assert(f.world.open.wallTown.memories[shop.person], shop.person + ' records the first meeting');
+    // Ratchet remembers a customer after a fair trade. Complete one during this first visit.
+    f.choose('buy/' + Object.keys(shop.sells)[0], 1);
+    assert.equal(f.world.open.wallTown.trades, 1, 'the first visit completes a trade');
+    assert.equal(f.world.open.wallTown.memories[shop.person]?.word, 'A customer', shop.person + ' records the first meeting');
   });
 }
 
@@ -1913,13 +1916,13 @@ check('permitted Ratchet guards count a weapon according to their own group', ()
   const guards = ['ratchet-back-guard', 'test-worker-guard'].map((id, index) => ({
     id, position: {x: 103 + index * 2, y: 0, z: -11}, awake: true, yaw: Math.PI,
   }));
-  const [wary, sworn] = guards.map(({id}) => id);
+  const [nonSworn, sworn] = guards.map(({id}) => id);
   const view = {wallTown: town, onFoot: true, fighter: {position: feet}, partOfDay: 'day'};
   const tick = (previous, patch, dt = 0) => stepWallTownNotice(previous, {tag: {hung: true}},
     {world, seconds: 15, view: {...view, ...patch}}, dt, guards);
   for (const id of ['bribe', townAnswer(world.seed, world.open.wallTown.visits, world.open.wallTown.lamps)]) {
-    for (const guard of [wary, sworn]) {
-      const other = guard === sworn ? wary : sworn;
+    for (const guard of [nonSworn, sworn]) {
+      const other = guard === sworn ? nonSworn : sworn;
       const scene = 'ratchet/challenge/' + guard;
       const passed = tick({inside: true, people: {[other]: {passed: true}}, challenge: {person: guard, scene}},
         {jobEvents: [{type: 'talkChoice', scene, id}]}).state;
@@ -1927,7 +1930,7 @@ check('permitted Ratchet guards count a weapon according to their own group', ()
       const bare = tick(passed, {}, 4).state;
       const armed = tick(passed, {weaponDrawn: true}, 4).state;
       assert.deepEqual(armed.people[sworn], bare.people[sworn], 'the permitted Sworn guard ignores the weapon after ' + id);
-      assert(armed.people[wary].step > bare.people[wary].step, 'the other permitted guard counts the weapon after ' + id);
+      assert(armed.people[nonSworn].step > bare.people[nonSworn].step, 'the other permitted guard counts the weapon after ' + id);
     }
   }
 });
