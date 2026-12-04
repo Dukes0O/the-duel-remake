@@ -88,4 +88,10 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor('window.__qaApp.duel.state.status === "menu"', 'back at the main menu');
   await waitFocus('#start-engine', 'Start Engine is highlighted again');
   await screenshot('wheel-return');
+
+  await walkFocus('#driving-instructor', 'next');
+  await press('confirm');
+  await waitFor('document.querySelector(".drive-lesson-host:not([hidden])")', 'Instructor opens from the menu');
+  assert.equal(await evaluate('document.querySelector("[data-menu-focus]") !== null'), false,
+    'The main menu gives up the highlight while the Instructor is open');
 }

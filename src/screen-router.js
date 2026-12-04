@@ -738,7 +738,7 @@ function backFromModal() {
 }
 
 function activeMenu() {
-  if (controllerSetup.open) return null;
+  if (controllerSetup.open || app.driveLessonBoardOpen || app.duel.drivingLesson) return null;
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};
