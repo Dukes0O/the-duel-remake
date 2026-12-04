@@ -2,6 +2,13 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026 (Claude): the Deep area merged (pull request 178 at `2617e22df`), with the three Bowl wheel fixes;
+the next area is the skis.** A keyboard player reads the same words in the Deep and the Bowl as before (Claude compared
+127 texts with the old ones: every lesson, trick, reason, secret, Ana's list in each stage, and every caption of Ana's
+calls). On the wheel the trick card keeps each control's name whole and reads "Press the accelerator." Ana's recorded
+voice still says "Press R" and "press F"; only her captions follow the control set in use, which is right for recordings.
+The scanner's higher limits for files this card has not reached yet come from its stronger checks, not new text.
+
 **4 December 2026 (Claude): the Bowl area merged (pull request 176 at `feec17d2a`); the next area is the Deep.**
 Keyboard words in the Bowl are unchanged. Three things to fix in the next pull request, because the wheel's Bowl
 screen shows them: (1) a control's name never breaks across two lines inside its box on the trick card and the school
