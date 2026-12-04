@@ -101,3 +101,17 @@ Found at the merges of 3 December 2026, to judge in the same play:
   the helicopter's edge line ("This is the edge of the practice area. Turn back toward the pad.") shows in time;
   during practice the screen shows no credits, no fuel bought and no crash cost; the map does not open. At the
   merge Claude made "Restart the course", clicked with the mouse, keep the controller the course was started on.
+
+## The browser scenarios named above ran on 4 December 2026
+
+Once the disk had room, Claude ran every scenario the notes above name, on `integration/wasteland` at
+`5cbf9aba8` with memory-only saves: `controls-help`, `controls-first-use`, `controls-two-sets-keyboard`,
+`controls-two-sets-wheel`, `menus-by-wheel`, `menus-by-wheel-rest`, `drive-lesson-either-set`, `ski-view`,
+`town-fire-save`, `arena-ambush-alley`, `onfoot-controls-camera`, `heli-jobs` and `control-course-yard`. All
+thirteen pass. Two needed a correction to the scenario first, and neither fault was in the game: the two
+`controls-two-sets` plays expected two rockets left after one shot (the belt carries two, so one is left), and
+`controls-help` asked for the game and for the temporary-saves notice right after a page load, before the page
+had made them.
+
+Still owed from the notes above: every hand play, every reading of the lines aloud, and every "see that" and
+"judge" item. A scenario that passes says nothing about those.

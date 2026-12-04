@@ -46,7 +46,8 @@ plan page to the pages the cards named (`docs/ON_FOOT.md`, `docs/CONTROLS.md`, `
 
 Owed from the merges of 4 December 2026, made while the disk had no room for a browser check:
 
-- run the scenario `people-stand` (its default run takes the hands with `belt` off and with it on) and judge the
+- the scenario `people-stand` ran and passed on 4 December 2026 at `5cbf9aba8` (its default run takes the hands with
+  `belt` off and with it on); the judging is still owed: judge the
   sheet `hands.jpg` at its full size: the glove's fit on each item across the eight strips with the belt off and
   the fifteen with it on. Codex found the folded turret and the marksman crossbow harder to recognise than the
   grapple;

@@ -1121,7 +1121,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["wall-town", "open-record"]
@@ -1157,7 +1158,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["wall-town", "open-record"]
     flag: "under-the-wall"
@@ -1535,12 +1537,25 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
+  - id: PEOPLE-PHOTOS-NIGHT-1
+    title: "Photographs of Auntie Solder and Dot Mulligan, each a woman of her own, front, side and back with the arms held out"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["people-photos"]
+    details: "docs/board/cards/PEOPLE-PHOTOS-NIGHT-1.md"
+
   - id: PEOPLE-TRIAL
     title: "A trial of two ways to build a person: Cinder, Clinker and the arms that carry the pot, judged in motion"
     owner: "claude"
     lane: "ART"
     size: "L"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude, since 4 December 2026"
     needs: [PEOPLE-CHECKS]
     locks: ["crew-art"]
     details: "docs/board/cards/PEOPLE-TRIAL.md"

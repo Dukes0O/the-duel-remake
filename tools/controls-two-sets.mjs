@@ -377,7 +377,8 @@ async function fight(context, useWheel) {
     return {direct: s.combat.notorietyEvents?.some(event => event.type === 'rpgDirectHit'),
       armor: s.rival.armor, ammo: s.footWeapons.ammo};
   })()`);
-  assert.ok(result.direct && result.armor === 0 && result.ammo === 2, JSON.stringify(result));
+  // With the belt on the fighter carries two rockets outside the on-foot arenas (BELT-CORE), so one shot leaves one.
+  assert.ok(result.direct && result.armor === 0 && result.ammo === 1, JSON.stringify(result));
   await screenshot('fighter-wins');
 }
 

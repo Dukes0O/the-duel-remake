@@ -39,3 +39,45 @@ building a person this trial picks has to take him off that list.
 - **The player's hands:** the pot hangs from a blue sleeve while the other hand floats beside it as a small closed
   fist; the shock charge shows the same fist. Kyle said these do not look like hands; judge each item from its row.
 
+
+## The trial as it is built (Claude, 4 December 2026)
+
+Kyle, 4 December: "Auntie Solder is still a man and the ashmen are still a collection of rudimentary geometry. I
+thought those were to be fixed." Both wait on this card, so it starts today, ahead of Claude's other plays.
+
+**Nothing shipped changes in this card.** Every trial body is a new file under
+`public/assets/models/wasteland/trial/`, and the game draws one only when the camera stand asks for it by name. The
+bodies the game draws today stay as they are until Kyle's verdict.
+
+**Way B is built first**, because it is the one way that gives a person real joints, and Clinker first, because his
+fault is the worst (two coats side by side at a three-quarter view).
+
+- **Way B, a jointed base body.** The body is Quaternius's "Universal Base Characters [Standard]", CC0, which is
+  already on the laptop (`C:/Users/kyleb/dev/art-library/quaternius-universal-base-characters-standard`) and already
+  listed in `tools/art/catalog.json`. `tools/blender/rescue-people.py` is the worked example of reading it. The body
+  is scaled and shaped to the person's photographs (height, shoulder and hip width, the length of each limb). The
+  face and hands take their skin from the person's photographs. Clothes are shells built over the body's own
+  surface and bound to the same joints, so a sleeve bends at the elbow with the arm; a long coat is one closed
+  skirt with a vent. Each shell wears the person's photographs (front, side, back). Nothing from the library is
+  copied into the repository except the finished file.
+- **Way A, carved as today with separate arms.** The trunk and legs are carved from the photographs with the arms
+  masked out of every view. Each arm is carved on its own from its part of the front and back photographs and joined
+  at the shoulder with its own points. Way A uses the photographs the repository holds. If it needs new photographs
+  with the arms held out for every person, that is part of its cost and is written down as such.
+- **The arms that carry the pot** are built both ways too: in way B from the base body's own arms and hands, cut at
+  the shoulder; in way A from the hands' photographs (`tools/art/hands-source-sheet.py`).
+
+**What each trial body must do.** It loads through the game's own loader and plays the game's own movements, so the
+camera stand (`tools/scenarios/people-stand.mjs`) photographs it beside today's body in the same rows: for Clinker
+rest, turn, walk, talk, run, sit and sleep; for Cinder her fighter's rows, with the reload; for the arms each
+carried item. It passes both checks of `tools/test-people-bodies.mjs` (the backdrop and the arm's seam). It stays
+within 8,000 triangles a figure, and its file is no larger than today's.
+
+**What is measured for each way:** the builder's hours, the model job's minutes, the file's size, the triangle
+count, the result of the two checks, and what would have to be done again for the next person.
+
+**What Kyle gets:** for each subject one sheet with today's body, way A and way B in the same rows, and two picks
+from Claude with the reason and the cost of each.
+
+**Photographs for the first rebuild** are asked of Codex now on `PEOPLE-PHOTOS-NIGHT-1` (Auntie Solder and Dot, each
+a woman of her own), so that the rebuild can begin with Auntie Solder on the day of the verdict.
