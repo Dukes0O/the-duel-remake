@@ -2,13 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Waits for Kyle.** The rules page says "Keep the first-person hands" (`docs/board/decisions.md`, "Keep these"),
-and this card replaces those files. It starts only when Kyle has answered the one question on
-[PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md): may way B's arms replace today's first-person hands? Kyle changes
-the line on the rules page himself, or says in his own words that it changes. If he says no, this card is closed.
+**Kyle's verdict, 4 December 2026:** "We will go with B. the arms look like shit today. B is correct." Way B's
+arms replace today's first-person hands. The rules page no longer holds those files (`docs/board/decisions.md`
+said "Keep the first-person hands" until that day).
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the arms are built in Blender and judged in pictures of the running game.
-**Order:** after `PEOPLE-TRIAL-VERDICT` and `PEOPLE-REBUILD-CREW`.
+**Order:** it can start now. It shares no lock with `PEOPLE-REBUILD-NIGHT-1`, but only one model job runs on the laptop at a time.
 **Design:** the recipe, the worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 
 The player's own arms, seen whenever a player walks: today each crew member's file is a sleeve with a closed
@@ -24,12 +23,15 @@ This changes the released game.
      needs its own grip: the ember pot's handle, the tongs, the burning brand, the rocket launcher, the wrench and
      the hammer (the camera stand's hand rows), and each thing on the belt. Measure the gap between each fingertip
      and the handle in the posed mesh, and close each finger until it touches;
-   - the arm comes into the picture from the side, as today's sleeve does. Leave that as it is unless a row on the
-     sheet shows the cut end of the arm.
+   - the arm lies flat across the picture from its right edge, where today's arm rises from the lower corner as
+     a player's own arm does. Make it rise from below. Measure the forearm's angle on the sheet for today's
+     arm and for the new one in each hand row, and bring the new one to within ten degrees of today's;
+   - the glove and the skin are pale and flat beside today's dark glove: take the glove from Rook's photographed
+     glove at its full darkness, and check it against his crew photograph on the sheet.
 2. **The other seven,** one row each in the builder's table: Cinder, Dune, Jax, Nell, Odessa, Tusk and Wren. Each
    row is three boxes on that person's photographs (bare forearm, glove, sleeve cloth) and the length of the
-   rolled sleeve. A woman's arms are cut from the female base body. Skin, glove and sleeve have to match the same
-   person's body from `PEOPLE-REBUILD-CREW`.
+   rolled sleeve. A woman's arms are cut from the female base body. Skin, glove and sleeve are taken from the
+   same photographs the crew bodies use, so the arms and the body of one person agree.
 3. **The builder's own name.** `people-trial-b-arms.py` becomes `tools/blender/people-arms.py`.
 
 Every file keeps today's wrists, its fifteen finger joints a hand, its two tool mounts and its eight movements, so

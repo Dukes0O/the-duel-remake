@@ -929,8 +929,8 @@ the game.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
-Kyle chose this way for the rebuild of the cast on 4 December 2026 (`docs/board/cards/PEOPLE-TRIAL-VERDICT.md`), with
-the head carved from the photographs. Every person seen close is built this way from now on. The batches are the
+Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
+and chose it for the player's own arms the same day ("We will go with B"). Every person seen close is built this way from now on. The batches are the
 `PEOPLE-REBUILD-*` cards.
 
 **The recipe, in four parts.**

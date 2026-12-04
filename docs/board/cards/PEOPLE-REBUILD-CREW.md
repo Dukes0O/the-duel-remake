@@ -4,7 +4,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built in Blender and judged in pictures of the running game.
 **Order:** after `PEOPLE-REBUILD-NIGHT-1`, which writes the head builder this batch uses.
-**Design:** Kyle's verdict of 4 December 2026 on [PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md). The recipe, the worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
+**Design:** Kyle, 4 December 2026, on the trial of two ways to build a person: "we'll rebuilt with way B and try the head." The recipe, the worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 
 The eight crew and Vesper are fighters: each keeps today's skeleton and its twelve movements, and is seen close
 when a player walks, aims, reloads and repairs. Today each is one carved body whose raised arm is a lump with a

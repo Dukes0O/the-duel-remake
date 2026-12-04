@@ -4,7 +4,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built in Blender and judged in pictures of the running game.
 **Order:** the first batch of the rebuild. `PEOPLE-REBUILD-CREW` follows it.
-**Design:** Kyle's verdict of 4 December 2026 on [PEOPLE-TRIAL-VERDICT](PEOPLE-TRIAL-VERDICT.md): "we'll rebuilt with way B and try the head." The recipe, the three worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
+**Design:** Kyle, 4 December 2026, on the trial of two ways to build a person: "we'll rebuilt with way B and try the head." The recipe, the three worked examples and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body". Read that section before anything else.
 
 Kyle, 4 December 2026: "Auntie Solder is still a man and the ashmen are still a collection of rudimentary
 geometry. I thought those were to be fixed". Kyle, 1 December 2026: people who stand still must look human. Kyle,
