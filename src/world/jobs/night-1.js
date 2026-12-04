@@ -13,7 +13,7 @@ import {EVERBURN_JOBS} from './everburn.js';
 import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
-import {freshNight1Pot, night1RoadAt} from './night-1-rule.js';
+import {freshNight1Pot, night1RoadAt, NIGHT_1_ROAD_RISK} from './night-1-rule.js';
 import {thingPoint} from '../../town/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
@@ -55,8 +55,10 @@ const wash = [...washBed.slice(0, -2), {...washBed.at(-2), radius: 7, name: 'The
     z: steps.z + steps.nz * distance, radius: 7, name: 'The Steps'})), home.position];
 NIGHT_1_SITES.washTracks = place('night-1-wash-tracks', wash[Math.floor(wash.length / 2) - 1]);
 const washSand = LAND.at('the-wash');
+const sandNext = wash[nearestOnLine(wash, washSand.x, washSand.z).index + 2];
+const sandRun = Math.hypot(sandNext.x - washSand.x, sandNext.z - washSand.z);
 const washDanger = {
-  sand: washSand,
+  sand: washSand, sandExit: {x: (sandNext.x - washSand.x) / sandRun, z: (sandNext.z - washSand.z) / sandRun},
   scout: night2Point(washSand.x + 54, washSand.z + 45),
   pursuit: [-1, 1].map(side => {
     const camp = NIGHT_1_SITES.washTracks.position;
@@ -79,6 +81,13 @@ const dinerRoad = boneRoad.slice(0, -1);
 const dinerAlong = nearestOnLine(dinerRoad, dinerAt.x, dinerAt.z).along;
 const bone = [gateBeyond, mallBeyond, ...sliceLine(dinerRoad, 0, dinerAlong).slice(2), dinerStop];
 const boneHome = roadWay(dinerStop, home.position).slice(1);
+const {x: wreckX, z: wreckZ} = NIGHT_1_ROAD_RISK.boneyard.spawnOffset;
+const wreckPassage = LAND.at('boneyard', wreckX, wreckZ);
+const wreckLane = nearestOnLine(boneHome, wreckPassage.x, wreckPassage.z).index;
+const wreckFrom = boneHome[wreckLane], wreckTo = boneHome[wreckLane + 1];
+const wreckRun = Math.hypot(wreckTo.x - wreckFrom.x, wreckTo.z - wreckFrom.z);
+const scavengers = {...night2Point(wreckPassage.x, wreckPassage.z),
+  tx: (wreckTo.x - wreckFrom.x) / wreckRun, tz: (wreckTo.z - wreckFrom.z) / wreckRun};
 export const NIGHT_1_WAYS = [
   {id: 'east', name: 'The East Road and the Girder Bridge', points: [...east.points, home.position]},
   {id: 'wash', name: 'The Wash (rough)', points: wash},
@@ -121,20 +130,25 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       halfWidth: 4, halfDepth: 2, height: 1.5, burnable: false, openSide: i === 0 ? 'left' : 'right'};
   });
   const pursuit = [-1, 1].map((side, index) => ({
-    start: {...place('rider-post', bridgePoint(96 + index * 12, side * 8)).position, heading: Math.atan2(tx, tz)},
-    home: bridgePoint(128, side * 22),
+    start: {...place('rider-post', bridgePoint(160 + index * 12, side * 8)).position, heading: Math.atan2(-tx, -tz)},
+    home: bridgePoint(175, side * 22),
   }));
-  const eastPursuit = {pursuit, pursuitStart: bridgePoint(132), direction: {tx, tz}};
+  const eastPursuit = {pursuit, pursuitStart: bridgePoint(115), direction: {tx, tz}};
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
-    warningSeconds: 1, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
+    gaps: hot.bridgeAsh.gaps.map((gap, index) => ({...gap, halfLength: 6 + index})),
+    warningSeconds: 1.5, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
+  // A car taking the open half beside a bank is clear of the falling ash.
+  // The break-out keeps its own timing and patch placement.
+  const crossBridgeAsh = {...bridgeRun.bridgeAsh, gaps: bridgeRun.bridgeAsh.gaps.map((gap, index) =>
+    index === 0 ? gap : {...gap, ...bridgePoint(index === 1 ? -22 : 46)})};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
     dotFriend, steps: [
       {...talk('note'), carStart: hot.carStart},
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},
       drive('east-road', before, 'bridge'), talk('bridge'),
-      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, eastPursuit, pathRadius: 14}),
+      drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, bridgeAsh: crossBridgeAsh, eastPursuit, pathRadius: 14}),
       drive('east-home', [...after, home.position], 'walk-hearth', {eastPursuit, stopAtDestination: true, townArrival: true}),
       {...talk('surround'), branches: {'tip-half': 'east-home', 'break-out': 'escape-bridge'}},
       drive('escape-bridge', escapePath, 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
@@ -147,12 +161,12 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)).map((p, i, points) =>
         i === points.length - 1 ? {...p, radius: 7} : p), 'tracks', {washDanger}),
       talk('tracks'), drive('wash-home', wash.slice(Math.floor(wash.length / 2)), 'walk-hearth', {washDanger, stopAtDestination: true, townArrival: true}),
-      drive('boneyard-road', bone, 'dot', {stopAtDestination: true}),
+      drive('boneyard-road', bone, 'dot', {stopAtDestination: true, dinerStop}),
       {...talk('dot', null, dotFriend ? {...scenes.dot, lines: scenes['dot-friend'].lines} : scenes.dot),
         branches: {'give-dot': 'dot-oven', 'promise-dot': 'promise-dot', 'pass-dot': 'pass-dot'}},
       reach('dot-oven', {...ovenMouth, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
-      drive('bone-home', boneHome, 'walk-hearth', {scavengers: LAND.at('boneyard'), stopAtDestination: true, townArrival: true}),
+      drive('bone-home', boneHome, 'walk-hearth', {scavengers, stopAtDestination: true, townArrival: true}),
       drive('return-yard', [point(hot.pickup.place)], 'reserve', {yardArrival: hot.pickup.place, what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
       talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
       reach('walk-hearth', hearth, 'hearth', 'Get out of the car and carry the pot to the hearth.'),

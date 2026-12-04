@@ -4,7 +4,8 @@ import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
-import {belowNight1Bridge} from './jobs/night-1-rule.js';
+import {belowNight1Bridge, onNight1Bridge, nearNight1Sand, NIGHT_1_ROAD_RISK} from './jobs/night-1-rule.js';
+import {activeNight1RiderWarning, NIGHT_1_RIDER_ARRIVAL_LINE, NIGHT_1_RIDER_WARNING} from './jobs/night-1-combat.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -195,7 +196,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray}, places);
@@ -226,6 +227,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     const count = job.stepState.placed ?? 0;
     next.line = count ? 'You have put ' + count + (count === 1 ? ' ember' : ' embers') + ' into the hearth.' : 'Tip the red lumps gently into the hearth.';
   }
+  let night1Bank = '';
   if (worldJob?.night1 && step?.kind === 'night-1-drive') {
     next.target = markerOf(step.path[job.stepState.index ?? 0] ?? step.path.at(-1), places);
     next.line = step.what;
@@ -238,12 +240,33 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (dust && !step.reserveTrip) next.line = job.stepState.scoopTime > 0
       ? 'Hold still while you feed the pot with kiln dust.' : 'Stop beside the brazier for three seconds to feed the pot with kiln dust.';
     const crossing = worldJob.definition.steps.find(step => step.id === 'cross-bridge'), here = pointOf(player);
+    if (!onFoot && !dust && !job.stepState.passedSand && nearNight1Sand(step, here)) next.line =
+      'There is soft sand ahead. Keep your speed under ' + NIGHT_1_ROAD_RISK.wash.bogAbove + ' km/h.';
+    if (!onFoot && job.stepState.bogSeconds > 0)
+      next.line = 'The wheels have dug into soft sand. Ease off and let the car crawl out.';
     const fell = (step.bridge || step.reserveTrip) && belowNight1Bridge(crossing, here);
     const bank = step.bridge && finitePoint(here) && step.barriers.find(({position}) => {
       const dx = position.x - here.x, dz = position.z - here.z;
       return Math.hypot(dx, dz) <= 80 && dx * step.bridgeAsh.exitX + dz * step.bridgeAsh.exitZ >= -2;
     });
-    if (bank) next.line = `An ash bank blocks the ${bank.openSide === 'left' ? 'right' : 'left'} side. Pass it on the ${bank.openSide}.`;
+    if (bank) night1Bank = `An ash bank blocks the ${bank.openSide === 'left' ? 'right' : 'left'} side. Pass it on the ${bank.openSide}.`;
+    if (onNight1Bridge(step, here) && !step.escape)
+      next.line = 'Ash falls on the dark patches. Cross each one just after its ash has come down.';
+    else if (night1Bank) {
+      next.line = night1Bank;
+      night1Bank = '';
+    }
+    if (step.dinerStop && here && Math.hypot(here.x - step.dinerStop.x, here.z - step.dinerStop.z) <= 150)
+      next.line = "Stop beside Dot's diner.";
+    const {wreckSheet, scavengerHolding, lumpLoss, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
+    if (step.scavengers && wreckSheet && !wreckSheet.hit && here &&
+        (here.x - step.scavengers.x) * step.scavengers.tx + (here.z - step.scavengers.z) * step.scavengers.tz < 4)
+      next.line = 'Scavengers are dragging a door across the gap, so go round it on the right.';
+    if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
+    if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
+      next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
+    if (!onFoot && night1RiderTell) next.line = NIGHT_1_RIDER_WARNING;
+    if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
     if (fell || job.stepState.stuckSeconds >= 6) {
       const place = fell ? 'bridge' : 'road';
@@ -358,7 +381,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
-      worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt ||
+      night1Bank || worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
@@ -633,6 +656,32 @@ export function moveMapCaption(caption, map, original = null) {
   return place;
 }
 
+export function worldHudFrameModel(duel, state, profile, app = null) {
+  const actor = state.onFoot && state.fighter ? state.fighter : state;
+  const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
+  // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
+  const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
+    ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
+  const job = state.arena.worldJob?.job;
+  const douse = job?.steps[job.stepIndex]?.kind === 'douse';
+  let spray, controlNames;
+  if (duel.featureFlags?.enabled?.('controls-setup')) {
+    const options = promptControlOptions(app);
+    const name = (context, action) => helpBindingName(context, [action], options);
+    if (douse) {
+      const control = name('firetruck', 'spray');
+      spray = control ? `hold ${control} to spray` : 'use the water cannon';
+    } else {
+      controlNames = {exit: name('car', 'interact'), entry: name('foot', 'enter-car'),
+        use: name('foot', 'use'), fire: name('foot', 'fire'),
+        recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
+    }
+  }
+  const night1RiderTell = Boolean(activeNight1RiderWarning(state));
+  return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell});
+}
+
 export function createWorldHud({host, app = null, picture = null}) {
   const doc = host.ownerDocument;
   if (doc?.head && !doc.getElementById(STYLE_ID)) {
@@ -790,29 +839,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (!land.done) { const before = clock(); land.step(state.status === 'countdown' ? PICTURE_SLICE_COUNTDOWN_MS : PICTURE_SLICE_MS); stats.pictureMs += clock() - before; }
       if (doc.createElement && !landCanvas) landCanvas = createPictureCanvas(land, doc);
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
-      const actor = state.onFoot && state.fighter ? state.fighter : state;
-      const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
-      // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
-      const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
-        ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
-      const job = state.arena.worldJob?.job;
-      const douse = job?.steps[job.stepIndex]?.kind === 'douse';
-      let spray, controlNames;
-      if (duel.featureFlags?.enabled?.('controls-setup')) {
-        const options = promptControlOptions(app);
-        const name = (context, action) => helpBindingName(context, [action], options);
-        if (douse) {
-          const control = name('firetruck', 'spray');
-          spray = control ? `hold ${control} to spray` : 'use the water cannon';
-        } else {
-          controlNames = {exit: name('car', 'interact'), entry: name('foot', 'enter-car'),
-            use: name('foot', 'use'), fire: name('foot', 'fire'),
-            recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
-        }
-      }
-      const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-        found: profile?.world?.found ?? [],
-        spray, controlNames});
+      const model = worldHudFrameModel(duel, state, profile, app);
       topLine.textContent = model.line;
       if (dawnLine.textContent !== model.dawnLine) dawnLine.textContent = model.dawnLine;
       dawnLine.hidden = !model.dawnLine;
