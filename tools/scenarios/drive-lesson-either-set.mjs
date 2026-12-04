@@ -73,31 +73,36 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await press('right');
   await waitFocus(ride, 'a wheel direction selects Follow me');
   await screenshot('wheel-hairpin-briefing');
-  await press('confirm');
-  await waitFor(`window.__qaApp.duel.drivingLesson?.lesson.stage === 'follow' &&
-    !window.__qaApp.driveLessonBriefing`, 'wheel starts Follow me');
-
-  // Feed instructor inputs to the pretend wheel and pedals at the game's fixed timestep.
-  // App reads the controller as usual and the native run advances to its own result.
+  // Take over the fixed clock before confirming, so every tick of the run
+  // reads the wheel and pedals, including the first tick at the start line.
   const drive = await evaluate(`(() => {
     const a = window.__qaApp, d = a.duel, r = d.drivingLesson, wheel = window.__pretendPads;
     a.stop();
-    let steered = false, throttled = false, braked = false;
-    const startS = d.state.s;
-    for (let count = 0; count < r.plan.instructor.inputs.length + 600 && r.lesson.phase === 'driving'; count++) {
-      const tick = Math.round(r.lesson.attempt.elapsedSeconds * 120);
-      const input = r.plan.instructor.inputs[tick] ?? {steer: 0, throttle: 1, brake: 0};
+    function readWheel() {
+      a._controllerFrame = navigator.getGamepads().filter(Boolean);
+      a._readMenuNavigation(a._controllerFrame);
+    }
+    wheel.button('wheel', ${buttons.confirm}, true);
+    readWheel();
+    wheel.button('wheel', ${buttons.confirm}, false);
+    readWheel();
+    if (r.lesson.stage !== 'follow' || a.driveLessonBriefing) throw Error('Wheel did not start Follow me');
+    let steered = false, throttled = false, braked = false, maxControlError = 0;
+    const startS = d.state.s, tape = r.plan.instructor.inputs;
+    for (let tick = 0; tick < tape.length + 600 && r.lesson.phase === 'driving'; tick++) {
+      const input = tape[tick] ?? {steer: 0, throttle: 1, brake: 0};
       wheel.axis('wheel', 0, input.steer * .4);
       wheel.axis('wheel', 1, 1 - 2 * input.throttle);
       wheel.axis('wheel', 2, 1 - 2 * input.brake);
-      a._controllerFrame = navigator.getGamepads().filter(Boolean);
-      a._readMenuNavigation(a._controllerFrame);
-      const pad = a._readGamepad(1 / 120);
-      steered ||= Math.abs(pad.steer) > .05;
-      throttled ||= pad.throttle > .05;
-      braked ||= pad.brake > .05;
-      if (!throttled && input.throttle > .5) throw Error('The wheel accelerator did not reach the lesson');
+      readWheel();
       a._applyInput(1 / 120);
+      const applied = d.state.input;
+      steered ||= Math.abs(applied.steer) > .05;
+      throttled ||= applied.throttle > .05;
+      braked ||= applied.brake > .05;
+      for (const control of ['steer', 'throttle', 'brake']) {
+        maxControlError = Math.max(maxControlError, Math.abs(applied[control] - input[control]));
+      }
       d.step(1 / 120);
     }
     wheel.axis('wheel', 0, 0);
@@ -105,10 +110,11 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     wheel.axis('wheel', 2, 1);
     a._driveLessonUi.update();
     a.start();
-    return {steered, throttled, braked, distance: d.state.s - startS,
-      finished: r.lesson.lastAttempt?.finished, stage: r.lesson.stage};
+    return {steered, throttled, braked, maxControlError, distance: d.state.s - startS,
+      remaining: r.plan.corner.finishS - d.state.s, speed: d.state.speedMph, finished: r.lesson.lastAttempt?.finished,
+      stage: r.lesson.stage};
   })()`);
-  assert.ok(drive.steered && drive.throttled && drive.braked && drive.distance > 100 &&
+  assert.ok(drive.steered && drive.throttled && drive.braked && drive.maxControlError < 1e-9 && drive.distance > 100 &&
     drive.finished && drive.stage === 'follow', 'Kogane practice finishes on wheel inputs: ' + JSON.stringify(drive));
 
   const result = '.drive-lesson-result';
