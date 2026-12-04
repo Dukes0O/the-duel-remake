@@ -318,3 +318,10 @@ still never more than one lump. Stop there and report: no third rider pass. Keep
 After the round, Claude drives the East Road and the Boneyard by hand and runs the browser scenarios listed in the
 change note before the merge.
 
+**For Claude at the hand drive after round 3 (nothing here for Codex to build).** Two checks carried over from the
+3 December drive: (1) first see whether a rider ever reaches ramming or shot range of a car that keeps moving, since
+in that drive the riders stayed 124 m behind for 22 seconds; if none does, the cure is the 3 December closing margin
+(up to 25 km/h faster until within 8 m); (2) the ash cost neither scripted driver in round 3, so judge whether the
+bridge's ash still reads as a danger, and whether the top line should state its rule on the deck ("Ash falls on the
+dark patches. Cross each one just after its ash has come down.").
+
