@@ -1795,7 +1795,9 @@ for (const [kmh, brakeAtMeeting] of [[55, false], [84, false], [84, true], [95, 
     assert.equal(tell.length, 1);
     assert.equal(tell[0].arenaTell.cue, 'night.one.rider.warning');
     assert.equal(tell[0].arenaTell.seconds, NIGHT_1_RIDER_WARNING_SECONDS);
-    assert.equal(worldHudFrameModel(duel, state, {}).line, 'A rider is swinging in. Brake or steer away.');
+    // The words fit the attack: braking answers a bolt and steering does not, and a thrown sack is steered round.
+    assert.equal(worldHudFrameModel(duel, state, {}).line, kind === 'crossbow'
+      ? 'A rider is aiming a crossbow. Brake hard.' : 'A rider is about to throw ash. Steer away.');
     state.combat.aiTimer = 20;
     state.stageTimeSec = tell[0].night1RiderWarning.releaseAt - .001;
     stepCombatAI(duel, 1 / 60);

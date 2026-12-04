@@ -3,6 +3,13 @@ import {NIGHT_1_ROAD_RISK} from './night-1-rule.js';
 import {MPH_TO_KMH} from './ember-rule.js';
 
 export const NIGHT_1_RIDER_WARNING = 'A rider is swinging in. Brake or steer away.';
+// The horn's words fit the attack. Braking answers all three. Steering clears a ram and a thrown sack,
+// but a bolt is steered onto the car, so its line names the one answer that works.
+const NIGHT_1_RIDER_WARNINGS = Object.freeze({
+  crossbow: 'A rider is aiming a crossbow. Brake hard.',
+  'ash-sack': 'A rider is about to throw ash. Steer away.',
+});
+export const night1RiderWarningLine = kind => NIGHT_1_RIDER_WARNINGS[kind] ?? NIGHT_1_RIDER_WARNING;
 export {NIGHT_1_RIDER_WARNING_SECONDS};
 export const NIGHT_1_RIDER_ARRIVAL_LINE = 'Two Ash riders are ahead. Keep moving or fight them off.';
 

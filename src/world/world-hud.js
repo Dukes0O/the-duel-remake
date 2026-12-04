@@ -5,7 +5,7 @@ import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
 import {NIGHT_1_WAYS} from './jobs/night-1.js';
 import {belowNight1Bridge, onNight1Bridge, nearNight1Sand, NIGHT_1_ROAD_RISK} from './jobs/night-1-rule.js';
-import {activeNight1RiderWarning, NIGHT_1_RIDER_ARRIVAL_LINE, NIGHT_1_RIDER_WARNING} from './jobs/night-1-combat.js';
+import {activeNight1RiderWarning, NIGHT_1_RIDER_ARRIVAL_LINE, night1RiderWarningLine} from './jobs/night-1-combat.js';
 import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
@@ -265,7 +265,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
     if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
       next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
-    if (!onFoot && night1RiderTell) next.line = NIGHT_1_RIDER_WARNING;
+    if (!onFoot && night1RiderTell) next.line = night1RiderWarningLine(night1RiderTell);
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
     if (fell || job.stepState.stuckSeconds >= 6) {
@@ -677,7 +677,7 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
         recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
     }
   }
-  const night1RiderTell = Boolean(activeNight1RiderWarning(state));
+  const night1RiderTell = activeNight1RiderWarning(state)?.roadRider.attack.kind ?? false;
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
     found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell});
 }
