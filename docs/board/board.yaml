@@ -1434,7 +1434,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["town-input"]
