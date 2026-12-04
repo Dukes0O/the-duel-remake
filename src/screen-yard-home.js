@@ -70,7 +70,12 @@ export function openRoamReturnScreen(point, escapeHTML) {
 }
 
 export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
-  armoryMarkup = '', message = '', arenaMarkup = '', warlordsAvailable = false, featureFlags, water = null, ember = null}) {
+  armoryMarkup = '', message = '', arenaMarkup = '', warlordsAvailable = false, featureFlags, water = null, ember = null, practice = false}) {
+  if (practice) return `<section class="yard-home-panel" role="dialog" aria-modal="true" aria-labelledby="yard-home-title">
+    <header class="yard-home-header"><h2 id="yard-home-title">The Scrapdome yard</h2></header>
+    <div class="yard-home-content"><p>This is where you can prepare your car before a Scrapdome event.</p></div>
+    <footer>${button('Close the yard', 'control-course-yard-close')}</footer>
+  </section>`;
   const career = profile?.wasteland;
   const wallet = `<span class="yard-wallet">${Math.floor(career?.scrap || 0).toLocaleString()} SCRAP</span>`;
   const header = `<header class="yard-home-header"><div><p class="eyebrow">BEYOND THE RUSTWALL</p><h2 id="yard-home-title">SCRAPDOME YARD</h2><p>${escapeHTML(playerName)} · Your Wasteland home</p></div>${wallet}</header>`;

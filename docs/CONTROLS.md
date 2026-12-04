@@ -140,6 +140,22 @@ On a standard gamepad B fires the fire truck's water cannon: the right thumb hol
 A previously configured wheel or joystick offers its missing Help step at the menu. Done or Esc postpones that offer
 until you reopen the game. You can still teach the button from Controller setup.
 
+## Practice courses in Preview
+
+Open **Controller setup** and choose a practice course. With the wheel, finish setup and press down on the
+direction pad to reach the list. Use the buttons you learned for Confirm and Back. The same courses work
+with a keyboard. The directions name the controls for the set you are using.
+
+- **A race** teaches you to speed up, stop, follow two bends, shift up and down, boost, change the camera,
+  pause and open the controls card.
+- **The Scrapdome** teaches you to jump from a ramp, turn in the air, get out of the car and back in, and
+  open and close the yard from the pause screen.
+- **Weapons from the car** teaches you to shoot a wreck with the front crossbow, spill oil behind the car,
+  switch back to the crossbow and hit a moving car.
+
+Each course takes a few minutes. It advances as you do each action and there is no time limit, score or
+penalty. Your career progress and car are kept as they were when you opened the course.
+
 ## On-foot belt in Preview
 
 | Action | Keyboard | Standard gamepad |

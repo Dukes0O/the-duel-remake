@@ -21,7 +21,7 @@ export function canLeaveCar(duel, {ignorePause = false} = {}) {
   const state = duel.state, stage = duel.stageDef;
   return combatArmorEnabled(duel) && state.status === 'racing' &&
     (!state.arena || ['fuel-run', 'convoy-raid', 'ambush-alley', 'world-job'].includes(state.arena.mode) ||
-      state.arena.format === 'convoy-raid') &&
+      state.arena.format === 'convoy-raid' || duel.controlCourseId === 'scrapdome') &&
     (ignorePause || !state.paused) && !state.objective && !stage?.practice &&
     !stage?.stuntTrial && !['chase', 'drift', 'checkpoint'].includes(stage?.kind);
 }

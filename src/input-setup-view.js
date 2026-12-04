@@ -1,4 +1,4 @@
-import {availablePauseBinding, backPauseBinding, configuredBinding, configuredControllerKind, suggestedBinding} from './input-contexts.js';
+import {availablePauseBinding, backPauseBinding, configuredBinding, configuredControllerKind, standardButtonBinding, suggestedBinding} from './input-contexts.js';
 import {controllerLayout, layoutJob, unassignedLayoutJobs} from './controller-layout.js';
 import {
   controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, CONTROLLER_HELP, MENU_BACK, MENU_CONFIRM,
@@ -89,7 +89,7 @@ function setText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-export function mountControllerSetup(root) {
+export function mountControllerSetup(root, {controlCourses, startCourse, coursesAvailable = () => true} = {}) {
   let stored = migrateMachineInput();
   const doc = root.ownerDocument;
   const prompt = doc.createElement('aside');
@@ -125,6 +125,33 @@ export function mountControllerSetup(root) {
     <button type="button" id="controller-setup-close">Done</button>`;
   root.append(prompt, dialog);
   const title = dialog.querySelector('h2');
+  const courseButtons = [];
+  const courseList = controlCourses && doc.createElement('section');
+  if (courseList) {
+    const list = courseList;
+    list.className = 'controller-setup-courses';
+    list.setAttribute('aria-label', 'Practice courses');
+    const heading = doc.createElement('h3');
+    heading.textContent = 'Practice courses';
+    const description = doc.createElement('p');
+    description.textContent = 'Each course takes a few minutes. Pick one to practice at your own pace.';
+    list.append(heading, description);
+    for (const [id, course] of Object.entries(controlCourses)) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary-button';
+      button.textContent = course.name;
+      button.addEventListener('click', () => launchCourse(id));
+      list.append(button);
+      courseButtons.push({button, id});
+    }
+    dialog.querySelector('#controller-setup-close').before(list);
+  }
+
+  function launchCourse(id, pad = null) {
+    if (startCourse?.(id, pad)) dialog.close();
+  }
+
   const device = dialog.querySelector('#controller-setup-device');
   const stepList = dialog.querySelector('#controller-setup-steps');
   const active = dialog.querySelector('#controller-setup-active');
@@ -174,6 +201,7 @@ export function mountControllerSetup(root) {
   let reuseStep = null;
   let reportedPauseGaps = null;
   let helpUpgrade = false;
+  let courseUp = false, courseDown = false;
   const declinedHelp = new Set();
 
   const bindings = pad => stored.devices.get(pad?.id);
@@ -206,7 +234,9 @@ export function mountControllerSetup(root) {
     const withoutPause = pauseGaps();
     reportedPauseGaps = withoutPause.join(', ');
     const finished = missingJobs.length || withoutPause.length ? 'Setup finished.' : 'All set.';
-    show(pad, 'more', finished + ' Confirm sets up more controls. Back finishes.');
+    show(pad, 'more', finished + (courseList && !courseList.hidden ?
+      ' Press down to choose a practice course. Confirm sets up more controls. Back finishes.' :
+      ' Confirm sets up more controls. Back finishes.'));
     missing.hidden = !missingJobs.length;
     setText(missing, missingJobs.length ? 'No control set for ' + missingJobs.map(actionLabel).join(', ') + '.' : '');
     pauseWarning.hidden = !withoutPause.length;
@@ -352,6 +382,7 @@ export function mountControllerSetup(root) {
       menuRestingAxes[index] ??= value;
     }
     menuDown = readMenu(pad);
+    courseUp = courseDown = false;
     if (helpOnly) {
       for (const {id} of guideSteps()) if (id !== CONTROLLER_HELP && !currentBinding(pad, id)) skipped.add(id);
     }
@@ -361,6 +392,7 @@ export function mountControllerSetup(root) {
   function open(pad = pads[0], helpOnly = false) {
     if (dialog.open) return;
     stored = migrateMachineInput();
+    if (courseList) courseList.hidden = !coursesAvailable();
     dialog.showModal();
     title.focus();
     selectDevice(pad, helpOnly);
@@ -447,12 +479,33 @@ export function mountControllerSetup(root) {
     setText(instruction, next + (captureSource === 'guide' && canSkip(action.id) ? ' Press Back to skip.' : ''));
   }
 
+  function navigateCourses(pad, confirmPressed, backPressed) {
+    if (!courseList || courseList.hidden || page !== 'more') return false;
+    const assigned = bindings(pad);
+    const pressed = name => controllerActionAmount(pad, assigned?.['menu.' + name] ??
+      standardButtonBinding('menu', name, pad, assigned)) >= .5;
+    const up = pressed('menu-up'), down = pressed('menu-down');
+    const move = Number(down && !courseDown) - Number(up && !courseUp);
+    courseUp = up;
+    courseDown = down;
+    const index = courseButtons.findIndex(({button}) => button === doc.activeElement);
+    if (index < 0) {
+      if (move > 0) courseButtons[0].button.focus();
+      return move > 0;
+    }
+    if (backPressed || index === 0 && move < 0) title.focus();
+    else if (confirmPressed) launchCourse(courseButtons[index].id, pad);
+    else if (move) courseButtons[Math.min(index + move, courseButtons.length - 1)].button.focus();
+    return true;
+  }
+
   function updateDialog(pad, now) {
     const [confirm, back] = readMenu(pad);
     const [lastConfirm, lastBack] = menuDown;
     menuDown = [confirm, back];
     const confirmPressed = confirm && !lastConfirm;
     const backPressed = back && !lastBack;
+    if (navigateCourses(pad, confirmPressed, backPressed)) return;
     const extraMode = page === 'extra' || page === 'capture' && captureSource === 'extra';
     if (extraMode) {
       if (backPressed) backSince = now;
@@ -545,6 +598,7 @@ export function mountControllerSetup(root) {
 
   return {
     get open() { return dialog.open; },
+    show: open,
     isConfigured(id) { return setupComplete(stored.devices.get(id)); },
     bindingsFor(id) { return stored.devices.get(id); },
     attachPause(container) {

@@ -183,3 +183,42 @@
 .onfoot-hint { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #d3945b66; text-align: left; }
 
 .grip-readout{margin-top:14px;display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:9px;letter-spacing:2px;color:#d6e3ea}.grip-readout[hidden]{display:none}.grip-readout b{font-size:15px;font-weight:400;color:#bfe6ff}#surface-hint{font-weight:800}.grip-readout.slippery #surface-hint{color:#ffd37a}
+
+.controller-setup-courses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.controller-setup-courses h3,
+.controller-setup-courses p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.controller-setup-courses button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.control-course-prompt {
+  position: absolute;
+  z-index: 11;
+  top: 84px;
+  left: 36px;
+  width: min(420px, calc(100% - 72px));
+  margin: 0;
+  padding: 14px 18px;
+  color: #fff3d6;
+  background: #17201af5;
+  border-inline-start: 3px solid var(--accent);
+  font-size: 17px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.in-control-course :is(.race-progress, .race-heading, .race-clock, .race-position, .route-hud,
+  .arena-board, .combat-upgraded-hud) {
+  display: none;
+}
+.in-control-course.has-modal .control-course-prompt {
+  top: auto;
+  bottom: 24px;
+}
