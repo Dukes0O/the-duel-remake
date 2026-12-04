@@ -774,10 +774,12 @@ assert.equal(auntieView.group.visible, false);
 assert.equal(auntieSource.visible, false);
 assert.equal(townAuntie.visible, true);
 auntieView.update(auntieJob);
+let retiredGeometry = 0;
+figure.geometry.addEventListener('dispose', () => retiredGeometry++);
 auntieView.dispose();
+assert.equal(retiredGeometry, 1, 'Town and forge share and release the dedicated model geometry once.');
 assert.equal(auntieView.group.children.length, 0);
 assert.equal(townAuntie.parent, null);
-figure.skeleton.dispose();figure.geometry.dispose();figure.material.dispose();
 console.log('PASS Light the Town: grounded dressed figure, independent skeleton and solid Auntie.');
 
 // Job 2.2: the load stays with the existing fighter, remains a dark stick

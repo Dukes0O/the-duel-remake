@@ -217,7 +217,21 @@ export async function run(context) {
     snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
-    await shot('clinker-taking', specimen('bridge-lost', car), null);
+    const taking = specimen('bridge-lost', car);
+    await shot('clinker-taking', taking, null);
+    // Pull back along the talk camera's own bearing to include both boots and the coat hem.
+    const fullBody = await call(context, () => {
+      const {scene, camera} = window.__render;
+      const actor = scene.getObjectByName('story-person-clinker');
+      const target = actor.getWorldPosition(camera.position.clone());
+      target.y += .93;
+      const bearing = camera.position.clone().sub(target);
+      bearing.y = 0;
+      const position = bearing.normalize().multiplyScalar(4).add(target);
+      position.y += .20;
+      return {position:position.toArray(), target:target.toArray()};
+    });
+    await shot('clinker-coat-and-boots', taking, null, -.18, fullBody);
     const walking = specimen('walk-bridge-home', car);
     walking.night1.pot = {...walking.night1.pot, lumps: 1};
     walking.night1.carUnavailable = true;

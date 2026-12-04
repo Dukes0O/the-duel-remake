@@ -821,7 +821,6 @@ export function createScablandsScene(course,options={}){
         if(!source)throw Error(`Scablands ${key} art is missing its ${place.id} model.`);
         // The people carry their own look, and the two trucks their own wear.
         const model=key==='folk'?cloneSkeleton(source):source.clone(true);
-        if(key==='folk')brandAuntie.install(model, auntie.scene);
         // The well's flame is drawn in code (src/world/everburn-fire.js); the model's own flame solids are not drawn.
         if(key==='everburn'){
           const solids=[];model.traverse(node=>{if(/flame/i.test(node.name))solids.push(node);});
@@ -834,6 +833,7 @@ export function createScablandsScene(course,options={}){
           for(const node of slabs)node.removeFromParent();
         }
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
+        if(key==='folk')brandAuntie.install(model, auntie.scene);
         if(key==='mall'){removeSandDrifts(model);mergeBySurface(model,'Dead Mall');}
         if(key==='furnace'){
           model.traverse(node=>{

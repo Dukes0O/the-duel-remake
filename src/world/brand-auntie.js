@@ -1,6 +1,7 @@
 // The forge and Tin Town each place a copy of Auntie's own dressed body.
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {disposeFigureAsset} from '../rigged-fighter.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 
 const FOLK = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
@@ -10,7 +11,7 @@ export function createBrandAuntie() {
   const group = new THREE.Group();
   group.name = 'Auntie Solder at the forge';
   group.visible = false;
-  let source = null, model = null;
+  let source = null, model = null, dressedBody = null;
   const villagers = [];
   return {group,
     install(folk, body) {
@@ -23,7 +24,9 @@ export function createBrandAuntie() {
         if (index === 0) source = node;
       });
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
+      dressedBody = body;
       model = clone(body);
+      model.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       model.position.set(0, 0, 0);
       model.visible = true;
       model.updateMatrixWorld(true);
@@ -71,6 +74,8 @@ export function createBrandAuntie() {
         source.removeFromParent();
       }
       model?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+      disposeFigureAsset({scene:dressedBody});
+      dressedBody = null;
       group.clear();
       villagers.length = 0;
       model = null;

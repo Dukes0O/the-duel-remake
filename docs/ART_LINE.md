@@ -1008,7 +1008,9 @@ fault mends it in the builder and writes the cure here.
   the arm between shoulder, elbow and wrist on the front photograph. The coat is measured row by row with the arms
   left out below the armpit. Nothing joins the two, so the arm check finds no stretched edge.
 - **Keep the front of a long coat joined over the lap.** Give only the back vent separate edges. Blend the two thigh
-  weights across the centre of the front panel, so one raised knee stretches the cloth between them. Never cap the hem.
+  weights across the centre of the front panel, so one raised knee stretches the cloth between them. Let the lower
+  rows partly follow each shin so the hem hangs across seated knees. Sample cloth beside any photographed opening
+  when dressing the closed front. Leave the hem uncapped.
 - **The neck is a plain column inside the collar.** A strong library body's shoulder muscle climbs beside the neck
   to above the chin's height. Cut off at one height, it stands out over the collar as a frill. Ease the column in
   over three centimetres from just above the chin.
