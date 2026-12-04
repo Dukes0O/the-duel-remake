@@ -296,7 +296,10 @@ console.log('Story people: every actual figure loads, and the photographed Walke
 const {Duel} = await import('../src/game.js');
 const {placeActor} = await import('../src/arena/arena-event.js');
 const {createFighter, stepFighter} = await import('../src/onfoot.js');
-const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
+const {scablandsActorHeightAt, scablandsGroundEdit, scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
+const {createGroundEdit} = await import('../src/world/ground-edit.js');
+const {createSolidGrid} = await import('../src/world/scablands-solids.js');
+const {armedRetreat} = await import('../src/world/open/town-armed-rule.js');
 const {roadPointFrom, ROAD_NET} = await import('../src/world/scablands-road.js');
 const {LAND} = await import('../src/world/scablands-names.js');
 const site = roadPointFrom(ROAD_NET.road('east-road'),LAND.yard.x,LAND.yard.z,500);
@@ -642,5 +645,31 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   assert.equal(backed.yaw, Math.PI / 2);
   assert(backedAgainstWall.requests.some(warning));
   assert(!backedAgainstWall.requests.some(row => row.type === 'talk' && row.person === auntie.id));
+
+  // The walker can step onto clear ground even when the grid covers only a distant solid.
+  const outsideGrid = createSolidGrid([{...wallBehind, x: position.x + 100}]);
+  const feet = {...position, z: position.z + 2};
+  for (const grid of [undefined, {walking: outsideGrid}]) {
+    const retreat = armedRetreat(auntie, feet, grid);
+    assert.equal(retreat.z, position.z - 1.25, grid ? 'retreat outside the walking grid' : 'retreat without a grid');
+    assert(!retreat.blocked);
+  }
+
+  // Put a small test cut behind Auntie on Tin Town's flat ground.
+  const previousGround = scablandsGroundEdit.siteGround;
+  const cut = createGroundEdit({region: {editable: true}, naturalHeight: () => 0});
+  for (const x of [position.x - 2, position.x - 1]) cut.cut({x, z: position.z, radius: .4}, -2);
+  scablandsGroundEdit.setSiteGround(cut);
+  try {
+    assert(scablandsActorHeightAt(position.x - 1.25, position.z, position.y) < position.y - 1.25,
+      'the Tin Town fixture drops more than the retreat slope limit');
+    const onSlope = run(initial, {weaponDrawn: true});
+    const auntieOnSlope = onSlope.state.cast.find(person => person.id === auntie.id);
+    assert(onSlope.requests.some(warning), 'Auntie sees the weapon at the drop');
+    assert(auntieOnSlope.armedRetreat?.blocked, 'Auntie refuses the downhill retreat');
+    assert.deepEqual(auntieOnSlope.position, position);
+  } finally {
+    scablandsGroundEdit.setSiteGround(previousGround);
+  }
 }
 console.log('Story people: Tin Town residents step back and warn only when they see a drawn weapon.');

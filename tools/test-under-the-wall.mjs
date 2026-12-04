@@ -13,7 +13,7 @@ import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {stepFootTransition} from '../src/onfoot-transition.js';
-import {stepFootWeapons} from '../src/onfoot-weapons.js';
+import {heldFootItem, initializeFootWeapons, stepFootWeapons} from '../src/onfoot-weapons.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {scablandsNaturalHeightAt, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsInteriorAt,
@@ -1272,6 +1272,26 @@ check('a drawn weapon closes off trade and putting it away restores the shop', (
     'a Sworn trader also completes a sale while armed');
 });
 
+for (const shop of TOWN_SHOPS) {
+  check('first belt-off visit to Ratchet shop ' + shop.id, () => {
+    const game = new Duel({seed: 42});
+    game.featureFlags = {enabled: name => name === 'combat-armor' || name === 'on-foot'};
+    initializeFootWeapons(game);
+    Object.assign(game.state, {onFoot: true, fighter: {}});
+    assert.equal(game.state.footWeapons.selected, 'rpg');
+    assert.equal(game.featureFlags.enabled('belt'), false);
+    const f = tradeFixture();
+    f.world.ledger.words[shop.group] = 'Friendly';
+    const {origin, floor} = f.view.wallTown;
+    const [x, z] = shop.at;
+    assert.equal(f.world.open.wallTown.memories[shop.person], undefined);
+    const opened = f.step({interact: true, weaponDrawn: heldFootItem(game.state)?.weapon === true,
+      fighter: {position: {x: origin.x + x, y: floor, z: origin.z + z}}});
+    assert.equal(opened.state.menu?.kind, 'shop/' + shop.id, 'the launcher selection does not close the shop');
+    assert(f.world.open.wallTown.memories[shop.person], shop.person + ' records the first meeting');
+  });
+}
+
 check('scripted trade: eggs, sales, once-only word, evening pies and carried scrap', () => {
   const f = tradeFixture();
   f.step({interact: true}); assert.equal(f.state.menu.kind, 'shop/flat-tyre');
@@ -1878,6 +1898,59 @@ check('Sworn Ratchet people ignore a drawn weapon, and permission never excuses 
     assert.equal(tick(selected.state, {}, 4, [guard]).state.people[guard.id].step, 0);
     const alarm = tick(selected.state, {weaponDrawn: true}, 4, [guard]);
     assert(alarm.state.bell.remaining > 0, 'a weapon is a new offence after ' + id);
+  }
+});
+
+check('permitted Ratchet guards count a weapon according to their own group', () => {
+  const world = sampleWorld('first-night');
+  world.open.wallTown = newTownRecord();
+  world.open.wallTown.trade.basket.scrap = 5;
+  world.ledger.words['ratchet-works'] = 'Sworn';
+  const feet = {x: 103, y: 0, z: -16};
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], ways: [], solids: [],
+    spots: {bell: {...feet, z: -10}}, roomAt: () => null};
+  // The live guards all belong to Sump. A guard from the Works supplies a second group for this rule test.
+  const guards = ['ratchet-back-guard', 'test-worker-guard'].map((id, index) => ({
+    id, position: {x: 103 + index * 2, y: 0, z: -11}, awake: true, yaw: Math.PI,
+  }));
+  const [wary, sworn] = guards.map(({id}) => id);
+  const view = {wallTown: town, onFoot: true, fighter: {position: feet}, partOfDay: 'day'};
+  const tick = (previous, patch, dt = 0) => stepWallTownNotice(previous, {tag: {hung: true}},
+    {world, seconds: 15, view: {...view, ...patch}}, dt, guards);
+  for (const id of ['bribe', townAnswer(world.seed, world.open.wallTown.visits, world.open.wallTown.lamps)]) {
+    for (const guard of [wary, sworn]) {
+      const other = guard === sworn ? wary : sworn;
+      const scene = 'ratchet/challenge/' + guard;
+      const passed = tick({inside: true, people: {[other]: {passed: true}}, challenge: {person: guard, scene}},
+        {jobEvents: [{type: 'talkChoice', scene, id}]}).state;
+      assert(passed.people[guard].passed, guard + ' lets the player pass after ' + id);
+      const bare = tick(passed, {}, 4).state;
+      const armed = tick(passed, {weaponDrawn: true}, 4).state;
+      assert.deepEqual(armed.people[sworn], bare.people[sworn], 'the permitted Sworn guard ignores the weapon after ' + id);
+      assert(armed.people[wary].step > bare.people[wary].step, 'the other permitted guard counts the weapon after ' + id);
+    }
+  }
+});
+
+check('Ratchet civilians refuse a retreat up the steep edge of the cutting', () => {
+  const release = installSiteGround(0, undefined, {underTheWall: true});
+  try {
+    const town = release.wallTown;
+    const x = town.origin.x + 8, z = town.origin.z - 8;
+    const y = scablandsActorHeightAt(x, z);
+    const position = {x, y, z};
+    const driver = {...position, z: z - 2};
+    assert(scablandsActorHeightAt(x, z + 1.25, y) > y + 1.25, 'the retreat would climb out of the cutting');
+    const magpie = {id: 'magpie', position, awake: true, yaw: Math.PI};
+    const land = sampleWorld('first-night');
+    land.open.wallTown = newTownRecord();
+    const out = stepWallTownNotice({inside: true}, {tag: {hung: true}}, {world: land, seconds: 15,
+      view: {wallTown: town, onFoot: true, fighter: {position: driver}, weaponDrawn: true,
+        peopleGrid: {near: () => []}}}, 0, [magpie]);
+    assert(out.requests.some(row => row.lineId === 'ratchet/armed/magpie'), 'Magpie sees the weapon in the cutting');
+    assert.deepEqual(out.state.people.magpie.retreat, {...position, task: 'stand', yaw: Math.PI, blocked: true});
+  } finally {
+    release();
   }
 });
 
