@@ -892,7 +892,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
       const firework = b.kind === 'raider-fireworks';
-      puff.visible = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
+      puff.visible = b.kind === 'fight-ash' || b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
       if (firework) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
@@ -935,7 +935,9 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
+        const ash = b.kind === 'fight-ash';
+        puff.material.opacity = (ash ? .85 : .6) * Math.max(0, 1 - b.age / (ash ? 1.5 : 1.4));
+        if (ash) { g.position.x += b.age * .75; g.position.z += b.age * .28; }
         puff.position.y = .2 + b.age * .5;
         if (b.kind === 'raider-smoke') puff.scale.set(2 + b.age * 3, 6 + b.age * 4, 1);
         else puff.scale.setScalar(1 + b.age * 3);

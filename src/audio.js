@@ -1108,6 +1108,10 @@ export class EngineAudio {
     });
   }
 
+  fightBoof(scale = 1) {
+    if (this.context?.state === 'running' && !this.muted) this._playCue('fight.boof', {scale});
+  }
+
   _playCue(id, { destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false } = {}) {
     this._syncMixer();
     const def = bank(id);

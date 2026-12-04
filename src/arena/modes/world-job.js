@@ -14,6 +14,7 @@ import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
 import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
+import {fightImpact} from '../../fight-stop.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
@@ -2737,6 +2738,10 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
+  if (duel.featureFlags?.enabled('story-choices')) for (const event of next.events) {
+    const hit = fightImpact(event);
+    if (hit) duel.emit({fightImpact: hit});
+  }
   if (currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
     if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
     if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};

@@ -10,7 +10,7 @@ const script = (fn, ...args) => {
   return source;
 };
 
-function pose(label, fight, lamp, entries, maxHealth, deadline) {
+export function pose(label, fight, lamp, entries, maxHealth, deadline, before = false) {
   const app = window.__qaApp, state = app.duel.state, world = state.arena.worldJob;
   const step = world.job.steps[world.job.stepIndex], light = step.places[0].id;
   const at = (x, z) => ({x: lamp.x + x, y: lamp.y, z: lamp.z + z});
@@ -80,7 +80,7 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
   const near = app.duel.course.nearest(eye.x, eye.z);
   Object.assign(state.fighter, {s: near.s, lateral: near.lateral});
   state.paused = false; state.onFoot = true; state.status = 'racing';
-  if (label.startsWith('strike-')) {
+  if (!before && label.startsWith('strike-')) {
     app.duel.setFighterInput({fire: label !== 'strike-wounded'});
     app.duel.step(1 / 120);
     app.duel.setFighterInput({fire: false});
@@ -98,7 +98,7 @@ function pose(label, fight, lamp, entries, maxHealth, deadline) {
   app.onFrame(state);
 }
 
-export async function run(context) {
+export async function prepareLampLook(context) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
@@ -126,6 +126,12 @@ export async function run(context) {
     return app.duel.state.fighter.maxHealth;
   });
   const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
+  return {foes, lamp, entries, maxHealth};
+}
+
+export async function run(context) {
+  const call = (fn, ...args) => context.evaluate(script(fn, ...args));
+  const {foes, lamp, entries, maxHealth} = await prepareLampLook(context);
   for (const label of ['approach', 'swing-and-windup', 'sack-in-flight', 'landing-and-health', 'fallen', 'smother-close', 'steady-at-20m', 'smother-at-20m',
     'out-before-dawn', 'post-hearth', 'post-gate', 'post-windup',
     'strike-far', 'strike-blocked', 'strike-ready', 'strike-wounded', 'strike-downed']) {

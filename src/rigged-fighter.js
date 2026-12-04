@@ -199,6 +199,7 @@ export function createRiggedFighterFigures({
     figure.root.visible = true;
     // Retain the original active-roster names used by the GFX-00 control.
     figure.root.name = `rigged-fighter-${index}`;
+    figure.root.userData.fightActor = fighter.id;
     figure.root.userData.clip = clip;
     figure.root.userData.clipTime = clipTime;
     figure.root.userData.crewId = selected.crewId;

@@ -1,3 +1,4 @@
+import {carFightEnabled, fightImpact} from './fight-stop.js';
 import {makeRng} from './rng.js';
 import {burst, point} from './combat-weapons.js';
 import {actorBody} from './vehicle-knock.js';
@@ -39,6 +40,26 @@ export function launchRaider(duel, raider, {impact, speedMps, carHit = true} = {
   if (raider.launch) return raider.launch;
   const combat = duel.state.combat;
   if (!combat) return null;
+  if (carHit && carFightEnabled(duel)) {
+    const body = actorBody(duel, duel.state);
+    const speed = Math.abs(speedMps ?? Math.hypot(body.vx, body.vz));
+    const yaw = Math.hypot(body.vx, body.vz) > .01 ? Math.atan2(body.vx, body.vz) : body.heading;
+    const duration = Math.min(1.25, .68 + speed * .024);
+    // The initial vertical component is at most 6 m/s; together with the forward motion it stays under 14.
+    const forward = Math.min(12.6, speed * 1.08), distance = forward * duration;
+    const figure = {id: raider.id, x: raider.x, y: raider.y, z: raider.z, groundY: raider.y,
+      yaw, crewId: raider.crewId || 'tusk', knockedDown: true, airHeight: 0, flightPose: {pitch: 0, roll: 0, flail: 0}};
+    const flight = {bounded: true, ash: !!(raider.brandAsh || raider.riderCrew || raider.footFightKind), figure, x: raider.x, y: raider.y, z: raider.z, yaw,
+      dx: Math.sin(yaw) * distance, dz: Math.cos(yaw) * distance, height: duration * Math.min(6, speed * .7) / 4,
+      duration, age: 0, landed: false, hidden: false};
+    raider.launch = flight;
+    const flights = combat.raiderFlights ??= [];
+    flights.push(flight);
+    if (flights.length > FLIGHT_LIMIT) flights.shift();
+    duel.emit({fightImpact: fightImpact({type: 'carEnemyHit', id: raider.id,
+      position: {x: raider.x, y: raider.y, z: raider.z}})});
+    return flight;
+  }
   const rng = effectRng(duel, raider, raider.launchCount ?? 0);
   const rocket = raider.weapon === 'rpg' || raider.weapon === 'rocket' || raider.rocketLauncher === true;
   const seen = carHit && duel.featureFlags.enabled('raider-flight-seen');
@@ -112,6 +133,20 @@ export function stepRaiderFlights(duel, dt) {
   if (!combat?.raiderFlights) return;
   for (const flight of combat.raiderFlights) {
     if (flight.finished) continue;
+    if (flight.bounded) {
+      flight.age = Math.min(flight.duration, flight.age + dt);
+      Object.assign(flight.figure, poseAt(duel, flight, flight.age));
+      const share = flight.age / flight.duration;
+      Object.assign(flight.figure.flightPose, {pitch: -1.45 * share, roll: .32 * Math.sin(share * Math.PI),
+        flail: .55 * Math.sin(share * Math.PI)});
+      if (share >= 1) {
+        flight.hidden = flight.ash;
+        flight.finished = flight.landed = true;
+        flight.landedAt = duel.state.stageTimeSec;
+        burst(combat, {x: flight.figure.x, y: flight.figure.y, z: flight.figure.z}, flight.ash ? 'fight-ash' : 'raider-dust');
+      }
+      continue;
+    }
     const end = flight.fireworks ? flight.duration / 2 : flight.duration + (flight.seen ? 0 : .5);
     flight.age += dt;
     Object.assign(flight.figure, poseAt(duel, flight, Math.min(flight.age, end)));
