@@ -551,7 +551,7 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
 
   return {
     dispatchBoard() {
-      return !section.hidden && !boardHost.hidden && boardHost.querySelector('button:not(:disabled)') ? boardHost : null;
+      return !section.hidden && !boardHost.hidden && boardHost.querySelector('.heli-board-jobs button:not(:disabled)') ? boardHost : null;
     },
     update(now = performance.now() / 1000) {
       if (disposed) return null;
