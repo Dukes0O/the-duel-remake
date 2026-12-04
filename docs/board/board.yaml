@@ -1160,6 +1160,19 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-FIRST-VISIT.md"
 
+  - id: DISK-ROOM
+    title: "Room on the laptop's disk: C: is nearly full, so no new lane opens until it has room"
+    owner: "claude"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "building"
+    waiting_on: "kyle"
+    claimed_by: "Claude, since 4 December 2026: lifted at a check-in once the disk has room"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DISK-ROOM.md"
+
   - id: WALL-WAY-IN-LOOK
     title: "Ratchet's way in, drawn: the chain's day gap, a lamp and board over the back door, and a market street that is not bare"
     owner: "codex"
@@ -1167,7 +1180,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [DISK-ROOM]
     locks: ["wall-town-look"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-WAY-IN-LOOK.md"
