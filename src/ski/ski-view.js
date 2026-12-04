@@ -13,8 +13,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {skiZone} from './runs/summit-zones.js';
 import {aerialsTips} from '../lab/benches/launch.js';
-import {skiControlsHelp} from '../controls-help.js';
-import {actionAmount} from '../input-contexts.js';
+import {helpBindingName, promptControlOptions, skiControlsHelp} from '../controls-help.js';
+import {actionAmount, configuredAmount} from '../input-contexts.js';
 
 // ---- Pure parts (no page, no graphics) -------------------------------------------------------------------------
 
@@ -36,19 +36,25 @@ const escape = text => String(text ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;'
 // The ski keys (HELI_SKIING section 4): A and D (or the arrows) tip the skis, S skids, Shift tucks, W skates, Space
 // pops; in the air A and D spin and W and S flip. Gamepad: the left stick, A pops, the right trigger tucks and the
 // left trigger skids. The session's skiControls clamps whatever comes in.
-export function skiKeys(keys = {}, pad = null) {
-  const keyboard = name => actionAmount('ski', name, {keys});
-  const controller = name => actionAmount('ski', name, {pad});
-  const signed = (positive, negative) => {
-    const key = keyboard(positive) - keyboard(negative);
-    const stick = controller(positive) - controller(negative);
-    return Math.abs(stick) > Math.abs(key) ? stick : key;
+export function skiPadInput(pad, bindings, configured = false) {
+  const amount = name => configured ? configuredAmount('ski', name, pad, bindings) : actionAmount('ski', name, {pad});
+  return {
+    turn: amount('turnRight') - amount('turnLeft'), flip: amount('skate') - amount('skid'),
+    brake: amount('brake') >= .5, tuck: amount('tuck') >= .5, pop: amount('pop') >= .5,
   };
-  const turn = signed('turnRight', 'turnLeft'), flip = signed('skate', 'skid');
-  return {turn, flip, skid: keyboard('skid') > 0 || controller('brake') > 0 || flip < -.5,
-    tuck: keyboard('tuck') > 0 || controller('tuck') > 0,
+}
+
+export function skiKeys(keys = {}, pad = null, controller = skiPadInput(pad)) {
+  const keyboard = name => actionAmount('ski', name, {keys});
+  const signed = (input, positive, negative) => {
+    const key = keyboard(positive) - keyboard(negative);
+    return Math.abs(input) > Math.abs(key) ? input : key;
+  };
+  const turn = signed(controller.turn, 'turnRight', 'turnLeft'), flip = signed(controller.flip, 'skate', 'skid');
+  return {turn, flip, skid: keyboard('skid') > 0 || controller.brake || flip < -.5,
+    tuck: keyboard('tuck') > 0 || controller.tuck,
     skate: keyboard('skate') > 0 || flip > .5,
-    pop: keyboard('pop') > 0 || controller('pop') > 0};
+    pop: keyboard('pop') > 0 || controller.pop};
 }
 
 // The camera's heading eases after the skis' (a tumble or a quick edge change does not whip it round).
@@ -124,9 +130,15 @@ const RUN_TIPS = Object.freeze({
 });
 // The card while the skier stands at the top: the run, the day's snow, the targets and the tip (the six aerials
 // tips on the Aerials run, which the session offers only once they are open).
-export function loadingCardMarkup(run, {snow = null} = {}) {
+function inrunTip(options) {
+  const sentence = helpBindingName('ski', ['tuck'], {...options, form: 'sentence',
+    gesture: options?.device ? 'hold' : 'hold down'});
+  return sentence ? sentence[0].toUpperCase() + sentence.slice(1) + ' to tuck on the inrun' : 'Tuck on the inrun';
+}
+
+export function loadingCardMarkup(run, {snow = null, controls} = {}) {
   if (!run) return '';
-  const tips = run.run === 'aerials' ? ['Hold down Shift to tuck on the inrun.', ...aerialsTips()] : [RUN_TIPS[run.run]].filter(Boolean);
+  const tips = run.run === 'aerials' ? [inrunTip(controls) + '.', ...aerialsTips()] : [RUN_TIPS[run.run]].filter(Boolean);
   const snowLine = snow ? `<p class="ski-snow">Today's snow: ${escape(snow.name)}, ${Math.round(snow.celsius)} °C${run.pick ? ` · wax ${escape(run.pick)}` : ''}</p>` : '';
   return `<section class="ski-card ski-loading" aria-label="${escape(run.name)}"><small>HELI-SKIING · ${escape(run.name.toUpperCase())}</small>
     ${run.run === 'slalom' ? `<p>${run.difficulty === 'casual' ? 'Casual: line assist on' : 'Pro: no line assist'}</p>` : ''}${snowLine}${targetsMarkup(run.limits)}<ul class="ski-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>
@@ -154,14 +166,14 @@ export function scoreCardMarkup(result) {
 }
 
 // The run's top line: the clock and the gates, or the score card's parts to come, or the stashes found.
-export function runLineMarkup(run) {
+export function runLineMarkup(run, controls) {
   if (run.kind === 'timed') {
     const gates = skiZone(run.run).gates.length;
     return `<span class="ski-clock">${clockText(run.clock + run.missed * 5)}</span><span>GATES ${run.passed}/${gates}</span><span class="${run.missed ? 'ski-missed' : ''}">MISSED ${run.missed}</span>`;
   }
   if (run.kind === 'judged') {
     const parts = run.run === 'moguls' ? 'TURNS 60 · AIR 20 · SPEED 20' : 'AIR 20 · FORM 50 · LANDING 30';
-    return `<span class="ski-clock">${clockText(run.clock)}</span><span>JUDGED · ${parts}</span>${run.run === 'aerials' && run.skier.z < 40 ? '<span>Hold down Shift to tuck on the inrun</span>' : ''}`;
+    return `<span class="ski-clock">${clockText(run.clock)}</span><span>JUDGED · ${parts}</span>${run.run === 'aerials' && run.skier.z < 40 ? `<span>${escape(inrunTip(controls))}</span>` : ''}`;
   }
   return `<span>STASHES ${run.stashes.length}/${skiZone(run.run).stashes.length}</span>`;
 }
@@ -731,8 +743,6 @@ export function createSkiHud({host, app}) {
     button.blur();
   };
   root.addEventListener('click', click);
-  keys.textContent = skiControlsHelp().filter(([, , word]) => word).map(([key, , word]) => `${key.split(' / ')[0]} ${word}`).join(' · ');
-  set(help, `<h3>SKIING</h3><dl>${skiControlsHelp().map(([key, what]) => `<div><dt>${key}</dt><dd>${what}</dd></div>`).join('')}</dl>`);
   return {
     // The day's snow, from the run menu the skier stepped out of (the session offers it only on the pad).
     set snow(value) { snow = value ?? null; },
@@ -751,17 +761,30 @@ export function createSkiHud({host, app}) {
       root.hidden = !showing;
       if (!showing) { if (now >= until) { result = null; recorded = null; } return false; }
       const controlsSetup = app.duel?.featureFlags?.enabled?.('controls-setup') === true;
+      const options = run ? promptControlOptions(app) : {};
+      const controls = controlsSetup ? options : {...options,
+        controllers: options.controllers?.map(({pad}) => ({pad}))};
       if (run) {
-        set(line, `<b>${escape(run.name.toUpperCase())}</b>${runLineMarkup(run)}`);
+        set(line, `<b>${escape(run.name.toUpperCase())}</b>${runLineMarkup(run, controls)}`);
         const kmh = String(Math.round(run.skier.speed * KMH));
         if (speed.textContent !== kmh) speed.textContent = kmh;
         set(targets, targetsMarkup(run.limits));
-        viewName.textContent = `VIEW ${SKI_CAMERA_VIEWS[((app.skiCamera ?? 0) % 3 + 3) % 3].toUpperCase()}${controlsSetup ? '' : ' (C)'}`;
+        const camera = controlsSetup ? '' : helpBindingName('ski', ['heli-camera'], controls);
+        const caption = `VIEW ${SKI_CAMERA_VIEWS[((app.skiCamera ?? 0) % 3 + 3) % 3].toUpperCase()}${camera ? ` (${camera})` : ''}`;
+        if (viewName.textContent !== caption) viewName.textContent = caption;
+        if (!controlsSetup) {
+          const rows = skiControlsHelp(controls);
+          const strip = rows.filter(([, , word]) => word)
+            .map(([key, , word]) => `${controls.device ? key : key.split(' / ')[0]} ${word}`).join(' · ');
+          if (keys.textContent !== strip) keys.textContent = strip;
+          if (app.skiHelp) set(help, `<h3>SKIING</h3><dl>${rows.map(([key, what]) =>
+            `<div><dt>${escape(key)}</dt><dd>${escape(what)}</dd></div>`).join('')}</dl>`);
+        }
       }
       buttons.hidden = !run;
       line.hidden = !run; root.querySelector('.ski-speed').hidden = !run; targets.hidden = !run; keys.hidden = !run || controlsSetup;
       const loading = run && !run.started && !run.finished && (run.kind !== 'free' || run.t < POWDER_CARD_SECONDS);
-      set(cards, result ? resultCardMarkup(result, recorded, {waiting: !!run}) : loading ? loadingCardMarkup(run, {snow}) : '');
+      set(cards, result ? resultCardMarkup(result, recorded, {waiting: !!run}) : loading ? loadingCardMarkup(run, {snow, controls}) : '');
       help.hidden = controlsSetup || !(run && app.skiHelp === true);
       return true;
     },
