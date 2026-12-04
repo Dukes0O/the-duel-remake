@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {App} from '../src/app.js';
+import {ROAD_NET} from '../src/world/scablands-road.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {ROAD_SAVE_POINTS, SAVE_POINT_PLACES} from '../src/world/open/save-point-places.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {PLAYERS_KEY, activePlayer, loadPlayers, replacePlayerProfile, savePlayers} from '../src/progression.js';
 import {EMBER_JOBS, emberRuns} from '../src/story/ember-save.js';
@@ -245,4 +248,165 @@ test('banking the first telling of Night 2 also leaves the last save at the hear
   assert.equal(savedOpenRecord(banked.profile).savePointId, null);
   assert.equal(daySecondsOf(worldForProfile(banked.profile)), 0);
   assert.equal(banked.profile.wasteland.scrap, profile.wasteland.scrap);
+});
+
+function moveToPoint(app, id, onFoot = true, dx = 0) {
+  const {duel} = app, {state, course} = duel;
+  const point = SAVE_POINT_PLACES.find(row => row.id === id).position(jobOf(app));
+  assert(point, 'the outing has a position for ' + id);
+  const x = point.x + dx, z = point.z, y = scablandsSurfaceHeightAt(x, z);
+  const nearby = course.nearest(x, z);
+  state.onFoot = onFoot;
+  if (onFoot) {
+    Object.assign(state.fighter, {x, y, z, groundY: y, s: nearby.s, lateral: nearby.lateral, speed: 0});
+  } else {
+    Object.assign(state, {s: nearby.s, lateral: nearby.lateral, groundHeight: y, speedMph: 0});
+  }
+}
+
+test('the places cover every road end, with one ID when roads share a stop', () => {
+  const ids = SAVE_POINT_PLACES.map(point => point.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ROAD_SAVE_POINTS.flatMap(point => point.roads).sort(), ROAD_NET.roads.map(road => road.id).sort());
+  for (const row of ROAD_SAVE_POINTS) {
+    const point = SAVE_POINT_PLACES.find(point => point.id === row.id);
+    const at = point.position();
+    for (const id of row.roads) assert.deepEqual(ROAD_NET.road(id).points.at(-1), at);
+  }
+});
+
+test('arriving on foot or by car writes once per visit and only pays new scrap', () => {
+  const store = memoryStorage(), app = appAtYard(store), before = profileOf(store);
+  assert(app.startOpenRoam());
+  app.advance(4);
+  const job = jobOf(app), notices = [], cues = [];
+  app.duel.onStoryCaption = line => { if (line.startsWith('Saved at ')) notices.push(line); };
+  app.audio.context = {state: 'running'};
+  app.audio._playCue = cue => { if (cue === 'story.journal.note') cues.push(cue); };
+  let writes = 0;
+  globalThis.localStorage = {...store, setItem(key, value) {
+    if (key === PLAYERS_KEY) writes++;
+    store.setItem(key, value);
+  }};
+
+  job.open.world = reward(job.open.world);
+  app.duel.state.armor = 57;
+  moveToPoint(app, 'tin-town-east-road');
+  app.advance(.1);
+  const first = profileOf(store);
+  assert.equal(writes, 1);
+  assert.equal(savedOpenRecord(first).savePointId, 'tin-town-east-road');
+  assert.equal(savedOpenRecord(first).car.armour, 57);
+  assert.equal(first.wasteland.scrap, before.wasteland.scrap + 17);
+  const firstClock = savedOpenRecord(first).day.seconds;
+  assert(firstClock > 0 && firstClock <= job.open.daySeconds);
+  app.advance(.5);
+  moveToPoint(app, 'tin-town-east-road', true, 20);
+  app.advance(.2);
+  assert.equal(writes, 1, 'standing still or moving just past the edge does not save again');
+
+  job.open.world = nextStep(job.open.world);
+  moveToPoint(app, 'dry-dam', false);
+  app.advance(.1);
+  const second = profileOf(store);
+  assert.equal(writes, 2);
+  assert.equal(savedOpenRecord(second).savePointId, 'dry-dam');
+  assert(savedOpenRecord(second).day.seconds > firstClock);
+  assert.equal(second.wasteland.scrap, before.wasteland.scrap + 23);
+  assert.deepEqual(job.savedOpenAtStart, marksOf(second));
+  assert.deepEqual(notices, ['Saved at Tin Town’s East Road entrance', 'Saved at The Dry Dam']);
+  assert.equal(cues.length, 2);
+
+  moveToPoint(app, 'tin-town-east-road');
+  app.advance(.1);
+  assert.equal(writes, 3, 'returning after departure counts as a new visit');
+  assert(app.leaveWorldJob());
+  assert.equal(profileOf(store).wasteland.scrap, before.wasteland.scrap + 23);
+});
+
+test('an unfinished step and a failed write leave the last saved progress and pay in force', () => {
+  const store = memoryStorage(), app = appAtYard(store), before = profileOf(store);
+  assert(app.startOpenRoam());
+  app.advance(4);
+  const job = jobOf(app), atStart = job.definition.open.world, savedAtStart = job.savedOpenAtStart;
+  const notices = [];
+  app.duel.onStoryCaption = line => { if (line.startsWith('Saved at ')) notices.push(line); };
+  let writes = 0, denied = true;
+  globalThis.localStorage = {...store, setItem(key, value) {
+    if (key === PLAYERS_KEY) {
+      writes++;
+      if (denied) throw Error('Write denied');
+    }
+    store.setItem(key, value);
+  }};
+
+  job.open.world = reward(job.open.world);
+  job.riderFight = {outcome: null};
+  moveToPoint(app, 'dry-dam');
+  app._checkOpenSavePoint(app.duel.state);
+  assert.equal(writes, 0, 'a fight cannot start the write');
+  delete job.riderFight;
+  job.open.parts.threads.mission = 'unfinished-test-mission';
+  app._checkOpenSavePoint(app.duel.state);
+  assert.equal(writes, 0, 'an unfinished mission cannot start the write');
+  delete job.open.parts.threads.mission;
+
+  app.advance(.1);
+  assert.equal(writes, 1);
+  assert.deepEqual(profileOf(store), before);
+  assert.equal(job.definition.open.world, atStart);
+  assert.equal(job.savedOpenAtStart, savedAtStart);
+  assert.deepEqual(notices, []);
+
+  // Another part of the career can add scrap before storage is available again.
+  assert(commit(store, {...before, wasteland: {...before.wasteland, scrap: before.wasteland.scrap + 4}}));
+  denied = false;
+  app.advance(1.1);
+  assert.equal(writes, 2, 'a denied write retries once storage returns');
+  assert.equal(profileOf(store).wasteland.scrap, before.wasteland.scrap + 21);
+  assert.equal(job.definition.open.world.scrap, before.wasteland.scrap + 17);
+  assert.deepEqual(job.savedOpenAtStart, marksOf(profileOf(store)));
+  assert.deepEqual(notices, ['Saved at The Dry Dam']);
+});
+
+test('the arrival path requires the switch and the same durable player', () => {
+  const store = memoryStorage(), app = appAtYard(store);
+  app.duel.featureFlags = {enabled: id => id !== 'save-points' && flags.enabled(id)};
+  assert(app.startOpenRoam());
+  app.advance(4);
+  const before = store.getItem(PLAYERS_KEY);
+  moveToPoint(app, 'dry-dam');
+  app.advance(.1);
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+
+  app.duel.featureFlags = flags;
+  const registry = loadPlayers(store);
+  const other = {...registry.players[0], id: 'other-player', name: 'Other Driver'};
+  assert(savePlayers({...registry, players: [...registry.players, other], activePlayerId: other.id}, store));
+  const switched = store.getItem(PLAYERS_KEY);
+  app.advance(.1);
+  assert.equal(store.getItem(PLAYERS_KEY), switched, 'the old outing cannot write into the newly selected career');
+});
+
+test('Home Ground and Ratchet use their entrances, and a camp uses its discovered position', () => {
+  const store = memoryStorage(), app = appAtYard(store);
+  app.duel.featureFlags = {enabled: id => ['home-ground', 'under-the-wall'].includes(id) || flags.enabled(id)};
+  assert(app.startOpenRoam());
+  app.advance(4);
+  const job = jobOf(app);
+  moveToPoint(app, 'home-ground');
+  app.advance(.1);
+  assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'home-ground');
+
+  moveToPoint(app, 'ratchet-gate');
+  app.advance(.1);
+  assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'ratchet-gate');
+
+  const radioHill = SAVE_POINT_PLACES.find(point => point.id === 'radio-hill');
+  assert.equal(radioHill.position(job), null);
+  job.open.world = reward(job.open.world);
+  assert.deepEqual(radioHill.position(job), job.openSitePositions.at['radio-hill']);
+  moveToPoint(app, 'radio-hill', true, 17);
+  app.advance(.1);
+  assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'radio-hill');
 });

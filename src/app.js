@@ -72,7 +72,7 @@ import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUn
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from './world/jobs/everburn.js';
@@ -81,7 +81,8 @@ import {NIGHT_2_ID, night2Banked, night2Job, night2Page, night2Remembered} from 
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {keepNight2Replay, settleNight2} from './story/night-2-save.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
-import {savedOpenRecord, settleOpenHearth, settleOpenWorld} from './world/open/open-save.js';
+import {canSaveOpenArrival, savePointAt} from './world/open/save-point-places.js';
+import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {worldForProfile} from './world/open/open-world.js';
 import {outingAvailable, reserveOuting} from './world/open/day-rule.js';
 import {GAS_ROUTINE, learnerOf} from './world/open/content/routines.js';
@@ -536,6 +537,7 @@ export class App {
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
       this.duel.step(SIMULATION_STEP);
+      this._checkOpenSavePoint(this.duel.state);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
       this._driveLessonUi?.update();
@@ -1534,6 +1536,46 @@ export class App {
     if(state.mode==='grandprix')this.grandPrixLapRecorder=null;
     this._finishGhost(payload,state,awarded,result);
     result.creditBalance=this.profile.credits;
+  }
+  _checkOpenSavePoint(state) {
+    const job = state.arena?.worldJob;
+    if (job?.definition.open?.dayClock !== true || state.status !== 'racing' || state.paused ||
+        this._switches().enabled('save-points') !== true) return;
+    const player = state.onFoot ? state.fighter : worldJobPosition(this.duel, state);
+    const point = player && savePointAt(job, player, job.savePointVisit?.id);
+    if (!point) {
+      job.savePointVisit = null;
+      return;
+    }
+    if (job.savePointVisit?.id !== point.id) job.savePointVisit = {id: point.id, retryAt: 0, saved: false};
+    const visit = job.savePointVisit;
+    if (visit.saved || state.stageTimeSec < visit.retryAt || !canSaveOpenArrival(state, job)) return;
+
+    // A rejected write can retry here while the player is still at the stop.
+    visit.retryAt = state.stageTimeSec + 1;
+    const ownerId = this._runPlayerId;
+    if (!ownerId || ownerId !== this.player.id || ownerId !== state.playerId) return;
+    const {registry} = readPlayerRegistry();
+    if (registry?.activePlayerId !== ownerId) return;
+    const owner = activePlayer(registry);
+    const verified = this._gasSaveOwner?.ownerId === ownerId ? this._gasSaveOwner : this._warlordVerifiedOwner;
+    if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return;
+
+    const source = this.profileSaved === false ? this.profile : owner.profile;
+    const {world, daySeconds} = job.open;
+    const open = {...world.open, car: {...world.open.car, armour: state.armor}};
+    const kept = settleOpenSavePoint(source, {...world, open}, {pointId: point.id, daySeconds,
+      atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart, flags: this._switches()});
+    if (!kept.ok) return;
+    const write = writeOwnedProfile(registry, ownerId, kept.profile);
+    if (!write.saved) return;
+
+    job.definition.open.world = kept.atStart;
+    job.savedOpenAtStart = kept.savedAtStart;
+    visit.saved = true;
+    this._adoptWarlordRegistry(write.players, true);
+    this.duel._storyCallout('Saved at ' + point.name, 2.5, true);
+    playJournalNote(this.audio);
   }
   _settleArenaResult(event,state){
     if (state?.arena?.mode === 'warlord') return this._settleWarlordResult(event, state);
