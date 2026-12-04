@@ -8,7 +8,7 @@ Round 8 fixes the moving ram. One East acceptance bound still needs Claude’s d
 - Seed 1 took a ram, seed 4 took a bolt, and seed 6 took an ordinary cost-qualified touch and two rams. The branch question has native timing, the complete route table and both passing safety checks.
 - Changed assertions cover the fixed line, the two charge limits, the real driver reactions and separate bolt and ram heat. The numeric acceptance assertions, bolt range and horn line stay.
 - At `d7ffbddf6`, 69 affected and older suites passed, including four guards and P4 audio. The native Night 1 check, `road-riders` and `night-1-look` browser scenarios, balance (34/34), Hot Delivery (10/10) and build passed.
-- On the refreshed `c0041b0d7` source, native Night 1, Road Riders and input contexts passed. Board and hygiene passed. The refreshed guards and build are waiting for a laptop slot.
+- On source `c0041b0d7`, native Night 1, Road Riders and input contexts passed. On `5f8c86a08` with the same game code, four guards, world-job mode and build passed. Board and hygiene passed. The East rerun exactly matched all 30 driver results and all attribution rows, with the same single red assertion.
 - **Removed** the live steer toward the player during the East ram’s charge.
 
 ## For Claude to review
