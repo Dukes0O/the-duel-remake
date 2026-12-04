@@ -14,6 +14,7 @@ import {TOWN_CELL_METRES} from '../../town/town-world-data.js';
 import {createTownMissionClock, townMissionDropCell, townMissionResult, TOWN_MISSION_MAX_LITRES, townChapterJobOpen, townRepeatJobOpen,
   townJobReport} from '../../town/town-missions.js';
 import {stepTown} from '../../town/index.js';
+import {StaleTownSaveError, TownSavePruningError} from '../../town/town-store.js';
 import {townCaptionText, TOWN_CAPTIONS} from '../../town/content/lines.js';
 import {buildingById} from '../../town/content/registry.js';
 import {fuelHours} from '../../town/town-fire.js';
@@ -160,24 +161,43 @@ export function townJobResult(worldJob, runId) {
  * One drive of a town job, from GO to the town's save: the town ticks while it is driven (`frame`, real seconds, outside race
  * state) and its serious news is handed back for the radio; at the end `settle` applies the run's one mission result and saves
  * the town through `save(town, reason)`. The result is applied once whatever happens; settling again returns the same answer,
- * except that a save which failed is tried again.
+ * except that a save refused for a temporary error is tried again.
  */
 export function createTownJobRun({town, runId, save = async () => true, step = target => stepTown(target), secondsPerTick = 10,
   radioGapSeconds = 60, holdFires = []} = {}) {
   if (!town || typeof town !== 'object' || typeof runId !== 'string' || !runId) throw new TypeError('A town job run needs its town and run id.');
   const clock = createTownMissionClock(town, {step:holdFires.length ? holdingFires(step, holdFires) : step, secondsPerTick, radioGapSeconds});
-  let settling = null, outcome = null;
-  const trySave = () => (settling = Promise.resolve().then(() => save(town, 'mission')).then(saved => ({...outcome, saved:saved !== false}),
-    error => ({...outcome, saved:false, saveMessage:error?.message || 'The town could not be saved.'})));
+  let settling = null, outcome = null, stale = false;
+  const trySave = worldJob => {
+    settling = Promise.resolve().then(() => save(town, 'mission')).then(
+      saved => ({...outcome, saved:saved !== false}),
+      error => {
+        if (error instanceof StaleTownSaveError) {
+          stale = true;
+          return {...outcome, saved:false, takeSaveMessage:error.takeNotice};
+        }
+        return {...outcome, saved:error instanceof TownSavePruningError,
+          saveMessage:error?.message || 'The town could not be saved.'};
+      },
+    ).then(answer => {
+      if (worldJob) {
+        const message = answer.takeSaveMessage ?? answer.saveMessage;
+        if (message) worldJob.townSaveMessage = message;
+        else delete worldJob.townSaveMessage;
+      }
+      return answer;
+    });
+    return settling;
+  };
   return Object.freeze({
     town, runId,
     frame:seconds => clock.advance(seconds).radio,
     settle(worldJob) {
-      if (settling) return settling.then(answer => answer.saved ? answer : trySave());
+      if (settling) return settling.then(answer => answer.saved || stale ? answer : trySave(worldJob));
       const result = townJobResult(worldJob, runId);
       outcome = result ? townMissionResult(town, result)
         : {ok:true, settled:false, message:'The job was left unfinished, so nothing reached the town.'};
-      return trySave();
+      return trySave(worldJob);
     },
     get outcome() { return outcome; }, get ticks() { return clock.ticks; },
   });
