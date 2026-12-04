@@ -1818,6 +1818,48 @@ function driveEastRam(response) {
   assert.deepEqual(overlap, [], 'both riders cannot sound horns while the other attack is live');
 }
 
+
+{
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, 6);
+  const {tx, tz} = step.bridgeAsh;
+  const heading = Math.atan2(tx, tz), exit = step.path.at(-1).position;
+  worldJob.night1.ledger.feud = 'Raiding';
+  place(state, exit, heading);
+  stepWorldJob(duel, 0);
+  atStep('east-home');
+  const clear = {x: 3698, z: -119}, roadHeading = -4.14;
+  const x = Math.sin(roadHeading), z = Math.cos(roadHeading);
+  const fromCar = (ahead, side) => ({x: clear.x + x * ahead + z * side, z: clear.z + z * ahead - x * side});
+  const [shooter, rammer] = state.opponents;
+  for (const car of state.opponents) car.roadRider.approach = false;
+  place(state, clear, roadHeading);
+  state.speedMph = 57 / 1.609344;
+  place(shooter, fromCar(-5, -3), roadHeading);
+  place(rammer, fromCar(-120, 0), roadHeading);
+  assert(fireWeapon(duel, 'crossbow', true, shooter), 'a native bolt saves the moving driver’s aim');
+  const releaseAt = shooter.roadRider.attack.releaseAt;
+
+  // Seed 6 was stopped by release. The shooter had driven ahead, on the left,
+  // and used to turn back through the player’s restart instead of passing.
+  state.speedMph = 0;
+  place(shooter, fromCar(12, -11), roadHeading - .15);
+  shooter.speedMph = 67 / 1.609344;
+  state.stageTimeSec = releaseAt;
+  state.combat.aiTimer = 20;
+  stepCombatAI(duel, 1 / 60);
+  const pass = worldJobPilotGoal(duel, shooter, 1 / 60);
+  assert.equal(pass.fixedLine, true, 'the spent crossbow rider continues past the stopped car before turning back');
+  let touched = false;
+  for (let tick = 0; tick < 120; tick++) {
+    const road = worldPose(duel, state);
+    const bend = roadHeading - road.heading;
+    duel.setInput({throttle: 1, brake: 0, steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    duel.step(1 / 60);
+    touched ||= duel._combatRamIncidents.has('-1:0');
+  }
+  assert.equal(touched, false, 'the rider does not touch the braking car when it drives on');
+}
+
 function eastRamFixture() {
   const {duel, state, worldJob, step, place, atStep} = combatFixture('cross-bridge');
   worldJob.night1.ledger.feud = 'Raiding';

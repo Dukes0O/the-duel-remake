@@ -269,13 +269,14 @@ function eastRiderPassingGoal(duel, car, target, me, goal) {
   const closing = (target.speedMph - car.speedMph * facing) * DRIVE.mphToWorld;
   const reachesCar = Math.abs(lead) < clearance ||
     lead * closing > 0 && Math.abs(lead) - Math.abs(closing) * .6 < clearance;
-  if (!reachesCar || Math.abs(laneGap) > passClearanceMetres ||
-      Math.abs(laneGap) > clearance && across(goal) * side > clearance) return goal;
-  // Leave on the side the rider is already on, in the rider's direction of travel.
+  const turningBack = lead > 0 && lead < 2 * passClearanceMetres && facing >= 0 && along(goal) < lead;
+  if (Math.abs(laneGap) > passClearanceMetres ||
+      !turningBack && (!reachesCar || Math.abs(laneGap) > clearance && across(goal) * side > clearance)) return goal;
+  // Hold the rider's side and direction until a turn back will clear the car.
   const direction = facing >= 0 ? 1 : -1;
   const ahead = lead + direction * R.probeMetres;
   return {...goal, x: player.x + tx * ahead + tz * side * passClearanceMetres,
-    z: player.z + tz * ahead - tx * side * passClearanceMetres, fixedLine: false};
+    z: player.z + tz * ahead - tx * side * passClearanceMetres, fixedLine: true};
 }
 
 function eastRiderBraked(target, attack) {
