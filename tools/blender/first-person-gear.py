@@ -71,12 +71,12 @@ if args.p2_cloth_paint or args.p2_cloth_paint_sha256:
     if hashlib.sha256(cloth_bytes).hexdigest() != args.p2_cloth_paint_sha256.lower():
         p.error('P2 cloth paint source SHA-256 mismatch')
     if cloth_bytes[:8] != b'\x89PNG\r\n\x1a\n':
-        p.error('P2 cloth paint must be a square PNG')
+        p.error('P2 cloth paint must be a 1024–2048 square RGB/RGBA PNG')
     cloth_dimensions = (int.from_bytes(cloth_bytes[16:20], 'big'),
                         int.from_bytes(cloth_bytes[20:24], 'big'))
     if (cloth_dimensions[0] != cloth_dimensions[1] or
         not 1024 <= cloth_dimensions[0] <= 2048 or cloth_bytes[25] not in (2, 6)):
-        p.error('P2 cloth paint must be a 1024â€“2048 square RGB/RGBA PNG')
+        p.error('P2 cloth paint must be a 1024–2048 square RGB/RGBA PNG')
 paint_path = args.p2_paint if args.p2_rook else args.p1_paint
 paint_hash = args.p2_paint_sha256 if args.p2_rook else args.p1_paint_sha256
 if paint_path or paint_hash or args.p2_rook:

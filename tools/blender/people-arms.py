@@ -32,7 +32,7 @@ if args.paths_only:
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Quaternion, Vector
+from mathutils import Vector
 
 started = time.time()
 LIBRARY = Path(os.environ.get('DUEL_ART_LIBRARY', 'C:/Users/kyleb/dev/art-library'))
@@ -107,9 +107,9 @@ def resized(array, height, width):
     return top * (1 - fy) + bottom * fy
 
 
-def new_image(name, array):
+def new_image(name, array, is_data=False):
     h, w = array.shape[:2]
-    image = bpy.data.images.new(name, w, h, alpha=False)
+    image = bpy.data.images.new(name, w, h, alpha=False, is_data=is_data)
     rgba = np.ones((h, w, 4), dtype=np.float32)
     rgba[:, :, :3] = np.clip(array, 0, 1)[::-1]
     image.pixels.foreach_set(rgba.ravel())
@@ -193,7 +193,7 @@ for obj in list(bpy.data.objects):
     bpy.data.objects.remove(obj, do_unlink=True)
 
 # ---------------------------------------------------------------------------
-# Today's first-person file: its joints, mounts and movements are kept as they are
+# Use the released wrists, mounts, thirty finger joints and eight movements.
 
 gear = runpy.run_path(str(root / 'tools/blender/first-person-gear.py'))
 _, definitions = gear['hand_geometry'](args.person, gear['CREW'][args.person])
@@ -244,15 +244,6 @@ def box(name):
 
 
 skin_whole = pixels_of(bpy.data.images.load(str(skin_file)))
-cloth = box('cloth')
-# A patch that repeats without a visible join: towards its edges it fades into a copy of itself
-# moved half way across, so each edge shows the cloth from the patch's middle.
-ys, xs = np.mgrid[0:cloth.shape[0], 0:cloth.shape[1]]
-inside = np.minimum(np.minimum(ys, cloth.shape[0] - 1 - ys) / (cloth.shape[0] / 4),
-                    np.minimum(xs, cloth.shape[1] - 1 - xs) / (cloth.shape[1] / 4)).clip(0, 1)[..., None]
-cloth = cloth * inside + np.roll(cloth, (cloth.shape[0] // 2, cloth.shape[1] // 2), axis=(0, 1)) * (1 - inside)
-
-
 # ---------------------------------------------------------------------------
 # Each arm
 
@@ -398,10 +389,9 @@ for suffix, letter in sorted(letters.items()):
         polygon.material_index = 1 if kind == 2 else 0
         if kind == 2:      # cloth: wrapped round the arm, repeating twice round and every 17 cm along
             local = [rest[mesh.loops[loop].vertex_index] - elbow_was for loop in polygon.loop_indices]
-            round_arm = np.array([math.atan2(p @ third, p @ side_axis) / math.tau * 2 for p in local])
-            round_arm[round_arm < round_arm.max() - 1] += 2      # a face across the join stays in one piece
+            round_arm = np.array([.5 + .48 * math.sin(math.atan2(p @ third, p @ side_axis)) for p in local])
             for loop, u, p in zip(polygon.loop_indices, round_arm, local):
-                layer.data[loop].uv = (float(u), float(p @ forearm) / .17)
+                layer.data[loop].uv = (float(u), float(np.clip(.5 + (p @ forearm) / .65, .01, .99)))
             continue
         for loop, uv in zip(polygon.loop_indices, own_uv):
             at = rest[mesh.loops[loop].vertex_index]
@@ -439,19 +429,44 @@ for tile, found in tile_uv.items():
     bounds[tile] = (u0, u1, v0, v1)
     patches[tile] = skin_whole[int((1 - v1) * rows):int(math.ceil((1 - v0) * rows)), int(u0 * cols):int(math.ceil(u1 * cols))]
 painted = np.vstack([patch.reshape(-1, 3) for patch in patches.values()])
-gain = tone / np.maximum(.001, np.median(painted, axis=0))
+# Keep the base figure's fine shading, using only luminance; its source skin hue
+# must not leak into a crew member's photographed fingertips.
+base_luminance = np.maximum(.001, np.median(painted @ np.array([.2126,.7152,.0722])))
 for letter in 'LR':
     x,y,w,h = PLACES[(letter,'arm')]
     picture[y:y+h,x:x+w] = resized(box('forearm_skin'), h, w)
     bounds[(letter,'arm')] = (0,1,0,1)
 for tile, patch in patches.items():
     x, y, w, h = PLACES[tile]
-    picture[y:y + h, x:x + w] = np.clip(resized(patch, h, w) * gain, 0, 1)
+    picture[y:y + h, x:x + w] = np.clip(tone * np.clip((resized(patch,h,w) @ np.array([.2126,.7152,.0722])) / base_luminance,.82,1.12)[...,None],0,1)
 x, y, w, h = PLACES['glove']
 picture[y:y + h, x:x + w] = resized(box('glove'), h, w)      # the wrist is at the top of the photograph
-# The lower part of the atlas repeats the photographed cloth three times round and four along.
-picture[640:] = np.tile(resized(cloth, 96, 342), (4, 3, 1))[:, :WIDE]
+# The sleeve uses the photographed cloth panel once along its length and mirrors at its edges.
+picture[640:] = resized(box('cloth'), HIGH-640, WIDE)
 skin_material = material_for(f'{args.person} skin and glove', new_image(f'{args.person}-arms-skin', picture))
+# Keep the broad photographed light in colour. Only small fabric and leather
+# variations carry into the normal map, so a crease does not become a printed shadow.
+nodes=skin_material.node_tree.nodes
+shader=nodes.get('Principled BSDF')
+height=np.sqrt(np.clip(picture @ np.array([.2126,.7152,.0722]),0,1))
+smooth=height.copy()
+for _ in range(3):
+    smooth=(smooth*4+np.roll(smooth,3,0)+np.roll(smooth,-3,0)+np.roll(smooth,3,1)+np.roll(smooth,-3,1))/8
+gy,gx=np.gradient(height-smooth)
+normals=np.stack((-gx*2,gy*2,np.ones_like(height)),axis=2)
+normals/=np.linalg.norm(normals,axis=2,keepdims=True)
+normal_map=nodes.new('ShaderNodeNormalMap')
+normal_map.inputs['Strength'].default_value=.45
+normal_tex=nodes.new('ShaderNodeTexImage')
+normal_tex.image=new_image(f'{args.person}-arms-fabric-relief',.5+.5*normals,True)
+skin_material.node_tree.links.new(normal_tex.outputs['Color'],normal_map.inputs['Color'])
+skin_material.node_tree.links.new(normal_map.outputs['Normal'],shader.inputs['Normal'])
+roughness=np.full_like(height,.8)
+roughness[640:]=.94
+roughness[384:640,768:]=np.clip(.70-(height-smooth)[384:640,768:]*1.4,.53,.83)
+rough_tex=nodes.new('ShaderNodeTexImage')
+rough_tex.image=new_image(f'{args.person}-arms-finish',np.repeat(roughness[...,None],3,axis=2),True)
+skin_material.node_tree.links.new(rough_tex.outputs['Color'],shader.inputs['Roughness'])
 for obj in arms:
     layer = obj.data.uv_layers[0]
     for polygon, kind, tile in zip(obj.data.polygons, kinds_of[obj.name], tiles_of[obj.name]):
@@ -464,7 +479,7 @@ for obj in arms:
                 x, y, w, h = PLACES['glove']
                 layer.data[loop].uv = ((x + u * w) / WIDE, 1 - (y + v * h) / HIGH)
             else:
-                layer.data[loop].uv = ((u + 1) / 3, (v + 2) * 96 / HIGH)
+                layer.data[loop].uv = (u, v * 384 / HIGH)
         polygon.material_index = 0
     obj.data.materials.append(skin_material)
 
@@ -502,8 +517,7 @@ bpy.ops.export_scene.gltf(filepath=str(staging), export_format='GLB', use_select
     export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
     export_skins=True, export_materials='EXPORT', export_extras=True,
     export_image_format='AUTO')
-# Fit the ends of the fingers against the actual mounted game triangles. Bake the two native
-# holds into the existing clips. Additional item fits remain relative to those two holds.
+# Store one anatomical grip per item and leave all eight movement clips intact.
 def fit_grips(path):
     relative = path.relative_to(root / 'public/assets/models/wasteland').with_suffix('').as_posix()
     measured = subprocess.run(['node', str(root / 'tools/blender/people-arm-contact.mjs'), relative, '--fit'],
@@ -513,51 +527,8 @@ def fit_grips(path):
     json_end = 20 + struct.unpack_from('<I', raw, 12)[0]
     scene = json.loads(raw[20:json_end])
     binary = bytearray(raw[json_end+8:])
-    def quat(values):
-        x,y,z,w = values
-        return Quaternion((w,x,y,z))
-    def xyzw(q):
-        return (q.x,q.y,q.z,q.w)
-    idle = (0.,0.,0.,1.)
-    converted = {}
-    for animation in scene['animations']:
-        base = fits['wrench' if animation['name'] in ('wrench-idle','repair') else 'rpg']
-        for channel in animation['channels']:
-            target = channel['target']
-            bone = scene['nodes'][target['node']]['name']
-            if target['path'] != 'rotation' or bone not in base:
-                continue
-            sampler = animation['samplers'][channel['sampler']]
-            source = sampler['output']
-            key = (source, tuple(base[bone]))
-            if key not in converted:
-                accessor = scene['accessors'][source]
-                assert accessor['type']=='VEC4' and accessor['componentType']==5126
-                view = scene['bufferViews'][accessor['bufferView']]
-                start = view.get('byteOffset',0) + accessor.get('byteOffset',0)
-                cursor = len(binary)
-                delta = quat(base[bone])
-                for k in range(accessor['count']):
-                    original = quat(struct.unpack_from('<4f',binary,start + k*view.get('byteStride',16)))
-                    binary.extend(struct.pack('<4f', *xyzw(original @ delta)))
-                new_view = len(scene['bufferViews'])
-                scene['bufferViews'].append({'buffer':0,'byteOffset':cursor,'byteLength':len(binary)-cursor})
-                converted[key] = len(scene['accessors'])
-                scene['accessors'].append({'bufferView':new_view, 'componentType':5126,
-                                           'count':accessor['count'], 'type':'VEC4'})
-            sampler['output'] = converted[key]
-    item_fits = {}
-    for item, wanted in fits.items():
-        baseline = fits['rpg' if item in ('rpg','shock-charge') else 'wrench']
-        offsets={}
-        for name in sorted(set(wanted) | set(baseline)):
-            delta = quat(baseline.get(name,idle)).inverted() @ quat(wanted.get(name,idle))
-            if abs(delta.w)<.99999999:
-                offsets[name]=[round(v,7) for v in xyzw(delta)]
-        if offsets:
-            item_fits[item]=offsets
     hand = next(n for n in scene['nodes'] if 'skin' in n)
-    hand.setdefault('extras',{})['itemGrips']=item_fits
+    hand.setdefault('extras',{})['itemGrips']=fits
     scene['buffers'][0]['byteLength']=len(binary)
     description=json.dumps(scene,separators=(',',':')).encode()
     description+=b' ' * (-len(description)%4)

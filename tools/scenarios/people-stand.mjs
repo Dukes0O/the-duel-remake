@@ -97,8 +97,17 @@ const TRIAL_HAND_ROWS = ['ember-pot','ember-tongs','burning-brand','rpg','wrench
 const TRIAL_ENDS = new Set(['turn','knockdown','sit','sleep','talk']);
 function trialRows(id, person, handOwner) {
   const rows = rowsFor(id, crew.has(id) ? null : person);
-  if (id === 'hands') return rows.filter(row => !row.belt && TRIAL_HAND_ROWS.includes(row.action) ||
-    handOwner && row.belt && row.action===SIGNATURE_GEAR[handOwner].id);
+  if (id === 'hands') {
+    if (!handOwner) return rows.filter(row=>!row.belt && TRIAL_HAND_ROWS.includes(row.action));
+    return rows.filter(row=>!row.belt || row.action===SIGNATURE_GEAR[handOwner].id || row.action==='rpg-reload')
+      .map(row=>{
+        if (row.action==='rpg-reload') return {...row,owner:handOwner};
+        // These two released off-belt views select their original owner in the game.
+        if (!row.belt && row.action==='shock-charge') return {...row,label:row.label+' (released Odessa hands)'};
+        if (!row.belt && row.action==='hand-flamer') return {...row,label:row.label+' (released Cinder hands)'};
+        return row;
+      });
+  }
   // The same pose again from nearer, head to hands, for the rows that judge a body seen close.
   const near = new Set(['rest','raise-arm','reload']);
   return (crew.has(id) ? rows.filter(row => TRIAL_CREW_ROWS.includes(row.action)) : rows)
@@ -146,17 +155,17 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
   q.w.open=id==='clinker'?null:q.open;
   q.w.storyPeople=q.people;
   q.canvas=document.createElement('canvas');
-  q.width=id==='hands'?260:202;
-  q.heightPx=id==='hands'?159:212;
-  q.canvas.width=(titles?titles.length*3:id==='hands'?6:5)*q.width;
+  q.width=handOwner?390:id==='hands'?260:202;
+  q.heightPx=handOwner?239:id==='hands'?159:212;
+  q.canvas.width=(titles?titles.length*(handOwner?2:3):id==='hands'?6:5)*q.width;
   q.canvas.height=38+rows.length*(q.heightPx+23)+(photo?180:0);
   const g=q.canvas.getContext('2d');
   g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
   g.fillStyle='#fff'; g.font='bold 20px sans-serif';
-  const title=id==='hands'?'PlayerÃ¢â‚¬â„¢s hands':id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+  const title=id==='hands'?'Player’s hands':id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
   if (titles) {
     g.font='bold 17px sans-serif';
-    titles.forEach((text,i)=>g.fillText(i?text:title+': what the game draws today',i*3*q.width+10,26));
+    titles.forEach((text,i)=>g.fillText(i?text:title+': what the game draws today',i*(handOwner?2:3)*q.width+10,26));
   } else g.fillText(title,10,26);
   g.font='14px sans-serif';
   rows.forEach((row,i)=>g.fillText(row.label,8,55+i*(q.heightPx+23)));
@@ -397,7 +406,13 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       !q.belt?['Before / ready','In hand','Walking','Walking','Walking']:action==='rpg-reload'?
       ['Before','Ready','Recoil','Reload','Reload','Ready']:[action==='ember-pot'?'On car':'Before','Draw','In hand','Walk','Stow','Empty'];
     g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(left,61+row*(q.heightPx+23),93,18);
-    g.fillStyle='white';g.fillText(labels[labelColumn],left+4,75+row*(q.heightPx+23));
+    let label=labels[labelColumn];
+    if(q.handOwner && kind==='hands') {
+      const drawn=actor.userData.presentation.action;
+      label=({fire:'Recoil',reload:'Reload',repair:'Repair'})[drawn] ??
+        (q.s.fighter.locomotion==='walk'?'Walking':'In hand');
+    }
+    g.fillStyle='white';g.fillText(label,left+4,75+row*(q.heightPx+23));
     if (q.belt && (action==='rpg' || action==='rpg-reload')) {
       const ammo=document.querySelector('.combat-foot-gear strong');
       const held=q.s.footWeapons.selected==='rpg';
@@ -409,8 +424,8 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         throw Error('The last rocket does not show where to restock');
       if (!held && ammo?.textContent?.includes('ROCKETS')) throw Error('The stowed launcher still shows a rocket count');
       if (held) {
-        g.fillStyle='#15191d';g.fillRect(column*q.width+q.width-83,61+row*(q.heightPx+23),83,18);
-        g.fillStyle='#ffd098';g.fillText(ammo.textContent,column*q.width+q.width-79,75+row*(q.heightPx+23));
+        g.fillStyle='#15191d';g.fillRect(left+q.width-83,61+row*(q.heightPx+23),83,18);
+        g.fillStyle='#ffd098';g.fillText(ammo.textContent,left+q.width-79,75+row*(q.heightPx+23));
       }
     }
   }
@@ -507,9 +522,9 @@ export async function run(context) {
         },saved);
       }
       if (trial) await call(setBody,story?[{...createStoryPeople([{id,figure:person.figure,position:at}])[0],
-        ...(body?{trialBody:body}:{})}]:[],3*bodies.indexOf(body),body);
+        ...(body?{trialBody:body}:{})}]:[],(handOwner?2:3)*bodies.indexOf(body),body);
       const rest=row.action==='rest';
-      const samples=rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
+      const samples=handOwner?[.25,.5]:rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
       for (const [j,t] of samples.entries()) {
         await call(setPose,row.kind,row.action,t,row.owner ?? null,i,!!row.belt);
         await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);

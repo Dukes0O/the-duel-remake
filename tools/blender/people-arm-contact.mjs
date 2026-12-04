@@ -1,9 +1,11 @@
 // Measure each fingertip against the mounted item's own triangles, in the posed mesh.
-// Usage: node tools/blender/people-arm-contact.mjs trial/arms-rook
+// Usage: node tools/blender/people-arm-contact.mjs trial/arms-rook --stored --check
+// Inspect a movement with --tool=rpg --movement=reload --progress=.4.
 import {readFile} from 'node:fs/promises';
-import {AnimationMixer, Box3, PerspectiveCamera, Quaternion, Texture, Triangle, Vector3} from 'three';
+import {AnimationMixer, Box3, PerspectiveCamera, Quaternion, Ray, Texture, Triangle, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadFootTool} from '../../src/first-person-gear.js';
+import {applyItemGrip, loadFootTool} from '../../src/first-person-gear.js';
+import {measureContactFrame} from '../first-person-contact.mjs';
 import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
 
 const base = new URL('../../public/assets/models/wasteland/', import.meta.url);
@@ -15,6 +17,7 @@ async function model(path) {
 }
 const source = process.argv[2] ?? 'first-person/hands/rook';
 const asset = await model(source);
+const sourcePose = asset.scene.clone();
 const skins = [];
 asset.scene.traverse(node => {if (node.isSkinnedMesh) skins.push(node);});
 const digits = ['thumb','index','middle','ring','pinky'];
@@ -42,6 +45,47 @@ for (const side of ['R','L']) for (const digit of digits) {
   const reach = Math.max(...rows.map(row => row.fromLastJoint));
   patches[side+digit] = rows.filter(row=>row.fromLastJoint>=reach-.003);
 }
+const fingerSurface={}, middlePads={}, hinges={};
+const degrees=180/Math.PI;
+for(const side of ['R','L']) for(const digit of digits) {
+  const key=side+digit;
+  const bones=[0,1,2].map(n=>asset.scene.getObjectByName('finger_'+digit+'_'+n+'_'+side));
+  const joints=bones.map(bone=>bone.getWorldPosition(new Vector3()));
+  const tip=new Vector3();
+  for(const {mesh,i} of patches[key]) tip.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
+  joints.push(tip.multiplyScalar(1/patches[key].length));
+  const links=joints.slice(1).map((next,i)=>next.clone().sub(joints[i]).normalize());
+  const axis=links[0].clone().cross(links[1]).normalize();
+  hinges[key]=bones.map((bone,i)=>{
+    const local=bone.getWorldQuaternion(new Quaternion()).invert();
+    const incoming=i?links[i-1]:joints[0].clone().sub(asset.scene.getObjectByName('wrist_'+side).getWorldPosition(new Vector3())).normalize();
+    const straight=Math.atan2(incoming.clone().cross(links[i]).dot(axis),incoming.dot(links[i]));
+    return {bend:axis.clone().applyQuaternion(local),spread:links[i].clone().cross(axis).normalize().applyQuaternion(local),
+      restFlex:Math.max(0,Math.min(1.7,straight))};
+  });
+  const all=[], middle=[];
+  const inward=axis.clone().cross(links[1]).normalize();
+  for(const mesh of skins) {
+    const {skinIndex,skinWeight}=mesh.geometry.attributes;
+    for(let i=0;i<skinIndex.count;i++) {
+      let weight=0,mid=0;
+      for(let k=0;k<4;k++) {
+        const joint=mesh.skeleton.bones[skinIndex.getComponent(i,k)];
+        if(bones.includes(joint)) weight+=skinWeight.getComponent(i,k);
+        if(joint===bones[1]) mid+=skinWeight.getComponent(i,k);
+      }
+      if(weight>.5) all.push({mesh,i});
+      if(mid>.55) {
+        const point=mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()));
+        middle.push({mesh,i,inside:point.sub(joints[1]).dot(inward)});
+      }
+    }
+  }
+  fingerSurface[key]=all;
+  middle.sort((a,b)=>b.inside-a.inside);
+  middlePads[key]=middle.slice(0,Math.max(1,Math.ceil(middle.length/3)));
+}
+const contactPatch=(tool,key)=>tool==='ember-pot' && !key.endsWith('thumb')?middlePads[key]:patches[key];
 const forearmSections = [];
 const rightWrist = asset.scene.getObjectByName('wrist_R').getWorldPosition(new Vector3());
 for (const span of [[.075,.105],[.16,.20]]) {
@@ -92,61 +136,169 @@ function triangles(tool, item, mount, side) {
     const geom=mesh.geometry, indices=geom.index, total=indices?.count??geom.attributes.position.count;
     const points=Array.from({length:geom.attributes.position.count},(_,i)=>
       mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))));
+    const whole=[];
     for(let i=0;i<total;i+=3) {
       const tri=new Triangle(...[i,i+1,i+2].map(k=>points[indices?indices.getX(k):k]));
-      const p=tri.getMidpoint(new Vector3());
-      if(tool==='ember-pot' && p.y<-.1) continue;
-      if(tool==='ember-tongs' && p.y>.07) continue;
-      if(tool==='rpg' && (Math.abs(p.z-(side==='R'?0:-.34))>.04 || p.y>.08 || p.y<-.095)) continue;
-      if(tool==='wrench' && (p.y>.065 || p.y<-.10)) continue;
-      if(tri.getArea()>1e-12) shapes.push(tri);
+      if(tri.getArea()>1e-12) whole.push(tri);
+    }
+    // The RPG and wrench combine many disconnected pieces in a single GLB mesh.
+    // Keep the complete connected grip for inside/outside tests, including its caps.
+    const withinGrip=face=>{
+      const p=face.getMidpoint(new Vector3());
+      if(tool==='ember-pot') return p.y>=-.1;
+      if(tool==='ember-tongs') return p.y<=.07;
+      if(tool==='rpg') return Math.abs(p.z-(side==='R'?0:-.34))<=.04 && p.y<=.08 && p.y>=-.095;
+      if(tool==='wrench') return p.y<=.065 && p.y>=-.10;
+      return true;
+    };
+    const portions=connectedParts(whole);
+    for(const part of portions) {
+      const target=part.filter(withinGrip);
+      if(!target.length) continue;
+      for(const face of target) {face.part=part;shapes.push(face);}
     }
   });
   if(!shapes.length) throw Error('No grip triangles on '+tool);
   return shapes;
 }
+function connectedParts(faces) {
+  const vertices=new Map(), roots=faces.map((_,i)=>i);
+  function root(i) {
+    while(roots[i]!==i) {roots[i]=roots[roots[i]];i=roots[i];}
+    return i;
+  }
+  for(const [i,face] of faces.entries()) for(const p of [face.a,face.b,face.c]) {
+    const key=p.toArray().map(v=>Math.round(v*1e6)).join(',');
+    if(vertices.has(key)) roots[root(i)]=root(vertices.get(key));
+    else vertices.set(key,i);
+  }
+  return [...Map.groupBy(faces,(_,i)=>root(i)).values()];
+}
+// Test closure on each complete component. Convex components use planes; concave ones use the mesh.
+function gripSolids(shapes) {
+  const groups=new Set(shapes.map(f=>f.part)), solids=[];
+  for(const group of groups) {
+    const key=p=>p.toArray().map(v=>Math.round(v*1e6)).join(',');
+    const edges=new Map(), vertices=new Map();
+    for(const {a,b,c} of group) for(const [u,v] of [[a,b],[b,c],[c,a]]) {
+      const k=[key(u),key(v)].sort().join('|');edges.set(k,(edges.get(k)??0)+1);vertices.set(key(u),u);
+    }
+    if([...edges.values()].some(n=>n!==2)) {
+      solids.openParts=(solids.openParts??0)+1;
+      continue;
+    }
+    const center=new Vector3();
+    for(const v of vertices.values()) center.add(v);
+    center.multiplyScalar(1/vertices.size);
+    const planes=new Map();
+    for(const face of group) {
+      const normal=face.getNormal(new Vector3());
+      if(normal.dot(center.clone().sub(face.a))>0) normal.negate();
+      const offset=normal.dot(face.a);
+      planes.set(key(normal)+':'+Math.round(offset*1e6),[normal,offset]);
+    }
+    const boundaries=[...planes.values()];
+    const convex=boundaries.every(([n,d])=>[...vertices.values()].every(p=>n.dot(p)<=d+.00001));
+    solids.push({planes:convex?boundaries:null,faces:group,bounds:new Box3().setFromPoints([...vertices.values()])});
+  }
+  return solids;
+}
+const rayDirection=new Vector3(.697,.329,.637).normalize();
+const ray=new Ray(new Vector3(),rayDirection), nearest=new Vector3();
+function solidDepth(point,solids) {
+  let penetration=0;
+  for(const {planes,faces,bounds} of solids) {
+    if(!bounds.containsPoint(point)) continue;
+    if(!planes) {
+      // A torus and the tapered wrench cannot be represented by convex planes.
+      // Odd ray crossings place the point inside the original, closed triangles.
+      ray.origin.copy(point);
+      const hits=new Set();
+      for(const {a,b,c} of faces)
+        if(ray.intersectTriangle(a,b,c,false,nearest)) hits.add(Math.round(nearest.distanceTo(point)*1e7));
+      if(hits.size%2) {
+        let distance=Infinity;
+        for(const face of faces) distance=Math.min(distance,face.closestPointToPoint(point,nearest).distanceToSquared(point));
+        penetration=Math.max(penetration,Math.sqrt(distance));
+      }
+      continue;
+    }
+    let depth=Infinity;
+    for(const [normal,offset] of planes) {
+      depth=Math.min(depth,offset-normal.dot(point));
+      if(depth<=0) break;
+    }
+    penetration=Math.max(penetration,depth);
+  }
+  return penetration;
+}
 // Solve in the posed rig. The original joints supply the lengths. Each rotation moves
 // the already-skinned end along a circular arc about a real joint.
 const fit = process.argv.includes('--fit');
+const verify = process.argv.includes('--check');
+const failures=[];
 const stored = process.argv.includes('--stored');
 if (fit && stored) throw Error('Choose fitting or measuring stored rotations, not both');
 const grips = {};
-function jointOffsets(tool, mount, side, shapes) {
+function jointOffsets(tool, mount, side, shapes, solids) {
   const result={};
-  const inverse=new Quaternion(), turned=new Quaternion();
   for(const digit of digits) {
-    const patch=patches[side+digit];
+    const key=side+digit, patch=contactPatch(tool,key);
     const bones=[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+digit+'_'+i+'_'+side));
     const initial=bones.map(b=>b.quaternion.clone());
-    function nearestTip() {
-      let best=null;
-      for(const vertex of patch) {
-        const p=mount.worldToLocal(vertex.mesh.localToWorld(vertex.mesh.getVertexPosition(vertex.i,new Vector3())));
-        for(const face of shapes) {
-          const t=face.closestPointToPoint(p,new Vector3()), distance=t.distanceToSquared(p);
-          if(!best || distance<best.distance) best={distance,p,t,face};
+    const surface=fingerSurface[key];
+    const angles=[0,0,0,0]; // three curls and knuckle spread
+    function apply() {
+      for(let i=0;i<3;i++) {
+        const q=bones[i].quaternion.copy(initial[i]);
+        if(i===0) q.multiply(new Quaternion().setFromAxisAngle(hinges[key][0].spread,angles[3]));
+        q.multiply(new Quaternion().setFromAxisAngle(hinges[key][i].bend,angles[i]));
+        bones[i].updateWorldMatrix(true,true);
+      }
+    }
+    function cost() {
+      let closest=Infinity;
+      const point=new Vector3(), near=new Vector3();
+      for(const {mesh,i} of patch) {
+        mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,point)));
+        for(const face of shapes) closest=Math.min(closest,face.closestPointToPoint(point,near).distanceToSquared(point));
+      }
+      let deepest=0, sum=0;
+      for(const {mesh,i} of surface) {
+        mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,point)));
+        const excess=Math.max(0,solidDepth(point,solids)-.0007);
+        deepest=Math.max(excess,deepest);sum+=excess*excess;
+      }
+      return closest+16*deepest*deepest+4*sum/surface.length+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
+    }
+    // Start with both a relaxed and a hooked finger. A handle can lie between
+    // them, leaving the nearest local solution on its wrong side.
+    let bestAngles=angles.slice(), bestScore=Infinity;
+    for(const start of [[0,0,0,0],[15,55,30,-12],[15,55,30,12]]) {
+      for(let k=0;k<4;k++) angles[k]=Math.min(start[k]/degrees,k===3?15/degrees:105/degrees-hinges[key][k].restFlex);
+      apply();
+      let best=cost();
+      for(const step of [15,8,4,2,1,.5]) {
+        for(let pass=0;pass<9;pass++) {
+          let improved=false;
+          for(const k of [0,1,2,3]) {
+            const old=angles[k]; let pick=old;
+            for(const sign of [-1,1]) {
+              const limit=k===3?15:105-hinges[key][k].restFlex*degrees, minimum=k===3?-15:-hinges[key][k].restFlex*degrees;
+              angles[k]=Math.max(minimum/degrees,Math.min(limit/degrees,old+sign*step/degrees));
+              apply(); const score=cost();
+              if(score<best-1e-12) {best=score;pick=angles[k];improved=true;}
+            }
+            angles[k]=pick;apply();
+          }
+          if(!improved || best<.0002**2) break;
         }
       }
-      return best;
+      if(best<bestScore) {bestAngles=angles.slice();bestScore=best;}
+      if(bestScore<.0002**2) break;
     }
-    for(let pass=0;pass<18;pass++) {
-      const hit=nearestTip();
-      if(hit.distance<.0003**2) break;
-      for(const i of [2,1,0]) {
-        const {p,t}=nearestTip(), joint=bones[i];
-        if(p.distanceTo(t)<.0003) break;
-        const at=joint.getWorldPosition(new Vector3());
-        const from=mount.localToWorld(p).sub(at).normalize(), toward=mount.localToWorld(t).sub(at).normalize();
-        const change=new Quaternion().setFromUnitVectors(from,toward);
-        const original=joint.quaternion.clone();
-        joint.getWorldQuaternion(turned).premultiply(change);
-        joint.parent.getWorldQuaternion(inverse).invert();
-        joint.quaternion.copy(original).slerp(turned.premultiply(inverse),.75);
-        const angle=initial[i].angleTo(joint.quaternion);
-        if(angle>1.3) joint.quaternion.slerp(initial[i],1-1.3/angle);
-        asset.scene.updateMatrixWorld(true);
-      }
-    }
+    angles.splice(0,4,...bestAngles);
+    apply();
     for(let i=0;i<3;i++) {
       const q=initial[i].clone().invert().multiply(bones[i].quaternion).normalize();
       if(q.angleTo(new Quaternion())>.0001) result[bones[i].name]=q.toArray().map(v=>+v.toFixed(7));
@@ -155,36 +307,126 @@ function jointOffsets(tool, mount, side, shapes) {
   return result;
 }
 
+const option=name=>process.argv.find(arg=>arg.startsWith('--'+name+'='))?.split('=')[1];
+const selectedTool=option('tool'), movement=option('movement'), progress=option('progress');
+if(selectedTool && !tools.includes(selectedTool)) throw Error('Unknown tool '+selectedTool);
+if(movement && !asset.animations.some(clip=>clip.name===movement)) throw Error('Unknown movement '+movement);
+if(progress!=null && (!Number.isFinite(+progress) || +progress<0 || +progress>1)) throw Error('Use a progress fraction from 0 to 1');
 const mixer = new AnimationMixer(asset.scene), measurements = {};
-for (const tool of tools) {
+for (const tool of selectedTool?[selectedTool]:tools) {
   const item = await loadFootTool(tool, id=>model('first-person/'+id));
   const mount = asset.scene.getObjectByName((tool==='rpg'?'rpg':'wrench')+'-mount');
-  const clip = tool==='rpg'||tool==='shock-charge'?'idle':'wrench-idle';
+  const clip = movement ?? (tool==='rpg'||tool==='shock-charge'?'idle':'wrench-idle');
   for (const mesh of skins) mesh.skeleton.pose();
   const action=mixer.clipAction(asset.animations.find(c=>c.name===clip));
   mount.add(item.scene);
-  action.play(); mixer.setTime(.25); asset.scene.updateMatrixWorld(true);
+  const seconds=progress == null ? .25 : Number(progress) * action.getClip().duration;
+  action.play(); mixer.setTime(seconds); asset.scene.updateMatrixWorld(true);
   if(stored) {
-    const authored=skins[0].userData.itemGrips;
-    if(!authored) throw Error('No per-item finger rotations on this hand');
-    for(const [bone,rotation] of Object.entries(authored[tool]??{}))
-      asset.scene.getObjectByName(bone).quaternion.multiply(new Quaternion().fromArray(rotation));
+    applyItemGrip(asset.scene,sourcePose,action,tool);
     asset.scene.updateMatrixWorld(true);
   }
   const sides=tool==='rpg'?['L','R']:['R'];
-  const result={forearmDegrees:forearmAngle(tool)};
+  const result={clip,seconds,forearmDegrees:forearmAngle(tool)};
   for(const side of sides) {
-    const faces=triangles(tool,item,mount,side);
-    if(fit) Object.assign(grips[tool]??={}, jointOffsets(tool,mount,side,faces));
+    const faces=triangles(tool,item,mount,side), solids=gripSolids(faces);
+    result[side+' grip topology']={closedParts:solids.length,openParts:solids.openParts??0};
+    if(fit) Object.assign(grips[tool]??={}, jointOffsets(tool,mount,side,faces,solids));
     for(const digit of digits) {
+      const rotations=fit?grips[tool]:stored?skins[0].userData.itemGrips?.[tool]:null;
+      const checks=[];
+      for(let k=0;k<3;k++) {
+        const name='finger_'+digit+'_'+k+'_'+side;
+        const q=new Quaternion().fromArray(rotations?.[name]??[0,0,0,1]);
+        const {bend,spread}=hinges[side+digit][k];
+        const vector=new Vector3(q.x,q.y,q.z);
+        const curl=2*Math.atan2(vector.dot(bend),q.w)*degrees;
+        const swing=new Quaternion().setFromAxisAngle(bend,curl/degrees);
+        const off=q.angleTo(swing)*degrees;
+        const axisError=vector.length()<.00001?0:Math.acos(Math.min(1,Math.abs(vector.normalize().dot(bend))))*degrees;
+        const absoluteCurl=curl+hinges[side+digit][k].restFlex*degrees;
+        checks.push({curlFromBindDegrees:round(curl),curlDegrees:round(absoluteCurl),spreadDegrees:round(off),bendAxisErrorDegrees:round(axisError)});
+        if((stored || fit) && (absoluteCurl<-.05 || (k===0?off>15.05:axisError>5.05)))
+          throw Error(tool+' '+name+' exceeds the finger limits: '+JSON.stringify(checks[k]));
+      }
+      result[side+' '+digit+' joints']=checks;
+      // A point cannot move farther from a fixed knuckle than the sum of its joint lengths.
+      // The weighted bound also covers the few tip vertices shared by two bones.
+      const knuckle=asset.scene.getObjectByName('finger_'+digit+'_0_'+side);
+      const knuckleAt=mount.worldToLocal(knuckle.getWorldPosition(new Vector3()));
+      const minimumReach=Math.min(...faces.map(face=>face.closestPointToPoint(knuckleAt,new Vector3()).distanceTo(knuckleAt)));
+      function boundFromKnuckle({mesh,i}) {
+        const {skinWeight,skinIndex,position}=mesh.geometry.attributes;
+        const rest=new Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.bindMatrix);
+        let sum=0;
+        for(let k=0;k<4;k++) {
+          const weight=skinWeight.getComponent(i,k);
+          if(!weight) continue;
+          const j=skinIndex.getComponent(i,k);
+          const bone=mesh.skeleton.bones[j];
+          const bonePoint=rest.clone().applyMatrix4(mesh.skeleton.boneInverses[j]);
+          let chain=bonePoint.length(), parent=bone;
+          while(parent!==knuckle && parent?.name.startsWith('finger_')) {
+            chain+=parent.position.length(); parent=parent.parent;
+          }
+          if(parent!==knuckle) {
+            // A vertex blended with a different digit cannot certify a fixed radius.
+            if(bone.name.startsWith('finger_')) return Infinity;
+            const point=bone.localToWorld(bonePoint);
+            chain=point.distanceTo(knuckle.getWorldPosition(new Vector3()));
+          }
+          sum+=weight*chain;
+        }
+        return sum;
+      }
+      const longest=Math.max(...patches[side+digit].map(boundFromKnuckle));
+      const shortest=Math.min(...fingerSurface[side+digit].map(boundFromKnuckle));
+      const knuckleDepth=solidDepth(knuckleAt,solids);
+      result[side+' '+digit+' reach']={knuckleMm:knuckleAt.toArray().map(v=>round(v*1000)),knuckleToSurfaceMm:round(minimumReach*1000),maximumFingerReachMm:round(longest*1000),
+        unavoidableGapMm:round(Math.max(0,minimumReach-longest)*1000),
+        knuckleDepthMm:round(knuckleDepth*1000),closestSkinUpperBoundMm:round(shortest*1000),
+        unavoidablePenetrationMm:round(Math.max(0,knuckleDepth-shortest)*1000)};
+      // Use the whole digit, including the proximal and middle bones, for penetration.
+      const full=fingerSurface[side+digit], points={};
+      for(const [j,{mesh,i}] of full.entries())
+        points[j]=mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))).toArray();
+      const triangles=faces.map((face,id)=>({id,vertices:[face.a,face.b,face.c].map(v=>v.toArray())}));
+      const target={clip,progress:seconds/action.getClip().duration};
+      const contact=measureContactFrame({patch:{vertexIds:full.map((_,j)=>j),handleTriangleIds:triangles.map(t=>t.id)},
+        skinnedVertexPositions:points,posedHandleTriangles:triangles,posedClosedHandleFaces:triangles,
+        requested:target,actual:target,sampleStamp:1,geometryHash:source});
+      const depths=solids.length?Object.values(points).map(p=>solidDepth(new Vector3(...p),solids)):[];
+      const maximum=depths.length?Math.max(...depths):contact.maxPenetration;
+      if(maximum>0 && depths.length) {
+        const index=depths.indexOf(maximum), {mesh,i}=full[index], attr=mesh.geometry.attributes;
+        const weights=Array.from({length:4},(_,k)=>({bone:mesh.skeleton.bones[attr.skinIndex.getComponent(i,k)].name,
+          weight:round(100*attr.skinWeight.getComponent(i,k))})).filter(w=>w.weight>0);
+        result[side+' '+digit+' deepest']={pointMm:points[index].map(v=>round(v*1000)),weights};
+      }
+      result[side+' '+digit+' depthMm']=maximum==null?'open handle; inspect the sheet':round(maximum*1000);
       let gap=Infinity;
-      for(const {mesh,i} of patches[side+digit]) {
+      const padAt=new Vector3(), handleAt=new Vector3();
+      for(const {mesh,i} of contactPatch(tool,side+digit)) {
         const tip=mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
-        for(const face of faces) gap=Math.min(gap,face.closestPointToPoint(tip,new Vector3()).distanceTo(tip));
+        for(const face of faces) {
+          const near=face.closestPointToPoint(tip,new Vector3()), distance=near.distanceTo(tip);
+          if(distance<gap) {gap=distance;padAt.copy(tip);handleAt.copy(near);}
+        }
       }
       result[side+' '+digit]=Math.round(gap*10000)/10;
+      if(tool==='ember-pot' || tool==='shock-charge') {
+        const mm=point=>point.toArray().map(v=>round(v*1000));
+        result[side+' '+digit+' closest']={padMm:mm(padAt),handleMm:mm(handleAt),padToHandleMm:mm(handleAt.clone().sub(padAt))};
+      }
+      if(gap>.0003) failures.push(tool+' '+side+' '+digit+' gap '+round(gap*1000)+' mm');
+      if(maximum!=null && maximum>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
     }
   }
   measurements[tool]=result; item.scene.removeFromParent(); action.stop();
 }
-console.log(JSON.stringify({source,mode:fit?'fit':stored?'stored item rotations':'native animation',units:'mm',tipBand:3,measurements,...(fit?{grips}:{})},null,2));
+console.log(JSON.stringify({source,mode:fit?'fit':stored?'stored item rotations':'native animation',units:'mm',tipBand:3,contactToleranceMm:.3,maximumPenetrationMm:2,measurements,...(fit?{grips}:{})},null,2));
+
+if(verify && failures.length) {
+  console.error(failures.join('\n'));
+  process.exitCode=1;
+}

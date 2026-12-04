@@ -86,7 +86,7 @@ adds the boarding plate and paired roof lamps, and supplies the approved wear
 and hazard markings. The kept donor choices and checksums are in
 `tools/art/tanker-fit.json` and `tools/art/catalog.json`.
 
-## The Deep â€” working art only
+## The Deep — working art only
 
 `deep/` contains fourteen creature models and four set pieces, for building
 and testing behind `the-deep` dev only. Kyle has accepted none as finished

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {SIGNATURE_GEAR} from '../src/crew-gear/gear.js';
 import {footBeltAction, heldFootItem, selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
 
 // Structural budgets and lifecycle behavior do not establish visual fidelity.
@@ -91,12 +92,24 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
 // Test the candidate at the camera stand before it takes the released path.
+function checkItemGrips(mesh) {
+  const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',
+    'belt-shock-charge','belt-hand-flamer',...Object.values(SIGNATURE_GEAR).map(item=>item.id)]);
+  assert.deepEqual(new Set(Object.keys(mesh.userData.itemGrips)),keys);
+  const bones=new Set(mesh.skeleton.bones.map(bone=>bone.name));
+  for (const [tool,grip] of Object.entries(mesh.userData.itemGrips)) {
+    assert.ok(Object.keys(grip).length,tool+' needs finger rotations');
+    for (const name of Object.keys(grip))
+      assert.ok(name.startsWith('finger_') && bones.has(name),tool+' must use a real finger joint: '+name);
+  }
+}
 check('Rook jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
   const path='public/assets/models/wasteland/trial/arms-rook.glb';
   const hands=await asset(path);
   const skins=meshes(hands.scene).filter(mesh=>mesh.isSkinnedMesh);
   assert.equal(skins.length,1,'one skinned mesh and one colour atlas');
   assert.equal(skins[0].userData.crewPhoto,'rook');
+  checkItemGrips(skins[0]);
   assert.ok(glb(path).length<=3942036,'larger than the previous Rook hands');
   assert.ok(triangles(skins[0])<=3656,'more triangles than the previous Rook hands');
   const weighted=new Set(), {skinIndex, skinWeight}=skins[0].geometry.attributes;
@@ -121,6 +134,7 @@ for (const id of CREW) {
     assert.ok(skins.reduce((sum, mesh) => sum + triangles(mesh), 0) <= (id === 'tusk' ? 3536 : 3656),
       `${id}: more triangles than its previous hands`);
     assert.equal(skins[0].userData.crewPhoto, id, `${id}: missing the person's photographed arm`);
+    checkItemGrips(skins[0]);
     for (const tool of ['rpg', 'wrench']) {
       const loaded = await asset(modelPath(tool)), combined = [...meshes(hands.scene), ...meshes(loaded.scene)];
       assert.ok(combined.reduce((sum, mesh) => sum + triangles(mesh), 0) <= 8000,
