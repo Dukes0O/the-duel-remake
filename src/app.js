@@ -1154,7 +1154,8 @@ export class App {
   }
   restart() {
     if (this.controlCourse) {
-      const id = this.controlCourse.controlCourseId, device = this.activePromptDevice;
+      // A mouse click on Restart clears the prompt's device; the course still knows the set it was started on.
+      const id = this.controlCourse.controlCourseId, device = this.activePromptDevice ?? this.controlCourse.practiceDevice;
       this.endControlCourse();
       return this.startControlCourse(id, device);
     }

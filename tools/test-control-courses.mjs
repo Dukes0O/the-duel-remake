@@ -668,6 +668,18 @@ test('the joystick looks up and down the way the course line says', () => {
   } finally { menu.dispose(); app.dispose(); }
 });
 
+test('a course restarted with a mouse click keeps the controller it was started on', () => {
+  const {app, menu, device} = makeApp(true);
+  try {
+    assert(app.startControlCourse('race', device));
+    // A click anywhere gives the keyboard's names until the controller is used again; the course still knows its own set.
+    app.activePromptDevice = null;
+    assert.equal(app.restart(), true);
+    assert.equal(app.controlCourse.practiceDevice, device);
+    assert.equal(app.activePromptDevice, device);
+  } finally { menu.dispose(); app.dispose(); }
+});
+
 test('unknown controllers get an action-based missing-control message', () => {
   const {app, menu} = makeApp(false);
   const pad = {id: 'Unknown USB device', mapping: '', index: 3, connected: true, axes: [], buttons: []};

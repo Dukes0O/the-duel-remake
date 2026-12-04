@@ -92,4 +92,12 @@ Found at the merges of 3 December 2026, to judge in the same play:
   name "paddle" for whatever button was pressed, so a player who pressed another button there reads "pull the
   right paddle" afterwards: judge whether that needs a cure. **Release order:** the on-foot course teaches the
   belt (`belt` is on inside the course). The released game has `belt` off, so the on-foot course is released
-  with the belt or after it, never before. `CTRL-COURSES-TIDY` cures the other faults the review found.
+  with the belt or after it, never before. `CTRL-COURSES-TIDY` cured the other faults the review found.
+- from CTRL-COURSES-TIDY (merged 4 December 2026 on its suites and one review, with no browser run): run the
+  scenario `controls-first-use` again, which now expects the joystick's thumb switch to be stored by name. In the
+  play of the two courses, look at these: the look-up line on the keyboard keeps its first sentence ("Click the
+  picture once so the mouse can turn the view.") after the mouse is captured; when another belt item is chosen the
+  aim line reads "Press ] until you take out the rocket launcher", so judge whether a ten-year-old finds that key;
+  the helicopter's edge line ("This is the edge of the practice area. Turn back toward the pad.") shows in time;
+  during practice the screen shows no credits, no fuel bought and no crash cost; the map does not open. At the
+  merge Claude made "Restart the course", clicked with the mouse, keep the controller the course was started on.

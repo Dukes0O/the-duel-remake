@@ -37,3 +37,22 @@ each one is listed in the change note.
 3. **The scanner.** `tools/test-prompt-names.mjs` skips only `src/lab` at the top; make it skip no other folder
    named `lab`. It misses a key followed by a verb outside its list ("H hooks a crate") and a key joined to its
    sentence with `+`; add both forms, and count whatever they find in the files this card has not yet done.
+
+## Also in this card, from the review of CTRL-COURSES-TIDY (4 December 2026)
+
+Small things in the helicopter's and the joystick's words that the two practice courses show. Each gets a test.
+
+1. **A radio line that names a key by hand.** "Engine out! Lower the collective and glide. Pull up on W just before
+   the ground." names W for every player and uses a word a ten-year-old does not know. Name the player's own climb
+   control and say "lower the lift" in plain words. Check first whether the line can show during a practice course
+   when the tank runs dry in the air.
+2. **A radio line that is untrue in practice.** After a crash in a practice course the radio says "We will fix her
+   up and bring you home", and the course simply starts the step again at the pad. Practice says nothing about
+   repairs.
+3. **The joystick's thumb button.** The on-foot aim line reads "Hold joystick button 2 to aim". The layout calls
+   that control the thumb button. Name it as the thumb switch is named: by the layout's name when the bound control
+   is the layout's own, and by number otherwise.
+4. **The controls card and the course line agree.** Check first whether the controls card still shows "Joystick
+   button 17" for the camera while the course line says "press up on the thumb switch". Both use the same name.
+5. **The belt's cycle line.** In the aim and fire steps of the on-foot course, the line for a player who has chosen
+   another belt item ("Press ] until you take out the rocket launcher") has no test. Add one on each set.
