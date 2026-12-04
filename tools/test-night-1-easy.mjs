@@ -9,7 +9,7 @@ import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
 import {childFor} from './water-easy-driver.mjs';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {worldPose} from '../src/arena/arena-floor.js';
-import {activeNight1RiderWarning, night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
+import {activeNight1RiderWarning, eastRiderAtStation, night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
 import {NIGHT_1_ROAD_RISK, nearNight1Sand} from '../src/world/jobs/night-1-rule.js';
 import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,9 +44,13 @@ function run(route, seed, steadyKmh = null, responsive = false) {
   const measurements = {wreck: {seconds: 0, speedSum: 0, min: Infinity, max: 0, slowest: null, bins: {}},
     chase: {seconds: 0, speedSum: 0, min: Infinity, max: 0, cleanLongest: 0}, scavengers: {},
     ashHits: 0, ashWarningsAtHits: [], bogs: 0, grabs: 0, pursuitHeat: 0, pursuitArmor: 0,
-    noticeableArmor: duel.state.maxArmor / 4, riderWarnings: {ram: 0, crossbow: 0, 'ash-sack': 0}, riderResponses: 0};
-  duel.onChange((_, event) => {
+    noticeableArmor: duel.state.maxArmor / 4, riderWarnings: {ram: 0, crossbow: 0, 'ash-sack': 0},
+    riderResponses: 0, riderStations: [], riderCrossbowShots: 0, riderRamHits: 0};
+  duel.onChange((state, event) => {
     if (event.night1RiderWarning) measurements.riderWarnings[event.night1RiderWarning.kind]++;
+    if (event.weaponFired === 'crossbow' && event.actor?.roadRider?.eastPursuit) measurements.riderCrossbowShots++;
+    if (event.combatRamHit && event.victimIndex === -1 && event.armorRemoved > 0 &&
+        state.opponents[event.attackerIndex]?.roadRider?.eastPursuit) measurements.riderRamHits++;
   });
   let answeredTell;
   for (let tick = 0; tick < 1500 / DT; tick++) {
@@ -85,6 +89,11 @@ function run(route, seed, steadyKmh = null, responsive = false) {
         const m = measurements.chase;
         m.seconds += DT; m.speedSum += speed * DT; m.min = Math.min(m.min, speed); m.max = Math.max(m.max, speed);
         m.cleanLongest = Math.max(m.cleanLongest, w.riderFight?.cleanRun ?? 0);
+        for (const rider of state.opponents) {
+          if (!rider.roadRider?.eastPursuit || rider.roadRider.phase !== 'fighting' ||
+              measurements.riderStations.includes(rider.arenaId)) continue;
+          if (eastRiderAtStation(duel, rider)) measurements.riderStations.push(rider.arenaId);
+        }
       }
       for (const r of w.waveZones?.['night-1-scavengers']?.raiders ?? []) {
         const m = measurements.scavengers[r.id] ??= {closest: Infinity, longest: 0};

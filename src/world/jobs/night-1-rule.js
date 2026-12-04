@@ -22,7 +22,7 @@ const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
-    matchSeconds: 30, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90},
+    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, stationMetres: 8, easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyLandedHitHeat: 30},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
   boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
@@ -47,7 +47,8 @@ export function night1RoadAt(here, route, ways, yard, home) {
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
-  const hitHeat = Math.min(loss.hit * 6 * (input.hitHeatScale ?? 1), input.hitHeatCap ?? Infinity);
+  const hitHeat = input.landedHitHeat ??
+    Math.min(loss.hit * 6 * (input.hitHeatScale ?? 1), input.hitHeatCap ?? Infinity);
   // emberLoss measures the whole pot (100 units). Each of six
   // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
   let heat = pot.ember - (loss.cold + loss.rough) * 6 - hitHeat -
@@ -61,7 +62,7 @@ export function coolNight1Pot(previous, input, dt) {
   pot.ember = pot.lumps ? Math.max(0, heat) : 0;
   pot.out = !pot.lumps;
   pot.rate = dt > 0 ? (loss.rough * 6 + hitHeat) / dt : 0;
-  if (loss.hit) pot.joltCount++;
+  if (hitHeat > 0) pot.joltCount++;
   return {pot, events};
 }
 export function onNight1Bridge(step, here) {
@@ -162,6 +163,8 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     ...(view.night1EastPursuit && view.difficulty === 'easy' ? {
       hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap} : {}),
+    landedHitHeat: view.night1EastRiderHit && view.difficulty === 'easy'
+      ? NIGHT_1_ROAD_RISK.pursuit.easyLandedHitHeat : undefined,
     grabLoss: (view.night1ScavengerGrabs?.length ?? 0) * NIGHT_1_ROAD_RISK.boneyard.grabHeat,
     bogLoss: bogged ? view.difficulty === 'easy' ? washRule.easyBogHeat : washRule.bogHeat : 0, ashLoss: ash.loss > 0
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);

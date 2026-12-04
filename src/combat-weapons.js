@@ -283,7 +283,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
     if (!cooldowns) cpuCooldowns.set(actor, cooldowns = {});
   }
   if ((!enemy || arsenal) && cooldowns[weapon] > 0) return false;
-  if ((arsenal || eastRider) && weapon === 'crossbow') {
+  if ((arsenal || eastRider) && weapon === 'crossbow' && !warnedAttack) {
     const origin = point(duel, actor);
     const level = enemy ? 0 : combat.levels.crossbow || 0;
     const carry = enemy ? null : velocity(actor, origin);

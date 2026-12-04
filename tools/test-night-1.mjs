@@ -21,7 +21,7 @@ import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {bridgeAshFall, EMBER_SCOOP} from '../src/world/jobs/ember-rule.js';
-import {night1BridgeLaneGoal, night1RiderRamReady} from '../src/world/jobs/night-1-combat.js';
+import {eastRiderAtStation, night1BridgeLaneGoal, night1RiderRamReady} from '../src/world/jobs/night-1-combat.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
@@ -1399,22 +1399,39 @@ for (const loseWhileDown of [false, true]) {
   assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= NIGHT_1_ROAD_RISK.pursuit.mph.easy,
     'a hit resetting the clean timer cannot restart pace matching');
   worldJob.riderFight.elapsed = 0;
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  const forward = Math.atan2(tx, tz);
+  place(car, {x: clear.x - tx * 40, z: clear.z - tz * 40}, forward);
+  state.speedMph = 60;
+  const closing = worldJobPilotGoal(duel, car, 1 / 60);
+  assert(Math.abs(closing.speedMph - state.speedMph - pursuit.closingGainKmh / 1.609344) < .001);
+  worldJob.riderFight.elapsed = pursuit.closingSeconds;
+  assert.equal(worldJobPilotGoal(duel, car, 1 / 60).speedMph, state.speedMph, 'closing gain ends at twenty seconds');
+  worldJob.riderFight.elapsed = 0;
+  place(car, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, forward);
+  assert(eastRiderAtStation(duel, car));
+  assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= state.speedMph, 'a rider at station cannot keep accelerating past the car');
+
   const events = [];
   const stopListening = duel.onChange((_, event) => { events.push(event); });
   const heading = Math.atan2(-tx, -tz);
-  place(car, {x: clear.x + tx * 6 + tz * 3, z: clear.z + tz * 6 - tx * 3}, heading);
+  const rammer = pair[1];
+  place(rammer, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, forward);
   state.speedMph = 0;
-  const swing = worldJobPilotGoal(duel, car, 1 / 60);
+  const swing = worldJobPilotGoal(duel, rammer, 1 / 60);
   const across = (point) => (point.x - clear.x) * tz - (point.z - clear.z) * tx;
-  assert(Math.abs(across(swing)) > Math.abs(across(worldPose(duel, car))), 'the warned rider swings away from the lane');
+  assert(Math.abs(across(swing)) > Math.abs(across(worldPose(duel, rammer))), 'the warned rider swings away from the lane');
   const ram = events.find(event => event.night1RiderWarning?.kind === 'ram');
   assert.equal(ram?.arenaTell.cue, 'world.ashmen.horn');
   assert.equal(ram.arenaTell.seconds, 1);
-  const ramClock = car.roadRider.attack.releaseAt;
+  const ramClock = rammer.roadRider.attack.releaseAt;
   assert.equal(worldHudFrameModel(duel, state, {}).line, 'A rider is swinging in. Brake or steer away.');
-  assert.equal(night1RiderRamReady(car, ramClock - .001), false, 'the ram cannot land during the warning');
-  assert.equal(night1RiderRamReady(car, ramClock), true, 'the ram is armed when the full warning ends');
-  delete car.roadRider.attack;
+  assert.equal(night1RiderRamReady(rammer, ramClock - .001), false, 'the ram cannot land during the warning');
+  assert.equal(night1RiderRamReady(rammer, ramClock), true, 'the ram is armed when the full warning ends');
+  state.stageTimeSec = ramClock;
+  const inward = worldJobPilotGoal(duel, rammer, 1 / 60);
+  assert(Math.abs(across(inward)) < Math.abs(across(swing)), 'the armed ram actually turns inward');
+  delete rammer.roadRider.attack;
 
   for (const [rider, kind, queue] of [[car, 'crossbow', () => fireWeapon(duel, 'crossbow', true, car)],
      [pair[1], 'ash-sack', () => throwRiderAsh(duel, pair[1])]]) {
@@ -1432,8 +1449,10 @@ for (const loseWhileDown of [false, true]) {
     const count = () => kind === 'crossbow' ? state.combat.projectiles.length : worldJob.riderFight.ash.length;
     assert.equal(count(), prior, kind + ' stays queued until the whole second passes');
     state.stageTimeSec += .001;
+    place(state, {x: clear.x - tx * 60, z: clear.z - tz * 60}, forward);
     stepCombatAI(duel, 1 / 60);
-    assert.equal(count(), prior + 1, kind + ' releases once through the real combat clock');
+    assert.equal(count(), prior + 1, kind + ' releases its committed attack even after the driver leaves the aim line');
+    place(state, clear, forward);
     stepCombatAI(duel, 1 / 60);
     assert.equal(count(), prior + 1, kind + ' does not fire a second time on the same warning');
   }
@@ -1469,12 +1488,12 @@ for (const loseWhileDown of [false, true]) {
   const exit = step.path.at(-1).position;
   place(state, exit, Math.atan2(tx, tz));
   stepWorldJob(duel, 0);
-  const [rider] = state.opponents;
+  const [, rider] = state.opponents;
   atStep('east-home');
   const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
   const heading = Math.atan2(tx, tz);
   place(state, clear, heading);
-  place(rider, {x: clear.x + tx * 7, z: clear.z + tz * 7}, heading + Math.PI);
+  place(rider, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, heading);
   worldJobPilotGoal(duel, rider, 1 / 60);
   const releaseAt = rider.roadRider.attack.releaseAt;
   function touchAt(seconds) {
@@ -1492,6 +1511,9 @@ for (const loseWhileDown of [false, true]) {
   touchAt(releaseAt);
   assert(state.armor < armor, 'the same native contact after the full tell deals rider armor damage');
   assert.equal(rider.roadRider.attack.hit, true, 'a landed ram spends its single warning');
+  const heat = worldJob.night1.pot.ember;
+  stepWorldJob(duel, 1 / 60);
+  assert(Math.abs(heat - worldJob.night1.pot.ember - 30) < .02, 'the actual armed ram takes thirty heat through the live pot caller');
 }
 
 {
@@ -1504,14 +1526,15 @@ for (const loseWhileDown of [false, true]) {
   const [shooter] = state.opponents;
   const range = NIGHT_1_ROAD_RISK.pursuit.easyEastShotRange;
   function pilotedShot(metres) {
-    place(shooter, {x: exit.x + tx * metres, z: exit.z + tz * metres}, Math.atan2(-tx, -tz));
+    place(shooter, {x: exit.x - tx * metres, z: exit.z - tz * metres}, Math.atan2(tx, tz));
     state.combat.aiTimer = 0;
     state.combat.aiTurn = 0;
     stepCombatAI(duel, 1 / 60);
     return shooter.roadRider.attack;
   }
-  assert.equal(pilotedShot(range + 2), undefined, 'the East bolt keeps its shot range with Arsenal off');
-  const bolt = pilotedShot(range - 2);
+  assert.equal(pilotedShot(range + 2), undefined, 'the East bolt stays quiet out of range with Arsenal off');
+  assert.equal(pilotedShot(range - 2), undefined, 'the scheduled bolt waits for a real station beside the car');
+  const bolt = pilotedShot(NIGHT_1_ROAD_RISK.pursuit.stationMetres - 1);
   assert.equal(bolt?.kind, 'crossbow', 'the scheduled attack warns for the armed crossbow with Arsenal off');
   assert.equal(state.combat.projectiles.length, 0);
   state.stageTimeSec = bolt.releaseAt;
@@ -1527,6 +1550,13 @@ for (const loseWhileDown of [false, true]) {
   assert(Math.abs(quiet.state.pot.ember - hit.state.pot.ember - 90) < 1e-8,
     'an Easy East pursuit hit takes at most ninety heat');
   assert.equal(hit.state.pot.lumps, 6, 'one capped hit cannot take two lumps');
+  const landed = stepNight1Drive(step, {}, {...view, night1EastPursuit: true, night1EastRiderHit: true}, 1 / 60);
+  assert(Math.abs(quiet.state.pot.ember - landed.state.pot.ember - 30) < 1e-8, 'a landed Easy East attack costs thirty heat');
+  const starting = {pot: {...freshNight1Pot(), ember: 10}};
+  const lost = stepNight1Drive(step, starting,
+    {...view, night1RiderHit: true, night1EastPursuit: true, night1EastRiderHit: true}, 1 / 60);
+  assert.equal(lost.state.pot.lumps, 5, 'a landed Easy East attack can take only one lump');
+  assert.match(lost.events.find(event => event.type === 'night1LumpLost')?.text, /A rider/);
   const normal = stepNight1Drive(step, {}, view, 1 / 60);
   assert.equal(normal.state.pot.lumps, 5, 'a hit outside the East pursuit keeps its existing rule');
 }

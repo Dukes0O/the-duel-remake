@@ -1,4 +1,5 @@
 import {RIDER_RULE} from './rider-rule.js';
+import {NIGHT_1_ROAD_RISK} from './night-1-rule.js';
 
 export const NIGHT_1_RIDER_WARNING = 'A rider is swinging in. Brake or steer away.';
 export const NIGHT_1_RIDER_WARNING_SECONDS = 1;
@@ -10,6 +11,15 @@ export function night1Combat(duel) {
   const world = arena?.mode === 'world-job' && arena.worldJob;
   return world?.night1 && !world.settled && !arena.result &&
     duel.featureFlags?.enabled('story-choices') === true ? world : null;
+}
+
+export function eastRiderAtStation(duel, car, target = duel.state) {
+  const player = duel.course.worldAt(target.s, target.lateral);
+  const rider = duel.course.worldAt(car.s, car.lateral);
+  const heading = player.heading + (target.headingError || 0);
+  const dx = rider.x - player.x, dz = rider.z - player.z;
+  return Math.hypot(dx, dz) <= NIGHT_1_ROAD_RISK.pursuit.stationMetres &&
+    dx * Math.sin(heading) + dz * Math.cos(heading) <= 1;
 }
 
 export function warnNight1RiderAttack(duel, car, kind, at, side, aim = null) {

@@ -2557,8 +2557,10 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   const kmh = Math.abs(state.speedMph || 0) * MPH_TO_KMH;
   // A fall (src/sim-scablands.js) is a hit of its own size whatever speed the car had: the larger of the speed shed and the fall's size.
   const driver = worldJob.night1 && state.arena.participants.find(actor => actor.id === 'player');
-  const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 ||
-    driver?.lastHitAt === state.stageTimeSec && worldJob.riderFight?.riders.includes(driver.lastHitBy);
+  const landedRiderHit = driver?.lastHitAt === state.stageTimeSec &&
+    worldJob.riderFight?.riders.includes(driver.lastHitBy);
+  const night1RiderHit = (worldJob.riderHitKmh || 0) > 0 || landedRiderHit;
+  const night1EastRiderHit = landedRiderHit && worldJob.checkpointRoad?.id === 'night-1-east-pursuit';
   const hitKmh = Math.max(Number.isFinite(worldJob.lastKmh) ? Math.max(0, worldJob.lastKmh - kmh - (worldJob.riderContactShedKmh || 0)) : 0, state.scablandsHitKmh || 0, worldJob.riderHitKmh || 0);
   const severeHit = state.scablandsLongFall === true ||
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);
@@ -2624,7 +2626,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     ashMen: currentStep?.brand ? actors.filter(actor =>
       worldJob.actors.some(source => source.brandAsh && source.id === actor.id)) : [],
     speedKmh: kmh, hitKmh, severeHit, safeKmh: ground.safeKmh, groundRegion: ground.id, roughness: ground.roughness,
-    night1RiderHit, night1RoadRunning: state.status === 'racing' && !state.paused,
+    night1RiderHit, night1EastRiderHit, night1RoadRunning: state.status === 'racing' && !state.paused,
     ...(douseHeading !== undefined ? {heading: douseHeading} : {}),
     fighter: state.fighter ? {...state.fighter, position: point} : null,
     carPosition: carriedCar, carGroundRegion:state.onFoot ? scablandsDriveAt(carriedCar.x, carriedCar.z).id : ground.id,
