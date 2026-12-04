@@ -401,6 +401,8 @@ half a second after the line showed: the rider slowed with the car and never tou
    read. The plain driver, who does not swerve, still loses the lump.
 6. **"Two Ash riders are ahead." shows once.** It showed again five seconds into the chase, when both riders were
    behind the car. Show it once, when they come out.
+7. **The Wash's line is a full sentence.** "Soft sand ahead. Keep your speed under 65 km/h." becomes "There is soft
+   sand ahead. Keep your speed under 65 km/h." Every other line the branch adds reads well.
 
 Seen and left alone: a plain driver who holds the accelerator reaches 140 to 190 km/h in this car, so the riders'
 25 km/h margin took them past 130 km/h, and the chase looked right at that speed; a door hit at speed costs about
