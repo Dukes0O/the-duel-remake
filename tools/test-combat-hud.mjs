@@ -169,3 +169,15 @@ test('on-foot status gives clear lock, reload and repair cues', () => {
   assert.deepEqual(footActionPresentation(state),
     {text: 'REPAIRING 10 / 40', locked: false});
 });
+
+
+test('belt rocket directions stay useful when the car cannot be entered', () => {
+  const state = {onFoot: true, fighter: {}, footWeapons: {belt: {}, selected: 'rpg', ammo: 0}};
+  const restock = (worldJob, patch) => footAmmoPresentation({...state, ...patch, arena: {worldJob}}).restock;
+  assert.equal(restock({night1: {carUnavailable: true}}), 'Your car will have more rockets on your next outing.');
+  assert.equal(restock({night2: {washCarUnavailable: true}}), 'Your car will have more rockets on your next outing.');
+  assert.equal(restock({carHeldBy: 'road-rats'}), 'Get more rockets from your car once you recover it.');
+  assert.equal(restock({vehicle: {id: 'flatbed'}, open: {parts: {home: {flatbedAway: true}}}}),
+    'Get more rockets from the flatbed when it returns.');
+  assert.equal(restock({}, {combatWrecking: true}), 'Get more rockets when your car recovers.');
+});

@@ -52,7 +52,7 @@ import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
-import {heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
+import {footRocketCapacity, heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
 import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
@@ -1773,11 +1773,11 @@ function applyRequests(duel, worldJob, requests) {
       duel.state.weaponLoadout = [...new Set([...(duel.state.weaponLoadout || []), request.weapon])];
     }
     else if (request.type === 'refill') {
-      const {combat, footWeapons, footGear} = duel.state;
+      const {state} = duel, {combat, footWeapons, footGear} = state;
       if (request.carWeapon && combat?.cooldowns?.[request.carWeapon] !== undefined)
         combat.cooldowns[request.carWeapon] = 0;
       if (request.footAmmo === 'rpg' && footWeapons) {
-        footWeapons.ammo = COMBAT_TUNING.foot.rpgAmmo;
+        footWeapons.ammo = footRocketCapacity(state);
         if (footGear?.name === 'LONGHORN RPG') footGear.ammo = footWeapons.ammo;
       }
       const at = request.place?.position ?? request.place;
@@ -2609,6 +2609,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       worldJob.openSitePositions = {landSeed, at, withSpots};
     }
     const {at: sites, withSpots} = worldJob.openSitePositions;
+    const belt = state.footWeapons?.belt, report = belt?.shot;
+    const shot = report && report.at === state.stageTimeSec ? report.weapon : null;
     const threadMission = worldJob.open.parts.missions?.active;
     const runawayRecord = worldJob.open.world.open.threads.runaway;
     // A car wrecked in the fight alone at the Rats' Nest is taken to the pen with its driver, not towed home: while that
@@ -2639,8 +2641,10 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
       serviceSheds: worldJob.serviceSheds, wallTown: worldJob.wallTown,
       ...(worldJob.wallTown ? {wallTownDress: worldJob.definition.open.wallTownDress,
         wallTownCarrying: worldJob.definition.open.wallTownCarrying,
-        wallTownNoise: worldJob.definition.open.wallTownNoise,
-        wallTownShot: state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
+        // Ratchet already hears nearby crates and rings the bell for a bang.
+        wallTownNoise: worldJob.definition.open.wallTownNoise ?? (shot && shot !== 'rpg' ? 'crate' : undefined),
+        wallTownShot: belt ? (shot === 'rpg' ? belt.shot.at : undefined)
+          : state.stageTimeSec - state.footWeapons?.lastFireAt <= dt + 1e-6 ? state.footWeapons.lastFireAt : undefined,
         wallTownBlasts: (state.combat?.bursts ?? []).filter(b => b.kind === 'blast' && b.age <= dt + 1e-6).map(b => b.id),
         wallTownHiddenDoor: worldJob.definition.open.wallTownHiddenDoor,
         wallTownOwnDoor: worldJob.definition.open.wallTownOwnDoor,

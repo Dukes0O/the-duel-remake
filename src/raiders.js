@@ -5,6 +5,7 @@ import {crewPerks} from './crew.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {cpuCrewActor, damageCpuCrewFighter} from './crew-gear/cpu-crews.js';
 import {stepFighter, FIGHTER_STEP_SECONDS} from './onfoot.js';
+import {footRocketCapacity} from './onfoot-weapons.js';
 import {sees} from './world/scablands-ways.js';
 import {scablandsActorHeightAt, scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {stepMover, FOOT_GRADE} from './world/scablands-movers.js';
@@ -308,7 +309,7 @@ function collectSalvage(duel, zone) {
       Math.abs(fighter.y - crate.y) > 1.7) return;
   const weapons = state.footWeapons;
   const rockets = weapons ? Math.min(T.salvageRockets,
-    Math.max(0, COMBAT_TUNING.foot.rpgAmmo - weapons.ammo)) : 0;
+    Math.max(0, footRocketCapacity(state) - weapons.ammo)) : 0;
   const armor = Math.min(T.salvageArmor,
     Math.max(0, state.maxArmor - state.armor));
   const scrapCareer = wastelandRulesActive(state);

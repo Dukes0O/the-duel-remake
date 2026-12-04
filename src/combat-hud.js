@@ -205,11 +205,28 @@ export function fuelArrowPresentation(course, state) {
     text: `${depot.colorName} DEPOT · ${distance} m`};
 }
 
+function rocketRestockWords(state) {
+  const job = state.arena?.worldJob;
+  const home = job?.open?.parts?.home;
+  if (job?.night1?.carUnavailable || job?.night2?.washCarUnavailable)
+    return 'Your car will have more rockets on your next outing.';
+  if (job?.carHeldBy) return 'Get more rockets from your car once you recover it.';
+  if (job?.vehicle?.id === 'flatbed' && home?.flatbedAway)
+    return 'Get more rockets from the flatbed when it returns.';
+  if (state.combatWrecking) return 'Get more rockets when your car recovers.';
+  if (home?.tower) return 'Climb down and get more rockets from your car.';
+  return 'Get back in your car for more rockets.';
+}
+
 export function footAmmoPresentation(state) {
   const belt = state?.footWeapons?.belt;
   const item = belt ? heldFootItem(state) : null;
   if (belt && !item) return {name: 'EMPTY HANDS', ammo: ''};
-  if (item?.restock) return {name: item.name, ammo: `ROCKETS ${item.ammo}`};
+  if (item?.id === 'rpg') return {
+    name: item.name,
+    ammo: `ROCKETS ${item.ammo}`,
+    ...(item.ammo <= 1 ? {restock: rocketRestockWords(state)} : {}),
+  };
   if (item?.use === 'build') return {name: item.name, ammo: ''};
   const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {name: carry.name, ammo: ''};
@@ -283,7 +300,7 @@ export function footActionPresentation(state) {
     const reload = Math.max(0, (weapons.nextFireAt || 0) - (state.stageTimeSec || 0));
     return {text: reload > 0 ? `READY IN ${reload.toFixed(1)}s` : 'FIRE TO USE', locked: false};
   }
-  if (gear.ammo === 0) return {text: item?.restock ?? 'OUT OF ROCKETS', locked: false};
+  if (gear.ammo === 0) return {text: 'OUT OF ROCKETS', locked: false};
   const reload = Math.max(0, (weapons.nextFireAt || 0) - (state.stageTimeSec || 0));
   if (reload > 0) return {text: `RELOADING ${reload.toFixed(1)}s`, locked: false};
   if (weapons.lockTargetIndex === null || weapons.lockTargetIndex === undefined)
@@ -344,7 +361,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     <div class="combat-foot-car" role="status" aria-label="Direction and distance to your car"><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b>YOUR CAR</b><strong></strong></div>
     <div class="combat-foot-car combat-foot-town" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
     <div class="combat-foot-car combat-foot-town night-2-alternative-route" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
-    <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-mouse"></small></div>
+    <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
     <div class="combat-slot-bar" role="group" aria-label="Combat weapons">
       ${WEAPON_IDS.map((id,slot) => `<button type="button" data-combat-weapon="${id}" data-combat-slot="${slot}" title="${WEAPONS[id].name} · Key ${slot+1} · Gamepad D-pad ${CAR_SLOT_PAD[slot]}"><span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">${slot+1} ${CAR_SLOT_DIRECTIONS[slot]}</span><span class="combat-slot-name">${WEAPONS[id].name}</span><span class="combat-slot-state"></span></button>`).join('')}
     </div>`;
@@ -406,6 +423,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   const footGearBox = host.querySelector('.combat-foot-gear');
   const footGearName = host.querySelector('.combat-foot-gear b');
   const footGearAmmo = host.querySelector('.combat-foot-gear strong');
+  const footRestock = host.querySelector('.combat-foot-restock');
   const footMouse = host.querySelector('.combat-foot-mouse');
   const footAction = host.querySelector('.combat-foot-action');
   const footReticle = host.querySelector('.combat-foot-reticle');
@@ -548,6 +566,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const gear = footAmmoPresentation(state);
       setText(footGearName, gear.name);
       setText(footGearAmmo, gear.ammo);
+      footRestock.hidden = !gear.restock;
+      setText(footRestock, gear.restock ?? '');
       setText(footMouse, app.footMouseHint || '');
       const action = footActionPresentation(state);
       setText(footAction, action.text);
