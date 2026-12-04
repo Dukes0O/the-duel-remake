@@ -38,6 +38,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['arsenal-water-cannon'], paths:['src/weapon-upgrades.js','src/screen-armory.js','src/town/town-gear.js']},
   {prefixes:['crew-'], paths:['src/crew-gear/','src/crew.js','src/crew-ui.js']},
   {prefixes:['warlord-'], paths:['src/warlords/','src/warlords.js','src/warlord-cards.js','src/arena/warlord-settlement.js']},
+  {prefixes:['drive-lesson-either-set'], paths:['src/app.js','src/car-drive-input.js','src/input-contexts.js',
+    'src/input-setup.js','src/menu-navigation.js','src/screen-router.js','tools/pretend-pads.mjs']},
   {prefixes:['drive-lesson-'], paths:['src/lessons/']},
   {prefixes:['controls-first-use'], paths:['src/input-setup.js','src/input-setup-view.js','src/input-setup.css','tools/pretend-pads.mjs']},
   {prefixes:['circuit-','ardennes-','eifel-','kogane-','p4-','tremblant-','harbour-','stavelot-','summit-'], paths:['src/circuits/','src/circuit-intel/','src/circuit-landmarks.js','src/circuit-variants.js','src/circuit-winter.js','src/course.js']},

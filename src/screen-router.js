@@ -780,7 +780,8 @@ function backFromModal() {
 
 function activeMenu() {
   // A card the browser itself holds open (the Helipad's flight choice) keeps its own keys until MENU-DIRECTIONS-REST.
-  if (controllerSetup.open || ui['heli-flight-mode']?.open || app.driveLessonBoardOpen || app.duel.drivingLesson) return null;
+  if (controllerSetup.open || ui['heli-flight-mode']?.open) return null;
+  if (app.driveLessonBoardOpen || app.duel.drivingLesson) return app._driveLessonUi?.menuScope() ?? null;
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};

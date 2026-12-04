@@ -2,7 +2,7 @@ import {CARS, COURSE} from '../config.js';
 import {isCourseUnlocked} from '../course-access.js';
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked} from '../progression.js';
-import {DRIVE_LESSON_CORNERS, DRIVE_LINE_ROWS, DRIVE_GEAR_ROWS, DRIVE_SNOW_ROWS, DRIVE_LESSON_STEPS,
+import {DRIVE_LESSON_CORNERS, DRIVE_LINE_ROWS, DRIVE_GEAR_ROWS, DRIVE_SNOW_ROWS,
   buildInstructorRun, chooseDriveLessonStep, suggestedDriveLessonRun} from './drive-lessons.js';
 import {driveLessonAccess, finishDriveLesson} from './drive-lesson-save.js';
 import {driveLessonCompletion, driveLessonGhostPose, settleDriveLessonPreparation,
@@ -138,7 +138,7 @@ class DriveLessonController {
     return true;
   }
 
-  // Enter, R and the highlighted button start the suggested run.
+  // Confirm outside a focused button starts the suggested run.
   nextLessonAttempt() {
     const host = this.host;
     const run = host.duel.drivingLesson;
@@ -165,7 +165,7 @@ class DriveLessonController {
     return started;
   }
 
-  // Esc during a run returns to the briefing. Esc on the briefing or results leaves.
+  // Back during a run returns to the briefing. Back on the briefing or results leaves.
   lessonEscape() {
     const host = this.host;
     const run = host.duel.drivingLesson;
@@ -186,11 +186,14 @@ class DriveLessonController {
     return true;
   }
 
-  // The keys 1 to 4 on the opening screen and after a run start that run.
-  lessonRunKey(code) {
-    const run = this.host.duel.drivingLesson, pick = /^(?:Digit|Numpad)([1-4])$/.exec(code);
-    if (!run || !pick || !(this.driveLessonBriefing || run.lesson.phase === 'result')) return false;
-    return this.chooseLessonStep(DRIVE_LESSON_STEPS[pick[1] - 1].id);
+  handleLessonAction(action) {
+    const run = this.host.duel.drivingLesson;
+    if (!run) return false;
+    if (action === 'menu-back') return this.lessonEscape();
+    if (action === 'menu-confirm') return this.nextLessonAttempt();
+    if (!action?.startsWith('lesson-run:') ||
+        !(this.driveLessonBriefing || run.lesson.phase === 'result')) return false;
+    return this.chooseLessonStep(action.slice('lesson-run:'.length));
   }
 
   leaveLesson() {

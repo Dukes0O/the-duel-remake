@@ -585,7 +585,7 @@ export class App {
   nextLessonAttempt(...args) { return this._driveLesson.nextLessonAttempt(...args); }
   chooseLessonStep(...args) { return this._driveLesson.chooseLessonStep(...args); }
   lessonEscape(...args) { return this._driveLesson.lessonEscape(...args); }
-  lessonRunKey(...args) { return this._driveLesson.lessonRunKey(...args); }
+  handleLessonAction(action) { return this._driveLesson.handleLessonAction(action); }
   leaveLesson(...args) { return this._driveLesson.leaveLesson(...args); }
   retryLessonSave(...args) { return this._driveLesson.retryLessonSave(...args); }
   playDriveLessonCue(...args) { return this._driveLesson.playDriveLessonCue(...args); }
@@ -3267,6 +3267,10 @@ export class App {
     if (menuActive) {
       const action = [...actions].find(action => Object.hasOwn(MENU_NAVIGATION, action));
       if (action) { this.audio.unlock(); this.menuNavigation.handle(action, 'controller'); }
+    } else if (actions.has('menu-back') && this.duel.drivingLesson) {
+      this._menuInputCaptured = true;
+      this.audio.unlock();
+      this.handleLessonAction('menu-back');
     } else if (actions.has('pause')) {
       this.audio.unlock();
       this._inputAction('pause');
@@ -3455,12 +3459,15 @@ export class App {
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
-      if(e.code==='Escape'&&this.duel.drivingLesson){this.lessonEscape();e.preventDefault();return;}
       if(e.defaultPrevented)return;
       if(this._turnHandoffKey(e))return; // BOWL-TURNS: the next driver's key press, never a held driving key
-      if(e.code!=='Enter'&&this.duel.drivingLesson&&!e.repeat&&this.lessonRunKey(e.code)){e.preventDefault();return;}
-      if(e.code==='Enter'&&this.duel.drivingLesson&&!e.repeat&&!(e.target instanceof Element&&e.target.closest('button'))){
-        if(this.nextLessonAttempt())e.preventDefault();return;
+      if (this.duel.drivingLesson && !e.repeat) {
+        const action = keyboardAction('lesson', e.code);
+        const onButton = e.target instanceof Element && e.target.closest('button');
+        if (action !== 'menu-confirm' || !onButton) {
+          if (this.handleLessonAction(action)) { e.preventDefault(); return; }
+          if (action === 'menu-confirm') return;
+        }
       }
       this.audio.unlock();
       if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code));

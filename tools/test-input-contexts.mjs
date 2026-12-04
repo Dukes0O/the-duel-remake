@@ -7,7 +7,7 @@ import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 globalThis.cancelAnimationFrame ??= () => {};
 
 // TOWN-FIRE-JOB: the fire truck's own context, the car's keys with H holding the water.
-assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'photo', 'machine', 'firetruck']);
+assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'lesson', 'photo', 'machine', 'firetruck']);
 assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray only has a held binding');
 assert.equal(heldInput('firetruck', 'spray', { KeyH: true }), true);
 assert.equal(heldInput('car', 'spray', { KeyH: true }), false, 'H never sprays in any other car');
@@ -46,6 +46,12 @@ for (const [direction, button] of [['Up', 12], ['Down', 13], ['Left', 14], ['Rig
 }
 assert.deepEqual(gamepadEdgeActions('menu', {4: true, 5: true}, []), ['menu-next', 'menu-previous']);
 assert.equal(keyboardAction('photo', 'Space'), 'photo-capture');
+assert.equal(keyboardAction('lesson', 'Escape'), 'menu-back');
+assert.equal(keyboardAction('lesson', 'Enter'), 'menu-confirm');
+for (const [index, run] of ['watch', 'follow', 'your-turn', 'beat'].entries()) {
+  assert.equal(keyboardAction('lesson', 'Digit' + (index + 1)), 'lesson-run:' + run);
+  assert.equal(keyboardAction('lesson', 'Numpad' + (index + 1)), 'lesson-run:' + run);
+}
 assert.equal(keyboardAction('heli', 'KeyH'), 'heli-hook');
 assert.equal(actionAmount('heli', 'pour', {keys: {KeyH: true}}), 1);
 assert.equal(actionAmount('heli', 'reelIn', {keys: {BracketLeft: true}}), 1);
