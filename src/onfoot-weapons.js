@@ -34,6 +34,8 @@ for (const gear of Object.values(SIGNATURE_GEAR)) {
 const DIRECT_SLOTS = Object.freeze({1: 'rpg', 2: 'wrench'});
 const FOOT_ARENAS = ['fuel-run', 'convoy-raid', 'ambush-alley'];
 const BELT_ROCKET_CAPACITY = 2;
+const BELT_LOWER_SECONDS = .22;
+const BELT_RAISE_SECONDS = .26;
 
 function isFootArena(arena) {
   return FOOT_ARENAS.includes(arena?.mode) || arena?.format === 'convoy-raid';
@@ -80,19 +82,53 @@ export function heldFootItem(state) {
     ammo: id === 'rpg' ? state.footWeapons.ammo : item.weapon ? state.crewGear.ammo : null};
 }
 
+export function footItemRaised(weapons, time) {
+  const motion = weapons?.belt?.motion;
+  return !motion || time + EPSILON >= motion.readyAt;
+}
+
+// Travel is zero in hand and one below the frame.
+export function footBeltPose(weapons, item, time) {
+  const motion = weapons.belt.motion;
+  if (motion?.outgoing && time + EPSILON < motion.raiseAt) {
+    const elapsed = Math.max(0, time - motion.startedAt);
+    return {item: motion.outgoing, travel: motion.from + elapsed / BELT_LOWER_SECONDS};
+  }
+  if (!item) return {item: null, travel: 1};
+  if (footItemRaised(weapons, time)) return {item, travel: 0};
+  const from = motion.outgoing ? 1 : motion.from;
+  const elapsed = Math.max(0, time - motion.raiseAt);
+  return {item, travel: Math.max(0, from - elapsed / BELT_RAISE_SECONDS)};
+}
+
+export function latchFootBeltTrigger(state, time = state.stageTimeSec) {
+  const weapons = state.footWeapons, belt = weapons?.belt;
+  if (!belt) return;
+  if (!state.fighterInput.fire) belt.waitForRelease = false;
+  else if (!footItemRaised(weapons, time)) belt.waitForRelease = true;
+}
+
 export function usingHeldFootItem(state, use) {
   return heldFootItem(state)?.use === use && state.status === 'racing' && !state.paused &&
     !state.fighter?.knockedDown && !(state.fighter?.bailTumbleSeconds > 0) &&
+    footItemRaised(state.footWeapons, state.stageTimeSec) &&
     !!state.fighterInput?.fire && !state.footWeapons.belt.waitForRelease;
 }
 
-function equipBeltItem(duel, id, quiet = false) {
-  const {state} = duel, {footWeapons: weapons} = state;
-  if (weapons.selected === id) return true;
+function equipBeltItem(duel, id, {quiet = false, fromEmpty = false} = {}) {
+  const {state} = duel, {footWeapons: weapons, stageTimeSec: now} = state;
+  if (weapons.selected === id && !fromEmpty) return true;
   const previous = weapons.selected;
-  if (FOOT_ITEMS[previous]?.use === 'signature') restoreRpgTiming(duel);
+  const priorItem = heldFootItem(state) ?? weapons.belt.motion?.incoming ?? null;
+  const pose = fromEmpty ? {item: null, travel: 1} : footBeltPose(weapons, priorItem, now);
+  const outgoing = pose.item && pose.item.id !== id && pose.travel < 1 ? pose.item : null;
+  const raiseFrom = outgoing || !pose.item ? 1 : pose.travel;
+  const raiseAt = now + (outgoing ? (1 - pose.travel) * BELT_LOWER_SECONDS : 0);
+  if (previous !== id && FOOT_ITEMS[previous]?.use === 'signature') restoreRpgTiming(duel);
   if (id) weapons.belt.choice = id;
   weapons.selected = id;
+  weapons.belt.motion = {outgoing, incoming: heldFootItem(state), startedAt: now, raiseAt,
+    from: outgoing ? pose.travel : raiseFrom, readyAt: raiseAt + (id ? raiseFrom * BELT_RAISE_SECONDS : 0)};
   weapons.belt.waitForRelease = !!state.fighterInput.fire;
   weapons.fireHeld = weapons.belt.waitForRelease;
   if (state.crewGear) state.crewGear.fireHeld = weapons.fireHeld;
@@ -145,9 +181,9 @@ export function syncFootBelt(duel) {
   belt.gift = gift;
   const climbed = tower && !belt.tower;
   belt.tower = tower;
-  if (climbed) equipBeltItem(duel, 'rpg', true);
-  else if (!tower && gift && gift !== previousGift) equipBeltItem(duel, gift, true);
-  else if (weapons.selected && !heldFootItem(state)) equipBeltItem(duel, null, true);
+  if (climbed) equipBeltItem(duel, 'rpg', {quiet: true});
+  else if (!tower && gift && gift !== previousGift) equipBeltItem(duel, gift, {quiet: true});
+  else if (weapons.selected && !heldFootItem(state)) equipBeltItem(duel, null, {quiet: true});
 }
 
 const length = (x, y, z) => Math.hypot(x, y, z);
@@ -218,7 +254,7 @@ export function resetFootWeaponUser(duel) {
     const fight = isFootArena(state.arena);
     const lastWeapon = weapons.belt.lastWeapon;
     const arenaWeapon = beltItems(state).includes(lastWeapon) ? lastWeapon : 'rpg';
-    equipBeltItem(duel, fight ? arenaWeapon : null, true);
+    equipBeltItem(duel, fight ? arenaWeapon : null, {quiet: true, fromEmpty: true});
     weapons.belt.gift = null;
     syncFootBelt(duel);
   }
@@ -337,6 +373,10 @@ function advanceLock(duel, fighter, weapons, input, dt, direction) {
   }
 }
 
+function reportBeltShot(belt, weapon) {
+  belt.shot = {serial: (belt.shot?.serial ?? 0) + 1, weapon};
+}
+
 function launchRpg(duel, weapons, fighter, dt, direction) {
   const state = duel.state;
   if (weapons.ammo <= 0 || state.stageTimeSec + EPSILON < weapons.nextFireAt ||
@@ -371,7 +411,7 @@ function launchRpg(duel, weapons, fighter, dt, direction) {
   weapons.ammo--;
   weapons.lastFireAt = state.stageTimeSec;
   weapons.nextFireAt = state.stageTimeSec + (timing?.reloadSeconds ?? T.rpgReloadSeconds);
-  if (weapons.belt) weapons.belt.shot = {at: state.stageTimeSec, weapon: 'rpg'};
+  if (weapons.belt) reportBeltShot(weapons.belt, 'rpg');
   noteRpgTiming(duel);
   showGear(duel);
   duel.emit({weaponFired: 'rpg', footWeaponFired: 'rpg'});
@@ -443,10 +483,9 @@ export function stepFootWeapons(duel, dt) {
   const {state} = duel, job = state.arena?.worldJob;
   // Carry in Night 1 is also the source for the hand model and HUD.
   const belt = state.footWeapons?.belt;
-  if (belt && state.fighter) {
+  if (belt && state.fighter && state.status === 'racing' && !state.paused) {
     syncFootBelt(duel);
     const input = state.fighterInput;
-    if (!input.fire) belt.waitForRelease = false;
     if (input.homeBuild && !belt.buildHeld && job?.open?.parts?.home?.on &&
         !isWatchtower(state) && !state.fighter.knockedDown) equipBeltItem(duel, 'hammer');
     belt.buildHeld = !!input.homeBuild;
@@ -463,7 +502,9 @@ export function stepHeldFootItem(duel, dt, heldItem) {
   const job = state.arena?.worldJob;
   const belt = weapons.belt;
   const item = belt ? heldFootItem(state) : null;
-  const enabled = belt ? item?.id === heldItem && !!item && !belt.waitForRelease : heldItem === weapons.selected;
+  if (belt) latchFootBeltTrigger(state);
+  const enabled = belt ? item?.id === heldItem && !!item &&
+    footItemRaised(weapons, state.stageTimeSec) && !belt.waitForRelease : heldItem === weapons.selected;
   const input = enabled ? state.fighterInput
     : {...state.fighterInput, fire: false, aim: !belt && !job?.night1 && state.fighterInput.aim};
   if (!belt && !legacyWeaponReady(duel, fighter, weapons, input, job)) return;
@@ -483,7 +524,7 @@ export function stepHeldFootItem(duel, dt, heldItem) {
   if (signatureSelected && signature) {
     const fired = (fighter.flaming && !wasFlaming) || signature.lastFireAt !== crewUsedAt ||
       signature.lastTurretFireAt !== turretUsedAt;
-    if (fired) belt.shot = {at: state.stageTimeSec, weapon: item.id};
+    if (fired) reportBeltShot(belt, item.id);
     if (fired || fighter.flaming) belt.lastWeapon = item.id;
   }
   const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;

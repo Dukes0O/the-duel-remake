@@ -1,5 +1,6 @@
 import {crewMember} from './crew.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
+import {footItemRaised} from './onfoot-weapons.js';
 
 const EMPTY = Object.freeze({});
 const RECOIL_SECONDS = .22;
@@ -43,6 +44,11 @@ export function selectFirstPersonPresentation(entry, {time = 0} = EMPTY, out = {
     ? 'jump' : fighter.speed > .01
       ? fighter.locomotion === 'sprint' || input.sprint ? 'sprint' : 'walk'
       : 'idle';
+  if (weapons.belt && !footItemRaised(weapons, now)) {
+    out.aim = false;
+    out.strike = null;
+    return out;
+  }
   if (homeTool) {
     if (homeTool === 'wrench' && out.strike !== null) { out.action = 'repair'; out.actionProgress = out.strike; }
   } else if (out.weapon === 'wrench' && weapons.repairing) {

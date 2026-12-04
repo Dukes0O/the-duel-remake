@@ -117,8 +117,10 @@ function foot(duel, {walk = false} = {}) {
     ok(Math.hypot(duel.state.fighter.x - before.x, duel.state.fighter.z - before.z) > 20,
       'actual camera-left sprint moves the fighter away from its parked car');
   }
-  if (duel.state.footWeapons.belt)
+  if (duel.state.footWeapons.belt) {
     eq(duel.selectFootGear(1), true, 'native slot one draws the launcher');
+    for (let i = 0; i < 32; i++) duel.step(DT);
+  }
   return duel.state.fighter;
 }
 function aimAt(duel, actor) {

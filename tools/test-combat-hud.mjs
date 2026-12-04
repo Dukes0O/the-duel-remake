@@ -181,3 +181,13 @@ test('belt rocket directions stay useful when the car cannot be entered', () => 
     'Get more rockets from the flatbed when it returns.');
   assert.equal(restock({}, {combatWrecking: true}), 'Get more rockets when your car recovers.');
 });
+
+test('an incoming RPG keeps its ammo count and waits to show reload or aim cues', () => {
+  const state = {onFoot: true, fighter: {}, stageTimeSec: 1.2,
+    footWeapons: {selected: 'rpg', ammo: 1, belt: {motion: {readyAt: 1.26}}, nextFireAt: 2.2},
+    footGear: {name: 'LONGHORN RPG', ammo: 1}};
+  assert.equal(footAmmoPresentation(state).ammo, 'ROCKETS 1');
+  assert.deepEqual(footActionPresentation(state), {text: '', locked: false});
+  state.stageTimeSec = 1.26;
+  assert.deepEqual(footActionPresentation(state), {text: 'RELOADING 0.9s', locked: false});
+});

@@ -1288,6 +1288,10 @@ for (const loseWhileDown of [false, true]) {
   worldJob.job.stepState = {brandsUsed: 1, brandSeconds: 90};
   press(false);
   assert.equal(state.footWeapons.selected, 'burning-brand');
+  assert.equal(press(true).brandSwing, false, 'the loaned brand cannot swing while rising');
+  state.stageTimeSec += .26;
+  assert.equal(press(true).brandSwing, false, 'holding the early press does not start a swing');
+  press(false);
   const swing = press(true);
   assert.deepEqual(swing, {brandSwing: true, handFlamerHits: []});
   assert.equal(stepNight1Lamp(step, worldJob.job.stepState, swing, 1 / 120).events
