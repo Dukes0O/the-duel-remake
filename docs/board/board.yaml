@@ -1438,7 +1438,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 3 December 2026"
     needs: [SAVE-POINTS-PLACES]
     locks: ["busy-game-files", "open-record"]
     flag: "save-points"
