@@ -262,6 +262,8 @@ export async function run(context) {
       const at = (x, y, z) => [town.origin.x + x, town.floor + y, town.origin.z + z];
       record.lamps = 3;
       record.bell.prisoner = 'tinker';
+      // A player in the pen always has the pen's record, which the catch writes (wall-town-bell-rule.js).
+      if (inPen) record.bell.pen = {stage: 'opening', ransomOnly: false, friends: [], remaining: 300, pumpkin: false};
       job.open.world.open.wallTown = record;
       job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
         townVisit: {notice: {inside: true, bell: {remaining: 300, inPen}}}};

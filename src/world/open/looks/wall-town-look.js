@@ -333,7 +333,7 @@ export function buildWallTown(town) {
     return light;
   });
   group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
-    setGateClosed(phase !== 'day' || bellRinging);
+    setGateClosed(phase === 'dusk' || phase === 'dark' || bellRinging);
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
     const playing = townBandPlaying(phase, darkSeconds, extraSong);
     paneGeometry.setDrawRange(0, (phase === 'dark' ? darkPaneCount + (playing ? bandPaneCount : 0) : windows.length) * 6);

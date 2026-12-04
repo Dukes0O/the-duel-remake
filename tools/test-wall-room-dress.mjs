@@ -96,5 +96,16 @@ assert.equal(sight.intersectObjects(meshes, false).length, 0, 'near loft walkway
 drawing.userData.updateRoom(null);
 assert(sight.intersectObjects(meshes, false).length > 0, 'the same walkway drawing returns outside');
 assert.equal(drawing.children.filter(n => n.isMesh).length, 12, 'reuse the existing twelve mesh batches');
+// The drawn chain follows the rule's hours: the walking gap is open at dawn and by day, shut at dusk, in the dark
+// and while the bell rings (townGateChainRequest in world-job.js and wall-town-people-rule.js).
+{
+  const gate = drawing.getObjectByName('Ratchet/gate-chain');
+  const shut = phase => (drawing.userData.update(0, phase === 'dusk' || phase === 'dark', phase), gate.visible);
+  assert.deepEqual(['dawn', 'day', 'dusk', 'dark'].map(shut), [false, false, true, true], 'the drawn gap is open at dawn and by day');
+  drawing.userData.updateLamps(null, {remaining: 5});
+  assert.equal(shut('dawn'), true, 'a ringing bell shuts the drawn gap at any hour');
+  drawing.userData.updateLamps(null, null);
+  assert.equal(shut('day'), false);
+}
 drawing.userData.dispose();
 console.log(`Room dress: 15 furnished rooms, 8 rocket crates, 40 fireworks in ten stacks, ${probes} clear opening probes; no town writes or added batches.`);

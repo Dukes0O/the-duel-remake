@@ -49,3 +49,28 @@ Ratchet; neither damages a save.
 - **A new tag after a way out of the pen.** The gate offers a tag whenever he has none and is not in the pen. The
   review did not check whether the tunnel and the fireworks put him outside the town. If either leaves him inside
   by day, he can borrow a second tag on the same visit. Measure where each way out puts him before deciding.
+
+**4 December 2026, left by the merge of WALL-FIRST-VISIT and WALL-WAY-IN-LOOK.** Both are in the game behind
+`under-the-wall`. The suites, the build, the browser pictures and an independent save review passed; nobody has
+played them by hand yet.
+
+- **Hand play owed by Claude, before the switch is turned on for anyone:** slices 1 and 2 from the eggs and the
+  gate through selling, the Works, the Stores, an ask, a bell and the escape; the walk from Chain to the bell post
+  by day and at dusk for the art verdict; Chain at his post.
+- **The drawn chain and the solid differ in height at the posts.** The drawing follows the rising banks (the chain
+  hangs 1.16 m above the ground at each post), and the solid is one box 1.12 m tall from the ground at the middle,
+  so the drawn ends sit 0.42 m (hut side) and 0.53 m (far side) above the solid's top. A walker cannot climb it, so
+  nothing is wrong in play; look at it during the walk and raise the solid only if a car or a thrown thing passes
+  over a chain that looks shut.
+- **Left by the save review, none of them damage to a save:**
+  - A save made in the middle of the dark creep under the older code shows Finch's line about the grating again on
+    every load until the player goes down the drain.
+  - While `notice.caught` is set, a tag that is not brought back is not counted as missed. The review did not
+    find where `caught` is cleared; if it stays set for the rest of a visit, a tag bought again later in that
+    visit could be kept without the mark. Trace it together with the two tag decisions above.
+  - The chain's solid is rebuilt the moment dusk falls or the bell starts. A walker standing in the 1 m gap at that
+    moment may be inside the new solid. Try it by hand at dusk.
+  - The ransom puts the car back with the road-snapping placement, so "at his home gate" is near, not exact. The
+    review did not check a wrecked car or one already at home.
+  - Two checks cover less than before: the escort is now tested only by day, and one assertion now forbids only
+    talk requests that start with `ratchet/` (the gate's solid request made the wider form untrue).
