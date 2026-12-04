@@ -82,8 +82,59 @@ function handFlamerAsset() {
   return {scene, animations: []};
 }
 
-export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader().loadAsync(
-  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`)} = {}) {
+// The belt uses today's two hand poses. BELT-HOLDS-LOOK owns the final fits and motion.
+const SIGNATURE_HAND_SHAPES = {
+  'sticky-bomb': [['box', .13, .15, .065, 0, .105, -.04, 0x807049],
+    ['box', .077, .064, .021, 0, .12, -.082, 0x423b30]],
+  'smoke-grenade': [['tube', .047, .15, 0, 0, .06, -.035, 0x6a7163],
+    ['box', .017, .10, .035, .045, .116, -.035, 0x9a917d]],
+  'grapple': [['tube', .052, .22, 0, 0, .12, -.05, 0x726956],
+    ['box', .12, .027, .043, 0, .246, -.05, 0x998671]],
+  'scrap-turret': [['box', .17, .16, .17, 0, .11, -.04, 0x6e685b],
+    ['box', .045, .044, .17, 0, .20, -.15, 0x38332e]],
+  'marksman': [['box', .056, .064, .44, 0, .075, -.16, 0x6d5141],
+    ['box', .36, .030, .036, 0, .090, -.26, 0x7c7464]],
+  'scrap-cannon': [['box', .12, .10, .23, 0, .095, -.10, 0x625a4c],
+    ['box', .081, .081, .30, 0, .11, -.23, 0x443e34]],
+};
+
+function signatureHandAsset(kind) {
+  const scene = new THREE.Group();
+  scene.name = kind;
+  for (const [shape, width, height, depth, x, y, z, color] of SIGNATURE_HAND_SHAPES[kind]) {
+    const geometry = shape === 'tube' ? new THREE.CylinderGeometry(width, width, height, 10)
+      : new THREE.BoxGeometry(width, height, depth);
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({color, roughness: .7, metalness: .4}));
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+  }
+  return {scene, animations: []};
+}
+
+const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(
+  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
+
+export function loadFootTool(kind, loadAsset = loadFootModel) {
+  if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
+  if (kind === 'hammer') return hammerAsset();
+  if (kind === 'hand-flamer') return handFlamerAsset();
+  if (Object.hasOwn(SIGNATURE_HAND_SHAPES, kind)) return signatureHandAsset(kind);
+  if (kind !== 'shock-charge') return loadAsset(kind);
+  const scene = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({color: 0x252c31, metalness: .8, roughness: .4});
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(.055, .014, 6, 16), metal);
+  coil.rotation.x = Math.PI / 2;
+  coil.position.set(0, .02, -.08);
+  scene.add(coil);
+  const light = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0),
+    new THREE.MeshBasicMaterial({color: 0x8ce4ff}));
+  light.position.copy(coil.position);
+  scene.add(light);
+  scene.name = 'Vesper handheld Shock Charge';
+  return {scene, animations: []};
+}
+
+export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
   const group = new THREE.Group();
   group.name = 'First-person hands and gear';
   group.visible = false;
@@ -135,19 +186,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     record = {status: 'loading', model: null};
     cache.set(key, record);
     records.push(record);
-    Promise.resolve().then(() => {
-      if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
-      if(kind === 'hammer') return hammerAsset();
-      if(kind === 'hand-flamer') return handFlamerAsset();
-      if(kind !== 'shock-charge') return loadAsset(kind,id);
-      const scene=new THREE.Group(), metal=new THREE.MeshStandardMaterial({color:0x252c31,metalness:.8,roughness:.4});
-      const coil=new THREE.Mesh(new THREE.TorusGeometry(.055,.014,6,16),metal);
-      coil.rotation.x=Math.PI/2; coil.position.set(0,.02,-.08); scene.add(coil);
-      const light=new THREE.Mesh(new THREE.IcosahedronGeometry(.035,0),
-        new THREE.MeshBasicMaterial({color:0x8ce4ff}));
-      light.position.copy(coil.position); scene.add(light);
-      scene.name='Vesper handheld Shock Charge'; return {scene,animations:[]};
-    }).then(asset => {
+    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
       REFERENCES.set(asset, (REFERENCES.get(asset) || 0) + 1);
       if (disposed) { releaseAsset(asset); return; }
       try {
@@ -186,6 +225,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
         entry.fighter.knockedDown) return;
     clock.time = options.time;
     const selected = selectFirstPersonPresentation(entry, clock, presentation);
+    if (!selected.weapon) return;
     const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
     const tool = request(selected.weapon);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
@@ -196,7 +236,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     if (shownHands !== hands || shownTool !== tool) {
       if (shownHands) shownHands.model.visible = false;
       if (shownTool) shownTool.model.visible = false;
-      hands.model.getObjectByName(`${['shock-charge', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench' : selected.weapon}-mount`).add(tool.model);
+      hands.model.getObjectByName(`${selected.hold}-mount`).add(tool.model);
       shownHands = hands;
       shownTool = tool;
     }
@@ -205,7 +245,7 @@ export function createFirstPersonGear({loadAsset = (kind, id) => new GLTFLoader(
     const busy = selected.action !== 'idle';
     const clip = busy ? selected.aim && selected.action !== 'repair'
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
-      : ['wrench', 'hammer', 'hand-flamer', ...NIGHT_1_HAND_TOOLS].includes(selected.weapon) ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
+      : selected.hold === 'wrench' && selected.weapon !== 'shock-charge' ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
     if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model, selected.carry.swing);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);

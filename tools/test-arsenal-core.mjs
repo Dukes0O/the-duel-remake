@@ -36,11 +36,11 @@ function place(car, s, lateral = 0) {
     speedMph: 0, headingError: 0, yawVelocity: 0, pushVelocity: 0,
     impactTimer: 0, airHeight: 0, prevAirHeight: 0, combatShield: 0});
 }
-function race({enabled = true, discovered = true, difficulty = 'hard', arena = false} = {}) {
+function race({enabled = true, discovered = true, difficulty = 'hard', arena = false, belt = false} = {}) {
   // Explicit private catalog lets independent core APIs be exercised before
   // the production dev switch hook is granted. It never touches browser storage.
   const base = createFeatureFlags({catalog: {...FEATURE_STATES, arsenal: 'dev'},
-    storage: null, overrides: {arsenal: enabled}});
+    storage: null, overrides: {arsenal: enabled, belt}});
   const duel = new Duel({seed: 1989, featureFlags: base});
   duel.state.wastelandGateDiscovered = discovered;
   if (arena) eq(duel.startArenaEvent({car: 'falcone_f42', seed: 1989,
@@ -588,16 +588,20 @@ for (const [slipAngle, ownerLateral, kick] of [
   });
 }
 
-for (const smokeAt of ['fighter', 'parked-car', 'away']) {
-  test('CORE: regression moved native RPG fighter smoke at ' + smokeAt, async () => {
+for (const belt of [false, true]) for (const smokeAt of ['fighter', 'parked-car', 'away']) {
+  test('CORE: moved native RPG fighter smoke at ' + smokeAt + ', belt=' + belt, async () => {
     const {onFootCameraPose} = await import('../src/onfoot-camera.js');
     const {segmentCircle} = await import('../src/collision.js');
-    const duel = race(), state = duel.state, select = api('targeting', 'targetFor');
+    const duel = race({belt}), state = duel.state, select = api('targeting', 'targetFor');
     eq(select(duel, state), state.rival, 'native car has its ordinary clear-line target before F exit');
     const parked = point(duel, state), parkedS = state.s, parkedLateral = state.lateral;
     duel.setInput({interact: true}); for (let i = 0; i < 48; i++) duel.step(DT);
     duel.setInput({interact: false});
     eq(state.onFoot, true, 'real 48-tick F hold creates the native RPG fighter');
+    if (belt) {
+      eq(state.footWeapons.selected, null, 'ordinary exits start with empty hands');
+      eq(duel.footBeltAction('draw'), true, 'native draw puts the RPG in hand');
+    }
     eq(state.footWeapons.selected, 'rpg', 'native fighter carries the actual RPG');
     const fighter = state.fighter, start = {x: fighter.x, z: fighter.z};
     const cameraBefore = onFootCameraPose(duel.course, fighter);

@@ -52,7 +52,7 @@ import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
-import {resetFootWeaponUser} from '../../onfoot-weapons.js';
+import {heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
 import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
@@ -358,7 +358,11 @@ function markTownStepThings(duel, requests) {
 // HOME-GROUND-1: the keys the ground reads, from the walker's own input (src/input-contexts.js, footControlInput).
 const homeKeysOf = state => {
   const input = state.onFoot ? state.fighterInput ?? {} : {};
-  return {eat1: !!input.homeEat1, eat2: !!input.homeEat2, eat3: !!input.homeEat3, protein: !!input.homeProtein, build: !!input.homeBuild, turn: !!input.homeTurn, piece: !!input.homePiece, view: !!input.homeView,
+  const belt = !!state.footWeapons?.belt;
+  const hammer = heldFootItem(state)?.use === 'build';
+  return {eat1: !!input.homeEat1, eat2: !!input.homeEat2, eat3: !!input.homeEat3, protein: !!input.homeProtein,
+    ...(belt && {belt, hammer}), build: belt ? usingHeldFootItem(state, 'build') : !!input.homeBuild,
+    turn: !!input.homeTurn, piece: !!input.homePiece, view: !!input.homeView,
     burst: !!input.homeBurst, sprint: !!input.sprint, fire: !!input.fire, forward: !!input.forward, back: !!input.back, left: !!input.left,
     right: !!input.right, turnLeft: !!input.turnLeft, turnRight: !!input.turnRight};
 };
@@ -573,7 +577,7 @@ export function cleanupWorldJobLoan(duel) {
   endSiteGround.delete(worldJob);
   duel.state.weaponLoadout = [...worldJob.originalWeaponLoadout];
   if (worldJob.originalCrewId) duel.state.crewId = worldJob.originalCrewId;
-  if (worldJob.originalFootWeaponSelected && duel.state.footWeapons)
+  if (worldJob.originalFootWeaponSelected && duel.state.footWeapons && !duel.state.footWeapons.belt)
     duel.state.footWeapons.selected = worldJob.originalFootWeaponSelected;
   initializeCrewGear(duel);
   if(townWorldJob(worldJob.definition)){
@@ -598,10 +602,10 @@ function applyStepLoan(duel, worldJob) {
   } else if (worldJob.activeLoan === 'cinders-hand-flamer') {
     state.crewId = 'cinder';
     initializeCrewGear(duel);
-    if (state.footWeapons) state.footWeapons.selected = 'hand-flamer';
+    if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
   } else if (worldJob.originalCrewId) {
     state.crewId = worldJob.originalCrewId;
-    if (worldJob.originalFootWeaponSelected && state.footWeapons)
+    if (worldJob.originalFootWeaponSelected && state.footWeapons && !state.footWeapons.belt)
       state.footWeapons.selected = worldJob.originalFootWeaponSelected;
     initializeCrewGear(duel);
   }
@@ -1579,9 +1583,10 @@ export function applyBrandRequest(duel, worldJob, request) {
 export function brandCombatView(state, worldJob) {
   const fighter = state.onFoot && state.fighter;
   const attacking = !!fighter && !fighter.knockedDown && state.fighterInput?.fire === true;
-  const swing = attacking && brandSwingReady(state, night1Carry(worldJob)?.tool);
+  const swing = state.footWeapons?.belt ? usingHeldFootItem(state, 'swing')
+    : attacking && brandSwingReady(state, night1Carry(worldJob)?.tool);
   const brandSwing = swing && !worldJob.brandSwingHeld;
-  worldJob.brandSwingHeld = attacking;
+  worldJob.brandSwingHeld = state.footWeapons?.belt ? swing : attacking;
   const handFlamerHits = [];
   if (!worldJob.night1 && attacking && !swing && fighter.flaming && state.footWeapons?.selected === 'hand-flamer') {
     // The aim is judged on the flat: a man is within reach by his distance over the ground and within the cone by the
@@ -1875,7 +1880,8 @@ function night2Cue(duel, cue) {
 }
 
 function enterNight2(duel, worldJob) {
-  const {scout, riders = []} = enterNight2Step(worldJob, {...worldPose(duel, duel.state), y: position(duel, duel.state).y});
+  const pose = {...worldPose(duel, duel.state), y: position(duel, duel.state).y};
+  const {scout, riders = []} = enterNight2Step(worldJob, pose, {belt: !!duel.state.footWeapons?.belt});
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   if (step?.id === 'wash-walk-to-cut' && !duel.state.onFoot) {
     placeWorldFighter(duel);
@@ -2152,7 +2158,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
       if (request.weapons.includes('hand-flamer')) {
         state.crewId = 'cinder';
         initializeCrewGear(duel);
-        if (state.footWeapons) state.footWeapons.selected = 'hand-flamer';
+        if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
       }
       request.entries.forEach((from, index) =>
         applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', id: request.id + '/' + index, from}));
@@ -2163,7 +2169,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
           applyOpenFootMissionRequest(duel, worldJob, {type: 'retreatMissionFighter', id: actor.id, to: request.retreatTo});
       } else worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith(request.id + '/'));
       state.crewId = crew;
-      if (state.footWeapons && selected) state.footWeapons.selected = selected;
+      if (state.footWeapons && selected && !state.footWeapons.belt) state.footWeapons.selected = selected;
       initializeCrewGear(duel);
       worldJob.threadDefence = null;
       worldJob.brandSwingHeld = false;
@@ -2541,7 +2547,10 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   if (worldJob.night2) watchNight2Camp(worldJob, cue => night2Cue(duel, cue));
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
-  const view = {player: playerView, onFoot: !!state.onFoot, ...(truckWater?.hit ? {waterOnCar: true} : {}),
+  const heldTool = state.footWeapons?.belt ? heldFootItem(state)?.id ?? null : undefined;
+  const usingOven = currentStep?.id === 'dot-oven' && heldTool !== undefined;
+  const view = {player: usingOven && heldTool !== 'ember-tongs' ? null : playerView,
+    onFoot: !!state.onFoot, heldTool, ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
     walkingGrid: worldJob.night1 ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
     footFightWoke,
@@ -2738,6 +2747,7 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     if (worldJob.night1) enterWorldNight1(duel, worldJob);
     applyStepLoan(duel, worldJob);
   }
+  syncFootBelt(duel);
   for (const event of next.events) {
     if (worldJob.night1) playNight1Danger(duel, event);
     if (worldJob.night1 && event.type === 'bridgeAshWarning') {

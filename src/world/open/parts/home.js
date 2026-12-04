@@ -991,14 +991,18 @@ export const homePart = {
     // The launcher is lowered on his ground; the fire key takes it back, and B puts the hammer back in his hands.
     // On or near his ground (as far out as its sentences show) the launcher is lowered and the car-aim words hidden.
     next.onGround = !!fighter && outsideBy(fighter.position.x, fighter.position.z, record) < PROMPT_NEAR;
-    if (!next.onGround) next.armed = false;
-    else if (pressed('fire')) Object.assign(next, {armed: true, building: false});
-    if (!near) next.building = false;
-    // B shows the outline and starts the hammering; R and G, which change what he holds, show it too.
-    if (near && (pressed('build') || pressed('turn') || pressed('piece')) && !next.naming) Object.assign(next, {building: true, armed: false, board: null});
-    const touched = held.build || pressed('turn') || pressed('piece') || pressed('view');
-    next.idle = touched ? 0 : (state.idle ?? 0) + dt;
-    if (!near || next.idle >= BUILD_IDLE_SECONDS) next.building = false;
+    if (keys.belt) {
+      next.building = near && keys.hammer && !next.naming;
+      if (next.building) next.board = null;
+    } else {
+      if (!next.onGround) next.armed = false;
+      else if (pressed('fire')) Object.assign(next, {armed: true, building: false});
+      if (near && (pressed('build') || pressed('turn') || pressed('piece')) && !next.naming)
+        Object.assign(next, {building: true, armed: false, board: null});
+      const touched = held.build || pressed('turn') || pressed('piece') || pressed('view');
+      next.idle = touched ? 0 : (state.idle ?? 0) + dt;
+      if (!near || next.idle >= BUILD_IDLE_SECONDS) next.building = false;
+    }
 
     if (!near || next.naming) {
       if (state.above) events.push(cue(HOME_CUES.viewDown));
@@ -1229,7 +1233,7 @@ export const homePart = {
     next.gateOpen ||= !!gateMiddle && next.crewPeople.some(person => distance(person, gateMiddle) < GATE_OPENS);
     // He holds a hammer while he builds, a wrench for the gate's hinges; the strike is how far through a blow he is.
     const building = near && next.building && !next.above && !next.naming;
-    next.tool = building ? (next.kind === 'gate' ? 'wrench' : 'hammer') : null;
+    next.tool = building ? (keys.belt || next.kind !== 'gate' ? 'hammer' : 'wrench') : null;
     // Where he stands and faces, for his mark in the view from above.
     next.standing = fighter ? {...fighter.position, yaw: fighter.yaw} : null;
     next.strike = building && next.hammer ? (next.hammer.seconds % HAMMER_STRIKE_SECONDS) / HAMMER_STRIKE_SECONDS : null;
@@ -1346,6 +1350,14 @@ export const homePart = {
     if (next.building && next.prompt && (HOME_BUILDS[next.kind] || next.prompt === HOME_WORDS.buildClear)) {
       const name = HOME_BUILDS[next.kind]?.name ?? HOME_PIECES[next.kind]?.name ?? ({box: 'nest box', well: 'well', bed: 'garden bed', pond: 'pond'})[next.kind] ?? next.kind;
       next.prompt = name[0].toUpperCase() + name.slice(1) + ': ' + next.prompt;
+    }
+    if (keys.belt && fighter && next.prompt) {
+      if (next.prompt === HOME_WORDS.startBuild)
+        next.prompt = 'Draw the hammer with B. Hold fire to build. Press V to look down on your ground.';
+      else if (keys.hammer)
+        next.prompt = next.prompt.replaceAll('Press B to', 'Press fire to').replaceAll('press B to', 'press fire to')
+          .replaceAll('Hold B to', 'Hold fire to').replaceAll('hold B to', 'hold fire to')
+          .replaceAll('holding B to', 'holding fire to');
     }
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.bounds, record.growth, record.pieces, record.boxes.map(box => [box.i, box.j]),

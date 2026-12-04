@@ -65,8 +65,8 @@ const refusesSeed = seedFor('night-2/clinker-offer', .5, true);
 const goesSeed = seedFor('night-2/clinker-offer', .5, false);
 const flags = {enabled: id => ['hidden-road', 'story-choices', 'crew-gear', 'warlord-cards'].includes(id)};
 
-function chapter(seed, startedDuel, embers) {
-  const duel = startedDuel ?? new Duel({seed, featureFlags: flags});
+function chapter(seed, startedDuel, embers, belt = false) {
+  const duel = startedDuel ?? new Duel({seed, featureFlags: {enabled: id => flags.enabled(id) || belt && id === 'belt'}});
   const cues = [];
   duel.onChange((_state, event) => { if (event.arenaTell) cues.push(event.arenaTell.cue); });
   if (!startedDuel) {
@@ -692,6 +692,18 @@ assert(chaseDrive.view.daceTrack?.visible, 'Dace is seen before leaving the stor
 const firstDace = {...chaseDrive.view.daceTrack.position};
 assert.match(worldHudModel({worldJob: chaseDrive.world, onFoot: true}).line, /Catch Dace.*west alleys/);
 assert.equal(chaseDrive.view.holstered, true);
+{
+  const beltChase = chapter(theftSeed, undefined, undefined, true);
+  beltChase.openGate();
+  beltChase.say(NIGHT_2_CHOICES[0].words);
+  beltChase.advance('reach-store');
+  assert.equal(beltChase.view.holstered, undefined, 'the chapter has no separate holster rule with the belt');
+  assert.equal(beltChase.duel.state.footWeapons.selected, null, 'the walk starts empty');
+  assert(beltChase.duel.footBeltAction('draw'), 'the player can deliberately draw in town');
+  assert.equal(beltChase.duel.state.footWeapons.selected, 'rpg');
+  assert(beltChase.duel.footBeltAction('draw'));
+  assert.equal(beltChase.duel.state.footWeapons.selected, null);
+}
 assert.notDeepEqual(chaseDrive.view.routes[0].point, chaseDrive.view.routes[1].point,
   'Inside town, the alley route and the route through the gate offer different ways');
 const chaseHud = worldHudModel({worldJob: chaseDrive.world, onFoot: true});

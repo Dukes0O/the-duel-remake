@@ -28,7 +28,7 @@ import {initializeRaiders, stepRaiders} from './raiders.js';
 import {initializeFootTransition, stepFootTransition,
   stepParkedRace} from './onfoot-transition.js';
 import {armorKitBonus, validArmorKit} from './armor-kits.js';
-import {initializeFootWeapons, selectFootGear} from './onfoot-weapons.js';
+import {footBeltAction, initializeFootWeapons, resetFootWeaponUser, selectFootGear} from './onfoot-weapons.js';
 import {CREW, crewMember} from './crew.js';
 import {beginQualifying, applyQualifyingGrid, finishQualifying, qualifyingLapEvent} from './qualifying.js';
 import {grandPrixCourse, courseForGrandPrix, initializeField, stepStartSequence, stepField} from './race-field.js';
@@ -689,6 +689,7 @@ export class Duel {
       Object.assign(s.opponents[0], {arenaRole: 'ambush-buggy', finished: true,
         weaponsDisabledUntil: Infinity, weaponLoadout: []});
       initializeAmbushAlley(this);
+      if (s.footWeapons?.belt) resetFootWeaponUser(this);
     }
     // NIGHT-2-TRY-FIXES: a story drive is not a race. A job that says so begins at once, with no countdown and no GO.
     if (mode === 'world-job' && job?.startsAtOnce === true) {
@@ -708,6 +709,7 @@ export class Duel {
   // Show Night has no weapons in any event, Last Truck Rolling's arena fight too (BOWL-RIVALS).
   fireWeapon(weapon){return this.state.bowlNight?false:fireWeapon(this,weapon);}
   selectFootGear(slot){return selectFootGear(this,slot);}
+  footBeltAction(action) { return footBeltAction(this, action); }
   deepEnvironment() { return deepEnvironment(this); }
   clearDeep() { clearDeepJourney(this); }
   _deepProtected() { return deepProtected(this); }

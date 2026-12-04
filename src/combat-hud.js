@@ -1,5 +1,6 @@
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
+import {heldFootItem} from './onfoot-weapons.js';
 import {HOME_CROPS} from './world/open/content/home-ground.js';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {arenaMarker} from './screen-arena.js';
@@ -203,9 +204,14 @@ export function fuelArrowPresentation(course, state) {
 }
 
 export function footAmmoPresentation(state) {
-  const carry = night1Carry(state?.arena?.worldJob);
+  const belt = state?.footWeapons?.belt;
+  const item = belt ? heldFootItem(state) : null;
+  if (belt && !item) return {name: 'EMPTY HANDS', ammo: ''};
+  if (item?.restock) return {name: item.name, ammo: `ROCKETS ${item.ammo}`};
+  if (item?.use === 'build') return {name: item.name, ammo: ''};
+  const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {name: carry.name, ammo: ''};
-  if (state?.arena?.worldJob?.night1) return {name: 'EMPTY HANDS', ammo: ''};
+  if (!belt && state?.arena?.worldJob?.night1) return {name: 'EMPTY HANDS', ammo: ''};
   const gear = state?.footGear;
   if (!gear || typeof gear.name !== 'string')
     return {name: 'NO FOOT WEAPON', ammo: 'AMMO —'};
@@ -226,9 +232,13 @@ export function combatXpCue(event, state, course) {
 }
 
 export function footActionPresentation(state) {
-  const carry = night1Carry(state?.arena?.worldJob);
+  const belt = state?.footWeapons?.belt;
+  const item = belt ? heldFootItem(state) : null;
+  if (belt && !item) return {text: '', locked: false};
+  if (item?.use === 'build') return {text: 'HOLD FIRE AT HOME GROUND TO BUILD', locked: false};
+  const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {text: '', locked: false};
-  if (state?.arena?.worldJob?.night1) return {text: '', locked: false};
+  if (!belt && state?.arena?.worldJob?.night1) return {text: '', locked: false};
   if (state?.footWeapons?.lowered) return {text: '', locked: false};
   const gear = state?.footGear, weapons = state?.footWeapons;
   const job = state?.arena?.worldJob;
@@ -249,7 +259,7 @@ export function footActionPresentation(state) {
     const reload = Math.max(0, (weapons.nextFireAt || 0) - (state.stageTimeSec || 0));
     return {text: reload > 0 ? `READY IN ${reload.toFixed(1)}s` : 'FIRE TO USE', locked: false};
   }
-  if (gear.ammo === 0) return {text: 'OUT OF ROCKETS', locked: false};
+  if (gear.ammo === 0) return {text: item?.restock ?? 'OUT OF ROCKETS', locked: false};
   const reload = Math.max(0, (weapons.nextFireAt || 0) - (state.stageTimeSec || 0));
   if (reload > 0) return {text: `RELOADING ${reload.toFixed(1)}s`, locked: false};
   if (weapons.lockTargetIndex === null || weapons.lockTargetIndex === undefined)
@@ -504,7 +514,9 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
         townArrow.style.transform = `rotate(${town.angle}deg)`;
         townPointer.setAttribute('aria-label', `${town.name}, ${town.distance} metres away`);
       }
-      const holstered = chapter?.holstered === true;
+      const belt = state.footWeapons?.belt;
+      const holstered = !belt && chapter?.holstered === true;
+      const handsEmpty = !!belt && !heldFootItem(state);
       footGearBox.hidden = holstered && !app.footMouseHint;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
@@ -517,7 +529,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);
       const aim=projectFootAim();
-      footReticle.hidden=holstered || state.footWeapons?.lowered === true || aim?.visible===false;
+      footReticle.hidden=holstered || handsEmpty || state.footWeapons?.lowered === true || aim?.visible===false;
       const left=`${((aim?.x??.5)*100).toFixed(3)}%`,top=`${((aim?.y??.5)*100).toFixed(3)}%`;
       if(footReticle.style.left!==left)footReticle.style.left=left;
       if(footReticle.style.top!==top)footReticle.style.top=top;

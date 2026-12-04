@@ -1,7 +1,10 @@
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {canLeaveCar} from './onfoot-transition.js';
+import {INPUT_CONTEXTS} from './input-contexts.js';
 
 const T = COMBAT_TUNING.foot;
+const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
+  ({BracketLeft: '[', BracketRight: ']'})[code] ?? code.replace(/^Key/, '')).join(' / ');
 
 // The controls a player can look up on demand (the H key). Presentation only:
 // it reads the same tuning and availability rules the game itself uses, so the
@@ -14,7 +17,14 @@ export function controlsHelp(duel) {
       ['A D / LEFT RIGHT', 'Turn'], ['Q / E', 'Step left / right'],
       ['MOUSE', 'Look'], ['L / R CLICK', 'Fire / aim'],
       ['SHIFT', 'Sprint'], ['SPACE', 'Jump'], ['1  2  3', 'Choose your gear'],
-      ...(state.arena?.worldJob?.open?.parts.home?.on ? [['4  5  6', 'Eat from your lunch tin.']] : []),
+      ...(state.footWeapons?.belt ? [
+        [footKeys('belt:draw'), 'Draw / put away'],
+        [footKeys('belt:previous') + ' / ' + footKeys('belt:next'), 'Previous / next belt item'],
+      ] : []),
+      ...(state.arena?.worldJob?.open?.parts.home?.on ? [
+        ...(state.footWeapons?.belt ? [[footKeys('homeBuild'), 'Draw the hammer. Hold fire to build.']] : []),
+        ['4  5  6', 'Eat from your lunch tin.'],
+      ] : []),
       ['F', 'Climb aboard the stopped tanker'],
       ['HOLD F', 'Get back in your car'],
       ['C', 'Change camera'], ['ESC / P', 'Pause'], ['H', 'Hide this help']]};

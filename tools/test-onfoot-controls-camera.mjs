@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LegacyRoadsideDuel} from './legacy-roadside-duel.mjs';
-import {footControlInput, footGamepadInput} from '../src/input-contexts.js';
+import {footControlInput, footGamepadInput, keyboardAction} from '../src/input-contexts.js';
 import {FIGHTER_RULES} from '../src/onfoot.js';
 import {onFootCameraPose} from '../src/onfoot-camera.js';
 
@@ -111,4 +111,11 @@ test('holding Right turns the fighter right and the camera follows, Left turns l
   const walker=fresh(),w=walker.state.fighter,from={x:w.x,z:w.z,yaw:w.yaw};
   walker.setFighterInput(footControlInput({KeyW:true,ArrowRight:true},{},{}));ticks(walker,120);
   assert.ok(Math.hypot(w.x-from.x,w.z-from.z)>3&&w.yaw<from.yaw-2,'walking while turning curves the path');
+});
+
+test('belt keyboard actions stay in the on-foot context', () => {
+  for (const [key, action] of [['KeyZ', 'belt:draw'], ['BracketLeft', 'belt:previous'], ['BracketRight', 'belt:next']]) {
+    assert.equal(keyboardAction('foot', key), action);
+    assert.equal(keyboardAction('car', key), null);
+  }
 });

@@ -39,6 +39,11 @@ for (const manifest of CIRCUIT_MANIFESTS) {
     `${manifest.id}: every other course retains its own named switch`);
 }
 const productionFlags = createFeatureFlags({ storage: null, qa: false });
+check(FEATURE_STATES.belt === 'dev' && !productionFlags.enabled('belt'), 'the belt is disabled in the released game');
+check(!createFeatureFlags({storage: null, qa: false, search: '?flags=belt'}).enabled('belt'),
+  'a production URL cannot open the belt');
+check(createFeatureFlags({storage: null, qa: true, search: '?flags=belt'}).enabled('belt'),
+  'Preview can opt into the belt');
 check(FEATURE_STATES['controls-setup'] === 'dev', 'controller setup starts in development');
 check(!productionFlags.enabled('controls-setup'), 'ordinary production keeps controller setup off');
 check(!createFeatureFlags({storage: null, qa: false, search: '?flags=controls-setup'}).enabled('controls-setup'),

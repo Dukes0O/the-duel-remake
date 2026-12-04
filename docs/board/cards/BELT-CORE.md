@@ -44,3 +44,11 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** walk into Tin Town with empty hands and draw; fight one arena round and judge that it feels as it does today.
+
+## Implementation decisions
+
+Direct slots draw their item. Previous and next wrap, with no duplicate crew launcher.
+A story tool comes out when handed over on foot. It can be stowed and drawn again until the story takes it back.
+The watchtower draws the launcher on ascent and permits no other item while climbing or on top.
+B draws the hammer at Home Ground. Building still takes a hold of the use control.
+Draw and stow use the existing gear handling sounds. The switch-off rules stay until FOUNDATIONS-FINISH.

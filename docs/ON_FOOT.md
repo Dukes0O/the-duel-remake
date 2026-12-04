@@ -35,7 +35,18 @@ can act and moving the mouse over the picture still works.
 Night 1 uses the same hand choice for the picture and the action. When you carry the brand, press fire once
 to swing it. The swing makes the sound `world.brand.swing` even when nobody is in reach. Only a burning
 brand hurts an Ash Man in Night 1. With empty hands, the pot or the tongs, pressing fire does nothing.
-The belt will use the same weapon rule with the item that it puts in the hand.
+With the belt enabled, ordinary exits start with empty hands. Fuel Run, Convoy Raid and Ambush Alley
+ready the last weapon used in that fight. The launcher is ready if you have yet to use a weapon.
+The watchtower draws the launcher and only permits that weapon. You can fire from the top.
+
+The belt holds the launcher, wrench, your crew member's gear, the hammer and your current story tool.
+Drawing again puts the item away. Story handoffs put the item directly in your hand. At Home Ground,
+draw the hammer and hold fire to build. B is a shortcut for drawing the hammer. Use the wrench to repair.
+Get back into your car to refill your rockets. The HUD shows your count when you hold the launcher.
+
+The hand choice controls what fire can do. Pressing fire while empty does nothing. Drawing or changing
+items with fire already held needs a fresh press. Drawing plays `repair.start`, stowing plays
+`repair.interrupted`, and using an item keeps its own cue, such as `world.brand.swing` for the brand.
 
 ## The fight
 

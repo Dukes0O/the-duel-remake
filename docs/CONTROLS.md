@@ -72,3 +72,13 @@ Controller setup. In a conversation's amount row, Up and Down change the amount.
 Back does what Escape does on that screen and never chooses for the player: it resumes from the pause card, closes a
 panel, cancels a question that can be cancelled, and pauses at the hidden road's choice. On a results screen Back
 does nothing.
+
+## On-foot belt in Preview
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Draw or put away the held item | Z | Y |
+| Draw the previous or next belt item | [ or ] | Left or right shoulder button |
+| Draw launcher, wrench or crew gear | 1, 2 or 3 | D-pad Up, Right or Down |
+| Use the held item | Left mouse button | Right trigger |
+| Draw the hammer at Home Ground | B | Cycle to the hammer |

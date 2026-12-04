@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {CREW,availableCrew,crewPerks,selectCrew,selectedCrewId} from '../src/crew.js';
 import {crewPanel} from '../src/crew-ui.js';
 import {normalizeWasteland} from '../src/wasteland-progress.js';
-import {LegacyRoadsideDuel} from './legacy-roadside-duel.mjs';
+import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {respawnFighter} from '../src/onfoot.js';
 import {createOnFootFigures} from '../src/onfoot-figures.js';
 import {stepProjectiles} from '../src/combat-projectiles.js';
@@ -14,8 +14,8 @@ import {resetFootWeaponUser} from '../src/onfoot-weapons.js';
 const profile=xp=>({credits:0,wasteland:normalizeWasteland({xp})});
 const STEP=1/120;
 const ticks=(duel,count)=>{for(let i=0;i<count;i++)duel.step(STEP);};
-function crewRace(id,startS=500){
-  const duel=new LegacyRoadsideDuel({seed:1989});
+function crewRace(id, startS=500, belt=false){
+  const duel=new LegacyRoadsideDuel({seed:1989, featureFlags:{...PRE_RELEASE_FLAGS, belt}});
   duel.startCampaign({mode:'wasteland',car:'falcone_f42',startStage:0,discoveredGate:true,
     seed:1989,crewId:id,opponentCount:1});
   const state=duel.state;
@@ -111,12 +111,13 @@ test('Armory copy and pooled figure colors distinguish the roster',()=>{
   figures.dispose();
 });
 
-test('Nell splash, Odessa repair, and Dune lock range affect current weapons',()=>{
-  const rook=crewRace('rook'),nell=crewRace('nell');
+for (const belt of [false, true]) test('Nell splash, Odessa repair, and Dune lock range, belt=' + belt,()=>{
+  const rook=crewRace('rook',500,belt),nell=crewRace('nell',500,belt);
   for(const duel of [rook,nell]){
     const state=duel.state,target=state.opponents[0];
     target.s=state.s+55;target.prevS=target.s;target.lateral=3;
     target.prevLateral=3;
+    if (belt) assert(duel.footBeltAction('draw'));
     duel.setFighterInput({fire:true});ticks(duel,1);
     const rocket=state.combat.projectiles.find(p=>p.kind==='rpg');
     assert.ok(rocket);
@@ -134,7 +135,7 @@ test('Nell splash, Odessa repair, and Dune lock range affect current weapons',()
       assert.equal(target.armor,before);
     }
   }
-  const odessa=crewRace('odessa'),standard=crewRace('rook');
+  const odessa=crewRace('odessa',500,belt),standard=crewRace('rook',500,belt);
   for(const duel of [odessa,standard]){
     duel.state.armor=30;
     resetFootWeaponUser(duel);
@@ -144,8 +145,9 @@ test('Nell splash, Odessa repair, and Dune lock range affect current weapons',()
   assert.ok(Math.abs(odessa.state.armor-70)<1e-6);
   assert.ok(Math.abs(standard.state.armor-50)<1e-6);
   assert.equal(odessa.state.footWeapons.repairBlockedUntilRelease,true);
-  const dune=crewRace('dune',50),normal=crewRace('rook',50);
+  const dune=crewRace('dune',50,belt),normal=crewRace('rook',50,belt);
   for(const duel of [dune,normal]){
+    if (belt) assert(duel.selectFootGear(1));
     const fighter=duel.state.fighter,target=duel.state.opponents[0];
     const candidate=Array.from({length:500},(_,i)=>fighter.s+i+1)
       .map(s=>({s,point:duel.course.groundAt(s,0)}))

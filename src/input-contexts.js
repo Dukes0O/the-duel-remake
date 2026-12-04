@@ -69,6 +69,9 @@ const footActions = Object.freeze({
   'gear:1': inputBinding('edge', ['Digit1'], {button: 12}),
   'gear:2': inputBinding('edge', ['Digit2'], {button: 15}),
   'gear:3': inputBinding('edge', ['Digit3'], {button: 13}),
+  'belt:draw': inputBinding('edge', ['KeyZ'], {button: 3}),
+  'belt:previous': inputBinding('edge', ['BracketLeft'], {button: 4}),
+  'belt:next': inputBinding('edge', ['BracketRight'], {button: 5}),
   // Left and right arrows and A/D turn. Q/E and the left stick sidestep.
   forward: inputBinding('held', ['KeyW', 'ArrowUp'], rawStickAxis(1, -1)),
   back: inputBinding('held', ['KeyS', 'ArrowDown'], rawStickAxis(1, 1)),
