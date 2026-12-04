@@ -7,14 +7,20 @@ const ready = 'Boolean(window.__qaApp && document.querySelector("#controller-set
 const dialog = 'document.querySelector(".controller-setup")';
 const instruction = 'document.querySelector("#controller-setup-instruction").textContent';
 const recorded = 'document.querySelector("#controller-setup-recorded").textContent';
+const active = 'document.querySelector("#controller-setup-active").textContent';
+const actionSelect = 'document.querySelector("#controller-setup-action")';
 const settings = 'JSON.parse(__qaPhysicalStorage.getItem(' + JSON.stringify(CONTROLLER_INPUT_STORAGE_KEY) + '))';
+const wheelId = 'Pretend T128P Wheel';
+const joyId = 'Pretend T.16000M Joystick';
 
 export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await command('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__pretendPads = (${createPretendPads.toString()})();
-      Object.defineProperty(navigator, 'getGamepads', {value: window.__pretendPads.getGamepads});
-      window.__setPadButton = async (kind, button, pressed) => {
-        window.__pretendPads.button(kind, button, pressed);
+      window.__padPresentation = {};
+      Object.defineProperty(navigator, 'getGamepads', {value: () =>
+        window.__pretendPads.getGamepads().map(pad => pad && {...pad, ...window.__padPresentation[pad.index]})});
+      window.__sendControl = async (method, kind, control, value) => {
+        window.__pretendPads[method](kind, control, value);
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       };`,
   });
@@ -23,53 +29,173 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.equal(await evaluate(settings), null, 'the first run starts with no controller settings');
   const career = () => evaluate('__duelQaBackupStore.load("origin-primary-v1")');
   const before = await career();
-  await evaluate('window.__pretendPads.connect("wheel"); window.__pretendPads.connect("joystick")');
+  // The wheel's accelerator initially reports zero, then wakes at -1.
+  await evaluate('window.__pretendPads.axis("wheel", 1, 0); window.__pretendPads.connect("wheel"); window.__pretendPads.connect("joystick")');
   await waitFor(`document.querySelector(".controller-setup-offer").textContent.includes("on the wheel") &&
     document.querySelector(".controller-setup-offer").textContent.includes("on the joystick")`, 'an offer for each controller');
 
-  const setButton = (kind, button, pressed) => evaluate(`__setPadButton(${JSON.stringify(kind)}, ${button}, ${pressed})`);
+  const setControl = (method, kind, control, value) =>
+    evaluate('__sendControl(' + [method, kind, control, value].map(part => JSON.stringify(part)).join(',') + ')');
+  const setButton = (kind, button, value) => setControl('button', kind, button, value);
+  const setAxis = (kind, axis, value) => setControl('axis', kind, axis, value);
   async function press(kind, button) {
     await setButton(kind, button, true);
     await setButton(kind, button, false);
   }
+  const deviceSettings = async id => (await evaluate(settings))?.devices[id];
+  const at = name => waitFor(active + ' === ' + JSON.stringify('Setting up: ' + name), 'setting up ' + name);
+  const tells = phrase => waitFor(instruction + '.includes(' + JSON.stringify(phrase) + ')', phrase);
+  const setSteps = () => evaluate('Array.from(document.querySelectorAll("#controller-setup-steps [data-state=set]"), el => el.textContent)');
+  const skips = () => evaluate('Array.from(document.querySelectorAll("#controller-setup-steps [data-state=skipped]"), el => el.textContent)');
+  const highlighted = () => evaluate('document.querySelector("#controller-setup-steps [aria-current=step]")?.textContent');
 
-  // The joystick comes second in the browser's list. Neither device uses
-  // a keyboard, mouse, standard mapping, career fixture or preassigned button.
-  for (const [kind, id, buttons] of [
-    ['joystick', 'Pretend T.16000M Joystick', [12, 3, 10, 6]],
-    ['wheel', 'Pretend T128P Wheel', [11, 3, 5, 9]],
-  ]) {
-    const [open, wrong, confirm, back] = buttons;
+  async function learnMenu(kind, id, [open, wrong, confirm, back]) {
     await press(kind, open);
-    await waitFor(`${dialog}.open && ${instruction}.includes("for confirm")`, 'the first Confirm prompt for ' + kind);
+    await waitFor(dialog + '.open', 'controller opens setup on its own');
+    await at('Confirm');
     assert.equal(await evaluate('document.querySelector("#controller-setup-device").selectedOptions[0].textContent'), id);
+    assert.equal(await highlighted(), 'Confirm');
+    await screenshot(kind + '-confirm');
     await press(kind, wrong);
     await waitFor(`${recorded}.includes("button ${wrong + 1}")`, 'wrong button shown for review on ' + kind);
     await press(kind, confirm);
     await waitFor(`${recorded}.includes("button ${confirm + 1}") && ${instruction}.includes("replace it")`, 'replacement shown on ' + kind);
-    assert.equal((await evaluate(settings))?.devices[id], undefined, 'nothing saved before repeating the control');
+    await at('Confirm');
+    assert.equal(await deviceSettings(id), undefined, 'nothing saved before repeating the control');
     await screenshot(kind + '-replacement');
     await press(kind, confirm);
-    await waitFor(`${instruction}.includes("for back")`, 'Back follows Confirm for ' + kind);
+    await at('Back');
+    assert.deepEqual(await setSteps(), ['Confirm']);
+    assert.equal(await highlighted(), 'Back');
+    await screenshot(kind + '-back');
     await press(kind, back);
     await waitFor(`${recorded}.includes("button ${back + 1}")`, 'Back recorded for ' + kind);
+    await at('Back');
     await press(kind, back);
-    await waitFor('!document.querySelector("#controller-setup-actions").hidden', 'the action list for ' + kind);
-    assert.deepEqual((await evaluate(settings)).devices[id], {
+    assert.deepEqual(await deviceSettings(id), {
       [MENU_CONFIRM]: {kind: 'button', index: confirm},
       [MENU_BACK]: {kind: 'button', index: back},
     });
-    await press(kind, back);
-    await waitFor(`!${dialog}.open`, 'the newly assigned Back closes setup for ' + kind);
   }
+
+  async function learnSigned(kind, name, axis, first = -1) {
+    await at(name);
+    await setAxis(kind, axis, first);
+    await tells('Now');
+    await at(name);
+    await setAxis(kind, axis, -first);
+    await tells('same control again');
+    await setAxis(kind, axis, 0);
+    await setAxis(kind, axis, first);
+    await setAxis(kind, axis, 0);
+  }
+
+  async function learnTravel(kind, name, axis, rest, shot, id) {
+    await at(name);
+    await setAxis(kind, axis, -rest);
+    await setAxis(kind, axis, rest);
+    await tells('Do the full movement again');
+    await at(name);
+    assert.match(await evaluate(recorded), /a pedal or slider/);
+    await screenshot(shot);
+    await setAxis(kind, axis, -rest);
+    await setAxis(kind, axis, rest);
+    await waitFor(settings + '.devices[' + JSON.stringify(id) + ']['
+      + JSON.stringify(kind === 'joystick' ? 'machine.bucket' : axis === 1 ? 'car.throttle' : 'car.brake') + '] != null', name + ' is saved');
+  }
+
+  async function chooseExtra(kind, confirm, back, id) {
+    assert.equal(await evaluate(instruction), 'All set. Press Confirm to finish.');
+    await press(kind, confirm);
+    await tells('Confirm sets up more controls. Back finishes.');
+    const options = await evaluate('Array.from(' + actionSelect + '.options, option => [option.value, option.label])');
+    assert.ok(options.some(([value, label]) => value === 'car.weapon:ufo' && label === 'Fire weapon 1'));
+    assert.ok(options.some(([value, label]) => value === 'car.boost' && label === 'Boost'));
+    assert.ok(!options.some(([value]) => ['foot.homeEat1', 'car.deep-ping'].includes(value)));
+    await press(kind, confirm);
+    await tells('Back goes to the next');
+    const wanted = options.findIndex(([value]) => value === id);
+    assert.ok(wanted >= 0);
+    for (let step = 0; step < wanted; step++) await press(kind, back);
+    assert.equal(await evaluate(actionSelect + '.value'), id);
+    await press(kind, confirm);
+  }
+
+  const finishExtras = async (kind, back) => {
+    const beforeHold = await evaluate(active);
+    await setButton(kind, back, true);
+    assert.equal(await evaluate(dialog + '.open'), true, 'a short press cannot finish extra setup');
+    assert.equal(await evaluate(active), beforeHold, 'hold does not advance to another action');
+    await waitFor('!' + dialog + '.open', 'holding Back for one second finishes', 3_000);
+    await setButton(kind, back, false);
+  };
+
+  // Both devices are connected, but every setup action comes from its own device.
+  await learnMenu('wheel', wheelId, [11, 3, 5, 9]);
+  await at('Steer');
+  await tells('Turn the wheel all the way left, then all the way right.');
+  assert.equal(await highlighted(), 'Steer');
+  assert.equal(await evaluate('document.querySelector("#controller-setup-actions").hidden'), true);
+  await screenshot('wheel-steer');
+  await learnSigned('wheel', 'Steer', 0);
+  await at('Accelerate');
+  await tells('Press the pedal all the way down, then let it go.');
+  await setAxis('wheel', 1, -1);
+  assert.equal((await deviceSettings(wheelId))['car.throttle'], undefined, 'the wake-up jump is not a press');
+  await learnTravel('wheel', 'Accelerate', 1, -1, 'wheel-accelerate', wheelId);
+  await at('Brake');
+  await screenshot('wheel-brake');
+  await press('wheel', 9);
+  assert.deepEqual(await skips(), ['Brake']);
+  assert.deepEqual(await setSteps(), ['Confirm', 'Back', 'Steer', 'Accelerate']);
+  await screenshot('wheel-skipped-brake');
+  await chooseExtra('wheel', 5, 9, 'car.brake');
+  await learnTravel('wheel', 'Brake', 2, 1, 'wheel-extra-brake', wheelId);
+  await screenshot('wheel-more-controls');
+  await finishExtras('wheel', 9);
+  assert.deepEqual(await deviceSettings(wheelId), {
+    [MENU_CONFIRM]: {kind: 'button', index: 5},
+    [MENU_BACK]: {kind: 'button', index: 9},
+    'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
+    'car.throttle': {kind: 'axis', index: 1, center: -1, positive: 1},
+    'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},
+  });
+
+  // A second device can start its own offer even though it is second in the browser's list.
+  await learnMenu('joystick', joyId, [12, 3, 10, 6]);
+  await at('Stick left and right');
+  await screenshot('joystick-left-and-right');
+  await learnSigned('joystick', 'Stick left and right', 0);
+  await at('Stick forward and back');
+  await screenshot('joystick-forward-and-back');
+  await learnSigned('joystick', 'Stick forward and back', 1);
+  await at('Twist');
+  await screenshot('joystick-twist');
+  await press('joystick', 6);
+  await at('Slider');
+  await screenshot('joystick-slider');
+  await learnTravel('joystick', 'Slider', 3, -1, 'joystick-slider-recorded', joyId);
+  assert.deepEqual(await skips(), ['Twist']);
+  await screenshot('joystick-skipped-twist');
+  await press('joystick', 10);
+  await tells('Back finishes.');
+  await press('joystick', 6);
+  await waitFor('!' + dialog + '.open', 'Back finishes without setting extra controls');
+  assert.deepEqual(await deviceSettings(joyId), {
+    [MENU_CONFIRM]: {kind: 'button', index: 10},
+    [MENU_BACK]: {kind: 'button', index: 6},
+    'machine.swing': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
+    'machine.boom': {kind: 'axis', index: 1, center: 0, positive: 1, negative: -1},
+    'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
+  });
 
   // A configured wheel has no first-use offer. Any held button can reopen it.
   await setButton('wheel', 7, true);
   assert.equal(await evaluate(dialog + '.open'), false);
-  await waitFor(`${dialog}.open`, 'a five-second hold opens the wheel setup again', 9_000);
+  await waitFor(dialog + '.open', 'a five-second hold opens the wheel setup again', 9_000);
   await setButton('wheel', 7, false);
   await press('wheel', 9);
-  await waitFor(`!${dialog}.open`, 'Back closes the reopened setup');
+  await waitFor('!' + dialog + '.open', 'Back closes the reopened setup');
   assert.deepEqual(await career(), before, 'setup leaves the memory-only career snapshot alone');
 
   await navigate(entry);
@@ -78,6 +204,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await press('wheel', 4);
   assert.equal(await evaluate(dialog + '.open'), false, 'a saved device skips the first-use offer after reload');
   assert.equal(Object.keys((await evaluate(settings)).devices).length, 2);
+  assert.equal((await deviceSettings(wheelId))['car.throttle'].center, -1);
 
   await evaluate('document.querySelector("#controller-setup-menu").click()');
   await waitFor(dialog + '.open', 'setup from the menu button');
@@ -90,4 +217,23 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await waitFor(dialog + '.open', 'setup opens from the pause card');
   await press('wheel', 9);
   await waitFor(`!${dialog}.open && __qaApp.duel.state.paused`, 'return to the paused race');
+
+  await navigate(entry);
+  await waitFor(ready, 'ready for a standard pad and an unlabelled stick', 90_000);
+  await evaluate(`window.__padPresentation = {1: {id: "Pretend Gamepad", mapping: "standard"}, 3: {id: "Unknown USB input"}};
+    window.__pretendPads.connect("wheel"); window.__pretendPads.connect("joystick");`);
+  await learnMenu('wheel', 'Pretend Gamepad', [11, 3, 5, 9]);
+  await tells('All set. Press Confirm to finish.');
+  assert.deepEqual(await setSteps(), ['Confirm', 'Back']);
+  await press('wheel', 9);
+
+  await learnMenu('joystick', 'Unknown USB input', [12, 3, 10, 6]);
+  await tells('Is this a steering wheel?');
+  await screenshot('unknown-wheel-question');
+  await press('joystick', 6);
+  await tells('Is this a joystick?');
+  await screenshot('unknown-joystick-question');
+  await press('joystick', 10);
+  await at('Stick left and right');
+  assert.equal(await highlighted(), 'Stick left and right');
 }

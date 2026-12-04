@@ -1,54 +1,87 @@
-import {INPUT_CONTEXTS} from './input-contexts.js';
 import {
   controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
   migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete,
 } from './input-setup.js';
 
-const actionLabels = {
-  'menu.menu-confirm': 'Confirm',
-  'menu.menu-back': 'Back',
-  'car.steering': 'Steering',
-  'car.throttle': 'Accelerate',
-  'car.steerLeft': 'Steer left',
-  'car.steerRight': 'Steer right',
-  'foot.sprint': 'Sprint',
+const actionGroups = [
+  ['Menus', 'menu', {'menu-confirm': 'Confirm', 'menu-back': 'Back', mute: 'Mute', 'camera-cycle': 'Change camera'}],
+  ['Car', 'car', {
+    steering: 'Steer', throttle: 'Accelerate', brake: 'Brake', boost: 'Boost',
+    steerLeft: 'Steer left', steerRight: 'Steer right', 'camera-cycle': 'Change camera',
+    'weapon:ufo': 'Fire weapon 1', 'weapon:bomb': 'Fire weapon 2', 'weapon:crossbow': 'Fire weapon 3',
+    'weapon:star': 'Fire weapon 4', 'shift-up': 'Shift up', 'shift-down': 'Shift down', interact: 'Use',
+    pause: 'Pause', help: 'Show controls', restart: 'Restart', mute: 'Mute',
+  }],
+  ['On foot', 'foot', {
+    forward: 'Walk forward', back: 'Walk back', left: 'Step left', right: 'Step right',
+    turnLeft: 'Turn left', turnRight: 'Turn right', lookX: 'Look left and right', lookY: 'Look up and down',
+    sprint: 'Sprint', jump: 'Jump', use: 'Use', 'enter-car': 'Get in the car', fire: 'Fire weapon', aim: 'Aim',
+    'gear:1': 'Choose gear 1', 'gear:2': 'Choose gear 2', 'gear:3': 'Choose gear 3',
+    'foot-camera-cycle': 'Change camera', pause: 'Pause', help: 'Show controls',
+  }],
+  ['Helicopter', 'heli', {
+    liftUp: 'Climb', liftDown: 'Descend', pitchForward: 'Tilt forward', pitchBack: 'Tilt back',
+    rollLeft: 'Tilt left', rollRight: 'Tilt right', yawLeft: 'Turn left', yawRight: 'Turn right',
+    'heli-hook': 'Use hook', 'heli-autopilot': 'Toggle autopilot', 'heli-camera': 'Change camera',
+    'heli-cruise': 'Toggle cruise', 'heli-radio': 'Answer radio', 'heli-map': 'Show map',
+    pour: 'Pour water', pause: 'Pause', mute: 'Mute',
+  }],
+  ['Photo mode', 'photo', {
+    'photo-exit': 'Exit photo mode', 'photo-capture': 'Take photo', 'photo-forward': 'Move forward',
+    'photo-back': 'Move back', 'photo-left': 'Move left', 'photo-right': 'Move right',
+  }],
+  ['Machines', 'machine', {
+    swing: 'Stick left and right', boom: 'Stick forward and back', arm: 'Twist', bucket: 'Slider',
+    driveForward: 'Drive forward', driveBack: 'Drive back', driveLeft: 'Drive left', driveRight: 'Drive right',
+    swingLeft: 'Swing left', swingRight: 'Swing right', boomUp: 'Raise boom', boomDown: 'Lower boom',
+    armIn: 'Pull arm in', armOut: 'Push arm out', bucketCurl: 'Curl bucket', bucketDump: 'Empty bucket',
+    'machine-mode-toggle': 'Change machine mode', 'machine-switch': 'Change machine', pause: 'Pause',
+  }],
+  ['Fire truck', 'firetruck', {
+    throttle: 'Accelerate', brake: 'Brake', boost: 'Boost', steerLeft: 'Steer left', steerRight: 'Steer right',
+    'camera-cycle': 'Change camera', spray: 'Spray water', 'shift-up': 'Shift up', 'shift-down': 'Shift down',
+    interact: 'Use', pause: 'Pause', help: 'Show controls', restart: 'Restart', mute: 'Mute',
+    'weapon:ufo': 'Fire weapon 1', 'weapon:bomb': 'Fire weapon 2', 'weapon:crossbow': 'Fire weapon 3',
+    'weapon:star': 'Fire weapon 4',
+  }],
+];
+const actions = actionGroups.flatMap(([group, context, labels]) =>
+  Object.entries(labels).map(([name, label]) => ({id: context + '.' + name, label, group})));
+const actionById = new Map(actions.map(action => [action.id, action]));
+const menuSteps = [{id: MENU_CONFIRM}, {id: MENU_BACK}];
+const pedalPrompt = 'Press the pedal all the way down, then let it go.';
+const deviceSteps = {
+  wheel: [
+    {id: 'car.steering', signed: true, prompt: 'Turn the wheel all the way left, then all the way right.',
+      opposite: 'Now turn the wheel all the way right.'},
+    {id: 'car.throttle', travel: 'pedal', prompt: pedalPrompt},
+    {id: 'car.brake', travel: 'pedal', prompt: pedalPrompt},
+  ],
+  joystick: [
+    {id: 'machine.swing', signed: true, prompt: 'Move the stick all the way left, then all the way right.',
+      opposite: 'Now move the stick all the way right.'},
+    {id: 'machine.boom', signed: true, prompt: 'Move the stick all the way back, then all the way forward.',
+      opposite: 'Now move the stick all the way forward.'},
+    {id: 'machine.arm', signed: true, prompt: 'Twist the stick all the way left, then all the way right.',
+      opposite: 'Now twist the stick all the way right.'},
+    {id: 'machine.bucket', travel: 'slider', prompt: 'Move the slider from one end to the other, then back.'},
+  ],
+  gamepad: [],
 };
-const machineJoints = ['swing', 'boom', 'arm', 'bucket'];
-const groups = {
-  menu: 'Menus', car: 'Car', foot: 'On foot', heli: 'Helicopter',
-  photo: 'Photo mode', machine: 'Machines', firetruck: 'Fire truck',
-};
-const actions = Object.entries(groups).map(([context, label]) => {
-  const table = INPUT_CONTEXTS[context];
-  const names = new Set([
-    ...(context === 'car' ? ['steering'] : []),
-    ...Object.values(table.keyboard), ...table.gamepad.map(([, name]) => name), ...Object.keys(table.held),
-    ...Object.keys(table.actions ?? {}),
-    ...(context === 'machine' ? machineJoints : []),
-  ]);
-  return {label, rows: [...names].map(name => {
-    const id = context + '.' + name;
-    return {
-      id,
-      label: actionLabels[id] ?? name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-:]/g, ' ').replace(/^./, c => c.toUpperCase()),
-      signed: id === 'car.steering' || context === 'machine' && machineJoints.includes(name),
-    };
-  })};
-});
-const actionById = new Map(actions.flatMap(group => group.rows.map(action => [action.id, action])));
+const stepById = new Map(Object.values(deviceSteps).flat().map(step => [step.id, step]));
+const EXTRA_BACK_HOLD_MS = 1000;
 
 function deviceName(pad) {
   if (/wheel|t128/i.test(pad.id)) return 'wheel';
   if (/joystick|t[. ]?16000/i.test(pad.id)) return 'joystick';
+  if (pad.mapping === 'standard') return 'gamepad';
   return 'controller';
 }
 
 function describeControl(binding) {
   if (!binding) return 'No control set';
-  const number = binding.index + 1;
-  if (binding.kind === 'button') return 'Button ' + number;
-  const direction = binding.positive > binding.center ? 'increasing' : 'decreasing';
-  return binding.negative == null ? 'Axis ' + number + ', ' + direction : 'Axis ' + number + ', both directions';
+  if (binding.kind === 'button') return 'button ' + (binding.index + 1);
+  return binding.negative == null ? 'a pedal or slider' : 'a control that moves both ways';
 }
 
 function setText(element, text) {
@@ -67,19 +100,23 @@ export function mountControllerSetup(root) {
   dialog.setAttribute('aria-labelledby', 'controller-setup-title');
   dialog.innerHTML = `<h2 id="controller-setup-title" tabindex="-1">Set up your controller</h2>
     <label>Controller <select id="controller-setup-device"></select></label>
+    <ol id="controller-setup-steps" aria-label="Setup steps" hidden></ol>
+    <div role="status" aria-live="polite">
+      <p id="controller-setup-active" hidden></p>
+      <p id="controller-setup-instruction"></p>
+      <p id="controller-setup-recorded"></p>
+    </div>
     <div id="controller-setup-actions" hidden>
       <label>Action <select id="controller-setup-action"></select></label>
       <p id="controller-setup-current"></p>
       <button type="button" id="controller-setup-learn">Learn this control</button>
     </div>
-    <div role="status" aria-live="polite">
-      <p id="controller-setup-instruction"></p>
-      <p id="controller-setup-recorded"></p>
-    </div>
     <button type="button" id="controller-setup-close">Done</button>`;
   root.append(prompt, dialog);
   const title = dialog.querySelector('h2');
   const device = dialog.querySelector('#controller-setup-device');
+  const stepList = dialog.querySelector('#controller-setup-steps');
+  const active = dialog.querySelector('#controller-setup-active');
   const actionSelect = dialog.querySelector('#controller-setup-action');
   const actionPanel = dialog.querySelector('#controller-setup-actions');
   const mapped = dialog.querySelector('#controller-setup-current');
@@ -92,10 +129,12 @@ export function mountControllerSetup(root) {
   launch.textContent = 'Controller setup';
   root.querySelector('.utility-controls')?.prepend(launch);
 
-  for (const group of actions) {
+  for (const [group] of actionGroups) {
     const options = doc.createElement('optgroup');
-    options.label = group.label;
-    for (const action of group.rows) options.append(new Option(action.label, action.id));
+    options.label = group;
+    for (const action of actions.filter(action => action.group === group)) {
+      options.append(new Option(action.label, action.id));
+    }
     actionSelect.append(options);
   }
   actionSelect.value = 'car.steering';
@@ -103,31 +142,85 @@ export function mountControllerSetup(root) {
   let pads = [];
   let selected = null;
   let deviceList = '[]';
+  let kind = null;
+  let page = 'waiting';
   let action = null;
   let capture = null;
+  let captureSource = null;
   let restingAxes = [];
-  let menuAmounts = [0, 0];
+  let skipped = new Set();
+  let extraIndex = 0;
+  let menuDown = [false, false];
+  let backSince = null;
 
   const bindings = pad => stored.devices.get(pad?.id);
   const findSelected = () => pads.find(pad => controllerSlot(pad) === selected);
   const needsSetup = pad => !setupComplete(bindings(pad));
+  const guideSteps = () => [...menuSteps, ...(deviceSteps[kind] ?? [])];
 
   function showAction() {
     setText(mapped, describeControl(bindings(findSelected())?.[actionSelect.value]));
   }
 
-  function begin(id, pad) {
-    action = actionById.get(id);
-    capture = createControlCapture(pad, {signed: action.signed, restingAxes});
-    actionPanel.hidden = true;
-    setText(recorded, '');
-    setText(instruction, action.signed
-      ? 'Move ' + action.label.toLowerCase() + ' fully left or back.'
-      : 'Press or move what you want for ' + action.label.toLowerCase() + '.');
+  function showSteps(pad, current) {
+    stepList.hidden = !pad;
+    if (!pad) return;
+    stepList.replaceChildren(...guideSteps().map(({id}) => {
+      const row = doc.createElement('li');
+      row.textContent = actionById.get(id).label;
+      if (bindings(pad)?.[id]) row.dataset.state = 'set';
+      else if (skipped.has(id)) row.dataset.state = 'skipped';
+      if (id === current) row.setAttribute('aria-current', 'step');
+      return row;
+    }));
   }
 
-  function watchMenu(pad) {
-    return [MENU_CONFIRM, MENU_BACK].map(id => Math.abs(controllerActionAmount(pad, bindings(pad)?.[id])));
+  function show(pad, nextPage, message, current = null) {
+    page = nextPage;
+    active.hidden = !current;
+    setText(active, current ?? '');
+    setText(instruction, message);
+    setText(recorded, '');
+    actionPanel.hidden = !['overview', 'more', 'extra'].includes(page);
+    if (!actionPanel.hidden) showAction();
+    showSteps(pad, page === 'capture' && captureSource === 'guide' ? action.id : null);
+  }
+
+  function begin(id, pad, source) {
+    const step = stepById.get(id);
+    action = actionById.get(id);
+    captureSource = source;
+    const travel = kind === 'gamepad' ? null : step?.travel;
+    capture = createControlCapture(pad, {signed: step?.signed, travel, restingAxes});
+    const firstPrompt = (travel || step?.signed) && step.prompt
+      || 'Press or move what you want for ' + action.label.toLowerCase() + '.';
+    show(pad, 'capture', firstPrompt + (source === 'guide' && step ? ' Press Back to skip.' : ''),
+      'Setting up: ' + action.label);
+  }
+
+  function readMenu(pad) {
+    return [MENU_CONFIRM, MENU_BACK].map(id => Math.abs(controllerActionAmount(pad, bindings(pad)?.[id])) >= .5);
+  }
+
+  function nextGuided(pad) {
+    capture = null;
+    const pending = guideSteps().find(({id}) => !bindings(pad)?.[id] && !skipped.has(id));
+    if (pending) begin(pending.id, pad, 'guide');
+    else if (kind === 'controller') show(pad, 'ask-wheel', 'Is this a steering wheel? Confirm means Yes. Back means No.');
+    else show(pad, 'overview', 'All set. Press Confirm to finish.');
+  }
+
+  function showExtra(pad) {
+    capture = null;
+    const item = actions[extraIndex];
+    actionSelect.value = item.id;
+    show(pad, 'extra', 'Confirm sets it. Back goes to the next. Hold Back for one second to finish.',
+      item.group + ' · ' + item.label);
+  }
+
+  function nextExtra(pad) {
+    extraIndex = (extraIndex + 1) % actions.length;
+    showExtra(pad);
   }
 
   function selectDevice(pad) {
@@ -135,21 +228,17 @@ export function mountControllerSetup(root) {
     device.value = selected ?? '';
     device.disabled = pads.length < 2;
     capture = null;
-    setText(recorded, '');
+    skipped = new Set();
+    extraIndex = 0;
+    backSince = null;
     if (!pad) {
-      actionPanel.hidden = true;
-      setText(instruction, 'Connect a controller and press a button on it.');
+      show(null, 'waiting', 'Connect a controller and press a button on it.');
       return;
     }
+    kind = deviceName(pad);
     restingAxes = Array.from(pad.axes);
-    menuAmounts = watchMenu(pad);
-    if (!bindings(pad)?.[MENU_CONFIRM]) begin(MENU_CONFIRM, pad);
-    else if (!bindings(pad)?.[MENU_BACK]) begin(MENU_BACK, pad);
-    else {
-      actionPanel.hidden = false;
-      setText(instruction, 'Choose a control to set up.');
-      showAction();
-    }
+    menuDown = readMenu(pad);
+    nextGuided(pad);
   }
 
   function open(pad = pads[0]) {
@@ -163,41 +252,95 @@ export function mountControllerSetup(root) {
   function finishBinding(pad, binding) {
     const otherMenuAction = action.id === MENU_CONFIRM ? MENU_BACK : action.id === MENU_BACK ? MENU_CONFIRM : null;
     if (otherMenuAction && sameControl(binding, bindings(pad)?.[otherMenuAction])) {
-      begin(action.id, pad);
-      setText(recorded, 'That control already does ' + actionLabels[otherMenuAction].toLowerCase() + '. Choose a different one.');
+      begin(action.id, pad, captureSource);
+      setText(recorded, 'That control already does ' + actionById.get(otherMenuAction).label.toLowerCase() + '. Choose a different one.');
       return;
     }
     if (!saveControllerBinding(pad.id, action.id, binding)) {
-      begin(action.id, pad);
+      begin(action.id, pad, captureSource);
       setText(recorded, 'Could not save this control. Try again.');
       return;
     }
-    const saved = action.label + ' saved as ' + describeControl(binding).toLowerCase() + '.';
+    const saved = action.label + ' saved as ' + describeControl(binding) + '.';
     stored = readControllerSettings();
-    if (action.id === MENU_CONFIRM && !bindings(pad)?.[MENU_BACK]) begin(MENU_BACK, pad);
-    else {
-      capture = null;
-      menuAmounts = watchMenu(pad);
-      actionPanel.hidden = false;
-      setText(instruction, 'Choose a control to set up.');
-      showAction();
-    }
+    menuDown = readMenu(pad);
+    capture = null;
+    if (captureSource === 'guide') nextGuided(pad);
+    else if (captureSource === 'extra') nextExtra(pad);
+    else show(pad, 'more', 'Confirm sets up more controls. Back finishes.');
     setText(recorded, saved);
   }
 
-  function updateCapture(pad) {
+  function updateCapture(pad, now) {
     const oldControl = capture.candidate;
     const oldPhase = capture.phase;
-    const binding = capture.update(pad);
+    const binding = capture.update(pad, now);
     if (binding) {
       finishBinding(pad, binding);
       return;
     }
     if (!capture.candidate || oldPhase === capture.phase && oldControl === capture.candidate) return;
-    setText(recorded, 'Recorded ' + describeControl(capture.candidate).toLowerCase() + '.');
-    setText(instruction, capture.phase === 'opposite'
-      ? 'Now move the same control fully right or forward.'
-      : 'Let it return to rest, then use the same control again to keep it. Use another control to replace it.');
+    const step = stepById.get(action.id);
+    if (capture.phase === 'travel') return;
+    if (capture.phase === 'travel-verify') {
+      setText(recorded, 'Recorded ' + describeControl(capture.candidate) + '.');
+      setText(instruction, 'Do the full movement again to keep it.' + (captureSource === 'guide' ? ' Press Back to skip.' : ''));
+      return;
+    }
+    setText(recorded, 'Recorded ' + (step?.signed ? 'a control that moves both ways' : describeControl(capture.candidate)) + '.');
+    const next = capture.phase === 'opposite' ? step.opposite
+      : 'Let it return to rest, then use the same control again to keep it. Use another control to replace it.';
+    setText(instruction, next + (captureSource === 'guide' && step ? ' Press Back to skip.' : ''));
+  }
+
+  function updateDialog(pad, now) {
+    const [confirm, back] = readMenu(pad);
+    const [lastConfirm, lastBack] = menuDown;
+    menuDown = [confirm, back];
+    const confirmPressed = confirm && !lastConfirm;
+    const backPressed = back && !lastBack;
+    const extraMode = page === 'extra' || page === 'capture' && captureSource === 'extra';
+    if (extraMode) {
+      if (backPressed) backSince = now;
+      if (backSince != null && now - backSince >= EXTRA_BACK_HOLD_MS) {
+        dialog.close();
+        return;
+      }
+      if (lastBack && !back) {
+        const shortBack = backSince != null;
+        backSince = null;
+        if (shortBack && (page === 'extra' || action.id !== MENU_BACK)) {
+          nextExtra(pad);
+          return;
+        }
+      }
+    }
+    if (capture) {
+      if (captureSource === 'guide' && stepById.has(action.id) && backPressed) {
+        skipped.add(action.id);
+        nextGuided(pad);
+        return;
+      }
+      if (extraMode && back && action.id !== MENU_BACK) return;
+      updateCapture(pad, now);
+      return;
+    }
+    if (!confirmPressed && !backPressed) return;
+
+    if (page === 'ask-wheel' || page === 'ask-joystick') {
+      if (page === 'ask-wheel' && backPressed) {
+        show(pad, 'ask-joystick', 'Is this a joystick? Confirm means Yes. Back means No.');
+        return;
+      }
+      kind = backPressed ? 'gamepad' : page === 'ask-wheel' ? 'wheel' : 'joystick';
+      nextGuided(pad);
+    } else if (page === 'overview' || page === 'more') {
+      if (backPressed) dialog.close();
+      else if (page === 'overview') show(pad, 'more', 'Confirm sets up more controls. Back finishes.');
+      else showExtra(pad);
+    } else if (page === 'extra' && confirmPressed && !back) {
+      begin(actions[extraIndex].id, pad, 'extra');
+    }
   }
 
   launch.addEventListener('click', () => open());
@@ -205,7 +348,7 @@ export function mountControllerSetup(root) {
   actionSelect.addEventListener('change', showAction);
   dialog.querySelector('#controller-setup-learn').addEventListener('click', () => {
     const pad = findSelected();
-    if (pad) begin(actionSelect.value, pad);
+    if (pad) begin(actionSelect.value, pad, 'mouse');
   });
   dialog.querySelector('#controller-setup-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('keydown', event => event.stopPropagation());
@@ -245,13 +388,8 @@ export function mountControllerSetup(root) {
         return;
       }
       const pad = findSelected();
-      if (!pad) { selectDevice(pads[0]); return; }
-      if (capture) { updateCapture(pad); return; }
-      const [confirm, back] = watchMenu(pad);
-      const [lastConfirm, lastBack] = menuAmounts;
-      menuAmounts = [confirm, back];
-      if (back >= .5 && lastBack < .5) dialog.close();
-      else if (confirm >= .5 && lastConfirm < .5) begin(actionSelect.value, pad);
+      if (pad) updateDialog(pad, now);
+      else if (selected != null || pads.length) selectDevice(pads[0]);
     },
     dispose() { launch.remove(); prompt.remove(); dialog.remove(); },
   };

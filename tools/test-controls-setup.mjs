@@ -108,6 +108,35 @@ test('signed calibration learns each end and orientation; a pedal learns its res
   assert.ok(controllerActionAmount(wheel(), acceleration) > .4 && controllerActionAmount(wheel(), acceleration) < .5);
 });
 
+test('pedal calibration ignores a wake-up jump and learns both pedal directions from full travel', () => {
+  for (const resting of [-1, 1]) {
+    const pad = {axes: [0], buttons: []};
+    const capture = createControlCapture(pad, {travel: 'pedal'});
+    let now = 0;
+    const move = value => {
+      pad.axes[0] = value;
+      now += 200;
+      return capture.update(pad, now);
+    };
+    assert.equal(move(resting), null, 'the first jump exposes the resting end');
+    assert.equal(move(resting), null, 'waiting at rest does not learn a press');
+    assert.equal(move(0), null);
+    assert.equal(move(-resting), null);
+    assert.equal(move(-resting), null, 'holding the pedal down does not save it');
+    assert.equal(move(0), null);
+    assert.equal(move(resting), null);
+    assert.equal(move(resting), null, 'the first full movement still has to be verified');
+    assert.equal(capture.phase, 'travel-verify');
+    assert.equal(move(-resting), null);
+    assert.equal(move(resting), null);
+    const binding = move(resting);
+    assert.deepEqual(binding, {kind: 'axis', index: 0, center: resting, positive: -resting});
+    assert.equal(controllerActionAmount(pad, binding), 0);
+    pad.axes[0] = -resting;
+    assert.equal(controllerActionAmount(pad, binding), 1);
+  }
+});
+
 test('standard drive and edge actions can come from different connected pads', () => {
   const app = new App();
   app.duel.featureFlags = {enabled: name => name === 'controls-setup'};

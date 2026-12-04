@@ -186,7 +186,72 @@ export function createSetupOffer() {
   };
 }
 
-export function createControlCapture(initial, {signed = false, restingAxes = Array.from(initial.axes)} = {}) {
+const TRAVEL_REST_TOLERANCE = .07;
+const TRAVEL_SETTLE_MS = 180;
+
+function createTravelCapture(initial, slider) {
+  const initialAxes = Array.from(initial.axes);
+  let sweep = null;
+  let candidate = null;
+  let confirmed = null;
+  let settledSince = null;
+
+  function update(pad, now = performance.now()) {
+    if (!sweep) {
+      const index = findMovedAxis(initialAxes, pad.axes);
+      if (index === -1) return null;
+      const center = initialAxes[index];
+      const value = pad.axes[index];
+      const wakeRest = Math.abs(center) <= TRAVEL_REST_TOLERANCE && Math.abs(value) >= .9 ? value : null;
+      sweep = {
+        index, center, wakeRest, firstDirection: Math.sign(value - center), leftWakeRest: false,
+        low: Math.min(wakeRest ?? center, value), high: Math.max(wakeRest ?? center, value),
+      };
+      candidate = {kind: 'axis', index};
+    }
+    const {index, center, wakeRest} = sweep;
+    const value = pad.axes[index];
+    if (!validAxis(value)) return null;
+    sweep.low = Math.min(sweep.low, value);
+    sweep.high = Math.max(sweep.high, value);
+    const {low, high} = sweep;
+    const close = (first, second) => Math.abs(first - second) <= TRAVEL_REST_TOLERANCE;
+    if (wakeRest != null && Math.abs(value - wakeRest) > AXIS_MOVEMENT) sweep.leftWakeRest = true;
+
+    // A gamepad can wake up at the pedal's resting end. It has to travel
+    // away from that end and return before that position counts as rest.
+    const firstEnd = sweep.firstDirection < 0 ? low : high;
+    const backAtRest = close(value, center) || sweep.leftWakeRest && close(value, wakeRest)
+      || slider && Math.abs(center) < .9 && close(value, firstEnd) && high - low >= .9;
+    const resting = close(value, low) ? low : close(value, high) ? high : null;
+    if (resting == null || !backAtRest || high - low <= AXIS_MOVEMENT) {
+      settledSince = null;
+      return null;
+    }
+    settledSince ??= now;
+    if (now - settledSince < TRAVEL_SETTLE_MS) return null;
+
+    const binding = {kind: 'axis', index, center: resting, positive: resting === low ? high : low};
+    // Stay ready for another full movement while the same control is at rest.
+    if (confirmed && close(binding.center, confirmed.center) && sameControl(binding, confirmed)) {
+      if (Math.abs(confirmed.positive - binding.center) > Math.abs(binding.positive - binding.center)) {
+        binding.positive = confirmed.positive;
+      }
+      return binding;
+    }
+    confirmed = binding;
+    candidate = binding;
+    settledSince = null;
+    sweep = null;
+    initialAxes[index] = resting;
+    return null;
+  }
+
+  return {update, get candidate() { return candidate; }, get phase() { return confirmed ? 'travel-verify' : 'travel'; }};
+}
+
+export function createControlCapture(initial, {signed = false, travel = null, restingAxes = Array.from(initial.axes)} = {}) {
+  if (travel) return createTravelCapture(initial, travel === 'slider');
   let previousButtons = pressedButtons(initial);
   let previousAxes = Array.from(initial.axes);
   let candidate = null;

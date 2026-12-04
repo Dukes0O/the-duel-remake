@@ -73,3 +73,42 @@
 .controller-setup [role="status"] {
   margin: 1.25rem 0;
 }
+
+
+#controller-setup-steps:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding: .75rem 0;
+  margin: 0;
+  list-style: none;
+  border-bottom: 1px solid #60675c;
+}
+
+#controller-setup-steps li::before {
+  content: '○';
+  display: inline-block;
+  width: 1.25em;
+}
+
+#controller-setup-steps li[data-state="set"]::before {
+  content: '✓';
+}
+
+#controller-setup-steps li[data-state="skipped"]::before {
+  content: '–';
+}
+
+#controller-setup-steps [aria-current="step"],
+#controller-setup-active {
+  color: #edbc76;
+  font-weight: 700;
+}
+
+#controller-setup-actions {
+  margin: 0 0 1rem;
+}
+
+#controller-setup-recorded:empty {
+  display: none;
+}
