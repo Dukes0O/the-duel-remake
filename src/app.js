@@ -2836,7 +2836,7 @@ export class App {
   }
   // The released switch states, before the race view narrows the Wasteland rules.
   _switches(){
-    return this.duel.featureFlags.base||this.duel.featureFlags;
+    return this.duel.featureFlags?.base||this.duel.featureFlags;
   }
   _wastelandShopAccess(){
     return this.duel.state.status==='menu'||this.isYardHomeActive();
@@ -2987,7 +2987,7 @@ export class App {
     if(result.ok){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true});}return result;
   }
   get controlsHelpOpen() {
-    return this.helpVisible === true && this._switches().enabled('controls-setup');
+    return this.helpVisible === true && this._switches()?.enabled?.('controls-setup') === true;
   }
   scrollControlsHelp(direction) {
     globalThis.document?.getElementById('controls-help')?.scrollBy(0, direction * 48);
@@ -2995,7 +2995,7 @@ export class App {
   // The card uses the set that requested it.
   toggleHelp(device = null) {
     const {status, paused} = this.duel.state;
-    const preview = this._switches().enabled('controls-setup');
+    const preview = this._switches()?.enabled?.('controls-setup') === true;
     if (preview && !inputActions(this.activeInputContext(), true)?.help) return;
     if (this.controlsHelpOpen) { this.togglePause(); return; }
     if (!['racing', 'countdown', 'exploring'].includes(status) && !(preview && status === 'heli')) return;
@@ -3586,7 +3586,7 @@ export class App {
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
-      const preview = this._switches().enabled('controls-setup');
+      const preview = this._switches()?.enabled?.('controls-setup') === true;
       const context = preview && this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
       const action = keyboardAction(context, e.code, false, preview);
       if (this.controlsHelpOpen) {
