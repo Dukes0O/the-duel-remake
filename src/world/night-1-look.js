@@ -64,6 +64,8 @@ export function createNight1Look(loadAsset, groundHeightAt) {
   const sheetMaterial = new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide,
     roughness: .62, metalness: .35, emissive: 0xc39c72, emissiveIntensity: .12});
   const sheetSkin = new THREE.Mesh(scrap, sheetMaterial);
+  sheetSkin.name = 'Night 1 Boneyard door skin';
+  sheetSkin.userData.walkThrough = 'moving road obstacle';
   sheetSkin.scale.set(NIGHT_1_ROAD_RISK.boneyard.sheetWidth, 2.3, 1.3);
   sheet.add(sheetSkin);
   sheet.visible = false;

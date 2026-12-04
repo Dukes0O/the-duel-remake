@@ -188,7 +188,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray}, places);
@@ -252,6 +252,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
         (here.x - step.scavengers.x) * step.scavengers.tx + (here.z - step.scavengers.z) * step.scavengers.tz < 4)
       next.line = 'Scavengers are dragging a door across the gap, so go round it on the left.';
     if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
+    if (!onFoot && night1RiderTell) next.line = 'A rider is lining up a charge. Brake or steer away.';
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
     if (fell || job.stepState.stuckSeconds >= 6) {
@@ -655,8 +656,10 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
         recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
     }
   }
+  const night1RiderTell = state.arena.worldJob?.checkpointRoad?.id === 'night-1-east-pursuit' &&
+    state.opponents?.some(car => car.roadRider?.eastPursuit && car.roadRider.approach && car.arenaTellSec > 0);
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-    found: profile?.world?.found ?? [], spray, controlNames});
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell});
 }
 
 export function createWorldHud({host, app = null, picture = null}) {

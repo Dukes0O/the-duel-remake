@@ -195,8 +195,8 @@ function openingGoal(duel, car, target, me, participant) {
   if (rider.chargeAt === undefined && gap <= R.openingTellMetres && Math.abs(bearing) <= R.openingAlignRadians) {
     rider.chargeAt=elapsed+R.openingTellSec;
     car.arenaTellSec=R.openingTellSec;
-    duel.emit({arenaTell:{id:participant.id,targetId:rider.targetId,cue:'arena.tell',
-      seconds:R.openingTellSec,position:point(duel,car)}});
+    duel.emit({arenaTell:{id:participant.id,targetId:rider.targetId,
+      cue:rider.eastPursuit ? 'world.ashmen.horn' : 'arena.tell', seconds:R.openingTellSec,position:point(duel,car)}});
   }
   car.arenaTellSec=Math.max(0,(rider.chargeAt ?? elapsed)-elapsed);
   if (rider.chargeAt !== undefined && elapsed >= rider.chargeAt) {

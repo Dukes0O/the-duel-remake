@@ -1396,6 +1396,16 @@ for (const loseWhileDown of [false, true]) {
   assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= NIGHT_1_ROAD_RISK.pursuit.mph.easy,
     'a hit resetting the clean timer cannot restart pace matching');
   worldJob.riderFight.elapsed = 0;
+  place(car, {x: clear.x + tx * 30, z: clear.z + tz * 30}, Math.atan2(-tx, -tz));
+  state.speedMph = 0;
+  car.roadRider.approach = true;
+  const cues = [];
+  const off = duel.onChange((_, event) => { if (event.arenaTell?.id === car.arenaId) cues.push(event.arenaTell); });
+  worldJobPilotGoal(duel, car, 1 / 60);
+  off();
+  assert(cues.some(tell => tell.cue === 'world.ashmen.horn' && tell.seconds > 0), 'the existing East Road charge has an audible warning');
+  assert.equal(worldHudFrameModel(duel, state, {}).line, 'A rider is lining up a charge. Brake or steer away.');
+  car.roadRider.approach = false;
   place(car, {x: clear.x + tx * 28, z: clear.z + tz * 28}, Math.atan2(-tx, -tz));
   place(pair[1], {x: clear.x + tx * 120, z: clear.z + tz * 120});
   const armor = car.armor;

@@ -18,6 +18,7 @@ const {rows, exceptions} = await night1Outline();
 assert.deepEqual(rows, NIGHT_1_WALK, 'the walking list matches a fresh cut of the real Night 1 scene and both models');
 assert.deepEqual(exceptions, [
   ['Night 1 brazier stop circle', 'mark on the ground'],
+  ['Night 1 Boneyard door skin', 'moving road obstacle'],
   ['Oven flame 1', 'flame'], ['Oven flame 2', 'flame'], ['Oven flame 3', 'flame'],
   ['Smoke from the oven chimney', 'smoke'],
   ['Wash wheel mark left', 'mark on the ground'], ['Wash wheel mark right', 'mark on the ground'],
