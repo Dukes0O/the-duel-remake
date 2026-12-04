@@ -141,6 +141,10 @@ const footMouseLocked = () => !!globalThis.document?.pointerLockElement?.closest
 export const ROUTE_PREFERENCE_KEY='duel_route_variant';
 function readRoutePreference(){try{const value=globalThis.localStorage?.getItem(ROUTE_PREFERENCE_KEY);return isRouteVariant(value)?value:DEFAULT_ROUTE_VARIANT;}catch{return DEFAULT_ROUTE_VARIANT;}}
 
+const MENU_DIRECTIONS = new Set(['menu-up', 'menu-down', 'menu-left', 'menu-right']);
+const MENU_REPEAT_DELAY_MS = 400;
+const MENU_REPEAT_INTERVAL_MS = 120;
+
 export class App {
   constructor({deepProviders=[]}={}) {
     const url = (typeof window !== 'undefined') ? new URLSearchParams(window.location.search) : new URLSearchParams('');
@@ -395,7 +399,7 @@ export class App {
         const wasOpen = this.controllerSetup.open;
         this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused, t);
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
-        this._readMenuNavigation(this._controllerFrame);
+        this._readMenuNavigation(this._controllerFrame, t);
       }
       const diagnostics=this.frameDiagnostics;
       if(diagnostics?.active){
@@ -3232,12 +3236,13 @@ export class App {
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
   }
 
-  _readMenuNavigation(pads) {
+  _readMenuNavigation(pads, now) {
     if (!this.menuNavigation) return;
     this.menuNavigation.sync();
     const previous = this._menuButtons;
     this._menuButtons = new Map();
     const menuActive = this.menuNavigation.active;
+    const canNavigate = menuActive && !this._controllerSetupCaptured;
     let heldMenuInput = false;
     const actions = new Set();
     for (const pad of pads) {
@@ -3253,20 +3258,36 @@ export class App {
         mappings.push(['pause', stored[this.activeInputContext() + '.pause'] ?? stored['menu.menu-back']]);
       }
       const slot = controllerSlot(pad);
-      const pressed = new Set(mappings.filter(([, binding]) => controllerActionAmount(pad, binding) >= .5)
-        .map(([action]) => action));
+      const last = previous.get(slot);
+      const pressed = new Map();
       this._menuButtons.set(slot, pressed);
-      for (const action of pressed) {
+      for (const [action, binding] of mappings) {
+        if (controllerActionAmount(pad, binding) < .5) continue;
         if (Object.hasOwn(MENU_NAVIGATION, action)) heldMenuInput = true;
-        if (!previous.get(slot)?.has(action)) actions.add(action);
+        const down = last?.has(action);
+        let next = last?.get(action) ?? null;
+        if (!canNavigate || !MENU_DIRECTIONS.has(action)) next = null;
+        else if (!down) next = now + MENU_REPEAT_DELAY_MS;
+        else if (next !== null && now >= next) {
+          actions.add(action);
+          // Keep the cadence on a slow frame without sending a burst of presses.
+          next += (Math.floor((now - next) / MENU_REPEAT_INTERVAL_MS) + 1) * MENU_REPEAT_INTERVAL_MS;
+        }
+        if (!down) actions.add(action);
+        pressed.set(action, next);
       }
     }
     // A button still held when a panel closes cannot become a driving control.
     this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
     if (this._controllerSetupCaptured) return;
     if (menuActive) {
-      const action = [...actions].find(action => Object.hasOwn(MENU_NAVIGATION, action));
-      if (action) { this.audio.unlock(); this.menuNavigation.handle(action, 'controller'); }
+      const activates = actions.has('menu-confirm') || actions.has('menu-back');
+      const frame = Object.keys(MENU_NAVIGATION).filter(action =>
+        actions.has(action) && (!activates || !MENU_DIRECTIONS.has(action)));
+      if (frame.length) {
+        this.audio.unlock();
+        this.menuNavigation.handleControllerFrame(frame);
+      }
     } else if (actions.has('pause')) {
       this.audio.unlock();
       this._inputAction('pause');

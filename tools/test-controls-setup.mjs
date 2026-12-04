@@ -182,3 +182,71 @@ test('carry over the old settings outside career storage and retire the old key 
   assert.doesNotMatch(CONTROLLER_INPUT_STORAGE_KEY, /^(the-duel-|duel_)/);
   assert.deepEqual(migrateMachineInput(storage).devices, devices);
 });
+
+test('menu binding uses the setup rest for a pedal and refuses a held unmeasured axis', () => {
+  const pad = {axes: [1, -1], buttons: []};
+  const capture = createControlCapture(pad, {menu: true, restingAxes: [1]});
+  const update = (first, second) => capture.update({...pad, axes: [first, second]});
+  assert.equal(update(1, 0), null);
+  assert.equal(update(1, 1), null);
+  assert.equal(capture.candidate, null, 'a second axis was already held and had no rest measurement');
+  assert.equal(update(-1, -1), null);
+  assert.equal(update(1, -1), null);
+  const binding = update(-1, -1);
+  assert.deepEqual(binding, {kind: 'axis', index: 0, center: 1, positive: -1});
+  assert.equal(controllerActionAmount(pad, binding), 0, 'the wheel can drive with its pedal at rest');
+  assert.equal(controllerActionAmount({...pad, axes: [-1, -1]}, binding), 1);
+});
+
+test('menu directions repeat on schedule and simultaneous menu presses share a frame', () => {
+  const app = new App();
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  const bindings = {
+    [MENU_CONFIRM]: {kind: 'button', index: 0},
+    [MENU_BACK]: {kind: 'button', index: 1},
+    'menu.menu-up': {kind: 'button', index: 2},
+    'menu.menu-down': {kind: 'button', index: 3},
+    'menu.menu-next': {kind: 'button', index: 4},
+    'menu.menu-previous': {kind: 'button', index: 5},
+    'menu.menu-right': {kind: 'axis', index: 1, center: 1, positive: -1},
+  };
+  const frames = [];
+  app.audio.unlock = () => {};
+  app.controllerSetup = {isConfigured: () => true, bindingsFor: () => bindings};
+  app.menuNavigation = {active: true, sync() {}, handleControllerFrame: actions => frames.push(actions)};
+  const frame = (now, ...held) => {
+    for (let i = 0; i <= 5; i++) devices.button('wheel', i, held.includes(i));
+    app._readMenuNavigation(connectedControllers(devices), now);
+  };
+
+  frame(0, 2, 3);
+  frame(399, 2, 3);
+  assert.deepEqual(frames, [['menu-up', 'menu-down']]);
+  frame(400, 2, 3);
+  frame(519, 2, 3);
+  assert.equal(frames.length, 2);
+  frame(520, 2, 3);
+  assert.deepEqual(frames, Array.from({length: 3}, () => ['menu-up', 'menu-down']));
+
+  frame(530);
+  frame(540, 0, 1, 3, 4, 5);
+  assert.deepEqual(frames.at(-1), ['menu-back', 'menu-confirm', 'menu-next', 'menu-previous']);
+  frame(1000, 0, 1, 4, 5);
+  assert.equal(frames.length, 4, 'activation and choice stepping do not repeat');
+
+  frame(1010);
+  app.menuNavigation.active = false;
+  frame(1020);
+  assert.equal(app._menuInputCaptured, false, 'a pedal at its resting endpoint does not block driving');
+
+  const paused = [];
+  app._inputAction = action => paused.push([app.activeInputContext(), action]);
+  for (const [index, context] of ['car', 'foot', 'heli'].entries()) {
+    app.setInputContext(context);
+    frame(1030 + index * 30, 1);
+    frame(1040 + index * 30, 1);
+    frame(1050 + index * 30);
+  }
+  assert.deepEqual(paused, [['car', 'pause'], ['foot', 'pause'], ['heli', 'pause']]);
+});

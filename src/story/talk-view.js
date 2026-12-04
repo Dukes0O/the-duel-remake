@@ -258,13 +258,11 @@ export function mountTalkView(stage, send) {
       if (current?.phase === 'options') return optionButtons.find(button => !button.disabled);
       return next;
     },
+    horizontalGroup: element => current?.phase === 'amounts' && element.closest('[data-amount-id]'),
     handle(action, focused) {
       if (action === 'menu-back') {
-        if (!history.hidden) toggleHistory();
-        else if (opened >= 0) closeNote(true);
-        else if (readingBoard() && current?.phase === 'options')
-          choose(current.options.findIndex(option => option.note?.op === 'leave'));
-        else return false;
+        if (history.hidden) return false;
+        toggleHistory();
         return true;
       }
       const vertical = action === 'menu-up' || action === 'menu-down';

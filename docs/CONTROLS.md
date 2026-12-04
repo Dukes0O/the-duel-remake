@@ -36,14 +36,17 @@ and G to change the job.
 
 In a build with `controls-setup` enabled, connect your wheel, pedals, joystick
 or pad. When the browser reports a new controller, the game asks you to press
-any button on it. You can also open **Controller setup** from the main menu or
+any button on it. Let the pedals and stick rest as you open setup. You can also
+open **Controller setup** from the main menu or
 the pause card. Hold one button for five seconds at a menu to reopen setup for
 that controller.
 
 Set Confirm first, then Back. Press a button or move a control. The screen says
 what it recorded. Let go and use the same control again to keep it. Use a
 different control to replace the choice. Confirm and Back need different
-controls.
+controls. On a wheel, Back pauses while driving, walking or flying if you have
+not set another Pause control. A pedal or stick used in a menu must move away
+from its recorded resting position to count as a press.
 
 The screen then asks for steering, acceleration and braking on a wheel, or
 the two stick movements, twist and slider on a joystick. Follow each prompt
@@ -67,8 +70,9 @@ driving layout.
 With `controls-setup` on, every menu and conversation shows one highlight. The arrow keys or a pad's directions move
 it to the nearest choice, Enter or Confirm takes the choice, and Tab and Shift with Tab step to the next and the
 previous choice. A standard gamepad steps with its shoulder buttons, and a wheel owner assigns Next and Previous in
-Controller setup. In a conversation's amount row, Up and Down change the amount. The mouse works as before.
+Controller setup. Holding a direction on a pad or wheel moves once, waits 0.4 seconds, then moves every 0.12 seconds.
+Confirm, Back, Next and Previous act once per press. In a conversation's amount row, Up and Down change the amount.
+Left and Right move to the previous or next control when you reach the edge of the row.
 
-Back does what Escape does on that screen and never chooses for the player: it resumes from the pause card, closes a
-panel, cancels a question that can be cancelled, and pauses at the hidden road's choice. On a results screen Back
-does nothing.
+Back does what Escape does on that screen. It resumes from the pause card, closes a panel, cancels a question that
+can be cancelled, or pauses at the hidden road's choice. On a results screen Back leaves the choices in place.

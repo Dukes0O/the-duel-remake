@@ -1,16 +1,18 @@
 // Self-contained so the private browser harness can install the same devices
-// before the first page frame. Button indexes here are deliberately not standard.
+// before the first page frame. The wheel and joystick use their own button indexes.
 export function createPretendPads() {
   const devices = [
+    {id: 'Pretend Standard Pad', index: 0, axes: [0, 0, 0, 0], buttonCount: 17, mapping: 'standard'},
     {id: 'Pretend T128P Wheel', index: 1, axes: [0, 1, 1], buttonCount: 13, hatStart: 13},
     {id: 'Pretend T.16000M Joystick', index: 3, axes: [0, 0, 0, -1], buttonCount: 16, hatStart: 16},
   ].map(device => ({
-    ...device, connected: false, mapping: '',
-    buttons: Array.from({length: device.buttonCount + 4}, () => ({pressed: false, touched: false, value: 0})),
+    ...device, connected: false, mapping: device.mapping ?? '',
+    buttons: Array.from({length: device.buttonCount + (device.hatStart == null ? 0 : 4)}, () => ({pressed: false, touched: false, value: 0})),
   }));
   const deviceFor = kind => {
-    if (kind === 'wheel') return devices[0];
-    if (kind === 'joystick') return devices[1];
+    if (kind === 'standard') return devices[0];
+    if (kind === 'wheel') return devices[1];
+    if (kind === 'joystick') return devices[2];
     throw new Error('Unknown pretend controller: ' + kind);
   };
   const press = (device, index, pressed) => {

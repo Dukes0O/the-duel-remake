@@ -109,6 +109,7 @@ export function mountControllerSetup(root) {
       <p id="controller-setup-active" hidden></p>
       <p id="controller-setup-instruction"></p>
       <p id="controller-setup-recorded"></p>
+      <p id="controller-setup-back-hint" hidden>On a wheel, Back pauses while driving, walking or flying if you have not set another Pause control.</p>
     </div>
     <div id="controller-setup-actions" hidden>
       <label>Action <select id="controller-setup-action"></select></label>
@@ -126,6 +127,7 @@ export function mountControllerSetup(root) {
   const mapped = dialog.querySelector('#controller-setup-current');
   const instruction = dialog.querySelector('#controller-setup-instruction');
   const recorded = dialog.querySelector('#controller-setup-recorded');
+  const backHint = dialog.querySelector('#controller-setup-back-hint');
   const launch = doc.createElement('button');
   launch.type = 'button';
   launch.id = 'controller-setup-menu';
@@ -152,6 +154,8 @@ export function mountControllerSetup(root) {
   let capture = null;
   let captureSource = null;
   let restingAxes = [];
+  let menuRestingAxes = [];
+  const idleAxes = new Map();
   let skipped = new Set();
   let extraIndex = 0;
   let menuDown = [false, false];
@@ -164,6 +168,7 @@ export function mountControllerSetup(root) {
 
   function showAction() {
     setText(mapped, describeControl(bindings(findSelected())?.[actionSelect.value]));
+    backHint.hidden = actionSelect.value !== MENU_BACK;
   }
 
   function showSteps(pad, current) {
@@ -187,6 +192,7 @@ export function mountControllerSetup(root) {
     setText(recorded, '');
     actionPanel.hidden = !['more', 'extra'].includes(page);
     if (!actionPanel.hidden) showAction();
+    else backHint.hidden = page !== 'capture' || action.id !== MENU_BACK;
     showSteps(pad, page === 'capture' && captureSource === 'guide' ? action.id : null);
   }
 
@@ -195,7 +201,9 @@ export function mountControllerSetup(root) {
     action = actionById.get(id);
     captureSource = source;
     const travel = kind === 'gamepad' ? null : step?.travel;
-    capture = createControlCapture(pad, {signed: step?.signed, travel, restingAxes});
+    const menu = id.startsWith('menu.');
+    capture = createControlCapture(pad, {signed: step?.signed, travel, menu,
+      restingAxes: menu ? menuRestingAxes : restingAxes});
     const firstPrompt = (travel || step?.signed) && step.prompt
       || 'Press or move what you want for ' + action.label.toLowerCase() + '.';
     show(pad, 'capture', firstPrompt + (source === 'guide' && step ? ' Press Back to skip.' : ''),
@@ -203,7 +211,7 @@ export function mountControllerSetup(root) {
   }
 
   function readMenu(pad) {
-    return [MENU_CONFIRM, MENU_BACK].map(id => Math.abs(controllerActionAmount(pad, bindings(pad)?.[id])) >= .5);
+    return [MENU_CONFIRM, MENU_BACK].map(id => controllerActionAmount(pad, bindings(pad)?.[id]) >= .5);
   }
 
   function nextGuided(pad) {
@@ -241,6 +249,15 @@ export function mountControllerSetup(root) {
     }
     kind = deviceName(pad);
     restingAxes = Array.from(pad.axes);
+    menuRestingAxes = [];
+    for (const [id, binding] of Object.entries(bindings(pad) ?? {})) {
+      if (binding.kind !== 'axis') continue;
+      if (stepById.has(id)) menuRestingAxes[binding.index] = binding.center;
+      else menuRestingAxes[binding.index] ??= binding.center;
+    }
+    for (const [index, value] of (idleAxes.get(selected) ?? []).entries()) {
+      menuRestingAxes[index] ??= value;
+    }
     menuDown = readMenu(pad);
     nextGuided(pad);
   }
@@ -265,7 +282,10 @@ export function mountControllerSetup(root) {
       setText(recorded, 'Could not save this control. Try again.');
       return;
     }
-    if (binding.kind === 'axis') restingAxes[binding.index] = binding.center;
+    if (binding.kind === 'axis') {
+      restingAxes[binding.index] = binding.center;
+      menuRestingAxes[binding.index] = binding.center;
+    }
     const saved = action.label + ' saved as ' + describeControl(binding) + '.';
     stored = readControllerSettings();
     menuDown = readMenu(pad);
@@ -373,7 +393,15 @@ export function mountControllerSetup(root) {
     },
     update(connected, atMenu, now) {
       pads = connected;
-      const identity = JSON.stringify(pads.map(controllerSlot));
+      const slots = pads.map(controllerSlot);
+      for (const slot of idleAxes.keys()) if (!slots.includes(slot)) idleAxes.delete(slot);
+      for (const pad of pads) {
+        const slot = controllerSlot(pad);
+        if (atMenu && !dialog.open && !idleAxes.has(slot) && !pad.buttons.some(button => button.pressed || button.value >= .5)) {
+          idleAxes.set(slot, Array.from(pad.axes));
+        }
+      }
+      const identity = JSON.stringify(slots);
       if (identity !== deviceList) {
         deviceList = identity;
         device.replaceChildren(...pads.map(pad => new Option(pad.id || 'Controller ' + (pad.index + 1), controllerSlot(pad))));
