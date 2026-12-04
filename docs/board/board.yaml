@@ -1447,9 +1447,7 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 4 December 2026"
+    status: "ready"
     needs: [CTRL-PROMPTS-CORE]
     locks: ["control-courses"]
     flag: "control-courses"
