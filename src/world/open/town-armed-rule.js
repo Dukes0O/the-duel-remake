@@ -1,9 +1,8 @@
 import {sweepObstacle} from '../../collision.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
-import {FOOT_GRADE} from '../scablands-movers.js';
-import {SOLID_GRID} from '../scablands-solids.js';
 
 const WARNING_CUE = 'open.encounter.leave';
+const MAX_RETREAT_GRADE = Math.tan(40 * Math.PI / 180); // The on-foot slope limit.
 // Keep a reaction while the player is near enough to see the end of the step back.
 export const ARMED_RETREAT_RANGE = 17;
 
@@ -16,12 +15,12 @@ export function armedRetreat(person, feet, grid) {
   const startHeight = scablandsActorHeightAt(from.x, from.z, from.y);
   const rise = scablandsActorHeightAt(x, z, from.y) - startHeight;
   const target = {x, y: (from.y ?? startHeight) + rise, z, yaw, task: 'stand'};
-  const walking = grid?.walking ?? grid ?? SOLID_GRID;
+  const walking = grid?.walking ?? grid;
   const radius = person.radius ?? .4;
   const body = {halfWidth: radius, halfLength: radius, height: person.height ?? 1.7};
-  const blocked = Math.abs(rise) > distance * FOOT_GRADE ||
-    walking.near(from.x, from.z, x, z, radius).some(solid =>
-      solid.id !== person.id && sweepObstacle(from, target, solid, 0, body));
+  const solids = walking?.near(from.x, from.z, x, z, radius) ?? [];
+  const blocked = Math.abs(rise) > distance * MAX_RETREAT_GRADE ||
+    solids.some(solid => solid.id !== person.id && sweepObstacle(from, target, solid, 0, body));
   return blocked ? {...from, yaw, task: 'stand', blocked: true} : target;
 }
 

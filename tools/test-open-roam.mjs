@@ -258,7 +258,7 @@ assert(!legacyCaptions.some(text => /put that weapon away/.test(text)), 'the leg
 
 {
   const feet = {x: 103, y: 0, z: -16}, bell = {x: 103, y: 0, z: -10};
-  const town = {origin: {x: 0, z: 0}, floor: 0, buildings: [], ways: [], solids: [],
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
     spots: {bell}, roomAt: () => null};
   const world = sampleWorld('first-night');
   world.open.wallTown = newTownRecord();

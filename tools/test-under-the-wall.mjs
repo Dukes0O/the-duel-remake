@@ -801,17 +801,17 @@ try {
     const resident = (id, offset) => ({id, figure: WALL_TOWN_PEOPLE.find(row => row.id === id).figure,
       position: {...approach, x: approach.x - 1, z: approach.z + offset},
       yaw: Math.PI / 2, task: 'stand', distance: 0, radius: .3, height: 1.7});
-    const maClutch = resident('ma-clutch', 0), tappet = resident('tappet', 1);
-    const blocked = {...tappet.position, x: tappet.position.x - .88, z: tappet.position.z + .88};
+    const maClutch = resident('ma-clutch', 0), worker = resident('ratchet-worker-1', 1);
+    const blocked = {...worker.position, x: worker.position.x - .88, z: worker.position.z + .88};
     const walking = {near: () => [{...blocked, shape: 'box', halfX: .2, halfZ: .2, height: 2}]};
-    const greeting = checkedPeopleStep({...peoplePart.begin(), townVisit: session, cast: [maClutch, tappet]},
+    const greeting = checkedPeopleStep({...peoplePart.begin(), townVisit: session, cast: [maClutch, worker]},
       {world: swornWorld, seed: 1, seconds: 300, view: {...view, interact: true, jobEvents: [],
         weaponDrawn: true, fighter: {position: approach}, peopleGrid: {near: () => [], walking}}}, .1);
     assert.equal(greeting.requests.find(row => row.type === 'talk')?.id, 'ratchet/greet/ma-clutch');
     assert(!greeting.requests.some(row => row.lineId === 'ratchet/armed/ma-clutch'));
-    assert(greeting.requests.some(row => row.lineId === 'ratchet/armed/tappet'));
-    const held = greeting.state.cast.find(row => row.id === 'tappet');
-    assert.deepEqual(held.position, tappet.position, 'an occupied retreat holds Tappet at his post');
+    assert(greeting.requests.some(row => row.lineId === 'ratchet/armed/' + worker.id));
+    const held = greeting.state.cast.find(row => row.id === worker.id);
+    assert.deepEqual(held.position, worker.position, 'an occupied retreat holds the worker at his post');
     assert.equal(held.task, 'stand');
     assert.equal(held.yaw, Math.PI * .75, 'he faces the player when he cannot retreat');
 
