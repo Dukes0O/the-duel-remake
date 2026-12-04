@@ -6,18 +6,26 @@ const sentenceStart = text => text && text[0].toUpperCase() + text.slice(1);
 
 function lessonPrompt(course, options) {
   let missing;
-  const name = (context, action, use, gesture) => {
-    const text = helpBindingName(context, [action], {...options, form: 'sentence', gesture});
+  const name = (context, action, use, gesture, motion) => {
+    const text = helpBindingName(context, [action], {...options, form: 'sentence', gesture, motion});
     if (!text && use) missing ??= use;
     return text;
   };
   const car = (action, use, gesture) => name('car', action, use, gesture);
-  const drive = () => car('throttle', 'accelerator');
-  const right = () => car('steerRight', 'right turn control');
-  const brake = () => car('brake', 'brake pedal');
-  const pause = () => car('pause', 'pause button');
-  const crossbow = () => car('weapon:crossbow', 'button for the third weapon');
+  const drive = () => car('throttle', 'accelerating');
+  const right = () => car('steerRight', 'turning right');
+  const brake = () => car('brake', 'braking');
+  const pause = () => car('pause', 'pausing');
+  const crossbow = () => car('weapon:crossbow', 'firing the third weapon');
   const starting = (action, rest) => `${sentenceStart(action)} ${rest}.`;
+  const foot = (action, use, gesture, motion) => name('foot', action, use, gesture, motion);
+  const heli = (action, use, gesture) => name('heli', action, use, gesture);
+  const slider = helpBindingName('heli', ['liftPosition'], {...options, form: 'sentence'});
+  const lift = () => slider ? slider + ' forward from the middle' : heli('liftUp', 'climbing', 'hold');
+  const down = () => slider ? slider + ' back from the middle' : heli('liftDown', 'descending', 'hold');
+  const tilt = () => heli('pitchForward', 'tilting forward');
+  const walk = () => foot('forward', 'walking forward');
+
 
   let text;
   switch (course.stepId) {
@@ -35,14 +43,14 @@ function lessonPrompt(course, options) {
       text = starting(drive(), `to get moving, then ${right()} to stay on the road through this sharper right turn`);
       break;
     case 'shift-up':
-      text = 'A gear changes how fast the car can go at a given engine speed. ' +
-        starting(car('shift-up', 'control for shifting up'), 'to go up a gear');
+      text = 'A low gear pulls hard from a stop. A high gear lets the car go fast. ' +
+        starting(car('shift-up', 'shifting up'), 'to go up a gear');
       break;
-    case 'shift-down': text = starting(car('shift-down', 'control for shifting down'), 'to go back down a gear'); break;
+    case 'shift-down': text = starting(car('shift-down', 'shifting down'), 'to go back down a gear'); break;
     case 'boost':
-      text = starting(drive(), `to get moving, then ${car('boost', 'boost button')} for a short burst of extra speed called boost`);
+      text = starting(drive(), `to get moving, then ${car('boost', 'boosting')} for a short burst of extra speed called boost`);
       break;
-    case 'camera': text = starting(car('camera-cycle', 'button for the camera'), 'to change where you see the car from'); break;
+    case 'camera': text = starting(car('camera-cycle', 'changing the camera'), 'to change where you see the car from'); break;
     case 'pause':
       text = course.openedOverlay === 'pause' && course.state.paused ?
         'The game is paused. ' + starting(pause(), 'again to return to the car') :
@@ -50,44 +58,104 @@ function lessonPrompt(course, options) {
       break;
     case 'help':
       text = 'The controls card lists every control. ' +
-        starting(car('help', 'button for the controls card'), 'to open it, then use the same control again to close it');
+        starting(car('help', 'opening the controls card'), 'to open it, then use the same control again to close it');
       break;
     case 'ramp':
       text = starting(drive(), 'to drive up the ramp, a slope that launches the car into the air'); break;
     case 'air-turn':
-      text = starting(right(), 'while the car is in the air') + ` If you land first, ${drive()} to drive up the ramp again.`;
+      text = starting(right(), 'to turn the car right while it is in the air') + ` If you land first, ${drive()} to drive up the ramp again.`;
       break;
     case 'leave-car': {
       const stop = car('brake', null);
-      const leave = car('interact', 'button to leave the car', 'hold');
+      const leave = car('interact', 'leaving the car', 'hold');
       text = stop ? starting(stop, `to stop if you are moving, then ${leave} to step out`) :
         starting(leave, 'to step out of the car');
       break;
     }
     case 'enter-car':
       if (!course.state.onFoot) return {skip: 'You are already in the car.'};
-      text = starting(car('interact', 'button to leave the car', 'release'),
-        `while you are near the car, then ${name('foot', 'enter-car', 'button to get into the car', 'hold')} to get back in`);
+      text = starting(car('interact', 'leaving the car', 'release'),
+        `while you are near the car, then ${name('foot', 'enter-car', 'getting into the car', 'hold')} to get back in`);
       break;
     case 'open-yard':
-      text = starting(pause(), `and choose Open the yard, then ${name('menu', 'menu-confirm', 'button to confirm')} to open it`) +
+      text = starting(pause(), `and choose Open the yard, then ${name('menu', 'menu-confirm', 'confirming')} to open it`) +
         ' The yard is where you prepare your car between events.';
       break;
     case 'close-yard':
       if (!course.yardOpen) return {skip: 'The yard is already closed.'};
-      text = starting(name('menu', 'menu-back', 'Back button'), 'or choose Close the yard to return to the car');
+      text = starting(name('menu', 'menu-back', 'going back'), 'or choose Close the yard to return to the car');
       break;
+    case 'foot-walk': {
+      const move = walk();
+      text = starting(move, /accelerator|stick/.test(move) ? 'gently to walk forward' : 'to walk forward');
+      break;
+    }
+    case 'foot-sprint': {
+      const sprint = foot('sprint', 'sprinting', options.device ? undefined : 'hold');
+      text = starting(sprint, sprint.includes('accelerator') ? 'to run as fast as you can' :
+        `while you ${walk()} to run as fast as you can`);
+      break;
+    }
+    case 'foot-turn':
+      text = starting(options.device ? foot('lookX', 'turning right', undefined, 'right') :
+        foot('turnRight', 'turning right'), 'to turn right'); break;
+    case 'look-up': text = starting(foot('lookY', 'looking up', undefined, 'up'), 'to look up'); break;
+    case 'look-down': text = starting(foot('lookY', 'looking down', undefined, 'down'), 'to look down'); break;
+    case 'sidestep': text = starting(foot('right', 'stepping sideways'), 'to step right without turning'); break;
+    case 'foot-jump': text = starting(foot('jump', 'jumping'), 'to jump'); break;
+    case 'use-crate':
+      text = `Go up to the supply box, then ${foot('use', 'using things')} to take the rockets inside.`; break;
+    case 'belt-draw':
+      text = 'Your belt holds tools and weapons. ' +
+        starting(foot('belt:draw', 'taking a weapon from the belt'), 'to take out the rocket launcher'); break;
+    case 'foot-aim':
+      text = starting(foot('aim', 'aiming', 'hold'), 'to aim at the target car ahead until the launcher finds it'); break;
+    case 'foot-fire':
+      text = `Keep the target in front of you, then ${foot('fire', 'firing')} to fire a rocket and hit it.`; break;
+    case 'belt-stow':
+      text = starting(foot('belt:draw', 'putting a weapon away'), 'again to put the rocket launcher back on the belt'); break;
+    case 'foot-enter':
+      text = `Stand beside the parked car and ${foot('enter-car', 'getting into the car', 'hold')} to climb in.`; break;
+    case 'heli-liftoff':
+      text = starting(lift(), 'to lift off and climb to about three metres above the pad') +
+        (slider ? ' Move the slider back to the middle to hold your height.' :
+          ' Let go when you reach that height and hold steady for five seconds.');
+      break;
+    case 'heli-hover':
+      text = 'To hover is to stay in the same place in the air. ' +
+        starting(lift(), 'to climb, then stay between two and five metres above the pad for ten seconds');
+      break;
+    case 'heli-landing':
+      text = starting(lift(), `to climb at least two metres, then ${down()} gently to come down on the pad`); break;
+    case 'heli-tilt':
+      text = starting(lift(), `if you are on the ground, then ${tilt()} to tip the helicopter forward in the air`); break;
+    case 'heli-yaw':
+      text = starting(lift(), `if you are on the ground, then ${heli('yawRight', 'turning the nose right')} to turn the nose to the right`);
+      break;
+    case 'heli-carry':
+      text = starting(lift(), `to lift off and ${tilt()} to fly over the crate, then ${heli('heli-hook', 'using the hook')} to hook it`) +
+        ` Fly to the marked circle and ${down()} until the crate rests inside it. Use the hook control again to let it go.`;
+      break;
+    case 'heli-pour':
+      text = 'The water bucket is ready below you. ' +
+        starting(heli('pour', 'pouring water', 'hold'), 'to pour water from the bucket');
+      break;
+    case 'heli-autopilot':
+      text = 'Autopilot can fly the helicopter for you. ' +
+        starting(heli('heli-autopilot', 'turning on autopilot'), 'to turn it on'); break;
+    case 'heli-view':
+      text = starting(heli('heli-camera', 'changing the camera'), 'to change where you see the helicopter from'); break;
     case 'wreck':
       text = 'Your car is parked for this course. The crossbow on the front of the car shoots short arrows. ' +
         starting(crossbow(), 'to fire the weapon in the third place and hit the wreck, the broken car ahead');
       break;
     case 'rear-weapon':
       text = 'This car has an oil slick in the second place. ' +
-        starting(car('weapon:bomb', 'button for the second weapon'), 'to spill slippery oil behind the car');
+        starting(car('weapon:bomb', 'firing the second weapon'), 'to spill slippery oil behind the car');
       break;
     case 'star-shield':
       text = 'Each weapon has its own control. You can fire any of them without switching weapons. ' +
-        starting(car('weapon:star', 'button for the fourth weapon'),
+        starting(car('weapon:star', 'firing the fourth weapon'),
           'to use the Star Shield in the fourth place and protect the car from damage for a short time');
       break;
     case 'moving-target': text = starting(crossbow(), 'to fire the crossbow and hit the moving car'); break;
@@ -105,8 +173,8 @@ export function controlCourseScreen(app) {
   if (prompt.missing) {
     const bound = options.controllers?.find(({pad}) => pad === options.device);
     const kind = options.device && configuredControllerKind(options.device, bound?.bindings);
-    const set = kind === 'gamepad' ? 'gamepad' : kind || 'keyboard';
-    skip = `This ${set} has no ${prompt.missing} yet. You can set one up in Controller setup.`;
+    const set = kind === 'gamepad' ? 'gamepad' : kind || (options.device ? 'controller' : 'keyboard');
+    skip = `This ${set} has no control for ${prompt.missing} yet. You can set one up in Controller setup.`;
   }
   const confirm = skip && helpBindingName('menu', ['menu-confirm'], {...options, form: 'sentence'});
   const text = skip ? skip + (confirm ? ` ${sentenceStart(confirm)} to pass this step.` : ' Choose Continue to pass this step.') : prompt.text;
@@ -114,7 +182,7 @@ export function controlCourseScreen(app) {
   const buttons = [];
   if (showModal && !course.yardOpen) {
     if (skip) buttons.push({label: 'Continue', action: 'control-course-skip'});
-    if (!course.complete) buttons.push({label: 'Return to the car', action: 'resume'});
+    if (!course.complete) buttons.push({label: course.flight ? 'Return to the helicopter' : 'Return to practice', action: 'resume'});
     if (course.stepId === 'open-yard' && !skip) buttons.push({label: 'Open the yard', action: 'control-course-yard-open'});
     buttons.push({label: 'Return to the course list', action: 'control-course-setup'});
   }

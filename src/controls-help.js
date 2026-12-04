@@ -1,3 +1,4 @@
+import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
 import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
 import {connectedControllers, controllerSlot} from './input-setup.js';
@@ -110,16 +111,40 @@ const controlGesture = (verb, label, gesture) => {
   return (gesture ?? verb) + ' ' + label;
 };
 
-function controllerInSentence(context, name, pad, bindings, gesture) {
-  const label = controllerName(context, name, pad, bindings);
+function controllerInSentence(context, name, pad, bindings, gesture, motion) {
+  let label = controllerName(context, name, pad, bindings);
   if (!label) return null;
   if (label === 'Wheel') {
     const override = configuredBinding(context, name, bindings);
     if (override?.kind === 'button') return controlGesture('press', 'wheel button ' + (override.index + 1), gesture);
     return 'turn the wheel to the ' + (name.endsWith('Right') ? 'right' : 'left');
   }
-  if (label.startsWith('Wheel button') && ['shift-up', 'shift-down'].includes(name))
-    return controlGesture('pull', name === 'shift-up' ? 'the right paddle' : 'the left paddle', gesture);
+  const kind = configuredControllerKind(pad, bindings);
+  const binding = configuredBinding(context, name, bindings);
+  if (kind === 'gamepad' && binding?.kind === 'button') label = standardButtons[binding.index] ?? label;
+  const layoutStep = controllerLayout[kind]?.find(step => step.id === context + '.' + name);
+  if (kind === 'wheel' && layoutStep?.paddle && binding?.paddle === layoutStep.paddle && binding.kind === 'button')
+    return controlGesture('pull', 'the ' + layoutStep.paddle + ' paddle', gesture);
+  if (kind === 'joystick' && !binding) {
+    const job = layoutJob(kind, context + '.' + name)?.step.id;
+    if (job === 'machine.arm') return 'twist the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
+    if (job === 'machine.swing') return 'push the joystick to the ' + (motion ?? (name.endsWith('Left') ? 'left' : 'right'));
+    if (job === 'machine.boom') return 'push the joystick ' + (context === 'foot' ? motion === 'up' ? 'back' : 'forward' :
+      name.endsWith('Back') ? 'back' : 'forward');
+    if (job === 'foot.fire') return controlGesture('squeeze', 'the trigger', gesture);
+    if (job === 'foot.aim') return controlGesture('press', 'the thumb button', gesture);
+  }
+  if (kind === 'gamepad' && (label === 'Left stick' || label === 'Right stick')) {
+    const axis = inputActions(context, true)?.[name]?.gamepad;
+    const direction = motion ?? (axis?.axis % 2 === 0 ? (axis?.direction < 0 ? 'left' : 'right') :
+      (axis?.direction < 0 ? 'up' : 'down'));
+    return 'push the ' + label.toLowerCase() + (['left', 'right'].includes(direction) ? ' to the ' : ' ') + direction;
+  }
+  if (kind === 'gamepad' && /^(Left|Right) stick press$/.test(label))
+    return gesture === 'release' ? 'let go of the ' + label.toLowerCase().replace(' press', '') :
+      (gesture ?? 'press') + ' the ' + label.toLowerCase().replace(' press', '') + ' in';
+  if (kind === 'gamepad' && ['Back', 'Start'].includes(label))
+    return controlGesture('press', 'the ' + label + ' button', gesture);
   if (label === 'Accelerator fully down')
     return controlGesture('press', 'the accelerator', gesture) + (gesture === 'release' ? '' : ' all the way down');
   if (['Accelerator', 'Brake pedal', 'Slider'].includes(label))
@@ -131,11 +156,11 @@ function controllerInSentence(context, name, pad, bindings, gesture) {
   return controlGesture(label.includes(' axis ') ? 'move' : 'press', deviceLabel, gesture);
 }
 
-export function helpBindingName(context, names, {device, controllers = [], form, gesture} = {}) {
+export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion} = {}) {
   const sentence = form === 'sentence';
   const labels = names.flatMap(name => {
     if (device) return controllers.flatMap(({pad, bindings}) =>
-      (sentence ? controllerInSentence(context, name, pad, bindings, gesture) :
+      (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
         controllerName(context, name, pad, bindings)) ?? []);
     const binding = inputActions(context, true)?.[name];
     if (!binding) return [];
@@ -145,7 +170,7 @@ export function helpBindingName(context, names, {device, controllers = [], form,
       return [
         ...(keys ? [controlGesture('press', keys, gesture)] : []),
         ...(mouseButton ? [controlGesture('click', mouseButton, gesture)] : []),
-        ...(binding.mouse?.delta ? [controlGesture('move', 'the mouse', gesture)] : []),
+        ...(binding.mouse?.delta ? [controlGesture('move', 'the mouse' + (motion ? ' ' + motion : ''), gesture)] : []),
       ];
     }
     const mouse = binding.mouse?.delta ? 'Mouse' :

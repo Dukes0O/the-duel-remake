@@ -1,3 +1,4 @@
+import {observeFlightPracticeEvents, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
 import {helpBindingName, promptControlOptions} from './controls-help.js';
@@ -545,8 +546,15 @@ export class App {
       if (!this.visualReady) { this._stepAccumulator = 0; return; }
       this._stepAccumulator += seconds;
       while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP && this.controlCourse) {
-        this._applyInput(SIMULATION_STEP);
-        this.controlCourse?.step(SIMULATION_STEP);
+        const course = this.controlCourse;
+        if (course.flight) {
+          const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
+          if (!course.state.paused && !course.complete)
+            this._heliEvents(stepFlightPractice(course, heliControls(this.keys, pad, liftPosition, flight)));
+        } else {
+          this._applyInput(SIMULATION_STEP);
+          course.step(SIMULATION_STEP);
+        }
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
       }
       return;
@@ -2565,6 +2573,10 @@ export class App {
     return true;
   }
   _heliEvents(events) {
+    if (this.controlCourse?.flight) {
+      observeFlightPracticeEvents(this.controlCourse, events);
+      events = events.filter(event => event.type !== 'radio');
+    }
     for (const event of events) {
       if (event.type === 'cue') { if (event.pitch > 0) this.heliAudio.play(event.id, {rate: event.pitch / 1000}); else this.heliAudio.play(event.id); }
       else if (event.type === 'fireHiss') this.heliAudio.play('heli.fire.hiss', {scale: Math.min(1, .3 + event.litres / 150)});
@@ -3022,6 +3034,13 @@ export class App {
     practice.practiceDevice = device;
     this._beforeControlCourse = {duel: this.duel, camera: this.cameraMode};
     this.controlCourse = this.duel = practice;
+    if (practice.flight) {
+      this._beforeControlCourse.flight = {camera: this.heliCamera, log: this.heliLog, map: this.heliMapOpen};
+      this.heliSession = practice.flight;
+      this.heliCamera = 0;
+      this.heliLog = [];
+      this.heliMapOpen = false;
+    }
     this.cameraMode = 'chase';
     this.activePromptDevice = device;
     this.helpVisible = false;
@@ -3038,6 +3057,13 @@ export class App {
   endControlCourse() {
     const previous = this._beforeControlCourse;
     if (!previous) return false;
+    if (previous.flight) {
+      this.heliAudio.stop();
+      this.heliSession = null;
+      this.heliCamera = previous.flight.camera;
+      this.heliLog = previous.flight.log;
+      this.heliMapOpen = previous.flight.map;
+    }
     this.duel = previous.duel;
     this.cameraMode = previous.camera;
     this.controlCourse = this._beforeControlCourse = null;
@@ -3256,7 +3282,11 @@ export class App {
     else if (action === 'heli-cruise') this._heliPress(session => session.acceptCruise());
     else if (action === 'heli-radio') this._heliPress(session => session.pressRadio());
     else if (action === 'heli-map') { if (this.heliSession && !this.duel.state.paused) this.setHeliMap(!this.heliMapOpen); } // MAP-VIEW
-    else if (action === 'heli-camera') { this.heliCamera = (this.heliCamera + 1) % (this.heliSession?.cameraCount ?? 4); this.duel.emit({heli: true}); }
+    else if (action === 'heli-camera') {
+      this.heliCamera = (this.heliCamera + 1) % (this.heliSession?.cameraCount ?? 4);
+      if (!this.duel.state.paused) this.controlCourse?.advanceStep('heli-view');
+      this.duel.emit({heli: true});
+    }
     else if (action === 'deep-surface') this.duel.deepSurface(); // DEEP-EXPLORER
     else if (action === 'deep-ping') this.duel.deepPing(); // DEEP-SIRENA-VIEW: R under water
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck

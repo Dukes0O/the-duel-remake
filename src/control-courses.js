@@ -1,3 +1,5 @@
+import {prepareFootPracticeStep, startFootPractice, stepFootPractice} from './control-course-foot.js';
+import {startFlightPractice, prepareFlightPracticeStep} from './control-course-flight.js';
 import {stepHazards} from './arsenal/hazards.js';
 import {Duel} from './game.js';
 import {SCRAPDOME_VENUE} from './arena/venues.js';
@@ -12,6 +14,11 @@ export const CONTROL_COURSES = Object.freeze({
   ]},
   scrapdome: {name: 'The Scrapdome', steps: ['ramp', 'air-turn', 'leave-car', 'enter-car', 'open-yard', 'close-yard']},
   weapons: {name: 'Weapons from the car', steps: ['wreck', 'rear-weapon', 'star-shield', 'moving-target']},
+  foot: {name: 'On foot', steps: ['foot-walk', 'foot-sprint', 'foot-turn', 'look-up', 'look-down',
+    'sidestep', 'foot-jump', 'use-crate', 'belt-draw', 'foot-aim', 'foot-fire', 'belt-stow', 'foot-enter']},
+  heli: {name: 'The helicopter', steps: ['heli-liftoff', 'heli-hover', 'heli-landing', 'heli-tilt',
+    'heli-yaw', 'heli-carry', 'heli-pour', 'heli-autopilot', 'heli-view']},
+
 });
 
 const raceBends = {
@@ -23,15 +30,20 @@ const seed = 2207;
 
 export class ControlCourse extends Duel {
   constructor(id, flags) {
-    // Enable the practice weapons for this session alone, even in a QA
-    // build with only the two controls switches selected.
-    super({seed, featureFlags: {enabled: name => name === 'arsenal' || flags.enabled(name)}});
+    // Use the normal equipment in practice even with other Preview switches off.
+    super({seed, featureFlags: {enabled: name => name === 'arsenal' || (id === 'foot' && name === 'belt') ||
+      (id === 'heli' && name === 'helicopter') || flags.enabled(name)}});
     this.controlCourseId = id;
     this.definition = CONTROL_COURSES[id];
     this.progress = 0;
     this.yardOpen = false;
     this.steeringTurn = 0;
     this.openedOverlay = null;
+    if (id === 'heli') {
+      this.flight = startFlightPractice(this);
+      prepareFlightPracticeStep(this);
+      return;
+    }
     if (id === 'race') {
       this.startCampaign({seed, difficulty: 'pro', opponentCount: 0});
       this.state.traffic = [];
@@ -39,11 +51,12 @@ export class ControlCourse extends Duel {
     } else {
       this.state.mode = 'wasteland';
       this.state.wastelandGateDiscovered = true;
-      this._loadArena(SCRAPDOME_VENUE, 'last-car-rolling', id === 'weapons' ? [{car: this.state.car}] : []);
+      this._loadArena(SCRAPDOME_VENUE, 'last-car-rolling', ['weapons', 'foot'].includes(id) ? [{car: this.state.car}] : []);
       Object.assign(this.state.arena, {phase: 'fight', timeLimitSec: null});
       this.stageStart = id === 'scrapdome' ? this.course.features.ramps[0].start - 30 : 104;
     }
     this.resetCar(this.stageStart, id === 'scrapdome' ? 24 : 0);
+    if (id === 'foot') startFootPractice(this);
     if (id === 'weapons') {
       this.state.weaponLoadout = WEAPON_IDS.map(id => id === 'bomb' ? 'oil' : id);
       this.weaponTargetStart = this.stageStart + 15;
@@ -100,6 +113,8 @@ export class ControlCourse extends Duel {
       this.state.opponents = [moving];
       this.moveTarget(0);
     }
+    if (this.controlCourseId === 'foot' && !this.complete) prepareFootPracticeStep(this);
+    if (this.flight && !this.complete) prepareFlightPracticeStep(this);
     this.emit({controlCourseStep: expected});
     return true;
   }
@@ -109,6 +124,10 @@ export class ControlCourse extends Duel {
     if (step === 'accelerate' && this.state.speedMph <= 0) this.resetCar(this.stageStart, 18);
     if (step === 'shift-up' && this.state.gear === 0) this.state.gear = 1;
     if (step === 'enter-car' && this.state.onFoot) {
+      Object.assign(this.state, {onFoot: false, fighter: null, fighterInput: {}, footPresentation: null});
+    }
+    if (step === 'belt-draw') this.footBeltAction('draw');
+    if (step === 'foot-enter') {
       Object.assign(this.state, {onFoot: false, fighter: null, fighterInput: {}, footPresentation: null});
     }
     return this.advanceStep(step);
@@ -176,6 +195,10 @@ export class ControlCourse extends Duel {
       return;
     }
 
+    if (this.controlCourseId === 'foot') {
+      stepFootPractice(this, dt);
+      return;
+    }
     const before = {gear: s.gear, speed: s.speedMph, airborne: s.airborne, boost: s.boost, onFoot: s.onFoot};
     const enterOrLeave = this.stepId === 'leave-car' || this.stepId === 'enter-car';
     const onFoot = enterOrLeave && stepFootTransition(this, dt);

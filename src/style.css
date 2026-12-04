@@ -225,3 +225,10 @@
 
 .control-course-prompt > p { margin: 0; }
 .control-course-prompt > button { margin-top: 10px; }
+
+.in-flight-practice :is(.heli-shelf-host, .heli-arrival-host, .heli-controls, .heli-lesson-on button,
+  .heli-lessons:not(.heli-lesson-on)) {
+  display: none;
+}
+
+.in-foot-practice .combat-upgraded-hud:not([hidden]) { display: block; }
