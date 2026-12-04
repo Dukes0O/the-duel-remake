@@ -89,13 +89,22 @@ const blockedForge = armedForge.step({interact: true, weaponDrawn: true, heldToo
 assert.match(blockedForge.requests.find(row => row.type === 'say')?.text, /put that weapon away\.$/);
 assert(blockedForge.requests.some(row => row.type === 'shedCue' && row.cue === 'open.encounter.leave'));
 assert.ok(!blockedForge.open.parts.buildings.offer);
+assert.equal(armedForge.world.ledger.encounters.odessa, undefined, 'refusing a weapon is not a first meeting');
 armedForge.step({interact: false, weaponDrawn: false, heldTool: 'wrench'});
 const wrenchOffer = armedForge.step({interact: true}).open.parts.buildings.offer;
 assert(wrenchOffer, 'the wrench does not prevent a service offer');
+assert(armedForge.world.ledger.encounters.odessa, 'the first visit where Odessa deals records the meeting');
 const blockedReply = armedForge.step({interact: false, weaponDrawn: true,
   jobEvents: [{type: 'talkChoice', id: wrenchOffer.id + '/yes'}]});
 assert(blockedReply.requests.some(row => row.type === 'say'));
 assert.equal(armedForge.world.scrap, world.scrap, 'the armed reply cannot buy a repair');
+
+const sworn = applyEffects(world,{id:'test/sworn',effects:[{type:'word',person:'tin-town',set:'Sworn'}]}).world;
+const swornForge = action(forge, sworn);
+const swornOffer = swornForge.step({interact: true, weaponDrawn: true}).open.parts.buildings.offer;
+assert(swornOffer && swornForge.world.ledger.encounters.odessa, 'Sworn Odessa makes the offer and records the meeting while armed');
+assert(swornForge.step({weaponDrawn: true, jobEvents: [{type:'talkChoice', id: swornOffer.id + '/yes'}]})
+  .open.parts.buildings.payment, 'Sworn Odessa accepts the trade while armed');
 
 const poor = action(forge,applyEffects(world,{id:'test/spent',effects:[{type:'scrap',by:-58}]}).world);
 const refusal = poor.reply(poor.step({interact:true}).open.parts.buildings.offer.id);

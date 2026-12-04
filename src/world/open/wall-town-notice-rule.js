@@ -131,6 +131,7 @@ export function stepTownNotice(previous = {}, {visible = false, heard = false, q
   const state = {step: 0, clear: 0, lost: 0, ...previous};
   if (visible) {
     state.lost = 0;
+    // A drawn weapon is a new offence, even after a guard accepted a bribe or a correct answer.
     if (questions.sure) state.step = 3;
     else if (!armed && (questions.protected || protectedByGroup || state.passed)) { state.step = 0; state.clear = 0; }
     else {
@@ -273,6 +274,11 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
   const choices = [], events = [], requests = [];
   const state = {...previous, people: {...previous?.people}, used: {...previous?.used},
     vouched: {...previous?.vouched}, failed: {...previous?.failed}, dress: previous?.dress ?? 'own'};
+  if (view.weaponDrawn) state.armedWarnings = new Set(previous?.armedWarnings);
+  else {
+    delete state.armedWarnings;
+    delete state.armedAlarm;
+  }
   const cue = name => events.push({type: 'homeCue', cue: TOWN_NOTICE_CUES[name]});
   const say = (person, text, id) => requests.push({type: 'say', lineId: 'ratchet/' + id, speaker: person, text});
   if (!record && !inside || record && !readableTown(record)) return {state, choices, events, requests};
@@ -398,7 +404,8 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       const visible = seenBy.some(p => p.id === id);
       const resting = visit.trade?.loft && place === 'bar' && feet.y >= town.floor + 3;
       const guard = townGuard(id);
-      const armed = visible && !resting && view.weaponDrawn && guard;
+      const mindsWeapon = view.weaponDrawn && groupWord !== 'Sworn';
+      const armed = visible && !resting && mindsWeapon && guard;
       const memory = record.memories[id] ?? {word: 'Never met'};
       const questions = townQuestions({dress, place, part, distance: near(position, feet), running, carrying,
         memory, groupWord, guard, knowsFace: id === 'lug' && !!world.open.home?.raids?.lost});
@@ -409,15 +416,14 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       if (id === 'chain' && state.cargoChecked) notice.step = 3;
       if (id === 'spanner' && record.asks.progress.spanner === 'done') { notice.bell = false; notice.step = Math.min(1, notice.step); }
       if (townChild(id) && old.tell && !old.reported && !old.passed) notice.step = 3;
-      if (!guard && view.weaponDrawn && near(position, feet) <= ARMED_RETREAT_RANGE &&
+      if (!guard && mindsWeapon && near(position, feet) <= ARMED_RETREAT_RANGE &&
           person.task !== 'sleep' && person.awake) {
         if (!old.retreat && visible && !resting) {
-          notice.retreat = armedRetreat(person, feet);
-          armedWarning('ratchet', id, requests, events);
+          notice.retreat = armedRetreat(person, feet, view.peopleGrid);
+          armedWarning('ratchet', id, state.armedWarnings, requests, events);
         }
       } else if (notice.retreat) delete notice.retreat;
       state.people[id] = notice;
-      if (!view.weaponDrawn && notice.armedAlarm) delete notice.armedAlarm;
       if (notice.step < 3) {
         notice.bell = false;
         delete notice.shout;
@@ -466,9 +472,10 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
             notice.shouted = true;
           }
           if (guard) {
-            if (armed && !old.armedAlarm) {
+            // All guards share one alarm for this draw, even if they notice at different times.
+            if (armed && !state.armedAlarm) {
               shout ??= {...position};
-              notice.armedAlarm = true;
+              state.armedAlarm = true;
             }
             if (near(position, feet) <= 2.5 && !visit.escort) {
               if (place === 'market' && ['day', 'dawn'].includes(part) && !visit.tag) townMarketEscort(visit, requests);

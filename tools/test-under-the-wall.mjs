@@ -796,6 +796,25 @@ try {
     assert.equal(greeted.requests[0].scene.lines[0].words, "Are those real eggs? I haven't put a real egg in a pie since the hen woman on the Mall Road stopped coming, and she stopped coming because our lot robbed her. I'll give you three scrap each for them.");
     assert(greeted.state.townVisit.trade.menu, 'shop menu owns use');
     assert.equal(JSON.stringify(visitWorld), before, 'greeting changes no world state');
+    const approach = world(108, -16), swornWorld = applyEffects(visitWorld, {id: 'test/armed-greeting',
+      effects: [{type: 'word', person: 'ratchet-market', set: 'Sworn'}]}).world;
+    const resident = (id, offset) => ({id, figure: WALL_TOWN_PEOPLE.find(row => row.id === id).figure,
+      position: {...approach, x: approach.x - 1, z: approach.z + offset},
+      yaw: Math.PI / 2, task: 'stand', distance: 0, radius: .3, height: 1.7});
+    const maClutch = resident('ma-clutch', 0), tappet = resident('tappet', 1);
+    const blocked = {...tappet.position, x: tappet.position.x - .88, z: tappet.position.z + .88};
+    const walking = {near: () => [{...blocked, shape: 'box', halfX: .2, halfZ: .2, height: 2}]};
+    const greeting = checkedPeopleStep({...peoplePart.begin(), townVisit: session, cast: [maClutch, tappet]},
+      {world: swornWorld, seed: 1, seconds: 300, view: {...view, interact: true, jobEvents: [],
+        weaponDrawn: true, fighter: {position: approach}, peopleGrid: {near: () => [], walking}}}, .1);
+    assert.equal(greeting.requests.find(row => row.type === 'talk')?.id, 'ratchet/greet/ma-clutch');
+    assert(!greeting.requests.some(row => row.lineId === 'ratchet/armed/ma-clutch'));
+    assert(greeting.requests.some(row => row.lineId === 'ratchet/armed/tappet'));
+    const held = greeting.state.cast.find(row => row.id === 'tappet');
+    assert.deepEqual(held.position, tappet.position, 'an occupied retreat holds Tappet at his post');
+    assert.equal(held.task, 'stand');
+    assert.equal(held.yaw, Math.PI * .75, 'he faces the player when he cannot retreat');
+
     const eightCars = checkedPeopleStep({...peoplePart.begin(), townVisit: session}, {world: visitWorld, seed: 1, seconds: 300,
       view: {...view, interact: false, jobEvents: [], actors: Array.from({length: 8}, (_, i) => ({id: 'car-' + i})), fighter: {position: ma.target}}}, 1 / 60);
     assert.ok(eightCars.state.cast.filter(row => WALL_TOWN_PEOPLE.some(town => town.id === row.id)).length <= TOWN_PEOPLE_LIMIT, 'eight cars do not raise the town people budget');
@@ -1209,6 +1228,19 @@ check('a drawn weapon closes off trade and putting it away restores the shop', (
     jobEvents: [{type: 'talkChoice', scene: opened.state.menu.scene, id: 'sell/eggs'}]});
   assert(refused.ownsUse && !refused.state.menu);
   assert.deepEqual(f.world.open.wallTown.trade.basket, before);
+  assert.equal(f.world.open.wallTown.memories['ma-clutch'], undefined);
+
+  f.world.ledger.words['ratchet-works'] = 'Sworn';
+  f.step({interact: false, jobEvents: [], fighter: {position: {x: 10113, y: 0, z: 9964}}});
+  const sworn = f.step({interact: true});
+  assert.equal(sworn.state.menu.kind, 'shop/tappet', 'a Sworn trader deals with an armed player');
+  f.choose('leave');
+  f.world.ledger.words['ratchet-market'] = 'Sworn';
+  f.step({interact: false, jobEvents: [], fighter: {position: {x: 10164, y: 0, z: 9982}}});
+  assert.equal(f.step({interact: true}).state.menu.kind, 'shop/flat-tyre');
+  f.choose('sell/eggs');
+  assert.equal(f.world.open.wallTown.trade.basket.eggs, before.eggs - 1,
+    'a Sworn trader also completes a sale while armed');
 });
 
 check('scripted trade: eggs, sales, once-only word, evening pies and carried scrap', () => {
@@ -1762,6 +1794,62 @@ check('a sure runner can be stopped before the bell, and a bang rings separately
     {fighter: {position: market}, partOfDay: 'day'});
   assert(escort.requests.some(row => row.text === CHAIN_OUT));
   assert.equal(escort.state.bell.remaining, 0);
+});
+
+check('Sworn Ratchet people ignore a drawn weapon, and permission never excuses it', () => {
+  const feet = {x: 103, y: 0, z: -16};
+  const bell = {x: 103, y: 0, z: -10};
+  const town = {origin: {x: 0, z: 0}, floor: 0, rooms: [], buildings: [], ways: [], solids: [],
+    spots: {bell}, roomAt: () => null};
+  const world = sampleWorld('first-night');
+  world.open.wallTown = newTownRecord();
+  world.ledger.words = {...world.ledger.words, 'ratchet-sumps-own': 'Sworn', 'ratchet-works': 'Sworn'};
+  function person(id, x, z) {
+    return {id, position: {x, y: 0, z}, awake: true, yaw: Math.PI, radius: .3, height: 1.7};
+  }
+  const chain = person('chain', 103, -11), magpie = person('magpie', 103, -13), tappet = person('tappet', 105, -13);
+  const cast = [chain, magpie, tappet];
+  const view = {wallTown: town, onFoot: true, fighter: {position: feet}, partOfDay: 'day'};
+  const tick = (prior, patch = {}, dt = 0, people = cast) => stepWallTownNotice(prior, {tag: {hung: true}},
+    {world, seconds: 15, view: {...view, ...patch}}, dt, people);
+  const initial = {inside: true};
+  const warning = (out, id) => out.requests.some(row => row.lineId === 'ratchet/armed/' + id);
+  const bare = tick(initial, {}, 2);
+  const armed = tick(initial, {weaponDrawn: true}, 2);
+  assert.deepEqual(armed.state.people.chain, bare.state.people.chain, 'a Sworn guard counts the draw as empty hands');
+  assert.equal(armed.state.noticed, bare.state.noticed);
+  assert.deepEqual(armed.events.filter(row => row.cue !== 'open.encounter.leave'), bare.events);
+  assert(!armed.state.people.tappet.retreat && !warning(armed, 'tappet'));
+  assert(armed.state.people.magpie.retreat && warning(armed, 'magpie'));
+
+  const far = tick(armed.state, {weaponDrawn: true, fighter: {position: {...feet, x: 126}}});
+  const returned = tick(far.state, {weaponDrawn: true});
+  assert(!warning(returned, 'magpie'), 'the same draw stays silent after returning to range');
+  const holstered = tick(returned.state);
+  assert(warning(tick(holstered.state, {weaponDrawn: true}), 'magpie'), 'holstering resets the warning');
+
+  const wall = {id: 'test-wall', shape: 'box', x: magpie.position.x, z: magpie.position.z + 1.25,
+    y: 0, halfX: .3, halfZ: .1, height: 2};
+  const blocked = tick(initial, {weaponDrawn: true, peopleGrid: {near: () => [], walking: {near: () => [wall]}}});
+  const retreat = blocked.state.people.magpie.retreat;
+  assert.equal(retreat.x, magpie.position.x);
+  assert.equal(retreat.z, magpie.position.z);
+  assert.equal(retreat.yaw, Math.PI);
+  assert(warning(blocked, 'magpie'));
+
+  delete world.ledger.words['ratchet-sumps-own'];
+  const guard = person('ratchet-back-guard', 103, -11);
+  const challenge = {person: guard.id, scene: 'ratchet/challenge/' + guard.id};
+  world.open.wallTown.trade.basket.scrap = 5;
+  assert.equal(tick(initial, {}, 2, [guard]).state.bell.remaining, 0);
+  for (const id of ['bribe', townAnswer(world.seed, world.open.wallTown.visits, world.open.wallTown.lamps)]) {
+    const selected = tick({...initial, challenge},
+      {jobEvents: [{type: 'talkChoice', scene: challenge.scene, id}]}, 0, [guard]);
+    assert(selected.state.people[guard.id].passed, 'the guard lets the player pass after ' + id);
+    assert.equal(tick(selected.state, {}, 4, [guard]).state.people[guard.id].step, 0);
+    const alarm = tick(selected.state, {weaponDrawn: true}, 4, [guard]);
+    assert(alarm.state.bell.remaining > 0, 'a weapon is a new offence after ' + id);
+  }
 });
 
 check('bell, hiding, repayment and the pen endings', () => {
