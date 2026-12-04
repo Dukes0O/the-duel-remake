@@ -199,7 +199,14 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
       }
       const turn = wrap(Math.atan2(target.x - at.x, target.z - at.z) - at.heading - (state.headingError || 0));
       if (Math.abs(turn) > .65) kmh = Math.min(kmh, 22);
-      if (reverse > 0) reverse -= DT;
+      const answering = state.stageTimeSec < (riderReply?.until ?? 0) - 1e-9;
+      const braking = answering && driver === 'brake';
+      const steering = answering && driver === 'steer';
+      if (braking) {
+        // A deliberate stop on the horn must not arm the stuck-car reverse.
+        watch = null;
+        reverse = 0;
+      } else if (reverse > 0) reverse -= DT;
       else if (grace > 0) {grace -= DT; watch = null;}
       else if (!stopping && gap > 8) {
         watch ??= {x: at.x, z: at.z, at: elapsed};
@@ -209,9 +216,6 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
         }
       }
       const roadSteer = Math.max(-1, Math.min(1, -turn * 2));
-      const answering = state.stageTimeSec < (riderReply?.until ?? 0) - 1e-9;
-      const braking = answering && driver === 'brake';
-      const steering = answering && driver === 'steer';
       if (braking) measurements.riderBrakeFrames++;
       if (steering) measurements.riderSteerFrames++;
       if (reverse > 0 && !answering) duel.setInput({throttle: 0, brake: 1, steer: side, boost: false, interact: false});
