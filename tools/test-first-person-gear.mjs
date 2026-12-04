@@ -267,6 +267,29 @@ check('separate view instances have independent bones and reusable pause/rewind 
     assert.equal(JSON.stringify(snapshot), before);
   } finally {a.view.dispose(); b.view.dispose();}
 });
+check('belt draw and stow move the held grip together and finish with empty hands', async () => {
+  const snapshot = entry('jax', 'grapple', {heldItem: {id:'grapple', hold:'wrench'}});
+  snapshot.weapons.belt = {};
+  const {view, camera} = await ready(snapshot);
+  try {
+    const grip = view.group.getObjectByName('Leather grip');
+    assert.equal(grip.parent.parent.name, 'wrench-mount');
+    const height = time => {
+      view.update(snapshot, options(camera, time));
+      return grip.getWorldPosition(new THREE.Vector3()).y;
+    };
+    const rising = height(10.17), held = height(10.45);
+    assert.ok(held > rising + .05, 'the tool rises with its hand');
+    snapshot.weapons.selected = snapshot.heldItem = null;
+    height(10.46);
+    const lowering = height(10.58);
+    assert.ok(view.group.visible && lowering < held - .05, 'the old grip travels down before it leaves the view');
+    assert.equal(height(10.58), lowering, 'pausing holds the same pose');
+    height(10.9);
+    assert.equal(drawn(view, camera), 0, 'the stowed item leaves no visible model');
+  } finally {view.dispose();}
+});
+
 check('last rocket hides its loaded mesh without hiding the empty launcher', async () => {
   const snapshot = entry(); snapshot.weapons.ammo = 0;
   const {view, camera} = await ready(snapshot);

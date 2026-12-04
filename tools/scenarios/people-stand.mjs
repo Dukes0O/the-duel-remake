@@ -10,6 +10,7 @@ import {createStoryPeople, STORY_FIGURES} from '../../src/world/jobs/story-peopl
 import {createNight2} from '../../src/world/jobs/night-2.js';
 import {newWorld} from '../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../src/world/open/open-land.js';
+import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
 import {CREW, VESPER} from '../../src/crew.js';
 import {OUTPOSTS_WORLD} from '../../src/town/content/outposts-world.js';
 import {PEOPLE, LIGHTS_CAST, DRY_PUMP_CAST, TOLL_CAST} from '../../src/world/open/content/people.js';
@@ -24,7 +25,8 @@ const phases = [0, .25, .5, .75, 1];
 const crew = new Set([...Object.keys(CREW), VESPER.id]);
 const first = NIGHT_1_SITES.home.position;
 const at = {x:first.x, y:first.y, z:first.z - 6};
-const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'rpg', 'wrench', 'shock-charge', 'hand-flamer', 'hammer'];
+const handOwners = Object.fromEntries(Object.entries(SIGNATURE_GEAR).map(([id, gear]) => [gear.id, id]));
+const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'rpg-reload'];
 
 
 function castList(catalogue) {
@@ -66,7 +68,8 @@ function castList(catalogue) {
 
 function rowsFor(id, person) {
   if (id === 'brian') return [{kind:'lab',action:'rest',label:'Workshop figure / rest'}];
-  if (id === 'hands') return weapons.map(tool => ({kind:'hands', action:tool, label:tool.replaceAll('-',' ')}));
+  if (id === 'hands') return weapons.map(tool => ({kind:'hands', action:tool,
+    owner:handOwners[tool] ?? 'rook', label:tool.replaceAll('-',' ')}));
   const rows = [];
   if (person) {
     const actions = new Set(['rest','turn','walk','talk',...(id==='dot'?['wave']:[]),'run','sit','sleep',...person.tasks]);
@@ -120,7 +123,7 @@ async function setSubject(id, person, height, rows) {
   q.canvas=document.createElement('canvas');
   q.width=id==='hands'?260:202;
   q.heightPx=id==='hands'?159:212;
-  q.canvas.width=5*q.width;
+  q.canvas.width=(id==='hands'?6:5)*q.width;
   q.canvas.height=38+rows.length*(q.heightPx+23);
   const g=q.canvas.getContext('2d');
   g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
@@ -132,7 +135,7 @@ async function setSubject(id, person, height, rows) {
   q.w.storySpeaker=null;
 }
 
-function setPose(kind, action, t) {
+function setPose(kind, action, t, owner, row) {
   const q=window.peopleStand, {w,s,app,at,id} = q, f=s.fighter;
   w.night1=q.night1; w.night2=null; w.open=null;
   if (kind!=='story' && w.storyPeople.length) w.storyPeople=[];
@@ -177,25 +180,47 @@ function setPose(kind, action, t) {
     if (action==='fire'||action==='reload') Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,
       lastFireAt:s.stageTimeSec-(action==='fire'?.21*t:.23+2.2*t)});
   } else {
-    // The Night 1 pickup changes the native view in one step. Photograph both sides of it.
-    const before=t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
-    const step=before?'wash-home':({'ember-pot':'walk-hearth','ember-tongs':'dot-oven','burning-brand':'light-gate'})[action];
-    if (step) {
-      w.job.stepIndex=w.job.steps.findIndex(row=>row.id===step);
-      w.job.stepState={brandsUsed:1,brandSeconds:30};
-    } else {
-      w.night1=null;
-      // Move off the preceding lamp's spot so it cannot cover the weapon.
-      w.job.stepIndex=w.job.steps.findIndex(row=>row.id==='wash-home');
-      w.job.stepState={};
-      f.x+=10;
-      if (action==='shock-charge') f.crewId='vesper';
-      if (action==='hand-flamer') f.crewId='cinder';
-      if (action==='hand-flamer') w.night2=q.night2;
-      if (action==='hammer') {w.open=q.open; w.open.parts.home={on:true,tool:'hammer',strike:t};}
-      s.footWeapons.selected=action;
+    if (!s.footWeapons.belt) throw Error('The belt is disabled in the hand stand');
+    const reload = action === 'rpg-reload', tool = reload ? 'rpg' : action;
+    const base = 20 + row * 5;
+    f.crewId = owner;
+    f.x += 10;
+    const step = {'ember-pot':'walk-hearth','ember-tongs':'dot-oven','burning-brand':'light-gate'}[tool];
+    w.night1 = step ? q.night1 : null;
+    w.job.stepIndex = w.job.steps.findIndex(s => s.id === (step ?? 'wash-home'));
+    w.job.stepState = {brandsUsed:1, brandSeconds:30};
+    if (tool === 'burning-brand') w.brandSwungAt = undefined;
+    s.crewGear = {id:tool, crewId:owner, ammo:2};
+    const weapon = s.footWeapons;
+    if (t < 0) {
+      w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'wash-home');
+      weapon.selected = null;
+      s.stageTimeSec = base-.4;
+      q.api.renderFrame();
     }
-    if (t>.25) {f.speed=2; f.locomotion='walk'; f.z+=t*1.4;}
+    if (t === 0) {
+      // Start below the frame, even when the previous row used the same item.
+      weapon.selected = null;
+      s.stageTimeSec = base;
+      q.api.renderFrame();
+      s.stageTimeSec += .3;
+      q.api.renderFrame();
+    }
+    weapon.selected = t < 0 ? null : tool;
+    s.stageTimeSec = t < 0 ? base-.1 : base + .4 + t * 1.2;
+    if (reload) {
+      if (t > 0) Object.assign(weapon, {serial:1, ammo:2, lastFireAt:base+.6, nextFireAt:base+1.6});
+    } else if (t >= .75) {
+      if (t === .75) {
+        weapon.selected = null;
+        q.api.renderFrame();
+      }
+      weapon.selected = null;
+    } else if (t === .5) {
+      f.speed=2; f.locomotion='walk';
+    }
+    q.sampleAt = s.stageTimeSec + (t === 0 ? (reload ? .27 : .17) : !reload && t === .75 ? .08 : 0);
+    q.app.onFrame?.(s,0);
   }
   q.kind=kind; q.action=action; q.t=t;
 }
@@ -211,20 +236,28 @@ function ready() {
     group?.getObjectByName('story-person-'+q.id);
   else if (kind==='crew') q.actor=group?.children.find(n=>n.visible && n.userData.crewId===q.id);
   else q.actor=group;
-  if (kind==='hands' && t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action)) {
-    if (group?.visible) return false;
-    if (action==='ember-pot') {
-      const pot=api.scene.getObjectByName("Cinder's ember pot");
-      if (!pot?.visible) return false;
-      const pos=pot.getWorldPosition(api.camera.position.clone()), f=q.s.fighter;
-      f.x=pos.x+2.2; f.z=pos.z; const near=q.app.duel.course.nearest(f.x,f.z); f.y=q.app.duel.course.groundAt(near.s,near.lateral).y;
-      f.groundY=f.y; f.yaw=-Math.PI/2; f.pitch=Math.atan2(pos.y+.23-f.y-1.62,2.2);
-      q.actor=pot;
+  if (kind==='hands') {
+    if (t < 0) {
+      if (group.visible || group.userData.presentation.weapon !== null) return false;
+      if (action==='ember-pot') {
+        const pot=api.scene.getObjectByName("Cinder's ember pot");
+        if (!pot?.visible) return false;
+        const pos=pot.getWorldPosition(api.camera.position.clone()), f=q.s.fighter;
+        f.x=pos.x+2.2; f.z=pos.z;
+        const near=q.app.duel.course.nearest(f.x,f.z);
+        f.y=q.app.duel.course.groundAt(near.s,near.lateral).y;
+        f.groundY=f.y; f.yaw=-Math.PI/2; f.pitch=Math.atan2(pos.y+.23-f.y-1.62,2.2);
+        q.actor=pot;
+      }
+      return true;
     }
-    return true;
+    const expected = action==='rpg-reload' ? 'rpg' : t>=.75 ? null : action;
+    if (group?.userData.presentation.weapon!==expected || (expected && group.userData.assetStatus!=='ready')) return false;
+    q.s.stageTimeSec=q.sampleAt;
+    api.renderFrame();
+    return group.visible === (expected !== null || t===.75);
   }
   if (!q.actor?.visible) return false;
-  if (kind==='hands') return group.userData.assetStatus==='ready' && group.userData.presentation.weapon===action;
   if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?(t===0?'idle':'reload'):['rest','turn'].includes(action)?'idle':action);
   return true;
 }
@@ -263,9 +296,21 @@ function photograph(row, column, angle) {
     }
   } finally {renderer.setRenderTarget(target);}
   if(action==='rest' || kind==='hands') {
-    const labels=action==='rest'?['Left side','Front','Right side']:['Before / ready','In hand','Walking','Walking','Walking'];
+    const labels=action==='rest'?['Left side','Front','Right side']:action==='rpg-reload'?
+      ['Before','Ready','Recoil','Reload','Reload','Ready']:[action==='ember-pot'?'On car':'Before','Draw','In hand','Walk','Stow','Empty'];
     g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(column*q.width,61+row*(q.heightPx+23),93,18);
     g.fillStyle='white';g.fillText(labels[column],column*q.width+4,75+row*(q.heightPx+23));
+    if (action==='rpg' || action==='rpg-reload') {
+      const ammo=document.querySelector('.combat-foot-gear strong');
+      const held=q.s.footWeapons.selected==='rpg';
+      if (held && (!ammo?.getClientRects().length || ammo.textContent!=='ROCKETS '+q.s.footWeapons.ammo))
+        throw Error('Launcher count is missing from the on-foot HUD');
+      if (!held && ammo?.textContent?.includes('ROCKETS')) throw Error('The stowed launcher still shows a rocket count');
+      if (held) {
+        g.fillStyle='#15191d';g.fillRect(column*q.width+q.width-83,61+row*(q.heightPx+23),83,18);
+        g.fillStyle='#ffd098';g.fillText(ammo.textContent,column*q.width+q.width-79,75+row*(q.heightPx+23));
+      }
+    }
   }
 }
 
@@ -294,7 +339,8 @@ export async function run(context) {
   const publish=process.env.PEOPLE_STAND_PUBLISH==='1';
   if (publish) await mkdir(root,{recursive:true});
   await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  const beltFlag = subjects.includes('hands') ? ',belt' : '';
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard),'yard',60000);
@@ -312,9 +358,9 @@ export async function run(context) {
     const actor=person?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
     await call(setSubject,id,actor,actor?.height??1.78,rows);
     for (const [i,row] of rows.entries()) {
-      const rest=row.action==='rest', samples=rest?[0,0,0]:phases;
+      const rest=row.action==='rest', samples=rest?[0,0,0]:row.kind==='hands'?[-1,...phases]:phases;
       for (const [j,t] of samples.entries()) {
-        await call(setPose,row.kind,row.action,t);
+        await call(setPose,row.kind,row.action,t,row.owner ?? null,i);
         await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));

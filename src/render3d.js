@@ -1358,7 +1358,7 @@ export function attachRenderer(host, app) {
     firstPersonEntry.homeStrike=homeHands?.on===true?homeHands.strike??null:null;
     firstPersonOptions.enabled=armoredField;
     firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
-      (belt ? !!heldItem : !st.arena?.worldJob?.night2?.holstered);
+      (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
     // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
     if(talk&&townStep.id==='mission-board/read')firstPersonOptions.active=false;
