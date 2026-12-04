@@ -37,3 +37,15 @@ ground below the cutting (`task: walk`, never arriving), and stayed there for mi
 his talk and closed it at once with "We can talk when you come back." Moved to his post by hand, he stood and the gate
 worked. The player's car was parked outside the cutting when he was first seen out there, so the car did not block
 him. The rest of the way in is WALL-FIRST-VISIT (Sol) and WALL-WAY-IN-LOOK (Astra).
+
+**4 December 2026, left by the save review of WALL-TAG-CAUGHT (merged).** Two things for Claude to decide in
+Ratchet; neither damages a save.
+
+- **A missed tag is never forgiven.** `tagMissed` is only ever set, never cleared, and it keeps the Chain's ask
+  from becoming ready for good. That holds for a player who truly walked off with a borrowed tag, and also for a
+  save made under the old fault (caught with a borrowed tag), which the fix does not repair. Decide whether Chain
+  forgives a missed tag (for example after a number of tags brought back) and whether a save marked under the old
+  fault is cleared. Clearing a mark in a saved record is a change to saved progress and needs its own review.
+- **A new tag after a way out of the pen.** The gate offers a tag whenever he has none and is not in the pen. The
+  review did not check whether the tunnel and the fireworks put him outside the town. If either leaves him inside
+  by day, he can borrow a second tag on the same visit. Measure where each way out puts him before deciding.
