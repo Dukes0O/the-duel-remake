@@ -25,6 +25,7 @@ const phases = [0, .25, .5, .75, 1];
 const crew = new Set([...Object.keys(CREW), VESPER.id]);
 const first = NIGHT_1_SITES.home.position;
 const at = {x:first.x, y:first.y, z:first.z - 6};
+const releasedTools = ['ember-pot', 'ember-tongs', 'burning-brand', 'rpg', 'wrench', 'shock-charge', 'hand-flamer', 'hammer'];
 const handOwners = Object.fromEntries(Object.entries(SIGNATURE_GEAR).map(([id, gear]) => [gear.id, id]));
 const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'rpg-reload'];
 
@@ -68,8 +69,11 @@ function castList(catalogue) {
 
 function rowsFor(id, person) {
   if (id === 'brian') return [{kind:'lab',action:'rest',label:'Workshop figure / rest'}];
-  if (id === 'hands') return weapons.map(tool => ({kind:'hands', action:tool,
-    owner:handOwners[tool] ?? 'rook', label:tool.replaceAll('-',' ')}));
+  if (id === 'hands') return [
+    ...releasedTools.map(tool => ({kind:'hands', action:tool, belt:false, label:'Belt off / '+tool.replaceAll('-',' ')})),
+    ...weapons.map(tool => ({kind:'hands', action:tool, belt:true,
+      owner:handOwners[tool] ?? 'rook', label:'Belt on / '+tool.replaceAll('-',' ')})),
+  ];
   const rows = [];
   if (person) {
     const actions = new Set(['rest','turn','walk','talk',...(id==='dot'?['wave']:[]),'run','sit','sleep',...person.tasks]);
@@ -135,7 +139,7 @@ async function setSubject(id, person, height, rows) {
   q.w.storySpeaker=null;
 }
 
-function setPose(kind, action, t, owner, row) {
+function setPose(kind, action, t, owner, row, belt) {
   const q=window.peopleStand, {w,s,app,at,id} = q, f=s.fighter;
   w.night1=q.night1; w.night2=null; w.open=null;
   if (kind!=='story' && w.storyPeople.length) w.storyPeople=[];
@@ -179,6 +183,27 @@ function setPose(kind, action, t, owner, row) {
     if (action==='repair') Object.assign(s.footWeapons,{selected:'wrench',repairing:true,repairSeconds:t*1.2});
     if (action==='fire'||action==='reload') Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,
       lastFireAt:s.stageTimeSec-(action==='fire'?.21*t:.23+2.2*t)});
+  } else if (!belt) {
+    if (s.footWeapons.belt) throw Error('The released poses need the belt switched off');
+    // The Night 1 pickup changes the native view in one step. Photograph both sides of it.
+    const before=t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
+    const step=before?'wash-home':({'ember-pot':'walk-hearth','ember-tongs':'dot-oven','burning-brand':'light-gate'})[action];
+    if (step) {
+      w.job.stepIndex=w.job.steps.findIndex(row=>row.id===step);
+      w.job.stepState={brandsUsed:1,brandSeconds:30};
+    } else {
+      w.night1=null;
+      // Move off the preceding lamp's spot so it cannot cover the weapon.
+      w.job.stepIndex=w.job.steps.findIndex(row=>row.id==='wash-home');
+      w.job.stepState={};
+      f.x+=10;
+      if (action==='shock-charge') f.crewId='vesper';
+      if (action==='hand-flamer') f.crewId='cinder';
+      if (action==='hand-flamer') w.night2=q.night2;
+      if (action==='hammer') {w.open=q.open; w.open.parts.home={on:true,tool:'hammer',strike:t};}
+      s.footWeapons.selected=action;
+    }
+    if (t>.25) {f.speed=2; f.locomotion='walk'; f.z+=t*1.4;}
   } else {
     if (!s.footWeapons.belt) throw Error('The belt is disabled in the hand stand');
     const reload = action === 'rpg-reload', tool = reload ? 'rpg' : action;
@@ -222,7 +247,7 @@ function setPose(kind, action, t, owner, row) {
     q.sampleAt = s.stageTimeSec + (t === 0 ? (reload ? .27 : .17) : !reload && t === .75 ? .08 : 0);
     q.app.onFrame?.(s,0);
   }
-  q.kind=kind; q.action=action; q.t=t;
+  q.kind=kind; q.action=action; q.t=t; q.belt=belt;
 }
 
 function ready() {
@@ -237,8 +262,9 @@ function ready() {
   else if (kind==='crew') q.actor=group?.children.find(n=>n.visible && n.userData.crewId===q.id);
   else q.actor=group;
   if (kind==='hands') {
-    if (t < 0) {
-      if (group.visible || group.userData.presentation.weapon !== null) return false;
+    const beforePickup = !q.belt && t===0 && ['ember-pot','ember-tongs','burning-brand'].includes(action);
+    if (t < 0 || beforePickup) {
+      if (group.visible || (q.belt && group.userData.presentation.weapon !== null)) return false;
       if (action==='ember-pot') {
         const pot=api.scene.getObjectByName("Cinder's ember pot");
         if (!pot?.visible) return false;
@@ -251,6 +277,8 @@ function ready() {
       }
       return true;
     }
+    if (!q.belt) return group.visible && group.userData.assetStatus==='ready' &&
+      group.userData.presentation.weapon===action && group.userData.presentation.crewId===q.s.fighter.crewId;
     const expected = action==='rpg-reload' ? 'rpg' : t>=.75 ? null : action;
     if (group?.userData.presentation.weapon!==expected || (expected && group.userData.assetStatus!=='ready')) return false;
     q.s.stageTimeSec=q.sampleAt;
@@ -296,11 +324,12 @@ function photograph(row, column, angle) {
     }
   } finally {renderer.setRenderTarget(target);}
   if(action==='rest' || kind==='hands') {
-    const labels=action==='rest'?['Left side','Front','Right side']:action==='rpg-reload'?
+    const labels=action==='rest'?['Left side','Front','Right side']:
+      !q.belt?['Before / ready','In hand','Walking','Walking','Walking']:action==='rpg-reload'?
       ['Before','Ready','Recoil','Reload','Reload','Ready']:[action==='ember-pot'?'On car':'Before','Draw','In hand','Walk','Stow','Empty'];
     g.font='13px sans-serif';g.fillStyle='#15191d';g.fillRect(column*q.width,61+row*(q.heightPx+23),93,18);
     g.fillStyle='white';g.fillText(labels[column],column*q.width+4,75+row*(q.heightPx+23));
-    if (action==='rpg' || action==='rpg-reload') {
+    if (q.belt && (action==='rpg' || action==='rpg-reload')) {
       const ammo=document.querySelector('.combat-foot-gear strong');
       const held=q.s.footWeapons.selected==='rpg';
       if (held && (!ammo?.getClientRects().length || ammo.textContent!=='ROCKETS '+q.s.footWeapons.ammo))
@@ -343,28 +372,51 @@ export async function run(context) {
   const publish=process.env.PEOPLE_STAND_PUBLISH==='1';
   if (publish) await mkdir(root,{recursive:true});
   await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
-  const beltFlag = subjects.includes('hands') ? ',belt' : '';
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
-  await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
-  await call(yard.prepare);
-  await context.waitFor(script(yard.yard),'yard',60000);
-  const job=night1Job(29);
-  const start=job.steps.find(s=>s.id==='walk-hearth');
-  Object.assign(start,{carStart:{x:at.x+12,z:at.z-10,heading:0},footStart:{...at,heading:0}});
-  job.steps=[start,...job.steps.filter(s=>s!==start)];
-  await call(job=>{if (!window.__qaApp._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})) throw Error('World job did not start');},job);
-  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'",'on foot in the Scablands',120000);
-  await call(prepareCamera,at,createNight2({seed:29}),beginOpenLand({open:{world:newWorld({seed:29})}}),
-    {window:NIGHT_1_SITES.dotWindow,eye:NIGHT_1_SITES.oven.position});
+  async function startScene(belt) {
+    const beltFlag = belt ? ',belt' : '';
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
+    await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
+    await call(yard.prepare);
+    await context.waitFor(script(yard.yard),'yard',60000);
+    const job=night1Job(29);
+    const start=job.steps.find(s=>s.id==='walk-hearth');
+    Object.assign(start,{carStart:{x:at.x+12,z:at.z-10,heading:0},footStart:{...at,heading:0}});
+    job.steps=[start,...job.steps.filter(s=>s!==start)];
+    await call(job=>{if (!window.__qaApp._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})) throw Error('World job did not start');},job);
+    await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'",'on foot in the Scablands',120000);
+    await call(prepareCamera,at,createNight2({seed:29}),beginOpenLand({open:{world:newWorld({seed:29})}}),
+      {window:NIGHT_1_SITES.dotWindow,eye:NIGHT_1_SITES.oven.position});
+  }
+  await startScene(false);
   const report={withoutCurrentBody:selection==='all'?absent:[],sheets:[]};
-  for (const id of subjects) {
+  // Finish the released cast before reopening the same memory-only tab with the belt enabled.
+  const ordered = [...subjects.filter(id=>id!=='hands'), ...(subjects.includes('hands')?['hands']:[])];
+  for (const id of ordered) {
     const person=cast.get(id), rows=rowsFor(id,person);
     const actor=person?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
     await call(setSubject,id,actor,actor?.height??1.78,rows);
     for (const [i,row] of rows.entries()) {
-      const rest=row.action==='rest', samples=rest?[0,0,0]:row.kind==='hands'?[-1,...phases]:phases;
+      if (row.belt && !rows[i-1]?.belt) {
+        const released = await call(count => {
+          const q=window.peopleStand;
+          const strip=document.createElement('canvas');
+          strip.width=q.canvas.width;
+          strip.height=61+count*(q.heightPx+23)-23;
+          strip.getContext('2d').drawImage(q.canvas,0,0);
+          return strip.toDataURL('image/png');
+        },i);
+        await startScene(true);
+        await call(setSubject,id,actor,actor?.height??1.78,rows);
+        await call(async png => {
+          const image=new Image();
+          image.src=png;
+          await image.decode();
+          window.peopleStand.canvas.getContext('2d').drawImage(image,0,0);
+        },released);
+      }
+      const rest=row.action==='rest', samples=rest?[0,0,0]:row.belt?[-1,...phases]:phases;
       for (const [j,t] of samples.entries()) {
-        await call(setPose,row.kind,row.action,t,row.owner ?? null,i);
+        await call(setPose,row.kind,row.action,t,row.owner ?? null,i,!!row.belt);
         await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
