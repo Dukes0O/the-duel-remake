@@ -29,9 +29,16 @@ export function createTownSession({town,homeTown:returnedTown=null,store,clock={
   const leave=reason=>{
     if(leaving)return leaving;
     leaving=(async()=>{
-      if(isVisiting){if(homeTown)await save(homeTown,reason);activeTown=homeTown;}
-      else await save(activeTown,reason);
-      return onReturn({town:activeTown,visiting:isVisiting,entered,reason});
+      let saveError;
+      if(isVisiting){
+        if(homeTown)try {
+          await save(homeTown,reason);
+        } catch(error) {
+          saveError=error??new Error('The town could not be saved.');
+        }
+        activeTown=homeTown;
+      }else await save(activeTown,reason);
+      return onReturn({town:activeTown,visiting:isVisiting,entered,reason,saveError});
     })();
     return leaving;
   };
