@@ -1,4 +1,4 @@
-import {armedRetreat, armedWarning} from './town-armed-rule.js';
+import {ARMED_RETREAT_RANGE, armedRetreat, armedWarning} from './town-armed-rule.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {townAskTomorrow, townDunkOnDuty} from './wall-town-asks-rule.js';
 // Ratchet's saved memory and outing-only noticing. No storage or drawing here.
@@ -409,9 +409,9 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
       if (id === 'chain' && state.cargoChecked) notice.step = 3;
       if (id === 'spanner' && record.asks.progress.spanner === 'done') { notice.bell = false; notice.step = Math.min(1, notice.step); }
       if (townChild(id) && old.tell && !old.reported && !old.passed) notice.step = 3;
-      if (!guard && view.weaponDrawn && near(position, feet) <= 8 && person.task !== 'sleep' && person.awake) {
-        if (!old.retreat && visible && !resting && near(position, feet) <= 5 &&
-            Math.abs(position.y - feet.y) < 2.5) {
+      if (!guard && view.weaponDrawn && near(position, feet) <= ARMED_RETREAT_RANGE &&
+          person.task !== 'sleep' && person.awake) {
+        if (!old.retreat && visible && !resting) {
           notice.retreat = armedRetreat(person, feet);
           armedWarning('ratchet', id, requests, events);
         }

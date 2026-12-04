@@ -1,4 +1,6 @@
 const WARNING_CUE = 'open.encounter.leave';
+// Keep a reaction while the player is near enough to see the end of the step back.
+export const ARMED_RETREAT_RANGE = 17;
 
 export function armedRetreat(person, feet) {
   const from = person.position ?? person.target;

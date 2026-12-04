@@ -39,7 +39,7 @@ import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-pe
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {townNoticeTarget, townSearchClimb, townSees} from '../wall-town-notice-rule.js';
-import {armedRetreat, armedWarning} from '../town-armed-rule.js';
+import {ARMED_RETREAT_RANGE, armedRetreat, armedWarning} from '../town-armed-rule.js';
 import {forgePosts} from '../content/people-forge.js';
 
 export const TALK_RANGE = 2.5;
@@ -256,10 +256,10 @@ export const peoplePart = {
           const yaw = Math.atan2(driver.x - post.position.x, driver.z - post.position.z);
           person = firstPose(row, {...post.position, task: post.action, yaw}, peopleGrid);
         }
-        if (person && inTinTown(person.position) && person.task !== 'sleep' && distanceToPerson(person, driver) <= 8) {
+        if (person && inTinTown(person.position) && person.task !== 'sleep' &&
+            distanceToPerson(person, driver) <= ARMED_RETREAT_RANGE) {
           let retreat = person.armedRetreat;
-          if (!retreat && distanceToPerson(person, driver) <= 5 &&
-              townSees({...person, awake: true}, driver, {grid: peopleGrid?.walking ?? peopleGrid, part: partOfDay})) {
+          if (!retreat && townSees({...person, awake: true}, driver, {grid: peopleGrid?.walking ?? peopleGrid, part: partOfDay})) {
             retreat = armedRetreat(person, driver);
             armedWarning('tin-town', person.id, warnings, events);
           }
