@@ -84,6 +84,19 @@ assert.notEqual(second.id,first.id);
 tab.reply(first.id);
 assert.equal(tab.world.scrap,world.scrap-12,'a stale answer cannot buy another repair');
 
+const armedForge = action(forge);
+const blockedForge = armedForge.step({interact: true, weaponDrawn: true, heldTool: 'rpg'});
+assert.match(blockedForge.requests.find(row => row.type === 'say')?.text, /put that weapon away\.$/);
+assert(blockedForge.requests.some(row => row.type === 'shedCue' && row.cue === 'open.encounter.leave'));
+assert.ok(!blockedForge.open.parts.buildings.offer);
+armedForge.step({interact: false, weaponDrawn: false, heldTool: 'wrench'});
+const wrenchOffer = armedForge.step({interact: true}).open.parts.buildings.offer;
+assert(wrenchOffer, 'the wrench does not prevent a service offer');
+const blockedReply = armedForge.step({interact: false, weaponDrawn: true,
+  jobEvents: [{type: 'talkChoice', id: wrenchOffer.id + '/yes'}]});
+assert(blockedReply.requests.some(row => row.type === 'say'));
+assert.equal(armedForge.world.scrap, world.scrap, 'the armed reply cannot buy a repair');
+
 const poor = action(forge,applyEffects(world,{id:'test/spent',effects:[{type:'scrap',by:-58}]}).world);
 const refusal = poor.reply(poor.step({interact:true}).open.parts.buildings.offer.id);
 assert.match(refusal.requests.at(-1).scene.lines[0].words,/10 scrap short/);

@@ -2553,10 +2553,12 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
   if (worldJob.night2) watchNight2Camp(worldJob, cue => night2Cue(duel, cue));
   if (worldJob.night2) watchNight2Riders(worldJob, state.opponents, text => duel._storyCallout(text, EMBER_CAPTION_SECONDS));
   const truckWater = sprayFromFireTruck(duel, worldJob, currentStep, dt);
-  const heldTool = state.footWeapons?.belt ? heldFootItem(state)?.id ?? null : undefined;
+  const heldItem = heldFootItem(state);
+  const heldTool = state.footWeapons?.belt ? heldItem?.id ?? null : undefined;
   const usingOven = currentStep?.id === 'dot-oven' && heldTool !== undefined;
   const view = {player: usingOven && heldTool !== 'ember-tongs' ? null : playerView,
-    onFoot: !!state.onFoot, heldTool, ...(truckWater?.hit ? {waterOnCar: true} : {}),
+    onFoot: !!state.onFoot, heldTool, weaponDrawn: heldItem?.weapon === true,
+    ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
     walkingGrid: worldJob.night1 ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
     footFightWoke,
