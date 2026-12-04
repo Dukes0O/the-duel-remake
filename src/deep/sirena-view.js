@@ -14,9 +14,10 @@ import {logCardMarkup} from './deep-log.js';
 import {SOUND_BANK} from '../sound-bank.js';
 import {deepWorldPose} from './deep-journey.js';
 import {deepMapGeometry, deepMapData, drawDeepMap} from './deep-map.js';
-import {deepObjectives, deepNextStep, SIRENA_PARTS} from './deep-objectives.js'; // DEEP-EXPLORER, FINISH-DEEP
+import {deepControlPrompts, deepPhoneCaption, deepObjectives, deepNextStep, SIRENA_PARTS} from './deep-objectives.js'; // DEEP-EXPLORER, FINISH-DEEP
 import {liftPrompt} from './deep-sirena.js'; // FINISH-DEEP
 import {createVascaVehicle} from '../vasca-vehicle.js';
+import {promptControlOptions} from '../controls-help.js';
 
 export const SIRENA_MODEL = Object.freeze({'sirena-badge': 'badge', 'sirena-steering-wheel': 'steering-wheel',
   'sirena-wheel': 'wheel', 'sirena-bonnet': 'bonnet', 'sirena-door': 'door', 'sirena-car': 'wreck', 'falcone-vasca':'vasca'});
@@ -321,7 +322,7 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
   root.className = 'sirena-hud';
   root.innerHTML = '<div class="deep-logging" hidden><i></i><span></span></div>' + // DEEP-EXPLORER
     '<div class="deep-lift" hidden><i></i><span></span></div>' + // FINISH-DEEP: F and the lift bags
-    '<div class="sirena-sonar" hidden><i></i><b class="sirena-blip" hidden></b><span>R · sonar</span></div>' +
+    '<div class="sirena-sonar" hidden><i></i><b class="sirena-blip" hidden></b><span></span></div>' +
     '<div class="sirena-log" hidden></div><p class="sirena-caption" aria-live="polite" hidden><small>ANA · FIELD STATION</small><span></span></p>' +
     '<div class="sirena-title" hidden><p>COAST CUP</p><h2>1966 to 2026: finished</h2></div>' +
     '<aside class="deep-map" hidden><header><b>KELP COAST</b><span><button type="button" class="deep-map-orient">Turn with the car</button> <button type="button" class="deep-map-toggle">Hide map</button></span></header>' +
@@ -330,7 +331,7 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
     '<canvas width="400" height="250" role="img" aria-label="Sea chart: explored seabed, saved finds, discovered places, ramp and your heading"></canvas>' +
     '<div class="deep-map-row"><button type="button" class="deep-map-home">Return bearing</button><span class="deep-map-bearing" hidden><i>↑</i><b></b></span>' +
     // DEEP-EXPLORER: Surface stays visible even when the map is closed.
-    '<button type="button" class="deep-surface">Surface · U</button></div>' +
+    '<button type="button" class="deep-surface">Surface</button></div>' +
     '<section class="deep-objectives"><h3>Ana’s list <span class="deep-chart-percent"></span></h3><ol></ol>' +
     '<p class="deep-chart-key">◆ Sea life · ● Pearl · ★ Badge · ⚑ Salvage<br>Sand · Kelp · Rock · Blue depths</p></section></aside>' +
     '<p class="deep-objective-tick" aria-live="polite" hidden></p>' +
@@ -351,7 +352,8 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
   const edgeNotice = root.querySelector('.deep-edge-notice');
   const surface = map.querySelector('.deep-surface'), surfaceNow = () => app.duel.deepSurface();
   surface.addEventListener('click', surfaceNow);
-  let previousObjectives = null, listMarkup = '', tickUntil = 0;
+  let previousObjectives = null, listMarkup = '', tickUntil = 0, promptKey = '';
+  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const ticks = [];
   let mapVisit = null, geometry = null, showMap = true, requested = false, mapDrawAt = -Infinity;
   const toggleMap = () => { showMap = !showMap; canvas.hidden = objectives.hidden = !showMap; toggle.textContent = showMap ? 'Hide map' : 'Show map'; };
@@ -403,7 +405,11 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
       const t = now();
       const d = app.duel, journey = d.state.deepJourney, discovery = app.getDeepDiscovery();
       const active = discovery?.enabled === true && journey?.phase === 'underwater' && !!d.deepRuntime;
+      const options = d.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
+      const controls = deepControlPrompts(options);
+      const currentPromptKey = JSON.stringify(controls);
       map.hidden = !active;
+      setText(surface, controls.surface ? 'Surface · ' + controls.surface : 'Surface');
       // DEEP-EXPLORER: draw only the rules' current hold; never advance it here.
       const progress = active ? loggingProgress(d.deepStory?.log) : null;
       logging.hidden = !progress;
@@ -411,14 +417,16 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
         logging.querySelector('span').textContent = `Logging: ${progress.name}`;
         logging.querySelector('i').style.background = `conic-gradient(#e9d7a0 ${progress.fraction*360}deg,#365764 0deg)`;
       }
-      // FINISH-DEEP: say what F does here, and show a lift filling bag by bag.
+      // FINISH-DEEP: name the lift control and show each bag filling.
       const lift = active ? liftPrompt(d.deepStory?.sirena, deepWorldPose(d)) : null;
       lifting.hidden = !lift;
       if (lift) {
         const name = SIRENA_PARTS[lift.find]?.name ?? 'Part';
         lifting.querySelector('span').textContent = !lift.ready
           ? (lift.bags > 1 ? `${name}: lift bag ${lift.bag} of ${lift.bags}` : `${name}: filling the lift bag`)
-          : lift.still ? `${name}: press F for ${lift.find === 'sirena-car' || lift.find === 'falcone-vasca' ? 'the lift bags' : 'a lift bag'}` : `${name}: stop here, then press F`;
+          : !controls.lift ? `${name}: ${lift.still ? 'no lift control set' : 'stop here'}`
+          : lift.still ? `${name}: ${controls.lift} for ${lift.find === 'sirena-car' || lift.find === 'falcone-vasca' ? 'the lift bags' : 'a lift bag'}`
+          : `${name}: stop here, then ${controls.lift}`;
         lifting.querySelector('i').style.background = `conic-gradient(#ffd36a ${(lift.fraction ?? 0) * 360}deg,#365764 0deg)`;
       }
       if (!active) { mapVisit = null; previousObjectives = null; ticks.length = 0; tick.hidden = true; }
@@ -428,7 +436,8 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
           showMap = true; requested = false; canvas.hidden = objectives.hidden = false;
           toggle.textContent = 'Hide map'; mapDrawAt = -Infinity;
         }
-        if (t >= mapDrawAt) {
+        if (t >= mapDrawAt || currentPromptKey !== promptKey) {
+          promptKey = currentPromptKey;
           mapDrawAt = t + .1;
           const data = deepMapData(geometry, d.deepRuntime.zone, deepWorldPose(d), {
             places: discovery.places, elapsedSec: journey.elapsedSec, requested, headingUp,
@@ -436,7 +445,7 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
           if (showMap) drawDeepMap(ctx, data);
           // DEEP-EXPLORER: saved goals, with live survey progress before its next save.
           const rows = deepObjectives(discovery, data.percent, app.profile?.unlockedCars?.includes('falcone_sirena'),
-            {duck:app._switches?.().enabled('deep-vasca')===true && app.profile?.deep?.raised?.includes('sirena-car')===true});
+            {controls, duck:app._switches?.().enabled('deep-vasca')===true && app.profile?.deep?.raised?.includes('sirena-car')===true});
           if (previousObjectives) for (const row of rows)
             if (row.done && !previousObjectives.find(old => old.id === row.id)?.done) ticks.push(row.tick);
           previousObjectives = rows;
@@ -454,9 +463,10 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
       }
       edgeNotice.hidden = !(active && d.state.deepJourney?.edgeSec > 0); // DEEP-SHALLOWS-FIX
       // Kyle (30 October 2026): once the badge gives the sonar, its ring stays on screen for the whole dive. A ping shows its echo for six seconds,
-      // then the ring waits for the next press of R.
+      // then the ring waits for the next ping.
       sonar.hidden = !(active && d.deepStory?.sirena?.sonar === true); // the badge gives the sonar
-      if (sonarUntil && t > sonarUntil) { blip.hidden = true; distance.textContent = 'R · sonar'; sonarUntil = 0; }
+      if (sonarUntil && t > sonarUntil) { blip.hidden = true; sonarUntil = 0; }
+      if (!sonarUntil) setText(distance, controls.sonar ? controls.sonar + ' · sonar' : 'Sonar');
       if (t > logUntil) log.hidden = true;
       if (t >= titleUntil || app.getDeepDiscovery()?.enabled !== true) title.hidden = true;
       // DEEP-EXPLORER: no tick or sound interrupts a place title or a log card.
@@ -467,7 +477,7 @@ export function createSirenaHud({host, app, phone = createAnaPhone({audio: app?.
       }
       const line = phone.update({blocked: !title.hidden});
       caption.hidden = !line || !title.hidden;
-      if (line) caption.querySelector('span').textContent = line.text;
+      if (line) setText(caption.querySelector('span'), deepPhoneCaption(line, controls));
       if(vascaTitlePending&&!phone.isBusy()&&title.hidden){
         vascaTitlePending=false;title.querySelector('p').textContent='FALCONE VASCA, 1966';
         title.querySelector('h2').textContent='One careful owner. No doors.';

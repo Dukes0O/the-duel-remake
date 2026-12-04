@@ -20,7 +20,7 @@ import {surfaceLocalPoint, deepWorldPose} from '../src/deep/deep-journey.js';
 import {createLog, stepLog, loggingProgress, DEEP_LOG_PAGES} from '../src/deep/deep-log.js';
 import {keyboardAction} from '../src/input-contexts.js';
 import {controlsHelp} from '../src/controls-help.js';
-import {createSirenaHud} from '../src/deep/sirena-view.js';
+import {createAnaPhone, createSirenaHud} from '../src/deep/sirena-view.js';
 
 const DT = 1 / 120;
 function race(seed = 1989, save = {}) {
@@ -262,6 +262,135 @@ test('objective notices wait for the title, sound once and never replay saved co
   revisit.update();assert.equal(sounds,1);revisit.dispose();
   assert.equal(raceNotices,0,'presentation notices stay off the race event bus');
   assert.equal(JSON.stringify(d.state),before,'the HUD never changes race state');
+});
+
+test('mounted Deep HUD keeps the keyboard text across dive prompts and Ana captions', () => {
+  const d = race(); dive(d);
+  let clock = 1, line = null, discovery = {enabled: true, raised: ['sirena-badge']};
+  d.deepStory.sirena.raised = ['sirena-badge'];
+  d.deepStory.sirena.sonar = true;
+  const context = new Proxy({}, {get: () => () => {}});
+  const node = () => {
+    const children = new Map();
+    return {hidden: true, textContent: '', style: {}, classList: {add() {}, remove() {}},
+      append(child) { this.child = child; }, remove() {}, addEventListener() {}, removeEventListener() {},
+      getContext: () => context, querySelector(selector) {
+        if (!children.has(selector)) children.set(selector, node());
+        return children.get(selector);
+      }};
+  };
+  const host = node();
+  host.ownerDocument = {createElement: node};
+  const flags = d.featureFlags;
+  let preview = false;
+  d.featureFlags = {enabled: name => name === 'controls-setup' ? preview : name === 'deep-vasca' || flags.enabled(name)};
+  const app = {duel: d, getDeepDiscovery: () => discovery, profile: {deep: {raised: []}}, _switches: () => d.featureFlags};
+  const phone = {say() {}, clear() {}, dispose() {}, update() { return line; }};
+  const hud = createSirenaHud({host, app, phone, now: () => clock});
+  const root = host.child, map = root.querySelector('.deep-map');
+  const distance = root.querySelector('.sirena-sonar').querySelector('span');
+  const surface = map.querySelector('.deep-surface');
+  const next = map.querySelector('.deep-next').querySelector('small');
+  const lift = root.querySelector('.deep-lift').querySelector('span');
+  const caption = root.querySelector('.sirena-caption').querySelector('span');
+  const captionIds = ['deep.ana.sonar', 'deep.ana.bag', 'deep.ana.squeak', 'deep.ana.duck'];
+  const record = id => {
+    const ana = createAnaPhone({audio: null, now: () => 0});
+    ana.say(id);
+    const recorded = ana.update();
+    ana.dispose();
+    return recorded;
+  };
+  // The originals are in the integration HUD and transcripts. The snapshots
+  // below exercise them after the live chart and lift state have been sampled.
+  const wheel = d.deepStory.sirena.finds.find(find => find.id === 'sirena-steering-wheel');
+  park(d, wheel);
+  hud.update();
+  assert.equal(next.textContent, 'Still down there: steering wheel and front wheel in the Kelp Forest; bonnet at the forest’s edge; door on the Drop-off lip. Press R to ping, stop beside a part, press F.');
+  assert.equal(surface.textContent || root.innerHTML.match(/class="deep-surface">(.*?)</)?.[1], 'Surface · U');
+  assert.equal(lift.textContent, 'Steering wheel: press F for a lift bag');
+  d.state.speedMph = 8;
+  hud.update();
+  assert.equal(lift.textContent, 'Steering wheel: stop here, then press F');
+  d.emit({deepSonar: {blip: {distance: 26}}});
+  hud.update();
+  assert.equal(distance.textContent, '26 m');
+  clock = 8; hud.update();
+  assert.equal(distance.textContent, 'R · sonar');
+
+  for (const id of captionIds) {
+    line = record(id);
+    hud.update();
+    assert.equal(caption.textContent, line.text, id);
+  }
+
+  discovery = {...discovery, raised: SIRENA_FINDS};
+  app.profile.deep.raised = SIRENA_FINDS;
+  clock++;
+  hud.update();
+  const list = map.querySelector('.deep-objectives').querySelector('ol');
+  assert.equal(next.textContent, "It's close to the ramp, in the Ramp Shallows. Press R and follow the squeak.");
+  assert.match(list.innerHTML, /Surface with U, then restore her at the Lab\./);
+  d.deepStory.sirena.raised = SIRENA_FINDS.filter(id => id !== 'sirena-car');
+  park(d, d.deepStory.sirena.finds.find(find => find.id === 'sirena-car'));
+  d.state.speedMph = 0;
+  hud.update();
+  assert.equal(lift.textContent, 'The Sirena: press F for the lift bags');
+  d.deepStory.sirena.lift = {find: 'sirena-car', elapsed: 7, seconds: 12};
+  hud.update();
+  assert.equal(lift.textContent, 'The Sirena: lift bag 3 of 4');
+  d.deepStory.sirena.lift = null;
+
+  const wheelPad = {id: 'Test wheel', index: 1, mapping: ''};
+  const stick = {id: 'Test joystick', index: 2, mapping: ''};
+  const standard = {id: 'Test pad', index: 3, mapping: 'standard'};
+  const button = index => ({kind: 'button', index});
+  const wheelBindings = {'car.deep-surface': button(7), 'car.interact': button(5)};
+  const stickBindings = {'car.deep-ping': button(4)};
+  app._controllerFrame = [wheelPad, stick, standard];
+  app.controllerSetup = {bindingsFor: id => id === wheelPad.id ? wheelBindings : id === stick.id ? stickBindings : undefined};
+  app.activePromptDevice = wheelPad;
+  hud.update();
+  assert.equal(surface.textContent, 'Surface · U', 'the release switch off keeps its keyboard labels');
+  preview = true;
+  hud.update();
+  assert.equal(surface.textContent, 'Surface · Wheel button 8');
+  assert.match(list.innerHTML, /Surface with Wheel button 8, then restore her at the Lab\./);
+  assert.equal(lift.textContent, 'The Sirena: press wheel button 6 for the lift bags');
+  assert.equal(distance.textContent, 'Joystick button 5 · sonar', 'the paired stick provides the ping');
+  for (const [id, phrase] of [
+    ['deep.ana.sonar', 'Press joystick button 5 to ping.'],
+    ['deep.ana.bag', 'Stop right beside it and press wheel button 6.'],
+    ['deep.ana.squeak', "Press joystick button 5 and tell me I'm not going mad."],
+    ['deep.ana.duck', 'Stop right beside it and press wheel button 6.'],
+  ]) {
+    line = record(id);
+    hud.update();
+    assert.ok(caption.textContent.includes(phrase), caption.textContent);
+  }
+
+  stickBindings['car.deep-ping'] = button(9);
+  hud.update();
+  assert.equal(distance.textContent, 'Joystick button 10 · sonar');
+  assert.match(next.textContent, /Press joystick button 10 and follow the squeak\./);
+  app.activePromptDevice = standard;
+  hud.update();
+  assert.equal(distance.textContent, 'B · sonar');
+  assert.equal(lift.textContent, 'The Sirena: press X for the lift bags');
+  assert.match(list.innerHTML, /Choose Surface, then restore her at the Lab\./);
+  assert.equal(surface.textContent, 'Surface', 'the clickable button remains when no surface control is bound');
+
+  delete stickBindings['car.deep-ping'];
+  delete wheelBindings['car.interact'];
+  app.activePromptDevice = wheelPad;
+  hud.update();
+  assert.equal(distance.textContent, 'Sonar', 'an unassigned wheel gets no fake key');
+  assert.equal(lift.textContent, 'The Sirena: no lift control set');
+  app._controllerFrame = [];
+  hud.update();
+  assert.equal(distance.textContent, 'R · sonar');
+  assert.equal(surface.textContent, 'Surface · U', 'disconnect immediately restores keyboard labels');
+  hud.dispose();
 });
 
 test('chart reveals a 25 m swath along the path, persists within 2.4 KB, unions safely and leaves old saves alone', () => {
