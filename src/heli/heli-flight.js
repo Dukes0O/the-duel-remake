@@ -161,9 +161,11 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
   const external = {x: finite(env.external?.x), y: finite(env.external?.y), z: finite(env.external?.z)};
   const commands = env.commands ? {pitch: finite(env.commands.pitch), roll: finite(env.commands.roll),
     yawRate: finite(env.commands.yawRate), climb: finite(env.commands.climb)} : null;
-  const lift = clamp(finite(controls.lift), -1, 1), pitchIn = clamp(finite(controls.pitch), -1, 1);
+  const keyLift = clamp(finite(controls.lift), -1, 1), pitchIn = clamp(finite(controls.pitch), -1, 1);
   const rollIn = clamp(finite(controls.roll), -1, 1), yawIn = clamp(finite(controls.yaw), -1, 1);
-  const slider = !commands && Number.isFinite(controls.liftPosition) ? clamp(controls.liftPosition, 0, 1) : null;
+  const slider = !commands && !keyLift && Number.isFinite(controls.liftPosition) ? clamp(controls.liftPosition, 0, 1) : null;
+  // The middle 35–65% asks Assisted to hold height, just like releasing W and S.
+  const lift = slider === null ? keyLift : slider < .35 ? (slider - .35) / .35 : Math.max(0, (slider - .65) / .35);
   const mass = heliMass(state);
   const groundY = ground ? ground.height(state.x, state.z) : 0;
   const agl = state.y - groundY;
@@ -198,13 +200,13 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
   if (state.engine) {
     state.rotor = approach(state.rotor, 1, 0.5 * dt);
     state.rotorEnergy = approach(state.rotorEnergy, 1, 0.5 * dt);
-    if (slider !== null) {
-      state.collective = slider;
-    } else if (assistedLaws) {
+    if (assistedLaws) {
       let climb = commands ? clamp(commands.climb, -KESTREL.assistedClimb, KESTREL.assistedClimb) : lift * KESTREL.assistedClimb;
       climb = cushionedClimb(climb, agl);
       const target = state.onGround && climb <= 0 ? 0 : heldCollective(state, climb, external, mass, thrustCap, axis.y);
       state.collective = approach(state.collective, target, 2 * dt);
+    } else if (slider !== null) {
+      state.collective = approach(state.collective, slider, dt / .15);
     } else {
       state.collective = clamp(state.collective + lift * KESTREL.realCollectiveRate * dt, 0, 1);
     }
@@ -227,8 +229,8 @@ export function stepHeli(state, controls = {}, env = {}, dt = HELI_STEP) {
     // sink near 8 m/s. Raising the collective spends the rotor's stored
     // energy for a short cushion (a flare): full collective lasts about
     // 2.5 s. With the lever down the air spins the rotor back up.
-    if (slider !== null) {
-      state.collective = slider;
+    if (!assistedLaws && slider !== null) {
+      state.collective = approach(state.collective, slider, dt / .15);
     } else if (assistedLaws && !state.onGround) {
       // Assisted: glide with the lever down; holding W within 15 m of the
       // ground flares toward a gentle touchdown of about 1 m/s.

@@ -154,7 +154,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   assert.deepEqual(await deviceSettings(wheelId), {
     [MENU_CONFIRM]: {kind: 'button', index: 5},
     [MENU_BACK]: {kind: 'button', index: 9},
-    'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1},
+    'car.steering': {kind: 'axis', index: 0, center: 0, positive: 1, negative: -1, deviceType: 'wheel'},
     'car.throttle': {kind: 'axis', index: 1, center: -1, positive: 1},
     'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},
   });

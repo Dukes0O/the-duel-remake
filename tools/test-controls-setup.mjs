@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPretendPads} from './pretend-pads.mjs';
 import {App} from '../src/app.js';
+import {heliControls} from '../src/input-contexts.js';
 import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
 import {
   connectedControllers, CONTROLLER_INPUT_STORAGE_KEY, controllerActionAmount, createControlCapture, createSetupOffer,
@@ -165,6 +166,60 @@ test('standard drive and edge actions can come from different connected pads', (
   assert.equal(app._readGamepad().steer, 0, 'unplugging the first pad clears its controls');
 });
 
+test('only a wheel uses wheel rotation; calibrated sticks match the standard stick', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  app.setInputContext('car');
+  const steering = {kind: 'axis', index: 0, negative: -1, center: 0, positive: 1};
+  const pad = {id: 'Unlabelled USB input', index: 1, axes: [0], buttons: [], mapping: ''};
+  let binding;
+  app.controllerSetup = {bindingsFor: () => ({'car.steering': binding}), isConfigured: () => true};
+  app._controllerFrame = [pad];
+  for (const position of [-1, -.4, -.02, .02, .4, 1]) {
+    pad.axes[0] = position;
+    pad.mapping = 'standard';
+    binding = undefined;
+    const normal = app._readGamepad().steer;
+    for (const [deviceType, mapping] of [['joystick', ''], ['gamepad', 'standard'], [undefined, '']]) {
+      pad.mapping = mapping;
+      binding = {...steering, deviceType, travelDegrees: 900, lockDegrees: 360};
+      assert.equal(app._readGamepad().steer, normal, 'stick keeps its center dead zone and normal gain');
+    }
+    binding = {...steering, deviceType: 'wheel'};
+    assert.equal(app._readGamepad().steer, Math.max(-1, Math.min(1, 2.5 * position)));
+  }
+});
+
+test('menu capture keeps lift, and a missing slider never restores the raw climb axis', () => {
+  const app = new App();
+  app.duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  app.setInputContext('heli');
+  const pad = {id: 'Pretend slider pad', index: 0, axes: [.6, .5, 0, -1, .8], buttons: [], mapping: 'standard'};
+  const slider = {kind: 'axis', index: 4, center: 0, positive: 1};
+  app.controllerSetup = {bindingsFor: () => ({'heli.liftPosition': slider}), isConfigured: () => true};
+  app._controllerFrame = [pad];
+  const sample = () => {
+    const input = app._readGamepad(1 / 120);
+    return heliControls({}, input.pad, input.liftPosition);
+  };
+  assert.equal(sample().liftPosition, .8);
+  app._menuInputCaptured = true;
+  pad.axes[4] = .7;
+  const menu = sample();
+  assert.equal(menu.liftPosition, .7);
+  assert.equal(menu.roll, 0, 'directions still belong to the menu');
+  app._menuInputCaptured = false;
+  pad.axes.length = 4;
+  for (let i = 1; i < 30; i++) assert.equal(sample().liftPosition, .7);
+  for (let i = 0; i < 2; i++) {
+    const neutral = sample();
+    assert.equal(neutral.lift, 0, 'a held raw climb axis cannot leak through');
+    assert.equal(neutral.liftPosition, undefined, 'a quarter second without a reading releases the slider');
+  }
+  pad.axes[4] = .2;
+  assert.equal(sample().liftPosition, .2, 'first good reading restores the slider');
+});
+
 test('carry over the old settings outside career storage and retire the old key only after verifying the write', () => {
   const key = 'duel_machine_input_v1';
   const legacy = {deviceId: 'Pretend T.16000M Joystick', axes: {swing: 2, boom: 1}};
@@ -184,7 +239,7 @@ test('carry over the old settings outside career storage and retire the old key 
   assert.deepEqual(migrateMachineInput(storage).devices, devices);
 });
 
-test('the learned wheel bypasses key ramps, both pedals are proportional, and the slider sets collective', t => {
+test('the learned wheel bypasses key ramps, both pedals are proportional, and the slider obeys the flight mode', t => {
   // The headless app has no animation frame to cancel when it closes.
   const previousCancel = globalThis.cancelAnimationFrame;
   globalThis.cancelAnimationFrame = () => {};
@@ -225,8 +280,12 @@ test('the learned wheel bypasses key ramps, both pedals are proportional, and th
     devices.axis('wheel', 1, 0);
     devices.axis('wheel', 2, .5);
     close(sample().steer, .5); // A 90-degree right turn is half of the default lock.
-    close(state.input.throttle, .5);
-    close(state.input.brake, .25);
+    close(state.input.throttle, (.5 - .03) / .97);
+    close(state.input.brake, (.25 - .03) / .97);
+    devices.axis('wheel', 1, .95);
+    devices.axis('wheel', 2, .95);
+    assert.equal(sample().throttle, 0);
+    assert.equal(state.input.brake, 0, 'resting a little off either end gives no input');
     devices.axis('wheel', 0, 1);
     assert.equal(sample().steer, -1);
     devices.axis('wheel', 0, -.3);
@@ -253,8 +312,24 @@ test('the learned wheel bypasses key ramps, both pedals are proportional, and th
       app.duel.step(dt);
     }
     assert.ok(state.gear < 0 && state.speedMph < 0, 'holding the brake stops the car, then selects reverse');
+    const reverseTick = useKeys => {
+      app.duel.startCampaign({mode: 'timetrial', car: 'falcone_f42', difficulty: 'casual', startStage: 0, seed: 1989});
+      const stopped = app.duel.state;
+      Object.assign(stopped, {status: 'racing', countdown: 0, speedMph: 0});
+      app.keys = useKeys ? {ArrowDown: true} : {};
+      devices.axis('wheel', 2, useKeys ? 1 : -1);
+      for (let tick = 1; tick <= 120; tick++) {
+        sample();
+        app.duel.step(dt);
+        if (stopped.gear < 0 && stopped.speedMph < 0) return tick;
+      }
+      assert.fail('braking from a stop must reverse within a second');
+    };
+    assert.equal(reverseTick(false), reverseTick(true), 'pedal and key reverse on the same simulation tick');
+    app.keys = {};
     devices.disconnect('wheel');
-    assert.equal(sample().brake, 0);
+    app._controllerFrame = connectedControllers(devices);
+    assert.equal(app._readGamepad().brake, 0);
 
     app.duel.state.status = 'heli';
     const heli = createHeliState({mode: 'real'});
@@ -267,20 +342,31 @@ test('the learned wheel bypasses key ramps, both pedals are proportional, and th
       app._controllerFrame = connectedControllers(devices);
       app._simulate(dt);
     };
+    devices.axis('joystick', 3, 1);
+    fly();
+    assert.equal(controls.liftPosition, 1);
+    assert.ok(heli.collective > 0 && heli.collective < .1, 'Real lift starts moving toward the slider');
+    for (let i = 1; i < 18; i++) fly();
+    close(heli.collective, 1);
+    devices.axis('joystick', 3, -.4);
+    for (let i = 0; i < 18; i++) fly();
+    close(heli.collective, .3);
+
     for (const mode of ['real', 'assisted']) {
       heli.mode = mode;
-      for (const position of [.75, .3, .3, 0, 1]) {
-        devices.axis('joystick', 3, 2 * position - 1);
+      for (const [key, direction, slider] of [['KeyW', 1, -1], ['KeyS', -1, 1]]) {
+        devices.axis('joystick', 3, slider);
+        app.keys = {[key]: true};
         fly();
-        close(controls.liftPosition, position);
-        close(heli.collective, position);
+        assert.equal(controls.lift, direction);
+        assert.equal(controls.liftPosition, undefined, 'held lift key takes priority');
+        const previous = heli.collective;
+        app.keys = {};
+        fly();
+        assert.equal(controls.liftPosition, (slider + 1) / 2);
+        assert.ok(Math.abs(heli.collective - previous) <= dt / .15 + 1e-9, 'release returns smoothly');
       }
     }
-    app.keys = {KeyS: true};
-    fly();
-    assert.equal(controls.lift, -1);
-    assert.equal(controls.liftPosition, undefined, 'the descent key keeps its rate mode');
-    app.keys = {};
     devices.disconnect('joystick');
     fly();
     assert.equal(controls.liftPosition, undefined, 'unplugging the slider releases its absolute lift');

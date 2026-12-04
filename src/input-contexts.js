@@ -1,4 +1,4 @@
-import {controllerActionAmount, wheelRotation} from './input-setup.js';
+import {controllerActionAmount, controllerKind, wheelRotation} from './input-setup.js';
 import { CAMERA_CYCLE_KEY } from './camera-views.js';
 
 function inputBinding(mode, keyboard = [], gamepad = null, mouse = null) {
@@ -270,28 +270,29 @@ export function carGamepadDrive(pad, pressed, context = 'car') {
   };
 }
 
-// Calibrated controls use the whole measured travel, including small inputs
-// near centre. The standard stick keeps its own dead zone.
+// Only a wheel turns through a physical steering angle. Sticks keep their normal range.
 export function calibratedCarDrive(pad, bindings, context, drive) {
   const binding = name => bindings?.[context + '.' + name] ?? bindings?.['car.' + name];
-  const wheel = binding('steering');
-  if (wheel?.kind === 'axis') {
-    const {travel, lock} = wheelRotation(wheel);
-    const angle = controllerActionAmount(pad, wheel, 0) * travel / 2;
-    drive.steer = Math.max(-1, Math.min(1, angle / (lock / 2)));
+  const steering = binding('steering');
+  if (steering?.kind === 'axis') {
+    if (controllerKind(pad, steering) === 'wheel') {
+      const {travel, lock} = wheelRotation(steering);
+      drive.steer = Math.max(-1, Math.min(1, controllerActionAmount(pad, steering, 0) * travel / lock));
+    } else {
+      drive.steer = controllerActionAmount(pad, steering, INPUT_CONTEXTS.car.actions.steerRight.gamepad.deadZone);
+    }
   }
   for (const pedal of ['throttle', 'brake']) {
-    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), 0));
+    if (binding(pedal)) drive[pedal] = Math.max(0, controllerActionAmount(pad, binding(pedal), .03));
   }
   return drive;
 }
 
-export function calibratedLiftPosition(pad, bindings) {
+export function calibratedLiftBinding(bindings) {
   // First-use setup already learns this slider for the machine. Ignore the
   // signed bucket axis from older machine-only joystick profiles.
   const slider = bindings?.['heli.liftPosition'] ?? bindings?.['machine.bucket'];
-  if (slider?.kind !== 'axis' || slider.negative != null || !Number.isFinite(pad.axes?.[slider.index])) return undefined;
-  return controllerActionAmount(pad, slider, 0);
+  return slider?.kind === 'axis' && slider.negative == null ? slider : undefined;
 }
 
 const stick = value => Math.abs(value || 0) >= .18 ? value : 0;
@@ -367,7 +368,11 @@ export function heliControls(keys = {}, pad = null, liftPosition) {
     roll: axis('rollRight', 'rollLeft'),
     yaw: axis('yawRight', 'yawLeft'),
   };
-  if (!controls.lift && Number.isFinite(liftPosition)) controls.liftPosition = liftPosition;
+  if (Number.isFinite(liftPosition)) {
+    const up = actionAmount('heli', 'liftUp', keyboard), down = actionAmount('heli', 'liftDown', keyboard);
+    if (up || down) controls.lift = up - down;
+    else if (!controls.lift) controls.liftPosition = liftPosition;
+  }
   if (actionAmount('heli', 'pour', {keys, pad}) > 0) controls.pour = true;
   const reel = axis('reelOut', 'reelIn');
   if (reel) controls.reel = reel;

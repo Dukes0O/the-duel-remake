@@ -66,9 +66,14 @@ driving layout.
 
 With `controls-setup` on, a wheel steers the car directly, with none of the keyboard's smoothing. Controller setup
 holds two numbers for each wheel: how far the wheel in your hands turns from lock to lock (900 degrees to begin
-with) and how much of that turn gives full steering in the game (360 degrees to begin with). Each pedal sends how
-far it is pressed, and holding the brake at a stop reverses, as on the keys. A joystick's slider sets the
-helicopter's lift by its position.
+with) and how much of that turn gives full steering in the game (360 degrees to begin with). A steering stick keeps
+its normal range and center dead zone. Each pedal ignores the first 3% of travel from rest. The rest runs from zero to
+full throttle or brake. Hold the brake at a stop to reverse, as on the keys.
+
+In Assisted flight, the middle 35% to 65% of the joystick slider holds height. Push farther forward to climb faster.
+Pull farther back to descend faster. The helicopter slows its descent near the ground. In Real flight the slider sets
+the collective (rotor lift), with a full change taking about 0.15 seconds. W and S take over while held. Release the
+key to return smoothly to the slider.
 
 ## Menus
 
