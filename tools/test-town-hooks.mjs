@@ -29,7 +29,7 @@ assert.match(scenario,/town\.buildings\.filter\(row=>row\.buildingId==='road-dir
 
 const {controlSource} = await import('./scenarios/town-opens.mjs');
 for (const [name, source] of Object.entries(controlSource)) {
-  const args = {pad: ['up', true], focused: ['canvas'], drawn: [[{x: 19, z: -12}]], placed: ['road-dirt', {x: 19, z: -12}]}[name] ?? [];
+  const args = {pad: ['up', true], focused: ['canvas'], zoom: [1], drawn: [[{x: 19, z: -12}]], placed: ['road-dirt', {x: 19, z: -12}]}[name] ?? [];
   new Function((name === 'pads' ? '' : 'return ') + source(...args));
 }
 const storageData=new Map(),storage={getItem:key=>storageData.get(key)??null,setItem:(key,value)=>storageData.set(key,value),removeItem:key=>storageData.delete(key)};
@@ -140,6 +140,12 @@ class TownElement extends EventTarget {
     this.insertAdjacentHTML('beforeend', markup);
   }
   get innerHTML() { return this.markup; }
+  insertAdjacentText(where, text) {
+    const label = new TownElement('span', this.ownerDocument);
+    label.textContent = text;
+    const siblings = this.parentElement.children;
+    siblings.splice(siblings.indexOf(this), 0, label);
+  }
   insertAdjacentHTML(where, markup) {
     const stack = [where === 'afterbegin' || where === 'beforeend' ? this : this.parentElement];
     for (const [, end, tag, attrs] of markup.matchAll(/<(\/?)([a-z][a-z0-9-]*)([^<>]*)>/gi)) {
@@ -184,7 +190,9 @@ class TownElement extends EventTarget {
   }
   click() {
     for (let node = this; node; node = node.parentElement) {
-      node.dispatchEvent(Object.defineProperty(new Event('click'), 'target', {value: this}));
+      const event = Object.defineProperty(new Event('click'), 'target', {value: this});
+      node.dispatchEvent(event);
+      node.onclick?.(event);
     }
   }
 }
@@ -211,7 +219,7 @@ async function townEntryFixture({owner = true, withMission = false} = {}) {
   town.mayors = owner ? [id] : [];
   if (withMission) town.story = {completed: {[TOWN_HAUL_CHAPTER]: true}};
   await saveTown(town, {store: pageTownStore(), reason: 'test fixture'});
-  const fx = activeFixture = {app, town, document, yard,
+  const fx = activeFixture = {app, town, document, yard, window,
     open: options => startTown({app, ...options}),
     action: name => app.menuNavigation.handleControllerFrame(['menu-' + name]),
     key(code) {
@@ -426,4 +434,163 @@ await test('M leaves the Workshop, ledger and mission card open on their own', a
   assert.ok(host.querySelector('.town-wasteland-map'), 'M still opens the map when no town panel is open');
   fx.key('KeyM');
   assert.ok(!host.querySelector('.town-wasteland-map'), 'M still closes its own map');
+});
+
+const settleTown = () => new Promise(resolve => setImmediate(resolve));
+
+for (const refusedSave of [false, true]) {
+  await test(`an unsaved road survives a refused visit${refusedSave ? ' and refused snapshot save' : ''}`, async () => {
+    const fx = await townEntryFixture();
+    const store = pageTownStore();
+    const other = createTown(69, 'Other mayor');
+    other.id = fx.town.id + '-visit';
+    other.mayors = ['other-mayor'];
+    await saveTown(other, {store, reason: 'visit fixture'});
+    const [visitedBefore] = await store.towns([other.id]);
+    const reported = [];
+    const {host} = await fx.open({onOpenError: error => reported.push(error.message)});
+    const canvas = host.querySelector('canvas');
+    selectTool(fx, host, 'road', false);
+    const road = {x: 0, z: 0};
+    const point = cellScreenPoint(fx, road);
+    dispatchPointer(canvas, 'pointerdown', point);
+    dispatchPointer(canvas, 'pointerup', point);
+    assert.deepEqual(host.__town.buildings.map(coords), [road]);
+    assert.deepEqual((await store.load(fx.town.id)).town.buildings, [], 'the road is still unsaved');
+
+    host.querySelector('[data-town-action="visit"]').click();
+    await settleTown();
+    const visit = host.querySelector('[data-visit-town]');
+    assert.ok(visit, 'the real picker offers the other town');
+    const writes = [];
+    const clone = structuredClone, set = Map.prototype.set;
+    let snapshotAttempts = 0;
+    try {
+      globalThis.structuredClone = value => {
+        if (value?.id === other.id && value.town) throw new Error('The visited record was refused.');
+        if (value?.id === fx.town.id && value.buildings?.some(row => row.x === road.x && row.z === road.z)) {
+          snapshotAttempts++;
+          if (refusedSave) throw new Error('The owner snapshot could not be saved.');
+        }
+        return clone(value);
+      };
+      Map.prototype.set = function (key, value) {
+        if ([fx.town.id, other.id].includes(key) && value?.town?.id === key) writes.push(key);
+        return set.call(this, key, value);
+      };
+      visit.focus();
+      fx.action('confirm');
+      await settleTown();
+    } finally {
+      globalThis.structuredClone = clone;
+      Map.prototype.set = set;
+    }
+
+    assert.deepEqual((await store.towns([other.id]))[0], visitedBefore, 'the visited record is byte-equivalent');
+    if (refusedSave) {
+      assertYardRestored(fx);
+      assert.match(reported.join(' '), /owner snapshot could not be saved/);
+      assert.equal(snapshotAttempts, 1);
+      assert.deepEqual(writes, [], 'a refused owner save writes neither town');
+      assert.deepEqual((await store.load(fx.town.id)).town.buildings, []);
+      await fx.open();
+      await settleTown();
+    } else {
+      assert.deepEqual(reported, []);
+      assert.deepEqual(writes, [fx.town.id], 'the refused visit saves exactly one owner snapshot');
+    }
+    const returned = fx.document.body.querySelector('.town-entry');
+    assert.ok(returned && returned !== host, 'the owner town opens again');
+    assert.deepEqual(returned.__town.buildings.map(coords), [road]);
+    if (!refusedSave) assert.match(returned.querySelector('.town-entry-interface').innerHTML, /<strong>NEXT<\/strong><span>The visited record was refused\./i);
+    assert.deepEqual((await store.load(fx.town.id)).town.buildings.map(coords), [road], 'the road reaches memory storage');
+    assert.deepEqual((await store.towns([other.id]))[0], visitedBefore);
+  });
+}
+
+await test('a damaged take-over row leaves the other onboarding choices available', async () => {
+  const fx = await townEntryFixture({owner: false});
+  const other = createTown(71, 'Another town');
+  other.id = fx.town.id + '-available';
+  other.mayors = [];
+  await saveTown(other, {store: pageTownStore(), reason: 'test fixture'});
+  const reported = [];
+  const pending = fx.open({onOpenError: error => reported.push(error.message)});
+  await settleTown();
+  const host = fx.document.body.querySelector('.town-entry');
+  const damaged = host.querySelector(`[data-takeover="${fx.town.id}"]`);
+  const clone = structuredClone;
+  try {
+    globalThis.structuredClone = value => value?.town?.id === fx.town.id ? {...clone(value), town: null} : clone(value);
+    damaged.click();
+    await settleTown();
+  } finally { globalThis.structuredClone = clone; }
+  assert.ok(host.contains(damaged) && fx.document.body.contains(host), 'the naming note stays on screen');
+  assert.match(damaged.parentElement.children[damaged.parentElement.children.indexOf(damaged)-1].textContent,
+    /damaged and no good copy/);
+  assert.ok(host.querySelector('form'), 'starting a new town is still offered');
+  host.querySelector(`[data-takeover="${other.id}"]`).click();
+  assert.equal((await pending)?.town.id, other.id, 'the other row can still be taken over');
+  assert.deepEqual(reported, []);
+});
+
+await test('M closes a map over a newly open mission card', async () => {
+  const fx = await townEntryFixture({withMission: true}), {host} = await fx.open();
+  fx.key('KeyM');
+  assert.ok(host.querySelector('.town-wasteland-map'));
+  host.querySelector('[data-town-mission-open]').click();
+  assert.ok(host.querySelector('.town-mission-card'));
+  fx.key('KeyM');
+  assert.ok(!host.querySelector('.town-wasteland-map'), 'M closes the map first');
+  assert.ok(host.querySelector('.town-mission-card'), 'the mission card remains open');
+});
+
+await test('a plan keeps stepping a cell when the pointer reaches the inset', async () => {
+  const fx = await townEntryFixture(), {host} = await fx.open();
+  selectTool(fx, host, 'road', true);
+  const start = reticleCell(host);
+  for (let press = 1; press <= 14; press++) {
+    fx.action('right');
+    assert.deepEqual(reticleCell(host), {x: start.x + press, z: start.z}, 'right press ' + press);
+  }
+  const targetX = fx.view.camera.userData.townView.target.x;
+  assert.ok(targetX >= TOWN_CELL_METRES && targetX % TOWN_CELL_METRES === 0, 'the camera pans in whole cells');
+});
+
+for (const pointerEvent of ['pointerleave', 'pointerdown']) {
+  await test(`camera motion forgets an old mouse position after ${pointerEvent}`, async () => {
+    const fx = await townEntryFixture(), {host} = await fx.open();
+    const canvas = host.querySelector('canvas');
+    selectTool(fx, host, 'road', false);
+    canvas.focus();
+    dispatchPointer(canvas, 'pointermove', cellScreenPoint(fx, {x: 1, z: 1}));
+    assert.equal(placementDrawn(fx).length, 1);
+    const offGround = {x: 0, y: -12000};
+    assert.equal(host.__townPickGround(offGround.x,offGround.y), null);
+    dispatchPointer(canvas, pointerEvent, offGround);
+    let picks = 0;
+    const pick = fx.view.pickGround;
+    fx.view.pickGround = (...args) => { picks++; return pick(...args); };
+    fx.view.move({right: 40});
+    fx.window.dispatchEvent(new Event('resize'));
+    assert.deepEqual(placementDrawn(fx), [], 'the camera does not restore the ghost');
+    assert.equal(picks, 0, 'the camera does not reuse the previous mouse coordinates');
+  });
+}
+
+await test('ten right presses pick ten cells before and after two zoom-out actions', async () => {
+  const fx = await townEntryFixture(), {host} = await fx.open();
+  selectTool(fx, host, 'road', true);
+  const travel = direction => { for (let i = 0; i < 10; i++) fx.action(direction); };
+  const start = reticleCell(host);
+  travel('right');
+  const close = reticleCell(host);
+  travel('left');
+  for (let i = 0; i < 2; i++) host.querySelector('[data-town-action="zoom-out"]').click();
+  fx.view.step(0);
+  const farther = reticleCell(host);
+  travel('right');
+  assert.deepEqual([close, reticleCell(host)], [
+    {x: start.x+10, z: start.z}, {x: farther.x+10, z: farther.z},
+  ]);
 });

@@ -1,4 +1,5 @@
 import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {TOWN_ZOOM} from '../../src/town/view/town-camera.js';
 import {cellIsReserved, TOWN_CELL_METRES} from '../../src/town/town-world-data.js';
 import {createPretendPads} from '../pretend-pads.mjs';
 
@@ -33,6 +34,14 @@ export const controlSource = {
     return cell && {x:cell.x,z:cell.z,occupied:host.__town.buildings.some(row =>
       cell.x>=row.x && cell.x<row.x+row.width && cell.z>=row.z && cell.z<row.z+row.depth)};
   }),
+  zoom: direction => program((deltaY) => {
+    document.querySelector('.town-entry > canvas').dispatchEvent(new WheelEvent('wheel', {deltaY, cancelable: true}));
+  }, direction),
+  zoomSettled: () => program((street, far) => {
+    const camera = document.querySelector('.town-entry').__townLife().camera;
+    const view = camera.userData.townView;
+    return Math.abs(camera.position.distanceTo(view.target) - (street + view.zoom * (far - street))) < .1;
+  }, TOWN_ZOOM.street, TOWN_ZOOM.scablands),
   drawn: cells => program((expected, cellSize) => {
     const view = document.querySelector('.town-entry')?.__townLife();
     const mesh = view?.scene.getObjectByName('Town placement cells');
@@ -77,6 +86,25 @@ async function steppedPlans(context) {
   await focus('[data-town-build="road-dirt"]:not(:disabled)');
   await wheel('confirm');
   await context.waitFor(controlSource.focused(canvas),'Confirm enters the real canvas');
+  const checkTenCells = async label => {
+    const start = await evaluate(controlSource.reticle());
+    if (!start) throw Error('The reticle did not pick the ground ' + label);
+    for (let step = 1; step <= 10; step++) {
+      await wheel('right');
+      const cell = await evaluate(controlSource.reticle());
+      if (cell?.x !== start.x + step || cell.z !== start.z)
+        throw Error(`Right press ${step} did not pick the next cell ${label}`);
+    }
+    for (let step = 0; step < 10; step++) await wheel('left');
+  };
+  const zoomTwice = async direction => {
+    for (let step = 0; step < 2; step++) await evaluate(controlSource.zoom(direction));
+    await context.waitFor(controlSource.zoomSettled(), 'town camera finishes zooming');
+  };
+  await checkTenCells('at the opening zoom');
+  await zoomTwice(1);
+  await checkTenCells('after two zoom-out steps');
+  await zoomTwice(-1);
   const start = await openCell(()=>wheel('up'));
   await wheel('confirm');
   await context.waitFor(controlSource.drawn([start]), 'the first road cell stays marked');

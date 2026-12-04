@@ -174,14 +174,31 @@ export function createTownScene({town, loadModel=url=>loadGltf(url).then(result=
   };
   const projectGroundCell = ({x, z}, rect) => {
     const worldX = (x + .5) * TOWN_CELL_METRES, worldZ = (z + .5) * TOWN_CELL_METRES;
+    const chunkKey = `${Math.floor(worldX / TOWN_CHUNK_METRES)}:${Math.floor(worldZ / TOWN_CHUNK_METRES)}`;
+    const mesh = ground.children.find(child => child.userData.chunkKey === chunkKey);
+    if (!mesh) return null;
+    const down = new THREE.Raycaster(new THREE.Vector3(worldX, camera.far, worldZ), new THREE.Vector3(0, -1, 0));
+    const [hit] = down.intersectObject(mesh, false);
+    if (!hit) return null;
     camera.updateMatrixWorld();
-    const point = new THREE.Vector3(worldX, scablandsSurfaceHeightAt(worldX, worldZ), worldZ).project(camera);
+    const point = hit.point.project(camera);
     if (point.z < -1 || point.z > 1 || !Number.isFinite(point.z)) return null;
     return {x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2};
   };
+  const panGroundCell = (dx, dz) => {
+    const target = camera.userData.townView.target;
+    camera.position.x += dx * TOWN_CELL_METRES;
+    camera.position.z += dz * TOWN_CELL_METRES;
+    target.x += dx * TOWN_CELL_METRES;
+    target.z += dz * TOWN_CELL_METRES;
+    camera.updateMatrixWorld();
+  };
   const setPlacement=(x,z,{valid=true,width=1,depth=1}={})=>{clearPlacement();ghost.geometry.dispose();ghost.geometry=new THREE.BoxGeometry(width*8*.85,1.2,depth*8*.85);ghost.material.color.set(valid?0x56b56f:0xc94d42);ghost.name=valid?'Valid town placement':'Invalid town placement';ghost.userData.placementValid=valid;ghost.position.set((x+width/2)*8,(scablandsSurfaceHeightAt((x+width/2)*8,(z+depth/2)*8)||0)+1,(z+depth/2)*8);ghost.visible=true;return ghost;};
   const pointer=(x,y,rect)=>{state.selected=life.pickPerson(camera,x,y,rect)??pickTownItem(camera,[...ground.children,...buildings.children],x,y,rect);return state.selected;};
-  const pickGround=(x,y,rect)=>pickTownGround(camera,ground.children,x,y,rect);
+  const pickGround=(x,y,rect)=>{
+    camera.updateMatrixWorld();
+    return pickTownGround(camera,ground.children,x,y,rect);
+  };
   const setUnderground=value=>{state.underground=Boolean(value);overlays.clear();if(state.underground){
     const routeLayers=[['pipes',0x377e9d],['sewers',0x775343],['wires',0xd5b754]];
     for(const [layer,color] of routeLayers)for(const segment of town.utilities?.[layer]||[]){
@@ -199,5 +216,5 @@ export function createTownScene({town, loadModel=url=>loadGltf(url).then(result=
   return {scene,camera,state,update:()=>update(),move:input=>moveTownCamera(camera,input),resize:(w,h)=>resizeTownCamera(camera,w,h),step:delta=>{updateTownCamera(camera,delta);update({force:false,dt:delta});stepLife(delta);},
     artStats:()=>art.stats(),
     mapMarkers:()=>buildTownMapMarkers(town),layoutMarkers:(options={})=>layoutTownMapMarkers(options.markers||buildTownMapMarkers(town),camera,options),
-    pick:pointer,pickPerson:(x,y,rect)=>life.pickPerson(camera,x,y,rect),selectPerson:id=>life.select(id),pickGround,projectGroundCell,setPlacement,setPlacementCells,clearPlacement,setUnderground,setCalendar,dispose};
+    pick:pointer,pickPerson:(x,y,rect)=>life.pickPerson(camera,x,y,rect),selectPerson:id=>life.select(id),pickGround,projectGroundCell,panGroundCell,setPlacement,setPlacementCells,clearPlacement,setUnderground,setCalendar,dispose};
 }

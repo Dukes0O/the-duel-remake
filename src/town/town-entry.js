@@ -31,6 +31,7 @@ const qaBuild=()=>typeof __DUEL_QA__!=='undefined'&&__DUEL_QA__===true;
 // If that save fails, the town from the drive is kept here and the town screen opens it, not the older copy in the store,
 // and saves it from there: a haul is never lost to a busy or full store.
 let driveSave=Promise.resolve(),unsavedDriveTown=null;
+const pendingVisitSaves = new Map();
 export function saveTownFromDrive(town,reason='mission'){
   const qa=qaBuild(),store=createTownStore({memoryOnly:qa,memory:qa?QA_TOWN_MEMORY:undefined});
   const saving=driveSave.catch(()=>{}).then(()=>saveTown(town,{store,reason}))
@@ -51,7 +52,7 @@ export async function startTown(options = {}) {
   }
 }
 
-async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=null,returnTownSnapshot=null,visiting=false,ownerName=""}, registerCleanup) {
+async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=null,returnTownSnapshot=null,returnTownMessage='',visiting=false,ownerName=""}, registerCleanup) {
   const host=document.createElement('div');host.className='town-entry';host.innerHTML=`<style>${css}</style><div class="town-entry-interface"></div>`;
   let ui=host.querySelector('.town-entry-interface');const qa=typeof __DUEL_QA__!=='undefined'&&__DUEL_QA__===true,store=createTownStore({memoryOnly:qa,memory:qa?QA_TOWN_MEMORY:undefined});let town=null,sceneView=null,renderer=null,input=null,canvas=null,markerLayer=null,markerNodes=new Map(),flight=null,selectedReportId=null,raf=0,closed=false,speed=1,selectedBuildTab='roads',accumulator=0,last=performance.now(),saveDay=null,message='',saveBusy=false,leavePromise=null,mapOverlay=null,mapDispose=null,mapOpen=false,ledgerOpen=false,mapShortfall=0,missionCard='auto',resize=()=>{};
   let canvasInput, personCard, finishOnboarding, townMenu;
@@ -60,8 +61,14 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
   registerCleanup(dispose);
   document.body.append(host);
   const reopenTown = options => startTown({app, onExit, onOpenError, ...options});
+  const playerId=app?.player?.id||'';
+  const pendingVisitTown = !townId && !visiting && pendingVisitSaves.get(playerId);
+  const saveHomeTown = async (home, reason) => {
+    await saveTown(home, {store, reason});
+    if (pendingVisitSaves.get(playerId) === home) pendingVisitSaves.delete(playerId);
+  };
   // WEAPON-WATER-CANNON: the Armory's town gear follows what this town has finished (src/town/town-gear.js); told on each save.
-  const save=async reason=>{if(saveBusy)return false;saveBusy=true;try{await saveTown(town,{store,reason});if(!visiting)app?.noteOwnTown?.(town);message='';saveBusy=false;return true;}catch(error){message=error?.message||'The town could not be saved.';saveBusy=false;paint();return false;}};
+  const save=async reason=>{if(saveBusy)return false;saveBusy=true;try{await saveHomeTown(town,reason);if(!visiting)app?.noteOwnTown?.(town);message='';saveBusy=false;return true;}catch(error){message=error?.message||'The town could not be saved.';saveBusy=false;paint();return false;}};
   // Scrap moved between two saves: say so if either did not take, and try the town again if a save was under way.
   const saveWalletChange=async()=>{
     const walletSaved=app?._saveProfile?.()!==false;
@@ -145,25 +152,25 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
         event.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
     if (event.code === 'KeyM') {
       event.preventDefault();
-      if (activeTownPanel()) return;
       if (mapOpen) closeWastelandMap();
-      else openWastelandMap();
+      else if (!activeTownPanel()) openWastelandMap();
     } else if (event.code === 'KeyR' && !ui.contains(event.target) && input.rotate()) {
       event.preventDefault();
     }
   }, {signal: keyEvents.signal});
 
-  const pointers=readTownPointer();
-  const records=await store.towns(pointers);
-  const playerId=app?.player?.id||'';
-  let owned=records.find(record=>record&& !/^town-\d+$/.test(record.id)&&record.town?.mayors?.includes(playerId));
-  const unclaimed=records.filter(record=>record&&(/^town-\d+$/.test(record.id)||!record.town?.mayors?.length));
+  const discover = !townId && !pendingVisitTown;
+  const pointers=discover ? readTownPointer() : [];
+  const records=discover ? await store.towns(pointers) : [];
+  const owned=records.find(record=>record&& !/^town-\d+$/.test(record.id)&&record.town?.mayors?.includes(playerId));
+  const isUnclaimed = record => record&&(/^town-\d+$/.test(record.id)||!record.town?.mayors?.length);
+  const unclaimed=records.filter(isUnclaimed);
   const ownerFor=id=>app?.players?.players?.find(player=>player.id===id)?.name||id||'Unknown owner';
   const startNew=name=>{let seed=(Number(app.getMenuSeed?.())||1989)>>>0||1;let hash=2166136261;for(const char of playerId)hash=Math.imul(hash^char.charCodeAt(0),16777619);seed=(seed^hash)>>>0||1;town=createTown(seed,name,[{id:playerId}]);town.id=`town-${playerId||'player'}-${seed}`;town.mayors=[playerId].filter(Boolean);};
   async function showVisits() {
     const rows=await store.towns(readTownPointer());
     if(closed||host.querySelector('.town-visit-picker'))return;
-    const others=townsAvailableToVisit(rows,{currentTownId:town?.id,ownedTownId:owned?.id,unclaimedIds:unclaimed.map(record=>record.id)});
+    const others=townsAvailableToVisit(rows,{currentTownId:town?.id,ownedTownId:owned?.id,unclaimedIds:rows.filter(isUnclaimed).map(record=>record.id)});
     const picker=document.createElement('section');
     picker.className='town-onboard town-visit-picker';
     picker.innerHTML=`<h2>Visit another town</h2>${others.length?others.map(row=>{
@@ -173,21 +180,44 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
     host.append(picker);
     picker.querySelector('[data-cancel-visit]').onclick=()=>{picker.remove();townMenu.sync();};
     for(const button of picker.querySelectorAll('[data-visit-town]')) button.onclick=()=>{
+      if (closed) return;
       const record=rows.find(row=>row.id===button.dataset.visitTown);
       dispose(false);
       void reopenTown({townId:record.id,returnTownId:town?.id||null,returnTownSnapshot:town||null,visiting:true,ownerName:ownerFor(record.town?.mayors?.[0])});
     };
     townMenu.sync();
   }
-  if(townId && returnTownSnapshot && !visiting) town=returnTownSnapshot;
+  if(townId && returnTownSnapshot && !visiting){
+    town=returnTownSnapshot;
+    message=returnTownMessage;
+  }
+  else if(pendingVisitTown){
+    town=pendingVisitTown;
+    message='The town could not be saved after your visit. It is saving again now.';
+  }
   else if(!townId && owned && unsavedDriveTown?.id===owned.id){
     town=unsavedDriveTown;
     message='The town could not be saved after your drive. It is saving again now.';
   }
   else if(townId || owned){
     townId ||= owned.id;
-    const loaded=await store.load(townId,{readOnly:visiting});
-    if(!loaded.town) throw new Error(loaded.message);
+    const homeSnapshot = visiting && returnTownSnapshot?.id !== townId ? returnTownSnapshot : null;
+    const loaded=await store.load(townId,{readOnly:visiting}).catch(error=>{
+      if (!homeSnapshot) throw error;
+      return {message: error?.message};
+    });
+    if(!loaded.town){
+      const refusal = loaded.message || 'The town could not open. Return to the yard and try again.';
+      if (!homeSnapshot) throw new Error(refusal);
+      try {
+        await saveHomeTown(homeSnapshot, 'leaving visit');
+      } catch (error) {
+        pendingVisitSaves.set(playerId, homeSnapshot);
+        throw new Error(refusal + ' ' + (error?.message || 'Your town could not be saved.'), {cause: error});
+      }
+      dispose(false);
+      return reopenTown({townId: homeSnapshot.id, returnTownSnapshot: homeSnapshot, returnTownMessage: refusal});
+    }
     town=loaded.town;message=loaded.message||'';
   }
   else{
@@ -199,10 +229,14 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
       host.querySelectorAll('[data-takeover]').forEach(button=>button.addEventListener('click',async()=>{
         if(takingOver||closed)return;
         takingOver=true;
+        const loaded=await store.load(button.dataset.takeover).catch(error=>({message: error?.message}));
+        if(closed)return;
+        if(!loaded.town){
+          button.insertAdjacentText('beforebegin', loaded.message || 'This town could not be loaded.');
+          takingOver=false;
+          return;
+        }
         try {
-          const loaded=await store.load(button.dataset.takeover);
-          if(closed)return;
-          if(!loaded.town) throw new Error(loaded.message);
           town=loaded.town;town.mayors=[playerId].filter(Boolean);
           await saveTown(town,{store,reason:'owner assigned'});
           tookOver=true;
@@ -246,12 +280,23 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownId=
   };
   const markerClick=event=>{const button=event.target.closest?.('[data-marker-id]');if(!button||markerLayer.classList.contains('is-placing'))return;const marker=markerRecords.find(row=>row.id===button.dataset.markerId);if(!marker)return;startFlight(marker);if(marker.kind==='report')openReport(marker.id.slice(7));};
   markerLayer.addEventListener('click',markerClick);
-  const zoomBy=direction=>{flight=null;if(mapOpen&&direction<0){closeWastelandMap();sceneView.move({zoom:-.025,delta:1/60});return;}if(direction>0&&sceneView.camera.userData.townView.zoom>=.975){sceneView.move({zoom:.025,delta:1/60});openWastelandMap();return;}sceneView.move({zoom:direction*.025,delta:1/60});};
+  const zoomBy=direction=>{
+    flight=null;
+    if(mapOpen&&direction<0){closeWastelandMap();sceneView.move({zoom:-.025,delta:1/60});return;}
+    if(direction>0&&view.zoom>=.975){sceneView.move({zoom:.025,delta:1/60});openWastelandMap();return;}
+    const placement=input?.getPlacement();
+    const range=TOWN_ZOOM.scablands-TOWN_ZOOM.street;
+    const distance=TOWN_ZOOM.street+view.zoom*range;
+    // Keep close zoom adjustments small enough to work on individual cells.
+    const fineZoom=(placement?.buildingId||placement?.homeTool)&&distance<220;
+    const zoom=fineZoom ? distance*(1.25**direction-1)/range : direction*.025;
+    sceneView.move({zoom,delta:1/60});
+  };
   const zoomTown=event=>{event.preventDefault();zoomBy(Math.sign(event.deltaY));};
   markerLayer.addEventListener('wheel',zoomTown,{passive:false});
   markerLayer.addEventListener('pointermove',()=>{flight=null;});host.addEventListener('pointermove',()=>{flight=null;},true);
   ui.addEventListener('click',event=>{const tillIn=event.target.closest?.('[data-town-till-in]'),tillOut=event.target.closest?.('[data-town-till-out]');if(tillIn||tillOut){if(!visiting)command({type:tillIn?'tillIn':'tillOut',amount:Number((tillIn||tillOut).dataset[tillIn?'townTillIn':'townTillOut'])});return;}if(event.target.closest?.('[data-town-ledger-close]')){ledgerOpen=false;paint();return;}const missionGo=event.target.closest?.('[data-town-mission-go]');if(missionGo){if(!visiting)void(async()=>{if(!await save('leaving'))return;dispose();await app?.startTownJob?.(town,missionGo.dataset.townMissionGo);})();return;}if(event.target.closest?.('[data-town-mission-later]')){missionCard='hidden';paint();return;}if(event.target.closest?.('[data-town-mission-open]')){missionCard='open';paint();return;}const answer=event.target.closest?.('[data-town-report-answer]');if(answer){if(visiting){event.preventDefault();return;}command({type:'answerReport',reportId:answer.dataset.townReportId,answerId:answer.dataset.townReportAnswer});return;}const focus=event.target.closest?.('[data-town-focus-report]');if(focus){const marker=markerRecords.find(row=>row.id===`report:${focus.dataset.townFocusReport}`);if(marker)startFlight(marker);}});
-  const session=createTownSession({town,homeTown:returnTownSnapshot,store,visiting,clock:{step:target=>stepTown(target),command:(target,cmd)=>stepTown(target,cmd,{profile:app?.profile,flags:app?._switches?.()})},save:(target,reason)=>saveTown(target,{store,reason}),onReturn:()=>{if(returnTownId){dispose(false);void reopenTown({townId:returnTownId,returnTownSnapshot});}else dispose();}});
+  const session=createTownSession({town,homeTown:returnTownSnapshot,store,visiting,clock:{step:target=>stepTown(target),command:(target,cmd)=>stepTown(target,cmd,{profile:app?.profile,flags:app?._switches?.()})},save:saveHomeTown,onReturn:()=>{if(returnTownId){dispose(false);void reopenTown({townId:returnTownId,returnTownSnapshot});}else dispose();}});
   const command=cmd=>{if(visiting){message=session.command(cmd).message;paint();return [{ok:false,message}];}if(cmd.type==='setSpeed'){speed=cmd.speed;paint();return [];}const answers=session.command(cmd),answer=answers[0];message=answer?.ok?(cmd.type==='placeBuilding'&&cmd.buildingId?.startsWith('road-')?'Road laid.':answer.message):answer?.message||'';if(cmd.type==='buyDeed'){const deed=TOWN_DEEDS.find(row=>row.id===cmd.deedId);mapShortfall=!answer?.ok&&message==='The town till does not have enough scrap.'?Math.max(0,deed?.purchasePrice-Number(town.till||0n)):0;}if(cmd.type==='tillIn'||cmd.type==='tillOut'){if(answer?.ok){mapShortfall=0;void saveWalletChange();}}sceneView.update();paint();renderMarkers(true);return answers;};
   ui.addEventListener('click', event => {
     if (event.target.closest?.('[data-workshop-open]')) { workshopOpen = true; paint(); return; }
@@ -315,6 +360,7 @@ if(action.type==='yard')void leave();if(action.type==='drive'&&!visiting)void(as
   canvasInput=bindTownCanvas(canvas,{
     tools:input,command,pick:host.__townPickGround,cursor,
     projectCell:cell=>sceneView.projectGroundCell(cell,canvas.getBoundingClientRect()),
+    panCell:(dx,dz)=>{flight=null;sceneView.panGroundCell(dx,dz);},
     bounds:()=>ui.querySelector('.town-map')?.getBoundingClientRect(),
     preview:(point,start)=>{
       const placement=input.getPlacement(),building=townPlacementBuilding(placement);
@@ -377,6 +423,7 @@ if(action.type==='yard')void leave();if(action.type==='drive'&&!visiting)void(as
   resize=()=>{renderer.setSize(host.clientWidth,host.clientHeight,false);sceneView.resize(host.clientWidth,host.clientHeight);renderMarkers(false);canvasInput.refresh();};window.addEventListener('resize',resize);
   paint();renderMarkers(true);raf=requestAnimationFrame(frame);
   if(!visiting)app?.noteOwnTown?.(town); // WEAPON-WATER-CANNON: and on opening the town
+  if(pendingVisitTown) queueMicrotask(()=>void save('leaving visit'));
   if(!visiting&&unsavedDriveTown===town){
     unsavedDriveTown=null;
     queueMicrotask(()=>void save('after a drive'));
