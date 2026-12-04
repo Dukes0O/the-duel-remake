@@ -1,6 +1,6 @@
 """PEOPLE-TRIAL, way A: a person carved from photographs, with each arm carved on its own.
 
-The card is docs/board/cards/PEOPLE-TRIAL.md. Today's carve makes one skin from
+The card is docs/board/cards/PEOPLE-TRIAL-VERDICT.md. Today's carve makes one skin from
 four flat views. Two faults follow from that and this recipe answers both.
 
 1. Four flat views carve every cross-section square, so at a three-quarter
