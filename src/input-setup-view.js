@@ -1,6 +1,6 @@
 import {
   controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
-  migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
+  controllerKind, migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
 } from './input-setup.js';
 
 const actionGroups = [
@@ -75,13 +75,6 @@ const deviceSteps = {
 const stepById = new Map(Object.values(deviceSteps).flat().map(step => [step.id, step]));
 stepById.set('heli.liftPosition', {travel: 'slider', prompt: 'Move the slider from minimum lift to maximum, then back.'});
 const EXTRA_BACK_HOLD_MS = 1000;
-
-function deviceName(pad) {
-  if (/wheel|t128/i.test(pad.id)) return 'wheel';
-  if (/joystick|t[. ]?16000/i.test(pad.id)) return 'joystick';
-  if (pad.mapping === 'standard') return 'gamepad';
-  return 'controller';
-}
 
 function describeControl(binding) {
   if (!binding) return 'No control set';
@@ -205,7 +198,7 @@ export function mountControllerSetup(root) {
     if (!actionPanel.hidden) showAction();
     else backHint.hidden = page !== 'capture' || action.id !== MENU_BACK;
     const wheel = bindings(pad)?.['car.steering'];
-    rotation.hidden = page !== 'more' || wheel?.kind !== 'axis';
+    rotation.hidden = page !== 'more' || kind !== 'wheel' || wheel?.kind !== 'axis';
     if (!rotation.hidden) {
       const {travel, lock} = wheelRotation(wheel);
       travelDegrees.value = travel;
@@ -266,7 +259,7 @@ export function mountControllerSetup(root) {
       show(null, 'waiting', 'Connect a controller and press a button on it.');
       return;
     }
-    kind = deviceName(pad);
+    kind = controllerKind(pad, bindings(pad)?.['car.steering']);
     restingAxes = Array.from(pad.axes);
     menuRestingAxes = [];
     for (const [id, binding] of Object.entries(bindings(pad) ?? {})) {
@@ -297,6 +290,7 @@ export function mountControllerSetup(root) {
       return;
     }
     if (action.id === 'car.steering') {
+      binding.deviceType = kind;
       const previous = bindings(pad)?.[action.id];
       if (previous?.travelDegrees) binding.travelDegrees = previous.travelDegrees;
       if (previous?.lockDegrees) binding.lockDegrees = previous.lockDegrees;
@@ -382,6 +376,14 @@ export function mountControllerSetup(root) {
         return;
       }
       kind = backPressed ? 'gamepad' : page === 'ask-wheel' ? 'wheel' : 'joystick';
+      const steering = bindings(pad)?.['car.steering'];
+      if (steering) {
+        if (!saveControllerBinding(pad.id, 'car.steering', {...steering, deviceType: kind})) {
+          setText(recorded, 'Could not save this device type. Try again.');
+          return;
+        }
+        stored = readControllerSettings();
+      }
       nextGuided(pad);
     } else if (page === 'more') {
       if (backPressed) dialog.close();
@@ -457,7 +459,7 @@ export function mountControllerSetup(root) {
       const unconfigured = atMenu && !wasOpen ? pads.filter(needsSetup) : [];
       prompt.hidden = !unconfigured.length;
       if (unconfigured.length) setText(prompt,
-        unconfigured.map(pad => 'Press any button on the ' + deviceName(pad) + ' to set it up.').join(' '));
+        unconfigured.map(pad => 'Press any button on the ' + controllerKind(pad, bindings(pad)?.['car.steering']) + ' to set it up.').join(' '));
       if (!wasOpen) {
         if (offered) { open(offered); prompt.hidden = true; }
         return;

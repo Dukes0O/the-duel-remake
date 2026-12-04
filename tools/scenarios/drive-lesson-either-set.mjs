@@ -89,11 +89,13 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     if (r.lesson.stage !== 'follow' || a.driveLessonBriefing) throw Error('Wheel did not start Follow me');
     let steered = false, throttled = false, braked = false, maxControlError = 0;
     const startS = d.state.s, tape = r.plan.instructor.inputs;
+    // Convert the instructor's command to physical pedal travel past the 3% resting band.
+    const pedalAxis = amount => amount === 0 ? 1 : 1 - 2 * (.03 + .97 * amount);
     for (let tick = 0; tick < tape.length + 600 && r.lesson.phase === 'driving'; tick++) {
       const input = tape[tick] ?? {steer: 0, throttle: 1, brake: 0};
       wheel.axis('wheel', 0, input.steer * .4);
-      wheel.axis('wheel', 1, 1 - 2 * input.throttle);
-      wheel.axis('wheel', 2, 1 - 2 * input.brake);
+      wheel.axis('wheel', 1, pedalAxis(input.throttle));
+      wheel.axis('wheel', 2, pedalAxis(input.brake));
       readWheel();
       a._applyInput(1 / 120);
       const applied = d.state.input;

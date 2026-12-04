@@ -98,6 +98,12 @@ helicopter; with the collective keys released it holds its height (W and S
 ask for up to 5 m/s climb or descent). Real: the collective stays where you
 leave it and nothing levels itself. Real pays 25% more on dispatch jobs.
 
+With controller setup enabled, the middle 35% to 65% of a calibrated slider holds height in Assisted flight. Forward
+of that band it asks for a climb and back asks for a descent. Rate increases toward each end, up to the W or S rate.
+The usual landing cushion slows the descent near the ground. In Real the slider sets the collective directly, taking
+about 0.15 seconds for its full range. In either mode W or S takes over while held. Releasing it returns smoothly
+to slider control.
+
 **Fuel.** Burn = 0.25 + 0.55 × collective kg/s, about 0.6 kg/s in a hover,
 so a full tank lasts roughly 10 to 15 minutes of flying. Fuel costs 1.5
 credits per kg: a full tank is 600 credits. Low fuel warning at 15%. The very

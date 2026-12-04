@@ -119,7 +119,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftPosition,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -365,6 +365,7 @@ export class App {
     this._gamepadButtons = [];
     this._menuButtons = new Map();
     this._controllerButtons = new Map();
+    this._sliderReadings = new Map();
     this._pausedStarts = new Set();
     this.inputContext = null;
     this._stepAccumulator = 0;
@@ -3311,28 +3312,37 @@ export class App {
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     const drive = {...neutral, interact: false};
     let liftPosition;
+    const sliderReadings = new Map();
     for (const pad of pads) {
       const standardPad = pad.mapping === 'standard';
       const setupActive = this._controllerSetupCaptured || this.controllerSetup?.open;
       const blocked = setupActive || ((menu || paused) && this.controllerSetup && !this.controllerSetup.isConfigured(pad.id));
-      let padLift;
-      if (!blocked && !menuFocus) {
-        const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
-        if (context === 'car' || context === 'firetruck') {
-          const base = standardPad ? carGamepadDrive(pad, undefined, context) : {...neutral};
-          const input = calibratedCarDrive(pad, bindings, context, base);
-          drive.throttle = Math.max(drive.throttle, input.throttle);
-          drive.brake = Math.max(drive.brake, input.brake);
-          if (Math.abs(input.steer) > Math.abs(drive.steer)) drive.steer = input.steer;
-          drive.boost ||= input.boost;
-          drive.interact ||= !!input.interact;
-        } else if (context === 'heli') {
-          padLift = calibratedLiftPosition(pad, bindings);
-          liftPosition ??= padLift;
+      const slot = controllerSlot(pad);
+      const bindings = blocked ? null : this.controllerSetup?.bindingsFor?.(pad.id);
+      const slider = context === 'heli' && calibratedLiftBinding(bindings);
+      if (slider) {
+        const raw = pad.axes?.[slider.index];
+        let reading = this._sliderReadings.get(slot);
+        if (Number.isFinite(raw) && Math.abs(raw) <= 1) {
+          reading = {position: controllerActionAmount(pad, slider, 0), age: 0};
+        } else if (reading) {
+          reading.age += dt;
+        }
+        if (reading && reading.age + 1e-9 < .25) {
+          sliderReadings.set(slot, reading);
+          liftPosition ??= reading.position;
         }
       }
+      if (!blocked && !menuFocus && (context === 'car' || context === 'firetruck')) {
+        const base = standardPad ? carGamepadDrive(pad, undefined, context) : {...neutral};
+        const input = calibratedCarDrive(pad, bindings, context, base);
+        drive.throttle = Math.max(drive.throttle, input.throttle);
+        drive.brake = Math.max(drive.brake, input.brake);
+        if (Math.abs(input.steer) > Math.abs(drive.steer)) drive.steer = input.steer;
+        drive.boost ||= input.boost;
+        drive.interact ||= !!input.interact;
+      }
       if (!standardPad) continue;
-      const slot = controllerSlot(pad);
       const previous = this._controllerButtons.get(slot) ?? [];
       const pressed = pad.buttons.map(button => button.pressed);
       current.set(slot, pressed);
@@ -3351,7 +3361,7 @@ export class App {
       if (menuFocus) continue;
       for (const [index, value] of pad.axes.entries()) {
         // A calibrated slider replaces this device's standard climb-rate axis.
-        if (padLift != null && index === INPUT_CONTEXTS.heli.actions.liftUp.gamepad.axis) continue;
+        if (slider && index === INPUT_CONTEXTS.heli.actions.liftUp.gamepad.axis) continue;
         if (Math.abs(value) > Math.abs(standard.axes[index] ?? 0)) standard.axes[index] = value;
       }
       for (const [index, button] of pad.buttons.entries()) {
@@ -3359,6 +3369,7 @@ export class App {
         standard.buttons[index] = {value: Math.max(combined.value, button.value), pressed: combined.pressed || button.pressed};
       }
     }
+    this._sliderReadings = sliderReadings;
     this._controllerButtons = current;
     this._pausedStarts = starts;
     const pressed = standard.buttons.map(button => button.pressed);
