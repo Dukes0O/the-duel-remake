@@ -21,6 +21,12 @@ With `tools/hand-drive.mjs` (visible Chrome, real keys), on the merged game:
   fall is seen before the closing talk opens. Waking at the hearth has no moment of safety: go down with an Ash Man
   near the hearth and see whether he strikes at once. Skip the closing talk quickly while down and check that the
   player still wakes at the hearth and not at the car;
+- from LAMP-FIGHT-LOOK: listen to the five cues at their sources (`world.brand.swing`, `night.lamp.strike`,
+  `night.lamp.sack`, `night.ash-man.down`, `night.lamp.gutter`). Walk round the ash puff as a sack lands: it is
+  drawn on flat sheets, and the review doubted that it shows from the side. Lose, try again, and check that no red
+  pool lies where nobody has fallen (a pool showed under a standing man in the first pictures and was cured at the
+  merge). Judge the fallen man and his pool against Kyle's mark for blood. A small dark rectangle sits just below
+  the middle of the view in every picture of the fight and of Tin Town: find what draws it;
 - at least one loss on Medium.
 
 Pictures are taken in the real game with its screens up and go to Kyle with a note on which earlier choices bring

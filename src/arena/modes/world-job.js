@@ -2059,7 +2059,8 @@ function finishWorldJob(duel, worldJob) {
   if (worldJob.definition.battle === true) settleBattle(worldJob);
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];
   if (worldJob.originalCrewId) state.crewId = worldJob.originalCrewId;
-  if (worldJob.originalFootWeaponSelected && state.footWeapons)
+  // With the belt, the hand keeps what the player put in it; the other restores above carry the same guard.
+  if (worldJob.originalFootWeaponSelected && state.footWeapons && !state.footWeapons.belt)
     state.footWeapons.selected = worldJob.originalFootWeaponSelected;
   initializeCrewGear(duel);
   return {reason: 'job-complete', winnerId: 'player'};

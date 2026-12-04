@@ -37,6 +37,7 @@ to swing it. The swing makes the sound `world.brand.swing` even when nobody is i
 brand hurts an Ash Man in Night 1. With empty hands, the pot or the tongs, pressing fire does nothing.
 With the belt enabled, ordinary exits start with empty hands. Fuel Run, Convoy Raid and Ambush Alley
 ready the last weapon used in that fight. The launcher is ready if you have yet to use a weapon.
+Only the launcher and your crew member's gear count as a weapon used; the wrench and the hammer are tools.
 The watchtower draws the launcher and only permits that weapon. You can fire from the top.
 
 The belt holds the launcher, wrench, your crew member's gear, the hammer and your current story tool.

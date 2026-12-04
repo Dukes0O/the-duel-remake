@@ -52,7 +52,9 @@ function createLampEffects() {
       const now = world.clockSec;
       for (const [i, stain] of stains.entries()) {
         const actor = actors[i], age = now - actor?.fellAt;
-        stain.visible = !!actor?.footFightKind && actor.knockedDown && (age >= .2 || actor.fellAt == null);
+        // A plain true or false: the renderer draws anything whose flag is not exactly false, and a man who has not
+        // been hit yet has no knockedDown at all.
+        stain.visible = Boolean(actor?.footFightKind && actor.knockedDown && (age >= .2 || actor.fellAt == null));
         if (!stain.visible) continue;
         const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
         stain.scale.set(.48 * amount, 1, .55 * amount);

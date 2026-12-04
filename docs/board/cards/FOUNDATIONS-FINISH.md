@@ -19,7 +19,13 @@ Claude has played it by hand on the merged game and Kyle has tried what he asked
   `Fly Real` choice with `heli-real-mode` on through one paid job (it pays 25% more), and both bracket keys with the
   Medevac winch fitted. Flown by hand at the merge: the climb, tilt, turn, camera and hook keys in Assisted, and in
   Real the collective and the tilt staying where they were left;
-- the belt in the three released arena fights on foot, with `belt` on;
+- the belt in the three released arena fights on foot, with `belt` on: one round of each, judging that it feels as
+  it does today (the launcher is out when the player leaves the car, and the screen says "You refilled your rockets"
+  on getting back in, where today it says "BACK IN THE CAR"). Done by hand at the merge of BELT-CORE, in Tin Town:
+  hands start empty and the screen says EMPTY HANDS, a click does nothing, Z draws and puts away, the bracket keys
+  step along launcher, wrench and hammer, 1 picks the launcher, and a rocket fired takes the count from 3 to 2.
+  Still to judge there: with empty hands the next-item key draws the item after the one last held, and nothing of
+  the arms is drawn while the hands are empty (BELT-HOLDS-LOOK);
 - harm and its consequences, with `people-harm` on;
 - save points, with `save-points` on, through the four walked sequences;
 - the rebuilt bodies and the first-person arms.

@@ -50,7 +50,9 @@ await check('named-player preference persists and remains separate from car came
 await check('foot KeyC changes only the foot camera and the gamepad keeps its button assignments',()=>{
   assert.equal(keyboardAction('foot','KeyC'),'foot-camera-cycle');assert.equal(keyboardAction('car','KeyC'),'camera-cycle');
   const {gamepad, actions} = INPUT_CONTEXTS.foot;
-  assert.deepEqual(gamepad, [[9, 'pause'], [8, 'help'], [12, 'gear:1'], [15, 'gear:2'], [13, 'gear:3']]);
+  // BELT-CORE adds the belt's three buttons after the older five, which keep their places.
+  assert.deepEqual(gamepad, [[9, 'pause'], [8, 'help'], [12, 'gear:1'], [15, 'gear:2'], [13, 'gear:3'],
+    [3, 'belt:draw'], [4, 'belt:previous'], [5, 'belt:next']]);
   for (const [action, button] of [['enter-car', 2], ['jump', 0], ['fire', 7], ['aim', 6]]) {
     assert.equal(actions[action].mode, 'held');
     assert.equal(actions[action].gamepad.button, button);

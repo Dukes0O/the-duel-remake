@@ -97,14 +97,15 @@ export async function run(context) {
       const scene = window.__render.scene, gear = scene.getObjectByName('First-person hands and gear');
       return {arc: gear.getObjectByName('Brand swing arc')?.visible,
         sack: scene.getObjectByName('Knotted ash sack')?.visible, puff: scene.getObjectByName('Ash sack landing puff')?.visible,
-        down: scene.getObjectByName('Gate lamp fight')?.children.some(n => n.name.startsWith('Small ground stain') && n.visible),
+        down: scene.getObjectByName('Gate lamp fight')?.children.some(n => n.name.startsWith('Small ground stain') && n.visible !== false),
         hurt: !!document.querySelector('.combat-upgraded-hud.lamp-hurt'),
         health: document.querySelector('.combat-foot-health')?.checkVisibility(),
         light: scene.getObjectByName('Glow of the town lamp: night-1-gate-lamp')?.material.opacity};
     });
     if (label === 'swing-and-windup' && !seen.arc || label === 'sack-in-flight' && !seen.sack ||
         label === 'landing-and-health' && !(seen.puff && seen.hurt && seen.health) ||
-        label === 'fallen' && !seen.down || label.startsWith('smother') && !(seen.light < .45))
+        // The renderer draws anything whose flag is not exactly false, so a pool under a standing man is caught here.
+        (label === 'fallen') !== !!seen.down || label.startsWith('smother') && !(seen.light < .45))
       throw Error(label + ': ' + JSON.stringify(seen));
     await context.screenshot(label);
   }
