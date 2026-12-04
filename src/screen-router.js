@@ -180,8 +180,9 @@ const currentDoorFacts=()=>frontDoorFacts({profile:profile(),flags:app._switches
   labOn:app.labAvailable?.()===true,lessonsOn:app.drivingLessonsAvailable?.()===true,story:app._switches?.().enabled('kogane-invitation')===true?app.storyProps?.():null,...app.menuNextUpExtras?.()});
 // MENU-NEXT-UP: the old menu's Next up line and NEW tags, only with their switch on and the front door off.
 const nextUpOn=app._switches?.().enabled('menu-next-up')===true&&!frontDoorOn;
-root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
-const controllerSetup = app._switches().enabled('controls-setup') ? mountControllerSetup(root) : null;
+root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML,
+  controlsSetup: app._switches?.().enabled('controls-setup') === true, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
+const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root) : null;
 app.controllerSetup = controllerSetup;
 if (app._switches().enabled('heli-real-mode')) root.insertAdjacentHTML('beforeend', `
   <dialog id="heli-flight-mode" class="heli-flight-mode" aria-labelledby="heli-flight-mode-title">
@@ -687,7 +688,7 @@ function renderState(s) {
   const showImpact = s.status === 'gameover' && s.impactTimer > 0;
   const openRoamReturn = app.openRoamReturnPrompt();
   if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
-  const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused &&
+  const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
     (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
   const screen=`${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}`;
   if (screen!==lastScreen) {
@@ -751,6 +752,7 @@ function renderState(s) {
   const muted=!!app.audio?.muted; ui['sound-toggle'].classList.toggle('muted',muted); ui['sound-toggle'].setAttribute('aria-label',muted?'Enable sound':'Mute sound'); text('sound-caption',muted?'SOUND OFF':'SOUND ON'); ui['test-driver'].hidden=!app.autopilot;
   presentJumpHeight(jumpHeightReadout,s,app,ui,text);
   if(s.status!=='menu') updateHud(s);
+  else if (app._switches?.().enabled('controls-setup')) ui['controls-help'].hidden = true;
   bowlScreens.hud(s);
   combatHud.update(s);
   worldHud.update(s,app.duel,profile());

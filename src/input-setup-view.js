@@ -1,11 +1,12 @@
 import {availablePauseBinding, backPauseBinding, configuredBinding, configuredControllerKind, suggestedBinding} from './input-contexts.js';
 import {controllerLayout, layoutJob, unassignedLayoutJobs} from './controller-layout.js';
 import {
-  controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, MENU_BACK, MENU_CONFIRM,
-  migrateMachineInput, readControllerSettings, sameControl, saveControllerBinding, setupComplete, wheelRotation,
+  controllerActionAmount, controllerSlot, createControlCapture, createSetupOffer, CONTROLLER_HELP, MENU_BACK, MENU_CONFIRM,
+  migrateMachineInput, readControllerSettings, reservedHelpConflict, sameControl, saveControllerBinding, setupComplete, wheelRotation,
 } from './input-setup.js';
 
 const actionGroups = [
+  ['Any activity', 'controller', {help: 'Show controls'}],
   ['Menus', 'menu', {
     'menu-confirm': 'Confirm', 'menu-back': 'Back', 'menu-up': 'Move up', 'menu-down': 'Move down',
     'menu-left': 'Move left', 'menu-right': 'Move right', 'menu-next': 'Next choice',
@@ -55,7 +56,7 @@ const actionGroups = [
 const actions = actionGroups.flatMap(([group, context, labels]) =>
   Object.entries(labels).map(([name, label]) => ({id: context + '.' + name, label, group})));
 const actionById = new Map(actions.map(action => [action.id, action]));
-const menuSteps = [{id: MENU_CONFIRM}, {id: MENU_BACK}];
+const menuSteps = [{id: MENU_CONFIRM, control: 'confirm control'}, {id: MENU_BACK, control: 'back control'}];
 const stepById = new Map(Object.values(controllerLayout).flat().map(step => [step.id, step]));
 const customCapture = {
   'heli.liftPosition': {travel: 'slider', prompt: 'Move the slider from minimum lift to maximum, then back.'},
@@ -175,7 +176,11 @@ export function mountControllerSetup(root) {
 
   const bindings = pad => stored.devices.get(pad?.id);
   const findSelected = () => pads.find(pad => controllerSlot(pad) === selected);
-  const needsSetup = pad => !setupComplete(bindings(pad));
+  const needsSetup = pad => {
+    const actions = bindings(pad);
+    const kind = configuredControllerKind(pad, actions);
+    return !setupComplete(actions, kind === 'wheel' || kind === 'joystick');
+  };
   const guideSteps = () => [...menuSteps, ...(controllerLayout[kind] ?? [])];
   const stepFor = id => controllerLayout[kind]?.find(step => step.id === id) ?? stepById.get(id) ?? customCapture[id];
 
@@ -267,18 +272,20 @@ export function mountControllerSetup(root) {
     showSteps(pad, currentStep ?? (page === 'reuse' ? reuseStep.id : null));
   }
 
+  const canSkip = id => id !== CONTROLLER_HELP && stepFor(id);
+
   function begin(id, pad, source) {
     const step = stepFor(id);
     action = actionById.get(id);
     captureSource = source;
     const travel = kind === 'gamepad' && id !== 'heli.liftPosition' ? null : step?.travel;
     const menu = id.startsWith('menu.');
-    capture = createControlCapture(pad, {signed: step?.signed, travel, menu,
+    capture = createControlCapture(pad, {signed: step?.signed, travel, menu, buttonsOnly: id === CONTROLLER_HELP,
       restingAxes: menu ? menuRestingAxes : restingAxes});
     const guided = source === 'guide' && step;
-    const firstPrompt = (guided || travel || step?.signed) && step.prompt
+    const firstPrompt = (guided || travel || step?.signed || id === CONTROLLER_HELP) && step?.prompt
       || 'Press or move what you want for ' + action.label.toLowerCase() + '.';
-    show(pad, 'capture', firstPrompt + (guided ? ' Press Back to skip.' : ''),
+    show(pad, 'capture', firstPrompt + (guided && canSkip(id) ? ' Press Back to skip.' : ''),
       'Setting up: ' + (guided ? stepLabel(step) : action.label));
   }
 
@@ -311,7 +318,7 @@ export function mountControllerSetup(root) {
     showExtra(pad);
   }
 
-  function selectDevice(pad) {
+  function selectDevice(pad, helpOnly = false) {
     selected = pad ? controllerSlot(pad) : null;
     device.value = selected ?? '';
     device.disabled = pads.length < 2;
@@ -336,15 +343,18 @@ export function mountControllerSetup(root) {
       menuRestingAxes[index] ??= value;
     }
     menuDown = readMenu(pad);
+    if (helpOnly) {
+      for (const {id} of guideSteps()) if (id !== CONTROLLER_HELP && !currentBinding(pad, id)) skipped.add(id);
+    }
     nextGuided(pad);
   }
 
-  function open(pad = pads[0]) {
+  function open(pad = pads[0], helpOnly = false) {
     if (dialog.open) return;
     stored = migrateMachineInput();
     dialog.showModal();
     title.focus();
-    selectDevice(pad);
+    selectDevice(pad, helpOnly);
   }
 
   function finishBinding(pad, binding, reused = false) {
@@ -352,6 +362,13 @@ export function mountControllerSetup(root) {
     if (otherMenuAction && sameControl(binding, bindings(pad)?.[otherMenuAction])) {
       begin(action.id, pad, captureSource);
       setText(recorded, 'That control already does ' + actionById.get(otherMenuAction).label.toLowerCase() + '. Choose a different one.');
+      return;
+    }
+    const reserved = reservedHelpConflict(bindings(pad), action.id, binding);
+    if (reserved) {
+      begin(action.id, pad, captureSource);
+      const usedBy = actionById.get(reserved)?.label ?? 'another action';
+      setText(recorded, 'That button already does ' + usedBy.toLowerCase() + '. Choose a different button.');
       return;
     }
     if (captureSource === 'guide' && stepFor(action.id) && !reused) {
@@ -385,7 +402,8 @@ export function mountControllerSetup(root) {
       restingAxes[binding.index] = binding.center;
       menuRestingAxes[binding.index] = binding.center;
     }
-    const saved = action.label + ' saved as ' + describeControl(binding) + '.';
+    const control = stepFor(action.id)?.control;
+    const saved = 'Saved: ' + (control ? 'the ' + control : action.label) + '.';
     stored = readControllerSettings();
     menuDown = readMenu(pad);
     capture = null;
@@ -414,7 +432,7 @@ export function mountControllerSetup(root) {
     setText(recorded, 'Recorded ' + (step?.signed ? 'a control that moves both ways' : describeControl(capture.candidate)) + '.');
     const next = capture.phase === 'opposite' ? step.opposite
       : 'Let it return to rest, then use the same control again to keep it. Use another control to replace it.';
-    setText(instruction, next + (captureSource === 'guide' && step ? ' Press Back to skip.' : ''));
+    setText(instruction, next + (captureSource === 'guide' && canSkip(action.id) ? ' Press Back to skip.' : ''));
   }
 
   function updateDialog(pad, now) {
@@ -441,7 +459,7 @@ export function mountControllerSetup(root) {
       }
     }
     if (capture) {
-      if (captureSource === 'guide' && stepFor(action.id) && backPressed) {
+      if (captureSource === 'guide' && canSkip(action.id) && backPressed) {
         skipped.add(action.id);
         nextGuided(pad);
         return;
@@ -553,7 +571,10 @@ export function mountControllerSetup(root) {
       if (unconfigured.length) setText(prompt,
         unconfigured.map(pad => 'Press any button on the ' + configuredControllerKind(pad, bindings(pad)) + ' to set it up.').join(' '));
       if (!wasOpen) {
-        if (offered) { open(offered); prompt.hidden = true; }
+        if (offered) {
+          open(offered, needsSetup(offered) && setupComplete(bindings(offered)));
+          prompt.hidden = true;
+        }
         return;
       }
       const pad = findSelected();

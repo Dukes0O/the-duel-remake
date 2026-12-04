@@ -125,6 +125,16 @@ the run without a score. The helicopter's pause card opens the dispatch board an
 highlight moves between jobs and between places. Wherever the game asks for a name it also offers three ready
 names; picking one fills the box, and the box's own button still confirms it.
 
+## Controls card in Preview
+
+While playing, press / (the ? key) or the help button you chose for your wheel or joystick. H also opens
+the card in a car, on foot and on skis. In flight and in the fire truck, H works the hook or water.
+The game pauses while the card is open. Press the same control, Esc or controller Back to close
+the card. The card shows the controls for the activity and the set that opened it. Setup asks for one
+unused button per wheel and joystick and keeps that button for help.
+
+Use Up and Down or the controller's directional controls to scroll. The Bowl's trick card opens from Pause.
+
 ## On-foot belt in Preview
 
 | Action | Keyboard | Standard gamepad |

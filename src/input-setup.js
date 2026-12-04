@@ -4,6 +4,7 @@ export const MACHINE_INPUT_STORAGE_KEY = CONTROLLER_INPUT_STORAGE_KEY;
 const MACHINE_AXES = ['swing', 'boom', 'arm', 'bucket'];
 export const MENU_CONFIRM = 'menu.menu-confirm';
 export const MENU_BACK = 'menu.menu-back';
+export const CONTROLLER_HELP = 'controller.help';
 const AXIS_MOVEMENT = .35;
 const REOPEN_DELAY_MS = 5000;
 const mappingListeners = new Set();
@@ -44,7 +45,8 @@ export function readControllerSettings(storage = browserStorage()) {
   const saved = readJson(storage, CONTROLLER_INPUT_STORAGE_KEY);
   const devices = new Map();
   for (const [id, actions] of Object.entries(saved?.devices ?? {})) {
-    devices.set(id, Object.fromEntries(Object.entries(actions ?? {}).filter(([, value]) => validBinding(value))));
+    devices.set(id, Object.fromEntries(Object.entries(actions ?? {}).filter(([action, value]) =>
+      validBinding(value) && (action !== CONTROLLER_HELP || value.kind === 'button'))));
   }
   return {devices, machineDeviceId: typeof saved?.machineDeviceId === 'string' ? saved.machineDeviceId : null};
 }
@@ -156,8 +158,9 @@ export function controllerSlot(pad) {
   return JSON.stringify([pad.index, pad.id]);
 }
 
-export function setupComplete(actions) {
-  return Boolean(actions?.[MENU_CONFIRM] && actions?.[MENU_BACK]);
+export function setupComplete(actions, requireHelp = false) {
+  return Boolean(actions?.[MENU_CONFIRM] && actions?.[MENU_BACK] &&
+    (!requireHelp || actions[CONTROLLER_HELP]?.kind === 'button'));
 }
 
 export function sameControl(first, second) {
@@ -166,12 +169,18 @@ export function sameControl(first, second) {
   return (first.positive - first.center) * (second.positive - second.center) > 0;
 }
 
+export function reservedHelpConflict(actions, action, binding) {
+  if (action === CONTROLLER_HELP)
+    return Object.keys(actions ?? {}).find(id => id !== action && sameControl(binding, actions[id]));
+  return sameControl(binding, actions?.[CONTROLLER_HELP]) ? CONTROLLER_HELP : undefined;
+}
+
 export function saveControllerBinding(id, action, binding, storage = browserStorage()) {
-  if (typeof id !== 'string' || !validBinding(binding)) return false;
+  if (typeof id !== 'string' || !validBinding(binding) || action === CONTROLLER_HELP && binding.kind !== 'button') return false;
   const settings = readControllerSettings(storage);
   const actions = {...settings.devices.get(id), [action]: binding};
   const paired = action === MENU_CONFIRM ? MENU_BACK : action === MENU_BACK ? MENU_CONFIRM : null;
-  if (paired && sameControl(binding, actions[paired])) return false;
+  if (reservedHelpConflict(actions, action, binding) || paired && sameControl(binding, actions[paired])) return false;
   settings.devices.set(id, actions);
   return writeSettings(storage, settings);
 }
@@ -284,7 +293,7 @@ function createTravelCapture(initial, restingAxes, slider) {
   return {update, get candidate() { return candidate; }, get phase() { return confirmed ? 'travel-verify' : 'travel'; }};
 }
 
-export function createControlCapture(initial, {signed = false, travel = null, restingAxes, menu = false} = {}) {
+export function createControlCapture(initial, {signed = false, travel = null, restingAxes, menu = false, buttonsOnly = false} = {}) {
   const centers = Array.from(initial.axes, (value, index) => {
     if (validAxis(restingAxes?.[index])) return restingAxes[index];
     // Without a measured rest, do not take a held pedal or stick as neutral.
@@ -306,7 +315,7 @@ export function createControlCapture(initial, {signed = false, travel = null, re
     const buttons = pressedButtons(pad);
     const axes = Array.from(pad.axes);
     const button = signed ? -1 : buttons.findIndex((down, index) => down && !previousButtons[index]);
-    const axis = newlyMovedAxis(centers, previousAxes, axes);
+    const axis = buttonsOnly ? -1 : newlyMovedAxis(centers, previousAxes, axes);
     const move = button >= 0 ? {kind: 'button', index: button} :
       axis < 0 ? null : {kind: 'axis', index: axis, center: centers[axis], positive: axes[axis]};
     previousButtons = buttons;

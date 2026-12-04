@@ -1,8 +1,11 @@
-import {MENU_BACK, MENU_CONFIRM} from './input-setup.js';
+import {CONTROLLER_HELP, MENU_BACK, MENU_CONFIRM} from './input-setup.js';
 
 const direction = (name, control, jobs = {}) =>
   ({id: 'menu.menu-' + name, control: control.toLowerCase() + ' ' + name, label: control + ' ' + name,
     prompt: 'Press ' + name + ' on the ' + control.toLowerCase() + '.', jobs});
+
+const helpStep = {id: CONTROLLER_HELP, control: 'help button', label: 'Show controls',
+  prompt: 'Press an unused button for the controls card.'};
 
 export const controllerLayout = {
   wheel: [
@@ -26,6 +29,7 @@ export const controllerLayout = {
     {id: 'foot.jump', control: 'jump button', prompt: 'Press the wheel button you want for Jump.'},
     {id: 'foot.belt:draw', control: 'draw button', prompt: 'Press the wheel button you want to draw or put away what you are holding.'},
     {id: 'car.camera-cycle', control: 'camera button', prompt: 'Press the wheel button you want to change camera.'},
+    helpStep,
   ],
   joystick: [
     {id: 'machine.swing', control: 'stick left and right', signed: true,
@@ -39,7 +43,7 @@ export const controllerLayout = {
       jobs: {'foot.left': -1, 'foot.right': 1, 'heli.yawLeft': -1, 'heli.yawRight': 1}},
     {id: 'machine.bucket', control: 'slider', travel: 'slider', prompt: 'Move the slider from one end to the other, then back.',
       jobs: {'heli.liftPosition': 1}},
-    {id: 'foot.fire', control: 'trigger', prompt: 'Squeeze the trigger.', reuse: MENU_CONFIRM,
+    {id: 'foot.fire', control: 'trigger', label: 'Trigger', prompt: 'Squeeze the trigger.', reuse: MENU_CONFIRM,
       jobs: {'heli.heli-hook': 1, 'heli.pour': 1}},
     {id: 'foot.aim', control: 'thumb button', prompt: 'Press the thumb button.', reuse: MENU_BACK,
       jobs: {'heli.heli-autopilot': 1}},
@@ -50,6 +54,7 @@ export const controllerLayout = {
     direction('left', 'Thumb switch'),
     {id: 'heli.pause', control: 'pause button on the base', prompt: 'Press a button on the joystick base for Pause.',
       jobs: {'car.pause': 1, 'foot.pause': 1, 'firetruck.pause': 1, 'machine.pause': 1}},
+    helpStep,
   ],
 };
 

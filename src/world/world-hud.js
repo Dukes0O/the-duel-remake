@@ -15,6 +15,7 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {scablandsDriveAt} from './scablands-regions.js';
 import {EMBER_SCOOP} from './jobs/ember-rule.js';
 import {groupKg, haulLine} from './jobs/steps/haul.js';
+import {controlsHelpOptions, helpBindingName} from '../controls-help.js';
 import {douseLine, groupLitres} from './jobs/steps/douse.js';
 import {towLine} from './jobs/steps/tow.js';
 import {repairLine} from './jobs/steps/repair.js';
@@ -71,7 +72,7 @@ export function brandHudStep(step, state = {}, player = null) {
   return {target, line};
 }
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}} = {}, places = SCABLANDS_PLACES) {
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, spray} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -92,7 +93,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       // TOWN-FIRE-JOB: to the fire, or to the nearest water while the tank is empty.
       target = [...(step.water ?? []), ...(step.buildings ?? [])].find(place => place.id === stepState.markId) ??
         (step.buildings ?? []).find(building => building.id === step.mainId) ?? null;
-      line = douseLine(step, stepState);
+      line = douseLine(step, stepState, spray);
       break;
     }
     // TOWN-JOBS-2: the town's jobs that are not fights. Each step says its own line for the part it is in.
@@ -187,10 +188,10 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState}, places);
+    found, stepState: job?.stepState, spray}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
@@ -759,8 +760,17 @@ export function createWorldHud({host, app = null, picture = null}) {
       // worldAt has no height. Night 1's fall from the bridge is read from the car's own floor (Claude, at the merge of NIGHT-1-COMBAT).
       const point = flat && flat !== state.fighter && Number.isFinite(state.groundHeight)
         ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
+      const job = state.arena.worldJob?.job;
+      const douse = job?.steps[job.stepIndex]?.kind === 'douse';
+      let spray;
+      if (douse && duel.featureFlags?.enabled?.('controls-setup')) {
+        const options = controlsHelpOptions(app, app?.fireTruckInputDevice ?? null);
+        const control = helpBindingName('firetruck', ['spray'], options) || helpBindingName('firetruck', ['spray']);
+        spray = 'hold ' + control + ' to spray';
+      }
       const model = worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-        found: profile?.world?.found ?? []});
+        found: profile?.world?.found ?? [],
+        spray});
       line.textContent = model.line;
       line.hidden = !model.line;
       const nextPocket = model.pocket.map(row => row.id).join('|');

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {createPretendPads} from '../pretend-pads.mjs';
-import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 
 const url = '/tools/menu-check.html?flags=controls-setup,driving-lessons,kogane-pass,tyre-slip&memory-backups=1';
 const buttons = {confirm: 7, back: 6, previous: 10, next: 11, up: 13, right: 14, down: 15, left: 16};
 const settings = {devices: {'Pretend T128P Wheel': {
   ...Object.fromEntries(Object.entries(buttons)
     .map(([action, index]) => ['menu.menu-' + action, {kind: 'button', index}])),
+  [CONTROLLER_HELP]: {kind: 'button', index: 12},
   'car.steering': {kind: 'axis', index: 0, center: 0, negative: -1, positive: 1},
   'car.throttle': {kind: 'axis', index: 1, center: 1, positive: -1},
   'car.brake': {kind: 'axis', index: 2, center: 1, positive: -1},

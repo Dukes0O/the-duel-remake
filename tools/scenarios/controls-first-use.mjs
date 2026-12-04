@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createPretendPads} from '../pretend-pads.mjs';
-import {CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK, MENU_CONFIRM} from '../../src/input-setup.js';
+import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK, MENU_CONFIRM} from '../../src/input-setup.js';
 
 const entry = '/tools/menu-check.html?flags=controls-setup&memory-backups=1';
 const ready = 'Boolean(window.__qaApp && document.querySelector("#controller-setup-menu"))';
@@ -163,6 +163,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     ['Direction pad down', 15], ['Direction pad left', 16], ['Boost', 4], ['Use', 6], ['Jump', 2],
     ['Draw or put away', 7], ['Change camera', 8],
   ]);
+  await teachButtons('wheel', [['Show controls', 12]]);
   assert.match(await evaluate(missing), /Car – Brake.*On foot – Walk back/);
   assert.equal((await deviceSettings(wheelId))['car.brake'], undefined);
   await chooseExtra('wheel', 5, 9, 'car.brake');
@@ -181,6 +182,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'car.boost': {kind: 'button', index: 4}, 'car.interact': {kind: 'button', index: 6},
     'foot.jump': {kind: 'button', index: 2}, 'foot.belt:draw': {kind: 'button', index: 7},
     'car.camera-cycle': {kind: 'button', index: 8},
+    [CONTROLLER_HELP]: {kind: 'button', index: 12},
   });
 
   // A second device can start its own offer even though it is second in the browser's list.
@@ -199,7 +201,8 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await learnTravel('joystick', 'Slider', 3, -1, 'joystick-slider-recorded', joyId);
   await tells('Is the trigger already set as Confirm?');
   await press('joystick', 6);
-  await teachButtons('joystick', [['Fire weapon', 0]]);
+  await teachButtons('joystick', [['Trigger', 0]]);
+  assert.equal(await evaluate(recorded), 'Saved: the trigger.');
   await tells('Is the thumb button already set as Back?');
   await press('joystick', 10);
   await teachButtons('joystick', [
@@ -210,6 +213,10 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
   await evaluate('__pretendPads.disconnect("wheel")');
   await at('Pause');
   await press('joystick', 6);
+  await at('Show controls');
+  await press('joystick', 6);
+  await at('Show controls');
+  await teachButtons('joystick', [['Show controls', 9]]);
   assert.deepEqual(await skips(), ['Twist', 'Pause']);
   assert.match(await evaluate(missing), /Machines – Twist.*On foot – Step left.*Helicopter – Turn left.*Helicopter – Pause/);
   const actionText = async id => evaluate(`(() => {
@@ -238,6 +245,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'heli.heli-camera': {kind: 'button', index: 16},
     'menu.menu-right': {kind: 'button', index: 17}, 'menu.menu-down': {kind: 'button', index: 18},
     'menu.menu-left': {kind: 'button', index: 19},
+    [CONTROLLER_HELP]: {kind: 'button', index: 9},
   });
 
   // A configured wheel has no first-use offer. Any held button can reopen it.

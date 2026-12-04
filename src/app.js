@@ -118,9 +118,9 @@ import {grandPrixCourse} from './race-field.js';
 import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
-import {connectedControllers, controllerActionAmount, controllerSlot, sameControl} from './input-setup.js';
+import {connectedControllers, controllerActionAmount, controllerSlot, CONTROLLER_HELP, sameControl} from './input-setup.js';
 import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
-  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,
+  configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,inputActions,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
@@ -399,7 +399,7 @@ export class App {
         const state = this.duel.state;
         this._controllerFrame = connectedControllers();
         const wasOpen = this.controllerSetup.open;
-        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused, t);
+        this.controllerSetup.update(this._controllerFrame, state.status === 'menu' || state.paused && !this.controlsHelpOpen, t);
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
         this._readMenuNavigation(this._controllerFrame, t);
       }
@@ -2836,7 +2836,7 @@ export class App {
   }
   // The released switch states, before the race view narrows the Wasteland rules.
   _switches(){
-    return this.duel.featureFlags.base||this.duel.featureFlags;
+    return this.duel.featureFlags?.base||this.duel.featureFlags;
   }
   _wastelandShopAccess(){
     return this.duel.state.status==='menu'||this.isYardHomeActive();
@@ -2986,14 +2986,32 @@ export class App {
     const result=unlockCar(this.profile,car);
     if(result.ok){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true});}return result;
   }
-  // The controls help is on request only (the H key); it never appears by itself.
-  toggleHelp() {
-    if (!['racing', 'countdown', 'exploring'].includes(this.duel.state.status)) return;
+  get controlsHelpOpen() {
+    return this.helpVisible === true && this._switches()?.enabled?.('controls-setup') === true;
+  }
+  scrollControlsHelp(direction) {
+    globalThis.document?.getElementById('controls-help')?.scrollBy(0, direction * 48);
+  }
+  // The card uses the set that requested it.
+  toggleHelp(device = null) {
+    const {status, paused} = this.duel.state;
+    const preview = this._switches()?.enabled?.('controls-setup') === true;
+    if (preview && !inputActions(this.activeInputContext(), true)?.help) return;
+    if (this.controlsHelpOpen) { this.togglePause(); return; }
+    if (!['racing', 'countdown', 'exploring'].includes(status) && !(preview && status === 'heli')) return;
+    if (preview && paused) return;
+    this.controlsHelpDevice = device;
     this.helpVisible = this.helpVisible !== true;
+    if (preview) {
+      const panel = globalThis.document?.getElementById('controls-help');
+      if (panel) panel.scrollTop = 0;
+      this.togglePause();
+    }
   }
   togglePause() {
     const st = this.duel.state;
     if (!['racing', 'countdown', 'exploring', 'heli'].includes(st.status)) return;
+    if (st.paused && this.controlsHelpOpen) this.helpVisible = false;
     st.paused = !st.paused;
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
@@ -3024,6 +3042,7 @@ export class App {
   returnToMenu() {
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
+    this.fireTruckInputDevice = null;
     this._settleAbandoned();
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
@@ -3124,9 +3143,10 @@ export class App {
   }
   _inputAction(action) {
     if (!action) return;
+    if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
     if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
-    if (action === 'pause' && this.heliMapOpen) this.setHeliMap(false);
+    if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();
     else if (action === 'help') this.toggleHelp();
     else if (action === 'foot-camera-cycle') this.cycleFootCamera();
@@ -3142,7 +3162,8 @@ export class App {
     else if (action === 'shift-up') this.duel.setInput({ shiftUp: true });
     else if (action === 'shift-down') this.duel.setInput({ shiftDown: true });
     // SKI-VIEW: on skis C changes the ski camera and H shows the ski keys (the hook means nothing there).
-    else if (this.heliSession?.phase === 'skiing' && (action === 'heli-camera' || action === 'heli-hook')) {
+    else if (this.heliSession?.phase === 'skiing' &&
+      (action === 'heli-camera' || action === 'heli-hook' && !this._switches().enabled('controls-setup'))) {
       if (this.duel.state.paused) return;
       if (action === 'heli-camera') this.skiCamera = (this.skiCamera + 1) % SKI_CAMERA_VIEWS.length; else this.skiHelp = !this.skiHelp;
       this.duel.emit({heli: true});
@@ -3218,7 +3239,14 @@ export class App {
       throttle: this._keyboardThrottle,
       homeDigger: st.arena?.worldJob?.vehicle?.id === 'excavator' && this._switches().enabled('home-ground') === true,
     }));
-    if (context === 'firetruck') setJobVehicleSpray(this.duel, (actionAmount(context, 'spray', {keys: k}) > 0 || !!pad.spray)); // TOWN-FIRE-JOB: hold H to spray
+    if (context === 'firetruck') {
+      const spray = actionAmount(context, 'spray', {keys: k}) > 0;
+      if (this._switches().enabled('controls-setup') &&
+          ['throttle', 'brake', 'steerLeft', 'steerRight', 'spray'].some(name => actionAmount(context, name, {keys: k}))) {
+        this.fireTruckInputDevice = null;
+      }
+      setJobVehicleSpray(this.duel, spray || !!pad.spray);
+    }
   }
 
   _readGamepad(dt = 1 / 120) {
@@ -3244,18 +3272,19 @@ export class App {
     this.menuNavigation.sync();
     const previous = this._menuButtons;
     this._menuButtons = new Map();
-    const menuActive = this.menuNavigation.active;
+    const helpOpen = this.controlsHelpOpen;
+    const menuActive = helpOpen || this.menuNavigation.active;
     const canNavigate = menuActive && !this._controllerSetupCaptured;
     let heldMenuInput = false;
     const actions = new Set();
     const context = this.activeInputContext();
     for (const pad of pads) {
-      if (!this.controllerSetup.isConfigured(pad.id)) continue;
+      if (!helpOpen && !this.controllerSetup.isConfigured(pad.id)) continue;
       const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
       const mappings = Object.entries(MENU_NAVIGATION).map(([name, {gamepad}]) => {
         const fallback = {kind: 'button', index: gamepad.button};
         const used = Object.entries(stored).some(([id, binding]) =>
-          id.startsWith('menu.') && sameControl(binding, fallback));
+          (id.startsWith('menu.') || id === CONTROLLER_HELP) && sameControl(binding, fallback));
         const fallbackBinding = pad.mapping === 'standard' && !used ? fallback : null;
         return [name, stored['menu.' + name] ?? suggestedBinding('menu', name, pad, stored) ?? fallbackBinding];
       });
@@ -3284,7 +3313,11 @@ export class App {
     // A button still held when a panel closes cannot become a driving control.
     this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
     if (this._controllerSetupCaptured) return;
-    if (menuActive) {
+    if (helpOpen) {
+      if (actions.has('menu-back')) this.toggleHelp();
+      else if (actions.has('menu-up')) this.scrollControlsHelp(-1);
+      else if (actions.has('menu-down')) this.scrollControlsHelp(1);
+    } else if (menuActive) {
       const activates = actions.has('menu-confirm') || actions.has('menu-back');
       const frame = Object.keys(MENU_NAVIGATION).filter(action =>
         actions.has(action) && (!activates || !MENU_DIRECTIONS.has(action)));
@@ -3307,6 +3340,8 @@ export class App {
     const current = new Map();
     const starts = new Set();
     const edgeActions = new Set();
+    let helpDevice = null;
+    const helpOpen = this.controlsHelpOpen;
     const context = this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
@@ -3348,8 +3383,19 @@ export class App {
         }
       }
 
+      const helpButton = controlsHelpButton(pad, bindings);
+      if ((helpOpen || !paused && !menuFocus) && helpButton !== null) {
+        const pressed = frame => {
+          const button = frame?.buttons?.[helpButton];
+          return button?.pressed || button?.value >= .5;
+        };
+        if (pressed(snapshot) && !pressed(previous)) helpDevice ??= pad;
+      }
+
+      if (helpOpen) continue;
       const amount = name => configuredAmount(context, name, pad, bindings);
       for (const action of configuredEdges(context, pad, previous, bindings)) {
+        if (action === 'help') continue; // The dedicated control owns help in every activity.
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
@@ -3376,7 +3422,11 @@ export class App {
         drive.steer = stronger(drive.steer, input.steer);
         drive.boost ||= amount('boost') >= .5;
         drive.interact ||= amount('interact') >= .5;
-        if (context === 'firetruck') drive.spray ||= amount('spray') >= .5;
+        if (context === 'firetruck' && !paused) {
+          const spray = amount('spray') >= .5;
+          if (spray || input.throttle || input.brake || input.steer) this.fireTruckInputDevice = pad;
+          drive.spray ||= spray;
+        }
       } else if (context === 'foot') {
         for (const [name, value] of Object.entries(configuredFootInput(pad, bindings, dt))) {
           foot[name] = typeof value === 'boolean' ? Boolean(foot[name] || value) : stronger(foot[name] ?? 0, value);
@@ -3401,6 +3451,7 @@ export class App {
     this._pausedStarts = starts;
     if ([...current.values()].some(pad => pad.buttons.some(button => button.pressed))) this.audio.unlock();
     for (const action of edgeActions) this._inputAction(action);
+    if (helpDevice) this.toggleHelp(helpDevice);
     const nextContext = this.activeInputContext();
     if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
     if (nextContext === 'foot') return foot;
@@ -3535,6 +3586,15 @@ export class App {
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
+      const preview = this._switches()?.enabled?.('controls-setup') === true;
+      const context = preview && this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
+      const action = keyboardAction(context, e.code, false, preview);
+      if (this.controlsHelpOpen) {
+        if (!e.repeat && (e.code === 'Escape' || action === 'help')) this.toggleHelp();
+        if (e.code === 'ArrowUp' || e.code === 'ArrowDown') this.scrollControlsHelp(e.code === 'ArrowUp' ? -1 : 1);
+        e.preventDefault();
+        return;
+      }
       if(e.code==='Escape' && this.duel.state.onFoot){
         if(footMouseLocked()){document.exitPointerLock();e.preventDefault();return;}
         if(globalThis.document?.pointerLockElement)return;
@@ -3551,7 +3611,12 @@ export class App {
         }
       }
       this.audio.unlock();
-      if (!e.repeat) this._inputAction(keyboardAction(this.activeInputContext(), e.code));
+      if (preview && action === 'help') {
+        if (!e.repeat) this.toggleHelp();
+        e.preventDefault();
+        return;
+      }
+      if (!e.repeat) this._inputAction(action);
       this.keys[e.code] = true;
       this._resetReleasedCarInput();
       if (preventCarKeyDefault(e.code, e.target instanceof Element && !!e.target.closest('button'))) e.preventDefault();

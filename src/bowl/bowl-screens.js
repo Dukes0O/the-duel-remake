@@ -46,7 +46,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   ui.stage.ownerDocument.defaultView.addEventListener('keydown', event => {
     const state = app.duel.state;
     const showing = help?.state === state && state.paused;
-    if (!eventIsRunning(state) || event.code !== 'KeyH' && !(event.code === 'Escape' && showing)) return;
+    const legacyHelp = event.code === 'KeyH' && !app.duel.featureFlags?.enabled?.('controls-setup');
+    if (!eventIsRunning(state) || !legacyHelp && !(event.code === 'Escape' && showing)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.repeat) return;
@@ -302,6 +303,11 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
           pickerFrom = null;
           openingNight = null;
         }
+      } else if (action === 'show-night-tricks') {
+        const state = app.duel.state;
+        if (!state.paused || !eventIsRunning(state)) return false;
+        help = {state, resume: false};
+        playBowlHudCue(app, 'bowl.card.open');
       } else if (action === 'show-night-tricks-close') closeHelp();
       else if (action === 'show-night-next') {
         if (night()?.singleEvent) app.duel.continueBowlNight();

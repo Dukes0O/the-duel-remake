@@ -177,10 +177,15 @@ async function learnControllers(context) {
     ['Direction pad down', 15], ['Direction pad left', 16], ['Boost', 4], ['Use', 5], ['Jump', 3],
     ['Draw or put away', 2], ['Change camera', 8],
   ]) await learnButton('wheel', step, index);
+  await learnButton('wheel', 'Show controls', 12);
   await tells('All set');
   await screenshot('wheel-alone-ready');
   await press('wheel', 6);
   await close();
+  const wheel = (await evaluate(settings)).devices[wheelId];
+  assert.ok(wheel['car.steering'], 'guided setup saved wheel turn');
+  assert.ok(wheel['car.throttle'], 'guided setup saved the accelerator');
+  assert.ok(wheel['car.brake'], 'guided setup saved the brake');
 
   await evaluate('__pretendPads.disconnect("wheel"); __pretendPads.connect("joystick")');
   await waitFor('document.querySelector(".controller-setup-offer")?.textContent.includes("on the joystick")', 'joystick-alone setup offer');
@@ -203,6 +208,7 @@ async function learnControllers(context) {
     ['Thumb switch up', 16], ['Thumb switch right', 17], ['Thumb switch down', 18], ['Thumb switch left', 19],
     ['Pause', 7],
   ]) await learnButton('joystick', step, index);
+  await learnButton('joystick', 'Show controls', 9);
   await tells('All set');
   await screenshot('joystick-alone-ready');
   await press('joystick', 1);
@@ -493,7 +499,15 @@ export async function runTwoSets(context, useWheel) {
         !window.name.startsWith('__duel_qa_tab_v2:')) throw Error('The controls proof needs a memory-only career');
     document.querySelector('.qa-temporary-saves').hidden = true;
   })()`);
-  if (useWheel) await learnControllers(context);
+  if (useWheel) {
+    await learnControllers(context);
+    const learned = await context.evaluate(settings);
+    await context.navigate(entry);
+    await context.waitFor(ready + ' && document.querySelector(".qa-temporary-saves")',
+      'private wheel and joystick menu after reload', 90_000);
+    assert.deepEqual(await context.evaluate(settings), learned, 'the full learned layout survives reload');
+    await context.evaluate('document.querySelector(".qa-temporary-saves").hidden = true; __pretendPads.connect("wheel"); __pretendPads.connect("joystick")');
+  }
   else assert.equal(await context.evaluate('navigator.getGamepads().filter(Boolean).length'), 0, 'keyboard starts with no controller');
   await context.evaluate('(' + inBrowser.toString() + ')(' + useWheel + ')');
   await race(context, useWheel);

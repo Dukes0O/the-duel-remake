@@ -147,7 +147,7 @@
 .backup-blocked button:hover{background:#ffe0a5}
 .backup-blocked button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 
-/* The controls help appears only when asked for (H). Keep its full text
+/* The controls help appears only when asked for. Keep its full text
    beside the route map, whose left edge is 35px and width is 40vh. */
 .controls-help {
   position: absolute;
@@ -170,6 +170,16 @@
 .controls-help dl > div { display: grid; grid-template-columns: 82px 1fr; gap: 6px; padding: 1px 0; }
 .controls-help dt { font-weight: 700; color: #fff3d6; }
 .controls-help dd { margin: 0; }
+#overlay > .controls-help {
+  left: 50%;
+  top: clamp(92px, 20vh, 160px);
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100vh - clamp(92px, 20vh, 160px) - 16px);
+  transform: translateX(-50%);
+  overflow: auto;
+  pointer-events: auto;
+}
+#overlay > .controls-help dl > div { grid-template-columns: minmax(66px, .8fr) 1fr; padding: 3px 0; }
 .onfoot-hint { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #d3945b66; text-align: left; }
 
 .grip-readout{margin-top:14px;display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:9px;letter-spacing:2px;color:#d6e3ea}.grip-readout[hidden]{display:none}.grip-readout b{font-size:15px;font-weight:400;color:#bfe6ff}#surface-hint{font-weight:800}.grip-readout.slippery #surface-hint{color:#ffd37a}

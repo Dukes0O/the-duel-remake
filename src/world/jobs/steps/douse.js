@@ -199,7 +199,7 @@ export function douseSentence(saved, lost, usedL) {
 }
 
 /** What the screen line asks for now. */
-export function douseLine(step, state = {}) {
+export function douseLine(step, state = {}, spray = 'hold H to spray') {
   const fires = state.fires ?? {}, byId = id => (step.buildings ?? []).find(building => building.id === id);
   if (state.filling) {
     const point = (step.water ?? []).find(row => row.id === state.filling);
@@ -208,9 +208,9 @@ export function douseLine(step, state = {}) {
   if (!(state.tankL > 0)) return 'The tank is empty. Drive into a blue ring at a tap or a well and hold still to fill up.';
   if (state.spraying && state.targetId) return `Keep the water on ${byId(state.targetId)?.name ?? 'the fire'}.`;
   const burning = (step.buildings ?? []).filter(building => fires[building.id]?.state === 'burning');
-  if (burning.length > 1) return 'The fire has spread. Put out whatever is downwind first, and hold H to spray.';
+  if (burning.length > 1) return 'The fire has spread. Put out whatever is downwind first, and ' + spray + '.';
   const main = burning[0] ?? byId(step.mainId);
-  return `Drive up to ${main?.name ?? 'the fire'}, face the flames and hold H to spray.`;
+  return `Drive up to ${main?.name ?? 'the fire'}, face the flames and ${spray}.`;
 }
 
 export function stepDouse(step, state, view, dt = 0) {
