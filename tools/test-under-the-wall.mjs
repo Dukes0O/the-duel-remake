@@ -1283,6 +1283,7 @@ assert.equal(legacyShopDuel.featureFlags.enabled('belt'), false);
 for (const shop of TOWN_SHOPS) {
   check('first belt-off visit to Ratchet shop ' + shop.id, () => {
     const f = tradeFixture({eggs: 24, scrap: 100, pie: 1});
+    if (shop.id === 'family') f.world.open.home.builds = [{kind: 'coop', i: 2, j: 8, turn: 0, stage: 4}];
     f.world.ledger.words[shop.group] = 'Friendly';
     const {origin, floor} = f.view.wallTown;
     const [x, z] = shop.at;
