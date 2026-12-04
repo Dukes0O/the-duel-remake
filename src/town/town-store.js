@@ -13,6 +13,36 @@ const encodeTownFileValue = (_key, value) => typeof value === 'bigint' ? { $town
 const decodeTownFileValue = (_key, value) => object(value) && Object.keys(value).length === 1 &&
   typeof value.$townBigInt === 'string' && /^-?\d+$/.test(value.$townBigInt) ? BigInt(value.$townBigInt) : value;
 
+export const STALE_TOWN_SAVE_NOTICE = 'An unsaved copy of this town was older than the saved one and was not used.';
+export class StaleTownSaveError extends Error {
+  constructor() { super(STALE_TOWN_SAVE_NOTICE); }
+}
+
+const pendingByBackend = new WeakMap();
+const unavailableBackend = {};
+function pendingState(backend) {
+  if (!pendingByBackend.has(backend)) pendingByBackend.set(backend, {saves: new Map(), notices: new Set()});
+  return pendingByBackend.get(backend);
+}
+
+function sameTownRecord(left, right) {
+  if (!left || !right) return !left && !right;
+  // A restore can retain a timestamp, and two saves can share a millisecond.
+  return left.savedAt === right.savedAt &&
+    JSON.stringify(left, encodeTownFileValue) === JSON.stringify(right, encodeTownFileValue);
+}
+
+function newestTownCopies(copies, record) {
+  copies.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  if (!valid(record) || copies[1]?.savedAt !== record.savedAt || copies[0]?.savedAt !== record.savedAt) return copies;
+  // The primary row identifies the current save when the clocks on two copies tie.
+  const current = JSON.stringify(record.town, encodeTownFileValue);
+  const index = copies.findIndex(copy => copy.savedAt === record.savedAt && valid(copy) &&
+    JSON.stringify(copy.town, encodeTownFileValue) === current);
+  if (index > 0) copies.unshift(...copies.splice(index, 1));
+  return copies;
+}
+
 function requestResult(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -23,6 +53,23 @@ function requestResult(request) {
 // Pass memoryOnly:true in tests and previews. It never opens the browser's database.
 export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = false, memory = {}, storage = globalThis.localStorage, now = () => new Date(), onInstallStep = () => {} } = {}) {
   const memoryTowns = memory.towns ?? new Map(), memoryCopies = memory.copies ?? new Map();
+  const {saves, notices} = pendingState(memoryOnly ? memoryTowns : factory ?? unavailableBackend);
+
+  function recordWritten(id, source, stillCurrent) {
+    for (const [playerId, pending] of saves) {
+      if (pending.town.id !== id || (stillCurrent && stillCurrent(pending))) continue;
+      saves.delete(playerId);
+      if (pending.town !== source) {
+        pending.stale = true;
+        notices.add(playerId);
+      }
+    }
+  }
+
+  function expectTownRecord(retry, current) {
+    if (retry && (retry.stale || !sameTownRecord(retry.record, current))) throw new StaleTownSaveError();
+  }
+
   let opened;
   function open() {
     if (memoryOnly) return Promise.resolve(null);
@@ -55,9 +102,10 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
       tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Town storage could not be saved.'));
     });
   }
-  async function writeTownAndCopy(record, copy) {
+  async function writeTownAndCopy(record, copy, retry) {
     if (memoryOnly) {
       const previousTown = memoryTowns.get(record.id), previousCopy = memoryCopies.get(copy.id);
+      expectTownRecord(retry, previousTown);
       try { memoryTowns.set(record.id, clone(record)); memoryCopies.set(copy.id, clone(copy)); }
       catch (error) {
         if (previousTown === undefined) memoryTowns.delete(record.id); else memoryTowns.set(record.id, previousTown);
@@ -69,9 +117,23 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     const db = await open();
     await new Promise((resolve, reject) => {
       const tx = db.transaction([STORE, COPIES], 'readwrite');
-      tx.objectStore(STORE).put(record); tx.objectStore(COPIES).put(copy);
+      const towns = tx.objectStore(STORE);
+      let writeError;
+      const write = () => { towns.put(record); tx.objectStore(COPIES).put(copy); };
+      if (retry) {
+        const current = towns.get(record.id);
+        current.onsuccess = () => {
+          try {
+            expectTownRecord(retry, current.result);
+            write();
+          } catch (error) {
+            writeError = error;
+            tx.abort();
+          }
+        };
+      } else write();
       tx.oncomplete = resolve;
-      tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Town storage could not be saved.'));
+      tx.onabort = tx.onerror = () => reject(writeError ?? tx.error ?? new Error('Town storage could not be saved.'));
     });
   }
   async function installRecord(record, previous, copies, restoreId) {
@@ -120,6 +182,7 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
         tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Town recovery could not be saved.'));
       });
     }
+    recordWritten(id, null, committed ? undefined : pending => sameTownRecord(pending.record, marker.previous));
     return committed ? 'An unfinished town restore was found. The restored town was kept.'
       : 'An unfinished town restore was found. The previous town has been put back.';
   }
@@ -140,7 +203,33 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     });
   }
   return Object.freeze({
-    async save(town, reason = 'save') {
+    pendingTownSave(playerId) { return saves.get(playerId); },
+    keepTownSave(playerId, town, record, reason) {
+      if (!playerId) return;
+      const pending = {town, record, reason, stale: false};
+      saves.set(playerId, pending);
+      return pending;
+    },
+    discardStaleTownSave(playerId, town) {
+      const pending = saves.get(playerId);
+      if (pending?.town === town) {
+        pending.stale = true;
+        saves.delete(playerId);
+      }
+      notices.add(playerId);
+    },
+    hasStaleTownNotice(playerId) { return notices.has(playerId); },
+    clearStaleTownNotice(playerId) { notices.delete(playerId); },
+    async canRetryTownSave(pending) {
+      return withTownSaveLock(async () => {
+        const id = pending.town.id;
+        await recoverInstall(id);
+        const current = await read(STORE, id);
+        return !pending.stale && (!pending.record || readTownPointer(storage).includes(id)) &&
+          sameTownRecord(pending.record, current);
+      });
+    },
+    async save(town, reason = 'save', retry) {
       if (!object(town) || typeof town.id !== 'string' || !town.id.trim() || !Array.isArray(town.mayors)) {
         throw new Error('A town needs an id and a list of mayors.');
       }
@@ -149,8 +238,10 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
         mayors: [...new Set(town.mayors.filter(id => typeof id === 'string' && id.length))], savedAt, town: clone(town) };
       const copy = { id: town.id + ':' + savedAt + ':' + Math.random().toString(36).slice(2), townId: town.id,
         version: record.version, mayors: record.mayors, savedAt, reason, town: clone(town) };
-      await writeTownAndCopy(record, copy);
-      const copies = (await allCopies(town.id)).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+      if (retry) await recoverInstall(town.id);
+      await writeTownAndCopy(record, copy, retry);
+      recordWritten(town.id, town);
+      const copies = newestTownCopies(await allCopies(town.id), record);
       const weeks = new Set(), keep = new Set();
       for (const item of copies) {
         const age = Math.max(0, now().getTime() - Date.parse(item.savedAt));
@@ -164,7 +255,7 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     async load(id, { readOnly = false } = {}) {
       const recoveryMessage = readOnly ? '' : await recoverInstall(id);
       const record = await read(STORE, id);
-      const copies = (await allCopies(id)).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+      const copies = newestTownCopies(await allCopies(id), record);
       if (copies.length && !valid(copies[0])) {
         const goodCopy = copies.slice(1).find(valid);
         if (goodCopy) return { town: clone(goodCopy.town), message: [recoveryMessage, 'The latest town save was damaged. The last good copy has been opened.'].filter(Boolean).join(' ') };
@@ -206,7 +297,8 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     },
     async finishInstallRecovery(id) {
         const recoveryId = '@recovery:' + id;
-        if (memoryOnly) memoryCopies.delete(recoveryId);
+        const marker = await read(COPIES, recoveryId);
+      if (memoryOnly) memoryCopies.delete(recoveryId);
         else {
           const db = await open();
           await new Promise((resolve, reject) => {
@@ -216,6 +308,7 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
             tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Town recovery record could not be cleared.'));
           });
         }
+      if (marker?.recovery) recordWritten(id);
     },
   });
 }
@@ -245,7 +338,7 @@ export function withTownSaveLock(work) {
   return pending;
 }
 
-async function saveTownLocked(town, { storage = globalThis.localStorage, store = createTownStore(), reason = 'save' } = {}) {
+async function saveTownLocked(town, { storage = globalThis.localStorage, store = createTownStore(), reason = 'save', retry } = {}) {
   if (!object(town) || typeof town.id !== 'string' || !town.id.trim() || !Array.isArray(town.mayors)) {
     throw new Error('A town needs an id and a list of mayors.');
   }
@@ -253,12 +346,13 @@ async function saveTownLocked(town, { storage = globalThis.localStorage, store =
   const priorPointer = storage?.getItem(TOWN_POINTER_KEY) ?? null;
   const ids = new Set(readTownPointer(storage));
   const added = !ids.has(town?.id);
+  if (retry?.record && added) throw new StaleTownSaveError();
   if (added) {
     ids.add(town.id);
     // Reserve the career link first. If browser storage cannot write it, no town write begins.
     storage?.setItem(TOWN_POINTER_KEY, JSON.stringify({ version: 1, ids: [...ids] }));
   }
-  try { return await store.save(town, reason); }
+  try { return await store.save(town, reason, retry); }
   catch (error) {
     if (added && storage) {
       try { if (priorPointer === null) storage.removeItem(TOWN_POINTER_KEY); else storage.setItem(TOWN_POINTER_KEY, priorPointer); }
