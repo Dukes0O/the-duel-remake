@@ -1558,7 +1558,9 @@ export function applyBrandRequest(duel, worldJob, request) {
   if (request.type === 'footFightHealth') {
     const fighter = duel.state.onFoot && duel.state.fighter;
     if (!fighter) return true;
-    if (request.health < fighter.health) worldJob.lampHurtAt = worldJob.clockSec;
+    // Ash sacks keep their warning. A melee hit already has its own single, motion-aware impact frame.
+    if (request.health < fighter.health && !worldJob.job?.events?.some(event => event.type === 'footPlayerHit'))
+      worldJob.lampHurtAt = worldJob.clockSec;
     fighter.health = request.recovery ? 0 : request.health;
     if (request.recovery) {
       knockdownFighter(fighter);
