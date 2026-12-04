@@ -1,7 +1,7 @@
 // OPEN-SHARED: the job of being out in the open, started through the real App. Every profile here is in memory.
 import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
-import {yardHomeScreen} from '../src/screen-yard-home.js';
+import {openRoamReturnScreen, yardHomeScreen} from '../src/screen-yard-home.js';
 import {OPEN_ROAM_ID} from '../src/world/open/roam-job.js';
 import {isHeld} from '../src/world/open/holds.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
@@ -40,6 +40,11 @@ const wall = flags => yardHomeScreen({profile: app.profile, playerName: app.play
 assert.match(wall(on), /data-action="story-open-roam"/);
 assert.match(wall(on), /Go out into the Scablands/);
 assert.doesNotMatch(wall(off), /story-open-roam/);
+const prompt = openRoamReturnScreen({name: 'Glasshouse & Camp'}, text => text.replaceAll('&', '&amp;'));
+assert.match(prompt, /role="dialog" aria-modal="true"/);
+assert.match(prompt, /data-action="open-roam-return-saved">Carry on from Glasshouse &amp; Camp/);
+assert.match(prompt, /data-action="open-roam-return-tin-town">Start in Tin Town/);
+assert.match(prompt, /data-action="open-roam-return-cancel">Cancel/);
 
 app.duel.featureFlags = on;
 assert(app.visitWasteland());

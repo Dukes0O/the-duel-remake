@@ -72,6 +72,12 @@ assert.match(paused, /<h2 id="result-title">Out in the open<\/h2>/);
 assert.match(paused, /data-action="resume"><span>Back out<\/span>/);
 assert.match(paused, /data-action="arena-yard"><span>Home to the yard<\/span>/);
 assert.doesNotMatch(paused, /TIME ON THE JOB|START AGAIN|forfeits/i);
+app.duel.featureFlags = {enabled: id => id === 'save-points' || flags(true).enabled(id)};
+const savePointPause = createResultsScreen({app, profile: () => app.profile, escapeHTML: String, credits: String, time: String})(state);
+assert.match(savePointPause, /Leaving discards progress since your last save\./);
+assert.match(savePointPause, /data-action="world-job-retry"><span>Restart from last save<\/span>/);
+assert.doesNotMatch(savePointPause, /Your progress is saved when you go home/);
+app.duel.featureFlags = flags(true);
 app.togglePause();
 
 const weapons = state.footWeapons;

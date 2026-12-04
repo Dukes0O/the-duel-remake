@@ -58,6 +58,17 @@ export function yardNextStep(profile, {featureFlags} = {}) {
   return `Next up: ${warlord.name}. Win ${wins} more ${places}${places.includes(', or ') ? ',' : ''} to open the fight.`;
 }
 
+export function openRoamReturnScreen(point, escapeHTML) {
+  return `<section class="result-panel" role="dialog" aria-modal="true" aria-labelledby="open-roam-return-title">
+    <h2 id="open-roam-return-title">Where do you want to start?</h2>
+    <div class="result-actions">
+      <button type="button" class="start-button" data-action="open-roam-return-saved">Carry on from ${escapeHTML(point.name)}</button>
+      <button type="button" class="secondary-button" data-action="open-roam-return-tin-town">Start in Tin Town</button>
+      <button type="button" class="secondary-button" data-action="open-roam-return-cancel">Cancel</button>
+    </div>
+  </section>`;
+}
+
 export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   armoryMarkup = '', message = '', arenaMarkup = '', warlordsAvailable = false, featureFlags, water = null, ember = null}) {
   const career = profile?.wasteland;

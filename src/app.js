@@ -81,7 +81,7 @@ import {NIGHT_2_ID, night2Banked, night2Job, night2Page, night2Remembered} from 
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {keepNight2Replay, settleNight2} from './story/night-2-save.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
-import {canSaveOpenArrival, savePointAt} from './world/open/save-point-places.js';
+import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {worldForProfile} from './world/open/open-world.js';
 import {outingAvailable, reserveOuting} from './world/open/day-rule.js';
@@ -789,38 +789,93 @@ export class App {
       job: night2Job(this.seed, {washFight: this._switches().enabled('road-riders'), saved: savedLedger(this.profile)})});
   }
 
-  // A job still in play is left first.
-  // A gas run starts again on its road (the battle is chosen by the save, as on the wall), a notice-board job by its board name, a story job by its number.
   // OPEN-SHARED: out in the open with no mission (docs/story/open-scablands.md, section 14).
   startOpenRoam(vehicle) {
     if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
-    return this._startOpenRoam(vehicle);
+    const flags = this._switches();
+    if (flags.enabled('save-points') !== true) return this._startOpenRoam(vehicle);
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile || !this._canTakeOpenVehicle(vehicle, savedOpenRecord(savedProfile)?.home)) return false;
+    const point = savedRoamPoint(savedOpenRecord(savedProfile), flags);
+    if (!point) return this._startOpenRoam(vehicle, {savedProfile});
+    this._openRoamReturn = {ownerId: this.player.id, yard: this.duel.state.hiddenRoadJourney, vehicle, point};
+    return true;
   }
-  _startOpenRoam(vehicle) {
+  openRoamReturnPrompt() {
+    const pending = this._openRoamReturn;
+    return pending?.ownerId === this.player.id && pending.yard === this.duel.state.hiddenRoadJourney &&
+      this.isYardHomeActive() && this._switches().enabled('save-points') === true ? pending.point : null;
+  }
+  chooseOpenRoamReturn(choice) {
+    if (!this.openRoamReturnPrompt() || !['saved', 'tin-town', 'cancel'].includes(choice)) return false;
+    const {vehicle, point} = this._openRoamReturn;
+    this._openRoamReturn = null;
+    if (choice === 'cancel') return true;
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile) return false;
+    const arrival = savedRoamPoint(savedOpenRecord(savedProfile), this._switches());
+    if (arrival?.id !== point.id) return false;
+    const started = this._startOpenRoam(vehicle, {savedProfile, arrival: choice === 'saved' ? arrival : null});
+    if (started) playLedgerChoice(this.audio);
+    return started;
+  }
+  _savedOpenRoamProfile() {
+    const {status, registry} = readPlayerRegistry();
+    // Player 1 can still have a career in the old, single-player key.
+    const players = status === 'absent' ? loadPlayers() : registry;
+    if (players?.activePlayerId !== this.player.id) return null;
+    const owner = activePlayer(players);
+    return wastelandUnlocked(owner.profile) ? owner.profile : null;
+  }
+  restartOpenRoamFromSave() {
+    const state = this.duel.state, arena = state.arena;
+    if (!this.runId || arena?.mode !== 'world-job' || arena.result?.openExit ||
+        this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId ||
+        this._switches().enabled('story-choices') !== true) return false;
+    const savedProfile = this._savedOpenRoamProfile();
+    if (!savedProfile) return false;
+    const open = savedOpenRecord(savedProfile);
+    const definition = arena.worldJob.definition;
+    const roam = definition.id === OPEN_ROAM_ID ? definition : null;
+    const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
+    return this._startOpenRoam(this._canTakeOpenVehicle(vehicle, open?.home) ? vehicle : undefined,
+      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true});
+  }
+  _canTakeOpenVehicle(vehicle, home) {
+    if (vehicle === undefined) return true;
+    if (this._switches().enabled('home-ground') !== true || !home) return false;
+    if (vehicle === 'flatbed') return true;
+    if (vehicle === 'timber' || vehicle === 'drill') return !!home.builds?.some(row => row.kind === 'coop' && row.stage === 4);
+    return vehicle === 'excavator' && !!(home.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
+      home.piles?.some(pile => pile.building.kind === 'tank'));
+  }
+  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false} = {}) {
     this._refreshPlayer();
-    const home = savedOpenRecord(this.profile)?.home;
+    const profile = savedProfile ?? this.profile;
     // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
     const timberOuting = vehicle === 'timber';
-    if (timberOuting) {
-      if (!home?.builds?.some(row => row.kind === 'coop' && row.stage === 4)) return false;
-      vehicle = 'flatbed';
-    }
-    if (vehicle !== undefined && (!['flatbed', 'drill', 'excavator'].includes(vehicle) || this._switches().enabled('home-ground') !== true ||
-        !home || vehicle === 'drill' && !home.builds?.some(row => row.kind === 'coop' && row.stage === 4) ||
-        vehicle === 'excavator' && !home.builds?.some(row => row.kind === 'tank' && row.stage === 4) &&
-          !home.piles?.some(pile => pile.building.kind === 'tank'))) return false;
-    const routineRoads = night2Banked(savedLedger(this.profile)) && this.gasRunAvailable() ?
-      (emberBattleOpen(this.profile) ? ['long'] : GAS_RUN_ROADS) : [];
+    if (!this._canTakeOpenVehicle(vehicle, savedOpenRecord(profile)?.home)) return false;
+    if (timberOuting) vehicle = 'flatbed';
+    const routineRoads = night2Banked(savedLedger(profile)) && this.gasRunAvailable(profile) ?
+      (emberBattleOpen(profile) ? ['long'] : GAS_RUN_ROADS) : [];
     // HOME-GROUND-2: the one reading of the laptop's clock for the player's ground, as the outing opens.
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
-    const job = openRoamJob(this.profile, this.seed, {
-      playerName: this.player.name, legacyHandRuns: emberRuns(this.profile), routineRoads, homeClock, vehicle,
+    const job = openRoamJob(profile, this.seed, {
+      playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
-    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job});
+    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun})) return false;
+    const worldJob = this.duel.state.arena.worldJob;
+    if (savedProfile) worldJob.savedOpenAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
+    if (arrival) worldJob.savePointVisit = {id: arrival.id, retryAt: 0, saved: true};
+    return true;
   }
+  // A gas run starts again on its road, a notice-board job by its board name, a story job by its number.
   worldJobAgain(){
-    if (this.duel.state.arena?.worldJob?.night1) return this.restart();
+    const arena = this.duel.state.arena;
+    if (arena?.worldJob?.night1) return this.restart();
+    if (arena?.worldJob?.definition.id === OPEN_ROAM_ID && !arena.result?.openExit &&
+        this._switches().enabled('save-points') === true) return this.restartOpenRoamFromSave();
     this.leaveWorldJob();
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;
@@ -1074,6 +1129,8 @@ export class App {
     if (this.duel.state.status === 'heli') return false;
     if (this.duel.state.arena?.mode === 'warlord')
       return this.startWarlordFight(this.duel.state.arena.warlordId, {waterRoad: this.duel.waterRoadJob});
+    if (this.duel.state.arena?.worldJob?.definition.id === OPEN_ROAM_ID &&
+        this._switches().enabled('save-points') === true) return this.worldJobAgain();
     if (this.duel.state.arena) return this.startArenaEvent({
       mode: this.duel.state.arena.mode, venueId: this.duel.state.arena.venueId,
     });
@@ -1629,7 +1686,8 @@ export class App {
       if (this._switches().enabled('story-choices') !== true || result.settlementSaved) return false;
       const roam = job.definition.steps.length === 1 && job.definition.steps[0].kind === 'roam';
       const completed = result.winnerId === 'player' && ['complete', 'job-complete'].includes(result.reason) && job.job.done;
-      if (!completed && !(roam && result.reason === 'job-quit')) return false;
+      const keepOnQuit = roam && result.reason === 'job-quit' && this._switches().enabled('save-points') !== true;
+      if (!completed && !keepOnQuit) return false;
 
       // Read the active registry again on every attempt. A save denied by
       // storage must not make a later attempt overwrite a different player.
@@ -2252,7 +2310,8 @@ export class App {
     const radio=run.frame(seconds);
     if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
   }
-  _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null}) {
+  _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
+    replaceOpenRun = false}) {
     const state = this.duel.state;
     // Admission reads the current durable owner before creating any run state.
     // The existing failed-save guard keeps unsaved session progress intact.
@@ -2278,6 +2337,10 @@ export class App {
     // The Workshop's machines go out only on Wasteland outings and jobs, never into an arena event (Kyle, 27 November 2026).
     if(CARS[car]?.workshop&&mode!=='world-job')return false;
     if (this._airOnlyRefused(car, venueId)) return false;
+    if (replaceOpenRun && state.status !== 'arena_result') {
+      this.resume();
+      cleanupWorldJobLoan(this.duel);
+    }
     const level = {easy: 0, medium: 1, hard: 2}[this.cpuDifficulty] ?? 1;
     const field = ARENA_FIELD.filter(key => key !== car).slice(0, count).map((key, index) => ({car: key, upgradeLevel: level,
       ...(mode === 'fuel-run' ? {brain: ['collector', 'rammer', 'hunter'][index]} : {})}));

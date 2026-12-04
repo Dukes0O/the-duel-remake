@@ -22,10 +22,15 @@ The calls to `writeStory` build a candidate profile. `savePlayers` (also reached
 - Save from a boundary between steps. Open jobs keep durable thread beats, ledger marks and other outcomes. They rebuild from that progress when they support resuming. A job without a resumable step starts at its beginning. Its saved choices retain their IDs, so their pay counts once even if the player repeats a step. The save leaves out effects of unfinished steps, runtime step state, actors, timers and talk screens.
 - The caller supplies the eligible world snapshot, with car condition, and the current play clock. `settleOpenSavePoint` calls `settleOpenWorld` directly. It returns a candidate profile and replacement `atStart` and `savedAtStart` marks. The caller verifies the owner, writes that profile and installs both marks only after the write succeeds. On failure it retains both old marks. `atStart` measures scrap in the live world, which can differ from the durable wallet after a separate career gain or the wallet limit. `savedAtStart` compares the last saved ledger and open record.
 - The format keeps a stable `savePointId` in the open record. An old record reads with a null ID and opens at the Tin Town hearth. It keeps its original bytes until a change to the open record needs saving. An ordinary settlement retains the last point. A successful hearth bank clears it.
-- SAVE-POINTS-RETURN uses the same durable record for both spawn choices, and makes quit or failure return to it. Keep the explicit hearth and gas-run exits on their existing settlement paths. HARM-THROWN-OUT will add the outside-gate arrival and camp bank for exile.
+- The yard offers “Carry on from” the saved place or “Start in Tin Town” when the last saved stop is available.
+  Both choices reopen the same career, clock, ledger, car condition and wallet. The chosen car comes along.
+  A hearth save opens at the hearth without asking. A missing stop also opens there, with the saved progress intact.
+- Leaving free roam with save points on discards changes since the last write. Restart uses the latest durable save
+  for that same player and goes directly to its starting place. The hearth bank and Bess’s gas run keep their
+  explicit settlement paths. HARM-THROWN-OUT adds the outside-gate arrival and camp bank for exile.
 
 ## Arriving at a save point
 
 The place table is in `src/world/open/save-point-places.js`. It uses the Home Ground entrance, Ratchet's west gate, the existing outpost approaches, the land's chosen positions for discovered camps and the road endpoints. Roads that meet at the same destination share a point.
 
-The game checks the player after each step in open roam. A stay at a point can save once. Step outside its small exit buffer to make a new visit. If the player arrives during a fight or unfinished step, the save waits until that step ends and the player is still there. A refused write can retry once a second during the visit. The game says "Saved at" and plays `story.journal.note` only after the write and both starting marks are in place.
+The game checks the player after each step in open roam. A stay at a point can save once. Returning to the saved stop resumes that visit. Step outside its small exit buffer to make a new visit. If the player arrives during a fight or unfinished step, the save waits until that step ends and the player is still there. A refused write can retry once a second during the visit. The game says "Saved at" and plays `story.journal.note` only after the write and both starting marks are in place.
