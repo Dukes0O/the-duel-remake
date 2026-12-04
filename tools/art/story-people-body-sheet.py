@@ -23,7 +23,7 @@ font = lambda size: ImageFont.truetype('arial.ttf', size)
 donors = dict(zip(['rell','dace','wim',*[f'walker-{n}' for n in range(1,9)]],
                  ['walker-d','story-dace','walker-kid-a','walker-a','walker-b','walker-c',
                   'walker-vane','walker-e','walker-f','walker-g','walker-h']))
-donors.update({'dot':'walker-b','odessa':'walker-g','moss':'walker-vane',
+donors.update({'odessa':'walker-g','moss':'walker-vane',
                'tin-cook':'walker-b','tin-porter':'walker-e','tin-child':'walker-kid-a',
                'marigold':'walker-b','finch':'story-dace','grower-1':'walker-vane',
                'grower-2':'walker-h','grower-3':'walker-e','hetty':'walker-e',

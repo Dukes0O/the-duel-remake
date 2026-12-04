@@ -94,6 +94,7 @@ function bake(group) {
 if (process.argv.includes('--body-fix')) {
   const measurements = {};
   for (const id of Object.keys(STORY_FIGURES)) {
+    if (id.endsWith('-folk')) continue; // These are body profiles lent to other people.
     const view = createStoryPeopleView(loadAsset);
     const job = {night1:id==='clinker',
       storyPeople:createStoryPeople([{id,position:{x:0,y:0,z:0}}])};

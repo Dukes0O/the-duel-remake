@@ -52,9 +52,9 @@ function castList(catalogue) {
     }
     cast.set(id,row);
   }
-  for (const id of Object.keys(STORY_FIGURES)) add(id,id);
-  // The first night is the reference appearance for Dot and Clinker.
-  add('dot',MARKET_FIGURES.dot);
+  for (const id of Object.keys(STORY_FIGURES)) {
+    if (!id.endsWith('-folk')) add(id,id);
+  }
   for (const row of [...PEOPLE,...LIGHTS_CAST,...DRY_PUMP_CAST,...TOLL_CAST,...SAWPIT_PEOPLE,...RAIDOUT_FRIENDS,
     ...TOWN_BACKGROUND,...WALKER_COMPANIONS,...WALL_TOWN_PEOPLE]) add(row.id,row.figure,row.routine);
   for (const [id,figure] of Object.entries({...MARKET_FIGURES,parrot:'road-rat-lookout','miss-pell':'hetty',
