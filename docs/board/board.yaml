@@ -1087,11 +1087,9 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (laptop lane), since 4 December 2026"
+    status: "ready"
     needs: []
-    locks: ["night-1"]
+    locks: ["night-1-road"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-RISK-TUNE.md"
 
@@ -1145,8 +1143,8 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: ["NIGHT-1-RISK-TUNE"]
-    locks: ["night-1"]
+    needs: []
+    locks: ["night-1-lamp"]
     flag: "story-choices"
     details: "docs/board/cards/LAMP-RELIGHT.md"
 
