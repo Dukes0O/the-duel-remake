@@ -118,6 +118,15 @@ the run without a score. The helicopter's pause card opens the dispatch board an
 highlight moves between jobs and between places. Wherever the game asks for a name it also offers three ready
 names; picking one fills the box, and the box's own button still confirms it.
 
+## Controls card in Preview
+
+While playing, press H or the help button you chose for your wheel or joystick. Press it again to close
+the card. The card shows the controls for the activity and the set that opened it. Setup asks for one
+unused button per wheel and joystick and keeps that button for help.
+
+H opens the card in the helicopter and the fire truck. Use Y to work the helicopter's hook, and hold
+Y to pour or spray water. The Bowl's trick card opens from Pause.
+
 ## On-foot belt in Preview
 
 | Action | Keyboard | Standard gamepad |
