@@ -1,4 +1,4 @@
-import {observeFlightPracticeEvents, stepFlightPractice} from './control-course-flight.js';
+import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
 import {helpBindingName, promptControlOptions} from './controls-help.js';
@@ -3028,6 +3028,13 @@ export class App {
     if (!flags.enabled('control-courses') || !flags.enabled('controls-setup') ||
         !Object.hasOwn(CONTROL_COURSES, id) || this.duel.state.status !== 'menu' || this.labOpen) return false;
     const practice = new ControlCourse(id, flags);
+    if (id === 'heli') {
+      if (!practice.startHeliVisit({courseId: HOME_COURSE, seed: 1989})) return false;
+      const world = {course: practice.course, ground: groundFromCourse(practice.course)};
+      practice.flight = createHeliSession({enabled: true, controlPractice: true, mode: 'assisted',
+        profile: {credits: 0}, loadCourse: () => world});
+      prepareFlightPracticeStep(practice);
+    }
     // Keep the renderer and HUD subscriptions while the normal Duel remains
     // parked at the menu with all its race and profile state intact.
     practice.listeners = this.duel.listeners;

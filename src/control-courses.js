@@ -1,5 +1,5 @@
 import {prepareFootPracticeStep, startFootPractice, stepFootPractice} from './control-course-foot.js';
-import {startFlightPractice, prepareFlightPracticeStep} from './control-course-flight.js';
+import {prepareFlightPracticeStep} from './control-course-flight.js';
 import {stepHazards} from './arsenal/hazards.js';
 import {Duel} from './game.js';
 import {SCRAPDOME_VENUE} from './arena/venues.js';
@@ -39,11 +39,7 @@ export class ControlCourse extends Duel {
     this.yardOpen = false;
     this.steeringTurn = 0;
     this.openedOverlay = null;
-    if (id === 'heli') {
-      this.flight = startFlightPractice(this);
-      prepareFlightPracticeStep(this);
-      return;
-    }
+    if (id === 'heli') return;
     if (id === 'race') {
       this.startCampaign({seed, difficulty: 'pro', opponentCount: 0});
       this.state.traffic = [];

@@ -1,21 +1,9 @@
-import {createHeliSession} from './heli/heli-session.js';
-import {HOME_COURSE} from './heli/heli-jobs.js';
-import {groundFromCourse} from './heli/heli-ground.js';
-import {LESSON_ORDER} from './heli/heli-lessons.js';
-
 const lessonId = step => step?.slice('heli-'.length);
-
-export function startFlightPractice(course) {
-  if (!course.startHeliVisit({courseId: HOME_COURSE, seed: 1989}))
-    throw new Error('The practice helicopter needs its home pad.');
-  const world = {course: course.course, ground: groundFromCourse(course.course)};
-  return createHeliSession({enabled: true, controlPractice: true, mode: 'assisted',
-    profile: {credits: 0}, loadCourse: () => world});
-}
+const isNativeLesson = (flight, id) => flight.lessonBoard().some(lesson => lesson.id === id);
 
 export function prepareFlightPracticeStep(course) {
   const id = lessonId(course.stepId);
-  if (LESSON_ORDER.includes(id) || id === 'pour') {
+  if (isNativeLesson(course.flight, id) || id === 'pour') {
     course.flight.practiceAtHome(id);
   } else if (id === 'autopilot' && course.flight.autopilotOn) {
     course.flight.pressAutopilot();
@@ -26,7 +14,7 @@ export function prepareFlightPracticeStep(course) {
 export function observeFlightPracticeEvents(course, events) {
   if (course.complete) return;
   const id = lessonId(course.stepId);
-  if (events.some(event => event.type === 'crashed') && !LESSON_ORDER.includes(id)) {
+  if (events.some(event => event.type === 'crashed') && !isNativeLesson(course.flight, id)) {
     course.flight.practiceAtHome(id);
     course.flightHeading = course.flight.view().heli.heading;
     return;
