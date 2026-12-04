@@ -657,7 +657,10 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   // Put a small test cut behind Auntie on Tin Town's flat ground.
   const previousGround = scablandsGroundEdit.siteGround;
   const cut = createGroundEdit({region: {editable: true}, naturalHeight: () => 0});
-  for (const x of [position.x - 2, position.x - 1]) cut.cut({x, z: position.z, radius: .4}, -2);
+  for (const x of [position.x - 2, position.x - 1]) {
+    cut.cut({x, z: position.z, radius: .4}, -2);
+    cut.includeChunkAt(x, position.z - 1); // The cut sits on a chunk boundary.
+  }
   scablandsGroundEdit.setSiteGround(cut);
   try {
     assert(scablandsActorHeightAt(position.x - 1.25, position.z, position.y) < position.y - 1.25,
