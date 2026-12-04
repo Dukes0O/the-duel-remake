@@ -249,7 +249,7 @@ After round 3 Claude drives the East Road and the Boneyard by hand again and run
 above on the branch before the merge.
 
 **4 December 2026, the design answer after round 2 (pull request 144 at `a3e187c00`): one more round, round 3, in a
-laptop lane once `DISK-ROOM` is closed.** Round 2 was done well: the measuring is honest, the failing bounds stayed
+laptop lane.** (The disk has room again since 4 December 2026, 07:47.) Round 2 was done well: the measuring is honest, the failing bounds stayed
 in the test, and the table shows why more number passes could not help. Four answers follow.
 
 1. **"Red fire comes home in six to eight of ten" was Claude's second mistake in this acceptance, and it goes.**
