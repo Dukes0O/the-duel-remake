@@ -247,3 +247,55 @@ Claude's answer:
 
 After round 3 Claude drives the East Road and the Boneyard by hand again and runs the browser scenarios listed
 above on the branch before the merge.
+
+**4 December 2026, the design answer after round 2 (pull request 144 at `a3e187c00`): one more round, round 3, in a
+laptop lane once `DISK-ROOM` is closed.** Round 2 was done well: the measuring is honest, the failing bounds stayed
+in the test, and the table shows why more number passes could not help. Four answers follow.
+
+1. **"Red fire comes home in six to eight of ten" was Claude's second mistake in this acceptance, and it goes.**
+   Red fire home means at least one lump still red at the gate. On the East Road and in the Boneyard the plain
+   driver arrives with four or five lumps, so losing the night there means losing every lump on a road where no
+   single event may take more than one, and that is the end of the night the design rules out. The night is scored
+   by lumps: every red lump at the gate is one ember in the store. Kyle's own words are "there should always be
+   risk" (1 December) and "don't worry about children losing too much" (20 November); the "about six in ten" is
+   Claude's reading of the second, and the break-out already meets it. The plain driver's bounds on each road now
+   read:
+   - the danger is met in at least eight drives of ten (as now);
+   - the danger takes something he would notice in at least five (as now);
+   - red fire comes home in at least six (the upper limit of eight is removed);
+   - **new:** his mean lumps at the gate are at least half a lump below the mean of the driver who does what the
+     top line says, on the same road and the same seeds. This is the price of the danger, and it shows in the store.
+   The responsive driver's bounds, the safety bounds, the break-out's six or seven and the steady Wash drives stay
+   as they are. In `tools/test-night-1-easy.mjs` replace the `wins > 8` part of the red-fire check with the new
+   lumps check, in the same commit as this card's line in the change note. This is a change of design by Claude,
+   written here, and not a bound loosened to pass.
+2. **The Wash goes back to 36 heat a bog on Easy (round 2, pass 2).** Under the new bounds 90 heat is not needed,
+   and one bog costing nearly a whole lump is harder than a misread line deserves. Pass 2 measured plain 10 met,
+   10 cost, 9 home with 2.0 lumps, against the responsive driver's 4.0. Medium and Hard stay at 12.
+3. **The Boneyard: the scavengers make the car slow down, because a runner never catches a car at 70 km/h.** At the
+   narrowest place in the wreck passage (the fixed point at landmark offset (-8, +8)), when the car comes within
+   60 m, two scavengers drag a sheet of wreck (a car door or a bonnet, from a wreck the Boneyard already has) across
+   the middle of the passage over about two seconds. The gap left on one side is a little wider than the car. The
+   top line says so the moment the drag starts, in one full sentence that names the side: "Scavengers are dragging a
+   door across the gap, so go round it on the left." Hitting the sheet is a knock: the pot's knock rule costs the
+   heat, the car drops to about 20 km/h and is not stopped dead, and it can push the sheet aside and go on. The
+   third scavenger waits beside the sheet; at that speed the scavenger's hands go on the car, and the one second and the
+   8 heat a grab shakes out stay as round 2 set them, one lump each at most. The responsive driver steers for the
+   named gap at his pace and passes clean. The sheet must be seen from 60 m in the night's light: say in the pull
+   request which prop it is, and add one picture of it to `night-1-look`'s list for Claude. Sound: reuse a metal
+   scrape the land already has for the drag. Three tuning passes at most, in this order: the drag's start distance,
+   the gap's width, the speed the sheet takes off the car.
+4. **The East Road stays at round 2, pass 2, and the responsive driver is corrected.** His six costs are bridge
+   ash. When the warned patch is the one he is already in, he keeps the bridge's marker limit of 18 km/h, and at
+   that speed a 16 m stretch takes longer to leave than the 1.5 s warning gives him. A player who reads the line
+   drives out. So, inside a warned patch, the responsive driver drops the marker limit and leaves at up to 40 km/h
+   (no faster than the deck's own safe speed); everything else he does stays. The plain driver is not changed. If
+   after this he still takes ash in more than two drives, report for each hit where the car was and how fast it
+   went when the warning began, and then lengthen the warning to two seconds (Claude's number). Do not lengthen the
+   stretches.
+
+Before the pull request: the rule 23 small set the card lists, every suite the card search finds, and the ten-drive
+Easy run of all five routes. Report the table as in round 2, with the new lumps column (plain mean minus responsive
+mean) for each road. After the merge, Claude drives the three roads and the break-out by hand
+(`FOUNDATIONS-FINISH`).
+
