@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {BoxGeometry, Group, Mesh, MeshBasicMaterial} from 'three';
-import {night1Outline, night2Outline, walkingOutline} from './world-outlines.mjs';
+import {night1Outline, night2Outline, tinTownOutline, walkingOutline} from './world-outlines.mjs';
+import {TIN_TOWN_WALK} from '../src/world/tin-town-walk-outlines.js';
 import {NIGHT_1_WALK} from '../src/world/night-1-walk-outlines.js';
 import {NIGHT_2_WALK, NIGHT_2_WALK_ATTACHMENTS} from '../src/world/night-2-walk-outlines.js';
 import {night2Job, enterNight2Step, watchNight2Camp} from '../src/world/jobs/night-2.js';
@@ -17,6 +18,13 @@ import {thingPoint} from '../src/town/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 
+const townCut = await tinTownOutline();
+assert.deepEqual(townCut.boxes, TIN_TOWN_WALK, 'fresh cuts of Tin Town, both rooms, the Mall and the road match the shipping collision');
+const townStates = new Set(townCut.boxes.map(([state]) => state));
+for (const state of ['town', 'mall', 'service-shells', 'forge-shed', 'bess-shed', 'dry-pump',
+  'dry-pump/valve', 'dry-pump/lamp-0', 'dry-pump/lamp-1', 'mission-board', 'toll', 'toll/closed', 'toll/open',
+  'toll/buggy', 'stall/gate', 'stake/the-pump']) assert.ok(townStates.has(state), state);
+for (const [name, reason] of townCut.exceptions) console.log(name + ' — ' + reason);
 const {rows, exceptions} = await night1Outline();
 assert.deepEqual(rows, NIGHT_1_WALK, 'the walking list matches a fresh cut of the real Night 1 scene and both models');
 assert.deepEqual(exceptions, [

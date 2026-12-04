@@ -14,6 +14,7 @@ import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {sitePosition, siteSpot} from '../src/world/open/site-rule.js';
 import {pageFunctions, pageSource, run} from './scenarios/open-market-day.mjs';
+import {checkTownApproaches} from './town-walk-checks.mjs';
 import {walkThread} from './thread-crossings.mjs';
 
 const id = market.id, missionId = market.beats.day.mission.id;
@@ -69,8 +70,13 @@ const answer = ({open, scene}, point, ids = [], extra = {}) => {
 const speak = (open, point, ids, extra) => answer(sceneAt(open, point, extra), point, ids, extra);
 
 const grid = createJobSolidGrid();
+const marketJob = {serviceSheds: true, open: sign()};
+grid.setWalkingTown(marketJob);
+const inTown = Object.entries(MARKET_PLACES).filter(([, p]) =>
+  Math.hypot(p.x - MARKET_PLACES.yard.x, p.z - MARKET_PLACES.yard.z) < 120);
+checkTownApproaches(grid, MARKET_PLACES.gate, inTown, 2.5);
 for (const [spot, {x, z}] of Object.entries(MARKET_PLACES))
-  assert.equal(pushOutOfSolids(x, z, .4, grid, scablandsSurfaceHeightAt(x, z)).hit, null, spot + ' is clear on foot');
+  assert.equal(pushOutOfSolids(x, z, .4, grid, scablandsSurfaceHeightAt(x, z)).hit, null, spot + ' keeps its clearance in the car grid');
 
 assert.equal(createFeatureFlags({qa: false, storage: null, search: ''}).enabled('story-choices'), false);
 assert.equal(frame(sign(), MARKET_PLACES.gate, {checkpointsEnabled: false, interact: true}).requests.length, 0);
@@ -156,6 +162,11 @@ assert.equal(held(frame(tomorrow, MARKET_PLACES.gate, dawn).open), false);
 assert.equal(held(frame(tomorrow, MARKET_PLACES.yard, morning).open), false);
 const started = frame(tomorrow, MARKET_PLACES.yard, dawn);
 assert.ok(held(started.open));
+marketJob.open = started.open;
+const gateStall = MARKET_PLACES.gate;
+assert.ok(grid.walking.near(gateStall.x, gateStall.z, gateStall.x, gateStall.z, 4)
+  .some(solid => solid.walkState === 'stall/gate'), 'Dot’s market stall stands at the gate during the market');
+checkTownApproaches(grid, MARKET_PLACES.gate, inTown, 2.5);
 assert.equal(started.open.parts.missions.active.id, missionId);
 assert.deepEqual(started.events.filter(row => row.type === 'threadCue').map(row => row.cue), market.beats.day.cues);
 const nearNoon = frame(started.open, MARKET_PLACES.yard, morning, 239);

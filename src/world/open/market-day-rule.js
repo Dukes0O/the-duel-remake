@@ -1,3 +1,4 @@
+import {canUseFrom} from '../jobs/steps/reach.js';
 // Adapts the authored Market Day scenes to the open roam talk and mission contracts.
 import marketDay from '../../story/threads/content/market-day.js';
 import {distanceBetween} from '../../story/threads/cast.js';
@@ -58,6 +59,16 @@ export function marketStalls(world, record) {
   if (marked(world, 'odd-asked') && !marked(world, 'odd-sent-home'))
     stalls.push({people: 'bus-ring', pitch: marketPitch(world, 'bus-ring')});
   return stalls.filter(row => row.people !== 'bus-ring' || !marked(world, 'odd-sent-home'));
+}
+
+export function marketDisplay(open) {
+  const record = open?.world.open.threads['market-day'];
+  const placing = record?.beat === 'stakes' && !record.end && !!open.parts.threads?.market;
+  const active = record && open.parts.missions?.active?.thread === 'market-day';
+  const rows = active ? [{people: 'dot', pitch: 'gate'}, ...marketStalls(open.world, record)]
+    : placing ? ['beside-the-gate', 'the-pump', 'the-sunny-wall', 'the-forge-wall', 'bess-shed']
+      .map(pitch => ({people: pitch, pitch})) : [];
+  return {placing, rows};
 }
 
 export function marketPeople(world, view) {
@@ -154,7 +165,13 @@ export function marketSignReady(world, record) {
 const due = (world, promise) => world.ledger.obligations.some(row => row.id === markId(promise) && row.due <= world.ledger.night);
 const brokePromise = world => marked(world, 'told-no-tinkers') && marked(world, 'odd-asked');
 const neighbours = (a, b) => distanceBetween(a, b) <= range;
-const arrived = (view, point) => view.onFoot && neighbours(view.fighter?.position ?? view.player?.position ?? view.player, point);
+function arrived(view, point, speaker) {
+  const from = playerAt(view);
+  if (!view.onFoot || !neighbours(from, point)) return false;
+  if (!view.walkingGrid) return true;
+  const target = view.peopleGrid?.walkPose?.(speaker)?.position ?? placed(point);
+  return canUseFrom(from, {position: target, useSolidId: speaker}, range, view.walkingGrid);
+}
 
 function conditionWithQuestions(rule, when, questions) {
   if (!when) return {available: true, needs: []};
@@ -264,7 +281,7 @@ export function marketDayStep(context, record, previous, interact, activeMission
   const offer = (phase, person, point, row, questions, options) => {
     const sceneId = markId(phase + '/' + person);
     if (!MARKET_TALK[person]?.some(row => row.scene === sceneId)) return;
-    if (arrived(view, point) || state.offer === sceneId && view.jobEvents?.length)
+    if (arrived(view, point, person) || state.offer === sceneId && view.jobEvents?.length)
       present(phase, person, row, questions, options);
   };
 

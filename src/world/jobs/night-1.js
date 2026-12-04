@@ -271,7 +271,7 @@ export function enterNight1(worldJob, carAt) {
   else if (step.id === 'walkers') cast = walkerGroupAt(town.camp.position, Math.PI / 2, (x, z) => night2Point(x, z).y);
   else if (['hearth', 'tip-hearth', 'count', 'pie', 'moss', 'lamp', 'company', 'close', 'light-gate'].includes(step.id))
     cast = [person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1}),
-      person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 2.625})];
+      person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 3})];
   // Standing people remain present between conversations. Their collision bodies
   // follow these same simulation positions, never a renderer's pose.
   const residents = [person('cinder', hot.pickup.figure.position), person('dot', dinerAt),

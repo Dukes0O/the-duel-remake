@@ -364,11 +364,17 @@ export async function night2Outline() {
   } finally { people.dispose(); look.dispose(); }
 }
 
+export {cutTinTown as tinTownOutline} from './tin-town-outlines.mjs';
+import {writeTinTown} from './tin-town-outlines.mjs';
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = process.argv[2];
-  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2 --write');
+  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town --write');
   if (target === 'ships') await writeShips();
   else if (target === 'dam') writeDam();
+  else if (target === 'tin-town') {
+    await writeTinTown();
+  }
   else if (target === 'night-1' || target === 'night-2') {
     const {rows, exceptions, attachments} = target === 'night-1' ? await night1Outline() : await night2Outline();
     const name = target === 'night-1' ? 'NIGHT_1_WALK' : 'NIGHT_2_WALK';

@@ -10,6 +10,8 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
+import {TIN_TOWN_WALK} from './tin-town-walk-outlines.js';
+import {townWalkVisible} from './tin-town-walk.js';
 import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {LAND} from './scablands-names.js';
@@ -215,13 +217,23 @@ export function siteSolidRows(id, at, stage) {
 }
 
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
+let townWalkingGrid;
+function measuredTown() {
+  return townWalkingGrid ??= createSolidGrid(TIN_TOWN_WALK.map(([walkState,x0,y0,z0,x1,y1,z1], i) => ({
+    id: 'town-walk-' + i, ownerId: walkState.startsWith('lamp/') ? 'town-lamp-' + walkState.slice(5) : undefined, kind: 'walk-cell', walkState, shape: 'box', heading: 0,
+    x: (x0+x1)/8, z: (z0+z1)/8, y: y0/4, halfX: (x1-x0)/8, halfZ: (z1-z0)/8,
+    height: (y1-y0)/4, minY: y0/4, maxY: y1/4, verticalClearance: true,
+  })), null, 2);
+}
+
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
   const openSolids = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
-  let walkProps;
+  let walkProps, townJob, townVisible;
+  const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
     people: [],
@@ -238,8 +250,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     town: [],
     near(ax, az, bx, bz, pad, includeCars = true, walking = false) {
       found.length = 0;
+      const measured = walking && townJob;
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
+        if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
         if (!roomShells?.has(solid.id)) found.push(solid);
       }
       for (const solid of this.braziers) found.push(solid);
@@ -250,12 +264,18 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
           if (solid.walkState === 'always' || visibleState(solid.walkState)) found.push(solid);
         if (walkProps) found.push(...walkProps.near(ax, az, bx, bz, pad));
       } else for (const solid of this.camp) found.push(solid);
-      if (openSolids.size) {
-        for (const grid of openSolids.values()) for (const solid of grid.near(ax, az, bx, bz, pad))
+      if (measured) {
+        for (const solid of measuredTown().near(ax, az, bx, bz, pad))
+          if (townVisible(solid.walkState)) found.push(solid);
+      }
+      for (const [id, grid] of openSolids) {
+        if (measured && townRooms.has(id)) continue;
+        for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id)) found.push(solid);
       }
       for (const solid of this.yard) found.push(solid);
-      for (const solid of this.townGate) found.push(solid);
+      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
+        for (const solid of this.townGate) found.push(solid);
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
       if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
       for (const solid of this.people) found.push(solid);
@@ -264,11 +284,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         else if (presentOnFoot(solid.id)) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       }
       if (walking) for (const solid of this.townPeople) found.push(walkPoses.get(solid.id)?.solid ?? solid);
-      for (const solid of this.brandLamps) found.push(solid);
+      if (!measured) for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
       // OPEN-DOORS: use a wall from the shared solids handler when it is present.
       // These two fixed shack shells also have to work before OPEN-SITES joins.
-      if (roomGrid) for (const wall of roomGrid.near(ax, az, bx, bz, pad))
+      if (roomGrid && !measured) for (const wall of roomGrid.near(ax, az, bx, bz, pad))
         if (!found.some(solid => solid.id === wall.id)) found.push(wall);
       return found;
     },
@@ -278,6 +298,18 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (position === home) { walkPoses.delete(home.id); return; }
       const solid = {...home, ...position, minY: position.y, maxY: position.y + home.height};
       walkPoses.set(home.id, {home, solid, position, goal, distance});
+    },
+    inWalkingTown(point) {
+      return !!townJob && measuredTown().near(point.x, point.z, point.x, point.z, 14).length > 0;
+    },
+    setWalkingTown(job) {
+      townJob = job;
+      townVisible = townWalkVisible(job);
+      this.enableWalking();
+    },
+    enableWalking() {
+      this.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
+      this.movers.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setWalkingProps(grid) { walkProps = grid; },
     setWalkingCamp(rows, isVisible, isPersonPresent = () => true, prefix = 'night-1-walk-') {
@@ -290,8 +322,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         x: (west + east) / 8, z: (z + .5) / 4, halfX: (east - west) / 8, halfZ: .125,
         y: y / 4, height: .25, minY: y / 4, maxY: (y + 1) / 4, verticalClearance: true,
       })), null, 2);
-      this.walking = {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
-      this.movers.walking = {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
+      this.enableWalking();
     },
     setOpenSolids(id, solids) {
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));

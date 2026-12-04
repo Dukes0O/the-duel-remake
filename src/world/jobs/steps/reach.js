@@ -1,6 +1,8 @@
 import {sweepObstacle} from '../../../collision.js';
 
 const REACH_HEIGHT = 1.15;
+// A hand line on the shared face of two occupied cells still crosses material.
+const CELL_LINE = {halfWidth: .00001, halfLength: .00001, height: .00001};
 const LINE = {halfWidth: 0, halfLength: 0, height: 0};
 
 export function canUseFrom(from, place, radius, walkingGrid) {
@@ -12,7 +14,7 @@ export function canUseFrom(from, place, radius, walkingGrid) {
   const target = {...to, y: (to.y ?? 0) + REACH_HEIGHT};
   const targetSolid = place.useSolidId;
   return !walkingGrid.near(hand.x, hand.z, target.x, target.z, 0).some(solid =>
-    solid.id !== targetSolid && (!targetSolid || solid.ownerId !== targetSolid) && sweepObstacle(hand, target, solid, 0, LINE));
+    solid.id !== targetSolid && (!targetSolid || solid.ownerId !== targetSolid) && sweepObstacle(hand, target, solid, 0, solid.kind === 'walk-cell' ? CELL_LINE : LINE));
 }
 
 export function stepReach(step, state, view) {

@@ -1,3 +1,4 @@
+import {canUseFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
 import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
@@ -343,7 +344,11 @@ export const peoplePart = {
         !townVisit?.ownsUse &&
         !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
-      const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
+      const nearest = cast.filter(person => {
+        if (!view.walkingGrid || !inTinTown(person.position)) return distanceToPerson(person, driver) <= TALK_RANGE;
+        const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
+        return canUseFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
+      })
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {
         if (person.armedRetreat || townVisit?.state.notice?.people[person.id]?.retreat) continue;

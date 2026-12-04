@@ -8,6 +8,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {checkWalkSurface} from './town-walk-checks.mjs';
 import {Duel} from '../src/game.js';
 import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {Course} from '../src/course.js';
@@ -34,6 +35,7 @@ import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {fieldBattleJob} from '../src/world/jobs/gas-run.js';
 import {SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
+import {openRoamJob} from '../src/world/open/roam-job.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {stageOf} from '../src/world/open/open-record.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
@@ -437,14 +439,14 @@ for (const [label, pattern] of [['a shack', /^tin-town-cluster-\d+-slot-\d+$/], 
   });
 }
 
-test('everything drawn that is taller than a wheel is solid, cut from the same data that draws it', async () => {
+test('Tin Town and the Mall cover the walking band, and the car solids still cover wheel-height scenery', async () => {
   const parse = path => { const bytes = readFileSync(new URL('../public' + path, import.meta.url)); return new Promise((resolve, reject) => new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '', resolve, reject)); };
   const turns = id => SCABLANDS_PLACES_INDEX.get(id) % 4;
   const SCABLANDS_PLACES_INDEX = new Map(LAND.table.map((place, index) => [place.id, index]));
   const ignore = /cloth|lamp|paper|ground|ash-and|drift|sand|gravel|embers|flame|boneyard ground|^Boneyard ground/i;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   // Every surface point of the model's parts that stand above a wheel, turned and placed as the scene draws the place.
-  function points(model, placeId, skip = ignore) {
+  function points(model, placeId, skip = ignore, walking = false) {
     model.updateMatrixWorld(true);
     const place = LAND.place(placeId), theta = turns(placeId) * Math.PI / 2, cos = Math.cos(theta), sin = Math.sin(theta), out = [];
     model.traverse(node => {
@@ -456,7 +458,8 @@ test('everything drawn that is taller than a wheel is solid, cut from the same d
         const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2, steps = Math.max(1, Math.min(30, Math.ceil(Math.sqrt(area) / .5)));
         for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps - i; j++) {
           const u = i / steps, v = j / steps, w = 1 - u - v, x = a.x * w + b.x * u + c.x * v, y = a.y * w + b.y * u + c.y * v, z = a.z * w + b.z * u + c.z * v;
-          if (y >= WHEEL_HEIGHT + .2) out.push({x: place.x + x * cos + z * sin, z: place.z - x * sin + z * cos, y});
+          if (walking || y >= WHEEL_HEIGHT + .2) out.push({x: place.x + x * cos + z * sin,
+            z: place.z - x * sin + z * cos, y, mesh: node.name});
         }
       }
     });
@@ -464,9 +467,23 @@ test('everything drawn that is taller than a wheel is solid, cut from the same d
   }
   // A point counts as inside a box within 0.3 m of it (the boxes are cut from cells of 1 and 2 m).
   const covered = (list, slack = .3) => list.filter(point => SCABLANDS_SOLIDS.some(solid => inside(solid, point.x, point.z, -slack)));
+  const walkGrid = createJobSolidGrid();
+  walkGrid.setWalkingTown({});
   for (const [placeId, asset, skip] of [['tin-town', 'tintown'], ['dead-mall', 'mall', /^sand[- ]drift/], ['ridge', 'kit', /^$/]]) {
     const model = (await parse(SCABLANDS_ASSETS[asset])).scene, list = points(model, placeId, skip ?? ignore);
     assert.ok(list.length > 500, `${asset}: the model has parts above a wheel (${list.length} points)`);
+    if (placeId === 'tin-town' || placeId === 'dead-mall') {
+      const base = LAND.at(placeId), floor = scablandsSurfaceHeightAt(base.x, base.z);
+      const states = [placeId === 'tin-town' ? 'town' : 'mall'];
+      const samples = points(model, placeId, placeId === 'dead-mall' ? /^sand[- ]drift/i : /patched[- ]washing[- ]cloth/i, true);
+      let total = 0, low = 0;
+      for (const p of samples) {
+        if (!checkWalkSurface(walkGrid.walking, {...p, y: floor + p.y}, p.mesh, states)) continue;
+        total++;
+        if (p.y < 1.1) low++;
+      }
+      assert.ok(total > 100 && low > 20, placeId + ' samples mesh surfaces below and above the old wheel threshold');
+    }
     const held = covered(list);
     assert.ok(held.length / list.length > .995, `${asset}: every part taller than a wheel stands inside a solid (${(100 * held.length / list.length).toFixed(2)} percent of ${list.length} points)`);
     // And no solid is empty: every box of the place holds some of the model.
@@ -787,7 +804,7 @@ test('a job raider walks around a trial boulder', () => {
   assert.ok(raider.x > route.rock.x + route.rock.halfX + 1, 'the raider gets past the boulder');
 });
 
-test('a person on foot cannot walk through a building', () => {
+test('with story choices off the original fighter still stops at the legacy building', () => {
   const duel = newDuel(), block = SCABLANDS_SOLIDS.find(solid => solid.id === 'tin-town-block-9');
   const start = {x: block.x - block.halfX - 6, z: block.z}, at = course.nearest(start.x, start.z);
   const fighter = createFighter(course, duel.state, {s: at.s, lateral: at.lateral});
@@ -797,8 +814,30 @@ test('a person on foot cannot walk through a building', () => {
     assert.ok(!inside(block, fighter.x, fighter.z), 'the person is never inside the building');
   }
   assert.ok(fighter.contacts > 0 && Math.abs(fighter.x - (block.x - block.halfX)) < 1, `the person stands against its face (${(block.x - block.halfX - fighter.x).toFixed(2)} m)`);
-  // A person is not stopped by a rock under a wheel: the prop below 0.9 m has no solid (the smallest rock of the well).
-  assert.ok(!SCABLANDS_SOLIDS.some(solid => solid.height <= WHEEL_HEIGHT), 'nothing a wheel climbs is solid');
+  // This list is the pre-existing vehicle collision contract.
+  assert.ok(!SCABLANDS_SOLIDS.some(solid => solid.height <= WHEEL_HEIGHT), 'nothing a wheel climbs is in the car list');
+});
+
+test('a town walker crosses clear space inside the car hull and stops at a low drawn part', () => {
+  const duel = new Duel({seed: 123, featureFlags: {'story-choices': true, 'hidden-road': true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert.ok(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: openRoamJob({}, 123)}));
+  const block = SCABLANDS_SOLIDS.find(solid => solid.id === 'tin-town-block-9');
+  const grid = duel.state.arena.worldJob.solidGrid;
+  const face = grid.walking.near(block.x, block.z, block.x + block.halfX, block.z, .4).find(s =>
+    s.walkState === 'town' && s.x-s.halfX > block.x && s.x-s.halfX < block.x+block.halfX &&
+    Math.abs(s.z-block.z) <= s.halfZ + .34 && s.maxY <= .5);
+  assert.ok(face, 'the far side of the aisle contains a fitted part below wheel height');
+  for (const sprint of [false, true]) {
+    const start = duel.course.nearest(block.x - 5, block.z);
+    const walker = createFighter(duel.course, duel.state, start);
+    walker.yaw = Math.PI / 2;
+    for (let tick = 0; tick < 360; tick++) stepFighter(duel.course, duel.state, walker, {forward: true, sprint});
+    assert.ok(walker.x > block.x && inside(block, walker.x, walker.z));
+    const gap = face.x - face.halfX - walker.x;
+    assert.ok(walker.contacts > 0 && gap >= .33 && gap < .42, 'feet reach and stop just before the low part');
+  }
+  assert.ok(grid.near(block.x, block.z, block.x, block.z, 0).includes(block), 'cars retain their whole hull');
 });
 
 // ---- 7. Only the Scablands --------------------------------------------------------------------------------------------------------------------

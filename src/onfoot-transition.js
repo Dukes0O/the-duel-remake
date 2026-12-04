@@ -65,7 +65,7 @@ export function fighterCanReachCar(duel) {
   if (fighterDistanceToCar(duel) > T.reentryRangeMeters) return false;
   const {state, course} = duel;
   const world = state.arena?.worldJob;
-  return !world?.night2 || canUseFrom(state.fighter, course.groundAt(state.s, state.lateral),
+  return !(world?.night2 || world?.solidGrid?.inWalkingTown?.(state.fighter)) || canUseFrom(state.fighter, course.groundAt(state.s, state.lateral),
     T.reentryRangeMeters, world.solidGrid.walking);
 }
 

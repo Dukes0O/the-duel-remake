@@ -4,6 +4,8 @@ import story from '../src/story/threads/content/mall-road-toll.js';
 import {applyThreadDirector} from '../src/story/threads/director.js';
 import {placeForThread} from '../src/story/scenes/burned-camp.js';
 import {witnessSign} from '../src/story/threads/signs.js';
+import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -156,9 +158,23 @@ permanent = step(permanent, spot('sump'), .1, {onFoot: true, jobEvents: [
 assert.equal(permanent.world.scrap, 48);
 permanent = step(permanent, spot('sump'));
 assert.equal(permanent.parts.threads.tollGate, 'open');
+const tollGrid = createJobSolidGrid(), tollJob = {open: permanent};
+tollGrid.setWalkingTown(tollJob);
+function crossPole() {
+  const from = tollPosition(0, -3), to = tollPosition(0, 3);
+  let feet = from;
+  for (let tick = 0; tick < 120; tick++) {
+    feet = stepMover(feet, {x: feet.x + (to.x-from.x)/120, z: feet.z + (to.z-from.z)/120},
+      {radius: .34, grade: FOOT_GRADE, grid: tollGrid.movers});
+  }
+  return Math.hypot(feet.x-to.x, feet.z-to.z) < .05;
+}
+assert.ok(crossPole(), 'the raised road pole leaves a clear route on foot');
 permanent = step(permanent, spot('through'));
 permanent = step(permanent, spot('through'));
 assert.equal(permanent.parts.threads.tollGate, 'shut');
+tollJob.open = permanent;
+assert.equal(crossPole(), false, 'the lowered road pole stops a walker crossing at the same place');
 
 let round = step(begin(withBeat('round')), spot('turn'));
 assert.ok(isHeld(round.holds, 'checkpoints') && isHeld(round.holds, 'signs'));

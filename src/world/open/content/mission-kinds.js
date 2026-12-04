@@ -1,3 +1,4 @@
+import {canUseFrom} from '../../jobs/steps/reach.js';
 // The rules for missions in the open land. Each kind sets up its route and returns the events,
 // requests, and outcome of a tick. The runner owns the lifetime and the hold.
 import {market} from './market-mission.js';
@@ -743,7 +744,10 @@ const heist = {
       if (next.waved.length < rule.along.atMost && !next.waved.includes(index) && isNear(point, at, rule.along.within))
         next.waved = [...next.waved, index];
     // The pickup is taken by interacting, or by holding the wrench there (`pickupWrenchSeconds`), as on a chain.
-    const byPickup = route.pickup && !state.carrying && isNear(point, route.pickup, rule.within);
+    const reachable = place => isNear(point, place, rule.within) &&
+      (!mission.id?.startsWith('dry-pump/') || !view.walkingGrid ||
+        canUseFrom(point, {...place, y: place.y ?? point.y}, rule.within, view.walkingGrid));
+    const byPickup = route.pickup && !state.carrying && reachable(route.pickup);
     if (rule.pickupWrenchSeconds)
       next.pickupWrench = byPickup && view.wrench ? (state.pickupWrench ?? 0) + dt : 0;
     if (byPickup && (rule.pickupWrenchSeconds ? next.pickupWrench + 1e-9 >= rule.pickupWrenchSeconds : view.interact)) {
@@ -754,7 +758,7 @@ const heist = {
       for (const [index, row] of (mission.lines ?? []).entries()) if (row.moment === 'pickup')
         requests.push({type: 'say', lineId: mission.id + '/pickup/' + index, text: (nameOf(row.speaker) ?? row.speaker) + ': ' + row.words});
     }
-    const returned = (!route.pickup || next.carrying) && isNear(point, route.destination, rule.within);
+    const returned = (!route.pickup || next.carrying) && reachable(route.destination);
     next.wrench = returned && view.wrench ? state.wrench + dt : 0;
     if (returned && route.delivery) {
       next.delivering = true;

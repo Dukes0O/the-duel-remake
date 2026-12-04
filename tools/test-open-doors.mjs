@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {checkWalkSurface} from './town-walk-checks.mjs';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -9,7 +11,9 @@ import {buildingsPart} from '../src/world/open/parts/buildings.js';
 import {servicePrice, wrenchLimit} from '../src/world/open/service-rule.js';
 import {dirtAfter} from '../src/world/open/dirt-rule.js';
 import {createJobSolidGrid} from '../src/world/scablands-solids.js';
-import {stepMover} from '../src/world/scablands-movers.js';
+import {canUseFrom} from '../src/world/jobs/steps/reach.js';
+import {createFighter, stepFighter} from '../src/onfoot.js';
+import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {createBuildingView} from '../src/world/open/building-view.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
@@ -32,6 +36,7 @@ assert.equal(dirtAfter(.99,10000,'burn',false),1);
 
 const grid = createJobSolidGrid();
 grid.openBuildingShells(BUILDINGS,BUILDINGS.flatMap(buildingWalls));
+grid.setWalkingTown({serviceSheds: true});
 for (const row of BUILDINGS) {
   const [w,d] = row.size, centre = pointInBuilding(row);
   function walk(from,to,radius) {
@@ -40,7 +45,7 @@ for (const row of BUILDINGS) {
     const dx = (end.x-pos.x)/60, dz = (end.z-pos.z)/60;
     for (let i = 0; i < 60; i++) {
       const next = {x: pos.x+dx, z: pos.z+dz};
-      pos = stepMover(pos,next,{radius,grid});
+      pos = stepMover(pos,next,{radius, grade: radius === 1 ? TRUCK_GRADE : FOOT_GRADE, grid: grid.movers});
     }
     return pos;
   }
@@ -65,6 +70,14 @@ const action = (row, baseWorld = world) => {
   const reply = (id, yes = true) => step({jobEvents:[{type:'talkChoice',id:id+(yes?'/yes':'/no')}]});
   return {step,reply,get world(){return land.world;}};
 };
+for (const row of BUILDINGS) {
+  const y = scablandsSurfaceHeightAt(pointInBuilding(row).x, pointInBuilding(row).z);
+  const point = offset => ({...pointInBuilding(row, [offset, .15]), y});
+  const west = -row.size[0]/2;
+  const out = action(row).step({interact: true, walkingGrid: grid.walking,
+    player: {position: point(west + .65)}, people: [{id: row.services[0].by, position: point(west - .6)}]});
+  assert.ok(!out.requests.some(request => request.type === 'talk'), row.id + ' service refuses F through a wall');
+}
 const tab = action(forge);
 let offered = tab.step({interact:true});
 assert.deepEqual(offered.requests.filter(r=>r.type==='solids'), BUILDINGS.map(row=>({type:'solids',id:row.id,solids:buildingWalls(row)})));
@@ -141,10 +154,22 @@ const drawing = createBuildingView();
 drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
 assert.equal(drawing.group.getObjectByName('forge-shed/roof').visible,false);
 const forgeRoom = drawing.group.getObjectByName(forge.id), washRoom = drawing.group.getObjectByName(shed.id);
+drawing.group.updateMatrixWorld(true);
 for (const [row, room] of [[forge,forgeRoom],[shed,washRoom]]) {
   for (const thing of row.room.things) {
     const prop = room.getObjectByName(thing.id ?? thing);
     assert.ok(prop?.isMesh && prop.geometry.getAttribute('position').count > 0);
+    let touched = 0;
+    prop.traverse(mesh => {
+      if (!mesh.isMesh || mesh.userData.walkThrough) return;
+      const positions = mesh.geometry.getAttribute('position'), point = new Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+        if (checkWalkSurface(grid.walking, point, prop.name, [row.id])) touched++;
+      }
+    });
+    if (['cot', 'bench', 'anvil', 'gas-bottles', 'parts-rack', 'hearth', 'bucket', 'brush'].includes(prop.name))
+      assert.ok(touched > 0, row.id + '/' + prop.name + ' has measured furniture in the walking band');
   }
 }
 const hearth = forgeRoom.getObjectByName('hearth');
@@ -191,6 +216,33 @@ const tick = () => duel.step(1/120);
 // Stage daytime before the first tick: dawn can start the runaway story and put Slack in the wash doorway.
 job.open.daySeconds = 2 * 60;
 app.advance(4);
+for (const row of BUILDINGS) {
+  const centre = pointInBuilding(row, [0, .6]), outside = pointInBuilding(row, [0, row.size[1]/2 + 1]);
+  const ground = scablandsSurfaceHeightAt(centre.x, centre.z);
+  const worker = {position: {...pointInBuilding(row, row.room.spots.work), y: ground}, useSolidId: row.services[0].by};
+  const farSide = {x: centre.x - row.size[0]/2 - .45, y: ground, z: worker.position.z};
+  assert.ok(canUseFrom(farSide, worker, 2.5), row.id + ' worker is within speaking distance through the wall');
+  assert.equal(canUseFrom(farSide, worker, 2.5, job.solidGrid.walking), false, row.id + ' wall blocks F');
+  for (const sprint of [false, true]) {
+    const fighter = createFighter(duel.course, duel.state, duel.course.nearest(outside.x, outside.z));
+    function walkTo(target) {
+      for (let tick = 0; tick < 200; tick++) {
+        const dx = target.x - fighter.x, dz = target.z - fighter.z;
+        if (Math.hypot(dx, dz) < .08) return true;
+        fighter.yaw = Math.atan2(dx, dz);
+        stepFighter(duel.course, duel.state, fighter, {forward: true, sprint});
+      }
+      return false;
+    }
+    assert.ok(walkTo(centre), row.id + ' entry from street to floor, sprint=' + sprint);
+    assert.ok(canUseFrom(fighter, worker, 2.5, job.solidGrid.walking), row.id + ' clear conversation from the floor');
+    const furniture = pointInBuilding(row, row.room.spots[row.id === 'forge-shed' ? 'cot' : 'bench']);
+    const contacts = fighter.contacts;
+    assert.equal(walkTo(furniture), false, row.id + ' furniture stops the feet');
+    assert.ok(fighter.contacts > contacts);
+    assert.ok(walkTo(centre) && walkTo(outside), row.id + ' exits to street, sprint=' + sprint);
+  }
+}
 pageFunctions.park(street,scablandsSurfaceHeightAt(street.x,street.z),pointInBuilding(forge,forge.carBay.at));
 pageFunctions.walk(true);
 assert.equal(job.open.parts.buildings.inside,'forge-shed');

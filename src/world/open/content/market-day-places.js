@@ -2,7 +2,7 @@
 import {LAND} from '../../scablands-names.js';
 // The hearth, gate, pump and Walkers' camp reuse the Night 2 yard. Dot's other post is at her outpost door.
 export const MARKET_PLACES = Object.freeze({
-  yard: LAND.at('tin-town', 11, 11),
+  yard: LAND.at('tin-town', 11, 11.5),
   hearth: LAND.at('tin-town', 27.25, 7.375),
   gate: LAND.at('tin-town', -22.85, 52.6),
   diner: LAND.at('boneyard', -804.71, -157.73),

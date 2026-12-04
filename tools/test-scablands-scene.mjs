@@ -1,6 +1,8 @@
 ﻿import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {checkWalkSurface} from './town-walk-checks.mjs';
+import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {Course} from '../src/course.js';
 import {SCABLANDS_VENUE,SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {ROAD_HALF_WIDTH} from '../src/world/scablands-road.js';
@@ -167,7 +169,7 @@ const places=new Map(SCABLANDS_PLACES.map(place=>[place.id,place]));
 // SCABLANDS-LAND round 4, slice 2b: the solids are everything drawn that stands taller than a wheel (src/world/scablands-solids.js), built from the same
 // data that draws it; tools/test-scablands-solid.mjs reads the real models and drives at each kind. The old table's 18 boxes (a box for each place, the
 // wrecks, six clusters and two posts) are replaced; the places that draw nothing (the Dry Dam, the Ships and the Iron Line's station) have no solid now.
-assert.ok(SCABLANDS_SOLIDS.length>100,`the solids list is every drawn thing taller than a wheel (${SCABLANDS_SOLIDS.length} of them)`);
+assert.ok(SCABLANDS_SOLIDS.length>100,`the car solids list covers scenery taller than a wheel (${SCABLANDS_SOLIDS.length} of them)`);
 assert.equal(new Set(SCABLANDS_SOLIDS.map(solid=>solid.id)).size,SCABLANDS_SOLIDS.length,'every solid has its own name');
 for(const solid of SCABLANDS_SOLIDS){
   const owner = solid.placeId ?? (solid.id.startsWith('girder-bridge-') ? 'girder-bridge' :
@@ -742,16 +744,27 @@ const roadPieces=roadsDraw.group.children.filter(mesh=>mesh.visible);
   assert.ok(lines.length>=12,'the roads and lines are read from the real job paths');
   const distanceToLine=(x,z,[a,b])=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);};
   let nearestCentre=1e9,nearestRoad=1e9,nearestBay=1e9,vertices=0;
+  const jobGrid = createJobSolidGrid();
+  jobGrid.setWalkingTown({});
+  const vertex = new THREE.Vector3();
+  town.updateMatrixWorld(true);
+  let walkingVertices = 0, lowVertices = 0;
   for(const mesh of meshes){
     const at=mesh.geometry.attributes.position;
     for(let index=0;index<at.count;index++){
       const x=at.getX(index),z=at.getZ(index);vertices++;
+      vertex.fromBufferAttribute(at, index).applyMatrix4(mesh.matrixWorld);
+      if (!mesh.userData.walkThrough && checkWalkSurface(jobGrid.walking, vertex, mesh.name, ['town', 'service-shells'])) {
+        walkingVertices++;
+        if (vertex.y < scablandsSurfaceHeightAt(vertex.x, vertex.z) + 1.1) lowVertices++;
+      }
       nearestCentre=Math.min(nearestCentre,Math.hypot(x-TIN_TOWN_CENTRE.x,z-TIN_TOWN_CENTRE.z));
       for(const line of lines)nearestRoad=Math.min(nearestRoad,distanceToLine(x,z,line));
       for(const line of bayLines)nearestBay=Math.min(nearestBay,distanceToLine(x,z,line));
     }
   }
   assert.ok(vertices>10000,'the shacks are drawn');
+  assert.ok(walkingVertices > 100 && lowVertices > 30, 'the town drawing has collision down to the walking band');
   assert.ok(nearestCentre>=24,`nothing is drawn within 24 m of the town's centre (nearest ${nearestCentre.toFixed(1)} m)`);
   assert.ok(nearestRoad>=10,`nothing is drawn within 10 m of a road or path (nearest ${nearestRoad.toFixed(1)} m)`);
   assert.ok(nearestBay>=2,`Bess's forge approach stays two metres clear of the shacks (nearest ${nearestBay.toFixed(1)} m)`);

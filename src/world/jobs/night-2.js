@@ -160,6 +160,7 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
 
 function night2Ways(grid, pumpCast) {
   const paths = createJobSolidGrid(grid);
+  paths.setWalkingTown({night2: true});
   paths.setTownGate(sites.gate, 1);
   paths.setBrandLamps([...sites.lamps, ...sites.chaseLamps]);
   if (pumpCast) {

@@ -474,6 +474,7 @@ export function initializeWorldJob(duel, definition) {
   }
   if (duel.featureFlags?.enabled('story-choices') === true) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+    if (duel.course.def?.scablands) worldJob.solidGrid.setWalkingTown(worldJob);
     worldJob.solidGrid.setTownPeople(true, definition.id !== NIGHT_2_ID &&
       !(definition.steps[0]?.brand && definition.steps[0]?.auntie));
   }
@@ -2567,8 +2568,8 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     onFoot: !!state.onFoot, heldTool, weaponDrawn: heldItem?.weapon === true,
     ...(truckWater?.hit ? {waterOnCar: true} : {}),
     ...night1Road,
-    walkingGrid: worldJob.night1 || worldJob.night2 && state.onFoot
-      ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
+    walkingGrid: worldJob.night1 || state.onFoot
+      ? worldJob.footFightWalking ?? worldJob.solidGrid?.walking : undefined,
     footFightWoke,
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),

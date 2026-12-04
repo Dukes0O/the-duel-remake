@@ -207,7 +207,7 @@ function tintArt(scene, placeId, wear=null){
 
 // The mall's four sand drifts at the entrance are not drawn (SCABLANDS-LAND round 3, fix 3): as modelled they were beige pillows of
 // their own flat colour, and flattened onto the ground's own material they still read as cushions and barrels.
-function removeSandDrifts(model){
+export function removeSandDrifts(model){
   const drifts=[];model.traverse(node=>{if(node.isMesh&&/^sand[- ]drift/.test(plainName(node.name)))drifts.push(node);});
   for(const node of drifts)node.removeFromParent();
   return drifts.length;

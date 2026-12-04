@@ -17,6 +17,7 @@ import {LAND} from '../src/world/scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {run as scenario, pageFunctions, pageSource} from './scenarios/open-dry-pump.mjs';
+import {checkTownApproaches} from './town-walk-checks.mjs';
 import {walkThread} from './thread-crossings.mjs';
 
 const cast = {camp: 'glasshouse', friend: 'walkers'};
@@ -200,6 +201,7 @@ assert.equal(beatOf(spare), 'shoe-shop');
 let shop = frame(spare, spots['staff-door']).open;
 shop = frame(shop, spots['shoe-shop'], {interact: true}).open;
 assert.ok(shop.parts.missions.active.state.carrying);
+const carryingShop = shop;
 shop = frame(shop, spots['shoe-shop']).open;
 assert.ok(mark(shop, 'saw-the-ash-store'));
 assert.ok(mark(shop, 'found/the-valve'));
@@ -295,6 +297,18 @@ assert.equal(heist.step(pursuit, chase.state, {carPosition: {x: spots['car-park'
 
 const grid = createJobSolidGrid();
 grid.setOpenSolids(id, DRY_PUMP_SOLIDS);
+const mallJob = {open: hall.open};
+grid.setWalkingTown(mallJob);
+const propsAtShop = () => grid.walking.near(spots['shoe-shop'].x, spots['shoe-shop'].z,
+  spots['shoe-shop'].x, spots['shoe-shop'].z, 3);
+assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump/valve'), 'the brass valve stands on the counter');
+assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump'), 'the shop counter is solid');
+mallJob.open = carryingShop;
+assert.ok(!propsAtShop().some(solid => solid.walkState === 'dry-pump/valve'), 'carrying the valve removes its collision');
+assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump'), 'the emptied counter remains solid');
+mallJob.open = hall.open;
+checkTownApproaches(grid, spots['car-park'], ['east-front', 'north-side', 'south-side', 'gallery', 'hall', 'fountain',
+  'staff-door', 'penny-pipe', 'shoe-shop', 'tunnel-door'].map(name => [name, spots[name]]), 2.4);
 for (const [name, point] of Object.entries(spots)) {
   const y = scablandsSurfaceHeightAt(point.x, point.z);
   assert.ok(!pushOutOfSolids(point.x, point.z, .45, grid, y).hit, `${name} is on clear ground`);

@@ -276,9 +276,9 @@ for (const [answer, count, word, mark] of [
   assert.equal(run.view.routes.length, 2);
   if (answer === null) {
     let lastSeen, disappeared = false;
-    // Standing by the store leaves time for Dace to turn the corner.
-    for (let i = 0; i < 480 && run.stage() === 'chase'; i++) {
-      run.duel.step(.5);
+    // Observe each simulation tick: Dace can briefly cross a visible gap between two posts.
+    for (let i = 0; i < 4800 && run.stage() === 'chase'; i++) {
+      run.duel.step(.05);
       const track = run.view.daceTrack;
       if (track?.visible) lastSeen = null;
       else if (track) {

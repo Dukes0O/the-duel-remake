@@ -203,6 +203,7 @@ export function createBuildingView() {
   const rooms = BUILDINGS.map(row => {
     const root = new THREE.Group(), p = pointInBuilding(row), [w,d,h] = row.size;
     root.name = row.id;
+    root.userData.walkState = row.id;
     root.position.set(p.x, scablandsSurfaceHeightAt(p.x,p.z), p.z);
     group.add(root);
     const walls = buildingWalls(row).map(wall => {
@@ -244,6 +245,8 @@ export function createBuildingView() {
       fire.position.set(.19,.69,0);
       stove.add(fire);
       sparks = createSparks(8);
+      sparks.name = 'Forge shed sparks';
+      sparks.userData.walkThrough = 'sparks';
       sparks.position.set(.04,.51,0);
       sparks.scale.set(.14,.27,.14);
       stove.add(sparks);
