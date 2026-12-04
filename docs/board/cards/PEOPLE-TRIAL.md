@@ -140,3 +140,15 @@ fifty pixels long.
 - *The arms, way B:* the fingers lie on the handle or beside it and do not close fully round it. The arm comes in
   from the side of the picture, as today's sleeve does, not from below. The camera stand photographs Rook's arms
   only; the other crew members' arms are not built.
+
+**Three things settled while the trial was built (Claude, 4 December 2026).**
+
+- *Clinker's breadth.* The cast gives Clinker a width of 1.11 (`src/world/cast.js`), and the game widens today's
+  body by it. The trial bodies are now widened the same way, so the sheet compares the three at one breadth. The
+  rebuild builds his breadth into the shoulders and the coat, so that his head is not widened with them.
+- *The sheets' names.* One sheet a subject, `docs/board/looks/people-trial/<clinker|cinder|arms>.jpg`, each with
+  all three bodies. The placement check admits exactly that; the two-body sheet of stage 1 is gone.
+- *Trial files under `public/`.* They stay there until the verdict, because the game's own loader has to serve
+  them to the camera stand. The six files are 5.3 MB together. On the day of the verdict the files of the way not
+  chosen are deleted, and `PEOPLE-REBUILD` replaces today's files with the chosen way's; the `trial/` folder does
+  not outlive the rebuild's first batch.
