@@ -1,13 +1,13 @@
-# CTRL-COURSES-DRIVE
+# CTRL-COURSES-DRIVE round 2
 
-Preview Controller setup offers a race, the Scrapdome and car weapons on keyboard and wheel. Each step checks the action in play. The courses have no timer, penalties or career results.
-- Node 22.23.5 on `1c18fdccc` passed the five card checks, the four Rule 23 guards and six targeted checks. Production build passed on the same source. Saves were memory-only.
-- The broader run started at `b1f7a37ab` and passed all 101 older suites. Later commits corrected practice behavior and wording, and updated the feature-count assertion.
-- **Changed assertions** The feature catalog expects 77 non-circuit switches to account for the new dev switch. The launcher check requires the switch in Preview. The new course suite verifies actions and recovery on both sets.
-- **Removed** None.
+The parked car uses the same four weapon controls as the game. Only crossbow hits count for the two targets, and the ramp needs accelerator input. Pause and Help count after opening and closing.
+The screen uses sentence-form controls, offers Confirm for missing bindings, and returns to the course list with finished courses marked for this sitting.
+- Node 22.23.5 at `774d73a2c` passed the five card checks, four Rule 23 guards, 48 older suites and the production build. Checks used memory-only saves.
+- **Changed assertions** The course suite checks each prompt for both sets, native weapon slots, wrong-weapon hits, a coasting ramp, missing bindings and Confirm, the pause and Help cycles, yard Confirm and Back, save isolation and the restored menu event.
+- **Removed** Practice-only weapon selection, keyboard fallback for an active controller, and the return to the first page of setup.
 
 ## For Claude to review
-Check the two checkpoints on Pacific Canyon, the ramp retry, and the read-only practice yard. The weapon course starts with a parked car and uses real shots and oil. Step completion reuses the journal note cue.
+Check slot names, missing-binding prompts, and the course list reached after the menu renderer receives its restored state.
 
 ## For Claude to run
-Play all three courses once on keyboard and once on wheel in private Preview with memory-only saves. Read every prompt aloud.
+Play all three courses once on each set in private Preview with memory-only saves. Read every prompt aloud and look at the menu behind setup after leaving a course.
