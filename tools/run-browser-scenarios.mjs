@@ -15,7 +15,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup-view.js','src/menu-navigation.js',
     'src/screen-router.js','src/screen-team-room.js','src/hidden-road-ui.js','src/story/story-ui.js','src/story/ledger-ui.js',
     'src/story/talk-view.js','src/world/world-hud.js','src/style.css']},
-  {prefixes:['menus-by-wheel-rest'], paths:['src/deep/deep-ui.js','src/heli/','src/bowl/bowl-screens.js',
+  {prefixes:['menus-by-wheel-rest'], paths:['src/heli/','src/bowl/bowl-screens.js',
     'src/screen-results.js','src/screen-players.js','src/world/world-hud.css']},
   {prefixes:['people-stand'], paths:['src/world/jobs/story-people.js','src/world/story-people-view.js',
     'src/world/night-1-presentation.js','src/first-person-gear.js','src/rigged-fighter.js','src/world/open/content/',

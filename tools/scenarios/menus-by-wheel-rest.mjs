@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {createPretendPads} from '../pretend-pads.mjs';
 import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
-import {rampAt} from '../../src/deep/deep-journey.js';
 import {giveHens, newHome} from '../../src/world/open/home-rule.js';
 
 const flags = 'controls-setup,helicopter,heli-real-mode,pilot-map,the-deep,titan-bowl,hidden-road,story-choices,crew-gear,warlord-cards,home-ground';
@@ -117,14 +116,22 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     app._saveProfile();
     app.startCampaign({mode: 'duel', seed: 1989, opponentCount: 1, startStage: 0});
     const duel = app.duel, ramp = duel.course.deepRamp;
-    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-    const point = (${rampAt.toString()})(ramp, ramp.shoreline.center.progress - .04);
+    const progress = ramp.shoreline.center.progress - .04;
+    const index = ramp.points.findIndex(point => point.progress >= progress);
+    const from = ramp.points[index - 1], to = ramp.points[index];
+    const share = (progress - from.progress) / (to.progress - from.progress);
+    const point = {
+      x: from.x + (to.x - from.x) * share,
+      y: from.y + (to.y - from.y) * share,
+      z: from.z + (to.z - from.z) * share,
+    };
     const near = duel.course.nearest(point.x, point.z, duel.state.s);
     Object.assign(duel.state, {status: 'racing', countdown: 0, s: near.s, prevS: near.s, lateral: near.lateral,
       prevLateral: near.lateral, headingError: ramp.heading - duel.course.at(near.s).heading,
       speedMph: 35, groundHeight: point.y});
     duel.step(1 / 120);
   })()`);
+  await waitFor(`${app}.visualReady`, 'Pacific Canyon view is ready', 90_000);
   await focus('[data-deep-choice="dive"]');
   await press('right');
   await focus('[data-deep-choice="turn-back"]');
