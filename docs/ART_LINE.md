@@ -929,7 +929,7 @@ the game.
 ### A person on a jointed base body (PEOPLE-TRIAL way B, Clinker, 4 December)
 
 The recipe is `tools/blender/people-trial-b.py`; a person is one row of its `PEOPLE` table. The trial is not judged
-yet (`docs/board/cards/PEOPLE-TRIAL.md`), so these are the faults met while building it, not a chosen method.
+yet (`docs/board/cards/PEOPLE-TRIAL-VERDICT.md`), so these are the faults met while building it, not a chosen method.
 
 - **The game holds no recorded movements for a story person.** Its code turns seventeen named joints each frame,
   about the standing figure's own axes, from the pose the file rests in (`poseBone` in
