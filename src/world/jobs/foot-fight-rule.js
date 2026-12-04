@@ -8,7 +8,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   }),
   difficulty: Object.freeze({
     easy: Object.freeze({damage: 1, recoverySeconds: 1.05}),
-    medium: Object.freeze({damage: 1.05, recoverySeconds: .72}),
+    medium: Object.freeze({damage: 1.2, recoverySeconds: .72}),
     hard: Object.freeze({damage: 1.25, recoverySeconds: .55}),
   }),
   bodyRadius: .4,

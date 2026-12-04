@@ -237,6 +237,16 @@ for (const [route, held, out, words] of [
   }
 }
 
+// The Wash scout raises the feud without seeing the pot. The gate's result then changes no stock, so she says nothing of it.
+for (const held of [true, false]) {
+  const w = world();
+  w.night1.ledger = {...w.night1.ledger, feud: 'Raiding'};
+  w.night1.lamps = {[w.job.steps.find(s => s.id === 'light-gate').places[0].id]: held};
+  w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'close');
+  enterNight1(w);
+  assert.equal(w.job.steps[w.job.stepIndex].scene.lines.length, 1, 'no line about an ember that was not spent, or a mark that was not written');
+}
+
 for (const route of ['east', 'wash', 'boneyard']) {
   const earlyOut = tellNight1({route, out: true});
   assert.equal(earlyOut.pot.lumps, 1, 'each road can return for the reserve');

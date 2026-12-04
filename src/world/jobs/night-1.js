@@ -244,7 +244,8 @@ export function enterNight1(worldJob, carAt) {
     const bank = bankHearth(chapter.ledger);
     chapter.ledger = bank.ledger; chapter.bank = {burned: bank.burned, needed: bank.needed};
     step.scene = night1Closing(chapter.ledger.stocks.embers, {
-      held: chapter.ledger.feud === 'Raiding' ? chapter.lamps[lamp.id] : undefined,
+      // The gate's result changes the store and the marks only when the Ash Men saw the pot (routeNight1).
+      held: chapter.ledger.feud === 'Raiding' && chapter.ledger.marks.includes('ash-saw-pot') ? chapter.lamps[lamp.id] : undefined,
       reserve: chapter.ledger.marks.includes('night-1-reserve'),
     });
   }
