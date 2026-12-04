@@ -56,7 +56,12 @@ for (const type of ['keydown', 'keyup']) {
     assert.equal(listeners.has('storage'), false, 'failed start removes its storage listener');
     const before = reads;
     const {saveMachineInput} = await import('../src/input-setup.js');
-    saveMachineInput({deviceId:'test', axes:{swing:0}}, globalThis.localStorage);
+    // The writer now reads and verifies its own storage. Count only reads
+    // from listeners asked to refresh the Dig's storage.
+    const written = new Map();
+    const writer = {getItem: key => written.get(key) ?? null,
+      setItem: (key, value) => written.set(key, value)};
+    assert.equal(saveMachineInput({deviceId:'test', axes:{swing:0}}, writer), true);
     assert.equal(reads, before, 'failed start unsubscribes from mapping changes');
   } finally {
     for (const [name, value] of Object.entries(originals)) {

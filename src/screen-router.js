@@ -49,6 +49,8 @@ import './hidden-road-ui.css';
 import {WEAPONS, ufoDestination} from './combat.js';
 import {WEAPON_IDS} from './weapon-upgrades.js';
 import './screen-menu.css';
+import {mountControllerSetup} from './input-setup-view.js';
+import './input-setup.css';
 import './screen-front-door.css';
 import './screen-players.css';
 import './screen-leaderboard.css';
@@ -177,6 +179,8 @@ const currentDoorFacts=()=>frontDoorFacts({profile:profile(),flags:app._switches
 // MENU-NEXT-UP: the old menu's Next up line and NEW tags, only with their switch on and the front door off.
 const nextUpOn=app._switches?.().enabled('menu-next-up')===true&&!frontDoorOn;
 root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
+const controllerSetup = app._switches().enabled('controls-setup') ? mountControllerSetup(root) : null;
+app.controllerSetup = controllerSetup;
 // Listen before the story dialogue's window handler can consume a held key.
 bindLedgerReplayKeys(window, () => root.querySelector('#modal-layer > .story-replay'), domEvents.signal);
 const hiddenRoadUi=createHiddenRoadUi({host:root.querySelector('#stage'),
@@ -639,6 +643,7 @@ function renderState(s) {
     ui.stage.classList.toggle('story-dawn-active', dawn);
     const modal=bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;
+    if (s.paused) controllerSetup?.attachPause(modalLayer.querySelector('.result-actions'));
     modalLayer.hidden = !modal;
     ui.stage.classList.toggle('has-modal', !!modal);
     ui['countdown'].hidden = s.status !== 'countdown' || !!s.paused;

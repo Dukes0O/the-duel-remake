@@ -68,6 +68,7 @@ export const FEATURE_STATES = Object.freeze({
   'water-road': 'on',
   // The Dig stays off until its play pass.
   'the-dig': 'dev',
+  'controls-setup': 'dev',
   // Everburn story screens and Scablands jobs. Off for players since 14 November 2026: Kyle played it and found it not ready to be seen (docs/board/cards/EVERBURN-REMAKE.md says what must be true before it comes back).
   'story-everburn': 'dev',
   'road-riders': 'dev',
