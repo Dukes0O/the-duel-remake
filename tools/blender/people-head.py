@@ -62,7 +62,8 @@ def add(person, shot_type, make_object, wrap, root):
         middle = (back + nose) / 2
         u = (xs[:, None] - mid_x) / rx
         v = (depths[None, :] - middle) / rz
-        solid[:, j, :] &= u*u + v*v <= 1.025
+        oval = head.get('oval', 1.025)
+        solid[:, j, :] &= u*u + v*v <= oval
         if chin - .004 < z < crown - .040:
             facial_plane = min(nose, cheek[j] - .008)
             breadth = np.sqrt(np.maximum(0., 1 - u*u))

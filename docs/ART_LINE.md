@@ -946,6 +946,10 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
    leaves corners that stand out of the brow as spikes from a three-quarter view.
 3. *Hard things worn on the body* (a mask, a visor, a pack, pouches) are solid pieces fixed to one joint each. They
    are never painted flat on a shell that bends.
+   A fitting needs a real fastening. Cinder’s belt cylinder disappeared when its separated surface was joined to
+   the trunk. The loop from the belt to the cylinder’s shoulder keeps it attached. Hold a fitting on its joint,
+   then blend that motion into the surrounding cloth. Picking joint weights independently from the nearest piece
+   stretched a trouser edge at her hip when she entered the car. Check that movement as well as the raised arms.
 4. *The checks.* `tools/test-people-bodies.mjs`: no edge outside the shoulder stretches more than 1.6 times when the
    arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
    today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder-c node tools/browser-harness.mjs scenario people-stand`.

@@ -1,0 +1,165 @@
+"""Join overlapping pieces of clothing to the trunk or its own arm and keep the photographed surface."""
+import bpy
+import bmesh
+from mathutils import Vector, geometry
+from mathutils.bvhtree import BVHTree
+from crew_rig import bind_body
+
+
+def activate(obj):
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+
+
+def trim_islands(obj):
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    mesh.verts.ensure_lookup_table()
+    unseen = set(mesh.verts)
+    islands = []
+    while unseen:
+        todo = [unseen.pop()]
+        members = []
+        while todo:
+            v = todo.pop()
+            members.append(v)
+            for e in v.link_edges:
+                other = e.other_vert(v)
+                if other in unseen:
+                    unseen.remove(other)
+                    todo.append(other)
+        islands.append(members)
+    islands.sort(key=len, reverse=True)
+    if len(islands) > 1:
+        print(obj.name, 'detached voxel islands', [(len(i), tuple(round(x, 3) for x in i[0].co)) for i in islands[1:8]])
+        bmesh.ops.delete(mesh, geom=[v for members in islands[1:] for v in members], context='VERTS')
+    mesh.to_mesh(obj.data)
+    mesh.free()
+
+
+def reduce(obj, target):
+    activate(obj)
+    obj.data.calc_loop_triangles()
+    mod = obj.modifiers.new('Keep silhouette', 'DECIMATE')
+    mod.ratio = min(1, target / len(obj.data.loop_triangles))
+    mod.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def bake_lod(obj, source, points, triangles, labels, tree, panel_trees):
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    uv = mesh.uv_layers.active or mesh.uv_layers.new(name='UVMap')
+    ref = source.data.uv_layers.active.data
+    for face in mesh.polygons:
+        _, _, i, _ = tree.find_nearest(face.center)
+        panel, local_indices = panel_trees[labels[i]]
+        for loop in face.loop_indices:
+            pt = mesh.vertices[mesh.loops[loop].vertex_index].co
+            surface, _, j, _ = panel.find_nearest(pt)
+            tri = triangles[local_indices[j]]
+            coords = [Vector((*ref[k].uv, 0)) for k in tri.loops]
+            p = geometry.barycentric_transform(surface, *(points[k] for k in tri.vertices), *coords)
+            uv.data[loop].uv = (p.x, p.y)
+    mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+
+
+def rigid_fittings(level, fittings):
+    """Keep the hard surface on its joint and blend the cloth around its fastening."""
+    for v in level.data.vertices:
+        distances = [(tree.find_nearest(v.co)[3], bone) for tree, bone in fittings]
+        distance, bone = min(distances)
+        t = max(0., min(1., (distance-.004)/.34))
+        rigid = 1-t*t*(3-2*t)
+        if rigid <= 0:
+            continue
+        weights = {level.vertex_groups[g.group].name:g.weight*(1-rigid) for g in v.groups}
+        # A belt may run between a chest pouch and a pelvis-mounted canister.
+        # Let the nearest fittings share the band, continuously across its middle.
+        around = {}
+        if distance <= .004:
+            around[bone] = 1.
+        else:
+            for d, joint in distances:
+                value = max(0., .344-d)**2 / max(.0001, d-.004)**2
+                around[joint] = around.get(joint, 0.) + value
+        amount = sum(around.values())
+        for joint, value in around.items():
+            weights[joint] = weights.get(joint,0) + rigid * value / amount
+        for index in [g.group for g in v.groups]:
+            level.vertex_groups[index].remove([v.index])
+        retained = sorted(weights.items(), key=lambda item:-item[1])[:4]
+        total = sum(w for _,w in retained)
+        for joint,w in retained:
+            if w > 1.e-6:
+                group = level.vertex_groups.get(joint) or level.vertex_groups.new(name=joint)
+                group.add([v.index], w/total, 'REPLACE')
+
+
+def levels(source, name, height, rig_width, rigid):
+    material = source.data.materials[0]
+    points = [v.co.copy() for v in source.data.vertices]
+    source.data.calc_loop_triangles()
+    pieces = {'trunk':[], 'L':[], 'R':[]}
+    for tri in source.data.loop_triangles:
+        v = source.data.vertices[tri.vertices[0]]
+        names = [source.vertex_groups[g.group].name for g in v.groups if g.weight > .001]
+        arm = next((n[-1] for n in names if n.startswith(('upper_arm.', 'forearm.', 'hand.'))), None)
+        pieces[arm or 'trunk'].append(tri)
+    lods = {'near':[], 'far':[]}
+    for piece, triangles in pieces.items():
+        vertices = [tuple(t.vertices) for t in triangles]
+        tree = BVHTree.FromPolygons(points, vertices, all_triangles=True)
+        attr = source.data.attributes['photo_part'].data
+        labels = [attr[t.polygon_index].value for t in triangles]
+        panel_trees = {}
+        for label in set(labels):
+            members = [i for i, val in enumerate(labels) if val == label]
+            panel_trees[label] = (BVHTree.FromPolygons(points, [vertices[i] for i in members], all_triangles=True), members)
+        mesh = bpy.data.meshes.new(piece)
+        used = sorted(set(k for tri in vertices for k in tri))
+        indices = {k:i for i,k in enumerate(used)}
+        mesh.from_pydata([points[k] for k in used], [], [tuple(indices[k] for k in t) for t in vertices])
+        obj = bpy.data.objects.new(piece, mesh)
+        bpy.context.collection.objects.link(obj)
+        activate(obj)
+        work = bmesh.new()
+        work.from_mesh(mesh)
+        bmesh.ops.remove_doubles(work, verts=list(work.verts), dist=.00005)
+        bmesh.ops.holes_fill(work, edges=[e for e in work.edges if e.is_boundary], sides=0)
+        bmesh.ops.recalc_face_normals(work, faces=list(work.faces))
+        work.to_mesh(mesh)
+        work.free()
+        mesh.remesh_voxel_size = .005 if piece == 'trunk' else .0028
+        bpy.ops.object.voxel_remesh()
+        trim_islands(obj)
+        reduce(obj, 4260 if piece == 'trunk' else 1040)
+        far = obj.copy()
+        far.data = obj.data.copy()
+        bpy.context.collection.objects.link(far)
+        reduce(far, 1060 if piece == 'trunk' else 330)
+        for lod, level in [('near',obj), ('far',far)]:
+            bake_lod(level, source, points, triangles, labels, tree, panel_trees)
+            if piece != 'trunk':
+                level.vertex_groups.new(name='part_arm.'+piece).add(range(len(level.data.vertices)),1,'REPLACE')
+            bind_body(level, height, rig_width, jointed=True)
+            fittings = [(panel_trees[i][0], joint) for i,joint in rigid.items() if i in panel_trees]
+            if fittings:
+                rigid_fittings(level, fittings)
+            level.data.materials.clear()
+            level.data.materials.append(material)
+            lods[lod].append(level)
+    result = []
+    for lod, objects in lods.items():
+        activate(objects[0])
+        for level in objects:
+            level.select_set(True)
+        bpy.ops.object.join()
+        obj = objects[0]
+        obj.name = obj.data.name = name + '-' + lod
+        obj['lod'] = lod
+        obj['photographedBody'] = True
+        result.append(obj)
+    bpy.data.objects.remove(source, do_unlink=True)
+    return result

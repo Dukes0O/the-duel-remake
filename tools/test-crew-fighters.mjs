@@ -140,7 +140,10 @@ const detailOf = node => {
 // one material draws once, even when BoxGeometry retains its six face groups.
 const primitiveCount = mesh => Array.isArray(mesh.material) ? mesh.geometry.groups.length : 1;
 function readGlb(id) {
-  const path = file(`public/assets/models/wasteland/crew/${id}.glb`);
+  // A fitted body can be measured against every existing acceptance check before
+  // it replaces the released file. The normal command uses the installed crew.
+  const folder = process.env.CREW_TRIAL === id ? 'trial' : 'crew';
+  const path = file(`public/assets/models/wasteland/${folder}/${id}.glb`);
   assert.ok(existsSync(path), `${id}: exported crew GLB is missing`);
   const bytes = readFileSync(path);
   assert.equal(bytes.toString('ascii', 0, 4), 'glTF');

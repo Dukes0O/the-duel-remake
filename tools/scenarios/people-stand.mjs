@@ -95,13 +95,14 @@ function rowsFor(id, person) {
 const TRIAL_CREW_ROWS = ['rest','turn','raise-arm','reload','walk','aim','fire','repair','knockdown'];
 const TRIAL_HAND_ROWS = ['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer'];
 const TRIAL_ENDS = new Set(['turn','knockdown','sit','sleep','talk']);
-function trialRows(id, person) {
-  const rows = rowsFor(id, crew.has(id) ? null : person);
+function trialRows(id, person, rebuilt = false) {
+  const rows = rowsFor(id, person);
   if (id === 'hands') return rows.filter(row => !row.belt && TRIAL_HAND_ROWS.includes(row.action));
   // The same pose again from nearer, head to hands, for the rows that judge a body seen close.
   const near = new Set(['rest','raise-arm','reload']);
-  return (crew.has(id) ? rows.filter(row => TRIAL_CREW_ROWS.includes(row.action)) : rows)
-    .flatMap(row => near.has(row.action) ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
+  const selected = crew.has(id) && !rebuilt ? rows.filter(row => row.kind==='crew' && TRIAL_CREW_ROWS.includes(row.action)) : rows;
+  return selected.flatMap(row => near.has(row.action) || (rebuilt && row.action==='talk')
+    ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
 const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
   : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Rebuilt body / carved head';
@@ -372,11 +373,25 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
   }
 }
 
-function sheet() {
-  const canvas=window.peopleStand.canvas;
-  for (const quality of [.86,.78,.68,.55,.43,.32,.25,.20]) {
-    const data=canvas.toDataURL('image/jpeg',quality).split(',')[1];
-    if(data.length*3/4<500000) return data;
+function sheet(inspection = false) {
+  const source = window.peopleStand.canvas;
+  if (inspection) return source.toDataURL('image/jpeg', .92).split(',')[1];
+  // A full crew comparison includes both story and fighter rows. Preserve the
+  // original camera frames in evidence, then fit the review copy to its byte limit.
+  for (const scale of [1, .86, .72, .60, .5]) {
+    let canvas = source;
+    if (scale < 1) {
+      canvas = document.createElement('canvas');
+      canvas.width = Math.round(source.width * scale);
+      canvas.height = Math.round(source.height * scale);
+      const g = canvas.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(source, 0, 0, canvas.width, canvas.height);
+    }
+    for (const quality of [.86, .78, .68, .55, .43, .32, .25]) {
+      const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+      if (data.length * 3 / 4 < 500000) return data;
+    }
   }
   throw Error('The sheet is too large for the review folder');
 }
@@ -426,8 +441,8 @@ export async function run(context) {
   // Finish the released cast before reopening the same memory-only tab with the belt enabled.
   const ordered = [...subjects.filter(id=>id!=='hands'), ...(subjects.includes('hands')?['hands']:[])];
   for (const id of ordered) {
-    const person=cast.get(id), rows=trial?trialRows(id,person):rowsFor(id,person);
-    const story=person && !(trial && crew.has(id));
+    const person=cast.get(id), rows=trial?trialRows(id,person,trials.length===1 && trials[0]===id && crew.has(id)):rowsFor(id,person);
+    const story=person;
     const actor=story?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
     await call(setSubject,id,actor,actor?.height??1.78,rows,trial?[null,...trials.map(trialTitle)]:null);
     // A trial sheet runs the rows once for each body: today's, then the same subject wearing each trial body.
@@ -463,6 +478,10 @@ export async function run(context) {
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
       }
+    }
+    if (trial && trials.length === 1 && trials[0] === id && crew.has(id)) {
+      const fullSize = Buffer.from(await call(sheet, true), 'base64');
+      await writeFile(join(context.outputDir, id + '-inspection.jpg'), fullSize);
     }
     const jpg=Buffer.from(await call(sheet),'base64');
     const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&trial?'arms':id;
