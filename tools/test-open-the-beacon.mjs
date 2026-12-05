@@ -143,6 +143,16 @@ for(const next of ['win','lose','expire','expire-relit']) {
     ['win','expire-relit'].includes(next));
   assert.ok(!beaconLampLit(state.world,'day'));
 }
+const delayedWatch = choice(ready([]),'keep-a-light','all-night');
+const firstLossLate = outcome(step(day(delayedWatch,9),foot,{onFoot:true}),false);
+assert.equal(record(firstLossLate).beat,'relight');
+assert.equal(record(step(firstLossLate,foot,{onFoot:true,interact:true},4)).beat,'relight',
+  'a watch that was lost late still cannot be relit on the same night');
+assert.equal(record(step(day(firstLossLate,10),foot)).end,null,'the retry gets three nights from the loss');
+assert.equal(record(step(day(firstLossLate,12),foot)).end,'watch-expired');
+const delayedSignal=choice(day(ready([valve]),9),'keep-a-light','on-the-word');
+assert.equal(record(step(delayedSignal,bell)).beat,'on-the-word-watch','the call still waits for the next night');
+assert.equal(record(step(day(delayedSignal,10),bell)).beat,'signal-lamp');
 assert.equal(record(choice(ready([]),'keep-a-light','on-the-word')).beat,'keep-a-light');
 let signal=choice(ready([valve]),'keep-a-light','on-the-word');
 signal=step(day(signal,8),bell);

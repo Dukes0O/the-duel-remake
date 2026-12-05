@@ -156,9 +156,8 @@ export const theBeacon = {
   },
   reports: {'ships-in-sand':beacon('ladder'), 'radio-hill':['radio-hill','door']},
   expired(record, rule) {
-    const retry = story.ignored[1];
+    const [opening,retry,unfinishedStage] = story.ignored;
     if (['relight','second-watch'].includes(record.beat) && rule.ask(retry.when)) return retry;
-    const [opening,, unfinishedStage] = story.ignored;
     if (unfinished.has(record.beat) && rule.ask(unfinishedStage.when)) return unfinishedStage;
     return record.beat === 'at-the-buoy' && rule.ask({nights:opening.afterNights, since:'flare'}) ? opening : null;
   },

@@ -193,7 +193,7 @@ export default {
     },
 
     relight: {
-      when: {all: [{nights: 1, since: 'first-watch'}, {part: 'dark'}, {reach: buoy}]},
+      when: {all: [{nights: 1, since: 'relight'}, {part: 'dark'}, {reach: buoy}]},
       lines: [wick("I walked back out from the ship to meet you. The oil's still here, so we can light the wick when you're ready.")],
       mend: {
         id: ID + '/relight', what: "I'll light the wick again.", wrenchSeconds: 2, cue: 'open.buoy.lit',
@@ -222,7 +222,7 @@ export default {
     },
 
     'on-the-word-watch': {
-      when: {all: [{nights: 1, since: 'keep-a-light'}, {part: 'dark'}]},
+      when: {all: [{nights: 1, since: 'on-the-word-watch'}, {part: 'dark'}]},
       lines: [hetty("Imre says the Patience's boat is late home from the channel. Can you light the lamp at the bell so her crew can see the way in?")],
       next: 'signal-lamp',
     },
@@ -247,7 +247,7 @@ export default {
     },
 
     'dark-flare': {
-      when: {all: [{nights: 1, since: 'keep-a-light'}, {part: 'dark'}]},
+      when: {all: [{nights: 1, since: 'dark-flare'}, {part: 'dark'}]},
       cue: 'open.buoy.flare',
       thoughts: ["That's a flare over the bell again. I said I'd bring the car when I saw one."],
       next: 'dark-guide',
@@ -281,7 +281,7 @@ export default {
   ignored: [
     {afterNights: 1, next: 'passed',
       effects: [mark('left-the-flare', "You did not follow the boat's flare to the Bell Buoy.")]},
-    {afterNights: 3, when: {nights: 3, since: 'first-watch'}, next: 'watch-expired'},
+    {afterNights: 3, when: {nights: 3, since: 'relight'}, next: 'watch-expired'},
     {afterNights: 3, when: {nights: 3}, next: 'watch-expired'},
   ],
   later: [
