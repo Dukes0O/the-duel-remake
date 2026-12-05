@@ -291,7 +291,7 @@ export const sitesPart = {
     for (const [index, site] of CAMP_SITES.entries()) {
       const position = sitePosition(site.id, world.open.landSeed);
       if (lastLayout?.[index] !== layout[index] && (lastLayout?.[index] || layout[index]))
-        requests.push({type: 'solids', id: site.id, solids: siteSolidRows(site.id, position, layout[index])});
+        requests.push({type: 'solids', id: site.id, camp: {at:position, stage:layout[index]}, solids: siteSolidRows(site.id, position, layout[index])});
       if ((site.storyChoices || site.storyOnly) && !enabled) continue;
       const found = isFound(world, site.id);
       if (!found && discover(site, world, view.onFoot, point, position, choices, events, requests))

@@ -1,3 +1,4 @@
+import {glasshouseCartPose} from './glasshouse-cart.js';
 import {townAskBandTime} from './wall-town-asks-rule.js';
 import * as THREE from 'three';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
@@ -133,15 +134,10 @@ export function createSiteView({loadAsset}) {
           const pumpMended = isTrue({fact: 'mark', id: 'glasshouse/pump-mended'}, world) || state.need !== 'glasshouse/pump';
           if (glint) glint.visible = phase === 'day';
           updateGlasshouse(camp.node, seconds, {pumpRunning: pumpMended, sun: glint?.visible ? directionToSun() : undefined});
-          if (cart && range < 95 && state.need !== 'glasshouse/cart-axle') {
-            const finch = residents.find(row => row.id === 'finch');
-            const pose = residentPose(finch, world, state, STORY_FIGURES.finch.pace);
-            if (pose.action === 'push-cart') {
-              const x = pose.position.x - position.x + Math.sin(pose.yaw) * 1.3;
-              const z = pose.position.z - position.z + Math.cos(pose.yaw) * 1.3;
-              cart.position.set(x, heightAt(x, z), z);
-              cart.rotation.y = pose.yaw;
-            }
+          if (cart && range < 95) {
+            const pose = glasshouseCartPose(world,state,position);
+            cart.position.set(pose.x-position.x,pose.y,pose.z-position.z);
+            cart.rotation.y = pose.heading;
           }
         } else if (site.id === 'radio-hill') {
           const fuel = radioThread && world.ledger.history.findLast(row => row.key === RADIO_MARK.fuel);

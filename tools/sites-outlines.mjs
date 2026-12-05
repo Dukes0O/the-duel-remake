@@ -1,0 +1,129 @@
+import {writeFileSync} from 'node:fs';
+import {Box3, Mesh} from 'three';
+import {loadGeometry, loadShipsArt, walkingOutline} from './world-outlines.mjs';
+import {compactWalkRows} from './tin-town-outlines.mjs';
+import {createTownModelKit} from '../src/town/view/town-world-models.js';
+import {OUTPOSTS_WORLD, OUTPOST_FENCE, OUTPOST_MODEL} from '../src/town/content/outposts-world.js';
+import {createIronLineScene} from '../src/world/iron-line-scene.js';
+import {IRON_BRIDGE, IRON_DAM, ironBridgeDeckAt} from '../src/world/iron-line-layout.js';
+import {getScablandsIronLine, getScablandsDeckTown, setScablandsIronLine, setScablandsDeckTown,
+  scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground.js';
+import {shipsFloorsAt} from '../src/world/ships-layout.js';
+import {CAMP_SITES} from '../src/world/open/content/sites.js';
+import {siteLook} from '../src/world/open/site-view.js';
+import {LAND} from '../src/world/scablands-names.js';
+
+// Keep each drawing's placement, including rotation, and store millimetres relative to its owner.
+// Flat supports are sampled by the ground/deck solver. Thin walls keep their actual face bounds.
+function measure(root, origin, floor) {
+  root.updateWorldMatrix(true,true);
+  const packed = [], heights = new Map();
+  function levels(x,z) {
+    const key = x + ',' + z;
+    if (!heights.has(key)) heights.set(key, floor(x,z));
+    return heights.get(key);
+  }
+  root.traverseVisible(node => {
+    if (!node.isMesh || node.userData.walkThrough) return;
+    const part = new Mesh(node.geometry);
+    part.matrixAutoUpdate = false;
+    part.matrix.copy(node.matrixWorld);
+    part.matrix.elements[12] -= origin.x;
+    part.matrix.elements[13] -= origin.y;
+    part.matrix.elements[14] -= origin.z;
+    const bounds = new Box3().setFromObject(part,true);
+    const lo = bounds.min.toArray(), hi = bounds.max.toArray();
+    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels).rows)) {
+      const a = [x0,y0,z0].map((v,i)=>Math.floor(1000*Math.max(v/4,lo[i])));
+      const b = [x1,y1,z1].map((v,i)=>Math.ceil(1000*Math.min(v/4,hi[i])));
+      if (a.every((v,i)=>v<=b[i])) packed.push(...a,...b);
+    }
+  });
+  return packed;
+}
+const zero = {x:0,y:0,z:0};
+async function camps(rows) {
+  for (const site of CAMP_SITES) for (const [index, where] of site.where.entries()) {
+    const at = LAND.at(...where.at);
+    const heightAt = (x,z)=>surface(at.x+x, at.z+z);
+    const stages = site.id === 'glasshouse' ? ['camp','burned'] : site.id === 'radio-hill' ? ['camp','second-set'] : ['camp'];
+    for (const stage of stages) {
+      const group = siteLook(site.id,stage,{heightAt,walking:true});
+      try {
+        const cart = group.userData.cart;
+        if (cart) {
+          if (!rows['glasshouse/cart']) {
+            cart.updateWorldMatrix(true,true);
+            const centred = cart.clone();
+            centred.position.set(0,0,0);
+            centred.rotation.y = 0;
+            rows['glasshouse/cart'] = measure(centred,zero,()=>0);
+          }
+          cart.visible = false;
+        }
+        const y = heightAt(0,0);
+        rows[site.id+'/'+index+'/'+stage] = measure(group,{x:0,y,z:0},(x,z)=>heightAt(x,z)-y);
+      } finally {group.userData.dispose?.();}
+    }
+  }
+}
+async function outposts(rows) {
+  const kit = createTownModelKit(loadGeometry);
+  try {
+    for (const row of OUTPOSTS_WORLD) {
+      const root = await kit.part(OUTPOST_MODEL,row.node,{lift:row.lift});
+      const levels = [...new Set([0,...row.people.map(p=>p.lift??0)])];
+      rows['outpost/'+row.id] = measure(root,zero,()=>levels);
+    }
+    rows['outpost/fence'] = measure(await kit.part(OUTPOST_FENCE.model,OUTPOST_FENCE.node),zero,()=>0);
+  } finally {kit.dispose();}
+}
+async function ships(rows) {
+  const art = await loadShipsArt();
+  for (const root of art.group.children) {
+    if (root.userData.noSolid || root.userData.plate) continue; // F ladders, beam of light and supporting deck faces.
+    const at = root.position;
+    rows[root.name] = measure(root,at,(x,z)=>[surface(at.x+x,at.z+z),...shipsFloorsAt(at.x+x,at.z+z)].map(h=>h-at.y));
+  }
+}
+async function dam(rows) {
+  const scene = createIronLineScene({loadAsset:loadGeometry});
+  try {
+    await scene.ready;
+    for (const [name,key,at] of [['Dry Dam','dam',IRON_DAM],['Dam foot rail portal','portal',IRON_DAM],
+      ['Iron Line bridge','bridge',IRON_BRIDGE],['Iron Line rail gate','gate-whole',IRON_DAM],['Iron Line rail gate','gate-broken',IRON_DAM]]) {
+      scene.update({gateBroken:key==='gate-broken'},null,0);
+      const root = scene.group.getObjectByName(name);
+      rows[key] = measure(root,at,(x,z)=>{
+        const wx=at.x+x,wz=at.z+z, levels=[surface(wx,wz)-at.y];
+        const deck = key==='bridge' ? ironBridgeDeckAt(wx,wz) : null;
+        if (deck!==null) levels.push(deck-at.y);
+        return levels;
+      });
+    }
+  } finally {scene.dispose();}
+}
+
+export async function cutSites(family) {
+  const rows = {}, iron=getScablandsIronLine(), deck=getScablandsDeckTown();
+  try {
+    setScablandsIronLine(family==='iron');
+    setScablandsDeckTown(family==='ships');
+    await ({camps,outposts,ships,iron:dam})[family](rows);
+    return rows;
+  } finally {setScablandsIronLine(iron);setScablandsDeckTown(deck);}
+}
+export async function writeSites() {
+  for (const family of ['camps','outposts','ships','iron']) {
+    const rows = await cutSites(family);
+    const lines = ['// Generated by node tools/world-outlines.mjs sites --write. Local bounds in millimetres.','export default {'];
+    for (const [key,packed] of Object.entries(rows)) {
+      if (!packed.length) throw Error('No walking geometry for '+key);
+      lines.push('  '+JSON.stringify(key)+': [');
+      for (let i=0;i<packed.length;i+=60) lines.push('    '+packed.slice(i,i+60).join(',')+',');
+      lines.push('  ],');
+    }
+    writeFileSync(new URL('../src/world/'+family+'-site-walk.js',import.meta.url),lines.concat('};','').join('\n'));
+    console.log(family, Object.keys(rows).length, Object.values(rows).reduce((n,p)=>n+p.length/6,0),'boxes');
+  }
+}

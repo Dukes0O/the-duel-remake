@@ -1,3 +1,4 @@
+import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking} from '../../world/sites-walking.js';
 import {NIGHT_1_ID, followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {belowNight1Bridge, night1Recovery, night1SheetPosition, stepNight1Sheet, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, startNight1Pursuit, endNight1RoadFight, updateRoadFight, roadRiderGoal,
@@ -396,6 +397,7 @@ function syncIronLine(duel, worldJob) {
   if (!worldJob.ironLine.solidsReady || next.gateBroken !== worldJob.ironLine.gateBroken) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.solidGrid.setOpenSolids('iron-line', ironLineSolids(next));
+    installDamWalking(worldJob.solidGrid,next);
   }
   worldJob.ironLine = {...next, solidsReady: true};
 }
@@ -406,6 +408,7 @@ function syncDeckTown(duel, worldJob) {
   if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.solidGrid.setOpenSolids('deck-town', shipsSolids(next));
+    installShipsWalking(worldJob.solidGrid,next);
   }
   worldJob.deckTown = {...next, solidsReady: true};
 }
@@ -467,7 +470,10 @@ export function initializeWorldJob(duel, definition) {
   const townSolids=definition.kind==='town-drive'||definition.outpostSolids===true?[...definition.layout?.outposts?.solids??[],...definition.layout?.vane?.solids??[]]:[];
   if(townSolids.length){
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    worldJob.solidGrid.setTown(townSolids);
+    const posts = definition.layout?.outposts;
+    const measure = posts?.outposts?.length && duel.featureFlags?.enabled('wasteland-town') === true;
+    worldJob.solidGrid.setTown(townSolids, measure ? new Set(posts.solids.map(row=>row.id)) : null);
+    if (measure) installOutpostWalking(worldJob.solidGrid,posts);
   }
   if (definition.id === 'everburn-hot-delivery') {
     worldJob.solidGrid.setTownGate(definition.steps[0].riderSafeWall);
@@ -1713,6 +1719,8 @@ function applyRequests(duel, worldJob, requests) {
     if (request.type === 'solids' && worldJob.open && typeof request.id === 'string' && Array.isArray(request.solids)) {
       if (worldJob.solidGrid || request.solids.length)
         (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).setOpenSolids(request.id, request.solids);
+      if (worldJob.solidGrid && request.camp && duel.featureFlags?.enabled('story-choices'))
+        installCampWalking(worldJob.solidGrid,worldJob,request.id,request.camp.at,request.camp.stage);
     }
     else if (request.type === 'marker') {
       const step = worldJob.job.steps[worldJob.job.stepIndex], fighter = duel.state.fighter;

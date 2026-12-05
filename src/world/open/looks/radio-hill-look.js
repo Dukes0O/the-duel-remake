@@ -1359,6 +1359,9 @@ export function buildRadioHill({stage = 'camp', heightAt = () => 0, night = fals
     for (const geometry of list) geometry.dispose();
     const mesh = new THREE.Mesh(merged, materials[kind]);
     mesh.name = `Radio Hill, ${KINDS[kind].name}`;
+    if (kind === 'cloth') mesh.userData.walkThrough = 'loose cloth';
+    if (kind === 'ground') mesh.userData.walkThrough = 'marks on the ground';
+    if (kind === 'lit') mesh.userData.walkThrough = 'lamplight';
     mesh.castShadow = !['glass', 'ground', 'lit'].includes(kind);
     mesh.receiveShadow = kind !== 'lit';
     if (kind === 'ground') mesh.renderOrder = 1;
@@ -1389,7 +1392,7 @@ export function buildRadioHill({stage = 'camp', heightAt = () => 0, night = fals
     // reads red against a bright dusk; the hut's glows only add light.
     {at: [mast.head[0], mast.head[1] + .15, mast.head[2]], which: LIT.lamp, size: 2.2, least: 16, wide: 1, colour: [.95, .06, .02]},
   ], levels, daylight);
-  group.add(glow);
+  glow.userData.walkThrough = 'light'; group.add(glow);
   // Two lights at night: the hut's bulb, and the red lamp on the top of the mast, which colours the lattice round it.
   const hutLight = new THREE.PointLight(0xffb36a, 9, 4.4, 2);
   hutLight.position.set(T.x + .35, hutY + 1.95, T.z + .45);
@@ -1401,7 +1404,7 @@ export function buildRadioHill({stage = 'camp', heightAt = () => 0, night = fals
   const smoke = createSmokeColumn({height: 13, foot: .12, top: 2.2, wind: WIND, lean: .3, colour: 0x8a8174, pale: 0xd9d1c3, strength: .3});
   smoke.name = 'Radio Hill, stove smoke';
   smoke.position.set(pipe.x, hutY + 3.32, pipe.z);
-  group.add(smoke);
+  smoke.userData.walkThrough = 'smoke'; group.add(smoke);
 
   const draws = [];
   group.traverse(node => { if (node.isMesh || node.isLine || node.isPoints) draws.push(node.name); });

@@ -1414,6 +1414,9 @@ export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 
     if (kind === 'ember') merged.deleteAttribute('color');
     const mesh = new THREE.Mesh(merged, materials[kind]);
     mesh.name = `The Glasshouse, ${KINDS[kind].name}`;
+    if (kind === 'cloth') mesh.userData.walkThrough = 'loose cloth';
+    if (kind === 'ground') mesh.userData.walkThrough = 'marks on the ground';
+    if (kind === 'ember') mesh.userData.walkThrough = 'fire';
     mesh.castShadow = !['glass', 'ground', 'ember'].includes(kind);
     mesh.receiveShadow = kind !== 'ember';
     if (kind === 'ground') mesh.renderOrder = 1;
@@ -1435,9 +1438,9 @@ export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 
     smoke = createSmokeColumn({height: 88, foot: .19, top: 7.8, wind: WIND, lean: .16, colour: 0xbcb1a1, pale: 0xfff5de, strength: .85});
     smoke.name = 'The Glasshouse, stove smoke';
     smoke.position.set(stove.pipe[0], heightAt(things.stove.x, things.stove.z) + stove.pipe[1], stove.pipe[2]);
-    group.add(smoke);
+    smoke.userData.walkThrough = 'smoke'; group.add(smoke);
     glint = createGlint(heightAt);
-    group.add(glint);
+    glint.userData.walkThrough = 'light'; group.add(glint);
   }
   const draws = [];
   group.traverse(node => { if (node.isMesh) draws.push(node.name); });

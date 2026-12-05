@@ -267,7 +267,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
         for (const solid of this.townGate) found.push(solid);
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
-      if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
+      if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad))
+        if (!walking || !this.measuredOutposts?.has(solid.id)) found.push(solid);
       for (const solid of this.people) found.push(solid);
       for (const solid of this.storyPeople) {
         if (!walking) found.push(solid);
@@ -316,7 +317,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       })), null, 2);
       this.enableWalking();
     },
-    setOpenWalking(id, grid, keep) {
+    setOpenWalking(id, grid, keep = () => false) {
       if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
       else openWalking.delete(id);
     },
@@ -389,7 +390,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     setYard(solids) { this.yard = solids.map(solid => make(solid)); },
     // A town drive's own solids (src/town/town-world.js gives them in its layout). Each row is {id, kind, shape, x, z, halfX, halfZ,
     // heading, height, base}; `base` is the ground it stands on.
-    setTown(solids) { this.town = solids.map(solid => make(solid)); this.townGrid = this.town.length ? createSolidGrid(this.town) : null; },
+    setTown(solids, measuredOutposts = null) { this.measuredOutposts = measuredOutposts; this.town = solids.map(solid => make(solid)); this.townGrid = this.town.length ? createSolidGrid(this.town) : null; },
     // STORY-NIGHT-2-FLOW: the Walkers' camp at the Wash (its lean-tos, carts and lit fires) stops a car. Walkers use the drawing's outlines.
     setCamp(solids) { this.camp = solids.map(solid => make(solid)); },
     setTownGate(gate, progress = 0) {
@@ -411,7 +412,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
 
 // Resolve an overlap against the whole walking grid. Leaving the nearest face
 // of one cell can land inside its neighbour. Try the faces in order of total
-// distance from the start, accepting a position only when the whole body fits.
+// distance from the start. Null means clear; undefined means enclosed. Local
+// recovery never crosses a different wall to reach an otherwise empty endpoint.
 export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
@@ -426,9 +428,29 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   const first = overlap(start);
   if (!first) return null;
   const queue = [], seen = new Set(), clearance = .00001;
+  const initial = new Set();
+  for (const solid of grid.near(start.x,start.z,start.x,start.z,radius)) {
+    if (solid.id === moverId) continue;
+    body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
+    if (sweepObstacle(start,start,solid,0,body)?.inside) initial.add(solid.id);
+  }
+  function canExit(to) {
+    for (const solid of grid.near(start.x,start.z,to.x,to.z,radius)) {
+      if (solid.id === moverId) continue;
+      body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
+      const hit = sweepObstacle(start,to,solid,0,body);
+      if (!hit) continue;
+      if (!initial.has(solid.id)) return false;
+      // When just a shoulder overlaps a thin wall, keep the centre on its
+      // original side. Only an actual centre inside material may leave either face.
+      if ((to.x-start.x)*hit.nx+(to.z-start.z)*hit.nz < -1e-8 &&
+          !sweepObstacle(start,start,solid,0,{halfWidth:0,halfLength:0,height:body.height})?.inside) return false;
+    }
+    return true;
+  }
   function add(x, z) {
     const key = Math.round(x * 1e6) + ',' + Math.round(z * 1e6);
-    if (seen.has(key)) return;
+    if (seen.has(key) || Math.hypot(x-start.x,z-start.z)>8) return;
     seen.add(key);
     queue.push({x, y: start.y, z, distance: Math.hypot(x - start.x, z - start.z)});
   }
@@ -450,13 +472,14 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
     }
   }
   exits(start, first);
-  while (queue.length) {
+  for (let attempts=0; queue.length && attempts<1024; attempts++) {
     queue.sort((a, b) => b.distance - a.distance);
     const point = queue.pop(), hit = overlap(point);
-    if (!hit) return point;
-    exits(point, hit);
+    if (!hit) {
+      if (canExit(point)) return point;
+    } else exits(point, hit);
   }
-  return null;
+  return undefined;
 }
 
 // ---- A round thing against the solids ----------------------------------------------------------------------------------------------------------

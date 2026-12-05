@@ -424,12 +424,14 @@ export async function night2Outline() {
 export {cutTinTown as tinTownOutline} from './tin-town-outlines.mjs';
 import {writeTinTown} from './tin-town-outlines.mjs';
 import {writeRatchet} from './ratchet-outlines.mjs';
+import {writeSites} from './sites-outlines.mjs';
 import {writeHomeGround} from './home-ground-outlines.mjs';
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = process.argv[2];
-  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town|home-ground|ratchet --write');
-  if (target === 'ratchet') writeRatchet();
+  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs sites|ships|dam|night-1|night-2|tin-town|home-ground|ratchet --write');
+  if (target === 'sites') await writeSites();
+  else if (target === 'ratchet') writeRatchet();
   else if (target === 'home-ground') await writeHomeGround();
   else if (target === 'ships') await writeShips();
   else if (target === 'dam') writeDam();
