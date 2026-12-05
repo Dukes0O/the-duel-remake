@@ -2358,7 +2358,7 @@ export function stepWorldJob(duel, dt) {
   const result = runWorldJobStep(duel, worldJob, dt, bopHit);
   // A survivor can walk out of his fight before leaving the world. Only an
   // acknowledged fight event consumes this hit. Every other standing man takes it here.
-  if (worldJob.bopHit && man?.health > 0 && !man.knockedDown) {
+  if (worldJob.bopHit && man?.health > 0 && !man.knockedDown && worldJob.actors.includes(man)) {
     man.health = Math.max(0, man.health - FOOT_FIGHT_RULE.bop.damage);
     man.bopStaggerUntil = state.stageTimeSec + FOOT_FIGHT_RULE.bop.staggerSeconds;
     if (!man.health) Object.assign(man, {knockedDown:true, fellAt:state.stageTimeSec, approachTarget:null});
