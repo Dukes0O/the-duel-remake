@@ -119,7 +119,7 @@ export function reportPeopleBrand(duel, world, fighter, events, liveBrand) {
   if (time + 1e-9 < (world.peopleBrandAt ?? -Infinity) + cooldown) return;
   world.peopleBrandAt = time;
   // Existing fights get the one strike when it already landed on an opponent.
-  if (events.some(event => event.type === 'footEnemyHit' ||
+  if (events.some(event => event.type === 'footEnemyHit' || event.type === 'retreatMissionFighter' ||
       event.type === 'footEnemyDown' && event.cause !== 'hand-flamer')) return;
   const grid = peopleHarmSolidGrid(world);
   const from = fighter.position;

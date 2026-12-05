@@ -2839,6 +2839,12 @@ export function stepWorldJob(duel, dt) {
         worldJob.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
     worldJob.open = openStep.open;
+    if (worldJob.peopleHarmOn && missionDefence.brandSwing && missionDefence.brandSwingHot !== false &&
+        worldJob.threadDefence?.weapons?.includes('brand')) {
+      reportPeopleBrand(duel, worldJob, view.fighter, openStep.requests, true);
+      applyQueuedPeopleInjuries(duel, worldJob, point);
+      if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    }
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
     view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,

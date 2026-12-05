@@ -22,6 +22,7 @@ import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
 import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
+import {reportPeopleBrand} from '../src/world/jobs/people-harm-runtime.js';
 import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
 import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
@@ -141,6 +142,21 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const inferSet = {chase: 'chase', 'walk-to-gate': 'gate', 'walk-watch-post': 'scout', 'light-pump': 'pump'};
   for (const step of night2Job(1989, {washFight: true}).steps)
     verifyAppointments(createStoryPeople(night2Cast(step.set ?? inferSet[step.id], NIGHT_2_SITES.store.position)), step);
+}
+
+// A hot swing reaches one person only when the existing fight has not used that swing.
+{
+  const position = {x: 0, y: 0, z: 0};
+  const fighter = {position, yaw: 0};
+  const storyPeople = createStoryPeople([{id: 'tin-cook', position: {...position, z: 1}}]);
+  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, null]) {
+    const world = {peopleHarmOn: true, definition: {}, storyPeople};
+    const emitted = [], duel = {state: {stageTimeSec: 4}, emit: signal => emitted.push(signal)};
+    reportPeopleBrand(duel, world, fighter, event ? [event] : [], true);
+    if (event) assert.equal(emitted.length, 0);
+    else assert.deepEqual(emitted.map(signal => [signal.personInjured.personId, signal.personInjured.damage]),
+      [['tin-cook', 20]]);
+  }
 }
 
 // A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is

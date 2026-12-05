@@ -443,6 +443,27 @@ function chooseInOpen(app, id, effects) {
   assert(app.chooseOpenRoamReturn('saved'));
   assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 80);
   assert.equal(writes, 1, 'Reopening an accepted save is read-only.');
+
+  const resumed = app.duel.state;
+  resumed.countdown = 0;
+  for (let i = 0; i < 3; i++) app.duel.step(1 / 120);
+  for (let i = 0; i < 4; i++) {
+    app.duel.emit({personInjured: {...injury, at: resumed.stageTimeSec}});
+    app.duel.step(1 / 120);
+  }
+  assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 0);
+  assert.equal(runningJob(app).peopleHarm.killings, 1);
+  assert(app._writeOpenSavePoint(resumed, runningJob(app), 'ridge', flags));
+  assert.equal(writes, 2, 'A new accepted stop saves the death and warning together.');
+  assert(app.leaveWorldJob());
+  assert(app.returnToYard());
+  assert(app.startOpenRoam());
+  assert(app.chooseOpenRoamReturn('saved'));
+  app.duel.state.countdown = 0;
+  for (let i = 0; i < 3; i++) app.duel.step(1 / 120);
+  assert.equal(runningJob(app).peopleHarm.warned, true);
+  assert(!runningJob(app).storyPeople.some(person => person.id === patient.id), 'A resident stays absent after returning to the save.');
+  assert.equal(writes, 2);
 }
 
 // A normal trigger feeds the existing RPG, explosion and world tick. Cover stays solid.
