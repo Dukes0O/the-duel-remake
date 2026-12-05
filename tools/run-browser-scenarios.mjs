@@ -189,6 +189,12 @@ export const SCENARIO_AREAS = [
     'src/world/open/content/mall-road-toll-places.js', 'src/world/open/content/mission-kinds.js',
     'src/world/open/parts/threads.js', 'src/world/open/parts/missions.js', 'src/world/open/parts/people.js',
     'src/world/open/sign-view.js', 'src/arena/modes/world-job.js']},
+  {prefixes:['open-whose-tools'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-whose-tools.mjs']},
+  {prefixes:['open-night-mail'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-night-mail.mjs']},
+  {prefixes:['open-the-beacon'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
 export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','open-apprentice-run'].includes(name) ||

@@ -8,6 +8,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
     'night-2-scout': Object.freeze({pace: 2.4, health: 40, reach: 1.2, damage: 25, throws: null}),
     'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
     'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
+    'ash-searcher': Object.freeze({pace: 3.2, health: 40, reach: 1.2, damage: 20, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({

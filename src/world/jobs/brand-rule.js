@@ -152,8 +152,10 @@ export function brandSwingReady(state, heldItem) {
       Math.hypot(actor.x - fighter.x, actor.z - fighter.z) <= BRAND_RULE.handFlamerRadius &&
       Math.abs(actor.y - fighter.y) < 2);
   }
-  return ((job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0) ||
-      world?.threadDefence?.weapons.includes('brand') === true) &&
+  if (world?.threadDefence?.weapons.includes('brand'))
+    return world.actors.some(actor => actor.footFightKind === 'ash-searcher' && !actor.missionRetreat &&
+      distance(actor, fighter) <= FOOT_FIGHT_RULE.brand.reach);
+  return job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0 &&
     world.actors.some(actor => actor.brandAsh && distance(actor, fighter) <= BRAND_RULE.swingRadius);
 }
 

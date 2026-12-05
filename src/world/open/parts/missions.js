@@ -1,5 +1,7 @@
 import {MISSION_KINDS} from '../content/mission-kinds.js';
 import {dropHold} from '../holds.js';
+import {threadRule} from '../../../story/threads/thread-rule.js';
+import {nameOf} from '../register.js';
 
 const kindOf = mission => Object.hasOwn(MISSION_KINDS, mission.kind) ? MISSION_KINDS[mission.kind] : null;
 
@@ -25,11 +27,11 @@ export const missionsPart = {
     if (!active) {
       const start = events.find(event => event.type === 'threadMission');
       if (!start) return;
-      const {id, holder, mission, route, thread, beat, keepHold, runAfterEnd} = start;
+      const {id, holder, mission, route, thread, beat, keepHold, runAfterEnd, outcomeEnds} = start;
       if (leave) return {release: holder, events: [{type: 'threadMissionCancelled', id}]};
       const kind = kindOf(mission);
       const started = kind.begin(mission, route, view);
-      active = {id, holder, mission, thread, beat, keepHold, runAfterEnd, state: started.state};
+      active = {id, holder, mission, thread, beat, keepHold, runAfterEnd, outcomeEnds, state: started.state};
       return {state: {active}, requests: started.requests};
     }
     const {id, holder, mission} = active;
@@ -42,13 +44,23 @@ export const missionsPart = {
     const next = interrupted ? {state: active.state} : kind.step(mission, active.state, {...view, missionScrap: world.scrap}, dt, {record, world, seconds});
     if (next.events) next.events = next.events.map(event => ({...event, seconds}));
     if (!interrupted && !next.outcome) return {...next, state: {active: {...active, state: next.state}}};
+    // Apply the story result in the same tick as the mission finishes. A save
+    // between this tick and the next must never replay a completed defence.
+    const ending = !interrupted && active.outcomeEnds && mission.outcomes?.[next.outcome];
+    const rule = ending && threadRule({id: active.thread, ends: active.outcomeEnds}, {world, view, seconds}, record);
+    const lines = ending ? (ending.lines ?? []).filter(row => rule.ask(row.when)).map((row, index) => ({
+      type: 'say', lineId: id + '/' + next.outcome + '/' + index,
+      text: (row.as ?? nameOf(row.speaker) ?? row.speaker) + ': ' + rule.line(row.words),
+    })) : [];
+    const consequences = ending ? [{id: id + '/result/' + next.outcome,
+      effects: [...rule.effects(ending.effects), ...rule.move(ending.next)]}] : [];
     return {
       state: {}, ...(!active.keepHold ? {release: holder} : {}),
-      choices: next.choices,
-      events: [...(next.events ?? []), interrupted ?
+      choices: [...(next.choices ?? []), ...consequences],
+      events: [...(next.events ?? []), ...(ending?.cue ? [{type: 'threadCue', id, cue: ending.cue}] : []), interrupted ?
         {type: 'threadMissionCancelled', id} : {type: 'threadMissionOutcome', id, outcome: next.outcome, ...(next.result ? {result: next.result} : {}),
           ...(mission.kind === 'heist' && next.state.seen && mission.cue ? {alarmPlayed: true} : {})}],
-      requests: [...(next.requests ?? []), ...kind.end(mission, next.state, view)],
+      requests: [...(next.requests ?? []), ...kind.end(mission, next.state, view), ...lines],
     };
   },
 };

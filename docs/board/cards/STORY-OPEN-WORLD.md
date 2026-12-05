@@ -2,11 +2,17 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Added 03:32, 5 December 2026 (`OPEN-T-FRIENDS` is back with Codex for round 2). Owed by Claude once it merges:** a hand play of
+**Added 03:32, 5 December 2026; `OPEN-T-FRIENDS` merged at 07:35 the same day. Owed by Claude now:** a hand play of
 Whose tools, The night mail and The beacon with the sounds on (every lamp choice of The beacon, both expiries, the
 Night 3 start, the walk to the Walkers' shelter). **Looks owed, built from existing pieces for now:** the Rats'
 buggy with its own paint and wheel blocks; the glass valve in a fitted wool sock; Rell's shelter with a low
 saltcloth roof; the Bell Buoy with a finished oil tin, lantern and sliding shutter.
+
+**Added 08:30, 5 December 2026; `OPEN-T-FRIENDS` is closed (its six last items merged from pull request 212).**
+Two things to look at first in the hand play, neither measured yet: the scenario picture
+`the-beacon-lamp-on-hettys-word.png` shows a day sky and no lamp in view, and the stands of Whose tools and The
+beacon are against the Road Rats while `FIGHT-WALL` moves and names every opponent by the Ash Men searcher's row
+(body, voice and words on the screen may be the wrong crew's).
 
 Claude's card (gameplay design by Fable). Turn Kyle's ideas of 21 November 2026, logged in
 [docs/story/open-scablands.md](../../story/open-scablands.md), into a design and then build cards for the choose-your-own-

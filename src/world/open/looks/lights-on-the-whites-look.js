@@ -4,6 +4,7 @@ import {lightsVisible} from '../../../story/threads/signs.js';
 import {createHandcartView} from '../../handcart-view.js';
 import {WHITES_DECKS, WHITES_LADDER} from '../../deck-plates.js';
 import {scablandsSurfaceHeightAt, getScablandsDeckTown} from '../../scablands-ground.js';
+import {beaconLadder} from '../content/the-beacon-places.js';
 import {isFound} from '../open-record.js';
 import {distance, sitePosition} from '../site-rule.js';
 import {LIGHTS_ID, LIGHTS_LADDER_MARK, lightsMark, lightsPlaces} from '../content/lights-on-the-whites-places.js';
@@ -164,9 +165,9 @@ export function createLightsLook() {
       show(rail, atRail, viewer, 380, shift);
       hulls.visible = !getScablandsDeckTown() && distance(viewer, ship) < 2100;
       hulls.position.y = shift?.(ship.x, ship.z) ?? 0;
-      ladder.visible = world.ledger.made.includes(LIGHTS_LADDER_MARK);
+      ladder.visible = world.ledger.made.includes(LIGHTS_LADDER_MARK) || beaconLadder(world);
       buoy.visible = distance(viewer, buoyAt) < story.beats.buoy.mission.rule.bellHeardMetres &&
-        (!!record || isFound(world, 'bell-buoy'));
+        (!!record || !!world.open.threads['the-beacon'] || isFound(world, 'bell-buoy'));
       if (buoy.visible) {
         onGround(buoy, buoyAt, shift);
         bell.rotation.x = Math.sin(seconds * 2.3) * .12;

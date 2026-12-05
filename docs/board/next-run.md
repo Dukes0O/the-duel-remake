@@ -102,8 +102,8 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Sol, cloud |
 | Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Sol, cloud |
 | Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Astra, cloud |
-| Open Scablands, friends and the ships | OPEN-WRITE-6 (round 2), then OPEN-T-FRIENDS: Whose tools, The night mail, The beacon | Sol, cloud |
-| Fights on foot | In the cloud, one session: FIGHT-NIGHT-2-REST, then FIGHT-WALL (cut again on 4 December: the open land's stand against men on foot). On the laptop, one session: FIGHT-EVERBURN-TOWN (merged on 5 December), then HARM-PEOPLE-RULE and HARM-MISSION-FAILED. FIGHT-WALL can start, now that FIGHT-EVERBURN-TOWN has let go of the lock they share | Sol |
+| Open Scablands, friends and the ships | OPEN-T-FRIENDS merged and closed on 5 December (Whose tools, The night mail, The beacon); Claude's hand play and four looks are on STORY-OPEN-WORLD; OPEN-T-FINDS, OPEN-T-ROAD and OPEN-T-SALT-MILE follow | Sol, cloud |
+| Fights on foot | In the cloud, one session: FIGHT-NIGHT-2-REST, then FIGHT-WALL (merged on 5 December: the open land's stand against men on foot; its five last items, at the card's head, in one hand-over). On the laptop, one session: FIGHT-EVERBURN-TOWN (merged on 5 December), then HARM-PEOPLE-RULE and HARM-MISSION-FAILED | Sol |
 | Walking solids | WALK-SOLIDS-HOME-GROUND (round 2), WALK-SOLIDS-RATCHET, WALK-SOLIDS-SITES | Astra, cloud |
 | Control names | CTRL-PROMPTS-REST (closed on 5 December; the line is finished) | Sol, cloud |
 | The town's saves | TOWN-RUN-MESSAGES, and whatever its review leaves | Sol, cloud |
