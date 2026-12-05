@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import {createOnFootFigures, MAX_FIGHTER_FIGURES} from '../src/onfoot-figures.js';
 import {createCombatScene} from '../src/combat-scene.js';
 
+import {createBrandAshView} from '../src/world/brand-ash-view.js';
+
 const figures = createOnFootFigures();
 const meshes = Object.values(figures.meshes);
 const fighter = (index = 0) => ({x: index * 3, y: 2, z: 20,
@@ -77,6 +79,29 @@ const left = position(figures.meshes.plates, 7), right = position(figures.meshes
 lampPose.strike = .85; draw();
 assert.deepEqual(position(figures.meshes.plates, 7), left, 'one hand stays over the light');
 assert(position(figures.meshes.plates, 8).distanceTo(right) > .45, 'the other hand draws back for the strike');
+
+for (const [kind, stepId, road] of [['night-2-scout', 'scout', false], ['night-2-pursuer', 'chase', false],
+  ['night-2-wash-crew', 'wash-fight', true]]) {
+  const view = createBrandAshView({road});
+  const actor = {...fighter(), id: kind, footFightKind: kind, brandAsh: !road, riderCrew: road,
+    walkedMetres: .36, walkedAt: 2};
+  const man = {kind, health: 40, strike: null};
+  const world = {actors: [actor], clockSec: 2, job: {steps: [{id: stepId}], stepIndex: 0, stepState: {}},
+    night2: {footFight: {men: {[kind]: man}}}, riderFight: road ? {} : null};
+  const draw = () => view.update(world);
+  draw();
+  const plates = view.figures.meshes.plates, hand = position(plates, 8);
+  assert(position(plates, 6).z > actor.z + .35, kind + ' takes a visible stride');
+  man.strike = .01; draw();
+  assert(position(plates, 8).y > hand.y + .5, kind + ' draws back to strike');
+  Object.assign(actor, {knockedDown: true, fellAt: 2}); world.clockSec = 2.6; draw();
+  assert(position(view.figures.meshes.joints, 0).y < actor.y + .5, kind + ' lies flat');
+  const stain = view.group.getObjectByName('Small ground stain 1');
+  assert(stain?.visible && stain.scale.x < .6, kind + ' leaves a small pool');
+  actor.flameAsh = {age: .6}; draw();
+  assert(!stain.visible && plates.count === 0, kind + ' leaves neither a second body nor a pool after the flamer');
+  view.dispose();
+}
 
 figures.update(roster, {active: false});
 assert.equal(figures.group.visible, false);

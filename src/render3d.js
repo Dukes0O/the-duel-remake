@@ -1136,7 +1136,9 @@ export function attachRenderer(host, app) {
       raiseCameraOutOfSolids(camera.position, solidsNear(camera.position.x, camera.position.z, camera.position.x, camera.position.z));
       firstPersonView = false;
     }
-    const talk = townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
+    // Keep the player's view through the scout's poof. The story still enters its normal downed scene.
+    const watchingAsh = townStep?.id === 'scout-downed' && st.combat?.bursts.some(puff => puff.fromHandFlamer);
+    const talk = !watchingAsh && townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
     const storyCut = (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2)?.camera;
     let head = null;
     if (talk) {

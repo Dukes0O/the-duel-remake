@@ -16,6 +16,7 @@ import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {fightImpact} from '../../fight-stop.js';
+import {burst} from '../../combat-weapons.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
@@ -1929,6 +1930,13 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
   chapter.footFight = fight.state;
   for (const event of fight.events) {
     const foe = foes.find(actor => actor.id === event.id);
+    const hit = duel.featureFlags?.enabled('story-choices') && fightImpact(event);
+    if (hit) duel.emit({fightImpact: hit});
+    const burned = hit && event.type === 'footEnemyDown' && event.cause === 'hand-flamer';
+    if (burned) {
+      burst(state.combat, {...event.position, fromHandFlamer: true}, 'fight-ash');
+      foe.flameAsh = state.combat.bursts.at(-1);
+    }
     if (event.type === 'footEnemyDown') {
       Object.assign(foe, {health: 0, knockedDown: true, fellAt: worldJob.clockSec, approachTarget: null});
       if (foe.id === NIGHT_2_SCOUT.id) {
@@ -1942,7 +1950,8 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
       foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
       foe.approachTarget = null;
     }
-    if (event.cue) duel.emit({arenaTell: {id: event.id, cue: event.cue, position: event.position, seconds: 0}});
+    if (event.cue) duel.emit({arenaTell: {id: event.id, cue: burned ? 'night.ash-man.poof' : event.cue,
+      position: event.position, seconds: 0}, afterFightHold: burned});
   }
   const knockout = fight.events.find(event => event.type === 'footKnockout');
   if (knockout || fight.health !== fighter?.health)
