@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: final Mesa browser check, DAY-3-MESA, 16:46.
 
 ## Questions with no card
 
