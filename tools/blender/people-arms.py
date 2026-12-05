@@ -814,43 +814,46 @@ simplify.invert_vertex_group = True
 simplify.vertex_group_factor = 2.0
 bpy.ops.object.modifier_apply(modifier=simplify.name)
 mesh.vertex_groups.remove(mesh.vertex_groups['detail weighting'])
-if args.person == 'jax':
-    # His broad right guard rises too steeply into the camera. Shift the
-    # elbows out and up behind each wrist, tapering to zero before the hand.
+if args.person in ('jax','odessa'):
+    # The native camera put their forearms too steeply across the lower
+    # corner. Move each elbow out and up, tapering to zero before the hand.
+    outward, upward = (.50,.20) if args.person == 'jax' else (.26,.09)
     depth_axis = Vector(gear['bv']((0,0,1)))
     for vertex in mesh.data.vertices:
         side = 'R' if vertex.co.x>0 else 'L'
         wrist_at = Vector(joint['wrist_'+side])
         local = vertex.co-wrist_at
         depth = max(0., local.dot(depth_axis)-.025)
-        # The slice through his photographed bracer row measured 130 mm for a
-        # 122 mm target. Narrow the guard evenly, tapering towards the wrist.
-        centreline = (Vector(sleeve_from[side])-wrist_at).normalized()
-        radial = local-centreline*local.dot(centreline)
-        vertex.co -= radial*(.052*min(1.,depth/.05))
-        outward = .50 if side == 'R' else -.50
-        vertex.co += Vector(gear['bv']((outward*depth,.20*depth,0)))
-    # The cut edge of his left guard shares its bend with the forearm. A
-    # single depth curve keeps the two sides of each narrow leather fold together.
-    wrist_at = Vector(joint['wrist_L'])
-    forearm_length = (Vector(sleeve_from['L'])-wrist_at).dot(depth_axis)
-    root_group, wrist_group = mesh.vertex_groups['root'], mesh.vertex_groups['wrist_L']
-    for vertex in mesh.data.vertices:
-        if vertex.co.x >= 0:
-            continue
-        groups = {g.group for g in vertex.groups if g.weight > .0001}
-        if wrist_group.index not in groups or groups - {wrist_group.index, root_group.index}:
-            continue
-        station = (vertex.co-wrist_at).dot(depth_axis)/forearm_length
-        anchor = min(.52,max(0.,.44*station))
-        root_group.add([vertex.index], anchor, 'REPLACE')
-        wrist_group.add([vertex.index], 1-anchor, 'REPLACE')
+        if args.person == 'jax':
+            # The slice through his photographed bracer row measured 130 mm for a
+            # 122 mm target. Narrow the guard evenly, tapering towards the wrist.
+            centreline = (Vector(sleeve_from[side])-wrist_at).normalized()
+            radial = local-centreline*local.dot(centreline)
+            vertex.co -= radial*(.052*min(1.,depth/.05))
+        side_sign = 1 if side == 'R' else -1
+        vertex.co += Vector(gear['bv']((side_sign*outward*depth,upward*depth,0)))
+    if args.person == 'jax':
+        # The cut edge of his left guard shares its bend with the forearm. A
+        # single depth curve keeps the two sides of each narrow leather fold together.
+        wrist_at = Vector(joint['wrist_L'])
+        forearm_length = (Vector(sleeve_from['L'])-wrist_at).dot(depth_axis)
+        root_group, wrist_group = mesh.vertex_groups['root'], mesh.vertex_groups['wrist_L']
+        for vertex in mesh.data.vertices:
+            if vertex.co.x >= 0:
+                continue
+            groups = {g.group for g in vertex.groups if g.weight > .0001}
+            if wrist_group.index not in groups or groups - {wrist_group.index, root_group.index}:
+                continue
+            station = (vertex.co-wrist_at).dot(depth_axis)/forearm_length
+            anchor = min(.52,max(0.,.44*station))
+            root_group.add([vertex.index], anchor, 'REPLACE')
+            wrist_group.add([vertex.index], 1-anchor, 'REPLACE')
     mesh.data.update()
     # These are the actual bind-space limb landmarks. An uneven metal rim can
     # shift the mean of two surface-vertex rings away from this forearm axis.
     wrist_depth = (Vector(sleeve_from['R'])-Vector(joint['wrist_R'])).dot(depth_axis)
     depth = max(0.,wrist_depth-.025)
-    mesh['forearmElbow'] = [.35+.50*depth,elbow_height+.20*depth,-.27]
+    mesh['forearmElbow'] = [right_elbow[0]+outward*depth,right_elbow[1]+upward*depth,right_elbow[2]]
 if args.person == 'dune':
     # Four bands distribute the bend through Dune's bare forearm and cuff.
     # His decimated sleeve had only eight vertices in its elbow section and
