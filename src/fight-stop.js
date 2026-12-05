@@ -8,7 +8,7 @@ const hits = {
 
 export function fightImpact(event) {
   // A continuous flame leaves movement and attack clocks running until the finishing impact.
-  if (event?.type === 'footEnemyHit' && event.cause === 'hand-flamer') return null;
+  if (event?.type === 'footEnemyHit' && event.cause === 'hand-flamer' && event.health > 0) return null;
   const hit = hits[event?.type];
   if (!hit) return null;
   const [kind, frames, pictureFrames, gain] = hit;

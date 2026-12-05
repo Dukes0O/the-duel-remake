@@ -56,6 +56,10 @@ test('bops share brand health, interrupt a windup and leave a full half-second t
     }
     assert.equal(flame.men.foe.health,0);
   }
+  const heat={type:'footEnemyHit',cause:'hand-flamer'};
+  assert.equal(fightImpact({...heat,health:20}),null);
+  // Open-land fighters retreat on zero health and use a standing strike impact.
+  assert.equal(fightImpact({...heat,health:0}).kind,'brand');
 });
 
 test('the longest hold wins, stops clocks, fighters and the car, then sounds once and keeps held keys', () => {
