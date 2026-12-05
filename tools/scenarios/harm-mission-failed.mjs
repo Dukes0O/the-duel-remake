@@ -12,8 +12,6 @@ export async function run(context) {
     const app = window.__qaApp, duel = app.duel, key = ${JSON.stringify(playersKey)};
     for (const [name, value] of Object.entries(${JSON.stringify(fixture)})) localStorage.setItem(name, JSON.stringify(value));
     if (!app.selectPlayer(${JSON.stringify(fixture[playersKey].activePlayerId)})) throw Error('The memory career was not selected.');
-    const panel = document.querySelector('.qa-temporary-saves');
-    if (panel) panel.open = false;
     if (!app.visitWasteland()) throw Error('The memory career did not enter the Wasteland.');
     app.advance(8);
     if (!app.startOpenRoam() || !app.chooseOpenRoamReturn('saved')) throw Error('The memory career did not reopen its save.');
@@ -37,6 +35,12 @@ export async function run(context) {
   })()`);
 
   await context.waitFor("!!document.querySelector('.mission-failed')", 'the failed-mission result', 30_000);
+  await context.evaluate(`(() => {
+    const saveDrawer = document.querySelector('.qa-temporary-saves');
+    const performanceDrawer = document.querySelector('#performance-results')?.closest('details');
+    for (const drawer of [saveDrawer, performanceDrawer]) if (drawer) drawer.style.display = 'none';
+    return true;
+  })()`);
   const frame = ms => context.evaluate(`(() => {
     const panel = document.querySelector('.mission-failed'), content = panel.querySelector('.mission-failed-content');
     for (const node of [panel, content]) for (const animation of node.getAnimations()) {
