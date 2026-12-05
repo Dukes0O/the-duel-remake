@@ -4,7 +4,7 @@ import {borrowedMachine, machineHelpGroups, machineJointBinding, machineUsesBind
 import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
 import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
-import {connectedControllers, controllerSlot} from './input-setup.js';
+import {connectedControllers, controllerSlot, MENU_BACK, sameControl} from './input-setup.js';
 import {drivingFireTruck} from './arena/modes/world-job.js';
 const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
   ({BracketLeft: '[', BracketRight: ']'})[code] ?? code.replace(/^Key/, '')).join(' / ');
@@ -111,9 +111,11 @@ function controllerName(context, name, pad, bindings, motion) {
     if (job?.id === 'foot.fire' && binding.kind === 'button') return 'Trigger';
     if (job?.id === 'foot.aim' && binding.kind === 'button') return 'Thumb button';
   }
-  if (context === 'ski' && kind === 'joystick' && direct?.thumbSwitch && name === 'heli-camera') {
+  if (kind === 'joystick' && direct?.thumbSwitch && name === 'heli-camera') {
     return 'Thumb switch ' + direct.thumbSwitch;
   }
+  if (context === 'foot' && kind === 'joystick' && name === 'aim' && direct?.kind === 'button' &&
+      (direct.thumbButton || sameControl(direct, bindings?.[MENU_BACK]))) return 'Thumb button';
   if (context === 'machine' && !direct) {
     const job = layoutJob(kind, context + '.' + name)?.step;
     const direction = {
@@ -207,7 +209,7 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   if (kind === 'gamepad' && /^(Left|Right) stick press$/.test(label))
     return gesture === 'release' ? 'let go of the ' + label.toLowerCase().replace(' press', '') :
       (gesture ?? 'press') + ' the ' + label.toLowerCase().replace(' press', '') + ' in';
-  if (context === 'ski' && label === 'Thumb button') return controlGesture('press', 'the thumb button', gesture);
+  if (label === 'Thumb button') return controlGesture('press', 'the thumb button', gesture);
   if (context === 'ski' && label === 'RT') return controlGesture('press', 'the right trigger', gesture);
   if (context === 'ski' && label === 'LT') return controlGesture('press', 'the left trigger', gesture);
   if (kind === 'gamepad' && ['Back', 'Start'].includes(label))

@@ -471,9 +471,9 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
     }
     const physicalStep = controllerLayout[kind]?.find(step => step.id === action.id);
     const previousBinding = bindings(pad)?.[action.id];
-    for (const label of ['paddle', 'thumbSwitch']) {
+    for (const label of ['paddle', 'thumbSwitch', 'thumbButton']) {
       const direction = physicalStep?.[label];
-      if (!direction || label === 'paddle' && binding.kind !== 'button') continue;
+      if (!direction || label !== 'thumbSwitch' && binding.kind !== 'button') continue;
       if (captureSource === 'guide' || previousBinding?.[label] === direction && sameControl(binding, previousBinding))
         binding[label] = direction;
     }

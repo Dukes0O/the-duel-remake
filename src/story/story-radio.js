@@ -3,8 +3,9 @@
 // words show, and the radio keys off. No voice file and no new sound. The radio
 // always keys off when the caption ends, when the player leaves the screen,
 // pauses or mutes. Sound and words only: nothing here changes a race or a flight.
-import {captionReadMs, captionText, storySequence} from './story-lines.js';
+import {captionReadMs, captionRecord, captionText, storySequence} from './story-lines.js';
 import {townCaptionText} from '../town/content/lines.js';
+import {captionControlText} from '../control-text.js';
 
 // How long the radio stays keyed for a caption: a short transmission, never
 // longer than the caption itself. The words stay on screen for the reading time.
@@ -42,12 +43,14 @@ export function createStoryRadio({getChain = () => null, show = () => {}, hide =
     const item = queue.shift();
     if (item === undefined || disposed) return;
     const id = typeof item === 'string' ? item : item.id;
-    const text = typeof item === 'string' ? radioText(id) : item.text;
-    if (text === null) { startNext(); return; }
+    const authored = typeof item === 'string' ? captionRecord(id)?.controlText ?? radioText(id) : item.text;
+    if (authored === null) { startNext(); return; }
+    const {text, controlText} = captionControlText(authored);
     const readMs = captionReadMs(text);
     const chain = isMuted() ? null : getChain();
     current = {id, chain: chain && chain.keyOn() ? chain : null};
-    show(id, text, readMs);
+    if (controlText) show(id, text, readMs, controlText);
+    else show(id, text, readMs);
     if (current.chain) offTimer = schedule(() => { offTimer = null; keyOff(); }, Math.min(STORY_RADIO_HOLD_MS, readMs));
     endTimer = schedule(() => { endTimer = null; finish(); startNext(); }, readMs);
   }
@@ -63,7 +66,7 @@ export function createStoryRadio({getChain = () => null, show = () => {}, hide =
   function sayTownLine(id, town) {
     if (disposed || radioText(id) === null) return false;
     finish();
-    queue = [{id, text:townCaptionText(id, town)}];
+    queue = [{id, text:townCaptionText(id, town, true)}];
     startNext();
     return true;
   }

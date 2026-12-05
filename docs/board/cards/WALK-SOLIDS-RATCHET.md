@@ -2,6 +2,26 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:16 (Claude): `WALK-SOLIDS-HOME-GROUND` merged after two rounds (pull request 191 at
+`1d01d2093`), so this card can start, in the session that built it.** Use what it built:
+`tools/home-walk-checks.mjs`, the ring walk of `tools/home-fence-ring-check.mjs`, and
+`tools/walk-low-headroom-check.mjs`. Its two independent reviews left these for this card, which holds the same
+lock. Each needs a node test seen failing first, or one sentence in the change note saying why nothing changes:
+1. `nearestFreeWalkPoint` in `src/world/scablands-solids.js` still uses a body 2.0 m tall for a walk-cell, while
+   `pushOutOfSolids` is back at 2.5 m. Say whether the two are meant to differ.
+2. `installHomeWalking` does nothing when `story-choices` is off. Say whether Home Ground can be walked with that
+   switch off, and if it can, put its walking solids behind `home-ground` alone.
+3. A person on foot at Home Ground against the parked excavator and the flatbed: the change note says vehicle
+   hulls left Home's walking queries. Show in a test that he is still stopped by each.
+4. The moving grid is rebuilt every tick while the player hammers, because `movingKey` uses the progress at full
+   precision. Round the key to the steps at which the solids change, and measure the tick before and after.
+5. Doorway checks run only at stage 4. Run them at every stage that has a doorway.
+6. The filter tap's box exists only at stage 4, while the tap is drawn whenever the pipe is at step 6.
+7. The time to put Home Ground's walking solids together (2.864 ms on the laptop) is only a sentence. Put a bound
+   on it in a test, with room for a slower machine.
+8. A cellar dug with another building in the arm's way: the arm must stop. The round 2 test proves it for a panel.
+9. The change note speaks of a "0.20 m eave lift" and no code has that name. Say in this card's note what it is.
+
 **Builder:** Codex, model Astra. **Cloud:** yes: the work stays in Ratchet's own ground and the walking list.
 **Order:** after `WALK-SOLIDS-HOME-GROUND`. It opens `WALK-SOLIDS-SITES`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 1. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).

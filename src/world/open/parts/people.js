@@ -37,7 +37,7 @@ import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
-import {buildInLand, outsideGarlic, powerStrength} from '../home-rule.js';
+import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
 import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
@@ -345,7 +345,8 @@ export const peoplePart = {
         !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => {
-        if (!view.walkingGrid || !inTinTown(person.position)) return distanceToPerson(person, driver) <= TALK_RANGE;
+        const atHome = view.homeGround && world.open.home && outsideBy(person.position.x, person.position.z, world.open.home) <= TALK_RANGE;
+        if (!view.walkingGrid || (!atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
         const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
         return canTalkFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
       })

@@ -32,6 +32,13 @@ if(qaParams.get('p4-kits-native')==='1'){
 }
 const {app,refreshRaceSetup}=await import('../src/main.js');
 window.__qaApp=app;
+if (qaParams.get('harness') === 'story-talk') {
+  const [{mountTalkView}, {promptControlOptions}] = await Promise.all([
+    import('../src/story/talk-view.js'), import('../src/controls-help.js'),
+  ]);
+  window.__qaMountTalkView = host => mountTalkView(host, () => {}, () =>
+    app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+}
 if (qaParams.has('open-look-stand')) {
   // OPEN-LOOK-RATS-NEST: stands one drawn site of the open Scablands in the running land for a look scenario's pictures.
   const {createOpenLookStand} = await import('./open-look-stand.js');
