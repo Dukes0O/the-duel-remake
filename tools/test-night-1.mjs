@@ -2290,6 +2290,17 @@ function eastRamFixture() {
   assert.equal(lost.state.pot.lumps, 5, 'a landed Easy East attack can take only one lump');
   assert.match(lost.events.find(event => event.type === 'night1LumpLost')?.text, /A rider/);
   assert.equal(ordinary.state.pot.lumps, 5, 'a hit outside the East pursuit keeps its existing rule');
+
+  const heatAfter = (difficulty, hitKmh, attack) => {
+    const {state: {pot}} = stepNight1Drive(step, {}, {difficulty, hitKmh, night1EastRiderHit: attack}, 1 / 60);
+    return (pot.lumps - 1) * 100 + pot.ember;
+  };
+  const hardBoltLoss = heatAfter('hard', 0) - heatAfter('hard', 80, 'bolt');
+  assert(Math.abs(hardBoltLoss - NIGHT_1_ROAD_RISK.pursuit.hardBoltHeatCap) < 1e-8,
+    'a landed Hard East bolt caps the heat taken from its speed loss');
+  assert.equal(heatAfter('hard', 0, 'bolt'), heatAfter('hard', 0), 'the Hard cap does not create a heat charge');
+  assert.equal(heatAfter('hard', 80, 'ram'), heatAfter('hard', 80), 'a Hard ram keeps its existing heat rule');
+  assert.equal(heatAfter('medium', 80, 'bolt'), heatAfter('medium', 80), 'a Medium bolt keeps its existing heat rule');
 }
 
 {
