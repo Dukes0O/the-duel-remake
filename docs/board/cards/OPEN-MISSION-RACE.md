@@ -2,6 +2,28 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 2 (Claude, 4 December 2026, 21:50)
+
+Pull request 196 at `cfcdb7bda`. Read by Claude: the rule is sound, the four ends are there, and the measure is
+where the card asked (Easy 60 wins in 100, Medium 48, Hard 19). **Claude answers the question on the two hooks,
+and adds one end.**
+
+1. **The soft shoulder slows the player: yes, in this card.** `src/arena/modes/world-job.js` may be changed to
+   obey `threadCarSpeedCap` (the top speed in mph while the request is sent, with no sudden stop: the car loses
+   speed at its ordinary braking rate until it is under the cap). A node test, seen failing first. Nothing else in
+   that file changes, and nothing changes when no request is sent.
+2. **The two cues: not in this card.** `FIGHT-NIGHT-2-LOOK` holds the lock `sound-bank` on the laptop tonight.
+   Keep the events `open.race.count` and `open.race.go` as they are and list both in the change note under
+   "Cues owed"; Claude puts them on a sound card.
+3. **One more end, `lost-close`,** for the Salt Mile (the question on `OPEN-WRITE-5`). A row may set
+   `closeLengths`. When the rival crosses first and the player's car is no more than that many car lengths
+   behind at that moment, the end is `lost-close`; farther back it is `lost`, as now. A row without
+   `closeLengths` never ends `lost-close`. Tests: both sides of the bound, and a row without it.
+4. Run the 100-seed measure again after item 1 and report the three counts: a scripted player who never leaves
+   the line should give the same counts as before.
+
+Keep the branch and the pull request. Merge `origin/integration/wasteland` before the last run of the checks.
+
 **Builder:** Codex, model Astra (a car that is driven by rule against the player). **Cloud:** yes: a rule and its node checks.
 **Design:** `docs/story/open-scablands.md`, section 19, "The second shelf": The Salt Mile needs it. Cut by Claude on 4 December 2026.
 
