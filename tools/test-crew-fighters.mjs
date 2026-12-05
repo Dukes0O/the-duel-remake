@@ -280,13 +280,15 @@ let rowMeasurements;
 function fullRowMeasurements() {
   if (!rowMeasurements) {
     const recipe = fileURLToPath(new URL('./crew-photo-rows.py', import.meta.url));
-    rowMeasurements = JSON.parse(execFileSync(process.env.PYTHON || 'python', [recipe], {encoding:'utf8'}));
+    const args = process.env.CREW_TRIAL ? [recipe, '--trial', process.env.CREW_TRIAL] : [recipe];
+    rowMeasurements = JSON.parse(execFileSync(process.env.PYTHON || 'python', args, {encoding:'utf8'}));
   }
   return rowMeasurements;
 }
 check('vesper: both cloth edges of her wide arm opening retain the photographed rows', () => {
   const counts=fullRowMeasurements().vesper;
   // The released donor missed 5,592/5,630 cloth pixels and covered 6,851/6,830 blue pixels.
+  // Vesper's own fitted near and far counts below may only be lowered.
   for (const [detail, missed, covered] of [['near',928,882],['far',1280,943]]) {
     const row=counts[detail].edges;
     assert.deepEqual([row.garment,row.studio],[14610,10747],detail+' source pixels');

@@ -3985,6 +3985,36 @@
           "sha256": "66cdb1caa43d3cc34fda805e837c6eb4d1e7506cfb8bd8dfc9016388dee027a1"
         }
       ]
+    },
+    {
+      "id": "ash-smotherer",
+      "character": "The smotherer",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-front.jpg",
+          "sha256": "37cc5275bcc68cc8ed6910792e44bbeb2e2f8d4ab2f8234f923050adb4f3e5b2"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-left.jpg",
+          "sha256": "f78cb52a2eaa0136f547f7a3f10e864912df45308ea1e7e2408f41b8234e4c33"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-rear.jpg",
+          "sha256": "0a1c6f1db10ca086027ce25c7131fae50ab84bec7c141015b93117b559ae51da"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-head-front.jpg",
+          "sha256": "f9d4937d69505bafb162c48030faa033918d1cf91aac306c116be507ad05e977"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-head-left.jpg",
+          "sha256": "f04550f09d64f7c9a2385cc5be67a4523a942c442053df36535172d1a95c2111"
+        }
+      ]
     }
   ]
 }

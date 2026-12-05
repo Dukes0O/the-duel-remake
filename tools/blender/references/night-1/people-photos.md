@@ -17,3 +17,9 @@ Use the front photograph as the reference for each full-length elevation. For th
 For both rear views, use the side photograph to check the shirt hem, belt and apron construction. The trousers show from behind. A small piece of the front apron is visible through the gap between the thighs, down to the height of its front hem. Auntie's gloves stay at her right hip. Dot's shirt stays tucked.
 
 Register the six full figures to 1,392 pixels tall on 1,024 by 1,536 canvases, with 72 pixels above the crown or visor. Flatten the saturated blue field to RGB (32, 88, 213) and save all ten JPEGs at quality 90 with full colour resolution. The comparison sheet shows both sets at one thumbnail size.
+
+## The smotherer
+
+The Codex built-in picture tool generated this fictional fighter on 5 December 2026. Use the front elevation as the identity reference. He is tall and thin. A knee-length coat is stitched from a grey blanket, with its hood up and a charcoal cloth over his nose and mouth. His eyes show. Rope belts the coat. His forearms are wrapped and his bare fingers are white with ash. A damp sack is rolled and lashed over his left shoulder. Include worn trousers and boots. Keep all fabric ash-stained.
+
+Hold his arms open and down 45 degrees. Photograph the front, left side with the nose facing left, and back without moving the man. At the back, the sack is on the viewer's left and the small walking vent opens below the coat seam. Use the front and left elevations for the matching head-and-shoulder portraits. Keep the camera, blue field, full-body registration and JPEG settings above. The catalogue records all five checksums.
