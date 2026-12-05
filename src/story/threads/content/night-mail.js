@@ -246,7 +246,7 @@ export default {
   ignored: {afterNights: 1, next: 'unanswered',
     effects: [mark('left-the-mail', "You left Radio Hill's spare valve on the hill."), missed]},
   later: [
-    {id: 'one-answer', by: 'hetty', at: 'radio-hill', when: {ended: 'unanswered'},
+    {id: 'one-answer', by: 'hetty', at: 'radio-hill', when: marked(ID + '/left-the-mail'),
       lines: [hetty("Wick got word to the other ships with our spare battery. It's flat now, and there's still a sock with a good valve in it on the shelf here.")]},
     {id: 'tin-town-watch', by: 'hetty', at: 'tin-town', when: {all: [delivered, marked(ID + '/town-alone')]},
       lines: [hetty("Imre says Tin Town has the listening watch. He wanted me to tell you there's no one to take over if your town forgets.")],
@@ -255,6 +255,12 @@ export default {
       lines: [imre("We called to ask if anybody had seen our boat. A friend answered from the salt road, and by supper a trader knew where the crew had been.")]},
     {id: 'private-watch', by: 'captain-imre', at: ships, when: {all: [delivered, marked(ID + '/channel-kept')]},
       lines: [imre("Our boat was late again last night. We kept the watch ourselves, and we were still listening when the lookout called them home.")]},
+    {id: 'report-valve-broken', by: 'wick', at: 'ships-in-sand', when: marked(ID + '/valve-broken'),
+      lines: [line('wick', "The sock is still beside the set with the glass inside. We watch the other ships' lamps until I can fit another valve.")]},
+    {id: 'report-channel-shared', by: 'hetty', at: 'radio-hill', when: {all: [delivered, marked(ID + '/channel-shared')]},
+      lines: [line('hetty', "Imre has started telling people where to listen. He asked me to remind you that anyone who knows can hear him.")]},
+    {id: 'report-dawn-missed', by: 'hetty', at: 'radio-hill', when: marked(ID + '/dawn-missed'),
+      lines: [line('hetty', "The battery we lent Wick is back on the shelf. If Bern can't charge it today, you'll hear nothing from us when the generator stops.")]},
   ],
 
   notes: {

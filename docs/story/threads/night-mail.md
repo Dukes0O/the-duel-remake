@@ -10,7 +10,7 @@ A need in [the open Scablands](../open-scablands.md), with the same lines in `sr
 
 ## When it begins and what you notice
 
-From Night 2, the named draw can offer the **call** on the car radio after dark. It stands for one night. Go to the red lamp on Radio Hill to collect the valve. The driver can reach the hill on the ordinary ramp without having heard of Hetty, Bern or the false voice beforehand.
+From Night 2, the named draw can offer the **call** on the car radio after dark. It stands for one night. The red lamp on Radio Hill shows the driver where the valve is waiting. The driver can reach the hill on the ordinary ramp without having heard of Hetty, Bern or the false voice beforehand.
 
 ## The cast
 
@@ -265,7 +265,7 @@ Lose the way or get held up and you miss the call with an intact valve. If the c
 
 With a good valve, the ships can call Radio Hill when a boat goes out. Tin Town may take the only outside listening watch, friends may share the work and let news travel, or the Deck Folk may keep their calls and their duties to themselves.
 
-**When the ending is `unanswered`**
+**When `night-mail/left-the-mail` is recorded**
 
 > **Hetty** *(on the radio)* Wick got word to the other ships with our spare battery. It's flat now, and there's still a sock with a good valve in it on the shelf here.
 
@@ -280,6 +280,18 @@ With a good valve, the ships can call Radio Hill when a boat goes out. Tin Town 
 **When (`night-mail/valve-delivered` is recorded and `night-mail/channel-kept` is recorded)**
 
 > **Captain Imre** Our boat was late again last night. We kept the watch ourselves, and we were still listening when the lookout called them home.
+
+**When `night-mail/valve-broken` is recorded**
+
+> **Wick** The sock is still beside the set with the glass inside. We watch the other ships' lamps until I can fit another valve.
+
+**When `night-mail/channel-shared` is recorded and the valve has been delivered**
+
+> **Hetty** Imre has started telling people where to listen. He asked me to remind you that anyone who knows can hear him.
+
+**When `night-mail/dawn-missed` is recorded**
+
+> **Hetty** The battery we lent Wick is back on the shelf. If Bern can't charge it today, you'll hear nothing from us when the generator stops.
 
 ## When nobody wrote the fact
 
