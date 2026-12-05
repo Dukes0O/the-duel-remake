@@ -388,8 +388,11 @@ for (const stopped of [false, true]) {
   assert(run.cues.includes('night.whistle'));
   if (stopped) {
     const scout = run.world.actors.find(actor => actor.brandAsh);
-    const falls = [];
-    run.duel.onChange((_state, event) => { if (event.footEnemyDown) falls.push(event.footEnemyDown); });
+    const falls = [], impacts = [];
+    run.duel.onChange((_state, event) => {
+      if (event.footEnemyDown) falls.push(event.footEnemyDown);
+      if (event.fightImpact) impacts.push(event.fightImpact);
+    });
     run.approach(() => ({x: scout.x, z: scout.z + 3.5}), .35);
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     pumpFalloff(findScene(run, 'Town lamp: pump'), 25, 100);
@@ -411,7 +414,14 @@ for (const stopped of [false, true]) {
     assert.equal(scout.health, 0);
     assert.equal(falls.length, 1, 'The look gets one fall event');
     assert.equal(falls[0].cause, 'hand-flamer');
+    assert(impacts.some(hit => hit.id === scout.id && hit.kind === 'down' && hit.frames === 8 && hit.cause === 'hand-flamer'));
+    assert(scout.flameAsh?.fromHandFlamer);
+    assert(run.duel.state.combat.bursts.some(b => b.kind === 'fight-ash' && b.x === scout.x && b.z === scout.z));
     assert.deepEqual(falls[0].position, {x: scout.x, y: scout.y, z: scout.z});
+    const frozen = run.duel.state.stageTimeSec;
+    const age = scout.flameAsh.age;
+    run.tick(12);
+    assert(scout.flameAsh.age > age && run.duel.state.stageTimeSec === frozen, 'ash disperses while dialogue freezes the fight');
     assert.equal(run.view.scoutReach, null, 'A fallen scout needs no more fire');
     assert.equal(run.world.job.steps[run.world.job.stepIndex].scene.lines[0].words,
       NIGHT_2_SCENES['scout-burned'].lines[0].words);
