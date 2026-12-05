@@ -36,6 +36,10 @@ Bring The dog that came back into the open land, as the first ten storylines wer
 Do not change the storyline's words. If a line or a beat cannot be played as written, write the question with
 your pick in `docs/board/questions/OPEN-T-DOG.md` and carry on with the pick.
 
+**Also here:** `tools/test-story-people.mjs` excuses this storyline's new people from having a figure, in the set
+`writtenOnly` (OPEN-WRITE-5). Give each of them a figure from the people the game already draws, and take
+their ids out of that set.
+
 ## Files and locks
 
 New: `src/world/open/content/dog-came-back-places.js` (or rows in the existing tables), `tools/test-open-dog-came-back.mjs`,
