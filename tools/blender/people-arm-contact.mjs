@@ -610,28 +610,39 @@ function jointOffsets(tool, mount, side, shapes, solids) {
 // four fingers following the middle finger instead of fanning away.
 function restingLeftHand() {
   const offsets = {};
-  const direction = digit => {
-    const first = asset.scene.getObjectByName('finger_'+digit+'_0_L');
-    const next = asset.scene.getObjectByName('finger_'+digit+'_1_L');
-    return next.getWorldPosition(new Vector3()).sub(first.getWorldPosition(new Vector3())).normalize();
-  };
-  const middle = direction('middle');
+  const knuckle = digit => asset.scene.getObjectByName('finger_'+digit+'_0_L').getWorldPosition(new Vector3());
+  const index = knuckle('index'), last = knuckle('pinky');
+  const across = index.clone().sub(last).normalize(), centre = index.clone().lerp(last,.5);
   for (const digit of digits) {
     const flex = digit === 'thumb' ? [26, 32, 23] : [47, 53, 33];
-    for (const [joint, wanted] of flex.entries()) {
-      const name = 'finger_'+digit+'_'+joint+'_L';
-      const bone = asset.scene.getObjectByName(name);
-      const {bend, spread, restFlex} = hinges['L'+digit][joint];
-      const offset = new Quaternion();
-      if (joint === 0 && digit !== 'thumb') {
-        const axis = spread.clone().applyQuaternion(bone.getWorldQuaternion(new Quaternion()));
-        const along = direction(digit);
-        const turn = Math.atan2(axis.dot(along.clone().cross(middle)), along.dot(middle));
-        offset.setFromAxisAngle(spread, Math.max(-14/degrees, Math.min(14/degrees, turn)));
+    const bones = flex.map((_,i) => asset.scene.getObjectByName('finger_'+digit+'_'+i+'_L'));
+    const initial = bones.map(bone => bone.quaternion.clone());
+    const axes = hinges['L'+digit];
+    const curls = flex.map((angle,i) => new Quaternion().setFromAxisAngle(axes[i].bend,angle/degrees-axes[i].restFlex));
+    const rootRotation = bones[0].getWorldQuaternion(new Quaternion());
+    bones.forEach((bone,i)=>bone.quaternion.copy(initial[i]).multiply(curls[i]));
+    bones[0].updateWorldMatrix(true,true);
+    // Spread across the palm after the finger bends. The straight finger's
+    // spread axis runs along a curled tip and barely brings the ends together.
+    const spreadAxis = patchCentre('L'+digit).sub(knuckle(digit)).cross(across).normalize()
+      .applyQuaternion(rootRotation.invert());
+    const wanted = .60 * knuckle(digit).sub(centre).dot(across);
+    let best = Infinity;
+    // Joint positions stay fixed. Choose the small knuckle spread which
+    // gathers the tips after applying their actual half-closed curls.
+    for (let spread = digit === 'thumb' ? 0 : -14; spread <= (digit === 'thumb' ? 0 : 14); spread++) {
+      const turns = curls.map(q=>q.clone());
+      turns[0].premultiply(new Quaternion().setFromAxisAngle(spreadAxis,spread/degrees));
+      bones.forEach((bone,i)=>bone.quaternion.copy(initial[i]).multiply(turns[i]));
+      bones[0].updateWorldMatrix(true,true);
+      const error = Math.abs(patchCentre('L'+digit).sub(centre).dot(across)-wanted);
+      if (error<best) {
+        best=error;
+        bones.forEach((bone,i)=>{offsets[bone.name]=turns[i].toArray().map(v=>+v.toFixed(7));});
       }
-      offset.multiply(new Quaternion().setFromAxisAngle(bend, wanted/degrees-restFlex));
-      offsets[name] = offset.normalize().toArray().map(number => +number.toFixed(7));
     }
+    bones.forEach((bone,i)=>bone.quaternion.copy(initial[i]));
+    bones[0].updateWorldMatrix(true,true);
   }
   return offsets;
 }
@@ -855,7 +866,13 @@ for (const tool of selectedTool?[selectedTool]:tools) {
     }
   }
   if (!sides.includes('L')) {
-    if (fit) Object.assign(grips[tool], restingLeftHand());
+    if (fit) {
+      const rest = restingLeftHand();
+      Object.assign(grips[tool], rest);
+      for (const [name, q] of Object.entries(rest))
+        asset.scene.getObjectByName(name).quaternion.multiply(new Quaternion().fromArray(q));
+      asset.scene.updateMatrixWorld(true);
+    }
     const fingers = ['index', 'middle', 'ring', 'pinky'];
     const tips = fingers.map(digit => patchCentre('L'+digit,mount));
     const knuckles = fingers.map(digit => mount.worldToLocal(asset.scene.getObjectByName(

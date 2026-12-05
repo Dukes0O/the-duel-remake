@@ -170,7 +170,12 @@ for suffix in ('l','r'):
     elbow=to_mesh @ base_rig.data.bones[f'lowerarm_{suffix}'].head_local
     line=wrist-elbow
     direction=line.normalized()
-    for at in ((-.12,cuff-.10,cuff,.68,.86) if args.person == 'cinder' else (cuff-.10,cuff,.86)):
+    cuts = [cuff-.10, cuff, .86]
+    if args.person == 'cinder':
+        cuts.extend([-.12, .68])
+    elif args.person == 'dune':
+        cuts.extend([.59, .81])
+    for at in sorted(cuts):
         center=elbow+line*at
         local=[face for face in edit.faces if (face.calc_center_median()-center).length < .19]
         geometry=set(local)
@@ -391,6 +396,9 @@ for suffix, letter in sorted(letters.items()):
                 # separate leather bracer starts below the exposed forearm.
                 if station < -.12 or person['cuff'] <= station < .68:
                     kind = 3
+            elif args.person == 'dune' and hand_weight < .1 and .59 <= station < .81:
+                # Bare skin separates the rolled shirt and leather wrist wrap.
+                kind = 3
             kinds.append(kind)
             tiles.append((letter, 'hand' if on_hand[corners].mean() >= .5 else 'arm'))
         offset += len(face)
@@ -525,6 +533,13 @@ weave = np.sin(cx*1.22+.30*np.sin(cy*.38))*np.cos(cy*1.37)
 thread = .045*weave+.020*np.sin(cy*.46)+rng.normal(0,.022,weave.shape)
 side_seam = np.exp(-((cx/WIDE-.76-.018*np.cos(cy/110))/.004)**2)
 cloth = 1+thread-.16*side_seam+.09*side_seam*(np.sin(cy*.53)>.05)
+if args.person == 'cinder':
+    # Her elbow binding overlaps in broad dark turns, above the leather bracer.
+    edge = (cy + .18*cx) % 67
+    cloth = 1 + .55*thread-.24*np.exp(-((edge-3)/3.5)**2)+.12*np.exp(-((edge-9)/4.2)**2)
+elif args.person == 'dune':
+    # Worn shirt twill remains visible between the raised sleeve seams.
+    cloth += .030*np.sin(.82*cx+.64*cy) * np.sin(.39*cy)
 picture[640:] = body_tone('sleeve', box('cloth').mean(axis=(0,1)))*cloth[:,:,None]
 if colour_registration:
     for side in ('L', 'R'):
@@ -534,6 +549,11 @@ if colour_registration:
         grain = thread[:h, :w]
         fold = (wy + .23 * wx) % 34
         wrap = 1 + grain - .22 * np.exp(-((fold-2)/2.0)**2) + .09 * np.exp(-((fold-6)/2.6)**2)
+        if args.person == 'cinder':
+            edge = np.minimum(wx, w-1-wx)
+            seam = np.exp(-((edge-12)/2.3)**2)
+            rivet = np.exp(-((edge-22)/3.2)**2 - (((wy+20)%79-39)/3.2)**2)
+            wrap = 1 + .45*grain - .23*seam + .42*rivet
         picture[y:y+h, x:x+w] = body_tone('wrap', tone) * wrap[:,:,None]
 
 # The in-game sun lifts the photographed reds and greens above the source.

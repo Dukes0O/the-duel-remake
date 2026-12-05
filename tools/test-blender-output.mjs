@@ -63,7 +63,10 @@ const generators = [
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
   // The Night 1 cast has its own fitted bodies. Crew and first-person trials still live on the camera stand.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
-  {script:'tools/blender/people-arms.py',args:['--person','rook','--trial'],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-rook.glb']},
+  ...['rook','cinder','dune'].map(person=>({
+    script:'tools/blender/people-arms.py', args:['--person',person,'--trial'], recipeOnly:true,
+    glb:[`public/assets/models/wasteland/trial/arms-${person}.glb`],
+  })),
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
   {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
