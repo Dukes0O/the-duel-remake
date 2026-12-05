@@ -48,7 +48,12 @@ function measure(model, fitJamb) {
     const bounds = new Box3().setFromObject(mesh,true);
     // Preserve low floor boards and overhead sheets as such, even while a
     // builder scales a part from the ground to its finished height.
-    for (const [bottom,top] of [[-.5,.2],[.2,2],[2,10]]) {
+    // A merged roof frame shares a mesh with its posts. Fit its overhead edge
+    // vertically too: quantising a lintel down by 25 cm would close a doorway
+    // on a gentle slope even when the actual beam clears the walker.
+    const cuts = [-.5,.2,1.75,1.9,1.95,2,2.05,2.1,2.15,2.2,2.25,2.5,10];
+    for (let k = 1; k < cuts.length; k++) {
+      const bottom = cuts[k-1], top = cuts[k];
       const low = Math.max(bottom,bounds.min.y), high = Math.min(top,bounds.max.y);
       if (high <= low) continue;
       const {rows} = walkingOutline(mesh,()=>0,{fitJamb:()=>fitJamb,band:[low,high]});
@@ -60,15 +65,16 @@ function measure(model, fitJamb) {
       }
     }
   });
-  return compact(boxes);
+  return compact(boxes).map(box => box.map(mm => mm || 0));
 }
 
-export async function homeGroundOutline() {
+export async function homeGroundOutline(inspectDrawing) {
   const pending = [];
   const look = createHomeGroundView({loadAsset(url) { const asset=loadGeometry(url); pending.push(asset); return asset; }});
   const home = newHome('Outlines');
   home.builds = Object.keys(HOME_BUILDS).map((kind,i)=>({kind,i:i*4,j:3,turn:0,stage:4,level:1,litres:0}));
   home.pieces = [{kind:'panel',axis:'x',i:0,j:1,level:2},{kind:'gate',axis:'x',i:4,j:1}];
+  home.filter.plan = true;
   home.growth.job = {side:'north',marked:[true,true],cleared:[],fallen:[],seed:29};
   home.boxes = [{i:1,j:1,eggs:0}];
   const state = {on:true};
@@ -90,6 +96,24 @@ export async function homeGroundOutline() {
       const front = HOME_BUILDS[kind].depth;
       for (const [i,stage] of stages.entries()) record(kind+'/'+(i+1),stage,(x,z) => Math.abs(z-front)<.55);
     }
+    inspectDrawing?.(look.group);
+    const sand = find('filter-sand'), skin = find('filter-skin');
+    // Draw every amount of sand in the same model before measuring it.
+    for (let bags=0; bags<=4; bags++) {
+      home.filter.bags=bags; home.filter.skin=0; look.update(job,null,0);
+      for (const [name,node] of [['sand',sand],['skin',skin]]) {
+        const part = new Group(); part.add(node.clone());
+        record('filter-'+name+'/'+bags,part);
+      }
+    }
+    const water = new Group(); water.add(find('filter-settlingWater').clone()); record('filter-water',water);
+    home.filter.salt=false; look.update(job,null,0);
+    const cell = find('salt-cell-and-crank');
+    record('filter-cell',cell);
+    const salt = new Group(); const sack=find('filter-salt').clone(); sack.visible=true; salt.add(sack);
+    record('filter-salt',salt);
+    const tap=find('home-filter-tap').clone(true); tap.getObjectByName('filter-stream').visible=false;
+    record('filter-tap',tap);
     const tower = home.builds.find(row => row.kind === 'tower');
     tower.level=2; look.update(job,null,0);
     const raised = look.group.children.find(root=>root.name==='home-tower' && root.visible);

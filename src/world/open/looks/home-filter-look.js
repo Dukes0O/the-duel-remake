@@ -49,9 +49,12 @@ export function createHomeFilterLook() {
   };
   basin(stages[1], .75, -.6, 1.75, 2.1, 1.25);
   const settlingWater = box(stages[1], materials.water, .75, .9, -.6, 1.4, .025, 1.75);
+  settlingWater.name = 'filter-settlingWater';
   basin(stages[2], -1.05, -.3, 1.4, 1.65, 1.3);
   const sand = box(stages[2], materials.sand, -1.05, .62, -.3, 1, 1, 1);
+  sand.name = 'filter-sand';
   const skin = box(stages[2], materials.dark, -1.05, 1.13, -.3, 1, .02, 1);
+  skin.name = 'filter-skin';
   const rng = makeRng(1118);
   for (let n = 0; n < 26; n++) box(stages[1], materials.dark, rng.float() * 1.3 + .1, .2, rng.float() * 1.6 - 1.4, .025, .12, .035);
   for (let n = 0; n < 4; n++) {
@@ -66,6 +69,7 @@ export function createHomeFilterLook() {
   const cell = new THREE.Group(); cell.name = 'salt-cell-and-crank'; root.add(cell);
   box(cell, materials.iron, 2.5, .8, 0, .55, .7, .55);
   const salt = box(cell, materials.sack, 2.5, .25, -.65, .35, .45, .22);
+  salt.name = 'filter-salt';
   const handle = new THREE.Group(); handle.position.set(2.5, 1.05, .35); cell.add(handle);
   const arm = box(handle, materials.iron, 0, .15, 0, .045, .3, .045);
   box(arm, materials.wood, 0, .6, .4, 1.5, .18, .8);
@@ -75,6 +79,7 @@ export function createHomeFilterLook() {
   box(tap, materials.iron, 0, 1.32, 0, .25, .04, .05);
   box(tap, materials.concrete, 0, .04, .2, .8, .08, .8);
   const stream = tube(tap, materials.water, 0, .58, .28, .025, 1.05);
+  stream.name = 'filter-stream';
   const routeGroup = new THREE.Group(); routeGroup.name = 'filter-pipe-route'; group.add(routeGroup);
   const routeDraws = [];
   for (let n = 0; n < 9; n++) {

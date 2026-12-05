@@ -73,7 +73,8 @@ export function createHomeGardenLook(group, ground) {
       }
       // Two front panes leave a clear 1.4 m doorway. Its final door stands open along the side.
       mesh(stages[2], box, materials.glass, side * (w / 4 + .35), 1.18, d / 2, w / 2 - .75, 2.05, .025);
-      beam(stages[1], [side * .7, .1, d / 2], [side * .7, 2.2, d / 2], .07);
+      const jamb = beam(stages[1], [side * .7, .1, d / 2], [side * .7, 2.2, d / 2], .07);
+      jamb.name = side < 0 ? 'front-left-jamb' : 'front-right-jamb';
     }
     mesh(stages[2], box, materials.glass, 0, 1.18, -d / 2, w - .12, 2.05, .025);
     beam(stages[3], [-.7, 2.2, d / 2], [.7, 2.2, d / 2], .08);

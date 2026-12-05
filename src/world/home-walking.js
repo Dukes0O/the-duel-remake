@@ -1,10 +1,11 @@
 import {HOME_WALK} from './home-walk-outlines.js';
 import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from './scablands-ground.js';
-import {growthStakes} from './open/content/home-bounds.js';
-import {boxInLand, buildInLand, gateOf, homeWalkOwner, pieceInLand, wellInLand, tankConnected,
+import {filterPipeRoute} from './open/home-filter-rule.js';
+import {growthStakes, outerLine} from './open/content/home-bounds.js';
+import {boxInLand, buildInLand, gateOf, groundPoint, homeWalkOwner, pieceInLand, wellInLand, tankConnected,
   GATE_POST, sameBraceTarget} from './open/home-rule.js';
-import {filterStageVisible, homeGateAngle, homeStageScale} from './open/home-walk-stage.js';
+import {filterStageVisible, homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from './open/home-walk-stage.js';
 
 const caches = new WeakMap();
 const retained = solid => solid.kind === 'ditch' || solid.id === 'home/vane-kiosk';
@@ -36,18 +37,18 @@ function addPanel(rows,row,scale=1,postsScale=1,lift=0) {
 }
 
 function addPipe(rows,home,row) {
-  const a=wellInLand(home.well), b=buildInLand(row);
-  const lo=ground(a.x,a.z)+.12, hi=ground(b.x,b.z)+.9, dx=b.x-a.x, dz=b.z-a.z;
+  const [a,b]=homeTankPipe(wellInLand(home.well),buildInLand(row),ground);
+  const lo=a.y, hi=b.y, dx=b.x-a.x, dz=b.z-a.z;
   // The drawn pipe is a 9 cm tube, rising from the pump to the tank. Cut it
   // into short spans so hands above it and feet below its high end remain free.
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.25)), ownerId=homeWalkOwner(row);
   for (let i=0;i<steps;i++) {
     const t=(i+.5)/steps, x=a.x+dx*t, z=a.z+dz*t;
     const y0=lo+(hi-lo)*i/steps, y1=lo+(hi-lo)*(i+1)/steps;
-    const minY=Math.min(y0,y1)-.045, maxY=Math.max(y0,y1)+.045;
+    const minY=Math.min(y0,y1)-HOME_PIPE_RADIUS, maxY=Math.max(y0,y1)+HOME_PIPE_RADIUS;
     if(maxY<=ground(x,z)+.2)continue;
     rows.push({id:ownerId+'/pipe/'+i,ownerId,walkState:'tank-pipe',kind:'walk-cell',shape:'box',x,z,
-      heading:Math.atan2(-dz,dx),halfX:Math.hypot(dx,dz)/steps/2,halfZ:.045,y:minY,minY,maxY,height:maxY-minY,verticalClearance:true});
+      heading:Math.atan2(-dz,dx),halfX:Math.hypot(dx,dz)/steps/2,halfZ:HOME_PIPE_RADIUS,y:minY,minY,maxY,height:maxY-minY,verticalClearance:true});
   }
 }
 
@@ -65,6 +66,13 @@ function fixedParts(home) {
     if (row.level===2 || sameBraceTarget(row,home.bracing?.target) && home.bracing.stage)
       put(rows,'panel-brace',owner,at);
   }
+  if (home.growth?.job) {
+    const job=home.growth.job, [a,b]=outerLine(home);
+    for (const [i,marked] of job.marked.entries()) if (marked) {
+      const t=i/(job.marked.length-1);
+      put(rows,'growth-stake','home/growth-mark/'+i,groundPoint(a.i+(b.i-a.i)*t,a.j+(b.j-a.j)*t));
+    }
+  }
   for (const stake of growthStakes(home)) {
     const at=pieceInLand(stake);
     put(rows,'growth-stake',homeWalkOwner(stake),at);
@@ -77,6 +85,20 @@ function fixedParts(home) {
     for (let i=0;i<row.stage;i++) {
       if (kind==='filter' && (!home.filter?.plan || !filterStageVisible(home,row,i))) continue;
       put(rows,key+'/'+(i+1),owner,kind==='filter'?{...at,heading:0}:at);
+    }
+    if (kind==='filter' && home.filter?.plan) {
+      const f=home.filter, pos={...at,heading:0};
+      if (row.stage>=2 && f.skin!==null && filterStageVisible(home,row,1)) put(rows,'filter-water',owner,pos);
+      if (row.stage>=3) {
+        if(f.bags) put(rows,'filter-sand/'+f.bags,owner,pos);
+        if(f.skin!==null) put(rows,'filter-skin/'+f.bags,owner,pos);
+      }
+      if (row.stage===4) {
+        put(rows,'filter-cell',owner,pos);
+        if (f.salt) put(rows,'filter-salt',owner,pos);
+        const end=f.pipe===6 && filterPipeRoute(home).at(-1);
+        if (end) put(rows,'filter-tap',owner,groundPoint(end.i+.5,end.j+.5));
+      }
     }
     if(kind==='tank' && tankConnected(home,row)) addPipe(rows,home,row);
     if(kind==='tower') {
@@ -120,7 +142,9 @@ export function installHomeWalking(grid,home,state={}) {
   // The open part already computes a structural signature for its car hulls.
   // Eggs, clocks and other tick-only changes never trigger a walking-grid cut.
   const key=state.solidsKey ?? JSON.stringify([home.builds,home.pieces,home.boxes,home.growth,home.well]);
-  const extra=[home.bracing?.stage,home.filter?.plan,home.collection?.target,home.collection?.where,home.well?.i,home.well?.j].join('/');
+  const brace=home.bracing, filter=home.filter, taken=home.collection;
+  const extra=[brace?.stage,brace?.target?.kind,brace?.target?.i,brace?.target?.j,brace?.target?.axis,
+    filter?.plan,filter?.bags,filter?.skin!==null,filter?.salt,filter?.pipe,taken?.target,taken?.where,home.well?.i,home.well?.j].join('/');
   let cache=caches.get(grid);
   if(!cache || cache.key!==key || cache.extra!==extra) {
     cache={key,extra,fixed:fixedParts(home),moving:null};

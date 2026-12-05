@@ -353,20 +353,22 @@ const homeOf = open => open.world.open.home;
     const from = {...groundPoint(2.5, 6.6), yaw: 0}, grid = createJobSolidGrid();
     const view = viewOf(from, {build: true, belt: true, hammer: true}, {walkingGrid: null});
     view.fighter.position.y = scablandsSurfaceHeightAt(from.x, from.z);
-    const raised = {...staged, pieces: [blockingPanel]};
+    const withPanel = (outing, panel) => {
+      const current = homeOf(outing), home = {...current, pieces: [panel]};
+      installHomeWalking(grid, home, {});
+      return {...outing, world: {...outing.world, open: {...outing.world.open, home}}};
+    };
     installHomeWalking(grid, staged, {});
     view.walkingGrid = grid.walking;
     let job = advance(land(staged), from).open;
     job.parts.home.kind = 'coop';
     const partial = stepOpenLand(job, view, 5, parts).open;
     equal(partial.parts.home.hammer?.seconds, 5, 'a clear hand can work stage ' + stage);
-    installHomeWalking(grid, raised, {});
-    const interrupted = stepOpenLand(partial, view, 2, parts).open;
+    const interrupted = stepOpenLand(withPanel(partial, blockingPanel), view, 2, parts).open;
     equal(homeOf(interrupted).builds[0].stage, stage, 'a standing panel blocks the next hammer stroke');
     equal(interrupted.parts.home.hammer, null, 'losing reach clears accumulated work');
     check(!interrupted.parts.home.canHammerBuild, 'the belt hides the blocked build action');
-    installHomeWalking(grid, {...staged, pieces: [{...blockingPanel, down: true}]}, {});
-    const resumed = stepOpenLand(interrupted, view, 6, parts).open;
+    const resumed = stepOpenLand(withPanel(interrupted, {...blockingPanel, down: true}), view, 6, parts).open;
     equal(homeOf(resumed).builds[0].stage, stage + 1, 'the hand can work above the fallen panel');
   }
   let brief = advance(open, me, {build: true}, .1);

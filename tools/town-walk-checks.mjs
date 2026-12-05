@@ -51,7 +51,7 @@ export function checkWalkOpening(duel, name, left, right, distance = 1.5) {
   const grid = duel.state.arena.worldJob.solidGrid.walking;
   let low = -Infinity, high = Infinity;
   function slab(c, step, centre, half) {
-    if (Math.abs(step) < 1e-8) return Math.abs(c-centre) <= half ? [-Infinity, Infinity] : [Infinity,-Infinity];
+    if (Math.abs(step) < 1e-8) return Math.abs(c-centre) <= half+1e-9 ? [-Infinity, Infinity] : [Infinity,-Infinity];
     const a = (centre-half-c)/step, b = (centre+half-c)/step;
     return [Math.min(a,b), Math.max(a,b)];
   }

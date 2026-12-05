@@ -468,7 +468,11 @@ export function pushOutOfSolids(x, z, radius = .4, grid = SOLID_GRID, actorHeigh
     for (const solid of grid.near(x, z, x, z, radius + 2)) {
       if (moverId && solid.id === moverId) continue;
       // A mover on a deck passes over what stands under it (the bridge's piers), and a mover down in the bed passes under the deck's trusses and pipeline.
-      if (solid.verticalClearance) { const ground = Number.isFinite(actorHeight) ? actorHeight : scablandsSurfaceHeightAt(x, z); if (ground > solid.maxY - .01 || ground + 2.5 < solid.minY) continue; }
+      if (solid.verticalClearance) {
+        const ground = Number.isFinite(actorHeight) ? actorHeight : scablandsSurfaceHeightAt(x, z);
+        const head = solid.kind === 'walk-cell' ? 2 : 2.5;
+        if (ground > solid.maxY - .01 || ground + head < solid.minY) continue;
+      }
       const cos = Math.cos(solid.heading), sin = Math.sin(solid.heading), dx = x - solid.x, dz = z - solid.z;
       const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
       let nx, nz, depth;

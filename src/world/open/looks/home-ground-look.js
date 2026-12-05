@@ -1,4 +1,4 @@
-import {homeGateAngle, homeStageScale} from '../home-walk-stage.js';
+import {homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
@@ -269,7 +269,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       gaugeBack.position.set(0, 1.25, .66); stages[2].add(gaugeBack);
       const water = new THREE.Mesh(keep(new THREE.BoxGeometry(.065, .64, .03).translate(0, .32, 0)), materials.water);
       water.name = 'home-tank-water-level'; water.position.set(0, .93, .68); stages[2].add(water);
-      const pipe = cylinder(.045, 1, materials.post); pipe.name = 'home-well-tank-pipe'; group.add(pipe);
+      const pipe = cylinder(HOME_PIPE_RADIUS, 1, materials.post); pipe.name = 'home-well-tank-pipe'; group.add(pipe);
       const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
       mark.name = 'tank-footprint'; mark.position.y = .07; drawn.add(mark);
       const result = {drawn, stages, mark, water, pipe}; buildings.set(key, result); return result;
@@ -291,10 +291,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     });
     scrap(1, f => {
       for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2])
-        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.65 : 2.3, z + .02], .13, 0x51473b);
-      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.6 : 2.25, z, 0x51473b);
+        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.45 : 2.3, z + .02], .13, 0x51473b);
+      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.4 : 2.25, z, 0x51473b);
       for (const x of [-w / 2, w / 2]) {
-        f.strut([x, 2.6, -d / 2], [x, 2.25, d / 2], .12, 0x51473b);
+        f.strut([x, 2.4, -d / 2], [x, 2.25, d / 2], .12, 0x51473b);
         f.strut([x, .1, -d / 2], [x, 1.7, -d / 2 + 1.3], .08, 0x493d31);
       }
     });
@@ -312,11 +312,15 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         mesh.position.set(-width / 2 + span * (n + .5) - overlap / 2, 0, n * .012);
         mesh.castShadow = mesh.receiveShadow = true; sheets.add(mesh);
       }
+      return sheets;
     };
-    tin(2, w, 2.6, 0, .08, -d / 2, Math.PI, 0, 7);
+    tin(2, w, 2.4, 0, .08, -d / 2, Math.PI, 0, 7);
     for (const side of [-1, 1]) tin(2, d, 2.3, side * w / 2, .08, 0, side * Math.PI / 2, 0, 12 + side);
     if (['shed', 'hut'].includes(kind)) {
-      for (const side of [-1, 1]) tin(2, 1.3, 2.3, side * 1.35, .08, d / 2, 0, 0, 19 + side);
+      for (const side of [-1, 1]) {
+        const wall = tin(2, 1.3, 2.3, side * 1.35, .08, d / 2, 0, 0, 19 + side);
+        wall.name = side < 0 ? 'front-left-jamb' : 'front-right-jamb';
+      }
       tin(2, 1.3, 1.95, .72, .08, d / 2 - .65, Math.PI / 2, 0, 22);
     } else {
       // Wire on the front of the run, with a central opening. Hens remain visible inside.
@@ -331,7 +335,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       const wire = new THREE.LineSegments(geometry, materials.wire); wire.name = 'home-coop-wire';
       stages[2].add(wire);
     }
-    const slope = Math.atan2(.35, d), run = Math.hypot(d, .35) + .3;
+    const slope = Math.atan2(.15, d), run = Math.hypot(d, .15) + .3;
     tin(3, w + .3, run, 0, 2.23, d / 2 + .15, 0, -Math.PI / 2 + slope, 31);
     const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
     mark.name = kind + '-footprint'; mark.position.y = .07; drawn.add(mark);
@@ -381,6 +385,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const gateLength = HOME_PIECES.gate.cells * HOME_STEP, gateHeight = HOME_PIECES.gate.height;
   for (const side of [-1, 1]) {
     const mesh = new THREE.Mesh(keep(new THREE.BoxGeometry(GATE_POST * 2, gateHeight + .5, GATE_POST * 2).translate(0, (gateHeight + .5) / 2, 0)), materials.post);
+    mesh.name = side < 0 ? 'front-left-jamb' : 'front-right-jamb';
     mesh.position.x = side * gateLength / 2; mesh.castShadow = true; gate.add(mesh);
   }
   const leafWidth = gateLength / 2 - GATE_POST - .05;
@@ -553,9 +558,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           drawing.water.scale.y = Math.max(.001, row.litres / HOME_TANK.litres);
           drawing.pipe.visible = tankConnected(record, row);
           if (drawing.pipe.visible) {
-            const from = wellInLand(record.well);
-            const a = new THREE.Vector3(from.x, ground(from.x, from.z, drawnShift) + .12, from.z);
-            const b = new THREE.Vector3(at.x, ground(at.x, at.z, drawnShift) + .9, at.z);
+            const [from,to] = homeTankPipe(wellInLand(record.well), at, (x,z) => ground(x,z,drawnShift));
+            const a = new THREE.Vector3(from.x, from.y, from.z), b = new THREE.Vector3(to.x, to.y, to.z);
             drawing.pipe.position.copy(a).add(b).multiplyScalar(.5);
             drawing.pipe.scale.y = a.distanceTo(b);
             drawing.pipe.quaternion.setFromUnitVectors(up, b.sub(a).normalize());

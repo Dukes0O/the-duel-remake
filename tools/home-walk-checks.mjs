@@ -1,19 +1,37 @@
 import assert from 'node:assert/strict';
-import {installHomeWalking} from '#scablands-story';
+import {Box3} from 'three';
+import {syncHomeGround} from '../src/arena/modes/home-ground.js';
 import {homeGroundOutline} from './home-ground-outlines.mjs';
 import {HOME_WALK} from '../src/world/home-walk-outlines.js';
 import {checkWalkOpening} from './town-walk-checks.mjs';
 import {createJobSolidGrid, nearestFreeWalkPoint} from '../src/world/scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from '../src/world/scablands-ground.js';
-import {HOME_BUILDS} from '../src/world/open/content/home-ground.js';
-import {newHome, homeSolids, buildInLand, pieceInLand, wellInLand} from '../src/world/open/home-rule.js';
+import {newHome, homeSolids, buildInLand, pieceInLand, wellInLand, groundPoint} from '../src/world/open/home-rule.js';
 
 export async function checkHomeWalking(duel) {
-  const fresh = await homeGroundOutline();
+  const jambs = new Map();
+  // Read the actual jamb and wire geometry in local coordinates, independently
+  // of the walking cutter. Measure front jambs at the sheet's drawing plane.
+  const fresh = await homeGroundOutline(scene => {
+    for (const kind of ['hut','shed','greenhouse','gate','coop']) {
+      const model = scene.getObjectByName('home-'+kind).clone(true);
+      model.position.set(0,0,0); model.rotation.set(0,0,0); model.updateMatrixWorld(true);
+      if (kind === 'coop') {
+        const points = model.getObjectByName('home-coop-wire').geometry.attributes.position;
+        const xs = Array.from({length:points.count},(_,i)=>points.getX(i));
+        jambs.set(kind,[Math.max(...xs.filter(x=>x<0)),Math.min(...xs.filter(x=>x>0)),points.getZ(0)]);
+      } else {
+        const left = new Box3().setFromObject(model.getObjectByName('front-left-jamb'),true);
+        const right = new Box3().setFromObject(model.getObjectByName('front-right-jamb'),true);
+        const front = model.getObjectByName('front-left-jamb').position.z;
+        jambs.set(kind,[left.max.x,right.min.x,front]);
+      }
+    }
+  });
   assert.deepEqual(Object.fromEntries(Object.entries(fresh).map(([id, rows]) => [id,rows.flat()])), HOME_WALK,
     'each installed Home Ground part matches a fresh cut of its drawn stage');
   const home = newHome('The Measure'), world = duel.state.arena.worldJob;
-  const previous = world.solidGrid;
+  const previous = world.solidGrid, previousOpen = world.open;
   const grid = createJobSolidGrid();
   world.solidGrid = grid;
   const place = (at,x,z) => ({x:at.x+x*Math.cos(at.heading)+z*Math.sin(at.heading),
@@ -22,15 +40,17 @@ export async function checkHomeWalking(duel) {
   const occupied = (at,radius=.05) => !!nearestFreeWalkPoint(grid.walking,{...at,y:ground(at.x,at.z)},radius);
   function install(state={}) {
     grid.setOpenSolids('home-ground',homeSolids(home,{heightAt:ground,gateOpen:state.gateOpen}));
-    installHomeWalking(grid,home,state);
+    // Install through the same adapter the arena calls after an open-job step.
+    world.open={world:{open:{home}},parts:{home:{on:true,...state}}};
+    syncHomeGround(duel,world);
   }
   try {
-    for (const turn of [0,1]) for (const [kind,width] of [['hut',1.4],['shed',1.4],['coop',1.3],['greenhouse',1.33],['gate',7.4]]) {
+    for (const turn of [0,1]) for (const [kind,[left,right,front]] of jambs) {
       const row = kind==='gate' ? {kind,i:5,j:5,axis:turn?'z':'x'} : {kind,i:5,j:5,turn,stage:4};
       home.pieces = kind==='gate'?[row]:[]; home.builds=kind==='gate'?[]:[row];
       install({gateOpen:true});
-      const at = kind==='gate'?pieceInLand(row):buildInLand(row), front=HOME_BUILDS[kind]?.depth??0;
-      checkWalkOpening(duel,'Home '+kind+' '+turn,place(at,-width/2,front),place(at,width/2,front));
+      const at = kind==='gate'?pieceInLand(row):buildInLand(row);
+      checkWalkOpening(duel,'Home '+kind+' '+turn,place(at,left,front),place(at,right,front));
       if (kind==='gate') {
         install(); assert(occupied(at,.34),'closed gate stops a fighter');
         install({gateSwing:.5});
@@ -56,7 +76,12 @@ export async function checkHomeWalking(duel) {
     home.builds=[]; home.well={i:8,j:8,pump:false}; const well=wellInLand(home.well);
     install(); assert(!occupied(well,.34));
     home.well.pump=true; install(); assert(occupied(well,.34),'the fitted hand pump stops the walker');
-    home.well=null;
+    home.builds=[{...tank,stage:4}]; install();
+    assert(nearby(well).some(s=>s.walkState==='tank-pipe'),'finished connected tank has the drawn pipe');
+    home.well=null; home.builds=[];
+    home.hens=[{name:'Henrietta',i:5,j:8}]; install();
+    assert(!occupied(groundPoint(5,8),.34),'the walking grid leaves a hen passable');
+    home.hens=[];
     const panel={kind:'panel',i:5,j:3,axis:'z',level:2}; home.pieces=[panel];
     const edge=pieceInLand(panel); install(); assert(occupied(edge,.34),'upright braced panel');
     panel.down=true; install(); assert(!occupied(edge,.34),'the fallen sheet and its brace lie below the ankles');
@@ -66,7 +91,10 @@ export async function checkHomeWalking(duel) {
     home.filter.plan=true;
     home.builds=[{kind:'filter',i:5,j:5,turn:0,stage:4}];
     install(); assert(nearby(at).some(s=>s.walkState==='filter/2'));
+    home.filter.bags=2; home.filter.salt=true; home.filter.skin=0; install();
+    assert(nearby(at).some(s=>s.walkState==='filter-sand/2'));
+    assert(nearby(at).some(s=>s.walkState==='filter-salt'));
     home.collection={target:'filter',where:'road'}; install();
     assert(!nearby(at).some(s=>s.walkState==='filter/2'),'the stolen settling tank disappears from walking');
-  } finally { world.solidGrid=previous; }
+  } finally { world.solidGrid=previous; world.open=previousOpen; }
 }
