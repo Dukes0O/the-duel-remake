@@ -109,7 +109,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | The town's saves | TOWN-RUN-MESSAGES, and whatever its review leaves | Sol, cloud |
 | The Story's own file | STORY-OUT-OF-APP | Sol, cloud |
 | People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
-| Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK, WEAPON-BOP-GUN, WEAPON-TASER, HARM-CAR-BUMP | Astra, laptop |
+| Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK and WEAPON-BOP-GUN merged (the bop gun on 5 December, after round 3: no hand weapon ends a man with one hit); next WEAPON-TASER, which starts with four items from the review, then HARM-CAR-BUMP | Astra, laptop |
 
 **How a line is worked.**
 
