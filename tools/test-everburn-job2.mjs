@@ -399,6 +399,26 @@ const landed = ashTick(thrown.state, throwView, sack.flightSeconds);
 assert.equal(landed.brandAshed, true);
 assert.equal(landed.health, 100 - sack.damage * FIGHT.difficulty.medium.damage);
 assert.equal(ashTick(thrown.state, {...throwView, ...foot(throwReleaseX - sack.radius + 1e-9)}, sack.flightSeconds).brandAshed, true);
+// Light the Town keeps a released sack in flight even when the belt drops its thrower.
+const guardId = 'town-ash-0-0', throwId = throwView.ashMen[0].id;
+const townBopView = {...throwView, ashMen:[...throwView.ashMen, {id:guardId,position:places[0].position}]};
+// Both have taken earlier bops. Their final hits cannot erase the airborne sack.
+let worn=thrown.state;
+for (const [id,hits] of [[throwId,2],[guardId,5]]) {
+  for (let n=0;n<hits;n++) worn=ashTick(worn,{...townBopView,bopHit:id},0).state;
+}
+const bopThrow=ashTick(worn,{...townBopView,bopHit:throwId},.05);
+assert.deepEqual(bopThrow.events.filter(e=>e.type==='footEnemyDown').map(e=>[e.id,e.cause]),[[throwId,'bop-gun']]);
+assert.equal(bopThrow.state.men[throwId].health,0);
+assert(bopThrow.state.men[throwId].ash.remaining>0);
+const bopGuard=ashTick(bopThrow.state,{...townBopView,bopHit:guardId},.05);
+assert.deepEqual(bopGuard.events.filter(e=>e.type==='footEnemyDown').map(e=>[e.id,e.cause]),[[guardId,'bop-gun']]);
+assert.equal(Object.values(bopGuard.state.men).filter(man=>man.health>0).length,1,'one of three town men is still standing');
+const afterBop=ashTick(bopGuard.state,townBopView,sack.flightSeconds);
+assert.equal(afterBop.events.filter(e=>e.type==='footSackLanded' && e.id===throwId).length,1);
+assert.equal(afterBop.health,100-sack.damage*FIGHT.difficulty.medium.damage);
+assert.equal(afterBop.state.men[throwId].ash,null);
+assert.equal(ashTick(afterBop.state,townBopView,sack.flightSeconds).events.some(e=>e.type==='footSackLanded'),false);
 const dodged = ashTick(thrown.state, {...throwView, ...foot(throwReleaseX - sack.radius - .01)}, sack.flightSeconds);
 assert.equal(dodged.brandAshed, false);
 assert.equal(dodged.health, 100);
@@ -465,7 +485,9 @@ const blocked = {...swingView, walkingGrid: {near: () => [{
 }]}};
 assert.equal(ashTick(firstWave.state, blocked).state.men[smotherer.id].health, guardHealth);
 const flamerView = {...swingView, brandSwing: false, handFlamerHits: [smotherer.id]};
-const guardDown = ashTick(firstWave.state, flamerView);
+const halfBurned = ashTick(firstWave.state, flamerView, 1);
+assert.equal(halfBurned.state.men[smotherer.id].health,40);
+const guardDown = ashTick(halfBurned.state, flamerView, 1);
 assert.equal(guardDown.state.men[smotherer.id].health, 0);
 assert(guardDown.events.some(event => event.type === 'footEnemyDown' && event.cause === 'hand-flamer'));
 assert(!ashTick(guardDown.state, smotherView, 4).smotheredLamps.length, 'A downed man leaves the lamp alone.');
@@ -794,7 +816,8 @@ figure.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(
 const dressed = new THREE.Group();
 dressed.add(bone, figure);
 figure.bind(new THREE.Skeleton([bone]));
-folk.add(auntieSource);
+const townRaider=new THREE.Group(); townRaider.name='ash-man-raider-1_root';
+folk.add(auntieSource,townRaider);
 const auntieView = createBrandAuntie();
 auntieView.install(folk, dressed);
 const townAuntie = folk.getObjectByName('Auntie Solder in Tin Town');
@@ -821,6 +844,11 @@ auntieView.update({night1: {}, job: {steps: [{id: 'hearth'}], stepIndex: 0}});
 assert.equal(townAuntie.visible, false, 'Night 1 has Auntie Solder at the hearth as a story person, so the standing copy is not drawn.');
 auntieView.update(null);
 assert.equal(townAuntie.visible, true);
+auntieView.update({peopleHarmTown:[{id:'auntie-solder'}],clockSec:1,
+  fallenPeople:{'tin-town-folk-5':{knockedDown:true,fellAt:0}}});
+assert.equal(townAuntie.visible,false,'the resident has her own live harm body');
+assert.equal(townRaider.visible,true,'the hostile town prop stays visible for its solid and hit reaction');
+assert.equal(townRaider.rotation.z,Math.PI/2);
 auntieView.update(auntieJob);
 let retiredGeometry = 0;
 figure.geometry.addEventListener('dispose', () => retiredGeometry++);
@@ -1097,7 +1125,7 @@ for(const lamp of actualStep.places) {
   for(let i=0;i<1200&&!smothered;i++)tick();
   assert(smothered,`${lamp.id}: the farthest-wall smotherer must reach the lamp through alleys`);
   assert(ash.state.men[actor.id].smotherSeconds===0,'smothering still uses the rule clock');
-  tick(true);
+  for(let i=0;i<20;i++) tick(true);
   assert.equal(ash.state.men[actor.id].health, 0, lamp.id + ': the downed smotherer stays down');
   assert(!ash.requests.some(request => request.type === 'moveBrandAsh' && request.id === actor.id));
 }

@@ -3,6 +3,7 @@ import {NIGHT_1_DINER, NIGHT_1_SITES} from './jobs/night-1.js';
 // Only the world job moves a person's feet across the land. Gaze, weight,
 // breathing, gestures and the point above the head belong to the presentation.
 import * as THREE from 'three';
+import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
@@ -550,6 +551,8 @@ export function createStoryPeopleView(loadAsset) {
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
+        const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
+        figure.root.rotation.z = Math.PI/2 * fall + .27 * friendlyFlinch(worldJob, person.id);
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {

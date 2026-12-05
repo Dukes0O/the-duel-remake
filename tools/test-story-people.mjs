@@ -23,6 +23,7 @@ import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, w
 
 import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
 import {reportPeopleBrand} from '../src/world/jobs/people-harm-runtime.js';
+import {FOOT_FIGHT_RULE} from '../src/world/jobs/foot-fight-rule.js';
 import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
 import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
@@ -34,11 +35,11 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const [cook, porter, auntie] = cast;
   const hit = (person, count, cause = 'blast') => Array.from({length: count}, (_, at) => ({
     personId: person.id, cause, item: cause === 'blow' ? 'bop-gun' : 'rpg',
-    damage: cause === 'blow' ? PEOPLE_HARM_RULE.blowDamage : PEOPLE_HARM_RULE.rpgDamage,
+    damage: cause === 'blow' ? FOOT_FIGHT_RULE.bop.damage : PEOPLE_HARM_RULE.rpgDamage,
     position: {x: 1, y: 0, z: 2}, at,
   }));
   const firstBlow = applyPeopleInjuries(null, cast, hit(cook, 1, 'blow'), 2);
-  assert.equal(firstBlow.harm.people[cook.id].health, 80);
+  assert.equal(firstBlow.harm.people[cook.id].health, 86);
   assert.equal(firstBlow.events.length, 1, 'One Bop signal applies one blow.');
   assert.equal(personCondition(firstBlow.harm, cook, 3).health, 100);
   assert.equal(personCondition(firstBlow.harm, cook, 3).bandaged, true);
@@ -89,7 +90,7 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const start = offset(4, 0), player = offset(6, 0);
   const [cook, auntie] = createStoryPeople([{id: 'tin-cook', position: start},
     {id: 'auntie-solder', position: offset(-6, 0)}]);
-  const hurt = person => ({personId: person.id, position: person.position, cause: 'blow', item: 'bop-gun', damage: 20});
+  const hurt = person => ({personId: person.id, position: person.position, cause: 'blow', item: 'bop-gun', damage: FOOT_FIGHT_RULE.bop.damage});
   const {harm} = applyPeopleInjuries(null, [cook, auntie], [hurt(cook)], 2);
   let cast = stepPeopleCare([cook, auntie], [], harm, 2, player, .1, {grid});
   assert(cast[0].position.x < start.x && cast[0].task === 'run', 'The resident initially runs away from the player.');

@@ -124,10 +124,11 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
   app.onFrame(state);
 }
 
-export async function prepareLampLook(context) {
+export async function prepareLampLook(context, extraFlags = []) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  const flags = ['hidden-road', 'story-everburn', 'story-choices', ...extraFlags].join(',');
+  await context.navigate('/tools/menu-check.html?flags=' + flags + '&harness=story-talk');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);

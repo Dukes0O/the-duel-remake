@@ -1598,7 +1598,7 @@ export function applyBrandRequest(duel, worldJob, request) {
   return false;
 }
 
-export function brandCombatView(state, worldJob) {
+export function brandCombatView(state, worldJob, bopHit) {
   const fighter = state.onFoot && state.fighter;
   const attacking = !!fighter && !fighter.knockedDown && state.fighterInput?.fire === true;
   const swing = state.footWeapons?.belt ? usingHeldFootItem(state, 'swing')
@@ -1628,7 +1628,7 @@ export function brandCombatView(state, worldJob) {
     }
   }
   const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
-  return {brandSwing, handFlamerHits, ...(defenceWithBelt && {
+  return {brandSwing, handFlamerHits, ...(bopHit && {bopHit}), ...(defenceWithBelt && {
     brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
   })};
 }
@@ -1934,7 +1934,7 @@ function startFootFlameAsh(combat, foe, event) {
   foe.flameAsh = combat.bursts.at(-1);
 }
 
-function runNight2FootFight(duel, worldJob, step, point, dt) {
+function runNight2FootFight(duel, worldJob, step, point, dt, bopHit) {
   const {state} = duel;
   const chapter = worldJob.night2;
   let foes;
@@ -1952,7 +1952,7 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
   if (!foes.length && step.id === 'wash-fight' && !chapter.footFight) return null;
 
   const fighter = state.onFoot ? {...state.fighter, position: point} : null;
-  const fire = brandCombatView(state, worldJob);
+  const fire = brandCombatView(state, worldJob, bopHit);
   const fight = stepNight2FootFight(worldJob, step, {fighter, onFoot: !!fighter, difficulty: state.cpuDifficulty,
     walkingGrid: worldJob.footFightWalking ?? worldJob.solidGrid?.walking, ...fire}, foes, dt);
   chapter.footFight = fight.state;
@@ -1966,11 +1966,14 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
       Object.assign(foe, {health: 0, knockedDown: true, fellAt: worldJob.clockSec, approachTarget: null});
       if (foe.id === NIGHT_2_SCOUT.id) {
         chapter.scoutDowned = true;
-        chapter.scoutBurned = true;
+        if (event.cause === 'bop-gun') chapter.scoutBopped = true;
+        else chapter.scoutBurned = true;
         chapter.scoutReach = null;
       }
       // The look card consumes this event at the original hit position.
       duel.emit({footEnemyDown: event});
+    } else if (event.type === 'footEnemyHit') {
+      foe.health = event.health;
     } else if (event.type === 'footStrikeWindup') {
       foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
       foe.approachTarget = null;
@@ -2062,7 +2065,7 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, hitKmh, dt) {
     applyBrandRequest(duel, world, {type: 'spawnBrandAsh', id: scoutId, from: wash.scout});
     const scout = world.actors.find(actor => actor.id === scoutId);
     scout.yaw = Math.atan2(car.x - scout.x, car.z - scout.z);
-    if (!chapter.washScoutSaw && Math.abs(kmh) >= washRule.dustAbove && !state.onFoot)
+    if (!chapter.washScoutSaw && !scout.knockedDown && Math.abs(kmh) >= washRule.dustAbove && !state.onFoot)
       washScoutCanSee = sees(scout, car, {heightAt: scablandsSurfaceHeightAt, actorFloors: true,
         eye: 1.6, target: 2.3, range: washRule.scoutRange, step: 6});
   } else world.actors = world.actors.filter(actor => actor.id !== scoutId);
@@ -2344,6 +2347,8 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
 export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  const bopHit = worldJob.bopHit;
+  if (bopHit) worldJob.bopHit = null;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);
     const listener = state.onFoot ? state.fighter : position(duel, state);
@@ -2708,7 +2713,7 @@ export function stepWorldJob(duel, dt) {
     }
     chapter.scoutReach = scout ? scoutReach(state, scout, chapter) : null;
   }
-  const night2Knockout = worldJob.night2 && runNight2FootFight(duel, worldJob, currentStep, point, dt);
+  const night2Knockout = worldJob.night2 && runNight2FootFight(duel, worldJob, currentStep, point, dt, bopHit);
   const night1Road = currentStep && night1Combat(duel) ? night1RoadCombatView(duel, worldJob, currentStep, carriedCar,
     scablandsDriveAt(carriedCar.x, carriedCar.z), kmh, hitKmh, dt) : {};
   const roadResult = !night2Knockout && worldJob.riderFight && updateRoadFight(duel,worldJob,dt);
@@ -2733,7 +2738,7 @@ export function stepWorldJob(duel, dt) {
         (state.combat?.flameBursts ?? []).some(burst => burst.ownerId === 'player')} : {}),
     ...bellowsFacts,
     combatWrecking:state.combatWrecking === true,
-    ...(currentStep?.brand ? brandCombatView(state, worldJob) : {}),
+    ...(currentStep?.brand ? brandCombatView(state, worldJob, bopHit) : {}),
     ashMen: currentStep?.brand ? actors.filter(actor =>
       worldJob.actors.some(source => source.brandAsh && source.id === actor.id)) : [],
     speedKmh: kmh, hitKmh, severeHit, safeKmh: ground.safeKmh, groundRegion: ground.id, roughness: ground.roughness,
@@ -2787,7 +2792,7 @@ export function stepWorldJob(duel, dt) {
       (threadMission?.state.route.road || ['surrounded', 'breakout'].includes(runawayRecord?.beat))) || penTaking);
     if (deferCheckpointRecovery && state.combatWrecking) state.combatWreckTimer = state.impactTimer = 1;
     const missionDefence = checkpointsEnabled && worldJob.threadDefence ? {
-      ...brandCombatView(state, worldJob), brandSeconds: defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec),
+      ...brandCombatView(state, worldJob, bopHit), brandSeconds: defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec),
     } : {};
     const missionRidersFighting = worldJob.riderFight?.checkpointStep?.id === road.road?.id &&
       worldJob.riderFight?.outcome === null;

@@ -4,15 +4,14 @@ import * as THREE from 'three';
 import {createSmokeMaterial} from './scrap-look.js';
 import {createOnFootFigures} from '../onfoot-figures.js';
 import {BRAND_RULE as R} from './jobs/brand-rule.js';
-import {FOOT_FIGHT_RULE as F, footFightGap} from './jobs/foot-fight-rule.js';
+import {FOOT_FIGHT_RULE as F, footFightGap, footFallProgress} from './jobs/foot-fight-rule.js';
 import {RIDER_RULE} from './jobs/rider-rule.js';
 
 function footFightPose(actor, man, state, now, burner) {
   const age = now - actor.walkedAt;
   const gait = age >= 0 && age < .12
     ? Math.sin((actor.walkedMetres ?? 0) * Math.PI / .72) * .30 * (1 - age / .12) : 0;
-  const fall = actor.knockedDown
-    ? THREE.MathUtils.smoothstep(Number.isFinite(actor.fellAt) ? now - actor.fellAt : 1, 0, .32) : 0;
+  const fall = footFallProgress(actor, now);
   const strike = man?.strike != null ? .25 + .75 * (1 - man.strike / F.strikeWindup) : 0;
   return {gait: actor.knockedDown ? 0 : gait, fall, strike, throwing: !!man?.ash,
     burner: actor.footFightKind === 'ash-smotherer' && (state.smothering || actor.fellFromLamp) ? burner : null,

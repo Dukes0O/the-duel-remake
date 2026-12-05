@@ -206,7 +206,9 @@ const facing = {position: at.gate, yaw: 0, health: 100};
   assert.equal(hot.events.find(event => event.type === 'footEnemyHit')?.health, 20,
     'one hot swing takes health from a single man');
 }
-const first = frame(defending.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]});
+const warming = frame(defending.open, at.gate, {actors:targets, handFlamerHits:[targets[0].id]}, .5);
+assert.equal(warming.open.parts.missions.active.state.fight.men[targets[0].id].health,20);
+const first = frame(warming.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]}, .5);
 assert.equal(missionResult(first), undefined);
 assert.equal(missionResult(frame(first.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]})), undefined);
 const hit = frame(first.open, at.gate, {actors: targets, fighter: facing, brandSwing: true});

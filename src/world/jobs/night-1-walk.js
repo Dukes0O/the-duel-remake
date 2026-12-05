@@ -6,6 +6,7 @@ const YIELD_REACH = 1.15;
 const RETURN_CLEARANCE = YIELD_REACH + .25;
 const SIDE_SPEED = 2.7;
 const ENEMIES = new Set(['clinker', 'tin-town-folk-5', 'tin-town-folk-6']);
+export const isTownEnemy = id => ENEMIES.has(id);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function clearStep(grid, from, to, person) {
@@ -43,7 +44,7 @@ function nearestSideStep(grid, player, direction, person, radius, cross) {
 
 export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) {
   for (const home of grid.walkPeople) {
-    if (ENEMIES.has(home.id)) continue;
+    if (isTownEnemy(home.id)) continue;
     const pose = grid.walkPose(home.id);
     if (!pose && (gap(home, player) > YIELD_REACH || Math.abs(home.y - player.y) > 1)) continue;
     const person = cast && cast.find(actor => actor.id === home.id);

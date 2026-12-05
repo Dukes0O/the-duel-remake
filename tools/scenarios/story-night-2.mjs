@@ -110,7 +110,13 @@ export const pageFunctions = {
     const {s,lateral} = duel.course.nearest(point.x, point.z);
     Object.assign(duel.state.fighter, point, {s,lateral,groundY: point.y, yaw: Math.PI, pitch: 0});
   },
-  scoutBurned: () => window.__qaApp.duel.state.arena.worldJob.night2.scoutBurned === true,
+  scoutBurned: () => {
+    const {fighter,arena} = window.__qaApp.duel.state;
+    if (arena.worldJob.night2.scoutBurned) return true;
+    const scout = arena.worldJob.actors.find(actor => actor.id === 'night-2-scout');
+    if (scout) fighter.yaw = Math.atan2(scout.x-fighter.x,scout.z-fighter.z);
+    return false;
+  },
   canvasPressPoint: () => {
     const canvas = document.querySelector('#view3d canvas');
     if (!canvas) return false;

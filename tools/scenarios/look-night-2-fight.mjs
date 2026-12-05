@@ -106,13 +106,19 @@ export async function run(context) {
   await context.screenshot('brand-fall-pose');
   await call(() => { const {scout,original,world,reach} = window.scoutLook; Object.assign(scout,original); world.night2.scoutReach = reach; });
   const held = await call(() => {
-    const app = window.__qaApp, {state,focus,paint,rec} = window.scoutLook;
+    const app = window.__qaApp, {state,scout,focus,paint,rec} = window.scoutLook;
     focus(2.7);
     rec.start(); app._footPointer.fire = true;
-    for (let i = 0; i < 150 && !app.fightStop.active(state); i++) app.advance(1/120);
+    let halfway;
+    for (let i = 0; i < 200 && !scout.knockedDown; i++) {
+      state.fighter.yaw=Math.atan2(scout.x-state.fighter.x,scout.z-state.fighter.z);
+      app.advance(1/120);
+      if (i===59) halfway=scout.health;
+    }
+    if (!(halfway>0 && halfway<40)) throw Error('Expected a standing scout halfway through the burn: '+halfway);
     app._footPointer.fire = false;
     paint();
-    return {held: app.fightStop.hit?.kind, cue: app.fightStop.afterSounds?.[0]?.arenaTell?.cue};
+    return {halfway,held: app.fightStop.hit?.kind, cue: app.fightStop.afterSounds?.[0]?.arenaTell?.cue};
   });
   if (held.held !== 'down' || held.cue !== 'night.ash-man.poof') throw Error('Expected the flamer finisher: ' + JSON.stringify(held));
   await context.screenshot('flamer-contact');
