@@ -245,7 +245,7 @@ export function night2Odds(chapter) {
 function sceneFor(step, chapter) {
   let scene = step.id === 'close' ? night2Count(chapter.ledger.stocks.embers)
     : step.id === 'carried-dawn' ? night2CarriedScene(chapter.carriedOutcome)
-    : step.id === 'scout-downed' && chapter.scoutBurned ? NIGHT_2_SCENES['scout-burned']
+    : step.id === 'scout-downed' && (chapter.scoutBurned || chapter.scoutBopped) ? NIGHT_2_SCENES['scout-burned']
     : step.id === 'tower-outcome' ? NIGHT_2_SCENES[chapter.watchOutcome] : step.scene;
   if (['theft', 'caught', 'escaped'].includes(step.id)) scene = night2TheftCount(scene, chapter.stolenEmbers);
   const options = scene.choices?.map(choice => ({...choice,

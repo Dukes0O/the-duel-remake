@@ -30,6 +30,7 @@ import {createCombatScene} from './combat-scene.js';
 import {createCombatEffects} from './combat-effects.js';
 import {createFirstPersonGear, loadFootTool} from './first-person-gear.js';
 import * as THREE from 'three';
+import {createBopCord} from './bop-view.js';
 import {directionalCameraPose} from './camera-views.js';
 import {drawRoadDirt} from './paint-finish-look.js';
 import {roomCameraFor} from './world/open/building-view.js';
@@ -554,6 +555,7 @@ export function attachRenderer(host, app) {
   // Bowl art retires mid-session (a new event, a left fight); a warmup poll may still hold its materials, so free them when idle.
   const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
+  let bopCord;
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
   const night1WorldCarry = createNight1WorldCarry({loadTool: loadFootTool}); scene.add(night1WorldCarry.group);
   const firstPersonEntry={fighter:null,input:null,weapons:null,homeTool:null,homeStrike:null};
@@ -1374,6 +1376,8 @@ export function attachRenderer(host, app) {
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
+    if (st.footWeapons?.bop && !bopCord) { bopCord=createBopCord(); scene.add(bopCord.group); }
+    bopCord?.update(st,firstPersonGear.group,firstPersonView,drawnShift);
     const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0}
       : firstPersonEntry.night1Carry;
     night1WorldCarry.update(worldCarry, st.fighter,
@@ -1595,6 +1599,7 @@ export function attachRenderer(host, app) {
       fuelView.dispose();
       tanker?.dispose();
       rearView.dispose();
+      bopCord?.dispose();
       firstPersonGear.dispose();
       night1WorldCarry.dispose();
       emberPot.dispose();

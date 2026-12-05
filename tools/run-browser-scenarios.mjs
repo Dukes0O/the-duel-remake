@@ -82,7 +82,8 @@ export const SCENARIO_AREAS = [
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['look-fight-hit-feel'], paths:['src/fight-stop.js','src/fight-impact-view.js','src/raider-flight.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-2.js','src/sound-bank.js']},
-  {prefixes:['look-night-1-lamp'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
+  {prefixes:['look-bop-gun'], paths:['src/bop-gun.js','src/bop-view.js','src/first-person-gear.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js']},
+  {prefixes:['look-night-1-lamp','look-night-2-fight'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
     'src/onfoot-figures.js','src/first-person-gear.js','src/first-person-night-1.js','src/world/night-1-presentation.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-1-rule.js','src/arena/modes/world-job.js',
     'src/combat-hud.js','src/combat-hud.css','src/screen-hud.js','src/screen-hud.css','src/world/world-hud.js','src/world/world-hud.css','src/sound-bank.js']},

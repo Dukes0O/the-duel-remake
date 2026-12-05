@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
+import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 
 const FOLK = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
-  'tin-town-resident-3'];
+  'tin-town-resident-3', 'ash-man-raider-1', 'ash-man-raider-2'];
 
 export function createBrandAuntie() {
   const group = new THREE.Group();
@@ -20,7 +21,7 @@ export function createBrandAuntie() {
         const name = node.name.replace(/_/g, ' ');
         const index = FOLK.findIndex(person => name === person + ' root');
         if (index < 0) return;
-        villagers.push({node, index, home: node.position.clone()});
+        villagers.push({node, index, home: node.position.clone(), roll: node.rotation.z});
         if (index === 0) source = node;
       });
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
@@ -52,9 +53,12 @@ export function createBrandAuntie() {
     },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      for (const {node, index, home} of villagers) {
+      for (const {node, index, home, roll} of villagers) {
         const pose = worldJob?.solidGrid?.walkPose?.('tin-town-folk-' + index);
         node.position.copy(home);
+        const id = 'tin-town-folk-' + index;
+        node.position.y -= .22 * friendlyFlinch(worldJob, id);
+        node.rotation.z = roll + Math.PI/2 * footFallProgress(worldJob?.fallenPeople?.[id], worldJob?.clockSec);
         if (pose) {
           node.position.x += pose.position.x - pose.home.x;
           node.position.y += pose.position.y - pose.home.y;
@@ -67,6 +71,7 @@ export function createBrandAuntie() {
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);
+      group.position.y -= .22 * friendlyFlinch(worldJob, step.auntie.id);
       group.rotation.y = Math.atan2(bay.x - at.x, bay.z - at.z);
     },
     dispose() {

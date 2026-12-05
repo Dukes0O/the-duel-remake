@@ -18,6 +18,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   bodyRadius: .4,
   bodyHeight: 1.8,
   strikeWindup: .5,
+  bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82}),
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, notice: 'You are knocked out. Your night ends here.'}),
@@ -26,6 +27,17 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   // stays. "It's not a cheat because the lamp relights, but then he puts it out", and the other clocks end the fight.
   lamp: Object.freeze({deadline: 90, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
 });
+
+export function footFallProgress(actor, now) {
+  if (!actor?.knockedDown) return 0;
+  const t = Number.isFinite(actor.fellAt) ? Math.max(0, Math.min(1,(now-actor.fellAt)/.32)) : 1;
+  return t*t*(3-2*t);
+}
+
+export function friendlyFlinch(world, id) {
+  const blow = world?.friendlyBlows?.[id];
+  return blow ? Math.max(0, 1 - (world.clockSec - blow.at) / .8) : 0;
+}
 
 const R = FOOT_FIGHT_RULE;
 const STRIKE_CUES = Object.freeze({noticeReach: 5, missSeconds: 2, hurtBelow: 40, rearmAbove: 60, hurtSeconds: 3});
@@ -122,11 +134,12 @@ export function stepFootFight(state, view, orders, dt) {
     const man = men[enemy.id];
     if (!man) continue;
     const point = at(enemy), kind = R.kinds[man.kind];
-    if (man.health > 0 && view.handFlamerHits?.includes(enemy.id)) {
+    const bopped = view.bopHit === enemy.id;
+    if (man.health > 0 && (bopped || view.handFlamerHits?.includes(enemy.id))) {
       man.health = 0;
       man.strike = null;
       events.push({type: 'footEnemyDown', id: enemy.id, health: 0, position: {...point},
-        cause: 'hand-flamer', cue: 'night.ash-man.down'});
+        cause: bopped ? 'bop-gun' : 'hand-flamer', cue: bopped ? null : 'night.ash-man.down'});
     }
     man.attackWait = countDown(man.attackWait, dt);
     man.throwWait = countDown(man.throwWait, dt);

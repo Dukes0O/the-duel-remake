@@ -205,14 +205,14 @@ function raceCamp(duel, raider) {
     duel.state.raids?.zones.some(zone => !zone.ambushWave && zone.raiders.includes(raider));
 }
 
-function startCampFall(duel, raider, impact) {
+function startCampFall(duel, raider, impact, travel) {
   const car = point(duel, duel.state);
   let dx = impact?.x ?? raider.x - car.x, dz = impact?.z ?? raider.z - car.z;
   if (!Number.isFinite(dx) || !Number.isFinite(dz) || Math.hypot(dx, dz) < 1e-8) {
     dx = Math.sin(raider.yaw); dz = Math.cos(raider.yaw);
   }
   const length = Math.hypot(dx, dz);
-  const distance = raider.outForRace ? 4 : 1.5;
+  const distance = travel ?? (raider.outForRace ? 4 : 1.5);
   raider.yaw = Math.atan2(dx, dz);
   raider.campFall = {x: raider.x, z: raider.z, dx: dx / length * distance,
     dz: dz / length * distance, age: 0};
@@ -277,8 +277,9 @@ export function damageRaider(duel, raider, amount,
     raider.outForRace = !temporary;
     const shortFall = temporary && !(source === 'car' && carFightEnabled(duel));
     if (shortFall && source === 'car' && duel.featureFlags?.enabled('raider-flight-seen')) raiderImpact(duel);
-    if (shortFall || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
-  } else if (raider.ambushKey && owner === 'player') {
+    if (source === 'bop-gun') startCampFall(duel, raider, impact, 0);
+    else if (shortFall || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
+  } else if (raider.ambushKey && owner === 'player' && source !== 'bop-gun') {
     launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'});
   }
   const combat = duel.state.combat;

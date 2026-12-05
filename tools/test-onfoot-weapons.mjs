@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
-import {damageFighter} from '../src/onfoot.js';
+import {Duel} from '../src/game.js';
+import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {createBrandAshView} from '../src/world/brand-ash-view.js';
+import {createFighter, damageFighter} from '../src/onfoot.js';
 import {footItemRaised, heldFootItem, resetFootWeaponUser, stepFootWeapons, usingHeldFootItem} from '../src/onfoot-weapons.js';
 import {footActionPresentation, footAmmoPresentation} from '../src/combat-hud.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
@@ -44,6 +48,119 @@ function aimAt(duel, actor) {
   fighter.pitch = Math.atan2(at.y + 1 - fighter.y - 1.62,
     Math.hypot(at.x - fighter.x, at.z - fighter.z));
 }
+
+test('a belt bop has its own short flight, reel lockout and no ammunition cost', () => {
+  const duel = race({belt: true, opponents: 0});
+  leaveCar(duel);
+  const {state} = duel, weapons = state.footWeapons, events = [];
+  duel.onChange((_, event) => { if (event.arenaTell?.cue?.startsWith('bop.')) events.push(event.arenaTell.cue); });
+  duel.footBeltAction('previous');
+  assert.equal(heldFootItem(state)?.id, 'bop-gun');
+  ticks(duel, 40);
+  const ammo = weapons.ammo;
+  duel.setFighterInput({fire:true}); ticks(duel, 1);
+  assert.equal(weapons.bop.phase, 'out');
+  const start = {...weapons.bop.point};
+  ticks(duel, 9);
+  assert(Math.hypot(weapons.bop.point.x-start.x,weapons.bop.point.z-start.z)>1);
+  ticks(duel, 35);
+  assert.equal(weapons.bop.phase, 'reel');
+  const heldPoint={...weapons.bop.point}; state.paused=true; ticks(duel,60);
+  assert.deepEqual(weapons.bop.point,heldPoint); state.paused=false;
+  assert.equal(duel.footBeltAction('next'),false);
+  assert(Math.hypot(weapons.bop.end.x-start.x,weapons.bop.end.z-start.z)<=7);
+  duel.setFighterInput({fire:false});ticks(duel,1);
+  duel.setFighterInput({fire:true});ticks(duel,110);
+  assert.deepEqual(events,['bop.shot','bop.reel']);
+  assert.equal(weapons.bop, null);
+  assert.equal(weapons.ammo, ammo);
+  duel.setFighterInput({fire:false});ticks(duel,1);duel.setFighterInput({fire:true});ticks(duel,2);
+  assert.equal(events.filter(cue=>cue==='bop.shot').length,2);
+  assert.equal(heldFootItem(state).ammo,null);
+  assert.equal(race({belt:false}).state.footWeapons.bop,undefined);
+});
+
+function lampFight() {
+  const duel = new Duel({seed:29, featureFlags:{'hidden-road':true, 'story-choices':true, belt:true}});
+  duel.state.wastelandGateDiscovered = true;
+  assert(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car:'falcone_f42', opponents:[], job:night1Job(29)}));
+  const state=duel.state, world=state.arena.worldJob, job=world.job;
+  job.stepIndex=job.steps.findIndex(step=>step.id==='light-gate');
+  job.stepState={};
+  world.night1.ledger.feud='Raiding';
+  enterNight1(world);
+  const foot=job.steps[job.stepIndex].places[0].smotherFoot;
+  const at={...foot,x:foot.x+4.5}, near=duel.course.nearest(at.x,at.z);
+  const fighter=createFighter(duel.course,state,near);
+  Object.assign(fighter,at,{s:near.s,lateral:near.lateral,groundY:at.y,yaw:-Math.PI/2});
+  Object.assign(state,{status:'racing',paused:false,countdown:0,onFoot:true,fighter,fighterInput:{},cpuDifficulty:'easy'});
+  stepWorldJob(duel,0);
+  const [front,back]=world.actors.filter(a=>a.footFightKind);
+  Object.assign(front,foot,{x:foot.x+1.8,approachTarget:null});
+  Object.assign(back,foot,{x:foot.x-.7,approachTarget:null});
+  world.actors.reverse();
+  ticks(duel,1);
+  for (let i=0; i<8 && heldFootItem(state)?.id!=='bop-gun';i++) duel.footBeltAction('next');
+  assert.equal(heldFootItem(state)?.id,'bop-gun');
+  ticks(duel,64);
+  return {duel,state,world,front,back};
+}
+
+test('the first lamp man falls on the spot and leaves his pool even if a car crosses him later', () => {
+  const {duel,state,world,front,back}=lampFight();
+  const events=[];
+  duel.onChange((_,event)=>{if (event.fightImpact) events.push(event.fightImpact);});
+  duel.setFighterInput({fire:true});
+  ticks(duel,40);
+  assert(front.knockedDown, JSON.stringify({bop:state.footWeapons.bop, front, back, events}));
+  assert.equal(world.job.stepState.brandAsh.men[front.id].health,0);
+  assert(back.health>0 && !back.knockedDown);
+  assert.equal(events.filter(e=>e.kind==='down').length,1);
+  duel.setFighterInput({fire:false});ticks(duel,100);
+  const near=duel.course.nearest(front.x,front.z);
+  Object.assign(state,{onFoot:false,s:near.s,prevS:near.s-.5,lateral:near.lateral,prevLateral:near.lateral,speedMph:42});
+  stepWorldJob(duel,1/120);
+  assert.equal(front.launch,undefined);
+  const view=createBrandAshView();
+  try {
+    view.update(world);
+    assert(view.group.children.some(child=>child.children.some(node=>node.name.startsWith('Small ground stain') && node.visible)));
+  } finally {view.dispose();}
+});
+
+test('a wall catches the weight before an opponent', () => {
+  const {duel,state,front}=lampFight();
+  const nativeObstacles=duel.course.obstaclesNear.bind(duel.course);
+  const f=state.fighter;
+  const wall={id:'wall',kind:'wall',shape:'box',x:f.x-1,z:f.z,halfX:.1,halfZ:1,
+    minY:f.y,maxY:f.y+3,verticalClearance:true};
+  duel.course.obstaclesNear=(...args)=>[wall,...nativeObstacles(...args)];
+  duel.setFighterInput({fire:true});ticks(duel,22);
+  assert.equal(state.footWeapons.bop.phase,'reel');
+  assert(state.footWeapons.bop.distance<1);
+  assert(front.health>0 && !front.knockedDown);
+});
+
+test('a friendly person in front takes one blow, flinches in memory and shields the man behind', () => {
+  const {duel,state,world,front}=lampFight();
+  const friend=world.storyPeople.find(person=>person.id==='rell') ?? world.storyPeople[0];
+  assert(friend);
+  const at={x:state.fighter.x-1.65,y:state.fighter.y,z:state.fighter.z};
+  world.solidGrid.setWalkPose(world.solidGrid.walkPeople.find(s=>s.id===friend.id),at,at,1);
+  const events=[];
+  duel.onChange((_,event)=>{if(event.personInjured) events.push(event.personInjured);});
+  const ledger=JSON.stringify(world.night1.ledger);
+  duel.setFighterInput({fire:true});ticks(duel,32);
+  assert.equal(events.length,1, JSON.stringify({id:friend.id,bop:state.footWeapons.bop,blows:world.friendlyBlows}));
+  assert.equal(events[0].personId,friend.id);
+  assert.equal(events[0].cause,'blow');
+  assert.equal(events[0].item,'bop-gun');
+  assert(events[0].damage>0 && Number.isFinite(events[0].at));
+  assert.equal(world.friendlyBlows[friend.id].blows,1);
+  assert.equal(world.friendlyBlows[friend.id].totalDamage,events[0].damage);
+  assert(!front.knockedDown);
+  assert.equal(JSON.stringify(world.night1.ledger),ledger);
+});
 
 test('gear is flagged and stage scoped; car weapons cannot fire while walking', () => {
   const duel = race(), state = duel.state;
@@ -214,9 +331,11 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(presentation().weapon, 'hammer');
   assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'bop-gun');
+  assert.equal(duel.footBeltAction('next'), true);
   assert.equal(heldFootItem(state).id, 'rpg', 'next wraps to the first item');
   assert.equal(duel.footBeltAction('previous'), true);
-  assert.equal(heldFootItem(state).id, 'hammer', 'previous wraps to the last item');
+  assert.equal(heldFootItem(state).id, 'bop-gun', 'previous wraps to the last item');
   assert.equal(duel.selectFootGear(2), true);
   assert.equal(duel.footBeltAction('draw'), true);
   assert.equal(heldFootItem(state), null);

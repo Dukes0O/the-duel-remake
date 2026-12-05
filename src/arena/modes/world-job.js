@@ -1608,7 +1608,7 @@ export function brandCombatView(state, worldJob) {
     }
   }
   const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
-  return {brandSwing, handFlamerHits, ...(defenceWithBelt && {
+  return {brandSwing, handFlamerHits, bopHit: worldJob.bopHit, ...(defenceWithBelt && {
     brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
   })};
 }
@@ -1941,9 +1941,11 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
       Object.assign(foe, {health: 0, knockedDown: true, fellAt: worldJob.clockSec, approachTarget: null});
       if (foe.id === NIGHT_2_SCOUT.id) {
         chapter.scoutDowned = true;
-        chapter.scoutBurned = true;
+        if (event.cause === 'bop-gun') chapter.scoutBopped = true;
+        else chapter.scoutBurned = true;
         chapter.scoutReach = null;
       }
+      if (worldJob.bopHit === foe.id) worldJob.bopHit = null;
       // The look card consumes this event at the original hit position.
       duel.emit({footEnemyDown: event});
     } else if (event.type === 'footStrikeWindup') {
@@ -2854,6 +2856,7 @@ export function stepWorldJob(duel, dt) {
       Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
       if (foe.knockedDown) {
         foe.fellAt = worldJob.clockSec;
+        if (worldJob.bopHit === foe.id) worldJob.bopHit = null;
         if (foe.footFightKind === 'ash-smotherer' && previousStepState.smothering)
           foe.fellFromLamp = previousStepState.smotherSeconds;
       }

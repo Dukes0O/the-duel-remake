@@ -241,6 +241,7 @@ export function footAmmoPresentation(state) {
     ammo: `ROCKETS ${item.ammo}`,
     ...(item.ammo <= 1 ? {restock: rocketRestockWords(state)} : {}),
   };
+  if (item?.use === 'bop') return {name: item.name, ammo: state.footWeapons.bop?.phase === 'reel' ? 'REELING IN' : state.footWeapons.bop ? 'CORD OUT' : 'READY'};
   if (item?.use === 'build') return {name: item.name, ammo: ''};
   const carry = belt ? item?.carry : night1Carry(state?.arena?.worldJob);
   if (carry) return {name: carry.name, ammo: ''};
