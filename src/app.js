@@ -1936,17 +1936,27 @@ export class App {
   // HELI-RUSTWALL: FLY from the town's finished Helipad. The Scablands is loaded as the town's drive loads it (so it is drawn
   // with the town on it), then the helicopter visit runs there with the land handed to the session as plain inputs. What the
   // visit does goes back to the town as commands, and the town is saved when the visit ends.
-  async startTownHeli(town) {
+  async startTownHeli(town, {departureRecord,onRefused} = {}) {
     if(this._switches().enabled('wasteland-town')!==true||!this.heliAvailable()||!town||!this.isYardHomeActive())return false;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},{saveTownAfterFlight}]=await Promise.all([
+    const playerId=this.player.id;
+    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
+      {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
       import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
-    if(townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons}))return false;
+    let record;
+    try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
+    catch(error){
+      if(this.player.id===playerId&&this.isYardHomeActive())onRefused?.(error?.message||'Your saved town could not be opened for this flight.');
+      return false;
+    }
+    if(this.player.id!==playerId||!this.isYardHomeActive())return false;
+    const refusal=townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons});
+    if(refusal){onRefused?.(refusal);return false;}
     const layout=createTownWorld(town);
     setScablandsTownLayout(layout);
     const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     this._townHeli={town,commands:events=>{for(const command of townHeli.townCommandsForHeliEvents(events))dispatchTownCommand(town,command);},
-      save:()=>saveTownAfterFlight(town),clear:clearScablandsTownLayout};
+      save:()=>saveTownAfterFlight(town,{playerId,record}),clear:clearScablandsTownLayout};
     const st=this.duel.state;
     st.status='menu';
     if(this.visitHeli({scablands:townHeli.scablandsHeliInputs(town)}))return true;
@@ -1958,11 +1968,17 @@ export class App {
   // one mission result is settled once per run id, and the town is saved, when the job ends.
   async startTownJob(town, jobId, {previousJob, departureRecord, onRefused} = {}) {
     const arena=this.duel.state.arena;
-    if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||arena))return false;
+    const refuse=message=>{
+      if(previousJob)previousJob.townRetryMessage=message;
+      else onRefused?.(message);
+      return false;
+    };
+    if(this._switches().enabled('wasteland-town')!==true||!town)return refuse('This town job is unavailable.');
+    if(!this.isYardHomeActive()&&!arena)return refuse('Return to the yard before starting a town job.');
     const previousRun=this._townJob, playerId=this.player.id;
     const stillCurrent=()=>this.player.id===playerId && this.duel.state.arena===arena &&
       (previousJob ? previousRun && this._townJob===previousRun && arena?.worldJob===previousJob : arena || this.isYardHomeActive());
-    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
+    const [{townJobDefinition,createTownJobRun,townJobStaleMessage},{setScablandsTownLayout,clearScablandsTownLayout},
       {loadTownForDriveRetry,saveTownFromDrive},{StaleTownSaveError}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js'),import('./town/town-store.js')]);
     if(!stillCurrent())return false;
@@ -1978,13 +1994,13 @@ export class App {
       catch(error){
         if(!stillCurrent())return false;
         const refusal='Your saved town could not be opened for this run.';
-        if(!previousJob)onRefused?.(refusal);
-        else if(error instanceof StaleTownSaveError){
+        if(previousJob&&error instanceof StaleTownSaveError){
           previousJob.townSaveStale=true;
-          previousJob.townSaveMessage=()=>error.takeNotice?.()||'This run was not saved because the town has a newer save.';
+          previousJob.townSaveMessage=()=>townJobStaleMessage(error);
           delete previousJob.townRetryMessage;
-        } else previousJob.townRetryMessage=error?.message||refusal;
-        return false;
+          return false;
+        }
+        return refuse(previousJob ? error?.message || refusal : refusal);
       }
       if(!stillCurrent())return false;
       town=saveGuard.town;
@@ -1994,12 +2010,12 @@ export class App {
     const ember=emberOf(this.profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
-    if(!job){
-      if(previousJob&&saveGuard)previousJob.townRetryMessage='This job is no longer open in your saved town.';
-      return false;
-    }
+    if(!job)return refuse('This job is no longer open in your saved town.');
     setScablandsTownLayout(job.layout);
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
+    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){
+      clearScablandsTownLayout();
+      return refuse('This town job could not start.');
+    }
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
     this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
       save:(target,reason)=>saveTownFromDrive(target,reason,{playerId,saveGuard})});
