@@ -46,7 +46,7 @@ function reload(profile) {
   const start = worldForProfile(profile);
   const night = start.ledger.night;
   const person = {id: 'tin-cook'};
-  const hit = {personId: person.id, cause: 'blow', item: 'bop-gun', damage: 20, position: {x: 1, y: 0, z: 2}};
+  const hit = {personId: person.id, cause: 'blow', item: 'bop-gun', damage: 14, position: {x: 1, y: 0, z: 2}};
   assert(!Object.hasOwn(start.open, 'peopleHarm'));
   const {harm} = applyPeopleInjuries(null, [person], [hit], night);
   const live = {...start, open: {...start.open, peopleHarm: harm}};
@@ -410,12 +410,12 @@ function chooseInOpen(app, id, effects) {
   assert.deepEqual(job.solidGrid.townPeople.map(person => person.id), ['tin-town-folk-5', 'tin-town-folk-6'],
     'HARM uses the live villagers in place of the five duplicate scenic colliders.');
   const before = store.getItem(PLAYERS_KEY), mark = job.savedOpenAtStart;
-  const injury = {personId: patient.id, cause: 'blow', item: 'bop-gun', damage: 20,
+  const injury = {personId: patient.id, cause: 'blow', item: 'bop-gun', damage: 14,
     position: patient.position, at: state.stageTimeSec};
   app.duel.emit({personInjured: injury});
   app.duel.emit({personInjured: injury});
   app.duel.step(1 / 60);
-  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 80);
+  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 86);
   assert.equal(attempts, 0, 'The runtime impact does not write the registry.');
   assert.equal(store.getItem(PLAYERS_KEY), before);
 
@@ -428,12 +428,12 @@ function chooseInOpen(app, id, effects) {
   assert.equal(app._writeOpenSavePoint(state, job, 'glasshouse', flags), true);
   const kept = store.getItem(PLAYERS_KEY);
   assert.equal(writes, 1, 'The established save point writes the whole profile once.');
-  assert.equal(savedOpenRecord(profileOf(store)).peopleHarm.people[patient.id].health, 80);
+  assert.equal(savedOpenRecord(profileOf(store)).peopleHarm.people[patient.id].health, 86);
   assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'glasshouse');
 
   app.duel.emit({personInjured: {...injury, at: state.stageTimeSec}});
   app.duel.step(1 / 60);
-  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 60);
+  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 72);
   assert(app.leaveWorldJob());
   assert.equal(store.getItem(PLAYERS_KEY), kept, 'Quitting discards injuries since the accepted save.');
   assert.equal(writes, 1);
@@ -441,13 +441,13 @@ function chooseInOpen(app, id, effects) {
   assert(app.startOpenRoam());
   assert.equal(app.openRoamReturnPrompt()?.id, 'glasshouse');
   assert(app.chooseOpenRoamReturn('saved'));
-  assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 80);
+  assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 86);
   assert.equal(writes, 1, 'Reopening an accepted save is read-only.');
 
   const resumed = app.duel.state;
   resumed.countdown = 0;
   for (let i = 0; i < 3; i++) app.duel.step(1 / 120);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 7; i++) {
     app.duel.emit({personInjured: {...injury, at: resumed.stageTimeSec}});
     app.duel.step(1 / 120);
   }
