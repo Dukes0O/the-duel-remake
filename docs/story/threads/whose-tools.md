@@ -67,7 +67,7 @@ A Road Rats' buggy rocks on its blocks when Gasket pulls on the spanner. There i
 
 ### Scene 2. Sump comes to collect
 
-Come back to the Ring at dusk. Sump's riders climb out and try to get to the tool chest. A pair of loose wheels rolls down the aisle when the blocks shake. Get out and use the Brand to drive two of the riders away before the yard is lost. If the driver gets knocked down, leaves on foot for the car, or takes longer than two minutes, the riders take the chest and hold it until Gasket finishes the buggy. The mission is `defend` and holds checkpoints and other signs.
+At dusk, the driver comes back to the Ring. Sump's riders climb out and try to get to the tool chest. A pair of loose wheels rolls down the aisle when the blocks shake. The driver steps into the yard with the Brand. If the riders get through, they hold the chest until Gasket finishes the buggy.
 
 > **Gasket** Those are Sump's riders. They want their buggy, and if they can't have it, they're taking the tools they paid us to use. Come out here with the Brand and help me hold the yard.
 
@@ -87,7 +87,7 @@ Come back to the Ring at dusk. Sump's riders climb out and try to get to the too
 
 ### Scene 3. Marigold at the gate
 
-Gasket is still at the Ring. At the Glasshouse, Marigold holds the gate with one hand. The Bus Ring's existing hostility relation supplies the conflict. If the Ring calls the player Friendly or Sworn, the Glasshouse goes Wary. A Cold Glasshouse stays Cold. The new word applies before the player chooses what to say.
+Gasket is still at the Ring. At the Glasshouse, Marigold holds the gate with one hand. When she hears the driver is a friend of the Ring, she leaves the gate shut and speaks through it.
 
 > **Marigold** *(the word for The Bus Ring is Friendly or above)* I heard you were at the Ring. A friend of theirs can leave the car outside my glass until I know where we stand.
 
@@ -174,7 +174,7 @@ Outside the Glasshouse, the grower agrees to pay the Ring to mend her cart. If t
 
 ### Scene 9. Back after dark
 
-Leave the car and walk between pools of lamplight. The buggy is still on its blocks. Reach it and hold the wrench for five seconds while unseen. A witness stops the job before the buggy is spoiled. The scene gives no description of the part or the work being undone. The mission is `onfoot` and holds checkpoints and other signs.
+After dark, the buggy is still on its blocks. The driver leaves the car and walks between the pools of lamplight. The wrench moves in the dark beside the buggy. If a tinker sees the driver there, Gasket comes out and the work stops.
 
 > *That's the Rats' buggy. If anyone sees me by it, Gasket will know who did it.*
 

@@ -89,7 +89,7 @@ export default {
       lines: [
         wick("Come up the ladder as far as the galley, and I'll give you the pieces for the lamp. I've found a spare glass that ought to fit."),
         {...wick("I remember who brought us home. I'll trim the wick while you load the glass, and the first night's oil is on me."), when: crewHome},
-        {...wick("There's enough oil in the burner to try it. You'll find the tin for the first night's watch by the galley door."), when: {not: crewHome}},
+        {...wick("The tin by the galley door has all the oil for the lamp. You'll have to fetch it and trim the wick yourself."), when: {not: crewHome}},
       ],
       thoughts: [
         "I can find out if the glass fits before I promise anybody a light every night.",
@@ -150,6 +150,7 @@ export default {
           plain: "The light is visible from the salt road.",
           thought: "Nobody will have to wait for me to answer a flare. The riders will have a light to steer by tonight.",
           hidden: "The lamp stays on for the first watch. The player defends it against the riders who follow the light.",
+          lines: [{...wick("I'll walk over from the Patience and tend the lamp for the first watch."), radio: true}],
           effects: [mark('lit-every-night', "You chose to keep the Bell Buoy lit every night.")],
           next: 'first-watch'},
         {id: 'on-the-word', when: onTheAir, words: "Let's light it when Hetty says a boat's crew is out.",
@@ -193,7 +194,7 @@ export default {
 
     relight: {
       when: {all: [{nights: 1, since: 'first-watch'}, {part: 'dark'}, {reach: buoy}]},
-      lines: [wick("The oil's still here. Open the shutter and light the wick when you're ready to stand with me.")],
+      lines: [wick("I walked back out from the ship to meet you. The oil's still here, so we can light the wick when you're ready.")],
       mend: {
         id: ID + '/relight', what: "I'll light the wick again.", wrenchSeconds: 2, cue: 'open.buoy.lit',
       },
@@ -222,7 +223,7 @@ export default {
 
     'on-the-word-watch': {
       when: {all: [{nights: 1, since: 'keep-a-light'}, {part: 'dark'}]},
-      lines: [hetty("Imre says a boat's crew is out by the channel. You can light the lamp at the bell and give them a mark to come in by.")],
+      lines: [hetty("Imre says the Patience's boat is late home from the channel. Can you light the lamp at the bell so her crew can see the way in?")],
       next: 'signal-lamp',
     },
 
@@ -292,7 +293,8 @@ export default {
   ],
 
   notes: {
-    trial: 'Light the lamp once after fitting it so the player can check it. Close the shutter until a policy is chosen.',
+    trial: 'Fill the lamp from the tin carried from the Patience, then light it for the trial and close the shutter until a policy is chosen.',
+    wickAtBuoy: 'Wick walks from the Patience to tend the lamp before the first watch starts. After its loss he returns to the ship and walks back to the buoy before the retry. During the signal watch the player lights the lamp without him.',
     beacon: 'Draw light at the bracket above the existing cage at night and light the big map symbol only when the lamp burns. Finding the buoy and lighting it are separate.',
     watch: 'The nightly choice records intent. After the first defence fails, the put-out mark records the loss and the lamp stays dark until relit on a later night. A win on either watch keeps it lit on later nights. After the second loss, keep the lamp dark and the oil aboard the Patience.',
     signal: 'Use the hill channel for the notice even if the ships keep their channel private. On the next night, play the radio call only once and let the player light the lamp. Future crews travel by day if the hill cannot answer.',

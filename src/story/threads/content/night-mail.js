@@ -47,7 +47,7 @@ export default {
         {...line('hetty', "You know the Bell Buoy. If you cross the Whites without lamps, you can use the bell when you lose the ships in the haze."), when: buoyFound},
         {...line('hetty', "You can cross the Whites in the dark, but the ships are hard to pick out in the haze. If you can't see them, stop before you turn."), when: {not: buoyFound}},
         line('rell', "My people can walk the valve in with you. We'll stop at first light and walk on tomorrow night, so we won't make their call."),
-        bern("Wick has our spare battery, and I've told him how to give the old valve just enough power for one call. The battery will be flat afterwards, so our set will go quiet if the generator stops."),
+        bern("Wick's aboard the Patience with our spare battery, and he'll use it to heat the old valve until it works long enough for one call. That'll drain the battery, so we'll have no set up here if our generator stops."),
       ],
       effects: [{type: 'find', site: 'radio-hill'}],
       choices: [
@@ -59,7 +59,7 @@ export default {
         {id: 'whites', by: 'go', words: "I'll turn my lamps off and go across the salt.",
           plain: "The ships' lamps are small and the salt is white.",
           thought: "The Rats won't see my lamps. I might lose the way too.",
-          hidden: "The driver crosses the salt slowly by the ships' lights or the bell. If the driver tells the voice, the Rats arrive at the crossing and cost the driver time.",
+          hidden: "The driver crosses the salt slowly by the ships' lights or the bell. If the driver tells the voice, Hetty hears which route the car took and warns about the lamps.",
           next: 'on-the-air'},
         {id: 'walk', by: 'go', words: "I'll leave the car here and go with the Walkers.",
           plain: "Rell has a blanket and a place for the sock in her bag.",
@@ -85,7 +85,7 @@ export default {
         {id: 'answer', words: "I'll tell you where I am.",
           plain: "The radio is open and the voice is waiting.",
           thought: "If it is Bern, I could use the help. If it isn't, I'm telling a stranger where to find me.",
-          hidden: "The player reports the chosen route. Sump's riders use it to close the road or cost time at the salt crossing.",
+          hidden: "The caller hears the route. The Rats close the road if the driver is on it, and Hetty warns about the lamps if the car is on the salt.",
           lines: [
             {...radio('you', "I'm on the road with my lamps lit."), when: {chose: 'road'}},
             {...radio('you', "I'm crossing the Whites with my lamps out."), when: {chose: 'whites'}},
@@ -95,7 +95,7 @@ export default {
         },
         {id: 'stay-quiet', by: 'do', words: "I'll leave the microphone alone.",
           plain: "The voice waits, then cuts out.",
-          thought: "If there's a hand waiting for me, they'll have to go back without me.",
+          thought: "If Wick sent a deckhand, I hope the poor fellow isn't waiting out there in the cold.",
           hidden: "The caller learns nothing. The ordinary riders on the road are already waiting.",
           next: 'chosen-route'},
       ],
@@ -139,7 +139,7 @@ export default {
       lines: [
         {...hetty("Once you lose the ships' lights, listen for the Bell Buoy. Find it first, and turn towards the ships from there."), when: buoyFound},
         {...hetty("If you lose the ships' lights, wait for the haze to thin. You need to see them again before you turn the car."), when: {not: buoyFound}},
-        {...hetty("There are riders watching the way off the flats. Keep your lamps out and wait for them to pass."), when: toldTheVoice},
+        {...hetty("I heard you say you were on the salt. Keep your lamps out, because anybody listening could have heard you too."), when: toldTheVoice},
       ],
       thoughts: ["I could go twice as fast if I could see. I'd still be going twice as fast in the wrong direction if I guessed."],
       mission: {
@@ -153,7 +153,7 @@ export default {
       },
       notes: {
         momentLocations: ['The last roadside post', 'The Bell Buoy if known, otherwise a gap in the haze', 'The foot of the Patience'],
-        delay: 'A wrong bearing or a wait for the watching riders can cost the dawn. Wick guides an intact valve in once it is light.',
+        delay: 'A wrong bearing or a wait for the haze to thin can cost the dawn. Wick guides the driver in at first light if the valve is intact.',
       },
     },
 
@@ -261,6 +261,6 @@ export default {
     routeChoice: 'Choose the lit road or the Whites by driving onto it at the fork. Take the safe option by joining Rell on foot and leaving the car behind.',
     deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking that night or passing the route deadline with a sound valve gives the late outcome.',
     walkers: 'Walk behind Rell on the first night and rest by day. Follow her to the ships on the second night. Give the driver a ride back to the parked car after the meeting.',
-    fallback: "Before the sign, Wick takes Radio Hill's spare battery aboard and Bern talks him through how to get one more call out of the old valve. Wick uses it at dawn if the spare was ignored, late or broken. The radio stays quiet after that call until a good valve is fitted.",
+    fallback: "Before the sign, Wick takes Radio Hill's spare battery aboard the Patience. Bern tells him to use the battery to heat the old valve for one more call. Wick uses it at dawn if the spare was ignored, late or broken. The radio stays quiet after that call until a good valve is fitted.",
   },
 };

@@ -31,13 +31,13 @@ The buoy is unknown to the driver and the lookout has no special watch over the 
 
 ### Scene 1. A flare and an empty bracket
 
-The flare hangs low above the flats and goes out. Drive toward where it rose. If the masthead is watching the salt, its lookout has already seen the flare and asked Hetty to pass the bearing.
+A flare hangs low above the flats and fades as the car draws closer. If the masthead is watching the salt, its lookout sees it first and asks Hetty to pass the bearing.
 
 > **Hetty** *(on the radio)* *(the masthead watches the salt)* The lookout saw a flare by the Bell Buoy. He says one of the boats is late coming home.
 
 > *That flare went up from the salt. Somebody needs a light to steer by.*
 
-The wind rings the bell as the car reaches the buoy. The handcart and its crew wait under the cage. Up close you can see the bracket above the cage, empty.
+The wind rings the bell as the car reaches the buoy. The handcart and its crew wait under the cage. Above the cage is an empty bracket.
 
 > (the buoy is already on the map) *I know that bell. I've never seen a light on it.*
 
@@ -53,7 +53,7 @@ The wind rings the bell as the car reaches the buoy. The handcart and its crew w
 
 ### Scene 2. A line of walkers in the lamps
 
-A two-minute `drive` from the buoy to the ships, with checkpoints and other signs held. Drive across the firmer salt and keep the crew in your lamps. If the gap opens beyond 100 metres and the crew loses the lamps, it waits below the bell. The lookout guides it home when his watch is over the salt. Otherwise the crew waits for first light.
+The car and the crew cross the firmer salt toward the ships. The driver slows so the walkers stay in the lamps. If the car pulls away into the haze and the crew loses the light, the crew waits below the bell. If the masthead is watching the salt, the lookout calls the crew home. Otherwise the crew waits for first light.
 
 **The whole crew comes in behind the car.**
 
@@ -71,39 +71,41 @@ A two-minute `drive` from the buoy to the ships, with checkpoints and other sign
 
 ### Scene 3. Wick's oil and glass
 
-Park below the Patience and go to Wick at the ladder. He lets the player up as far as the galley to fetch the tin when it is there. If the driver brought all hands home the earlier time, Wick trims the wick without being asked and supplies the first night's oil at the ladder. Otherwise the player gets the tin by the galley and trims the wick at the buoy.
+The car stops below the Patience. Wick waits at the ladder with the lamp pieces. If the driver brought all hands home the earlier time, he trims the wick and brings the tin of oil down from the galley himself. Otherwise the driver fetches the tin and trims the wick at the buoy.
 
 > **Wick** Come up the ladder as far as the galley, and I'll give you the pieces for the lamp. I've found a spare glass that ought to fit.
 
 > **Wick** *(all hands came home the earlier time)* I remember who brought us home. I'll trim the wick while you load the glass, and the first night's oil is on me.
 
-> **Wick** *(the earlier rescue is absent)* There's enough oil in the burner to try it. You'll find the tin for the first night's watch by the galley door.
+> **Wick** *(the earlier rescue is absent)* The tin by the galley door has all the oil for the lamp. You'll have to fetch it and trim the wick yourself.
 
 > *I can find out if the glass fits before I promise anybody a light every night.*
 
 > *If I bounce the car over the salt crust, I'll be coming back here with a bundle of broken glass.*
 
-**The ledger.** No new fact. Load the lamp pieces and the tin of oil in the car.
+The lamp pieces and the tin of oil go in the car.
+
+**The ledger.** No new fact.
 
 ### Scene 4. A load for the buoy
 
-Take Wick's glass and oil from the ships to the buoy over firm salt. This is a two-minute `drive` with checkpoints and other signs held. If the car jars over the broken crust too quickly, the glass breaks. Leave the tin in the car while returning for a replacement. Wick speaks after the player reaches the ship's ladder.
+The car takes the lamp pieces and the oil over the firm salt. A hard bump on the broken crust can break the glass. If it breaks, the tin stays in the car while the driver returns to Wick at the ship's ladder.
 
 **The glass arrives in one piece.**
 
-**The ledger.** Unload at the buoy.
+At the buoy, the driver unloads the lamp pieces and the tin.
 
 **The glass breaks.**
 
-**The ledger.** `the-beacon/broke-the-glass` reads "The lamp glass broke on the drive to the Bell Buoy." Return to Wick at the ship.
+**The ledger.** `the-beacon/broke-the-glass` reads "The lamp glass broke on the drive to the Bell Buoy." The driver returns to Wick at the ship.
 
 > **Wick** Take the lantern from the foot of the ladder. It should fit the bracket until I can find another glass.
 
-Drive the borrowed lantern and the tin of oil back to the buoy.
+The borrowed lantern rides back to the buoy beside the same tin of oil.
 
 ### Scene 5. Up to the bracket
 
-Park beneath the cage, get out and carry the glass and the tin up together. If the glass broke, carry Wick's ship lantern and the same tin. At the bracket, trim the wick if Wick has yet to trim it, set the lamp in place and light it by hand. This is an `onfoot` mission for up to two minutes with checkpoints and other signs held. Hold the wrench at the bracket for five seconds to seat the lamp. Let it burn long enough to check it and close the shutter while the watch is discussed.
+The driver parks beneath the cage and carries the lamp pieces and the tin up to the bracket. If the glass broke, Wick's lantern takes its place. The driver trims the wick if Wick left it long, seats the lamp, pours oil from the tin, and lights it by hand. The lamp burns while Sprat looks up through the bars. Then the shutter closes for the talk about the watch.
 
 > *I'll carry the lamp pieces and the tin of oil from the car up to the bracket.*
 
@@ -131,6 +133,8 @@ Imre speaks from the Patience over the radio. Hetty can answer if the ships have
 
 **Every night**
 
+> **Wick** *(on the radio)* I'll walk over from the Patience and tend the lamp for the first watch.
+
 **The ledger.** `the-beacon/lit-every-night` reads "You chose to keep the Bell Buoy lit every night."
 
 **On Hetty's word**
@@ -147,7 +151,7 @@ Imre speaks from the Patience over the radio. Hetty can answer if the ships have
 
 ### Scene 7. Riders steer for a light
 
-On the first night of the nightly watch the light stays on. The Road Rats see it, park and come on foot for Wick's oil. Drive two away with the Brand in a two-minute `defend` mission. A knockdown, getting back in the car or running out of time loses the watch. Checkpoints and other signs are held.
+On the first night of the nightly watch, Wick walks over from the Patience and tends the lamp. Road Rats see it from the road. They park and come on foot for the oil, and the driver meets them with the Brand.
 
 > **Sprat** Those are the Road Rats coming from the road. Wick says they saw the light and want the oil. He's still up there beside it. Will you come out with the Brand and turn them back?
 
@@ -167,9 +171,9 @@ On the first night of the nightly watch the light stays on. The Road Rats see it
 
 ### Scene 8. A second watch
 
-After banking at least one night, go back to the buoy after dark. Wick has left the oil in the lamp. Light the wick at the bracket, then defend it for a second watch under the same rules.
+The driver returns after dark on a later night. Wick has walked over from the Patience again. There is still oil in the lamp. The driver lights the wick, and the Road Rats see the light from the road.
 
-> **Wick** The oil's still here. Open the shutter and light the wick when you're ready to stand with me.
+> **Wick** I walked back out from the ship to meet you. The oil's still here, so we can light the wick when you're ready.
 
 > *I'll light the wick again.*
 
@@ -189,9 +193,9 @@ After banking at least one night, go back to the buoy after dark. Wick has left 
 
 ### Scene 9. A light on Hetty's word
 
-On the night after the choice, hear Hetty on the car set. Drive out, get out at the buoy and light the lamp at the bracket. It comes up on the big map and the boat's crew sees it. After a short wait the cart passes beneath the light. Watch it head for the ships and close the shutter after it reaches them. This plays the first watch on Hetty's word.
+On the next night, Hetty calls on the car radio. The driver reaches the buoy and lights the lamp by hand. It shows on the big map. The crew walks out of the haze and the cart passes beneath the light. When the crew reaches the ships, the driver shuts the lamp.
 
-> **Hetty** *(on the radio)* Imre says a boat's crew is out by the channel. You can light the lamp at the bell and give them a mark to come in by.
+> **Hetty** *(on the radio)* Imre says the Patience's boat is late home from the channel. Can you light the lamp at the bell so her crew can see the way in?
 
 > *I'll open the shutter and light the wick.*
 
@@ -203,7 +207,7 @@ On the night after the choice, hear Hetty on the car set. Drive out, get out at 
 
 ### Scene 10. A flare above a dark buoy
 
-On the night after choosing darkness, a flare rises above the bell. Drive out to the waiting cart. Guide the crew in by car in a two-minute `drive` with the same gap and ground as the first return. Keep the buoy dark throughout.
+On the next night a flare rises above the dark buoy. The car reaches the waiting cart, and the crew follows its lamps back over the firmer salt. The lamp above the bell stays dark.
 
 > *That's a flare over the bell again. I said I'd bring the car when I saw one.*
 

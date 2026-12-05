@@ -24,7 +24,7 @@ Radio Hill has called the car after dark. The driver has heard two voices before
 
 ### Scene 1. Hetty's call
 
-Three words from a distant set come through before the tuner settles. Hetty gives her name and asks for a driver. If you come, head for the red light.
+A distant voice comes in and out as the car's radio settles. High above the road, Radio Hill's red lamp blinks.
 
 > **Hetty** *(on the radio)* This is Hetty on Radio Hill. The ships' radio has lost a valve, and Bern has one spare. Can you carry it for us?
 
@@ -38,7 +38,7 @@ Three words from a distant set come through before the tuner settles. Hetty give
 
 ### Scene 2. The part wrapped in a sock
 
-At the hut, Hetty hands you the only compatible spare while Bern tends the set. Rell is waiting on the lower path. Take the road or the Whites by driving into that route at the fork, or join Rell on foot and leave the car by the hill. The route clock starts at the handoff.
+At the hut, Hetty hands the driver a valve wrapped in a sock. Bern is at the set. Below the hut Rell waits on the lower path, and the fork beyond her divides the road from the open salt.
 
 > **Hetty** Bern has wrapped the valve in a sock for you. It's still glass, so try to keep it from bouncing around.
 
@@ -50,14 +50,14 @@ At the hut, Hetty hands you the only compatible spare while Bern tends the set. 
 
 > **Rell** My people can walk the valve in with you. We'll stop at first light and walk on tomorrow night, so we won't make their call.
 
-> **Bern** Wick has our spare battery, and I've told him how to give the old valve just enough power for one call. The battery will be flat afterwards, so our set will go quiet if the generator stops.
+> **Bern** Wick's aboard the Patience with our spare battery, and he'll use it to heat the old valve until it works long enough for one call. That'll drain the battery, so we'll have no set up here if our generator stops.
 
 **The ledger on arrival.** Put Radio Hill on the map.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | "I'll take the road with my lamps on." | The road is easy to see from the ramp. | *I'll be early if I get through. The Rats will see me coming.* | The Rats chase the car on the road. They block the road if they know the route or if their feud is Raiding or worse. |
-| "I'll turn my lamps off and go across the salt." | The ships' lamps are small and the salt is white. | *The Rats won't see my lamps. I might lose the way too.* | The driver crosses the salt slowly by the ships' lights or the bell. If the driver tells the voice, the Rats arrive at the crossing and cost the driver time. |
+| "I'll turn my lamps off and go across the salt." | The ships' lamps are small and the salt is white. | *The Rats won't see my lamps. I might lose the way too.* | The driver crosses the salt slowly by the ships' lights or the bell. If the driver tells the voice, Hetty hears which route the car took and warns about the lamps. |
 | "I'll leave the car here and go with the Walkers." | Rell has a blanket and a place for the sock in her bag. | *The valve will get there in one piece, but it won't get there for the call.* | The Walkers take two nights to reach the ships on foot, and they rest between walks. The car stays at Radio Hill. |
 
 **If you choose "I'll take the road with my lamps on."**
@@ -74,7 +74,7 @@ At the hut, Hetty hands you the only compatible spare while Bern tends the set. 
 
 ### Scene 3. Somebody wants a bearing
 
-The voice comes from the radio soon after the fork. A small engine ticks under it. The nameplate says A voice on the radio, so it does not give away the speaker, and the driver's thought names the old sound only if two voices were heard before. Parrot calls unless she no longer works the old trick. In that case the speaker is one of Sump's riders.
+Soon after the fork, a voice like Bern's comes through the car radio. A small engine ticks behind the voice. The driver sees no one by the road. Parrot is at the other set, unless she gave up the trick or lost her set. Then one of Sump's riders makes the call.
 
 > **A voice on the radio** *(on the radio)* *(neither `radio-hill-voice/took-the-set` nor `radio-hill-voice/two-voices` is recorded)* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
 
@@ -86,8 +86,8 @@ The voice comes from the radio soon after the fork. A small engine ticks under i
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| "I'll tell you where I am." | The radio is open and the voice is waiting. | *If it is Bern, I could use the help. If it isn't, I'm telling a stranger where to find me.* | The player reports the chosen route. Sump's riders use it to close the road or cost time at the salt crossing. |
-| "I'll leave the microphone alone." | The voice waits, then cuts out. | *If there's a hand waiting for me, they'll have to go back without me.* | The caller learns nothing. The ordinary riders on the road are already waiting. |
+| "I'll tell you where I am." | The radio is open and the voice is waiting. | *If it is Bern, I could use the help. If it isn't, I'm telling a stranger where to find me.* | The caller hears the route. The Rats close the road if the driver is on it, and Hetty warns about the lamps if the car is on the salt. |
+| "I'll leave the microphone alone." | The voice waits, then cuts out. | *If Wick sent a deckhand, I hope the poor fellow isn't waiting out there in the cold.* | The caller learns nothing. The ordinary riders on the road are already waiting. |
 
 **If you choose "I'll tell you where I am."**
 
@@ -103,13 +103,13 @@ The voice comes from the radio soon after the fork. A small engine ticks under i
 
 ### Scene 4. The two drives divide
 
-Leave the caller behind and continue on the route you chose. On the road, either a disclosed route or a feud of Raiding or worse leads to the blockade. Otherwise there is a chase. The salt route keeps its own danger.
+The carrier cuts out as the car pulls away. There are lamps on the road and a low bank of haze over the salt.
 
 **The ledger when you leave.** There is no new world fact. Continue to `salt-drive` if you chose `whites`, `road-blocked` if (`night-mail/told-the-voice` is recorded or the word for The Road Rats is Raiding or above), `road-chase` otherwise.
 
 ### Scene 5. The lit road
 
-Two Road Rats come out behind you. Their lamps fill the mirror when you slow down. Drive on to the ships without getting boxed in. A sound valve carried in within two minutes is early. An intact late arrival goes to the same landing after the call. Getting caught or wrecked breaks the glass. The mission is `outrun` and holds checkpoints and other signs.
+Two Road Rat buggies come out behind the car. When the driver slows, their lamps fill the mirror. If the driver is boxed in or the car is wrecked, the glass breaks. The Patience is still waiting at the end of the road.
 
 > **Hetty** *(on the radio)* Those lights behind you are the Road Rats. They've heard there's a valve in a car, and they'll have it if they can catch you.
 
@@ -127,7 +127,7 @@ Two Road Rats come out behind you. Their lamps fill the mirror when you slow dow
 
 ### Scene 6. Across the road
 
-Three Road Rats wait across the road and try to stop the car for the valve. Drive or fight a way through. The deadline is the same as in the chase. If the car gets boxed or wrecked, the valve breaks. The car comes back with the driver even after a loss. The mission is `rider-fight` and holds checkpoints and other signs.
+Three buggies are parked across the road. As the car approaches, they start up and close the gaps. The driver can slip through a gap when it opens or fight through the line. If the car is boxed in or wrecked, the valve breaks and the driver gets the car back later.
 
 > **Hetty** *(on the radio)* Those are the Road Rats across the road. They mean to stop you and take what the ships need. Wait until you can get past them.
 
@@ -145,13 +145,13 @@ Three Road Rats wait across the road and try to stop the car for the valve. Driv
 
 ### Scene 7. The Whites with the lamps out
 
-Turn the lamps off. From the last road post, take a fresh bearing to the hulls. Where the buoy is known, use the bell in the haze instead of waiting to see the hulls again. Pause to let riders pass if you gave away the route. Follow the salt to the foot of the Patience. A wrong turn or a wait can cost the dawn. On a timer of two and a half minutes, an intact late valve reaches Wick after he guides the player in by daylight. A wreck breaks it. The mission is `drive` and holds checkpoints and other signs.
+At the last road post the car's lamps go dark. The hulls disappear in the haze and the driver takes a bearing by the bell if the buoy is known. Otherwise the driver waits for the hulls to show again. A wrong turn or a wait can cost the dawn. If the valve is still sound, Wick guides the late driver to the Patience in daylight. A wreck breaks the glass.
 
 > **Hetty** *(on the radio)* *(The Bell Buoy is on the map)* Once you lose the ships' lights, listen for the Bell Buoy. Find it first, and turn towards the ships from there.
 
 > **Hetty** *(on the radio)* *(the Bell Buoy is unknown)* If you lose the ships' lights, wait for the haze to thin. You need to see them again before you turn the car.
 
-> **Hetty** *(on the radio)* *(`night-mail/told-the-voice` is recorded)* There are riders watching the way off the flats. Keep your lamps out and wait for them to pass.
+> **Hetty** *(on the radio)* *(`night-mail/told-the-voice` is recorded)* I heard you say you were on the salt. Keep your lamps out, because anybody listening could have heard you too.
 
 > *I could go twice as fast if I could see. I'd still be going twice as fast in the wrong direction if I guessed.*
 
@@ -169,7 +169,7 @@ Turn the lamps off. From the last road post, take a fresh bearing to the hulls. 
 
 ### Scene 8. The first night on foot
 
-Follow Rell on foot to a shelter away from the road, and bank the first night there. Rell rests in daylight and brings the sock with her on the second night. The already agreed cost is missing the first dawn, even though the valve will be safe.
+Rell walks ahead of the driver until the road is out of sight. They reach a shelter at first light and rest there through the day. The ships make their dawn call while the sock is still in her bag.
 
 > **Rell** There's shelter here until evening. We'll sit all day if we have to, because your glass is safer in the bag than in the car.
 
@@ -177,7 +177,7 @@ Follow Rell on foot to a shelter away from the road, and bank the first night th
 
 ### Scene 9. The second night on foot
 
-Walk the rest of the way at Rell's pace after dark. The second walk ends at the ships, where Rell gives the driver back the sock. The Deck Folk give the driver a ride back to the car after the talk.
+After dark, Rell sets the pace on the way to the ships. At the ladder she gives the sock back to the driver. The Deck Folk give the driver a lift to the car after the talk.
 
 > **Rell** Here's the sock back. We missed their dawn call, but there's nothing broken inside it.
 
@@ -185,7 +185,7 @@ Walk the rest of the way at Rell's pace after dark. The second walk ends at the 
 
 ### Scene 10. The first answer
 
-Hand Wick the sock below the Patience and stand clear while he fits the valve. The Good Hope's call comes out of the set. Sprat holds the lamp and listens for the reply.
+Below the Patience, the driver gives Wick the sock. Sprat holds the lamp while Wick fits the valve. The Good Hope's call comes out of the set.
 
 > **Wick** Give me the sock, please. Sprat, you can hold my lamp, but you can't hold the glass.
 
@@ -197,7 +197,7 @@ Hand Wick the sock below the Patience and stand clear while he fits the valve. T
 
 ### Scene 11. Too late for the call
 
-Go to the ships with the good valve. Wick has used Radio Hill's spare battery as Bern told him, and the Good Hope heard his answer. Wick fits the proper spare for the next watch.
+The driver reaches the ships with the glass still whole. The drained battery sits beside the set, and the Good Hope already has its answer. Wick fits the spare for the next watch.
 
 > **Captain Imre** The Good Hope heard us at dawn. Wick got one answer out of the old valve while they were still listening.
 
@@ -209,7 +209,7 @@ Go to the ships with the good valve. Wick has used Radio Hill's spare battery as
 
 ### Scene 12. Glass in the sock
 
-Take the sock to Wick at the ships. Wick got one answer through at dawn on Radio Hill's battery. The set falls silent when the battery runs down. Its next good valve has to come from another set.
+Wick opens the sock at the foot of the ladder and sees the broken glass. He answered at dawn on Radio Hill's battery, and the ships' set has gone quiet again.
 
 > **Wick** The glass has broken in the sock. I'll leave it wrapped so nobody puts a hand in and cuts themselves.
 
@@ -221,7 +221,7 @@ Take the sock to Wick at the ships. Wick got one answer through at dawn on Radio
 
 ### Scene 13. Who gets told
 
-Imre keeps the ship's log open and asks who should be told where to listen. Share the bearing to the channel in person. If the valve broke, this choice takes effect when the ships find another valve. The ships can still leave word with Hetty on her own frequency, whatever Imre decides.
+Imre keeps the ship's log open at a fresh line. He means to tell anyone named there in person. If the valve broke, he waits to pass the word until the ships have a working set. His calls to Hetty go over Radio Hill's own channel.
 
 > **Captain Imre** *(`night-mail/valve-delivered` is recorded)* Now that the set works, who should be told where to listen for us?
 

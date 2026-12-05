@@ -67,7 +67,7 @@ const COUNTS = {
   // OPEN-WRITE-6 adds three second-shelf storylines.
   'whose-tools': {lines: 27, thoughts: 12, questions: 0, choices: 8},
   'night-mail': {lines: 39, thoughts: 12, questions: 0, choices: 8},
-  'the-beacon': {lines: 35, thoughts: 12, questions: 0, choices: 3},
+  'the-beacon': {lines: 36, thoughts: 12, questions: 0, choices: 3},
 };
 
 // These rows moved out of writer notes. The original counts above still account for all other rows.
