@@ -1178,18 +1178,16 @@ tasks:
     details: "docs/board/cards/FIGHT-EVERBURN-TOWN.md"
 
   - id: FIGHT-WALL
-    title: "Ratchet: the fight at the wall uses the same rule"
+    title: "The open land's stand against men on foot (Runaway's fight at Tin Town's west gap first) uses the same fight rule"
     owner: "codex"
     model: "sol"
     cloud: "yes"
     lane: "SIM"
-    size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 4 December 2026"
-    needs: [FIGHT-NIGHT-2]
-    locks: ["wall-town"]
-    flag: "under-the-wall"
+    size: "M"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2-REST, FIGHT-EVERBURN-TOWN]
+    locks: ["brand-rule"]
+    flag: "story-choices"
     details: "docs/board/cards/FIGHT-WALL.md"
 
   # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
@@ -1349,20 +1347,16 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/TOWN-RUN-MESSAGES.md"
 
-  - id: FIGHT-HOME-RAIDS
-    title: "Home Ground: raiders on foot fight by the same rule"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
+  - id: HOME-SNEAKS-DESIGN
+    title: "Home Ground: sneaks on foot at the greenhouse during a raid, designed before any build (the latch, the lamp, the dog, what a sneak takes)"
+    owner: "claude"
+    lane: "DESIGN"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 4 December 2026"
-    needs: [FIGHT-NIGHT-2]
-    locks: ["home-ground"]
+    status: "ready"
+    needs: []
+    locks: []
     flag: "home-ground"
-    details: "docs/board/cards/FIGHT-HOME-RAIDS.md"
+    details: "docs/board/cards/HOME-SNEAKS-DESIGN.md"
 
   - id: HARM-PEOPLE-RULE
     title: "Everyone can be hurt: your own people are injured and tended, a killing brings a warning, a main character's death fails the mission"
