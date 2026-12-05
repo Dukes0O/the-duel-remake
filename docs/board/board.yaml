@@ -1341,7 +1341,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 5 December 2026"
     needs: [CTRL-PROMPTS-CORE]
     locks: ["prompts-rest"]
