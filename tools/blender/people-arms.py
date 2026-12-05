@@ -884,11 +884,20 @@ if args.person == 'tusk':
         influence=vertex[deform]
         if vertex.co.x<=0 or wrist_group not in influence:
             continue
-        if any(k not in (root_group,wrist_group) and w>.0001 for k,w in influence.items()):
+        local = vertex.co - wrist_at
+        station = local.dot(limb) / limb.length_squared
+        if station <= 0:
             continue
-        station=(vertex.co-wrist_at).dot(limb)/limb.length_squared
-        if station<=0:
+        finger_groups = [k for k in influence.keys() if k not in (root_group, wrist_group)]
+        on_plate = local.dot(camera_depth) >= .055 and station > .18
+        if sum(influence[k] for k in finger_groups) > (.02 if on_plate else .0001):
             continue
+        for k in finger_groups:
+            del influence[k]
+        # Tusk's photographed plate widens along the forearm. Fade the
+        # extra breadth out before the wrist and the covered upper arm.
+        plate = max(0., min(1., (station-.18)/.16, (1.03-station)/.18))
+        vertex.co += (local-limb*station)*(.09*plate)
         # The plate turns with the hand. The cloth behind it blends back to
         # the elbow over the rest of the jointed base.
         anchor=min(.94,.48*min(1.,station/.78)+1.20*max(0.,station-.78))
