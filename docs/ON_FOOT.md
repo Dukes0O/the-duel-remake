@@ -169,6 +169,7 @@ A corrupt optional injuries field is ignored on read. The rest of the saved land
 An older Preview save keeps its other injuries and warning count when a resident is promoted to the required cast.
 A previously hurt resident carries over the same damage. A required actor whose previous death is already saved can
 take the appointment again, while the career retains the prior killing and warning.
+Before the save is updated, startup verifies a backup containing the original career bytes.
 
 The cast list marks these roles as main because the following steps need them.
 
