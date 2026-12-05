@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {createStoryPeople} from '../src/world/jobs/story-people.js';
 import {worldReturnNotice} from '../src/screen-hud.js';
 import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
 import {playStand, startWestGap} from './fight-wall-balance.mjs';
@@ -105,6 +108,53 @@ test('the real west-gap stand shows the wind-up before a knockout and Runaway is
   assert.equal(arena.open.world.open.threads.runaway.end, 'taken');
 });
 
+
+test('a searcher in the open stand cannot hit until the stun expires', () => {
+  const duel=startWestGap({belt:true}), state=duel.state, world=state.arena.worldJob;
+  duel.step(1/60); duel.step(1/60);
+  const f=state.fighter, foe=world.actors.find(a=>a.footFightKind==='ash-searcher');
+  Object.assign(foe,{x:f.x,y:f.y,z:f.z+1,approachTarget:null});
+  const man=()=>world.open.parts.missions.active.state.fight.men[foe.id];
+  man().strike=.01;
+  const hp=f.health, health=foe.health, until=stunActor(duel,foe);
+  for(const elapsed of [0,1,2,2.999]) {
+    state.stageTimeSec=until-3+elapsed;
+    stepWorldJob(duel,.25);
+    assert.equal(man().strike,null); assert(!man().ash);
+    assert.equal(f.health,hp); assert.equal(foe.health,health);
+  }
+  state.stageTimeSec=until;
+  stepWorldJob(duel,.01);
+  assert(man().strike>0);
+  stepWorldJob(duel,.5);
+  assert(f.health<hp); assert.equal(foe.health,health);
+});
+
+test('a hot brand in the open stand only injures the bystander when it misses the searcher', () => {
+  for(const enemyInReach of [true,false]) {
+    const duel=startWestGap({belt:true,peopleHarm:true}), state=duel.state, world=state.arena.worldJob;
+    for(let i=0;i<25;i++) duel.step(1/30);
+    const f=state.fighter, foe=world.actors.find(a=>a.footFightKind==='ash-searcher');
+    f.yaw=0;
+    Object.assign(foe,{x:f.x,y:f.y,z:f.z+(enemyInReach?1.25:5),approachTarget:null});
+    const [friend]=createStoryPeople([{id:'tin-cook',position:{x:f.x+.55,y:f.y,z:f.z+.85}}]);
+    world.storyPeople=[friend];
+    const hitPoints=()=>world.open.parts.missions.active.state.fight.men[foe.id].health;
+    const hits=[], hp=hitPoints();
+    duel.onChange((_,e)=>{if(e.personInjured) hits.push(e.personInjured);});
+    duel.setFighterInput({fire:true});
+    duel.step(1/30);
+    if(enemyInReach) {
+      assert(hitPoints()>0 && hitPoints()<hp,'the actual stand registered a nonlethal brand hit');
+      assert.deepEqual(hits,[]);
+      assert.equal(world.open.world.open.peopleHarm?.people['tin-cook'],undefined);
+    } else {
+      assert.equal(hitPoints(),hp);
+      assert.deepEqual(hits.map(e=>[e.personId,e.item,e.damage]),[['tin-cook','burning-brand',20]]);
+      assert.equal(world.open.world.open.peopleHarm.people['tin-cook'].health,80);
+    }
+  }
+});
 
 test('six searchers can finish their crowded stand at the west gap', () => {
   const result = playStand(1, 'easy', 6);
