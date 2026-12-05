@@ -340,22 +340,24 @@ assert.equal(discovery.open.world.open.found.includes('bus-ring'), false, 'the t
 const farQuarrel = rider(toRider(staged('far')), 'at-the-fence');
 const farPitch = MARKET_PLACES['bess-shed'];
 const farReady = frame(frame(farQuarrel, farPitch, {}, 60).open, farPitch).open;
+// At occupied camps the fighter takes a speaking position on the approach side.
+const speakingStand = (at, dz) => ({...at,z:at.z+dz});
 for (const [open, point, scene, approach] of [
   [noon.open, MARKET_PLACES.gate, 'rider/lug', {seconds: 542}],
   [noon.open, MARKET_PLACES.gate, 'rider/lug', {seconds: 542, scenario: true}],
   [sign(), MARKET_PLACES.gate, 'sign/dot'],
   [sign(), MARKET_PLACES.diner, 'sign/dot'],
   [accepted, MARKET_PLACES.hearth, 'hearth/auntie-solder', {dx: 2, dz: 0}],
-  [hearth.open, glasshousePoint, 'asking/marigold'],
+  [hearth.open, speakingStand(glasshousePoint,1.85), 'asking/marigold'],
   [askedGrowers, MARKET_PLACES.walkers, 'asking/rell'],
-  [askedWalkers, radioPoint, 'asking/hetty'],
-  [askedRadio, pose('bus-ring', 'workbench'), 'asking/gasket'],
+  [askedWalkers, speakingStand(radioPoint,1.6), 'asking/hetty'],
+  [askedRadio, speakingStand(pose('bus-ring', 'workbench'),1.65), 'asking/gasket'],
   [askedOdd, MARKET_PLACES.gate, 'asking/dot'],
   [stakes, MARKET_PLACES.yard, 'stakes/auntie-solder', {seconds: 965}],
   [ready, forge, 'yard-quarrel/gasket', {seconds: 609}],
   [farReady, farPitch, 'yard-quarrel/gasket', {seconds: 609}],
-  [alone, pose('bus-ring', 'workbench'), 'later/gasket'],
-  [ignored, glasshousePoint, 'later/marigold'],
+  [alone, speakingStand(pose('bus-ring', 'workbench'),1.65), 'later/gasket'],
+  [ignored, speakingStand(glasshousePoint,1.85), 'later/marigold'],
   [started.open, MARKET_PLACES['beside-the-gate'], 'wim', {line: true}],
   [started.open, MARKET_PLACES['the-sunny-wall'], 'finch', {line: true}],
   [launch(staged('shade')), MARKET_PLACES['the-pump'], 'finch', {line: true}],

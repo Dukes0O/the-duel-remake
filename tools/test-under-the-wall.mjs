@@ -26,7 +26,7 @@ import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {WALL_TOWN} from '../src/world/open/content/wall-town.js';
 import {CAMP_CRATES, KEPT_BUILDINGS, KEPT_CUES, stepWallTownKept, settleTownCounts, takeTownFirework,
   townDressShelter, townKeptWay, grantTownKeptAsk, WALL_ASKS_KEPT} from '../src/world/open/wall-town-kept-rule.js';
-import {checkRatchetState, checkRatchetYield} from './ratchet-state-check.mjs';
+import {checkClosingTownDoors, checkRatchetState, checkRatchetYield} from './ratchet-state-check.mjs';
 import {checkRatchetReach} from './ratchet-reach-check.mjs';
 import {installRatchetWalking} from '../src/world/ratchet-walking.js';
 import {wallTownEnabled, wallTownClimb} from '../src/world/open/wall-town-ground.js';
@@ -337,9 +337,10 @@ try {
     assert.equal(wallTownClimb(town, {...link.from, y: link.from.y - 2}), null, 'wrong floor cannot climb');
     assert.ok(Math.abs(fighterAt(link.to).y - link.to.y) < .05, 'climb top is supported');
   });
+  check('Ratchet doors close on a stationary walker', () => checkClosingTownDoors(town, walkJob, course));
   check('Ratchet opening state, taken fittings and obstructed F', () => checkRatchetState(town,walkJob));
   check('Ratchet admitted entrance, floors, climb routes and named posts', () => {
-    const audit = checkRatchetReach(town, grid);
+    const audit = checkRatchetReach(town, grid, course);
     console.log(`Ratchet posts: ${audit.targets} targets, ${audit.points} reached poses, ${audit.climbEnds} directed climb endpoints.`);
     for (const miss of audit.misses) console.log('Ratchet post ' + JSON.stringify(miss));
     for (const shop of TOWN_SHOPS) {

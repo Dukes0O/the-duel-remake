@@ -1,3 +1,4 @@
+import {canUseFrom} from './jobs/steps/reach.js';
 // Still plates and ladders for climbing on foot (SHIPS-DECKS, docs/story/ships-in-the-sand.md section 6): the decks of the three
 // ships at Deck Town, the top of Patience's mast and the three landings of the lighthouse stairs. A plate is a flat outline at one
 // height; a ladder joins the ground or one plate to the next. One press of F at a ladder's foot takes the fighter to its top (and
@@ -85,7 +86,11 @@ export const OPEN_DECK_PLATES = Object.freeze(DECK_PLATES.map(row => Object.free
   id: whitesId(row.id), structure: whitesId(row.structure), outline: row.outline.map(whitesPoint)})));
 export const OPEN_DECK_LADDERS = Object.freeze(DECK_LADDERS.map(row => Object.freeze({...row,
   id: whitesId(row.id), structure: whitesId(row.structure), from: row.from === 'ground' ? 'ground' : whitesId(row.from),
-  to: whitesId(row.to), foot: whitesPoint(row.foot), top: whitesPoint(row.top)})));
+  to: whitesId(row.to),
+  // The fitted lighthouse's stone entrance projects 12.4 m from the centre.
+  foot: whitesPoint(row.id === 'stairs-1' ? point(LIGHTHOUSE.x, LIGHTHOUSE.z + 12.95) : row.foot),
+  ...(row.id === 'stairs-1' ? {flightFoot: {...whitesPoint(row.foot), y: -.025}} : {}),
+  top: whitesPoint(row.top)})));
 const plateById = new Map([...DECK_PLATES, ...OPEN_DECK_PLATES].map(item => [item.id, item]));
 export const deckPlate = id => plateById.get(id) ?? null;
 
@@ -123,13 +128,14 @@ export function groundBeside(plateId) {
 const flat = (a, b) => Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.z ?? 0) - (b?.z ?? 0));
 
 // The ladder end within reach of the fighter on their level: a foot to go up, or a top to come down. Null when none is.
-export function ladderWithin(level, position, ladders = DECK_LADDERS) {
+export function ladderWithin(level, position, ladders = DECK_LADDERS, walkingGrid) {
   let best = null, bestGap = Infinity;
   for (const item of ladders) {
     for (const [end, on, goes, to] of [['foot', item.from, 'up', item.to], ['top', item.to, 'down', item.from]]) {
       if (on !== level) continue;
       const gap = flat(position, item[end]);
-      if (gap <= item.radius && gap < bestGap) { best = {ladder: item, goes, to, at: item[end === 'foot' ? 'top' : 'foot']}; bestGap = gap; }
+      if (gap <= item.radius && gap < bestGap &&
+          (!walkingGrid || canUseFrom(position, {...item[end], y: deckPlate(level)?.y ?? position.y}, item.radius, walkingGrid))) { best = {ladder: item, goes, to, at: item[end === 'foot' ? 'top' : 'foot']}; bestGap = gap; }
     }
   }
   return best;
@@ -174,7 +180,7 @@ export function stepDeckClimb(state, view, ladders = DECK_LADDERS) {
     }
   }
   if (press && at && !events.length) {
-    const reach = ladderWithin(plate ?? 'ground', at, ladders);
+    const reach = ladderWithin(plate ?? 'ground', at, ladders, view.open?.deckTown ? view.walkingGrid : undefined);
     if (reach) {
       const height = reach.to === 'ground' ? null : deckPlate(reach.to).y;
       events.push(height === null

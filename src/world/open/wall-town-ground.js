@@ -1,6 +1,6 @@
 import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
-import {WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
+import {buggyLineRoof, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
 import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
 
@@ -9,6 +9,11 @@ const smooth = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 const rect = (id, x, z, halfX, halfZ, y, more = {}) => ({id, x, z, halfX, halfZ, y, ...more});
 const contains = (row, x, z, pad = 0) => Math.abs(x - row.x) <= row.halfX + pad && Math.abs(z - row.z) <= row.halfZ + pad;
 const lerp = (a, b, t) => a + (b - a) * t;
+
+export function wallTownSupportHeight(plate,z) {
+  return plate.ridge === undefined ? plate.y :
+    lerp(plate.ridge,plate.y,Math.min(1,Math.abs(z-plate.z)/plate.halfZ));
+}
 
 export const wallTownEnabled = flags => flags?.enabled('under-the-wall') === true && flags?.enabled('home-ground') === true;
 
@@ -47,7 +52,10 @@ export function createWallTown(origin, naturalAt) {
     // Roof hatches are holes in both the roof mesh and the support plate.
     const holes = (KEPT_BUILDINGS.includes(row.id.slice(8)) ? [] : row.ways)?.filter(way => way.side === 'roof').map(way => rect(way.id,
       origin.x + x + way.x, origin.z + z + way.z, way.width / 2, way.depth / 2, row.floor + h)) ?? [];
-    addPlate(row.id + '/roof', x, z, w / 2, d / 2, row.floor + h, {holes, roof: true});
+    if (row.id === 'ratchet/buggy-line') {
+      const {west,east,halfZ,eave,ridge} = buggyLineRoof(row);
+      addPlate(row.id+'/roof',(west+east)/2,z,(east-west)/2,halfZ,eave,{roof:true,ridge});
+    } else addPlate(row.id + '/roof', x, z, w / 2, d / 2, row.floor + h, {holes, roof: true});
     if (row.room) addPlate(row.id + '/floor', x, z, w / 2, d / 2, row.floor);
     // The ordinary F ladder reaches each closed roof without blocking the
     // neighbouring home's alley with a long ramp.
@@ -245,7 +253,7 @@ export function createWallTown(origin, naturalAt) {
   spots['guard-back-door'].y = lerp(oldFloor(14, -16), floor, 12 / 16);
   const floorAt = (x, z, feet, surface) => {
     const levels = [];
-    for (const row of platforms) if (contains(row, x, z) && !row.holes?.some(hole => contains(hole, x, z))) levels.push(row.y);
+    for (const row of platforms) if (contains(row, x, z) && !row.holes?.some(hole => contains(hole, x, z))) levels.push(wallTownSupportHeight(row,z));
     const slopes = ramps.map(row => rampAt(row, x, z)).filter(y => y !== null && (!Number.isFinite(feet) || y <= feet + .6));
     // The cellar is excavated beneath the room; the top floor remains intact.
     const cx = origin.x + cellar.at[0], cz = origin.z + cellar.at[1];

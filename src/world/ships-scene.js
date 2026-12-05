@@ -63,7 +63,7 @@ function plateMesh(plate, material) {
 
 function ladderMesh(row, material) {
   const level = id => SHIPS_PLATES.find(p => p.id === id)?.y ?? (row.structure.endsWith('lighthouse') ? -.5 : -2);
-  const from = vector({...row.foot, y: level(row.from)}), to = vector({...row.top, y: level(row.to)});
+  const from = vector(row.flightFoot ?? {...row.foot, y: level(row.from)}), to = vector({...row.top, y: level(row.to)});
   const group = new THREE.Group(); group.name = 'Deck ladder ' + row.id;
   const delta = to.clone().sub(from), length = delta.length();
   group.position.copy(from).lerp(to, .5);
@@ -78,7 +78,31 @@ function ladderMesh(row, material) {
   }
   // Ladders are reached and climbed through the existing F interaction.
   group.userData.noSolid = true;
-  return group;
+  if (!row.flightFoot) return group;
+
+  // The first flight begins inside the lighthouse. Follow the stone entrance
+  // step with a low handrail, so its grip can be reached from the sand.
+  const entry = new THREE.Group();
+  entry.name = group.name; entry.userData.noSolid = true;
+  group.name += ' inner flight'; entry.add(group);
+  const railX = row.foot.x + .45;
+  const stations = [[row.foot.z, -.5], [row.foot.z - 2.55, -.025], [row.flightFoot.z, -.025]];
+  let previous;
+  function rail(a, b) {
+    const axis = b.clone().sub(a);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, axis.length(), 8), material);
+    mesh.name = 'Lighthouse stair handrail';
+    mesh.position.copy(a).lerp(b, .5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+    entry.add(mesh);
+  }
+  for (const [z, y] of stations) {
+    const base = new THREE.Vector3(railX, y, z), grip = new THREE.Vector3(railX, y + .92, z);
+    rail(base, grip);
+    if (previous) rail(previous, grip);
+    previous = grip;
+  }
+  return entry;
 }
 
 function piece(parent, geometry, material, position, name) {
@@ -286,6 +310,8 @@ export function createShipsArt(source) {
   }, node => hasAncestor(node, 'lighthouse:beam') || hasAncestor(node, 'lighthouse:lamp') ||
     /weathered door paint|deep window shadow|weathered-plank|landing boards|board gaps/.test(materialName(node)),
   (points, node) => /iron-dark/.test(materialName(node)) && points.every(p => p.y < 24));
+  // The capped glass drum encloses the occupied lamp room. Only its glass faces are material.
+  for (const mesh of tower.children) if (materialName(mesh).includes('lantern glazing')) mesh.userData.walkShell = true;
   tower.position.set(SHIPS_LIGHTHOUSE.x, 0, SHIPS_LIGHTHOUSE.z); tower.rotation.y = Math.PI;
   group.add(tower);
   const beam = new THREE.Group(); beam.name = 'Deck Town lighthouse beam';
