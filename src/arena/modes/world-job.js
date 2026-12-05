@@ -33,6 +33,7 @@ import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBU
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord, captionWithControls} from '../../story/story-lines.js';
+import {captionSeconds} from '../../story/caption-queue.js';
 import {captionControlText} from '../../control-text.js';
 import {applyArmorDamage} from '../../combat-armor.js';
 import {startKnock} from '../../vehicle-knock.js';
@@ -50,7 +51,7 @@ import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
-import {TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
+import {TIN_TOWN_GATE, TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
 import {BRAND_RULE, brandSwingReady, defenceBrandSeconds} from '../../world/jobs/brand-rule.js';
 import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
@@ -631,10 +632,37 @@ function applyStepLoan(duel, worldJob) {
   if(stepCrew&&state.crewId!==stepCrew) {state.crewId=stepCrew;initializeCrewGear(duel);}
 }
 
+function syncTownRaidStep(duel, worldJob, step) {
+  if (step?.kind !== 'town-raid') {
+    if (worldJob.townRaidStep) {
+      worldJob.townRaidStep = null;
+      worldJob.solidGrid.setBrandLamps([]);
+      worldJob.solidGrid.setStoryPeople(worldJob.storyPeople = worldJob.raidPreviousCast);
+      worldJob.raidPreviousCast = null;
+      worldJob.solidGrid.setTownGate(null);
+      delete worldJob.tinTownGateProgress;
+      worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith('town-raid-ash-'));
+    }
+    return;
+  }
+  if (worldJob.townRaidStep === step) return;
+  worldJob.townRaidStep = step;
+  worldJob.townRaidResult = null;
+  worldJob.raidPreviousCast = worldJob.storyPeople ?? [];
+  worldJob.storyPeople = createStoryPeople(step.storyPeople);
+  worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
+  worldJob.solidGrid.setBrandLamps(step.places);
+  worldJob.tinTownGateProgress = 1;
+  worldJob.solidGrid.setTownGate(TIN_TOWN_GATE, 1);
+  if (duel.state.onFoot && duel.state.fighter) putFighterOnGround(duel, duel.state.fighter, step.footStart);
+  else placeWorldFighter(duel, step.footStart);
+}
+
 export function prepareWorldJobControls(duel) {
   const worldJob=duel.state.arena?.mode==='world-job'?duel.state.arena.worldJob:null;
   if(!worldJob)return false;
   const step=worldJob.job.steps[worldJob.job.stepIndex];
+  syncTownRaidStep(duel, worldJob, step);
   if (worldJob.night1 && step?.escape) startNight1BridgeFight(duel, worldJob, step);
   if (night1Combat(duel) && worldJob.job.stepState.bogSeconds > 0 && !duel.state.onFoot) {
     const {crawlKmh, slowSeconds, bogSeconds} = NIGHT_1_ROAD_RISK.wash;
@@ -1534,6 +1562,19 @@ function equipFootFightActor(duel, worldJob, actor, id) {
 
 // Reuse a factory raider and the job foot mover without adding it to a rocket zone.
 export function applyBrandRequest(duel, worldJob, request) {
+  if (request.type === 'removeBrandAsh') {
+    worldJob.actors = worldJob.actors.filter(actor => actor.id !== request.id || !actor.brandAsh);
+    return true;
+  }
+  if (request.type === 'raidStandAt') {
+    const fighter = duel.state.fighter;
+    if (fighter && duel.state.onFoot) {
+      const pose = brandRecoveryPose(worldJob.townRaidStep, request.place, worldJob.solidGrid);
+      putFighterOnGround(duel, fighter, {...pose, y: scablandsActorHeightAt(pose.x, pose.z, request.place.position.y)});
+      fighter.yaw = pose.yaw;
+    }
+    return true;
+  }
   if (request.type === 'spawnBrandAsh') {
     if (worldJob.actors.some(actor => actor.id === request.id)) return true;
     const at = request.from.position ?? request.from;
@@ -1553,8 +1594,9 @@ export function applyBrandRequest(duel, worldJob, request) {
       const goal=request.place.position??request.place;
       const step=worldJob.job.steps[worldJob.job.stepIndex];
       const grid = worldJob.solidGrid?.movers ?? worldJob.solidGrid;
+      const exact = step.kind === 'town-raid' || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, step.ashEntries ?? [], grid,
-        actor.footFightKind ? {grade: FOOT_GRADE, exact: step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer'} : undefined)};
+        actor.footFightKind ? {grade: FOOT_GRADE, exact} : undefined)};
     }
     return true;
   }
@@ -1620,7 +1662,7 @@ export function brandCombatView(state, worldJob, bopHit) {
           Math.abs(actor.y - fighter.y) < 2 &&
           (dx * direction.x + dz * direction.z) / distance >= Math.cos(gear.cone / 2) &&
           handFlameAimsAt(fighter, actor) &&
-          (!(worldJob.threadDefence || worldJob.job.steps[worldJob.job.stepIndex]?.townEnding) ||
+          (!(worldJob.threadDefence || worldJob.job.steps[worldJob.job.stepIndex]?.townEnding || worldJob.townRaidStep) ||
             canUseFrom(fighter, actor, Math.hypot(dx, actor.y - fighter.y, dz), worldJob.footFightWalking)))
         handFlamerHits.push(actor.id);
     }
@@ -1839,7 +1881,7 @@ export function moveJobRaiders(duel, worldJob, dt) {
       actor.missionDeparted = true;
       actor.approachTarget = null;
     }
-    const townFight = actor.footFightKind && worldJob.job?.steps?.[worldJob.job.stepIndex]?.townEnding;
+    const townFight = actor.footFightKind && (worldJob.job?.steps?.[worldJob.job.stepIndex]?.townEnding || worldJob.townRaidStep);
     if (actor.footFightKind && !townFight) actor.approachTarget = null;
     else if (actor.brandAsh) {
       // Leave room in the alleys and reserve the full step so walkers can pass each other.
@@ -2958,7 +3000,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     const hit = fightImpact(event);
     if (hit) duel.emit({fightImpact: hit});
   }
-  if (currentStep?.townEnding || currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
+  if (currentStep?.townEnding || currentStep?.kind === 'night-1-lamp' || currentStep?.footFight) for (const event of next.events) {
     if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
     if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};
     if (!['footEnemyHit', 'footEnemyDown', 'footStrikeWindup', 'ashThrow'].includes(event.type)) continue;
@@ -3024,7 +3066,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       continue;
     }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
-    if ((currentStep?.townEnding || currentStep?.kind === 'night-1-lamp') && event.position && event.cue) {
+    if (event.type === 'raidLine') duel._storyCallout(event.speaker + ': ' + event.text, captionSeconds(event.text));
+    if (event.type === 'townRaidResult') worldJob.townRaidResult = event.result;
+    if ((currentStep?.townEnding || currentStep?.kind === 'night-1-lamp' || currentStep?.footFight) && event.position && event.cue) {
       const burned = event.type === 'footEnemyDown' && event.cause === 'hand-flamer';
       let cue = burned ? 'night.ash-man.poof' : event.cue;
       if (currentStep.townEnding && !storyChoices) {

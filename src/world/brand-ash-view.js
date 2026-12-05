@@ -117,11 +117,11 @@ function createAshHealthBars(capacity) {
   return {group, bars, dispose() { materials.forEach(material => material.dispose()); }};
 }
 
-export function createBrandAshView({road = false} = {}) {
+export function createBrandAshView({road = false, raidCapacity = 6} = {}) {
   const group = new THREE.Group();
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
   group.visible = false;
-  const capacity = road ? RIDER_RULE.maximumField : 6;
+  const capacity = road ? RIDER_RULE.maximumField : raidCapacity;
   const figureCapacity = road ? capacity * RIDER_RULE.crewPerCar : capacity;
   const figures = createOnFootFigures({capacity: figureCapacity});
   group.add(figures.group);
@@ -163,7 +163,7 @@ export function createBrandAshView({road = false} = {}) {
       const participants = group.visible ? (worldJob.actors ?? []).filter(actor => road
         ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
       const actors = participants.filter(actor => !actor.flameAsh || actor.flameAsh.age === 0);
-      const townFight = !road && step?.townEnding && !!footFight;
+      const townFight = !road && (step?.townEnding || step?.footFight) && !!footFight;
       const posed = gate || townFight || defenceFight || actors.some(actor => actor.footFightKind === 'ash-searcher') ||
         worldJob?.night2 && actors.some(actor => actor.footFightKind);
       const roster = posed ? actors.map(fighter => fighter.footFightKind ? {fighter,

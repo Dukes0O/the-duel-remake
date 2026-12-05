@@ -894,13 +894,16 @@ export function attachRenderer(host, app) {
     yardPresentation?.setRexOrnament?.(app.bowlRexInYard?.() === true); // BOWL-REX-FIGHT
     const chapter = !menu ? (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2) : null;
     if (litChapter !== chapter) { litChapter = chapter; chapterNightShare = 0; }
+    const raidJob = !menu && st.arena?.worldJob?.job;
+    const raidPhase = raidJob?.steps?.[raidJob.stepIndex]?.kind === 'town-raid' ? raidJob.stepState.phase : null;
+    const raidNight = raidPhase && raidPhase !== 'dusk';
     const open = !menu && st.arena?.worldJob?.open;
     const choices = open?.parts?.threads?.places;
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
       (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
-    chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || lightsNight || !!dustNight, st.paused ? 0 : dt);
+    chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
         winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : townEveningAmount(st),
       chapterNight: chapterNightShare,
