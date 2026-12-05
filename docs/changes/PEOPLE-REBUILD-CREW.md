@@ -8,3 +8,4 @@ The camera stand pairs each released body with its rebuilt body in story and fig
 | Nell | 5 / 11 | 1,400,244 · 6,340/1,720 · 1.0000× · 602/591 mm · 0 cm² | The sleeves stay closed during reload and the goggle lenses catch the light. Her right glove is thick in profile. |
 | Odessa | 4 / 10 | 1,441,272 · 5,988/1,720 · 1.0000× · 602/602 mm · 0 cm² | The welder keeps her torch, billet and apron. The far belt rag bunches at her hip and her loose hair softens into the jaw in profile. |
 | Wren | 4 / 8 | 1,409,868 · 6,340/1,720 · 1.0000× · 598/588 mm · 0 cm² | Her gloves open along the thighs and the pack has a separate flap. The goggles merge into her hair from the front. |
+| Dune | 4 / 15 | 1,603,900 · 5,770/1,720 · 1.0000× · 668/667 mm · 0.017 cm² pale | The hood and shirt stay closed in side view. His belt pouches follow the hips. His right sleeve still looks lighter than the left. |

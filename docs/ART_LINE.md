@@ -957,6 +957,9 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
    3,238 triangles at the far level. Taking the two outside surfaces of the fitted sleeve and fingers on
    each sightline closed it. A finer surface pass separated seven fingertip edges where four faces met.
    Check the hands raised, the closed edges and the triangle count at both distances.
+   A grey hood or worn shirt can match the studio wall. Dune's first cut lost the temple and part of his jacket.
+   Trace the inner edge of the cloth on each photograph where that happens. Keep clear air beside the face or sleeve.
+   Compare the profile at talking distance and with both arms raised.
 4. *The checks.* `tools/test-people-bodies.mjs`: no edge outside the shoulder stretches more than 1.6 times when the
    arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
    today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder node tools/browser-harness.mjs scenario people-stand`.

@@ -247,6 +247,44 @@ CREW['wren'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1770920,
 }
 
+CREW['dune'] = {
+    'out':'dune.glb','base':'Male','base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':43,'floor':(26,4),
+    'arms':{'L':{'seam':(602,165),'armpit':(604,254),'bend':(600,262),'gap':(588,322)},
+            'R':{'seam':(714,167),'armpit':(716,254),'bend':(718,264),'gap':(733,322)}},
+    'arm_rows_to':399,'tip_row':382,'reach':11,
+    'arm_depth':[(172,801,767),(190,805,765),(209,802,765),(226,801,765),(247,804,765),
+                 (263,806,768),(282,810,770),(300,817,779),(320,825,787),(347,832,797),(379,827,799)],
+    'flexible_fittings':('hip-tool-sheath',),
+    'trunk_back':[(137,777),(159,763),(181,764),(210,767),(241,768),(266,768),(286,763),(323,763),(368,766)],
+    'hip_outline':[(275,595,715),(300,593,723),(325,593,722),(355,591,723),(386,587,723),(405,586,726)],
+    'underarm_fit':[(158,1),(181,1.11),(211,1.22),(232,1.33),(242,1.27),(250,.88),(257,.81),(263,.84),(273,.95),(294,.97),(322,.94),(378,1)],
+    'cloth_interiors':{
+        'front':[[(55,654,657),(65,640,674),(81,630,682),(100,621,690),(122,613,694),(138,618,696),(156,616,701)]],
+        'left':[[(61,781,790),(72,764,809),(83,757,819),(101,760,810),(121,763,813),(143,762,817),(157,759,817)],
+                [(168,779,787),(180,773,792),(200,770,797),(221,769,796),(241,770,796),(255,772,797),(266,775,794)]],
+        'rear':[[(56,931,935),(69,918,947),(85,913,957),(107,909,962),(127,899,967),(145,896,971)]]},
+    'torso_solid':[(145,628,685),(163,607,708),(181,605,709),(203,604,708),(228,603,710),(248,604,709),(263,606,708),(286,601,715),(320,598,720),(365,592,723)],
+    'torso_depth':[(149,769,824),(170,763,830),(197,765,831),(220,767,835),(243,767,835),(265,768,836),(286,763,836),(313,763,829),(345,765,830),(373,768,830)],
+    'fit_final_outline':True,'fitting_falloff':1.02,'even':(410,7),'near_parts':(3890,940),
+    'head':{'oval':.991,'chin':143,'neck_to':169},
+    'hands':{'scale':1.02,'curl':.79,'glove':.0025,'photo':{
+          'front':{'L':(561,329,591,396),'R':(720,329,749,395)},
+          'rear':{'L':(987,329,1018,398),'R':(844,329,877,396)},'left':(797,328,833,393)}},
+    'shells':work_clothes(148,397,145,328,405,645,waist_tuck=(2,.83)),
+    'single_side':[(751,777,305,348,782)],
+    'fittings':[
+        ('front-left-canvas-pouch',602,299,24,42,811,838,3.3,'pelvis'),
+        ('front-right-canvas-pouch',701,300,25,44,811,840,3.3,'pelvis'),
+        ('narrow-belt-pouch',629,300,17,36,822,838,3.6,'pelvis'),
+        ('rear-pack-flap',654,203,41,24,748,763,3.4,'chest'),
+        ('belt-buckle',652,299,22,15,824,840,3.5,'pelvis'),
+        ('rear-rucksack',654,216,48,82,749,771,3.25,'chest'),
+        ('hip-tool-sheath',586,363,15,80,766,786,3.3,'pelvis'),
+    ],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1855404,
+}
+
 for name, spec in CREW.items():
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
     studio = 1010 if sheet == 1 else 535
@@ -259,14 +297,19 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
 parser.add_argument('--paths-only', action='store_true')
 parser.add_argument('--only', default='')
+parser.add_argument('--trial', action='store_true', help='Write a candidate to the camera stand.')
 parser.add_argument('--crew', choices=['all', *CREW])
 parser.add_argument('--round', type=int)
 parser.add_argument('--skip-renders', action='store_true')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
-OUT = root / 'public/assets/models/wasteland/trial'
+OUT = root / 'public/assets/models/wasteland' / ('trial' if args.trial else 'crew')
 EDITABLE = root / 'art-build/crew'
+# A validated private export, such as Vesper's, uses the same fit without
+# writing game assets or shared editable files during the source check.
+if 'private_directories' in globals():
+    OUT, EDITABLE = private_directories
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_date import evidence_date
 legacy_review = args.crew is not None or args.round is not None
@@ -361,6 +404,22 @@ def close_specks(mask, most):
     return out
 
 
+def full_elevations(spec):
+    # The large blue-studio photographs are registered separately. Measure
+    # them in their original pixels and use the same camera as the crew sheets.
+    out = {}
+    home = root / 'tools/blender/references'
+    for name, (left, right, centre) in spec['crops'].items():
+        path = home / spec['photos'].format(name)
+        shot = Shot(name, path, (centre, spec['sole'], spec['crown']), spec['height'], [], 30, True)
+        rgb = shot.rgb[:,left:right].copy()
+        mask = shot.mask[:,left:right].copy()
+        if name == 'left' and spec.get('reverse_profile'):
+            rgb, mask = rgb[:,::-1].copy(), mask[:,::-1].copy()
+        out[name] = CrewShot(name, rgb, mask, centre-left, spec)
+    return out
+
+
 def read_sheet(spec):
     sheet = Photo(root / spec['sheet']).rgb().astype(np.float32)
     # The studio is grey, darker towards the floor. A pixel is hers when it differs from its row's studio colour.
@@ -372,8 +431,13 @@ def read_sheet(spec):
     apart = np.linalg.norm(sheet - studio[:, None, :], axis=2)
     for name, (left, right, centre) in spec['crops'].items():
         silhouette = hers[:, left:right].copy()
+        # Grey hood cloth can match the studio in all three views. Fill only
+        # between the measured inner contours, keeping the photographed rim.
+        interiors = list(spec.get('cloth_interiors', {}).get(name, []))
         if name == 'front' and spec.get('torso_solid'):
-            row_axis, minimum, maximum = np.transpose(spec['torso_solid'])
+            interiors.append(spec['torso_solid'])
+        for contour in interiors:
+            row_axis, minimum, maximum = np.transpose(contour)
             for row in range(int(row_axis[0]), int(row_axis[-1])+1):
                 a = int(np.interp(row, row_axis, minimum))-left
                 b = int(np.interp(row, row_axis, maximum))-left
@@ -393,7 +457,14 @@ def read_sheet(spec):
         known = inside.copy()
         spread(rgb, known, 24)
         rgb[~known] = rgb[inside].mean(axis=0)
+        if name == 'left' and spec.get('reverse_profile'):
+            rgb, mask = rgb[:,::-1].copy(), mask[:,::-1].copy()
         shots[name] = CrewShot(name, rgb, mask, centre - left, spec)
+    return shots
+
+
+def crew_views(spec):
+    shots = full_elevations(spec) if 'photos' in spec else read_sheet(spec)
     left = shots['left']
     width = left.mask.shape[1]
     shots['side'] = CrewShot('side', left.rgb[:, ::-1].copy(), left.mask[:, ::-1].copy(), width - 1 - left.centre, spec)
@@ -638,7 +709,7 @@ def fit_hardware(person, item):
                                   radii[0]*r, radii[2]*r, 20, 2.)
                           for d,r in [(-1,.63),(-.5,.82),(.46,.98),(.79,1),(.94,.89),(.65,.74),(.64,.37),(.64,.035)]])
     add_shell(person, name, rings, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
-    if name != 'hip-rag':
+    if name != 'hip-rag' and name not in person.spec.get('flexible_fittings', ()):
         person.parts[-1]['rigid'] = joint
     if name == 'hair-knot':
         person.parts[-1]['scarf'] = person.shots['rear']
@@ -787,7 +858,7 @@ def build(key, spec):
     print(f'{key}: way B on today\'s crew skeleton, from {spec["sheet"]}')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     BASES[spec['base']] = spec['base_facts']
-    shots = read_sheet(spec)
+    shots = crew_views(spec)
     rig, joints = read_rig(spec)
     person = CrewPerson(key, spec, shots, joints)
 
