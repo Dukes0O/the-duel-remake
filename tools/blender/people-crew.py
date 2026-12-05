@@ -1351,6 +1351,24 @@ def build(key, spec):
         person.parts[-1]['rigid'] = 'pelvis'
         person.parts[-1]['surface'] = (.56,.56)
     image, caps = paint(person)
+    if key in ('dune', 'vesper'):
+        # Adjust only the photographed material that the paired game view showed too light.
+        cells, _ = B['pack'](person.parts, spec['atlas']-16)
+        name = 'armR' if key == 'dune' else 'head'
+        x, y, w, h = cells[name]
+        rgba = np.empty((spec['atlas'], spec['atlas'], 4), dtype=np.float32)
+        image.pixels.foreach_get(rgba.ravel())
+        patch = rgba[::-1][y-2:y+h+2, x-2:x+w+2, :3]
+        if key == 'dune':
+            patch *= .79
+        else:
+            # Preserve the portrait's eyes and cheek folds at talking distance.
+            smooth = (patch[1:-1,:-2]+patch[1:-1,2:]+patch[:-2,1:-1]+patch[2:,1:-1])*.25
+            patch[1:-1,1:-1] += .65*(patch[1:-1,1:-1]-smooth)
+            patch[:] = np.clip((patch-.25)*1.07+.25,0,1)*.78
+        image.pixels.foreach_set(rgba.ravel())
+        image.pack()
+
 
     material = bpy.data.materials.new(key + '-b photographs')
     material.use_nodes = True

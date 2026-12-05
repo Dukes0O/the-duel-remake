@@ -46,14 +46,32 @@ def photo_rows(name):
                     a, b = min(runs, key=lambda pair: abs(sum(pair)/2-8.5))
                     middle = guess-8+(a+b-1)/2
             band[row] |= np.abs(columns-middle) <= 12
-    def definite(test):
-        return band & (np.asarray(Image.fromarray(test.astype('uint8')*255).filter(ImageFilter.MinFilter(5))) > 0)
-    return definite(distance > 42), definite(distance < 20), centre, sole, height/(sole-crown)
+    bands = {'seam': band}
+    if name == 'vesper':
+        # Vesper stands with her hands away from her belt. Far below the
+        # armpits the middle of that opening is entirely blue studio. Also
+        # test both cloth edges visible on each complete photographic row.
+        edges_band = np.zeros(mask.shape, bool)
+        for row in range(min(arm[1][1] for arm in arms), tip-3):
+            changes = np.flatnonzero(np.diff(np.r_[0, mask[row].astype(np.int8), 0]))
+            whole = [(a,b) for a,b in zip(changes[::2],changes[1::2]) if b-a >= 8]
+            trunk = next(((a,b) for a,b in whole if a <= centre < b), None)
+            if not trunk:
+                continue
+            rims = [trunk[0], trunk[1]-1]
+            rims.extend(b-1 for a,b in whole if b <= trunk[0])
+            rims.extend(a for a,b in whole if a >= trunk[1])
+            for column in rims:
+                edges_band[row, max(0,column-12):column+13] = True
+        bands['edges'] = edges_band
+    cloth = np.asarray(Image.fromarray((distance > 42).astype('uint8')*255).filter(ImageFilter.MinFilter(5))) > 0
+    clear = np.asarray(Image.fromarray((distance < 20).astype('uint8')*255).filter(ImageFilter.MinFilter(5))) > 0
+    return {key:(area & cloth,area & clear) for key,area in bands.items()}, centre, sole, height/(sole-crown)
 
 
 def compare(name, raw, include_pixels):
-    garment, studio, centre, sole, scale = photo_rows(name)
-    rows, cols = garment.shape
+    bands, centre, sole, scale = photo_rows(name)
+    rows, cols = bands['seam'][0].shape
     size = struct.unpack_from('<I', raw, 12)[0]
     scene = json.loads(raw[20:20+size])
     def accessor(index):
@@ -77,14 +95,20 @@ def compare(name, raw, include_pixels):
             for face in accessor(primitive['indices']).reshape(-1,3):
                 brush.polygon([tuple(p) for p in screen[face]],fill=1)
         cover = np.asarray(raster)[::4,::4]
-        missed, covered = garment & ~cover, studio & cover
         level = node['extras']['lod']
         assert level in ('near','far') and level not in result
-        result[level] = {'missed':int(missed.sum()), 'covered':int(covered.sum()),
-                         'garment':int(garment.sum()), 'studio':int(studio.sum())}
-        if include_pixels:
-            result[level]['missedPixels'] = np.argwhere(missed)[:,::-1].tolist()
-            result[level]['coveredPixels'] = np.argwhere(covered)[:,::-1].tolist()
+        result[level] = {}
+        for key, (garment, studio) in bands.items():
+            missed, covered = garment & ~cover, studio & cover
+            counts = {'missed':int(missed.sum()), 'covered':int(covered.sum()),
+                      'garment':int(garment.sum()), 'studio':int(studio.sum())}
+            if include_pixels:
+                counts['missedPixels'] = np.argwhere(missed)[:,::-1].tolist()
+                counts['coveredPixels'] = np.argwhere(covered)[:,::-1].tolist()
+            if key == 'seam':
+                result[level].update(counts)
+            else:
+                result[level][key] = counts
     assert set(result) == {'near','far'}
     return result
 

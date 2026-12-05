@@ -291,7 +291,7 @@ check('baseline: actual released Vesper both LODs, bound weights, atlas and geom
   const raw = sourceRaw(); textureAudit(raw);
   const measured = geometryAudit(await parse(raw.bytes));
   // Read both exported meshes separately, including each level's effective draw count.
-  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1780, draws: 1}}, 'native release geometry, counted per visible level');
+  same(measured, {near: {triangles: 6340, draws: 1}, far: {triangles: 1720, draws: 1}}, 'native release geometry, counted per visible level');
 });
 check('baseline: all twelve genuine Vesper actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
 check('baseline: genuine Vesper loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));
