@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: Everburn round 2 browser checks, Codex FIGHT-EVERBURN-TOWN, 01:10
+Heavy jobs at 01:22. The open-home-ground browser (PID 21024) started after both Everburn checks. Its owner should stop that browser and retry in the next free slot, per FACTORY section 8.
 
 ## Questions with no card
 
