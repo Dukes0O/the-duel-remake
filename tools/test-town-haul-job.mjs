@@ -241,6 +241,13 @@ test('during the drive the town ticks once every 10 real seconds, and serious ne
   // A save that fails is tried again on the next settle; the result is still applied only once.
   const failing = chapterTown();
   let tries = 0;
+  const lethal = createTownJobRun({town, runId: 'run-harm', save: async () => { saves++; return true; }});
+  const failed = {...worldJob, peopleHarmFailure: {type: 'peopleHarmMissionFailed', personId: 'auntie-solder'}};
+  const beforeHarm = saves;
+  assert.deepEqual(await lethal.settle(failed), {ok: true, saved: false, settled: false});
+  await lethal.settle(failed);
+  assert.equal(saves, beforeHarm, 'A harmful failure and later exit both discard the unsaved town copy.');
+  assert.equal((await lethal.settle({})).saved, true, 'An ordinary unfinished town job still writes the town.');
   const flaky = createTownJobRun({town:failing, runId:'run-flaky', save:async () => { tries++; if (tries === 1) throw new Error('Town storage is busy.'); return true; }});
   const first = await flaky.settle(worldJob);
   assert.equal(first.saved, false);

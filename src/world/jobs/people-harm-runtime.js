@@ -162,7 +162,8 @@ export function applyQueuedPeopleInjuries(duel, world, listener) {
     if (event.type === 'peopleHarmWarning') warn(duel, cast, event, listener);
     else if (event.type === 'peopleHarmMissionFailed') {
       world.peopleHarmFailure = event;
-      duel.emit({peopleHarmMissionFailed: event});
+      duel.emit({peopleHarmMissionFailed: event,
+        arenaTell: {id: 'people-harm-failed', cue: 'world.harm.mission-failed', seconds: 0}});
     } else if (event.type === 'peopleHarmExile') duel.emit({peopleHarmExile: event});
     else {
       const impact = event.type === 'personKilled' || event.item === 'burning-brand';
