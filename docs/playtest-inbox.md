@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: Everburn 30-seed gameplay check, Codex FIGHT-EVERBURN-TOWN, 01:20
+None.
 
 ## Questions with no card
 
