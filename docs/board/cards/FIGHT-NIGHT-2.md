@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 20:42 (Claude): the shared fight's blows are a tenth harder since `LAMP-EASY-RATE` merged.** In
+`FOOT_FIGHT_RULE.difficulty` (`src/world/jobs/foot-fight-rule.js`) the blow is now multiplied by 1.1 on Easy, 1.3 on
+Medium and 1.35 on Hard (it was 1, 1.2 and 1.25). Merge current `integration/wasteland` before measuring Night 2,
+and take any measure of this card on those numbers. `FIGHT-HIT-FEEL` merged too: its holds come from the rule's own
+events, so Night 2's fight gets them with nothing to build.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rules and their tests in Night 2's own files.
 **Order:** after `LAMP-STRIKE-CUES` and `WALK-SOLIDS-NIGHT-2`. Kyle tried the lamp on 4 December 2026. It opens `FIGHT-NIGHT-2-LOOK`, `FIGHT-EVERBURN-TOWN`, `FIGHT-WALL`, `FIGHT-HOME-RAIDS`, `HARM-PEOPLE-RULE` and `WEAPON-BOP-GUN`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, part 4b. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
