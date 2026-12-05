@@ -1784,6 +1784,8 @@ its `word`.
 | `paid-over-wall` | mark | Day 4's raid, two embers thrown over | "Paid twice" on Night 5 |
 | `ash-raid` | mark | Day 4's raid | The open land draws the Ash Men only after it (`open-scablands.md`) |
 | `families-left` | mark | Day 4, every lamp dark at dawn | Who stands on the fence |
+| `ash-raid-lamp/<night>/<lamp-id>` | mark | The day's raid, once for each lamp still lit at dawn | Which lamps survived that night's raid |
+| `<tower-id>/burned` | mark | The raid, if a tower stood without a keeper | Which towers still stand |
 | `ember-to-clinker`, `boy-inside`, `boy-was-asked`, `boy-sent-home` | marks | Night 5, the gate | The parley; midnight; the last night |
 | `old-smoke-at-hearth` | mark | Night 5, the lights | Ending 3 |
 | `furnace-fire-banked`, `furnace-fire-left`, `furnace-fire-put-out` | marks | Night 5, his fire | The next act |
