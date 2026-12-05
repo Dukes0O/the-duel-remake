@@ -2,6 +2,20 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**15:50, 5 December 2026 (Claude): `NIGHTS-RAID` is merged, so this card can start in the same session, from
+`integration/wasteland` as merged.** `DAY-3-ROADS` merged the same hour, and the two met in
+`src/world/jobs/job-engine.js` and `src/world/world-hud.js`; the join is in the merge. One thing from the raid's
+review, to do in this card's first hand-over:
+
+- **A thief who is caught gives the ember back.** Today a raider who reaches the store takes one ember at once, and
+  the ember stays lost even when the player turns him with fire before he reaches the wall. Count the ember as
+  carried while he walks: if he is turned before he is over the wall, the ember goes back into the store and the
+  count on the screen rises again, with a cue the bank already has. An ember is lost only when its carrier is gone.
+  `test-town-raid` gains the case.
+
+Owed by Claude: the raid by hand on Medium at Watching and at Hunting, with three lamps lit and with none, to judge
+how long a raider stands in the fire and whether four minutes is right.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the gate, the bridge and the tower are seen in a real
 browser.
 **Session:** the session that built `NIGHTS-RAID`, starting from that merge. It goes on to `NIGHT-5-LAST`.
