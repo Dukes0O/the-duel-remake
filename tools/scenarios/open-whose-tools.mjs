@@ -12,7 +12,7 @@ export async function run(context) {
   const point = (camp, spot) => whoseToolsPlace([camp, spot], world);
   const bench = point('bus-ring','workbench'), gate = point('glasshouse','tools-gate');
   const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, world, point('bus-ring','car-stop'), bench);
-  await evaluate('advance', 125);
+  await evaluate('setClock', 125);
   await use();
   await walk(bench);
   await evaluate('advance', 3.5);

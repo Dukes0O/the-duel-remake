@@ -93,7 +93,8 @@ function withPlaces(context) {
       return spot ? {...point, heading: spot.heading, halfAngle: spot.halfAngle, eye: spot.eye,
         range: spot.range, heap: spot.heap} : point;
     },
-    allowsStart: thread => (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
+    allowsStart: thread => (friendStory(thread.id)?.allowsStart?.(world, view) ?? true) &&
+      (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
       (thread.id !== LIGHTS_ID || (view.checkpointsEnabled && view.openRoam && !view.missionActive && view.outingAvailable !== false &&
       view.partOfDay === 'dark' && !view.onFoot && lightsRoad(playerPoint(view)) && !context.holds?.some(hold => hold.holder.startsWith('thread:')))) &&
       (thread.id !== RADIO_ID || view.checkpointsEnabled && view.openRoam && view.partOfDay === 'dark' &&
@@ -963,6 +964,7 @@ export function createThreadsPart(threads) {
         const thread = source.id === FLAG_ID ? stagedFlag(world) : source.id === TOLL_ID ? stagedToll(world) : source;
         const friends = friendStory(thread.id);
         if (friends) {
+          if (settled) decision.activeMission = state.mission;
           const sight = witnessSign(signs.find(sign => sign.id === thread.id), view, previous.seen?.[thread.id] ?? 0, dt);
           state.seen[thread.id] = sight.seconds;
           const memory = state.friends ??= {...previous.friends};
@@ -974,6 +976,7 @@ export function createThreadsPart(threads) {
           if (out.mission !== undefined) state.mission = out.mission;
           hold ??= out.hold;
           waitSeconds ??= out.waitSeconds;
+          leave ??= out.leave;
           continue;
         }
         if (thread.id === DACE_ID) {

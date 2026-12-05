@@ -399,12 +399,28 @@ function sendRiders(mission, state, view, extra = {}) {
     vehicles: state.route.starts.map(start => ({start: atGround(view, start), home: start}))}];
 }
 
+// Delivery keeps the road encounter and the arrival separate. One can clear the
+// riders early and still reach the receiving deck too late.
+function stepRoadDelivery(mission, state, view, dt) {
+  const {route} = state, {rule} = mission;
+  const next = {...state, elapsed: state.elapsed + dt};
+  const result = riderResult(mission, view) ??
+    (view.missionRoadOutcome?.id === mission.id ? view.missionRoadOutcome.outcome : null);
+  const lost = view.combatWrecking || result === 'lost' || result === 'surrounded';
+  const reached = !view.onFoot && isNear(view.carPosition, route.escape, rule.escapeWithin);
+  const late = rule.lateNight || next.elapsed >= rule.limitSeconds;
+  const requests = lost || reached ? [] : sendRiders(mission, next, view,
+    mission.kind === 'rider-fight' ? {firstCarStanding:true} : {fightToEnd:false});
+  return {state: next, requests, outcome: lost ? rule.wrecked : reached ? late ? rule.late : rule.success : null};
+}
+
 const riderFight = {
   prepare: prepareRiders,
   begin(mission, route, view) {
-    return {state: {route, sentRiders: false}, requests: route.escape ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
+    return {state: {route, sentRiders: false, ...(mission.rule?.delivery && {elapsed: mission.rule.elapsed ?? 0})}, requests: route.escape ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
   },
-  step(mission, state, view) {
+  step(mission, state, view, dt) {
+    if (mission.rule?.delivery) return stepRoadDelivery(mission, state, view, dt);
     const {rule = {}} = mission;
     const next = {...state}, requests = sendRiders(mission, next, view, rule.boxedInSeconds ? {missionRule: rule} : {});
     const result = riderResult(mission, view);
@@ -422,9 +438,11 @@ const riderFight = {
 const outrun = {
   prepare: prepareRiders,
   begin(mission, route, view) {
-    return {state: {route, start: {...view.carPosition}, elapsed: 0, sentRiders: false}, requests: []};
+    return {state: {route, start: {...view.carPosition}, elapsed: mission.rule?.delivery ? mission.rule.elapsed ?? 0 : 0, sentRiders: false},
+      requests: mission.rule?.delivery ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
   },
   step(mission, state, view, dt) {
+    if (mission.rule?.delivery) return stepRoadDelivery(mission, state, view, dt);
     const next = {...state, elapsed: state.elapsed + dt}, requests = sendRiders(mission, next, view);
     const result = riderResult(mission, view);
     return {state: next, requests, outcome: view.combatWrecking || result === 'lost' || result === 'surrounded'
@@ -942,23 +960,33 @@ const drive = {
     const moments = rule.moments.map(row => ({...row, point: place(row.at)}));
     if (moments.some(row => !row.id || !row.point || !(row.within > 0)) ||
         new Set(moments.map(row => row.id)).size !== moments.length) return null;
-    return {moments, posts: []};
+    return {moments, posts: [], nearCue: rule.nearCue && place(rule.nearCue.at)};
   },
   begin(mission, route, view) {
     const {point, within} = route.moments[0];
-    return {state: {route, index: 0}, requests: [marker(view, point, within)]};
+    return {state: {route, index: 0, elapsed: mission.rule.elapsed ?? 0},
+      requests: mission.rule.hiddenMoments ? [] : [marker(view, point, within)]};
   },
-  step(mission, state, view) {
+  step(mission, state, view, dt) {
     const {rule, id} = mission;
+    state = {...state, elapsed: state.elapsed + dt};
     if (view.combatWrecking && rule.wrecked) return {state, outcome: rule.wrecked};
-    const {moments} = state.route;
+    if (rule.stranded && state.elapsed >= rule.limitSeconds) return {state, outcome: rule.stranded};
+    const {moments, nearCue} = state.route;
+    const events = [];
+    if (nearCue && !state.heard && isNear(view.carPosition, nearCue, rule.nearCue.within)) {
+      state.heard = true;
+      events.push({type:'threadMissionMoment', id, moment:'near', cue:rule.nearCue.cue, position:nearCue});
+    }
     const stop = moments[state.index];
-    if (view.onFoot || !isNear(view.carPosition, stop.point, stop.within)) return {state};
-    const requests = [], events = [{type: 'threadMissionMoment', id, moment: stop.id, position: stop.point}];
+    if (view.onFoot || !isNear(view.carPosition, stop.point, stop.within)) return {state, events};
+    const requests = [];
+    events.push({type: 'threadMissionMoment', id, moment: stop.id, position: stop.point});
     missionMoment(mission, stop.id, requests, events, stop.cue);
     const next = moments[state.index + 1];
-    if (next) requests.push(marker(view, next.point, next.within));
-    return {state: {...state, index: state.index + 1}, requests, events, outcome: next ? null : rule.success};
+    if (next && !rule.hiddenMoments) requests.push(marker(view, next.point, next.within));
+    return {state: {...state, index: state.index + 1}, requests, events,
+      outcome: next ? null : rule.lateNight && rule.late ? rule.late : rule.success};
   },
   end() {
     return [{type: 'marker', place: null}];

@@ -1,6 +1,8 @@
 import {whoseTools} from './whose-tools-places.js';
 
-const definitions = [whoseTools];
+import {nightMail} from './night-mail-places.js';
+
+const definitions = [whoseTools, nightMail];
 export const FRIEND_STORIES = definitions.map(row => row.story);
 const byId = new Map(definitions.map(row => [row.story.id, row]));
 export const friendStory = id => byId.get(id);

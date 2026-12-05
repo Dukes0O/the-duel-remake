@@ -27,6 +27,7 @@ export function friendsStep(config, context, record, previous, decision, observe
     state.beat = beatId;
     state.since = seconds;
     state.work = 0;
+    state.offered = false;
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
   const rule = threadRule(story, {...context, placeAt}, record, {signSeen: observed, beatSeconds: {[beatId]: state.since}});
@@ -75,6 +76,8 @@ export function friendsStep(config, context, record, previous, decision, observe
   const finished = beat.mission && previousEvents.some(event =>
     event.id === beat.mission.id && ['threadMissionCancelled', 'threadMissionOutcome'].includes(event.type));
   if (finished || decision.activeMission || isHeld(holds, 'signs')) return out;
+  const staged = config.before?.(record, context, staging, rule, state, decision);
+  if (staged) return {...out, ...staged};
 
   const entered = rule.has('entered', beatId);
   if (entered || !opening) {
@@ -85,11 +88,16 @@ export function friendsStep(config, context, record, previous, decision, observe
       if (out.waitSeconds) decision.interact = false;
     }
   }
-  if ((!entered || !opening) && !rule.ask(beat.when)) return out;
-  if ((!opening || entered) && (!inMode(staging.by, view) || staging.at && !near(staging.at, staging.within ?? 12))) return out;
+  if ((!entered || beat.mission) && !rule.ask(beat.when)) return out;
+  const destinations = staging.destinations ?? {};
+  const atDestination = row => destinations[row.id] && near(destinations[row.id].at, destinations[row.id].within) &&
+    inMode(destinations[row.id].by, view);
+  const visiting = entered && beat.choices?.find(row => rule.ask(row.when) && atDestination(row));
+  if ((!opening || entered) && !visiting && (!inMode(staging.by, view) || staging.at && !near(staging.at, staging.within ?? 12))) return out;
 
   if (beat.mission && !inMode(beat.mission.by, view)) return out;
   if (!entered) {
+    config.onEntry?.(beatId, context, state);
     say(beatId, beat.lines);
     (beat.thoughts ?? []).forEach((row, index) => {
       const thought = typeof row === 'string' ? {thought: row} : row;
@@ -100,7 +108,7 @@ export function friendsStep(config, context, record, previous, decision, observe
     put('enter/' + beatId, beat.choices?.length || beat.mission || beat.mend ? {effects: beat.effects} : beat,
       [once('entered', beatId)]);
     if (opening && staging.at) show(staging.at);
-    if (!beat.mission) return out;
+    if (!beat.mission && !staging.automatic) return out;
   }
   if (beat.mission) {
     const mission = config.mission ? config.mission(beat.mission, context, record, rule, state) : beat.mission;
@@ -125,10 +133,12 @@ export function friendsStep(config, context, record, previous, decision, observe
   }
   const sceneId = id + '/' + beatId + '/decision';
   const available = (beat.choices ?? []).filter(row => rule.ask(row.when));
-  const destinations = staging.destinations ?? {};
-  const visiting = available.find(row => destinations[row.id] && near(destinations[row.id].at, destinations[row.id].within) &&
-    inMode(destinations[row.id].by, view));
   const spoken = available.filter(row => !destinations[row.id]);
+  if (staging.identifyDestinations && !state.offered) {
+    out.requests.push({type:'missionDestinations', id:sceneId,
+      places:Object.entries(destinations).map(([id, row]) => ({id, ...placeAt(row.at, record.cast)}))});
+    state.offered = true;
+  }
   const accepted = visiting ?? spoken.find(row => view.jobEvents?.some(
     event => event.type === 'talkChoice' && event.id === sceneId + '/' + row.id));
   if (accepted) {
@@ -136,9 +146,12 @@ export function friendsStep(config, context, record, previous, decision, observe
     if (accepted.thought) out.requests.push({type: 'say', lineId: id + '/choice/' + accepted.id + '/thought',
       text: rule.line(accepted.thought)});
     put('choice/' + accepted.id, accepted, [once('chose', accepted.id)]);
+    if (staging.identifyDestinations) out.requests.push({type:'missionDestinations', id:sceneId, places:[]});
+    out.requests.push(...(config.afterChoice?.(beatId, accepted, context, rule) ?? []));
     show();
-  } else if (decision.interact && spoken.length) {
+  } else if (spoken.length && (decision.interact || staging.automatic && !state.offered)) {
     decision.interact = false;
+    state.offered = true;
     out.requests.push({type: 'talk', threadPriority: true, id: sceneId, speaker: staging.speaker ?? 'you',
       ...(staging.radio ? {radio: true} : {}),
       scene: {id: sceneId, choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});

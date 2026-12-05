@@ -8,6 +8,7 @@ export const pageFunctions = {
   memoryMenu: scout.memoryMenu, temporaryPlayerReady: scout.temporaryPlayerReady, temporaryPlayer: scout.temporaryPlayer,
   actionReady: scout.actionReady, click: scout.click, roamReady: scout.roamReady, loadWorld: scout.loadWorld,
   placeCar: scout.placeCar, advance: camp.advance, walkAt: camp.walkAt, choose: toll.choose,
+  setClock: seconds => { window.__qaApp.duel.state.arena.worldJob.open.daySeconds = seconds; },
   phase: (id, beat, end) => {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.threads[id];
     return end ? record?.end === end : record?.beat === beat && !record.end;
