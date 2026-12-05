@@ -2,6 +2,29 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:32 (Claude): `OPEN-WRITE-4` merged after round 2 (pull request 198 at `fe3aad67f`), so this
+card can start, in the session that wrote the three storylines.** Every spoken line agrees between page and data,
+and the round 2 items were done. Before part 1, mend what the second reading left. The words change here by
+Claude's order, so bring the counts in `tools/test-thread-shape.mjs` up to date and say so in the change note:
+1. `docs/story/threads/ash-wagon.md` line 149: "The player can come home with their car by the ordinary recovery."
+   One player is not "their". Write it as what happens.
+2. Scene text still written as an order to the builder: `long-haul.md` lines 118, 134, 183, 193 and 201;
+   `rolling-roadblock.md` lines 57 and 121; `ash-wagon.md` line 169; and the hidden cell "Pick them up after the
+   run." (`rolling-roadblock.md` line 66 and its data). Write each as what the player sees and does, and move what
+   only the builder needs to part 9.
+3. `ash-wagon.md` line 159 has Wim counting what is missing: she is six and says what she sees. Line 236 counts
+   the hearth stock in embers: the tenth is firewood and lamp fat.
+4. **The rolling roadblock: a try that failed costs the same as not trying.** Leaving the road, losing the gap and
+   being caught on the burn all end at `road-shut-at-dusk`. Give a failed try its own mark and one later line that
+   a player who walked away never hears.
+5. **The ash wagon: two choices end the same.** Going home and losing the defence both write `answer-lost` and
+   `double-tenth`, though the hidden text says Rell remembers who left her. Give going home its own mark and a
+   later line from Rell. The back road learned (`learned`) writes `tenth-left` like the three failures: give it its
+   own mark, since the player has gained something.
+6. Rell says "They're due tomorrow at dusk", and the storyline can start on any night from 13. Let it start only
+   on the night before a collection (Night 13, 23, 33 and so on), so that the line is always true.
+7. Show in a test that the wait `{nights: 1, since: 'answer'}` works when the `answer` beat was never entered.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenarios are written here and run by Claude.
 **Session:** the one that wrote these storylines on `OPEN-WRITE-4`. It goes on here, with what it already knows of
 their people, marks and missions (Kyle, 4 December 2026: one session for each line of work). No new session.

@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:32 (Claude): `OPEN-WRITE-5` merged (pull request 197), with The Salt Mile written in full.**
+Its race row sets `closeLengths: 2`: a close loss with Parrot's deal taken is `threw-it`, and otherwise a fair
+loss. The second reading found nothing to mend in its lines.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenario is written here and run by Claude.
 **Session:** the one that built the race on `OPEN-MISSION-RACE`. It goes on here, since it knows the rule (Kyle,
 4 December 2026: one session for each line of work). No new session.
