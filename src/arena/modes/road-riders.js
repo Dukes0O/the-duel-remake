@@ -239,15 +239,19 @@ function eastRiderStationGoal(duel, car, target, me, goal, elapsed) {
   const inStation = eastRiderAtStation(duel, car, target);
   const playerMph = Math.abs(target.speedMph);
   const early = elapsed < pursuit.closingSeconds;
+  // On Hard, the open-road pace carries the rider past a moving station.
+  // Keep tracking the station while respecting the normal chase pace after closing.
+  const trackStation = early || duel.state.cpuDifficulty === 'hard';
+  const aim = {...goal, x: station.x + (look.x - player.x), z: station.z + (look.z - player.z), boost: false};
+  if (!trackStation) return aim;
   // When we face the wrong way, cover the distance before trying to pace beside the car.
   const sameDirection = Math.cos(me.heading - player.heading) > 0;
-  const gain = early && !inStation ? pursuit.closingGainKmh / MPH_TO_KMH : 0;
-  const speedMph = early
-    ? Math.max(0, playerMph + Math.max(-pursuit.closingGainKmh / MPH_TO_KMH,
-      Math.min(gain, sameDirection ? forwardGap * R.boxChaseGain : gain)))
-    : goal.speedMph;
-  return {...goal, x: station.x + (look.x - player.x), z: station.z + (look.z - player.z),
-    speedMph, boost: false};
+  const closingMph = pursuit.closingGainKmh / MPH_TO_KMH;
+  const gain = inStation ? 0 : closingMph;
+  const stationSpeed = Math.max(0, playerMph + Math.max(-closingMph,
+    Math.min(gain, sameDirection ? forwardGap * R.boxChaseGain : gain)));
+  const speedMph = early ? stationSpeed : Math.min(goal.speedMph, stationSpeed);
+  return {...aim, speedMph};
 }
 
 function eastRiderFixedLine(me, point, heading, speedMph) {

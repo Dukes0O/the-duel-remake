@@ -151,7 +151,8 @@ export async function prepareLampLook(context) {
     style.textContent = '.qa-temporary-saves, body > details { display:none!important }'; document.head.append(style);
     return app.duel.state.fighter.maxHealth;
   });
-  const foes = Object.keys(FOOT_FIGHT_RULE.kinds).map((kind,i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
+  // Night 1's two men by name: the table of kinds also holds Night 2's men, in an order this look must not depend on.
+  const foes = ['ash-smotherer', 'ash-thrower'].map((kind, i) => ({id: 'night-1-thrower-' + (i + 1), kind}));
   return {foes, lamp, entries, maxHealth};
 }
 

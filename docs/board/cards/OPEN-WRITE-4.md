@@ -2,6 +2,45 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 2 (Claude, 4 December 2026, 21:50)
+
+Pull request 198 at `0322b426c`. The three storylines keep to the shelf and the card, every line in the data matches
+its page, and the choices are real. An independent reading and Claude's own found these to mend. Page line numbers
+are as at that commit.
+
+1. **Wim is a girl of six** (`docs/story/five-cold-nights.md`: she "says what she sees"). Ash wagon line 49 has Dace
+   say "I hate seeing him count it". Mend the pronoun, and make her counting a six-year-old's: she says what is
+   fewer than yesterday, and she does no sums.
+2. **Long haul line 241:** Gasket says "Tally came for her truck" after a notice that nobody took, when Tally drove
+   Patience away without the parts. Make Gasket say what happened.
+3. **A person does not speak about the game.** Long haul line 48, Tally: "Pick our road on the big map." She asks
+   which road; the map opens because she asked.
+4. **Scenes are what the player sees and hears, not orders to the builder.** Long haul lines 72 and 88, rolling
+   roadblock lines 84 and 102, ash wagon lines 69, 94, 106 and 120 read as directions ("Don't charge a separate toll
+   here.", "Stop the escorts and make the wagon turn back."). Write each as the scene, as
+   `docs/story/threads/mall-road-toll.md` does, and move what only the builder needs to part 9.
+5. **Lines to mend:** ash wagon 60 (the plain cell says tomorrow and the thought says tonight), 62, 90 (the hidden
+   cell names nobody), 148 (Rell: "your car can come back with our carts"); long haul 50; rolling roadblock 34,
+   44 (Finch), 90 (the thought contradicts the sentence before it), 165 (Rell: "searched them for the Ash Men").
+6. **Rolling roadblock lines 163 and 165** have conditions in the data and none on the page. Write the "(when ...)".
+7. **The Walkers reached the Wash on Night 1.** The ash wagon reads as a tenth that has been paid there for a long
+   time. Say in part 2 when it began (Claude's pick: the Ash Men set it on the third day after the Walkers camped,
+   so the first wagon the player can see is the second one), and make "the last visit's tracks" fit that.
+8. **Paying a load must cost something later.** In the long haul a paid load makes the hold nearly safe
+   (`quietAfterPayment`), which makes paying the best answer. Keep the safer hold, and on the next run of the haul
+   the Rats wait at the same bend and ask two loads in three, in the page and in the data.
+9. **The ash wagon's answer beat** needs an end when the player stops the wagon and never comes back for the
+   night: what the Walkers lose, and the mark it writes.
+10. Rolling roadblock part 2 states no fact of section 12; ash wagon part 7 has no row for the ledger's night.
+
+**Accepted as built:** `THREAD_PLACES` in `src/world/open/register.js`, for a storyline's named places that are
+not sites. Wood and lamp fat for the tenth is right; section 19 said embers by Claude's mistake and is corrected.
+Position names that no table holds yet (`haul-meet` and the like) belong to the OPEN-T cards.
+
+Keep the branch and the pull request. The three writing cards all change `tools/test-thread-shape.mjs`, and two
+change `src/world/open/register.js`: merge `origin/integration/wasteland` before the last run of the checks, and when
+another writing card has merged first, keep both sets of rows and make the count the sum.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: pages and data files, with node checks only.
 **Design:** `docs/story/open-scablands.md`, all of it, and above all sections 12, 17, 18, 19 (with "The second
 shelf") and 21. Cut by Claude on 4 December 2026 for the night's work in Codex's cloud.
