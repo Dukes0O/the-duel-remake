@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {Group} from 'three';
 import story from '../src/story/threads/content/the-beacon.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
+import {peoplePart} from '../src/world/open/parts/people.js';
 import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {openMapMarks} from '../src/world/open/map-marks.js';
@@ -185,11 +186,30 @@ const lookReport=frame(repeatLost,point([id,'ladder']),{onFoot:true,interact:tru
 assert.ok(lookReport.requests.some(row=>row.text?.includes('two flares')));
 const {createBeaconLook}=await import('../src/world/open/looks/the-beacon-look.js');
 const root=new Group(), look=createBeaconLook(root);
+const empty=begin(from('at-the-buoy'));
+look.update({...empty,parts:{threads:{places:{checkpointsEnabled:true,partOfDay:'dark'}}}},null,bell);
+assert.equal(root.getObjectByName('Bell Buoy shutter and lamp').visible,true,'the empty bracket is visible');
+assert.equal(root.getObjectByName('Bell Buoy lamp flame').visible,false);
 look.update({...dark,parts:{threads:{places:{checkpointsEnabled:true,partOfDay:'dark'}}}},null,bell);
 assert.equal(root.getObjectByName('Bell Buoy lamp flame').visible,false);
 look.update({...heard.open,parts:{threads:{places:{checkpointsEnabled:true,partOfDay:'dark'}}}},null,bell);
 assert.equal(root.getObjectByName('Bell Buoy lamp flame').visible,true);
 look.dispose();
+const concurrent=apply(from('keep-a-light'),[
+  {type:'thread',id:'night-mail',to:'before-dawn'},
+  {type:'thread',id:'whose-tools',to:'trade'},
+  {type:'mark',id:'whose-tools/chose/bring-gasket'},
+],'fixture-friends-cast');
+const castAt = position => stepOpenLand(begin(concurrent),{player:{position},carPosition:position,
+  checkpointsEnabled:true,openRoam:true,onFoot:true,partOfDay:'dark'},.1,[peoplePart]).open.parts.people.cast;
+const cast=castAt(foot);
+for (const person of ['wick','sprat','gasket'])
+  assert.equal(cast.filter(row=>row.id===person).length,1,person+' keeps one visible figure by the buoy');
+const shipCast=castAt(point([id,'ladder']));
+for (const person of ['wick','sprat','captain-imre'])
+  assert.equal(shipCast.filter(row=>row.id===person).length,1,person+' keeps one visible figure by the ships');
+assert.ok(Math.hypot(cast.find(row=>row.id==='wick').position.x-foot.x,
+  cast.find(row=>row.id==='wick').position.z-foot.z) < 4,'Wick stands at the nearer scene');
 const parse = source => new Function('return (' + source + ')');
 const captures = [];
 await scenario({navigate:async path => assert.match(path,/harness=open-the-beacon/), command:async () => {},

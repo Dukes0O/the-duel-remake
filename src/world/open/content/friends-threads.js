@@ -1,10 +1,17 @@
 import {whoseTools} from './whose-tools-places.js';
 import {nightMail} from './night-mail-places.js';
+import {LIGHTS_PEOPLE} from './lights-on-the-whites-places.js';
+import {MARKET_FIGURES} from './market-day-places.js';
 import {theBeacon, beaconFlare} from './the-beacon-places.js';
 import {isHeld, NO_HOLDS} from '../holds.js';
 import {distanceBetween} from '../../../story/threads/cast.js';
 
 const definitions = [whoseTools, nightMail, theBeacon];
+const figures = {
+  gasket: MARKET_FIGURES.gasket,
+  'captain-imre': MARKET_FIGURES['captain-imre'],
+  ...Object.fromEntries(LIGHTS_PEOPLE.map(({id, figure}) => [id, figure])),
+};
 export const FRIEND_STORIES = definitions.map(row => row.story);
 const byId = new Map(definitions.map(row => [row.story.id, row]));
 export const friendStory = id => byId.get(id);
@@ -25,7 +32,7 @@ export function friendsPeople(world, view) {
     for (const role of row.people(world, record, view)) {
       const other = byPerson.get(role.id);
       if (!other || distanceBetween(player, role.position) < distanceBetween(player, other.position))
-        byPerson.set(role.id, role);
+        byPerson.set(role.id, {...role, figure: figures[role.id] ?? role.figure});
     }
   }
   return [...byPerson.values()];

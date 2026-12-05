@@ -88,6 +88,14 @@ for (const result of ['arrived','lost','wrecked']) {
   assert.equal(record(state).beat,({arrived:'before-dawn',lost:'late-with-valve',wrecked:'broken-valve'})[result]);
 }
 const walking=begin(from('walkers'));
+const {createMailLook}=await import('../src/world/open/sign-view.js');
+const mailLook=createMailLook();
+mailLook.update({...walking,parts:{threads:{places:{checkpointsEnabled:true}}}},point('shelter'));
+assert.equal(mailLook.group.getObjectByName("Rell's salt shelter").visible,true);
+assert.equal(mailLook.group.getObjectByName('Spare valve in a sock').visible,true);
+mailLook.update(walking,point('shelter'));
+assert.equal(mailLook.group.getObjectByName('Spare valve in a sock').visible,false);
+mailLook.dispose();
 const camp=frame(walking,point('shelter'),{onFoot:true,interact:true});
 assert.equal(camp.leave?.to,'hearth-bank');
 const camping = {...camp.open.world, open:{...camp.open.world.open, day:{night:camp.leave.night,seconds:DARK_START}}};

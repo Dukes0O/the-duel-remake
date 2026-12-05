@@ -18,6 +18,7 @@ import {RUNAWAY_PLACES} from './content/runaway-places.js';
 import {sitePosition} from './site-rule.js';
 import burnedCamp from '../../story/threads/content/burned-camp.js';
 import {createHaulerLook} from './looks/stranded-hauler-look.js';
+import {nightMailPlace} from './content/night-mail-places.js';
 import {createBeaconLook} from './looks/the-beacon-look.js';
 import {createLightsLook} from './looks/lights-on-the-whites-look.js';
 import {RADIO_ID, POCKET_ID, RADIO_MARK, radioMarked, radioPlace, pocketWrecks} from './content/radio-hill-voice-places.js';
@@ -306,6 +307,45 @@ export function marketStall(pitch, index, stake) {
   return group;
 }
 
+export function createMailLook() {
+  const group = new THREE.Group();
+  const shelter = marketStall('shelter', 1, false);
+  shelter.name = "Rell's salt shelter";
+  shelter.scale.set(1.5, .85, 1.65);
+  const valve = new THREE.Group();
+  valve.name = 'Spare valve in a sock';
+  const wool = new THREE.Mesh(new THREE.CapsuleGeometry(.065, .16, 4, 8),
+    new THREE.MeshStandardMaterial({color:0x514647,roughness:1}));
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(.041,.038,.12,8),
+    new THREE.MeshStandardMaterial({color:0x87a794,roughness:.26,transparent:true,opacity:.67}));
+  glass.position.y = .075;
+  valve.add(wool, glass);
+  valve.rotation.z = Math.PI / 2;
+  group.add(valve, shelter);
+  const setAt = (mesh, at, shift, height = 0) => mesh.position.set(at.x,
+    (at.y ?? scablandsSurfaceHeightAt(at.x, at.z)) + (shift?.(at.x, at.z) ?? 0) + height, at.z);
+  return {
+    group,
+    update(open, viewer, shift) {
+      const world = open?.parts.threads?.places.checkpointsEnabled && open.world;
+      const mail = world && world.open.threads['night-mail'];
+      const beat = mail && !mail.end && mail.beat;
+      const at = key => nightMailPlace(['night-mail',key],world);
+      const camp = beat === 'walkers' && at('shelter');
+      shelter.visible = !!camp && distanceBetween(viewer, camp) < 200;
+      if (shelter.visible) setAt(shelter, camp, shift);
+      const rell = open?.parts.people?.cast?.find(person => person.id === 'rell')?.position;
+      let parcel = null;
+      if (beat === 'the-spare') parcel = at('hut');
+      if (beat === 'walkers' || beat === 'walk-in-at-dawn') parcel = rell ?? (camp || at('ladder'));
+      if (['before-dawn','late-with-valve','broken-valve'].includes(beat)) parcel = at('ladder');
+      valve.visible = !!parcel && distanceBetween(viewer, parcel) < 45;
+      if (valve.visible) setAt(valve, {...parcel,x:parcel.x + .25}, shift, .82);
+    },
+    dispose() { disposeMeshes(group); },
+  };
+}
+
 function runawayClues() {
   const material = new THREE.MeshStandardMaterial({color: 0x797271, roughness: 1});
   const clue = (name, geometry) => {
@@ -354,7 +394,7 @@ export function createSignView() {
   group.add(campHeap);
   const heaps = new Map();
   const stalls = new Map();
-  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare;
+  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook;
   const flare = lookoutFlare();
   group.add(flare);
   let trail = null, trailKey = '', flareSeq = 0, flareBorn = 0, lastJob = null;
@@ -524,6 +564,11 @@ export function createSignView() {
         group.add(boatFlare);
       }
       beaconLook?.update(open, drawnShift, here);
+      if (view.checkpointsEnabled && open.world.open.threads['night-mail'] && !mailLook) {
+        mailLook = createMailLook();
+        group.add(mailLook.group);
+      }
+      mailLook?.update(open, here, drawnShift);
       if (boatFlare) {
         const flareSign = signs.find(({sign}) => sign.kind === 'flare');
         const gap = distanceBetween(here, flareSign?.at);
@@ -574,6 +619,7 @@ export function createSignView() {
       flagSite.dispose();
       lightsLook?.dispose();
       beaconLook?.dispose();
+      mailLook?.dispose();
       if (boatFlare) disposeMeshes(boatFlare);
       daceLook?.dispose();
       radio.dispose();
