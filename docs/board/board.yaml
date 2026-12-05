@@ -1169,7 +1169,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: [FIGHT-NIGHT-2, FIGHT-HIT-FEEL]
     locks: ["night-2-look", "sound-bank"]
     flag: "story-choices"
