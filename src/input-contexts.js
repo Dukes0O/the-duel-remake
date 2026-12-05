@@ -516,11 +516,12 @@ export function configuredFlightInput(pad, bindings, hasSlider) {
   };
 }
 
-export function heliControls(keys = {}, pad = null, liftPosition, flight) {
+export function heliControls(keys = {}, pad = null, liftPosition, flight, climbKey = heliActions.liftUp.keyboard[0]) {
   const keyboard = {keys}, controller = {pad};
+  const held = name => name === 'liftUp' ? Number(!!keys[climbKey]) : actionAmount('heli', name, keyboard);
   const axis = (name, plus, minus) => {
-    const read = device => actionAmount('heli', plus, device) - actionAmount('heli', minus, device);
-    const key = read(keyboard), stick = flight?.[name] ?? read(controller);
+    const key = held(plus) - held(minus);
+    const stick = flight?.[name] ?? (actionAmount('heli', plus, controller) - actionAmount('heli', minus, controller));
     return Math.abs(stick) > Math.abs(key) ? stick : key;
   };
   const controls = {
@@ -530,7 +531,7 @@ export function heliControls(keys = {}, pad = null, liftPosition, flight) {
     yaw: axis('yaw', 'yawRight', 'yawLeft'),
   };
   if (Number.isFinite(liftPosition)) {
-    const up = actionAmount('heli', 'liftUp', keyboard), down = actionAmount('heli', 'liftDown', keyboard);
+    const up = held('liftUp'), down = held('liftDown');
     if (up || down) controls.lift = up - down;
     else if (!controls.lift) controls.liftPosition = liftPosition;
   }

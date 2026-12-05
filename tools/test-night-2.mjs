@@ -388,8 +388,11 @@ for (const stopped of [false, true]) {
   assert(run.cues.includes('night.whistle'));
   if (stopped) {
     const scout = run.world.actors.find(actor => actor.brandAsh);
-    const falls = [];
-    run.duel.onChange((_state, event) => { if (event.footEnemyDown) falls.push(event.footEnemyDown); });
+    const falls = [], impacts = [];
+    run.duel.onChange((_state, event) => {
+      if (event.footEnemyDown) falls.push(event.footEnemyDown);
+      if (event.fightImpact) impacts.push(event.fightImpact);
+    });
     run.approach(() => ({x: scout.x, z: scout.z + 3.5}), .35);
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     pumpFalloff(findScene(run, 'Town lamp: pump'), 25, 100);
@@ -406,12 +409,19 @@ for (const stopped of [false, true]) {
     assert.equal(run.view.scoutReach, 'aim', 'Facing him with the barrel off his chest');
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     withMouse(run, () => run.tick(12));
-    assert(run.view.scoutTurned && run.view.scoutDowned && scout.knockedDown,
+    assert(run.view.scoutBurned && run.view.scoutDowned && scout.knockedDown,
       'The canvas press stops the scout on the spot with the loaned hand flamer');
     assert.equal(scout.health, 0);
     assert.equal(falls.length, 1, 'The look gets one fall event');
     assert.equal(falls[0].cause, 'hand-flamer');
+    assert(impacts.some(hit => hit.id === scout.id && hit.kind === 'down' && hit.frames === 8 && hit.cause === 'hand-flamer'));
+    assert(scout.flameAsh?.fromHandFlamer);
+    assert(run.duel.state.combat.bursts.some(b => b.kind === 'fight-ash' && b.x === scout.x && b.z === scout.z));
     assert.deepEqual(falls[0].position, {x: scout.x, y: scout.y, z: scout.z});
+    const frozen = run.duel.state.stageTimeSec;
+    const age = scout.flameAsh.age;
+    run.tick(12);
+    assert(scout.flameAsh.age > age && run.duel.state.stageTimeSec === frozen, 'ash disperses while dialogue freezes the fight');
     assert.equal(run.view.scoutReach, null, 'A fallen scout needs no more fire');
     assert.equal(run.world.job.steps[run.world.job.stepIndex].scene.lines[0].words,
       NIGHT_2_SCENES['scout-burned'].lines[0].words);
@@ -675,7 +685,7 @@ drive.advance('scout');
 for (let i = 0; i < 3600 && drive.stage() === 'scout'; i++) {
   const route = drive.view.routes[0];
   if (route) pointAt(drive.duel, route.point, {
-    forward: !drive.view.scoutTurned && route.metres > 3, sprint: true, fire: !drive.view.scoutTurned && route.metres < 5,
+    forward: !drive.view.scoutDowned && route.metres > 3, sprint: true, fire: !drive.view.scoutDowned && route.metres < 5,
   });
   drive.tick();
 }
@@ -764,7 +774,8 @@ chaseDrive.tick();
 assert(chaseDrive.view.daceTrack?.visible, 'Dace is seen before leaving the store');
 const firstDace = {...chaseDrive.view.daceTrack.position};
 assert.match(worldHudModel({worldJob: chaseDrive.world, onFoot: true}).line, /Catch Dace.*west alleys/);
-assert.equal(chaseDrive.view.holstered, true);
+assert.equal(chaseDrive.view.holstered, false, 'The chase starts with the hand flamer drawn');
+assert.equal(chaseDrive.duel.state.footWeapons.selected, 'hand-flamer');
 {
   const beltChase = chapter(theftSeed, undefined, undefined, true);
   beltChase.openGate();
@@ -1086,7 +1097,7 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
   assert(Math.hypot(at.x - sites.washApproach.position.x, at.z - sites.washApproach.position.z) < sites.washApproach.radius);
   if (result === 'knockout') {
     const aftermath = {night2: {...view, journal: [...view.journal]}, riderFight: {outcome: 'won'}};
-    settleNight2Knockout(aftermath, {id: 'wash-fight'}, null, true);
+    settleNight2Knockout(aftermath, {id: 'wash-fight'}, true);
     assert(aftermath.night2.ledger.history.some(change => change.choiceId === 'wash-fight-won'));
     assert(aftermath.night2.ledger.marks.includes('wash-car-towed-at-dawn'));
     assert.match(aftermath.night2.carriedOutcome, /drove the riders off/);
@@ -1107,11 +1118,13 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
     // still in the fight and the crew well outside the camp.
     fighter.health = FOOT_FIGHT_RULE.kinds['night-2-wash-crew'].damage;
     for (let i = 0; i < 180 && run.stage() === 'wash-fight'; i++) run.tick();
-    checkCarriedDawn(run, /We carried you in.*Walkers still held their camp/);
+    checkCarriedDawn(run, /^We carried you in\. We did not drive the riders off at the Wash\.$/);
     const kept = savedLedger(washApp.profile);
     assert.equal(kept.night, 3);
     assert(!kept.history.some(change => change.choiceId === 'wash-fight-won'));
+    assert(kept.marks.includes('wash-fight-not-won'));
     assert(!kept.marks.includes('wash-camp-taken'));
+    assert(!kept.marks.includes('wash-car-towed-at-dawn'));
     assert(!JSON.stringify(kept).includes('health'));
     washApp.dispose();
     console.log('PASS Wash outcome knockout');
@@ -1374,7 +1387,7 @@ for (const [index, delay] of reactions.entries()) {
   if (run.stage() === 'caught') { catches++; assert(movedMark, 'The chase marker moves with the route'); }
   else if (run.stage() === 'carried-in') {
     assert.equal(run.duel.state.fighter.health, 0, 'A chase lost to the Ash Man ends with a knockout');
-    assert.match(run.view.carriedOutcome, /Dace still had the embers/);
+    assert.equal(run.view.carriedOutcome, 'Dace was gone with the embers by the time we found you.');
   } else assert.equal(run.stage(), 'escaped');
   console.log(`Easy chase: ${delay}s reaction, route ${index % 2 + 1}: ${run.stage()}`);
 }
@@ -1399,7 +1412,16 @@ for (const route of ['scout', 'chase']) {
   assert.equal(fighter.health, fighter.maxHealth);
   for (let frame = 0; frame < 480 && run.stage() === route; frame++) run.tick();
   assert.equal(run.stage(), 'carried-in', `Medium ${route}: the unopposed foe can knock the fighter out`);
-  checkCarriedDawn(run, route === 'scout' ? /We carried you in.*scout got away/ : /We carried you in.*Dace still had the embers/);
+  checkCarriedDawn(run, route === 'scout' ? /We carried you in.*scout got away/ :
+    /^We carried you in\. Dace was gone with the embers by the time we found you\.$/);
+  if (route === 'chase') {
+    const kept = settleNight2({}, run.view, {flags});
+    assert(kept.ok);
+    const ledger = savedLedger(kept.profile);
+    assert.equal(ledger.stocks.embers, 0, 'The gift, theft and dawn fire account for all four embers');
+    assert.equal(ledger.obligations.filter(item => item.id === 'walkers-great-favour').length, 1);
+    assert.equal(ledger.history.filter(change => change.choiceId === 'escaped').length, 1);
+  }
   console.log(`PASS Night 2 Medium ${route}: damage, knockout, and one line at dawn.`);
 }
 

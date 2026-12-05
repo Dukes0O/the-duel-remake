@@ -196,7 +196,8 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const controlsSetup = app.duel.featureFlags?.enabled?.('controls-setup') === true;
     const helpShown = app.helpVisible === true && (controlsSetup || !s.paused) &&
       (['racing', 'countdown', 'exploring'].includes(s.status) || controlsSetup && s.status === 'heli');
-    const helpOptions = helpShown && controlsSetup ? controlsHelpOptions(app) : undefined;
+    const helpOptions = helpShown && controlsSetup ? controlsHelpOptions(app)
+      : s.status === 'heli' && app.heliClimbKey ? {heliClimbKey: app.heliClimbKey} : undefined;
     ui['controls-help'].hidden = !helpShown;
     if (helpShown) {
       const markup = controlsHelpMarkup(app.duel, helpOptions);

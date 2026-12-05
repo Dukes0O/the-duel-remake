@@ -34,9 +34,6 @@ export const BRAND_RULE = Object.freeze({
   smotherRadius: 2,
   lampWarningMetres: 15,
   smotherSeconds: 4,
-  throwWarningSeconds: 1,
-  ashRadius: 2,
-  ashDrawingRadius: 0.25,
   ashReleaseHeight: 1.4,
   ashArcHeight: 1.5,
   ashMarkWidth: 0.1,
@@ -124,7 +121,7 @@ export const BRAND_LINES = Object.freeze({
   pump: 'Auntie Solder: They are at the pump lamp!',
   tower: 'Auntie Solder: They are at the tower lamp!',
   mast: 'Auntie Solder: They are at the mast lamp!',
-  tools: 'Cinder: Burn him back with the flamer. Up close, the same click swings the brand.',
+  tools: 'Cinder: The hand flamer drops an Ash Man. Up close, the same click swings the brand.',
 });
 
 const spot = value => value?.position ?? value;
@@ -137,15 +134,23 @@ export function defenceBrandSeconds(threadDefence, seconds) {
   return Math.max(0, (threadDefence.brandBurnsUntil ?? Infinity) - seconds);
 }
 
-// Night 1 can swing the held brand in open air. Hit range is checked separately.
+// The held brand can swing in open air. Hit range is checked by the fight.
 export function brandSwingReady(state, heldItem) {
   const world = state.arena?.mode === 'world-job' && state.arena.worldJob;
   const job = world?.job, fighter = state.onFoot && state.fighter;
   if (state.status !== 'racing' || state.paused || !fighter || fighter.knockedDown) return false;
   if (world?.night1) return heldItem === 'burning-brand' && !(fighter.bailTumbleSeconds > 0);
-  if (job?.steps[job.stepIndex]?.townEnding && job.stepState?.brandSeconds > 0) {
-    return !job.stepState.townEnding && world.actors.some(actor => actor.brandAsh && !actor.knockedDown &&
-      distance(actor, fighter) <= FOOT_FIGHT_RULE.brand.reach);
+  if (job?.steps[job.stepIndex]?.townEnding) {
+    if (job.stepState?.townEnding || fighter.bailTumbleSeconds > 0) return false;
+    if (heldItem || state.footWeapons?.belt) return (heldItem ?? state.footWeapons.selected) === 'burning-brand';
+    if (!(job.stepState?.brandSeconds > 0)) return false;
+    if (state.footWeapons?.selected !== 'hand-flamer') return true;
+    // The old controls still pick the brand up close and let the selected flamer work at range.
+    const foes = world.actors.filter(actor => actor.brandAsh && !actor.knockedDown);
+    if (foes.some(actor => distance(actor, fighter) <= FOOT_FIGHT_RULE.brand.reach)) return true;
+    return !state.fighterInput?.aim && !foes.some(actor =>
+      Math.hypot(actor.x - fighter.x, actor.z - fighter.z) <= BRAND_RULE.handFlamerRadius &&
+      Math.abs(actor.y - fighter.y) < 2);
   }
   return ((job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0) ||
       world?.threadDefence?.weapons.includes('brand') === true) &&
@@ -275,6 +280,8 @@ export function stepBrand(step, state, view, dt) {
     brandSeconds: state.brandSeconds ?? 0, brandsUsed: state.brandsUsed ?? 0,
     brandElapsed: state.brandElapsed ?? 0};
   const events = [], requests = [...briefing];
+  if (step.townEnding && view.brandSwing && view.onFoot && view.fighter?.position)
+    events.push({type: 'brandSwing', position: {...view.fighter.position}, cue: 'world.brand.swing'});
   const belt = view.heldTool !== undefined;
   if (belt) next.brandWorkInReach = false;
   const lamps = step.places ?? [];

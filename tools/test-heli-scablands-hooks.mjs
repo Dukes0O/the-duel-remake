@@ -8,7 +8,8 @@ import {createTown} from '../src/town/index.js';
 import {townHeliOf, townCommandsForHeliEvents} from '../src/town/town-heli.js';
 import {townScreenModel, townScreenMarkup} from '../src/town/ui/town-screen.js';
 import {heliOf} from '../src/heli/heli-save.js';
-import {pageTownStore} from '../src/town/town-page-store.js';
+import {pageTownStore, waitForTownFlightSave} from '../src/town/town-page-store.js';
+import {saveTown} from '../src/town/town-store.js';
 
 // A QA page: towns are kept in memory only.
 globalThis.__DUEL_QA__ = true;
@@ -48,13 +49,18 @@ ok(!townScreenMarkup(townScreenModel(rustwall(), {canFly: true, visiting: true})
 for (const [label, options, townOptions] of [['the town switch off', {town: false}, {}], ['the helicopter switch off', {heli: false}, {}],
   ['a pilot still in lessons', {trained: false}, {}], ['no Helipad', {}, {pad: false}]]) {
   const app = yard(options), before = JSON.stringify(app.profile);
-  ok(await app.startTownHeli(rustwall(townOptions)) === false && !app.heliSession && app.duel.state.status === 'exploring', `nothing starts with ${label}`);
+  const town = rustwall(townOptions);
+  town.mayors = [app.player.id];
+  const departureRecord = await saveTown(town, {store: pageTownStore()});
+  ok(await app.startTownHeli(town, {departureRecord}) === false && !app.heliSession && app.duel.state.status === 'exploring', `nothing starts with ${label}`);
   ok(JSON.stringify(app.profile) === before, `and the save is untouched with ${label}`);
 }
 
 {
   const app = yard(), town = rustwall();
-  ok(await app.startTownHeli(town) === true, 'FLY starts a visit');
+  town.mayors = [app.player.id];
+  const departureRecord = await saveTown(town, {store: pageTownStore()});
+  ok(await app.startTownHeli(town, {departureRecord}) === true, 'FLY starts a visit');
   ok(app.duel.state.status === 'heli' && app.heliSession?.courseId === 'scablands', 'Kestrel One stands on the town\'s Helipad');
   ok(app.duel.course.def.id === 'scablands' && !!app.duel.course.def.scablands, 'the game shows the Scablands');
   ok(app.activeInputContext() === 'heli', 'the helicopter keys are live');
@@ -72,7 +78,7 @@ for (const [label, options, townOptions] of [['the town switch off', {town: fals
   ok(!app.heliSession && app.duel.state.status !== 'heli', 'leaving ends the visit');
   ok(app.duel.state.status === 'exploring' && app.duel.state.hiddenRoadJourney, 'and goes back to the yard, as a town drive does');
   ok(townHeliOf(town).ridgeFire.state === 'burning' && townHeliOf(town).ridgeFire.fire?.courseId === 'scablands', 'the town keeps the fire still burning for next time');
-  await new Promise(done => setTimeout(done, 50));
+  await waitForTownFlightSave();
   const stored = await pageTownStore().load(town.id);
   ok(stored.town && townHeliOf(stored.town).flown === true && townHeliOf(stored.town).ridgeFire.fire?.courseId === 'scablands', 'the town was saved with the visit in it');
 }

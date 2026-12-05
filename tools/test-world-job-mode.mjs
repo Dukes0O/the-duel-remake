@@ -280,6 +280,17 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   assert(ash.x > before, 'the ordinary foot mover carries out the request');
   assert(ash.x - before <= FIGHT.kinds['ash-smotherer'].pace * .1 + 1e-8);
   state.fighter.z = 4;
+  state.footWeapons.selected = 'hand-flamer';
+  const guardHealth = ash.health;
+  duel.setFighterInput({fire: true, aim: false});
+  stepWorldJob(duel, 0);
+  assert.equal(ash.health, guardHealth, 'An empty-air swing cannot damage a distant Ash Man.');
+  assert.equal(worldJob.brandSwungAt, worldJob.clockSec, 'The real input starts the town’s visual swing.');
+  stepWorldJob(duel, FIGHT.brand.cooldown);
+  assert.equal(ashTells.filter(tell => tell.cue === 'world.everburn.brand.swing').length, 1,
+    'Holding the empty-air press plays one swish with Everburn alone.');
+  duel.setFighterInput({fire: false});
+  stepWorldJob(duel, 0);
   Object.assign(ash, {x: 20, y: 0, z: 5.1, approachTarget: null});
   const walkingPeople = () => worldJob.solidGrid.walking.near(20, 0, 20, 10, 1);
   assert(walkingPeople().some(solid => solid.id === ash.id), 'a standing Ash Man is solid for the player');
@@ -334,6 +345,8 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   stepWorldJob(duel, 0);
   assert.equal(thrower.health, 0, 'the existing Hand Flamer cone drops an opponent at six metres');
   assert.equal(thrower.knockedDown, true);
+  assert.equal(thrower.flameAsh?.kind, 'fight-ash', 'The town spawns the same ash burst as Night 2.');
+  assert.equal(ashTells.filter(tell => tell.cue === 'night.ash-man.poof').length, 1);
   assert(!walkingPeople().some(solid => solid.id === thrower.id), 'the downed opponent no longer blocks the player');
   state.fighterInput.fire = false;
   worldJob.job.stepState.lastLamp = 'pump';

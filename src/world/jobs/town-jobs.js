@@ -157,6 +157,10 @@ export function townJobResult(worldJob, runId) {
     chapter:definition.chapter ?? null};
 }
 
+export function townJobStaleMessage(error) {
+  return error.takeNotice?.() || 'This run was not saved because the town has a newer save.';
+}
+
 /**
  * One drive of a town job, from GO to the town's save: the town ticks while it is driven (`frame`, real seconds, outside race
  * state) and its serious news is handed back for the radio; at the end `settle` applies the run's one mission result and saves
@@ -173,8 +177,7 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
       saved => ({...outcome, saved:saved !== false}),
       error => {
         if (error instanceof StaleTownSaveError) {
-          return {...outcome, saved:false, stale:true, takeSaveMessage:() => error.takeNotice?.() ??
-            'This run was not saved because the town has a newer save.'};
+          return {...outcome, saved:false, stale:true, takeSaveMessage:() => townJobStaleMessage(error)};
         }
         return {...outcome, saved:error instanceof TownSavePruningError,
           saveMessage:error?.message || 'The town could not be saved.'};

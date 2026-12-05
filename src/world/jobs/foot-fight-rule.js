@@ -48,6 +48,14 @@ export function stepCarriedFootFighter(step, state, _view, dt = 0) {
   return {state: {elapsed}, complete, requests};
 }
 
+export function warmFootFighter(fighter, health, sources, walkingGrid, dt) {
+  if (!fighter?.position || fighter.knockedDown || !Number.isFinite(health) || health <= 0 ||
+      !Number.isFinite(fighter.maxHealth)) return health;
+  const {reach, healthPerSecond} = R.warmth;
+  return sources.some(source => canUseFrom(fighter.position, source, reach, walkingGrid))
+    ? Math.min(fighter.maxHealth, health + healthPerSecond * dt) : health;
+}
+
 export function footFightBody(id, position, radius = R.bodyRadius) {
   const {x, y, z} = position;
   return {id, x, y, z, kind: 'person', shape: 'ellipse', heading: 0, halfX: radius, halfZ: radius,

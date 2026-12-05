@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 23:32, 4 December 2026 (`FIGHT-NIGHT-2-LOOK`). Also to play by hand:** Night 2's scout at the pump with
+the brand and with the hand flamer, listening to the thump and the ash on the laptop's speakers; the pursuer in the
+chase; a crew at the Wash.
+
 **Added 21:41, 4 December 2026, from three more merges. Also to play by hand:**
 - One East road drive on Hard (`NIGHT-1-HARD-RIDERS`): about 27 horns in the drive, and a driver who brakes at every
   horn should lose no lump. On Medium about 15 horns.
