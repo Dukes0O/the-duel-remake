@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
 import {createTown,stepTown} from '../src/town/index.js';
-import {createTownStore,readTownPointer,saveTown} from '../src/town/town-store.js';
+import {createTownStore,readTownPointer,saveTown,TOWN_POINTER_KEY} from '../src/town/town-store.js';
 import {townScreenModel} from '../src/town/ui/town-screen.js';
 
 const source=async path=>readFile(new URL(path,import.meta.url),'utf8');
@@ -888,22 +888,27 @@ await test('a failed prune after visiting keeps the committed return and the nex
   assert.ok(!reopened.host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
 });
 
+async function memoryTownRows(store, townId) {
+  const get = Map.prototype.get;
+  let towns;
+  try {
+    Map.prototype.get = function (key) {
+      const row = get.call(this, key);
+      if (key === townId && row?.town?.id === townId) towns = this;
+      return row;
+    };
+    await store.towns([townId]);
+  } finally { Map.prototype.get = get; }
+  assert.ok(towns, 'the real memory primary row was found');
+  return towns;
+}
+
 for (const jobFirst of [true, false]) {
   await test('a stale drive retry warns once with the ' + (jobFirst ? 'job' : 'town') + ' screen first', async () => {
     const {fx, home, store} = await pendingTownFixture();
     const {createTownJobRun} = await import('../src/world/jobs/town-jobs.js');
     const {arenaResultsScreen} = await import('../src/screen-arena.js');
-    const get = Map.prototype.get;
-    let towns;
-    try {
-      Map.prototype.get = function (key) {
-        const row = get.call(this, key);
-        if (key === home.id && row?.town?.id === home.id) towns = this;
-        return row;
-      };
-      await store.towns([home.id]);
-    } finally { Map.prototype.get = get; }
-    assert.ok(towns, 'the real memory primary row was found');
+    const towns = await memoryTownRows(store, home.id);
     const newer = structuredClone(towns.get(home.id));
     const newerName = jobFirst ? 'Written in another page' : 'Written by a flight in this page';
     newer.town.name = newerName;
@@ -932,8 +937,9 @@ for (const jobFirst of [true, false]) {
   });
 }
 
-async function refusedHaulFixture() {
-  const {fx, home, store} = await pendingTownFixture();
+async function haulFixture({replaceDuringRun = false} = {}) {
+  const fx = await townEntryFixture({withMission: true});
+  const home = fx.town, store = pageTownStore();
   const {App} = await import('../src/app.js');
   const {finishArenaEvent} = await import('../src/arena/arena-event.js');
   const {createFeatureFlags} = await import('../src/feature-flags.js');
@@ -958,10 +964,10 @@ async function refusedHaulFixture() {
   state.wastelandGateDiscovered = true;
   assert.ok(app.isYardHomeActive());
 
-  home.story = {completed: {[TOWN_HAUL_CHAPTER]: true}};
   const newer = {...structuredClone(home), name: 'Current saved town', till: 777n};
-  await saveTownAfterFlight(newer);
-  assert.ok(await app.startTownJob(home, 'town-salvage-run'));
+  const [departureRecord] = await store.towns([home.id]);
+  assert.ok(await app.startTownJob(home, 'town-salvage-run', {departureRecord}));
+  if (replaceDuringRun) await saveTownAfterFlight(newer);
 
   async function finish({deliveredKg} = {}) {
     const {worldJob} = app.duel.state.arena;
@@ -993,7 +999,7 @@ async function refusedHaulFixture() {
 }
 
 await test('TRY AGAIN after a refused town job saves the next haul on the current town', async () => {
-  const {app, home, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  const {app, home, store, finish, screen, tryAgain} = await haulFixture({replaceDuringRun: true});
   try {
     const firstRunId = app.runId;
     assert.equal((await finish()).saved, false);
@@ -1012,7 +1018,7 @@ await test('TRY AGAIN after a refused town job saves the next haul on the curren
 });
 
 await test('a later stale haul reports the refusal in its results and leaves the newer town intact', async () => {
-  const {app, home, newer, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  const {app, home, newer, store, finish, screen, tryAgain} = await haulFixture({replaceDuringRun: true});
   try {
     assert.equal((await finish()).saved, false);
     assert.ok(screen().description.includes(staleNotice));
@@ -1035,7 +1041,7 @@ await test('a later stale haul reports the refusal in its results and leaves the
 });
 
 await test('a kept replay saved from town can later start a new job on the same town', async () => {
-  const {app, fx, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  const {app, fx, store, finish, screen, tryAgain} = await haulFixture({replaceDuringRun: true});
   try {
     assert.equal((await finish()).saved, false);
     assert.ok(screen().description.includes(staleNotice));
@@ -1060,6 +1066,75 @@ await test('a kept replay saved from town can later start a new job on the same 
     assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 3000);
   } finally { app.dispose(); }
 });
+
+await test('a second successful haul keeps the flight save made between runs', async () => {
+  const {app, home, store, finish, tryAgain} = await haulFixture();
+  try {
+    assert.equal((await finish()).saved, true, 'the first run saved before TRY AGAIN');
+    const {town: beforeFlight} = await store.load(home.id);
+    const flown = {...beforeFlight, name: 'Saved between hauls', till: 855n};
+    await saveTownAfterFlight(flown);
+
+    assert.ok(await tryAgain());
+    assert.equal((await finish({deliveredKg: 3000})).saved, true);
+    const {town} = await store.load(home.id);
+    assert.equal(town.name, flown.name, 'the second haul does not overwrite the flight save');
+    assert.equal(town.till, 855n);
+    assert.equal(town.missions.totals.salvage.deliveredKg, 3000);
+  } finally { app.dispose(); }
+});
+
+await test('TRY AGAIN reports a town read failure and can be pressed again', async () => {
+  const {app, home, store, finish, screen, tryAgain} = await haulFixture();
+  try {
+    assert.equal((await finish()).saved, true);
+    const arena = app.duel.state.arena, runId = app.runId;
+    const [before] = await store.towns([home.id]);
+    const clone = structuredClone;
+    const message = 'The saved town could not be read yet.';
+    let restarted;
+    try {
+      globalThis.structuredClone = value => {
+        if (value?.id === home.id && value.town?.id === home.id) throw new Error(message);
+        return clone(value);
+      };
+      restarted = await tryAgain();
+    } finally { globalThis.structuredClone = clone; }
+
+    assert.equal(restarted, false, 'a refused load starts no run');
+    assert.ok(app.duel.state.arena === arena);
+    assert.equal(app.runId, runId);
+    assert.ok(screen().description.includes(message));
+    assert.deepEqual((await store.towns([home.id]))[0], before);
+    assert.ok(await tryAgain(), 'the same results action starts the job once reading works');
+    assert.notEqual(app.runId, runId);
+  } finally { app.dispose(); }
+});
+
+for (const removed of [true, false]) {
+  await test('TRY AGAIN refuses when the town ' + (removed ? 'was removed' : 'has a different mayor'), async () => {
+    const {app, home, store, finish, screen, tryAgain} = await haulFixture();
+    try {
+      assert.equal((await finish()).saved, true);
+      const arena = app.duel.state.arena, runId = app.runId;
+      const [before] = await store.towns([home.id]);
+      if (removed) {
+        const towns = await memoryTownRows(store, home.id);
+        towns.delete(home.id);
+        localStorage.setItem(TOWN_POINTER_KEY, JSON.stringify({version: 1, ids: readTownPointer().filter(id => id !== home.id)}));
+      } else {
+        await saveTownAfterFlight({...before.town, mayors: ['another-mayor']});
+      }
+      const current = await store.towns([home.id]);
+
+      assert.equal(await tryAgain(), false, 'the old results cannot start a job on this town');
+      assert.ok(app.duel.state.arena === arena);
+      assert.equal(app.runId, runId);
+      assert.match(screen().description, /Your saved town could not be opened for this run\./);
+      assert.deepEqual(await store.towns([home.id]), current);
+    } finally { app.dispose(); }
+  });
+}
 
 await test('the visit picker starts the visit and shows the warning after a committed save cannot prune', async () => {
   const {home, other, road, store, mounted, choose, observe} = await visitSaveFixture();
