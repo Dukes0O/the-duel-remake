@@ -283,7 +283,8 @@ class StoryController {
       savedAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     }
     const job = battle ? fieldBattleJob({runs,difficulty}) :
-      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun});
+      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun,
+        mesaTunnel: app._switches().enabled('story-day-3') && savedLedger(profile)?.marks.includes('tunnel-open')});
     const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;

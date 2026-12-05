@@ -87,6 +87,14 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
   switch (step.kind) {
+    case 'mesa-bore': {
+      const {borer, survey} = stepState;
+      const distance = (borer?.distanceM ?? 0).toFixed(1);
+      const lever = Math.round((borer?.lever ?? 0) * 100);
+      const grade = survey ? ` Rise ${survey.riseM.toFixed(2)} m over ${survey.distanceM} m.` : '';
+      line = `Mabel: ${distance} / 40 m. Thrust ${lever}%.${grade} ${borer?.message ?? step.what}`;
+      break;
+    }
     case 'roam':
       line = '';
       break;

@@ -18,6 +18,7 @@ import { createFightVoices } from './fight-voices.js';
 import {point, velocity} from './combat-weapons.js';
 import {actorForTarget} from './arsenal/targeting.js';
 import {bowlCrushCues} from './bowl/bowl-lines.js';
+import {createBorerSounds} from './machines/borer-sounds.js';
 const bank = (id) => SOUND_BANK[id];
 const ARSENAL_EVENT_CUES = new Set([
   'weapon.oil.deploy', 'weapon.oil.slip', 'weapon.smoke.deploy',
@@ -1407,6 +1408,11 @@ export class EngineAudio {
 
   update(st, environment = {}) {
     this._updateLampLighting(st);
+    const mesaJob = st.arena?.worldJob?.job;
+    const cutting = st.status === 'racing' && !st.paused && mesaJob?.steps?.[mesaJob.stepIndex]?.kind === 'mesa-bore';
+    if (cutting) this.mesaBorerSounds ??= createBorerSounds(this);
+    const borer = cutting ? mesaJob.stepState.borer : null;
+    this.mesaBorerSounds?.update(borer?.headSpeed ?? 0, borer?.headSpeed > 0 && borer?.lever > 0);
     this._updateWorldHandFlamer(st);
     this._syncGrandPrix(st);
     this._syncMixer(st);
@@ -1848,6 +1854,8 @@ export class EngineAudio {
     if (ev?.hiddenRoadPhase?.phase === 'opening')
       this.pendingGatekeeper = ev.hiddenRoadPhase.journeyId;
     if (ev?.stageLoaded != null) {
+      this.mesaBorerSounds?.dispose();
+      this.mesaBorerSounds = null;
       this._clearTurbo();
       this.nextBlowoff = 0;
       this._clearVehicleVoices();
@@ -2102,6 +2110,7 @@ export class EngineAudio {
         onEnd: output.disconnect,
       });
     }
+    if (ev.mesaBorerCue) (this.mesaBorerSounds ??= createBorerSounds(this)).play(ev.mesaBorerCue);
     if (ev.arenaTell) {
       const output = this._spatialOutput(
         { hitPosition: ev.arenaTell.position, combatHit: true },

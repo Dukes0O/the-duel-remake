@@ -19,6 +19,7 @@ export const STORY_PEOPLE = Object.freeze({
   // The open Scablands (docs/story/open-scablands.md, sections 13, 16 and 21).
   'tin-town': 'Tin Town',
   odessa: 'Odessa',
+  hesp: 'Hesp',
   moss: 'Moss',
   glasshouse: 'The Glasshouse',
   marigold: 'Marigold',

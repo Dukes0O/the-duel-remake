@@ -1,6 +1,8 @@
-import {applyChoice, bankHearth, FEUD_WORDS, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
+import {bankStoryOpenWorld} from '../../story/ledger-save.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 import {stepEscort, alongPath} from './steps/escort.js';
+import {mesaCanStart} from './day-3-mesa-rule.js';
 
 const DAY = 3;
 const friendly = ledger => ['Friendly', 'Sworn'].includes(ledger.words.walkers);
@@ -18,7 +20,7 @@ const choices = {
   'keep-watch': [],
 };
 
-export const day3Roads = ledger => ['bridge', 'ships', ...(friendly(ledger) ? ['ford'] : [])];
+export const day3Roads = ledger => ['bridge', 'ships', ...(friendly(ledger) ? ['ford'] : []), ...(mesaCanStart(ledger) ? ['mesa'] : [])];
 export const day3GaveWalkersEmber = ledger => ledger.marks.includes('gave-rell-an-ember') ||
   ledger.history.some(change => change.night === 2 && change.choiceId === 'watch' &&
     change.type === 'stock' && change.key === 'embers' && change.after < change.before);
@@ -47,7 +49,7 @@ export function day3Outcome({gas, stopped = false, wrecked = false, spent = fals
   return {gas: delivered, embers: Math.floor(delivered / 20), stopped, wrecked, spent};
 }
 
-export function finishDay3(state, trip) {
+export function finishDay3(state, trip, {holds} = {}) {
   if (state.completed) return state;
   const outcome = day3Outcome({...trip, spent: state.spent});
   const effects = [
@@ -57,8 +59,9 @@ export function finishDay3(state, trip) {
       text: 'The Walkers will watch the fence tonight.'}] : []),
   ];
   const made = applyChoice(state.ledger, {id: 'day-3/kiln', effects}).ledger;
-  const {ledger} = bankHearth(made, {ordinaryHeat: state.spent});
-  return {...state, completed: true, ledger, outcome, page: ledgerPageData(ledger)};
+  const open = outcome.wrecked ? {...state.world.open, car: {...state.world.open.car, armour: 0}} : state.world.open;
+  const world = bankStoryOpenWorld({...state.world, ledger: made, open}, {storyChoices: true, holds});
+  return {...state, completed: true, world, ledger: world.ledger, outcome};
 }
 
 const fordLine = (step, state, view, dt) => {

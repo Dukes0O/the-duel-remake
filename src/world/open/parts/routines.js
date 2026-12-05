@@ -7,6 +7,7 @@ import {answerRoutine, mayOfferRoutine, morningDelivery, routineFor, setRoutineR
 import {isHeld} from '../holds.js';
 import {favoursOf} from '../open-record.js';
 import {chapterForNight} from '../../../story/chapters.js';
+import {stepMesaRadio} from '../../jobs/day-3-mesa.js';
 
 const prefix = 'open/routine/';
 const range = 2.5;
@@ -18,7 +19,7 @@ const simple = line => ({lines: [line], choices: [], autoAdvance: true});
 
 export const routinesPart = {
   id: 'routines',
-  step(previous, {world, view, holds, leave}) {
+  step(previous, {world, view, holds, leave, seconds}) {
     if (!view.openRoam || view.dayClock !== true || leave) return;
     const state = {...previous, held: !!view.interact};
     const requests = [], choices = [], events = [];
@@ -79,6 +80,8 @@ export const routinesPart = {
       }
       return {state, choices, events};
     }
+    const mesa = stepMesaRadio(previous.mesa, {world, view, seconds});
+    if (mesa) return {...mesa, state: {...state, mesa: mesa.state}};
     if (!feet || isHeld(holds, 'routines') || view.missionActive) return {state};
 
     const opening = chapter?.firstScene;

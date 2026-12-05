@@ -1206,7 +1206,8 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
       position(duel, duel.state), chaseStep.roadWidthMetres, dt);
   }
   if (duel.course.def.scablands && actor.position && !actor.train) {
-    const at = stepMover(before, actor.position, {radius: 1.3, grade: TRUCK_GRADE, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+    const at = stepMover(before, actor.position, {radius: 1.3, grade: TRUCK_GRADE, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid,
+      height: before.y, tunnels: chaseStep?.mesaTunnel ? duel.course.groundTunnels : null});
     actor.position.x = at.x; actor.position.z = at.z; actor.position.y = at.y;
     actor.hasFloorHeight = true;
     if (at.blocked) arrived = false;
@@ -2816,7 +2817,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     thingsHit,
     carrying: worldJob.carrying, inventory: worldJob.inventory ?? [], lamps: worldJob.job.steps[worldJob.job.stepIndex]?.lamps ?? [],
     places: worldJob.places ?? {}, placeHealth: worldJob.placeHealth,
-    difficulty: state.cpuDifficulty, controls:worldJob.controls??{}, interact:state.input?.interact===true,
+    difficulty: state.cpuDifficulty,
+    controls: currentStep?.kind === 'mesa-bore' ? worldJob.mesaMachineInput : worldJob.controls ?? {},
+    boringGround: currentStep?.kind === 'mesa-bore' ? worldJob.mesaGround : undefined,
+    interact: state.input?.interact === true,
     grapple:(raised && state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
@@ -2956,6 +2960,14 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
   if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
+  if (currentStep?.kind === 'mesa-bore') {
+    const borer = next.stepState.borer ?? previousStepState.borer;
+    if (borer?.segments.length && borer.distanceM - (worldJob.mesaDrawnMetres ?? 0) >= .5) {
+      duel.course.setGroundTunnels(borer.segments);
+      worldJob.mesaDrawnMetres = borer.distanceM;
+    }
+    for (const event of next.events) if (event.cue) duel.emit({mesaBorerCue: event.cue});
+  }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
       duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);

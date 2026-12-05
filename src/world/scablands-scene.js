@@ -16,6 +16,7 @@ import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablan
 import {IRON_GROUND_PATCHES} from './iron-line-layout.js';
 import {pipeMouths} from './open/pipe-rule.js';
 import {createGroundView} from './ground-view.js';
+import {createMesaLook} from './day-3-mesa-look.js';
 import {createNearGround,createSiteUnderlay,nearGroundHeightAt,NEAR_GROUND} from './near-ground.js';
 import {createGroundLook,createHillField,createRoadLook,loadGroundPhotos,createTunnelMesh} from './scablands-ground-look.js';
 import {HILLS,scablandsTerrainHeightAt} from './scablands-height.js';
@@ -642,14 +643,14 @@ export function createScablandsScene(course,options={}){
   // The ground, the road and the edited chunks share one look, drawn in code over their plain colours (SCABLANDS-LAND).
   // Each region has its own ground, drawn from the same data the driving reads (src/world/scablands-ground-look.js).
   const riverField=createRiverField({halfWidth:SCABLANDS_LAYOUT.halfWidth,halfDepth:SCABLANDS_LAYOUT.halfDepth});
-  const tunnels=featureFlags.enabled('wasteland-town')?course.groundTunnels:null;
+  const tunnels=course.groundTunnels;
   const groundPhotos=(options.groundPhotos??(typeof document!=='undefined'&&!!course.realismThings))?loadGroundPhotos():null;
   // Hill country's own surface (beds of rock, rills) is drawn where the land stands above its old ground.
   const hillField=createHillField({halfWidth:SCABLANDS_LAYOUT.halfWidth,halfDepth:SCABLANDS_LAYOUT.halfDepth,raised:(x,z)=>scablandsTerrainHeightAt(x,z)-scablandsTerrainHeightAt(x,z,NO_HILLS),
     spots:HILLS.map(hill=>({x:hill.x,z:hill.z,reach:(hill.radius+(hill.ramp??0))*1.3+40}))});
   const groundLook=createGroundLook({tunnels,regions:{areas:GROUND_AREAS,field:riverField.texture,box:riverField.box,burn:LAND.place('everburn'),hills:hillField},photos:groundPhotos});
   const syncSiteMouths=()=>groundLook.setTunnelMouths([
-    ...(featureFlags.enabled('wasteland-town')?course.groundTunnels?.mouths??[]:[]), ...pipeMouths(getScablandsSiteInteriors())]);
+    ...(course.groundTunnels?.mouths ?? []), ...pipeMouths(getScablandsSiteInteriors())]);
   syncSiteMouths();
   const groundMaterial=groundLook.apply(new THREE.MeshStandardMaterial({color:0x76624b,roughness:1}));
   const roadLook = createRoadLook({photo: groundPhotos?.road ?? null, gate: course.realismThings ? TIN_TOWN_GATE : null});
@@ -659,9 +660,9 @@ export function createScablandsScene(course,options={}){
   const ground=new THREE.Group();ground.name='Scablands ground chunks';group.add(ground);
   let tunnelLining=tunnels?.segments.length?createTunnelMesh(tunnels):null;
   if(tunnelLining)ground.add(tunnelLining);
-  let tunnelRevision=course.groundTunnelsRevision;
+  let tunnelRevision=course.groundTunnelsRevision, mesaLook;
   const syncTunnels=()=>{
-    if(!featureFlags.enabled('wasteland-town')||tunnelRevision===course.groundTunnelsRevision)return;
+    if(tunnelRevision===course.groundTunnelsRevision)return;
     tunnelRevision=course.groundTunnelsRevision;
     const current=course.groundTunnels;
     syncSiteMouths();
@@ -1039,6 +1040,8 @@ export function createScablandsScene(course,options={}){
       brandLamps.update(worldJob);
       brandAuntie.update(worldJob);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
+      if (chapterStep?.showMesa) mesaLook ??= createMesaLook(group, loadAsset, editedMaterial);
+      mesaLook?.update(worldJob, chapterStep, clock, presentationDt);
       const litAt = worldJob?.chapter?.lantern ?? chapterStep?.signalLamp;
       if (litAt && !chapterLamp) {
         chapterLamp = new THREE.Mesh(new THREE.SphereGeometry(.46, 10, 6), new THREE.MeshBasicMaterial({color: 0xffc267}));
@@ -1335,7 +1338,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    deckAshWarning?.dispose(); ashBanks?.dispose();
+    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
