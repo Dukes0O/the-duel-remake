@@ -148,9 +148,15 @@ export function assertPrivatePort(port) {
   return port;
 }
 
+// Chrome refuses to load a page from these ports, so a preview started on one never opens
+// (open-mall-road-toll drew port 6666 in a merge check on 5 December 2026).
+const CHROME_REFUSED_PORTS = new Set([6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+export const chromeRefusesPort = port => CHROME_REFUSED_PORTS.has(port);
+
 async function freePrivatePort() {
   for (let attempt = 0; attempt < 30; attempt++) {
     const port = assertPrivatePort(randomInt(PRIVATE_PORT_MIN, 64000));
+    if (chromeRefusesPort(port)) continue;
     const available = await new Promise(done => {
       const server = createServer();
       server.once('error', () => done(false));
