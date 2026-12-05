@@ -41,13 +41,13 @@ Continue to `loading`.
 
 ### Scene 2. Three roads on the big map
 
-At the Ring, Gasket lowers the last crate onto the cart and pulls the strap tight. The big map is where the driver picks the first route. It shows the roads and the blank salt as they stand. Selecting a route commits it and closes the map. Nobody counts a question or a pan of the map as a choice.
+At the Ring, Gasket lowers the last crate onto the cart and pulls the strap tight. Tally turns to the driver when the last strap stops rattling. The big map opens at her question. The roads run round the salt, and the ground between them is blank.
 
 > **Gasket:** I've put one load on Patience and two on the cart. They were all broken when they came in, and every piece will turn now.
 
-> **Tally:** Pick our road on the big map before I pull out. I'm taking the truck and cart whichever way we go.
+> **Tally:** Which road do you want to take? I'll have the truck and cart ready when you've picked.
 
-> **Tally:** *(when `stranded-hauler/helped`)* I saw the Road Rats watching the Mall Road last week. I counted their cars while I was waiting for one of them to come and buy a tyre.
+> **Tally:** *(when `stranded-hauler/helped`)* The Road Rats were watching the Mall Road last week. I saw them sitting up by the gate while I waited for a man to come and buy a tyre.
 
 > **Tally:** *(when (`mall-road-toll/gate-broken` or `mall-road-toll/refused-together`))* The pole is gone, so we can drive straight through. The Rats are still angry about it, and a slow truck will give them somebody to be angry at.
 
@@ -55,7 +55,7 @@ At the Ring, Gasket lowers the last crate onto the cart and pulls the strap tigh
 
 > **Gasket:** *(when `whose-tools/ring-refused-the-rats`)* I've turned the Rats' work away, and they've got it into their heads that our parts belong to them. I heard two more engines out by the road this morning.
 
-> **Tally:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* The rider counted a load from this truck last time. He'll be looking for the same bargain today.
+> **Tally:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* We paid at that bend last time. I expect they'll be sitting there waiting for us again.
 
 > **Tally:** *(when `long-haul/second-run` and `long-haul/cart-lost`)* I borrowed this cart because the Rats kept the old one. I still have to bring this one back, even if it comes back empty.
 
@@ -69,7 +69,7 @@ At the Ring, Gasket lowers the last crate onto the cart and pulls the strap tigh
 
 ### Scene 3a. The Mall Road
 
-Drive beside Patience on the short road. If the gate stands across it, the convoy slows and stops at the pole. If it's gone, they drive straight through. Don't charge a separate toll here. At the meeting place the rider is already in sight, angrier if the pole has gone. The escort uses a roughly two-minute first leg.
+On the short road Patience stays close enough for the cart's rattle to carry over the car engine. If Sump's pole still stands, Tally brakes at it and the cart jerks against its hitch. Where the pole is gone, Patience rolls past the empty post. The rider is waiting at the bend, where the road opens out.
 
 **The convoy reaches the meeting place.** Continue to `offer`.
 
@@ -85,7 +85,7 @@ Patience drops into low gear and climbs. Above the bend, one lookout can see bot
 
 ### Scene 3c. The Whites after dark
 
-Wait until dark before setting out. There is no road, mark or lit waypoint across the salt. Drive by Patience's dim tail lamps and the sound of the cart. Nobody comes out until the shore lamps show, and Sump's rider is there. Loss of contact forces the driver to find the convoy by sound and light. Allow about three minutes.
+After dark, the last strip of road drops away behind Patience. Her dim tail lamps and the rattle of the cart are all the driver has to follow. If the lamps disappear, the rattle may still carry across the salt. The first other lights are the lamps at the far shore. Beyond them, at the bend, Sump's rider waits.
 
 **The convoy reaches the lamps.** Continue to `offer`.
 
@@ -93,18 +93,25 @@ Wait until dark before setting out. There is no road, mark or lit waypoint acros
 
 ### Scene 4. One load in three
 
-The rider calls through the open window and holds up an empty cargo hook. His riders idle behind him. When paid, he takes one of the cart loads. He keeps his word for this trip, and he has learned which truck to wait for.
+The rider calls through the open window and holds up an empty cargo hook. His riders idle behind him. On the first haul he asks for one cart load. The second time, if he was paid on the first, he waits at the same bend and holds up two fingers. He keeps his word on the trip he is paid for.
 
-> **Sump's rider:** I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you.
+> **Sump's rider:** *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you.
 
-> **Tally:** One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again.
+> **Tally:** *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again.
+
+> **Sump's rider:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* I knew you'd come back. Last time I took one load. Today I want two out of the three, and then you can drive on.
+
+> **Tally:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* He's asking for both loads on the cart. If we pay him, all we'll have left is what's on the truck.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| “I'll hand over one load.” | The rider will let the other two loads through. | *Two loads are better than none. I wish I knew how much he'd ask for next time.* | The rider takes one cart load. The others keep their word on this run, and the next offer comes earlier. Then `paid-leg`. |
+| “I'll hand over one load.” *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* | The rider will let the other two loads through. | *Two loads are better than none. I wish I knew how much he'd ask for next time.* | The rider takes one cart load. The others keep their word on this run, and they ask for two at the same bend on the repeat. Then `paid-leg`. |
+| “I'll hand over both cart loads.” *(when `long-haul/second-run` and `long-haul/paid-a-load`)* | Only the load on the truck will go on to Tin Town. | *One load is better than losing the lot, but we're giving away twice what we did last time.* | The riders take both cart loads and keep off the road while Tally mends. Then `paid-two-leg`. |
 | “We're keeping all three loads.” | The riders can follow the convoy and take everything if they stop it. | *If I refuse, I'll have to keep them away from the cart as well as the truck.* | The Rats follow. The Ring refusal adds two riders and the missing gate adds one on the Mall Road. Then `refused-leg`. |
 
 **Ledger.** On “I'll hand over one load.” `long-haul/paid-a-load` (“You paid the Road Rats one of Tally's loads for a clear road.”).
+
+**Ledger.** On “I'll hand over both cart loads.” `long-haul/paid-two-loads` (“You paid the Road Rats two of Tally's loads for a clear road.”).
 
 ### Scene 5a. The paid passage
 
@@ -114,7 +121,15 @@ Escort Patience for about a minute. One cart load and the truck load remain. The
 
 **The player needs a tow.** Continue to `stranded`.
 
-### Scene 5b. The riders follow
+### Scene 5b. The second price
+
+The rider lowers both cart loads to his own men. The empty cart bounces behind Patience, which still carries one load. The riders stay back.
+
+**The axle snaps at the bend.** Continue to `paid-break`.
+
+**The player needs a tow.** Continue to `stranded`.
+
+### Scene 5c. The riders follow
 
 Escort Patience for about two minutes. A Rat alongside the cart can hook a load away. Bring two cart loads to the bend or account for each one lost. The truck carries the third until the stand. Two more riders come if the Ring turned the Rats away. On the Mall Road an extra rider comes if the gate is gone.
 
@@ -132,11 +147,13 @@ Escort Patience for about two minutes. A Rat alongside the cart can hook a load 
 
 ### Scene 6a. A broken axle on the paid run
 
-The axle cracks across the road. Tally puts the jack down hard. The riders can see the truck from where they stopped, and their engines stay at idle.
+The axle cracks across the road. Tally puts the jack down hard. The riders can see the truck from where they stopped, and their engines stay at idle. After the higher payment the cart is empty.
 
 > **Tally:** The cart axle has gone. I need a minute to mend it.
 
-> **Tally:** Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you.
+> **Tally:** *(when without after `paid-two-leg`)* Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you.
+
+> **Tally:** *(when after `paid-two-leg`)* The cart's empty now, but it's still mine. Can you stay while I put the wheel back on?
 
 Continue to `axle`.
 
@@ -189,7 +206,7 @@ The coupling falls. Drive beside Patience to Tin Town with its single load. Leav
 
 ### Scene 9a. Count what came home
 
-Tally and the player unload only what is actually left. That is three after a full stand, two after a paid stand, fewer if riders pulled loads off, or one after cutting the cart loose. The store shows the actual crates carried in.
+Tally and the player unload only what is actually left. That is three after a full stand, two after paying one load, or one after paying two loads or cutting the cart loose. It can be fewer if riders pulled loads off. The store shows the actual crates carried in.
 
 > **Tally:** That's everything we got home. Count it when you put it away, so we know what we need next time.
 
@@ -219,7 +236,7 @@ Continue to `again`.
 
 ### Scene 10. A second load
 
-Tally makes the offer after the first trip. The return to the Ring is available two banked nights later. Gasket loads three fresh loads. If a load was paid, the rider recognizes Patience and meets the convoy earlier. If the cart was lost, Tally brings a borrowed cart. If parts came home, she checks the cleared space in the store. The same roads are available, and the second trip closes with Tally arranging the next driver.
+Tally makes the offer after the first trip. The return to the Ring is available two banked nights later. Gasket loads three fresh loads. If a load was paid, the rider recognizes Patience, waits at the same bend and asks for two loads in three. If the cart was lost, Tally brings a borrowed cart. If parts came home, she checks the cleared space in the store. The same roads are available, and the second trip closes with Tally arranging the next driver.
 
 > **Tally:** *(when without `long-haul/second-run`)* Gasket will have another three loads in two nights. If you want to go again, meet me at the Ring then.
 
@@ -238,7 +255,7 @@ Losing the road can cost a cart or everything on it. A wreck uses the ordinary t
 one load when the player leaves the cart. If nobody follows the notice, the parts sit at the Ring and Tally drives
 Patience away without them. **Ledger.** `long-haul/notice-left` (“Tally's parts stayed at the Bus Ring when nobody took the haul.”).
 
-> **Gasket:** Tally came for her truck. Those parts are still taking up a corner of my shed.
+> **Gasket:** *(when `long-haul/notice-left`)* Tally drove off with her cart empty. The parts are still in the corner where I stacked them.
 
 ## 7. When a fact was never written
 
@@ -258,7 +275,7 @@ Patience away without them. **Ledger.** `long-haul/notice-left` (“Tally's part
 | The stranded hauler left `stranded-hauler/helped` | Tally's report is true. The Rats were watching the Mall Road last week. |
 | The toll left `mall-road-toll/gate-broken` or `mall-road-toll/refused-together` | The Mall Road has no gate to stop at, and its Rats are angrier. |
 | Whose tools left `whose-tools/ring-refused-the-rats` | Two more Rats come after the refused load. |
-| The first haul left `long-haul/parts-home`, `long-haul/cart-lost` or `long-haul/paid-a-load` | The second dispatch reads those results separately. It can inherit all three. |
+| The first haul left `long-haul/parts-home`, `long-haul/cart-lost` or `long-haul/paid-a-load` | The second dispatch reads those results separately. A first payment brings a demand for two loads at the same bend. |
 | The Rats took the whole haul | Their feud rises one step, which the burned camp and other stories can weigh. |
 
 ## 9. What it takes to play and make
@@ -266,7 +283,12 @@ Patience away without them. **Ledger.** `long-haul/notice-left` (“Tally's part
 Allow two sittings of up to ten minutes, one per dispatch, with two banked nights between them. Reuse Patience, her
 cart, the riders, the big map, the truck escort and foot defence. The one new made thing is the cart's split axle
 assembly, including the loose wheel. Crates reuse load props. OPEN-T-LONG-HAUL stages the map commitment, per-leg
-truck and cart loads, the paid passage and the timed hold using the authored mission kinds. Paid/refused state and
+truck and cart loads, the paid passage and the timed hold using the authored mission kinds. Open the big map when Tally asks about the road.
+The short escort takes about two minutes. Stop at Sump's pole if it stands and charge no additional toll.
+The salt escort takes about three minutes. Start it after dark, leave waypoints off the salt, and let the
+driver recover lost contact by Patience's sound and tail lamps. All three routes converge at the same bend
+after the salt route reaches the shore lamps. On a repeat after a paid first haul, charge both cart loads
+if the player accepts, and carry forward only the load on the truck. Paid/refused state and
 the load manifest belong to the current trip. The fixed marks are historical.
 
 - `open.haul.notice` is the clip on the noticeboard.
@@ -279,11 +301,12 @@ the load manifest belong to the current trip. The fixed marks are historical.
 ## 10. New names
 
 - `haul-axle-bend` is the bend on the homeward road where the convoy stops to mend.
-- `haul-meet` is the meeting spot, a story position at the shore lamps or the selected road's exit.
+- `haul-meet` is the bend where the three routes meet, beyond the shore lamps on the salt route.
 - The loads are three lots of mended parts. They are counted for this trip in the truck and cart.
 - `long-haul/parts-home` records parts delivered.
 - `long-haul/cart-lost` records the cart left to the Road Rats.
 - `long-haul/paid-a-load` records paying a third of the load.
+- `long-haul/paid-two-loads` records paying both cart loads on the repeat.
 - `long-haul/lost-a-load` records one cart load hooked away.
 - `long-haul/cart-picked-clean` records both cart loads hooked away.
 - `long-haul/load-lost` records losing every load.

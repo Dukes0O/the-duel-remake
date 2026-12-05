@@ -4,6 +4,7 @@
 
 | This storyline reads | This storyline writes |
 | --- | --- |
+| The ledger's night and whether the thread started | Whether the director can offer the wreckage sign |
 | Whether Lug was beaten cleanly on the salt | Which truck Lug drives and whether he gives the player room once |
 | Whether Gasket refused the Rats' work | Whether the Ring lends road spikes |
 | What the player saw at the Crow's Step and when the gap was last run | A week of clear road, a road still shut at dusk, or a quarrel by the burn |
@@ -11,7 +12,7 @@
 
 ## 2. When it can begin, and its sign
 
-The director can offer this trouble once. It needs no prior discovery or goodwill. The sign is wreckage on the
+From the second ledger night, the director can offer this trouble if it has never started. It needs no prior discovery or goodwill. The sign is wreckage on the
 Mall Road, within 350 metres: a bean cart on its side, three sets of tyre marks level across the road, and Finch
 picking beans out of the dust. The sign lasts three banked nights.
 
@@ -33,7 +34,7 @@ at one dusk, drives the gap the next, and gets the road back for a week.
 
 Beans rattle down the cart's tilted bed. The three tracks run side by side past its bent wheel, with no tracks left on either side of them.
 
-> *That cart is on its side, and there are three sets of tyre marks across the whole road.*
+> *That cart's on its side. Those three tyre tracks run right across the road.*
 
 Continue to `finch`.
 
@@ -41,7 +42,7 @@ Continue to `finch`.
 
 Finch stands up without limping. As he brushes dust from his front, one of the three engines can still be heard over the rise. The driver hears who is responsible before choosing a fight.
 
-> **Finch:** I drive for the Glasshouse. Those were our beans in the cart, and I've just put a week's worth in the dust.
+> **Finch:** I was bringing the Glasshouse's beans home. That's a week's beans in the dust.
 
 > **Finch:** I'm all right. Three Road Rats' trucks came up behind me, all in a row. I went down here because there wasn't enough road left for me.
 
@@ -81,13 +82,13 @@ Continue to `plan`.
 
 ### Scene 4b. Watch a dusk from the Crow’s Step
 
-Drive to the lookout and hold back from its edge. The three trucks rumble together under the hill. Watch them go single file at the narrow place and turn at a wreck beyond it. Stay out of their lamps. Eight continuous seconds in the beam gives the driver away. A sighting still gives a turn to aim for, but the Rats are ready sooner.
+From the Crow's Step the three engines sound like one. Below, their lamps line up as the trucks pass between the wrecks. Each turns at the same wreck beyond the gap. If the car lingers in their light, all three beams swing up the hill.
 
 > *I can see the whole road from here. If I stay beyond the light of their lamps, I can watch where they turn.*
 
 **The driver sees the whole turn.** Continue to `plan`.
 
-> **You:** All three turn at the same wreck. They line up again after the gap, so I can get there while they're still in single file.
+> **You:** All three turn at the same wreck and go through the gap one at a time. I can get through before they spread across the road again.
 
 **Ledger.** `rolling-roadblock/watched-the-turn` (“You watched the Rats turn and saw how they use the gap.”).
 
@@ -99,7 +100,7 @@ Drive to the lookout and hold back from its edge. The three trucks rumble togeth
 
 ### Scene 5a. Run the gap
 
-At dusk the middle truck has the best line and tries to crowd the player before the wrecks. Only one truck can fit through. Get through ahead of the other two while they have to split. If the turn was scouted cleanly, take the inside approach before they line up. If Gasket lent spikes, show the strip at the mouth and retrieve it after the last truck falls back. Lug lifts once across the whole encounter when the clean-race mark is present. Closing the gap for three engines at once leaves two trucks wedged sideways. This buys seven banked nights, and another week needs another run.
+At dusk the middle truck bears down on the car. Ahead, the gap is only wide enough for one truck. From the lookout's inside approach the car can reach it before the trucks line up. If the driver unrolls Gasket's spikes, the last truck backs off. If Lug knows the driver, he eases up once. Two trucks that try to turn in together grind their bumpers into the wrecks and wedge sideways.
 
 > *They can take up a whole road, but they can't take up a gap wider than one truck.*
 
@@ -160,14 +161,15 @@ daylight. The gap buys a week. Drawing the Ash Men down ends the blockade at the
 
 **Ledger.** `rolling-roadblock/road-shut-at-dusk` (“The Road Rats kept the Mall Road shut at dusk.”).
 
-> **Finch:** We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out.
+> **Finch:** *(when `rolling-roadblock/road-shut-at-dusk`)* We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out.
 
-> **Rell:** The Ash Men searched our carts for the Rats, and the Rats searched them for the Ash Men. We walked the long way round with no wood left to cook on.
+> **Rell:** *(when `rolling-roadblock/set-two-enemies-on`)* The Ash Men stopped our carts and asked where the Rats had gone. Then the Rats stopped us and asked the same about the Ash Men. We took the long way home and had no wood left for supper.
 
 ## 7. When a fact was never written
 
 | Fact | What happens without it |
 | --- | --- |
+| The second ledger night has not arrived | The director waits. |
 | Lug was beaten cleanly | The middle truck keeps its line under an unnamed driver. The gap and burn edge are both open to try. |
 | The Ring refused the Rats | The player cannot borrow the spikes. The gap still narrows to one truck. |
 | Spikes were borrowed | All three trucks keep coming until the gap splits them or they see the burn lookouts. |
@@ -191,6 +193,9 @@ Two sittings of about six minutes cover the dusk watch and the first run, or one
 to the road. A return gap run takes a third sitting of about four minutes. Reuse the truck, the cart, beans, wrecks,
 lookout lamps, chase and road solids. The one new thing to make is the borrowed strip of folding road spikes.
 OPEN-T-ROADBLOCK stages three trucks in the squeeze and makes the chase pass the lookout before it can count as away.
+At the lookout, eight continuous seconds in the beam give the car away. A sighting still gives the turn location,
+but the alerted Rats line up sooner. Use the clean scout's inside approach if earned, let the player retrieve the
+borrowed spikes before leaving and let Lug lift only once across the encounter. A pass opens seven banked nights.
 
 - `open.roadblock.cart` is a wheel spinning on its side with beans rattling against the bed.
 - `open.roadblock.engines` is three engines rising together.

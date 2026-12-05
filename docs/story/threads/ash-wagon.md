@@ -11,14 +11,15 @@
 
 ## 2. When it can begin, and its sign
 
-From the second night, the director can offer this feud once. It can cross Five Cold Nights if there is time for
-the director to offer it and the day's outing is free. The Ash Men collect every tenth day. The sign is the deep
-wagon ruts leaving the Walkers' camp for the burn, seen within 240 metres. They are the last visit's tracks. Rell
-says the next pickup is due the following dusk. The sign stays for three banked nights.
+The Walkers reached the Wash on Night 1. The Ash Men set the tenth three days later and took the first share
+then. They come back every tenth day. The first wagon the player can see is the second collection, on Night 14.
+From Night 13 the director can offer this feud once. The sign is the deep ruts cut by the first wagon, running
+from the Walkers' camp towards the burn. They are visible within 240 metres. Rell gives the next collection time
+at the carts. The sign stays for three banked nights.
 
 ## 3. Its cast
 
-Rell leads the Walkers and pays so the rest can move. Wim says the sum she has counted. Dace, when still among
+Rell leads the Walkers and pays so the rest can move. Wim is six. She says what she can see has changed. Dace, when still among
 the Walkers, resents the price. Clinker sends the wagon for Old Smoke and is answered by his escorts, who need
 no names of their own. Old Smoke speaks only at his existing parley. These are fixed roles.
 
@@ -38,15 +39,17 @@ Twin grooves go out past the carts. A drop of lamp fat has gone white on the chu
 
 Continue to `count`.
 
-### Scene 2. Wim does the sum
+### Scene 2. The space where the jars were
 
-Rell is with the carts. Wim touches the bundles twice as she counts them and lines up the jars by the cookstove. Dace stops tying the last bundle when they talk about the wagon.
+Rell is with the carts. Wim runs a finger along the bare space beside the jars. Rell sets the wagon's share beside the cookstove. Dace stops tying the last bundle when they talk about the wagon.
 
-> **Wim:** I counted twenty bundles of wood and ten jars of lamp fat. The wagon will take two bundles and one jar.
+> **Wim:** There are fewer jars than yesterday. I can see the bare place where the other ones were.
+
+> **Rell:** We have twenty bundles of wood and ten jars of lamp fat. I've set two bundles and one jar aside for the wagon.
 
 > **Rell:** Every tenth day Clinker sends a wagon for Old Smoke. He takes a tenth of whatever wood and fat we carry in from the burn, and I pay it so they leave our other carts alone.
 
-> **Dace:** *(when without `dace-sent-away`)* I hate seeing him count it. He counts the things we're going to be cold without.
+> **Dace:** *(when without `dace-sent-away`)* I hate seeing her count what's left. I wish we could just keep the wood we brought in.
 
 > **Rell:** They're due tomorrow at dusk. If you stop that wagon, they'll come to our camp next, because they know we're the ones who have to stay here.
 
@@ -57,16 +60,16 @@ Rell is with the carts. Wim touches the bundles twice as she counts them and lin
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | “I'll stop the wagon on the road.” | Clinker will send people to the camp if his wagon comes back empty. | *I can stop one wagon. I'll have to come back when the Walkers are the ones in its way.* | The escorts give way if beaten. Clinker sends more men that night. Then `intercept`. |
-| “I'll follow it without letting them see me.” *(when without `runaway/drew-the-camp`)* | The Walkers will still pay when the wagon comes tomorrow. | *Knowing where it goes might help somebody later. It won't put tonight's share back on Rell's cart.* | The wagon leads to the Grey Camp. The return trip can reveal the back road. Then `follow`. |
+| “I'll follow it without letting them see me.” *(when without `runaway/drew-the-camp`)* | The Walkers will still pay when the wagon comes tomorrow. | *Knowing where it goes might help somebody later. It won't put tomorrow's share back on Rell's cart.* | The wagon leads to the Grey Camp. The return trip can reveal the back road. Then `follow`. |
 | “I'll start from the unloading yard.” *(when `runaway/drew-the-camp`)* | You know the unloading place, and you still have to drive the back road. | *The boy saved me one trip behind the wagon. I can start where it unloads.* | The known yard skips the tail. The player still has to learn the back road by driving it. Then `back-road`. |
-| “I'll ask Tin Town to pay this tenth.” | It will cost Tin Town two bundles and one jar. The Walkers will owe Tin Town this time. | *Rell can keep her own wood and fat, and we can make do with less for a night.* | The Ash Men collect this tenth without a fight, and Old Smoke considers Tin Town a payer. Then `store`. |
+| “I'll ask Tin Town to pay this tenth.” | Tin Town can spare two bundles of wood and one jar of lamp fat. The Walkers will owe Tin Town that share. | *Rell can keep her own wood and fat, and we can make do with less for a night.* | The Ash Men collect this tenth without a fight, and Old Smoke considers Tin Town a payer. Then `store`. |
 | “I'll leave the wagon alone.” | The Walkers will pay the usual tenth. | *Rell knows what it costs. If I leave it, she won't have anything extra taken for my sake.* | The wagon keeps its round. Then `left`. |
 
 **Ledger.** On “I'll leave the wagon alone.” `ash-wagon/tenth-left` (“The Walkers still pay the Ash Men's wagon.”).
 
 ### Scene 3a. Turn the wagon
 
-At dusk after the next banked night, the empty collection wagon from the Grey Camp comes in behind its escorts, one in front of it and one watching the rear. The Ash Men are here to take the Walkers' counted share for Clinker. Stop the escorts and make the wagon turn back with its empty racks. A loss means they go on to collect.
+At dusk the wagon's empty racks knock against each other. One Ash Man drives ahead of it and one keeps close behind. The road ahead leads to Rell's carts. If the escorts turn back, the wagon goes with them, still empty. If they get through, their wheels carry on down to the Wash.
 
 > **You:** That's Clinker's wagon, and those are the Ash Men escorting it. If I make them turn back, Rell gets to keep what her people gathered.
 
@@ -82,16 +85,16 @@ Dark comes after the intercepted collection. The player sees more lamps than the
 
 > **Rell:** Clinker's wagon went home empty, and now I can see his lamps coming back. There are more of them this time.
 
-> **Wim:** I counted the lamps twice. There are more lamps than we have carts.
+> **Wim:** Those lamps are closer now. I can see them through the gaps in our carts.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | “I'll stand here with you.” | The Ash Men are coming on foot for the wood and the fat. | *I stopped the wagon, so I should be here when the people who sent it come back.* | A held camp keeps the supplies and gains enough time to move off the wagon route. Then `defend`. |
-| “I'll go home before they reach the camp.” | Rell will have to face Clinker with the people already at the camp. | *I can still leave this fight. Rell can't take the whole camp with her before they get here.* | The Ash Men take double. The Walkers remember who left them here. Then `answer-lost`. |
+| “I'll go home before they reach the camp.” | Rell will have to face Clinker with the people already at the camp. | *I can still leave this fight. Rell can't take the whole camp with her before they get here.* | Clinker takes four bundles of wood and two jars of lamp fat. Rell remembers that you left her to face him. Then `answer-lost`. |
 
 ### Scene 5. Stand with them
 
-Three Ash Men come on foot. Stand with Rell's camp and drive them all off before they reach the stores. Use the ordinary foot defender kit. A knockdown or retreat leaves the ground open to them. The win keeps the supplies for tonight and lets the Walkers move by the ford at first light. It does not end every tithe elsewhere.
+Three Ash Men come on foot, one down the road and two through the dark beside it. The stores are behind Rell. If the camp holds, the three fall back to their lamps, and Rell starts getting the carts ready for the ford. If the player goes down or leaves, the men reach the wood and the jars.
 
 **The Walkers keep their share.** Continue to `stood`.
 
@@ -103,7 +106,7 @@ Three Ash Men come on foot. Stand with Rell's camp and drive them all off before
 
 ### Scene 3b. Tail the wagon
 
-After the next banked night, let the wagon pull away at dusk with the usual share. Its jars clink when the wheels catch a rut. Stay out of the lookout lamps for the two-minute drive to the unloading yard. A continuous eight seconds in the beam loses the tail. Once the wagon reaches its yard the player sees where the goods go.
+The wagon pulls away at dusk with the usual share. Its jars clink when the wheels catch a rut. A lookout lamp sweeps the road behind it. From the shade outside the yard, the driver can see the men lift the jars down. If the lamp holds on the car, it turns to follow.
 
 > *I can stay far enough back to see the wagon's lamps without lighting up its tailboard.*
 
@@ -117,7 +120,7 @@ After the next banked night, let the wagon pull away at dusk with the usual shar
 
 ### Scene 4b. Drive the other set of ruts
 
-Either follow from the yard or start here if the boy drew it. Drive the tight bend and reach the low exit under the ridge. Those two places together make a route the player can use again. A wreck before the exit leaves it unlearned.
+Behind the yard, a pair of ruts curves around a tight bend and disappears under the ridge. At the far end, the ground opens out and the familiar road comes into view. A driver who only reaches the bend still cannot see where the ruts come out.
 
 > *I'll follow the ruts out of the yard until I know where they join the road.*
 
@@ -145,7 +148,7 @@ Continue to `paid`.
 
 The usual share has gone. The player can come home with their car by the ordinary recovery.
 
-> **Rell:** The wagon got through. I gave them the usual share, and your car can come back with our carts.
+> **Rell:** The wagon got through, so I gave them the usual share. We'll wait here with you until the tow comes.
 
 **Ledger.** `ash-wagon/tenth-left` (“The Walkers still pay the Ash Men's wagon.”).
 
@@ -155,7 +158,7 @@ Continue to `left`.
 
 If the player leaves or cannot hold the camp, the men take twice the wood and fat and drive off. Wim counts what is missing from beside the stove.
 
-> **Wim:** They took four bundles and two jars. I saw them take the last jar from beside our cookstove.
+> **Wim:** There are fewer jars than when we set them out. They even took the one by the stove.
 
 **Ledger.** `ash-wagon/double-tenth` (“The Ash Men came back in greater numbers and took twice the usual tenth.”), word for `walkers` -1, feud for `ash-men` +1.
 
@@ -174,15 +177,19 @@ Continue to `left`.
 ## 6. How you can lose, walk away or meet it later
 
 The escorts can get the wagon through. The tail can be seen. A driver who stops the wagon and then leaves, or
-loses the stand, leaves the Walkers with a double tenth. A stand that succeeds gives them one night to move away
+loses the stand, leaves the Walkers with a double tenth. If the driver stops the wagon and never comes back that night,
+Clinker takes four bundles of firewood and two jars of lamp fat. On the next banked night, the storyline ends at
+`doubled`. Rell's later line is also available after this ending. A stand that succeeds gives them one night to move away
 from the wagon's route. Leaving the sign alone lets the tenth continue. No one dies and the ordinary tow can
 bring a wrecked car home.
 
-**Ledger.** `ash-wagon/tenth-left` (“The Walkers still pay the Ash Men's wagon.”).
+**Missed answer.** **Ledger.** `ash-wagon/double-tenth` (“The Ash Men came back in greater numbers and took twice the usual tenth.”), word for `walkers` -1, feud for `ash-men` +1.
 
-> **Rell:** I used to count the days till we could rest. Now I count the days till the wagon comes back.
+**Unanswered sign.** **Ledger.** `ash-wagon/tenth-left` (“The Walkers still pay the Ash Men's wagon.”).
 
-> **Rell:** We borrowed wood for supper the night they came back. If you stop another wagon, come and tell me first.
+> **Rell:** *(when `ash-wagon/tenth-left`)* I used to count the days till we could rest. Now I count the days till the wagon comes back.
+
+> **Rell:** *(when `ash-wagon/double-tenth`)* We borrowed wood for supper the night they came back. If you stop another wagon, come and tell me first.
 
 ### What the fifth-night parley reads
 
@@ -203,6 +210,7 @@ what brings him to the bridge, the light count, or the choices that can make pea
 
 | Fact | What happens without it |
 | --- | --- |
+| The ledger has not reached Night 13 | The director waits for the first playable collection. |
 | The runaway drew the Grey Camp | The wagon itself leads to the yard if followed unseen. |
 | Dace was sent away | He is still at the carts and has his line. If he was sent away, Rell and Wim give all the facts the driver needs. |
 | Any wagon result was recorded | The first encounter starts with the usual two bundles and one jar due. The fifth-night parley runs as written in the main story. |
@@ -222,8 +230,10 @@ what brings him to the bridge, the light count, or the choices that can make pea
 
 Two sittings of up to eight minutes cover the approach and the answer or the tail and return. Paying or leaving
 takes one. Reuse the Walkers, Ash Men, rider cars, carts, wood bundles, lookout lamps and foot defence.
-The one new thing to make is the wagon's jar rack. OPEN-T-ASH-WAGON stages the collection timing and the in-kind
-handoff. Firewood and fat are the marked delivery and debt for this story. The hearth stock is counted in embers.
+The one new thing to make is the wagon's jar rack. OPEN-T-ASH-WAGON stages the ten-night collection cycle and the in-kind handoff. For the worked example
+the interception or tail starts at dusk after the next banked night. Put the existing defender kit at the camp.
+The tail takes about two minutes. Eight continuous seconds in a lamp beam lose the tail. For the back road,
+require the bend and then the low exit before writing the mark. Firewood and fat are the marked delivery and debt for this story. The hearth stock is counted in embers.
 
 - `open.wagon.ruts` is grit dropping back into a deep groove.
 - `open.wagon.approach` is jars knocking in a rack over the wagon's wheels.

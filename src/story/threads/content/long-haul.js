@@ -7,6 +7,7 @@ const mark = (name, text) => ({type: 'mark', id: `${ID}/${name}`, ...(text ? {te
 const helped = has('stranded-hauler/helped');
 const gateGone = {any: [has('mall-road-toll/gate-broken'), has('mall-road-toll/refused-together')]};
 const ringRefused = has('whose-tools/ring-refused-the-rats');
+const higherPrice = {all: [marked('second-run'), marked('paid-a-load')]};
 const paid = mark('paid-a-load', "You paid the Road Rats one of Tally's loads for a clear road.");
 const lost = mark('cart-lost', "The Road Rats got Tally's cart and what was left on it.");
 const home = mark('parts-home', "You brought mended parts home from the Bus Ring.");
@@ -41,12 +42,12 @@ export default {
       cue: 'open.haul.loading',
       lines: [
         {speaker: 'gasket', words: "I've put one load on Patience and two on the cart. They were all broken when they came in, and every piece will turn now."},
-        {speaker: 'tally', words: "Pick our road on the big map before I pull out. I'm taking the truck and cart whichever way we go."},
-        {speaker: 'tally', when: helped, words: "I saw the Road Rats watching the Mall Road last week. I counted their cars while I was waiting for one of them to come and buy a tyre."},
+        {speaker: 'tally', words: "Which road do you want to take? I'll have the truck and cart ready when you've picked."},
+        {speaker: 'tally', when: helped, words: "The Road Rats were watching the Mall Road last week. I saw them sitting up by the gate while I waited for a man to come and buy a tyre."},
         {speaker: 'tally', when: gateGone, words: "The pole is gone, so we can drive straight through. The Rats are still angry about it, and a slow truck will give them somebody to be angry at."},
         {speaker: 'tally', when: {not: gateGone}, words: "If Sump has his pole across the Mall Road, we'll have to stop at it. I don't like stopping with a cart full of good parts."},
         {speaker: 'gasket', when: ringRefused, words: "I've turned the Rats' work away, and they've got it into their heads that our parts belong to them. I heard two more engines out by the road this morning."},
-        {speaker: 'tally', when: {all: [marked('second-run'), marked('paid-a-load')]}, words: "The rider counted a load from this truck last time. He'll be looking for the same bargain today."},
+        {speaker: 'tally', when: higherPrice, words: "We paid at that bend last time. I expect they'll be sitting there waiting for us again."},
         {speaker: 'tally', when: {all: [marked('second-run'), marked('cart-lost')]}, words: "I borrowed this cart because the Rats kept the old one. I still have to bring this one back, even if it comes back empty."},
         {speaker: 'tally', when: {all: [marked('second-run'), marked('parts-home')]}, words: "They used the parts we got home last time. That's why there's room in the store for another load today."},
       ],
@@ -85,16 +86,23 @@ export default {
     offer: {
       cue: 'open.haul.hail',
       lines: [
-        {speaker: 'sumps-rider', words: "I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you."},
-        {speaker: 'tally', words: "One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again."},
+        {speaker: 'sumps-rider', when: {not: higherPrice}, words: "I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you."},
+        {speaker: 'tally', when: {not: higherPrice}, words: "One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again."},
+        {speaker: 'sumps-rider', when: higherPrice, words: "I knew you'd come back. Last time I took one load. Today I want two out of the three, and then you can drive on."},
+        {speaker: 'tally', when: higherPrice, words: "He's asking for both loads on the cart. If we pay him, all we'll have left is what's on the truck."},
       ],
-      notes: 'The rider holds up an empty hook at the lamps and calls through the open window. His riders stay in view.',
+      notes: 'Every route meets at haul-meet after the shore lamps on the Whites. The Rats wait at that same bend for the second haul when they were paid on the first.',
       choices: [
-        {id: 'pay', by: 'do', again: {afterNights: 2, times: 1}, words: "I'll hand over one load.",
+        {id: 'pay', by: 'do', when: {not: higherPrice}, words: "I'll hand over one load.",
           plain: 'The rider will let the other two loads through.',
           thought: "Two loads are better than none. I wish I knew how much he'd ask for next time.",
-          hidden: 'The rider takes one cart load. The others keep their word on this run, and the next offer comes earlier.',
+          hidden: 'The rider takes one cart load. The others keep their word on this run, and they ask for two at the same bend on the repeat.',
           effects: [paid], next: 'paid-leg'},
+        {id: 'pay-two', by: 'do', when: higherPrice, words: "I'll hand over both cart loads.",
+          plain: 'Only the load on the truck will go on to Tin Town.',
+          thought: "One load is better than losing the lot, but we're giving away twice what we did last time.",
+          hidden: 'The riders take both cart loads and keep off the road while Tally mends.',
+          effects: [mark('paid-two-loads', "You paid the Road Rats two of Tally's loads for a clear road.")], next: 'paid-two-leg'},
         {id: 'refuse', again: {afterNights: 2, times: 1}, words: "We're keeping all three loads.",
           plain: 'The riders can follow the convoy and take everything if they stop it.',
           thought: "If I refuse, I'll have to keep them away from the cart as well as the truck.",
@@ -106,10 +114,14 @@ export default {
       mission: convoy('paid-leg', 1, {path: 'haul-to-break', riderStarts: [], load: {count: 1, lostAtATime: 1, what: 'load'},
         quietPassage: true}, {'all-kept': {next: 'paid-break'}, 'car-wrecked': {next: 'stranded'}}),
     },
+    'paid-two-leg': {
+      mission: convoy('paid-two-leg', 1, {path: 'haul-to-break', riderStarts: [], load: {count: 1, lostAtATime: 1, what: 'load'},
+        loadOn: 'truck', cartLoads: 0, quietPassage: true}, {'all-kept': {next: 'paid-break'}, 'car-wrecked': {next: 'stranded'}}),
+    },
     'refused-leg': {
       mission: convoy('refused-leg', 2, {path: 'haul-to-break', riderStarts: ['haul-rider-left', 'haul-rider-right'], load: {count: 2, lostAtATime: 1, what: 'loads'},
         ringRefused, extraIfRingRefused: ['haul-rider-ring-left', 'haul-rider-ring-right'],
-        gateGone, extraIfGateGone: 'haul-rider-gate', repeatPaid: {all: [marked('second-run'), marked('paid-a-load')]}},
+        gateGone, extraIfGateGone: 'haul-rider-gate', repeatPaid: higherPrice},
       {'all-kept': {next: 'break'}, 'some-kept': {effects: [mark('lost-a-load')], next: 'break'},
         'none-kept': {effects: [mark('cart-picked-clean')], next: 'break'}, 'car-wrecked': {next: 'lost-haul'}}),
     },
@@ -117,7 +129,8 @@ export default {
       cue: 'open.haul.axle',
       lines: [
         {speaker: 'tally', words: "The cart axle has gone. I need a minute to mend it."},
-        {speaker: 'tally', words: "Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you."},
+        {speaker: 'tally', when: {not: {after: 'paid-two-leg'}}, words: "Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you."},
+        {speaker: 'tally', when: {after: 'paid-two-leg'}, words: "The cart's empty now, but it's still mine. Can you stay while I put the wheel back on?"},
       ],
       next: 'axle',
     },
@@ -203,5 +216,5 @@ export default {
     next: 'unanswered',
   },
   later: [{id: 'waiting-parts', by: 'gasket', when: marked('notice-left'),
-    lines: [{speaker: 'gasket', words: "Tally came for her truck. Those parts are still taking up a corner of my shed."}]}],
+    lines: [{speaker: 'gasket', words: "Tally drove off with her cart empty. The parts are still in the corner where I stacked them."}]}],
 };

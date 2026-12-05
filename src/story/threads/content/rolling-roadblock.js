@@ -14,21 +14,21 @@ export default {
   id: ID,
   title: 'The rolling roadblock',
   kind: 'trouble',
-  reads: ['mark'],
+  reads: ['night', 'mark'],
   writes: ['mark', 'word', 'feud'],
   cast: {}, // The cart driver is Finch. The other drivers are Road Rats, with Lug in the middle only if he knows you.
-  starts: {not: {fact: 'thread', id: ID, at: 'any'}},
+  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}}]},
   sign: {kind: 'wreckage', at: 'bean-cart-ditch', seenWithin: 350, lastsNights: 3, cue: 'open.roadblock.cart'},
   beats: {
     sign: {
       when: 'sign-seen',
-      thoughts: ["That cart is on its side, and there are three sets of tyre marks across the whole road."],
+      thoughts: ["That cart's on its side. Those three tyre tracks run right across the road."],
       next: 'finch',
     },
     finch: {
       when: {reach: 'bean-cart-ditch'},
       lines: [
-        {speaker: 'finch', words: "I drive for the Glasshouse. Those were our beans in the cart, and I've just put a week's worth in the dust."},
+        {speaker: 'finch', words: "I was bringing the Glasshouse's beans home. That's a week's beans in the dust."},
         {speaker: 'finch', words: "I'm all right. Three Road Rats' trucks came up behind me, all in a row. I went down here because there wasn't enough road left for me."},
         {speaker: 'finch', words: "They do it every dusk. They went by so close that the middle one had a bean stalk stuck in its mirror."},
         {speaker: 'finch', words: "The Crow's Step looks down on this road. You could watch them without having to be on it."},
@@ -84,7 +84,7 @@ export default {
           riderStarts: [], viaWithin: 25, within: 30, seenAfterSeconds: 8, turnsIn: 12, coneDegrees: 40},
         outcomes: {
           'not-seen': {
-            lines: [{speaker: 'you', words: "All three turn at the same wreck. They line up again after the gap, so I can get there while they're still in single file."}],
+            lines: [{speaker: 'you', words: "All three turn at the same wreck and go through the gap one at a time. I can get through before they spread across the road again."}],
             effects: [mark('watched-the-turn', 'You watched the Rats turn and saw how they use the gap.')], next: 'plan',
           },
           seen: {
@@ -157,6 +157,6 @@ export default {
     {id: 'short-rows', by: 'finch', when: marked('road-shut-at-dusk'),
       lines: [{speaker: 'finch', words: "We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out."}]},
     {id: 'camps-pay', by: 'rell', when: marked('set-two-enemies-on'),
-      lines: [{speaker: 'rell', words: "The Ash Men searched our carts for the Rats, and the Rats searched them for the Ash Men. We walked the long way round with no wood left to cook on."}]},
+      lines: [{speaker: 'rell', words: "The Ash Men stopped our carts and asked where the Rats had gone. Then the Rats stopped us and asked the same about the Ash Men. We took the long way home and had no wood left for supper."}]},
   ],
 };

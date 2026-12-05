@@ -10,6 +10,9 @@ const paid = mark('paid-their-tenth', "Tin Town paid the Walkers' tenth from its
 const doubleTenth = mark('double-tenth', 'The Ash Men came back in greater numbers and took twice the usual tenth.');
 const left = mark('tenth-left', "The Walkers still pay the Ash Men's wagon.");
 const holds = ['checkpoints', 'signs'];
+const missedAnswer = {all: [marked('wagon-stopped'), {nights: 1, since: 'answer'},
+  {not: {chose: 'stand'}}, {not: {chose: 'go-home'}}]};
+const answerLostEffects = [doubleTenth, {type: 'word', person: 'walkers', by: -1}, {type: 'feud', of: 'ash-men', by: 1}];
 const collection = {all: [{reach: 'ash-wagon-crossing'}, {nights: 1, since: 'count'}, {part: 'dusk'}]};
 
 export default {
@@ -18,8 +21,8 @@ export default {
   kind: 'feud',
   reads: ['night', 'mark'],
   writes: ['mark', 'word', 'feud', 'debt'],
-  cast: {}, // Rell speaks for the Walkers, Wim counts, and Clinker sends the wagon for Old Smoke.
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}}]},
+  cast: {}, // Rell speaks for the Walkers, Wim says what she sees, and Clinker sends the wagon for Old Smoke.
+  starts: {all: [{fact: 'night', atLeast: 13}, {not: {fact: 'thread', id: ID, at: 'any'}}]},
   sign: {kind: 'tracks', at: 'ash-wagon-ruts', seenWithin: 240, lastsNights: 3, cue: 'open.wagon.ruts'},
   beats: {
     sign: {
@@ -30,10 +33,11 @@ export default {
     count: {
       when: {reach: 'rell'},
       lines: [
-        {speaker: 'wim', words: "I counted twenty bundles of wood and ten jars of lamp fat. The wagon will take two bundles and one jar."},
+        {speaker: 'wim', words: "There are fewer jars than yesterday. I can see the bare place where the other ones were."},
+        {speaker: 'rell', words: "We have twenty bundles of wood and ten jars of lamp fat. I've set two bundles and one jar aside for the wagon."},
         {speaker: 'rell', words: "Every tenth day Clinker sends a wagon for Old Smoke. He takes a tenth of whatever wood and fat we carry in from the burn, and I pay it so they leave our other carts alone."},
         {speaker: 'dace', when: {not: {fact: 'mark', id: 'dace-sent-away'}},
-          words: "I hate seeing him count it. He counts the things we're going to be cold without."},
+          words: "I hate seeing her count what's left. I wish we could just keep the wood we brought in."},
         {speaker: 'rell', words: "They're due tomorrow at dusk. If you stop that wagon, they'll come to our camp next, because they know we're the ones who have to stay here."},
         {speaker: 'you', when: shownCamp, words: "I know where they unload. The boy drew me the Grey Camp in the ash by our hearth."},
         {speaker: 'rell', when: shownCamp, words: "Then you can start from the unloading yard and find the wagon's quiet road back. Keep your lamps below the ridge."},
@@ -46,7 +50,7 @@ export default {
           next: 'intercept'},
         {id: 'follow', by: 'go', when: {not: shownCamp}, words: "I'll follow it without letting them see me.",
           plain: 'The Walkers will still pay when the wagon comes tomorrow.',
-          thought: "Knowing where it goes might help somebody later. It won't put tonight's share back on Rell's cart.",
+          thought: "Knowing where it goes might help somebody later. It won't put tomorrow's share back on Rell's cart.",
           hidden: 'The wagon leads to the Grey Camp. The return trip can reveal the back road.',
           next: 'follow'},
         {id: 'take-back-way', by: 'go', when: shownCamp, words: "I'll start from the unloading yard.",
@@ -55,7 +59,7 @@ export default {
           hidden: 'The known yard skips the tail. The player still has to learn the back road by driving it.',
           next: 'back-road'},
         {id: 'pay', words: "I'll ask Tin Town to pay this tenth.",
-          plain: 'It will cost Tin Town two bundles and one jar. The Walkers will owe Tin Town this time.',
+          plain: 'Tin Town can spare two bundles of wood and one jar of lamp fat. The Walkers will owe Tin Town that share.',
           thought: "Rell can keep her own wood and fat, and we can make do with less for a night.",
           hidden: "The Ash Men collect this tenth without a fight, and Old Smoke considers Tin Town a payer.",
           next: 'store'},
@@ -79,10 +83,10 @@ export default {
       },
     },
     answer: {
-      when: {all: [{reach: 'rell'}, {part: 'dark'}]},
+      when: {all: [{reach: 'rell'}, {part: 'dark'}, {not: missedAnswer}]},
       lines: [
         {speaker: 'rell', words: "Clinker's wagon went home empty, and now I can see his lamps coming back. There are more of them this time."},
-        {speaker: 'wim', words: "I counted the lamps twice. There are more lamps than we have carts."},
+        {speaker: 'wim', words: "Those lamps are closer now. I can see them through the gaps in our carts."},
       ],
       choices: [
         {id: 'stand', by: 'do', words: "I'll stand here with you.",
@@ -92,7 +96,7 @@ export default {
         {id: 'go-home', by: 'go', words: "I'll go home before they reach the camp.",
           plain: 'Rell will have to face Clinker with the people already at the camp.',
           thought: "I can still leave this fight. Rell can't take the whole camp with her before they get here.",
-          hidden: 'The Ash Men take double. The Walkers remember who left them here.', next: 'answer-lost'},
+          hidden: 'Clinker takes four bundles of wood and two jars of lamp fat. Rell remembers that you left her to face him.', next: 'answer-lost'},
       ],
     },
     defend: {
@@ -152,12 +156,12 @@ export default {
       next: 'paid',
     },
     missed: {
-      lines: [{speaker: 'rell', words: "The wagon got through. I gave them the usual share, and your car can come back with our carts."}],
+      lines: [{speaker: 'rell', words: "The wagon got through, so I gave them the usual share. We'll wait here with you until the tow comes."}],
       effects: [left], next: 'left',
     },
     'answer-lost': {
-      lines: [{speaker: 'wim', words: "They took four bundles and two jars. I saw them take the last jar from beside our cookstove."}],
-      effects: [doubleTenth, {type: 'word', person: 'walkers', by: -1}, {type: 'feud', of: 'ash-men', by: 1}],
+      lines: [{speaker: 'wim', words: "There are fewer jars than when we set them out. They even took the one by the stove."}],
+      effects: answerLostEffects,
       next: 'doubled',
     },
     spotted: {
@@ -166,7 +170,10 @@ export default {
     },
   },
   ends: ['stood', 'learned', 'paid', 'left', 'doubled', 'ignored'],
-  ignored: {afterNights: 3, effects: [left], next: 'ignored'},
+  ignored: [
+    {when: missedAnswer, afterChoice: {id: 'stop', times: 1}, effects: answerLostEffects, next: 'doubled'},
+    {afterNights: 3, effects: [left], next: 'ignored'},
+  ],
   later: [
     {id: 'next-tenth', by: 'rell', when: marked('tenth-left'),
       lines: [{speaker: 'rell', words: "I used to count the days till we could rest. Now I count the days till the wagon comes back."}]},
@@ -174,6 +181,8 @@ export default {
       lines: [{speaker: 'rell', words: "We borrowed wood for supper the night they came back. If you stop another wagon, come and tell me first."}]},
   ],
   notes: {
+    firstCollectionNight: 4,
+    firstPlayableCollectionNight: 14,
     collectionEveryNights: 10,
     // The main story may read these marks when its own parley opens, in this order. It owns whether Old Smoke comes.
     parley: [

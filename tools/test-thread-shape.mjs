@@ -57,9 +57,9 @@ const COUNTS = {
   'somebody-elses-flag': {lines: 46, thoughts: 16, questions: 9, choices: 11},
   'stranded-hauler': {lines: 67, thoughts: 38, questions: 20, choices: 15},
   // OPEN-WRITE-4 adds three second-shelf storylines.
-  'long-haul': {lines: 23, thoughts: 10, questions: 0, choices: 9},
+  'long-haul': {lines: 26, thoughts: 11, questions: 0, choices: 10},
   'rolling-roadblock': {lines: 17, thoughts: 10, questions: 0, choices: 7},
-  'ash-wagon': {lines: 19, thoughts: 10, questions: 0, choices: 7},
+  'ash-wagon': {lines: 20, thoughts: 10, questions: 0, choices: 7},
 };
 
 // These rows moved out of writer notes. The original counts above still account for all other rows.
