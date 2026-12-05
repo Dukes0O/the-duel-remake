@@ -54,6 +54,8 @@ Raiding or worse, she adds the warning about the road below.
 
 > **Maud Bolt:** There's enough here to keep Tin Town's cars running for a year. I know which ones still turn, because Kit and I have tried every one.
 
+**Only if the Road Rats are Raiding or worse.**
+
 > **Maud Bolt:** We've seen the Rats watching the road. A load as heavy as that will leave them tracks they can follow.
 
 > *There are engines under every sheet. I nearly stepped on somebody's supper.*
@@ -157,16 +159,16 @@ right down to the ditch.
 
 > *The buggy tracks come up to the crossing now. I'll have to get this load moving before the Rats do.*
 
-**After three or more.**
+**At dusk or after dark on the second day.**
 
 > *Two sets of tracks come all the way down to the ditch. I can hear another engine behind the ridge.*
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| “I'll winch the engines back onto the truck.” | The strap hooks are still on the bed. | *The load is already paid for. All it needs now is a driver who can get it home.* | The first morning has a clear road. On the second, two Rats come after the truck. Later a third joins them. |
+| “I'll winch the engines back onto the truck.” | The strap hooks are still on the bed. | *The load is already paid for. All it needs now is a driver who can get it home.* | The first morning has a clear road. On the second, two Rats come after the truck. A third joins them at dusk. |
 
 Drive the load straight to the yard on the first return. After the second banked night two riders follow you,
-and from the third a third buggy waits close to the ditch. They want what they can sell. Get 1,400 metres
+and from dusk a third buggy waits close to the ditch. They want what they can sell. Get 1,400 metres
 from the culvert in the chase, then drive into the yard. The player can tell the danger from the tracks before
 loading, and hears the engines if the riders come. A lost chase costs the load. A wreck in the drive stage
 returns the engines to the culvert and leaves the original clock running.
@@ -177,7 +179,7 @@ returns the engines to the culvert and leaves the original clock running.
 
 **Caught in the chase.**
 
-> **Odessa:** The tow driver saw the Rats taking the engines out of the ditch. I hope nobody pays us to mend their buggies with them.
+> **Odessa:** The Rats took the engines you were carrying. I hope you got a good look at their buggies, because they'll be back.
 
 **Wrecked in the quiet drive.**
 
@@ -189,7 +191,10 @@ returns the engines to the culvert and leaves the original clock running.
 
 **The ledger when you leave.** Collect no second payment. At the yard mark the bought load recovered and the
 engines home. A lost chase marks the load taken by the Rats. If another drive wrecks, leave the purchased load
-available and count nights from the first tow.
+available and count nights from the first tow. With the load still unfetched after the third banked night,
+the recovery ends, even if the player never returned to the yard.
+
+> **Odessa:** *(on the radio)* A driver saw the Rats winch the engines out of the ditch this morning. We left them there one night too long.
 
 ### Scene 6. The next shared load
 
@@ -199,6 +204,8 @@ the rim of the yard. The family has a new load ready but knows what will come fo
 > **Kit Bolt:** I saw the Rats looking down at the tracks you left. They know where we are now.
 
 > **Maud Bolt:** I can send you off loaded while they're still on the road, or we can stay here and turn them out of the bay. If we give up the engines, they'll leave us our beds.
+
+**Only if the Road Rats are Raiding or worse.**
 
 > **Maud Bolt:** There are three buggies tonight. They've been getting bolder all week.
 
@@ -244,7 +251,7 @@ share draws the Rats in by degrees. Buying the lot gets the family a room elsewh
 Auntie's ruling protects their home at the cost of the engines Tin Town wanted. The tinkers make the engines
 useful on the spot, at the cost of having to pay for the work and share the shop with whoever Gasket serves.
 
-Maud is seen again at the Bus Ring after a buyout. Gasket is found at the bench if she moved in. If you never
+Maud is seen again at the Bus Ring after a buyout. Gasket is found at the bench if she moved in. If you left the engines with the Bolts, Maud tells you what they did with one. If you never
 follow the light, the family moves on by itself after the third night, and the lamp goes out. Dot hears of it
 on the road.
 
@@ -252,7 +259,9 @@ on the road.
 
 > **Gasket:** Kit keeps the little parts in jam jars. I've never found a bolt so fast in my life.
 
-> **Dot:** A traveller said somebody was living under the Hangar roof. That lamp's been dark for days now. I hope they found a place out of the wind.
+> **Maud Bolt:** You left us the engines, so Kit traded one for a stove. If you come in, you can warm your hands on it.
+
+> **Dot:** A traveller said a family was living under the Hangar roof. That lamp's been dark for days now. I hope they found a place out of the wind.
 
 ## Played alone
 
@@ -313,3 +322,4 @@ when the ruin is placed. Keep the loading and return markers on open ground, cle
 | `the-hangar/bought-load-spilled` | “The bought Hangar engines spilled into the ditch at the culvert.” |
 | `the-hangar/bought-load-recovered` | “You fetched the bought Hangar engines from the ditch and brought them to Tin Town.” |
 | `the-hangar/lost-bought-load` | “The Road Rats took the bought Hangar engines from the road.” |
+| `the-hangar/left-the-family` | “You left the engines with the family at the Hangar.” |

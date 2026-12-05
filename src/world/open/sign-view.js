@@ -1,3 +1,4 @@
+import {createHangarLook} from './looks/the-hangar-look.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {marketPitchPosition} from './content/market-day-places.js';
@@ -353,7 +354,7 @@ export function createSignView() {
   group.add(campHeap);
   const heaps = new Map();
   const stalls = new Map();
-  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp;
+  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, hangarLook;
   const flare = lookoutFlare();
   group.add(flare);
   let trail = null, trailKey = '', flareSeq = 0, flareBorn = 0, lastJob = null;
@@ -467,6 +468,12 @@ export function createSignView() {
           (open.world.open.threads[DACE_ID] || DACE_LANDMARKS.some(id => open.world.open.found.includes(id))))
         daceLook = createDaceLook(group, positionAt);
       daceLook?.update(open, signs.find(entry => entry.id === DACE_ID), here, drawnShift);
+      if (view.checkpointsEnabled && open.world.open.threads['the-hangar'] && !hangarLook) {
+        hangarLook = createHangarLook(positionAt);
+        group.add(hangarLook.group);
+      }
+      hangarLook?.update(view.checkpointsEnabled ? open : null, signs.find(entry => entry.id === 'the-hangar'),
+        here, seconds, drawnShift);
       const stranger = signs.find(entry => entry.id === 'runaway');
       for (const {key, mesh, lift} of clues) {
         const at = RUNAWAY_PLACES[key];
@@ -515,7 +522,7 @@ export function createSignView() {
         lightsLook = createLightsLook();
         group.add(lightsLook.group);
       }
-      lightsLook?.update(open, signs.find(({sign}) => sign.kind === 'lights'), here, drawnShift);
+      lightsLook?.update(open, signs.find(({id}) => id === 'lights-on-the-whites'), here, drawnShift);
       const columns = signs.filter(({sign, at}) => sign.kind === 'smoke' && at);
       const kept = new Set(columns.map(({id}) => id));
       for (const [id, mesh] of smoke) if (!kept.has(id)) disposeSmoke(id, mesh);
@@ -554,6 +561,7 @@ export function createSignView() {
       flagSite.dispose();
       lightsLook?.dispose();
       daceLook?.dispose();
+      hangarLook?.dispose();
       radio.dispose();
       if (tollBuggy) disposeMeshes(tollBuggy);
       if (tollLamp) disposeMeshes(tollLamp);
