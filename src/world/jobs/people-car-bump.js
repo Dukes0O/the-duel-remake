@@ -51,17 +51,17 @@ export function bumpStoryPerson(duel, car, solid, start, end, heading, body, imp
 
   const before = person.position;
   person.position = position;
-  if (person.cart) {
-    person.cart.x += position.x-before.x;
-    person.cart.y += position.y-before.y;
-    person.cart.z += position.z-before.z;
+  // A bump moves the person. A parked handcart and anyone seated on it stay
+  // in place. The usual pushing action drives the cart on the next walking leg.
+  if (person.seat === 'handcart') {
+    delete person.seat;
+    person.action = 'stand';
   }
   const routine = world.open?.parts.people?.cast.find(actor => actor.id === person.id);
   if (routine) routine.position = {...position};
   if (world.fixedOpenPeople?.some(actor => actor.id === person.id))
     world.fixedOpenPeople = world.fixedOpenPeople.map(actor => actor.id === person.id ? {...actor,position} : actor);
   world.solidGrid.setStoryPeople(world.storyPeople);
-  if (world.night2 && person.cart) world.movedCartByBump = true;
 
   const byCar = world.carBumpContacts ??= new WeakMap();
   let contacts = byCar.get(car);

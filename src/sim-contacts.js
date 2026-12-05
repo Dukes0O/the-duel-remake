@@ -549,7 +549,7 @@ export function _staticContacts(car, player, journeyColliders = null) {
     useModelBounds: !!(car.airborne || car.airHeight > 0 || car.prevAirHeight > 0)};
   const capability = player ? offroadCapability(this.car) : null;
   const exterior = this.course.features?.bowl?.outside;
-  const bumpContacts = this.state.arena?.worldJob?.carBumpContacts?.get(car);
+  const bumpContacts = this.state?.arena?.worldJob?.carBumpContacts?.get(car);
   if (bumpContacts?.size) clearPassedBumps(bumpContacts, start, heading, dimensions);
   for (let attempt = 0; attempt < 4; attempt++) {
     let first = null, verticalStart, verticalEnd;

@@ -93,7 +93,7 @@ export function applyPeopleInjuries(previous, cast, injuries, night) {
     if (!person || !Number.isFinite(hit.damage) || !(hit.damage > 0) || !validId(harmPersonId(person))) continue;
     const before = personCondition(harm, person, night);
     if (before.dead) continue;
-    const floor = hit.item === 'car' && hit.cause === 'bump' ? 1 : 0;
+    const floor = hit.item === 'car' && hit.cause === 'bump' ? Math.min(before.health, 1) : 0;
     const health = Math.max(floor, before.health - hit.damage);
     if (health === before.health) continue;
     const event = {personId: before.id, position: {...hit.position}, cause: hit.cause, item: hit.item, health};

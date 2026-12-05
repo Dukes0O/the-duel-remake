@@ -2581,8 +2581,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   if (worldJob.storyPeople && currentStep?.kind !== 'roam' && currentStep?.kind !== 'talk')
     peopleMoved = advanceStoryPeople(worldJob.storyPeople, dt, scablandsActorHeightAt, stunnedId) || peopleMoved;
-  if (peopleMoved || worldJob.movedCartByBump) {
-    if (worldJob.movedCartByBump) delete worldJob.movedCartByBump;
+  if (peopleMoved) {
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
     // Carts that move take their solids with them (STORY-NIGHT-2-FLOW: the Walkers leaving a taken camp).
     if (worldJob.night2) worldJob.solidGrid.setCamp?.(night2CampSolids(worldJob.night2, worldJob.storyPeople));
