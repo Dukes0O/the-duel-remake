@@ -1,14 +1,14 @@
 # OPEN-WRITE-5
 
-Wrote The Salt Mile, The Hangar and The dog that came back as pages and unloaded thread data. Added names and site ids at the ends of the registers.
-Checked `470af9fb5` for imports, `checkThread`, page text, thread shape and the crossings walk. All passed with no crossing faults.
-Node 22 guards and Vite build passed on `d2b08e2d8`. Core 804, replay 306, combat replay 12, world composition 65. Vite reported a static/dynamic import warning and large chunks.
-Board, repo hygiene, open missions and story ledger passed there too. Open shared and story people failed on the new register rows, then passed on `23c269c56` with open threads, thread shape and thread crossings.
-Changed assertions. Thread shape counts 13 stories and pins the three new line, thought and choice counts. Open shared expects the burnt cart as a ruin. Story people requires bodies for the existing cast; the four written-only names await OPEN-T-HANGAR and OPEN-T-DOG.
-**Removed** Nothing.
+Round 2 revises the dialogue and cast roles, recovers the bought Hangar load after a wreck, offers Parrot's twelve-scrap dusk release, and pays for `lost-close` only with her deal.
+Checked `12c41455b` with memory-only saves. All thirteen suites passed, including core 804, replays 306, combat replays 12 and world composition 65 on Node 22. Build passed with Vite warnings.
+All three imports and `checkThread` passed. The crossings walk found no faults. All 203 unique player strings match the pages. Thirteen branch cases and a deliberately stale cast exemption checked the returned rules.
+Board and repo hygiene passed again on `bc8b172d8` after the Director's card regrouping. Board's Windows Recycle Bin fixtures were skipped on Linux.
+Changed assertions. Thread shape pins the revised dialogue and choice counts. Story people now fails if an exempt id gains a figure. Round 1's new ruin expectation still applies.
+**Removed** The terminal bought-load spill, the standalone `threw-it` mission outcome and the answered race question.
 
 ## For Claude to review
-Read every line at the merge. Review the stakes, ninety-scrap buyout, thirty-six-scrap toll and family choices. Parrot's one-length outcome needs the decision in `docs/board/questions/OPEN-WRITE-5.md`.
+Read the revised lines and choices. Confirm the authored culvert spill in `docs/board/questions/OPEN-WRITE-5.md`. The close-loss bound is two lengths, as ruled.
 
 ## For Claude to run
-Run the laptop merge checks. Hand-drive and listen when the three OPEN-T cards wire their scenes. Review the dog's sign and safe movement, the loaded haul and the dusk rematch then.
+Run the laptop merge checks. Drive the close loss after OPEN-MISSION-RACE and OPEN-T-SALT-MILE, and the load retry and Pocket release after OPEN-T-FINDS. Check the cues during those drives.
