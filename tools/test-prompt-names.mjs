@@ -15,7 +15,8 @@ const hardCoded = new RegExp([
   String.raw`\b[A-Z]\s*/\s*[A-Z](?:\s*/\s*[A-Z])?\s*:\s*(?:move|turn|sidestep|walk|drive|steer)\b`,
   String.raw`^[A-Z]\s+·\s*$`,
   String.raw`(?:^|[.!?]\s+)[A-Z]\s+(?!(?:was|has)\b)[a-z]{2,}s(?=\s+(?:a|an|the|your|it|them)\b)`,
-  String.raw`\bwith\s+[A-Z](?!,\s*[A-Z]\b)(?=\s+to\b|[.,;!?)]|$)`,
+  // A list that ends in "and" is left to the list rule below, so it is counted once. Any other list is still counted here.
+  String.raw`\bwith\s+[A-Z](?!(?:,\s*[A-Z])+,?\s+and\s+[A-Z]\b)(?=\s+to\b|[.,;!?)]|$)`,
   String.raw`\b[A-Z](?:,\s*[A-Z])+(?:,?\s+and\s+[A-Z])\b`,
 ].join('|'), 'g');
 
@@ -71,6 +72,8 @@ assert.equal(findings('const p = "Hold " + label + " to get out.";').length, 0);
 assert.deepEqual(findings('const p = "Push into the pile with W to fill the bucket.";').map(hit => hit.words), ['with W']);
 assert.deepEqual(findings('const p = "Use W, A, S and D to drive.";').map(hit => hit.words), ['W, A, S and D']);
 assert.deepEqual(findings('const p = "Move the outline with W, A, S and D.";').map(hit => hit.words), ['W, A, S and D']);
+assert.deepEqual(findings('const p = "Steer with A, D.";').map(hit => hit.words), ['with A']);
+assert.deepEqual(findings('const p = "Lift the boom with W, S";').map(hit => hit.words), ['with W']);
 assert.equal(findings('const p = `Push into the pile with ${forward} to fill the bucket.`;').length, 0);
 assert.equal(findings('const p = `Use ${directions} to drive.`;').length, 0);
 
