@@ -241,11 +241,6 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
     // Claim the shared warning only when these results are drawn.
     if (typeof worldJob?.townSaveMessage === 'function') worldJob.townSaveMessage = worldJob.townSaveMessage();
     const townSaveMessage = [worldJob?.townSaveMessage, worldJob?.townRetryMessage].filter(Boolean).join(' ');
-    if (worldJob?.townSaveStale) return {
-      eyebrow: 'THE TOWN', title: escapeHTML(String(job?.name ?? 'TOWN JOB').toUpperCase()),
-      description: escapeHTML(townSaveMessage), metrics: '', extra: '',
-      actions: action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu'),
-    };
     const won = result.winnerId === 'player';
     const openExit = result.openExit?.to;
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
@@ -301,6 +296,11 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
     const closing = won ? [...new Set((arena.worldJob?.endLines ?? []).filter(line => line.lineId !== lineId &&
       !(EMBER_CAPTIONS[line.lineId]?.text && description.includes(EMBER_CAPTIONS[line.lineId].text))).map(line => line.text))] : [];
     const rewards = won && result.settlementSaved ? metric('SCRAP EARNED', `+${Number.isSafeInteger(result.scrapEarned) ? result.scrapEarned : 0}`, true) : '';
+    if (worldJob?.townSaveStale) return {
+      eyebrow: 'THE TOWN', title: escapeHTML(String(job?.name ?? 'TOWN JOB').toUpperCase()),
+      description: escapeHTML(townSaveMessage), metrics: rewards, extra: '',
+      actions: action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu'),
+    };
     const item = won && result.settlementSaved ? (result.weaponEarned || result.placeFound || result.findEarned) : null;
     return {eyebrow: job?.eyebrow ?? 'THE EVERBURN', title: escapeHTML(String(job?.name ?? 'WORLD JOB').toUpperCase()), description: `${description}${haulSentence ? ` ${haulSentence}` : ''}${fireSentence ? ` ${fireSentence}` : ''}${townSentence ? ` ${townSentence}` : ''}${townSaveSentence}${emberSentence ? ` ${emberSentence}` : ''}${brandSentence ? ` ${brandSentence}` : ''}${bellowsSentence ? ` ${bellowsSentence}` : ''}${gasSentence ? ` ${gasSentence}` : ''}${awaitingRemake ? ' The next job is being made.' : ''}`, closing,
       metrics: rewards + (run ? metric('THE ASH MEN', escapeHTML(String(run.word).toUpperCase())) + metric('GAS RUNS', String(run.runs)) : '') + (item ? metric(result.placeFound ? 'PLACE FOUND' : 'FOUND', escapeHTML(String(item).replaceAll('-', ' ').toUpperCase())) : ''),

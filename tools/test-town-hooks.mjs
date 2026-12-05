@@ -964,6 +964,7 @@ async function refusedHaulFixture() {
     const {worldJob} = app.duel.state.arena;
     if (deliveredKg !== undefined) {
       worldJob.job.done = true;
+      worldJob.job.stepIndex = worldJob.job.steps.length;
       worldJob.haulResult = {good: 'salvage', deliveredKg, lostKg: 0,
         sentence: 'The haul reached the town pile.'};
     }
@@ -971,7 +972,8 @@ async function refusedHaulFixture() {
       deliveredKg === undefined ? 'raiders' : 'player');
     return app._townJob.settle(worldJob);
   }
-  const screen = () => arenaResultsScreen(app.duel.state, {metric: () => '', action: screenAction, escapeHTML: String});
+  const screen = () => arenaResultsScreen(app.duel.state, {metric: (label, value) => label + ' ' + value,
+    action: screenAction, escapeHTML: String});
   async function tryAgain() {
     const panel = fx.document.createElement('section');
     panel.innerHTML = screen().actions;
@@ -1018,6 +1020,7 @@ await test('a later stale haul reports the refusal in its results and leaves the
     const results = screen();
     assert.equal(results.description.split(staleNotice).length - 1, 1, 'the new run reports its own refusal');
     assert.doesNotMatch(results.description, /The haul reached the town pile/);
+    assert.match(results.metrics, /SCRAP EARNED/, 'the independently saved wallet result stays visible');
     assert.match(results.actions, /data-action="world-job-retry"[^>]*><span>TRY AGAIN/);
     const {town} = await store.load(home.id);
     assert.equal(town.name, later.name);
