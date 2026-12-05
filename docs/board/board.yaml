@@ -1146,7 +1146,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: ["brand-rule", "night-1-road"]
     flag: "story-choices"
