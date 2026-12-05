@@ -346,7 +346,7 @@ export function stepArenaEvent(duel, dt) {
   state.stageTimeSec += dt; state.totalTimeSec += dt;
   const job = arena.worldJob?.job;
   if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
-      isCarriedFootFighter(job?.steps[job.stepIndex]))) {
+      job?.steps[job.stepIndex]?.stationary || isCarriedFootFighter(job?.steps[job.stepIndex]))) {
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

@@ -31,7 +31,7 @@ import {GROUND, fallHit, dropFor, climbLimit} from '../src/world/scablands-groun
 import {stepMover, FOOT_GRADE} from '../src/world/scablands-movers.js';
 import {EVERBURN_PROP_FORM, createEverburnProps, EVERBURN_PROPS} from '../src/world/everburn-props.js';
 import {girderBridgeGeometry, pipeGeometry} from '../src/world/scablands-draw.js';
-import {tinTownFence} from '../src/world/tin-town-shacks.js';
+import {tinTownFence, TIN_TOWN_ROADS} from '../src/world/tin-town-shacks.js';
 import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {fieldBattleJob} from '../src/world/jobs/gas-run.js';
@@ -880,6 +880,112 @@ test('ground rules: pure, and the same twice', () => {
   assert.ok(!inside(SCABLANDS_SOLIDS[0], pushed.x, pushed.z, .001), 'a point put in a solid is pushed out of it');
 });
 
+
+test('the native car drives the ten authored road sections through Tin Town with people harm awake', () => {
+  const blocked=[];
+  for (const [index, line] of TIN_TOWN_ROADS.entries()) {
+    const [start, finish] = line.map(([x,z]) => ({x,z}));
+    const duel = new Duel({seed:29, featureFlags:{'hidden-road':true, 'story-choices':true, 'people-harm':true}});
+    duel.state.wastelandGateDiscovered = true;
+    assert(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car:'falcone_f42', opponents:[],
+      job:{id:'town-drive-proof',steps:[{kind:'roam'}]}}));
+    Object.assign(duel.state,{status:'racing',countdown:0});
+    put(duel,start.x,start.z,Math.atan2(finish.x-start.x,finish.z-start.z),30);
+    // Four layout lines converge inside the central shack block. Drive the access
+    // street around its outer wall and finish on the far side of that block.
+    const centre=LAND.at('tin-town');
+    const road=[start,finish];
+    if(finish.x===centre.x && finish.z===centre.z) {
+      const gap=Math.hypot(finish.x-start.x,finish.z-start.z);
+      const side=start.z<centre.z?-1:1;
+      const entry={x:finish.x+(start.x-finish.x)*36/gap,z:finish.z+(start.z-finish.z)*36/gap};
+      road.splice(1,1,entry,{x:entry.x,z:centre.z+side*23},{x:centre.x+19,z:centre.z+side*23},
+        {x:centre.x+19,z:centre.z-side*17});
+    }
+    const driven=follow(duel,road,{speed:22,stopWithin:4,seconds:100,ahead:8});
+    if (!driven.arrived) blocked.push({index,start,finish,where:where(duel),driven});
+  }
+  assert.equal(blocked.length,0,JSON.stringify(blocked));
+});
+
+test('a car yields one bump across a friendly body, with speed-scaled injury only above the threshold', () => {
+  const from=LAND.at('tin-town', -25, 112);
+  function drivePast(speed, harm, id='cinder', pair=false) {
+    const duel=new Duel({seed:29,featureFlags:{'hidden-road':true,'story-choices':true,'people-harm':harm}});
+    duel.state.wastelandGateDiscovered=true;
+    const personAt={x:from.x,y:scablandsSurfaceHeightAt(from.x,from.z),z:from.z};
+    const people=pair?[{id,position:{...personAt,x:from.x-.7}},{id:'rell',position:{...personAt,x:from.x+.7}}]:[{id,position:personAt}];
+    const job={id:'town-bump-proof',storyPeople:people,steps:[{kind:'roam'}]};
+    assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',opponents:[],job}));
+    const s=duel.state, world=s.arena.worldJob;
+    Object.assign(s,{status:'racing',countdown:0});
+    const events=[];
+    duel.onChange((_,event)=>{if(event.personBumped || event.personInjured) events.push({...event,afterMph:s.speedMph});});
+    put(duel,from.x,from.z-4,0,speed);
+    for(let i=0;i<600 && where(duel).z<from.z+4;i++){
+      duel.setInput({throttle:kmhOf(duel)<speed?1:0});
+      duel.step(DT);
+    }
+    return {s,world,events,z:where(duel).z,person:world.storyPeople.find(p=>p.id===id)};
+  }
+  for(const id of ['cinder','tin-cook']) {
+    const runs=[9,32,70].map(v=>drivePast(v,true,id));
+    for(const [i,r] of runs.entries()){
+      assert.equal(r.events.filter(e=>e.personBumped).length,1,'one bump per crossing');
+      const bump=r.events.find(e=>e.personBumped);
+      assert.equal(bump.arenaTell.cue,'fight.boof');
+      assert(Math.abs(bump.afterMph)>bump.personBumped.impactMph*.9,'the car keeps most of its speed');
+      assert(r.z>from.z+3 && Math.abs(r.person.position.x-from.x)>1,'the person steps aside and the car passes');
+      assert.equal(r.events.filter(e=>e.personInjured).length,i===0?0:1);
+      const solid=r.world.solidGrid.storyPeople.find(p=>p.id===id);
+      assert(Math.abs(solid.x-r.person.position.x)<.01);
+    }
+    const damage=r=>r.events.find(e=>e.personInjured)?.personInjured.damage??0;
+    assert(damage(runs[2])>damage(runs[1]) && damage(runs[1])>0);
+    assert.equal(runs[2].world.peopleHarm.people[id].health,(id==='cinder'?120:100)-damage(runs[2]));
+  }
+  const pair=drivePast(32,true,'cinder',true);
+  assert.deepEqual(pair.events.map(e=>e.personBumped.personId).sort(),['cinder','rell']);
+  assert(pair.z>from.z+3,'both people yield during the same passage');
+  assert(pair.events.every(e=>Math.abs(e.afterMph)>16),'the second person never acts like a post');
+  const off=drivePast(32,false);
+  assert.deepEqual(off.events,[]); assert.equal(off.person.position.x,from.x);
+  assert(off.z<from.z);
+});
+
+test('a continuing contact stays one bump; reverse and a separate rival car use the same clear side', () => {
+  const at=LAND.at('tin-town',-25,112);
+  const duel=new Duel({seed:29,featureFlags:{'hidden-road':true,'story-choices':true,'people-harm':true}});
+  duel.state.wastelandGateDiscovered=true;
+  const position={x:at.x,z:at.z,y:scablandsSurfaceHeightAt(at.x,at.z)};
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',
+    opponents:[{car:'dusthawk_rally',brain:'hunter'}],
+    job:{id:'bump-contact',storyPeople:[{id:'cinder',position}],steps:[{kind:'roam'}]}}));
+  const state=duel.state, world=state.arena.worldJob, [person]=world.storyPeople;
+  Object.assign(state,{status:'racing',countdown:0});
+  const hits=[];
+  duel.onChange((_,event)=>{if(event.personBumped) hits.push(event);});
+  function sweep(car, start, end, speed, height=position.y) {
+    const old=duel.course.nearest(at.x,at.z+start), next=duel.course.nearest(at.x,at.z+end);
+    const heading=speed<0?Math.PI:0;
+    placeActor(duel,car,{...old,height,headingError:wrap(heading-duel.course.at(old.s).heading)},speed);
+    Object.assign(car,{s:next.s,lateral:next.lateral});
+    duel._staticContacts(car,car===state);
+  }
+  const resetPerson=()=>{person.position={...position};world.solidGrid.setStoryPeople(world.storyPeople);};
+  sweep(state,-5,1,-22,position.y+6);
+  assert.deepEqual(hits,[],'a car on another floor misses');
+  sweep(state,-5,1,-22);
+  assert.equal(hits.length,1); assert(hits[0].personInjured.damage>0 && state.speedMph<0);
+  resetPerson(); sweep(state,1,1.2,-22);
+  assert.equal(hits.length,1,'a routine stepping back into the same car is still one contact');
+  sweep(state,7,8,20); resetPerson(); sweep(state,-5,1,20);
+  assert.equal(hits.length,2,'leaving the body rearms a later visit');
+  resetPerson(); sweep(state.opponents[0],-5,1,20);
+  assert.equal(hits.length,3);
+  assert.equal(hits.at(-1).personInjured,undefined,'a rival cannot put an injury on the player');
+  assert(Math.abs(person.position.x-at.x)>1);
+});
 
 test('job braziers belong only to their own game', () => {
   const startJob = () => {

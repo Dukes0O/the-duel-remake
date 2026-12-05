@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {Duel} from '../src/game.js';
@@ -137,6 +138,19 @@ test('a typed searcher retreating outside the shared fight still takes one bop',
   assert(!world.threadDefence);
   bopStandingTarget(duel,searcher);
   assert.equal(searcher.health,26);
+  const staleHits=[];
+  duel.onChange((_,event)=>{if(event.fightImpact?.id===id) staleHits.push(event.fightImpact);});
+  searcher.missionDeparted=true;
+  const replacement={...searcher,health:40,missionDeparted:false,missionRetreat:null};
+  world.actors.push(replacement);
+  world.bopHit=id;
+  stepWorldJob(duel,STEP);
+  assert(!world.actors.includes(searcher));
+  assert.equal(world.actors.find(actor=>actor.id===id),replacement);
+  assert.equal(replacement.health,40,'a successor with the same ID did not receive the old contact');
+  assert.equal(searcher.health,26,'the outgoing actor never receives fallback damage');
+  assert.deepEqual(staleHits,[]);
+  assert.equal(world.bopHit,null);
 });
 
 test('the charged belt taser interrupts one strike at arm’s length and must refill before another press', () => {
@@ -189,6 +203,8 @@ test('the first lamp man falls on the spot and leaves his pool even if a car cro
   for(let shot=1;shot<=6;shot++) {
     bopStandingTarget(duel,front);
     assert.equal(front.health,Math.max(0,80-14*shot),'one press costs 14, including all the idle ticks after it');
+    assert.equal(world.job.stepState.brandAsh.men[front.id].health,front.health);
+    assert.equal(events.filter(e=>e.id===front.id && e.cause==='bop-gun').length,shot);
     assert.equal(world.bopHit,null);
   }
   assert(front.knockedDown, JSON.stringify({bop:state.footWeapons.bop, front, back, events}));
@@ -333,6 +349,30 @@ test('a wall catches the weight before an opponent', () => {
   assert.equal(state.footWeapons.bop.phase,'reel');
   assert(state.footWeapons.bop.distance<1);
   assert(front.health>0 && !front.knockedDown);
+});
+
+test('stunning a town enemy among the walkers keeps its health and standing pose', () => {
+  const {duel,state,world}=lampFight(), f=state.fighter;
+  const grid=world.solidGrid, enemy=grid.walkPeople.find(p=>p.id==='tin-town-folk-5');
+  const at={x:f.x-1.1,y:f.y,z:f.z};
+  for (const actor of world.actors.filter(a=>a.footFightKind)) Object.assign(actor,{x:f.x-50,z:f.z+20,approachTarget:null});
+  grid.setWalkPose(enemy,at,at,0);
+  duel.setFighterInput({fire:true}); ticks(duel,30);
+  duel.setFighterInput({fire:false}); ticks(duel,115);
+  assert.equal(world.fallenPeople[enemy.id].health,26);
+  grid.setWalkPose(enemy,at,at,0);
+  const until=stunActor(duel,enemy,at);
+  const attacks=[];
+  duel.onChange((_,e)=>{if(e.footPlayerHit?.id===enemy.id || e.ashThrow?.id===enemy.id) attacks.push(e);});
+  for(const elapsed of [0,1,2,2.999,3]) {
+    state.stageTimeSec=until-3+elapsed;
+    stepWorldJob(duel,.25);
+    assert.deepEqual(grid.walkPose(enemy.id).position,at);
+    assert.equal(world.fallenPeople[enemy.id].health,26);
+    assert(!world.fallenPeople[enemy.id].knockedDown);
+    assert.equal(world.taserStun.until>state.stageTimeSec,elapsed<3);
+  }
+  assert.deepEqual(attacks,[]);
 });
 
 test('a town raider falls and the next shot passes over him', () => {

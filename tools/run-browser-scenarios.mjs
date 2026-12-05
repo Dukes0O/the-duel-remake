@@ -11,6 +11,7 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
+  {prefixes:['harm-car-bump'], paths:['src/sim-contacts.js','src/world/jobs/people-car-bump.js','src/world/jobs/people-harm.js','src/world/story-people-view.js']},
   {prefixes:['harm-mission-failed'], paths:['src/app.js','src/screen-results.js','src/screen-results.css','src/arena/arena-event.js',
     'src/world/jobs/people-harm-runtime.js','src/world/open/open-save.js','src/sound-bank.js']},
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
@@ -23,7 +24,7 @@ export const SCENARIO_AREAS = [
     'src/world/night-1-presentation.js','src/first-person-gear.js','src/rigged-fighter.js','src/world/open/content/',
     'public/assets/models/wasteland/']},
   {prefixes:['lab-'], paths:['src/lab/']},
-  {prefixes:['story-night-2','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
+  {prefixes:['story-night-2','story-day-3','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
     'src/world/story-people-view.js','src/world/night-2-look.js','src/screen-yard-home.js',
     'tools/art/story-plates/','public/assets/fonts/']},
   {prefixes:['deep-'], paths:['src/deep/']},
@@ -86,7 +87,8 @@ export const SCENARIO_AREAS = [
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-2.js','src/sound-bank.js']},
   {prefixes:['look-taser'], paths:['src/taser.js','src/taser-view.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js','src/first-person-gear.js']},
   {prefixes:['look-bop-gun'], paths:['src/bop-gun.js','src/bop-view.js','src/first-person-gear.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js']},
-  {prefixes:['look-night-1-lamp','look-night-2-fight'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
+  {prefixes:['look-town-raid'], paths:['src/world/jobs/town-raid.js','src/world/jobs/town-raid-rule.js','src/world/scablands-map.js','tools/scenarios/look-town-raid.mjs']},
+  {prefixes:['look-night-1-lamp','look-night-2-fight','look-town-raid'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
     'src/onfoot-figures.js','src/first-person-gear.js','src/first-person-night-1.js','src/world/night-1-presentation.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-1-rule.js','src/arena/modes/world-job.js',
     'src/combat-hud.js','src/combat-hud.css','src/screen-hud.js','src/screen-hud.css','src/world/world-hud.js','src/world/world-hud.css','src/sound-bank.js']},
@@ -200,7 +202,7 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
-export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','open-apprentice-run'].includes(name) ||
+export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','open-apprentice-run'].includes(name) ||
   /save|storage|backup|restore|archive|migrat|pay|reward/.test(name);
 const shared = new Set(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;

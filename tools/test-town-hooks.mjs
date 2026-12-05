@@ -1389,3 +1389,50 @@ await test('the visit picker starts the visit and shows the warning after a comm
   assert.ok(visiting.querySelector('.town-entry-interface').innerHTML.includes(warning));
   assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
 });
+
+await test('mission failure leaves the saved town layout intact and resumes at Glasshouse', async () => {
+  const {App} = await import('../src/app.js');
+  const {PLAYERS_KEY} = await import('../src/progression.js');
+  const {createTownWorld} = await import('../src/town/town-world.js');
+  const fx = await townEntryFixture(), store = pageTownStore();
+  const fixture = JSON.parse(await source('./fixtures/saves/27-story-save-point.json')).storage;
+  const registry = fixture[PLAYERS_KEY], id = fx.town.mayors[0];
+  registry.activePlayerId = registry.players[0].id = id;
+  for (const [key, value] of Object.entries(fixture)) localStorage.setItem(key, JSON.stringify(value));
+  fx.town.story = {facts: {pitsDug: true, wellBuilt: true},
+    completed: {'town.act1.twelve': true, 'town.act1.water': true}};
+  assert.ok(stepTown(fx.town, {type: 'placeBuilding', buildingId: 'road-dirt', x: 19, z: -12})[0].ok);
+  await saveTown(fx.town, {store, reason: 'saved layout before the haul'});
+  const departure = await store.townRecordForSave(fx.town.id);
+  fx.window.location = new URL('http://127.0.0.1/');
+  const app = new App();
+  app.audio.unlock = () => {};
+  app.duel.featureFlags = {enabled: flag =>
+    ['hidden-road', 'story-choices', 'save-points', 'people-harm', 'wasteland-town'].includes(flag)};
+  assert(app.visitWasteland());
+  const jobId = 'town-haul-salvage';
+  assert(await app.startTownJob(fx.town, jobId));
+  const {duel} = app, {state} = duel, job = state.arena.worldJob;
+  assert.equal(job.definition.id, jobId);
+  const layout = createTownWorld(departure.town);
+  assert.deepEqual(job.definition.layout, layout);
+  const savedBytes = localStorage.getItem(PLAYERS_KEY);
+  app._townJob.town.buildings.length = 0;
+  state.countdown = 0;
+  duel.step(1 / 60);
+  const person = job.storyPeople.find(actor => actor.id === 'auntie-solder');
+  assert(person);
+  for (let i = 1; i <= 3; i++) {
+    duel.emit({personInjured: {personId: person.id, cause: 'blast', item: 'rpg', damage: 40,
+      at: i, position: person.position}});
+    duel.step(1 / 60);
+  }
+  assert.equal(state.arena.result?.reason, 'people-harm-failed');
+  assert.equal(await app.worldJobAgain(), true);
+  assert.equal(duel.state.arena.worldJob.savePointVisit.id, 'glasshouse');
+  assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
+  assert.deepEqual(await store.townRecordForSave(fx.town.id), departure);
+  assert(app.returnToYard());
+  assert(await app.startTownJob(fx.town, jobId));
+  assert.deepEqual(duel.state.arena.worldJob.definition.layout, layout);
+});

@@ -7,6 +7,10 @@ import {createResultsScreen} from '../src/screen-results.js';
 import {PLAYERS_KEY, activePlayer, createPlayer, loadPlayers, replacePlayerProfile, savePlayers, selectPlayer} from '../src/progression.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow} from '../src/story/ledger.js';
 import {savedLedger} from '../src/story/ledger-save.js';
+import {EMBER_JOBS} from '../src/story/ember-save.js';
+import {CAST} from '../src/world/cast.js';
+import {savedRoamPoint} from '../src/world/open/save-point-places.js';
+import {routineFor} from '../src/world/open/routine-run-rule.js';
 import {settleNight2} from '../src/story/night-2-save.js';
 import {directThreads} from '../src/story/threads/director.js';
 import {threadRule} from '../src/story/threads/thread-rule.js';
@@ -519,6 +523,8 @@ function chooseInOpen(app, id, effects) {
   assert.equal(app.worldJobAgain(), false, 'Admission rechecks the durable owner after the initial read.');
   assert.equal(app.duel.state, doomed);
   assert.equal(loadPlayers(store).activePlayerId, switched.player.id);
+  assert.deepEqual([...screen(doomed).matchAll(/data-action="([^"]+)"/g)].map(match => match[1]),
+    ['world-job-retry', 'arena-yard'], 'Refusal also offers the yard.');
   app._startOpenRoam = start;
   store.setItem(PLAYERS_KEY, savedBytes);
   assert(app.worldJobAgain(), 'The displayed action reopens the last accepted stop.');
@@ -666,6 +672,86 @@ for (const auntieNear of [true, false]) {
   assert.equal(runningJob(app).definition.layout, layout);
   assert.equal(runningJob(app).peopleHarm, null);
   assert.equal(localStorage.getItem(PLAYERS_KEY), original);
+}
+
+function failCurrentMission(app) {
+  const {duel} = app, {state} = duel, job = runningJob(app);
+  state.countdown = 0;
+  duel.step(1 / 60);
+  const person = job.storyPeople.find(actor => CAST[actor.id]?.main);
+  assert(person, job.definition.id + ' has a real main character in its live cast.');
+  for (let i = 1; i <= 3; i++) {
+    duel.emit({personInjured: {personId: person.id, cause: 'blast', item: 'rpg', damage: 40,
+      at: i, position: person.position}});
+    duel.step(1 / 60);
+  }
+  assert.equal(state.arena.result?.reason, 'people-harm-failed', job.definition.id + ' failed after the harm to ' + person.id);
+  return state.arena;
+}
+
+// With save points on, each authored job resumes the accepted open save.
+// The gas run's departure has already reserved the day's outing.
+for (const [jobId, start] of [
+  ['story-night-1', app => app.startNight1()],
+  ['story-night-2', app => app.startNight2()],
+  ['gas-run-long', app => app.gasRun('long')],
+]) {
+  const flags = {enabled: id => on.enabled(id) ||
+    ['people-harm', 'save-points', 'story-everburn', 'scablands-runs'].includes(id)};
+  const fixture = loadFixture('27-story-save-point.json');
+  fixture[PLAYERS_KEY].players[0].profile.story.ember = {read: true, jobs: [...EMBER_JOBS]};
+  const app = appAtYard(fixture, flags);
+  assert(start(app), jobId + ' begins at its authored opening.');
+  assert.equal(runningJob(app).definition.id, jobId);
+  const saved = profileOf(localStorage), savedBytes = localStorage.getItem(PLAYERS_KEY);
+  const point = savedRoamPoint(savedOpenRecord(saved), flags);
+  const accepted = worldForProfile(saved, app.seed);
+  if (jobId === 'gas-run-long') {
+    assert.equal(accepted.open.outingNight, accepted.ledger.night);
+    assert.equal(routineFor(accepted).handNight, accepted.ledger.night);
+  }
+  failCurrentMission(app);
+  assert(app.worldJobAgain(), jobId + ' restarts from the last accepted open save.');
+  const retried = runningJob(app), st = app.duel.state;
+  assert.equal(retried.definition.id, 'open-roam');
+  assert.equal(retried.savePointVisit.id, 'glasshouse');
+  const position = app.duel.course.worldAt(st.s, st.lateral);
+  assert(Math.hypot(position.x - point.carStart.x, position.z - point.carStart.z) < 1);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
+  if (jobId === 'gas-run-long') {
+    assert.equal(retried.open.world.open.outingNight, accepted.open.outingNight);
+    assert.deepEqual(routineFor(retried.open.world), routineFor(accepted));
+  }
+}
+
+// The app's checks pass, but the Duel rejects admission. A previous failed
+// storage write must retain the working career and the failed mission.
+{
+  const flags = {enabled: id => on.enabled(id) || id === 'people-harm'};
+  const app = appAtYard(loadFixture('27-story-save-point.json'), flags);
+  assert(app.startNight1());
+  const arena = failCurrentMission(app);
+  const savedBytes = localStorage.getItem(PLAYERS_KEY), runId = app.runId;
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('Test quota exhausted'); };
+  app.profile = {...app.profile, credits: app.profile.credits + 12};
+  assert.equal(app._saveProfile(), false);
+  const working = app.profile;
+  localStorage.setItem = write;
+  app.duel.featureFlags = {base: flags, enabled: id => id !== 'story-choices' && flags.enabled(id)};
+  assert.equal(app.worldJobAgain(), false, 'The Duel refused a talk job while its story flag was off.');
+  assert.equal(app.duel.state.arena, arena);
+  assert.equal(app.runId, runId);
+  assert.equal(app.profile, working);
+  assert.equal(app.profileSaved, false);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
+  app.duel.featureFlags = flags;
+  let seenProfile;
+  app.duel.onChange((_state, event) => { if (event.arenaLoaded) seenProfile = app.profile; });
+  assert(app.worldJobAgain());
+  assert.equal(app.profile.credits, profileOf(localStorage).credits);
+  assert.equal(seenProfile, app.profile, 'The accepted career is in place before the synchronous load event.');
+  assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
 }
 
 function tellNight2(app, extraQuestion = false) {

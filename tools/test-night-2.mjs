@@ -31,7 +31,7 @@ import {createHudScreen, worldKnockoutFade} from '../src/screen-hud.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {createFirstPersonGear} from '../src/first-person-gear.js';
-import {MISSION_NOTES} from '../src/story/mission-board.js';
+import {missionNotes} from '../src/story/mission-board.js';
 import {placeWashSurroundReview, startWashSurroundReview} from './night-2-wash-review.js';
 import {PLAYERS_KEY, createPlayer, loadPlayers, replacePlayerProfile, savePlayers, selectPlayer} from '../src/progression.js';
 
@@ -1366,6 +1366,7 @@ for (const embers of [1, 2, 3, 4]) {
   }
 }
 assert(!/shawl/.test(NIGHT_2_SCENES['at-hearth'].lines[0].words));
+const MISSION_NOTES = missionNotes();
 assert.equal(MISSION_NOTES.find(note => note.id === 'night-2').duration, 'About 5 minutes.');
 inspectWashHud(opening.duel, ({refresh, ui}) => {
   refresh(); assert.equal(ui['stage-label'].textContent, 'STRANGERS AT THE GATE');

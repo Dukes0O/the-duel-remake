@@ -159,7 +159,8 @@ export function stepFootFight(state, view, orders, dt) {
       const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
       man.ash = ash.remaining > 0 ? ash : null;
       if (!man.ash) {
-        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack'});
+        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack',
+          ...(ash.targetId && {targetId: ash.targetId})});
         if (canUseFrom(ash.position, here, kind.throws.radius, view.walkingGrid)) {
           if (Number.isFinite(health)) health = countDown(health, kind.throws.damage * difficulty.damage);
           brandAshed = true;
@@ -193,9 +194,12 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
-      man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
-        flightSeconds: kind.throws.flightSeconds};
+    const order = view.throwTargets?.[enemy.id];
+    const throwTarget = order ?? here;
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 &&
+        canUseFrom(point, throwTarget, kind.throws.reach, view.walkingGrid)) {
+      man.ash = {from: {...point}, position: {...at(throwTarget)}, remaining: kind.throws.flightSeconds,
+        flightSeconds: kind.throws.flightSeconds, ...(order && {targetId: order.id})};
       man.throwWait = kind.throws.cooldown;
       events.push({type: 'ashThrow', id: enemy.id, position: man.ash.from, target: man.ash.position});
       continue;
