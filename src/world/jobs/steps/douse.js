@@ -1,4 +1,4 @@
-import {controlKey, formatControlText} from '../../../control-text.js';
+import {controlKey} from '../../../control-text.js';
 // TOWN-FIRE-JOB: the douse step, a fire call (docs/WASTELAND_TOWN.md sections 3, 7 and 11). Fire on the town's real buildings,
 // with the town's wind in it; the fire truck's 3,000 L tank at 1,000 L a minute; refill at a well, a tap or the Water Road's
 // tap at the gate, each at the flow it really gives; hold H to spray at the nearest flames in front. Pure: no DOM, no Three.js,
@@ -200,7 +200,7 @@ export function douseSentence(saved, lost, usedL) {
 }
 
 /** What the screen line asks for now. */
-export function douseLine(step, state = {}, spray = formatControlText(`hold ${controlKey('firetruck', 'spray')} to spray`)) {
+export function douseLine(step, state = {}, spray = `hold ${controlKey('firetruck', 'spray')} to spray`) {
   const fires = state.fires ?? {}, byId = id => (step.buildings ?? []).find(building => building.id === id);
   if (state.filling) {
     const point = (step.water ?? []).find(row => row.id === state.filling);

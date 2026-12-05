@@ -6,6 +6,7 @@ import {isCourseUnlocked} from '../src/course-access.js';
 import {HELI_DESTINATIONS, HOME_COURSE} from '../src/heli/heli-jobs.js';
 import {createHeliSession} from '../src/heli/heli-session.js';
 import {createHeli} from '../src/heli/heli-save.js';
+import {HELI_RADIO_LINES} from '../src/heli/heli-radio-lines.js';
 import {createHeliUi, lessonsMarkup} from '../src/heli/heli-ui.js';
 import {footRocketCapacity} from '../src/onfoot-weapons.js';
 import {stepFlightPractice} from '../src/control-course-flight.js';
@@ -76,7 +77,7 @@ function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
   delete learned[missing];
   const stick = {
     'machine.swing': axis(0), 'machine.boom': axis(1), 'machine.arm': axis(2), 'machine.bucket': axis(3),
-    'foot.fire': button(0), 'foot.aim': button(1), 'heli.heli-camera': {...button(16), thumbSwitch: 'up'}, 'heli.pause': button(2),
+    'foot.fire': button(0), 'foot.aim': {...button(1), thumbButton: true}, 'heli.heli-camera': {...button(16), thumbSwitch: 'up'}, 'heli.pause': button(2),
     [MENU_CONFIRM]: button(0), [MENU_BACK]: button(1), [CONTROLLER_HELP]: button(7),
   };
   app.controllerSetup = {
@@ -974,7 +975,8 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     }
     assert(exhausted && !flight.view().heli.onGround, 'the practice rules ran out of fuel in the air');
     ui.update(1);
-    assert.match(node('.heli-radio').innerHTML, /Engine out! Lower the lift and glide\. Hold W just before the ground\./);
+    const recordedCaption = '<b>RADIO</b> ' + HELI_RADIO_LINES['heli.radio.fuel.out'].text;
+    assert.equal(node('.heli-radio').innerHTML, recordedCaption);
     app.activePromptDevice = device;
     ui.update(1.1);
     assert.match(node('.heli-radio').innerHTML, /Move the slider forward just before the ground\./);
@@ -992,7 +994,7 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     assert.match(node('.heli-radio').innerHTML, /Push the right stick up just before the ground\./);
     app._controllerFrame = [];
     ui.update(1.2);
-    assert.match(node('.heli-radio').innerHTML, /Hold W just before the ground\./);
+    assert.equal(node('.heli-radio').innerHTML, recordedCaption);
   } finally { ui.dispose(); menu.dispose(); app.dispose(); }
 });
 

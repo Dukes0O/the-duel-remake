@@ -1,4 +1,6 @@
 import {digStepControls, readMachineInput} from '../src/machines/input.js';
+import {machineInstructionName} from '../src/machines/controls-view.js';
+import {finishControlInstructions} from '../src/control-text.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Group, Texture, TextureLoader} from 'three';
@@ -7,7 +9,7 @@ import {CONTROLLER_INPUT_STORAGE_KEY, MENU_BACK} from '../src/input-setup.js';
 import {readFile} from 'node:fs/promises';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
 import {keyboardAction} from '../src/input-contexts.js';
-import {closeDigSandbox,createDigSandbox,createPendingDigActions,DIG_HEAP,digSandboxMachineState,stepDigSandbox,switchDigMachine} from '../src/machines/dig-sandbox.js';
+import {closeDigSandbox,createDigSandbox,createPendingDigActions,DIG_HEAP,digSandboxMachineState,sendBorer,stepDigSandbox,switchDigMachine,teachBorerForCheck} from '../src/machines/dig-sandbox.js';
 import {machineLoadVolume} from '../src/machines/tools.js';
 import {machineToolPosition} from '../src/machines/machine.js';
 import {machineDefinition} from '../src/machines/content/machines.js';
@@ -49,7 +51,7 @@ for (const type of ['keydown', 'keyup']) {
   const originals = {document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage};
   const listeners = new Map(), nodes = [];
   let reads = 0;
-  const makeNode = () => ({style:{}, append() {}, after() {}, remove() { this.removed = true; },
+  const makeNode = () => ({style:{}, append() {}, after() {}, setAttribute() {}, remove() { this.removed = true; },
     querySelector() { return makeNode(); }});
   globalThis.document = {createElement: makeNode, body:{append(node) { nodes.push(node); }}};
   globalThis.window = {addEventListener(type, fn) { listeners.set(type, fn); },
@@ -78,14 +80,15 @@ for (const type of ['keydown', 'keyup']) {
 
 // Stub the browser and the model requests while running the real mounted Dig.
 async function withDigPage(run) {
-  const saved = new Map(), hosts = [], frames = new Map(), pads = [];
+  const saved = new Map(), hosts = [], frames = new Map(), pads = [], nodes = [];
   const originals = Object.fromEntries(['document', 'window', 'navigator', 'localStorage', 'devicePixelRatio',
     'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', '__theDigGroundMemory', '__theDigRoadMemory', '__theDigPlantMemory']
     .map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const set = (name, value) => Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
-  function node() {
+  function node(tag) {
     const children = new Map(), events = new EventTarget();
-    return {style: {}, dataset: {}, append() {}, after() {}, setAttribute() {}, clientWidth: 800, clientHeight: 600,
+    const element = {tag, style: {}, dataset: {}, append() {}, after() {}, setAttribute() {}, clientWidth: 800, clientHeight: 600,
+      getContext: () => ({clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {}, fillRect() {}}),
       remove() { this.removed = true; },
       addEventListener: events.addEventListener.bind(events),
       dispatchEvent: events.dispatchEvent.bind(events),
@@ -94,6 +97,8 @@ async function withDigPage(run) {
         return children.get(selector);
       },
     };
+    nodes.push(element);
+    return element;
   }
   const document = new EventTarget();
   document.createElement = node;
@@ -131,7 +136,7 @@ async function withDigPage(run) {
   GLTFLoader.prototype.loadAsync = () => Promise.resolve({scene: scene.clone(true)});
   const keyboard = (type, code) => document.dispatchEvent(Object.assign(new Event(type, {cancelable: true}), {code}));
   try {
-    await run({app, renderer, pads, saved, hosts, frame, frames, keyboard, scene});
+    await run({app, renderer, pads, saved, hosts, frame, frames, keyboard, scene, nodes});
   } finally {
     TextureLoader.prototype.load = originalTexture;
     GLTFLoader.prototype.loadAsync = originalModel;
@@ -393,3 +398,36 @@ const savedHeight=sim.ground.heightAt(truck.x,truck.z);
 const nextVisit=createDigSandbox({seed:417});
 assert.equal(nextVisit.ground.heightAt(truck.x,truck.z),savedHeight,'edited ground remains in memory across sandbox visits');
 console.log('THE-DIG headless inputs passed: dig, load, drive, tip, trench, material conservation and switch-gated entry.');
+
+await test('an unassigned machine instruction names the task', () => {
+  const text = finishControlInstructions(`Press ${machineInstructionName('slow')} for slow work.`);
+  const fallback = finishControlInstructions(`Press ${machineInstructionName('machine-send')} to send the borer.`);
+  assert.equal(fallback, 'No control is set for “Machine send” on this device yet. Set one in Controls.');
+  assert.equal(text, 'No control is set for “Slow down” on this device yet. Set one in Controls.');
+});
+
+await test('the mounted Dig puts a missing lever instruction beside the button', () =>
+  withDigPage(async ({app, renderer, pads, frame, keyboard, nodes}) => {
+    const wheel = {id:'Proof wheel', mapping:'', index:0, connected:true, axes:[], buttons:[{pressed:false, value:0}]};
+    const bindings = {'machine.work':{kind:'button', index:0}};
+    app.controllerSetup.bindingsFor = id => id === wheel.id ? bindings : undefined;
+    const dig = await startTheDig({app, createRenderer:() => renderer});
+    try {
+      for (let i = 0; i < 5; i++) { keyboard('keydown', 'KeyQ'); keyboard('keyup', 'KeyQ'); frame(); }
+      const sim = dig.simulation;
+      Object.assign(sim, teachBorerForCheck(sim));
+      Object.assign(sim.borer, {x:0, y:0, z:0, heading:0});
+      sim.ground = {...sim.ground, heightAt:(x, z) => z >= 1 && z <= 120 ? 10 : 0, refusal:() => null};
+      Object.assign(sim, sendBorer(sim, {x:0, y:0, z:0, heading:0, distanceM:120, riseM:6, heights:[0, 6]}));
+      assert.equal(sim.boreOrders.length, 1);
+      frame();
+      pads.push(wheel);
+      wheel.buttons[0] = {pressed:true, value:1};
+      frame();
+      const lever = nodes.filter(node => node.tag === 'button' && !node.hidden).find(node =>
+        /Take the lever|Not set/.test(node.textContent));
+      assert.equal(lever?.textContent, 'Not set');
+      assert.ok(nodes.some(node => node.tag === 'p' && !node.hidden &&
+        node.textContent === 'No control is set for “Take the lever” on this device yet. Set one in Controls.'));
+    } finally { dig.stop(); }
+  }));

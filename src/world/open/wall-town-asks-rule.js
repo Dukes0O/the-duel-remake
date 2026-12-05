@@ -1,3 +1,4 @@
+import {townClearLine} from './foot-reach.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {grantTownKeptAsk, WALL_ASKS_KEPT} from './wall-town-kept-rule.js';
 import {inviteHomeFolk, spareHomeHut} from './home-folk-rule.js';
@@ -54,11 +55,13 @@ export function nearbyTownAsk(record, visit, context, person, home) {
   const inside = visit.notice?.inside;
   if (person === 'desk') {
     const room = inside && town.roomAt(feet);
-    if (room?.id !== 'ratchet/sump-shack' || near({x: town.origin.x + room.at[0], z: town.origin.z + room.at[1] - 1.55}) >= 2.2) return null;
+    if (room?.id !== 'ratchet/sump-shack') return null;
+    const desk = {x: town.origin.x + room.at[0], y: room.floor, z: town.origin.z + room.at[1] - 1.55};
+    if (near(desk) >= 2.2 || !townClearLine(view, feet, desk, room.id + '/bonnet-desk')) return null;
   } else {
     const actor = [...townPeople, ...(view.people ?? [])].find(row => row.id === person && row.task !== 'sleep');
     const at = actor?.position ?? actor?.target;
-    if (!at || Math.abs(feet.y - at.y) >= 2 || near(at) >= 3) return null;
+    if (!at || Math.abs(feet.y - at.y) >= 2 || near(at) >= 3 || !townClearLine(view, feet, at, person, true)) return null;
     if (person === 'finch') {
       if (inside || !home?.folk?.some(row => row.id === 'finch' && row.arrived) ||
           !home.builds.some(row => row.kind === 'tower' && row.stage === 4 && near(buildInLand(row)) <= 5)) return null;

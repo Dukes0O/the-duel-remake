@@ -55,7 +55,7 @@ import {riverDepthAt} from '../src/world/scablands-regions.js';
 const course=new Course(SCABLANDS_VENUE,1989);
 function addFolkFixture(root,path){
   if(path!==SCABLANDS_ASSETS.folk && path!==SCABLANDS_ASSETS.auntie)return;
-  const auntie=new THREE.Group();auntie.name='auntie-solder_root';
+  const auntie=new THREE.Group();auntie.name=path===SCABLANDS_ASSETS.folk?'auntie-solder_root':'dedicated-auntie';
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,2,.4),new THREE.MeshStandardMaterial());
   body.position.y=1;auntie.add(body);root.add(auntie);
 }
@@ -89,6 +89,11 @@ assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.c
 assert.equal(loaded.length,9,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
+const folkPlace = scene.group.getObjectByName('auntie-solder_root');
+const townResident = scene.group.getObjectByName('Auntie Solder in Tin Town');
+assert.equal(folkPlace.visible,false,'the old folk stand-in stays hidden');
+assert.ok(townResident.visible && townResident.getObjectByName('dedicated-auntie'),'the standing row draws her own body');
+assert.ok(townResident.position.distanceTo(folkPlace.position) < .001,'the new body occupies her old standing place');
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
 const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
@@ -811,14 +816,16 @@ syncScene(scene.group,{onFoot:true,fighter:{...townLampJob.steps[0].hearth.posit
 assert.equal(townBrand.visible,true,'the scene shows the carried load');
 assert.equal(townBrand.getObjectByName('Brand flame').visible,true,'the carried brand burns');
 const townAsh=scene.group.getObjectByName('Town Ash Men');
-const townAshAt=townLampJob.steps[0].hearth.position;
-syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
-  job:{stepIndex:0,steps:townLampJob.steps,stepState:{brandAsh:{men:{'town-ash-1-0':{
-    ash:{position:townAshAt,remaining:.5}}}}}},
-  actors:[{id:'town-ash-1-0',brandAsh:true,...townAshAt,yaw:0}]}}});
+const townAshAt = townLampJob.steps[0].hearth.position;
+const townThrower = {id: 'town-ash-1-0', brandAsh: true, footFightKind: 'ash-thrower', ...townAshAt, yaw: 0};
+const townFight = {strikeCues: {}, men: {[townThrower.id]: {kind: 'ash-thrower', health: 40,
+  ash: {from: townAshAt, position: {...townAshAt, z: townAshAt.z + 4}, remaining: .5, flightSeconds: 1}}}};
+syncScene(scene.group, {arena: {mode: 'world-job', worldJob: {definition: townLampJob, clockSec: 0,
+  job: {stepIndex: 0, steps: townLampJob.steps, stepState: {brandAsh: townFight}}, actors: [townThrower]}}});
 assert.equal(townAsh.visible,true,'town foot opponents are connected to the scene');
 assert.equal(townAsh.getObjectByName('fighter-plates').count,12);
 assert.equal(townAsh.children[1].visible,true,'the scene shows the ash warning');
+assert.equal(townAsh.getObjectByName('Knotted ash sack')?.visible, true, 'the scene shows the shared fight sack');
 syncScene(scene.group,{});
 assert.equal(townBrand.visible,false,'the brand leaves the scene outside job 2');
 assert.equal(townAsh.visible,false,'town opponents leave the scene outside job 2');

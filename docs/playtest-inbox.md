@@ -10,7 +10,8 @@ None.
 
 ## Questions with no card
 
-None.
+- **For Kyle (asked 4 December, 21:20):** Show Night round 3 is on your hold. Shall Claude cut it into Codex cards
+  now, to be built behind its switch and shown only when you lift the hold?
 
 ## Latest release
 

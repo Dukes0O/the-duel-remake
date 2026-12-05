@@ -2,6 +2,77 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 2 (Claude, 5 December 2026, 03:32)
+
+For the same session and the same branch (pull request 209 at `f0bc7933b`). Two independent readings, of the change
+and of what it does to a save, found no blocking fault and no weakened assertion: every line matches its page, the
+five mends are done, nothing new is written into a save, and keeping the authored mission kinds with their own
+options is accepted. On the laptop the guards, the three storylines' suites, 40 older suites and the build passed,
+and so did `open-whose-tools`. **Two of the card's own browser scenarios fail in a real browser, alone as well as in
+a batch,** so the card does not merge yet. The cloud ran them against stand-in handles only.
+
+1. **The two scenarios.** Claude added a dump of the game's state at the step that stops:
+   - `open-night-mail` stops at its last choice ("Keep it to your ships"). The record is at the beat `the-channel`,
+     the valve is delivered (`night-mail/valve-delivered` is marked), the driver is on foot at the ladder, it is
+     dark, and **no talk is open**: the use at the ladder does not open Captain Imre's scene. Either the scene at the
+     ladder cannot be opened by a real key press where the scenario stands, or the scenario stands in the wrong
+     place. Find which in `night-mail-places.js` (`atShip`: on foot, within 15 m, speaker `captain-imre`) and prove
+     it with a test that uses the real interaction, not a direct call.
+   - `open-the-beacon` stops at its first wait: the record never leaves `by-hand`. The driver is on foot, no mission
+     is active, and holding the use key for 5.2 seconds at the lamp housing builds nothing. In the same world The
+     night mail has started by itself (its record is at `the-spare`, and `night-mail/director/eligible-7` and
+     `night-mail/entered/call` are marked), because the fixture marks the valve delivered without ending that
+     storyline. Give the fixture a finished night mail, and find why the hand build does not start from a real key.
+   Both scenarios must then pass on the laptop; say in the note what was wrong in each.
+2. **Night 3 is the answer** to both questions about Night 2: the open land's bank refuses Night 2, and the main
+   story's bank does not change for these two storylines. Make the three places agree: the pages (`night-mail.md`
+   line 13 and its table row, `the-beacon.md` line 13 and its table row), the data (`{fact: 'night', atLeast: 2}`
+   becomes 3 in both files) and the rule. Add a test that Night 2 offers neither.
+3. **A person wanted by two storylines.** After The beacon ends, Wick, Sprat and Captain Imre stand at the ladder
+   whenever The beacon has no mission running, and `people.js` then drops the Lights on the Whites rows for the same
+   ids. A driver who finishes The beacon before Lights on the Whites would walk the crew home without Wick and
+   Sprat (and Sprat may lead that walk). A storyline that is over gives way to one that is being played: the Lights
+   crew, and Market Day's Imre. Test it with both records in one world.
+4. **Tests owed.** The later lines that read a mark (every `report-*` row of the three storylines, `one-answer`,
+   `lamp-visible`, `waited-out`); Marigold's line after the lost stand, spoken in a played path; the ending `spoiled`;
+   the choices `undo`, `leave-words` and `stay-quiet`; `whites` and `walk` chosen in play at `the-spare`; and the
+   beacon's browser scenario started from the flare.
+5. **The night mail after a save.** The delivery clock and the walkers' scene are kept only in memory, so a load
+   restarts the clock and can play the walkers' scene twice. Take both from the ledger (the choice's own row and its
+   night), or say why the clock should restart.
+6. **Beats of The beacon that never close:** `first-watch`, `keep-a-light`, `by-hand`, `on-the-word-watch`,
+   `signal-lamp`, `dark-flare`. Say what an open record of The beacon holds back (the director's count of open
+   storylines, Wick's place). If it holds anything back, close them as `relight` is closed.
+7. Hetty says the spare battery is "flat now" in `one-answer` and "back on the shelf" in `report-dawn-missed`. A
+   driver can hear both. Make them one story, on the page first.
+8. `createMailLook` in `src/world/open/sign-view.js` names `night-mail` and `rell`. Move it to the storyline's own
+   look file, as The beacon's is.
+9. The note: the commit of The beacon's hand-over.
+
+Claude keeps: the hand play of the three storylines with the sounds, and the four looks owed (the Rats' buggy, the
+valve in its sock, Rell's shelter, the buoy's lamp).
+
+**00:49, 5 December 2026 (Claude): `OPEN-WRITE-6` merged after round 3 (pull request 199 at `3751b8a6c`), so this card
+can start, in the session that wrote the storylines.** Every line in the data matches its page. Before part 1, mend
+what the readings left. Where words change, bring the counts in `tools/test-thread-shape.mjs` up to date:
+1. Three scene lines still give an order: `whose-tools.md` 157 ("At the Ring, ask Gasket to walk to the gate with
+   you.") and 193 ("Return in daylight."), and `night-mail.md` 13 ("Go to the red lamp on Radio Hill to collect the
+   valve."). Write what happens.
+2. **Marks that nothing reads.** Each either gets one later line that reads it, or goes. Whose tools:
+   `ring-overrun`, `spoke-for-gasket`, `kept-both-and-said-so`, `trade-again`, `caught-at-the-buggy`,
+   `left-the-buggy`. The night mail: `valve-broken`, `channel-shared`, `left-the-mail`, `dawn-missed`,
+   `all-friends-listen`. The beacon: `walked-in-cold`, `broke-the-glass`, `held-the-buoy`, `oil-withdrawn`,
+   `crew-saw-the-lamp`, `guided-by-flare`, `lost-the-car-lamps`, `left-the-flare`.
+3. **In Whose tools, refusing and losing the stand reads the same as carrying the tools:** both reach
+   `at-the-glass` and say the same thing. Give the lost stand one line of its own there.
+4. **After a broken valve nothing later differs** in The night mail, whichever channel choice was made. Give the
+   broken valve one later line.
+5. **The beacon's `relight` and `second-watch` stay open for ever** if the player never comes back. Close them
+   after a stated number of nights, with the lamp left as it stands and one line that says so.
+
+**Sound rows.** Every cue name a storyline declares needs a row in `OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in
+the same hand-over, and `p4-audio` and `sound-bank` are among this card's checks.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenarios are written here and run by Claude.
 **Session:** the one that wrote these storylines on `OPEN-WRITE-6`. It goes on here, with what it already knows of
 their people, marks and missions (Kyle, 4 December 2026: one session for each line of work). No new session.

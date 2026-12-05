@@ -1,3 +1,4 @@
+import {townClearLine} from './foot-reach.js';
 import {townGateChainRequest} from './wall-town-bell-rule.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
@@ -134,9 +135,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       scene: {lines: lines.map(words => ({speaker: 'chain', words})), choices: options, autoAdvance: !options.length}});
   };
   const gate = town.spots['guard-gate'];
-  const atGate = feet && near(feet, gate) <= 3 && Math.abs(feet.y - (gate.y ?? town.floor)) < 2;
+  const atGate = feet && near(feet, gate) <= 3 && townClearLine(view, feet, gate, 'chain', true) && Math.abs(feet.y - (gate.y ?? town.floor)) < 2;
   state.gateArrival = !!(atGate && isDay(part));
-  const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3;
+  const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3 && townClearLine(view, feet, local(town, -33, 35), 'chain', true);
   const storedBasket = world.open.wallTown?.trade?.basket;
   const cargo = storedBasket ?? previous.trade?.basket ?? {};
   const hasCargo = Object.entries(cargo).some(([id, n]) => id !== 'scrap' && n > 0);
@@ -172,12 +173,14 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   }
   if (state.escort && feet) {
     const gateExit = [local(town, -43, 32.3), local(town, -47, 32.3), local(town, -56, 29)];
-    const yard = [local(town, 32, -16), local(town, 14, -16), local(town, 14, 18), local(town, 12, 29)];
+    // Pass the heap's north tip before turning up the open west aisle.
+    const yard = [[32,-16], [26,-16], [6,-15], [5.5,-14.5], [-2,12], [-12.5,22.5],
+      [-16.5,25.5], [-29.5,28]].map(([x,z]) => local(town,x,z));
     const exit = state.escort.fromGate ? gateExit : [local(town, -39, 29), ...gateExit];
     const legInYard = !state.escort.fromGate && state.escort.leg < yard.length;
     const route = state.escort.fromGate ? exit : [...yard, ...exit];
     let leg = state.escort.leg;
-    if (near(feet, route[leg]) < .6) leg++;
+    if (near(feet, route[leg]) < (legInYard ? .16 : .025)) leg++;
     if (leg === route.length) {
       state.escort = null; state.tag = null; state.admitted = false;
       events.push({type: 'wallTownWalkedOut'});
@@ -185,7 +188,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       const moved = followRoutine({id: 'ratchet-escort-driver', position: feet, yaw: view.fighter.yaw ?? 0,
         distance: 0, returnRoute: previous.returnRoute, returnSearch: previous.returnSearch,
         failedReturn: previous.failedReturn}, route[leg], dt,
-      {pace: 2.8, radius: .35, grid: view.peopleGrid, routeGrid: view.peopleGrid,
+      {pace: 2.8, radius: .35, grid: view.peopleGrid, routeGrid: view.peopleGrid?.movers?.walking ?? view.peopleGrid,
         returnBounds: legInYard ? [...yard, local(town, -49, 29)] : exit, routeExact: true,
         routeGrade: legInYard ? undefined : FOOT_GRADE, routeStep});
       state.returnRoute = moved.returnRoute; state.returnSearch = moved.returnSearch;

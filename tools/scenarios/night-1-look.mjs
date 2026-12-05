@@ -237,9 +237,9 @@ export async function run(context) {
         }));
         throw Error(error.message + ': ' + JSON.stringify(state));
       }
-      await call(context, async () => {
-        for (let i = 0; i < 45; i++) { window.__render.renderFrame({presentationSeconds: 12 + i / 60}); await new Promise(requestAnimationFrame); }
-      });
+      await call(context, async frames => {
+        for (let i = 0; i < frames; i++) { window.__render.renderFrame({presentationSeconds: 12 + i / 60}); await new Promise(requestAnimationFrame); }
+      }, name === 'auntie-hearth-night' ? 255 : 45);
       await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`,
         quality + ' result background drawn', 90000);
       await call(context, () => {
@@ -247,6 +247,64 @@ export async function run(context) {
         window.__render.renderFrame();
       });
       await context.screenshot(quality + '-' + name);
+    }
+    async function auntieViews(handoff) {
+      const dayCamera = await call(context, () => {
+        const {scene, camera} = window.__render;
+        const auntie = scene.getObjectByName('Auntie Solder in Tin Town');
+        const at = auntie.getWorldPosition(camera.position.clone());
+        return {position:[at.x+.8,at.y+1.5,at.z+3],target:[at.x,at.y+1.05,at.z]};
+      });
+      const townByDay = {...handoff, night1:null, storyPeople:[]};
+      await shot('auntie-gate-day', townByDay, null, -.18, dayCamera);
+      await call(context, () => {
+        if (!window.__render.scene.getObjectByName('Auntie Solder in Tin Town').visible)
+          throw Error('The actual standing resident must be visible in the daylight picture');
+      });
+      const hearth = specimen('hearth', NIGHT_1_SITES.hearth.position);
+      hearth.night1.night = true;
+      await shot('auntie-hearth-night', hearth, null);
+    }
+    async function clinkerViews(car) {
+      const taking = specimen('bridge-lost', car);
+      await shot('clinker-taking', taking, null);
+      // Pull back along the talk camera's own bearing to include both boots and the coat hem.
+      const fullBody = await call(context, () => {
+        const {scene, camera} = window.__render;
+        const actor = scene.getObjectByName('story-person-clinker');
+        const target = actor.getWorldPosition(camera.position.clone());
+        target.y += .93;
+        const bearing = camera.position.clone().sub(target);
+        bearing.y = 0;
+        const position = bearing.normalize().multiplyScalar(5.6).add(target);
+        position.y += .20;
+        return {position:{x:position.x,y:position.y,z:position.z}, target:{x:target.x,y:target.y,z:target.z}, fov:48};
+      });
+      // A chapter camera takes precedence over the general inspection camera during a spoken line.
+      taking.night1.camera = fullBody;
+      await shot('clinker-coat-and-boots', taking, null);
+      const bodyBounds = await call(context, () => {
+        const {camera, scene} = window.__render;
+        const skin = scene.getObjectByName('story-person-clinker').getObjectByProperty('isSkinnedMesh', true);
+        const point = camera.position.clone();
+        let bottom = Infinity, top = -Infinity;
+        for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+          skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
+          bottom = Math.min(bottom, point.y);
+          top = Math.max(top, point.y);
+        }
+        if (bottom < -.98 || top > .98 || top - bottom < .5) throw Error('Bridge coat and boots must fit in the picture');
+        return {bottom, top};
+      });
+      snapshots.push({quality, name:'clinker-coat-and-boots', ...bodyBounds});
+    }
+    if (process.env.PEOPLE_LIGHT === '1') {
+      await shot('dot-close', specimen('dot'), null);
+      const handoff = specimen('walk-hearth', NIGHT_1_SITES.home.position);
+      await shot('gate-hearth-handoff', handoff, null);
+      await auntieViews(handoff);
+      await clinkerViews({...NIGHT_1_SITES.bridge.position, heading:-.7});
+      continue;
     }
     for (const id of ['note', 'gate', 'dot']) await shot(id + '-close', specimen(id), null);
     const dotClearance = await call(context, () => {
@@ -304,6 +362,7 @@ export async function run(context) {
         throw Error('The handoff overlaps the mirror');
       if (!document.querySelector('.world-hud-map').hidden) throw Error('The map covers the hearth handoff');
     });
+    await auntieViews(handoff);
     const road = specimen('wash-home');
     const fire = road.job.steps[road.job.stepIndex].braziers[0].position;
     road.specimenCar = {...fire, x: fire.x + 10};
@@ -367,37 +426,7 @@ export async function run(context) {
     await call(context, () => { window.__qaApp.duel.state.raids.zones = []; });
     const car = {...NIGHT_1_SITES.bridge.position, heading: -.7};
     await call(context, () => { window.__qaApp.duel.state.arena.worldJob.night2 = null; });
-    const taking = specimen('bridge-lost', car);
-    await shot('clinker-taking', taking, null);
-    // Pull back along the talk camera's own bearing to include both boots and the coat hem.
-    const fullBody = await call(context, () => {
-      const {scene, camera} = window.__render;
-      const actor = scene.getObjectByName('story-person-clinker');
-      const target = actor.getWorldPosition(camera.position.clone());
-      target.y += .93;
-      const bearing = camera.position.clone().sub(target);
-      bearing.y = 0;
-      const position = bearing.normalize().multiplyScalar(5.6).add(target);
-      position.y += .20;
-      return {position:{x:position.x,y:position.y,z:position.z}, target:{x:target.x,y:target.y,z:target.z}, fov:48};
-    });
-    // A chapter camera takes precedence over the general inspection camera during a spoken line.
-    taking.night1.camera = fullBody;
-    await shot('clinker-coat-and-boots', taking, null);
-    const bodyBounds = await call(context, () => {
-      const {camera, scene} = window.__render;
-      const skin = scene.getObjectByName('story-person-clinker').getObjectByProperty('isSkinnedMesh', true);
-      const point = camera.position.clone();
-      let bottom = Infinity, top = -Infinity;
-      for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
-        skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(camera);
-        bottom = Math.min(bottom, point.y);
-        top = Math.max(top, point.y);
-      }
-      if (bottom < -.98 || top > .98 || top - bottom < .5) throw Error('Bridge coat and boots must fit in the picture');
-      return {bottom, top};
-    });
-    snapshots.push({quality, name:'clinker-coat-and-boots', ...bodyBounds});
+    await clinkerViews(car);
     const walking = specimen('walk-bridge-home', car);
     walking.night1.pot = {...walking.night1.pot, lumps: 1};
     walking.night1.carUnavailable = true;

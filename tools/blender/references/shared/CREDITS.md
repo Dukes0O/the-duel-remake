@@ -8,3 +8,4 @@
 - `rustwall-gate.png` - original modeling reference generated with Codex built-in image generation on 2026-09-23 PDT. Full prompt, provenance and limits: [Wasteland art intake](../../../../docs/WASTELAND_ART.md).
 - `wasteland-rpg.png` - original modeling reference generated with Codex built-in image generation on 2026-09-23 PDT. Full prompt, provenance and limits: [Wasteland art intake](../../../../docs/WASTELAND_ART.md).
 - `wasteland-wrench.png` - original modeling reference generated with Codex built-in image generation on 2026-09-23 PDT. Full prompt, provenance and limits: [Wasteland art intake](../../../../docs/WASTELAND_ART.md).
+- Vesper Blackiron’s five JPEGs are original fictional studio references generated with Codex image generation on 4 December 2026. [Photograph recipe](vesper-photos.md).

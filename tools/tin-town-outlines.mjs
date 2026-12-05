@@ -20,7 +20,7 @@ import {createMissionBoardView} from '../src/world/open/mission-board-view.js';
 
 // Join equal x spans first in y, then in z. The boxes cover exactly the
 // occupied quarter-metre cells; a hole in a panel or furniture stays open.
-function compact(rows) {
+export function compactWalkRows(rows) {
   function join(boxes, axis) {
     const end = axis + 3;
     const others = [1, 2, 3, 4, 5, 6].filter(i => i !== axis && i !== end);
@@ -114,7 +114,7 @@ export async function cutTinTown() {
     mesh.parent?.userData.doorPanel || state === 'dry-pump' && mesh.name.startsWith('dry-pump/') ||
     state === 'mall' && /half-buried-mall-front-wall|mall-perimeter-pier/.test(mesh.name)});
   nightOne.dispose(); nightTwo.dispose(); rooms.dispose(); board.dispose(); forge.dispose(); gate.userData.dispose(); shacks.userData.dispose();
-  return {boxes: compact(rows), exceptions};
+  return {boxes: compactWalkRows(rows), exceptions};
 }
 
 export async function writeTinTown() {

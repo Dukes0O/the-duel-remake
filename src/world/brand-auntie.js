@@ -1,6 +1,7 @@
 // The forge and Tin Town each place a copy of Auntie's own dressed body.
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {shadePhotographedBody} from '../photographed-body.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
@@ -14,8 +15,9 @@ export function createBrandAuntie() {
   group.visible = false;
   let source = null, model = null, dressedBody = null;
   const villagers = [];
+  const townMaterials = new Set();
   return {group,
-    install(folk, body) {
+    install(folk, body, tintTown) {
       if (model) return;
       folk.traverse(node => {
         const name = node.name.replace(/_/g, ' ');
@@ -27,6 +29,7 @@ export function createBrandAuntie() {
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
       dressedBody = body;
       model = clone(body);
+      shadePhotographedBody(model);
       model.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       model.position.set(0, 0, 0);
       model.visible = true;
@@ -42,6 +45,11 @@ export function createBrandAuntie() {
       // drawing the same fitted body in both places.
       const town = clone(model);
       town.name = 'Auntie Solder in Tin Town';
+      if (tintTown) {
+        tintTown(town);
+        town.traverse(node => { if (node.isMesh) for (const mat of [].concat(node.material)) townMaterials.add(mat); });
+        shadePhotographedBody(town);
+      }
       town.position.add(source.position);
       town.quaternion.copy(source.quaternion);
       source.parent.add(town);
@@ -80,6 +88,8 @@ export function createBrandAuntie() {
         source.removeFromParent();
       }
       model?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+      for (const material of townMaterials) material.dispose();
+      townMaterials.clear();
       disposeFigureAsset({scene:dressedBody});
       dressedBody = null;
       group.clear();

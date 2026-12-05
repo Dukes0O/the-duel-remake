@@ -1,4 +1,4 @@
-import {homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
+import {homeGateAngle, homeHammerScale, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
 import {keyboardControlName} from '../../../control-text.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
@@ -686,7 +686,6 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       if (nextCrewKey !== crewKey) {
         crewKey = nextCrewKey;
         crewCast = createStoryPeople(people.map(person => ({id: person.id,
-          figure: person.id === 'rook' ? 'clinker-folk' : 'dace',
           position: {x: person.x, y: ground(person.x, person.z), z: person.z}, yaw: person.yaw})));
       }
       crewCast.forEach((person, index) => {
@@ -704,12 +703,9 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         if (!person) return;
         // The figures and their implements are presentation only. No work is counted by this stroke.
         const root = crew.group.getObjectByName('home-person-' + person.id) ??
-          crew.group.getObjectByName('story-person-' + person.figure);
+          crew.group.getObjectByName('story-person-' + person.id);
         if (root) {
           root.name = 'home-person-' + person.id;
-          root.scale.set(person.id === 'rook' ? 1.08 : 1, person.id === 'rook' ? 1.05 : 1, 1);
-        }
-        if (root) {
           root.updateMatrixWorld(true);
           const hands = {};
           root.traverse(node => {
@@ -935,7 +931,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         materials.outline.opacity = rising.visible || (buildingDepth && shape.progress > 0) ? .04 : .1;
         outlineFill.scale.set(length * .98, Math.max(.01, height * shape.progress), depth + .02);
         if (rising.visible) {
-          const grow = Math.max(.04, shape.progress);
+          const grow = homeHammerScale(shape.progress,false);
           rising.position.copy(outline.position); rising.position.x -= wobble; rising.rotation.y = outline.rotation.y;
           risingSheet.visible = piece.kind === 'panel'; risingLeaves.visible = piece.kind === 'gate'; risingCrate.visible = piece.kind === 'box';
           for (const [index, side] of [-1, 1].entries()) {

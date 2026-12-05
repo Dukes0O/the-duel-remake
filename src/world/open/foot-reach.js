@@ -18,3 +18,12 @@ function within(view, point, radius, useSolidId, clear) {
   if (!view.onFoot || !from || !point || Math.hypot(from.x - point.x, from.z - point.z) > radius) return false;
   return !view.walkingGrid || clear(grounded(from), {position: grounded(point), useSolidId}, radius, view.walkingGrid);
 }
+
+// Ratchet's interactions have authored planar ranges and separate checks for
+// floors. Use the same hand or speech ray while preserving those envelopes.
+export function townClearLine(view, from, point, owner, speech = false) {
+  if (!view.walkingGrid) return true;
+  if (!point || !from) return false;
+  const at = (speech ? view.peopleGrid?.walkPose?.(owner)?.position : null) ?? point;
+  return (speech ? canTalkFrom : canUseFrom)(grounded(from), {position: grounded(at), useSolidId: owner}, Infinity, view.walkingGrid);
+}

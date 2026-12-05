@@ -958,6 +958,11 @@ export const SOUND_BANK = {
 // sound the same from the truck as from Kestrel One: a building catching crackles, the cannon opening pours, a fire put out hisses,
 // and filling at a tap is the bucket filling.
 // Race camps reuse the existing person knockdown thud without requiring story mode.
+for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
+}
+
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
@@ -1179,6 +1184,15 @@ const OPEN_SOUND_ALIASES = Object.freeze({
   'open.hangar.load': ['home.box.up', 0.4, 'impacts'],
   'open.hangar.unload': ['home.box.up', 0.4, 'impacts'],
   'open.hangar.riders': ['arena.tell', 0.27, 'vehicle'],
+  'open.buoy.flare': ['weapon.smoke.deploy', 0.55, 'impacts'],
+  'open.buoy.lit': ['world.ember.spark', 0.3, 'impacts'],
+  'open.buoy.shutter': ['home.shed.door', 0.45, 'impacts'],
+  'open.night-mail.answer': ['heli.radio.click', 0.6, 'interface'],
+  'open.night-mail.call': ['heli.radio.hiss', 0.65, 'ambience'],
+  'open.night-mail.second-voice': ['heli.radio.hiss', 0.85, 'ambience'],
+  'open.ring.ratchet': ['bowl.crush.chain', 0.4, 'impacts'],
+  'open.ring.spotted': ['bowl.out.stands', 0.4, 'ambience'],
+  'open.ring.tool-down': ['bowl.hook.clang', 0.4, 'impacts'],
   'open.race.count': ['heli.radio.click', 0.4, 'interface'],
   'open.race.go': ['bowl.rhino.horn', 0.6, 'vehicle'],
   'wall.gate.chain': ['gate.chain', .8, 'impacts'],

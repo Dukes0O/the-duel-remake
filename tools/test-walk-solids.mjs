@@ -373,5 +373,8 @@ for (let frame = 0; frame < 180 && camp.job.steps[camp.job.stepIndex].id === 'wa
 assert(steppedAside, 'the Night 2 villager stepped clear');
 assert.equal(camp.job.steps[camp.job.stepIndex].id, 'gate');
 
+const {packedRatchet} = await import('./ratchet-outlines.mjs');
+const {RATCHET_WALK} = await import('../src/world/ratchet-walk-outlines.js');
+assert.deepEqual(packedRatchet(), RATCHET_WALK, 'Ratchet fittings and each walkable floor match the current drawing');
 await checkLowHeadroom();
 checkHomeFenceRing();

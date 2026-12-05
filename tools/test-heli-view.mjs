@@ -135,7 +135,7 @@ const eq = (actual, expected, label) => { assert.equal(actual, expected, label);
     app.controllerSetup = {bindingsFor: () => ({'heli.heli-hook': {kind: 'button', index: 4}})};
     const preview = screen(app.duel.state);
     ok(preview.includes('Wheel button 5: Hook or release a load'), 'flight pause names the bound button');
-    ok(preview.includes('No control is set for “Hold to pour” on this device yet. Set one in Controls.'),
+    ok(preview.includes('No control is set for “Pour water” on this device yet. Set one in Controls.'),
       'flight pause gives a whole sentence for unassigned controls');
     ok(!preview.includes(' · : '), 'flight pause draws no empty control names');
   } finally {
