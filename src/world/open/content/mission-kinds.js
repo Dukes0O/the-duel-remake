@@ -1,5 +1,6 @@
 // The rules for missions in the open land. Each kind sets up its route and returns the events,
 // requests, and outcome of a tick. The runner owns the lifetime and the hold.
+import {raceMission} from './race-mission.js';
 import {market} from './market-mission.js';
 import {ROAD_REQUEST} from '../encounter-rule.js';
 import {distance} from '../site-rule.js';
@@ -975,4 +976,5 @@ export const MISSION_KINDS = Object.freeze({
   rescue: Object.freeze(rescueByCar),
   'party-rescue': Object.freeze(partyRescue({escortPoint, missionMoment, height})),
   drive: Object.freeze(drive),
+  race: Object.freeze(raceMission({escortPoint, marker, lookoutsRequest})),
 });
