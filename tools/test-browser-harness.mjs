@@ -7,7 +7,7 @@ import { join, relative, resolve } from 'node:path';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { preview } from 'vite';
 import qaConfig, { publicFallbackPlugin } from './vite-qa.config.js';
-import { assertPrivatePort, consoleIssue, parseArguments } from './browser-harness.mjs';
+import { assertPrivatePort, chromeRefusesPort, consoleIssue, parseArguments } from './browser-harness.mjs';
 import * as browserHarness from './browser-harness.mjs';
 
 let evidenceChecks = 0;
@@ -29,6 +29,12 @@ test('QA ports stay above the reserved range', () => {
   for (const port of [0, 5174, 5190, 65536, NaN, 5200.5]) {
     assert.throws(() => assertPrivatePort(port), /Refusing non-private QA port/);
   }
+});
+
+test('a QA preview never starts on a port Chrome refuses to open', () => {
+  for (const port of [6000, 6566, 6665, 6666, 6669, 6679, 6697, 10080]) assert.equal(chromeRefusesPort(port), true);
+  assert.equal(chromeRefusesPort(5191), false);
+  assert.equal(chromeRefusesPort(6670), false);
 });
 
 test('private Chrome launch keeps native audio capture scheduled', () => {

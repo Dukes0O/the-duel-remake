@@ -11,6 +11,7 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
+  {prefixes:['harm-car-bump'], paths:['src/sim-contacts.js','src/world/jobs/people-car-bump.js','src/world/jobs/people-harm.js','src/world/story-people-view.js']},
   {prefixes:['harm-mission-failed'], paths:['src/app.js','src/screen-results.js','src/screen-results.css','src/arena/arena-event.js',
     'src/world/jobs/people-harm-runtime.js','src/world/open/open-save.js','src/sound-bank.js']},
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
