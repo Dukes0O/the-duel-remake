@@ -821,6 +821,7 @@ export class App {
     if (definition.id === OPEN_ROAM_ID) {
       if (result?.openSaveIssue && !this._settleArenaResult({result}, state)) return false;
       if (result?.openExit?.to === 'gas-run') return this.gasRun(result.openExit.road);
+      if (result?.openExit?.to === 'story-chapter') return this.startChapter(result.openExit.id);
       return this._startOpenRoam();
     }
     const toHearth = definition.routineRun && result?.winnerId === 'player';

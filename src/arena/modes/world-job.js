@@ -533,6 +533,10 @@ export function initializeWorldJob(duel, definition) {
   const footStart = definition.steps[0]?.footStart ?? definition.steps[0]?.bellowsFootStart;
   if (footStart) placeWorldFighter(duel, footStart);
   if (definition.steps.some(step=>step.kind==='rider-fight')) reserveRoadRiders(duel, worldJob);
+  if (definition.chapterLifecycle) {
+    definition.chapterLifecycle.begin(worldJob);
+    stageChapterStep(duel, worldJob);
+  }
   chapterById(definition.id)?.setupWorld?.(duel, worldJob,
     {createJobSolidGrid, createNight1, enterNight1, createNight2, enterNight2, NIGHT_1_SITES, NIGHT_2_SITES});
   // OPEN-SHARED: a job that begins in the open land carries the open state (src/world/open/open-land.js).
@@ -746,8 +750,8 @@ function updateJobActors(duel, worldJob, dt) {
     pursueJobRider(duel, worldJob, actor, dt);
   }
   if (step?.gasLoad) for (const def of step.gasRaiders ?? []) {
-    if (!worldJob.job.stepState.gasRaids?.includes(def.raidId) || def.raidIndex >=
-        (duel.state.cpuDifficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount)) continue;
+    const count = step.gasRaidCount ?? (duel.state.cpuDifficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount);
+    if (!worldJob.job.stepState.gasRaids?.includes(def.raidId) || def.raidIndex >= count) continue;
     updateJobActor(duel, worldJob, def, dt);
     pursueJobRider(duel, worldJob, def, dt);
   }
@@ -1182,7 +1186,7 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
   }
   const follow = worldJob.follow;
   if (!follow || follow.actorId && follow.actorId !== actor.id || !actorDef.path?.length) return;
-  const path = actorDef.path.map(item => item.position ?? item);
+  const path = (follow.track ?? actorDef.path).map(item => item.position ?? item);
   const index = Math.min(actor.pathIndex ?? 0, path.length - 1);
   const target = path[index];
   const dx = target.x - actor.position.x, dz = target.z - actor.position.z;
@@ -2143,6 +2147,34 @@ function playNight1Danger(duel, event) {
   }
 }
 
+function stageChapterStep(duel, worldJob) {
+  const step = worldJob.job.steps[worldJob.job.stepIndex];
+  const stage = step?.chapterStage;
+  if (!stage) return;
+  const {state} = duel;
+  if (stage.resetActors) {
+    worldJob.actors = [];
+    worldJob.follow = null;
+    worldJob.carContacts = [];
+  }
+  if (stage.carStart) {
+    state.onFoot = false;
+    state.fighter = null;
+    placeThreadCar(duel, stage.carStart);
+    Object.assign(state, {airborne: false, yawVelocity: 0, pushVelocity: 0, _jumpY: null, _jumpOrigin: null});
+  }
+  if (stage.footStart) placeWorldFighter(duel, stage.footStart);
+  worldJob.storyPeople = createStoryPeople(stage.positions ?? []);
+  worldJob.marker = null;
+  state.arena.markers = [];
+  worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+  worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
+  worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
+  worldJob.tinTownGateProgress = 1;
+  worldJob.solidGrid.setBarricades(step.barriers ?? []);
+  updateJobActors(duel, worldJob, 0);
+}
+
 function placeNight1Car(duel, place, armour) {
   placeThreadCar(duel, place, armour);
   Object.assign(duel.state, {airborne: false, yawVelocity: 0, _jumpY: null, _jumpOrigin: null,
@@ -2434,8 +2466,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (talkStep.scene.autoAdvance && previousScreen && next.stepState.talk?.phase === before?.phase &&
         next.stepState.talk?.index === before?.index) next.stepState.screen = previousScreen;
     worldJob.talkAction = null;
+    worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
+    if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
     if (!before) duel.emit({talkOpened: true});
     const screen = next.stepState.screen;
     const chosen = next.events.find(event => event.type === 'talkChoice');
@@ -2908,9 +2942,20 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     const fall = next.stepState.bridgeAsh?.hitFall;
     if (worldJob.serviceSheds && fall != null && fall !== previousStepState.bridgeAsh?.hitFall) worldJob.ashHit = true;
   }
+  if (currentStep?.rideEscort && state.fighter) {
+    const truck = worldJob.actors.find(actor => actor.id === currentStep.rideEscort);
+    if (truck) {
+      const offset = truck.heading ?? currentStep.chapterStage?.carStart?.heading ?? 0;
+      const at = {x: truck.position.x + Math.cos(offset) * 1.9, y: truck.position.y + .7,
+        z: truck.position.z - Math.sin(offset) * 1.9};
+      Object.assign(state.fighter, {...at, groundY: at.y, airHeight: 0, verticalSpeed: 0});
+    }
+  }
   worldJob.gasCarContacts = [];
+  worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
+  if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
       duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
@@ -3044,6 +3089,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
     if (currentStep?.gasLoad && event.type === 'gasFlash') duel.emit({arenaTell:{id:'gas-flash', cue:'world.gas.flash',
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
+    if (event.type === 'day3Sack') duel.emit({arenaTell:{id:'bridge-sack', cue:'night.lamp.sack', position:{...point}}});
+    if (event.type === 'day3Ember') duel.emit({arenaTell:{id:'kiln-ember', cue:'world.ember.spark', position:{...point}}});
+    if (event.type === 'ford-wheel') duel.emit({arenaTell:{id:'ford-wheel', cue:'world.bess.leak', position:{...point}}});
+    if (event.type === 'ford-free') duel.emit({arenaTell:{id:'ford-free', cue:'world.bess.plug', position:{...point}}});
     if (currentStep?.gasLoad && event.type === 'gasPlug') duel.emit({arenaTell:{id:'gas-plug', cue:'world.bess.plug',
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
     // The battle's furnace counts each of Big Bess's rests once it is out; after the third it is spent (old-smoke.js).

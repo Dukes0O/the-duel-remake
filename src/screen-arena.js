@@ -250,6 +250,10 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     const townSaveMessage = [worldJob?.townSaveMessage, worldJob?.townRetryMessage].filter(Boolean).join(' ');
     const won = result.winnerId === 'player';
     const openExit = result.openExit?.to;
+    if (openExit === 'story-chapter') return {eyebrow: 'FIVE COLD NIGHTS', title: 'THE FORGE YARD',
+      description: result.openSaveIssue ? escapeHTML(result.openSaveIssue) : 'Moss and Cinder are waiting for you.',
+      metrics: '', extra: '', actions: action(result.openSaveIssue ? 'TRY SAVING AGAIN' : 'MEET THE CREW', 'world-job-retry', true) +
+        action('BACK TO THE YARD', 'arena-yard')};
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
       const banked = openExit === 'hearth-bank';
       const issue = result.openSaveIssue;

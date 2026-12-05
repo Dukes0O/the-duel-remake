@@ -1,0 +1,102 @@
+const line = (speaker, words, extra = {}) => ({speaker, words, ...extra});
+const moss = words => line('moss', words);
+const cinder = words => line('cinder', words);
+const clinker = words => line('clinker', words);
+const imre = words => line('captain-imre', words, {radio: true});
+const rell = words => line('rell', words);
+const choice = (id, words) => ({id, words});
+const question = (id, speaker, words, answer) => ({id, words, lines: [line(speaker, answer)]});
+
+export const DAY_3_WAYS = Object.freeze([
+  {id: 'bridge', name: 'The Girder Bridge', known: "Short. The Ash Men's ground. A toll or a fight."},
+  {id: 'ships', name: 'The long road, by the ships', known: 'Long. There will be riders. Somebody lives on those ships.'},
+  {id: 'ford', name: 'The South Ford, by night', known: 'Only with the Walkers. No riders. Bess will weep gas the whole way.'},
+  {id: 'mesa', name: 'Under the mesa', known: 'No run today. A road under the Ash Men from tomorrow, for good.'},
+]);
+
+const morning = [
+  moss('Good morning. Bess is fuelled and watered, and sulking about it, but ready to go.'),
+  cinder('A full tank on Bess is a hundred units of gas, which is enough to bake five embers. Every hole the Ash Men put in that tank pours some of it out onto the sand.'),
+];
+const questions = [
+  question('rough-ground', 'moss', 'How does Bess handle rough ground?',
+    'Badly. Every bump shakes a cupful of gas out of the tank, and the ford is nothing but bumps.'),
+  question('bridge-price', 'cinder', 'What will they want at the bridge?',
+    "Clinker holds the bridge, and he'll want a toll. He won't want scrap, though. He'll want one of our embers, so that he can watch it go out."),
+  question('ford-question', 'rell', 'Can Bess cross your ford?',
+    "Bess can cross it, but only at night and only slowly. You drive exactly where Dace's lantern shows you, and nowhere else."),
+  question('under-them', 'odessa', 'Could we go under them?',
+    "There's a boring machine called Mabel rusting at the Dig, and it still runs, most of the time. Starting the cut takes a whole day with no gas run, but after that the tunnel is your road for good, and never theirs."),
+];
+
+export function day3Forge(embers, roads) {
+  if (!roads.length) return {lines: [
+    moss("Bess stays in today. You've already made a run, and we'll need her ready for the morning."),
+    line('auntie-solder', "We'll burn what we need at the hearth tonight. Cinder won't have gas to bake with today."),
+  ]};
+  const count = ['no embers', 'one ember', 'two embers'][embers] ?? `${embers} embers`;
+  return {lines: [...morning,
+    line('auntie-solder', `There ${embers === 1 ? 'is' : 'are'} ${count} in the store, and tonight will burn one of them whatever you do. So please don't dawdle out there.`),
+    moss("Bess only does thirty kilometres an hour, and that's downhill with the wind behind us. You'll have to keep the riders off us."),
+  ], questions: questions.filter(row => row.id !== 'ford-question' || roads.includes('ford')),
+  choices: DAY_3_WAYS.filter(way => roads.includes(way.id)).map(way => choice(way.id, way.name))};
+}
+
+export function day3Bridge({canPay, rookAboard}) {
+  return {lines: [
+    clinker("That's a lot of gas for such a small town. This is Old Smoke's bridge, and crossing it costs something."),
+    clinker('The price is one ember. Put it down right here, where I can watch it go out.'),
+    line('moss', "He doesn't want the ember, he just wants to watch it die. That isn't a toll, it's a hobby.", {radio: true}),
+    ...(rookAboard ? [line('rook', 'The third gap from the left clears every nine seconds. I counted them, because I get bored.')] : []),
+  ], choices: [
+    ...(canPay ? [choice('pay-toll', 'Pay. Cinder hands down the pot.')] : []),
+    choice('fight-bridge', 'Refuse, and fight Bess across.'),
+    choice('turn-back', 'Turn back for the long road.'),
+  ]};
+}
+
+export function day3Ships(canGive) {
+  return {lines: [
+    imre('Ahoy there, tanker. This is the Deck Folk, and we have nothing to report. The sea is still late.'),
+    imre("Our galley has been cold since the spring. Give us two embers and the ships' watch is yours. We can see every rider between here and the Ridge, because there's nothing else out here to look at."),
+  ], choices: [
+    choice('promise-imre', "I'll bring you two embers by the fourth night. You have my word on it."),
+    ...(canGive ? [choice('give-imre', "I can give you one now, from the pot. That's all I can spare.")] : []),
+    choice('refuse-imre', "Not this trip, Captain, I'm sorry."),
+  ]};
+}
+
+export function day3FordEnd(hasDebt) {
+  return {lines: [
+    rell("Put the flamer down, it's only us. We heated these stones in your hearth before we came out, and they're for your driver's feet. He looks frozen through."),
+    moss("If they keep bringing me hot stones, I'm marrying into this family."),
+  ], ...(hasDebt ? {choices: [
+    choice('pay-watch', "Count this crossing as the watch you owe us."),
+    choice('keep-watch', "Could we still ask for your watch tonight?"),
+  ]} : {})};
+}
+
+export function day3Kiln({gas, embers, stopped, wrecked, spent, walkers}) {
+  if (spent) return {lines: [cinder("The kiln stayed cold today. We'll burn one ember tonight and bake none.")]};
+  const lines = [];
+  if (wrecked) lines.push(moss("Your car can't go any farther. Ride home on Bess's running board."));
+  if (stopped) {
+    lines.push(cinder("They towed Bess in at dawn, empty. I've got no gas to bake with."));
+    if (walkers) lines.push(rell("We burned the ember you gave us on the night you gave it, so I have nothing to lend you, and I'm sorry."),
+      rell('What I can give you is my people on your fence tonight.'));
+  } else if (gas === 100) {
+    lines.push(cinder("That's a hundred units of gas, so I'll have five embers baked by dark. Bess came home with a full tank, and I'd stopped believing that could happen."));
+  } else {
+    const count = embers === 1 ? 'one ember' : `${embers} embers`;
+    lines.push(cinder(`Bess brought home ${gas} units of gas. I'll have ${count} baked by dark.`));
+  }
+  return {lines};
+}
+
+export const DAY_3_SCENES = {
+  paid: {lines: [clinker("There, it's gone grey. You see? Everything goes grey in the end.")]},
+  fought: {lines: [clinker("You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here.")]},
+  refused: {lines: [imre("Understood. I've written it in the log.")]},
+  ford: {lines: [line('dace', "Wherever the lantern goes, the ground is hard. Everywhere else is a hole with sand over the top. I'm not joking, so follow the lantern.")]},
+  watch: {lines: [rell('You can have it once. My people will come to your fence tonight.')]},
+};

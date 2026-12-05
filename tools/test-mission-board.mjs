@@ -23,6 +23,8 @@ import {SOUND_BANK} from '../src/sound-bank.js';
 import {normalizeProfile, createProfile} from '../src/progression.js';
 
 const MISSION_NOTES = missionNotes();
+assert.equal(MISSION_NOTES, missionNotes(), 'board reads share a stable note catalog');
+assert(MISSION_NOTES.every(Object.isFrozen) && Object.isFrozen(MISSION_NOTES), 'the shared catalog is immutable');
 const flags = {enabled: () => true};
 const off = {enabled: id => id !== 'mission-board'};
 const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;');

@@ -529,6 +529,7 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
   const actors = awaitingPickup ? [] : (data?.marks ?? []).filter(mark => mark.kind !== 'player');
   const dace = step?.id === 'chase' ? worldJob.night2?.daceTrack : null;
   if (dace) actors.push({id: 'dace', kind: dace.visible ? 'dace' : 'dace-last', position: dace.position});
+  for (const mark of worldJob?.chapter?.mapMarks ?? []) actors.push(mark);
   return {picture, canvas, car, target, knowledge, actors, worldJob,
     onFoot: state.onFoot === true, racing: state.status === 'racing'};
 }
@@ -536,6 +537,8 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
 // The ways to the job's place, each with its numbers (src/world/scablands-ways.js). From the job's own starting place when it has one
 // (what is known before setting off), otherwise from the car.
 export function worldMapWays({worldJob, car, target, land = LAND}) {
+  if (worldJob?.definition?.mapWays) return {target, authored: true,
+    ways: worldJob.definition.mapWays.map(way => ({...way, chosen: worldJob.chapter?.route === way.id}))};
   if (worldJob?.night1) return {ways: NIGHT_1_WAYS.map(w => {
     const way = describeWay(w, w.points);
     // Different survey crossings can name the same bridge. List it once per way.
@@ -628,6 +631,9 @@ export function learnHotDeliveryDangers(knowledge, worldJob, car) {
 }
 
 export function waysMarkup(result, targetName, knowledge, {hotDelivery = false} = {}) {
+  if (result.authored) return '<h3>The ways home</h3><ol>' + result.ways.map((way, index) =>
+    `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong><p>${escapeText(way.known)}</p></div></li>`
+  ).join('') + '</ol>';
   if (hotDelivery) {
     const east = result.ways.find(way => way.id === 'east-road');
     const items = result.ways.map((way, index) => {
@@ -856,10 +862,14 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (doc.createElement && !landCanvas) landCanvas = createPictureCanvas(land, doc);
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
       const model = worldHudFrameModel(duel, state, profile, app);
-      topLine.textContent = model.line;
+      const chapterJob = state.arena.worldJob?.job;
+      const kiln = chapterJob?.steps[chapterJob.stepIndex];
+      const top = kiln?.kind === 'day-3-kiln'
+        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${kiln.embers}` : model.line;
+      topLine.textContent = top;
       if (dawnLine.textContent !== model.dawnLine) dawnLine.textContent = model.dawnLine;
       dawnLine.hidden = !model.dawnLine;
-      line.hidden = !model.line;
+      line.hidden = !top;
       const nextPocket = model.pocket.map(row => row.id).join('|');
       pocket.hidden = !nextPocket;
       root.classList.toggle('has-mission-pocket', !!nextPocket);
@@ -1008,7 +1018,8 @@ export function createWorldHud({host, app = null, picture = null}) {
       lastFrame = frame;
       // On Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch.
       caption?.classList.toggle('bridge-line', !!(worldJob?.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridgeAsh));
-      if (worldJob?.night1 && !night1Maps.has(worldJob) && worldJob.job.steps[worldJob.job.stepIndex]?.id === 'gate' && worldJob.job.stepState.screen?.phase === 'options') {
+      const currentStep = worldJob?.job?.steps[worldJob.job.stepIndex];
+      if (!night1Maps.has(worldJob) && (currentStep?.showChapterMap || worldJob?.night1 && currentStep?.id === 'gate') && worldJob.job.stepState.screen?.phase === 'options') {
         night1Maps.add(worldJob); setMapOpen(true);
       }
       if (mapOpen) {
