@@ -14,7 +14,7 @@ commit:
    stays where it came off and can be fetched on a later visit, with the Rats' tracks nearer each day it lies there.
 3. **The exemption in `tools/test-story-people.mjs` must close itself.** Keep `writtenOnly`, and add an assertion
    that no id in it has a figure in `CAST`, so the suite fails on the day a figure is added until the id leaves the
-   set. `OPEN-T-HANGAR` and `OPEN-T-DOG` empty it. The new site in the list of `tools/test-open-shared.mjs` is accepted.
+   set. `OPEN-T-FINDS` empties it. The new site in the list of `tools/test-open-shared.mjs` is accepted.
 4. **Parrot's Pocket is harsher here than on her own page** ("Nobody gets hurt in my Pocket",
    `docs/story/threads/radio-hill-voice.md`). Keep the family there for the toll, as Sump's order, and let Parrot
    keep that order badly: one line of hers that fits her page, and the cheapest way out is hers to offer.
