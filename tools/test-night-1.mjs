@@ -1348,17 +1348,19 @@ function combatFixture(id, belt = false, arsenal = true, seed = 29) {
   const ordinary = 'Carry the brand to a dark lamp.';
   assert.equal(tick(2.001), ordinary);
 
+  // The guard's blow on Easy, as the rule reckons it.
+  const blow = FIGHT.kinds['ash-smotherer'].damage * FIGHT.difficulty.easy.damage;
   function takeHit(health) {
     stand(1.05);
     fighter.health = health;
     tick();
     const line = tick(FIGHT.strikeWindup);
-    assert.equal(fighter.health, health - 25);
+    assert.equal(fighter.health, health - blow);
     stand(7);
     return line;
   }
   const hurtLine = 'You are badly hurt. The hearth will warm you.';
-  assert.equal(takeHit(65), 'Stay by the lamp.', 'exactly 40 does not warn');
+  assert.equal(takeHit(40 + blow), 'Stay by the lamp.', 'exactly 40 does not warn');
   tick(FIGHT.difficulty.easy.recoverySeconds);
   assert.equal(takeHit(40), hurtLine);
   assert.equal(tick(2.999), hurtLine);
