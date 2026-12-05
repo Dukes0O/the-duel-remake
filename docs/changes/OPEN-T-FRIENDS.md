@@ -1,15 +1,15 @@
 # OPEN-T-FRIENDS
 
-**Part 1** Whose tools adds the buggy sign, Ring defence, unseen work and Glasshouse paths. Checks passed at `1bf189475`, with the browser registry and card suites rerun at `627056eb7`; published at `ce308ac4d`.
-**Part 2** The night mail adds a night-only radio call, the ridge chase and rider fight, the dark salt route and the walk from Rell's shelter.
-Checked source `614bdbf937fe0ea5effaaa5325f84ba3457de633`. All 27 selected Node 22 suites passed, including audio, the four guards and older affected suites. Crossings and `npm run build` passed.
-Both driving routes, three channel choices, broken glass, missed dawn and the shelter fallback passed with memory-only saves.
-**Changed assertions** The writing return added 6 Whose tools, 3 night-mail and 7 beacon lines. All 19 story files are pinned.
+**Whose tools** Published at `ce308ac4d`. The four guards, card and older suites, audio, crossings and build passed across `1bf189475` and the registry fix `627056eb7`.
+**The night mail** Published at `0f652ca28`. All 27 Node 22 suites, crossings and build passed at `614bdbf937fe0ea5effaaa5325f84ba3457de633`.
+**The beacon** All 79 selected Node 22 suites passed at `a1452a71cb00d333f626de9696cc8cf9508db648`. The four guards, audio, crossings, build, word parity and headless fitting and policy talk passed.
+At `15a5bf0b73a71287d045304fa9f6014e66733d22`, the cast and prop correction passed 18 affected suites and the build. All save checks used memory-only storage.
+**Changed assertions** Whose tools gained 6 spoken lines, The night mail 3 and The beacon 7. Thread shape still pins all 19 stories.
 **Removed** None.
-**Look owed** The Ring needs distinctive paint and blocks for its existing buggy frame. The red-glass mail jar and Rell's shelter need distinct models.
-**Codex decided (Claude to review)** Added optional actions to the existing mission kinds and reused the Whites haze and beam controls for the salt route. See the card question for the Night 3 start.
+**Look owed** Give the Rats' buggy distinctive paint and wheel blocks, the glass valve a fitted wool sock and Rell's shelter a low saltcloth roof. Give the buoy a finished oil tin, lantern and sliding shutter.
+**Codex decided (Claude to review)** Night 3 uses ordinary banking. The existing mission kinds, figures, masthead assignment, haze, ladder and cart are reused. See the [card questions](../board/questions/OPEN-T-FRIENDS.md).
 
 ## For Claude to review
-Review the mission options, atomic outcomes and the Night 3 hearth limit before moving the parts forward.
+Review all lamp policies, both retry expiries, and the Night 3 start and shelter handoffs.
 ## For Claude to run
-Run `open-whose-tools` and `open-night-mail` on the laptop, hand-play their routes and listen to the cues in context.
+Run `open-whose-tools`, `open-night-mail` and `open-the-beacon` on the laptop. Hand-play each story, listen to the cues, and run the Windows junction subtest of `test-full-check.mjs`. Its other 68 cases passed in Cloud.
