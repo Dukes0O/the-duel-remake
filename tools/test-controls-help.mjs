@@ -138,7 +138,7 @@ check('Preview uses the reserved wheel and joystick buttons and does not list ke
   assert.ok(result.rows.some(([key, name]) => key === 'Wheel button 1' && name === 'Jump'));
   assert.ok(result.rows.some(([key, name]) => key === '' && name === 'Sprint'));
   assert.match(controlsHelpMarkup({state: {onFoot: true}, featureFlags: preview}, options),
-    /Sprint has no control on this device yet\. Set one in Controls\./);
+    /No control is set for “Sprint” on this device yet\. Set one in Controls\./);
   assert.equal(controlsHelpButton({id: 'Standard', mapping: 'standard'}, {}), 8);
   assert.equal(controlsHelpButton(wheel, {'controller.help': {kind: 'axis', index: 10}}), null);
 });

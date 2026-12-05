@@ -1,3 +1,4 @@
+import {installHomeWalking} from '#scablands-story';
 import {borrowedMachine} from '../../machines/input.js';
 // HOME-GROUND-4: connect the home rule's poses to the existing Rat hit bodies.
 // No save, timer, raid outcome or random choice belongs to this adapter.
@@ -42,6 +43,7 @@ export function syncHomeGround(duel, world, dt = 0) {
     if (state.fighter) delete state.fighter.homeIronStrength;
     return;
   }
+  installHomeWalking(world.solidGrid, world.open.world?.open?.home, home);
   world.updateHomeGround?.(world.open.world.open.home);
   if (home.raidVehicle && world.homeRaidVehicle !== home.raidVehicle.id) {
     world.homeRaidVehicle = home.raidVehicle.id;

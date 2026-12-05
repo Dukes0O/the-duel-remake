@@ -35,7 +35,8 @@ import {tinTownFence} from '../src/world/tin-town-shacks.js';
 import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {fieldBattleJob} from '../src/world/jobs/gas-run.js';
-import {MALL_FOUNDATION_DEPTH, SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
+import {featureFlags} from '../src/feature-flags.js';
+import {createScablandsScene, SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {stageOf} from '../src/world/open/open-record.js';
@@ -440,14 +441,30 @@ for (const [label, pattern] of [['a shack', /^tin-town-cluster-\d+-slot-\d+$/], 
   });
 }
 
-test('Tin Town and the Mall cover the walking band, and the car solids still cover wheel-height scenery', async () => {
+test('Tin Town and the Mall cover the walking band, and the car solids still cover wheel-height scenery', async t => {
   const parse = path => { const bytes = readFileSync(new URL('../public' + path, import.meta.url)); return new Promise((resolve, reject) => new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '', resolve, reject)); };
+  const enabled = featureFlags.enabled;
+  t.mock.method(featureFlags, 'enabled', name => name === 'story-choices' || enabled(name));
+  const scene = createScablandsScene(course, {loadAsset: async path => {
+    if (path === SCABLANDS_ASSETS.mall) return parse(path);
+    const root = new THREE.Group(), part = new THREE.Group();
+    if (path === SCABLANDS_ASSETS.bess) part.name = 'Big Bess gas truck';
+    if (path === SCABLANDS_ASSETS.furnace) part.name = "Old Smoke's rolling furnace";
+    if (path === SCABLANDS_ASSETS.folk) part.name = 'auntie-solder_root';
+    if (path === SCABLANDS_ASSETS.auntie) part.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    root.add(part);
+    return {scene: root};
+  }});
+  t.after(() => scene.dispose());
+  assert.equal(await scene.ready, true, scene.group.userData.loadErrors.join(', '));
+  const mallDetail = scene.group.getObjectByName(LAND.place('dead-mall').name + ' full detail');
+  scene.group.updateMatrixWorld(true);
   const turns = id => SCABLANDS_PLACES_INDEX.get(id) % 4;
   const SCABLANDS_PLACES_INDEX = new Map(LAND.table.map((place, index) => [place.id, index]));
   const ignore = /cloth|lamp|paper|ground|ash-and|drift|sand|gravel|embers|flame|boneyard ground|^Boneyard ground/i;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   // Every surface point of the model's parts that stand above a wheel, turned and placed as the scene draws the place.
-  function points(model, placeId, skip = ignore, walking = false) {
+  function points(model, placeId, skip = ignore, walking = false, installed = false) {
     model.updateMatrixWorld(true);
     const place = LAND.place(placeId), theta = turns(placeId) * Math.PI / 2, cos = Math.cos(theta), sin = Math.sin(theta), out = [];
     model.traverse(node => {
@@ -459,7 +476,8 @@ test('Tin Town and the Mall cover the walking band, and the car solids still cov
         const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2, steps = Math.max(1, Math.min(30, Math.ceil(Math.sqrt(area) / .5)));
         for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps - i; j++) {
           const u = i / steps, v = j / steps, w = 1 - u - v, x = a.x * w + b.x * u + c.x * v, y = a.y * w + b.y * u + c.y * v, z = a.z * w + b.z * u + c.z * v;
-          if (walking || y >= WHEEL_HEIGHT + .2) out.push({x: place.x + x * cos + z * sin,
+          if (installed) out.push({x, y, z, mesh: node.name});
+          else if (walking || y >= WHEEL_HEIGHT + .2) out.push({x: place.x + x * cos + z * sin,
             z: place.z - x * sin + z * cos, y, mesh: node.name});
         }
       }
@@ -476,13 +494,14 @@ test('Tin Town and the Mall cover the walking band, and the car solids still cov
     if (placeId === 'tin-town' || placeId === 'dead-mall') {
       const base = LAND.at(placeId), floor = scablandsSurfaceHeightAt(base.x, base.z);
       const states = [placeId === 'tin-town' ? 'town' : 'mall'];
-      if (placeId === 'dead-mall') model.position.y -= MALL_FOUNDATION_DEPTH;
-      const samples = points(model, placeId, placeId === 'dead-mall' ? /^sand[- ]drift/i : /patched[- ]washing[- ]cloth/i, true);
+      const mall = placeId === 'dead-mall';
+      const samples = mall ? points(mallDetail, placeId, /^$/, true, true) : points(model, placeId, /patched[- ]washing[- ]cloth/i, true);
       let total = 0, low = 0;
       for (const p of samples) {
-        if (!checkWalkSurface(walkGrid.walking, {...p, y: floor + p.y}, p.mesh, states)) continue;
+        const y = mall ? p.y : floor + p.y;
+        if (!checkWalkSurface(walkGrid.walking, {...p, y}, p.mesh, states)) continue;
         total++;
-        if (p.y < 1.1) low++;
+        if (y - floor < 1.1) low++;
       }
       assert.ok(total > 100 && low > 20, placeId + ' samples mesh surfaces below and above the old wheel threshold');
     }

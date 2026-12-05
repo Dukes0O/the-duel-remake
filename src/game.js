@@ -934,10 +934,15 @@ export class Duel {
   nextStage() { return simResults.nextStage.call(this); }
 
   // ---- input helpers ---------------------------------------------------
-  _callout(text, seconds = 2.2) { this.state.callout = text; this.state.calloutTimer = seconds; }
+  _callout(text, seconds = 2.2) {
+    this.storyCalloutWords = null;
+    this.state.callout = text;
+    this.state.calloutTimer = seconds;
+  }
   _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false) {
     const keyboard = formatControlText(text);
     this._callout(keyboard, seconds);
+    if (text !== keyboard) this.storyCalloutWords = {keyboard, authored: text};
     const duration = fixedTime ? seconds : undefined;
     if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
     else this.onStoryCaption?.(keyboard, urgent, this.state, duration, text);

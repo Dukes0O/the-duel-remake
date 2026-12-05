@@ -75,7 +75,24 @@ export function machineToolPosition(definition, state, toolId) {
   const tool = definition.tools?.[toolId];
   if (!tool) throw new RangeError(`Unknown tool: ${toolId}`);
   const solved = forwardKinematics(definition.joints ?? [], state.jointAngles, tool);
-  const [localX, y, localZ] = solved.toolPosition;
+  return machineWorldPoint(state, solved.toolPosition);
+}
+
+function machineWorldPoint(state, [localX, y, localZ]) {
   const c = Math.cos(state.heading), s = Math.sin(state.heading);
   return {x:state.x + localX*c + localZ*s, y, z:state.z + localZ*c - localX*s};
+}
+
+// Walk back from the named tool to its mounting pivot, using the same posed
+// joints and tool offset as the rendered machine and the digging simulation.
+export function machineToolPath(definition, state, toolId) {
+  const tool = definition.tools[toolId];
+  const solved = forwardKinematics(definition.joints, state.jointAngles, tool);
+  const points = [machineWorldPoint(state, solved.toolPosition)];
+  let joint = definition.joints.find(row => row.name === tool.joint);
+  while (joint) {
+    points.unshift(machineWorldPoint(state, solved[joint.name].position));
+    joint = definition.joints.find(row => row.name === joint.parent);
+  }
+  return points;
 }

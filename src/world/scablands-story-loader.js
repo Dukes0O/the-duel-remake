@@ -17,5 +17,6 @@ export function prepareScablandsStory(flags = featureFlags) {
   }).catch(error => { loading = undefined; throw error; });
 }
 
+export function installHomeWalking(grid, home, state) { data?.installHomeWalking(grid, home, state); }
 export function installWalkingTown(grid, job) { data.installWalkingTown(grid, job); }
 export function night2Walking() { return data.night2Walking(); }
