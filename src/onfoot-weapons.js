@@ -538,7 +538,8 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     weapons.lockSeconds = 0;
     if (use === 'repair') stepWrench(duel, weapons, fighter, input, dt, hit || fighter.bailTumbleSeconds > 0);
   }
-  if (use === 'swing' && !job?.night1 && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
+  const townBrand = job?.job?.steps[job.job.stepIndex]?.townEnding;
+  if (use === 'swing' && !job?.night1 && !townBrand && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
     duel.emit({arenaTell: {id: 'brand-swing', cue: 'world.brand.swing', position: fighter}});
   recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
 }

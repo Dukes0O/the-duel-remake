@@ -1,3 +1,4 @@
+import {homeGateAngle, homeHammerScale, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
 import {keyboardControlName} from '../../../control-text.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
@@ -269,7 +270,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       gaugeBack.position.set(0, 1.25, .66); stages[2].add(gaugeBack);
       const water = new THREE.Mesh(keep(new THREE.BoxGeometry(.065, .64, .03).translate(0, .32, 0)), materials.water);
       water.name = 'home-tank-water-level'; water.position.set(0, .93, .68); stages[2].add(water);
-      const pipe = cylinder(.045, 1, materials.post); pipe.name = 'home-well-tank-pipe'; group.add(pipe);
+      const pipe = cylinder(HOME_PIPE_RADIUS, 1, materials.post); pipe.name = 'home-well-tank-pipe'; group.add(pipe);
       const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
       mark.name = 'tank-footprint'; mark.position.y = .07; drawn.add(mark);
       const result = {drawn, stages, mark, water, pipe}; buildings.set(key, result); return result;
@@ -291,10 +292,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     });
     scrap(1, f => {
       for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2])
-        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.45 : 2.1, z + .02], .13, 0x51473b);
-      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.4 : 2.05, z, 0x51473b);
+        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.45 : 2.3, z + .02], .13, 0x51473b);
+      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.4 : 2.25, z, 0x51473b);
       for (const x of [-w / 2, w / 2]) {
-        f.strut([x, 2.4, -d / 2], [x, 2.05, d / 2], .12, 0x51473b);
+        f.strut([x, 2.4, -d / 2], [x, 2.25, d / 2], .12, 0x51473b);
         f.strut([x, .1, -d / 2], [x, 1.7, -d / 2 + 1.3], .08, 0x493d31);
       }
     });
@@ -312,11 +313,15 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         mesh.position.set(-width / 2 + span * (n + .5) - overlap / 2, 0, n * .012);
         mesh.castShadow = mesh.receiveShadow = true; sheets.add(mesh);
       }
+      return sheets;
     };
     tin(2, w, 2.4, 0, .08, -d / 2, Math.PI, 0, 7);
-    for (const side of [-1, 1]) tin(2, d, 2.1, side * w / 2, .08, 0, side * Math.PI / 2, 0, 12 + side);
+    for (const side of [-1, 1]) tin(2, d, 2.3, side * w / 2, .08, 0, side * Math.PI / 2, 0, 12 + side);
     if (['shed', 'hut'].includes(kind)) {
-      for (const side of [-1, 1]) tin(2, 1.3, 2.1, side * 1.35, .08, d / 2, 0, 0, 19 + side);
+      for (const side of [-1, 1]) {
+        const wall = tin(2, 1.3, 2.3, side * 1.35, .08, d / 2, 0, 0, 19 + side);
+        wall.name = side < 0 ? 'front-left-jamb' : 'front-right-jamb';
+      }
       tin(2, 1.3, 1.95, .72, .08, d / 2 - .65, Math.PI / 2, 0, 22);
     } else {
       // Wire on the front of the run, with a central opening. Hens remain visible inside.
@@ -328,10 +333,11 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
       const geometry = keep(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
       materials.wire ??= new THREE.LineBasicMaterial({color: 0x6a655a});
-      stages[2].add(new THREE.LineSegments(geometry, materials.wire));
+      const wire = new THREE.LineSegments(geometry, materials.wire); wire.name = 'home-coop-wire';
+      stages[2].add(wire);
     }
-    const slope = Math.atan2(.35, d), run = Math.hypot(d, .35) + .3;
-    tin(3, w + .3, run, 0, 2.03, d / 2 + .15, 0, -Math.PI / 2 + slope, 31);
+    const slope = Math.atan2(.15, d), run = Math.hypot(d, .15) + .3;
+    tin(3, w + .3, run, 0, 2.23, d / 2 + .15, 0, -Math.PI / 2 + slope, 31);
     const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
     mark.name = kind + '-footprint'; mark.position.y = .07; drawn.add(mark);
     const result = {drawn, stages, mark}; buildings.set(key, result); return result;
@@ -380,6 +386,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const gateLength = HOME_PIECES.gate.cells * HOME_STEP, gateHeight = HOME_PIECES.gate.height;
   for (const side of [-1, 1]) {
     const mesh = new THREE.Mesh(keep(new THREE.BoxGeometry(GATE_POST * 2, gateHeight + .5, GATE_POST * 2).translate(0, (gateHeight + .5) / 2, 0)), materials.post);
+    mesh.name = side < 0 ? 'front-left-jamb' : 'front-right-jamb';
     mesh.position.x = side * gateLength / 2; mesh.castShadow = true; gate.add(mesh);
   }
   const leafWidth = gateLength / 2 - GATE_POST - .05;
@@ -400,7 +407,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     gate.add(leaf);
     return {leaf, side};
   });
-  let gateSwing = 0;
+
 
   // ---- The board with his ground's name, outside the gate. -------------------------------------------------------
   const board = new THREE.Group(); board.name = 'home-name-board'; group.add(board);
@@ -544,8 +551,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       for (const row of record?.builds ?? []) {
         if (row.kind === 'filter') continue;
         const key = `${row.kind}/${row.i}/${row.j}/${row.level ?? 1}`, drawing = buildingDraw(row.kind, key, row.level);
-        const at = buildInLand(row), shape = state.outline;
-        const progress = shape?.piece?.kind === row.kind && shape.piece.i === row.i && shape.piece.j === row.j ? shape.progress : 0;
+        const at = buildInLand(row);
         drawing.drawn.visible = true;
         drawing.drawn.position.set(at.x, ground(at.x, at.z, drawnShift), at.z); drawing.drawn.rotation.y = at.heading;
         drawing.mark.visible = row.stage === 0;
@@ -553,17 +559,17 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           drawing.water.scale.y = Math.max(.001, row.litres / HOME_TANK.litres);
           drawing.pipe.visible = tankConnected(record, row);
           if (drawing.pipe.visible) {
-            const from = wellInLand(record.well);
-            const a = new THREE.Vector3(from.x, ground(from.x, from.z, drawnShift) + .12, from.z);
-            const b = new THREE.Vector3(at.x, ground(at.x, at.z, drawnShift) + .9, at.z);
+            const [from,to] = homeTankPipe(wellInLand(record.well), at, (x,z) => ground(x,z,drawnShift));
+            const a = new THREE.Vector3(from.x, from.y, from.z), b = new THREE.Vector3(to.x, to.y, to.z);
             drawing.pipe.position.copy(a).add(b).multiplyScalar(.5);
             drawing.pipe.scale.y = a.distanceTo(b);
             drawing.pipe.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
           }
         }
         drawing.stages.forEach((stage, index) => {
-          stage.visible = index < row.stage || (index === row.stage && progress > 0);
-          stage.scale.y = index === row.stage ? Math.max(.01, progress) : 1;
+          const scale = homeStageScale(row,index,state.outline);
+          stage.visible = scale > 0;
+          stage.scale.y = scale || 1;
         });
       }
       for (const drawing of braceDraws.values()) drawing.visible = false;
@@ -680,7 +686,6 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       if (nextCrewKey !== crewKey) {
         crewKey = nextCrewKey;
         crewCast = createStoryPeople(people.map(person => ({id: person.id,
-          figure: person.id === 'rook' ? 'clinker-folk' : 'dace',
           position: {x: person.x, y: ground(person.x, person.z), z: person.z}, yaw: person.yaw})));
       }
       crewCast.forEach((person, index) => {
@@ -698,12 +703,9 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         if (!person) return;
         // The figures and their implements are presentation only. No work is counted by this stroke.
         const root = crew.group.getObjectByName('home-person-' + person.id) ??
-          crew.group.getObjectByName('story-person-' + person.figure);
+          crew.group.getObjectByName('story-person-' + person.id);
         if (root) {
           root.name = 'home-person-' + person.id;
-          root.scale.set(person.id === 'rook' ? 1.08 : 1, person.id === 'rook' ? 1.05 : 1, 1);
-        }
-        if (root) {
           root.updateMatrixWorld(true);
           const hands = {};
           root.traverse(node => {
@@ -893,9 +895,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
       hens.visible = henCount > 0;
       // The gate swings in over about a second when he comes near, and shuts behind him.
-      const target = state.gateOpen ? 1 : 0;
-      gateSwing += Math.sign(target - gateSwing) * Math.min(Math.abs(target - gateSwing), 1 / 60);
-      for (const {leaf, side} of leaves) leaf.rotation.y = side * gateSwing * Math.PI * .45;
+      const angle = homeGateAngle(state.gateSwing ?? Number(!!state.gateOpen));
+      for (const {leaf, side} of leaves) leaf.rotation.y = side * angle;
       // A ground rectangle and four short posts leave the view clear. The faint first stage stays near the soil.
       const shape = state.outline;
       outline.visible = !!shape;
@@ -930,7 +931,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         materials.outline.opacity = rising.visible || (buildingDepth && shape.progress > 0) ? .04 : .1;
         outlineFill.scale.set(length * .98, Math.max(.01, height * shape.progress), depth + .02);
         if (rising.visible) {
-          const grow = Math.max(.04, shape.progress);
+          const grow = homeHammerScale(shape.progress,false);
           rising.position.copy(outline.position); rising.position.x -= wobble; rising.rotation.y = outline.rotation.y;
           risingSheet.visible = piece.kind === 'panel'; risingLeaves.visible = piece.kind === 'gate'; risingCrate.visible = piece.kind === 'box';
           for (const [index, side] of [-1, 1].entries()) {

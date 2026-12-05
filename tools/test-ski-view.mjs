@@ -289,7 +289,7 @@ test('in the App: the ski keys drive the run, C and H change only the view, and 
     const [, wheel, , joystick] = pads.getGamepads();
     const bind = (pad, action, index) => assert.equal(saveControllerBinding(pad.id, action, {kind: 'button', index}), true);
     bind(wheel, 'car.boost', 4);
-    bind(joystick, 'foot.aim', 1);
+    assert.equal(saveControllerBinding(joystick.id, 'foot.aim', {kind:'button', index:1, thumbButton:true}), true);
     app.controllerSetup = {bindingsFor: id => readControllerSettings().devices.get(id), dispose() {}};
     pads.button('joystick', 1, true);
     frame();
@@ -308,6 +308,10 @@ test('in the App: the ski keys drive the run, C and H change only the view, and 
     pads.button('wheel', 6, true);
     frame();
     assert.equal(session.view().ski.run.skier.tucked, true);
+
+    bind(joystick, 'foot.aim', 1);
+    frame();
+    advice('Hold wheel button 7 or hold joystick button 2 to tuck on the inrun');
 
     pads.disconnect('wheel');
     pads.disconnect('joystick');

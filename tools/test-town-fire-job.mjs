@@ -394,3 +394,18 @@ test('a child-pace driver on Easy saves the soup kitchen at least 8 times in 10,
   assert.equal(drive.town.story.completed['town.act1.fire'], true);
   assert.notEqual(serializeTown(drive.town), before);
 });
+
+test('the mission card draws the fire-truck bell binding and douse takes its caller’s spray wording', () => {
+  const pad = {id:'Proof wheel', mapping:'', index:0};
+  const bindings = {'firetruck.spray':{kind:'button', index:4}, 'firetruck.town-bell':{kind:'button', index:6},
+    'car.town-bell':{kind:'button', index:2}};
+  const card = townMissionCardMarkup(townMissionCardModel(fireTown(), {controlOptions:{device:pad, controllers:[{pad, bindings}]}}));
+  assert.match(card, /hold wheel button 5 to spray/);
+  assert.match(card, /Wheel button 7 rings the bell/);
+});
+test('raw douse wording can be rendered with a device other than the keyboard', async () => {
+  const {renderControlText} = await import('../src/controls-help.js');
+  const pad = {id:'Proof gamepad', mapping:'standard'};
+  const raw = douseLine({buildings:[]}, {tankL:900});
+  assert.match(renderControlText(raw, {device:pad, controllers:[{pad}]}), /hold B to spray/);
+});

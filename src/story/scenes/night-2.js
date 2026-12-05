@@ -116,7 +116,6 @@ export const NIGHT_2_SCENES = {
     rell("Because you'll be awake all night anyway, staring at things."),
   ),
   whistle: scene({...dace("There's a man by your pump lamp, grey with ash from head to foot. He's counting something on his fingers."), cue: 'night.whistle'}),
-  'scout-stopped': scene(dace('Did you see him run? I spotted him first, so make sure you tell Rell that I spotted him first.')),
   'scout-downed': scene(dace('Your car put him flat on the ground, and he is not getting up. Make sure you tell Rell that I spotted him first.')),
   'scout-burned': scene(dace('You stopped him before he got over the wall. Make sure you tell Rell that I spotted him first.')),
   'scout-escaped': scene(dace("He was counting your lamps, and now he's gone over the wall to tell somebody how many you have.")),
@@ -172,6 +171,7 @@ export const NIGHT_2_EFFECTS = {
   'walkers-go-with-clinker': [feud, mark('walkers-with-clinker'), mark('ash-men-know-footpaths'), mark('ash-men-know-south-ford')],
   'carry-ember': [walkers('Friendly'), mark('changed-mind-in-night')],
   'wash-fight-won': [walkers('Strangers'), feud],
+  'wash-fight-not-won': [mark('wash-fight-not-won')],
   'wash-car-towed': [mark('wash-car-towed-at-dawn')],
   // STORY-NIGHT-2-FLOW: Ash Men on foot who reach the camp take it. The Walkers are driven off and their word drops one step.
   'wash-camp-taken': [mark('wash-camp-taken'), {type: 'word', person: 'walkers', by: -1}],

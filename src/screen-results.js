@@ -1,4 +1,4 @@
-import {controlsHelp, promptControlOptions} from './controls-help.js';
+import {controlsHelp, promptControlOptions, unassignedControlText} from './controls-help.js';
 import {cupResultPanel} from './screen-trophies.js';
 import {isSummitAttack} from './summit-attack.js';
 import {raceDistanceLabel} from './lap-choice.js';
@@ -203,8 +203,10 @@ function modalScreen(s) {
     actions += action('TRICK CARD', 'show-night-tricks');
   const waterHtml=[waterLine,emberLine].filter(Boolean).map(line=>`<p class="result-bonuses water-road-tick" role="status"><i class="story-tick" aria-hidden="true"></i>${escapeHTML(line)}</p>`).join('');
   let pauseHelp = '';
-  if (s.paused && s.status === 'heli' && !controlsSetup) {
-    const flightControls = controlsHelp(app.duel).rows.map(([key, words]) => `${escapeHTML(key)}: ${escapeHTML(words)}`).join(' · ');
+  if (s.paused && s.status === 'heli') {
+    const options = controlsSetup ? promptControlOptions(app) : undefined;
+    const flightControls = controlsHelp(app.duel, options).rows.map(([key, words]) =>
+      key ? `${escapeHTML(key)}: ${escapeHTML(words)}` : escapeHTML(unassignedControlText(words))).join(' · ');
     pauseHelp = `<p class="pause-help">${flightControls}</p>`;
   } else if (s.paused && s.status !== 'heli' && arenaScreen?.showPauseHelp !== false) {
     const shortcuts = controlsSetup ? '' : 'ARROWS TO DRIVE · SPACE TO BOOST · C TO CHANGE CAMERA · H FOR ALL CONTROLS<br>';

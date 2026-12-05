@@ -1,4 +1,4 @@
-import {helpBindingName, promptControlOptions} from '../controls-help.js';
+import {cacheControlWords, helpBindingName, promptControlOptions, unassignedControlText} from '../controls-help.js';
 import {shelfMarkup} from './heli-logbook-ui.js';
 // Kestrel One's instruments and the helicopter's page parts
 // (docs/HELICOPTER.md section 8). Drawn in the page like the speedometer.
@@ -90,11 +90,43 @@ const flightPromptActions = {
   hook: 'heli-hook', map: 'heli-map', autopilot: 'heli-autopilot', radio: 'heli-radio',
   cruise: 'heli-cruise', pour: 'pour', pause: 'pause', camera: 'heli-camera',
 };
+const readFlightKeys = cacheControlWords(options => Object.fromEntries(Object.entries(flightPromptActions)
+  .map(([name, action]) => [name, helpBindingName('heli', [action], options)])));
+
 export function heliPromptKeys(app) {
-  const options = promptControlOptions(app);
-  return Object.fromEntries(Object.entries(flightPromptActions).map(([name, action]) =>
-    [name, helpBindingName('heli', [action], options)]));
+  return readFlightKeys(promptControlOptions(app));
 }
+
+const flightRadioWords = cacheControlWords(options => {
+  if (!options.device) return {};
+  const name = (action, gesture) => helpBindingName('heli', [action], {...options, form: 'sentence', gesture});
+  const command = (action, task, rest, gesture) => {
+    const control = name(action, gesture);
+    return control ? control.charAt(0).toUpperCase() + control.slice(1) + rest + '.' : unassignedControlText(task);
+  };
+  const slider = name('liftPosition');
+  const lift = (action, task, direction, rest) => {
+    const direct = options.controllers?.some(({bindings}) => bindings?.['heli.' + action]);
+    return slider && !direct ? slider.charAt(0).toUpperCase() + slider.slice(1) + ' ' + direction + rest + '.'
+      : command(action, task, rest, 'hold');
+  };
+  const climb = rest => lift('liftUp', 'Climb', 'forward', rest);
+  const descend = lift('liftDown', 'Descend', 'back', ' to descend');
+  const engineOut = 'Engine out! Lower the lift and glide. ' + climb(' just before the ground');
+  return {
+    'heli.radio.fuel.out': engineOut,
+    'heli.radio.controls': [climb(' to climb'), descend, command('pitchForward', 'Tilt forward', ' to tilt forward'),
+      command('yawRight', 'Turn right', ' to turn the nose right')].join(' '),
+    'heli.radio.liftoff.start': 'Lesson one. ' + climb(' to lift her three metres off the pad') + ' Then hold her there.',
+    'heli.radio.hover.drift': 'You are drifting. ' +
+      (name('pitchForward') ? 'Make small corrections. To tilt forward, ' + name('pitchForward') + '.'
+        : unassignedControlText('Tilt forward')),
+    'heli.radio.carry.start': 'Lesson four. ' + command('heli-hook', 'Hook the crate', ' to hook the crate') +
+      ' Carry it out to the circle and set it down gently.',
+    'heli.radio.drop.tip': command('pour', 'Pour water', ' to let the water go', 'hold') +
+      ' Drop low, and a little short. The water keeps moving as it falls.',
+  };
+});
 
 // What a session event says on screen, if anything.
 export function noticeText(event, keys = JOB_KEYS) {
@@ -605,10 +637,9 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
             shown.push({text, until: now + HOOK_HINT_SECONDS, hint: true});
           } else if (text) shown.push({text, until: now + NOTICE_SECONDS});
           if (event.type === 'radio') {
-            const text = SKI_RADIO_TEXT[event.line] ?? HELI_RADIO_LINES[event.line]?.text;
-            if (text) radioLine = {text, until: now + RADIO_SECONDS};
+            if (SKI_RADIO_TEXT[event.line] || HELI_RADIO_LINES[event.line]) radioLine = {id: event.line, until: now + RADIO_SECONDS};
           }
-          if (event.type === 'crashed') radioLine = {text: HELI_RADIO_LINES['heli.radio.crash'].text, until: now + RADIO_SECONDS};
+          if (event.type === 'crashed') radioLine = {id: 'heli.radio.crash', until: now + RADIO_SECONDS};
           if (event.type === 'scablandsSaid') radioLine = {text: `${event.who}: ${event.text}`, until: now + RADIO_SECONDS};
           if (event.type === 'jobDone' && Number.isFinite(event.pay)) delivered = {pay: event.pay, until: now + DELIVERED_SECONDS};
         }
@@ -670,7 +701,13 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
       if (!view.controlPractice && !view.lesson && !skiing && app.profile?.heli?.lessons?.landing) board.render(); else boardHost.hidden = true;
       const speaking = radioLine && radioLine.until > now;
       radio.hidden = !speaking;
-      if (speaking && radio.dataset.text !== radioLine.text) { radio.dataset.text = radioLine.text; radio.innerHTML = `<b>RADIO</b> ${escape(radioLine.text)}`; }
+      if (speaking) {
+        const id = radioLine.id;
+        const options = controlsSetup ? promptControlOptions(app) : {};
+        const text = view.controlPractice && id === 'heli.radio.crash' ? 'Back to the pad. Try that step again.' :
+          (id && flightRadioWords(options)[id]) ?? radioLine.text ?? SKI_RADIO_TEXT[id] ?? HELI_RADIO_LINES[id]?.text;
+        if (radio.dataset.text !== text) { radio.dataset.text = text; radio.innerHTML = `<b>RADIO</b> ${escape(text)}`; }
+      }
       return view;
     },
     dispose() {

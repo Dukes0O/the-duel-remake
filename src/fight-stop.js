@@ -10,7 +10,7 @@ export function fightImpact(event) {
   const hit = hits[event?.type];
   if (!hit) return null;
   const [kind, frames, pictureFrames, gain] = hit;
-  return {kind, frames, pictureFrames, gain, id: event.id, position: event.position};
+  return {kind, frames, pictureFrames, gain, id: event.id, position: event.position, ...(event.cause && {cause: event.cause})};
 }
 
 export function carFightEnabled(duel) {
@@ -22,7 +22,7 @@ export function carFightEnabled(duel) {
 export class FightStop {
   active(state) { return state === this.owner && this.remaining > 0; }
   request(state, impact) {
-    if (this.owner !== state) { this.owner = state; this.remaining = 0; this.cooldown = 0; this.explosions = []; this.holdingWreck = false; }
+    if (this.owner !== state) { this.owner = state; this.remaining = 0; this.cooldown = 0; this.afterSounds = []; this.holdingWreck = false; }
     const seconds = Math.min(10, impact.frames) / 60;
     if (impact.kind === 'wreck' && seconds > 0) this.holdingWreck = true;
     if (!(seconds > this.remaining)) return;

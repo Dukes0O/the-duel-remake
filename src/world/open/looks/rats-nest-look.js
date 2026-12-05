@@ -366,12 +366,13 @@ function assembly(inspectParts, trim){
     geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),quaternion.setFromUnitVectors(upward,direction),one));keep(kind,geometry,colour);
   };
   // A surface through a grid of points: point(u, v) for u and v from 0 to 1.
-  const surface=(kind,across,along,point,colour,uv=null)=>{
+  const surface=(kind,across,along,point,colour,uv=null,walkThrough)=>{
     const positions=[],indices=[],uvs=[];
     for(let j=0;j<=along;j++)for(let i=0;i<=across;i++){positions.push(...point(i/across,j/along));if(uv)uvs.push(...uv(i/across,j/along));}
     for(let j=0;j<along;j++)for(let i=0;i<across;i++){const a=j*(across+1)+i,b=a+1,c=a+across+1,d=c+1;indices.push(a,c,b,b,c,d);}
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     if(uv)geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    if (walkThrough) geometry.userData.walkThrough = walkThrough;
     geometry.setIndex(indices);keep(kind,geometry,colour);
   };
   // Corrugated sheet between four corners (two at the foot, two at the head), a rib every 0.2 m, with an edge that has rusted ragged
@@ -598,7 +599,7 @@ function tyreSmoke(index, wind, night) {
 
 // ---- Drawing: the site --------------------------------------------------------------------------------------------------------
 /** The Rats' Nest as a `THREE.Group` in the site's metres. `heightAt(x, z)` gives the ground under each thing (the land less `ratsNestGround`). */
-export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts, underTheWall=false}={}){
+export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts, inspectWalkingPart, underTheWall=false}={}){
   if(!RATS_NEST_STAGES.includes(stage))throw new RangeError(`The Rats' Nest has no stage called ${JSON.stringify(stage)}.`);
   PALETTE??=makePalette();
   const L=RATS_NEST_LAYOUT,night=stage==='night',ground=heightAt??((x,z)=>-ratsNestGround(x,z));
@@ -665,7 +666,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     }
     if(!indices.length)return;
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);keep('earth',geometry);
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.userData.walkThrough='terrain supplies the cutting and road slopes';keep('earth',geometry);
   };
   // Round the rim: the straight sides and the four corners, a column about every 1.4 m.
   const rimPoints=[];
@@ -875,10 +876,10 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     surface('sheet',5,4,(u,v)=>{
       const x0=a.x+(b.x-a.x)*u,z0=a.z+(b.z-a.z)*u,x1=far[0][0]+(far[1][0]-far[0][0])*u,z1=far[0][1]+(far[1][1]-far[0][1])*u;
       return [x0+(x1-x0)*v,y+2.25-.45*v-.5*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)-.08*lump(Math.round(u*5),Math.round(v*4),3),z0+(z1-z0)*v];
-    },P.cloth[0]);
+    },P.cloth[0],null,'loose cloth');
     for(let rag=0;rag<4;rag++) settle('rag-' + rag, () => {
       const angle=between(3.4,5.8),reach=between(3.6,5),x=pen.x+Math.cos(angle)*reach,z=pen.z+Math.sin(angle)*reach,turn=between(0,3);
-      surface('sheet',2,2,(u,v)=>[x+(u-.5)*1.5*Math.cos(turn)-(v-.5)*.8*Math.sin(turn),y+.03+.04*lump(Math.round(u*2)+rag,Math.round(v*2),4),z+(u-.5)*1.5*Math.sin(turn)+(v-.5)*.8*Math.cos(turn)],P.cloth[1+rag%4].clone().multiplyScalar(.7));
+      surface('sheet',2,2,(u,v)=>[x+(u-.5)*1.5*Math.cos(turn)-(v-.5)*.8*Math.sin(turn),y+.03+.04*lump(Math.round(u*2)+rag,Math.round(v*2),4),z+(u-.5)*1.5*Math.sin(turn)+(v-.5)*.8*Math.cos(turn)],P.cloth[1+rag%4].clone().multiplyScalar(.7),null,'loose cloth');
     });
     tube('frame',[pen.drum.x+.2,y+.9,pen.drum.z],[pen.drum.x+.26,y+1.25,pen.drum.z+.05],.01,P.tube,4);
   }
@@ -902,7 +903,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     observe(row.id + '/tyre', () => tyre(between(-w*.5,w*.5),(row.high+row.low)/2+.2,between(-.4,.4),[(row.low-row.high)/row.deep*-.9,0,0]));
     observe(row.id + '/stone', () => stone(.2,placed(between(-w,w)*.7,(row.high+row.low)/2+.16,between(-.3,.6),between(0,3),.2,.1),P.rock.clone().multiplyScalar(.75)));
     // The side the wind comes from is closed with a tarpaulin that sags between its ties.
-    surface('sheet',1,4,(u,v)=>[w+.04+.1*Math.sin(v*Math.PI*3),row.low*(1-u)*.98+(u?.12:0)+(row.high-row.low)*(1-v)*(1-u)*.9,-d+v*row.deep],P.cloth[row.seed%P.cloth.length].clone().multiplyScalar(.85));
+    surface('sheet',1,4,(u,v)=>[w+.04+.1*Math.sin(v*Math.PI*3),row.low*(1-u)*.98+(u?.12:0)+(row.high-row.low)*(1-v)*(1-u)*.9,-d+v*row.deep],P.cloth[row.seed%P.cloth.length].clone().multiplyScalar(.85),null,'loose cloth');
     if(row.workshop){
       // A bench of planks on drums, a vice, a rack of spare tyres and cans of fuel.
       box('frame',2.6,.06,.7,P.timber[0],-.3,.92,-d+.5,[0,0,.015]);
@@ -915,7 +916,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
       // A bed roll on a pallet of slats, and a crate.
       for(let slat=0;slat<5;slat++)box('frame',.09,.03,1.9,P.timber[slat%3],-w+.5+slat*.2,.14,-d+1.1,[0,between(-.03,.03),0]);
       for(const z of [-d+.35,-d+1.85])box('frame',.95,.1,.09,P.timber[1],-w+.9,.06,z);
-      surface('sheet',2,5,(u,v)=>[-w+.5+u*.8,.18+.11*Math.sin(u*Math.PI)*(v>.8?1.6:1)+.02*lump(Math.round(v*5),row.seed%9,1),-d+.25+v*1.75],P.cloth[(row.seed+2)%P.cloth.length].clone().multiplyScalar(.75));
+      surface('sheet',2,5,(u,v)=>[-w+.5+u*.8,.18+.11*Math.sin(u*Math.PI)*(v>.8?1.6:1)+.02*lump(Math.round(v*5),row.seed%9,1),-d+.25+v*1.75],P.cloth[(row.seed+2)%P.cloth.length].clone().multiplyScalar(.75),null,'loose cloth');
       for(const [a,b] of [[[.5,0,-d+.3],[.5,.42,-d+.3]],[[1.05,0,-d+.3],[1.05,.42,-d+.3]],[[.5,0,-d+.75],[.5,.42,-d+.75]],[[1.05,0,-d+.75],[1.05,.42,-d+.75]]])bar('frame',a,b,.035,P.timber[2]);
       for(const height of [.1,.3])for(const z of [-d+.3,-d+.75])box('frame',.6,.09,.02,P.timber[0],.775,height,z);
     }
@@ -969,7 +970,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     posts.forEach(([x,z],index)=>tube('frame',[x,-.25,z],[x+(index?.07:-.05),beam+.25,z+.05],.045,P.timber[index],5));
     bar('frame',[-2.6,beam+.05,d+porch-.1],[2.6,beam,d+porch-.1],.07,P.timber[2]);
     ribbed('sheet',[-.2,beam+.1,d+porch+.25],[2.6,beam+.08,d+porch+.25],[-.2,front+.02,d+.3],[2.6,front+.02,d+.3],P.tin[2],{ragged:.15,sag:.06,random});
-    surface('sheet',4,3,(u,v)=>[-2.6+u*2.5,front-.02-(front-beam-.1)*v-.22*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)-.05*lump(Math.round(u*4),Math.round(v*3),6),d+.3+v*(porch-.05)],P.cloth[3].clone().multiplyScalar(.8));
+    surface('sheet',4,3,(u,v)=>[-2.6+u*2.5,front-.02-(front-beam-.1)*v-.22*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)-.05*lump(Math.round(u*4),Math.round(v*3),6),d+.3+v*(porch-.05)],P.cloth[3].clone().multiplyScalar(.8),null,'loose cloth');
     // A car's bench seat to sit on, and the ladder to the roof where Sump shouts from.
     box('frame',1.5,.2,.5,P.cloth[2].clone().multiplyScalar(.6),1.4,.36,d+.6,[0,0,.02]);box('frame',1.5,.5,.14,P.cloth[2].clone().multiplyScalar(.55),1.4,.72,d+.36,[-.2,0,.02]);
     for(const x of [.75,2.05])bar('frame',[x,0,d+.4],[x,.28,d+.8],.03,P.iron);
@@ -983,7 +984,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     surface('sheet',5,3,(u,v)=>{
       const [x,y,z] = lineAt(t+u*length);
       return [x + v*(.23+.1*Math.sin(8*u+t)), y-v*(drop+.08*Math.sin(5*u)), z];
-    },P.cloth[colour]);
+    },P.cloth[colour],null,'loose cloth');
   }
   // The table: a car's bonnet laid on two trestles, with the book in which Sump writes down what he is owed, a mug and a scale pan.
   on(L.shack.table.x,L.shack.table.z,L.shack.table.heading,()=>{
@@ -1081,8 +1082,8 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     const drain=L.drain,y=ground(L.spots['drain-in'].x,drain.z),outer=drain.inner+drain.shell,length=drain.length+.9,middle=(drain.from+drain.to)/2;
     const shell=new THREE.CylinderGeometry(outer,outer,length,14,1,true),bore=new THREE.CylinderGeometry(drain.inner,drain.inner,length,14,1,true);
     bore.scale(-1,1,1);bore.index.array.reverse();
-    for(const geometry of [shell,bore]){geometry.rotateZ(Math.PI/2);geometry.translate(middle,y+drain.inner-.04,drain.z);keep('earth',geometry,geometry===bore?P.stain:P.concrete);}
-    for(const end of [drain.from-.45,drain.to+.45]){const lip=new THREE.RingGeometry(drain.inner,outer,14);lip.rotateY(end<middle?-Math.PI/2:Math.PI/2);lip.translate(end,y+drain.inner-.04,drain.z);keep('earth',lip,P.concrete);}
+    for(const geometry of [shell,bore]){geometry.userData.walkThrough='terrain owns the pipe bore and capsule clearance';geometry.rotateZ(Math.PI/2);geometry.translate(middle,y+drain.inner-.04,drain.z);keep('earth',geometry,geometry===bore?P.stain:P.concrete);}
+    for(const end of [drain.from-.45,drain.to+.45]){const lip=new THREE.RingGeometry(drain.inner,outer,14);lip.userData.walkThrough='pipe mouth follows the bore';lip.rotateY(end<middle?-Math.PI/2:Math.PI/2);lip.translate(end,y+drain.inner-.04,drain.z);keep('earth',lip,P.concrete);}
     // The face: one cast slab with the pipe's round hole through it, a corner broken off, leaning back a little, and two low wings
     // that flare out into the yard.
     const centre=y+drain.inner-.04,wide=2.35,low=centre-y+.15,high=3.05-(centre-y);
@@ -1286,9 +1287,15 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
   for(const [kind,list] of Object.entries(kit.lists)){
     if(!list.length)continue;
     if(kind==='sheet'||kind==='frame')wear.apply(materials[kind]);
-    const merged=mergeGeometries(list);for(const geometry of list)geometry.dispose();
+    const merged=mergeGeometries(list);
+    for (const geometry of list) {
+      inspectWalkingPart?.(geometry, kind);
+      geometry.dispose();
+    }
     const mesh=new THREE.Mesh(merged,materials[kind]);mesh.name=`The Rats' Nest, ${materials[kind].name}`;
     mesh.castShadow=kind==='wreck'||kind==='sheet'||kind==='frame'||kind==='earth';mesh.receiveShadow=mesh.castShadow;
+    const pass = {glow:'flame and emitted light',marks:'marks on the ground',pools:'light on the ground'}[kind];
+    if(pass)mesh.userData.walkThrough=pass;
     if(kind==='marks')mesh.renderOrder=1;if(kind==='pools'||kind==='glass')mesh.renderOrder=2;
     group.add(mesh);
   }
@@ -1312,11 +1319,12 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     });
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
     geometry.setAttribute('aFoot',new THREE.Float32BufferAttribute(feet,3));geometry.setAttribute('aSeed',new THREE.Float32BufferAttribute(seeds,1));geometry.setIndex(indices);
-    const mesh=new THREE.Mesh(geometry,flameMaterial);mesh.name='The Rats\' Nest, tyre fires';mesh.frustumCulled=false;mesh.renderOrder=3;group.add(mesh);
+    const mesh=new THREE.Mesh(geometry,flameMaterial);mesh.name='The Rats\' Nest, tyre fires';mesh.userData.walkThrough='flame';mesh.frustumCulled=false;mesh.renderOrder=3;group.add(mesh);
   }
   // Black tyre smoke from each fire, tall enough to stand over the rim from far off, leaning with the wind.
   const columns=L.fires.map((fire,index)=>{
     const column = tyreSmoke(index, wind, night);
+    column.userData.walkThrough='smoke';
     column.name=`The Rats' Nest, smoke of tyre fire ${index+1}`;column.position.set(fire.x,ground(fire.x,fire.z)+1.5,fire.z);group.add(column);return column;
   });
   const lights=[];

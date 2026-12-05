@@ -9,7 +9,7 @@ from statistics import median
 import struct
 import sys
 
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 BLENDER = Path(__file__).parent / "blender"
 PHOTOS = BLENDER / "references"
@@ -137,10 +137,10 @@ def reference_for(file, name, size):
         assert im.size == size
         sky = im.getpixel((8,8))
         return lambda x,y,rgb: similar(im.getpixel((x,y)), sky) and similar(rgb, sky)
-    if file.startswith("crew/") or file == "scablands/folk":
-        ident = file.split("/")[-1]
-        ident = {"folk":"rook", "vesper":"odessa"}.get(ident, ident)
-        sheet, crown, sole, _, _, crops = recipe_table("crew-fighters.py", "CREW")[ident]
+    # Only the carved figures store three full elevations side by side. The
+    # jointed bodies pack their sleeves and clothing into individual islands.
+    if file == "scablands/folk":
+        sheet, crown, sole, _, _, crops = recipe_table("scablands_folk_body.py", "DONOR_PHOTO")
         im = photo(f"shared/wasteland-crew-{sheet}.png")
         studio = 1010 if sheet == 1 else 535
         bounds = [round(i*size[0]/3) for i in range(4)]
@@ -166,6 +166,34 @@ def reference_for(file, name, size):
         sky = im.getpixel((8,8))
         return lambda x,y,rgb: similar(grain.getpixel((x,y)),sky) and similar(rgb,sky)
     return None  # authored hand atlases, no photographed figure to project
+
+
+def jointed_studio(file, name, im):
+    """A swatch on folded cloth needs a real cut edge before it counts as backdrop."""
+    ident = file.rsplit("/", 1)[-1]
+    if not file.startswith(("crew/", "trial/")) or name != ident + "-b":
+        return None
+    table = recipe_table("people-crew.py", "CREW_PHOTOS")
+    if ident not in table:
+        return None
+    sheet, crown, sole, _, _, _ = table[ident]
+    source = photo(f"shared/wasteland-crew-{sheet}.png")
+    edge = 1010 if sheet == 1 else 535
+    rgb = im.convert("RGB")
+    candidates = Image.new("L", im.size)
+    for y in range(crown, sole, 60):
+        swatch = tuple(round(median(channel)) for channel in
+                       zip(*(source.getpixel((x, y)) for x in range(edge, edge+5))))
+        r, g, b = ImageChops.difference(rgb, Image.new("RGB", im.size, swatch)).split()
+        distance = ImageChops.lighter(r, ImageChops.lighter(g, b))
+        candidates = ImageChops.lighter(candidates, distance.point(lambda x: 255 if x <= 3 else 0))
+    # The original wall is even over neighbouring texels. Worn khaki can
+    # fall on the same colour, so exclude textured and isolated samples.
+    spread = ImageChops.difference(rgb.filter(ImageFilter.MaxFilter(3)),
+                                   rgb.filter(ImageFilter.MinFilter(3)))
+    r, g, b = spread.split()
+    flat = ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda x: 255 if x <= 8 else 0)
+    return ImageChops.multiply(candidates, flat)
 
 
 if __name__ == "__main__":
@@ -195,9 +223,14 @@ if __name__ == "__main__":
                          for xx,yy in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)]
                          if 0 <= xx < im.width and 0 <= yy < im.height):
                     mask[i] = 2
-    # The cook's and smith's elevations use a saturated studio blue.
+    studio = jointed_studio(file, name, im)
+    if studio is not None:
+        for i, value in enumerate(studio.tobytes()):
+            if value and not mask[i]:
+                mask[i] = 2
+    # The cook, smith and Vesper have individual photographs on this blue.
     # Their registered backdrop is (32,88,213); filtering can soften the exact colour at a cut.
-    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot'):
+    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot', 'trial/vesper', 'crew/vesper'):
         blue = ImageChops.multiply(ImageChops.subtract(b,r).point(lambda c: 255 if c >= 115 else 0),
                                    ImageChops.subtract(b,g).point(lambda c: 255 if c >= 85 else 0))
         for i, value in enumerate(blue.tobytes()):

@@ -7,8 +7,8 @@ import {BRAND_RULE as R} from './jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE as F, footFightGap} from './jobs/foot-fight-rule.js';
 import {RIDER_RULE} from './jobs/rider-rule.js';
 
-function lampFighterPose(actor, state, now, burner) {
-  const man = state.brandAsh?.men?.[actor.id], age = now - actor.walkedAt;
+function footFightPose(actor, man, state, now, burner) {
+  const age = now - actor.walkedAt;
   const gait = age >= 0 && age < .12
     ? Math.sin((actor.walkedMetres ?? 0) * Math.PI / .72) * .30 * (1 - age / .12) : 0;
   const fall = actor.knockedDown
@@ -19,42 +19,23 @@ function lampFighterPose(actor, state, now, burner) {
     climb: THREE.MathUtils.smoothstep(actor.fellFromLamp || state.smotherSeconds || 0, 0, .35) * (1 - fall)};
 }
 
-// The two ash fighters share a sack, a short-lived landing cloud and two matte ground marks.
-function createLampEffects() {
+function createFightStains(capacity) {
   const group = new THREE.Group();
-  group.name = 'Gate lamp fight';
   const stainShape = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
   const stainMat = new THREE.MeshBasicMaterial({color: 0x6e0a0a, transparent: true, opacity: .85,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
-  const stains = Array.from({length: 2}, (_, i) => {
+  const stains = Array.from({length: capacity}, (_, i) => {
     const stain = new THREE.Mesh(stainShape, stainMat);
     stain.name = 'Small ground stain ' + (i + 1); stain.renderOrder = 2; stain.visible = false; group.add(stain);
     return stain;
   });
-  const cloth = new THREE.MeshStandardMaterial({color: 0x9b9383, roughness: 1, flatShading: true});
-  const bagShape = new THREE.DodecahedronGeometry(.20);
-  const neckShape = new THREE.ConeGeometry(.086, .14, 7);
-  const sack = new THREE.Group(); sack.name = 'Knotted ash sack';
-  const bag = new THREE.Mesh(bagShape, cloth), neck = new THREE.Mesh(neckShape, cloth);
-  bag.scale.set(.86, 1.12, .88); neck.position.y = .21; neck.rotation.z = Math.PI;
-  sack.add(bag, neck); group.add(sack);
-  const ashShape = new THREE.PlaneGeometry(1, 1);
-  const dust = createSmokeMaterial(0x6b655d);
-  const puff = new THREE.Group(); puff.name = 'Ash sack landing puff';
-  for (let i = 0; i < 8; i++) {
-    const cloud = new THREE.Mesh(ashShape, dust);
-    cloud.renderOrder = 3;
-    puff.add(cloud);
-  }
-  group.add(puff);
-  return {group, sack,
-    update(actors, world, drawnShift, figures) {
-      const now = world.clockSec;
+  return {group,
+    update(actors, now, figures) {
       for (const [i, stain] of stains.entries()) {
         const actor = actors[i], age = now - actor?.fellAt;
         // A plain true or false: the renderer draws anything whose flag is not exactly false, and a man who has not
         // been hit yet has no knockedDown at all.
-        stain.visible = Boolean(actor?.footFightKind && actor.knockedDown && (age >= .2 || actor.fellAt == null));
+        stain.visible = Boolean(actor?.footFightKind && actor.knockedDown && !actor.launch && !actor.flameAsh && (age >= .2 || actor.fellAt == null));
         if (!stain.visible) continue;
         const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
         stain.scale.set(.48 * amount, 1, .55 * amount);
@@ -64,6 +45,41 @@ function createLampEffects() {
         stain.position.set(actor.x - behind * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
           actor.z - behind * Math.cos(actor.yaw));
       }
+    },
+    dispose() { stainShape.dispose(); stainMat.dispose(); },
+  };
+}
+
+// Each thrower has a sack in flight. They share the landing puff.
+function createLampEffects(capacity) {
+  const group = new THREE.Group();
+  group.name = 'Gate lamp sack';
+  const cloth = new THREE.MeshStandardMaterial({color: 0x9b9383, roughness: 1, flatShading: true});
+  const bagShape = new THREE.DodecahedronGeometry(.20);
+  const neckShape = new THREE.ConeGeometry(.086, .14, 7);
+  const sacks = Array.from({length: capacity}, () => {
+    const sack = new THREE.Group();
+    sack.name = 'Knotted ash sack';
+    const bag = new THREE.Mesh(bagShape, cloth), neck = new THREE.Mesh(neckShape, cloth);
+    bag.scale.set(.86, 1.12, .88);
+    neck.position.y = .21;
+    neck.rotation.z = Math.PI;
+    sack.add(bag, neck);
+    group.add(sack);
+    return sack;
+  });
+  const ashShape = new THREE.PlaneGeometry(1, 1);
+  const dust = createSmokeMaterial(0x6b655d);
+  const puff = new THREE.Group(); puff.name = 'Ash sack landing puff';
+  for (let i = 0; i < 8; i++) {
+    const cloud = new THREE.Mesh(ashShape, dust);
+    cloud.renderOrder = 3;
+    puff.add(cloud);
+  }
+  group.add(puff);
+  return {group, sacks,
+    update(world, drawnShift) {
+      const now = world.clockSec;
       const landed = world.sackLanding, age = now - landed?.at;
       puff.visible = age >= 0 && age < .53;
       if (!puff.visible) return;
@@ -78,7 +94,7 @@ function createLampEffects() {
         cloud.scale.setScalar(.48 + .85 * t + .11 * (i % 3));
       }
     },
-    dispose() { for (const item of [stainShape, stainMat, bagShape, neckShape, cloth, ashShape, dust]) item.dispose(); },
+    dispose() { for (const item of [bagShape, neckShape, cloth, ashShape, dust]) item.dispose(); },
   };
 }
 
@@ -109,23 +125,25 @@ export function createBrandAshView({road = false} = {}) {
   const figureCapacity = road ? capacity * RIDER_RULE.crewPerCar : capacity;
   const figures = createOnFootFigures({capacity: figureCapacity});
   group.add(figures.group);
-  const ashShape = new THREE.SphereGeometry(R.ashDrawingRadius, 8, 6);
-  const ashMaterial = new THREE.MeshStandardMaterial({color: 0xaaa291, roughness: 1});
-  const radius = road ? RIDER_RULE.ashRadius : R.ashRadius;
+  // Road riders keep their ash ball. Foot fighters draw the knotted sack.
+  const roadAshShape = road ? new THREE.SphereGeometry(.25, 8, 6) : null;
+  const roadAshMaterial = road ? new THREE.MeshStandardMaterial({color: 0xaaa291, roughness: 1}) : null;
+  const radius = road ? RIDER_RULE.ashRadius : F.kinds['ash-thrower'].throws.radius;
   const markShape = new THREE.RingGeometry(radius - R.ashMarkWidth, radius, 24);
   const markMaterial = new THREE.MeshBasicMaterial({color: 0xc6bfae,
     transparent: true, opacity: .65, side: THREE.DoubleSide, depthWrite: false});
   const warnings = Array.from({length: capacity}, () => {
     const warning = new THREE.Group();
-    const ash = new THREE.Mesh(ashShape, ashMaterial);
+    const roadAsh = road ? new THREE.Mesh(roadAshShape, roadAshMaterial) : null;
     const mark = new THREE.Mesh(markShape, markMaterial);
     mark.rotation.x = -Math.PI / 2;
-    warning.add(ash, mark);
+    if (roadAsh) warning.add(roadAsh);
+    warning.add(mark);
     warning.visible = false;
     group.add(warning);
-    return {warning, ash, mark};
+    return {warning, roadAsh, mark};
   });
-  let lampEffects, healthBars;
+  let lampEffects, healthBars, groundStains;
   return {group, figures,
     update(worldJob, drawnShift, burner, player) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
@@ -140,10 +158,14 @@ export function createBrandAshView({road = false} = {}) {
         (step?.kind === 'night-1-carried' || step?.kind === 'night-1-lamp' && step.attacked);
       group.visible = road ? Boolean(fight) :
         Boolean(gate || footFight || driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
-      const actors = group.visible ? (worldJob.actors ?? []).filter(actor => road
+      const participants = group.visible ? (worldJob.actors ?? []).filter(actor => road
         ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
-      const roster = gate ? actors.map(fighter => ({fighter,
-        lampPose: lampFighterPose(fighter, state, worldJob.clockSec, burner)})) : actors;
+      const actors = participants.filter(actor => !actor.flameAsh || actor.flameAsh.age === 0);
+      const townFight = !road && step?.townEnding && !!footFight;
+      const posed = gate || townFight || worldJob?.night2 && actors.some(actor => actor.footFightKind);
+      const roster = posed ? actors.map(fighter => fighter.footFightKind ? {fighter,
+        lampPose: footFightPose(fighter, footFight?.men[fighter.id] ?? state?.brandAsh?.men?.[fighter.id],
+          state, worldJob.clockSec, gate ? burner : null)} : fighter) : actors;
       figures.update(roster, {active: group.visible, drawnShift});
       if (footFight && !healthBars) {
         healthBars = createAshHealthBars(figureCapacity);
@@ -163,44 +185,61 @@ export function createBrandAshView({road = false} = {}) {
         fill.scale.set(.64 * Math.min(1, man.health / full), .048, 1);
         fill.center.x = .32 / fill.scale.x;
       }
-      if (gate && !lampEffects) { lampEffects = createLampEffects(); group.add(lampEffects.group); }
-      if (lampEffects) { lampEffects.group.visible = !!gate; lampEffects.sack.visible = false; }
-      if (gate) lampEffects.update(actors, worldJob, drawnShift, figures);
+      if (posed && !groundStains) { groundStains = createFightStains(figureCapacity); group.add(groundStains.group); }
+      if (groundStains) {
+        groundStains.group.name = gate ? 'Gate lamp fight' : townFight ? 'Town fight ground stains' : 'Night 2 ground stains';
+        groundStains.group.visible = Boolean(posed);
+        groundStains.update(actors, worldJob?.clockSec, figures);
+      }
+      const showSacks = gate || townFight;
+      if (showSacks && !lampEffects) {
+        lampEffects = createLampEffects(capacity);
+        group.add(lampEffects.group);
+      }
+      if (lampEffects) {
+        lampEffects.group.visible = Boolean(showSacks);
+        for (const sack of lampEffects.sacks) sack.visible = false;
+      }
+      if (showSacks) lampEffects.update(worldJob, drawnShift);
+      let flightIndex = 0;
       for (let index = 0; index < capacity; index++) {
-        const actor = actors[index], ash = road ? fight?.ash?.[index] : job?.stepState?.brandAsh?.men?.[actor?.id]?.ash;
-        const source = road || gate ? ash?.from : actor;
-        const view = warnings[index];
-        view.warning.visible = Boolean(group.visible && source && ash);
-        if (!view.warning.visible) continue;
-        const flightSeconds = gate ? ash.flightSeconds : road ? RIDER_RULE.ashFlightSec : R.throwWarningSeconds;
+        const actor = participants[index], man = footFight?.men[actor?.id];
+        const ash = road ? fight?.ash?.[index] : showSacks ? man?.ash : null;
+        const {warning, roadAsh, mark} = warnings[index];
+        warning.visible = Boolean(group.visible && ash?.from);
+        if (!warning.visible) continue;
+        const source = ash.from, target = ash.position;
+        const flightSeconds = road ? RIDER_RULE.ashFlightSec : ash.flightSeconds;
         const share = THREE.MathUtils.clamp(1 - ash.remaining / flightSeconds, 0, 1);
-        const target = ash.position;
-        const sourceShift=road ? drawnShift?.(source.x,source.z,source.y,undefined,view.ash) ?? 0 : figures.drawnShiftAt(index),targetShift=drawnShift?.(target.x,target.z,target.y,undefined,view.mark)??0;
-        view.ash.position.set(THREE.MathUtils.lerp(source.x, target.x, share),
+        const figure = roadAsh ?? lampEffects.sacks[flightIndex++];
+        const atRelease = !road && actor.x === source.x && actor.y === source.y && actor.z === source.z;
+        const drawIndex = atRelease ? actors.indexOf(actor) : -1;
+        const sourceShift = drawIndex >= 0 ? figures.drawnShiftAt(drawIndex)
+          : drawnShift?.(source.x, source.z, source.y, undefined, figure) ?? 0;
+        const targetShift = drawnShift?.(target.x, target.z, target.y, undefined, mark) ?? 0;
+        figure.position.set(THREE.MathUtils.lerp(source.x, target.x, share),
           THREE.MathUtils.lerp(source.y + sourceShift + R.ashReleaseHeight, target.y + targetShift, share) +
             Math.sin(share * Math.PI) * R.ashArcHeight,
           THREE.MathUtils.lerp(source.z, target.z, share));
-        view.mark.position.set(target.x, target.y + targetShift + R.ashMarkLift, target.z);
-        view.ash.visible = !gate;
-        view.mark.scale.setScalar(gate ? F.kinds['ash-thrower'].throws.radius / radius : 1);
-        if (gate) {
-          const dx = target.x - source.x, dz = target.z - source.z;
-          const yaw = Math.atan2(dx, dz);
-          const sack = lampEffects.sack;
-          sack.visible = true;
-          sack.position.copy(view.ash.position);
-          sack.position.x += (.45 * Math.cos(yaw) + .35 * Math.sin(yaw)) * (1 - share);
-          sack.position.z += (-.45 * Math.sin(yaw) + .35 * Math.cos(yaw)) * (1 - share);
-          sack.position.y += (.04 * (1 - share) + .12 * share);
-          sack.rotation.set(share * 5, yaw, .3);
+        mark.position.set(target.x, target.y + targetShift + R.ashMarkLift, target.z);
+        const throwRule = F.kinds[man?.kind]?.throws;
+        mark.scale.setScalar(!road && throwRule ? throwRule.radius / radius : 1);
+        if (showSacks) {
+          const yaw = Math.atan2(target.x - source.x, target.z - source.z);
+          figure.visible = true;
+          figure.position.x += (.45 * Math.cos(yaw) + .35 * Math.sin(yaw)) * (1 - share);
+          figure.position.z += (-.45 * Math.sin(yaw) + .35 * Math.cos(yaw)) * (1 - share);
+          figure.position.y += (.04 * (1 - share) + .12 * share);
+          figure.rotation.set(share * 5, yaw, .3);
         }
       }
     },
     dispose() {
+      groundStains?.dispose();
       lampEffects?.dispose();
       healthBars?.dispose();
       figures.dispose();
-      ashShape.dispose(); ashMaterial.dispose(); markShape.dispose(); markMaterial.dispose();
+      roadAshShape?.dispose(); roadAshMaterial?.dispose(); markShape.dispose(); markMaterial.dispose();
       group.clear(); group.visible = false;
     },
   };

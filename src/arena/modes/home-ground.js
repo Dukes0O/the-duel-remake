@@ -1,3 +1,5 @@
+import {createSolidGrid} from '../../world/scablands-solids.js';
+import {installHomeWalking} from '#scablands-story';
 import {borrowedMachine} from '../../machines/input.js';
 // HOME-GROUND-4: connect the home rule's poses to the existing Rat hit bodies.
 // No save, timer, raid outcome or random choice belongs to this adapter.
@@ -36,12 +38,36 @@ export function prepareHomeDrillControls(duel, world, input) {
   return true;
 }
 
+// The player's borrowed work vehicle is parked while he is on foot. Use
+// the same box as the vehicle solver and remove it as soon as he boards.
+function syncParkedMachine(duel, world, home) {
+  const {state,course} = duel, grid=world.solidGrid, vehicle=world.vehicle;
+  if (!grid?.setOpenWalking) return;
+  const active=state.onFoot && home?.on && vehicle?.body &&
+    (vehicle.id==='excavator' || vehicle.id==='flatbed' && !home.flatbedAway);
+  if (!active) {
+    if (world.parkedHomeMachine) grid.setOpenWalking('home-parked-machine',null);
+    world.parkedHomeMachine=null;
+    return;
+  }
+  const key=[vehicle.id,state.s,state.lateral,state.headingError,state.groundHeight].join('/');
+  if (world.parkedHomeMachine===key) return;
+  const at=course.groundAt(state.s,state.lateral,state.groundHeight), {halfWidth,halfLength,height}=vehicle.body;
+  const body={id:'home-parked-machine',kind:'vehicle',shape:'box',x:at.x,y:at.y,z:at.z,
+    heading:course.at(state.s).heading+state.headingError,halfX:halfWidth,halfZ:halfLength,height,
+    minY:at.y,maxY:at.y+height,verticalClearance:true};
+  grid.setOpenWalking('home-parked-machine',createSolidGrid([body]));
+  world.parkedHomeMachine=key;
+}
+
 export function syncHomeGround(duel, world, dt = 0) {
   const state = duel.state, home = world.open?.parts.home;
+  syncParkedMachine(duel,world,home);
   if (!home?.on) {
     if (state.fighter) delete state.fighter.homeIronStrength;
     return;
   }
+  installHomeWalking(world.solidGrid, world.open.world?.open?.home, home);
   world.updateHomeGround?.(world.open.world.open.home);
   if (home.raidVehicle && world.homeRaidVehicle !== home.raidVehicle.id) {
     world.homeRaidVehicle = home.raidVehicle.id;

@@ -1,3 +1,5 @@
+import {checkHomeWalkTiming,checkContinuousHammer} from './home-walk-timing.mjs';
+import {checkParkedHomeMachines} from './home-parked-machine-check.mjs';
 import {DEED_CUES, DEED_PRICE} from '../src/world/open/content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed, oldDeedStone,
   stepDeeds, deedSlot, deedCabinet, deedMarks, deedToll, deedNews} from '../src/world/open/home-deeds-rule.js';
@@ -87,6 +89,7 @@ import {canBorrowDigger, tearHomeBuild, digDitch, ditchRefusal, digCellar, cella
   fillHomePond, moveHomeBed, pondInLand, pondRefusal} from '../src/world/open/home-rule.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
 import {ditchRoute} from '../src/world/open/home-raid-rule.js';
+import {installHomeWalking} from '../src/world/home-walking.js';
 import {homeDigTarget, stepHomeDigger} from '../src/world/open/home-digger.js';
 import {machineDefinition} from '../src/machines/content/machines.js';
 import {createMachineState, machineToolPosition} from '../src/machines/machine.js';
@@ -117,6 +120,58 @@ const check = (condition, message) => { assert.ok(condition, message); checks++;
 const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
 const DT = 1 / 60;
 const parts = [homePart];
+
+// Use the scenario's level boom and aim the real bucket, including its load and
+// discharge controls. Each call installs the car and walking solids for that record.
+function digWithWalkingSolids(home, kind, at, heading = 0, scoops = 1) {
+  const grid = createJobSolidGrid(), definition = machineDefinition('excavator');
+  const machine = createMachineState(definition, {x: 0, z: 0, heading});
+  machine.jointAngles.boom = 0;
+  const tip = machineToolPosition(definition, machine, 'bucket');
+  machine.x = at.x - tip.x; machine.z = at.z - tip.z;
+  let state = {machine, mode: 'work', kind, seconds: 0, targetKey: null};
+  const view = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: heading, onFoot: false, peopleGrid: grid};
+  function step(keys, seconds) {
+    for (let t = 0; t < seconds - 1e-9; t += DT) {
+      const out = stepHomeDigger(state, home, {...view, homeMachineInput: {drive: {}, joints: {}, ...keys}}, DT);
+      state = out.state; home = out.home;
+    }
+  }
+  for (let n = 0; n < scoops; n++) {
+    grid.setOpenSolids('home-ground', homeSolids(home, {heightAt: scablandsSurfaceHeightAt}));
+    installHomeWalking(grid, home);
+    step({work: true}, 3);
+    step({unload: true}, 1.2);
+  }
+  return {home, reason: state.target.reason};
+}
+
+{
+  const shed = {kind: 'shed', i: 2, j: 7, turn: 0, stage: 4};
+  const tower = {kind: 'tower', i: 13, j: 7, turn: 0, stage: 4};
+  let home = {...newHome('Digger check', 1000), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}],
+    builds: [{kind: 'tank', i: 15, j: 15, turn: 0, stage: 4, litres: 0, filled: null}, shed,
+      {kind: 'coop', i: 2, j: 13, turn: 0, stage: 4}, tower]};
+  home = giveHens(home);
+  home.boxes = coopBoxes(home).map(cell => ({...cell, eggs: 0}));
+  home = fitHomePump(drillHomeWell(markWell(home, {i: 12, j: 12}, 42), 42, {mastDown: true, feed: .5}, 2000).home);
+  home = digWithWalkingSolids(home, 'tear', buildInLand(tower), 0, 4).home;
+  check(!home.builds.some(row => row.kind === 'tower'), 'four bites remove the tower at the scenario stand');
+  home = digWithWalkingSolids(home, 'ditch', groundPoint(-1, 6)).home;
+  equal(home.ditch, [{i: -1, j: 6}], 'the scenario ditch takes a real scoop');
+  const withFence = {...home, pieces: [...home.pieces, {kind: 'panel', i: 3, j: 6, axis: 'x'}]};
+  const blocked = digWithWalkingSolids(withFence, 'cellar', buildInLand(shed));
+  equal(blocked.reason, 'digReach', 'a separate panel across the cellar approach stops the arm');
+  equal(blocked.home.cellar.dug, 0, 'the blocked arm removes no earth');
+  const secondBuilding={kind:'hut',i:2,j:5,turn:0,stage:4};
+  const blockedByHut=digWithWalkingSolids({...home,builds:[...home.builds,secondBuilding]},'cellar',buildInLand(shed));
+  equal(blockedByHut.reason,'digReach','a separate completed hut stops the arm on its way into the cellar');
+  equal(blockedByHut.home.cellar.dug,0,'the hut leaves the cellar intact');
+  const cellar = digWithWalkingSolids(home, 'cellar', buildInLand(shed), 0, 4);
+  equal(cellar.home.cellar.dug, 4, 'four scoops below the finished shed (' + cellar.reason + ')');
+  const pond = digWithWalkingSolids(home, 'pond', groundPoint(12.5, 10.5)).home.pond;
+  equal([pond?.i, pond?.j, pond?.scoops], [12, 10, 1], 'the pond takes a real scoop at its marked cell');
+}
 
 // FIX-C: deliver from every outside edge, including rotated and boundary footprints.
 {
@@ -346,6 +401,32 @@ const homeOf = open => open.world.open.home;
   let out = advance(open, me, {build: true}, 3);
   check(out.open.parts.home.outline.progress > .49 && out.open.parts.home.outline.progress < .51,
     'three seconds of hammering visibly fills half the stage');
+  // The hand works on the nearest face of the actual staged coop. A panel
+  // between the builder and that face interrupts even an almost finished hold.
+  const blockingPanel = {kind: 'panel', i: 2, j: 7, axis: 'x'};
+  for (const stage of [1, 2]) {
+    const staged = {...marked, builds: [{...coop, stage}], loads: {...marked.loads, coop: {i: coop.i, j: coop.j}}};
+    const from = {...groundPoint(2.5, 6.6), yaw: 0}, grid = createJobSolidGrid();
+    const view = viewOf(from, {build: true, belt: true, hammer: true}, {walkingGrid: null});
+    view.fighter.position.y = scablandsSurfaceHeightAt(from.x, from.z);
+    const withPanel = (outing, panel) => {
+      const current = homeOf(outing), home = {...current, pieces: [panel]};
+      installHomeWalking(grid, home, {});
+      return {...outing, world: {...outing.world, open: {...outing.world.open, home}}};
+    };
+    installHomeWalking(grid, staged, {});
+    view.walkingGrid = grid.walking;
+    let job = advance(land(staged), from).open;
+    job.parts.home.kind = 'coop';
+    const partial = stepOpenLand(job, view, 5, parts).open;
+    equal(partial.parts.home.hammer?.seconds, 5, 'a clear hand can work stage ' + stage);
+    const interrupted = stepOpenLand(withPanel(partial, blockingPanel), view, 2, parts).open;
+    equal(homeOf(interrupted).builds[0].stage, stage, 'a standing panel blocks the next hammer stroke');
+    equal(interrupted.parts.home.hammer, null, 'losing reach clears accumulated work');
+    check(!interrupted.parts.home.canHammerBuild, 'the belt hides the blocked build action');
+    const resumed = stepOpenLand(withPanel(interrupted, {...blockingPanel, down: true}), view, 6, parts).open;
+    equal(homeOf(resumed).builds[0].stage, stage + 1, 'the hand can work above the fallen panel');
+  }
   let brief = advance(open, me, {build: true}, .1);
   brief = advance(brief.open, me, {}, .1);
   equal(brief.open.parts.home.hammer.seconds, .1, 'even a brief first hold keeps its progress through a short release');
@@ -2247,6 +2328,23 @@ const memory = values => {
   machine.x = aim.x - tip.x; machine.z = aim.z - tip.z;
   const state = {machine, mode: 'work', kind: 'tear', seconds: 0, heldKind: false, targetKey: null, evacuation: null};
   const drive = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: 0, onFoot: false, homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}};
+  // Drive-side input gets the same walking material as the builder on foot.
+  const blockingPanel = {kind: 'panel', axis: 'x', i: shed.i + 1, j: shed.j - 1};
+  const grid = createJobSolidGrid();
+  const shifted = {...machine, x: machine.x + .45}, driving = {...drive, peopleGrid: grid, carPosition: {x: shifted.x, z: shifted.z}};
+  let staged = cellar;
+  for (const stage of [4, 3]) {
+    const raised = {...staged, pieces: [blockingPanel]};
+    installHomeWalking(grid, raised, {});
+    const blocked = stepHomeDigger({...state, machine: shifted}, raised, driving, HOME_DIG.seconds);
+    equal(blocked.state.target.reason, 'digReach', 'the raised panel stops the posed arm at shed stage ' + stage);
+    equal(blocked.home, raised, 'a blocked bucket leaves the stage intact');
+    const lowered = {...staged, pieces: [{...blockingPanel, down: true}]};
+    installHomeWalking(grid, lowered, {});
+    const cut = stepHomeDigger({...state, machine: shifted}, lowered, driving, HOME_DIG.seconds);
+    equal(cut.home.builds.find(row => row.kind === 'shed').stage, stage - 1, 'the bucket can cut its own target over a fallen panel');
+    staged = cut.home;
+  }
   const working = stepHomeDigger(state, cellar, drive, HOME_DIG.seconds);
   equal(working.home.builds.find(row => row.kind === 'shed').stage, 3, 'the real excavator bucket removes a stage');
   check(cues(working.events).includes(HOME_CUES.digBite) && cues(working.events).includes(HOME_CUES.digTear), 'a bite and teardown name their sound cues');
@@ -3531,6 +3629,9 @@ const memory = values => {
     const patch = growthPatches(h)[0], machine = machineDefinition('excavator');
     const state = createMachineState(machine, {x: 0, z: 0, heading: 0}), tip = machineToolPosition(machine, state, 'bucket');
     check(homeDigTarget(h, {...state, x: patch.x - tip.x, z: patch.z - tip.z}, 'rubble', () => 0).patch, 'the bucket finds the patch');
+    const approach = {north: 0, east: -Math.PI / 2, south: Math.PI, west: Math.PI / 2}[side];
+    const scooped = digWithWalkingSolids(h, 'rubble', patch, approach);
+    equal(scooped.home.growth.job.cleared.length, 1, 'the bucket clears the first marked patch from outside the ' + side + ' fence');
     h = clear(h);
     equal(h.growth.job.cleared.length, 20, 'twenty scoops clear a forty-metre side');
     equal(h.loot.reduce((n, row) => n + row.worth, 0), 4, 'salvaged scrap and parts enter the existing pile for less than six scrap');
@@ -4130,3 +4231,7 @@ const memory = values => {
   check(vaneTalk('auntie-solder', worldOf({...bottle, filter: home.filter})).scene.lines.some(l => l.words === VANE_WORDS.cleanPlan), 'Auntie recognises a tap that is clean');
 }
 console.log(`Home ground: ${checks} checks passed.`);
+
+checkParkedHomeMachines();
+checkContinuousHammer();
+checkHomeWalkTiming();

@@ -12,7 +12,8 @@ import {Duel} from '../src/game.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
 import {furnaceDoorSpot, furnacePace, furnaceSpeed} from '../src/world/jobs/old-smoke.js';
 import {GAS_RUN_ROADS, fieldBattleJob, gasRunJob} from '../src/world/jobs/gas-run.js';
-import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {BRAND_RULE, brandSwingReady} from '../src/world/jobs/brand-rule.js';
+import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {bellowsRoadFacts} from '../src/world/jobs/bellows-rule.js';
 
 // SCABLANDS-LAND round 4: the limit was 720 s; the roads and the furnace's path are ten times as long (the chase alone is 1,042 s at child pace).
@@ -21,6 +22,7 @@ const trialJobsOnly = process.argv.includes('--scablands-things');
 const jobArg = process.argv.indexOf('--job');
 assert(jobArg < 0 || process.argv[jobArg + 1], '--job needs a job id');
 const selectedJob = jobArg < 0 ? null : process.argv[jobArg + 1];
+const allDifficulties = process.argv.includes('--all-difficulties');
 const flags = {'hidden-road': true, arsenal: true, 'arsenal-wave3': true,
   'warlord-cards': true, 'crew-gear': true, ...(trialJobsOnly ? {'scablands-realism': true} : {})};
 const allJobs = [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS];
@@ -31,6 +33,9 @@ const jobs = selectedJob ? allJobs.filter(job => job.id === selectedJob || job.i
 if (selectedJob) assert.equal(jobs.length, 1, `Unknown job: ${selectedJob}`);
 if (trialJobsOnly && !selectedJob) assert.equal(jobs.length, 2);
 assert.equal(new Set(jobs.map(job => job.id)).size, jobs.length);
+assert(!allDifficulties || (selectedJob && jobs[0].steps[0]?.brand),
+  '--all-difficulties is for the selected Light the Town proof');
+const difficulties = allDifficulties ? ['easy', 'medium', 'hard'] : ['easy'];
 
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -338,7 +343,7 @@ function walkLightTheTown(duel, step) {
   }
   walk.brandsUsed = rule.brandsUsed ?? walk.brandsUsed ?? 0;
   duel.setInput({throttle:0,brake:1,steer:0,interact:false});
-  duel.setFighterInput({});
+  duel.setFighterInput({forward: false, turnLeft: false, turnRight: false, aim: false, fire: false});
   if (rule.townEnding) return;
   if (!rule.brandBriefed) return; // The car already stands in Auntie's ring.
   if (!state.onFoot) {
@@ -346,12 +351,18 @@ function walkLightTheTown(duel, step) {
     return;
   }
   const fighter = state.fighter;
-  const enemy = world.actors.filter(actor => actor.brandAsh &&
-    !rule.brandAsh?.men?.[actor.id]?.fleeing && !rule.brandAsh?.men?.[actor.id]?.gone)
+  if (fighter.knockedDown) {
+    walk.goal = null;
+    return;
+  }
+  const enemy = world.actors.filter(actor => actor.brandAsh && actor.health > 0 &&
+    canUseFrom(fighter, actor, BRAND_RULE.handFlamerRadius, world.footFightWalking))
     .sort((a,b)=>Math.hypot(a.x-fighter.x,a.z-fighter.z)-Math.hypot(b.x-fighter.x,b.z-fighter.z))[0];
-  if (enemy && Math.hypot(enemy.x-fighter.x,enemy.z-fighter.z) <= BRAND_RULE.handFlamerRadius) {
+  if (enemy) {
     const turn = wrap(Math.atan2(enemy.x-fighter.x,enemy.z-fighter.z)-fighter.yaw);
-    duel.setFighterInput({turnLeft:turn>.03,turnRight:turn<-.03,aim:true,fire:Math.abs(turn)<.15});
+    const brand = brandSwingReady(state);
+    const ready = !brand || (!world.brandSwingHeld && rule.brandAsh.swingWait <= DT);
+    duel.setFighterInput({turnLeft:turn>.03,turnRight:turn<-.03,aim:true,fire:ready && Math.abs(turn)<.15});
     return;
   }
   const sources = [step.hearth,...step.places.filter(lamp=>rule.lamps?.[lamp.id])];
@@ -613,7 +624,7 @@ function driveSlowRide(duel, definition, observe) {
   return null;
 }
 
-function play(definition, seed) {
+function play(definition, seed, difficulty = 'easy') {
   const duel = new Duel({seed, featureFlags: flags});
   let raiderHits = 0, gasStops = 0, gasHoles = 0, wasStopped = false;
   duel.onChange((_state, event) => {
@@ -623,9 +634,10 @@ function play(definition, seed) {
   duel.state.wastelandGateDiscovered = true;
   const job = {...definition, seed};
   assert.equal(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job',
-    car: 'falcone_f42', seed, cpuDifficulty: 'easy', opponents: [],
+    car: 'falcone_f42', seed, cpuDifficulty: difficulty, opponents: [],
     weaponLoadout: ['bomb', 'crossbow', 'star'], arsenalRank: 9, job}), true,
   `${definition.name} starts in a real headless Duel`);
+  assert.equal(duel.state.cpuDifficulty, difficulty);
   const hotDelivery = definition.id === 'everburn-hot-delivery';
   const slowRide = !!definition.steps[0]?.gasLoad;
   const observeGas = () => {
@@ -649,15 +661,13 @@ function play(definition, seed) {
       const world = duel.state.arena.worldJob, rule = world.job.stepState;
       if (!rule.townEnding) for (const actor of world.actors.filter(actor => actor.brandAsh)) {
         const man = rule.brandAsh?.men?.[actor.id];
-        const smothering = !man?.fleeing && man?.role === 'smother' &&
-          definition.steps[0].places.some(lamp => rule.lamps?.[lamp.id] &&
-            Math.hypot(actor.x-lamp.position.x,actor.z-lamp.position.z)<=BRAND_RULE.smotherRadius);
+        const busy = actor.knockedDown || man?.smotherSeconds > 0 || man?.strike != null || man?.attackWait > 0 || man?.ash;
         const previous = ashMotion.get(actor.id);
-        const stopped = previous && !smothering &&
+        const stopped = previous && !busy &&
           Math.hypot(actor.x-previous.x,actor.z-previous.z)<1e-6 ? previous.stopped+DT : 0;
         ashMotion.set(actor.id,{x:actor.x,z:actor.z,stopped});
         longestAshStop = Math.max(longestAshStop,stopped);
-        assert(stopped<=3,`${actor.id} stood still for ${stopped} seconds without smothering.`);
+        assert(stopped<=3,`${actor.id} stood still for ${stopped} seconds without smothering, striking, or throwing.`);
       }
     }
   }
@@ -682,15 +692,16 @@ function play(definition, seed) {
 }
 
 const results = [];
-for (const definition of jobs) {
+for (const difficulty of difficulties) for (const definition of jobs) {
+  const label = allDifficulties ? `${definition.name} (${difficulty})` : definition.name;
   let finishes = 0;
   for (let seed = 1; seed <= 10; seed++) {
-    const result = play(definition, seed);
+    const result = play(definition, seed, difficulty);
     if (definition.steps[0]?.gasLoad)
       console.log(`Slow Ride, seed ${seed}: gas ${result.gas}, stops ${result.gasStops}, holes ${result.gasHoles}`);
     if (definition.steps[0]?.brand) {
       const walk = townWalks.get(result.duel);
-      console.log(`Light the Town, seed ${seed}: brands ${walk?.brandsUsed}, smothered ${JSON.stringify(walk?.smothered)}, longest Ash Man stop ${result.longestAshStop.toFixed(2)} s`);
+      console.log(`${label}, seed ${seed}: brands ${walk?.brandsUsed}, smothered ${JSON.stringify(walk?.smothered)}, longest Ash Man stop ${result.longestAshStop.toFixed(2)} s`);
     }
     if (definition.steps[0]?.bellows) {
       const load = result.bellowsResult ?? result.stepState;
@@ -700,15 +711,15 @@ for (const definition of jobs) {
     }
     if (result.won) finishes++;
     if ((seed === 1 || trialJobsOnly || selectedJob) && !result.won) {
-      console.log(`Failed ${definition.name}, seed ${seed}`);
-      results.push({definition, result, seed});
+      console.log(`Failed ${label}, seed ${seed}`);
+      results.push({label, result, seed});
     }
     if (result.won) assert.equal(result.duel.state.arena.worldJob.settled, true);
   }
-  console.log(`${definition.name}: ${finishes}/10 finished`);
-  results.push({definition, finishes});
+  console.log(`${label}: ${finishes}/10 finished`);
+  results.push({label, difficulty, finishes});
 }
-for (const entry of results) if (entry.result) console.log(`Sample ${entry.definition.name}, seed ${entry.seed}: ${JSON.stringify({
+for (const entry of results) if (entry.result) console.log(`Sample ${entry.label}, seed ${entry.seed}: ${JSON.stringify({
   waitingFor: entry.result.waitingFor, seconds: entry.result.seconds, stepIndex: entry.result.stepIndex, stepState: entry.result.stepState,
   onFoot: entry.result.onFoot, marker: entry.result.marker, status: entry.result.duel.state.status,
   waves: entry.result.waves, actorCount: entry.result.actorCount, actors: entry.result.actors,
@@ -718,8 +729,8 @@ for (const entry of results) if (entry.result) console.log(`Sample ${entry.defin
   fighter: entry.result.duel.state.fighter && {x: entry.result.duel.state.fighter.x,z:entry.result.duel.state.fighter.z},
   car: entry.result.duel.course.groundAt(entry.result.duel.state.s,entry.result.duel.state.lateral)}
   )}`);
-for (const entry of results) if ('finishes' in entry)
-  assert(entry.finishes >= 8, `${entry.definition.name}: ${entry.finishes}/10 finished; expected at least 8/10`);
+for (const entry of results) if ('finishes' in entry && entry.difficulty === 'easy')
+  assert(entry.finishes >= 8, `${entry.label}: ${entry.finishes}/10 finished; expected at least 8/10`);
 console.log(`Everburn Easy driver: ${selectedJob ? jobs[0].name : trialJobsOnly ? 'both realism trial jobs' : 'all nine jobs'} finished through real Duel inputs`);
 
 if (!trialJobsOnly && !selectedJob) {

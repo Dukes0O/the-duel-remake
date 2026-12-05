@@ -1,3 +1,4 @@
+import {controlKey} from '../src/control-text.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
@@ -1837,6 +1838,25 @@ const step = definition.steps[0], pickup = step.pickup.place.position;
   assert.equal(clock.hidden, false, 'the race clock returns outside a world job');
   assert.equal(ui['style-score-panel'].hidden, false, 'style points return outside a world job');
   assert.equal(ui['jump-height-panel'].hidden, false, 'the jump readout returns outside a world job');
+  duel.featureFlags = {enabled: name => name === 'controls-setup'};
+  const prompt = `Hold ${controlKey('car', 'interact')} to step out.`;
+  duel._storyCallout(prompt);
+  Object.assign(race, {callout: duel.state.callout, calloutTimer: duel.state.calloutTimer});
+  update(race);
+  assert.equal(ui['callout-text'].textContent, 'Hold F to step out.');
+  const wheel = {id: 'Proof wheel', mapping: '', index: 0, connected: true};
+  app.activePromptDevice = wheel;
+  app._controllerFrame = [wheel];
+  let bindings = {'car.interact': {kind: 'button', index: 4}};
+  app.controllerSetup = {bindingsFor: () => bindings};
+  update(race);
+  assert.equal(ui['callout-text'].textContent, 'Hold wheel button 5 to step out.');
+  bindings = {'car.interact': {kind: 'button', index: 7}};
+  update(race);
+  assert.equal(ui['callout-text'].textContent, 'Hold wheel button 8 to step out.');
+  app._controllerFrame = [];
+  update(race);
+  assert.equal(ui['callout-text'].textContent, 'Hold F to step out.');
 }
 // The same live caption moves onto the map and returns to its original place.
 {
@@ -1989,7 +2009,7 @@ const step = definition.steps[0], pickup = step.pickup.place.position;
   syncScene(scene.group, duel.state);
   const figure = scene.group.getObjectByName('Cinder at the yard gate');
   assert.equal(figure.visible, true);
-  assert.ok(figure.children.some(child => child.visible), 'the temporary figure is visible while loading');
+  assert.equal(figure.children.length, 0, 'the yard holds her place while her own model loads');
   await figure.userData.modelReady;
   assert.ok(requested.includes('/assets/models/wasteland/crew/cinder.glb'));
   assert.equal(figure.getObjectByName('Cinder crew model'), source);
@@ -2001,7 +2021,7 @@ const step = definition.steps[0], pickup = step.pickup.place.position;
   assert.ok(Math.hypot(pickup.x-step.braziers[0].position.x, pickup.z-step.braziers[0].position.z) >= 1.5);
   const cinderPosition = step.pickup.figure.position;
   assert.ok(Math.abs(wrapHeading(figure.rotation.y - Math.atan2(step.carStart.x-cinderPosition.x, step.carStart.z-cinderPosition.z))) < 1e-9);
-  assert.ok(figure.children.filter(child => child !== source).every(child => !child.visible));
+  assert.deepEqual(figure.children.map(child => child.uuid), [source.uuid], 'the yard draws only Cinder’s own model');
   duel.state.arena.worldJob.job.stepState.loaded = true;
   const far = {x:pickup.x + 100, z:pickup.z};
   const at = duel.course.nearest(far.x, far.z);

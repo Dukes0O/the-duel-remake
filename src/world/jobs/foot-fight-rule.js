@@ -48,6 +48,14 @@ export function stepCarriedFootFighter(step, state, _view, dt = 0) {
   return {state: {elapsed}, complete, requests};
 }
 
+export function warmFootFighter(fighter, health, sources, walkingGrid, dt) {
+  if (!fighter?.position || fighter.knockedDown || !Number.isFinite(health) || health <= 0 ||
+      !Number.isFinite(fighter.maxHealth)) return health;
+  const {reach, healthPerSecond} = R.warmth;
+  return sources.some(source => canUseFrom(fighter.position, source, reach, walkingGrid))
+    ? Math.min(fighter.maxHealth, health + healthPerSecond * dt) : health;
+}
+
 export function footFightBody(id, position, radius = R.bodyRadius) {
   const {x, y, z} = position;
   return {id, x, y, z, kind: 'person', shape: 'ellipse', heading: 0, halfX: radius, halfZ: radius,
@@ -156,7 +164,7 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
       man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
         flightSeconds: kind.throws.flightSeconds};
       man.throwWait = kind.throws.cooldown;

@@ -2,6 +2,15 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**03:32, 5 December 2026 (Claude): `FIGHT-EVERBURN-TOWN` merged after round 2 (`97d515459`), so this card is next
+for the same laptop session.** From that review, small, in this card's first hand-over:
+1. `tools/test-everburn-job2.mjs`: the sack's place at release was pinned in x, y and z and is now pinned in x
+   alone. Pin its height and z again.
+2. `src/world/brand-carried.js` line 62 reads `worldJob.clockSec` with no check that a world job exists.
+3. The note left unsaid, so say it in this card's note: the town's smotherer walks to the player only when the
+   player is on foot; and the landing ring at Night 1's gate has the same outer edge with a band 0.10 m wide where it
+   was 0.07 m (accepted).
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: it adds to the saved record and shares files with open story cards.
 **Order:** after `FIGHT-NIGHT-2` and `CAST-LIST`. It opens `HARM-CAR-BUMP`, `HARM-MISSION-FAILED` and `HARM-EXILE-DESIGN`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, "Everyone else can be hurt too". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).

@@ -8,7 +8,7 @@ import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMule
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
-import {NIGHT_2_ID, NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute, night2ScoutDestination,
+import {NIGHT_2_ID, NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
 import {stepNight2FootFight, settleNight2Knockout, NIGHT_2_WASH_CREW} from '../../world/jobs/night-2-fight.js';
 import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
@@ -16,6 +16,7 @@ import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {fightImpact} from '../../fight-stop.js';
+import {burst} from '../../combat-weapons.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
@@ -30,7 +31,7 @@ import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBU
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord, captionWithControls} from '../../story/story-lines.js';
-import {formatControlText} from '../../control-text.js';
+import {captionControlText} from '../../control-text.js';
 import {applyArmorDamage} from '../../combat-armor.js';
 import {startKnock} from '../../vehicle-knock.js';
 import {DRIVE} from '../../config.js';
@@ -42,6 +43,7 @@ import {ROAD_NET, roadPointFrom} from '../../world/scablands-road.js';
 import {nearestOnLine, sees} from '../../world/scablands-ways.js';
 import {MPH_TO_KMH, EMBER_RULE, emberLoss, SALT_RIDERS, saltIntercept, saltRiderSpeed, saltRidersTurnHome, emberSentence, EMBER_CAPTION_SECONDS} from '../../world/jobs/ember-rule.js';
 import {stepMover, FOOT_GRADE, TRUCK_GRADE} from '../../world/scablands-movers.js';
+import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
@@ -52,6 +54,7 @@ import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
+import {canUseFrom} from '../../world/jobs/steps/reach.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
@@ -72,6 +75,7 @@ import {abandonOpenMission} from '../../world/open/parts/missions.js';
 import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
+import {townGuard} from '../../world/open/wall-town-notice-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {sitePosition} from '../../world/open/site-rule.js';
@@ -212,7 +216,7 @@ function rememberEndLine(worldJob, lineId, text) {
   if (!text || job.stepIndex !== last || job.stepState?.linesClosing !== true) return;
   if (![...(step.closing ?? []), ...(job.stepState.closingLines ?? [])].includes(lineId)) return;
   worldJob.endLines ??= [];
-  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, text: formatControlText(text)});
+  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, ...captionControlText(text)});
 }
 // A line the job says: the screen gets it as a caption, and the list above keeps it if the job is ending.
 function sayLine(duel, worldJob, lineId, marked) {
@@ -427,8 +431,10 @@ export function initializeWorldJob(duel, definition) {
       grid.replacedSiteSolids = release.wallTown.replacedSolids;
       grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
       const savedWorld = definition.open.world;
-      const chain = townGateChainRequest(release.wallTown, daySecondsOf(savedWorld) >= DUSK_START ||
-        ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0);
+      const closed = daySecondsOf(savedWorld) >= DUSK_START ||
+        ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0;
+      const chain = townGateChainRequest(release.wallTown, closed);
+      installRatchetWalking(grid, worldJob, closed);
       grid.setOpenSolids(chain.id, chain.solids);
       const openings = definition.open.world.open.wallTown?.kept?.openings;
       grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
@@ -1543,12 +1549,8 @@ export function applyBrandRequest(duel, worldJob, request) {
       const step=worldJob.job.steps[worldJob.job.stepIndex];
       const grid = worldJob.solidGrid?.movers ?? worldJob.solidGrid;
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, step.ashEntries ?? [], grid,
-        actor.footFightKind ? {grade: FOOT_GRADE, exact: actor.footFightKind === 'ash-smotherer'} : undefined)};
+        actor.footFightKind ? {grade: FOOT_GRADE, exact: step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer'} : undefined)};
     }
-    return true;
-  }
-  if (request.type === 'removeBrandAsh') {
-    worldJob.actors = worldJob.actors.filter(actor => !actor.brandAsh || actor.id !== request.id);
     return true;
   }
   if (request.type === 'footFightHealth') {
@@ -1559,6 +1561,15 @@ export function applyBrandRequest(duel, worldJob, request) {
       worldJob.lampHurtAt = worldJob.clockSec;
     fighter.health = request.health;
     if (request.knockout) knockdownFighter(fighter);
+    return true;
+  }
+  if (request.type === 'holdBrandRecovery') {
+    const fighter = duel.state.onFoot && duel.state.fighter;
+    if (fighter?.knockedDown) {
+      // Let the job move the fighter before the normal car-side respawn.
+      fighter.knockdownRemaining = Math.max(fighter.knockdownRemaining ?? 0, request.seconds + .1);
+      fighter.knockdownDuration = fighter.knockdownRemaining;
+    }
     return true;
   }
   if (request.type === 'brandRecovery') {
@@ -1596,13 +1607,16 @@ export function brandCombatView(state, worldJob) {
     // a man only when the barrel is aimed within 30 degrees of his chest (Kyle's try, 18 November 2026).
     const yaw = fighter.yaw || 0, direction = {x: Math.sin(yaw), z: Math.cos(yaw)}, gear = signatureFor('cinder');
     for (const actor of worldJob.actors) {
-      if (!actor.brandAsh && !(worldJob.night2 && actor.footFightKind) || worldJob.night2 && actor.knockedDown) continue;
+      if ((!actor.brandAsh && !(worldJob.night2 && actor.footFightKind)) ||
+          (actor.footFightKind && actor.knockedDown)) continue;
       const dx = actor.x - fighter.x, dz = actor.z - fighter.z;
       const distance = Math.hypot(dx, dz);
       if (distance > 0 && distance <= BRAND_RULE.handFlamerRadius &&
           Math.abs(actor.y - fighter.y) < 2 &&
           (dx * direction.x + dz * direction.z) / distance >= Math.cos(gear.cone / 2) &&
-          handFlameAimsAt(fighter, actor))
+          handFlameAimsAt(fighter, actor) &&
+          (!worldJob.job.steps[worldJob.job.stepIndex]?.townEnding ||
+            canUseFrom(fighter, actor, Math.hypot(dx, actor.y - fighter.y, dz), worldJob.footFightWalking)))
         handFlamerHits.push(actor.id);
     }
   }
@@ -1799,32 +1813,26 @@ export function moveJobRaiders(duel, worldJob, dt) {
     }
     actor.yaw = Math.atan2(dx, dz);
     // A raider on foot obeys the ground and the solids a person does: ground steeper than 40 degrees is not climbed and a building is walked round.
+    const grid = actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid;
     if (scablands) {
       const at = stepMover(from, actor, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
-        grid: actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid,
+        grid,
         height: actor.y, moverId: actor.id});
       actor.x = at.x; actor.z = at.z; actor.y = at.y;
       if (actor.bellowsThief && (from.x !== at.x || from.z !== at.z))
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
     }
     if (actor.riderCrew && (actor.x !== from.x || actor.z !== from.z)) actor.steps++;
-    if (actor.footFightKind) {
-      const metres = Math.hypot(actor.x - from.x, actor.z - from.z);
-      if (metres > 0) {
-        actor.walkedMetres = (actor.walkedMetres ?? 0) + metres;
-        actor.walkedAt = worldJob.clockSec;
-      }
-    }
     if (actor.missionRetreat && Math.hypot(actor.x - actor.missionRetreat.x, actor.z - actor.missionRetreat.z) < 2) {
       actor.missionDeparted = true;
       actor.approachTarget = null;
     }
-    if (actor.footFightKind) actor.approachTarget = null;
+    const townFight = actor.footFightKind && worldJob.job?.steps?.[worldJob.job.stepIndex]?.townEnding;
+    if (actor.footFightKind && !townFight) actor.approachTarget = null;
     else if (actor.brandAsh) {
-      // The foot mover resolves land and buildings, but not other people.
-      // Reserve the whole step so a long step cannot pass through a neighbour.
+      // Leave room in the alleys and reserve the full step so walkers can pass each other.
       const neighbours = to => worldJob.actors.filter(other => {
-        if (other === actor || !other.brandAsh) return false;
+        if (other === actor || !other.brandAsh || other.knockedDown) return false;
         const mx = to.x - from.x, mz = to.z - from.z;
         const lengthSquared = mx * mx + mz * mz;
         const share = lengthSquared > 0 ? Math.max(0, Math.min(1,
@@ -1850,8 +1858,7 @@ export function moveJobRaiders(duel, worldJob, dt) {
             z:from.z - mz * BRAND_RULE.ashBackStepShare});
           for (const candidate of candidates) {
             const at = scablands ? stepMover(from, candidate, {radius:BRAND_RULE.ashRadiusMetres,
-              grade:FOOT_GRADE, grid:worldJob.solidGrid?.movers ?? worldJob.solidGrid,
-              height:from.y}) : {...candidate,y:from.y};
+              grade:FOOT_GRADE, grid, height:from.y, moverId:actor.id}) : {...candidate,y:from.y};
             if (at.blocked || neighbours(at).length) continue;
             Object.assign(actor, {x:at.x,y:at.y,z:at.z});
             break;
@@ -1861,6 +1868,13 @@ export function moveJobRaiders(duel, worldJob, dt) {
       // A brand opponent receives a fresh movement decision each rule step.
       if (!actor.missionRetreat) actor.approachTarget = null;
     }
+    if (actor.footFightKind) {
+      const metres = Math.hypot(actor.x - from.x, actor.z - from.z);
+      if (metres > 0) {
+        actor.walkedMetres = (actor.walkedMetres ?? 0) + metres;
+        actor.walkedAt = worldJob.clockSec;
+      }
+    }
   }
 }
 
@@ -1869,7 +1883,7 @@ export function moveJobRaiders(duel, worldJob, dt) {
 // fire would burn him.
 function scoutReach(state, scout, chapter) {
   const fighter = state.onFoot && state.fighter;
-  if (!fighter || chapter.scoutTurned || chapter.scoutDowned || scout.knockedDown ||
+  if (!fighter || chapter.scoutDowned || scout.knockedDown ||
       state.footWeapons?.selected !== 'hand-flamer') return null;
   const dx = scout.x - fighter.x, dz = scout.z - fighter.z, distance = Math.hypot(dx, dz);
   if (!(distance > 0) || distance > BRAND_RULE.handFlamerRadius || Math.abs(scout.y - fighter.y) >= 2) return null;
@@ -1884,14 +1898,15 @@ function night2Cue(duel, cue) {
 
 function enterNight2(duel, worldJob) {
   const pose = {...worldPose(duel, duel.state), y: position(duel, duel.state).y};
-  const {scout, riders = []} = enterNight2Step(worldJob, pose, {belt: !!duel.state.footWeapons?.belt});
+  const {scout, riders = []} = enterNight2Step(worldJob, pose, {belt: !!duel.state.footWeapons?.belt, fighter: duel.state.onFoot ? duel.state.fighter : null});
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   if (step?.id === 'wash-walk-to-cut' && !duel.state.onFoot) {
     placeWorldFighter(duel);
     duel.emit({fighterExited: true});
   }
   if (scout) applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', ...NIGHT_2_SCOUT});
-  if (step?.id === 'chase') applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', ...NIGHT_2_PURSUER});
+  if (step?.id === 'chase' && worldJob.night2.pursuerHome)
+    applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', ...NIGHT_2_PURSUER, from: worldJob.night2.pursuerHome});
   else worldJob.actors = worldJob.actors.filter(actor => actor.id !== NIGHT_2_PURSUER.id);
   worldJob.night2.footFight = null;
   for (const actor of riders) updateJobActor(duel, worldJob, actor, 0);
@@ -1902,6 +1917,11 @@ function enterNight2(duel, worldJob) {
     worldJob.marker = null;
     duel.state.arena.markers = [];
   }
+}
+
+function startFootFlameAsh(combat, foe, event) {
+  burst(combat, {...event.position, fromHandFlamer: true}, 'fight-ash');
+  foe.flameAsh = combat.bursts.at(-1);
 }
 
 function runNight2FootFight(duel, worldJob, step, point, dt) {
@@ -1928,10 +1948,13 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
   chapter.footFight = fight.state;
   for (const event of fight.events) {
     const foe = foes.find(actor => actor.id === event.id);
+    const hit = duel.featureFlags?.enabled('story-choices') && fightImpact(event);
+    if (hit) duel.emit({fightImpact: hit});
+    const burned = hit && event.type === 'footEnemyDown' && event.cause === 'hand-flamer';
+    if (burned) startFootFlameAsh(state.combat, foe, event);
     if (event.type === 'footEnemyDown') {
       Object.assign(foe, {health: 0, knockedDown: true, fellAt: worldJob.clockSec, approachTarget: null});
       if (foe.id === NIGHT_2_SCOUT.id) {
-        night2ScoutDestination(worldJob, true);
         chapter.scoutDowned = true;
         chapter.scoutBurned = true;
         chapter.scoutReach = null;
@@ -1942,7 +1965,8 @@ function runNight2FootFight(duel, worldJob, step, point, dt) {
       foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
       foe.approachTarget = null;
     }
-    if (event.cue) duel.emit({arenaTell: {id: event.id, cue: event.cue, position: event.position, seconds: 0}});
+    if (event.cue) duel.emit({arenaTell: {id: event.id, cue: burned ? 'night.ash-man.poof' : event.cue,
+      position: event.position, seconds: 0}, afterFightHold: burned});
   }
   const knockout = fight.events.find(event => event.type === 'footKnockout');
   if (knockout || fight.health !== fighter?.health)
@@ -2166,6 +2190,10 @@ function syncOpenPeople(worldJob) {
         (people[i].position.x !== person.position.x || people[i].position.y !== person.position.y ||
          people[i].position.z !== person.position.z)) moved = true;
     Object.assign(people[i], {position: person.position, action: person.task, yaw: person.yaw, distance: person.distance});
+    if (worldJob.wallTown) {
+      const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
+      people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
+    }
   });
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }
@@ -2784,7 +2812,7 @@ export function stepWorldJob(duel, dt) {
   const next = night2Knockout
     ? {...worldJob.job, stepIndex: previousStep + 1, events: [night2Knockout], requests: []}
     : stepJob(worldJob.job, view, dt);
-  if (night2Knockout) settleNight2Knockout(worldJob, currentStep, view.night2Action, state.combatWrecking);
+  if (night2Knockout) settleNight2Knockout(worldJob, currentStep, state.combatWrecking);
   if (worldJob.open) {
     worldJob.openJobEvents = roadResult ? [...next.events, roadResult] : next.events;
     const fall = next.stepState.bridgeAsh?.hitFall;
@@ -2828,11 +2856,12 @@ export function stepWorldJob(duel, dt) {
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
-  if (duel.featureFlags?.enabled('story-choices')) for (const event of next.events) {
+  const storyChoices = duel.featureFlags?.enabled('story-choices');
+  if (currentStep?.townEnding || storyChoices) for (const event of next.events) {
     const hit = fightImpact(event);
     if (hit) duel.emit({fightImpact: hit});
   }
-  if (currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
+  if (currentStep?.townEnding || currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
     if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
     if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};
     if (!['footEnemyHit', 'footEnemyDown', 'footStrikeWindup', 'ashThrow'].includes(event.type)) continue;
@@ -2845,6 +2874,8 @@ export function stepWorldJob(duel, dt) {
       Object.assign(foe, {health: event.health, knockedDown: event.type === 'footEnemyDown'});
       if (foe.knockedDown) {
         foe.fellAt = worldJob.clockSec;
+        foe.approachTarget = null;
+        if (event.cause === 'hand-flamer') startFootFlameAsh(state.combat, foe, event);
         if (foe.footFightKind === 'ash-smotherer' && previousStepState.smothering)
           foe.fellFromLamp = previousStepState.smotherSeconds;
       }
@@ -2878,8 +2909,16 @@ export function stepWorldJob(duel, dt) {
       continue;
     }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
-    if (currentStep?.kind === 'night-1-lamp' && event.position && event.cue)
-      duel.emit({arenaTell: {id: event.id, cue: event.cue, position: event.position, seconds: 0}});
+    if ((currentStep?.townEnding || currentStep?.kind === 'night-1-lamp') && event.position && event.cue) {
+      const burned = event.type === 'footEnemyDown' && event.cause === 'hand-flamer';
+      let cue = burned ? 'night.ash-man.poof' : event.cue;
+      if (currentStep.townEnding && !storyChoices) {
+        if (event.type === 'footSackLanded') cue = 'world.bridge.ash';
+        if (event.type === 'brandSwing') cue = 'world.everburn.brand.swing';
+        if (burned) cue = 'world.everburn.ash-man.poof';
+      }
+      duel.emit({arenaTell: {id: event.id, cue, position: event.position, seconds: 0}, afterFightHold: burned});
+    }
     if (event.type === 'night1Cooling') {
       if (!roadLine) duel._storyCallout(event.text, 4, true);
       night2Cue(duel, event.cue);
@@ -3032,6 +3071,13 @@ export function stepWorldJob(duel, dt) {
         continue;
       } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
         applyRequests(duel, worldJob, [request]);
+      } else if (checkpointsEnabled && !state.onFoot && request.type === 'threadCarSpeedCap') {
+        const speed = Math.abs(state.speedMph);
+        if (speed > request.mph) {
+          const grip = duel._roadGrip(state.s, state.lateral).grip;
+          const braking = DRIVE.brakeAccel * duel.car.braking * grip;
+          state.speedMph = Math.sign(state.speedMph) * Math.max(request.mph, speed - braking * dt);
+        }
       } else if (request.type === 'threadCarPosition' &&
           (checkpointsEnabled && !state.onFoot || worldJob.wallTown && request.townKept)) {
         placeThreadCar(duel, request.place, request.armour);

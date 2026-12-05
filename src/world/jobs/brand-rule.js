@@ -1,6 +1,7 @@
 import {controlKey} from '../../control-text.js';
 import {captionSeconds} from '../../story/caption-queue.js';
 import {canUseFrom} from './steps/reach.js';
+import {createFootFight, FOOT_FIGHT_RULE, stepFootFight} from './foot-fight-rule.js';
 
 // Light the Town's load and lamps. The existing fighter owns all movement.
 // All state here lasts for one job; none of it changes the career save.
@@ -33,11 +34,6 @@ export const BRAND_RULE = Object.freeze({
   smotherRadius: 2,
   lampWarningMetres: 15,
   smotherSeconds: 4,
-  throwRange: 8,
-  throwSeconds: 5,
-  throwWarningSeconds: 1,
-  ashRadius: 2,
-  ashDrawingRadius: 0.25,
   ashReleaseHeight: 1.4,
   ashArcHeight: 1.5,
   ashMarkWidth: 0.1,
@@ -53,7 +49,6 @@ export const BRAND_RULE = Object.freeze({
   mapLabelSizePixels: 12,
   footMarkerBottomPixels: 132,
   handFlamerRadius: 6,
-  wallRadius: 2,
   ashWalkMps: 4.5,
   ashRadiusMetres: 0.4,
   ashEntrySpacingMetres: 20,
@@ -126,7 +121,7 @@ export const BRAND_LINES = Object.freeze({
   pump: 'Auntie Solder: They are at the pump lamp!',
   tower: 'Auntie Solder: They are at the tower lamp!',
   mast: 'Auntie Solder: They are at the mast lamp!',
-  tools: 'Cinder: Burn him back with the flamer. Up close, the same click swings the brand.',
+  tools: 'Cinder: The hand flamer drops an Ash Man. Up close, the same click swings the brand.',
 });
 
 const spot = value => value?.position ?? value;
@@ -139,40 +134,54 @@ export function defenceBrandSeconds(threadDefence, seconds) {
   return Math.max(0, (threadDefence.brandBurnsUntil ?? Infinity) - seconds);
 }
 
-// Night 1 can swing the held brand in open air. Hit range is checked separately.
+// The held brand can swing in open air. Hit range is checked by the fight.
 export function brandSwingReady(state, heldItem) {
   const world = state.arena?.mode === 'world-job' && state.arena.worldJob;
   const job = world?.job, fighter = state.onFoot && state.fighter;
   if (state.status !== 'racing' || state.paused || !fighter || fighter.knockedDown) return false;
   if (world?.night1) return heldItem === 'burning-brand' && !(fighter.bailTumbleSeconds > 0);
+  if (job?.steps[job.stepIndex]?.townEnding) {
+    if (job.stepState?.townEnding || fighter.bailTumbleSeconds > 0) return false;
+    if (heldItem || state.footWeapons?.belt) return (heldItem ?? state.footWeapons.selected) === 'burning-brand';
+    if (!(job.stepState?.brandSeconds > 0)) return false;
+    if (state.footWeapons?.selected !== 'hand-flamer') return true;
+    // The old controls still pick the brand up close and let the selected flamer work at range.
+    const foes = world.actors.filter(actor => actor.brandAsh && !actor.knockedDown);
+    if (foes.some(actor => distance(actor, fighter) <= FOOT_FIGHT_RULE.brand.reach)) return true;
+    return !state.fighterInput?.aim && !foes.some(actor =>
+      Math.hypot(actor.x - fighter.x, actor.z - fighter.z) <= BRAND_RULE.handFlamerRadius &&
+      Math.abs(actor.y - fighter.y) < 2);
+  }
   return ((job?.steps[job.stepIndex]?.brand === true && job.stepState?.brandSeconds > 0) ||
       world?.threadDefence?.weapons.includes('brand') === true) &&
     world.actors.some(actor => actor.brandAsh && distance(actor, fighter) <= BRAND_RULE.swingRadius);
 }
 
-// Decisions for the existing job raiders. The arena supplies their positions
-// and moves them with its normal foot mover; this rule never moves a fighter.
+// The town chooses the waves and which lamps to put out. The foot fight owns attacks and health.
 export function stepBrandAsh(step, state, view, dt = 0) {
   const lamps = step.places ?? [], entries = step.ashEntries ?? [];
-  const here = view.onFoot ? view.fighter?.position : view.player?.position;
-  const next = {...state, seen: [...(state.seen ?? [])], men: {...state.men}};
+  const fighter = view.onFoot ? view.fighter : null;
+  const here = fighter ? fighter.knockedDown ? null : fighter.position : view.player?.position;
+  const seen = [...(state.seen ?? [])];
+  const ashMen = view.ashMen ?? [], foes = [];
   const requests = [], events = [], smotheredLamps = [];
-  let brandAshed = false;
-  if (step.kind !== 'night-1-lamp' && !next.toolsExplained && view.onFoot && (view.ashMen ?? []).some(actor =>
+  let toolsExplained = state.toolsExplained;
+  if (!toolsExplained && fighter && ashMen.some(actor => actor.health !== 0 &&
       distance(spot(actor), here) <= BRAND_RULE.toolsWarningMetres)) {
-    next.toolsExplained = true;
+    toolsExplained = true;
     requests.push({type: 'say', lineId: 'brand.tools'});
   }
   const nearest = (places, from) => places.reduce((best, place) =>
     distance(spot(place), from) < distance(spot(best), from) ? place : best, null);
-  for (const lamp of lamps) if (view.lamps?.[lamp.id] && !next.seen.includes(lamp.id)) next.seen.push(lamp.id);
+  for (const lamp of lamps) if (view.lamps?.[lamp.id] && !seen.includes(lamp.id)) seen.push(lamp.id);
   let wave = state.wave ?? 0;
-  while (wave < BRAND_RULE.ashWaves.length && next.seen.length > wave && entries.length && here) {
+  while (wave < BRAND_RULE.ashWaves.length && seen.length > wave && entries.length && here) {
     const usedEntries = [];
+    const kind = wave === 0 ? 'ash-smotherer' : 'ash-thrower';
     for (let index = 0; index < BRAND_RULE.ashWaves[wave]; index++) {
       const available = entries.filter(entry => usedEntries.every(used =>
         distance(spot(entry), spot(used)) >= BRAND_RULE.ashEntrySpacingMetres) &&
-        (view.ashMen ?? []).every(actor => distance(spot(entry), spot(actor)) >= BRAND_RULE.ashSeparationMetres) &&
+        ashMen.every(actor => actor.health === 0 || distance(spot(entry), spot(actor)) >= BRAND_RULE.ashSeparationMetres) &&
         requests.filter(request => request.type === 'spawnBrandAsh').every(request =>
           distance(spot(entry), spot(request.from)) >= BRAND_RULE.ashSeparationMetres));
       const from = available.reduce((best, entry) => !best ||
@@ -180,90 +189,57 @@ export function stepBrandAsh(step, state, view, dt = 0) {
       if (!from) throw new Error('The town needs separate clear wall entries for its Ash Men.');
       usedEntries.push(from);
       const id = `town-ash-${wave}-${index}`;
-      // Exactly one lamp smotherer; the other two throw ash at the player.
-      next.men[id] = {role: wave === 0 ? 'smother' : 'throw', throwWait: 0};
-      requests.push({type: 'spawnBrandAsh', id, from});
+      foes.push({id, kind});
+      requests.push({type: 'spawnBrandAsh', id, kind, from});
     }
     events.push({type: 'ashOverWall', lineId: wave === 0 ? 'brand.wallFirst' : 'brand.wallSecond'});
     wave++;
   }
-  next.wave = wave;
-  // A thrower's ash is for the brand. While the brand is out he has nothing to throw at, so he goes for a lit lamp as
-  // the smotherer does, and comes back for the player when the brand burns again (Claude's hand play, 17 November 2026:
-  // with the brand out the two throwers stood face to face with the player and did nothing).
+
+  const arriving = createFootFight(foes);
+  const previous = {...arriving, ...state, knockedOut: fighter?.knockedDown && state.knockedOut,
+    men: {...state.men, ...arriving.men}};
   const brandOut = view.brandSeconds <= 0;
-  const soughtLamps = new Set();
-  // A lamp's warning is said once while any man is at it, however many of them come (two throwers arriving together
-  // made Auntie say it twice), and again when a man comes to it after every man had left it or after it had gone dark
-  // and been relit (both found by the review of slice 13). The list of lamps with a man at them is the whole memory.
-  const warnedBefore = new Set(state.lampsWarned ?? []), atLamps = new Set();
-  for (const actor of view.ashMen ?? []) {
-    if (!next.men[actor.id]) continue;
-    const man = next.men[actor.id] = {...next.men[actor.id]};
-    if (man.gone) continue;
-    const at = spot(actor), playerGap = distance(at, here);
-    // The flamer's reach is measured over the ground, as its cone is (the arena checks the difference in height on its own).
-    const flatGap = at && here ? Math.hypot(at.x - here.x, at.z - here.z) : Infinity;
-    const hit = view.onFoot && ((view.brandSwing && view.brandSeconds > 0 && playerGap <= BRAND_RULE.swingRadius) ||
-      ((view.handFlamerHits ?? []).includes(actor.id) && flatGap <= BRAND_RULE.handFlamerRadius));
-    if (hit && !man.fleeing) {
-      man.fleeing = true;
-      man.wall = nearest(entries, at);
-      man.ash = null;
-      events.push({type: 'ashFled', id: actor.id});
+  const litLamps = lamps.filter(lamp => view.lamps?.[lamp.id]);
+  const orders = {}, targets = {}, soughtLamps = new Set();
+  for (const actor of ashMen) {
+    const man = previous.men[actor.id];
+    if (!man || man.health === 0 || actor.health === 0) continue;
+    const smotherer = man.kind === 'ash-smotherer';
+    if (smotherer || (brandOut && !man.ash)) {
+      const unclaimed = litLamps.filter(lamp => !soughtLamps.has(lamp.id));
+      const lamp = nearest(unclaimed.length ? unclaimed : litLamps, spot(actor));
+      if (lamp) {
+        soughtLamps.add(lamp.id);
+        targets[actor.id] = lamp;
+        orders[actor.id] = lamp;
+      }
     }
-    if (man.fleeing) {
-      if (distance(at, spot(man.wall)) <= BRAND_RULE.wallRadius) {
-        man.gone = true;
-        requests.push({type: 'removeBrandAsh', id: actor.id});
-      } else requests.push({type: 'moveBrandAsh', id: actor.id, place: man.wall});
-      continue;
-    }
-    if (man.role === 'smother' || (brandOut && !man.ash)) {
-      // Each man takes the nearest lit lamp no other man is already going for, when there is one.
-      const litLamps = lamps.filter(candidate => view.lamps?.[candidate.id]);
-      const lamp = nearest(litLamps.some(candidate => !soughtLamps.has(candidate.id))
-        ? litLamps.filter(candidate => !soughtLamps.has(candidate.id)) : litLamps, at);
-      if (lamp) soughtLamps.add(lamp.id);
-      if (lamp && man.lamp !== lamp.id) {
-        man.smotherSeconds = 0;
-      }
-      if (lamp && distance(at, spot(lamp)) <= BRAND_RULE.lampWarningMetres) {
-        if (!warnedBefore.has(lamp.id) && !atLamps.has(lamp.id)) events.push({type: 'lampThreatened', id: lamp.id});
-        atLamps.add(lamp.id);
-      }
-      man.lamp = lamp?.id ?? null;
-      man.smotherSeconds = lamp && distance(at, spot(lamp)) <= BRAND_RULE.smotherRadius
-        ? (man.smotherSeconds ?? 0) + dt : 0;
-      if (lamp) requests.push({type: 'moveBrandAsh', id: actor.id, place: lamp});
-      // No lamp is alight: a thrower keeps by the player until there is a brand or a lamp again.
-      else if (man.role === 'throw' && playerGap > BRAND_RULE.throwRange && here)
-        requests.push({type: 'moveBrandAsh', id: actor.id, place: {position: here}});
-      if (man.smotherSeconds >= BRAND_RULE.smotherSeconds) {
-        smotheredLamps.push(lamp.id);
-        man.smotherSeconds = 0;
-      }
-    } else {
-      // Back to the brand: whatever he had begun at a lamp is dropped.
-      if (man.role === 'throw' && man.lamp) { man.lamp = null; man.smotherSeconds = 0; }
-      man.throwWait = Math.max(0, man.throwWait - dt);
-      if (man.ash) {
-        man.ash = {...man.ash, remaining: man.ash.remaining - dt};
-        if (man.ash.remaining <= 0) {
-          if (view.onFoot && distance(here, man.ash.position) <= BRAND_RULE.ashRadius) brandAshed = true;
-          man.ash = null;
-        }
-      }
-      if (!man.ash && man.throwWait === 0 && view.onFoot && playerGap <= BRAND_RULE.throwRange) {
-        man.ash = {position: {...here}, remaining: BRAND_RULE.throwWarningSeconds};
-        man.throwWait = BRAND_RULE.throwSeconds;
-        events.push({type: 'ashThrow', id: actor.id, position: {...here}});
-      }
-      if (playerGap > BRAND_RULE.throwRange && here) requests.push({type: 'moveBrandAsh', id: actor.id, place: {position: here}});
-    }
+    if (!orders[actor.id] && (!smotherer || fighter)) orders[actor.id] = here;
   }
-  next.lampsWarned = [...atLamps];
-  return {state: next, requests, events, smotheredLamps, brandAshed};
+
+  const fight = stepFootFight(previous, {...view, throwsEnabled: !brandOut}, orders, dt);
+  events.push(...fight.events);
+  requests.push(...fight.requests);
+
+  // Warn once while anyone is at a lit lamp. Another warning can follow if all leave or it goes out.
+  const warnedBefore = new Set(state.lampsWarned ?? []), atLamps = new Set();
+  for (const actor of ashMen) {
+    const man = fight.state.men[actor.id], lamp = targets[actor.id];
+    if (!man || man.health === 0) continue;
+    const gap = distance(spot(actor), spot(lamp));
+    if (gap <= BRAND_RULE.lampWarningMetres) {
+      if (!warnedBefore.has(lamp.id) && !atLamps.has(lamp.id)) events.push({type: 'lampThreatened', id: lamp.id});
+      atLamps.add(lamp.id);
+    }
+    const seconds = lamp && !man.strike && canUseFrom(spot(actor), lamp, BRAND_RULE.smotherRadius, view.walkingGrid)
+      ? (man.lamp === lamp.id ? man.smotherSeconds ?? 0 : 0) + dt : 0;
+    man.lamp = lamp?.id ?? null;
+    man.smotherSeconds = seconds >= BRAND_RULE.smotherSeconds ? 0 : seconds;
+    if (seconds >= BRAND_RULE.smotherSeconds && !smotheredLamps.includes(lamp.id)) smotheredLamps.push(lamp.id);
+  }
+  return {state: {...fight.state, seen, wave, toolsExplained, lampsWarned: [...atLamps]}, requests, events,
+    smotheredLamps, brandAshed: fight.brandAshed, health: fight.health};
 }
 
 export function brandPay(brandsUsed) {
@@ -304,6 +280,8 @@ export function stepBrand(step, state, view, dt) {
     brandSeconds: state.brandSeconds ?? 0, brandsUsed: state.brandsUsed ?? 0,
     brandElapsed: state.brandElapsed ?? 0};
   const events = [], requests = [...briefing];
+  if (step.townEnding && view.brandSwing && view.onFoot && view.fighter?.position)
+    events.push({type: 'brandSwing', position: {...view.fighter.position}, cue: 'world.brand.swing'});
   const belt = view.heldTool !== undefined;
   if (belt) next.brandWorkInReach = false;
   const lamps = step.places ?? [];
@@ -313,6 +291,8 @@ export function stepBrand(step, state, view, dt) {
     next.brandAsh = ash.state;
     events.push(...ash.events);
     requests.push(...ash.requests);
+    if (ash.health !== view.fighter?.health && Number.isFinite(ash.health))
+      requests.push({type: 'footFightHealth', health: ash.health, knockout: ash.health === 0});
     for (const event of ash.events) if (event.type === 'lampThreatened')
       requests.push({type: 'say', lineId: `brand.${event.id}`});
     else if (event.type === 'ashOverWall')
@@ -331,12 +311,14 @@ export function stepBrand(step, state, view, dt) {
   }
 
   // A knockdown's recovery request is issued once, even across many frames.
-  if (view.onFoot && view.fighter?.knockedDown) {
+  if (view.onFoot && (view.fighter?.knockedDown || ash?.health === 0)) {
     const last = lamps.find(lamp => lamp.id === state.lastLamp);
     const place = view.difficulty === 'easy' && last ? last : step.hearth;
     if (!state.brandKnockdown) {
       const text = place === step.hearth ? 'Down. Returning to the hearth.' : 'Down. Returning to the lamp.';
       next.returnNotice = {text, remaining:captionSeconds(text)};
+      if (ash?.health === 0 || (step.townEnding && view.fighter?.knockedDown))
+        requests.push({type: 'holdBrandRecovery', seconds: next.returnNotice.remaining});
       next.brandSeconds = 0;
       events.push({type: 'brandOut'});
     } else if (state.returnNotice) {

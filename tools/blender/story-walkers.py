@@ -12,12 +12,20 @@ from tempfile import TemporaryDirectory
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
 parser.add_argument('--paths-only', action='store_true')
+parser.add_argument('--tin-town-donor', type=Path, help='Build the Tin Town cut of the apron into private art-build storage.')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
 models = args.root.resolve() / 'public/assets/models/wasteland'
 town = models / 'town'
 town_photos = args.root.resolve() / 'tools/blender/references/town'
+output = town / 'story-walkers.glb'
+apron_hem = 137
+if args.tin_town_donor:
+    output = args.tin_town_donor.resolve()
+    if not output.is_relative_to(args.root.resolve() / 'art-build/town'):
+        parser.error('Tin Town donor must be under art-build/town')
+    apron_hem = 119
 if args.paths_only:
-    print(json.dumps({'blend':[], 'glb':[str(town/'story-walkers.glb')]}))
+    print(json.dumps({'blend':[], 'glb':[str(output)]}))
     raise SystemExit(0)
 
 import bpy
@@ -198,7 +206,7 @@ def make_person(index, ident, source, style):
         photo_y = py
         if apron:
             rear = smoothstep((-.05-np.cos(angles))/.75)
-            photo_y = py*(1-rear)+np.minimum(py,137)*rear
+            photo_y = py*(1-rear)+np.minimum(py,apron_hem)*rear
         data = (sample(front,cx+dx,photo_y,ident=='dace')*nearer +
                 sample(back,back_cx-dx,photo_y,ident=='dace')*(1-nearer))
         if ident in ('rell','walker-kid-a') and kind!='head':
@@ -244,11 +252,11 @@ def make_person(index, ident, source, style):
                     fold = math.sin(7*a+.35)+.4*math.sin(11*a-.5)
                     z += fall*1.5*fold*cos
                     x += fall*.5*fold*sin
-                    if apron and y>137:
+                    if apron and y>apron_hem:
                         # An apron has no floor or rear skirt. Turn the rear
                         # rings over the trouser hips; leave the front below the knee.
                         rear = float(smoothstep((-.05-cos)/.75))
-                        h = (sole-(y*(1-rear)+137*rear))*metres
+                        h = (sole-(y*(1-rear)+apron_hem*rear))*metres
                     h += fall*.009*(math.sin(5*a+.4)+.4*math.sin(9*a))
                 if kind=='head':
                     # Brow, bridge, nose and chin rise out of the same face.
@@ -398,6 +406,6 @@ material.node_tree.links.new(tex.outputs['Color'],shader.inputs['Base Color'])
 bpy.ops.object.select_all(action='DESELECT')
 for obj in [rig,*outputs]:obj.select_set(True)
 bpy.context.view_layer.objects.active=rig
-bpy.ops.export_scene.gltf(filepath=str(town/'story-walkers.glb'), export_format='GLB',
+bpy.ops.export_scene.gltf(filepath=str(output), export_format='GLB',
                           use_selection=True, export_animations=False, export_yup=True,
                           export_image_format='JPEG', export_image_quality=90)
