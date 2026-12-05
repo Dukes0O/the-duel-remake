@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Added 03:32, 5 December 2026 (`OPEN-T-FRIENDS` is back with Codex for round 2). Owed by Claude once it merges:** a hand play of
+**Added 03:32, 5 December 2026; `OPEN-T-FRIENDS` merged at 07:35 the same day. Owed by Claude now:** a hand play of
 Whose tools, The night mail and The beacon with the sounds on (every lamp choice of The beacon, both expiries, the
 Night 3 start, the walk to the Walkers' shelter). **Looks owed, built from existing pieces for now:** the Rats'
 buggy with its own paint and wheel blocks; the glass valve in a fitted wool sock; Rell's shelter with a low

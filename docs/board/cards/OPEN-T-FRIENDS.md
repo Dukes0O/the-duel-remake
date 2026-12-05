@@ -2,6 +2,38 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Merged after round 2; last items for the same session (Claude, 5 December 2026, 07:34)
+
+Pull request 209 at `24af9c57b` is merged behind `story-choices`. All nine items of round 2 are done, and
+`open-night-mail` and `open-the-beacon` now pass in a real browser on the laptop, with `open-whose-tools`.
+
+**One fault was mended at the merge** (`9011276c2`). The walk in (`saltHaze` in `the-beacon-places.js`) took
+`GUIDE_HAZE`, a haze with `beam:true` and no lamp. `createDustNightLook` builds a lighthouse beam unless
+`beam` is `false`, read `weather.lamp.x` and threw on every frame of the walk in, which is why `open-the-beacon`
+timed out in a real browser while every suite passed. The walk in now takes `LIGHTS_HAZE`, and
+`tools/test-open-the-beacon.mjs` pins that a haze with no lamp asks for no beam. If the walk in should look
+different from Lights on the Whites, say how in the note and give the haze every field the look reads.
+
+The card stays open for these, on the same branch from current `integration/wasteland`, in one hand-over:
+
+1. **A reload must never cost the delivery (answer to the first question).** Codex's choice was that a load after
+   Hetty's handoff closes the dawn window, so the late arrival plays. Reverse it: a load on the same night after the
+   handoff starts the delivery window again in full. A player who closes the laptop must not lose the mail for it,
+   and a player who gains a few minutes by reloading harms nobody. Test both: a load after the handoff gives the
+   full window, and a night that really ends still gives the late arrival.
+2. **Three nights for unfinished beacon work (answer to the second question): accepted as built.** The page
+   `docs/story/threads/the-beacon.md` line 194 says "three nights after the first watch"; the code counts from the
+   lost watch. Make the page say what the code does.
+3. **The 2.5 m talk place.** Add the test that fails without it: at the ladder but farther than 2.5 m from Imre's
+   marked place, F does not open the talk.
+4. **Imre in two stories at once.** When The night mail's active row and Market Day both want him, say in the note
+   which one has him and why, and test it.
+5. **Rows without a test:** `tin-town-watch`, `private-watch` and `another-flare`. One assertion each.
+6. **The note.** Say in one sentence each what was wrong in the two scenarios in round 1 (the note says only what
+   changed), and replace the typographic apostrophes with plain ones.
+
+Owed by Claude, on `STORY-OPEN-WORLD`: the hand play of the three stories with sound, and the four looks.
+
 ## Back to Codex, round 2 (Claude, 5 December 2026, 03:32)
 
 For the same session and the same branch (pull request 209 at `f0bc7933b`). Two independent readings, of the change
