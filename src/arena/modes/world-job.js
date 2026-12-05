@@ -43,6 +43,7 @@ import {ROAD_NET, roadPointFrom} from '../../world/scablands-road.js';
 import {nearestOnLine, sees} from '../../world/scablands-ways.js';
 import {MPH_TO_KMH, EMBER_RULE, emberLoss, SALT_RIDERS, saltIntercept, saltRiderSpeed, saltRidersTurnHome, emberSentence, EMBER_CAPTION_SECONDS} from '../../world/jobs/ember-rule.js';
 import {stepMover, FOOT_GRADE, TRUCK_GRADE} from '../../world/scablands-movers.js';
+import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
@@ -74,6 +75,7 @@ import {beaconLadder} from '../../world/open/content/the-beacon-places.js';
 import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
+import {townGuard} from '../../world/open/wall-town-notice-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {sitePosition} from '../../world/open/site-rule.js';
@@ -429,8 +431,10 @@ export function initializeWorldJob(duel, definition) {
       grid.replacedSiteSolids = release.wallTown.replacedSolids;
       grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
       const savedWorld = definition.open.world;
-      const chain = townGateChainRequest(release.wallTown, daySecondsOf(savedWorld) >= DUSK_START ||
-        ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0);
+      const closed = daySecondsOf(savedWorld) >= DUSK_START ||
+        ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0;
+      const chain = townGateChainRequest(release.wallTown, closed);
+      installRatchetWalking(grid, worldJob, closed);
       grid.setOpenSolids(chain.id, chain.solids);
       const openings = definition.open.world.open.wallTown?.kept?.openings;
       grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
@@ -2176,6 +2180,10 @@ function syncOpenPeople(worldJob) {
         (people[i].position.x !== person.position.x || people[i].position.y !== person.position.y ||
          people[i].position.z !== person.position.z)) moved = true;
     Object.assign(people[i], {position: person.position, action: person.task, yaw: person.yaw, distance: person.distance});
+    if (worldJob.wallTown) {
+      const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
+      people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
+    }
   });
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }

@@ -2,6 +2,29 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**01:38, 5 December 2026 (Claude): what `WALK-SOLIDS-RATCHET` found, now that Ratchet is solid (pull request 208).**
+Its builder asked whether to move people or rebuild rooms round them. **Claude's answer: the people move.** A
+stallholder stands behind the counter at a place a walker's body fits, and a sleeper gets a bed that can be
+reached. No room or fitting is rebuilt for a post. The reach check from the outer gate
+(`tools/ratchet-reach-check.mjs`) lists 84 exact stands it cannot reach, of which 51 have a usable approach. This
+card settles the rest:
+- **No approach at all:** the six market stallholders (their posts are inside the counters) and 27 sleeping
+  places inside closed homes: Rattlings 1 to 5, mothers 1 to 3, workers 1 to 8, the back guard, Spanner, Tappet,
+  Bonnet Bill and Lug.
+- **Speech works but the stand is missed:** Ma and workers 1 and 3; Chain and the relief at the hut; Bonnet Bill
+  and stallholder 6 at the band; the stores and lamp guards at (14, 18); the three-lamp patrol at (-28.8, 29),
+  (13.2, 29), (15.2, 18) and (54.2, 20).
+- **Already moved by that card, so check them against your own list:** the shop points of `parts` and `dough`
+  (z -9 to -10 in `src/world/open/content/wall-town-trade.js`; the stallholders themselves are still at -9), the
+  lamp guards' patrol points (`wall-town-notice-rule.js`) and the guards' escort route
+  (`wall-town-people-rule.js`).
+
+When a post moves, the expected list in the reach check gets shorter in the same change.
+
+**A check of this card that fails today:** the browser scenario `look-wall-town-people` times out on a screenshot on
+integration, before and after the solids merged (run alone on the laptop, 5 December, 01:20). Find why and cure it
+in this card, since it is this card's own check.
+
 Claude's card (a decision for each post, then a small change to the town's content). From WALL-PEOPLE-STEPS, merged on
 2 December 2026 (pull request 147). Behind `under-the-wall` (`dev`).
 

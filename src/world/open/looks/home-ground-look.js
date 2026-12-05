@@ -1,4 +1,4 @@
-import {homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
+import {homeGateAngle, homeHammerScale, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
 import {keyboardControlName} from '../../../control-text.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
@@ -935,7 +935,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         materials.outline.opacity = rising.visible || (buildingDepth && shape.progress > 0) ? .04 : .1;
         outlineFill.scale.set(length * .98, Math.max(.01, height * shape.progress), depth + .02);
         if (rising.visible) {
-          const grow = Math.max(.04, shape.progress);
+          const grow = homeHammerScale(shape.progress,false);
           rising.position.copy(outline.position); rising.position.x -= wobble; rising.rotation.y = outline.rotation.y;
           risingSheet.visible = piece.kind === 'panel'; risingLeaves.visible = piece.kind === 'gate'; risingCrate.visible = piece.kind === 'box';
           for (const [index, side] of [-1, 1].entries()) {

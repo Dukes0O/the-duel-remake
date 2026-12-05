@@ -1,3 +1,5 @@
+import {checkHomeWalkTiming,checkContinuousHammer} from './home-walk-timing.mjs';
+import {checkParkedHomeMachines} from './home-parked-machine-check.mjs';
 import {DEED_CUES, DEED_PRICE} from '../src/world/open/content/home-deeds.js';
 import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed, oldDeedStone,
   stepDeeds, deedSlot, deedCabinet, deedMarks, deedToll, deedNews} from '../src/world/open/home-deeds-rule.js';
@@ -161,6 +163,10 @@ function digWithWalkingSolids(home, kind, at, heading = 0, scoops = 1) {
   const blocked = digWithWalkingSolids(withFence, 'cellar', buildInLand(shed));
   equal(blocked.reason, 'digReach', 'a separate panel across the cellar approach stops the arm');
   equal(blocked.home.cellar.dug, 0, 'the blocked arm removes no earth');
+  const secondBuilding={kind:'hut',i:2,j:5,turn:0,stage:4};
+  const blockedByHut=digWithWalkingSolids({...home,builds:[...home.builds,secondBuilding]},'cellar',buildInLand(shed));
+  equal(blockedByHut.reason,'digReach','a separate completed hut stops the arm on its way into the cellar');
+  equal(blockedByHut.home.cellar.dug,0,'the hut leaves the cellar intact');
   const cellar = digWithWalkingSolids(home, 'cellar', buildInLand(shed), 0, 4);
   equal(cellar.home.cellar.dug, 4, 'four scoops below the finished shed (' + cellar.reason + ')');
   const pond = digWithWalkingSolids(home, 'pond', groundPoint(12.5, 10.5)).home.pond;
@@ -4225,3 +4231,7 @@ const memory = values => {
   check(vaneTalk('auntie-solder', worldOf({...bottle, filter: home.filter})).scene.lines.some(l => l.words === VANE_WORDS.cleanPlan), 'Auntie recognises a tap that is clean');
 }
 console.log(`Home ground: ${checks} checks passed.`);
+
+checkParkedHomeMachines();
+checkContinuousHammer();
+checkHomeWalkTiming();

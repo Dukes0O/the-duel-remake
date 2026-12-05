@@ -47,7 +47,7 @@ export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) 
     const pose = grid.walkPose(home.id);
     if (!pose && (gap(home, player) > YIELD_REACH || Math.abs(home.y - player.y) > 1)) continue;
     const person = cast && cast.find(actor => actor.id === home.id);
-    if (person && !['stand', 'weld', 'scrub'].includes(person.action)) continue;
+    if (person && (person.holdsRatchetPost || !['stand', 'weld', 'scrub'].includes(person.action))) continue;
     const at = pose?.position ?? home;
     let goal = pose?.goal;
     if (!pose) {

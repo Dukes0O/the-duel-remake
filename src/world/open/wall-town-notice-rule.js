@@ -222,8 +222,8 @@ export function townSearchRoute(town) {
   // the shack crosses the buggy bays; between districts it crosses rock walls.
   const approaches = {
     'chain-hut': [[-84, 29], [-84, 15], [-30, 15]],
-    'sump-shack': [[-30, 29], [12, 29], [14, 18], [14, -16]],
-    'nan-bus': [[14, -16], [32, -16], [32, -34.5]],
+    'sump-shack': [[-28.5,32], [-14.5,24.5], [-12.5,22.5], [-8,-5]],
+    'nan-bus': [[-7.5,-4.5], [-4,-5], [5.5,-14.5], [6.5,-15], [26,-16], [32,-16], [32,-34.5]],
     'tyre-shop': [[143, -47], [143, -28]],
     'tappet-office': [[143, -28], [113, -28]],
     'magpie-shed': [[113, -16], [72, -16]],
@@ -604,7 +604,7 @@ export function stepWallTownNotice(previous, visit, context, dt, scheduled) {
     const search = {...state.search, index: state.search?.index ?? townSearchStart(route, state.bell?.shout), dwell: state.search?.dwell ?? 0};
     const stop = route[search.index % route.length];
     if (stop) {
-      Object.assign(search, stop, {climb: stop.climb ?? null, building: stop.building ?? null, inspect: !!stop.inspect});
+      Object.assign(search, stop, {adjacentAt: route[(search.index + (stop.inspect ? route.length - 1 : 1)) % route.length].at, climb: stop.climb ?? null, building: stop.building ?? null, inspect: !!stop.inspect});
       const arrived = people.filter(p => ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(p.id) &&
           near(p.position ?? p.target, search.at) < (stop.inspect ? 2 : 1.5) &&
           Math.abs((p.position ?? p.target).y - search.at.y) < (stop.climb ? .1 : 1) && (!stop.climb || !p.townClimb));
