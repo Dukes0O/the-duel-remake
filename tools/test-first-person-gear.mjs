@@ -99,8 +99,11 @@ function checkItemGrips(mesh) {
   const bones=new Set(mesh.skeleton.bones.map(bone=>bone.name));
   for (const [tool,grip] of Object.entries(mesh.userData.itemGrips)) {
     assert.ok(Object.keys(grip).length,tool+' needs finger rotations');
-    for (const name of Object.keys(grip))
-      assert.ok(name.startsWith('finger_') && bones.has(name),tool+' must use a real finger joint: '+name);
+    for (const [name,offset] of Object.entries(grip)) {
+      const potWrist=tool==='ember-pot' && name==='wrist_R';
+      assert.ok((name.startsWith('finger_') || potWrist) && bones.has(name),tool+' must use a permitted real joint: '+name);
+      if(potWrist) assert.ok(2*Math.acos(Math.min(1,Math.abs(offset[3])))<=Math.PI/2+.00001,'the pot wrist roll stays within 90 degrees');
+    }
   }
 }
 check('Rook jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
@@ -272,6 +275,21 @@ check('item grips start from the movement or rest on every frame and clear on a 
     update('wrench'); return pose();
   }
   assert.deepEqual(sample(true),sample(false));
+});
+check('only the fitted off-belt charge changes its position; the pot and belt models retain theirs', async () => {
+  const {loadFootTool}=await import('../src/first-person-gear.js');
+  const old=loadFootTool('shock-charge'), fitted=loadFootTool('shock-charge',undefined,true);
+  const [oldCoil,oldLight]=old.scene.children, [coil,light]=fitted.scene.children;
+  assert.deepEqual(oldCoil.position.toArray(),[0,.02,-.08]);
+  assert.deepEqual(oldLight.position.toArray(),oldCoil.position.toArray());
+  assert.ok(coil.position.distanceTo(oldCoil.position)>.01);
+  assert.deepEqual(light.position.toArray(),coil.position.toArray());
+  assert.deepEqual(light.quaternion.toArray(),coil.quaternion.toArray());
+  for(const item of ['belt-shock-charge','ember-pot']) {
+    const before=loadFootTool(item), after=loadFootTool(item,undefined,true);
+    const matrices=scene=>{scene.updateMatrixWorld(true);return meshes(scene).map(m=>m.matrixWorld.toArray());};
+    assert.deepEqual(matrices(after.scene),matrices(before.scene),item+' retains every part placement');
+  }
 });
 check('requests and draws require explicit enabled, active first-person view and matching camera', async () => {
   const create = await factory(), calls = [], camera = new THREE.PerspectiveCamera();

@@ -113,7 +113,8 @@ function trialRows(id, person, handOwner) {
   return (crew.has(id) ? rows.filter(row => TRIAL_CREW_ROWS.includes(row.action)) : rows)
     .flatMap(row => near.has(row.action) ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
-const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
+const trialTitle = name => /^arms-(?!b$)/.test(name) ? 'Rebuilt first-person hands'
+  : name.endsWith('-b') ? 'Way B: on the jointed base body'
   : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Rebuilt body / carved head';
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
@@ -399,6 +400,98 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         return [(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2];
       });
       q.measuredAngle=Math.atan2(centers[1][1]-centers[0][1],centers[1][0]-centers[0][0])*180/Math.PI;
+      // Read the normal game colours already painted into the sheet. A temporary
+      // ID pass locates the visible glove, skin and four cap patches under the same depth test.
+      const actual=g.getImageData(left,61+row*(q.heightPx+23),q.width,q.heightPx).data;
+      const geometry=current.geometry, attrs=geometry.attributes, original=current.material;
+      const oldMask=geometry.getAttribute('capMask');
+      const mask=new Float32Array(attrs.position.count*4);
+      const v=camera.position.clone(), b=camera.position.clone();
+      for(const [channel,digit] of ['index','middle','ring','pinky'].entries()) {
+        const bone=current.skeleton.bones.findIndex(j=>j.name==='finger_'+digit+'_2_R');
+        if(bone<0) continue;
+        b.setFromMatrixPosition(current.skeleton.boneInverses[bone].clone().invert()).applyMatrix4(current.bindMatrix.clone().invert());
+        const candidates=[];
+        for(let n=0;n<attrs.position.count;n++) for(let slot=0;slot<4;slot++) {
+          if(attrs.skinIndex.getComponent(n,slot)===bone && attrs.skinWeight.getComponent(n,slot)>.55)
+            candidates.push([n,v.fromBufferAttribute(attrs.position,n).distanceTo(b)]);
+        }
+        const reach=Math.max(...candidates.map(pair=>pair[1]));
+        for(const [n,distance] of candidates) if(distance>=reach-.012) mask[4*n+channel]=1;
+      }
+      const marker=original.clone(), isTrial=!!current.userData.crewPhoto;
+      marker.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute vec4 capMask; varying vec4 capView;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask;');
+        shader.fragmentShader='varying vec4 capView;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+          float surface=224.;${isTrial?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.;':''}
+          float digit=capView.r>.45?48.:(capView.g>.45?96.:(capView.b>.45?144.:(capView.a>.45?192.:0.)));
+          gl_FragColor=vec4(surface/255.,digit/255.,234./255.,1.);`);
+      };
+      marker.customProgramCacheKey=()=>isTrial?'trial-hand-coverage':'released-hand-coverage';
+      const sums={glove:[0,0,0,0],forearm:[0,0,0,0]},caps=[0,0,0,0];
+      try {
+        geometry.setAttribute('capMask',new attrs.position.constructor(mask,4));
+        current.material=marker;
+        renderer.setRenderTarget(null);draw();
+        const pixels=document.createElement('canvas');pixels.width=q.width;pixels.height=q.heightPx;
+        const ctx=pixels.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(view,(view.width-crop)/2,0,crop,view.height,0,0,q.width,q.heightPx);
+        const marked=ctx.getImageData(0,0,q.width,q.heightPx).data;
+        for(let k=0;k<marked.length;k+=4) {
+          if(Math.abs(marked[k+2]-234)>1) continue;
+          const owner=[32,96,224].find(n=>Math.abs(marked[k]-n)<=1);
+          if(!owner) continue;
+          const finger=[48,96,144,192].findIndex(n=>Math.abs(marked[k+1]-n)<=2);
+          if(finger>=0) caps[finger]++;
+          if(owner===224) continue;
+          const sum=owner===32?sums.glove:sums.forearm;
+          for(let c=0;c<3;c++) sum[c]+=actual[k+c];
+          sum[3]++;
+        }
+      } finally {
+        current.material=original;
+        if(oldMask) geometry.setAttribute('capMask',oldMask); else geometry.deleteAttribute('capMask');
+        marker.dispose();renderer.setRenderTarget(target);
+      }
+      q.surfaceReadings={visibleTipPixels:caps};
+      if(action==='shock-charge' && !q.belt) {
+        let coil=null,light=null;
+        actor.traverseVisible(node=>{
+          if(node.geometry?.type==='TorusGeometry') coil=node;
+          if(node.geometry?.type==='IcosahedronGeometry' && node.material?.isMeshBasicMaterial) light=node;
+        });
+        if(!coil || !light) throw Error('A visible handheld charge needs its coil and lamp');
+        const saved=light.material, beacon=saved.clone();
+        beacon.color.setRGB(1,0,1);beacon.toneMapped=false;beacon.fog=false;
+        const sample=document.createElement('canvas');sample.width=q.width;sample.height=q.heightPx;
+        const ctx=sample.getContext('2d',{willReadFrequently:true});
+        const lampPixels=()=>{
+          draw();ctx.drawImage(view,(view.width-crop)/2,0,crop,view.height,0,0,q.width,q.heightPx);
+          const data=ctx.getImageData(0,0,q.width,q.heightPx).data,out=new Set();
+          for(let k=0;k<data.length;k+=4) if(data[k]>248&&data[k+1]<6&&data[k+2]>248) out.add(k/4);
+          return out;
+        };
+        try {
+          light.material=beacon;renderer.setRenderTarget(null);
+          const seen=lampPixels();current.visible=false;
+          const clear=lampPixels();
+          const points=[coil,light].flatMap(m=>{
+            const v=camera.position.clone(),pos=m.geometry.attributes.position;
+            return Array.from({length:pos.count},(_,i)=>{
+              m.localToWorld(v.fromBufferAttribute(pos,i)).project(camera);
+              return [(.5+.5*v.x*view.width/crop)*q.width,(.5-.5*v.y)*q.heightPx];
+            });
+          });
+          q.surfaceReadings.charge={lightPixels:seen.size,clearLightPixels:clear.size,
+            hiddenLightPixels:[...clear].filter(k=>!seen.has(k)).length,
+            allInsideFrame:points.every(([x,y])=>x>=0&&x<q.width&&y>=0&&y<q.heightPx)};
+        } finally {
+          current.visible=true;light.material=saved;beacon.dispose();renderer.setRenderTarget(target);
+        }
+      }
+      for(const [name,sum] of Object.entries(sums)) if(sum[3])
+        q.surfaceReadings[name]={pixels:sum[3],rgb:sum.slice(0,3).map(n=>Math.round(n/sum[3]))};
+
     }
   }
   if(action==='rest' || kind==='hands') {
@@ -429,7 +522,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       }
     }
   }
-  return q.handOwner && kind==='hands' ? q.measuredAngle : null;
+  return q.handOwner && kind==='hands' ? {angle:q.measuredAngle,...q.surfaceReadings} : null;
 }
 
 function sheet() {
@@ -531,7 +624,7 @@ export async function run(context) {
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(Number.isFinite(angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.toFixed(2)});
+        if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,charge:angle.charge});
       }
     }
     const jpg=Buffer.from(await call(sheet),'base64');

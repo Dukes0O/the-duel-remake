@@ -198,7 +198,7 @@ function handsOf(fighter, crewId) {
   return 'trial/' + trial;
 }
 
-export function loadFootTool(kind, loadAsset = loadFootModel) {
+export function loadFootTool(kind, loadAsset = loadFootModel, fittedHands = false) {
   if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
   if (kind === 'hammer') return hammerAsset();
   if (kind === 'hand-flamer' || kind === 'belt-hand-flamer') return handFlamerAsset(kind === 'belt-hand-flamer');
@@ -214,6 +214,13 @@ export function loadFootTool(kind, loadAsset = loadFootModel) {
     new THREE.MeshBasicMaterial({color: 0x8ce4ff}));
   light.position.copy(coil.position);
   scene.add(light);
+  if (fittedHands) {
+    // Rotate the two pieces about their shared centre. The belt model has its own asset.
+    coil.position.set(-.078, -.012, .069);
+    coil.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(.660,-.274,-.699).normalize());
+    light.position.copy(coil.position);
+    light.quaternion.copy(coil.quaternion);
+  }
   scene.name = 'Vesper handheld Shock Charge';
   return {scene, animations: []};
 }
@@ -232,7 +239,10 @@ export function applyItemGrip(model, source, action, item) {
       for (const [name, entries] of Object.entries(table)) {
         const offsets = new Map();
         for (const [joint, rotation] of Object.entries(entries)) {
-          if (!joint.startsWith('finger_')) throw Error('A grip can turn only fingers: '+joint);
+          const potWrist=name==='ember-pot' && joint==='wrist_R';
+          if (!joint.startsWith('finger_') && !potWrist) throw Error('Unexpected item-grip joint: '+joint);
+          if (potWrist && new THREE.Quaternion().fromArray(rotation).angleTo(new THREE.Quaternion())>Math.PI/2+.00001)
+            throw Error('The pot wrist roll exceeds 90 degrees');
           if (!fingers.has(joint)) fingers.set(joint, {bone:model.getObjectByName(joint),
             rest:source.getObjectByName(joint).quaternion.clone()});
           offsets.set(joint,new THREE.Quaternion().fromArray(rotation));
@@ -301,14 +311,15 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
 
   function prepare(asset, kind) {
     if (!asset?.scene) throw Error('First-person asset has no scene.');
-    if (kind === 'hands' && (!asset.scene.getObjectByProperty('isSkinnedMesh', true) ||
+    const handSkin = kind==='hands' ? asset.scene.getObjectByProperty('isSkinnedMesh',true) : null;
+    if (kind === 'hands' && (!handSkin ||
         !CLIPS.every(name => asset.animations?.some(clip => clip.name === name)) ||
         !asset.scene.getObjectByName('rpg-mount') || !asset.scene.getObjectByName('wrench-mount')))
       throw Error('First-person hands need bound skin, action clips and both tool sockets.');
     const model = cloneSkeleton(asset.scene);
     const mixer = new THREE.AnimationMixer(model);
     const actions = Object.fromEntries((asset.animations || []).map(clip => [clip.name, mixer.clipAction(clip)]));
-    const record = {asset, model, mixer, actions, clip: null, rockets: [], status: 'ready'};
+    const record = {asset, model, mixer, actions, fittedHands:!!handSkin?.userData.itemGrips, clip: null, rockets: [], status: 'ready'};
     model.visible = false;
     model.traverse(mesh => {
       if (!mesh.isMesh) return;
@@ -328,14 +339,15 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     return record;
   }
 
-  function request(kind, id) {
+  function request(kind, id, fittedHands = false) {
     const key = kind === 'hands' ? id : kind;
-    let record = cache.get(key);
+    const cacheKey = kind === 'shock-charge' && fittedHands ? 'shock-charge-fitted' : key;
+    let record = cache.get(cacheKey);
     if (record) return record;
     record = {key, status: 'loading', model: null};
-    cache.set(key, record);
+    cache.set(cacheKey, record);
     records.push(record);
-    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
+    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset, fittedHands)).then(asset => {
       REFERENCES.set(asset, (REFERENCES.get(asset) || 0) + 1);
       if (disposed) { releaseAsset(asset); return; }
       try {
@@ -366,9 +378,9 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     record.mixer.setTime(once ? progress * action.getClip().duration : seconds);
   }
 
-  function requestTool(weapon, belt) {
+  function requestTool(weapon, belt, fittedHands = false) {
     const fitted = belt && (weapon === 'shock-charge' || weapon === 'hand-flamer');
-    return request(fitted ? 'belt-' + weapon : weapon);
+    return request(fitted ? 'belt-' + weapon : weapon, null, fittedHands);
   }
 
   function update(entry, options = EMPTY) {
@@ -390,7 +402,8 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       : entry, clock, presentation);
     if (!selected.weapon) return;
     const hands = request('hands', handsOf(entry.fighter, selected.crewId));
-    const tool = requestTool(selected.weapon, belt);
+    const fittedHands = selected.weapon==='shock-charge' && !belt && hands.fittedHands;
+    const tool = requestTool(selected.weapon, belt, fittedHands);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
       return;

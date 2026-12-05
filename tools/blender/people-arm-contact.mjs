@@ -2,6 +2,9 @@
 // Usage: node tools/blender/people-arm-contact.mjs trial/arms-rook --stored --check
 // Inspect a movement with --tool=rpg --movement=reload --progress=.4.
 import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {CREW} from '../../src/crew.js';
 import {AnimationMixer, Box3, PerspectiveCamera, Quaternion, Ray, Texture, Triangle, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {applyItemGrip, loadFootTool} from '../../src/first-person-gear.js';
@@ -14,6 +17,23 @@ async function model(path) {
   const loader = new GLTFLoader();
   loader.register(() => ({name:'OFFLINE_COLOR',loadTexture:()=>Promise.resolve(new Texture())}));
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}
+// Run against the original eight files before cutover; stdout is the small checked-in reference.
+if(process.argv.includes('--record-all-released')) {
+  const roster=['rook',...Object.keys(CREW).filter(id=>id!=='rook').sort()];
+  const all={units:'mm',poseSeconds:.25,toolPoses:{},people:{}};
+  for(const id of roster) {
+    const raw=execFileSync(process.execPath,[fileURLToPath(import.meta.url),'first-person/hands/'+id,'--record-released'],{encoding:'utf8'});
+    const {restTips,holds}=JSON.parse(raw), poses={};
+    for(const [item,tips] of Object.entries(holds)) {
+      const key=Object.keys(poses).find(k=>JSON.stringify(poses[k])===JSON.stringify(tips))??item;
+      if(all.toolPoses[item] && all.toolPoses[item]!==key) throw Error('Different native hold for '+id+' '+item);
+      all.toolPoses[item]=key;poses[key]=tips;
+    }
+    all.people[id]={restTips,poses};
+  }
+  console.log(JSON.stringify(all,null,2).replace(/\[\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\s*\]/g,'[$1, $2, $3]'));
+  process.exit(0);
 }
 const source = process.argv[2] ?? 'first-person/hands/rook';
 const asset = await model(source);
@@ -95,6 +115,48 @@ for(const side of ['R','L']) for(const digit of digits) {
   middlePads[key]=middle.slice(0,Math.max(1,Math.ceil(middle.length/3)));
 }
 const contactPatch=(tool,key)=>tool==='ember-pot' && !key.endsWith('thumb')?middlePads[key]:patches[key];
+// The centre of the distal cap stays stable when the exporter splits a UV seam.
+function patchCentre(key, mount) {
+  const samples=new Map();
+  const farthest=Math.max(...patches[key].map(row=>row.fromLastJoint));
+  for(const {mesh,i,fromLastJoint} of patches[key]) {
+    if(fromLastJoint<farthest-.00025) continue;
+    const at=mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()));
+    if(mount) mount.worldToLocal(at);
+    samples.set(at.toArray().map(v=>Math.round(v*1e6)).join(','),at);
+  }
+  const sum=new Vector3();
+  for(const at of samples.values()) sum.add(at);
+  return sum.multiplyScalar(1/samples.size);
+}
+const mm=point=>point.toArray().map(v=>Math.round(v*100000)/100);
+const referenceOnly=process.argv.includes('--record-released');
+if(referenceOnly && skins.some(mesh=>mesh.userData.itemGrips)) throw Error('The released reference must come from the original hand files');
+const restTips={};
+for(const side of ['R','L']) for(const digit of digits) {
+  const key=side+digit, tip=patchCentre(key);
+  const joint=asset.scene.getObjectByName('finger_'+digit+'_2_'+side);
+  restTips[key]={point:mm(tip),lengthMm:Math.round(tip.distanceTo(joint.getWorldPosition(new Vector3()))*100000)/100};
+}
+const releasedHolds={};
+const reference=referenceOnly?null:JSON.parse(await readFile(new URL('./people-arm-released-holds.json',import.meta.url),'utf8'));
+const owner=skins[0].userData.crewPhoto ?? source.split('/').at(-1).replace(/^arms-/,'');
+const nativeCapLocal={},movingTargets={};
+if(reference) for(const side of ['R','L']) for(const digit of digits) {
+  const key=side+digit, joint=asset.scene.getObjectByName('finger_'+digit+'_2_'+side);
+  nativeCapLocal[key]=joint.worldToLocal(new Vector3(...reference.people[owner].restTips[key].point).multiplyScalar(.001));
+}
+function targetTip(tool,key,faces,solids) {
+  const pose=reference.people[owner].poses[reference.toolPoses[tool]];
+  const original=movingTargets[key]?.clone()??new Vector3(...pose[key]).multiplyScalar(.001);
+  if(solidDepth(original,solids)<=0) return original;
+  let best=Infinity, target=original;
+  for(const face of faces) {
+    const point=face.closestPointToPoint(original,new Vector3()), distance=point.distanceToSquared(original);
+    if(distance<best) {best=distance;target=point;}
+  }
+  return target;
+}
 const forearmSections = [];
 const rightWrist = asset.scene.getObjectByName('wrist_R').getWorldPosition(new Vector3());
 for (const span of [[.075,.105],[.16,.20]]) {
@@ -110,6 +172,76 @@ for (const span of [[.075,.105],[.16,.20]]) {
   if(!ring.length) throw Error('No right forearm section at '+span);
   forearmSections.push(ring);
 }
+// Sample the palm itself at three stations between the little and index knuckles.
+const palmSamples={};
+for(const side of ['R','L']) {
+  const wrist=asset.scene.getObjectByName('wrist_'+side).getWorldPosition(new Vector3());
+  const base=digits.slice(1).map(d=>asset.scene.getObjectByName('finger_'+d+'_0_'+side).getWorldPosition(new Vector3()));
+  const centre=base.reduce((a,b)=>a.add(b),new Vector3()).multiplyScalar(.25);
+  const ahead=centre.clone().sub(wrist), width=base[0].clone().sub(base[3]), palmNormal=ahead.clone().cross(width).normalize();
+  if(palmNormal.dot(patchCentre(side+'middle').sub(centre))<0) palmNormal.negate();
+  const bands=[[],[],[]];palmSamples[side]=bands;
+  for(const mesh of skins) {
+    const {position,skinIndex,skinWeight}=mesh.geometry.attributes, ix=mesh.geometry.index;
+    const world=Array.from({length:position.count},(_,i)=>mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
+    const own=world.map((v,i)=>{let sum=0;for(let k=0;k<4;k++) if(mesh.skeleton.bones[skinIndex.getComponent(i,k)].name==='wrist_'+side) sum+=skinWeight.getComponent(i,k);return sum;});
+    const count=ix?.count??position.count;
+    for(let i=0;i<count;i+=3) {
+      const ids=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);
+      if(ids.every(k=>own[k]<.50)) continue;
+      const tri=new Triangle(...ids.map(k=>world[k]));
+      if(tri.getNormal(new Vector3()).dot(palmNormal)<.1) continue;
+      for(let a=0;a<=4;a++) for(let b=0;b<=4-a;b++) {
+        const weights=[a/4,b/4,(4-a-b)/4], at=new Vector3();
+        if(weights.reduce((sum,w,j)=>sum+w*own[ids[j]],0)<.5) continue;
+        ids.forEach((k,j)=>at.addScaledVector(world[k],weights[j]));
+        const along=at.clone().sub(wrist).dot(ahead)/ahead.lengthSq();
+        const across=at.clone().sub(base[3]).dot(width)/width.lengthSq();
+        if(along<.45 || along>1.12 || across<0 || across>1) continue;
+        bands[Math.min(2,Math.floor(across*3))].push({mesh,ids,weights});
+      }
+    }
+  }
+}
+function palmGaps(side,mount,faces) {
+  return palmSamples[side].map(band=>{
+    let best=Infinity;
+    for(const {mesh,ids,weights} of band) {
+      const at=new Vector3();
+      ids.forEach((id,k)=>at.addScaledVector(mesh.getVertexPosition(id,new Vector3()),weights[k]));
+      mount.worldToLocal(mesh.localToWorld(at));
+      for(const face of faces) best=Math.min(best,face.closestPointToPoint(at,new Vector3()).distanceToSquared(at));
+    }
+    return Math.sqrt(best)*1000;
+  });
+}
+// The front photograph's bare forearm spans 26 pixels (184..210 at row
+// 293), and the glove spans 29 (183..212 at row 361), perpendicular to the limb.
+function photographedBreadth() {
+  if(owner!=='rook' || !skins[0].userData.crewPhoto) return null;
+  const mesh=skins[0], {position,skinWeight,skinIndex,uv}=mesh.geometry.attributes;
+  const bone=n=>asset.scene.getObjectByName(n).getWorldPosition(new Vector3());
+  const across=bone('finger_index_0_R').sub(bone('finger_pinky_0_R')).normalize();
+  const rings=forearmSections.map(r=>r.reduce((c,{mesh,i})=>c.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))),new Vector3()).multiplyScalar(1/r.length));
+  const direction=rings[1].clone().sub(rings[0]).normalize(), arm=[],hand=[];
+  for(let i=0;i<position.count;i++) {
+    const p=mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()));
+    for(let k=0;k<4;k++) {
+      if(skinWeight.getComponent(i,k)<.5) continue;
+      const joint=mesh.skeleton.bones[skinIndex.getComponent(i,k)].name;
+      if(/^finger_(index|pinky)_0_R$/.test(joint)) hand.push(p.dot(across));
+      if(joint==='wrist_R' && uv.getX(i)>=.75 && uv.getY(i)<.375) arm.push(p);
+    }
+  }
+  let diameter=0;
+  for(const [i,a] of arm.entries()) for(let j=i+1;j<arm.length;j++) {
+    const delta=a.clone().sub(arm[j]),along=delta.dot(direction);
+    if(Math.abs(along)<=.012) diameter=Math.max(diameter,Math.sqrt(Math.max(0,delta.lengthSq()-along*along)));
+  }
+  const breadth=Math.max(...hand)-Math.min(...hand), ratio=diameter/breadth;
+  return {forearmMm:Math.round(diameter*1e5)/100,handMm:Math.round(breadth*1e5)/100,ratio,sourceRatio:26/29};
+}
+const breadth=photographedBreadth();
 const round = v => Math.round(v*10)/10;
 function forearmAngle(tool) {
   const camera=new PerspectiveCamera(72,1,.15,100);
@@ -267,7 +399,9 @@ function convexTriangleDepth(corners,planes,known) {
   }
   return low;
 }
+const deepFaces={};
 function posedSurfaceDepth(key,mount,solids,known) {
+  delete deepFaces[key];
   if(!solids.length) return null;
   let deepest=known??0;
   const posed=new Map();
@@ -281,7 +415,25 @@ function posedSurfaceDepth(key,mount,solids,known) {
     const box=new Box3().setFromPoints(corners);
     for(const part of solids) {
       if(!part.bounds.intersectsBox(box)) continue;
-      if(part.planes) {deepest=convexTriangleDepth(corners,part.planes,deepest);continue;}
+      if(part.planes) {
+        const depth=convexTriangleDepth(corners,part.planes,deepest);
+        if(depth>deepest && process.argv.includes('--trace-face')) {
+          const a=mesh.geometry.attributes;
+          let witness=corners[0],value=-1,escape=null;
+          for(let x=0;x<=32;x++) for(let y=0;y<=32-x;y++) {
+            const at=corners[0].clone().multiplyScalar(x/32).addScaledVector(corners[1],y/32).addScaledVector(corners[2],(32-x-y)/32);
+            const distance=solidDepth(at,[part]);
+            if(distance>value) {value=distance;witness=at;}
+          }
+          if(value>0) {
+            const face=part.planes.reduce((best,p)=>p[1]-p[0].dot(witness)<best[1]-best[0].dot(witness)?p:best);
+            escape=mm(face[0].clone().multiplyScalar(value));
+          }
+          deepFaces[key]={depthMm:round(depth*1000),points:corners.map(mm),inside:mm(witness),exitMm:escape,box:[mm(part.bounds.min),mm(part.bounds.max)],
+            bones:tri.map(id=>mesh.skeleton.bones[a.skinIndex.getComponent(id,0)].name)};
+        }
+        deepest=depth;continue;
+      }
       // Distance to a closed surface varies by at most the distance travelled.
       // Stop once a subtriangle could improve the largest known depth by <0.15 mm.
       const pending=[corners];
@@ -310,6 +462,7 @@ function posedSurfaceDepth(key,mount,solids,known) {
 const fit = process.argv.includes('--fit');
 const verify = process.argv.includes('--check');
 const failures=[];
+if(breadth && Math.abs(breadth.ratio-breadth.sourceRatio)>.1) failures.push('Forearm/hand breadth '+breadth.ratio.toFixed(3)+' versus photo '+breadth.sourceRatio.toFixed(3));
 const stored = process.argv.includes('--stored');
 if (fit && stored) throw Error('Choose fitting or measuring stored rotations, not both');
 const grips = {};
@@ -328,6 +481,18 @@ function jointOffsets(tool, mount, side, shapes, solids) {
     }
     for(const {mesh,tri} of fingerFaces[key]) triangles.push(tri.map(i=>vertex(mesh,i)));
     const padIndices=patch.map(({mesh,i})=>vertex(mesh,i));
+    const palmBand=digit==='thumb'?[]:palmSamples[side][{pinky:0,ring:1,middle:1,index:2}[digit]];
+    const palmPoints=palmBand.filter((_,i)=>i%Math.max(1,Math.floor(palmBand.length/14))===0)
+      .map(({mesh,ids,weights})=>({ids:ids.map(i=>vertex(mesh,i)),weights}));
+    const thin=solids.filter(p=>p.planes).map(p=>{
+      const size=p.bounds.getSize(new Vector3()).toArray(),axis=size.indexOf(Math.min(...size));
+      const lo=p.bounds.min.getComponent(axis),hi=p.bounds.max.getComponent(axis);
+      return {axis,centre:(lo+hi)/2,span:hi-lo,planes:p.planes.filter(([n])=>Math.abs(n.getComponent(axis))<.9)};
+    }).filter(p=>p.span<.012 && p.planes.length>=3);
+
+    const last=Math.max(...patches[key].map(row=>row.fromLastJoint));
+    const capIndices=patches[key].filter(row=>row.fromLastJoint>=last-.00025).map(({mesh,i})=>vertex(mesh,i));
+    const target=targetTip(tool,key,shapes,solids);
     const edges=new Set();
     for(const [a,b,c] of triangles) for(const [i,j] of [[a,b],[b,c],[c,a]])
       edges.add(Math.min(i,j)+','+Math.max(i,j));
@@ -360,8 +525,38 @@ function jointOffsets(tool, mount, side, shapes, solids) {
         for(const [a,b,c] of triangles)
           observe(interior.copy(skinPoints[a].point).add(skinPoints[b].point).add(skinPoints[c].point).multiplyScalar(1/3));
       }
+      // Thin solid parts can lie entirely between three skin vertices. At the
+      // mid-plane, penalize distance to the nearest free edge as well as depth.
+      let cross=0, palm=Infinity;
+      for(const part of thin) for(const tri of triangles) {
+        const cuts=[];
+        for(let k=0;k<3;k++) {
+          const a=skinPoints[tri[k]].point,b=skinPoints[tri[(k+1)%3]].point;
+          const x=a.getComponent(part.axis)-part.centre,y=b.getComponent(part.axis)-part.centre;
+          if((x<0)!==(y<0)) cuts.push(a.clone().lerp(b,x/(x-y)));
+        }
+        if(cuts.length!==2) continue;
+        for(const t of [0,.25,.5,.75,1]) {
+          const at=interior.copy(cuts[0]).lerp(cuts[1],t);
+          const d=Math.min(...part.planes.map(([n,h])=>h-n.dot(at)));
+          cross=Math.max(cross,d);
+        }
+      }
+      for(const p of palmPoints) {
+        const at=interior.set(0,0,0);
+        p.ids.forEach((id,i)=>at.addScaledVector(skinPoints[id].point,p.weights[i]));
+        for(const face of shapes) palm=Math.min(palm,face.closestPointToPoint(at,near).distanceToSquared(at));
+      }
+      const palmError=Number.isFinite(palm)?Math.max(0,Math.sqrt(palm)-.0025):0;
       const count=skinPoints.length+edgePairs.length+triangles.length;
-      return closest+16*deepest*deepest+4*sum/count+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
+      const cap=new Vector3();
+      for(const i of capIndices) cap.add(skinPoints[i].point);
+      cap.multiplyScalar(1/capIndices.length);
+      const displacement=cap.distanceTo(target);
+      const capError=tool==='ember-pot'?0:digit==='thumb'?.10*displacement*displacement:
+        .14*displacement*displacement+12*Math.max(0,displacement-.0055)**2;
+      const gapWeight=digit==='thumb'||tool==='ember-pot'?2:.55;
+      return capError+gapWeight*closest+130*deepest*deepest+12*sum/count+85*cross*cross+3*palmError*palmError+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
     }
     // Opening one joint while closing its neighbour rolls a pad along the
     // handle. A single-joint search can stop on the wrong side of a corner.
@@ -409,6 +604,47 @@ function jointOffsets(tool, mount, side, shapes, solids) {
   return result;
 }
 
+const sectionCentre=ring=>ring.reduce((s,{mesh,i})=>s.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))),new Vector3()).multiplyScalar(1/ring.length);
+const wrist=asset.scene.getObjectByName('wrist_R');
+const rollAxis=sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0])).normalize()
+  .applyQuaternion(wrist.getWorldQuaternion(new Quaternion()).invert());
+
+function fitPotRoll(mount,faces,solids) {
+  const bones=digits.flatMap(d=>[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+d+'_'+i+'_R')));
+  const initial=bones.map(b=>b.quaternion.clone()), wristRest=wrist.quaternion.clone();
+  function restore() {
+    wrist.quaternion.copy(wristRest);
+    bones.forEach((b,i)=>b.quaternion.copy(initial[i]));
+    wrist.updateWorldMatrix(true,true);
+  }
+  let best=null;
+  function tryRoll(deg) {
+    restore();
+    const offset=new Quaternion().setFromAxisAngle(rollAxis,deg/degrees);
+    wrist.quaternion.multiply(offset);wrist.updateWorldMatrix(true,true);
+    const joints=jointOffsets('ember-pot',mount,'R',faces,solids);
+    const gaps=digits.map(digit=>{
+      let gap=Infinity;
+      for(const {mesh,i} of contactPatch('ember-pot','R'+digit)) {
+        const at=mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
+        for(const face of faces) gap=Math.min(gap,face.closestPointToPoint(at,new Vector3()).distanceTo(at));
+      }
+      return gap*1000;
+    });
+    const score=4*Math.max(...gaps)**2+gaps.reduce((sum,d)=>sum+d*d,0)+.0001*deg*deg;
+    if(!best || score<best.score) best={score,deg,joints,offset};
+  }
+  for(const deg of [-90,-60,-30,0,30,60,90]) tryRoll(deg);
+  for(const step of [12,5,2]) {
+    const start=best.deg;
+    for(const sign of [-1,1]) if(Math.abs(start+sign*step)<=90) tryRoll(start+sign*step);
+  }
+  restore();wrist.quaternion.multiply(best.offset);
+  for(const bone of bones) if(best.joints[bone.name]) bone.quaternion.multiply(new Quaternion().fromArray(best.joints[bone.name]));
+  wrist.updateWorldMatrix(true,true);
+  return {...best.joints,wrist_R:best.offset.toArray().map(v=>+v.toFixed(7))};
+}
+
 const option=name=>process.argv.find(arg=>arg.startsWith('--'+name+'='))?.split('=')[1];
 const selectedTool=option('tool'), movement=option('movement'), progress=option('progress');
 if(selectedTool && !tools.includes(selectedTool)) throw Error('Unknown tool '+selectedTool);
@@ -416,7 +652,7 @@ if(movement && !asset.animations.some(clip=>clip.name===movement)) throw Error('
 if(progress!=null && (!Number.isFinite(+progress) || +progress<0 || +progress>1)) throw Error('Use a progress fraction from 0 to 1');
 const mixer = new AnimationMixer(asset.scene), measurements = {};
 for (const tool of selectedTool?[selectedTool]:tools) {
-  const item = await loadFootTool(tool, id=>model('first-person/'+id));
+  const item = await loadFootTool(tool, id=>model('first-person/'+id),!!skins[0].userData.crewPhoto);
   const mount = asset.scene.getObjectByName((tool==='rpg'?'rpg':'wrench')+'-mount');
   const clip = movement ?? (tool==='rpg'||tool==='shock-charge'?'idle':'wrench-idle');
   for (const mesh of skins) mesh.skeleton.pose();
@@ -424,18 +660,55 @@ for (const tool of selectedTool?[selectedTool]:tools) {
   mount.add(item.scene);
   const seconds=progress == null ? .25 : Number(progress) * action.getClip().duration;
   action.play(); mixer.setTime(seconds); asset.scene.updateMatrixWorld(true);
+  if(reference && (movement || progress!=null)) for(const side of ['R','L']) for(const digit of digits) {
+    const key=side+digit, joint=asset.scene.getObjectByName('finger_'+digit+'_2_'+side);
+    movingTargets[key]=mount.worldToLocal(joint.localToWorld(nativeCapLocal[key].clone()));
+  }
   if(stored) {
     applyItemGrip(asset.scene,sourcePose,action,tool);
     asset.scene.updateMatrixWorld(true);
   }
   const sides=tool==='rpg'?['L','R']:['R'];
+  if(referenceOnly) {
+    const held={};
+    for(const side of sides) for(const digit of digits) held[side+digit]=mm(patchCentre(side+digit,mount));
+    releasedHolds[tool]=held;
+    item.scene.removeFromParent();action.stop();continue;
+  }
   const result={clip,seconds,forearmDegrees:forearmAngle(tool)};
   for(const side of sides) {
     const faces=triangles(tool,item,mount,side), solids=gripSolids(faces);
     const error=solids.some(part=>!part.planes) ? .00015 : .00005;
     result[side+' grip topology']={closedParts:solids.length,openParts:solids.openParts??0,depthErrorMm:error*1000};
-    if(fit) Object.assign(grips[tool]??={}, jointOffsets(tool,mount,side,faces,solids));
+    if(fit) Object.assign(grips[tool]??={},tool==='ember-pot'?fitPotRoll(mount,faces,solids):jointOffsets(tool,mount,side,faces,solids));
+    const offset=(fit?grips[tool]:skins[0].userData.itemGrips?.[tool])?.wrist_R;
+    if(offset) {
+      const q=new Quaternion().fromArray(offset), axis=new Vector3(q.x,q.y,q.z);
+      const angle=q.angleTo(new Quaternion())*degrees;
+      const difference=axis.length()<1e-7?0:Math.acos(Math.min(1,Math.abs(axis.normalize().dot(rollAxis))))*degrees;
+      result.wristRollDegrees=round(angle);result.wristAxisErrorDegrees=round(difference);
+      if(tool!=='ember-pot' || angle>90.001 || difference>.1) failures.push(tool+' unexpected wrist turn '+angle+' / '+difference);
+    }
+
+    const pads=palmGaps(side,mount,faces);
+    result[side+' palm gaps mm']=pads.map(round);
+    if(process.argv.includes('--sample-geometry')) result[side+' palm samples']=palmSamples[side].map(band=>
+      band.map(({mesh,ids,weights})=>{
+        const at=new Vector3();ids.forEach((i,k)=>at.addScaledVector(mesh.getVertexPosition(i,new Vector3()),weights[k]));
+        return mm(mount.worldToLocal(mesh.localToWorld(at)));
+      }));
+    if(pads.some(x=>!Number.isFinite(x)||x>3)) failures.push(tool+' '+side+' palm stations '+pads.map(round).join('/')+' mm');
+
     for(const digit of digits) {
+      const key=side+digit, expected=targetTip(tool,key,faces,solids);
+      const tip=patchCentre(key,mount), delta=tip.distanceTo(expected)*1000;
+      const lengthError=Math.abs(restTips[key].lengthMm-reference.people[owner].restTips[key].lengthMm);
+      const targetDistance=Math.min(...faces.map(f=>f.closestPointToPoint(expected,new Vector3()).distanceTo(expected)))*1000;
+      const capRadius=Math.max(...patches[key].map(({mesh,i})=>mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))).distanceTo(tip)))*1000;
+      result[key+' tip']={at:mm(tip),target:mm(expected),errorMm:round(delta),lengthMm:restTips[key].lengthMm,lengthErrorMm:round(lengthError),
+        targetToSurfaceMm:round(targetDistance),capRadiusMm:round(capRadius),gapLowerBoundAt8Mm:round(Math.max(0,targetDistance-8-capRadius))};
+      if(lengthError>3) failures.push(tool+' '+key+' terminal length misses by '+round(lengthError)+' mm');
+      if(tool!=='ember-pot' && digit!=='thumb' && delta>8) failures.push(tool+' '+key+' released cap misses by '+round(delta)+' mm');
       const rotations=fit?grips[tool]:stored?skins[0].userData.itemGrips?.[tool]:null;
       const checks=[];
       for(let k=0;k<3;k++) {
@@ -493,6 +766,10 @@ for (const tool of selectedTool?[selectedTool]:tools) {
       const full=fingerSurface[side+digit], points={};
       for(const [j,{mesh,i}] of full.entries())
         points[j]=mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))).toArray();
+      if(process.argv.includes('--sample-geometry')) {
+        const at=({mesh,i})=>mm(mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))));
+        result[key+' samples']={skin:full.map(at),cap:patches[key].map(at)};
+      }
       const triangles=faces.map((face,id)=>({id,vertices:[face.a,face.b,face.c].map(v=>v.toArray())}));
       const target={clip,progress:seconds/action.getClip().duration};
       const contact=measureContactFrame({patch:{vertexIds:full.map((_,j)=>j),handleTriangleIds:triangles.map(t=>t.id)},
@@ -507,6 +784,7 @@ for (const tool of selectedTool?[selectedTool]:tools) {
           weight:round(100*attr.skinWeight.getComponent(i,k))})).filter(w=>w.weight>0);
         result[side+' '+digit+' deepest vertex']={pointMm:points[index].map(v=>round(v*1000)),weights};
       }
+      if(deepFaces[key]) result[key+' deepest face']=deepFaces[key];
       result[side+' '+digit+' depthMm']=maximum==null?'open handle; inspect the sheet':round(maximum*1000);
       let gap=Infinity;
       const padAt=new Vector3(), handleAt=new Vector3();
@@ -528,7 +806,8 @@ for (const tool of selectedTool?[selectedTool]:tools) {
   }
   measurements[tool]=result; item.scene.removeFromParent(); action.stop();
 }
-console.log(JSON.stringify({source,mode:fit?'fit':stored?'stored item rotations':'native animation',units:'mm',tipBand:3,contactToleranceMm:.3,maximumPenetrationMm:2,measurements,...(fit?{grips}:{})},null,2));
+if(referenceOnly) console.log(JSON.stringify({source,restTips,holds:releasedHolds}));
+else console.log(JSON.stringify({source,breadth,mode:fit?'fit':stored?'stored item rotations':'native animation',units:'mm',tipBand:3,contactToleranceMm:.3,maximumPenetrationMm:2,measurements,...(fit?{grips}:{})},null,2));
 
 if(verify && failures.length) {
   console.error(failures.join('\n'));

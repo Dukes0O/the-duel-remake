@@ -1019,6 +1019,8 @@ fault mends it in the builder and writes the cure here.
 - **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
   the cracks and open lids a one-sided view shows.
 
+- **Measure where a fingertip ends as well as what it touches.** A cap touching the side of a handle can disappear behind it in the game. Before replacing an arm, record the old mesh’s visible cap in the mount’s space. Fit the new skin to that endpoint. The base figure’s last joint marker may end before the skin does. Check the whole posed finger surface, including triangles shared with the palm, for overlap. Confirm the four cap patches are still visible in the ordinary camera with the prop drawn.
+- **A small photograph gives colour, not a close-up texture.** Take the colour of the actual glove and sleeve from the crew photograph. Draw leather grain, knuckle wear and cloth threads at the atlas size. Read the final screen colour from pixels occupied by that material with the game’s lights and camera still in place.
 - **Check the wrist after reducing the mesh.** Rook's wrist grew 25 open edges when the reducer treated UV seams as separate pieces. Import the base with `merge_vertices=True`, then reduce it. Cut rings at the photographed cuff and glove edge before assigning materials. A long triangle spanning the edge paints a point of leather down bare skin.
 - **Rest the arms after painting.** Project the sleeves while the arms expose their sides in the photograph. Rotate
   each sleeve, its hand and its joint centres together about the shoulder before export. Curl each successive finger

@@ -123,7 +123,9 @@ def material_for(name, image):
     shader = material.node_tree.nodes['Principled BSDF']
     shader.inputs['Roughness'].default_value = .86
     shader.inputs['Metallic'].default_value = 0
-    shader.inputs['Specular IOR Level'].default_value = .24
+    shader.inputs['Specular IOR Level'].default_value = .18
+    shader.inputs['Emission Color'].default_value = (.0022,.0019,.0014,1)
+    shader.inputs['Emission Strength'].default_value = 1
     picture = material.node_tree.nodes.new('ShaderNodeTexImage')
     picture.image = image
     material.node_tree.links.new(picture.outputs['Color'], shader.inputs['Base Color'])
@@ -197,13 +199,8 @@ for obj in list(bpy.data.objects):
 
 gear = runpy.run_path(str(root / 'tools/blender/first-person-gear.py'))
 _, definitions = gear['hand_geometry'](args.person, gear['CREW'][args.person])
-# The stock knuckles were laid out for a thin painted glove. Set the thicker
-# base body's four proximal pads outside a shaft, preserving the thumb, wrist
-# and tool sockets. The joint lengths, finger spread and all motion curves stay.
-for i, (name, joint_head, parent) in enumerate(definitions):
-    if name.startswith('finger_') and not name.startswith('finger_thumb_'):
-        offset = .012 if name.endswith('_R') else -.012
-        definitions[i] = (name, Vector(joint_head) + Vector((offset, 0, 0)), parent)
+# The base mesh follows the released fingers and both unchanged tool mounts.
+released = json.loads((root/'tools/blender/people-arm-released-holds.json').read_text(encoding='utf-8'))['people'][args.person]
 hands = gear['armature'](args.person + ' first-person hands', definitions)
 bpy.context.scene.render.fps = 60
 for label, duration in gear['CLIPS'].items():
@@ -276,7 +273,7 @@ for suffix, letter in sorted(letters.items()):
     # The forearm leaves the wrist along today's sleeve, and the upper arm carries straight on.
     along = turn_between(turn @ (wrist_was - elbow_was), wrist - sleeve_from[letter]) @ turn
     fore_scale = np.linalg.norm(wrist - sleeve_from[letter]) / np.linalg.norm(wrist_was - elbow_was)
-    moves[f'lowerarm_{suffix}'] = similarity(along @ stretch(wrist_was - elbow_was, fore_scale, 1.13 * size), wrist_was, wrist)
+    moves[f'lowerarm_{suffix}'] = similarity(along @ stretch(wrist_was - elbow_was, fore_scale, 1.085 * size), wrist_was, wrist)
     # A hand held out in front is further from the eye than an arm is long. The upper arm, which
     # is all sleeve, is drawn out until its cut end is past the end of today's sleeve, out of view.
     shoulder_was = head[f'upperarm_{suffix}']
@@ -290,12 +287,14 @@ for suffix, letter in sorted(letters.items()):
         was = [head[f'{n}_0{i}_{suffix}'] for i in (1, 2, 3)]
         was.append(head.get(f'{n}_04_leaf_{suffix}', tail[f'{n}_03_{suffix}']))
         now = [joint[f'finger_{n}_{i}_{letter}'] for i in (0, 1, 2)]
-        # The fingertip carries on round the same bend as the joint before it.
-        bend = turn_between(now[1] - now[0], now[2] - now[1])
-        # The base hand is shorter than the old glove but remains as wide.
-        # Scale the joint-free fingertip by both palm dimensions.
-        distal_scale = math.sqrt(size * wide)
-        now.append(now[2] + bend @ unit(now[2] - now[1]) * distal_scale * np.linalg.norm(was[3] - was[2]))
+        # The library's leaf is a joint marker. Fit the end of the visible skin
+        # to the old mesh's tip, including the last piece beyond the third joint.
+        leaf_weight = weights.get(f'{n}_04_leaf_{suffix}', np.zeros(count))
+        distal = points[weights[f'{n}_03_{suffix}'] + leaf_weight > .55]
+        reach = (distal - was[2]) @ unit(was[3]-was[2])
+        was[3] = distal[reach >= reach.max()-.0003].mean(axis=0)
+        tip = np.array(released['restTips'][letter+n]['point']) / 1000
+        now.append(np.array(gear['bv'](tip)))
         for i in range(3):
             bone = f'{n}_0{i + 1}_{suffix}'
             # Each finger bone is as long as today's joints are apart, and as thick as the palm is wide for it.
@@ -316,6 +315,47 @@ for suffix, letter in sorted(letters.items()):
     down_forearm = (points - elbow_was) @ forearm / np.linalg.norm(wrist_was - elbow_was)
     on_fingers = sum(weights[name] for name in chain if name.split('_')[0] in FINGERS)
     on_hand = weights[f'hand_{suffix}'] + on_fingers
+    # The base mesh has a thick pad behind each first knuckle. Shape its inner
+    # surface around the carrying space; leave the joint centres and outer skin fixed.
+    grip = gear['RPG_GRIP'].copy()
+    if letter == 'L':
+        grip.z -= .34
+    centre = np.array(gear['bv'](grip))
+    transverse = moved[:, :2] - centre[:2]
+    radius = np.linalg.norm(transverse,axis=1)
+    share = np.clip((on_hand-.35)/.60,0,1)
+    # Wrist-bound palm skin must still reach narrow game props. The backs
+    # of the fingers need the wider envelope; ease it into the palm itself.
+    pad = np.clip((on_fingers-.12)/.64,0,1)
+    # A triangle shared with the palm is still part of the proximal pad. Shape
+    # both ends of that triangle; its flat interpolation otherwise cuts corners.
+    neighbour = np.zeros(count, dtype=bool)
+    for face in base_faces:
+        if max(on_fingers[i] for i in face)>.48:
+            neighbour[list(face)]=True
+    pad = np.maximum(pad,neighbour.astype(float))
+    back = np.clip(transverse[:,1] / np.maximum(radius,1e-8),0,1)
+    inner = np.maximum(0., .019 + (.0175+.007*back**2)*pad - radius)
+    # Keep the thumb cap registered to the old mesh when the fitted palm expands.
+    distal_thumb = weights.get(f'thumb_03_{suffix}',0) + weights.get(f'thumb_04_leaf_{suffix}',0)
+    share *= 1-np.clip(distal_thumb/.80,0,1)
+    moved[:, :2] += transverse / np.maximum(radius[:,None],1e-8) * (inner*share)[:,None]
+
+    # Shape the inner glove padding on the wrist without dragging the web
+    # between the fingers when the finger joints turn.
+    palm_normal = frame[:, 2].copy()
+    finger_curl = np.mean([joint[f'finger_{n}_2_{letter}'] for n in FINGERS[:4]], axis=0) - np.mean(knuckles[:4], axis=0)
+    if palm_normal.dot(finger_curl) < 0:
+        palm_normal *= -1
+    towards_grip = np.zeros_like(moved)
+    towards_grip[:, :2] = -transverse / np.maximum(radius[:, None], 1e-8)
+    front = np.clip((towards_grip @ palm_normal - .12) / .70, 0, 1)
+    along_palm = (points - wrist_was) @ frame_was[:, 0]
+    palm_length = np.linalg.norm(np.mean(knuckles_was[:4], axis=0) - wrist_was)
+    palm_pad = np.clip((along_palm/palm_length-.22)/.40, 0, 1)*front
+    palm_pad *= np.clip((weights[f'hand_{suffix}']-.35)/.6, 0, 1)*(1-on_fingers)**2
+    moved += towards_grip*(palm_pad*np.clip(radius-.020, 0, .015))[:, None]
+
     sleeve = (down_forearm < person['cuff']) & (on_hand < .1)
     glove = (weights[f'hand_{suffix}'] >= .35) | ((down_forearm > .86) & (on_hand < .5))
     # Rook's glove covers the palm and first two finger bones. Only the photographed
@@ -395,6 +435,9 @@ for suffix, letter in sorted(letters.items()):
     centre_line = (np.mean(knuckles_was[:4], axis=0) + wrist_was) / 2
     side_axis = unit(np.cross(forearm, (0, 0, 1)))
     third = np.cross(forearm, side_axis)
+    palm_side = frame_was[:,2].copy()
+    if np.dot(palm_side,knuckles_was[4]-centre_line)<0:
+        palm_side *= -1
     for polygon, own_uv, kind, tile in zip(mesh.polygons, uvs, kinds, tiles):
         polygon.material_index = 1 if kind == 2 else 0
         if kind == 2:      # cloth: wrapped round the arm, repeating twice round and every 17 cm along
@@ -408,11 +451,9 @@ for suffix, letter in sorted(letters.items()):
             if kind == 1:    # glove: the photographed back of the glove, laid flat over back and palm
                 u = np.clip(((at - centre_line) @ frame_was[:, 1]) / (hand_wide * 1.5) + .5, .03, .97)
                 v = np.clip(((at - wrist_was) @ frame_was[:, 0] + .22 * hand_len) / (hand_len * 1.25), .03, .97)
-                layer.data[loop].uv = (u, v)     # placed in the picture below, once the skin's size is known
-            elif tile[1]=='arm':
-                delta = at - elbow_was
-                angle = math.atan2(delta @ third, delta @ side_axis)
-                layer.data[loop].uv = (.5 + .47 * math.sin(angle), np.clip(along_forearm[mesh.loops[loop].vertex_index], .01, .99))
+                corners = rest[[mesh.loops[j].vertex_index for j in polygon.loop_indices[:3]]]
+                faces_palm = np.dot(np.cross(corners[1]-corners[0],corners[2]-corners[0]),palm_side)>0
+                layer.data[loop].uv = ((float(faces_palm)+u)*.5, v)
             else:
                 layer.data[loop].uv = (float(uv[0]), float(uv[1]))
                 tile_uv.setdefault(tile, []).append(uv)
@@ -442,17 +483,39 @@ painted = np.vstack([patch.reshape(-1, 3) for patch in patches.values()])
 # Keep the base figure's fine shading, using only luminance; its source skin hue
 # must not leak into a crew member's photographed fingertips.
 base_luminance = np.maximum(.001, np.median(painted @ np.array([.2126,.7152,.0722])))
-for letter in 'LR':
-    x,y,w,h = PLACES[(letter,'arm')]
-    picture[y:y+h,x:x+w] = resized(box('forearm_skin'), h, w)
-    bounds[(letter,'arm')] = (0,1,0,1)
 for tile, patch in patches.items():
     x, y, w, h = PLACES[tile]
     picture[y:y + h, x:x + w] = np.clip(tone * np.clip((resized(patch,h,w) @ np.array([.2126,.7152,.0722])) / base_luminance,.82,1.12)[...,None],0,1)
 x, y, w, h = PLACES['glove']
-picture[y:y + h, x:x + w] = resized(box('glove'), h, w)      # the wrist is at the top of the photograph
-# The sleeve uses the photographed cloth panel once along its length and mirrors at its edges.
-picture[640:] = resized(box('cloth'), HIGH-640, WIDE)
+# The photographs establish colour, not detail they do not contain. Draw
+# leather pores, knuckle wear, backed seams and canvas threads at atlas size.
+rng = np.random.default_rng(1841)
+gy, gx = np.mgrid[:h,:w]
+u = (gx % (w//2))/(w//2-1)
+v = gy/(h-1)
+back = gx < w//2
+glove_tone = box('glove').mean(axis=(0,1))
+grain = rng.normal(0,.045,(h,w)) + resized(rng.normal(0,.055,(55,63,1)),h,w)[:,:,0]
+knuckles = sum(np.exp(-((u-k)/.085)**2-((v-.86)/.12)**2) for k in (.26,.44,.60,.76))
+seam_at = .14+.07*np.cos((v-.10)*np.pi)
+seam = np.exp(-((u-seam_at)/.019)**2)
+stitches = np.exp(-((u-seam_at-.025)/.012)**2)*(np.cos(gy*.53)>.15)
+wear = back*(.19*knuckles-.18*seam+.20*stitches)
+crease = np.exp(-((v-.20-.04*np.cos(u*3))/.022)**2)
+leather = np.clip(1+grain+wear-.11*crease,.66,1.50)
+picture[y:y+h,x:x+w] = glove_tone*leather[:,:,None]
+cy,cx = np.mgrid[:HIGH-640,:WIDE]
+weave = np.sin(cx*1.22+.30*np.sin(cy*.38))*np.cos(cy*1.37)
+thread = .045*weave+.020*np.sin(cy*.46)+rng.normal(0,.022,weave.shape)
+side_seam = np.exp(-((cx/WIDE-.76-.018*np.cos(cy/110))/.004)**2)
+cloth = 1+thread-.16*side_seam+.09*side_seam*(np.sin(cy*.53)>.05)
+picture[640:] = box('cloth').mean(axis=(0,1))*cloth[:,:,None]
+
+# The in-game sun lifts the photographed reds and greens above the source.
+# These per-channel scales come from the normal camera's visible surface pixels.
+picture[:640,:768] *= (.84,.81,.81)
+picture[:384,768:] *= (.84,.81,.81)
+picture[384:640,768:] *= (.963,.94,1.02)
 skin_material = material_for(f'{args.person} skin and glove', new_image(f'{args.person}-arms-skin', picture))
 # Keep the broad photographed light in colour. Only small fabric and leather
 # variations carry into the normal map, so a crease does not become a printed shadow.
