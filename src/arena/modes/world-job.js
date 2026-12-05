@@ -1821,8 +1821,9 @@ export function moveJobRaiders(duel, worldJob, dt) {
     const grid = actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid;
     if (scablands) {
       const at = stepMover(from, actor, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
-        grid,
-        height: actor.y, moverId: actor.id});
+        grid, height: actor.y, moverId: actor.id,
+        // In a packed stand, a searcher can wait for room instead of searching an entire crowd.
+        walkCandidates: actor.footFightKind === 'ash-searcher' ? 128 : undefined});
       actor.x = at.x; actor.z = at.z; actor.y = at.y;
       if (actor.bellowsThief && (from.x !== at.x || from.z !== at.z))
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
@@ -2901,9 +2902,9 @@ export function stepWorldJob(duel, dt) {
         foe.approachTarget = null;
       } else if (foe) foe.health = event.health;
     }
-    // Men who are driven off use the existing brand impact, without a fall or body thump.
-    const impact = event.type !== 'footEnemyDown' ? event : event.cause === 'hand-flamer' ? null
-      : {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'};
+    // Both weapons use the existing strike cue for a searcher who turns to run.
+    const impact = event.type === 'footEnemyDown'
+      ? {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'} : event;
     const hit = fightImpact(impact);
     if (hit) duel.emit({fightImpact: hit});
     if (impact?.cue && ['footEnemyHit', 'footPlayerHit', 'footStrikeWindup'].includes(impact.type))
