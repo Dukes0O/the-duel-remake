@@ -46,7 +46,7 @@ At the hut, Bern hands you the only compatible spare. Rell is waiting on the low
 
 > **Bern** *(The Bell Buoy is on the map)* You know the Bell Buoy. If you cross the Whites without lamps, you can use the bell when you lose the ships in the haze.
 
-> **Bern** *(the following is false: The Bell Buoy is on the map)* You can cross the Whites in the dark, but the ships are hard to pick out in the haze. If you can't see them, stop before you turn.
+> **Bern** *(the Bell Buoy is unknown)* You can cross the Whites in the dark, but the ships are hard to pick out in the haze. If you can't see them, stop before you turn.
 
 > **Rell** My people can walk the valve in with you. We'll stop at first light and walk on tomorrow night, so we won't make their call.
 
@@ -76,7 +76,7 @@ At the hut, Bern hands you the only compatible spare. Rell is waiting on the low
 
 The voice comes from the radio soon after the fork. A small engine ticks under it. The nameplate says A voice on the radio, so it does not give away the speaker, and the driver's thought names the old sound only if two voices were heard before. Parrot calls unless she no longer works the old trick. In that case the speaker is one of Sump's riders.
 
-> **A voice on the radio** *(on the radio)* *(the following is false: (`radio-hill-voice/took-the-set` is recorded or `radio-hill-voice/two-voices` is recorded))* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
+> **A voice on the radio** *(on the radio)* *(neither `radio-hill-voice/took-the-set` nor `radio-hill-voice/two-voices` is recorded)* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
 
 > **A voice on the radio** *(on the radio)* *((`radio-hill-voice/took-the-set` is recorded or `radio-hill-voice/two-voices` is recorded))* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
 
@@ -149,7 +149,7 @@ Turn the lamps off. From the last road post, take a fresh bearing to the hulls. 
 
 > **Hetty** *(on the radio)* *(The Bell Buoy is on the map)* Once you lose the ships' lights, listen for the Bell Buoy. Find it first, and turn towards the ships from there.
 
-> **Hetty** *(on the radio)* *(the following is false: The Bell Buoy is on the map)* If you lose the ships' lights, wait for the haze to thin. You need to see them again before you turn the car.
+> **Hetty** *(on the radio)* *(the Bell Buoy is unknown)* If you lose the ships' lights, wait for the haze to thin. You need to see them again before you turn the car.
 
 > **Hetty** *(on the radio)* *(`night-mail/told-the-voice` is recorded)* There are riders watching the way off the flats. Keep your lamps out and wait for them to pass.
 
@@ -193,7 +193,7 @@ Hand Wick the sock below the Patience and stand clear while he fits the valve. T
 
 > **Captain Imre** All our parties have our position. We have nothing more to report.
 
-**The ledger when you leave.** `night-mail/valve-delivered` reads "You brought a sound valve to the ships, and their radio works again." The Deck Folk moves up one word. Continue to `the-channel`.
+**The ledger when you leave.** `night-mail/valve-delivered` reads "You brought a sound valve to the ships, and their radio works again." The Deck Folk's word goes up one step. Continue to `the-channel`.
 
 ### Scene 11. Too late for the call
 
@@ -225,7 +225,7 @@ Imre keeps the ship's log open and asks who should be told where to listen. Shar
 
 > **Captain Imre** *(`night-mail/valve-delivered` is recorded)* Now that the set works, who should be told where to listen for us?
 
-> **Captain Imre** *(the following is false: `night-mail/valve-delivered` is recorded)* When we find another valve, who should be told where to listen for us?
+> **Captain Imre** *(`night-mail/valve-delivered` is absent)* When we find another valve, who should be told where to listen for us?
 
 > **Captain Imre** If everybody knows where to listen, everybody can hear where our boats are, even people we never told.
 

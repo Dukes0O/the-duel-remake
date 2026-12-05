@@ -56,7 +56,7 @@ A Road Rats' buggy rocks on its blocks when Gasket pulls on the spanner. There i
 
 **The ledger when you leave.** There is no new world fact. Continue to `passed`.
 
-**The ledger when you leave.** Put The Bus Ring on the map.
+**The ledger when you leave.** Put the Bus Ring on the map.
 
 ### Scene 2. Sump comes to collect
 
@@ -70,7 +70,7 @@ Come back to the Ring at dusk. Sump's riders climb out and try to get to the too
 
 > **Gasket** They've gone. We haven't got their pay, but we still have our tools, and I'm telling them no next time too.
 
-**The ledger when you leave.** `whose-tools/ring-refused-the-rats` reads "You stood with Gasket when the Bus Ring refused the Road Rats' work." The Bus Ring moves up one word. The feud with The Road Rats rises one word. Continue to `at-the-glass`.
+**The ledger when you leave.** `whose-tools/ring-refused-the-rats` reads "You stood with Gasket when the Bus Ring refused the Road Rats' work." The Bus Ring moves up one word. The feud with the Road Rats rises one word. Continue to `at-the-glass`.
 
 **Lost.**
 
@@ -84,29 +84,29 @@ Gasket is still at the Ring. At the Glasshouse, Marigold holds the gate with one
 
 > **Marigold** *(the word for The Bus Ring is Friendly or above)* I heard you were at the Ring. A friend of theirs can leave the car outside my glass until I know where we stand.
 
-> **Marigold** *(the following is false: the word for The Bus Ring is Friendly or above)* What have you come to tell me about the tinkers?
+> **Marigold** *(the Ring's word is below Friendly)* What have you come to tell me about the tinkers?
 
-**The ledger when you leave.** Put The Glasshouse on the map. The Glasshouse goes to Wary. ((the word for The Bus Ring is Friendly or above and the following is false: the word for The Glasshouse is Cold).) Continue to `say-it`.
+**The ledger when you leave.** Put the Glasshouse on the map. The Glasshouse goes to Wary if the Ring calls you Friendly or Sworn and the Glasshouse's word is above Cold. Continue to `say-it`.
 
 ### Scene 4. What you are asking her to hear
 
 If the Rats were turned away for good, Marigold offers paid work and lets go of her plan to spoil the buggy. Otherwise the injured grower asks for the work to be quietly undone. She speaks only for what she knows of the broken frames and the trade.
 
-> **Marigold** *(the following is false: `whose-tools/ring-refused-the-rats` is recorded)* The last buggy took eleven frames. If the Rats stop trusting her work, they won't bring her another one.
+> **Marigold** *(`whose-tools/ring-refused-the-rats` is absent)* The last buggy took eleven frames. If the Rats stop trusting her work, they won't bring her another one.
 
 > **Marigold** *(`whose-tools/ring-refused-the-rats` is recorded)* If Gasket has really turned them away, I'll take my cart there myself. I need it mended, and I won't ask her to do it for nothing.
 
-> **Marigold** *(the following is false: `whose-tools/ring-refused-the-rats` is recorded)* I want you to go in after dark and undo what she tightened. They'll blame her work, and there won't be any more trade between them.
+> **Marigold** *(`whose-tools/ring-refused-the-rats` is absent)* I want you to go in after dark and undo what she tightened. They'll blame her work, and there won't be any more trade between them.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | "Gasket knew whose buggy it was, and she's sorry she took the job." | Marigold waits by the gate. | *I can give her Gasket's words. I can't ask her to forget the glass.* | Cold stays Cold. A Wary Glasshouse hears her out but wants to see Gasket unless the market truce or the refusal stands. Others agree to trade with the Ring. |
-| "I'll go back to the Ring after dark." (the following is false: `whose-tools/ring-refused-the-rats` is recorded) | Marigold looks towards the Ring. Nobody there knows what she has asked. | *The Rats will walk away, and Gasket will lose the work that feeds her people.* | The player can spoil the job only if nobody sees. A witness stops the work and tells Gasket. |
+| "I'll go back to the Ring after dark." (`whose-tools/ring-refused-the-rats` is absent) | Marigold looks towards the Ring. Nobody there knows what she has asked. | *The Rats will walk away, and Gasket will lose the work that feeds her people.* | The player can spoil the job only if nobody sees. A witness stops the work and tells Gasket. |
 | "The Ring is my friend as well, and I'm still coming here if you'll have me." | Marigold moves aside but leaves the gate shut. | *I can keep both friendships, but I can't make them like each other.* | The Glasshouse stays Wary if already cooled, or cools to Wary if it was warmer. The Ring's word stays as it was. |
 
 **If you choose "Gasket knew whose buggy it was, and she's sorry she took the job."**
 
-**The ledger when you leave.** `whose-tools/spoke-for-gasket` reads "You carried Gasket's own words to Marigold." Continue to `cold-answer` if the word for The Glasshouse is Cold, `wary-answer` if (the word for The Glasshouse is Wary and the following is false: (`whose-tools/ring-refused-the-rats` is recorded or `market-day/quarrel-mended` is recorded)), `trade` otherwise.
+**The ledger when you leave.** `whose-tools/spoke-for-gasket` reads "You carried Gasket's own words to Marigold." Continue to `cold-answer` if the word for The Glasshouse is Cold, `wary-answer` if (the word for The Glasshouse is Wary and neither `whose-tools/ring-refused-the-rats` nor `market-day/quarrel-mended` is recorded), `trade` otherwise.
 
 **If you choose "I'll go back to the Ring after dark."**
 
@@ -116,7 +116,7 @@ If the Rats were turned away for good, Marigold offers paid work and lets go of 
 
 > **Marigold** I'll speak to you at the gate. If you bring Gasket with you, I'll speak to her too, but I won't lay two more places at my table.
 
-**The ledger when you leave.** `whose-tools/kept-both-and-said-so` reads "You told Marigold that the Bus Ring was your friend as well." The Glasshouse goes to Wary. (the following is false: the word for The Glasshouse is Cold.) Continue to `both-said`.
+**The ledger when you leave.** `whose-tools/kept-both-and-said-so` reads "You told Marigold that the Bus Ring was your friend as well." The Glasshouse goes to Wary if its word is above Cold. Continue to `both-said`.
 
 ### Scene 5. The gate stays closed
 
@@ -191,7 +191,7 @@ Return in daylight. A bench has been cleared and the buggy is gone. If the Hanga
 
 > **Gasket** *(`the-hangar/family-housed` is recorded)* There isn't room to move a bench into the Hangar either. There's a family living in the east bay.
 
-> **Gasket** *(the following is false: `the-hangar/family-housed` is recorded)* I can try taking a bench to the Hangar and mending the haulers' wheels there. It won't pay enough to keep this yard open all week.
+> **Gasket** *(`the-hangar/family-housed` is absent)* I can try taking a bench to the Hangar and mending the haulers' wheels there. It won't pay enough to keep this yard open all week.
 
 > *Marigold got what she wanted. I don't think she knows whose bench went away.*
 

@@ -48,7 +48,7 @@ Hear the bell as you reach the buoy. Sprat is waiting under the existing lamp ho
 
 > (The Bell Buoy is on the map) *I know that bell. I've never seen a light on it.*
 
-> (the following is false: The Bell Buoy is on the map) *This must be the Bell Buoy. I can put it on my map now that I've stood under it.*
+> (the Bell Buoy is unknown) *This must be the Bell Buoy. I can put it on my map now that I've stood under it.*
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Hear the bell as you reach the buoy. Sprat is waiting under the existing lamp ho
 
 **The ledger when you leave.** There is no new world fact. Continue to `guide-in`.
 
-**The ledger when you leave.** Put The Bell Buoy on the map. (the following is false: The Bell Buoy is on the map.)
+**The ledger when you leave.** Put the Bell Buoy on the map if it was unknown.
 
 ### Scene 3. A line of walkers in the lamps
 
@@ -68,7 +68,7 @@ Drive the shore party from the bell to the ships via the firmer ground sheltered
 
 > **Sprat** I could see your lamps all the way in. I only walked into one person, and that was because he stopped.
 
-**The ledger when you leave.** The Deck Folk moves up one word. Continue to `with-wick`.
+**The ledger when you leave.** The Deck Folk's word goes up one step. Continue to `with-wick`.
 
 **Lost.**
 
@@ -84,7 +84,7 @@ Drive to the ships' ladder and get out to fetch the glass and oil from Wick aboa
 
 > **Wick** *(`lights-on-the-whites/all-hands-home` is recorded)* I remember who brought us home. I'll trim the wick while you load the glass, and the first night's oil is on me.
 
-> **Wick** *(the following is false: `lights-on-the-whites/all-hands-home` is recorded)* I can spare enough oil to try the lamp. You'll have to bring the first night's oil up from our store yourself.
+> **Wick** *(`lights-on-the-whites/all-hands-home` is absent)* I can spare enough oil to try the lamp. You'll have to bring the first night's oil up from our store yourself.
 
 > *It's a long way for a piece of glass. I can find out if it fits before I promise anybody a light every night.*
 
@@ -138,7 +138,7 @@ The lamp has shown that it works. Imre speaks at the buoy, and Hetty can answer 
 
 > **Hetty** *(on the radio)* *(`night-mail/valve-delivered` is recorded)* The ships can call me when a party is out. I'll pass the word on my own set, and the lamp can stay dark when everybody is home.
 
-> **Captain Imre** *(the following is false: `night-mail/valve-delivered` is recorded)* We can't get word to the hill when we send a party out. We can keep a light every night or send a car when we see a flare.
+> **Captain Imre** *(`night-mail/valve-delivered` is absent)* We can't get word to the hill when we send a party out. We can keep a light every night or send a car when we see a flare.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
