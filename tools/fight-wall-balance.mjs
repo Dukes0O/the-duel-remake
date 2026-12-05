@@ -12,11 +12,11 @@ const playerReach = 1.75;
 const playerCooldown = .6;
 const wallId = 'runaway/the-wall-fight';
 
-export function startWestGap({seed = 37, count = 4, difficulty = 'medium', offset = {x: 0, z: 0}, belt = false} = {}) {
+export function startWestGap({seed = 37, count = 4, difficulty = 'medium', offset = {x: 0, z: 0}, belt = false, peopleHarm = false} = {}) {
   const effects = [{type: 'thread', id: 'runaway', to: 'wall-fight'}];
   if (count === 6) effects.push({type: 'mark', id: 'runaway/raiding-at-gate'});
   const {world} = applyEffects(newWorld({night: 3, seed}), {id: 'test/stand', effects});
-  const flags = ['hidden-road', 'crew-gear', 'story-choices', ...(belt ? ['belt'] : [])];
+  const flags = ['hidden-road', 'crew-gear', 'story-choices', ...(belt ? ['belt'] : []), ...(peopleHarm ? ['people-harm'] : [])];
   const duel = new Duel({seed, featureFlags: {enabled: id => flags.includes(id)}});
   duel.state.wastelandGateDiscovered = true;
   const {x, z} = RUNAWAY_PLACES['west-entry'];
