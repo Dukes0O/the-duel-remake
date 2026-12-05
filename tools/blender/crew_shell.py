@@ -121,7 +121,28 @@ def clip_trunk_outline(obj, mask, centre, sole, scale, height):
     obj.data.update()
 
 
-def levels(source, name, height, rig_width, rigid, falloff=2.):
+def solid_arm(mesh, tree, points, step=.003):
+    """Enclose the fitted sleeve and curled fingers between their two outer surfaces."""
+    from hull_model import largest_part, voxel_surface
+    coords = np.asarray(points, dtype=float)
+    low, high = coords.min(0)-step, coords.max(0)+step
+    xs = np.arange(low[0], high[0], step)
+    heights = np.arange(low[2], high[2], step)
+    depths = np.arange(-high[1], -low[1], step)
+    solid = np.zeros((len(xs), len(heights), len(depths)), bool)
+    for i, x in enumerate(xs):
+        for j, z in enumerate(heights):
+            front = tree.ray_cast((x,low[1]-step,z), (0,1,0))[0]
+            back = tree.ray_cast((x,high[1]+step,z), (0,-1,0))[0]
+            if front is not None and back is not None:
+                solid[i,j] = (depths >= -back.y-step/2) & (depths <= -front.y+step/2)
+    vertices, faces = voxel_surface(largest_part(solid), xs, heights, depths, step)
+    mesh.clear_geometry()
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+
+
+def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=()):
     material = source.data.materials[0]
     points = [v.co.copy() for v in source.data.vertices]
     source.data.calc_loop_triangles()
@@ -156,7 +177,18 @@ def levels(source, name, height, rig_width, rigid, falloff=2.):
         work.to_mesh(mesh)
         work.free()
         mesh.remesh_voxel_size = .005 if piece == 'trunk' else .0028
-        bpy.ops.object.voxel_remesh()
+        if piece in solid_limbs:
+            solid_arm(mesh, tree, [points[k] for k in used])
+            # When two fingertip voxels touch only at an edge, that edge has
+            # four incident faces. Surface the sealed volume on a finer grid.
+            mesh.remesh_voxel_size = .0026
+            bpy.ops.object.voxel_remesh()
+            smooth = obj.modifiers.new('Soften the arm surface', 'SMOOTH')
+            smooth.iterations = 3
+            smooth.factor = .66
+            bpy.ops.object.modifier_apply(modifier=smooth.name)
+        else:
+            bpy.ops.object.voxel_remesh()
         trim_islands(obj)
         reduce(obj, 4260 if piece == 'trunk' else 1040)
         far = obj.copy()

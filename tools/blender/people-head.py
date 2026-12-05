@@ -22,6 +22,28 @@ def head_shots(person, shot_type, root):
     return shots
 
 
+def curl_relief(rings, shots, bottom, amount):
+    """Follow light and shade on the photographed curls above the goggle band."""
+    for ring in rings:
+        if ring[0,2] <= bottom:
+            continue
+        directions = ring[:,:2] - ring[:,:2].mean(0)
+        directions /= np.maximum(np.linalg.norm(directions, axis=1)[:,None], 1.e-6)
+        # Choose the elevation facing this bit of the crown, as for its colour.
+        views = list(shots.values())
+        view_at = np.argmax(directions @ np.array([shot.normal[:2] for shot in views]).T, axis=1)
+        for index, shot in enumerate(views):
+            selected = view_at == index
+            col, row = shot.px(ring[selected])
+            if not len(row):
+                continue
+            local = shot.sample(col, row).mean(axis=1)
+            surround = (shot.sample(col-2, row) + shot.sample(col+2, row)
+                        + shot.sample(col, row-2) + shot.sample(col, row+2)).mean(axis=1) / 4
+            relief = np.clip((local-surround)/18., -1, 1) * amount
+            ring[selected,:2] += directions[selected] * relief[:,None]
+
+
 def add(person, shot_type, make_object, wrap, root):
     spec = person.spec
     head = spec['head']
@@ -84,7 +106,12 @@ def add(person, shot_type, make_object, wrap, root):
         # kept horizontal ridges on her cheeks even after smoothing the individual steps.
         rows = np.where(volume.any(axis=(0,2)))[0]
         rows = np.unique(np.linspace(rows[0], rows[-1], 24 if name == 'head' else 9).astype(int))
-        angles = np.linspace(0, 2 * math.pi, 28, endpoint=False)
+        curl = head.get('curl_relief') if name == 'head' else None
+        if curl:
+            bottom = person.z(curl[0])
+            more = np.where((heights > bottom) & volume.any(axis=(0,2)))[0]
+            rows = np.unique(np.concatenate([rows, more]))
+        angles = np.linspace(0, 2 * math.pi, 44 if curl else 28, endpoint=False)
         rings = []
         for j in rows:
             ix, iz = np.where(volume[:, j, :])
@@ -101,6 +128,8 @@ def add(person, shot_type, make_object, wrap, root):
                                    np.full(len(angles), heights[j])], axis=1))
         rings = np.array(rings)
         rings[1:-1,:,:2] = (rings[:-2,:,:2] + 2*rings[1:-1,:,:2] + rings[2:,:,:2]) / 4
+        if curl:
+            curl_relief(rings, shots, bottom, curl[1])
         around = len(angles)
         xyz = rings.reshape(-1,3)
         faces = [(j*around+i,(j+1)*around+i,(j+1)*around+(i+1)%around,j*around+(i+1)%around)

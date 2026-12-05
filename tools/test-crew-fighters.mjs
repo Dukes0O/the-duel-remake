@@ -276,6 +276,10 @@ check('headless regeneration source and original GFX-00 source remain available'
 // Source columns well inside the arm, its gap, and the adjacent waist cloth.
 // Read these from the named person's photograph, independently of the mesh.
 const photographedArmGaps = {
+  nell: [
+    {row:270, arm:38, air:53, waist:66}, {row:270, arm:161, air:145, waist:131},
+    {row:275, arm:36, air:52, waist:71}, {row:275, arm:160, air:145, waist:126},
+  ],
   rook: [
     {row:305, arm:30, air:48, waist:67}, {row:305, arm:198, air:183, waist:161},
     {row:325, arm:26, air:41, waist:65}, {row:325, arm:201, air:188, waist:165},

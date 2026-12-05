@@ -138,6 +138,35 @@ CREW['rook'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1809328,
 }
 
+CREW['nell'] = {
+    'out':'nell.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':42,'floor':(16,4),
+    'arms':{'L':{'seam':(600,186),'armpit':(594,252),'bend':(589,285),'gap':(572,383)},
+            'R':{'seam':(681,187),'armpit':(681,252),'bend':(684,279),'gap':(701,383)}},
+    'reach':9,'arm_rows_to':402,'tip_row':386,
+    'arm_depth':[(188,778,753),(208,781,749),(232,778,747),(252,778,748),
+                 (276,777,749),(299,777,748),(323,783,747),(350,787,751),(378,793,755)],
+    'trunk_back':[(161,754),(183,749),(204,752),(229,752),(267,752),(282,750),(314,749),(344,748)],
+    'hip_outline':[(275,595,680),(294,590,685),(312,580,694),(339,575,697),(376,575,696),(408,574,700)],
+    'even':(415,7),'head':{'oval':.995,'chin':160,'neck_to':180,'curl_relief':(103,.003)},
+    'hands':{'scale':.99,'curl':1.,'glove':.0035,'photo':{
+        'front':{'L':(545,342,574,400),'R':(696,342,725,401)},
+        'rear':{'L':(982,343,1010,400),'R':(837,343,863,398)},'left':(752,346,794,405)}},
+    'shells':work_clothes(163,345,158,321,409,646,waist_tuck=(2,.88)),
+    'underarm_fit':[(172,1),(205,1.08),(229,1.37),(247,1.44),(255,1.11),(265,.96),(275,.95),(283,.98),(310,.92),(340,1)],
+    'fitting_falloff':1.05,'fit_final_outline':True,'solid_limbs':('R',),
+    'single_side':[(731,750,302,348,761)],
+    'fittings':[
+        ('left-goggle',627,109,19,17,806,822,2.1,'head'),
+        ('right-goggle',652,109,19,17,806,822,2.1,'head'),
+        ('belt-buckle',640,318,19,16,799,813,3.3,'pelvis'),
+        ('hip-tool-case',689,378,18,67,764,788,3.3,'pelvis'),
+        ('rear-left-cylinder',653,242,15,60,736,757,2.,'chest'),
+        ('rear-right-cylinder',624,242,15,60,736,757,2.,'chest'),
+    ],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1787092,
+}
+
 for name, spec in CREW.items():
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
     studio = 1010 if sheet == 1 else 535
@@ -512,9 +541,22 @@ def fit_hardware(person, item):
         rings = np.array([section(middle + direction*radii[1]*d, across, Z,
                                   radii[0]*r, radii[2]*r, 20, 2.)
                           for d,r in [(-1,.69),(-.37,.81),(-.24,1),(-.13,.88),(.56,.88),(.72,1),(1,.94)]])
+    if name.endswith('-goggle'):
+        # The lens is recessed inside a round metal retaining rim, seen above
+        # the brow in front and protruding ahead of the bare forehead in profile.
+        yaw = math.radians(-14 if name.startswith('left') else 14)
+        across = X * math.cos(yaw) + Y * math.sin(yaw)
+        forward = X * math.sin(yaw) - Y * math.cos(yaw)
+        rings = np.array([section(middle + forward*radii[1]*d, across, Z,
+                                  radii[0]*r, radii[2]*r, 20, 2.)
+                          for d,r in [(-1,.63),(-.5,.82),(.46,.98),(.79,1),(.94,.89),(.65,.74),(.64,.37),(.64,.035)]])
     add_shell(person, name, rings, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
     person.parts[-1]['rigid'] = joint
-    person.parts[-1]['surface'] = (.55,.50) if name.endswith('filter') else (.74,.08)
+    if name.endswith('-goggle'):
+        # The front of the lens is visible glass. Extend the photographed
+        # face through the ring instead of exposing the dark cap at its centre.
+        person.parts[-1]['scarf'] = shot
+    person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
 
 
 def fit_top(person, spec, obj):
@@ -773,7 +815,7 @@ def build(key, spec):
     from crew_shell import clip_trunk_outline, levels
     body, far = levels(body, key, spec['height'], spec['rig_width'],
                        {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part},
-                       spec.get('fitting_falloff', 2.))
+                       spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()))
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
