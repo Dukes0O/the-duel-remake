@@ -702,8 +702,11 @@ function restingLeftHand() {
 
 const sectionCentre=ring=>ring.reduce((s,{mesh,i})=>s.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))),new Vector3()).multiplyScalar(1/ring.length);
 const wrist=asset.scene.getObjectByName('wrist_R');
-const rollAxis=sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0])).normalize()
-  .applyQuaternion(wrist.getWorldQuaternion(new Quaternion()).invert());
+const elbow = skins[0].userData.forearmElbow;
+const forearmDirection = elbow
+  ? new Vector3().fromArray(elbow).sub(wrist.getWorldPosition(new Vector3()))
+  : sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0]));
+const rollAxis=forearmDirection.normalize().applyQuaternion(wrist.getWorldQuaternion(new Quaternion()).invert());
 
 function fitPotRoll(mount,faces,solids,bailPass = 0) {
   const bones=digits.flatMap(d=>[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+d+'_'+i+'_R')));

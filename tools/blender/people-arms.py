@@ -766,6 +766,21 @@ simplify.invert_vertex_group = True
 simplify.vertex_group_factor = 2.0
 bpy.ops.object.modifier_apply(modifier=simplify.name)
 mesh.vertex_groups.remove(mesh.vertex_groups['detail weighting'])
+if args.person == 'jax':
+    # His broad right guard rises too steeply into the camera. Shift the
+    # elbows out and up behind each wrist, tapering to zero before the hand.
+    depth_axis = Vector(gear['bv']((0,0,1)))
+    for vertex in mesh.data.vertices:
+        side = 'R' if vertex.co.x>0 else 'L'
+        depth = max(0., (vertex.co-Vector(joint['wrist_'+side])).dot(depth_axis)-.025)
+        outward = .50 if side == 'R' else -.50
+        vertex.co += Vector(gear['bv']((outward*depth,.20*depth,0)))
+    mesh.data.update()
+    # These are the actual bind-space limb landmarks. An uneven metal rim can
+    # shift the mean of two surface-vertex rings away from this forearm axis.
+    wrist_depth = (Vector(sleeve_from['R'])-Vector(joint['wrist_R'])).dot(depth_axis)
+    depth = max(0.,wrist_depth-.025)
+    mesh['forearmElbow'] = [.35+.50*depth,elbow_height+.20*depth,-.27]
 if args.person == 'dune':
     # Four bands distribute the bend through Dune's bare forearm and cuff.
     # His decimated sleeve had only eight vertices in its elbow section and
