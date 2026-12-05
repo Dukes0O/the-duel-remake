@@ -2,6 +2,39 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 3 (Claude, 4 December 2026, 23:37)
+
+For the same session, pull request 199 at `eec1345f2`. Round 2 did what it was asked in nine of its eleven items:
+the Deck Folk speak of a boat's crew, the beacon's three choices are each played, a lost first night keeps the
+choice, the two marks are apart, and every line in the data matches its page. A short round, then this merges and
+the session goes straight on to `OPEN-T-FRIENDS`. Line numbers are as at that commit.
+
+1. **Merge `integration/wasteland` first.** It now pins sixteen storylines in `tools/test-thread-shape.mjs`. Keep
+   every row and make the count nineteen.
+2. **Sound rows.** Nine cue names in these three storylines have no sound: `open.buoy.flare`, `open.buoy.lit`,
+   `open.buoy.shutter`, `open.night-mail.answer`, `open.night-mail.call`, `open.night-mail.second-voice`,
+   `open.ring.ratchet`, `open.ring.spotted`, `open.ring.tool-down`. Give each a row in `OPEN_SOUND_ALIASES`
+   (`src/sound-bank.js`), borrowing a sound the table already uses, and run `p4-audio` and `sound-bank`. Three
+   merges of 4 December missed this and `test-p4-audio` failed on integration.
+3. **Bern still does not say how the old valve is made to serve** (round 2, item 2). Her one line
+   (`night-mail.md` 53) says only that she has told Wick. Give her the two sentences: what is done to the old valve
+   and what it costs. Have her say that Wick is aboard the Patience with the hill's spare battery. The player's
+   later thought, "Bern said Wick would be on the ship." (`night-mail.md` 85), is then true.
+4. **One person is not "they".** `night-mail.md` 90 and `night-mail.js` 98: "If there's a hand waiting for me,
+   they'll have to go back without me." Reword it for one deckhand.
+5. **Wick is at the buoy in the beacon's scenes 7 to 9, and nothing took him there.** Sprat says "He's still up
+   there beside it" and Wick says "The oil's still here". Add the line or the beat that puts him on the buoy.
+6. **Hetty's line is unclear:** "Imre says a boat's crew is out by the channel." (`the-beacon.md` 194). Say whose
+   boat, that it is late, and what she is asking the player to do.
+7. **Scene text is still written as orders** to the builder or the player. Write what happens, as
+   `mall-road-toll.md` does, and keep a mission's particulars in the hidden cell or the data's notes:
+   `whose-tools.md` 70, 90, 177; `night-mail.md` 27 (the speech says "red lamp", the scene "red light"), 41, 77,
+   106, 112, 130, 148, 172, 180, 188, 224; `the-beacon.md` 34, 56, 74, 90, 106, 150, 170, 192, 206.
+8. **Two small ones.** `the-beacon.js` 92 says there is enough oil in the burner, beside a separate tin of oil:
+   make them one story. In The night mail the hidden cell at line 60 says the Rats reach the crossing on the
+   Whites and cost time once the voice was told, but the data changes one line of Hetty's and no more: make the
+   data do what the page says, or change the page.
+
 ## Back to Codex, round 2 (Claude, 4 December 2026, 21:50)
 
 Pull request 199 at `b8468c650`. The three storylines keep to the shelf and the card, every line in the data
