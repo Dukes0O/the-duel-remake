@@ -216,11 +216,11 @@ try {
       const el = {tag, children: [], listeners: {}, hidden: false, className: '', textContent: '', attrs: {}, ownerDocument: null, innerHTML: '',
         append(child) { this.children.push(child); }, remove() {}, setAttribute(name, value) { this.attrs[name] = value; },
         addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); }, removeEventListener() {},
-        querySelector(selector) { return selector === 'canvas' ? canvas : selector === '.pilot-map-info' ? info : null; },
+        querySelector(selector) { return selector === 'canvas' ? canvas : selector === '.pilot-map-info' ? info : selector === '.pilot-map-hint' ? hint : null; },
         getBoundingClientRect: () => ({left: 0, top: 0, width: 900, height: 900}), getContext: () => recordingContext(), closest: () => null};
       elements.push(el); return el;
     };
-    const canvas = makeEl('canvas'), info = makeEl('p');
+    const canvas = makeEl('canvas'), info = makeEl('p'), hint = makeEl('span');
     const doc = {createElement: tag => { const el = makeEl(tag); el.ownerDocument = doc; return el; }};
     const host = {ownerDocument: doc, children: [], append(child) { this.children.push(child); }};
     const {createPilotMapUi} = await import('../src/heli/pilot-map-view.js');
@@ -237,6 +237,17 @@ try {
     const click = section.listeners.click[0], pt = chartFrame(900, 900).project(...[placeById('tremblant-snow').drawAt.x, placeById('tremblant-snow').drawAt.z]);
     click({target: canvas, clientX: pt[0], clientY: pt[1]});
     equal(app.heliView().destination, 'tremblant-snow', 'a click on a place sets it as the destination');
+    const proofPad = {id:'Proof gamepad', mapping:'standard', index:0, connected:true};
+    app._controllerFrame = [proofPad];
+    app.activePromptDevice = proofPad;
+    ui.update(app.heliView());
+    ok(hint.innerHTML.includes('<kbd>Start</kbd>'), 'the map shows the gamepad close control');
+    ok(info.textContent.includes('press A to cruise'), 'the drawn selection names the controller’s cruise action');
+    app._controllerFrame = [];
+    ui.update(app.heliView());
+    ok(hint.innerHTML.includes('<kbd>N</kbd> or <kbd>ESC</kbd>'), 'disconnect restores the keyboard map shortcuts');
+    ok(info.textContent.includes('press ENTER to cruise'), 'disconnect refreshes the already drawn selection');
+    app.activePromptDevice = null;
     click({target: canvas, clientX: 5, clientY: 5});
     equal(app.heliView().destination, 'tremblant-snow', 'a click on open sea changes nothing');
     click({target: {closest: selector => selector === '[data-pilot-map="close"]' ? {} : null}});

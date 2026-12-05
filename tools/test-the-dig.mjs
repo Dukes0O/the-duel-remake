@@ -1,4 +1,6 @@
 import {digStepControls, readMachineInput} from '../src/machines/input.js';
+import {machineInstructionName} from '../src/machines/controls-view.js';
+import {finishControlInstructions} from '../src/control-text.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Group, Texture, TextureLoader} from 'three';
@@ -393,3 +395,8 @@ const savedHeight=sim.ground.heightAt(truck.x,truck.z);
 const nextVisit=createDigSandbox({seed:417});
 assert.equal(nextVisit.ground.heightAt(truck.x,truck.z),savedHeight,'edited ground remains in memory across sandbox visits');
 console.log('THE-DIG headless inputs passed: dig, load, drive, tip, trench, material conservation and switch-gated entry.');
+
+await test('an unassigned machine instruction names the task', () => {
+  const text = finishControlInstructions(`Press ${machineInstructionName('slow')} for slow work.`);
+  assert.equal(text, 'No control is set for “Slow down” on this device yet. Set one in Controls.');
+});

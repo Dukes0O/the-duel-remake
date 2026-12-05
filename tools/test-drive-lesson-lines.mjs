@@ -141,3 +141,10 @@ for (const on of [false, true]) {
 }
 
 console.log(`test-drive-lesson-lines: ${checks} checks passed (${creditsUsed} voice credits, ${runtimeBytes} bytes)`);
+
+const lessonWithPad = createDriveLesson('corner', {corner:{startS:0, finishS:100, dir:1},
+  instructor:{timeSec:10, corners:[target], cones:[], poses:[{s:0,t:0},{s:100,t:10}]}});
+const lessonPad = {id:'Proof gamepad', mapping:'standard'};
+ok(driveLessonBriefingMarkup({lesson:lessonWithPad, controlsMenu:true,
+  controlOptions:{device:lessonPad, controllers:[{pad:lessonPad}]}}).includes('Choose a run and press A. Press B to leave the lesson.'),
+  'the drawn run picker names the active menu actions');

@@ -71,7 +71,8 @@ function* sources(dir, relative = '') {
 const hardCodedCopy = source => findings(source).hits;
 assert.equal(findings('controlKey("play", "interact")').invalid.length, 0);
 assert.equal(findings('controlKey("foot", "us")').invalid.length, 1);
-assert.equal(findings('controlKey("scoped", "back", "KeyB")').invalid.length, 0);
+assert.equal(findings('controlKey("menu", "menu-back", "KeyB")').invalid.length, 0);
+assert.equal(findings('controlKey("foot", "us", "KeyF")').invalid.length, 1);
 assert.equal(findings('controlKey("scoped", "back", "KeeyB")', false).invalid.length, 1);
 
 assert.equal(hardCodedCopy('const p = "Hold F to get out.";').length, 1);
