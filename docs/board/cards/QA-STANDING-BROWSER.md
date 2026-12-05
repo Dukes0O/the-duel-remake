@@ -86,3 +86,34 @@ Changed assertions reviewed 16 November 2026, nothing loosened: `drive-lesson-ru
 checked; every other choice still must move the course), `p4-audio` (two result fields join the ones the unpaid replay
 cannot write; every other field still must match), `ski-finish` (the thin-air radio line is read right after the piece of
 flight that said it), `test-full-check` (the fixture's file path, to match where the frame stage writes).
+
+## The convoy frame check judges both orders together (5 December 2026)
+
+The night check of 5 December failed its frame stage on `convoy-frames` alone ("Tanker adds more than ten percent"),
+with the tanker unchanged since it passed on 3 December. The check draws a box and the tanker twice on each
+preset, box first and then tanker first, and it judged each pair alone. On Performance the model drawn first
+measured slower both nights (5 December: box 3.5 then tanker 3.2 ms; tanker 3.6 then box 3.2 ms), so the
+tanker-first pair read 12.5 percent over and the box-first pair 8.6 percent under. The two orders exist to cancel
+that. `judgeBothOrders` in `tools/scenarios/convoy-frames.mjs` now sums the two orders for each preset before the
+ten percent limit is applied; the limit, the scene and the sample counts are unchanged, and each pair's own figures
+stay in the report. On the stored numbers the tanker adds 1.5 percent of processor time on Performance and 4.9
+percent of graphics time on High on 5 December, and a made-up tanker 13 percent over in both orders still fails.
+`p4-daynight` compares pair by pair in the same way and gets the same cure if it fails for this reason. The next
+night check proves the changed scenario in the real frame stage.
+
+## The browser stage of 5 December: 14 of 270 failed, 2 are real (5 December 2026)
+
+The stage ran from 06:32 to 09:59 beside the day's merge checks, which is why it took three and a half hours. Each
+failure was rerun alone on `integration/wasteland` the same morning.
+
+| Scenario | In the night | Alone | What it is |
+| --- | --- | --- | --- |
+| `combat-results`, `onfoot-rpg-wrench`, `raider-flight`, `rescue-finish`, `ski-finish`, `summit-finish-area`, `town-opens`, `audio-baseline`, `menu-front-door` | failed, most on a timed-out picture | passed | load from the checks run beside the stage; nothing to cure in them |
+| `story-night-2` | "Runtime.evaluate timed out" | passed twice on the laptop after the merge | cured by `FIGHT-WALL`'s last items: the chase advances in calls of three seconds |
+| `frame-pacing` | refused, because the frame stage had failed | not rerun | follows from `convoy-frames`, cured above; the next night proves both |
+| `home-fence-ring` | "does not export run(context)" | not a scenario | a helper kept beside the scenarios was run as one. Discovery leaves it out now, and `tools/test-browser-scenarios.mjs` pins that every discovered scenario exports `run` |
+| `look-wall-town-people` | timed out on a picture | "Runtime.evaluate timed out" | standing, on `WALL-PEOPLE-POSTS`, which names it as a check that fails today |
+| `deep-vasca` | "Runtime.evaluate: Object reference chain is too long" | the same | new and not yet cured: a page call hands back something the browser cannot copy. The Deep is last in Kyle's order of areas, so it waits on this card |
+
+The day's merge checks slowed this stage and it slowed them. From the next night, Claude starts no merge check
+before the browser stage has ended.

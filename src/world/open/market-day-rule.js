@@ -31,8 +31,8 @@ function personHome(person, view, world, seconds) {
   if (person === 'rell') return view.people?.find(row => row.id === person)?.position ?? MARKET_PLACES.walkers;
   if (['glasshouse', 'radio-hill', 'bus-ring'].includes(people)) {
     const row = campPeople(people).find(row => row.id === person);
-    if (row) return residentPose(row, world, {partOfDay: view.partOfDay, routineTime: seconds, ...view.marketSiteState},
-      STORY_FIGURES[row.figure].pace).position;
+    if (row) return view.walkingGrid?.personPosition?.(person) ?? residentPose(row, world, {partOfDay: view.partOfDay, routineTime: seconds, ...view.marketSiteState},
+      STORY_FIGURES[row.figure].pace, !!view.walkingGrid).position;
   }
   return MARKET_HOME[people] ?? sitePosition(people, world.open.landSeed);
 }

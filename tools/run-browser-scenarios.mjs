@@ -11,6 +11,8 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
+  {prefixes:['harm-mission-failed'], paths:['src/app.js','src/screen-results.js','src/screen-results.css','src/arena/arena-event.js',
+    'src/world/jobs/people-harm-runtime.js','src/world/open/open-save.js','src/sound-bank.js']},
   {prefixes:['menus-stay-put'], paths:['src/screen-router.js','src/screen-armory.js','src/screen-yard-home.js','src/screen-yard-home.css','src/style.css']},
   {prefixes:['menus-by-wheel'], paths:['src/app.js','src/input-contexts.js','src/input-setup.js','src/input-setup-view.js','src/controller-layout.js','src/menu-navigation.js',
     'src/screen-router.js','src/screen-team-room.js','src/hidden-road-ui.js','src/story/story-ui.js','src/story/ledger-ui.js',
@@ -82,7 +84,9 @@ export const SCENARIO_AREAS = [
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['look-fight-hit-feel'], paths:['src/fight-stop.js','src/fight-impact-view.js','src/raider-flight.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-2.js','src/sound-bank.js']},
-  {prefixes:['look-night-1-lamp'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
+  {prefixes:['look-taser'], paths:['src/taser.js','src/taser-view.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js','src/first-person-gear.js']},
+  {prefixes:['look-bop-gun'], paths:['src/bop-gun.js','src/bop-view.js','src/first-person-gear.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js']},
+  {prefixes:['look-night-1-lamp','look-night-2-fight'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
     'src/onfoot-figures.js','src/first-person-gear.js','src/first-person-night-1.js','src/world/night-1-presentation.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-1-rule.js','src/arena/modes/world-job.js',
     'src/combat-hud.js','src/combat-hud.css','src/screen-hud.js','src/screen-hud.css','src/world/world-hud.js','src/world/world-hud.css','src/sound-bank.js']},
@@ -188,6 +192,12 @@ export const SCENARIO_AREAS = [
     'src/world/open/content/mall-road-toll-places.js', 'src/world/open/content/mission-kinds.js',
     'src/world/open/parts/threads.js', 'src/world/open/parts/missions.js', 'src/world/open/parts/people.js',
     'src/world/open/sign-view.js', 'src/arena/modes/world-job.js']},
+  {prefixes:['open-whose-tools'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-whose-tools.mjs']},
+  {prefixes:['open-night-mail'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-night-mail.mjs']},
+  {prefixes:['open-the-beacon'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
 export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','open-apprentice-run'].includes(name) ||
@@ -304,7 +314,7 @@ export const WRAPPER_ONLY_SCENARIOS = Object.freeze({
 
 export async function namedScenarios({includeManual = false} = {}) {
   return (await readdir(scenarioDir))
-    .filter(file => /^[a-z][a-z0-9-]*\.mjs$/.test(file) && !['smoke.mjs', 'review-sheet.mjs'].includes(file))
+    .filter(file => /^[a-z][a-z0-9-]*\.mjs$/.test(file) && !['smoke.mjs', 'review-sheet.mjs', 'home-fence-ring.mjs'].includes(file))
     .filter(file => !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, file.slice(0, -4)))
     .filter(file => includeManual || !['rustwall-frame.mjs', 'yeti-fur-tint.mjs', 'deep-art-final-sheet.mjs', 'heli-logbook-art.mjs'].includes(file))
     .map(file => file.slice(0, -4))

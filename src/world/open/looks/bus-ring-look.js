@@ -286,7 +286,7 @@ const makePalette = () => ({
 // Pieces collected by material, each with its colour in its vertices, under a stack of placements, then merged: one mesh
 // a material.
 const ONE = new THREE.Vector3(1, 1, 1);
-function assembly() {
+function assembly(walking) {
   const lists = {sheet: [], frame: [], roof: [], glass: [], glow: [], marks: []}, stack = [new THREE.Matrix4()];
   let triangles = 0;
   const here = () => stack[stack.length - 1];
@@ -294,6 +294,11 @@ function assembly() {
     new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')), ONE);
   const within = (matrix, work) => { stack.push(here().clone().multiply(matrix)); try { work(); } finally { stack.pop(); } };
   const keep = (kind, geometry, colour = null) => {
+    if (kind === 'cloth') {
+      // Loose workshop tarps share the sheet draw call, but a walker passes through them.
+      if (walking) { geometry.dispose(); return; }
+      kind = 'sheet';
+    }
     const count = geometry.attributes.position.count;
     if (!geometry.index) geometry.setIndex([...Array(count).keys()]);
     if (kind !== 'marks') geometry.deleteAttribute('uv');
@@ -563,7 +568,7 @@ function drawBus(kit, P, bus, localGround) {
     for (const z of hoops) line('frame', [...Array(9).keys()].map(index => { const u = index / 8; return [W * (2 * u - 1), roofY(u) - .03, z + (index % 2 ? .01 : 0)]; }), .028, P.tube);
     for (const side of [-1, 1]) bar('frame', [side * W, rail + .02, sideZ(sideRear, rail)], [side * W, rail + .02, sideZ(sideFront, rail)], .06, P.iron, .05);
     const tarp = P.cloth[1];
-    surface('sheet', 8, 6, (u, v) => {
+    surface('cloth', 8, 6, (u, v) => {
       const z = hoops[0] + (hoops[2] - hoops[0] + .3) * v, sag = .12 * Math.sin(v * Math.PI * 2) ** 2;
       return [W * (2 * u - 1) * 1.02, roofY(u) + .015 - sag * (1 - Math.abs(2 * u - 1)) + (u < .02 || u > .98 ? -.25 : 0), z];
     }, (x, y, z, u, v) => tarp.clone().multiplyScalar(.78 + .3 * lump(Math.floor(u * 8), Math.floor(v * 6), 5)));
@@ -833,14 +838,14 @@ function createFlashes(cards) {
 }
 
 // ---- Drawing: the whole site ------------------------------------------------------------------------------------------
-export function buildBusRing({stage = 'camp', heightAt = null} = {}) {
+export function buildBusRing({stage = 'camp', heightAt = null, walking = false} = {}) {
   if (!BUS_RING_STAGES.includes(stage)) throw new RangeError(`The Bus Ring has no stage called ${JSON.stringify(stage)}.`);
   PALETTE ??= makePalette();
   const P = PALETTE, L = BUS_RING_LAYOUT, ground = heightAt ?? (() => 0), W = BUS.halfWidth;
   const random = mulberry(0x7105e4), between = (low, high) => low + (high - low) * random(), pick = list => list[Math.floor(random() * list.length)];
   const group = new THREE.Group();
   group.name = 'The Bus Ring';
-  const kit = assembly(), {within, placed, box, bar, tube, line, surface, ribbed, tyre, drum, lathe, keep} = kit;
+  const kit = assembly(walking), {within, placed, box, bar, tube, line, surface, ribbed, tyre, drum, lathe, keep} = kit;
   const on = (at, work, lift = 0) => within(placed(at.x, ground(at.x, at.z) + lift, at.z, at.heading ?? 0), work);
   const from = (base, lx, lz) => ({x: base.x + lx * Math.cos(base.heading) + lz * Math.sin(base.heading), z: base.z - lx * Math.sin(base.heading) + lz * Math.cos(base.heading)});
 
@@ -931,10 +936,10 @@ export function buildBusRing({stage = 'camp', heightAt = null} = {}) {
       p.y -= .22 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(v * Math.PI * 3) ** 2) + .03 * Math.sin(v * 17);
       return [p.x, p.y, p.z];
     };
-    surface('sheet', 6, 10, at, (x, y, z, u, v) => cloth.clone().lerp(P.cloth[3], smooth((lump(Math.floor(u * 3), Math.floor(v * 4), 15) - .7) * 6)).multiplyScalar(.75 + .3 * lump(Math.floor(u * 6), Math.floor(v * 10), 16)));
+    surface('cloth', 6, 10, at, (x, y, z, u, v) => cloth.clone().lerp(P.cloth[3], smooth((lump(Math.floor(u * 3), Math.floor(v * 4), 15) - .7) * 6)).multiplyScalar(.75 + .3 * lump(Math.floor(u * 6), Math.floor(v * 10), 16)));
     // A patch sewn over a tear, and the edge rolled round a pole between the posts.
     const patch = (u, v) => { const p = at(.3 + u * .3, .55 + v * .2); return [p[0], p[1] + .03, p[2]]; };
-    surface('sheet', 2, 2, patch, P.cloth[2]);
+    surface('cloth', 2, 2, patch, P.cloth[2]);
     line('frame', outer.map(p => [p.x, p.y + .02, p.z]), .035, P.timber[0], 5);
     for (const [index, post] of posts.entries()) {
       const outward = from(workshop, -W - 5.4, (index ? 1 : -1) * 4.6);
@@ -1242,7 +1247,8 @@ export function buildBusRing({stage = 'camp', heightAt = null} = {}) {
     const mesh = new THREE.Mesh(merged, materials[kind]);
     mesh.name = `The Bus Ring, ${materials[kind].name}`;
     mesh.castShadow = mesh.receiveShadow = kind === 'sheet' || kind === 'frame' || kind === 'roof';
-    if (kind === 'marks') mesh.renderOrder = 1;
+    if (kind === 'marks') {mesh.renderOrder = 1; mesh.userData.walkThrough = 'ground marks';}
+    if (kind === 'glow') mesh.userData.walkThrough = 'fire and lamplight';
     group.add(mesh);
   }
   const arcAt = {x: T.arc.x, y: ground(T.arc.x, T.arc.z) + T.arc.y, z: T.arc.z};
@@ -1259,9 +1265,11 @@ export function buildBusRing({stage = 'camp', heightAt = null} = {}) {
     {x: tableLamp.x, y: gy(tableLamp) + .02, z: tableLamp.z, size: .5, kind: 1, strength: .6},
   ]);
   flashes.name = 'The Bus Ring, the welding flash and the lamps';
+  flashes.userData.walkThrough = 'flashes';
   group.add(flashes);
   const sparks = createSparks(30);
   sparks.name = 'The Bus Ring, welding sparks';
+  sparks.userData.walkThrough = 'sparks';
   group.add(sparks);
   const smoke = createSmokeColumn({height: 22, foot: .16, top: 3.2, wind: WIND, lean: .22, colour: 0x8a8278, pale: 0xd6cec2, strength: .5});
   smoke.name = 'The Bus Ring, stove smoke';
@@ -1278,6 +1286,7 @@ export function buildBusRing({stage = 'camp', heightAt = null} = {}) {
     smokeUniforms.uStrength.value = .5 + .52 * distant;
     smokeUniforms.uDark.value.copy(pipeColour).lerp(sootColour, distant);
   };
+  smoke.userData.walkThrough = 'smoke';
   group.add(smoke);
   const lights = [];
   const light = (colour, strength, distance, at, flicker) => {

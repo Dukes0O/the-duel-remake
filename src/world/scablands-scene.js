@@ -1,4 +1,5 @@
 import {CAST_BODIES} from './cast.js';
+import {shadePhotographedBody} from '../photographed-body.js';
 import {createNight1Look} from './night-1-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
@@ -6,6 +7,7 @@ import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {createScablandsDrawnFeet} from './scablands-drawn-feet.js';
 import * as THREE from 'three';
+import {friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from './scablands.js';
@@ -51,7 +53,7 @@ import {lightsWeather} from './open/content/lights-on-the-whites-places.js';
 import {saltLeanToShape} from './salt-lean-to-look.js';
 import {BARRICADE_LENGTH} from './jobs/barricade.js';
 import {createEverburnProps} from './everburn-props.js';
-import {createBraziers,brazierSpotsFor,createCinderFigure} from './ember-pot.js';
+import {createBraziers,brazierSpotsFor} from './ember-pot.js';
 import {createGasLoadView} from './gas-load-view.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scablandsSolids,SCABLANDS_SOLIDS} from './scablands-solids.js';
@@ -735,7 +737,10 @@ export function createScablandsScene(course,options={}){
     lean.name = 'Lean-to, windbreak and horn'; lean.castShadow = true; lean.receiveShadow = true;
     saltShelter.add(lean);
   }
-  const cinder=createCinderFigure();group.add(cinder);
+  const cinder = new THREE.Group();
+  cinder.name = 'Cinder at the yard gate';
+  cinder.visible = false;
+  group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
   const storyPeople = createStoryPeopleView(loadAsset);
@@ -773,7 +778,7 @@ export function createScablandsScene(course,options={}){
       const feet=new THREE.Box3().setFromObject(visibleModel).min.y;
       model.position.y-=feet;
       model.name='Cinder crew model';
-      for(const child of [...cinder.children])child.visible=false;
+      shadePhotographedBody(model, true);
       cinder.add(model);
     }).catch(error=>{cinder.userData.loadError=String(error?.message||error);});
   }
@@ -837,7 +842,7 @@ export function createScablandsScene(course,options={}){
           for(const node of slabs)node.removeFromParent();
         }
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
-        if(key==='folk')brandAuntie.install(model, auntie.scene);
+        if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id));
         if(key==='mall'){
           removeSandDrifts(model);
           if(featureFlags.enabled('story-choices'))model.position.y-=MALL_FOUNDATION_DEPTH;
@@ -1052,7 +1057,7 @@ export function createScablandsScene(course,options={}){
         return drawnShift(x,z,support,air,object);
       };
       storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
-      if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift);}
+      if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift,worldJob,state.onFoot);}
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
@@ -1235,11 +1240,13 @@ export function createScablandsScene(course,options={}){
         if(barrier){const at=barrier.position;rig.position.set(at.x,at.y,at.z);rig.rotation.y=barrier.heading+Math.PI;
           rig.scale.set((barrier.halfWidth ?? 6)/6,(barrier.height ?? 2)/2,(barrier.halfDepth ?? .7)/.7);}
       });
-      cinder.visible=worldJob?.definition?.id==='everburn-hot-delivery'&&Boolean(emberStep?.pickup);
+      cinder.visible=worldJob?.definition?.id==='everburn-hot-delivery'&&Boolean(emberStep?.pickup)&&
+        worldJob.peopleHarmPlaced!=='cinder';
       if(cinder.visible){
         const at=(emberStep.pickup.figure??emberStep.pickup.place).position;
         cinder.position.set(at.x,scablandsSurfaceHeightAt(at.x,at.z),at.z);
         cinder.position.y+=group.userData.drawnFeet.shiftFor(cinder,clock,at.x,at.z);
+        cinder.rotation.z=.27*friendlyFlinch(worldJob,'hot-delivery-cinder');
         const start=emberStep.carStart;
         if(start)cinder.rotation.y=Math.atan2(start.x-at.x,start.z-at.z);
         requestCinder();

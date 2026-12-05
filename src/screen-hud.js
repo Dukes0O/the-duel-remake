@@ -149,6 +149,9 @@ export function worldReturnNotice(state) {
   if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
   if (walkingFromWash(state)) return '';
   if (state.onFoot && state.fighter?.knockedDown) {
+    const defence = world?.defenceKnockout;
+    if (defence?.fighter === state.fighter && defence.respawns === state.fighter.respawns)
+      return 'You are knocked out.';
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }

@@ -66,12 +66,10 @@ const generators = [
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
-  // The Night 1 cast has its own fitted bodies. Crew and first-person trials still live on the camera stand.
+  // The Night 1 cast and crew have their own fitted bodies. The first-person trial lives on the camera stand.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   armPlans[0],
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
-  {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
-  {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},
@@ -183,7 +181,7 @@ const generators = [
   { script: 'tools/blender/scarab.py', args: [], candidate: true,
     budget: 25000, glb: ['public/assets/models/wasteland/cars/scarab.glb'] },
   { script: 'tools/blender/test-fighter.py', args: [], glb: ['public/assets/models/wasteland/test-fighter.glb'] },
-  { script: 'tools/blender/crew-fighters.py', args: [], glb: ['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk'].map(name => `public/assets/models/wasteland/crew/${name}.glb`) },
+  { script: 'tools/blender/people-crew.py', args: [], glb: ['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk', 'vesper'].map(name => `public/assets/models/wasteland/crew/${name}.glb`) },
   { script: 'tools/blender/first-person-gear.py', args: ['--round', '1'], glb: [
     'public/assets/models/wasteland/first-person/wrench.glb',
     'public/assets/models/wasteland/first-person/rpg.glb',
@@ -473,7 +471,16 @@ function beaverPlanCall(fixtureRoot, output, model = 'beaver', viewOnly = false,
 check('all Blender asset generators are covered', () => {
   assert.ok(readFileSync(join(root,'tools/blender/people-story.py'),'utf8').includes("'tools/blender/people-head.py'"),
     'the registered story generator loads its head-carving library');
-  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','photo_carve.py','evidence_date.py'].includes(name))
+  const crewLibraries = {'people-crew.py':['crew_rig','crew_shell','crew_review'],
+    'scablands-folk.py':['scablands_folk_body']};
+  for (const [script, modules] of Object.entries(crewLibraries)) {
+    const source = readFileSync(join(root,'tools/blender',script),'utf8');
+    for (const module of modules) {
+      assert.ok(existsSync(join(root,'tools/blender',module+'.py')), module+' exists');
+      assert.ok(source.includes('from '+module+' import '), script+' imports '+module);
+    }
+  }
+  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','photo_carve.py','evidence_date.py',...Object.values(crewLibraries).flat().map(module => module+'.py')].includes(name))
     .map(name => `tools/blender/${name}`);
   assert.deepEqual(actual.sort(), [...generators.filter(item => item.script.startsWith('tools/blender/')), ...reviewHelpers, ...privateGenerators, ...nativeGenerators, ...kitGenerators].map(item => item.script).sort());
 });

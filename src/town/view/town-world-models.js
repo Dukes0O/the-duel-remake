@@ -7,6 +7,27 @@ const sceneOf = asset => asset?.scene ?? asset;
 export function createTownModelKit(loadAsset) {
   if (typeof loadAsset !== 'function') throw new TypeError('The town needs a way to load its models.');
   const families = new Map();
+  let gangway;
+  // The road-side gangway reaches the top of Deck Town's hull above the low rail.
+  // The walking cutter reads this same mesh, including its slope.
+  function deckGangway() {
+    if (!gangway) {
+      const run = 4.75, rise = 1.58;
+      const geometry = new THREE.BoxGeometry(Math.hypot(run, rise), .12, 1.25);
+      const material = new THREE.MeshStandardMaterial({color: 0x80664c, roughness: .95});
+      gangway = new THREE.Group();
+      const ramp = new THREE.Mesh(geometry, material);
+      const landing = new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,9.15),material);
+      landing.name = 'deck-town-road-landing';
+      landing.position.set(-4.85,1.52,.25);
+      gangway.add(ramp,landing);
+      ramp.name = 'deck-town-road-gangway';
+      ramp.rotation.set(0,-Math.PI/2,Math.atan2(rise, run),'YXZ');
+      ramp.position.set(-4.85, rise / 2 - .055, -6.575);
+      ramp.castShadow = ramp.receiveShadow = landing.castShadow = landing.receiveShadow = true;
+    }
+    return gangway.clone();
+  }
   let disposed = false;
   // One request a file, however many parts are taken from it.
   const family = url => {
@@ -28,6 +49,7 @@ export function createTownModelKit(loadAsset) {
     const holder = new THREE.Group();
     holder.name = node;
     holder.add(copy);
+    if (node === 'deck-town') holder.add(deckGangway());
     return holder;
   }
   // Every file asked for (a shared asset for other views, such as the story cast).
@@ -35,6 +57,8 @@ export function createTownModelKit(loadAsset) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    for (const mesh of gangway?.children ?? []) mesh.geometry.dispose();
+    gangway?.children[0].material.dispose();
     for (const request of families.values()) request.then(asset => {
       sceneOf(asset)?.traverse?.(object => {
         object.geometry?.dispose?.();

@@ -4,7 +4,7 @@ import {borrowedMachine, machineHelpGroups, machineJointBinding, machineUsesBind
 import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
 import {backPauseBinding, configuredBinding, configuredControllerKind, controlsHelpButton, inputActions, INPUT_CONTEXTS, standardButtonBinding, suggestedBinding} from './input-contexts.js';
-import {connectedControllers, controllerSlot, MENU_BACK, sameControl} from './input-setup.js';
+import {connectedControllers, controllerSlot} from './input-setup.js';
 import {drivingFireTruck} from './arena/modes/world-job.js';
 const footKeys = name => INPUT_CONTEXTS.foot.actions[name].keyboard.map(code =>
   ({BracketLeft: '[', BracketRight: ']'})[code] ?? code.replace(/^Key/, '')).join(' / ');
@@ -35,7 +35,8 @@ export function controlsHelp(duel, options) {
   }
   // MAP-VIEW: Kestrel One's keys, with the pilot's map when it is on (the helicopter view carries `secrets` only then).
   if (state?.status === 'heli') {
-    const heliRows = [['W / S', 'Collective, up and down'], ['ARROWS', 'Cyclic, tilt and bank'], ['A / D', 'Pedals, turn'],
+    const lift = helpBindingName('heli', ['liftUp', 'liftDown']);
+    const heliRows = [[lift, 'Collective, up and down'], ['ARROWS', 'Cyclic, tilt and bank'], ['A / D', 'Pedals, turn'],
       ['H', 'Hook (hold to pour the bucket)'], ['P', 'Autopilot'], ['ENTER', 'Cruise to the destination'], ['R', 'Answer the radio'], ['C', 'Change camera']];
     if (duel?.featureFlags?.enabled?.('pilot-map') === true) heliRows.push(['N', "The pilot's map: click a place to fly there"]);
     heliRows.push(['ESC', 'Pause'], ['M', 'Mute']);
@@ -109,13 +110,13 @@ function controllerName(context, name, pad, bindings, motion) {
       return 'Stick ' + direction[name];
     }
     if (job?.id === 'foot.fire' && binding.kind === 'button') return 'Trigger';
-    if (job?.id === 'foot.aim' && binding.kind === 'button') return 'Thumb button';
+    if (job?.id === 'foot.aim' && binding.thumbButton === true && binding.kind === 'button') return 'Thumb button';
   }
   if (kind === 'joystick' && direct?.thumbSwitch && name === 'heli-camera') {
     return 'Thumb switch ' + direct.thumbSwitch;
   }
   if (context === 'foot' && kind === 'joystick' && name === 'aim' && direct?.kind === 'button' &&
-      (direct.thumbButton || sameControl(direct, bindings?.[MENU_BACK]))) return 'Thumb button';
+      direct.thumbButton === true) return 'Thumb button';
   if (context === 'machine' && !direct) {
     const job = layoutJob(kind, context + '.' + name)?.step;
     const direction = {
@@ -198,7 +199,7 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
     if (job === 'machine.boom') return 'push the joystick ' + (context === 'foot' ? motion === 'up' ? 'forward' : 'back' :
       name.endsWith('Back') ? 'back' : 'forward');
     if (job === 'foot.fire') return controlGesture('squeeze', 'the trigger', gesture);
-    if (job === 'foot.aim') return controlGesture('press', 'the thumb button', gesture);
+    if (job === 'foot.aim' && bindings?.['foot.aim']?.thumbButton === true) return controlGesture('press', 'the thumb button', gesture);
   }
   if (kind === 'gamepad' && (label === 'Left stick' || label === 'Right stick')) {
     const axis = inputActions(context, true)?.[name]?.gamepad;
@@ -394,8 +395,10 @@ function previewHelp(duel, options = {}) {
   }
   groups.unshift(['Show or hide this card', 'help']);
   groups.push(context === 'machine' ? ['Pause', 'pause', 'home-machine-pause'] : ['Pause', 'pause']);
-  return {title, rows: groups.map(([label, ...names]) =>
-    [helpBindingName(context, names, options), label])};
+  return {title, rows: groups.map(([label, ...names]) => {
+    const keys = helpBindingName(context, names, options);
+    return [keys, !keys && context === 'heli' && names[0] === 'pour' ? 'Pour water' : label];
+  })};
 }
 
 function escape(text) {

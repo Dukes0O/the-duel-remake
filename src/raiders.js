@@ -205,14 +205,14 @@ function raceCamp(duel, raider) {
     duel.state.raids?.zones.some(zone => !zone.ambushWave && zone.raiders.includes(raider));
 }
 
-function startCampFall(duel, raider, impact) {
+function startCampFall(duel, raider, impact, travel) {
   const car = point(duel, duel.state);
   let dx = impact?.x ?? raider.x - car.x, dz = impact?.z ?? raider.z - car.z;
   if (!Number.isFinite(dx) || !Number.isFinite(dz) || Math.hypot(dx, dz) < 1e-8) {
     dx = Math.sin(raider.yaw); dz = Math.cos(raider.yaw);
   }
   const length = Math.hypot(dx, dz);
-  const distance = raider.outForRace ? 4 : 1.5;
+  const distance = travel ?? (raider.outForRace ? 4 : 1.5);
   raider.yaw = Math.atan2(dx, dz);
   raider.campFall = {x: raider.x, z: raider.z, dx: dx / length * distance,
     dz: dz / length * distance, age: 0};
@@ -277,8 +277,9 @@ export function damageRaider(duel, raider, amount,
     raider.outForRace = !temporary;
     const shortFall = temporary && !(source === 'car' && carFightEnabled(duel));
     if (shortFall && source === 'car' && duel.featureFlags?.enabled('raider-flight-seen')) raiderImpact(duel);
-    if (shortFall || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
-  } else if (raider.ambushKey && owner === 'player') {
+    if (source === 'bop-gun') startCampFall(duel, raider, impact, 0);
+    else if (shortFall || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
+  } else if (raider.ambushKey && owner === 'player' && source !== 'bop-gun') {
     launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'});
   }
   const combat = duel.state.combat;
@@ -295,7 +296,7 @@ export function damageRaider(duel, raider, amount,
       owner: 'player', source: 'onFoot',
     });
     duel._callout('RAIDER DOWN / +25 NOTORIETY', 1.6);
-  } else duel._callout(raider.launch ? 'RAIDER DOWN / +STYLE' : 'RAIDER DOWN', 1.2);
+  } else if (source !== 'bop-gun') duel._callout(raider.launch ? 'RAIDER DOWN / +STYLE' : 'RAIDER DOWN', 1.2);
   duel.emit({raiderKnockdown: true, owner, source, raider: raider.id,
     hitPosition: {x: raider.x, y: raider.y + 1, z: raider.z}});
   return true;
@@ -360,7 +361,7 @@ export function stepRaiderAim(duel, zone, dt) {
     const times = member.sightTime ??= new Map();
     for (let index = -1; index < state.opponents.length; index++) {
       const actor = index < 0 ? state : state.opponents[index];
-      let visible = !member.knockedDown && !actor.finished && !actor.crushed && !actor.combatWrecking;
+      let visible = !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec || member.taserUntil > state.stageTimeSec) && !actor.finished && !actor.crushed && !actor.combatWrecking;
       if (visible) {
         const at = point(duel, actor, aimScratch);
         at.y = scablandsActorFeet(actor, undefined);
@@ -449,7 +450,7 @@ function stepAmbushRaiders(duel, zone, dt) {
     }
   }
   if (state.stageTimeSec < zone.nextShotAt) return;
-  const raider = zone.raiders.find(member => !member.knockedDown);
+  const raider = zone.raiders.find(member => !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec || member.taserUntil > state.stageTimeSec));
   if (!raider || state.combat.projectiles.length >= COMBAT_TUNING.projectileLimit) return;
   const cover = alley.fort.cover.reduce((best, candidate) =>
     Math.hypot(candidate.x - raider.x, candidate.z - raider.z) <
@@ -523,7 +524,7 @@ export function stepRaiders(duel, dt = 0) {
     const targetPoint = point(duel, target.actor);
     if (duel.course.def.scablands) targetPoint.y = scablandsActorFeet(target.actor, undefined);
     const raider = zone.raiders.find(member =>
-      !member.knockedDown && member.firedLap !== state.currentLap &&
+      !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec || member.taserUntil > state.stageTimeSec) && member.firedLap !== state.currentLap &&
       (!duel.course.def.scablands || (member.sightTime?.get(target.actor) || 0) >= 1.2) &&
       (!duel.course.def.scablands || Math.hypot(member.x - targetPoint.x, member.z - targetPoint.z) <= FIRE_METERS) &&
       raiderHasClearShot(duel.course, member, targetPoint));

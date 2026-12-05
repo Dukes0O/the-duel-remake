@@ -1,3 +1,4 @@
+import {stepPeopleCare} from '../../jobs/people-harm-care.js';
 import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
@@ -30,11 +31,12 @@ import {haulerPeople} from '../content/stranded-hauler-places.js';
 import {lightsTalkScene} from '../content/talk-lights.js';
 import {haulerTalkScene} from '../content/talk-hauler.js';
 import {LAND} from '../../scablands-names.js';
-import {lightsCrew} from '../content/lights-on-the-whites-places.js';
+import {LIGHTS_ID, lightsCrew} from '../content/lights-on-the-whites-places.js';
 import {POCKET_ID, radioPeople, PARROT_TALK, PARROT_SCENE} from '../content/radio-hill-voice-places.js';
 import {sitePosition} from '../site-rule.js';
 import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
+import {friendsPeople} from '../content/friends-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
@@ -46,6 +48,7 @@ import {ARMED_RETREAT_RANGE, armedRetreat, armedWarning} from '../town-armed-rul
 import {forgePosts} from '../content/people-forge.js';
 
 export const TALK_RANGE = 2.5;
+
 export const distanceToPerson = (person, point) => point ? Math.hypot(
   person.position.x - point.x, person.position.y - (point.y ?? person.position.y), person.position.z - point.z) : Infinity;
 
@@ -57,12 +60,31 @@ const standsHere = (row, world) => !row.needs || isTrue(row.needs, world);
 const targetFor = (row, context, partOfDay) => routinePose(
   {id: row.id, pace: STORY_FIGURES[row.figure].pace, ...row.routine}, context.seconds, context.seed, partOfDay);
 
+// Two guards cannot occupy the same footprint. Keep the lamp guard beside
+// the inspection point on its own level, clear of the other guard and walls.
+function searchPartnerAt(town, search, grid) {
+  if (search.climb || !grid?.walking) return search.at;
+  const at = search.at;
+  const adjacent = search.adjacentAt ?? at;
+  const length = Math.hypot(adjacent.x - at.x, adjacent.z - at.z);
+  const alongRoute = length > .1 ? [[(adjacent.x - at.x) / length, (adjacent.z - at.z) / length]] : [];
+  for (const [dx, dz] of [...alongRoute,[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]) {
+    const x = at.x + dx, z = at.z + dz, y = scablandsActorHeightAt(x, z, at.y);
+    if (Math.abs(y-at.y) > .65 || search.inspect && town.roomAt(at)?.id !== town.roomAt({x,y,z})?.id) continue;
+    const p = {x,y,z};
+    const candidate = stepMover(p, p, {radius:.4, grade:FOOT_GRADE, grid, height:y, moverId:'ratchet-lamp-guard'});
+    if (!candidate.blocked) return p;
+  }
+  return at;
+}
+
 function firstPose(row, target, grid) {
   const {height, radius} = STORY_FIGURES[row.figure];
   const {x, y, z} = row.elevation ? {...target, y: scablandsActorHeightAt(target.x, target.z)} :
     stepMover(target, target, {radius, grade: FOOT_GRADE, grid, ...(row.townPerson ? {height: target.y} : {})});
   return {id: row.id, figure: row.figure, position: {x, y: scablandsActorHeightAt(x, z, y) + (row.elevation ?? 0), z},
-    yaw: target.yaw, task: target.travelTask ?? target.task, distance: 0, radius, height};
+    yaw: target.yaw, task: target.travelTask ?? target.task, distance: 0, radius, height,
+    ...(row.harmId ? {harmId: row.harmId} : {})};
 }
 
 export function talkFor(row, world, resolveScene = id => TOWN_SCENES[id], heard = []) {
@@ -130,8 +152,14 @@ export const peoplePart = {
       return true;
     }) : [];
     const dace = view.checkpointsEnabled ? dacePeople(world, daceSignIsOut(context), view.threadMission) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople].filter(row =>
-      !dace.some(person => person.id === row.id)).concat(dace) : [];
+    const lights = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay) : [];
+    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
+    const lightsPlaying = world.open.threads[LIGHTS_ID] && !world.open.threads[LIGHTS_ID].end;
+    const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}).filter(person =>
+      !person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
+        market.some(actor => actor.id === person.id))) : [];
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...dace].filter(row =>
+      !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];
     const remaining = convoy && !convoy.truck ? (convoy.allFreed ? GROWERS : heldGrowers(world)) : [];
@@ -160,21 +188,22 @@ export const peoplePart = {
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>
       (row.id === 'nan-tallow' ? pump.end === 'gone' : !pump.end || row.id === 'mr-penny') && !tollPeople.some(person => person.id === row.id)) : [];
-    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
     const staged = Object.fromEntries(market.map(row => [row.id, (row.routine.day.at ?? row.routine.day.around).join('/')]));
     const stageAt = row => Object.hasOwn(staged, row.id) ? staged[row.id] : null;
     const ships = LAND.at('ships-in-sand');
-    const lightsRows = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay).map(({id, position, deckHeight}) => {
+    const lightsRows = lights.filter(row => !friends.some(person => person.id === row.id)).map(({id, position, deckHeight}) => {
       const row = LIGHTS_CAST.find(person => person.id === id);
       return {...row, elevation: deckHeight === undefined ? undefined : deckHeight - scablandsActorHeightAt(position.x, position.z),
         routine: {day: {kind: 'post', at: ['ships-in-sand', position.x - ships.x, position.z - ships.z], action: 'stand'}}};
-    }) : [];
+    });
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let crispDone = state.crispDone ?? false;
     const homeRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
     let vaneRows = mulePeopleRows(world.open.home, view, homeRows);
     if (townVisit) {
+      const search = townVisit.state.notice?.search;
+      const searchPost = id => id === 'ratchet-lamp-guard' ? searchPartnerAt(view.wallTown, search, peopleGrid) : search.at;
       // A noise moves its whole temporary cast, even sleepers outside the twelve
       // visible rows. These outing poses never enter a player record.
       const draw = townVisit.state.trade?.draw;
@@ -207,14 +236,15 @@ export const peoplePart = {
           const position = {...pen, x: pen.x - 1 - index % 4, z: pen.z - 3 - Math.floor(index / 4)};
           const follows = bell?.leading && !bell.inPen && driver;
           const target = follows ? {...driver, z: driver.z - 2 - index, task: 'walk'} : {...position, task: 'sit'};
+          const harmId = index >= figures.length || captive?.prisoner === 'growers' ? figure : 'ratchet/prisoner/tinker';
           townRows.push({id: 'ratchet/prisoner/' + index, figure, position, target,
-            awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true});
+            awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true, ...(view.peopleHarm ? {harmId} : {})});
         }
       }
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
         ...townRows.map(row => ({...row, townPerson: true,
           ...(townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
-            ? {target: {...townVisit.state.notice.search.at, task: 'walk'}, pace: 5} : {})}))];
+            ? {target: {...searchPost(row.id), task: 'walk'}, pace: 5} : {})}))];
     }
     const c = view.homeGround && world.open.home?.collection;
     if (c && !c.ending && world.open.home.raids.sittings >= c.sitting) {
@@ -230,7 +260,7 @@ export const peoplePart = {
         if (row.fixedPenPose) return [firstPose(row, row.target, peopleGrid)];
         const drawn = townVisit.state.trade?.draw?.people?.find(person => person.id === row.id);
         if (drawn) return [drawn];
-        let person = state.cast.find(item => item.id === row.id);
+        let person = state.cast.find(item => item.id === row.id && item.harmId === row.harmId);
         if (!person || townVisit.waitSeconds) person = firstPose(row,
           townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.fromPen ? row.position : row.target, peopleGrid);
         if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
@@ -248,8 +278,13 @@ export const peoplePart = {
         const target = escort ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           retreat || townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
         if (!retreat && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
+        // The pair follows the same single-file patrol through ladders and
+        // doors. Their reserved posts keep them apart at each inspection.
+        const patrol = search && peopleGrid?.walking ? {walking: {near: (...bounds) =>
+          peopleGrid.walking.near(...bounds).filter(solid => solid.id !== (row.id === 'ratchet-lamp-guard'
+            ? 'ratchet-stores-guard' : 'ratchet-lamp-guard'))}} : peopleGrid;
         return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
-          car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
+          car: carPosition, grid: patrol, routeGrid: peopleGrid?.movers?.walking ?? peopleGrid, routeExact: true,
           routeGrade: search ? FOOT_GRADE : undefined,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
@@ -339,6 +374,27 @@ export const peoplePart = {
       return {...person, position: {x: moved.x, y: moved.y, z: moved.z}, task: 'walk',
         yaw: Math.atan2(moved.x - driver.x, moved.z - driver.z)};
     });
+    if (view.peopleHarm) {
+      const fixedInNeed = (view.fixedPeople ?? []).filter(person =>
+        world.open.peopleHarm?.people?.[person.id] && !cast.some(actor => actor.id === person.id));
+      const patientsAtPosts = fixedInNeed.map(post =>
+        firstPose({...post, figure: post.id}, {...post.position, yaw: post.yaw ?? 0, task: post.action}, peopleGrid));
+      cast = stepPeopleCare([...cast, ...patientsAtPosts], state.cast, world.open.peopleHarm, world.ledger.night,
+        driver ?? carPosition, dt, {
+          town: view.wallTown, grid: peopleGrid, car: carPosition, routeStep, callDot: true,
+          isAppointment: person => {
+            if (active?.person === person.id) return true;
+            const row = vaneRows.find(item => item.id === person.id);
+            return !!(row && (stageAt(row) || row.fixedPenPose || row.id.startsWith('pen/') ||
+              view.threadMission && row.position && !row.townPerson));
+          },
+        });
+    }
+    if (view.stunnedId) {
+      const previous = state.cast.find(person => person.id === view.stunnedId);
+      if (previous) cast = cast.map(person => person.id === previous.id
+        ? {...person,position:previous.position,yaw:previous.yaw,distance:previous.distance,task:'stand'} : person);
+    }
     const requests = [...(townVisit?.requests ?? []), ...warnings];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
         !townVisit?.ownsUse &&
@@ -346,7 +402,8 @@ export const peoplePart = {
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => {
         const atHome = view.homeGround && world.open.home && outsideBy(person.position.x, person.position.z, world.open.home) <= TALK_RANGE;
-        if (!view.walkingGrid || (!atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
+        const atRatchet = view.wallTown && vaneRows.some(row => row.id === person.id && row.townPerson);
+        if (!view.walkingGrid || (!atRatchet && !atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
         const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
         return canTalkFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
       })

@@ -78,6 +78,7 @@ const loads = (name, source, flags = []) => {
 loads('scablands-switch', `
   import assert from 'node:assert/strict';
   import {prepareScablandsStory, marketDay, installWalkingTown} from '#scablands-story';
+  import {prepareRatchetWalking, installRatchetWalking} from '#ratchet-walking';
   import {OPEN_THREADS} from '../src/world/open/parts/threads.js';
   import {TALK_TABLES} from '../src/world/open/content/talk-tables.js';
   import {createJobSolidGrid} from '../src/world/scablands-solids.js';
@@ -90,6 +91,27 @@ loads('scablands-switch', `
   await loading;
   assert.equal(OPEN_THREADS.filter(row => row === marketDay).length, 1);
   assert.ok(TALK_TABLES.lug.some(row => row.scene === 'market-day/rider/lug'));
+  for (const off of ['story-choices','home-ground','under-the-wall'])
+    assert.equal(await prepareRatchetWalking({enabled: key => key !== off}), false);
+  const {initializeWorldJob} = await import('${url('src/arena/modes/world-job.js')}');
+  const {openRoamJob} = await import('${url('src/world/open/roam-job.js')}');
+  const definition = openRoamJob({}, 2);
+  const coldJob = {};
+  const coldDuel = {featureFlags:{enabled:id=>['story-choices','home-ground','under-the-wall'].includes(id)},
+    state:{arena:{worldJob:coldJob}},course:{def:{scablands:true}}};
+  const startCold = () => initializeWorldJob(coldDuel, definition);
+  assert.throws(startCold, /prepareRatchetWalking/, 'an outing cannot start with unfitted Ratchet walls');
+  assert.equal(coldJob.wallTown, undefined);
+  const coldGrid = createJobSolidGrid();
+  const coldInstall = () => installRatchetWalking(coldGrid, {}, false);
+  assert.equal(coldInstall(), false, 'cold Ratchet installation is declined');
+  const ratchet = prepareRatchetWalking({enabled: () => true});
+  assert.equal(ratchet, prepareRatchetWalking({enabled: () => true}));
+  assert.equal(coldInstall(), false, 'in-flight Ratchet installation is declined');
+  assert.equal(await ratchet, true);
+  const ratchetGrid = createJobSolidGrid();
+  installRatchetWalking(ratchetGrid, {wallTown:{clearing:{x:0,z:0,radius:5}}}, false);
+  assert.ok(ratchetGrid.inWalkingTown({x:0,z:0}));
   const grid = createJobSolidGrid();
   installWalkingTown(grid, {serviceSheds: true});
   assert.ok(grid.inWalkingTown({x: 6026, z: 47}));

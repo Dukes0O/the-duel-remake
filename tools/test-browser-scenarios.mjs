@@ -68,6 +68,29 @@ test('WALL-KEPT look sends valid page programs without starting a browser', asyn
   assert(shots.includes('gate-chained') && shots.includes('sump-in-the-pen'));
 });
 
+test('The mission failure scenario uses the native result and all three proof frames', async () => {
+  const {run} = await import('./scenarios/harm-mission-failed.mjs');
+  const parse = source => { new Function('return (' + source + ')'); };
+  const frames = [], sent = [];
+  let frame = 0;
+  await run({
+    command: async (name, params) => sent.push([name, params]),
+    navigate: async url => assert.equal(url, '/tools/menu-check.html?flags=story-choices,save-points,people-harm'),
+    waitFor: async source => parse(source),
+    evaluate: async source => {
+      parse(source);
+      if (source.includes('sameStop:')) return {sameStop: true, sameBytes: true, forgotten: true, citizen: true};
+      if (!source.includes('animation.currentTime')) return true;
+      const color = ['rgb(57, 13, 16)', 'rgb(50, 24, 28)', 'rgb(40, 40, 40)'][frame++];
+      return {color, opacity: frame === 1 ? '0' : '1', heading: 'You have failed your mission.',
+        actions: ['Restart from the last save'], cues: ['world.harm.mission-failed']};
+    },
+    screenshot: async name => frames.push(name),
+  });
+  assert.equal(sent[0][0], 'Emulation.setEmulatedMedia');
+  assert.deepEqual(frames, ['01-dark-red', '02-grey-failure', '03-last-save']);
+});
+
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {
   const {run}=await import('./scenarios/story-plate-reference.mjs');
   const approved=JSON.parse(await readFile(new URL('./art/story-plates/night-2-pose.json',import.meta.url),'utf8'));
@@ -225,6 +248,15 @@ test('scenario crashes and report defects all fail without weakening acceptance 
   assert.equal(f.calls.at(-1), 'cleanup');
 });
 
+
+// A helper kept beside the scenarios is not a scenario. The night check of 5 December ran home-fence-ring as one.
+test('every discovered scenario exports run', async () => {
+  const {readFile} = await import('node:fs/promises');
+  for (const name of await suite.namedScenarios({includeManual: true})) {
+    const source = await readFile(new URL('./scenarios/' + name + '.mjs', import.meta.url), 'utf8');
+    assert.match(source, /export\s+(async\s+)?function\s+run\b|export\s+const\s+run\b|export\s*\{[^}]*\brun\b/, name + ' has no run(context)');
+  }
+});
 
 test('default discovery retires consumed art but retains current Salt and explicit manual frames',async()=>{
   const ordinary=await suite.namedScenarios(),manual=await suite.namedScenarios({includeManual:true});

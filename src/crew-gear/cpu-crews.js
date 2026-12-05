@@ -85,6 +85,18 @@ function besideCar(duel, actor, crew) {
     weapon: crew.stopKind === 'repair' ? 'wrench' : 'rpg'});
 }
 
+export function interruptCpuCrewAttack(duel, fighter) {
+  const actor = cpuCrewActor(duel, fighter), crew = actor?.cpuCrew;
+  if (crew?.phase !== 'ambush') return;
+  crew.lockSeconds = 0;
+  crew.lockTargetId = null;
+  if (fighter.flaming) {
+    fighter.flaming = false;
+    crew.flamerSeconds = 0;
+    duel.emit({crewGearCue:'crew.flamer.stop', actor, enemy:true, hitPosition:fighter});
+  }
+}
+
 export function damageCpuCrewFighter(duel, fighter, amount,
     {owner = 'player', source = 'onFoot'} = {}) {
   const actor = cpuCrewActor(duel, fighter);
@@ -92,6 +104,7 @@ export function damageCpuCrewFighter(duel, fighter, amount,
   const crew = actor.cpuCrew;
   duel.emit({fighterHit: true, cpuCrew: true, actorId: targetIdentity(duel, actor),
     owner, source, hitPosition: {x: fighter.x, y: fighter.y + 1, z: fighter.z}});
+  if (source === 'bop-gun') interruptCpuCrewAttack(duel, fighter);
   if (fighter.knockedDown) {
     if (fighter.repairing) duel.emit({footRepairInterrupted: true,
       actor, enemy: true, actorId: targetIdentity(duel, actor), hitPosition: fighter});
@@ -480,6 +493,7 @@ export function stepCpuCrew(duel, actor, dt, {enabled = false} = {}) {
     crew.repairSeconds += live; crew.repairAmount += amount;
     if (crew.repairSeconds + GEAR_EPSILON >= seconds) finishStop(duel, actor, {repairCompleted: true});
   } else if (crew.phase === 'ambush') {
+    if (crew.fighter.bopStaggerUntil > s.stageTimeSec || crew.fighter.taserUntil > s.stageTimeSec) return true;
     // Only native lock, reload and active flame are weapon work. Range waiting
     // spends the overhead cap; the player's forced recovery stays three seconds.
     crew.overheadSeconds += dt - ambush(duel, actor, crew, dt);

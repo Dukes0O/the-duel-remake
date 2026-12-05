@@ -1,0 +1,94 @@
+# NIGHT-5-LAST
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: both fights and every ending are seen in a real browser.
+**Session:** the session that built `NIGHT-5-GATE`, starting from that merge. It is the last card of the line
+"Five Cold Nights, the last night".
+**Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 15 from "The last night" to the end, section 9
+(playing it again), section 5 (the surround), section 17 for the names.
+
+Night 5 from midnight: two fights and one player, Old Smoke's fire, the four endings, the cold town's road, and the
+Story Wall's count of endings found. Every line of dialogue is in section 15 and is spoken as written.
+
+## What it builds
+
+1. **Midnight.** Unless Old Smoke is sitting at the hearth, he comes: the furnace on wheels up the East Road with
+   riders round it, and raiders over the wall for the lamps and the hearth. If the boy is inside the fence, midnight
+   is his: asked, he lights the pump lamp again; ordered, he opens the west gate.
+2. **The player chooses where to stand.**
+   - **On the road:** the field battle against the furnace on wheels and its riders, by car, about five minutes.
+     Build it on `fieldBattleJob` in `src/world/jobs/gas-run.js` and the furnace of `src/world/jobs/old-smoke.js`.
+   - **In the town:** `NIGHTS-RAID`, larger, about five minutes, with the options it left for this night: the hearth
+     as a target that can be smothered (with half the ash if it burns one short), the west gate opened from inside,
+     a tower's side that holds until the tower is put out.
+3. **Who holds the other fight, by the ledger.** Each of these is present only if it was earned, and each is seen
+   and heard doing it: the Walkers at the lamps; Dace with a brand; the great favour, called once at any moment; the
+   ships' watch putting the furnace on the map a minute early; a tower; friends up through the tunnel, or the Ash
+   Men up through it if they learned of it; Bess, plated, parked across the gate; the families warmed under "Fire
+   for anyone" on the fence with pans and poles. The same ledger is said aloud against the player, as on the fourth
+   night.
+4. **"Paid twice".** If the player paid at the bridge and over the wall, the furnace stops short of the gate and one
+   rider walks up with an empty pot. Hand it over, and that is ending 4 with no blow struck. Refuse, and the last
+   night begins.
+5. **His fire.** With the furnace stopped on the road, its doors are open (cue `story.furnace.doors`) and Old Smoke
+   sits on its step. Three choices: bank it into Tin Town's kiln, leave it lit and his, or put it out. The choice is
+   a mark, and it does not change the ending.
+6. **The four endings,** each with the condition and the last picture section 15 gives: the hearth holds with
+   friends on the fence; the hearth holds, alone; shared fire; the cold town. The cue `story.hearth.out` plays once
+   in the act, in ending 4.
+7. **The cold town's road.** In ending 4 the player drives the last lump out through the dark with riders after it,
+   to whichever friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard. The surround can
+   happen. If the last lump is handed down, Cinder still has the one she kept back. Nothing is lost for good.
+8. **After every ending** the page "What people remember" opens, and the Story Wall says what was found: "Endings
+   found: 1 of 4. Choices seen: 9 of 36."
+9. **Playing it again,** as section 9 says and as Night 2 already does through the chapter table: a finished night
+   played again shows the differences side by side, "Keep how it stands" has focus, and "Keep this time" asks before
+   it replaces the night's entry.
+
+## Settled here
+
+- **Leaving one fight for the other.** The player stands in one fight and plays it to its end, and then goes to the
+  other and finishes what is left of it. With friends from the ledger, the other fight has been held and is as it
+  was. With nobody, it is half lost on arrival: half the lamps dark, or Bess holed and the furnace at the gate.
+- **Night 5's fight on the road does not touch the Everburn.** It reads none of the Everburn's jobs or switches and
+  writes nothing to the Everburn's save (`src/story/ember-save.js`). If `fieldBattleJob` cannot be used without
+  that, take its rules and leave its settlement.
+- **Kyle, 5 December 2026:** no hand weapon ends a man at full health with one hit. The raid's figures stand as
+  `NIGHTS-RAID` merged them.
+- **This card saves, and it touches pay.** The endings found and the choices seen are new saved facts, kept by
+  `registerStory` in the story's own part of the save, optional, and never changing anything saved before them.
+  Career pay is awarded on the first completion of a night only. So this card takes the `save-shape` lock, runs the
+  save checker with a save from before the change, and gets one independent review before it merges. The change
+  note lists every field added.
+- **People without a rebuilt body** use what `src/world/cast.js` gives today. The furnace's stopped look and the
+  families on the fence come from `NIGHTS-THINGS` and `PEOPLE-REBUILD-LATER-NIGHTS`. The switch `story-night-5`
+  stays off until they are in.
+- The files are the chapter's own: `src/world/jobs/night-5-last.js`, `night-5-last-rule.js` and
+  `src/story/night-5-save.js`, each under 450 lines.
+
+## Checks
+
+Additions to `tools/test-night-5.mjs`, or a second file if it passes 1,500 lines: each fight chosen, each friend
+present with its fact and absent without it, the other fight held and half lost, the boy's two midnights, "paid
+twice" handed over and refused, each choice at his fire, each of the four endings reached from a named ledger, the
+cold town's road to each friend and to the yard, the endings count after one ending and after two, a night played
+again and kept each way, pay on the first completion only, and the same seed giving the same night twice. New save
+tests: a save from before this card reads unchanged, and a save with the new facts reads back the same. Additions to
+`tools/scenarios/story-night-5.mjs`: the choice of where to stand, the furnace with its doors open, each of the four
+last pictures, and the Story Wall's count.
+
+Also `test-town-raid`, `test-field-battle` and `test-old-smoke` (both on the night-only list: run each once, alone,
+and say how long it took), `test-run-gas`, `test-story-chapters`, `test-story-ledger`, `test-story-replay-pick`,
+`test-story-save`, `test-story-ui`, `test-career-backup`, `test-open-state`, `test-p4-audio`, `test-sound-bank`, the
+four guards and `npm run build`.
+
+Every older suite that names what this card changes is brought up to date in the same card (`git grep -l` in
+`tools/` on the changed files' names). A test's assertions change only because this card changed what is true, and
+each one is listed in the change note.
+
+## For Claude to run
+
+The scenario in a real browser. Then the whole night by hand on Medium with sound until each of the four endings
+has been reached, once from each side of the fence, and the cold town's road driven. Pictures of the four endings
+go to Kyle.

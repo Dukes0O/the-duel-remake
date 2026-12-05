@@ -176,7 +176,10 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
       let handZ = work ? .32 + Math.sin(work * 18) * .07 : -step * .9 + (airborne ? .16 : 0);
       let elbowZ = -step * .4 + (airborne ? .08 : 0);
       let handY = (work ? .65 : .84) + lift, handX = side * .45, elbowY = 1.08 + lift * .4;
-      if (lampPose?.burner && !(side > 0 && lampPose.strike)) {
+      if (lampPose?.stunned) {
+        handX = side * .13; handY = 1.32; handZ = .34;
+        elbowY = 1.06; elbowZ = .28;
+      } else if (lampPose?.burner && !(side > 0 && lampPose.strike)) {
         const t = lampPose.climb;
         handY = THREE.MathUtils.lerp(handY, 1.61, t);
         handX = THREE.MathUtils.lerp(handX, side * .16, t);

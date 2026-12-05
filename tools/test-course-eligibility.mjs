@@ -108,6 +108,29 @@ try{
     if(event.arena&&car!=='titan_monster')check(values['event-brief'].includes('Titan recommended: lighter cars cannot crush wrecks.'),'light-car arena limitation is explicit before Start');
     if(event.stuntTrial)check(values['event-brief'].includes(`crush ${event.stuntTrial.crushes} cars`),'the unchanged stunt target is visible alongside its vehicle limitation');
   }
+  // Read the actual practice briefing with a connected wheel, then on keyboard again.
+  const practiceStage=COURSE.findIndex(event=>event.practice);
+  check(practiceStage>=0,'the practice race has a menu entry');
+  Object.assign(choices,{car:'falcone_f42',startStage:practiceStage});
+  const wheel={id:'Proof wheel',mapping:'',index:0,connected:true};
+  app._controllerFrame=[wheel];
+  app.activePromptDevice=wheel;
+  const priorSetup=app.controllerSetup;
+  app.controllerSetup={bindingsFor:()=>({'car.boost':{kind:'button',index:4}})};
+  const practiceDetails='even off-road or in the air. Turn right from the starting area for the 4 km drag strip. ' +
+    'Orange markings show the 600 m braking area. No timer or race rewards. Titan recommended: lighter cars cannot crush wrecks.';
+  try {
+    menu.updateMenuScene();
+    same(values['event-brief'], 'Unlimited nitro everywhere: hold wheel button 5, '+practiceDetails,
+      'the practice objective uses the wheel name inside a sentence');
+    app._controllerFrame=[];
+    menu.updateMenuScene();
+    same(values['event-brief'], 'Unlimited nitro everywhere: hold SPACE, '+practiceDetails,
+      'the practice objective returns to the keyboard wording after disconnect');
+  } finally {
+    app.activePromptDevice=null;
+    app.controllerSetup=priorSetup;
+  }
   check(!/choices\.car\s*=\s*(?:stage|COURSE\[[^\]]+\])\.requiredCar/.test(source),'no production menu route still forces the recommended car');
   app.returnToMenu();
 }finally{if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;}

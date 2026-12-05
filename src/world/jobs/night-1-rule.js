@@ -284,7 +284,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
     {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
   const knockout = fight.events.some(event => event.type === 'footKnockout');
-  const smothering = Boolean(!knockout && onPost && fight.state.men[guard.id]?.health > 0);
+  const smothering = Boolean(!knockout && onPost && view.stunnedId !== guard.id && fight.state.men[guard.id]?.health > 0);
   const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
   const smothered = smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
   const warmth = [step.hearth, ...(step.braziers ?? []),

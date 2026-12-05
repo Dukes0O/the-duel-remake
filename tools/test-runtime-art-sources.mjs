@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtimeModels = 'public/assets/models/wasteland';
 const families = [
-  { name: 'crew', script: 'crew-fighters.py', args: [], keyModel: 'crew/rook.glb' },
+  { name: 'crew', script: 'people-crew.py', args: [], keyModel: 'crew/rook.glb' },
   { name: 'first-person', script: 'first-person-gear.py', args: ['--round', '1'], keyModel: 'first-person/rpg.glb' },
   { name: 'rustwall', script: 'rustwall.py', args: ['--round', '1'], keyModel: 'rustwall/wall.glb' },
 ];

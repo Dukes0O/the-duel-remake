@@ -36,7 +36,7 @@ function invalidAction(node) {
   const [context, action, key] = node.arguments.map(arg => arg.type === 'Literal' ? arg.value : undefined);
   const actionExists = context === 'play' && action === 'interact' ||
     typeof context === 'string' && typeof action === 'string' && Object.hasOwn(inputActions(context, true) ?? {}, action);
-  return !knownKeys.has(key) && (!actionExists || node.arguments.length > 2 && key !== '');
+  return !actionExists || (node.arguments.length > 2 && key !== '' && !knownKeys.has(key));
 }
 
 function findings(source, scanCopy = true) {
@@ -71,8 +71,9 @@ function* sources(dir, relative = '') {
 const hardCodedCopy = source => findings(source).hits;
 assert.equal(findings('controlKey("play", "interact")').invalid.length, 0);
 assert.equal(findings('controlKey("foot", "us")').invalid.length, 1);
-assert.equal(findings('controlKey("scoped", "back", "KeyB")').invalid.length, 0);
-assert.equal(findings('controlKey("scoped", "back", "KeeyB")', false).invalid.length, 1);
+assert.equal(findings('controlKey("menu", "menu-back", "KeyB")').invalid.length, 0);
+assert.equal(findings('controlKey("foot", "us", "KeyF")').invalid.length, 1);
+assert.equal(findings('controlKey("menu", "menu-back", "KeeyB")', false).invalid.length, 1);
 
 assert.equal(hardCodedCopy('const p = "Hold F to get out.";').length, 1);
 assert.equal(hardCodedCopy('const p = "Hold down Shift to tuck on the inrun.";').length, 1);
@@ -104,8 +105,6 @@ const remaining = new Map([
   ['convoy-prompt.js', 1], // The original cross-device hint shown with controller setup off.
   ['deep/deep-phone-lines.js', 4], // Verbatim recordings. The HUD formats their controller captions.
   ['heli/heli-radio-lines.js', 2], // Verbatim recordings; the flight HUD formats their controller captions.
-  ['lessons/drive-lesson-ui.js', 1], // The original keyboard-only lesson readout; Preview courses build their own prompts.
-  ['screen-menu.js', 3], // The legacy main-menu keyboard reference, outside the flight and story screens.
   ['yard-things-to-try.js', 1], // The Yard’s written Things to Try list gives the keyboard shortcut as a reference.
 ]);
 const failure = [];

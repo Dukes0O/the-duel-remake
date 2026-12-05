@@ -177,9 +177,11 @@ assert.equal(beat(fight), 'wall-fight');
 assert.equal(feudOf(fight.open.world, 'ash-men'), 'Hunting');
 let defending = frame(fight.open, at.gate);
 assert.equal(defending.requests.find(request => request.type === 'missionDefence').entries.length, 4);
-const targets = [0, 1].map(i => ({id: 'runaway/the-wall-fight/' + i, position: at.gate}));
+const targets = [.95, 1.4].map((gap, i) => ({id: 'runaway/the-wall-fight/' + i,
+  position: {...at.gate, z: at.gate.z + gap}}));
+const facing = {position: at.gate, yaw: 0, health: 100};
 {
-  const actors = targets.map(target => ({...target, ...at.gate, brandAsh: true, health: 100, knockedDown: false}));
+  const actors = targets.map(target => ({...target, ...target.position, brandAsh: true, health: 40, knockedDown: false}));
   const {weapons} = defending.requests.find(request => request.type === 'missionDefence');
   const worldJob = {actors, job: {steps: [{kind: 'roam'}], stepIndex: 0, stepState: {}},
     threadDefence: {weapons, brandBurnsUntil: BRAND_RULE.burnSeconds}};
@@ -189,23 +191,29 @@ const targets = [0, 1].map(i => ({id: 'runaway/the-wall-fight/' + i, position: a
   assert.equal(heldFootItem(state).name, 'SPENT BRAND');
   const spent = brandCombatView(state, worldJob);
   assert.equal(spent.brandSwing, true, 'the loaned brand still swings when spent');
-  const spentFrame = frame(defending.open, at.gate, {actors, ...spent});
+  const spentFrame = frame(defending.open, at.gate, {actors, fighter: facing, ...spent});
   assert.equal(missionResult(spentFrame), undefined, 'a spent brand cannot drive off the two men in reach');
   assert.equal(spentFrame.requests.some(request => request.type === 'retreatMissionFighter'), false);
-  assert.ok(actors.every(actor => actor.health === 100 && !actor.knockedDown));
+  assert.ok(Object.values(spentFrame.open.parts.missions.active.state.fight.men).every(man => man.health === 40));
 
   state.fighterInput.fire = false;
   brandCombatView(state, worldJob);
   state.fighterInput.fire = true;
   state.stageTimeSec--;
   assert.equal(heldFootItem(state).name, 'BURNING BRAND');
-  assert.equal(missionResult(frame(defending.open, at.gate, {actors, ...brandCombatView(state, worldJob)})), 'won',
-    'a fresh loaned brand still drives off men in reach');
+  const hot = frame(defending.open, at.gate, {actors, fighter: facing, ...brandCombatView(state, worldJob)});
+  assert.equal(missionResult(hot), undefined);
+  assert.equal(hot.events.find(event => event.type === 'footEnemyHit')?.health, 20,
+    'one hot swing takes health from a single man');
 }
-const first = frame(defending.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]});
+const warming = frame(defending.open, at.gate, {actors:targets, handFlamerHits:[targets[0].id]}, .5);
+assert.equal(warming.open.parts.missions.active.state.fight.men[targets[0].id].health,20);
+const first = frame(warming.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]}, .5);
 assert.equal(missionResult(first), undefined);
 assert.equal(missionResult(frame(first.open, at.gate, {actors: targets, handFlamerHits: [targets[0].id]})), undefined);
-const victory = frame(first.open, at.gate, {actors: targets, brandSwing: true});
+const hit = frame(first.open, at.gate, {actors: targets, fighter: facing, brandSwing: true});
+assert.equal(missionResult(hit), undefined);
+const victory = frame(hit.open, at.gate, {actors: targets, fighter: facing, brandSwing: true}, .6);
 assert.equal(missionResult(victory), 'won');
 assert.equal(end(frame(victory.open, at.gate)), 'kept');
 const defeat = frame(defending.open, at.gate, {fighter: {position: at.gate, knockedDown: true}});

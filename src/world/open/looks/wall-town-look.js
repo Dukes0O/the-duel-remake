@@ -1,6 +1,7 @@
+import {missingTownThings} from '../wall-town-missing.js';
 import {townPenChair} from '../wall-town-bell-rule.js';
 // Ratchet round 3. All supports and openings still come from the ground slice.
-// These meshes never supply collision or change the town record.
+// The walking cutter samples the same placed pieces before they are batched.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '../../scrap-look.js';
@@ -13,7 +14,7 @@ import {townBandPlaying} from '../wall-town-people-rule.js';
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
   rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x213532, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
 
-export function buildWallTown(town) {
+export function buildWallTown(town, inspectWalkingPart) {
   const group = new THREE.Group(); group.name = 'Ratchet';
   const batches = Object.fromEntries(Object.keys(COLORS).map(id => [id, []]));
   const {origin, floor} = town;
@@ -21,7 +22,7 @@ export function buildWallTown(town) {
   // the merged geometry; entering a room changes only its drawing index.
   const cutawaySets = new Map(town.rooms.map(row => [row.id, {row, parts: []}]));
   const cutawayBatches = [];
-  let roomPart = null, thing = null;
+  let roomPart = null, thing = null, support = null, fitting = null;
   const roomThings = new Map();
   const setThing = (row, name) => {
     thing = row && name ? row.id + '/' + name : null;
@@ -51,6 +52,7 @@ export function buildWallTown(town) {
       }
       if (side) geometry.userData.cutaway = {room: row.id, side, height};
     }
+    inspectWalkingPart?.(geometry, thing ?? fitting, support ?? geometry.userData.walkThrough);
     batches[kind].push(geometry);
     return geometry;
   };
@@ -88,7 +90,9 @@ export function buildWallTown(town) {
     // Hide its drawing with the near wall; its walking plate stays in the town.
     if (row.id === 'ratchet/flat-tyre/loft-window/balcony')
       setRoom(town.rooms.find(room => room.id === 'ratchet/tyre-shop'), 'south');
+    support = 'walkable support plate';
     plate(row);
+    support = null;
   }
   setRoom(null);
   for (const row of town.solids) {
@@ -113,11 +117,13 @@ export function buildWallTown(town) {
       [b[0] - nx, b[1], b[2] - nz], [b[0] + nx, b[1], b[2] + nz]];
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+    support = 'walkable ramp and treads';
     geometry.setIndex([0, 2, 1, 1, 2, 3]); geometry.computeVertexNormals(); add('wood', geometry);
     if (row.kind === 'steps') for (let metre = .3; metre < length; metre += .6) {
       const t = metre / length, x = a[0] + dx * t, z = a[2] + dz * t, y = a[1] + (b[1] - a[1]) * t;
       beam('wood', [x - nx, y + .025, z - nz], [x + nx, y + .025, z + nz], .04);
     }
+    support = null;
     if (row.id.startsWith('ledge-stair')) for (const side of [-1, 1]) {
       beam('rust', [a[0] + side * nx, a[1] + 1, a[2] + side * nz], [b[0] + side * nx, b[1] + 1, b[2] + side * nz], .04);
       for (let i = 0; i <= 8; i++) {
@@ -127,6 +133,7 @@ export function buildWallTown(town) {
     }
     setRoom(null);
   }
+  support = 'F ladder, hatch and rope handholds';
   for (const row of town.climbs) {
     const a = local(row.from), b = local(row.to);
     if (row.kind === 'rope') {
@@ -142,6 +149,7 @@ export function buildWallTown(town) {
       }
     }
   }
+  support = null;
   // Pipes use the same radii, floors and centres as the terrain's bore shader.
   for (const pipe of town.pipes) {
     if (pipe.visualOnly) continue;
@@ -149,6 +157,7 @@ export function buildWallTown(town) {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
     const tube = new THREE.CylinderGeometry(pipe.inner, pipe.inner, delta.length(), 16, 1, true);
     tube.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize()));
+    tube.userData.walkThrough = 'bore uses the terrain interior and its own clearance';
     tube.translate(...start.add(end).multiplyScalar(.5).toArray()); add('block', tube);
   }
   for (const way of town.ways) {
@@ -177,17 +186,22 @@ export function buildWallTown(town) {
     }
   }
   // Bell post, empty trader pitches, hen run, the scrap heap and Hook crane.
+  fitting = 'ratchet/bell';
   beam('wood', [103, floor, -10], [103, floor + 6, -10], .16);
   for (let i = 0; i < 3; i++) box('steel', 103 + (i - 1) * .5, floor + 5.4, -10, .3, .6, .3);
   add('rust', new THREE.CylinderGeometry(.65, .65, .3, 12).rotateX(Math.PI / 2).translate(103, floor + 4, -10));
+  fitting = null;
   for (const x of [38, 49, 60]) for (const side of [-1, 1]) box('wood', x + side * 3, floor + .04, -7, .1, .08, 5);
   for (let x = 60; x <= 69; x += 3) for (const z of [-67, -58]) beam('wood', [x, floor, z], [x, floor + 1.5, z], .05);
   for (const z of [-67, -58]) for (const y of [.5, 1, 1.5]) beam('rust', [60, floor + y, z], [69, floor + y, z], .015);
+  fitting = 'ratchet/scrap-heap';
   for (let i = 0; i < 9; i++) box(i % 2 ? 'rust' : 'steel', 99 + i % 3 * 1.5, floor + .5 + Math.floor(i / 3) * .6, -54 + i % 2, 2, .6, 1.5);
+  fitting = 'ratchet/hook-crane';
   beam('rust', [167, floor, -59], [167, floor + 12, -59], .3);
   beam('rust', [167, floor + 12, -59], [157, floor + 11, -59], .2);
   beam('black', [158, floor + 11, -59], [158, floor + 4, -59], .05);
   add('wreck', townWreck(158, floor + 2.6, -59, 2, 1.4, 4.4, 7));
+  fitting = null;
   // The back doorway is an opening in rock, with a steel frame at the old rim.
   for (const z of [-18, -14]) box('steel', 24, floor + 1.6, z, .25, 3.2, .25);
   box('steel', 24, floor + 3.2, -16, .3, .3, 4.25);
@@ -197,6 +211,7 @@ export function buildWallTown(town) {
   // the steel positions; it folds into its post without another draw.
   const {anchor, shortLinks} = details.gateLatch;
   const latchVertices = shortLinks.reduce((n, link) => n + link.index.count, 0);
+  for (const link of shortLinks) inspectWalkingPart?.(link, 'gate-latch');
   batches.steel.push(...shortLinks);
   let setGateClosed;
   const wear = createScrapWear({paint: .45, dustTop: 1.1});
@@ -453,22 +468,9 @@ export function buildWallTown(town) {
     group.add(marker);
   }
   group.userData.updateRoom = (id, feet, kept, asks) => {
-    const missing = new Set();
-    if (asks && asks.bonnet !== 'desk') missing.add('ratchet/sump-shack/bonnet-desk');
+    const missing = missingTownThings(kept, asks);
     for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
       !(id && way.startsWith(id + '/'));
-    if (kept) {
-      if (kept.dresses.includes('apron')) missing.add('ratchet/buggy-line/apron-1');
-      if (kept.keys.includes('loot-store')) missing.add('ratchet/house-of-doors/spare-keys');
-      if (kept.taken.includes('book')) missing.add('ratchet/counting-house/account-book');
-      if (kept.taken.includes('scrap')) missing.add('ratchet/counting-house/scrap-box');
-      if (kept.taken.includes('panels')) missing.add('ratchet/loot-store/own-tin-panels');
-      for (const id of kept.taken) if (id.startsWith('camp/')) missing.add('ratchet/loot-store/camp-crate-' + id.slice(5));
-      for (let i = kept.rockets; i < 8; i++) missing.add('ratchet/armoury/rocket-crate-' + (i + 1));
-      kept.fireworks.forEach((stock, stack) => {
-        for (let i = stock; i < 4; i++) missing.add('ratchet/show-night-box/firework-crate-' + (stack * 4 + i + 1));
-      });
-    }
     const missingKey = [...missing].join('/');
     const missingChanged = missingKey !== lastMissing;
     lastMissing = missingKey;

@@ -408,7 +408,12 @@ for (const stopped of [false, true]) {
     run.tick();
     assert.equal(run.view.scoutReach, 'aim', 'Facing him with the barrel off his chest');
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
-    withMouse(run, () => run.tick(12));
+    withMouse(run, () => {
+      const aim=()=>{const f=run.duel.state.fighter;f.yaw=Math.atan2(scout.x-f.x,scout.z-f.z);f.pitch=0;};
+      for (let i=0;i<30;i++) {aim();run.tick();}
+      assert(Math.abs(scout.health-20)<1e-6 && !scout.knockedDown);
+      for(let i=0;i<35 && !scout.knockedDown;i++){aim();run.tick();}
+    });
     assert(run.view.scoutBurned && run.view.scoutDowned && scout.knockedDown,
       'The canvas press stops the scout on the spot with the loaned hand flamer');
     assert.equal(scout.health, 0);

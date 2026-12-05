@@ -102,6 +102,10 @@ const loader = `data:text/javascript,${encodeURIComponent(`
 register(loader, {parentURL: import.meta.url, data: {entryURL, mocks: moduleMocks}});
 const {startTown, saveTownFromDrive} = await import(entryURL);
 const {saveTownAfterFlight} = await import('../src/town/town-page-store.js');
+async function saveFixtureFlight(town) {
+  const [record] = await pageTownStore().towns([town.id]);
+  return saveTownAfterFlight(town, {playerId: town.mayors[0], record});
+}
 const {captureCareer, restoreCareerBackup} = await import('../src/career-backup.js');
 delete globalThis.townEntryFixture;
 
@@ -735,7 +739,7 @@ const replacementWriters = {
     await restoreCareerBackup(backup.id, {storage: localStorage, townStore: store, backupStore});
   },
   'job/drive save': ({fx}, newer) => saveTownFromDrive(newer, 'mission', {playerId: fx.app.player.id}),
-  'flight save': (_fixture, newer) => saveTownAfterFlight(newer),
+  'flight save': (_fixture, newer) => saveFixtureFlight(newer),
   'normal owner save': ({store}, newer) => saveTown(newer, {store}),
 };
 
@@ -766,7 +770,7 @@ await test('a refused writer or a write to another town leaves the owner retry i
       if (value?.id === home.id && value.name === 'Refused flight save') throw new Error('Flight save was refused.');
       return originalClone(value);
     };
-    await assert.rejects(saveTownAfterFlight({...home, name: 'Refused flight save'}), /Flight save was refused/);
+    await assert.rejects(saveFixtureFlight({...home, name: 'Refused flight save'}), /Flight save was refused/);
   } finally { globalThis.structuredClone = originalClone; }
   const third = createTown(49, 'Third mayor');
   third.id = home.id + '-third';
@@ -817,7 +821,7 @@ await test('a drive snapshot kept after a refusal also yields to a newer flight 
     await assert.rejects(saveTownFromDrive(oldDrive, 'mission', {playerId: fx.app.player.id}), /Drive save was refused/);
   } finally {globalThis.structuredClone = originalClone;}
   assert.ok(store.pendingTownSave(fx.app.player.id)?.town === oldDrive);
-  await saveTownAfterFlight({...fx.town, name: 'Newer flight save'});
+  await saveFixtureFlight({...fx.town, name: 'Newer flight save'});
   const before = recordBytes((await store.towns([fx.town.id]))[0]);
   const {host} = await fx.open();
   assert.equal(host.__town.name, 'Newer flight save');
@@ -834,7 +838,7 @@ await test('a drive refused after a flight keeps the owner town against the flig
 
   const home = entry.town;
   home.name = 'Saved after the flight';
-  await saveTownAfterFlight(home);
+  await saveFixtureFlight(home);
   home.name = 'Kept after the drive';
   const originalClone = structuredClone;
   try {
@@ -913,7 +917,7 @@ for (const jobFirst of [true, false]) {
     const newerName = jobFirst ? 'Written in another page' : 'Written by a flight in this page';
     newer.town.name = newerName;
     if (jobFirst) towns.set(home.id, newer);
-    else await saveTownAfterFlight(newer.town);
+    else await saveFixtureFlight(newer.town);
 
     const runner = createTownJobRun({town: home, runId: 'stale-town-drive',
       save: (town, reason) => saveTownFromDrive(town, reason, {playerId: fx.app.player.id})});
@@ -974,7 +978,7 @@ async function haulFixture({replaceDuringRun = false, start = true, sharedTown =
   const newer = {...structuredClone(home), name: 'Current saved town', till: 777n};
   const [departureRecord] = await store.towns([home.id]);
   if (start) assert.ok(await app.startTownJob(home, 'town-salvage-run', {departureRecord}));
-  if (replaceDuringRun) await saveTownAfterFlight(newer);
+  if (replaceDuringRun) await saveFixtureFlight(newer);
 
   async function finish({deliveredKg} = {}) {
     const {worldJob} = app.duel.state.arena;
@@ -1031,7 +1035,7 @@ await test('a later stale haul reports the refusal in its results and leaves the
     assert.ok(screen().description.includes(staleNotice));
     assert.ok(await tryAgain());
     const later = {...structuredClone(newer), name: 'Saved during the new haul', till: 888n};
-    await saveTownAfterFlight(later);
+    await saveFixtureFlight(later);
     assert.equal((await finish({deliveredKg: 5000})).saved, false);
     const results = screen();
     assert.equal(results.description.split(staleNotice).length - 1, 1, 'the new run reports its own refusal');
@@ -1080,7 +1084,7 @@ await test('a second successful haul keeps the flight save made between runs', a
     assert.equal((await finish()).saved, true, 'the first run saved before TRY AGAIN');
     const {town: beforeFlight} = await store.load(home.id);
     const flown = {...beforeFlight, name: 'Saved between hauls', till: 855n};
-    await saveTownAfterFlight(flown);
+    await saveFixtureFlight(flown);
 
     assert.ok(await tryAgain());
     assert.equal((await finish({deliveredKg: 3000})).saved, true);
@@ -1130,7 +1134,7 @@ for (const removed of [true, false]) {
         towns.delete(home.id);
         localStorage.setItem(TOWN_POINTER_KEY, JSON.stringify({version: 1, ids: readTownPointer().filter(id => id !== home.id)}));
       } else {
-        await saveTownAfterFlight({...before.town, mayors: ['another-mayor']});
+        await saveTown({...before.town, mayors: ['another-mayor']}, {store});
       }
       const current = await store.towns([home.id]);
 
@@ -1213,7 +1217,7 @@ await test('TRY AGAIN refuses a newer town before driving after a temporary writ
   try {
     await finishWithRefusedTownWrite(fixture);
     const previousRun = app._townJob, arena = app.duel.state.arena;
-    await saveTownAfterFlight({...structuredClone(home), name: 'Saved before the retry', till: 888n});
+    await saveFixtureFlight({...structuredClone(home), name: 'Saved before the retry', till: 888n});
     const [newer] = await store.towns([home.id]);
 
     assert.equal(await tryAgain(), false, 'the stale replay never enters the drive');
@@ -1250,7 +1254,7 @@ await test('another mayor’s save during the drive survives and the playing may
   const {app, home, store, finish, screen} = await haulFixture({sharedTown: true});
   try {
     const playingMayor = app.player.id, otherMayor = home.mayors[0];
-    await saveTownAfterFlight({...structuredClone(home), name: 'Other mayor’s town save', till: 555n});
+    await saveFixtureFlight({...structuredClone(home), name: 'Other mayor’s town save', till: 555n});
     const [newer] = await store.towns([home.id]);
 
     assert.equal((await finish({deliveredKg: 1000})).saved, false);
@@ -1260,6 +1264,106 @@ await test('another mayor’s save during the drive survives and the playing may
     assert.equal(screen().description, staleNotice);
     assert.match(screen().actions, /TRY AGAIN/);
   } finally { app.dispose(); }
+});
+
+for (const exit of ['returnToMenu', 'dispose']) {
+  await test('a helicopter town save keeps a newer record on ' + exit, async () => {
+    const {app, fx, home, store} = await haulFixture({start: false});
+    const {createFeatureFlags} = await import('../src/feature-flags.js');
+    const {heliOf} = await import('../src/heli/heli-save.js');
+    app.duel.featureFlags = createFeatureFlags({storage: null,
+      overrides: {'hidden-road': true, 'wasteland-town': true, helicopter: true, forestFire: true}});
+    app.profile = {...app.profile, credits: 3000, heli: {...heliOf(app.profile), fuelKg: 300,
+      lessons: {liftoff: true, hover: true, landing: true, carry: true}}};
+    assert.ok(app._saveProfile());
+    home.buildings.push({id: 'town-flight-pad', buildingId: 'helipad', regionId: 'scablands',
+      x: 30, z: -12, width: 4, depth: 4, state: 'finished'});
+    const departureRecord = await saveTown(home, {store});
+    assert.ok(await app.startTownHeli(home, {departureRecord}));
+    assert.ok(app.heliSession);
+
+    const newer = {...structuredClone(departureRecord.town), name: 'Saved during the flight', till: 911n};
+    const saved = await saveTown(newer, {store});
+    app[exit]();
+    try {
+      const reopened = await fx.open();
+      assert.equal(recordBytes((await store.towns([home.id]))[0]), recordBytes(saved), 'the flight cannot replace the newer row');
+      const status = reopened.host.querySelector('.town-entry-interface').innerHTML;
+      assert.match(status, new RegExp(staleNotice));
+      assert.equal(status.split(staleNotice).length - 1, 1);
+      assert.equal(reopened.town.name, newer.name);
+      await reopened.stop();
+      const again = await fx.open();
+      assert.ok(!again.host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+      await again.stop();
+    } finally { if (exit !== 'dispose') app.dispose(); }
+  });
+}
+
+for (const absent of [false, true]) {
+  await test('the town shows the launch refusal when ' + (absent ? 'the job is absent' : 'there is no yard or arena'), async () => {
+    const {app, fx} = await haulFixture({start: false});
+    const {host} = await fx.open({app});
+    const launch = app.startTownJob.bind(app);
+    let starting;
+    app.startTownJob = (town, jobId, options) => {
+      starting = launch(town, absent ? 'missing-job' : jobId, options);
+      return starting;
+    };
+    if (!absent) app.duel.state.status = 'menu';
+    try {
+      host.querySelector('[data-town-mission-open]').click();
+      host.querySelector('[data-town-mission-go]').click();
+      await settleTown();
+      assert.ok(starting);
+      assert.equal(await starting, false);
+      assert.ok(!app._townJob);
+      assert.ok(fx.document.body.querySelector('.town-entry') === host);
+      const expected = absent ? 'This job is no longer open in your saved town.' : 'Return to the yard before starting a town job.';
+      assert.ok(host.querySelector('.town-entry-interface').innerHTML.includes('<strong>NEXT</strong><span>' + expected + '</span>'));
+    } finally { app.dispose(); }
+  });
+}
+
+await test('RETURN pressed during a denied job launch still closes the town', async () => {
+  const {app, fx} = await haulFixture({start: false});
+  const {host} = await fx.open({app});
+  let deny, requested = false;
+  app.startTownJob = () => {
+    requested = true;
+    return new Promise(resolve => { deny = () => resolve(false); });
+  };
+  try {
+    host.querySelector('[data-town-mission-open]').click();
+    host.querySelector('[data-town-mission-go]').click();
+    await settleTown();
+    assert.ok(requested);
+
+    host.querySelector('[data-town-action="yard"]').click();
+    deny();
+    await settleTown();
+    assert.ok(!fx.document.body.querySelector('.town-entry'), 'one RETURN closes the town once the launch is refused');
+  } finally { app.dispose(); }
+});
+
+await test('a haul fixture observes the first write and a separate settle retries it', async () => {
+  const fixture = await haulFixture();
+  const {app, home, store} = fixture;
+  try {
+    const [before] = await store.towns([home.id]);
+    const worldJob = app.duel.state.arena.worldJob;
+    await finishWithRefusedTownWrite(fixture);
+    assert.deepEqual((await store.towns([home.id]))[0], before, 'finish alone did not retry the refused write');
+    assert.equal((await app._townJob.settle(worldJob)).saved, true, 'only a separate settle retries the write');
+  } finally { app.dispose(); }
+});
+
+await test('stale town job refusals share one fallback sentence', async () => {
+  const appSource = await source('../src/app.js');
+  const jobsSource = await source('../src/world/jobs/town-jobs.js');
+  const townSource = await source('../src/town/town-store.js');
+  const sentence = 'This run was not saved because the town has a newer save.';
+  assert.equal([appSource, jobsSource, townSource].join(' ').split(sentence).length - 1, 1);
 });
 
 await test('the visit picker starts the visit and shows the warning after a committed save cannot prune', async () => {

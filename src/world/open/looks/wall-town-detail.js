@@ -1,4 +1,6 @@
+import {buggyLineRoof} from '../content/wall-town.js';
 import {dressWayIn} from './wall-town-way-in-look.js';
+import {WALL_TOWN_FIRES} from '../content/wall-town.js';
 import {CAMP_CRATES} from '../wall-town-kept-rule.js';
 // Surface dress only. Never add these pieces to a collision or walking list.
 import * as THREE from 'three';
@@ -66,6 +68,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
         .035 * Math.sin(px * 24 + seed) + .13 * Math.sin(px * 5 + seed) * drop);
     }
     g.computeVertexNormals(); g.translate(x, y, z);
+    g.userData.walkThrough = 'hanging washing cloth';
     add('cloth', tint(g, [0xd6d1ba, 0x777b75, 0x7d6858, 0xa3a99a][seed % 4]));
     beam('wood', [x - w / 2, y + h / 2, z], [x - w / 2, y + h / 2 - .11, z], .025);
     beam('wood', [x + w / 2, y + h / 2, z], [x + w / 2, y + h / 2 - .11, z], .025);
@@ -228,8 +231,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       setRoom(row, 'roof');
       // One continuous pitch, including the entrance overhang. There is no
       // authored hatch or roof bridge here. All four wall openings stay clear.
-      const ridge = y + h + 1.35, eave = y + h + .12;
-      const startX = x - w / 2 - .3, endX = x + w / 2 + 2.5, reach = d / 2 + 1;
+      const {ridge, eave, west:startX, east:endX, halfZ:reach} = buggyLineRoof(row);
       for (const side of [-1, 1]) {
         const count = Math.ceil((endX - startX) / 1.8), step = (endX - startX) / count;
         for (let i = 0; i < count; i++) {
@@ -391,7 +393,9 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
         for (let dx = -w / 2 + .45; dx < w / 2; dx += .8)
           if (!obstructs(face, dx, .4)) panel('steel', x + dx, y + 1.25, z + side * (d / 2 + .13), .78, .22, 0, 0x7b8177);
       }
-      box('steel', x - w / 2 - .04, y + .55, z, .12, .18, d - .4);
+      const rearWindow = row.ways?.find(way => way.side === 'west' && way.kind === 'window');
+      // The steel strip below Nan's window ends level with its walking sill.
+      box('steel', x - w / 2 - .04, y + (rearWindow ? rearWindow.bottom - .12 : .55), z, .12, .18, d - .4);
     }
     if (row.style === 'lean-to' && !bus) {
       for (const side of [-1, 1]) beam('wood', [x - w / 2, y + .15, z + side * d / 2], [x + w / 2, y + h - .15, z + side * d / 2], .055);
@@ -430,6 +434,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       const porch = new THREE.PlaneGeometry(w + .6, 2.4, 10, 2).rotateX(-Math.PI / 2 - .13).translate(x, y + 3.15, z - d / 2 - 1);
       add('tin', tint(porch, 0x7d867c));
       for (const dx of [-9.6, -3, 3, 9.6]) beam('wood', [x + dx, y, z - d / 2 - 2], [x + dx, y + 3, z - d / 2 - 2], .08);
+      setThing(row, 'whistler');
       // Whistler: steel turntable, fork, breech, ribbed air receiver and long horn.
       add('steel', new THREE.CylinderGeometry(1.25, 1.25, .22, 24).translate(x, y + h + .18, z));
       add('rust', new THREE.TorusGeometry(1.15, .07, 6, 24).rotateX(Math.PI / 2).translate(x, y + h + .31, z));
@@ -439,6 +444,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       add('black', new THREE.CircleGeometry(.43, 16).translate(x, y + h + 1.2, z - 2.69));
       tube('rust', x + .9, y + h + .6, z + .8, .32, 1.1);
       for (let dy = .18; dy < 1; dy += .14) tube('steel', x + .9, y + h + dy, z + .8, .35, .035);
+      setThing(null);
     }
   }
 
@@ -464,7 +470,13 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   }
   setThing(null);
   for (let x = 60; x <= 69; x += .45) for (const z of [-67, -58]) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
-  for (const x of [60, 69]) for (let z = -67; z < -58; z += .45) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
+  for (const x of [60, 69]) for (let z = -67; z < -58; z += .45) {
+    // The west gate stands open against its post so the keeper can enter.
+    const gate = x === 60 && z >= -63.5 && z < -61.5;
+    const px = gate ? x - (z + 63.5) : x, pz = gate ? -63.5 : z;
+    beam('rust', [px, floor + .05, pz], [px, floor + 1.5, pz], .009);
+    if (gate) for (const up of [.15, 1.4]) beam('rust', [px, floor + up, pz], [x, floor + up, pz], .012);
+  }
 
   // Six half-built buggies sit *inside* the line, between its three doors.
   for (let i = 0; i < 6; i++) {
@@ -627,7 +639,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   }
   // Fire barrels reuse the same metal batches. Flames and local lighting are
   // added by the look builder; these locations never become world objects.
-  const fires = [{x: -30, y: ground(-30, 27), z: 27}, {x: 143, y: floor, z: -10}];
+  const fires = WALL_TOWN_FIRES.map(({x, z, naturalGround}) => ({x, z, y: naturalGround ? ground(x, z) : floor}));
   for (const fire of fires) {
     tube('rust', fire.x, fire.y + .48, fire.z, .38, .95);
     for (const dy of [.08, .25, .76, .94]) tube('black', fire.x, fire.y + dy, fire.z, .395, .045);

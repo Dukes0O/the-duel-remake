@@ -3955,6 +3955,36 @@
           "sha256": "ca4d94f1d12816744aa01291464980ee15b092026ae9725b76e03f7c8c419503"
         }
       ]
+    },
+    {
+      "id": "vesper-crew",
+      "character": "Vesper Blackiron",
+      "card": "PEOPLE-REBUILD-CREW",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-04",
+      "recipe": "tools/blender/references/shared/vesper-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/shared/vesper-front.jpg",
+          "sha256": "0c949bdde043c11f09aa77cb9026f553d61140877a5ab953c0e7f8784fee3db0"
+        },
+        {
+          "path": "tools/blender/references/shared/vesper-left.jpg",
+          "sha256": "b27fdc4e08642eae5c3d188f3f40e47fe93a17a967fcae2ff2be9c1d51d519ae"
+        },
+        {
+          "path": "tools/blender/references/shared/vesper-rear.jpg",
+          "sha256": "0f7d57b57ecc4f5e21282c4e82e82f7da016809ff17ed7855c6f801933f39b69"
+        },
+        {
+          "path": "tools/blender/references/shared/vesper-head-front.jpg",
+          "sha256": "21b91c693b8355c1da8067651014152c016f85a0c9bba9339f69e60253566d09"
+        },
+        {
+          "path": "tools/blender/references/shared/vesper-head-left.jpg",
+          "sha256": "66cdb1caa43d3cc34fda805e837c6eb4d1e7506cfb8bd8dfc9016388dee027a1"
+        }
+      ]
     }
   ]
 }

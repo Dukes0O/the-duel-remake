@@ -19,7 +19,7 @@ import {createWarlordCardArt} from './warlord-card-art.js';
 import './screen-card-wall.css';
 import {hiddenRoadHints,hiddenRoadMapKey} from './hidden-road-hints.js';
 import {createRendererReadiness} from './screen-readiness.js';
-import {screenMarkup, createMenuScreen, updateBuildNotice} from './screen-menu.js';
+import {screenMarkup, createMenuScreen, menuControlStrip, updateBuildNotice} from './screen-menu.js';
 import {createPlayerScreen} from './screen-players.js';
 import {createLeaderboardScreen} from './screen-leaderboard.js';
 import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneAction} from './screen-garage.js';
@@ -679,6 +679,11 @@ root.addEventListener('change',event=>{
 },{signal:domEvents.signal});
 function renderState(s) {
   buildUpdates.syncState();
+  const menuStrip = ui['menu-controls-strip'];
+  if (s.status === 'menu' && menuStrip) {
+    const markup = menuControlStrip(promptControlOptions(app));
+    if (menuStrip.innerHTML !== markup) menuStrip.innerHTML = markup;
+  }
   if(app._openTownScrapdomePanel&&app.isYardHomeActive?.()){
     yardPanel='scrapdome';app._openTownScrapdomePanel=false;lastScreen=null;
   }
@@ -737,16 +742,18 @@ function renderState(s) {
   if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
   const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
     (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
+  const failedMission = s.arena?.result?.reason === 'people-harm-failed';
   const bindingPanel = (yardActive && ['scrapdome', 'cards'].includes(yardPanel)) ||
-    (s.paused && s.status === 'heli') || s.status === 'arena_result';
+    (s.paused && s.status === 'heli') || s.status === 'arena_result' && !failedMission;
   const promptOptions = bindingPanel && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
   const promptKey = readPromptRevision(promptOptions);
   const townJobResult = s.status==='arena_result' ? s.arena?.worldJob : null;
+  const harmRetryKey = s.arena?.result?.harmRestartIssue === true;
   const townResultKey = townJobResult?.definition?.kind==='town-job'
     ? `${townJobResult.townSaveStale ? 'stale' : townJobResult.townSaveMessage ?? ''}:${townJobResult.townRetryMessage ?? ''}`
     : '';
-  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptKey}:${townResultKey}`;
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptKey}:${townResultKey}:${harmRetryKey}`;
   if (screen!==lastScreen) {
     const modalLayer = ui['modal-layer'];
     // Invalidating the markup does not mean that the player opened a different panel.

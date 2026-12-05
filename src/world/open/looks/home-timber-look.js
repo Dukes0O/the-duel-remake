@@ -2,8 +2,8 @@
 // Poses, trades, road events and collisions belong to the rule. This view only draws them.
 import * as THREE from 'three';
 import {makeRng} from '../../../rng.js';
-import {TIMBER, SAWPIT_LAYOUT, SAWPIT_PEOPLE, sawpitRiseAt} from '../content/home-timber.js';
-import {timberRoadPoint, timberEventPoint} from '../home-timber-rule.js';
+import {TIMBER, SAWPIT_LAYOUT, sawpitRiseAt} from '../content/home-timber.js';
+import {timberRoadPoint, timberEventPoint, sawpitPeople} from '../home-timber-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {createStoryPeople} from '../../jobs/story-people.js';
 import {createStoryPeopleView} from '../../story-people-view.js';
@@ -206,7 +206,8 @@ export function createHomeTimberLook(loadAsset) {
           (x, z) => scablandsSurfaceHeightAt(TIMBER.sawpit.x + x, TIMBER.sawpit.z + z));
       }
       const at = timberEventPoint(run), truck = world.open.world.open.home.flatbed;
-      const cast = atSawpit ? SAWPIT_PEOPLE.map(row => ({...row, position: {x: TIMBER.sawpit.x + row.x, z: TIMBER.sawpit.z + row.z}, action: 'stand'})) : [];
+      const cast = atSawpit ? sawpitPeople(world.peopleHarmOn ? world.open.world.open.peopleHarm : null, world.open.world.ledger?.night)
+        .map(row => ({...row, position: {x: TIMBER.sawpit.x + row.x, z: TIMBER.sawpit.z + row.z}, action: 'stand'})) : [];
       // The two familiar crew figures sit in the cab while driving and stand by the truck at the Sawpit.
       if (!run.battle) for (const [n, row] of run.friends.entries()) {
         const side = n % 2 ? .7 : -.7, behind = 1 - Math.floor(n / 2);

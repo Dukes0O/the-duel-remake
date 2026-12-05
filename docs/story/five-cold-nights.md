@@ -672,9 +672,10 @@ Nothing is built until Kyle has read this. Then, in this order, each as its own 
    opponents already do: they ram, they shoot, they can be wrecked, and they can wreck you.
 4. **Night 2,** exactly as written in section 4, as the first playable chapter. Claude plays it by hand, every branch,
    before Kyle tries it.
-5. Then Night 1, Day 3, Day 4 and Night 5. All four are now written in full (sections 12 to 15), with the dig, the
-   apprentice and the watchtower of section 8 in their places. Their cards are cut only after Night 2 has been played
-   by hand and tried by Kyle; section 16 lists what they need made.
+5. Then Night 1, Day 3, Day 4 and Night 5. All four are written in full (sections 12 to 15), with the dig, the
+   apprentice and the watchtower of section 8 in their places. Night 1 is built. Kyle, 5 December 2026: "let's
+   continue with story building ... we need the game nights built." The cards for Day 3, Day 4 and Night 5 were cut
+   that day; section 16 lists what they need made and section 17 says how they are built.
 6. **Play it again** and the score of endings found (section 9), once one act can be finished.
 
 The faults of the world from Kyle's try (card WORLD-FAULTS-18-NOV) are cured alongside, because this is played in it.
@@ -1665,9 +1666,9 @@ tower, six to eight in the last night, and the ending.
 
 ## 16. What the remaining nights need made
 
-Nothing below is a card yet. Cards for these three chapters are cut only after Night 2 has been played by hand by
-Claude and tried by Kyle, because everything here is built on Night 2's form: the bubbles, the thoughts, the ledger and
-the riders. If that form changes after it is played, these chapters change with it, on paper, at no cost.
+Everything here is built on Night 2's form: the bubbles, the thoughts, the ledger and the riders. The cards were
+cut on 5 December 2026 (section 17). If Kyle's and Gratian's play of Nights 1 and 2 changes that form, these chapters
+change with it.
 
 **People.** Each is made by the method STORY-PEOPLE settles for the Walkers.
 
@@ -1726,3 +1727,96 @@ before a card says it is there.
 | `story.furnace.doors` | Old Smoke's furnace opening |
 | `story.lights.far` | Wind, on the tower, when the far fires are counted |
 | `story.hearth.out` | The hearth smothered. Used once in the act, in ending 4 |
+
+## 17. How Day 3, Day 4 and Night 5 are built (5 December 2026)
+
+Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
+of the game. we need the game nights built." The three chapters are carded and built now, behind switches that stay
+off until each has been played by hand.
+
+### Where a chapter starts and ends
+
+- **A chapter belongs to one night of the ledger:** Day 3 to night 3, Day 4 to night 4, Night 5 to night 5. Its first
+  scene stands as a marker in the land and on the map, and the yard's "Next up" names it, as `open-scablands.md` says
+  ("What a day is"). The player may walk and drive the open land before going to it.
+- **The chapter closes its own night.** Its last scene is the count at the hearth, and that scene banks the night, as
+  Night 2's does. On a night whose chapter is switched on and not finished, the open land's evening talk with Auntie
+  Solder sends the player to the chapter and does not bank.
+- **One large outing a day.** The chapter's drive is the day's outing. If the outing was already spent in the open
+  land (a rescue, a supply run), Bess does not go on Day 3, and the day closes with one ember burned and none baked.
+- **A ledger already past a chapter's night is not offered that chapter.** Playing it again is section 9's matter.
+
+### No gate from another story
+
+- **The Dig is not needed for Day 3.** Kyle, 5 December 2026: "is day 3's use of the boring machine require the dig to
+  be performed? ... if they are actually independent, then remove the artificial gate". The two are independent. The
+  road under the mesa uses the same machine and nothing else: Odessa brings Mabel to the mesa on a trailer, and the
+  scene teaches the cut. Nothing the player did in the Scrapdome yard's Dig is read, and the switch `the-dig` is not
+  read. A tunnel cut in another story, when another story can cut one, counts as cut (section 7).
+- **The Everburn's jobs are not needed for Bess's run.** Today's gas run is offered only when all six Everburn jobs
+  are won. Day 3 starts Bess's run from its own scene and reads none of that.
+- **No side story is needed** to finish the act (section 7).
+
+### The names the chapters share
+
+Two Codex sessions build these chapters side by side, so the facts one writes and another reads are named here.
+Where the code already has a name for the same fact, the code's name stands and this table is corrected in the same
+commit. Marks are the ledger's `marks`, things made are its `made`, a promise is its `promise`, and a people's word is
+its `word`.
+
+| Name | Kind | Written by | Read by |
+| --- | --- | --- | --- |
+| `paid-ash-toll` | mark | Day 3, the bridge, paid | Day 4's raid (Clinker's offer over the wall), the parley, "paid twice" |
+| `fought-the-bridge` | mark | Day 3, the bridge, fought | Old Smoke's first words |
+| `imre-two-embers` | promise, due night 4 | Day 3, the long road, answer a | Day 4, the ships; "one short" on Night 5 |
+| `ships-watch` | mark | Day 3 (the promise), kept by Day 4 | Riders marked early on every run and on the last night |
+| `ships-watch-day` | mark | Day 3, one ember given now | Riders marked early by day only |
+| `deck-folk` | word | Day 3 and Day 4 | Who keeps a tower, who can lend an ember, who stands with you |
+| `tunnel-under-mesa` | made | Day 3, under the mesa (begun) | Every later run's crossing; the last night |
+| `tunnel-open` | mark | The evening the cut is finished | The same |
+| `ash-men-know-tunnel` | mark | The radio call, when it goes badly | The last night: the Ash Men come up through it |
+| `borer-apprentice` | mark, with who | Day 3, under the mesa | The radio call; Day 4 |
+| `dot-pies`, `dot-bakes-for-school`, `dot-promise-broken` | marks | Day 4, Dot | The Word on the road; who can lend an ember |
+| `school-fire-long-cold`, `school-fire-one-night`, `school-sent-away` | marks | Day 4, Miss Quill | Bo at the gate; the boy's answer; the parley; the lights |
+| `bess-plated` | mark | Day 4, Odessa | Later runs; Moss across the gate on the last night |
+| `tower-west-fence`, `tower-wash`, `tower-bridge-rise` | made, with its keeper | Day 4, the woodpile | Day 4's raid; the last night |
+| `rule-fire-for-work`, `rule-fire-for-anyone`, `rule-fire-for-tin-town` | marks | Day 4, the town's rule | How fast the hearth burns; the parley; who is on the fence |
+| `paid-over-wall` | mark | Day 4's raid, two embers thrown over | "Paid twice" on Night 5 |
+| `ash-raid` | mark | Day 4's raid | The open land draws the Ash Men only after it (`open-scablands.md`) |
+| `families-left` | mark | Day 4, every lamp dark at dawn | Who stands on the fence |
+| `ember-to-clinker`, `boy-inside`, `boy-was-asked`, `boy-sent-home` | marks | Night 5, the gate | The parley; midnight; the last night |
+| `old-smoke-at-hearth` | mark | Night 5, the lights | Ending 3 |
+| `furnace-fire-banked`, `furnace-fire-left`, `furnace-fire-put-out` | marks | Night 5, his fire | The next act |
+
+Already in the ledger from Nights 1 and 2, and read by these chapters: the Walkers' word, the watch owed, the great
+favour, `walkers-inside`, `walkers-with-clinker`, `dace-sent-away`, `dace-runner`, `scout-escaped`,
+`know-south-ford`, `ash-men-know-south-ford`, `ash-men-know-footpaths`, `dot-promise`, `dot-oven-lit`, the feud and
+the Word on the road. Lines for these nights that are already written as data (`NIGHT_2_LATER` in
+`src/story/scenes/night-2.js`, the `parley-` rows in `src/world/open/threads/content/burned-camp.js` and
+`ash-wagon.js`) are spoken where sections 14 and 15 place them.
+
+### The cards, in three lines of work
+
+One Codex session works through each line in order (Kyle, 4 December 2026). The lines run side by side.
+
+| Line | Cards, in order | What each builds |
+| --- | --- | --- |
+| The days | `NIGHTS-GROUNDWORK` | Chapters registered in one table, Nights 1 and 2 moved onto it with no change in play, the open land's bank standing aside for a chapter's night |
+| | `DAY-3-ROADS` | Section 12: the forge yard, the map of four ways, the bridge, the long road, the ford, the kiln |
+| | `DAY-3-MESA` | Section 12, the fourth way: Mabel at the mesa, the cut, who finishes it, the radio call, the tunnel as a road |
+| | `DAY-4` | Section 14: the queue, the five asks, the one outing of three, the town's rule, and the night, which is `NIGHTS-RAID` |
+| The last night | `NIGHTS-RAID` | Section 14, "After dark": the raid on the lamps and the store, built so that Night 5 can run it larger; and every cue the three chapters lack |
+| | `NIGHT-5-GATE` | Section 15 as far as midnight: the hearth, the two boys, the bridge road, "one short", the parley, the lights |
+| | `NIGHT-5-LAST` | Section 15 from midnight: two fights and one player, his fire, the four endings, the cold town's road, endings found |
+| People and things | `PEOPLE-REBUILD-NIGHT-2`, then `PEOPLE-REBUILD-LATER-NIGHTS` | The Walkers and Moss; then Miss Quill, Bo, Clinker's boy, Old Smoke on foot, the line of families, Clinker sitting |
+| | `NIGHTS-THINGS` | The men on the girders, plate on Bess, the tower raised and burned, the furnace stopped with its doors open |
+
+### Playable when
+
+A chapter's switch (`story-day-3`, `story-day-4`, `story-night-5`) is turned on only when all of these are true:
+
+1. Every card of the chapter is merged, and every person in it has a body of the rebuilt kind. No stand-in is shown.
+2. Claude has played every way and every answer by hand on Medium with sound, and each ending on Night 5.
+3. Each new cue has been listened to in its scene.
+4. The pictures of its set pieces are taken in the real game with its screens up, and Kyle has seen them.
+5. The chapter before it is on.
