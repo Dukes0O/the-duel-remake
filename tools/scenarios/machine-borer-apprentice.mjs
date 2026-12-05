@@ -7,7 +7,7 @@ export const page = {
   enter: `(() => { const app=window.__qaApp; app.stop(); if(!app.addPlayer('Pim check').ok) throw Error('Could not create memory-only player'); app.profile={...app.profile,wasteland:{...app.profile.wasteland,discoveredGate:true}}; if(!app._saveProfile() || !app.visitWasteland()) throw Error('Could not enter the yard'); app.advance(8); app.onFrame?.(app.duel.state); return true; })()`,
   yard: `(() => window.__qaApp.isYardHomeActive() && !!document.querySelector('[data-action=yard-the-dig]'))()`,
   open: `(() => { document.querySelector('[data-action=yard-the-dig]').click(); return true; })()`,
-  loaded: `(() => !!window.__theDig?.host?.isConnected && (!!window.__theDig.failed || window.__theDig.simulation?.activeMachine==='excavator'))()`,
+  loaded: `(() => !!window.__theDig?.host?.isConnected && (window.__theDig.simulation?.activeMachine==='excavator'))()`,
   teach: `(() => { window.__theDig.teachBorerForCheck(); return true; })()`,
   borer: `(() => window.__theDig.simulation.activeMachine==='borer')()`,
   face: `(() => window.__theDig.viewForCheck.readyToWork)()`,

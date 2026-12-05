@@ -2,7 +2,7 @@ import {borrowedMachine, homeMachineLabels, machineHomeActions, readMachineInput
 import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
-import {helpBindingName, promptControlOptions} from './controls-help.js';
+import {cacheControlWords, helpBindingName, promptControlOptions} from './controls-help.js';
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
@@ -259,6 +259,8 @@ export class App {
     // only while a helicopter visit runs. The session's radio events are the
     // one source of instructor lines.
     this.heliSession = null; this.heliLog = []; this.heliCamera = 0; this.heliMapOpen = false; // MAP-VIEW: whether the pilot's map is open
+    this._homeMachineLabels = cacheControlWords(options => homeMachineLabels(
+      name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device));
     this.skiCamera = 0; this.skiHelp = false; // SKI-VIEW: the ski camera (C) and the ski help (H)
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
@@ -3395,7 +3397,7 @@ export class App {
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
       if (world) {
         const options = promptControlOptions(this);
-        const labels = homeMachineLabels(name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device);
+        const labels = this._homeMachineLabels(options);
         world.homeMachineInput = {...machineHomeActions(input), labels};
       }
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: world?.homeMachineInput?.interact});
@@ -3811,7 +3813,7 @@ export class App {
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
-      if ((preview || context === 'ski') && !e.repeat && action !== 'help' &&
+      if ((preview || context === 'ski' || context === 'machine') && !e.repeat && action !== 'help' &&
           (action || Object.values(inputActions(context, preview) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
         this.activePromptDevice = null;
       }

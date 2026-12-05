@@ -11,10 +11,10 @@ export function machineControlName(name, options = {}) {
 
 const escape = text => text.replace(/[&<>]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[char]);
 
-export function digMachineControls(id, options = {}) {
+export function digMachineControls(id, options = {}, labelFor = name => machineControlName(name, options)) {
   const groups = [['Show or hide controls', 'help'], ...machineHelpGroups(id, options), ['Return to the yard', 'pause']];
   return `<h2>${names[id]} CONTROLS</h2><p>Machines use their own driving and working controls.</p><dl>${
-    groups.map(([label, ...actions]) => `<div><dt>${escape(machineControlName(actions, options))}</dt><dd>${label}</dd></div>`).join('')}</dl>`;
+    groups.map(([label, ...actions]) => `<div><dt>${escape(labelFor(actions))}</dt><dd>${label}</dd></div>`).join('')}</dl>`;
 }
 
 // MACHINE-ROADS removes this restriction when its models are ready.
