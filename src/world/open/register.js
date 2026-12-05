@@ -75,6 +75,12 @@ export const SITES = Object.freeze([
   site('sumps-gate', "Sump's Gate", 'den', 'road-rats'),
   site('the-pocket', 'The Pocket', 'den', 'road-rats'),
   site('bell-buoy', 'The Bell Buoy', 'lookout'),
+  site('haul-axle-bend', 'The Axle Bend', 'ruin'),
+  site('bean-cart-ditch', 'The Bean Cart Ditch', 'ruin'),
+  site('wreck-gap', 'The Wreck Gap', 'ruin'),
+  site('burn-edge-turn', 'The Burn Edge Turn', 'ruin'),
+  site('ash-wagon-ruts', 'The Ash Wagon Ruts', 'ruin'),
+  site('ash-wagon-crossing', 'The Ash Wagon Crossing', 'ruin'),
 ]);
 const siteById = new Map(SITES.map(row => [row.id, row]));
 
