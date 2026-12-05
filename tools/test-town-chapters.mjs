@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {ACT1_CHAPTERS, getTownChapterLines, getTownNext} from '../src/town/town-chapters.js';
 import {TOWN_CAPTIONS, townCaptionText} from '../src/town/content/lines.js';
+import {renderControlText} from '../src/controls-help.js';
 import {captionText} from '../src/story/story-lines.js';
 import {createStoryRadio} from '../src/story/story-radio.js';
 
@@ -39,3 +40,7 @@ assert.equal(radio.sayTownLine('town.book.first', {founders:['Ari', 'Mina']}), t
 assert.deepEqual(shown.at(-1), {id:'town.book.first', text:'These twelve came first. Ari, Mina'});
 radio.dispose();
 console.log(`Town chapters passed: ${ACT1_CHAPTERS.length} Act 1 chapters, ${Object.keys(TOWN_CAPTIONS).length} captions.`);
+
+const proofPad = {id:'Proof gamepad', mapping:'standard'};
+assert.match(getTownChapterLines({}, {lineIds:['town.7.spray']}, line => renderControlText(line, {device:proofPad, controllers:[{pad:proofPad}]}))[0].text,
+  /Hold B to spray/, 'a chapter caption names the gamepad spray action');

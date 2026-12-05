@@ -19,7 +19,7 @@ import {createWarlordCardArt} from './warlord-card-art.js';
 import './screen-card-wall.css';
 import {hiddenRoadHints,hiddenRoadMapKey} from './hidden-road-hints.js';
 import {createRendererReadiness} from './screen-readiness.js';
-import {screenMarkup, createMenuScreen, updateBuildNotice} from './screen-menu.js';
+import {screenMarkup, createMenuScreen, menuControlStrip, updateBuildNotice} from './screen-menu.js';
 import {createPlayerScreen} from './screen-players.js';
 import {createLeaderboardScreen} from './screen-leaderboard.js';
 import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneAction} from './screen-garage.js';
@@ -679,6 +679,11 @@ root.addEventListener('change',event=>{
 },{signal:domEvents.signal});
 function renderState(s) {
   buildUpdates.syncState();
+  const menuStrip = ui['menu-controls-strip'];
+  if (s.status === 'menu' && menuStrip) {
+    const markup = menuControlStrip(promptControlOptions(app));
+    if (menuStrip.innerHTML !== markup) menuStrip.innerHTML = markup;
+  }
   if(app._openTownScrapdomePanel&&app.isYardHomeActive?.()){
     yardPanel='scrapdome';app._openTownScrapdomePanel=false;lastScreen=null;
   }

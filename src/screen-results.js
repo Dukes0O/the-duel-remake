@@ -204,7 +204,7 @@ function modalScreen(s) {
   const waterHtml=[waterLine,emberLine].filter(Boolean).map(line=>`<p class="result-bonuses water-road-tick" role="status"><i class="story-tick" aria-hidden="true"></i>${escapeHTML(line)}</p>`).join('');
   let pauseHelp = '';
   if (s.paused && s.status === 'heli') {
-    const options = controlsSetup ? promptControlOptions(app) : undefined;
+    const options = controlsSetup ? promptControlOptions(app) : {heliClimbKey: app.heliClimbKey};
     const flightControls = controlsHelp(app.duel, options).rows.map(([key, words]) =>
       key ? `${escapeHTML(key)}: ${escapeHTML(words)}` : escapeHTML(unassignedControlText(words))).join(' · ');
     pauseHelp = `<p class="pause-help">${flightControls}</p>`;

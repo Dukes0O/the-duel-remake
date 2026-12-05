@@ -215,3 +215,12 @@ check(/url.origin!==expected.origin \|\| url.pathname!==expected.pathname/.test(
 check(!main.includes('update-check')&&!main.includes('qa-storage'),'production entry has no QA transport or save overrides');
 
 console.log(`Build updates: ${checks} identity, cache, menu-only reload, lifecycle, failure and accessibility checks passed.`);
+
+const proofPad = {id:'Proof wheel', mapping:'', index:0};
+const proofBindings = {'car.boost':{kind:'button', index:4}, 'car.camera-cycle':{kind:'button', index:5},
+  'car.pause':{kind:'button', index:6}};
+const proofMenu = screenMarkup({choices:{car:'falcone_f42'}, arrow:'', sound:'', escapeHTML:String,
+  promptOptions:{device:proofPad, controllers:[{pad:proofPad, bindings:proofBindings}]}});
+check(proofMenu.includes('<kbd>Wheel button 5</kbd> BOOST'), 'the menu names the active boost button');
+check(proofMenu.includes('<kbd>Wheel button 6</kbd> CHANGE CAMERA'), 'the menu names the active camera button');
+check(proofMenu.includes('<kbd>Wheel button 7</kbd> PAUSE'), 'the menu names the active pause button');

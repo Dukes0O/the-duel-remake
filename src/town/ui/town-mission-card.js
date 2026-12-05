@@ -25,7 +25,7 @@ const FIRE_CONTROL_FACTS = Object.freeze({
     'The fire grows while nobody is spraying it, and the wind carries it to the buildings downwind.',
     'To fill up, stop in a blue ring and hold still. The well holds about 2,200 litres, and the Water Road\'s tap at the gate is slower but does not run dry.',
     'A big building needs more water than one truck can give, so put its fire out while it is small.',
-    `${controlKey('car', 'town-bell')} rings the bell.`,
+    `${controlKey('firetruck', 'town-bell')} rings the bell.`,
   ]),
   laterChapter:'If you leave it for now, the fire waits until you go.',
   later:'If you leave it, the fire keeps burning in town and may spread.',
