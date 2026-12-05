@@ -1,0 +1,245 @@
+# The dog that came back
+
+| This thread reads | This thread writes |
+| --- | --- |
+| The night and a named draw | The burnt cart and the Pocket found |
+| Scrap for the toll | Scrap paid or kept |
+| The Walkers' word, and whether you drove out of the Pocket or beat Lug fairly | Marks for the dog, the attempt, and the family home, the family's word, and the Road Rats' feud after a party rescue |
+
+## When it begins
+
+From the second night the director draws at six chances in ten. The sign is a **stranger** beside a road. A camp dog
+runs alongside the car when it passes a burnt cart within twenty-five metres. She will still be waiting for three
+nights. She has no name in the player's thoughts or in anybody's talk until the family says it.
+
+## Cast
+
+The stranger is **the dog**. The lost travellers are **Vera Spoke** and **Ned Spoke**, a mother and son. The keeper of
+the Pocket is **Parrot**, who can bargain for Sump without bringing her set. **Moss** keeps the gate, gives the dog a
+place to sleep or brings Bess on a rescue. **Rell** helps if the Walkers are Friendly. **Dot** hears about the cart
+if nobody followed the dog. Those are fixed parts. The Walkers' help is optional.
+
+## Where things stand, in this example
+
+It is the third day and there are 44 scrap in the car. The player knows the road to Tin Town, and has never been
+inside the Pocket. The Walkers are Strangers. The two people whom the dog is looking for are taking wheels off
+wrecks to pay a toll they cannot cover.
+
+### Scene 1. The burnt cart
+
+One wheel lies flat in the ditch. The other stands on an axle stuck through a blackened cart bed. Paws sound on the
+hard road. Slow down and the dog slows. At a standstill she waits by the door, looking down the road she came from.
+Make the choice in the car by taking the turn home or back toward the wrecks.
+
+> *The dog has been running by my door since the burnt cart. Every time I slow down, she looks back down the road.*
+
+> *If I open my door, she'll come home with me. If I turn round, I might find out why she keeps looking back.*
+
+| You do | Plain to see | Your thought | Kept out of sight |
+| --- | --- | --- | --- |
+| “I'll give the dog a ride to Tin Town.” | The dog comes right up to the open door. | *Moss could use a dog at the gate. If I drive home now, I won't find out what she keeps looking at.* | The dog rides home and stays at the gate. The family remains unknown. |
+| “I'll drive back and see where the dog wants to go.” | The dog walks to the turn and waits there. | *She keeps coming back to this turn. If she's looking for somebody, I can't ask her to stay with me.* | The dog leads to the Pocket and will leave with her family if they come home. |
+
+**The ledger when you leave.** The cart is found. The return toward the wrecks records that you followed her. The
+ride home only records a choice after you really reach the gate.
+
+### Scene 2. A place at the gate
+
+If you drove home, Moss pulls a sack out from under his bench and sets it by the gatepost. The dog turns round once
+on the sack and sits down with her ears up.
+
+> **Moss:** Put a sack by the gate and she can sleep there. She heard you coming before I heard the engine.
+
+> *The dog has curled up where she can see the road in both directions.*
+
+**The ledger when you leave.** The dog stays and Moss gets a warning when riders approach. You have no reason to
+look for the family. The one thing you took home was a dog who wanted to be let in.
+
+### Scene 3. Between the wrecks
+
+If you followed, drive after the dog to the rim of the Pocket. The dog uses a separate track and waits at each turn
+until you catch up. Park above the wrecks and see her squeeze into the horseshoe. Walk down to its mouth. The
+wrecks still stand three high, with one mouth wide enough for a car. A wheel brace rings against a rim.
+
+> *The dog stays on the hard track. She stops every time I lose sight of her.*
+
+**The rim.**
+
+> **You:** I'll leave the car here. I can see where the dog goes between the wrecks.
+
+At the mouth you can see where the dog has stopped. Parrot is close enough to speak to without shouting. If you
+have been here before, or if Lug told her about a fair race, she speaks of what she knows.
+
+> **Vera Spoke:** I'm Vera Spoke. That's Ned behind the stack. Our cart burned after we stopped, and we couldn't pay the toll on foot either.
+
+> **Vera Spoke:** They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good.
+
+> **Parrot:** You're the driver who got out with all four wheels. You'll find the mouth still goes the same way.
+
+> **Parrot:** Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.
+
+> **Parrot:** Sump says thirty-six scrap clears what they owe. If you bring a car in after dark without paying, the watch will come after it.
+
+> *The dog is sitting where that woman can see her. The woman has stopped turning the wrench.*
+
+| You do | Plain to see | Your thought | Kept out of sight |
+| --- | --- | --- | --- |
+| “I'll pay the thirty-six scrap. Let them walk out with me.” | Parrot holds out the tin. | *They can leave in daylight if I pay, but Sump will have my scrap.* | The family is released and goes to Tin Town with the dog. |
+| “I'll bring my car round after dark.” | Ned points to the gap beside the last stack. | *They can both fit in my car. If I leave the engine running, the watch will hear me sooner.* | A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack. |
+| “I'll go home and ask for people to come with me.” | The road back to Tin Town is open. | *We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.* | Tin Town gathers a party. The dog stays hidden by the wrecks until they come. |
+
+**If you choose “I'll bring my car round after dark.”**
+
+> **Ned Spoke:** I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.
+
+**The ledger when you leave.** The Pocket is found. Paying takes thirty-six scrap and sends the family home in
+daylight. The night drive waits on the dark. Going home to Moss now gets the party ready.
+
+### Scene 4. The night pickup
+
+Go in by car after dark. Stop by the last stack, close enough for both people to get in. They won't board a moving
+car. Keep the way back to the mouth clear, then take them to the gate. The watch is guarding the people who owe
+Sump his toll. Parrot told you what would bring it out. If the car wrecks, the open land brings it home by tow and
+the family goes back to the stack. The dog keeps clear of the buggies on a track beside the wrecks.
+
+> *I have to slow down at the last stack long enough for both of them to get in.*
+
+**Both people reach the gate.**
+
+> **Ned Spoke:** I heard that dog running alongside us until we got to the hard road.
+
+**Wrecked on the drive.**
+
+> **Moss:** The tow driver saw two people turn back to the stack. The dog slipped away between the wrecks before he came for you.
+
+**The ledger when you leave.** A successful pickup records how you drove them out. On a failure Tin Town's party
+can still go, and no toll is paid. The dog has gone to ground by the wrecks until the next try.
+
+### Scene 5. Going out with a party
+
+At the gate, Moss loads blankets into Bess and leaves the rear seat clear. If the Walkers are Friendly, Rell offers
+to help at the pen. Moss will go himself as the opener if they are strangers.
+
+> **Moss:** The Rats are keeping them for a toll, so they're expecting somebody to pay, not a car to draw their watch away.
+
+> **Moss:** I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out.
+
+> **Moss:** I'll bring Bess and open the pen when you've drawn the buggies out. When I get them aboard, stay with me all the way to the gate.
+
+| You do | Plain to see | Your thought | Kept out of sight |
+| --- | --- | --- | --- |
+| “I'll draw the watch away while you fetch the family.” | Bess is waiting at the gate with room for two passengers. | *If I go too far, the buggies can turn back before the pen is open.* | A party rescue. The dog waits well away from the pursuit. |
+| “I'll leave Bess at the gate for now.” | Moss takes his hand off the starter. | *They're still taking wheels off for the Rats. I could come back when I'm ready to help.* | Moss waits for the driver to come back. |
+
+**The drive, about six minutes.** At the mouth, take on the lookout buggy and draw the watch after you. Stay far
+enough ahead to keep moving, near enough to keep them interested. You can hear Bess start once the party goes for
+the two people. When they are aboard, stay close to Bess and take the road to the gate. A buggy can damage Bess,
+but she can still bring both people home. The dog stays clear until the cars have passed.
+
+> **Moss:** *(on the radio)* The pen is open. They're both in Bess, and I'm taking the road to Tin Town.
+
+**Both people reach the gate.**
+
+> **Moss:** They're both here. The dog beat Bess to the gate by a good half a minute.
+
+**Bess is hit, and both people reach the gate.**
+
+> **Moss:** They're both here. Bess took a knock on the road, but she got them to the gate.
+
+**The rescue breaks up.**
+
+> **Moss:** The family turned back for each other when your car stopped. The dog got clear, and we can try again when you're ready.
+
+**The party cannot open the pen.**
+
+> **Moss:** We had to turn back before the pen opened. The dog is clear of the wrecks, and we can try again when you're ready.
+
+**The ledger when you leave.** If the party gets both out, the Rats' feud goes up one step. If the party cannot get
+out together the Spokes return to the stack. Moss brings you and your car home, and you can ask again.
+
+### Scene 6. Her name
+
+The same homecoming follows a paid toll or either rescue. Ned squats to let the dog put both paws on his knees.
+Vera checks how much dry ground there is beside the gate.
+
+> **Ned Spoke:** Her name's Spoon. When she was little she used to steal the spoon out of Mum's bowl.
+
+> **Vera Spoke:** We'll sleep by your gate tonight if Moss will have us. Tomorrow we'll walk on, and Spoon will come with us.
+
+> **Moss:** I've put down three sacks. You can tell me which one she's going to steal.
+
+> *The dog won't have to sleep with one eye on the road tonight.*
+
+**The ledger when you leave.** The family's word rises a step. The family is home and the dog's name is known.
+She goes with them at first light. There is no second dog left behind at the gate.
+
+## How you can lose and what lasts
+
+A failed pickup or party leaves the two travellers taking wheels off cars and gives you a reason to come back.
+Paying Sump brings them home without a run, at the cost he set. The choice at the cart costs something either way.
+If you give her a bed and ask no questions, she is a good dog to have at the gate, but her people are still at the
+Pocket. If you bring her family home, she leaves with them. The dog is never hit or hurt.
+
+Ignore the cart for three nights and the dog goes back toward the wrecks. Nobody brings the travellers to town.
+Dot hears about the cart from a trader. After either ending, Moss says what he saw at the gate.
+
+> **Moss:** The dog started barking before I saw the riders. I had time to get everybody away from the gate.
+
+> **Moss:** The Spokes walked out at daylight, and Spoon went with them. I watched her try to carry two sacks and drop both.
+
+> **Dot:** A dog was waiting by a burnt cart for three nights. A trader saw her trot into the wreck fields this morning.
+
+## Played alone
+
+| The fact it reads | When nobody wrote it |
+| --- | --- |
+| Night and a named draw | The ledger supplies the night. The seed draws from the second night. |
+| Scrap for Parrot | Under thirty-six, Parrot says the price but you cannot pay it. The other two ways stay open. |
+| The Walkers' word | They are Strangers and Moss brings the party. |
+| Driving out of the Pocket | Parrot has no reason to recognize the driver. The dog still leads to her. |
+| A clean win over Lug | Parrot has heard nothing of a race and just says what the family owes. |
+
+## Crossings
+
+| When this has happened | This changes |
+| --- | --- |
+| You drove out of the Pocket in **The voice on Radio Hill** (`radio-hill-voice/drove-out`). | Parrot remembers all four wheels and tells you the mouth is the same way in. |
+| You won clean in **The Salt Mile** (`salt-mile/won-clean`). | Parrot has heard from Lug and says she'll leave you room to turn. |
+| The Walkers are Friendly after **Five Cold Nights**. | Rell comes to open the pen instead of Moss. |
+| The dog stayed at the gate (`dog-came-back/kept-the-dog`). | Moss hears the dog bark before he sees the next riders. |
+| The family came home (`dog-came-back/family-home`). | Moss says he watched the dog leave with the Spokes at daylight. |
+
+## Time, things and sound
+
+Three sittings at most, each about ten minutes. Meet the dog and go to the gate or find the Pocket. Go back after
+dark for the night pickup if chosen. A party can be the next sitting, with time to reach the gate and hear the
+dog's name. The dog that runs, rides and sits is the one thing to make. Use the existing wrecks, cart, wheel
+stacks, Pocket, Tin Town gate, Bess and riders. The dog uses a safe path anywhere somebody drives or fights.
+
+| Cue | What you hear |
+| --- | --- |
+| `open.dog.paws` | Paws patter beside the car. |
+| `open.dog.aboard` | The dog lands on the floor mat. |
+| `open.dog.toll` | The toll clatters in Parrot's tin. |
+| `open.dog.party` | Boots hit the running board as the party leaves. |
+| `open.pen.chain` | The chain falls from the pen. |
+| `open.dog.home` | The gate bell sounds for the family. |
+| `open.dog.alert` | The dog barks from the gate ahead of the riders. |
+
+## New names
+
+| Name | What it is |
+| --- | --- |
+| The burnt cart (`spoke-cart`) | The remains of the Spokes' cart at the turn where the dog waits. |
+| The cart family (`cart-family`) | Travellers held at the Pocket over a toll. |
+| Vera Spoke (`vera-spoke`) | A mother who keeps Ned close at the wheel stack. |
+| Ned Spoke (`ned-spoke`) | Her son, who tells you the dog's name at home. |
+| Spoon | The dog, named by Ned only after the family comes home. |
+| `dog-came-back/followed-her` | “You followed the dog from the burnt cart instead of taking her home.” |
+| `dog-came-back/kept-the-dog` | “You brought the dog to Tin Town, where she sleeps at the gate and warns Moss about riders.” |
+| `dog-came-back/paid-toll` | “You paid off the Spokes' toll at the Pocket.” |
+| `dog-came-back/drove-them-out` | “You drove the Spokes out of the Pocket after dark.” |
+| `dog-came-back/first-try-failed` | “The night pickup failed and the Spokes went back to the wheel stack.” or “The Spokes went back to the wheel stack after a failed rescue.” |
+| `dog-came-back/party-drove` | “You rode with the party that brought the Spokes home.” |
+| `dog-came-back/family-home` | “You brought the Spokes to Tin Town and learned that their dog is called Spoon.” |
+| `dog-came-back/left-cart` | “You drove past the burnt cart without stopping for the dog.” |
