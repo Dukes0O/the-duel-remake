@@ -1,5 +1,6 @@
 import {checkLowHeadroom} from './walk-low-headroom-check.mjs';
 import {checkHomeFenceRing} from './home-fence-ring-check.mjs';
+import {checkWalkRecovery} from './walk-recovery-check.mjs';
 import {checkHomeWalking} from './home-walk-checks.mjs';
 import assert from 'node:assert/strict';
 import {BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
@@ -57,6 +58,7 @@ const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true
 duel.state.wastelandGateDiscovered = true;
 assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
 const {course, state} = duel, world = state.arena.worldJob, grid = world.solidGrid;
+checkWalkRecovery(course);
 await checkHomeWalking(duel);
 function enter(id) {
   world.job.stepIndex = world.job.steps.findIndex(step => step.id === id);

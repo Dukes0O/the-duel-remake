@@ -93,8 +93,12 @@ loads('scablands-switch', `
   assert.ok(TALK_TABLES.lug.some(row => row.scene === 'market-day/rider/lug'));
   for (const off of ['story-choices','home-ground','under-the-wall'])
     assert.equal(await prepareRatchetWalking({enabled: key => key !== off}), false);
+  const coldGrid = createJobSolidGrid();
+  const coldInstall = () => installRatchetWalking(coldGrid, {}, false);
+  assert.equal(coldInstall(), false, 'cold Ratchet installation is declined');
   const ratchet = prepareRatchetWalking({enabled: () => true});
   assert.equal(ratchet, prepareRatchetWalking({enabled: () => true}));
+  assert.equal(coldInstall(), false, 'in-flight Ratchet installation is declined');
   assert.equal(await ratchet, true);
   const ratchetGrid = createJobSolidGrid();
   installRatchetWalking(ratchetGrid, {wallTown:{clearing:{x:0,z:0,radius:5}}}, false);

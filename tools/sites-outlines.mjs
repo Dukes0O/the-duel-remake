@@ -15,7 +15,7 @@ import {LAND} from '../src/world/scablands-names.js';
 
 // Keep each drawing's placement, including rotation, and store millimetres relative to its owner.
 // Flat supports are sampled by the ground/deck solver. Thin walls keep their actual face bounds.
-function measure(root, origin, floor) {
+function measure(root, origin, floor, fitJamb) {
   root.updateWorldMatrix(true,true);
   const packed = [], heights = new Map();
   function levels(x,z) {
@@ -33,7 +33,7 @@ function measure(root, origin, floor) {
     part.matrix.elements[14] -= origin.z;
     const bounds = new Box3().setFromObject(part,true);
     const lo = bounds.min.toArray(), hi = bounds.max.toArray();
-    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels).rows)) {
+    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels,{fitJamb}).rows)) {
       const a = [x0,y0,z0].map((v,i)=>Math.floor(1000*Math.max(v/4,lo[i])));
       const b = [x1,y1,z1].map((v,i)=>Math.ceil(1000*Math.min(v/4,hi[i])));
       if (a.every((v,i)=>v<=b[i])) packed.push(...a,...b);
@@ -62,7 +62,9 @@ async function camps(rows) {
           cart.visible = false;
         }
         const y = heightAt(0,0);
-        rows[site.id+'/'+index+'/'+stage] = measure(group,{x:0,y,z:0},(x,z)=>heightAt(x,z)-y);
+        // Preserve both jamb faces of the 90 cm Radio Hill door.
+        const fitJamb = site.id==='radio-hill' ? () => (x,z)=>Math.abs(x+7)<.8 && Math.abs(z-6)<.65 : undefined;
+        rows[site.id+'/'+index+'/'+stage] = measure(group,{x:0,y,z:0},(x,z)=>heightAt(x,z)-y,fitJamb);
       } finally {group.userData.dispose?.();}
     }
   }

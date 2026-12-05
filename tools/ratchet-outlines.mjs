@@ -1,3 +1,4 @@
+import {wallTownSupportHeight} from '../src/world/open/wall-town-ground.js';
 import {writeFileSync} from 'node:fs';
 import {Box3, Group, Mesh} from 'three';
 import {installSiteGround} from '../src/world/open/site-ground.js';
@@ -22,7 +23,7 @@ export function cutRatchet() {
     const levels = new Set([surface(x,z)]);
     for (const row of town.platforms) {
       if (Math.abs(row.x-x) <= row.halfX && Math.abs(row.z-z) <= row.halfZ &&
-          !row.holes?.some(h => Math.abs(h.x-x)<=h.halfX && Math.abs(h.z-z)<=h.halfZ)) levels.add(row.y);
+          !row.holes?.some(h => Math.abs(h.x-x)<=h.halfX && Math.abs(h.z-z)<=h.halfZ)) levels.add(wallTownSupportHeight(row,z));
     }
     for (const ramp of town.ramps) {
       const height = town.rampAt(ramp,x,z);

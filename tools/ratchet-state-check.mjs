@@ -80,6 +80,56 @@ export function checkRatchetState(town, job) {
   assert(!menuOffers('read-book',outside,grid.walking));
 }
 
+// Fall the real latch or panel onto a stationary fighter, then take the same
+// 120 Hz no-input step as an outing. Inspect every cell at the resulting feet.
+export function checkClosingTownDoors(town, job, course) {
+  const grid = job.solidGrid, originalParts = job.open.parts;
+  const original = job.open.world.open.wallTown;
+  const way = town.ways.find(w => w.id === 'ratchet/loot-store/padlocked-door');
+  const cases = [
+    ['gate latch', {x:town.origin.x-45,z:town.origin.z+32.3}, () => {
+      job.open.parts.people.townVisit.chainClosed = true;
+    }],
+    ['loot-store panel', way.at, () => {
+      const openings = {...original.kept.openings};
+      delete openings[way.id];
+      job.open.world.open.wallTown = {...original,kept:{...original.kept,openings}};
+    }],
+  ];
+  try {
+    for (const [label,at,close] of cases) for (const side of [-1,1]) {
+      job.open.parts = {people:{townVisit:{chainClosed:false}}};
+      job.open.world.open.wallTown = original;
+      const car = {...course.nearest(at.x,at.z),arena:{worldJob:job}};
+      const axis = label==='gate latch' ? 'x' : 'z';
+      const from = {...at,[axis]:at[axis]+side*1.05};
+      const yaw = axis==='x' ? -side*Math.PI/2 : side<0 ? 0 : Math.PI;
+      const fighter = createFighter(course,car,{...course.nearest(from.x,from.z),height:scablandsActorHeightAt(from.x,from.z,at.y),yaw});
+      for (let i=0;i<28;i++) stepFighter(course,car,fighter,{forward:true});
+      assert(Math.hypot(fighter.x-at.x,fighter.z-at.z)<.05,label+' walks into the open gateway');
+      const body = {halfWidth:.34,halfLength:.34,height:2};
+      const occupied = () => grid.walking.near(fighter.x,fighter.z,fighter.x,fighter.z,.34)
+        .some(s=>sweepObstacle(fighter,fighter,s,0,body)?.inside);
+      assert(!occupied(),label+' starts open');
+      close();
+      assert(occupied(),label+' actually intersects the fighter after closure');
+      stepFighter(course,car,fighter);
+      assert(!occupied(),label+' leaves no cell inside the fighter after one step');
+      assert((fighter[axis]-at[axis])*side>.30,label+' returns the walker to the approach side '+side);
+      const distance = Math.hypot(fighter.x-at.x,fighter.z-at.z);
+      assert(distance>.01 && distance<1.5 && fighter.respawns===0,label+' recovers onto an adjacent free side');
+      const clear = [fighter.x,fighter.z];
+      stepFighter(course,car,fighter);
+      assert.deepEqual([fighter.x,fighter.z],clear,label+' remains settled');
+      console.log(label+' closes: walker ends at local '+(fighter.x-town.origin.x).toFixed(3)+
+        ', '+(fighter.z-town.origin.z).toFixed(3)+' ('+distance.toFixed(3)+' m)');
+    }
+  } finally {
+    job.open.parts = originalParts;
+    job.open.world.open.wallTown = original;
+  }
+}
+
 export function checkRatchetYield() {
   const game = new Duel({seed:42});
   game.featureFlags = {enabled:id=>['hidden-road','story-choices','home-ground','under-the-wall','on-foot'].includes(id)};

@@ -1,3 +1,4 @@
+import {buggyLineRoof} from '../content/wall-town.js';
 import {dressWayIn} from './wall-town-way-in-look.js';
 import {CAMP_CRATES} from '../wall-town-kept-rule.js';
 // Surface dress only. Never add these pieces to a collision or walking list.
@@ -229,8 +230,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       setRoom(row, 'roof');
       // One continuous pitch, including the entrance overhang. There is no
       // authored hatch or roof bridge here. All four wall openings stay clear.
-      const ridge = y + h + 1.35, eave = y + h + .12;
-      const startX = x - w / 2 - .3, endX = x + w / 2 + 2.5, reach = d / 2 + 1;
+      const {ridge, eave, west:startX, east:endX, halfZ:reach} = buggyLineRoof(row);
       for (const side of [-1, 1]) {
         const count = Math.ceil((endX - startX) / 1.8), step = (endX - startX) / count;
         for (let i = 0; i < count; i++) {

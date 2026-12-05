@@ -61,7 +61,7 @@ const MAST = Object.freeze({x: 0, z: 0, height: 25, footRadius: .5, oldTop: 9, o
 const FLAG = Object.freeze({at: 24.1, long: 1.3, deep: .62});
 // The hut: a box 5.6 m by 4 m on the ground, as the rules have it, with its door in the middle of the south wall. The roof runs down
 // from the front to the back. `front` and `back` are the heights of the eaves.
-const HUT = Object.freeze({x: -7, z: 4, halfX: 2.8, halfZ: 2, front: 2.62, back: 2.14, door: Object.freeze({half: .45, high: 1.86}), wall: .08});
+const HUT = Object.freeze({x: -7, z: 4, halfX: 2.8, halfZ: 2, front: 2.62, back: 2.14, door: Object.freeze({half: .45, high: 2.24}), wall: .08});
 const THINGS = Object.freeze({
   anchors: Object.freeze([
     Object.freeze({id: 'anchor', x: 10, z: 0}),

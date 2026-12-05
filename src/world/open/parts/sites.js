@@ -1,3 +1,4 @@
+import {canTalkFrom, canUseFrom} from '../../jobs/steps/reach.js';
 // This part posts choices and requests through the open-land host. Events carry the inputs and outputs for the
 // shared talk, inventory, audio and encounter adapters. Interact is the on-foot repair input until the wrench joins it.
 import {siteSolidRows} from '../../scablands-solids.js';
@@ -137,7 +138,11 @@ function meet(site, world, state, person, sign, choices, events, requests, queue
 function repairNeed(site, world, state, need, view, point, dt, choices, events, requests, queue) {
   const repair = state.repair ?? {id: need.id, done: []};
   const incomplete = need.targets.filter(target => !repair.done.includes(target));
-  const target = incomplete.find(spot => distance(point, siteSpot(site.id, world.open.landSeed, spot)) <= REPAIR_RADIUS);
+  const target = incomplete.find(spot => {
+    const at = siteSpot(site.id, world.open.landSeed, spot);
+    return view.checkpointsEnabled && view.walkingGrid ? canUseFrom(point, at, REPAIR_RADIUS, view.walkingGrid) :
+      distance(point, at) <= REPAIR_RADIUS;
+  });
   if (!target || !view.onFoot || !view.interact || view.siteInput?.wrench === false) {
     state.repair = repair.done.length ? {id: need.id, done: repair.done} : null;
     return;
@@ -316,8 +321,14 @@ export const sitesPart = {
     }
     if (!busy && near) {
       const talk = view.onFoot && view.interact && !previous.interact;
-      const person = view.siteInput?.person ?? (talk ? campPeople(near.id).find(row =>
-        distance(point, residentPose(row, world, state, STORY_FIGURES[row.figure].pace).position) <= 2.5)?.id : null);
+      const named = view.siteInput?.person;
+      const person = (talk || named) && campPeople(near.id).find(row => {
+        if (named && row.id !== named) return false;
+        const at = residentPose(row, world, state, STORY_FIGURES[row.figure].pace).position;
+        if (view.checkpointsEnabled && view.walkingGrid)
+          return view.onFoot && canTalkFrom(point, {position: at, useSolidId:row.id}, 2.5, view.walkingGrid);
+        return named || distance(point, at) <= 2.5;
+      })?.id;
       const need = visitNeed(near, world);
       const met = marked(world, meetingMark(near.id));
       if (person && need?.kind === 'supply' && person === need.by && met &&

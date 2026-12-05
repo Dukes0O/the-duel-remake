@@ -20,8 +20,9 @@ export function stepMover(from, to, {radius = .4, grade = TRUCK_GRADE, solids = 
     // A person uses the walking shapes. If the start is occupied, settle that
     // overlap before taking another step, even if the intended step is zero.
     const start = {...from, y: Number.isFinite(from.y) ? from.y : ground(from.x, from.z)};
-    const clear = nearestFreeWalkPoint(grid.walking, start, radius, moverId) ??
-      nearestFreeWalkPoint(grid.walking, {x, y: ground(x, z), z}, radius, moverId);
+    const escape = nearestFreeWalkPoint(grid.walking, start, radius, moverId);
+    const clear = escape === null ? nearestFreeWalkPoint(grid.walking, {x, y: ground(x, z), z}, radius, moverId) : escape;
+    if (clear === undefined) return {x:from.x, z:from.z, y:start.y, blocked:'solid'};
     if (clear) return {x: clear.x, z: clear.z, y: ground(clear.x, clear.z), blocked: 'solid'};
     return {x, z, y: ground(x, z), blocked};
   }

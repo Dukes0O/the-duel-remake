@@ -414,7 +414,9 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
 // of one cell can land inside its neighbour. Try the faces in order of total
 // distance from the start. Null means clear; undefined means enclosed. Local
 // recovery never crosses a different wall to reach an otherwise empty endpoint.
-export function nearestFreeWalkPoint(grid, start, radius, moverId) {
+const LOCAL_ESCAPE_METRES = 8;
+const LOCAL_ESCAPE_CANDIDATES = 1024;
+export function nearestFreeWalkPoint(grid, start, radius, moverId, approach) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
     for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
@@ -430,13 +432,13 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   const queue = [], seen = new Set(), clearance = .00001;
   const initial = new Set();
   for (const solid of grid.near(start.x,start.z,start.x,start.z,radius)) {
-    if (solid.id === moverId) continue;
+    if (moverId && solid.id === moverId) continue;
     body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
     if (sweepObstacle(start,start,solid,0,body)?.inside) initial.add(solid.id);
   }
   function canExit(to) {
     for (const solid of grid.near(start.x,start.z,to.x,to.z,radius)) {
-      if (solid.id === moverId) continue;
+      if (moverId && solid.id === moverId) continue;
       body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
       const hit = sweepObstacle(start,to,solid,0,body);
       if (!hit) continue;
@@ -450,7 +452,7 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   }
   function add(x, z) {
     const key = Math.round(x * 1e6) + ',' + Math.round(z * 1e6);
-    if (seen.has(key) || Math.hypot(x-start.x,z-start.z)>8) return;
+    if (seen.has(key) || Math.hypot(x-start.x,z-start.z)>LOCAL_ESCAPE_METRES) return;
     seen.add(key);
     queue.push({x, y: start.y, z, distance: Math.hypot(x - start.x, z - start.z)});
   }
@@ -472,14 +474,22 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
     }
   }
   exits(start, first);
-  for (let attempts=0; queue.length && attempts<1024; attempts++) {
+  let nearest;
+  for (let attempts=0; queue.length && attempts<LOCAL_ESCAPE_CANDIDATES; attempts++) {
     queue.sort((a, b) => b.distance - a.distance);
-    const point = queue.pop(), hit = overlap(point);
+    const point = queue.pop();
+    // A closing sheet prefers the clear side from which the fighter walked
+    // in, within one body width of the shortest escape.
+    if (nearest && point.distance > nearest.distance + 2*radius) return nearest;
+    const hit = overlap(point);
     if (!hit) {
-      if (canExit(point)) return point;
+      if (canExit(point)) {
+        if (!approach || (point.x-start.x)*approach.dx+(point.z-start.z)*approach.dz < -1e-7) return point;
+        nearest ??= point;
+      }
     } else exits(point, hit);
   }
-  return undefined;
+  return nearest;
 }
 
 // ---- A round thing against the solids ----------------------------------------------------------------------------------------------------------
