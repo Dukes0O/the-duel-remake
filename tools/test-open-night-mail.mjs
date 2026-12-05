@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import story from '../src/story/threads/content/night-mail.js';
 import {namedThrow} from '../src/story/ledger.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
+import {peoplePart} from '../src/world/open/parts/people.js';
+import {MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
+import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {DARK_START} from '../src/world/open/day-rule.js';
@@ -46,6 +49,34 @@ for(const night of [2,3]) {
   assert.equal(directed.ledger.marks.includes(id+'/director/eligible-'+night),night===3);
 }
 const world = from('call'), road = point('road-fork'), landing = point('landing'), hut = point('hut'), deck = point('ladder');
+const imre = point('imre'), channel = point('channel');
+const talkId = id+'/the-channel/decision';
+const offerTalk = at => {
+  const arrived = step(begin(from('the-channel')),at,{onFoot:true});
+  return frame(arrived,at,{onFoot:true,interact:true}).requests.some(row=>row.type==='talk' && row.id===talkId);
+};
+assert.ok(Math.hypot(deck.x-imre.x,deck.z-imre.z)>2.5,'the ladder is outside speaking range');
+assert.equal(offerTalk(deck),false,'F at the ladder does not open the channel talk');
+assert.equal(offerTalk(channel),true,'F at the marked place opens the channel talk');
+
+const bothWantImre = from('the-channel',[
+  {type:'thread',id:'market-day',to:'day',cast:{first:'deck-folk'}},
+  ...marks('market-day/entered/day','market-day/comes-first'),
+]);
+const imreAt = (world,position) => stepOpenLand(begin(world),{
+  player:{position},carPosition:position,checkpointsEnabled:true,openRoam:true,onFoot:true,partOfDay:'day',
+},.1,[peoplePart]).open.parts.people.cast.filter(row=>row.id==='captain-imre');
+const atMarket = imreAt(bothWantImre,MARKET_PLACES.yard);
+assert.equal(atMarket.length,1,'Market Day keeps the one Imre figure');
+assert.ok(Math.hypot(atMarket[0].position.x-MARKET_PLACES.yard.x,atMarket[0].position.z-MARKET_PLACES.yard.z)<80);
+const viewedFromLadder = imreAt(bothWantImre,channel);
+assert.deepEqual(viewedFromLadder.map(row=>row.position),atMarket.map(row=>row.position),
+  'the active mail has no duplicate Imre at the ladder');
+const marketEnded = apply(bothWantImre,[{type:'thread',id:'market-day',end:'peaceful'}],'end-market-fixture');
+const backAtLadder = imreAt(marketEnded,channel);
+assert.equal(backAtLadder.length,1,'Imre returns to the active mail when the market ends');
+assert.deepEqual([backAtLadder[0].position.x,backAtLadder[0].position.z],[imre.x,imre.z]);
+
 assert.ok(!openThreadSigns({world,view:{checkpointsEnabled:true,partOfDay:'day'}}).some(row => row.id === id));
 assert.ok(!openThreadSigns({world,view:{checkpointsEnabled:false,partOfDay:'dark'}}).some(row => row.id === id));
 assert.equal(record(step(begin(world),road,{onFoot:true})).beat,'call');
@@ -115,14 +146,28 @@ assert.equal(record(quiet).beat,'salt-drive');
 assert.ok(has(quiet,'chose/stay-quiet') && !has(quiet,'told-the-voice'));
 const ashore = start => [whites,whites,point('bearing'),landing].reduce((result,at)=>step(result,at),start);
 assert.equal(record(ashore(quiet)).beat,'before-dawn');
-const restored=begin(asSaved(quiet.world));
-assert.equal(record(ashore(restored)).beat,'late-with-valve','a same-night reload cannot restart the dawn window');
+const unloaded=abandonOpenMission(step(quiet,whites,{},100));
+const restored=begin(asSaved(unloaded.world));
+const restarted=step(restored,whites);
+const {limitSeconds}=story.beats['salt-drive'].mission.rule;
+const nearDeadline=step(restarted,whites,{},limitSeconds-1);
+const arrived=step(step(nearDeadline,point('bearing')),landing);
+assert.equal(record(arrived).beat,'before-dawn','a same-night reload gets a full window even after an interrupted drive');
 const freshHandoff=step(begin(asSaved(step(begin(world),road).world)),hut,{onFoot:true});
 let freshDrive=step(step(freshHandoff,whites),whites);
 freshDrive=step(choice(freshDrive,'on-the-air','stay-quiet',whites,false),whites);
 assert.equal(record(ashore(freshDrive)).beat,'before-dawn','a save made before the handoff still gets its delivery window');
-const laterNight=begin(asSaved({...quiet.world,ledger:{...quiet.world.ledger,night:8}}));
-assert.equal(record(ashore(laterNight)).beat,'late-with-valve');
+const night=quiet.world.ledger.night;
+const savedAtDark={...quiet.world,open:{...quiet.world.open,day:{night,seconds:DARK_START}}};
+const nextNight=settleOpenHearth({},savedAtDark,{storyChoices:true,night});
+assert.ok(nextNight.ok,nextNight.reason);
+const reloadedProfile=JSON.parse(JSON.stringify(nextNight.profile));
+assert.equal(reloadedProfile.story.ledger.night,night+1);
+const laterNight=begin({...quiet.world,ledger:reloadedProfile.story.ledger,open:savedOpenRecord(reloadedProfile)});
+const afterDawn=ashore(laterNight);
+assert.equal(record(afterDawn).beat,'late-with-valve','banking the night keeps the late arrival after a reload');
+const deliveredLate=step(afterDawn,deck,{onFoot:true});
+assert.ok(has(deliveredLate,'dawn-missed') && has(deliveredLate,'valve-delivered'));
 
 const walking=step(spare,point('walk-start'),{onFoot:true});
 assert.equal(record(walking).beat,'walkers');
@@ -162,6 +207,8 @@ for (const [report, required, at, onFoot] of [
   ['report-channel-shared',['valve-delivered','channel-shared'],hut,true],
   ['report-dawn-missed',['dawn-missed'],hut,true],
   ['news-travels',['valve-delivered','all-friends-listen'],deck,true],
+  ['tin-town-watch',['valve-delivered','town-alone'],NIGHT_2_SITES.gate,false],
+  ['private-watch',['valve-delivered','channel-kept'],deck,true],
 ]) {
   const heard = effects => frame(begin(apply(base(),[{type:'thread',id,to:'the-channel'},
     {type:'thread',id,end:'unanswered'},...effects])),at,{onFoot,interact:true}).requests

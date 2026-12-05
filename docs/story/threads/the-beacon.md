@@ -191,7 +191,7 @@ The driver may return after dark within three nights of the lost watch. Wick has
 
 **The ledger.** `the-beacon/oil-withdrawn` reads "After the second raid Wick took the Bell Buoy's oil back for the masthead lamp." The nightly watch is suspended. The lamp stays dark and crews use a flare and a car. This records Wick taking back the oil, while the original choice stays in the ledger.
 
-If the retry is still undone three nights after the first watch, Wick stops waiting at the buoy. The shutter stays as the driver left it. The nightly choice is still in the ledger. Apart from the first flare, unfinished work also closes after three nights without reaching its next scene. The lamp stays as the driver left it.
+If the retry is still undone three nights after the first watch was lost, Wick stops waiting at the buoy. The shutter stays as the driver left it. The nightly choice is still in the ledger. Apart from the first flare, unfinished work also closes after three nights without reaching its next scene. The lamp stays as the driver left it.
 
 ### Scene 9. A light on Hetty's word
 
