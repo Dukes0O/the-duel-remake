@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 21:41 (Claude): `FIGHT-NIGHT-2` merged (pull request 192 at `1e1578dcf`), so this card can
+start.** The men to draw: the scout, the chase's pursuer and the Wash's crews, the kinds `night-2-scout`,
+`night-2-pursuer` and `night-2-wash-crew` in `src/world/jobs/foot-fight-rule.js`. A hand-flamer hit puts the scout
+down at once (`footEnemyDown`, step `scout-downed`): that is the moment for the thump and the ash. What the review
+left in the rules is on `FIGHT-NIGHT-2-REST`, which runs in the cloud: change no rule here.
+
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: it has to be judged in pictures and by ear on the laptop.
 **Order:** after `FIGHT-NIGHT-2` and `FIGHT-HIT-FEEL`, which builds the hold, the impact frame and the boof once for every fight (Kyle, 4 December 2026). Use them here; build no second set.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, the table "Opponents". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).

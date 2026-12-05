@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 21:41, 4 December 2026, from three more merges. Also to play by hand:**
+- One East road drive on Hard (`NIGHT-1-HARD-RIDERS`): about 27 horns in the drive, and a driver who brakes at every
+  horn should lose no lump. On Medium about 15 horns.
+- Night 2 with the shared fight rule (`FIGHT-NIGHT-2`): the scout fought and put down with the hand flamer, a loss in
+  the chase on Medium, and the Wash on foot.
+
 Claude's card, and then Kyle's try. `FIGHT-HIT-FEEL` (Codex Astra, two rounds) merged on 4 December 2026. What Kyle
 asked for and what was built are in `docs/ON_FOOT.md` under "A blow that feels heavy". Story jobs get it with
 `story-choices`; the race camps get the short throw only under the switch `fight-hit-feel`. Both are off for players.
