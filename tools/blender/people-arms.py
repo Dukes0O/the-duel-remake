@@ -568,6 +568,13 @@ seam_at = .14+.07*np.cos((v-.10)*np.pi)
 seam = np.exp(-((u-seam_at)/.019)**2)
 stitches = np.exp(-((u-seam_at-.025)/.012)**2)*(np.cos(gy*.53)>.15)
 wear = back*(.19*knuckles-.18*seam+.20*stitches)
+if colour_registration and 'gloveStrip' in colour_registration:
+    # Keep the seam and worn edge from the back of this person's actual glove.
+    # The palm retains the leather grain and folds authored above.
+    leather_back = photographed_strip(colour_registration['gloveStrip'], h, w//2)
+    value = leather_back @ np.array([.2126,.7152,.0722])
+    contrast = value / max(.001,float(np.median(value)))
+    wear[:, :w//2] += .60*(np.clip(contrast,.50,1.55)-1)
 crease = np.exp(-((v-.20-.04*np.cos(u*3))/.022)**2)
 leather = np.clip(1+grain+wear-.11*crease,.66,1.50)
 picture[y:y+h,x:x+w] = glove_tone*leather[:,:,None]

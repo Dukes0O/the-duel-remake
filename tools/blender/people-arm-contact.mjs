@@ -779,6 +779,15 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
     for (const change of [0,-12,12,-24,24]) {
       if (Math.abs(roll+change) <= 90) tryRoll(roll+change,spreadAxes);
     }
+    // The best tilted pad can fall between the coarse wrist samples. For a
+    // remaining near miss, refine around that wrist turn using the same cone.
+    if (best.padGap>2 && best.padGap<6) {
+      for (const step of [5,2,.5]) {
+        const centre=best.deg;
+        for (const sign of [-1,1]) if (Math.abs(centre+sign*step)<=90)
+          tryRoll(centre+sign*step,spreadAxes);
+      }
+    }
   }
   restore();
   // A touching thumb may still be on the far side. Refit that pose against
