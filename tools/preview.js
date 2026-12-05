@@ -23,16 +23,7 @@ if (!localStorage.getItem(PLAYERS_KEY)) {
 
 const {app, refreshRaceSetup} = await import('../src/main.js');
 // Only the isolated QA build exposes the production App for repeatable checks.
-if (typeof __DUEL_QA__ !== 'undefined' && __DUEL_QA__ === true) {
-  window.__qaApp = app;
-  window.__qaMountTalkView = async host => {
-    const [{mountTalkView}, {promptControlOptions}] = await Promise.all([
-      import('../src/story/talk-view.js'), import('../src/controls-help.js'),
-    ]);
-    return mountTalkView(host, () => {}, () =>
-      app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
-  };
-}
+if (typeof __DUEL_QA__ !== 'undefined' && __DUEL_QA__ === true) window.__qaApp = app;
 
 // This entry is built only for Preview. Keep its shortcut out of game source.
 const start = document.createElement('section');

@@ -15,7 +15,13 @@ test('Story talk look sends valid page programs at every specimen and size witho
   const shots = [];
   const parse = source => { new Function('return (' + source + ')'); };
   try {
-    await run({outputDir, command: async () => {}, navigate: async () => {},
+    await run({outputDir, command: async () => {}, navigate: async path => {
+      const {pathname, searchParams} = new URL(path, 'http://duel.invalid');
+      assert.equal(pathname, '/tools/menu-check.html');
+      assert.equal(searchParams.get('harness'), 'story-talk');
+      const entry = await readFile(new URL('./menu-check.js', import.meta.url), 'utf8');
+      assert.match(entry, /if \(qaParams\.get\('harness'\) === 'story-talk'\)[\s\S]+window\.__qaMountTalkView = host => mountTalkView/);
+    },
       waitFor: async source => parse(source),
       evaluate: async source => { parse(source); return {x: 0, y: 0, width: 100, height: 100}; },
       screenshot: async name => shots.push(name)});
