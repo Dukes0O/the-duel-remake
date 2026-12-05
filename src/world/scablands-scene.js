@@ -743,10 +743,7 @@ export function createScablandsScene(course,options={}){
   group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
-  const chapterLamp = new THREE.Mesh(new THREE.SphereGeometry(.46, 10, 6), new THREE.MeshBasicMaterial({color: 0xffc267}));
-  chapterLamp.name = 'Chapter lantern';
-  chapterLamp.visible = false;
-  group.add(chapterLamp);
+  let chapterLamp;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
   let night1, night2, night1Bridge;
@@ -1043,7 +1040,12 @@ export function createScablandsScene(course,options={}){
       brandAuntie.update(worldJob);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
       const litAt = worldJob?.chapter?.lantern ?? chapterStep?.signalLamp;
-      chapterLamp.visible = !!litAt;
+      if (litAt && !chapterLamp) {
+        chapterLamp = new THREE.Mesh(new THREE.SphereGeometry(.46, 10, 6), new THREE.MeshBasicMaterial({color: 0xffc267}));
+        chapterLamp.name = 'Chapter lantern';
+        group.add(chapterLamp);
+      }
+      if (chapterLamp) chapterLamp.visible = !!litAt;
       if (litAt) {
         chapterLamp.position.set(litAt.x, litAt.y + (chapterStep?.signalLamp ? 13 : 1.1), litAt.z);
         chapterLamp.scale.setScalar(chapterStep?.signalLamp ? 1.4 : .7);
@@ -1334,7 +1336,7 @@ export function createScablandsScene(course,options={}){
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
     deckAshWarning?.dispose(); ashBanks?.dispose();
-    chapterLamp.geometry.dispose(); chapterLamp.material.dispose();
+    chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
