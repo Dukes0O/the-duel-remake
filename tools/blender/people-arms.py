@@ -645,6 +645,15 @@ if colour_registration and 'sleeveStrip' in colour_registration:
     cloth *= .48+.52*relief
 
 picture[640:] = body_tone('sleeve', box('cloth').mean(axis=(0,1)))*cloth[:,:,None]
+if args.person == 'odessa':
+    # At the turned hem the camera sees the pale reverse of her mustard shirt.
+    painted = photographed_strip(colour_registration['cuffStrip'], cloth.shape[0], WIDE)
+    texture = painted @ np.array([.2126,.7152,.0722])
+    texture /= max(.001,float(np.median(texture)))
+    selected = (station >= cuff-.14) & (station <= cuff+.01)
+    local_row = np.rint(np.clip((station-(cuff-.14))/.14,0,1)*(cloth.shape[0]-1)).astype(int)
+    pale = np.array(colour_registration['cuffRGB'])/255
+    picture[640:][selected] = pale*(.78+.22*np.clip(texture[local_row[selected]],.65,1.5))[:,:,None]
 if colour_registration:
     for side in ('L', 'R'):
         x, y, w, h = PLACES[(side, 'arm')]
