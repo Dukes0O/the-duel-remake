@@ -71,11 +71,6 @@ export const hearthTalk = {
   choices: [choice('bank', "Yes. Let's bank the hearth."), choice('leave', "I'll come back when I'm ready.")],
 };
 
-export const firstHearthTalk = {
-  lines: [line('auntie-solder', "We've still got the Walkers at the gate. Come back here after that night is over.")],
-  choices: [], autoAdvance: true,
-};
-
 export function passengerLine(person, progress) {
   const who = learnerSubject(person);
   if (progress < .33) return `${who} is riding beside you and watching.`;

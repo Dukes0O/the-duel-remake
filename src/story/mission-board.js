@@ -1,6 +1,8 @@
 // Rules only. Conditions reuse the gates in the Yard and Home Ground; no clock is read here.
 import {canBorrowDrill, canBorrowDigger, canRunTimber, canPlanHomeRaid, apprenticeAway} from '../world/open/home-offers.js';
 
+import {CHAPTERS, chapterFinished, chapterOffered} from './chapters.js';
+
 export const BOARD_CUES = Object.freeze({pin: 'board.pin', take: 'board.take', new: 'board.new'});
 export const BOARD_THIN = 'More notes will come as people notice what you do.';
 export const BOARD_POINTER = "There's something for you on the board in Tin Town.";
@@ -15,19 +17,7 @@ const note = (id, title, what, text, asker, voice, where, worth, lead, danger, c
   story: true, action: 'story-open-roam', place: atTown, condition, ...extra,
 });
 
-export const MISSION_NOTES = Object.freeze([
-  note('night-1', 'Night 1, Carry it in', 'Carry the last fire from the yard to Tin Town before it goes out.',
-    "Tin Town's hearth has been cold for eleven days. Cinder has the last of the Everburn's fire in a pot at the back gate of the Scrapdome yard. Drive the pot to Tin Town before the fire goes out. Each lump of fire that arrives still hot keeps the town warm for one more night.",
-    'Cinder', 'Keep the fire hot for me. A whole town is waiting for that pot.', 'The back gate of the Scrapdome yard, where Cinder is waiting.',
-    "Tin Town's hearth will burn again.", 'Old Smoke will hear that someone carried fire to Tin Town.', 2, f => f.gate,
-    {action: 'story-night-1', place: 'scrapdome', done: f => (f.ledger?.night ?? 0) >= 2,
-      dangerText: 'Risky on the East Road, rough in the Wash, scavengers on the Boneyard road.'}),
-  note('night-2', 'Night 2, Strangers at the gate', "Meet the strangers waiting outside Tin Town's gate.",
-    "A group of strangers is waiting in the cold outside Tin Town's gate. Go and talk to them, then decide whether to share the town's fire with them.",
-    'Auntie Solder', 'Someone is ringing the gate bell. Come and see who it is. We may be able to spare a little warmth.', "Tin Town's gate.",
-    "You will decide who shares Tin Town's fire.", 'People will remember what you decide.', 2, f => f.gate,
-    {action: 'story-night-2', place: 'gate', duration: 'About 5 minutes.', done: f => (f.ledger?.night ?? 0) > 2,
-      detail: 'You can take this note before you play Night 1, and Night 1 will stay on the board.'}),
+const otherNotes = Object.freeze([
   note('scablands', 'Go out into the Scablands', 'Leave Tin Town and find your own way across the open land.',
     'There is no race today. Drive out of Tin Town into the open land of the Scablands, look around, and find your own way home.',
     'Moss', 'No race today. Have a look around, and bring yourself home in one piece.', 'Tin Town.',
@@ -100,7 +90,16 @@ export const MISSION_NOTES = Object.freeze([
     'You can read your story so far.', 'Your old choices can help you choose what comes next.', 1, f => f.gate,
     {action: 'yard-ledger', filed: true}),
 ]);
-export const missionNote = id => MISSION_NOTES.find(row => row.id === id);
+function chapterNote(row) {
+  return {
+    story: true, duration: 'About 15 minutes.', danger: 2, ...row.missionNote,
+    action: row.id, firstScene: row.firstScene,
+    condition: facts => facts.gate && chapterOffered(row, facts.ledger, facts.featureFlags, facts.storyChoices),
+    done: facts => chapterFinished(row, facts.ledger),
+  };
+}
+export const missionNotes = () => [...CHAPTERS.filter(row => row.missionNote).map(chapterNote), ...otherNotes];
+export const missionNote = id => missionNotes().find(row => row.id === id);
 export const newMissionBoard = () => ({version: 1, serial: 0, entries: {}, notices: []});
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = n => Number.isSafeInteger(n) && n >= 0;
@@ -120,7 +119,8 @@ export function refreshMissionBoard(record, facts) {
   const board = structuredClone(record ?? newMissionBoard());
   if (!facts.gate || !facts.storyChoices) return board;
   const sitting = facts.open?.home?.raids?.sittings ?? facts.ledger?.night ?? 0;
-  for (const row of MISSION_NOTES) {
+  const rows = missionNotes();
+  for (const row of rows) {
     const entry = board.entries[row.id];
     if (!entry || ['torn', 'filed'].includes(entry.status)) continue;
     if (row.done?.(facts)) entry.status = 'filed';
@@ -130,14 +130,14 @@ export function refreshMissionBoard(record, facts) {
     }
   }
   let pins = Object.values(board.entries).filter(row => row.status === 'pinned').length;
-  for (const row of MISSION_NOTES) {
+  for (const row of rows) {
     if (board.entries[row.id] || !row.condition(facts)) continue;
     const filed = row.filed || row.done?.(facts);
     board.entries[row.id] = {status: filed ? 'filed' : 'waiting', order: ++board.serial, sitting,
       seen: false, announced: !!filed, told: false};
   }
   // Repeat offers may return when their original gate opens again; no invented time limit.
-  for (const row of MISSION_NOTES) if (!row.story && board.entries[row.id]?.status === 'torn' && row.condition(facts)) {
+  for (const row of rows) if (!row.story && board.entries[row.id]?.status === 'torn' && row.condition(facts)) {
     board.entries[row.id] = {...board.entries[row.id], status: 'waiting', order: ++board.serial, sitting, seen: false, announced: false};
   }
   for (const row of missionBoardList(board, 'waiting')) {
@@ -149,7 +149,7 @@ export function refreshMissionBoard(record, facts) {
 }
 
 export function missionBoardList(board, status) {
-  return MISSION_NOTES.filter(row => board?.entries[row.id]?.status === status)
+  return missionNotes().filter(row => board?.entries[row.id]?.status === status)
     .sort((a, b) => board.entries[a.id].order - board.entries[b.id].order);
 }
 export function changeMissionNote(record, id, operation) {

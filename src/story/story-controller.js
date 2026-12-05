@@ -1,5 +1,4 @@
-import {night1Job, night1Page} from '../world/jobs/night-1.js';
-import {settleNight1, keepNight1Replay} from './night-1-save.js';
+import {chapterById, chapterForJob, chapterOffered, chapterState} from './chapters.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
@@ -10,11 +9,13 @@ import {mountStoryCaption} from './story-caption-view.js';
 import {createWaterRoad} from './water-road.js';
 import {courseClosed, CLOSURE, daysSinceBurn} from '../course-closures.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
-import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
+import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
+import {retryWorldNight1} from '../arena/modes/world-job.js';
+import {keepNight1Replay, settleNight1} from './night-1-save.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
@@ -28,6 +29,9 @@ import {COURSE} from '../config.js';
 import {matchesSaveOwner, readPlayerRegistry, validPlayerRegistry} from '../profile-store.js';
 import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnlocked} from '../progression.js';
 import {isCourseUnlocked} from '../course-access.js';
+
+const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
+  night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2};
 
 export function createStoryController(app, providers) {
   return new StoryController(app, providers);
@@ -230,19 +234,14 @@ class StoryController {
     return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
   }
 
-  startNight1() {
-    const app = this.app;
-    if (!app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
+  startChapter(id) {
+    const app = this.app, row = chapterById(id);
+    if (!row || !app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
+    const flags = app._switches(), ledger = savedLedger(app.profile);
+    if (!chapterOffered(row, ledger, flags)) return false;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night1Job(app.seed, {dotFriend: ['Friendly', 'Sworn'].includes(savedLedger(app.profile)?.words.dot)})});
-  }
-  startNight2() {
-    const app = this.app;
-    if (!app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
-    app._refreshPlayer();
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night2Job(app.seed, {washFight: app._switches().enabled('road-riders'), saved: savedLedger(app.profile)})});
+      job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile})});
   }
 
   // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
@@ -325,7 +324,8 @@ class StoryController {
   chooseNight2Replay(action) {
     const app = this.app;
     const state = app.duel.state, result = state.arena?.result;
-    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2;
+    const job = state.arena?.worldJob, row = chapterForJob(job);
+    const replay = result?.night2Replay, chapter = chapterState(job, row);
     if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
         !app.runId || app._runPlayerId !== app.player.id || state.playerId !== app._runPlayerId) return false;
     if (action === 'review' && !replay.confirming) {
@@ -342,7 +342,7 @@ class StoryController {
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(app.audio);
       app._refreshPlayer();
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(app.profile)) : night2Page(savedLedger(app.profile));
+      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
     } else if (action === 'replace' && replay.confirming) {
       const durable = readPlayerRegistry();
       const registry = durable.registry;
@@ -368,7 +368,7 @@ class StoryController {
           return false;
         }
       }
-      const updated = state.arena.worldJob.night1 ? keepNight1Replay(profile, chapter, replay.expected) : keepNight2Replay(profile, chapter, replay.expected);
+      const updated = row.keepReplay(profile, chapter, replay.expected, chapterHandlers);
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
@@ -379,12 +379,12 @@ class StoryController {
         return false;
       }
       app._adoptWarlordRegistry(candidate, true);
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(app.profile)) : night2Page(savedLedger(app.profile));
+      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
       result.settlementSaved = true;
     } else return false;
     if (result.night2Page) result.night2Page.saltScrap = 0;
     // The telling that stands is the one remembered.
-    result.night2Remembered = night2Remembered(savedLedger(app.profile), chapter.opening.night);
+    result.night2Remembered = row.remembered?.(savedLedger(app.profile), row.night, chapterHandlers);
     playJournalNote(app.audio);
     delete result.night2Replay;
     return true;
@@ -394,7 +394,7 @@ class StoryController {
   night2Continue() {
     const app = this.app;
     const state = app.duel.state, result = state.arena?.result;
-    if (state.status !== 'arena_result' || !(state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2)?.completed || !result?.night2Page || result.night2Replay)
+    if (state.status !== 'arena_result' || !chapterState(state.arena?.worldJob)?.completed || !result?.night2Page || result.night2Replay)
       return false;
     return app.returnToYard();
   }
@@ -422,11 +422,16 @@ class StoryController {
     return result.ok;
   }
 
-  restartNight2(definition, restartOwner = null) {
-    const app = this.app;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, restartOwner,
-      job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
-        washFight: definition.steps.some(step => step.id === 'wash-fight')})});
+  chapterPage(job, options) {
+    const row = chapterForJob(job);
+    return row?.page?.(chapterState(job, row)?.ledger, options, chapterHandlers);
+  }
+
+  restartChapter(definition, restartOwner = null) {
+    const app = this.app, row = chapterById(definition.id);
+    const context = {...chapterHandlers, ledger: savedLedger(app.profile)};
+    const job = row.restartJob ? row.restartJob(definition, context) : definition;
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }
 
   retryEmberJob(definition, restartOwner = null) {
@@ -439,11 +444,11 @@ class StoryController {
     return id?app.everburnStep(id, restartOwner):false;
   }
 
-  settleNight(result, job, chapter) {
-    const app = this.app;
-    if (!chapter.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
+  settleNight(result, job, row) {
+    const app = this.app, chapter = chapterState(job, row);
+    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
     const previous = app.profile;
-    const updated = job.night1 ? settleNight1(previous, chapter) : settleNight2(previous, chapter);
+    const updated = row.settle(previous, chapter, chapterHandlers);
     if (updated.replay) {
       result.night2Replay = updated.replay;
       playLedgerPageTurn(app.audio);
@@ -458,7 +463,7 @@ class StoryController {
     }
     result.night2Page = chapter.page;
     // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
-    result.night2Remembered = chapter.remembered ?? night2Remembered(chapter.ledger);
+    result.night2Remembered = chapter.remembered ?? row.remembered?.(chapter.ledger, undefined, chapterHandlers);
     result.night2SaveIssue = updated.reason || harm.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
     playJournalNote(app.audio);
     return result.settlementSaved;
@@ -553,9 +558,10 @@ class StoryController {
       !EVERBURN_JOBS.includes(job)||emberStoryProps(app.profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
   }
 
-  restartNight1() {
+  restartChapterInPlace() {
     const app = this.app;
-    if (!app.duel.state.arena?.worldJob?.night1 || !retryWorldNight1(app.duel)) return false;
+    const row = chapterForJob(app.duel.state.arena?.worldJob);
+    if (!row?.retryInPlace?.(app.duel, chapterHandlers)) return false;
     app.keys = {}; app._resetKeyboardInput(); app._stepAccumulator = 0;
     app.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
     app.resume();

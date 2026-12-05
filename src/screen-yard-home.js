@@ -9,6 +9,7 @@ import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
 import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
 import {savedLedger} from './story/ledger-save.js';
+import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
 import {ledgerPageMarkup} from './story/ledger-ui.js';
 import {yardThingsToTry} from './yard-things-to-try.js';
@@ -95,11 +96,15 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const canFight = !!arenaMarkup && warlordsAvailable;
   // With the Water Road on, the next step is its open chapter and that chapter's one button.
   const ledger = ledgerAvailable ? savedLedger(profile) : null;
-  const story = ledgerAvailable ? ledger?.night >= 2 ? {
-    text: ledger.night === 2 ? 'There are people at the gate. Meet them for Night 2.' : 'Read the mission board and see what people remember before you go out again.',
-    button: ledger.night === 2 ? button('Night 2 \u00b7 Strangers at the gate', 'story-night-2') : button('Read the mission board', 'yard-cards'),
-  } : {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
-    button: button('Night 1 \u00b7 Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  const current = ledgerAvailable ? chapterForNight(ledger, featureFlags) : null;
+  const chapter = current && !current.finished ? current.chapter : null;
+  const chapterButton = row => button(chapterTitle(row), row.id);
+  const story = ledgerAvailable ? chapter ? {
+    text: chapter.nextUp, button: chapterButton(chapter),
+  } : {
+    text: 'Read the mission board and see what people remember before you go out again.',
+    button: button('Read the mission board', 'yard-cards'),
+  } : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
@@ -109,8 +114,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
     canFight ? {featureFlags} : {builtWarlordIds: [], featureFlags});
   else if (panel === 'cards' && (storyWall || ledgerAvailable)) {
     content = (ledgerAvailable && featureFlags?.enabled('mission-board') === true ? missionBoardMarkup(profile, featureFlags, escapeHTML, promptOptions) : ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-      button('Night 1 · Carry it in', 'story-night-1') +
-      button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
+      CHAPTERS.filter(row => chapterOffered(row, ledger, featureFlags)).map(chapterButton).join('') +
+      button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +
       (featureFlags?.enabled('home-ground') === true && canRunTimber(savedOpenRecord(profile)?.home) ?
