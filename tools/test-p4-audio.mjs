@@ -81,6 +81,9 @@ const DEEP_CUES = ['deep.splash', 'deep.engine-muffle', 'deep.bubbles', 'deep.sa
   // MACHINE-YARD-NEXT adds the tone of one yard machine stopping against another, behind the-dig.
   'machine-contact'];
 const added = new Set(CUES);
+// These six later chapter cues are checked by the native Story Choices scheduler below.
+const NIGHTS_RAID_CUES = new Set(['story.store.robbed', 'story.tower.raised', 'story.rule.shouted',
+  'story.furnace.doors', 'story.lights.far', 'story.hearth.out']);
 // STORY-NIGHT-2 adds four chapter-only cues. The pre-P4 bank pin is unchanged.
 // STORY-NIGHT-2-FLOW adds three more: the Remembered notice, an Ash Man run down, and the camp taken.
 const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.oven', 'town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
@@ -187,7 +190,7 @@ assert.equal(SOUND_BANK['fight.boof'].bus, 'impacts');
 assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a short low noise');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
 assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== night1RiderHorn && !['taser.spark','bop.shot','bop.hit','bop.reel','fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !WALL_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
+  !LEDGER_CUES.has(id) && !NIGHTS_RAID_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !WALL_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
 assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
@@ -642,7 +645,7 @@ for (const id of CUES) {
   duel.state.wastelandGateDiscovered = true;
   assert.equal(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
     opponents: [], job: night1Job(29)}), false, 'Night 1 cannot start with Story Choices off');
-  const storyChoiceCues = [...OPEN_BANK_CUES, night1RiderHorn];
+  const storyChoiceCues = [...OPEN_BANK_CUES, ...NIGHTS_RAID_CUES, night1RiderHorn];
   const audio = new EngineAudio({flags: {enabled: name => name === 'story-everburn'}});
   audio.context = new CueContext(); audio.master = audio.context.createGain();
   audio.noiseBuffer = {duration: 2}; audio.muted = false;
