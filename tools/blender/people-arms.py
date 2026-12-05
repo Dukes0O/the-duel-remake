@@ -442,7 +442,18 @@ for suffix, letter in sorted(letters.items()):
         for group in twins.values():
             normals[group] = unit(normals[group].sum(axis=0))
         return normals
-    for vertex, normal in zip(mesh.vertices, shared_normals()):
+    normals = shared_normals()
+    if args.person == 'wren':
+        # Round the covered middle pads of Wren's short leather gloves. The
+        # photograph leaves the ends exposed. Keep those ends and the joints fixed.
+        for digit in FINGERS[:4]:
+            joints = [joint[f'finger_{digit}_{i}_{letter}'] for i in (0,1,2)]
+            proximal, middle = joints[1]-joints[0], joints[2]-joints[1]
+            inner = unit(np.cross(np.cross(proximal,middle),middle))
+            facing = np.clip(normals @ inner,0,1)
+            pad_weight = weights[f'{digit}_02_{suffix}'][keep]
+            lift += .0018*pad_weight*facing*glove[keep]
+    for vertex, normal in zip(mesh.vertices, normals):
         vertex.co += Vector(normal) * float(lift[vertex.index])
     mesh.update()
     mesh.normals_split_custom_set_from_vertices(shared_normals().tolist())

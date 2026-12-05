@@ -743,7 +743,7 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
     const start=best.deg;
     for(const sign of [-1,1]) if(Math.abs(start+sign*step)<=90) tryRoll(start+sign*step);
   }
-  function tipwardAxes() {
+  if (bailPass === 2 && best.padGap > 2) {
     // A wide hand can reach the bail in the bend plane yet miss it across
     // the palm. Aim the permitted knuckle spread at the already-curled pad.
     restore();
@@ -775,10 +775,6 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
       across.addScaledVector(bend,-across.dot(bend));
       if (across.lengthSq() > 1e-12) spreadAxes[key] = across.normalize();
     }
-    return spreadAxes;
-  }
-  if (bailPass === 2 && best.padGap > 2) {
-    const spreadAxes = tipwardAxes();
     const roll = best.deg;
     for (const change of [0,-12,12,-24,24]) {
       if (Math.abs(roll+change) <= 90) tryRoll(roll+change,spreadAxes);
@@ -790,15 +786,6 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
         const centre=best.deg;
         for (const sign of [-1,1]) if (Math.abs(centre+sign*step)<=90)
           tryRoll(centre+sign*step,spreadAxes);
-      }
-      // Refine the two outside pads at the same wrist turn. A better pinky
-      // sometimes exposes a small index gap that the first cone did not aim at.
-      if (best.padGap>2) {
-        const axes = {...spreadAxes, ...tipwardAxes()};
-        const centre = best.deg;
-        for (const delta of [0,-1,1,-3,3]) {
-          if (Math.abs(centre+delta)<=90) tryRoll(centre+delta,axes);
-        }
       }
     }
   }
