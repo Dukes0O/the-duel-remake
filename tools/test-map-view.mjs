@@ -235,7 +235,9 @@ try {
     ok(card.hidden === true, 'no logbook card away from the Table');
     // A click on the canvas at a place sets the destination.
     const click = section.listeners.click[0], pt = chartFrame(900, 900).project(...[placeById('tremblant-snow').drawAt.x, placeById('tremblant-snow').drawAt.z]);
-    click({target: canvas, clientX: pt[0], clientY: pt[1]});
+    const destinationPointer = {target: canvas, clientX: pt[0], clientY: pt[1]};
+    canvas.listeners.pointermove[0](destinationPointer);
+    click(destinationPointer);
     equal(app.heliView().destination, 'tremblant-snow', 'a click on a place sets it as the destination');
     const proofPad = {id:'Proof gamepad', mapping:'standard', index:0, connected:true};
     app._controllerFrame = [proofPad];

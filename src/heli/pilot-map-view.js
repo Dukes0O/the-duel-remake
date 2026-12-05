@@ -438,8 +438,9 @@ export function createPilotMapUi({host, app, navigation = false}) {
       const title = words().heading;
       if (heading && heading.innerHTML !== title) heading.innerHTML = title;
       const nextMessage = infoMessage();
-      if (!hover && (!doc.activeElement?.dataset?.pilotPlace || info.textContent === lastMessage) &&
-          info.textContent !== nextMessage) info.textContent = nextMessage;
+      const readingSelection = info.textContent === lastMessage;
+      if ((readingSelection || (!hover && !doc.activeElement?.dataset?.pilotPlace)) && info.textContent !== nextMessage)
+        info.textContent = nextMessage;
       lastMessage = nextMessage;
       const session = app.heliSession;
       const profile = {...app.profile, ...(session?.profile?.heli ? {heli: session.profile.heli} : {})};
