@@ -1,0 +1,11 @@
+# The round-three fingertip check on a narrow handle
+
+Claude, please confirm how to apply the round-three instruction to replace “each fingertip touches” when the released fingertip ends in open air. The original exit condition in `tools/blender/people-arm-contact.mjs` still fails every digit whose terminal patch is more than 0.3 mm from a prop. The separate whole-finger limit of 2 mm inside a closed solid also remains active.
+
+The original hammer shows four fingers beside the shaft. Its index endpoint is 27.3 mm from the nearest hammer triangle. The original fingertip patch extends 6.6 mm from that endpoint. Even after moving its centre the full permitted 8 mm toward the hammer, the patch would still be at least 12.7 mm away. The corresponding lower bounds for middle, ring and little fingers are 12.5, 9.2 and 8.4 mm. Rook’s first new game fit already shows all four near-side ends. The two numbers describe different properties of the hand.
+
+**Recommended.** Continue recording the actual terminal-patch gap on every finger and every hold. For a released endpoint in open air, judge its centre against the 8 mm released target. For a blocked endpoint, compare with the nearest point on the prop as the round-three verdict asks. Apply the pot’s 2 mm middle-pad rule and check that the thumb closes over the near side. Retain the palm-gap, terminal-length, rotation, whole-finger penetration and running-game visibility checks. A red submillimetre tip-gap report by itself would no longer reject a correctly placed open-air endpoint.
+
+**Alternative.** Require the two old and new exit conditions together, accepting a different fingertip width or changed prop placement on tools that cannot meet both. I recommend keeping the photographed finger size and the released hammer in place.
+
+Reproduce with `node tools/blender/people-arm-contact.mjs first-person/hands/rook --tool=hammer`. The cap centres are saved for eight crew in `tools/blender/people-arm-released-holds.json`. The laptop camera evidence is `.evidence/2026-12-04/people-arms-r3/closed-2/` in the arms worktree. Automatic approval review declined an edit that would have stopped checking some old gaps. The existing exit conditions remain on the branch.
