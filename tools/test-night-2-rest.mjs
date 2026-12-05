@@ -62,7 +62,7 @@ for (const id of ['chase', 'wash-fight']) for (const belt of [false, true]) {
   });
 }
 
-for (const stageId of ['scout', 'wash-fight']) {
+for (const [stageId, kind] of [['scout', 'night-2-scout'], ['chase', 'night-2-pursuer'], ['wash-fight', 'night-2-wash-crew']]) {
   test(stageId + ' fighters stop their attack until the last tick of stun', () => {
     const {duel, world} = startAt(stageId, {belt:true});
     const state = duel.state;
@@ -80,7 +80,7 @@ for (const stageId of ['scout', 'wash-fight']) {
       duel.step(tick);
     }
     stepWorldJob(duel,tick);
-    const foe=world.actors.find(a=>a.footFightKind==='night-2-'+(stageId==='scout'?'scout':'wash-crew'));
+    const foe=world.actors.find(a=>a.footFightKind===kind);
     assert(foe);
     Object.assign(foe,at,{approachTarget:null});
     const man=()=>world.night2.footFight.men[foe.id];
