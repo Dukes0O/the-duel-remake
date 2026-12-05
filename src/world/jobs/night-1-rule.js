@@ -279,13 +279,13 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   const onPost = state.lamps?.[lamp.id] && atFoot ? {id: guard.id, useSolidId: lamp.useSolidId} : null;
   const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
     {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
-  const smothering = Boolean(onPost && fight.state.men[guard.id]?.health > 0);
+  const knockout = fight.events.some(event => event.type === 'footKnockout');
+  const smothering = Boolean(!knockout && onPost && fight.state.men[guard.id]?.health > 0);
   const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
   const smothered = smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
   const warmth = [step.hearth, ...(step.braziers ?? []),
     ...(state.lamps?.[lamp.id] && !smothering ? [lamp] : [])];
   const down = Boolean(fighter?.knockedDown || fight.health === 0);
-  const justDown = down && !state.brandKnockdown;
   const prior = {...state, brandKnockdown: false};
   if (down) prior.brandSeconds = 0;
   const outcome = stepBrand({...step, ashEntries: []}, prior,
@@ -296,35 +296,43 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     outcome.events.push({type: 'lampSmothered', id: lamp.id});
   }
   let health = fight.health;
-  if (here && !down && !view.footFightWoke && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
+  if (here && !down && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
       warmth.some(place => canUseFrom(here, place, FIGHT.warmth.reach, view.walkingGrid)))
     health = Math.min(fighter.maxHealth, health + FIGHT.warmth.healthPerSecond * dt);
   const healthChanged = health !== fighter?.health;
   // With nobody left to fight, the lamp is held: the player does not wait out the clock beside two fallen men.
-  const held = Boolean(outcome.state.lamps[lamp.id]);
+  const held = knockout
+    ? Boolean(state.lamps?.[lamp.id] && fight.state.men[guard?.id]?.health === 0)
+    : Boolean(outcome.state.lamps[lamp.id]);
+  if (knockout) outcome.state.lamps[lamp.id] = held;
   const clear = held && foes.length > 0 && foes.every(foe => fight.state.men[foe.id]?.health === 0);
   const clearSeconds = clear ? (state.clearSeconds ?? 0) + dt : 0;
-  const complete = Boolean(elapsed + 1e-9 >= FIGHT.lamp.deadline ||
+  const complete = Boolean(knockout || elapsed + 1e-9 >= FIGHT.lamp.deadline ||
     clearSeconds + 1e-9 >= FIGHT.lamp.clearSeconds);
   const events = [...outcome.events, ...fight.events, ...swing];
   if (starting) events.push({type: 'night1Cue', cue: 'night.whistle'});
-  if (justDown && state.brandSeconds > 0) events.push({type: 'brandOut'});
+  if (knockout && state.brandSeconds > 0) events.push({type: 'brandOut'});
   if (smothering) events.push({type: 'lampSmothering', id: lamp.id, actorId: guard.id,
     position: lamp.position, seconds: smotherSeconds, duration: FIGHT.lamp.smotherSeconds,
     ...(state.smothering ? {} : {cue: 'night.lamp.gutter'})});
-  if (complete) events.push({type: 'night1Lamp', held});
+  if (complete) events.push({type: 'night1Lamp', held, ...(knockout && {carried: true})});
   const requests = [...outcome.requests];
   if (!complete) {
     requests.push(...fight.requests);
     if (starting) requests.push(...foes.map(({id, kind}, index) =>
       ({type: 'spawnBrandAsh', id, kind, from: step.ashEntries[index]})));
   }
-  if (justDown || healthChanged) requests.push({type: 'footFightHealth', health,
-    ...(justDown ? {recovery: {hearth: step.hearth, hearthFront: step.hearthFront}} : {})});
-  return {complete, state: {...outcome.state, elapsed, defendersStarted: true,
+  if (knockout || healthChanged) requests.push({type: 'footFightHealth', health: knockout ? 0 : health, knockout});
+  return {complete, ...(knockout && {goto: 'carried-in'}), state: {...outcome.state, elapsed, defendersStarted: true,
     smothering: smothering && !smothered, smotherSeconds: smothered ? 0 : smotherSeconds, clearSeconds,
-    brandAsh: fight.state, brandKnockdown: down,
-    returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
+    brandAsh: fight.state}, events, requests};
+}
+
+export function stepNight1Carried(step, state, _view, dt = 0) {
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const complete = elapsed + 1e-9 >= FIGHT.down.seconds;
+  const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
+  return {state: {elapsed}, complete, requests};
 }
 
 export function night1HearthReachable(step, here, walkingGrid) {
