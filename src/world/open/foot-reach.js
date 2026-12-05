@@ -8,7 +8,7 @@ export function onFootWithinReach(view, point, radius, useSolidId) {
 }
 
 export function onFootWithinTalk(view, point, radius, speaker) {
-  const target = view.peopleGrid?.walkPose?.(speaker)?.position ??
+  const target = view.walkingGrid?.personPosition?.(speaker) ?? view.peopleGrid?.walkPose?.(speaker)?.position ??
     view.people?.find(person => person.id === speaker)?.position ?? point;
   return within(view, target, radius, speaker, canTalkFrom);
 }

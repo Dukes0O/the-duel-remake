@@ -51,4 +51,5 @@ export function installRatchetWalking(grid, job, initialClosed) {
   grid.setOpenWalking('ratchet',walking,replaced);
   // The car retains its gate, closed sheets and the original Nest hulls.
   for (const id of ['ratchet/kept','ratchet/gate-chain','rats-nest']) grid.setOpenWalking(id,empty,replaced);
+  return true;
 }

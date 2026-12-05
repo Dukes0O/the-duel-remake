@@ -45,12 +45,25 @@ function nearbyObstacles(course, car, fromS, toS, from, to) {
   return [...obstacles, ...(grid.walking ?? grid).near(from.x, from.z, to.x, to.z, 3)];
 }
 
-function blockedByScenery(course, car, from, to, fromS, toS) {
+function blockedByScenery(course, car, from, to, fromS, toS, walkingOut = false) {
   let earliest = null;
   for (const obstacle of nearbyObstacles(course, car, fromS, toS, from, to)) {
     const body = course.def?.scablands && obstacle.verticalClearance
       ? {...BODY, height: obstacle.kind === 'walk-cell' ? 2 : 2.5} : BODY;
     const hit = sweepObstacle(from, to, obstacle, 0, body);
+    if (walkingOut && hit?.inside) {
+      const before = sweepObstacle(from,from,obstacle,0,body);
+      const after = sweepObstacle(to,to,obstacle,0,body);
+      // Only reduce overlap with the material already around the fighter.
+      // Contacts with newly reached obstacles still block on their near face.
+      if (!before) {
+        if (!earliest || hit.t < earliest.t) earliest = hit;
+        continue;
+      }
+      const away = (to.x-from.x)*before.nx + (to.z-from.z)*before.nz >= 0;
+      const centreInside = !away && sweepObstacle(from,from,obstacle,0,{halfWidth:0,halfLength:0,height:body.height})?.inside;
+      if ((away || centreInside) && (!after || after.penetration < before.penetration-1e-8)) continue;
+    }
     if (hit && (!earliest || hit.t < earliest.t)) earliest = hit;
   }
   return earliest;
@@ -71,17 +84,19 @@ function allowedGround(course, point, car, {arena = course.def?.arena === true} 
     point.z - landing.z) <= T.carRangeMeters + 1e-8;
 }
 
-function besideCar(course, car) {
+function besideCar(course, car, requireClear = false) {
   // Every candidate is a fixed course-relative position. The first free,
   // dry position wins, so respawn never depends on frame order or randomness.
-  for (const [ds, dl] of [[0, 3], [0, -3], [-3, 0], [3, 0],
-    [-2.2, 2.2], [-2.2, -2.2], [2.2, 2.2], [2.2, -2.2]]) {
+  const offsets = [[0,3],[0,-3],[-3,0],[3,0],[-2.2,2.2],[-2.2,-2.2],[2.2,2.2],[2.2,-2.2]];
+  if (requireClear) for (const r of [6,12,24,48,96]) offsets.push([0,r],[0,-r],[-r,0],[r,0],[-r,r],[r,-r],[-r,-r],[r,r]);
+  for (const [ds, dl] of offsets) {
     const s = car.s + ds, lateral = car.lateral + dl;
     const point = course.groundAt(s, lateral, course.def?.scablands ? car.groundHeight : undefined);
     const projected = {...point, s, lateral};
     if (!allowedGround(course, projected, car)) continue;
     if (!blockedByScenery(course, car, point, point, s, s)) return projected;
   }
+  if (requireClear) return null;
   // A car can be parked in a dense obstacle field. FOOT-02 can choose a
   // broader safe-reset site; this local fallback still stays by that car.
   const point = carPoint(course, car);
@@ -136,8 +151,7 @@ export function strikeFighterWithCar(fighter, speedKph) {
     ? fighter.homeIronStrength > 0 ? damageFighter(fighter, fighter.maxHealth || T.maximumHealth) : knockdownFighter(fighter) : false;
 }
 
-export function respawnFighter(course, car, fighter) {
-  const point = besideCar(course, car);
+export function respawnFighter(course, car, fighter, point = besideCar(course, car)) {
   Object.assign(fighter, {x: point.x, y: point.y, z: point.z,
     s: point.s, lateral: point.lateral, groundY: point.y,
     yaw: point.heading, pitch: 0, airHeight: 0, verticalSpeed: 0,
@@ -149,7 +163,7 @@ export function respawnFighter(course, car, fighter) {
   return fighter;
 }
 
-function attemptMovement(course, car, fighter, dx, dz, feetY, airborne, platforms) {
+function attemptMovement(course, car, fighter, dx, dz, feetY, airborne, platforms, walkingOut) {
   if (!dx && !dz) return {moved: false};
   const x = fighter.x + dx, z = fighter.z + dz;
   const nearest = course.nearest(x, z, fighter.s);
@@ -173,22 +187,30 @@ function attemptMovement(course, car, fighter, dx, dz, feetY, airborne, platform
   if (deckY !== null) ground.y = deckY;
   const platformY = deckY === null ? homeFloorAt(platforms, x, z, Math.max(fighter.y, feetY)) : null;
   if (platformY !== null) ground.y = Math.max(ground.y, platformY);
+  const floorAt = car.arena?.worldJob?.solidGrid?.walking?.floorAt;
+  const siteFloor = floorAt?.(x,z,feetY);
+  const previousSiteFloor = floorAt?.(fighter.x,fighter.z,fighter.y);
+  if (siteFloor != null) ground.y = Math.max(siteFloor,ground.y);
+  // A kerb or the join of two deck planks is a step. Ordinary terrain
+  // keeps its grade limit. Stepping off the raised structure is a drop.
+  const onStep = (siteFloor != null || previousSiteFloor != null) && Math.abs(ground.y-fighter.groundY) <= .26;
   const offDeck = !!fighter.deckPlate && deckY === null ||
-    homeFloorAt(platforms, fighter.x, fighter.z, fighter.y) !== null && platformY === null;
+    homeFloorAt(platforms, fighter.x, fighter.z, fighter.y) !== null && platformY === null ||
+    previousSiteFloor != null && siteFloor == null && ground.y < previousSiteFloor;
   const candidate = {...ground, s: nearest.s, lateral: nearest.lateral};
   if (!allowedGround(course, candidate, car)) {
     fighter.boundaryStops++;
     return {moved: false};
   }
   const distance = Math.hypot(dx, dz);
-  if (!offDeck && ((!airborne && Math.abs(ground.y - fighter.groundY) / distance > MAX_GRADE) ||
+  if (!offDeck && ((!airborne && !onStep && Math.abs(ground.y - fighter.groundY) / distance > MAX_GRADE) ||
       (airborne && ground.y > feetY + 1e-8))) {
     fighter.slopeStops++;
     return {moved: false};
   }
   const from = {x: fighter.x, y: fighter.y, z: fighter.z};
   const to = {x, y: airborne ? feetY : ground.y, z};
-  const hit = blockedByScenery(course, car, from, to, fighter.s, nearest.s);
+  const hit = blockedByScenery(course, car, from, to, fighter.s, nearest.s, walkingOut);
   if (hit) {
     fighter.contacts++;
     return {moved: false, hit};
@@ -245,6 +267,8 @@ function homeFloorAt(platforms, x, z, feetY) {
   return y;
 }
 
+const lastClearWalk = new WeakMap();
+
 export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_SECONDS) {
   if (!Number.isFinite(dt) || Math.abs(dt - FIGHTER_STEP_SECONDS) > 1e-10)
     throw new Error('Fighter movement needs the fixed 120 Hz simulation step.');
@@ -259,12 +283,45 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   }
 
   const walking = car.arena?.worldJob?.solidGrid?.walking;
-  const free = walking && nearestFreeWalkPoint(walking, fighter, T.radius);
-  if (free) {
-    const at = course.nearest(free.x, free.z, fighter.s);
-    const ground = course.groundAt(at.s, at.lateral, fighter.groundY);
-    Object.assign(fighter, {x: free.x, z: free.z, s: at.s, lateral: at.lateral,
-      y: ground.y, groundY: ground.y, airHeight: 0, verticalSpeed: 0});
+  let walkingOut = false;
+  if (walking) {
+    const prior = lastClearWalk.get(fighter);
+    const approach = prior && Math.hypot(fighter.x-prior.x,fighter.z-prior.z)<.5 && (prior.dx || prior.dz) ? prior : null;
+    const free = nearestFreeWalkPoint(walking, fighter, T.radius, undefined, undefined, approach);
+    if (free !== null) {
+      let point;
+      if (free) {
+        const at = course.nearest(free.x,free.z,fighter.s);
+        const ground = course.groundAt(at.s,at.lateral,fighter.groundY);
+        const proposed = {...ground, x:free.x, z:free.z, s:at.s, lateral:at.lateral};
+        if (allowedGround(course,proposed,car) && nearestFreeWalkPoint(walking,proposed,T.radius) === null) point = proposed;
+      }
+      if (!point) {
+        walkingOut = !!(input.forward || input.back || input.left || input.right);
+        if (!walkingOut && prior) {
+          const ground = course.groundAt(prior.s,prior.lateral,prior.y);
+          const previous = {...prior,y:ground.y};
+          if (Math.abs(previous.y-prior.y)<.6 && allowedGround(course,previous,car) &&
+              nearestFreeWalkPoint(walking,previous,T.radius)===null) point = previous;
+        }
+        if (!point && !walkingOut) {
+          const byCar = besideCar(course,car,true);
+          if (byCar) return respawnFighter(course,car,fighter,byCar);
+          // No known safe destination: keep ordinary input active and retry
+          // next tick (a temporary obstacle may have opened by then).
+        }
+      }
+      if (point) Object.assign(fighter,{x:point.x,y:point.y,z:point.z,s:point.s,lateral:point.lateral,
+        groundY:point.y,airHeight:0,verticalSpeed:0});
+    }
+    if (free === null && !fighter.airHeight && !fighter.verticalSpeed) {
+      const record = prior ?? {dx:0,dz:0};
+      if (prior && (fighter.x!==prior.x || fighter.z!==prior.z)) {
+        record.dx = fighter.x-prior.x; record.dz = fighter.z-prior.z;
+      }
+      Object.assign(record,{x:fighter.x,y:fighter.y,z:fighter.z,s:fighter.s,lateral:fighter.lateral});
+      lastClearWalk.set(fighter,record);
+    }
   }
   const startX = fighter.x, startZ = fighter.z;
   applyFootLook(fighter, input);
@@ -312,11 +369,11 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
       car.arena.participants.find(p => p.id === 'player')?.fuelCanisterId;
     const distance = speed * (fuelRun ? .7 : 1) * dt;
     const dx = move.x * distance, dz = move.z * distance;
-    const result = attemptMovement(course, car, fighter, dx, dz, feetY, airborne, input.homePlatforms);
+    const result = attemptMovement(course, car, fighter, dx, dz, feetY, airborne, input.homePlatforms, walkingOut);
     if (result.hit) {
       const into = dx * result.hit.nx + dz * result.hit.nz;
       if (into < 0) attemptMovement(course, car, fighter,
-        dx - into * result.hit.nx, dz - into * result.hit.nz, feetY, airborne, input.homePlatforms);
+        dx - into * result.hit.nx, dz - into * result.hit.nz, feetY, airborne, input.homePlatforms, walkingOut);
     }
   }
 
