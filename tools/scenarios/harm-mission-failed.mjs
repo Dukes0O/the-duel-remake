@@ -11,7 +11,9 @@ export async function run(context) {
   await context.evaluate(`(() => {
     const app = window.__qaApp, duel = app.duel, key = ${JSON.stringify(playersKey)};
     const proofStyle = document.createElement('style');
-    proofStyle.textContent = '.qa-temporary-saves, details:has(> #performance-results) { display: none !important; }';
+    proofStyle.textContent =
+      '.qa-temporary-saves, details:has(> #performance-results) { display: none !important; }' +
+      '.mission-failed, .mission-failed-content { animation-play-state: paused !important; }';
     document.head.append(proofStyle);
     for (const [name, value] of Object.entries(${JSON.stringify(fixture)})) localStorage.setItem(name, JSON.stringify(value));
     if (!app.selectPlayer(${JSON.stringify(fixture[playersKey].activePlayerId)})) throw Error('The memory career was not selected.');
@@ -38,11 +40,12 @@ export async function run(context) {
   })()`);
 
   await context.waitFor("!!document.querySelector('.mission-failed')", 'the failed-mission result', 30_000);
-  const frame = ms => context.evaluate(`(() => {
+  const frame = ms => context.evaluate(`(async () => {
     const panel = document.querySelector('.mission-failed'), content = panel.querySelector('.mission-failed-content');
     for (const node of [panel, content]) for (const animation of node.getAnimations()) {
       animation.pause(); animation.currentTime = ${ms};
     }
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return {color: getComputedStyle(panel).backgroundColor, opacity: getComputedStyle(content).opacity,
       heading: content.querySelector('h2').textContent, actions: [...panel.querySelectorAll('button')].map(button => button.textContent.trim()),
       cues: window.__harmProof.cues};
