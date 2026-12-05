@@ -283,6 +283,8 @@ for(const [report,name,at,end,masthead] of [
   ['waited-out','left-the-flare',ladder,'passed',false],
   ['waited-out','left-the-flare',ladder,'passed',true],
   ['lamp-visible','held-the-buoy',ladder,'passed'],
+  ['another-flare',null,ladder,'dark-buoy'],
+  ['another-flare',null,ladder,'watch-suspended'],
   ['report-walked-in-cold','walked-in-cold',ladder,'passed'],
   ['report-broke-the-glass','broke-the-glass',ladder,'passed'],
   ['report-oil-withdrawn','oil-withdrawn',ladder,'passed'],
