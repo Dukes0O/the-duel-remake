@@ -25,7 +25,7 @@ import {MPH_TO_KMH} from '../../world/jobs/ember-rule.js';
 import {RIDER_RULE as R} from '../../world/jobs/rider-rule.js';
 import {NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {eastRiderAtStation, eastRiderBraked, eastRiderMayWarn, finishNight1RiderAttack, night1BridgeLaneGoal,
-  night1RiderRamReady, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
+  night1RiderRamReady, noteNight1BrakeSuccess, warnNight1RiderAttack, NIGHT_1_RIDER_WARNING_SECONDS} from '../../world/jobs/night-1-combat.js';
 import {AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS} from '../../world/jobs/steps/escort.js';
 import {fightBoxed} from '../../world/open/content/mission-kinds.js';
 
@@ -332,6 +332,7 @@ function eastRiderAttackGoal(duel, car, target, me, goal, elapsed) {
       if (eastRiderBraked(target, attack)) {
         rider.ramPass = {aim, ramHeading: attack.ramHeading, speedMph: chargeMph, endAt: attack.endAt};
         finishNight1RiderAttack(duel, car);
+        noteNight1BrakeSuccess(duel, 'ram');
         return eastRiderPassingGoal(duel, car, target, me, eastRiderFixedLine(me, aim, attack.ramHeading, chargeMph));
       }
     }

@@ -259,7 +259,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     }
     if (step.dinerStop && here && Math.hypot(here.x - step.dinerStop.x, here.z - step.dinerStop.z) <= 150)
       next.line = "Stop beside Dot's diner.";
-    const {wreckSheet, scavengerHolding, lumpLoss, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
+    const {wreckSheet, scavengerHolding, lumpLoss, brakeFeedback, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
     if (step.scavengers && wreckSheet && !wreckSheet.hit && here &&
         (here.x - step.scavengers.x) * step.scavengers.tx + (here.z - step.scavengers.z) * step.scavengers.tz < 4)
       next.line = 'Scavengers are dragging a door across the gap, so go round it on the right.';
@@ -267,6 +267,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
       next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
     if (!onFoot && night1RiderTell) next.line = night1RiderWarningLine(night1RiderTell);
+    if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < brakeFeedback?.until)
+      next.line = brakeFeedback.text;
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
     if (fell || job.stepState.stuckSeconds >= 6) {
