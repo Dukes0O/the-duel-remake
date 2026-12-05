@@ -81,8 +81,8 @@ test('a belt bop has its own short flight, reel lockout and no ammunition cost',
   assert.equal(race({belt:false}).state.footWeapons.bop,undefined);
 });
 
-function lampFight() {
-  const duel = new Duel({seed:29, featureFlags:{'hidden-road':true, 'story-choices':true, belt:true}});
+function lampFight(peopleHarm=false) {
+  const duel = new Duel({seed:29, featureFlags:{'hidden-road':true, 'story-choices':true, belt:true, 'people-harm':peopleHarm}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car:'falcone_f42', opponents:[], job:night1Job(29)}));
   const state=duel.state, world=state.arena.worldJob, job=world.job;
@@ -308,6 +308,22 @@ test('a friendly person in front takes one blow, flinches in memory and shields 
   assert.equal(world.friendlyBlows[friend.id].totalDamage,events[0].damage);
   assert(!front.knockedDown);
   assert.equal(JSON.stringify(world.night1.ledger),ledger);
+});
+
+test('with people harm enabled one belt hit takes fourteen health exactly once', () => {
+  const {duel,state,world}=lampFight(true);
+  const friend=world.storyPeople.find(p=>p.id==='auntie-solder');
+  const at={x:state.fighter.x-1.65,y:state.fighter.y,z:state.fighter.z};
+  world.solidGrid.setWalkPose(world.solidGrid.walkPeople.find(p=>p.id===friend.id),at,at,1);
+  const outcomes=[];
+  duel.onChange((_,e)=>{if(e.personHurt) outcomes.push(e.personHurt);});
+  duel.setFighterInput({fire:true});ticks(duel,35);
+  duel.setFighterInput({fire:false});ticks(duel,115);
+  assert.equal(world.peopleHarm.people[friend.id].health,106);
+  assert.equal(outcomes.length,1);
+  assert.equal(outcomes[0].item,'bop-gun');
+  assert.equal(outcomes[0].health,106);
+  assert.equal(world.personInjuries.length,0);
 });
 
 test('gear is flagged and stage scoped; car weapons cannot fire while walking', () => {

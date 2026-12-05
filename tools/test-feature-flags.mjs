@@ -20,10 +20,10 @@ check(FEATURE_STATES['career-backup'] === 'dev' && !Object.hasOwn(FEATURE_STATES
   && FEATURE_STATES.arsenal === 'on' && FEATURE_STATES['salt-flats'] === 'on'
   && FEATURE_STATES['bounty-hunt'] === 'on' && FEATURE_STATES['crew-gear'] === 'on'
   && ['fight-voices', 'arsenal-wave3', 'convoy-raid', 'tollkeeper', 'cpu-crews', 'ambush-alley', 'gunn', 'blackiron',
-    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 78 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
+    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 79 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
     && FEATURE_STATES['gear-find'] === 'on'
     && FEATURE_STATES['titan-bowl'] === 'on'
-    && ['fight-hit-feel', 'raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-everburn', 'story-choices', 'mission-board', 'save-points', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-cars', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'far-rain', 'far-jobs', 'bowl-rex-3', 'home-ground', 'iron-line', 'deck-town'].every(name => FEATURE_STATES[name] === 'dev')
+    && ['fight-hit-feel', 'raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-everburn', 'story-choices', 'mission-board', 'save-points', 'people-harm', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-cars', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'far-rain', 'far-jobs', 'bowl-rex-3', 'home-ground', 'iron-line', 'deck-town'].every(name => FEATURE_STATES[name] === 'dev')
     && ['wildlife', 'heli-skins'].every(name => FEATURE_STATES[name] === 'on')
     && ['lap-choice', 'snowmen', 'the-deep', 'cpu-racecraft', 'lab', 'lab-tuning', 'lab-2', 'rescue', 'heli-logbook', 'heli-skiing', 'driving-lessons', 'pilot-map', 'nissan-skyline', 'kogane-invitation', 'lab-classroom', 'water-road', 'warlord-nine', 'earned-cars'].every(name => FEATURE_STATES[name] === 'on')
     && FEATURE_STATES['grand-prix-career'] === 'on' && FEATURE_STATES['grand-prix'] === 'on' && FEATURE_STATES.yeti === 'on'
@@ -44,6 +44,10 @@ check(!createFeatureFlags({storage: null, qa: false, search: '?flags=belt'}).ena
   'a production URL cannot open the belt');
 check(createFeatureFlags({storage: null, qa: true, search: '?flags=belt'}).enabled('belt'),
   'Preview can opt into the belt');
+check(!createFeatureFlags({storage: null, qa: false, search: '?flags=people-harm'}).enabled('people-harm'),
+  'a production URL cannot open the injury rule');
+check(createFeatureFlags({storage: null, qa: true, search: '?flags=people-harm'}).enabled('people-harm'),
+  'Preview can opt into the injury rule');
 check(FEATURE_STATES['control-courses'] === 'dev', 'practice courses start in development');
 check(!productionFlags.enabled('control-courses'), 'practice courses stay off in ordinary production');
 check(!createFeatureFlags({storage: null, qa: false, search: '?flags=control-courses'}).enabled('control-courses'),

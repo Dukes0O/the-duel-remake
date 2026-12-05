@@ -447,6 +447,25 @@ function addRoutineProp(figure, id) {
   figure.routineProp = prop;
 }
 
+function updateBandage(figure, show) {
+  if (show && !figure.bandage) {
+    const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
+    if (!forearm || !hand) return;
+    const span = forearm.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+    const length = span.length();
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(length * .25, length * .31, length * .43, 12),
+      new THREE.MeshStandardMaterial({color: 0xded2b3, roughness: .97}));
+    wrap.name = 'story-arm-bandage';
+    wrap.position.copy(span).multiplyScalar(.58);
+    wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize());
+    wrap.castShadow = wrap.receiveShadow = true;
+    forearm.add(wrap);
+    figure.owned.push(wrap.geometry, wrap.material);
+    figure.bandage = wrap;
+  }
+  if (figure.bandage) figure.bandage.visible = show;
+}
+
 function releaseFigure(figure) {
   figure.cart?.dispose();
   figure.stool?.dispose();
@@ -515,6 +534,7 @@ export function createStoryPeopleView(loadAsset) {
         }
         figure.root.visible = Math.hypot(at.x - viewer.x, at.z - viewer.z) < 95;
         if (!figure.root.visible) continue;
+        updateBandage(figure, person.bandaged === true);
         const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root) ?? 0;
         if (person.action === 'sit' && !person.seat && !figure.stool) {
           figure.stool = createCampStool(person.height);

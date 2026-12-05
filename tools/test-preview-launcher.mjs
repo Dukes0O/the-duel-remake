@@ -254,6 +254,7 @@ check('preview acceptance follows its open or completed card state', () => {
 check('preview opts into the mission board', () => {
   assert.equal(FEATURE_STATES['mission-board'], 'dev');
   assert.match(launcher, /PREVIEW_FLAGS=[^\r\n]*\bmission-board\b/);
+  assert.match(launcher, /PREVIEW_FLAGS=[^\r\n]*\bpeople-harm\b/);
 });
 
 console.log(`Preview launcher: ${checks} acceptance checks, ${failures.length} failures.`);

@@ -39,6 +39,7 @@ export function newOpenRecord({seed = 0} = {}) {
     journal: [],            // every change made by an open effect, with the choice and the night that caused it
     savePointId: null,      // a stable place id, or null for the Tin Town hearth
     // home                 the player's own ground (src/world/open/home-rule.js), written only once he is given it
+    // peopleHarm           optional injuries, killings and the warning
     // wallTown             optional Ratchet memory v1, made only at the first visit (wall-town-notice-rule.js)
   };
 }
