@@ -1,6 +1,6 @@
 # Tusk’s two new belt items
 
-The Taser and Bop gun entered the belt after the three accepted arm sheets. Both use the released wrench motion. At the same native hold sample, Tusk’s original hand intersects the Taser by up to 26.1 mm and the Bop by 31.2 mm. His third fitted hand measures 26.6 and 28.1 mm. The largest points on the new hand are on faces shared with wrist-bound palm vertices. A finger turn leaves those vertices fixed.
+The Taser and Bop gun entered the belt after the three accepted arm sheets. Both use the released wrench motion. At the same native hold sample, Tusk’s original hand intersects the Taser by up to 26.1 mm and the Bop by 31.2 mm. His third fitted hand measures 26.6 and 28.1 mm. The deepest little-finger face on each prop includes vertex 1388, with 99.07% of its skin weight on the wrist. The other wrist-dominant corners carry 56.46% and 63.25% wrist weight. Changing finger rotations moves those corners by different amounts.
 
 The contact check still fails both items at the original 2 mm limit. May the owners of the two items refit their rendered grips to the existing wrist mount, or should these be recorded as visible or hidden exceptions for the current arm review? I recommend keeping the measure and asking the two item owners to check their grips against the eight finished hands. The current arm changes preserve both tools and mounts.
 

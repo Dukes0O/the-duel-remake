@@ -58,7 +58,7 @@ PEOPLE = {
 # Position down the forearm where the photographed wrist leather begins;
 # the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
 BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .38, 'nell': .56, 'odessa': .78}
-FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': .94,
+FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.24,
                  'jax': 1.22, 'nell': 1.08, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff, full_glove = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else

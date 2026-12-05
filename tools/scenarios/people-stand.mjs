@@ -138,7 +138,7 @@ function prepareCamera(at, night2, open, diner) {
 
 async function setSubject(id, person, height, rows, titles = null, handOwner = null, photo = null) {
   const q=window.peopleStand;
-  q.id=id; q.height=height; q.handOwner=handOwner;
+  q.id=id; q.height=height; q.handOwner=handOwner; q.productionHands=!!handOwner && !titles;
   q.night1.route='boneyard';
   if (q.labModel) q.labModel.visible=id==='brian';
   if (id==='brian' && !q.labModel) {
@@ -160,7 +160,7 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
   q.canvas=document.createElement('canvas');
   q.width=handOwner?390:id==='hands'?260:202;
   q.heightPx=handOwner?239:id==='hands'?159:212;
-  q.canvas.width=(titles?titles.length*(handOwner?2:3):id==='hands'?6:5)*q.width;
+  q.canvas.width=(titles?titles.length*(handOwner?2:3):q.productionHands?4:id==='hands'?6:5)*q.width;
   q.canvas.height=38+rows.length*(q.heightPx+23)+(photo?180:0);
   const g=q.canvas.getContext('2d');
   g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
@@ -169,7 +169,10 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
   if (titles) {
     g.font='bold 17px sans-serif';
     titles.forEach((text,i)=>g.fillText(i?text:title+': what the game draws today',i*(handOwner?2:3)*q.width+10,26));
-  } else g.fillText(title,10,26);
+  } else {
+    const heading=q.productionHands ? handOwner[0].toUpperCase()+handOwner.slice(1)+' · first-person hands' : title;
+    g.fillText(heading,10,26);
+  }
   g.font='14px sans-serif';
   rows.forEach((row,i)=>g.fillText(row.label,8,55+i*(q.heightPx+23)));
   if (photo) {
@@ -374,7 +377,12 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
     // Cached, but only for the visible subject. Hidden cached crew and tool rigs have their own skeletons.
     let current=null;
     actor.traverseVisible(n=>{if(n.isSkinnedMesh && n.skeleton.bones.some(b=>b.name==='wrist_R')) current=n;});
+    if(q.productionHands && !current) throw Error('The selected crew member has no visible bound hand mesh');
     if(current) {
+      if (q.productionHands) {
+        const chosen=q.s.fighter.crewId==='vesper'?'odessa':q.s.fighter.crewId;
+        if (current.userData.crewPhoto!==chosen) throw Error('The game selected '+chosen+' but loaded '+(current.userData.crewPhoto ?? 'the old hands'));
+      }
       q.forearmSections ??= new WeakMap();
       if(!q.forearmSections.has(current)) {
         const i=current.skeleton.bones.findIndex(b=>b.name==='wrist_R');
@@ -407,20 +415,42 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       const actual=g.getImageData(left,61+row*(q.heightPx+23),q.width,q.heightPx).data;
       const geometry=current.geometry, attrs=geometry.attributes, original=current.material;
       const oldMask=geometry.getAttribute('capMask');
-      const mask=new Float32Array(attrs.position.count*4);
-      const v=camera.position.clone(), b=camera.position.clone();
-      for(const [channel,digit] of ['index','middle','ring','pinky'].entries()) {
-        const bone=current.skeleton.bones.findIndex(j=>j.name==='finger_'+digit+'_2_R');
-        if(bone<0) continue;
-        b.setFromMatrixPosition(current.skeleton.boneInverses[bone].clone().invert()).applyMatrix4(current.bindMatrix.clone().invert());
-        const candidates=[];
-        for(let n=0;n<attrs.position.count;n++) for(let slot=0;slot<4;slot++) {
-          if(attrs.skinIndex.getComponent(n,slot)===bone && attrs.skinWeight.getComponent(n,slot)>.55)
-            candidates.push([n,v.fromBufferAttribute(attrs.position,n).distanceTo(b)]);
+      q.handCapGeometry ??= new WeakMap();
+      if (!q.handCapGeometry.has(current)) {
+        const mask=new Float32Array(attrs.position.count*4), leftEnds=[];
+        for (const side of ['R','L']) for (const [channel,digit] of ['index','middle','ring','pinky'].entries()) {
+          const bone=current.skeleton.bones.findIndex(j=>j.name==='finger_'+digit+'_2_'+side);
+          if (bone<0) continue;
+          const origin=camera.position.clone().setFromMatrixPosition(current.skeleton.boneInverses[bone].clone().invert())
+            .applyMatrix4(current.bindMatrix.clone().invert());
+          const point=origin.clone(), candidates=[];
+          for(let n=0;n<attrs.position.count;n++) for(let slot=0;slot<4;slot++) {
+            if(attrs.skinIndex.getComponent(n,slot)===bone && attrs.skinWeight.getComponent(n,slot)>.55)
+              candidates.push([n,point.fromBufferAttribute(attrs.position,n).distanceTo(origin)]);
+          }
+          const reach=Math.max(...candidates.map(pair=>pair[1]));
+          if (side==='R') {
+            for(const [n,distance] of candidates) if(distance>=reach-.012) mask[4*n+channel]=1;
+          } else {
+            const unique=new Map();
+            for (const [n,distance] of candidates) if (distance>=reach-.00025) {
+              const key=point.fromBufferAttribute(attrs.position,n).toArray().map(v=>Math.round(v*1e6)).join(',');
+              unique.set(key,n);
+            }
+            leftEnds.push([...unique.values()]);
+          }
         }
-        const reach=Math.max(...candidates.map(pair=>pair[1]));
-        for(const [n,distance] of candidates) if(distance>=reach-.012) mask[4*n+channel]=1;
+        if (current.userData.crewPhoto && (leftEnds.length!==4 || leftEnds.some(points=>points.length===0)))
+          throw Error('The selected hand needs four measurable left fingertips');
+        q.handCapGeometry.set(current,{mask,leftEnds});
       }
+      const {mask,leftEnds}=q.handCapGeometry.get(current);
+      const projectedLeftTips=leftEnds.map(indices=>{
+        const centre=camera.position.clone().set(0,0,0), point=centre.clone();
+        for (const i of indices) centre.add(current.getVertexPosition(i,point));
+        current.localToWorld(centre.multiplyScalar(1/indices.length)).project(camera);
+        return [+(q.width*(1+centre.x*view.width/crop)/2).toFixed(2),+(q.heightPx*(1-centre.y)/2).toFixed(2)];
+      });
       const marker=original.clone(), isTrial=!!current.userData.crewPhoto;
       marker.onBeforeCompile=shader=>{
         shader.vertexShader='attribute vec4 capMask; varying vec4 capView; varying float nearArm;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask; nearArm=position.x;');
@@ -463,7 +493,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         marker.dispose();renderer.setRenderTarget(target);
       }
       q.armBounds = bounds;
-      q.surfaceReadings={visibleTipPixels:caps};
+      q.surfaceReadings={visibleTipPixels:caps,projectedLeftTips};
       if(action==='shock-charge' && !q.belt) {
         let coil=null,light=null;
         actor.traverseVisible(node=>{
@@ -576,7 +606,7 @@ async function photographArmReference(bytes, reg, rookSheet) {
   const ctx = cell.getContext('2d', {willReadFrequently:true});
   const g = q.canvas.getContext('2d'), y = q.canvas.height - 152;
   g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
-  g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm', 886, y-7);
+  g.fillText('Rebuilt crew body', 447, y-7); g.fillText(q.handOwner[0].toUpperCase()+q.handOwner.slice(1)+' · first-person arm', 886, y-7);
   // Crop the original camera pixels to the arm itself. The uncropped tool and
   // the normal camera angle are already shown in the matching full-frame row of the sheet.
   const [left, top, right, bottom] = q.armBounds;
@@ -684,7 +714,7 @@ export async function run(context) {
   const trial=trials.length>0;
   const handOwner=process.env.PEOPLE_STAND_HANDS;
   let photo=null, bodyReference=null;
-  if (handOwner && trials.includes('arms-'+handOwner)) {
+  if (handOwner && (!trial || trials.includes('arms-'+handOwner))) {
     const palette = JSON.parse(await readFile(new URL('../blender/people-arm-colours.json',import.meta.url),'utf8'));
     const reg = palette.people[handOwner];
     if (reg) {
@@ -699,7 +729,7 @@ export async function run(context) {
     }
   }
   if (handOwner) {
-    if (selection!=='hands' || !trial || !Object.hasOwn(CREW,handOwner)) throw Error('Choose one crew member with hands and a trial arm file');
+    if (selection!=='hands' || !Object.hasOwn(CREW,handOwner)) throw Error('Choose one crew member with the hands camera');
     const reference={
       rook:[1,0,510,[239,170,83,215]], nell:[1,510,502,[734,176,78,227]],
       jax:[1,1012,506,[1248,170,77,235]], odessa:[1,1518,549,[1777,171,80,225]],
@@ -741,7 +771,7 @@ export async function run(context) {
   // Finish the released cast before reopening the same memory-only tab with the belt enabled.
   const ordered = [...subjects.filter(id=>id!=='hands'), ...(subjects.includes('hands')?['hands']:[])];
   for (const id of ordered) {
-    const person=cast.get(id), rows=trial?trialRows(id,person,handOwner,trials.length===1 && trials[0]===id && crew.has(id)):rowsFor(id,person);
+    const person=cast.get(id), rows=trial||handOwner?trialRows(id,person,handOwner,trials.length===1 && trials[0]===id && crew.has(id)):rowsFor(id,person);
     const story=person;
     const actor=story?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
     const titles=trial?[null,...trials.map(trialTitle)]:null;
@@ -774,14 +804,14 @@ export async function run(context) {
         await call(setBody,actors,(handOwner?2:3)*bodies.indexOf(body),body);
       }
       const rest=row.action==='rest';
-      const samples=handOwner?[.25,.5]:rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
+      const samples=handOwner?(trial?[.25,.5]:[.125,.25,.5,.65]):rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
       for (const [j,t] of samples.entries()) {
         await call(setPose,row.kind,row.action,t,row.owner ?? null,i,!!row.belt);
         await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(bodyReference && body==='arms-'+handOwner && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && j===0) {
+        if(bodyReference && (!trial || body==='arms-'+handOwner) && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && t===.25) {
           try {
             sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg,bodyReference.rookSheet ?? null);
           } catch (error) {
@@ -790,7 +820,7 @@ export async function run(context) {
             throw error;
           }
         }
-        if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
+        if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,projectedLeftTips:angle.projectedLeftTips,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
       }
     }
     if (trial && trials.length === 1 && trials[0] === id && crew.has(id)) {
@@ -798,18 +828,18 @@ export async function run(context) {
       await writeFile(join(context.outputDir, id + '-inspection.jpg'), fullSize);
     }
     const jpg=Buffer.from(await call(sheet),'base64');
-    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&trial?'arms'+(handOwner??''):id;
+    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&(trial||handOwner)?'arms'+(handOwner??''):id;
     const output=join(context.outputDir,name+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);
     const colourMisses = bodyReference ? ['sleeve','wrap','glove'].filter(role=>
       !sameLight?.[role]?.difference?.every(delta=>Math.abs(delta)<=15)) : [];
     if (publish && !colourMisses.length) {
-      const current=join(root,trial?name+'.jpg':id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
+      const current=join(root,trial?name+'.jpg':name+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
-    report.sheets.push({id,storyFigure:person?.figure??null,...(trial&&process.env.PEOPLE_STAND_BASELINE_FIGURE?{baselineStoryFigure:process.env.PEOPLE_STAND_BASELINE_FIGURE}:{}),...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{}),...(bodyReference?{sameLight,colourMisses,sameLightPose:bodyReference.reg.comparisonItem ?? 'wrench'}:{})});
+    report.sheets.push({id,...(handOwner&&!trial?{selectedCrew:handOwner}:{}),storyFigure:person?.figure??null,...(trial&&process.env.PEOPLE_STAND_BASELINE_FIGURE?{baselineStoryFigure:process.env.PEOPLE_STAND_BASELINE_FIGURE}:{}),...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{}),...(bodyReference?{sameLight,colourMisses,sameLightPose:bodyReference.reg.comparisonItem ?? 'wrench'}:{})});
     console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
   }
   await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');

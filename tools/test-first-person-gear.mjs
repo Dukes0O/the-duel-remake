@@ -534,6 +534,33 @@ check('late resolutions after disposal release resources once and cannot resurre
   for (const request of pending) assert.deepEqual(request.asset.disposed, {geometry: 1, material: 1});
 });
 
+check('the launcher support fingers gather on both reloads and take the grip again on hold', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  const source=new THREE.Group(), mesh=new THREE.SkinnedMesh();
+  const left='finger_index_0_L', right='finger_index_0_R';
+  for (const name of [left,right]) {
+    const bone=new THREE.Bone();
+    bone.name=name;
+    source.add(bone);
+  }
+  source.add(mesh);
+  const turn=angle=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle);
+  const held=turn(.23), gathered=turn(.54), trigger=turn(.31);
+  mesh.userData.itemGrips={rpg:{[left]:held.toArray(),[right]:trigger.toArray()},
+    'shock-charge':{[left]:gathered.toArray(),[right]:turn(.71).toArray()}};
+  const model=source.clone(), motion=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.12);
+  const tracks=[left,right].map(name=>new THREE.QuaternionKeyframeTrack(name+'.quaternion',[0],motion.toArray()));
+  for (const name of ['idle','reload','aim-reload','idle']) {
+    const clip=new THREE.AnimationClip(name,1,tracks);
+    applyItemGrip(model,source,{getClip:()=>clip,time:.25},'rpg');
+    for (const [joint,offset] of [[left,name==='idle'?held:gathered],[right,trigger]]) {
+      const expected=motion.clone().multiply(offset);
+      const actual=model.getObjectByName(joint).quaternion.clone().normalize();
+      assert.ok(actual.angleTo(expected.normalize())<.0001,name+' '+joint);
+    }
+  }
+});
+
 let failures = 0;
 for (const {name, run} of tests) {
   try {await run();} catch (error) {failures++; console.error(`FAIL ${name}: ${error.message}`);}
