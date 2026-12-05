@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**13:22, 5 December 2026 (Claude): `NIGHTS-GROUNDWORK` is merged, so this card can start in the same session, from
+`integration/wasteland` as merged.** One small thing from its review, to do in this card's first hand-over:
+`missionNotes()` (`src/story/mission-board.js`) builds its rows again on every call, and the board asks for them on
+every step. Build them once for a set of switches and freeze them, as the old table was.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the roads are driven and seen in a real browser.
 **Session:** the session that built `NIGHTS-GROUNDWORK`, starting from that merge. It goes on to `DAY-3-MESA`.
 **Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 12 for every scene, line and choice, section 5
