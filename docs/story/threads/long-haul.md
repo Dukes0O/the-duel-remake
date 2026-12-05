@@ -95,9 +95,9 @@ After dark, the last strip of road drops away behind Patience. Her dim tail lamp
 
 The rider calls through the open window and holds up an empty cargo hook. His riders idle behind him. On the first haul he asks for one cart load. The second time, if he was paid on the first, he waits at the same bend and holds up two fingers. He keeps his word on the trip he is paid for.
 
-> **Sump's rider:** *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you.
+> **Sump's rider:** *(unless both `long-haul/second-run` and `long-haul/paid-a-load` are present)* I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you.
 
-> **Tally:** *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again.
+> **Tally:** *(unless both `long-haul/second-run` and `long-haul/paid-a-load` are present)* One load is a third of what we came for. If we pay him, he'll know it's worth waiting here for me again.
 
 > **Sump's rider:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* I knew you'd come back. Last time I took one load. Today I want two out of the three, and then you can drive on.
 
@@ -105,7 +105,7 @@ The rider calls through the open window and holds up an empty cargo hook. His ri
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| “I'll hand over one load.” *(when without `long-haul/second-run` and `long-haul/paid-a-load`)* | The rider will let the other two loads through. | *Two loads are better than none. I wish I knew how much he'd ask for next time.* | The rider takes one cart load. The others keep their word on this run, and they ask for two at the same bend on the repeat. Then `paid-leg`. |
+| “I'll hand over one load.” *(unless both `long-haul/second-run` and `long-haul/paid-a-load` are present)* | The rider will let the other two loads through. | *Two loads are better than none. I wish I knew how much he'd ask for next time.* | The rider takes one cart load. The others keep their word on this run, and they ask for two at the same bend on the repeat. Then `paid-leg`. |
 | “I'll hand over both cart loads.” *(when `long-haul/second-run` and `long-haul/paid-a-load`)* | Only the load on the truck will go on to Tin Town. | *One load is better than losing the lot, but we're giving away twice what we did last time.* | The riders take both cart loads and keep off the road while Tally mends. Then `paid-two-leg`. |
 | “We're keeping all three loads.” | The riders can follow the convoy and take everything if they stop it. | *If I refuse, I'll have to keep them away from the cart as well as the truck.* | The Rats follow. The Ring refusal adds two riders and the missing gate adds one on the Mall Road. Then `refused-leg`. |
 
