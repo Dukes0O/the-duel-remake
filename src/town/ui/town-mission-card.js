@@ -1,3 +1,5 @@
+import {controlKey, formatControlText} from '../../control-text.js';
+import {renderControlText} from '../../controls-help.js';
 // TOWN-HAUL-JOB: the mission card. When a town job is open (src/world/jobs/town-jobs.js), the town screen shows one card with who
 // is asking, what the job is, what to know before setting out, and two buttons: GO YOURSELF, or NOT NOW, which loses nothing.
 // The model reads the town and never writes it; the markup is plain HTML for town-entry to put on the screen.
@@ -16,18 +18,21 @@ export const TOWN_MISSION_CARD_TEXT = Object.freeze({
   'town-fire-call':Object.freeze({title:'Fire Call', lineId:'town.fire.card'}),
 });
 // TOWN-FIRE-JOB: what to know before a fire call.
-export const TOWN_FIRE_CARD_FACTS = Object.freeze({
+const FIRE_CONTROL_FACTS = Object.freeze({
   all:Object.freeze([
-    'Drive the fire truck from the truck bay to the fire, face the flames and hold H to spray.',
+    `Drive the fire truck from the truck bay to the fire, face the flames and hold ${controlKey('firetruck', 'spray')} to spray.`,
     'The tank holds 3,000 litres, which is three minutes of spraying. Water only comes out while there are flames in front of the truck.',
     'The fire grows while nobody is spraying it, and the wind carries it to the buildings downwind.',
     'To fill up, stop in a blue ring and hold still. The well holds about 2,200 litres, and the Water Road\'s tap at the gate is slower but does not run dry.',
     'A big building needs more water than one truck can give, so put its fire out while it is small.',
-    'B rings the bell.',
+    `${controlKey('car', 'town-bell')} rings the bell.`,
   ]),
   laterChapter:'If you leave it for now, the fire waits until you go.',
   later:'If you leave it, the fire keeps burning in town and may spread.',
 });
+export const TOWN_FIRE_CARD_FACTS = Object.freeze({...FIRE_CONTROL_FACTS,
+  all: Object.freeze(FIRE_CONTROL_FACTS.all.map(line => formatControlText(line)))});
+
 export const TOWN_MISSION_CARD_FACTS = Object.freeze({
   chapter:Object.freeze([
     'Drive the flatbed out along the East Road to the halfway camp. The gang has the first salvage waiting there.',
@@ -49,24 +54,27 @@ export const TOWN_MISSION_CARD_FACTS = Object.freeze({
 });
 
 /** The card for the first open job, or null when no town job is open. */
-export function townMissionCardModel(town, {readOnly = false} = {}) {
+export function townMissionCardModel(town, {readOnly = false, controlOptions = {}} = {}) {
+  const render = line => renderControlText(line, controlOptions);
+  const facts = lines => Object.freeze(lines.map(render));
+  const caption = id => render(townCaptionText(id, town, true));
   const job = openTownJobs(town)[0];
   if (!job) return null;
   // TOWN-JOBS-2: a job that is a row of src/town/content/jobs.js brings its own words, so no job is ever without a card.
   const row = townJobRow(job.id);
-  if (row) return Object.freeze({jobId:job.id, title:row.name, who:TOWN_CAPTIONS[row.card.lineId].who, line:townCaptionText(row.card.lineId, town),
-    facts:row.card.facts, later:row.card.later, readOnly});
+  if (row) return Object.freeze({jobId:job.id, title:row.name, who:TOWN_CAPTIONS[row.card.lineId].who, line:caption(row.card.lineId),
+    facts:facts(row.card.facts), later:row.card.later, readOnly});
   const text = TOWN_MISSION_CARD_TEXT[job.id], line = TOWN_CAPTIONS[text.lineId];
   if (job.kind === 'fire') {
     const burning = townBurning(town)[0];
     const building = `the ${String(burning?.buildingId ?? 'building').replaceAll('-', ' ')}`;
-    return Object.freeze({jobId:job.id, title:text.title, who:line.who, line:townCaptionText(text.lineId, town).replaceAll('{building}', building),
-      facts:TOWN_FIRE_CARD_FACTS.all, later:job.chapter ? TOWN_FIRE_CARD_FACTS.laterChapter : TOWN_FIRE_CARD_FACTS.later, readOnly});
+    return Object.freeze({jobId:job.id, title:text.title, who:line.who, line:caption(text.lineId).replaceAll('{building}', building),
+      facts:facts(FIRE_CONTROL_FACTS.all), later:job.chapter ? TOWN_FIRE_CARD_FACTS.laterChapter : TOWN_FIRE_CARD_FACTS.later, readOnly});
   }
   const yard = (town?.buildings ?? []).some(building => building?.buildingId === 'salvage-yard' && building.state === 'finished');
   const bring = yard ? 'Bring it home to the Salvage Yard and stop there to unload.'
     : 'Bring it home to the salvage pile by the truck bay and stop there to unload.';
-  return Object.freeze({jobId:job.id, title:text.title, who:line.who, line:townCaptionText(text.lineId, town),
+  return Object.freeze({jobId:job.id, title:text.title, who:line.who, line:caption(text.lineId),
     facts:Object.freeze([...TOWN_MISSION_CARD_FACTS[job.chapter ? 'chapter' : job.kind], bring, ...TOWN_MISSION_CARD_FACTS.all]),
     later:TOWN_MISSION_CARD_FACTS.later, readOnly});
 }

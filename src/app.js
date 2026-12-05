@@ -2,7 +2,7 @@ import {borrowedMachine, homeMachineLabels, machineHomeActions, readMachineInput
 import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
-import {helpBindingName, promptControlOptions} from './controls-help.js';
+import {cacheControlWords, helpBindingName, promptControlOptions} from './controls-help.js';
 import {night1Job, night1Page} from './world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
@@ -27,7 +27,7 @@ import {raiseFind, raiseJoke, JOKE_FIND} from './deep/deep-sirena.js';
 import {recordLogged,recordPearl,phoneLineFor,DEEP_CREATURES} from './deep/deep-log.js';
 import {createDeepAudio} from './deep/deep-audio.js';
 import {createHeliSession, courseSite} from './heli/heli-session.js';
-import {skiKeys, SKI_CAMERA_VIEWS, skiDeepSnow} from './ski/ski-view.js'; // SKI-VIEW: the ski keys and cameras
+import {skiKeys, skiPadInput, SKI_CAMERA_VIEWS, skiDeepSnow} from './ski/ski-view.js'; // SKI-VIEW: the ski keys and cameras
 import {createLabLap} from './lab/lab-lap.js'; // LAB-VIEW
 import {passLesson as labPassLesson} from './lab/lab-save.js'; // LAB-VIEW
 import {carbonPlatesOwned} from './lab/lab-shop.js'; // CARBON-PLATES-WIRE
@@ -134,6 +134,8 @@ import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
+import {hostile} from './combat-teams.js';
+import {FightStop, carFightEnabled, fightImpact} from './fight-stop.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
 
@@ -259,10 +261,21 @@ export class App {
     // only while a helicopter visit runs. The session's radio events are the
     // one source of instructor lines.
     this.heliSession = null; this.heliLog = []; this.heliCamera = 0; this.heliMapOpen = false; // MAP-VIEW: whether the pilot's map is open
+    this._homeMachineLabels = cacheControlWords(options => homeMachineLabels(
+      name => helpBindingName('machine', [name], options), !!options.device));
     this.skiCamera = 0; this.skiHelp = false; // SKI-VIEW: the ski camera (C) and the ski help (H)
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
+    this.fightStop = new FightStop();
     this.duel.onChange((state, event) => {
+      // Direct rule and replay drivers own their own time. Only the app's frame loop holds.
+      if (this._frameStepping) {
+        let hit = event.fightImpact;
+        if (event.combatWreck && event.victim === 'rival' && !['ram', 'ram-dv'].includes(event.source) &&
+            carFightEnabled(this.duel) && hostile(this.duel, state, state.opponents[event.opponentIndex]))
+          hit = fightImpact({type: 'enemyWreck', position: event.hitPosition});
+        if (hit) this.fightStop.request(state, hit);
+      }
       if (this.controlCourse || event.controlCourseEnded) {
         this.audio.event(event, state, this.duel.course);
         if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
@@ -270,7 +283,9 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      this.audio.event(event,state,this.duel.course);
+      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
+        this.fightStop.explosions.push(event);
+      } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
       if(event.deepPhase&&state.deepJourney?.controlsLocked)this._clearHiddenRoadInput();
@@ -570,28 +585,36 @@ export class App {
     }
     this._syncHiddenRoadDiscovery();
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
+    seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
+      this.audio.fightBoof(hit.gain);
+      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
+    }) ?? seconds;
+    if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
     this._stepAccumulator += seconds;
     while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP) {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
       if(this.heliSession&&this.duel.state.status==='heli'){
         // The pad is read even while paused, so its Start button can resume.
-        const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
+        const {pad, liftPosition, flight, ski} = this._readGamepad(SIMULATION_STEP);
         // SKI-VIEW: on skis the same keys are the ski keys; keys still held when the pilot climbs back in wait to be let go
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad,ski):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
-      this.duel.step(SIMULATION_STEP);
+      this._frameStepping = true;
+      try { this.duel.step(SIMULATION_STEP); }
+      finally { this._frameStepping = false; }
       this._checkOpenSavePoint(this.duel.state);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
       this._driveLessonUi?.update();
       this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
+      if (this.fightStop?.active(this.duel.state)) { this._stepAccumulator = 0; break; }
     }
   }
 
@@ -932,7 +955,7 @@ export class App {
         !this._settleArenaResult({result}, state)) return false;
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
-    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id):false; // TOWN-HAUL-JOB
+    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
     const side=sideJobKey(definition);
     if(side)return this.everburnSideJob(side);
     if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
@@ -2348,20 +2371,44 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId) {
+  async startTownJob(town, jobId, {previousJob} = {}) {
     if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||this.duel.state.arena))return false;
-    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},{saveTownFromDrive}]=await Promise.all([
+    const previousRun=this._townJob, playerId=this.player.id;
+    const stillCurrent=()=>previousRun && this._townJob===previousRun &&
+      this.duel.state.arena?.worldJob===previousJob && this.player.id===playerId;
+    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
+      {loadTownForDriveRetry,saveTownFromDrive}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js')]);
+    let saveGuard;
+    if(previousJob){
+      if(!stillCurrent())return false;
+      const save=await (previousRun.settlement??previousRun.settle(previousJob));
+      if(!stillCurrent())return false;
+      saveGuard=previousRun.saveGuard;
+      if(save.stale || (save.saved && saveGuard)){
+        try { saveGuard=await loadTownForDriveRetry(town.id,playerId); }
+        catch(error){
+          if(stillCurrent())previousJob.townRetryMessage=error?.message||'Your saved town could not be opened for this run.';
+          return false;
+        }
+        if(!stillCurrent())return false;
+        town=saveGuard.town;
+      }
+    }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
     const ember=emberOf(this.profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
-    if(!job)return false;
+    if(!job){
+      if(previousJob&&saveGuard)previousJob.townRetryMessage='This job is no longer open in your saved town.';
+      return false;
+    }
     setScablandsTownLayout(job.layout);
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,save:(target,reason)=>saveTownFromDrive(target,reason)});
+    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
+      save:(target,reason)=>saveTownFromDrive(target,reason,saveGuard)});
     return true;
   }
   _townJobFrame(seconds){
@@ -3278,6 +3325,10 @@ export class App {
       shiftUp: false, shiftDown: false, interact: false });
   }
   _inputAction(action) {
+    if (action === 'home-machine-pause') {
+      if (!borrowedMachine(this.duel.state, this._switches())) return;
+      action = 'pause';
+    }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
     if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
@@ -3317,7 +3368,9 @@ export class App {
     else if (action === 'deep-surface') this.duel.deepSurface(); // DEEP-EXPLORER
     else if (action === 'deep-ping') this.duel.deepPing(); // DEEP-SIRENA-VIEW: R under water
     else if (action === 'home-machine-mode' || action === 'machine-mode-toggle') {
-      if (borrowedMachine(this.duel.state, this._switches())) ringJobVehicleBell(this.duel);
+      const state = this.duel.state, job = state.arena?.worldJob?.job;
+      if (borrowedMachine(state, this._switches()) && job?.steps?.[job.stepIndex]?.kind !== 'talk')
+        ringJobVehicleBell(this.duel);
     }
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck
     else if (action === 'mute') { this.audio.toggleMute(); if (this.audio.muted) this._storyRadio?.mute(); this.duel.emit({ mute: this.audio.muted }); }
@@ -3329,7 +3382,11 @@ export class App {
       restart: 'restartSkiRun', leave: 'leaveSkiRun'}[action];
     if (!session || !call || typeof session[call] !== 'function' || this.duel.state.paused) return {ok: false};
     const result = session[call](...args);
-    if (action === 'stepOut' && result?.ok) { this.skiCamera = 0; this.skiHelp = false; }
+    if (action === 'stepOut' && result?.ok) {
+      this.skiCamera = 0;
+      this.skiHelp = false;
+      this._releasedSkiInput = null;
+    }
     this._heliEvents(session.takeEvents());
     return result;
   }
@@ -3373,14 +3430,19 @@ export class App {
     }
     if (context === 'machine') {
       this._resetKeyboardInput();
+      const world = st.arena?.worldJob;
+      if (world?.job?.steps?.[world.job.stepIndex]?.kind === 'talk') {
+        world.homeMachineInput = null;
+        this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
+        return;
+      }
       const pads = this._controllerSetupCaptured || this.controllerSetup?.open || this._menuInputCaptured ? [] :
         (this._controllerFrame ?? connectedControllers());
       const input = readMachineInput(this.keys, pads.map(pad => ({pad, bindings: this.controllerSetup?.bindingsFor?.(pad.id)})));
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
-      const world = st.arena?.worldJob;
       if (world) {
         const options = promptControlOptions(this);
-        const labels = homeMachineLabels(name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device);
+        const labels = this._homeMachineLabels(options);
         world.homeMachineInput = {...machineHomeActions(input), labels};
       }
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: world?.homeMachineInput?.interact});
@@ -3409,10 +3471,19 @@ export class App {
     let pad;
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
     catch (_) { return neutral; } // Some embedded browsers disable gamepad permission.
-    if (!pad) { this._gamepadButtons = []; return neutral; }
+    if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    for (const action of gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)) this._inputAction(action);
+    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons);
+    if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
+      const ski = skiPadInput(pad);
+      const previous = this._releasedSkiInput;
+      const used = Object.entries(ski).some(([key, value]) => value && Math.abs(value - (previous?.[key] ?? 0)) >= .04);
+      if (!this.duel.state.paused && (used || actions.some(action => action === 'heli-camera' || action === 'heli-hook')))
+        this.activePromptDevice = pad;
+      this._releasedSkiInput = ski;
+    } else this._releasedSkiInput = null;
+    for (const action of actions) this._inputAction(action);
     this._gamepadButtons = pressed;
     const context = this.activeInputContext();
     if (context === 'heli') return {...neutral, pad};
@@ -3433,7 +3504,7 @@ export class App {
     const canNavigate = menuActive && !this._controllerSetupCaptured;
     let heldMenuInput = false;
     const actions = new Set();
-    const context = this.activeInputContext();
+    const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
     for (const pad of pads) {
       if (!helpOpen && !this.controllerSetup.isConfigured(pad.id)) continue;
       const stored = this.controllerSetup.bindingsFor(pad.id) ?? {};
@@ -3502,15 +3573,14 @@ export class App {
     const edgeActions = new Set();
     let helpDevice = null;
     const helpOpen = this.controlsHelpOpen;
-    const context = this.activeInputContext();
+    const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
-    // Skiing still reads the standard pad's original axes and buttons.
-    const standard = {axes: [], buttons: []};
+    const ski = skiPadInput(null);
     const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     const sliderReadings = new Map();
@@ -3615,14 +3685,14 @@ export class App {
         for (const [name, value] of Object.entries(input)) {
           flight[name] = typeof value === 'boolean' ? Boolean(flight[name] || value) : stronger(flight[name] ?? 0, value);
         }
-        if (this.heliSession?.phase !== 'skiing' || pad.mapping !== 'standard') continue;
-        for (const [index, value] of pad.axes.entries()) standard.axes[index] = stronger(standard.axes[index], value);
-        for (const [index, button] of pad.buttons.entries()) {
-          const prior = standard.buttons[index];
-          standard.buttons[index] = {
-            value: Math.max(prior?.value ?? 0, button.value), pressed: Boolean(prior?.pressed || button.pressed),
-          };
-        }
+      } else if (context === 'ski') {
+        const input = skiPadInput(pad, bindings, true);
+        if (used(input)) this.activePromptDevice = pad;
+        ski.turn = stronger(ski.turn, input.turn);
+        ski.flip = stronger(ski.flip, input.flip);
+        ski.brake ||= input.brake;
+        ski.tuck ||= input.tuck;
+        ski.pop ||= input.pop;
       }
     }
     this._sliderReadings = sliderReadings;
@@ -3632,7 +3702,7 @@ export class App {
     for (const action of edgeActions) this._inputAction(action);
     if (helpDevice) this.toggleHelp(helpDevice);
     const nextContext = this.activeInputContext();
-    if (nextContext === 'heli') return {...neutral, pad: standard, liftPosition, flight};
+    if (nextContext === 'heli') return {...neutral, ski, liftPosition, flight};
     if (nextContext === 'foot') return foot;
     return drive;
   }
@@ -3775,7 +3845,7 @@ export class App {
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
       const preview = this._switches()?.enabled?.('controls-setup') === true;
-      const context = preview && this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
+      const context = this.heliSession?.phase === 'skiing' ? 'ski' : this.activeInputContext();
       const action = keyboardAction(context, e.code, false, preview);
       if (this.controlsHelpOpen) {
         if (!e.repeat && (e.code === 'Escape' || action === 'help')) this.toggleHelp();
@@ -3788,8 +3858,8 @@ export class App {
         if(globalThis.document?.pointerLockElement)return;
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
-      if (preview && !e.repeat && action !== 'help' &&
-          (action || Object.values(inputActions(context, true) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
+      if ((preview || context === 'ski' || context === 'machine') && !e.repeat && action !== 'help' &&
+          (action || Object.values(inputActions(context, preview) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
         this.activePromptDevice = null;
       }
       if(e.defaultPrevented)return;

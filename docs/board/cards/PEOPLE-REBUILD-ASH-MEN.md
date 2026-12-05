@@ -16,6 +16,14 @@ player fights on foot at the lamp in Night 1 and in Night 2, and the riders and 
 batch gives them bodies that are men: built on the male base body, with heads carved from photographs, who walk,
 strike, are knocked down and lie flat.
 
+Kyle, 4 December 2026, after his own try of the lamp: "It took a couple strikes for the first guy to go down. He just
+went flat. He didn't collapse. He just went from standing, if I recall correctly, he just went from standing to
+being flat on the ground with no intermediate fall." Today the whole figure turns from standing to lying in a third
+of a second as one stiff piece (`lampFighterPose` in `src/world/brand-ash-view.js`). On the jointed body a struck
+man falls where the player can see it happen: about a second, away from the blow, the knees giving first, then the
+hips, the arms and head following, and he comes to rest where the rule says he lies. The rule's own timing does
+not change.
+
 ## What Claude settles first, on this card
 
 - How many different Ash Men there are (a few bodies with different heads and coats serve a whole raid), and

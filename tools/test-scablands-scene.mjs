@@ -1,6 +1,9 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 ﻿import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {checkWalkSurface} from './town-walk-checks.mjs';
+import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {Course} from '../src/course.js';
 import {SCABLANDS_VENUE,SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {ROAD_HALF_WIDTH} from '../src/world/scablands-road.js';
@@ -51,7 +54,7 @@ import {riverDepthAt} from '../src/world/scablands-regions.js';
 
 const course=new Course(SCABLANDS_VENUE,1989);
 function addFolkFixture(root,path){
-  if(path!==SCABLANDS_ASSETS.folk)return;
+  if(path!==SCABLANDS_ASSETS.folk && path!==SCABLANDS_ASSETS.auntie)return;
   const auntie=new THREE.Group();auntie.name='auntie-solder_root';
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,2,.4),new THREE.MeshStandardMaterial());
   body.position.y=1;auntie.add(body);root.add(auntie);
@@ -83,7 +86,7 @@ const scene=createScablandsScene(course,{loadAsset:async path=>{
 assert.equal(await scene.ready,true,'all placed art loads');
 assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.color.r-.42)<.001,
   'a material shared by many parts is tinted once, not once for every part');
-assert.equal(loaded.length,8,'each required art family loads once');
+assert.equal(loaded.length,9,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
@@ -91,7 +94,7 @@ const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
   job:{stepIndex:0,steps:townLampJob.steps,stepState:{}},actors:[]}}});
 assert.equal(townAuntie.visible,true,'the scene shows Auntie for Light the Town');
-assert.equal(townAuntie.children.length,1,'the scene installs the folk figure');
+assert.equal(townAuntie.children.length,1,'the scene installs Auntie’s own model');
 assert.equal(townAuntie.position.x,townLampJob.steps[0].auntie.position.x);
 syncScene(scene.group,{});
 assert.equal(townAuntie.visible,false,'Auntie leaves the forge drawing outside job 2');
@@ -167,7 +170,7 @@ const places=new Map(SCABLANDS_PLACES.map(place=>[place.id,place]));
 // SCABLANDS-LAND round 4, slice 2b: the solids are everything drawn that stands taller than a wheel (src/world/scablands-solids.js), built from the same
 // data that draws it; tools/test-scablands-solid.mjs reads the real models and drives at each kind. The old table's 18 boxes (a box for each place, the
 // wrecks, six clusters and two posts) are replaced; the places that draw nothing (the Dry Dam, the Ships and the Iron Line's station) have no solid now.
-assert.ok(SCABLANDS_SOLIDS.length>100,`the solids list is every drawn thing taller than a wheel (${SCABLANDS_SOLIDS.length} of them)`);
+assert.ok(SCABLANDS_SOLIDS.length>100,`the car solids list covers scenery taller than a wheel (${SCABLANDS_SOLIDS.length} of them)`);
 assert.equal(new Set(SCABLANDS_SOLIDS.map(solid=>solid.id)).size,SCABLANDS_SOLIDS.length,'every solid has its own name');
 for(const solid of SCABLANDS_SOLIDS){
   const owner = solid.placeId ?? (solid.id.startsWith('girder-bridge-') ? 'girder-bridge' :
@@ -742,16 +745,27 @@ const roadPieces=roadsDraw.group.children.filter(mesh=>mesh.visible);
   assert.ok(lines.length>=12,'the roads and lines are read from the real job paths');
   const distanceToLine=(x,z,[a,b])=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);};
   let nearestCentre=1e9,nearestRoad=1e9,nearestBay=1e9,vertices=0;
+  const jobGrid = createJobSolidGrid();
+  installWalkingTown(jobGrid, {});
+  const vertex = new THREE.Vector3();
+  town.updateMatrixWorld(true);
+  let walkingVertices = 0, lowVertices = 0;
   for(const mesh of meshes){
     const at=mesh.geometry.attributes.position;
     for(let index=0;index<at.count;index++){
       const x=at.getX(index),z=at.getZ(index);vertices++;
+      vertex.fromBufferAttribute(at, index).applyMatrix4(mesh.matrixWorld);
+      if (!mesh.userData.walkThrough && checkWalkSurface(jobGrid.walking, vertex, mesh.name, ['town', 'service-shells'])) {
+        walkingVertices++;
+        if (vertex.y < scablandsSurfaceHeightAt(vertex.x, vertex.z) + 1.1) lowVertices++;
+      }
       nearestCentre=Math.min(nearestCentre,Math.hypot(x-TIN_TOWN_CENTRE.x,z-TIN_TOWN_CENTRE.z));
       for(const line of lines)nearestRoad=Math.min(nearestRoad,distanceToLine(x,z,line));
       for(const line of bayLines)nearestBay=Math.min(nearestBay,distanceToLine(x,z,line));
     }
   }
   assert.ok(vertices>10000,'the shacks are drawn');
+  assert.ok(walkingVertices > 100 && lowVertices > 30, 'the town drawing has collision down to the walking band');
   assert.ok(nearestCentre>=24,`nothing is drawn within 24 m of the town's centre (nearest ${nearestCentre.toFixed(1)} m)`);
   assert.ok(nearestRoad>=10,`nothing is drawn within 10 m of a road or path (nearest ${nearestRoad.toFixed(1)} m)`);
   assert.ok(nearestBay>=2,`Bess's forge approach stays two metres clear of the shacks (nearest ${nearestBay.toFixed(1)} m)`);
@@ -846,7 +860,8 @@ const worn=createScablandsScene(course,{loadAsset:async path=>{
   const steel=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'plain steel',color:0x808080}));steel.name='steel';
   const lamp=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'forge lamp glass lit',color:0xffaa44,emissive:0xff8820,emissiveIntensity:2}));lamp.name='lamp';
   const person=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'person cloth',color:0x806040}));person.name='person';
-  root.add(path===SCABLANDS_ASSETS.folk?person:steel,...(path===SCABLANDS_ASSETS.folk?[]:[lamp]));
+  if (path === SCABLANDS_ASSETS.folk || path === SCABLANDS_ASSETS.auntie) root.add(person);
+  else root.add(steel, lamp);
   addFolkFixture(root,path);return {scene:root};
 }});
 assert.equal(await worn.ready,true,'the worn scene loads');

@@ -30,7 +30,7 @@ export async function wreckSamples() {
     if (path === SCABLANDS_ASSETS.boneyard) return real(path);
     const root = new THREE.Group();
     if (path === SCABLANDS_ASSETS.bess || path === SCABLANDS_ASSETS.furnace) for (const name of ['Big Bess gas truck', "Old Smoke's rolling furnace"]) { const part = new THREE.Group(); part.name = name; root.add(part); }
-    if (path === SCABLANDS_ASSETS.folk) { const auntie = new THREE.Group(); auntie.name = 'auntie-solder_root';
+    if (path === SCABLANDS_ASSETS.folk || path === SCABLANDS_ASSETS.auntie) { const auntie = new THREE.Group(); auntie.name = 'auntie-solder_root';
       const body = new THREE.Mesh(new THREE.BoxGeometry(.5, 2, .4), new THREE.MeshStandardMaterial()); body.position.y = 1; auntie.add(body); root.add(auntie); }
     return {scene: root};
   }});

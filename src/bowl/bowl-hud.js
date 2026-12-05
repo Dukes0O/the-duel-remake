@@ -3,7 +3,6 @@ import {crowdAfter} from './bowl-show.js';
 import {SECRETS, secretOf} from './bowl-secrets.js';
 import {BOWL_FLOOR} from './bowl-course.js';
 import {rexPullProgress} from './bowl-rex.js';
-import {heldThrottleReason} from './bowl-school.js';
 import {BIG_MO, BOWL_GOALS} from './bowl-lines.js';
 import {helpBindingName} from '../controls-help.js';
 export const BOWL_HUD_SOUNDS = Object.freeze({
@@ -31,23 +30,55 @@ const secretKeys = {throttle: 'ArrowUp', brake: 'ArrowDown'};
 
 function trickControlName(action, options, {words = false, secret = false} = {}) {
   if (action === 'turn') {
-    const directions = ['steerLeft', 'steerRight'].map(side => trickControlName(side, options, {words})).filter(Boolean);
-    return [...new Set(directions)].join(' or ');
+    const directions = steeringNames(side => trickControlName(side, options, {words}));
+    return directions === 'Wheel left or Wheel right' ? 'Wheel left or right' : directions;
   }
   return helpBindingName('car', [action], {...options, keyCode: (secret ? secretKeys : trickKeys)[action],
     form: words ? 'arrow-words' : undefined, motion: steeringMotion[action]});
 }
 
-export function bowlLessonInstruction(lesson, guide, options) {
-  const names = Object.fromEntries(guide.controls.flat().map(action => [action, trickControlName(action, options)]));
-  if (Object.values(names).some(name => !name)) return '';
-  return lesson.how({...names, turn: options.device ? names.turn : 'an arrow key',
-    firstTurn: options.device ? names.turn : 'an arrow', sameTurn: options.device ? 'the same control' : 'that arrow'});
+function steeringNames(label) {
+  const directions = ['steerLeft', 'steerRight'].map(label).filter(Boolean);
+  return [...new Set(directions)].join(' or ');
+}
+
+function joinControls(phrases) {
+  return phrases.length < 2 ? phrases.join('') : `${phrases.slice(0, -1).join(', ')} and ${phrases.at(-1)}`;
+}
+
+const capitalize = text => text ? text[0].toUpperCase() + text.slice(1) : '';
+
+function trickCommand(options, gesture, actions, school = false) {
+  if (!options?.device) {
+    const lead = gesture === 'release' ? 'let go of' : gesture;
+    const names = actions.map(action => school && action === 'turn' ? 'an arrow key'
+      : school && action === 'firstTurn' ? 'an arrow' : trickControlName(action, options, {words: true}));
+    return names.every(Boolean) ? lead + ' ' + joinControls(names) : '';
+  }
+  const verb = gesture === 'tap' ? undefined : gesture;
+  const phrases = actions.map(action => {
+    if (action === 'turn' || action === 'firstTurn') {
+      const turns = steeringNames(side => helpBindingName('car', [side], {...options, form: 'sentence', gesture: verb}));
+      return turns === 'turn the wheel to the left or turn the wheel to the right' ? 'turn the wheel left or right' : turns;
+    }
+    return helpBindingName('car', [action], {...options, form: 'sentence', gesture: verb});
+  });
+  if (!phrases.every(Boolean)) return '';
+  // Two controls with the same gesture read as one instruction.
+  const sharedVerb = phrases[0].split(' ')[0] + ' ';
+  const sameGesture = phrases.length > 1 && phrases.every(phrase => phrase.startsWith(sharedVerb));
+  return sameGesture ? sharedVerb + joinControls(phrases.map(phrase => phrase.slice(sharedVerb.length))) : joinControls(phrases);
+}
+
+export function bowlLessonInstruction(lesson, guide, options = {}) {
+  if (guide.controls.flat().some(action => !trickControlName(action, options))) return '';
+  return capitalize(lesson.how((gesture, ...actions) => trickCommand(options, gesture, actions, true), !!options.device));
 }
 
 export function bowlLessonReason(detail, options) {
-  return detail.reason === 'heldThrottle' && options.device
-    ? heldThrottleReason(trickControlName('throttle', options)) : detail.text;
+  if (detail.reason !== 'heldThrottle' || !options.device) return detail.text;
+  const instruction = trickCommand(options, 'tap', ['throttle']);
+  return instruction ? `Let go after takeoff, then ${instruction} again.` : 'Let go after takeoff and try the flip again.';
 }
 
 function shortGoal(view, event, rivalName, inputOptions) {
@@ -251,10 +282,10 @@ export function bowlTrickEntryMarkup(entry, done = false, options) {
   const names = entry.controls.map(group => group.map(action => trickControlName(action, options)));
   let points = entry.points;
   if (points && entry.repeat) {
-    const move = entry.controls.at(-1).map(action => trickControlName(action, options, {words: true}));
-    if (move.every(Boolean)) {
+    const move = trickCommand(options, 'tap', entry.controls.at(-1));
+    if (move) {
       const sideways = entry.kind === 'sideFlip' ? ' while sideways' : '';
-      points = `Tap ${move.join(' and ')}${sideways}. Keep it held for another turn. ${points}`;
+      points = `${capitalize(move)}${sideways}. Keep it held for another turn. ${points}`;
     }
   }
   return trickEntryMarkup(entry, names, points, done);

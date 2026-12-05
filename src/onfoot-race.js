@@ -1,4 +1,7 @@
 import {DRIVE} from './config.js';
+import {hostile} from './combat-teams.js';
+import {carFightEnabled} from './fight-stop.js';
+import {launchRaider} from './raider-flight.js';
 import {strikeFighterWithCar} from './onfoot.js';
 
 const KPH_PER_MPH = 1.609344;
@@ -64,6 +67,7 @@ export function strikeCpuCrewFighterFromVehicles(duel, owner) {
         distanceToSweep(fighter, from, to) > Math.max(spec.halfWidth, spec.halfLength * .55) + .34)
       continue;
     if (!strikeFighterWithCar(fighter, speedKph)) continue;
+    if (actor === state && carFightEnabled(duel) && hostile(duel, state, owner)) launchRaider(duel, fighter, {speedMps: speedKph / 3.6});
     duel.emit({fighterKnockdown: true, cpuCrew: true,
       actorId: fighter.id, source: 'car', owner: actor === state ? 'player' : 'cpu',
       speedKph, hitPosition: {x: fighter.x, y: fighter.y, z: fighter.z}});

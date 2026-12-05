@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: it has to be judged in pictures and by ear on the laptop.
-**Order:** after `FIGHT-NIGHT-2`.
+**Order:** after `FIGHT-NIGHT-2` and `FIGHT-HIT-FEEL`, which builds the hold, the impact frame and the boof once for every fight (Kyle, 4 December 2026). Use them here; build no second set.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, the table "Opponents". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
 
 Kyle, 3 December 2026: an Ash Man can "thump and poof into ash clouds". Drawn in code, after LAMP-FIGHT-LOOK: the
@@ -16,3 +16,7 @@ Every older suite that names what this card changes is brought up to date in the
 each one is listed in the change note.
 
 **For Claude to run:** a browser scenario of the scout fight; listen to each new cue.
+
+**Left by the merge of `LAMP-STRIKE-CUES` (Claude, 4 December 2026).** The aiming mark turns orange when a swing will
+land. Orange is faint against an Ash Man's pale face at 1.5 m (`.evidence` picture `strike-ready` of the scenario
+`look-night-1-lamp`). Give the mark a dark edge or a second shape that reads on a pale ground, in this card's look.

@@ -770,6 +770,47 @@ and printed by a tool, as `five-cold-nights.md` section 7 keeps its own.
 | The toll was broken (A toll on the Mall Road) | The Road Rats' feud is Raiding, so they are the likelier enemy in every thread that asks for one |
 | Radio Hill is Friendly (The voice on Radio Hill) | Every sign that is a call reaches the player wherever the car is, and not only near home |
 
+### The second shelf (4 December 2026)
+
+Nine more, written by Claude on 4 December 2026 for a night's work in Codex's cloud (Kyle, the same evening: "cloud
+may enable us to accomplish a lot over the course of the night too so we can progress through more than just refining
+Night 1"). They lean where Kyle put the weight that day: the Scablands, fights on wheels and racing. Each is one file,
+is written in full as the first ten were (cards `OPEN-WRITE-4`, `OPEN-WRITE-5` and `OPEN-WRITE-6`), and then comes into
+the land on a card of its own. None of them needs the join with the town, none has an aircraft in it, and none is a
+boss fight: those three wait for Kyle.
+
+| Thread | Id | Kind | The sign | The choice at its heart | What it leaves in the land |
+| --- | --- | --- | --- | --- | --- |
+| **The long haul** | `long-haul` | A need | A notice on Tin Town's board: Tally wants a car beside her truck for the road home from the Bus Ring | Which road to bring three loads of parts home by, and what to do when the cart's axle breaks with riders coming: leave the cart, or stop and hold the road while it is mended | The Bus Ring's parts in Tin Town's store and a haul that can be run again, or a cart of good parts in the Road Rats' hands |
+| **The rolling roadblock** | `rolling-roadblock` | Trouble | A cart on its side in the Mall Road's ditch, and three sets of tyre marks side by side | Three trucks drive the road abreast at dusk and push everybody off it. Run the gap, lead them onto somebody else's ground so that two enemies quarrel, or leave the road shut at dusk | A road open at dusk, or a quarrel between two enemies that somebody else pays for |
+| **The ash wagon** | `ash-wagon` | A feud | Deep ruts from the Walkers' camp toward the burn | The Walkers pay the Ash Men in embers every tenth day. Stop the wagon and then stand beside the Walkers when the answer comes, follow it unseen, pay the tenth from Tin Town's own embers, or leave it alone | A tithe ended, paid or doubled. The back road to the Grey Camp learnt |
+| **The Salt Mile** | `salt-mile` | A rival | A painted board on the Whites: "SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE." | Race Lug for a stake. Win clean, take Parrot's offer to lose on purpose, win by a foul, or keep the car at home | A race that is run each dusk, Lug's respect, or the Road Rats' door shut |
+| **The Hangar** | `the-hangar` | A find | A lamp at night under the curved roof, where nobody lives | The engines under the tarpaulins would keep Tin Town's cars running for a year, and a family is living on top of them | Salvage by the load, a family housed or moved on, or the Hangar in other hands |
+| **The dog that came back** | `dog-came-back` | A stranger | A camp dog that runs beside the car from a burnt cart and will not be left | Keep a good dog and ask nothing, or follow her to the people she belongs to | A dog at Tin Town's gate that barks at riders, or a family brought home and a dog that leaves with them |
+| **Whose tools** | `whose-tools` | A feud | A Road Rats' buggy up on blocks inside the Bus Ring, being mended, on the day the player comes for a part | Gasket mends for anybody, and Marigold will not eat beside people who mend the Rats' buggies. Ask one friend to change, or stand between two friends who do not agree | Two friends who trade again, or one friend kept and one cooled. A use of `hostileTo`, said aloud |
+| **The night mail** | `night-mail` | A need | Hetty's call on the car's radio: the ships' set has lost a valve | Carry a part across the land before dawn while somebody listens to every word said on the air. The road with lamps, the Whites without lamps, or the Walkers on foot over two nights | The ships on the air again, and a say in who may listen |
+| **The beacon** | `the-beacon` | A thing to build | A flare from the Whites at night: a shore party is lost again | Light the Bell Buoy's lamp every night, light it only when Radio Hill says a party is out, or leave it dark and guide each party in by car | A light on the salt that friends and riders can both steer by, drawn on the land and on the big map |
+
+**What the second shelf reads.** Every row is a mark that one storyline writes and another reads; nothing here moves
+another storyline. A storyline whose mark was never written plays as its own page says.
+
+| When this has happened | This changes |
+| --- | --- |
+| Tally was helped at the checkpoint (The stranded hauler: `helped`) | In The long haul she tells the player which of the three roads the Rats watched last week, and it is true |
+| The toll was broken, or every camp refused it together (A toll on the Mall Road: `gate-broken`, `refused-together`) | In The long haul the Mall Road has no gate to stop at, and the Rats on it are angrier |
+| Lug's respect was won on the salt (The Salt Mile) | In The rolling roadblock Lug drives the middle truck, and he lifts off once for a driver who beat him fairly |
+| The Bus Ring refused the Rats' work (Whose tools) | In The rolling roadblock the Ring's road spikes can be borrowed. In The long haul the Rats come for the parts in greater number |
+| The back road to the Grey Camp was learnt (The ash wagon) | At the burned camp, a rescue from the Grey Camp can leave by that road |
+| The runaway drew the camp (The runaway: `drew-the-camp`) | In The ash wagon the player already knows where the wagon is unloaded, and need not follow it to learn it |
+| The family was housed in the Hangar's east bay (The Hangar) | In Whose tools the tinkers cannot move a bench into the Hangar, and Gasket says so |
+| The valve reached the ships (The night mail) | In The beacon, Radio Hill can say when a shore party is out, so the lamp may be lit on those nights only |
+| The lost crew came home (Lights on the Whites: `all-hands-home`) | In The beacon, Wick trims the lamp without being asked, and the first night's oil costs nothing |
+
+**What is new in them.** One mission kind, `race` (card `OPEN-MISSION-RACE`), for The Salt Mile: one named rival, a
+marked mile, first across the line. Every other scene uses a kind the land already has: `escort`, `defend`,
+`rider-fight`, `squeeze`, `outrun`, `lookout`, `reach`, `onfoot`, `rescue`, `party-rescue`, `heist`, `market` or
+`drive`. A dog that rides in the car and stands at a gate is new to draw, and its card says so under "Look owed".
+
 ## 20. The town in the same land
 
 Answers Kyle's section 9: "integrating the wasteland tycoon into the scablands story."

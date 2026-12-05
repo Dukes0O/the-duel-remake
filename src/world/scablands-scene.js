@@ -1,3 +1,4 @@
+import {CAST_BODIES} from './cast.js';
 import {createNight1Look} from './night-1-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
@@ -63,6 +64,7 @@ export const SCABLANDS_ASSETS = Object.freeze({
   everburn: '/assets/models/wasteland/scablands/everburn.glb',
   kit: '/assets/models/wasteland/scablands/kit.glb',
   folk: '/assets/models/wasteland/scablands/folk.glb',
+  auntie: CAST_BODIES['auntie-solder'].source,
   bess: '/assets/models/wasteland/scablands/big-bess.glb',
   furnace: '/assets/models/wasteland/scablands/old-smoke.glb',
 });
@@ -203,9 +205,13 @@ function tintArt(scene, placeId, wear=null){
   });
 }
 
+// The landmark has a 0.5 m concrete foundation under its tile floor. In the
+// walking town the foundation is buried and its tiles meet the outside ground.
+export const MALL_FOUNDATION_DEPTH = .5;
+
 // The mall's four sand drifts at the entrance are not drawn (SCABLANDS-LAND round 3, fix 3): as modelled they were beige pillows of
 // their own flat colour, and flattened onto the ground's own material they still read as cushions and barrels.
-function removeSandDrifts(model){
+export function removeSandDrifts(model){
   const drifts=[];model.traverse(node=>{if(node.isMesh&&/^sand[- ]drift/.test(plainName(node.name)))drifts.push(node);});
   for(const node of drifts)node.removeFromParent();
   return drifts.length;
@@ -802,7 +808,10 @@ export function createScablandsScene(course,options={}){
       return cache.get(key);
     };
     await Promise.all(SCABLANDS_PLACES.map(async place=>{
-      const assets=await Promise.all(placeAssets[place.id].map(load));
+      const [assets, auntie] = await Promise.all([
+        Promise.all(placeAssets[place.id].map(load)),
+        place.id === 'tin-town' ? load('auntie') : null,
+      ]);
       if(retired)return;
       const lod=new THREE.LOD();lod.name=`${place.name} detail LOD`;
       const full=new THREE.Group();full.name=`${place.name} full detail`;
@@ -816,7 +825,6 @@ export function createScablandsScene(course,options={}){
         if(!source)throw Error(`Scablands ${key} art is missing its ${place.id} model.`);
         // The people carry their own look, and the two trucks their own wear.
         const model=key==='folk'?cloneSkeleton(source):source.clone(true);
-        if(key==='folk')brandAuntie.install(model);
         // The well's flame is drawn in code (src/world/everburn-fire.js); the model's own flame solids are not drawn.
         if(key==='everburn'){
           const solids=[];model.traverse(node=>{if(/flame/i.test(node.name))solids.push(node);});
@@ -829,7 +837,12 @@ export function createScablandsScene(course,options={}){
           for(const node of slabs)node.removeFromParent();
         }
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
-        if(key==='mall'){removeSandDrifts(model);mergeBySurface(model,'Dead Mall');}
+        if(key==='folk')brandAuntie.install(model, auntie.scene);
+        if(key==='mall'){
+          removeSandDrifts(model);
+          if(featureFlags.enabled('story-choices'))model.position.y-=MALL_FOUNDATION_DEPTH;
+          mergeBySurface(model,'Dead Mall');
+        }
         if(key==='furnace'){
           model.traverse(node=>{
             // Six armour plates; two fall off the furnace with each hit.
@@ -1077,7 +1090,7 @@ export function createScablandsScene(course,options={}){
         dustHere.y = fighter?.y ?? scablandsSurfaceHeightAt(dustHere.x, dustHere.z);
         dustNight.update(storm, dustSeconds, dustHere);
       }
-      brandAshView.update(worldJob, drawnShift, brandLamps.firstLantern);
+      brandAshView.update(worldJob, drawnShift, brandLamps.firstLantern, state?.onFoot ? state.fighter : here);
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true});
         group.add(roadRidersView.group);
@@ -1176,8 +1189,9 @@ export function createScablandsScene(course,options={}){
         group.add(deckAshWarning.mesh);
       }
       // The share of the warning second that has passed: the ash comes down from the truss in that time.
-      const ashShare = ash?.warning ? Math.min(1, (worldJob.job.stepState.bridgeAsh.elapsed % BRIDGE_ASH.fallSeconds) /
-        emberStep.bridgeAsh.warningSeconds) : 1;
+      const ashClock = worldJob?.job.stepState?.bridgeAsh;
+      const ashShare = ash?.warning ? Math.min(1, (ashClock.elapsed % (ashClock.fallSeconds ?? BRIDGE_ASH.fallSeconds)) /
+        (ashClock.warningSeconds ?? emberStep.bridgeAsh.warningSeconds)) : 1;
       deckAshWarning?.update(onDeck ? ash : null, ashShare);
       // NIGHT-1-BRIDGE-LOOK: on Night 1 the ash comes down in the open air onto the deck. For the warning second its
       // ragged front is seen coming down from the truss; then it lies on the stretch. No straight edge anywhere.

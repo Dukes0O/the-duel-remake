@@ -98,10 +98,11 @@ export function createTownLamp({seed = 0, surface = null, documentLike = typeof 
   flameMaterial.uniforms.uSeed.value = seed * .37;
   const flame = new THREE.Mesh(standing, flameMaterial);
   flame.name = 'Lamp flame'; flame.position.set(at.x, at.y - tall * .42, at.z); flame.renderOrder = 3; flame.frustumCulled = false; flame.visible = false;
+  flame.userData.walkThrough = 'flame';
   group.add(flame);
   const glowMaterial = createGroundGlowMaterial(), pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glowMaterial);
   pool.name = "The lamp's pool of light"; pool.position.set(at.x, .06, at.z); pool.renderOrder = 1; pool.visible = false;
-  group.add(pool);
+  pool.userData.walkThrough = 'light'; group.add(pool);
   let since = null, wasLit = null;
   return {group, lantern: at,
     setLit(lit, seconds, brightness = 1) {

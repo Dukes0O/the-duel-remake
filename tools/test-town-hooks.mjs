@@ -100,7 +100,9 @@ const loader = `data:text/javascript,${encodeURIComponent(`
   }
 `)}`;
 register(loader, {parentURL: import.meta.url, data: {entryURL, mocks: moduleMocks}});
-const {startTown} = await import(entryURL);
+const {startTown, saveTownFromDrive} = await import(entryURL);
+const {saveTownAfterFlight} = await import('../src/town/town-page-store.js');
+const {captureCareer, restoreCareerBackup} = await import('../src/career-backup.js');
 delete globalThis.townEntryFixture;
 
 const rect = {left: 0, top: 0, width: 1280, height: 800};
@@ -439,75 +441,17 @@ await test('M leaves the Workshop, ledger and mission card open on their own', a
 
 const settleTown = () => new Promise(resolve => setImmediate(resolve));
 
-for (const refusedSave of [false, true]) {
-  await test(`an unsaved road survives a refused visit${refusedSave ? ' and refused snapshot save' : ''}`, async () => {
-    const fx = await townEntryFixture();
-    const store = pageTownStore();
-    const other = createTown(69, 'Other mayor');
-    other.id = fx.town.id + '-visit';
-    other.mayors = ['other-mayor'];
-    await saveTown(other, {store, reason: 'visit fixture'});
-    const [visitedBefore] = await store.towns([other.id]);
-    const reported = [];
-    const {host} = await fx.open({onOpenError: error => reported.push(error.message)});
-    const canvas = host.querySelector('canvas');
-    selectTool(fx, host, 'road', false);
-    const road = {x: 0, z: 0};
-    const point = cellScreenPoint(fx, road);
-    dispatchPointer(canvas, 'pointerdown', point);
-    dispatchPointer(canvas, 'pointerup', point);
-    assert.deepEqual(host.__town.buildings.map(coords), [road]);
-    assert.deepEqual((await store.load(fx.town.id)).town.buildings, [], 'the road is still unsaved');
-
-    host.querySelector('[data-town-action="visit"]').click();
-    await settleTown();
-    const visit = host.querySelector('[data-visit-town]');
-    assert.ok(visit, 'the real picker offers the other town');
-    const writes = [];
-    const clone = structuredClone, set = Map.prototype.set;
-    let snapshotAttempts = 0;
-    try {
-      globalThis.structuredClone = value => {
-        if (value?.id === other.id && value.town) throw new Error('The visited record was refused.');
-        if (value?.id === fx.town.id && value.buildings?.some(row => row.x === road.x && row.z === road.z)) {
-          snapshotAttempts++;
-          if (refusedSave) throw new Error('The owner snapshot could not be saved.');
-        }
-        return clone(value);
-      };
-      Map.prototype.set = function (key, value) {
-        if ([fx.town.id, other.id].includes(key) && value?.town?.id === key) writes.push(key);
-        return set.call(this, key, value);
-      };
-      visit.focus();
-      fx.action('confirm');
-      await settleTown();
-    } finally {
-      globalThis.structuredClone = clone;
-      Map.prototype.set = set;
-    }
-
-    assert.deepEqual((await store.towns([other.id]))[0], visitedBefore, 'the visited record is byte-equivalent');
-    if (refusedSave) {
-      assertYardRestored(fx);
-      assert.match(reported.join(' '), /owner snapshot could not be saved/);
-      assert.equal(snapshotAttempts, 1);
-      assert.deepEqual(writes, [], 'a refused owner save writes neither town');
-      assert.deepEqual((await store.load(fx.town.id)).town.buildings, []);
-      await fx.open();
-      await settleTown();
-    } else {
-      assert.deepEqual(reported, []);
-      assert.deepEqual(writes, [fx.town.id], 'the refused visit saves exactly one owner snapshot');
-    }
-    const returned = fx.document.body.querySelector('.town-entry');
-    assert.ok(returned && returned !== host, 'the owner town opens again');
-    assert.deepEqual(returned.__town.buildings.map(coords), [road]);
-    if (!refusedSave) assert.match(returned.querySelector('.town-entry-interface').innerHTML, /<strong>NEXT<\/strong><span>The visited record was refused\./i);
-    assert.deepEqual((await store.load(fx.town.id)).town.buildings.map(coords), [road], 'the road reaches memory storage');
-    assert.deepEqual((await store.towns([other.id]))[0], visitedBefore);
-  });
-}
+await test('a refused visit reopens the already-saved owner town without a second write', async () => {
+  const {host, home, other, road, mounted, choose, store, observe} = await visitSaveFixture();
+  assert.deepEqual(await observe(choose, {refuseVisit: true}), ['write owner', 'load visitor']);
+  const returned = mounted();
+  assert.ok(returned && returned !== host, 'the owner town opens again');
+  assert.ok(returned.__town === home);
+  assert.deepEqual(returned.__town.buildings.map(coords), [road]);
+  assert.match(returned.querySelector('.town-entry-interface').innerHTML, /<strong>NEXT<\/strong><span>The visited record was refused\./i);
+  assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road], 'the road reaches memory storage');
+  assert.equal((await store.load(other.id, {readOnly:true})).town.buildings.length, 0);
+});
 
 await test('a damaged take-over row leaves the other onboarding choices available', async () => {
   const fx = await townEntryFixture({owner: false});
@@ -604,4 +548,539 @@ await test('ten right presses pick ten cells before and after two zoom-out actio
   assert.deepEqual([close, reticleCell(host)], [
     {x: start.x+10, z: start.z}, {x: farther.x+10, z: farther.z},
   ]);
+});
+
+async function visitSaveFixture(openOptions) {
+  const fx = await townEntryFixture();
+  const store = pageTownStore();
+  const other = createTown(69, 'Other mayor');
+  other.id = fx.town.id + '-visit-save';
+  other.mayors = ['other-mayor'];
+  await saveTown(other, {store, reason: 'visit fixture'});
+  const visitedBytes = async () => JSON.stringify((await store.towns([other.id]))[0],
+    (_key, value) => typeof value === 'bigint' ? {$townBigInt: String(value)} : value);
+  const before = await visitedBytes();
+  const openErrors = [];
+  const {host} = await fx.open(openOptions ?? {onOpenError: error => openErrors.push(error.message)});
+  const home = host.__town;
+  selectTool(fx, host, 'road', false);
+  const canvas = host.querySelector('canvas');
+  const road = {x: 0, z: 0};
+  const point = cellScreenPoint(fx, road);
+  dispatchPointer(canvas, 'pointerdown', point);
+  dispatchPointer(canvas, 'pointerup', point);
+  assert.deepEqual(home.buildings.map(coords), [road]);
+  assert.deepEqual((await store.load(home.id)).town.buildings, [], 'the owner has a road younger than the last save');
+  host.querySelector('[data-town-action="visit"]').click();
+  await settleTown();
+  const choice = host.querySelector('[data-visit-town]');
+  assert.ok(choice, 'the real picker offers the other town');
+  const mounted = () => fx.document.body.querySelector('.town-entry');
+
+  async function observe(action, {refuseSave = false, refuseVisit = false} = {}) {
+    const operations = [];
+    const clone = structuredClone, set = Map.prototype.set;
+    try {
+      globalThis.structuredClone = value => {
+        if (value?.id === other.id && value.town) {
+          operations.push('load visitor');
+          if (refuseVisit) throw new Error('The visited record was refused.');
+        }
+        if (refuseSave && value?.id === home.id && Array.isArray(value.buildings)) {
+          operations.push('refuse owner');
+          throw new Error('The owner save was refused.');
+        }
+        return clone(value);
+      };
+      Map.prototype.set = function (key, value) {
+        if (key === home.id && value?.town?.id === key && typeof value.savedAt === 'string') operations.push('write owner');
+        if (key === other.id && value?.town?.id === key && typeof value.savedAt === 'string') operations.push('write visitor');
+        return set.call(this, key, value);
+      };
+      action();
+      await settleTown();
+    } finally {
+      globalThis.structuredClone = clone;
+      Map.prototype.set = set;
+    }
+    assert.equal(await visitedBytes(), before, 'the visited record is byte-for-byte unchanged');
+    return operations;
+  }
+  return {fx, store, other, host, home, road, mounted, observe, openErrors,
+    choose: () => { choice.focus(); fx.action('confirm'); }};
+}
+
+await test('choosing a visit writes the owner road before the visited record is loaded', async () => {
+  const {home, other, road, mounted, choose, store, observe} = await visitSaveFixture();
+  assert.deepEqual(await observe(choose), ['write owner', 'load visitor']);
+  assert.equal(mounted().__town.id, other.id);
+  assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
+});
+
+await test('a refused pre-visit save keeps the mounted owner town open with its road', async () => {
+  const {home, host, road, other, mounted, choose, store, observe} = await visitSaveFixture();
+  assert.deepEqual(await observe(choose, {refuseSave: true}), ['refuse owner']);
+  assert.ok(mounted() === host, 'the same owner entry stays mounted');
+  assert.deepEqual(mounted().__town.buildings.map(coords), [road]);
+  assert.match(host.querySelector('.town-entry-interface').innerHTML, /<strong>NEXT<\/strong><span>The owner save was refused\./);
+  assert.deepEqual((await store.load(home.id)).town.buildings, []);
+  assert.deepEqual(await observe(() => {
+    host.querySelector('[data-town-action="visit"]').click();
+  }), ['load visitor'], 'the picker can be opened again without saving');
+  assert.deepEqual(await observe(() => host.querySelector('[data-visit-town]').click()), ['write owner', 'load visitor']);
+  assert.equal(mounted().__town.id, other.id);
+});
+
+for (const useEscape of [false, true]) {
+  await test('a refused owner save on ' + (useEscape ? 'Escape' : 'RETURN') + ' reopens the owner snapshot and allows retry', async () => {
+    const {fx, home, other, road, mounted, choose, store, observe} = await visitSaveFixture();
+    await observe(choose);
+    const visiting = mounted();
+    assert.equal(visiting.__town.id, other.id);
+    const leave = () => {
+      if (useEscape) fx.key('Escape');
+      else visiting.querySelector('[data-town-action="yard"]').click();
+    };
+    const operations = await observe(() => { leave(); leave(); }, {refuseSave: true});
+    const returned = mounted();
+    assert.equal(returned.__town.id, home.id, 'the player is back home even though saving failed');
+    assert.ok(returned.__town === home, 'return reopens the original in-memory snapshot');
+    assert.deepEqual(operations, ['refuse owner'], 'repeated input shares the same save attempt');
+    assert.deepEqual(returned.__town.buildings.map(coords), [road]);
+    assert.match(returned.querySelector('.town-entry-interface').innerHTML, /<strong>NEXT<\/strong><span>The owner save was refused\./);
+    assert.deepEqual(await observe(() => returned.querySelector('[data-town-action="yard"]').click()), ['write owner']);
+    assertYardRestored(fx);
+    assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
+  });
+}
+
+await test('a refused return save retains the owner snapshot through a failed reopen', async () => {
+  const {fx, home, mounted, choose, observe, openErrors} = await visitSaveFixture();
+  await observe(choose);
+  fx.sceneError = new Error('The owner scene was refused.');
+  assert.deepEqual(await observe(() => mounted().querySelector('[data-town-action="yard"]').click(),
+    {refuseSave: true}), ['refuse owner']);
+  assertYardRestored(fx);
+  assert.deepEqual(openErrors, ['The owner scene was refused.']);
+  fx.sceneError = null;
+  assert.deepEqual(await observe(() => { void fx.open(); }), ['write owner'], 'the next opening retries the pending save');
+  assert.ok(mounted().__town === home, 'the next opening uses the retained snapshot');
+});
+
+await test('dispatching the hidden backup action on the mounted visit writes and exports nothing', async () => {
+  const {fx, other, mounted, choose, observe} = await visitSaveFixture();
+  await observe(choose);
+  const visiting = mounted();
+  assert.equal(visiting.__town.id, other.id);
+  const visit = fx.document.createElement('button');
+  visit.setAttribute('data-town-action', 'visit');
+  visiting.querySelector('.town-entry-interface').append(visit);
+  assert.deepEqual(await observe(() => visit.click()), [], 'a hidden VISIT cannot start a visitor write');
+  assert.ok(!visiting.querySelector('.town-visit-picker'));
+  const backup = fx.document.createElement('button');
+  backup.setAttribute('data-town-action', 'backup');
+  visiting.querySelector('.town-entry-interface').append(backup);
+  const previous = globalThis.showSaveFilePicker;
+  let exports = 0;
+  try {
+    globalThis.showSaveFilePicker = async () => {
+      exports++;
+      return {createWritable: async () => ({write() {}, close() {}})};
+    };
+    assert.deepEqual(await observe(() => backup.click()), []);
+    assert.equal(exports, 0);
+  } finally { globalThis.showSaveFilePicker = previous; }
+});
+
+await test('opening without a selected player leaves the yard and does not read a town', async () => {
+  const fx = await townEntryFixture();
+  fx.app.player = null;
+  fx.app.menuNavigation.sync();
+  const clone = structuredClone;
+  let reads = 0, reported;
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.town?.id === fx.town.id) reads++;
+      return clone(value);
+    };
+    await fx.open({townId: fx.town.id, visiting: true, onOpenError: error => { reported = error; }});
+  } finally { globalThis.structuredClone = clone; }
+  assert.match(reported?.message ?? '', /choose a player/i);
+  assert.equal(reads, 0);
+  assertYardRestored(fx);
+});
+
+const staleNotice = 'An unsaved copy of this town was older than the saved one and was not used.';
+const recordBytes = value => JSON.stringify(value, (_key, row) => typeof row === 'bigint' ? {$townBigInt: String(row)} : row);
+
+async function pendingTownFixture() {
+  const fixture = await visitSaveFixture();
+  const {fx, choose, observe, mounted} = fixture;
+  await observe(choose);
+  fx.sceneError = new Error('The owner scene was refused.');
+  assert.deepEqual(await observe(() => mounted().querySelector('[data-town-action="yard"]').click(),
+    {refuseSave: true}), ['refuse owner']);
+  assertYardRestored(fx);
+  fx.sceneError = null;
+  return fixture;
+}
+
+const replacementWriters = {
+  'town file': ({store}, newer) => store.importTown(recordBytes({format: 'the-duel-town', version: 2, town: newer})),
+  'career restore': async ({store}, newer) => {
+    const [record] = await store.towns([newer.id]);
+    const entries = captureCareer(localStorage);
+    const backup = {id: 'pending-restore', entries, townRecords: [{...record, town: newer}]};
+    const backupStore = {async load() { return structuredClone(backup); }};
+    await restoreCareerBackup(backup.id, {storage: localStorage, townStore: store, backupStore});
+  },
+  'job/drive save': (_fixture, newer) => saveTownFromDrive(newer, 'mission'),
+  'flight save': (_fixture, newer) => saveTownAfterFlight(newer),
+  'normal owner save': ({store}, newer) => saveTown(newer, {store}),
+};
+
+for (const [label, write] of Object.entries(replacementWriters)) {
+  await test('a pending return snapshot cannot overwrite a ' + label, async () => {
+    const fixture = await pendingTownFixture();
+    const {fx, home, store, observe, mounted} = fixture;
+    await write(fixture, {...structuredClone(home), name: 'Newer saved town', till: 777n});
+    assert.equal(store.pendingTownSave(fx.app.player.id), undefined, 'the writer drops the snapshot immediately');
+    const bytes = recordBytes((await store.towns([home.id]))[0]);
+    const operations = await observe(() => { void fx.open(); });
+    assert.deepEqual(operations.filter(op => op.startsWith('write ')), [], 'opening performs no town write');
+    assert.equal(recordBytes((await store.towns([home.id]))[0]), bytes);
+    assert.equal(mounted().__town.name, 'Newer saved town');
+    assert.ok(mounted().querySelector('.town-entry-interface').innerHTML.includes('<span>' + staleNotice + '</span>'));
+    mounted().querySelector('[data-town-action="yard"]').click();
+    await settleTown();
+    await fx.open();
+    assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice), 'the notice is shown once');
+  });
+}
+
+await test('a refused writer or a write to another town leaves the owner retry intact', async () => {
+  const {fx, home, store, observe, mounted} = await pendingTownFixture();
+  const originalClone = structuredClone;
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === home.id && value.name === 'Refused flight save') throw new Error('Flight save was refused.');
+      return originalClone(value);
+    };
+    await assert.rejects(saveTownAfterFlight({...home, name: 'Refused flight save'}), /Flight save was refused/);
+  } finally { globalThis.structuredClone = originalClone; }
+  const third = createTown(49, 'Third mayor');
+  third.id = home.id + '-third';
+  third.mayors = ['third-mayor'];
+  await saveTown(third, {store});
+  const bytes = recordBytes((await store.towns([third.id]))[0]);
+  assert.deepEqual(await observe(() => { void fx.open(); }), ['write owner'], 'the unchanged owner record is retried once');
+  assert.ok(mounted().__town === home);
+  assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+  assert.equal(recordBytes((await store.towns([third.id]))[0]), bytes);
+});
+
+await test('return handles a failed reopen when no opening-error callback was supplied', async () => {
+  const yardMessages = [];
+  const {fx, choose, observe, mounted} = await visitSaveFixture({
+    onExit: error => yardMessages.push(error?.message),
+  });
+  await observe(choose);
+  fx.sceneError = new Error('The owner scene was refused.');
+  await observe(() => mounted().querySelector('[data-town-action="yard"]').click(), {refuseSave: true});
+  assertYardRestored(fx);
+  assert.deepEqual(yardMessages, ['The owner scene was refused.']);
+});
+
+await test('an interrupted career replacement rolls back before the pending owner save is retried', async () => {
+  const {fx, home, store, observe, mounted} = await pendingTownFixture();
+  const [prior] = await store.towns([home.id]);
+  await store.install([{...prior, town: {...home, name: 'Uncommitted replacement'}}],
+    {retainRecovery: true, restoreId: 'uncommitted-town'});
+  // The existing career pointer never adopted the new restore id.
+  const operations = await observe(() => { void fx.open(); });
+  assert.deepEqual(operations, ['write owner', 'write owner'], 'the rollback and the retry each write the owner once');
+  assert.ok(mounted().__town === home);
+  assert.equal((await store.load(home.id)).town.name, home.name);
+  assert.ok(!mounted().querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+});
+
+await test('a drive snapshot kept after a refusal also yields to a newer flight save', async () => {
+  const fx = await townEntryFixture();
+  const store = pageTownStore();
+  const oldDrive = {...fx.town, name: 'Refused drive snapshot'};
+  const originalClone = structuredClone;
+  try {
+    globalThis.structuredClone = value => {
+      if (value?.id === oldDrive.id && value.name === oldDrive.name) throw new Error('Drive save was refused.');
+      return originalClone(value);
+    };
+    await assert.rejects(saveTownFromDrive(oldDrive), /Drive save was refused/);
+  } finally {globalThis.structuredClone = originalClone;}
+  assert.ok(store.pendingTownSave(fx.app.player.id)?.town === oldDrive);
+  await saveTownAfterFlight({...fx.town, name: 'Newer flight save'});
+  const before = recordBytes((await store.towns([fx.town.id]))[0]);
+  const {host} = await fx.open();
+  assert.equal(host.__town.name, 'Newer flight save');
+  assert.ok(host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+  assert.equal(recordBytes((await store.towns([fx.town.id]))[0]), before);
+});
+
+await test('a drive refused after a flight keeps the owner town against the flight save', async () => {
+  const fx = await townEntryFixture();
+  const store = pageTownStore();
+  const entry = await fx.open();
+  await entry.stop();
+  assertYardRestored(fx);
+
+  const home = entry.town;
+  home.name = 'Saved after the flight';
+  await saveTownAfterFlight(home);
+  home.name = 'Kept after the drive';
+  const originalClone = structuredClone;
+  try {
+    globalThis.structuredClone = value => {
+      if (value === home) throw new Error('Drive save was refused.');
+      return originalClone(value);
+    };
+    await assert.rejects(saveTownFromDrive(home), /Drive save was refused/);
+  } finally { globalThis.structuredClone = originalClone; }
+  assert.equal((await store.towns([home.id]))[0].town.name, 'Saved after the flight');
+
+  const reopened = await fx.open();
+  await settleTown();
+  assert.ok(reopened.town === home, 'the latest snapshot is opened');
+  assert.equal((await store.towns([home.id]))[0].town.name, 'Kept after the drive');
+  assert.ok(!reopened.host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+});
+
+await test('a failed prune after visiting keeps the committed return and the next owner edit', async () => {
+  const {fx, home, store, road, mounted, choose, observe} = await visitSaveFixture();
+  for (let i = 0; i < 3; i++) await saveTown(home, {store, reason: 'older copy'});
+  await observe(choose);
+  const originalDelete = Map.prototype.delete;
+  let refused = 0;
+  try {
+    Map.prototype.delete = function (key) {
+      if (typeof key === 'string' && key.startsWith(home.id + ':')) {
+        refused++;
+        throw new Error('The old town copy could not be pruned.');
+      }
+      return originalDelete.call(this, key);
+    };
+    assert.deepEqual(await observe(() => mounted().querySelector('[data-town-action="yard"]').click()), ['write owner']);
+  } finally { Map.prototype.delete = originalDelete; }
+  assert.equal(refused, 1);
+  const returned = mounted();
+  assert.ok(returned.__town === home);
+  assert.match(returned.querySelector('.town-entry-interface').innerHTML, /The old town copy could not be pruned\./);
+
+  const newRoad = {x: 1, z: 0};
+  selectTool(fx, returned, 'road', false);
+  const point = cellScreenPoint(fx, newRoad);
+  const canvas = returned.querySelector('canvas');
+  dispatchPointer(canvas, 'pointerdown', point);
+  dispatchPointer(canvas, 'pointerup', point);
+  assert.deepEqual(home.buildings.map(coords), [road, newRoad]);
+  assert.deepEqual(await observe(() => returned.querySelector('[data-town-action="yard"]').click()), ['write owner']);
+  assertYardRestored(fx);
+  const reopened = await fx.open();
+  assert.deepEqual(reopened.town.buildings.map(coords), [road, newRoad]);
+  assert.ok(!reopened.host.querySelector('.town-entry-interface').innerHTML.includes(staleNotice));
+});
+
+for (const jobFirst of [true, false]) {
+  await test('a stale drive retry warns once with the ' + (jobFirst ? 'job' : 'town') + ' screen first', async () => {
+    const {fx, home, store} = await pendingTownFixture();
+    const {createTownJobRun} = await import('../src/world/jobs/town-jobs.js');
+    const {arenaResultsScreen} = await import('../src/screen-arena.js');
+    const get = Map.prototype.get;
+    let towns;
+    try {
+      Map.prototype.get = function (key) {
+        const row = get.call(this, key);
+        if (key === home.id && row?.town?.id === home.id) towns = this;
+        return row;
+      };
+      await store.towns([home.id]);
+    } finally { Map.prototype.get = get; }
+    assert.ok(towns, 'the real memory primary row was found');
+    const newer = structuredClone(towns.get(home.id));
+    const newerName = jobFirst ? 'Written in another page' : 'Written by a flight in this page';
+    newer.town.name = newerName;
+    if (jobFirst) towns.set(home.id, newer);
+    else await saveTownAfterFlight(newer.town);
+
+    const runner = createTownJobRun({town: home, runId: 'stale-town-drive', save: saveTownFromDrive});
+    const worldJob = {definition: {kind: 'town-job', id: 'town-haul', name: 'Town haul'}};
+    const result = {winnerId: 'player'};
+    const state = {arena: {mode: 'world-job', worldJob, result}};
+    const output = {metric: () => '', action: () => '', escapeHTML: String};
+    assert.equal((await runner.settle(worldJob)).saved, false);
+    const openTown = async () => (await fx.open()).host.querySelector('.town-entry-interface').innerHTML;
+    const jobText = () => arenaResultsScreen(state, output).description;
+    const first = jobFirst ? jobText() : await openTown();
+    const second = jobFirst ? await openTown() : jobText();
+    assert.equal(first.split(staleNotice).length - 1, 1);
+    assert.ok(!second.includes(staleNotice), 'the later screen omits the warning');
+    // The once-only notice may already have been read on the town screen. The job's results still say what happened.
+    if (!jobFirst) assert.ok(second.includes('This run was not saved because the town has a newer save.'),
+      'a refused job never shows TRY AGAIN without a sentence');
+    assert.equal(jobText().split(staleNotice).length - 1, Number(jobFirst), 'redrawing keeps the first job message stable');
+
+    await runner.settle(worldJob);
+    assert.equal(towns.get(home.id).town.name, newerName, 'leaving the job cannot retry the discarded town');
+  });
+}
+
+async function refusedHaulFixture() {
+  const {fx, home, store} = await pendingTownFixture();
+  const {App} = await import('../src/app.js');
+  const {finishArenaEvent} = await import('../src/arena/arena-event.js');
+  const {createFeatureFlags} = await import('../src/feature-flags.js');
+  const {createPlayerRegistry, savePlayers} = await import('../src/progression.js');
+  const {arenaResultsScreen} = await import('../src/screen-arena.js');
+  const {screenAction} = await import('../src/screen-results.js');
+
+  const owner = fx.app.player.id;
+  const registry = createPlayerRegistry();
+  registry.players[0].id = registry.activePlayerId = owner;
+  assert.ok(savePlayers(registry));
+  fx.window.location = {search: ''};
+  const app = new App();
+  app.audio.unlock = () => {};
+  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'wasteland-town': true}});
+  app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
+  assert.ok(app._saveProfile());
+  const state = app.duel.state;
+  state.status = 'exploring';
+  state.playerId = owner;
+  state.hiddenRoadJourney = {id: 'town-retry-yard', phase: 'arrived', departed: true};
+  state.wastelandGateDiscovered = true;
+  assert.ok(app.isYardHomeActive());
+
+  home.story = {completed: {[TOWN_HAUL_CHAPTER]: true}};
+  const newer = {...structuredClone(home), name: 'Current saved town', till: 777n};
+  await saveTownAfterFlight(newer);
+  assert.ok(await app.startTownJob(home, 'town-salvage-run'));
+
+  async function finish({deliveredKg} = {}) {
+    const {worldJob} = app.duel.state.arena;
+    if (deliveredKg !== undefined) {
+      worldJob.job.done = true;
+      worldJob.job.stepIndex = worldJob.job.steps.length;
+      worldJob.haulResult = {good: 'salvage', deliveredKg, lostKg: 0,
+        sentence: 'The haul reached the town pile.'};
+    }
+    finishArenaEvent(app.duel, deliveredKg === undefined ? 'job-quit' : 'job-complete',
+      deliveredKg === undefined ? 'raiders' : 'player');
+    return app._townJob.settle(worldJob);
+  }
+  const screen = () => arenaResultsScreen(app.duel.state, {metric: (label, value) => label + ' ' + value,
+    action: screenAction, escapeHTML: String});
+  async function tryAgain() {
+    const panel = fx.document.createElement('section');
+    panel.innerHTML = screen().actions;
+    const button = panel.querySelector('[data-action="world-job-retry"]');
+    assert.ok(button, 'the result offers TRY AGAIN through the world-job retry action');
+    assert.match(panel.innerHTML, /TRY AGAIN/);
+    assert.match(router, /case 'world-job-retry':\s*app\.worldJobAgain/);
+    let restart;
+    button.onclick = () => { restart = app.worldJobAgain(); };
+    button.click();
+    return restart;
+  }
+  return {app, fx, home, newer, store, finish, screen, tryAgain};
+}
+
+await test('TRY AGAIN after a refused town job saves the next haul on the current town', async () => {
+  const {app, home, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    const firstRunId = app.runId;
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain(), 'TRY AGAIN starts a fresh run');
+    assert.notEqual(app.runId, firstRunId);
+    assert.notEqual(app._townJob.town, home, 'it leaves the discarded object behind');
+    assert.equal(app._townJob.town.name, 'Current saved town');
+    assert.equal((await finish({deliveredKg: 3000})).saved, true);
+    const {town} = await store.load(home.id);
+    assert.equal(town.name, 'Current saved town');
+    assert.equal(town.till, 777n);
+    assert.deepEqual(town.missions.settled, [app.runId]);
+    assert.equal(town.missions.totals.salvage.deliveredKg, 3000);
+  } finally { app.dispose(); }
+});
+
+await test('a later stale haul reports the refusal in its results and leaves the newer town intact', async () => {
+  const {app, home, newer, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain());
+    const later = {...structuredClone(newer), name: 'Saved during the new haul', till: 888n};
+    await saveTownAfterFlight(later);
+    assert.equal((await finish({deliveredKg: 5000})).saved, false);
+    const results = screen();
+    assert.equal(results.description.split(staleNotice).length - 1, 1, 'the new run reports its own refusal');
+    assert.doesNotMatch(results.description, /The haul reached the town pile/);
+    assert.match(results.metrics, /SCRAP EARNED/, 'the independently saved wallet result stays visible');
+    assert.match(results.actions, /data-action="world-job-retry"[^>]*><span>TRY AGAIN/);
+    const {town} = await store.load(home.id);
+    assert.equal(town.name, later.name);
+    assert.equal(town.till, 888n);
+    assert.equal(town.missions?.totals?.salvage, undefined);
+    assert.ok(await tryAgain(), 'a later refusal also allows TRY AGAIN');
+    assert.equal(app._townJob.town.name, later.name);
+  } finally { app.dispose(); }
+});
+
+await test('a kept replay saved from town can later start a new job on the same town', async () => {
+  const {app, fx, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain());
+    const current = app._townJob.town;
+    const clone = structuredClone;
+    try {
+      globalThis.structuredClone = value => {
+        if (value === current) throw new Error('The drive save was temporarily refused.');
+        return clone(value);
+      };
+      assert.equal((await finish({deliveredKg: 1000})).saved, false);
+    } finally { globalThis.structuredClone = clone; }
+
+    const opened = await fx.open();
+    assert.ok(opened.town === current, 'the town opens the kept job snapshot');
+    await settleTown();
+    await opened.stop();
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 1000);
+    assert.ok(await app.startTownJob(current, 'town-salvage-run'));
+    assert.equal((await finish({deliveredKg: 2000})).saved, true, 'the new job can save over the owner’s own save');
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 3000);
+  } finally { app.dispose(); }
+});
+
+await test('the visit picker starts the visit and shows the warning after a committed save cannot prune', async () => {
+  const {home, other, road, store, mounted, choose, observe} = await visitSaveFixture();
+  for (let i = 0; i < 3; i++) await saveTown(home, {store, reason: 'older copy'});
+  const originalDelete = Map.prototype.delete;
+  const warning = 'The old town copy could not be pruned.';
+  let refused = 0, operations;
+  try {
+    Map.prototype.delete = function (key) {
+      if (typeof key === 'string' && key.startsWith(home.id + ':')) {
+        refused++;
+        throw new Error(warning);
+      }
+      return originalDelete.call(this, key);
+    };
+    operations = await observe(choose);
+  } finally { Map.prototype.delete = originalDelete; }
+  assert.equal(refused, 1);
+  const visiting = mounted();
+  assert.equal(visiting.__town.id, other.id, 'the visit starts on the first choice');
+  assert.deepEqual(operations, ['write owner', 'load visitor']);
+  assert.ok(visiting.querySelector('.town-entry-interface').innerHTML.includes(warning));
+  assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
 });

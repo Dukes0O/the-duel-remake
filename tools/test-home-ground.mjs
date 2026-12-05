@@ -5,6 +5,8 @@ import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {controlKey, formatControlText} from '../src/control-text.js';
+import {shortBoardLines} from '../src/world/open/home-rule.js';
 import {HOME_SIDES, homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
 import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
 import {fenceClosed, toGrid, outsideBy, groundCentre} from '../src/world/open/home-rule.js';
@@ -433,6 +435,9 @@ const homeOf = open => open.world.open.home;
   check(crowded.length <= 5 && new Set(crowded).size === crowded.length, 'even a busy news board has at most five distinct lines');
   equal(crowded[0], 'The latest raid ended.', 'the latest event leads the board');
   check(!crowded.some(line => /0 portions|no eggs|empty|0 scrap/.test(line)), 'news leaves empty stores out');
+  // The full stop inside a control's own name ends no sentence, so a line that names a control is kept whole.
+  equal(shortBoardLines(['A white kiosk sells water. Press ' + controlKey('play', 'interact') + ' there to buy a bottle.']).map(line => formatControlText(line)),
+    ['A white kiosk sells water.', 'Press F there to buy a bottle.'], 'a board line that names a control is not cut inside the name');
   const sameVisit = advance(away.open, null, {}, 1);
   equal(boardLines(sameVisit.open.parts.home.opened, homeOf(sameVisit.open)).filter(line => line.includes('while you were gone')), news.filter(line => line.includes('while you were gone')),
     'arrival news remains stable while he reads it');
@@ -755,12 +760,15 @@ const standAt = (i, j, yaw = Math.PI) => ({...groundPoint(i, j), yaw});
   const me = {...groundPoint(4, 4), yaw: Math.PI};
   let out = run(open, viewOf(me, {view: true}), DT);
   check(out.open.parts.home.above && cues(out.events).includes(HOME_CUES.viewUp), 'V lifts the view straight above the ground');
+  equal(out.open.parts.home.abovePrompt?.kind, 'mark', 'the view offers the mark controls while the outline is clear');
+  equal(out.open.parts.home.prompt, HOME_WORDS.aboveHelp, 'the keyboard still shows the original instructions');
   const start = out.open.parts.home.cursor;
   out = run(out.open, viewOf(me, {view: true, turnRight: true}), 1);
   check(out.open.parts.home.cursor.a > start.a + 4, 'D moves the outline east from above');
   out = run(out.open, viewOf(me, {build: true}), DT);
   const mark = out.open.parts.home.outline.piece;
   equal(homeOf(out.open).marks, [mark], 'B marks where the piece will go');
+  equal(out.open.parts.home.abovePrompt?.kind, 'clear', 'the view offers to clear a mark under the outline');
   equal(homeOf(out.open).pieces, [], 'nothing is built from above');
   check(cues(out.events).includes(HOME_CUES.mark), 'a mark has its cue');
   out = run(out.open, viewOf(me, {view: true}), DT);
@@ -1654,6 +1662,17 @@ const memory = values => {
   }
 }
 
+{
+  const home = newHome('Seated conversation');
+  const view = {onFoot: false, homeTalking: true, carPosition: {...groundPoint(12, 11)}, homeCarHeading: 0,
+    homeMachineInput: {toggle: true, job: true, work: true, unload: true, drive: {forward: 1}, joints: {boom: 1}}};
+  const seated = stepHomeDigger(null, home, {...view, homeTalking: false, homeMachineInput: {toggle: true, joints: {}, drive: {}}}, DT);
+  const talking = stepHomeDigger(seated.state, home, view, DT);
+  equal(talking.state.machine, seated.state.machine, 'a seated talk leaves the excavator pose alone');
+  equal(talking.state.mode, seated.state.mode, 'held machine commands do not change mode in a talk');
+  equal(talking.events, [], 'a seated talk produces no machine work events');
+}
+
 // Step 5 through the enabled part: choose a mark, drill, leave, resume, fit the pump and read a tank.
 {
   let home = newHome('Well and tank', 1000);
@@ -1678,6 +1697,13 @@ const memory = values => {
   out = stepOpenLand(out.open, drive({homeMachineInput: {work: true, drive: {}, joints: {}, drill: {feed: .5}}}), 20, parts);
   const depth = homeOf(out.open).well.depth;
   check(depth > 0, 'Space feeds the real drill through the home part');
+  const seated = out.open.parts.home;
+  const talking = stepOpenLand(out.open, drive({homeTalking: true,
+    homeMachineInput: {toggle: true, work: true, drive: {forward: 1}, drill: {feed: 1}}}), DT, parts);
+  equal(talking.open.parts.home.drilling, true, 'talk leaves the borrowed drill mast deployed');
+  equal(talking.open.parts.home.drillRig, seated.drillRig, 'talk leaves the drill pose and hole alone');
+  equal(homeOf(talking.open).well.depth, depth, 'held feed does no work while talking');
+
   const middle = JSON.parse(JSON.stringify(homeOf(out.open)));
   out = stepOpenLand(land(middle), drive({homeClock: 5000}), DT, parts);
   equal(homeOf(out.open).well.depth, depth, 'an outing away never drills on the real clock');

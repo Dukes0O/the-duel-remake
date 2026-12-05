@@ -19,17 +19,18 @@ export function brandSites(land = LAND) {
   const place = (id, point) => Object.freeze({id, position: Object.freeze({
     x: point.x, y: scablandsSurfaceHeightAt(point.x, point.z), z: point.z,
   })});
+  const lamp = (id, point) => Object.freeze({...place(id, point), useSolidId: 'town-lamp-' + id});
   const hearthAt = forgePlan(land).hearth;
   const hearth = place('town-hearth', hearthAt);
   const auntie = place('town-auntie-solder', {x: hearthAt.x + BRAND_RULE.auntieEast,
     z: hearthAt.z + BRAND_RULE.auntieSouth});
   const lamps = Object.freeze([
-    place('pump', {x: pump.x, z: pump.z + rule.pumpSouth}),
+    lamp('pump', {x: pump.x, z: pump.z + rule.pumpSouth}),
     // Ladders in the folk kit are scenery. The fighter has no ladder action.
-    place('tower', {x: tower.x + rule.towerEast, z: tower.z}),
+    lamp('tower', {x: tower.x + rule.towerEast, z: tower.z}),
     // The third lamp stands in the small yard among the east shacks, beside the radio mast, which is seen over the roofs.
     // It stood 38 m outside the town on the open plates until 17 November 2026, where it lit nothing (Claude's hand play).
-    place('mast', {x: mast.x + rule.mastEast, z: mast.z - rule.mastNorth}),
+    lamp('mast', {x: mast.x + rule.mastEast, z: mast.z - rule.mastNorth}),
   ]);
   // The clear ground in front of the hearth: where a walker gets up after a knockdown, and where the thief sets off.
   const hearthFront = place('hearth-front', {x: hearthAt.x, z: hearthAt.z + rule.hearthApproachSouth});

@@ -5,6 +5,7 @@ import {ROAD_NET, roadPointFrom} from '../../scablands-road.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {stageOf} from '../open-record.js';
 import {nameRow, siteRow} from '../register.js';
+import {onFootWithinReach, onFootWithinTalk} from '../foot-reach.js';
 import {distanceBetween} from '../../../story/threads/cast.js';
 
 export const TOLL_ID = story.id;
@@ -48,7 +49,7 @@ export const TOLL_PEOPLE = [
   post('sump', 'sump', local(-6, -4), TOLL_GATE),
   post('nan-tallow', 'moss', local(8, 17), TOLL_GATE),
   post('sumps-rider', 'road-rat-lookout', local(-65, -352), TOLL_GATE),
-  post('dot', 'hetty', diner, 'tin-town'),
+  post('dot', 'dot', diner, 'tin-town'),
   post('rell', 'rell', ['tin-town', wash.x - town.x, wash.z - town.z], 'tin-town'),
 ];
 
@@ -159,8 +160,14 @@ export function tollVisitPosition(id, cast, view, placeAt) {
   return null;
 }
 
-export const atTollPerson = (context, record, id, within = 3) => distanceBetween(
-  context.view.player?.position ?? context.view.player, tollVisitPosition(id, record.cast, context.view, context.placeAt, context.world)) <= within;
+export function atTollPerson(context, record, id, within = 3) {
+  const {view, placeAt} = context;
+  const speaker = id === '{camp.leader}' ? nameRow(record.cast.camp)?.leader : id;
+  const point = tollVisitPosition(id, record.cast, view, placeAt);
+  return onFootWithinTalk(view, point, within, speaker);
+}
+
+export const atTollBuggy = view => onFootWithinReach(view, spots.buggy, 3, 'toll/buggy');
 
 export function tollGateSolids(pole, heightAt) {
   const rows = [...TOLL_WRECKS.map((at, index) => ({...at, id: TOLL_ID + '/wreck/' + index,

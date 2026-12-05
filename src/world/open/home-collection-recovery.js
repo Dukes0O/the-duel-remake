@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {stepHomeRaidOut} from './home-raidout-rule.js';
 // The release tray and the self-haul are separate physical actions. No menu selects either.
 import {COLLECTION, COLLECTION_CUES} from './content/home-collection.js';
@@ -42,9 +43,9 @@ export function stepCollectionRecovery(home, previous, view, dt, {tap, seed}) {
   const cue = key => events.push({type: 'homeCue', cue: COLLECTION_CUES[key]});
   const say = words => lines.push({speaker: 'mr-crisp', words});
   const target = collectionRecoveryTarget(home, view), c = home.collection;
-  if (target === 'release') prompt = `Press F to pay sixty scrap for the release of your load. You have ${home.scrap} scrap.`;
-  if (target === 'hook') prompt = 'Press F to hook your settling tank to the flatbed. Two hired Rats will follow you home.';
-  if (target === 'engine') prompt = 'Press F to hook the wagons with your Mule engine. Drive to the Halt, then take your car home. Two hired Rats will follow.';
+  if (target === 'release') prompt = `Press ${controlKey('play', 'interact')} to pay sixty scrap for the release of your load. You have ${home.scrap} scrap.`;
+  if (target === 'hook') prompt = `Press ${controlKey('play', 'interact')} to hook your settling tank to the flatbed. Two hired Rats will follow you home.`;
+  if (target === 'engine') prompt = `Press ${controlKey('play', 'interact')} to hook the wagons with your Mule engine. Drive to the Halt, then take your car home. Two hired Rats will follow.`;
   if (tap && target) {
     used = true;
     if (target === 'release') {
@@ -78,7 +79,7 @@ export function stepCollectionRecovery(home, previous, view, dt, {tap, seed}) {
         requests.push({type: 'muleRailEnd', at: MULE_HALT.position});
         say('The wagons are at the Halt. Your car is waiting. I am sorry about the bikes.');
       }
-      prompt = 'W gives throttle. S brakes. Stop at the Halt, then drive your car home with the Rats behind you.';
+      prompt = `${controlKey('car', 'throttle', 'KeyW')} gives throttle. ${controlKey('car', 'brake', 'KeyS')} brakes. Stop at the Halt, then drive your car home with the Rats behind you.`;
     } else prompt = home.collection.target === 'filter' ? 'Bring the settling tank home on your flatbed.' : 'The wagons are safe at the Halt. Lead the hired Rats back to your ground.';
     state.recoveryPosition = home.collection.target === 'filter' && (view.onFoot || view.homeVehicle !== 'flatbed') ? home.flatbed : p;
     state.returnChase ??= chase(home, seed, p ?? COLLECTION_DEPOT, view.difficulty);

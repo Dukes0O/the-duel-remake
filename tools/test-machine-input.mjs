@@ -124,6 +124,10 @@ assert.equal(values.has(CONTROLLER_INPUT_STORAGE_KEY), true);
 const oldController = {pad: pad(legacy.deviceId, 0, [-.5, -.6, .4, 0]), bindings: settings.devices.get(legacy.deviceId)};
 assert.deepEqual(digStepControls('borer', 'work', readMachineInput({}, [oldController], settings.machineDeviceId)).controls,
   {forward: .6, keyboardLever: false, padLever: true, steer: .4, slope: .5});
+const selectedWheel = wheel([.4, -.6, 1, 1]);
+const setupInput = readMachineInput({}, [selectedWheel], settings.machineDeviceId, selectedWheel.pad.id);
+assert.equal(digStepControls('borer', 'drive', setupInput).controls.forward, 1,
+  'a device chosen in setup uses learned pedals ahead of legacy raw axes');
 assert.equal(saveControllerBinding(legacy.deviceId, 'machine.work', button(12), storage), true);
 assert.equal(values.get('the-duel-players-v1'), 'fixture');
 assert.equal(readControllerSettings(storage).devices.get(legacy.deviceId)['machine.work'].index, 12);

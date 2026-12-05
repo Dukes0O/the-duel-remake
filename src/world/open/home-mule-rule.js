@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {DARK_START} from './day-rule.js';
 import {makeRng} from '../../rng.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
@@ -155,12 +156,12 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
   if (target) {
     switch (target.kind) {
       case 'pim':
-        prompt = 'Press F to ask Pim about the train.';
+        prompt = `Press ${controlKey('play', 'interact')} to ask Pim about the train.`;
         if (tap) { home = set(home, {met: true}); say('pim', muleLine('story.iron.1.start')); say('pim', W.ways); emit('whistle'); used = true; }
         break;
       case 'log': {
-        prompt = canWait ? 'Press F to sit with Pim and wait for dark.' : pass && next.sat >= 20 && m.selfNight === null ? 'Press F to log the Mule passing.' :
-          helper && !m.watcher ? `Press F to send ${helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name} to sit with Pim and count. You can log one night yourself after dark.` :
+        prompt = canWait ? `Press ${controlKey('play', 'interact')} to sit with Pim and wait for dark.` : pass && next.sat >= 20 && m.selfNight === null ? `Press ${controlKey('play', 'interact')} to log the Mule passing.` :
+          helper && !m.watcher ? `Press ${controlKey('play', 'interact')} to send ${helper.id === 'growers' ? 'one of the growers' : HOME_FOLK.find(p => p.id === helper.id).name} to sit with Pim and count. You can log one night yourself after dark.` :
           'Stay at the Halt after dark to see the Mule. Your person counts on each later sitting.';
         if (tap && pass && next.sat >= 20 && m.selfNight === null && !m.nights.includes(night)) {
           home = set(home, {selfNight: night, nights: [...m.nights, night]}); used = true;
@@ -174,28 +175,28 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
         break;
       }
       case 'tell':
-        prompt = 'Press F to tell Odessa about the Mule. Her people will barricade the bridge.';
+        prompt = `Press ${controlKey('play', 'interact')} to tell Odessa about the Mule. Her people will barricade the bridge.`;
         if (tap) { home = set(home, {choice: 'tin-town'}); say('odessa', W.told); used = true; }
         break;
       case 'rods': case 'deliver':
-        prompt = target.kind === 'rods' ? 'Tap F to load 300 kilograms of steel rods for Pim.' : 'Tap F to unload the steel rods at the Halt.';
+        prompt = target.kind === 'rods' ? `Tap ${controlKey('play', 'interact')} to load 300 kilograms of steel rods for Pim.` : `Tap ${controlKey('play', 'interact')} to unload the steel rods at the Halt.`;
         if (loadTap) { home = set(home, {load: target.kind === 'rods' ? 'bed' : 'site'}); emit('points'); used = true; }
         break;
       case 'mend':
         prompt = home.crew.job?.kind === 'mule-points' ? `Rook and Wren have worked ${Math.floor(home.crew.done / 60)} of sixty real minutes on the points.` :
           home.crew.job ? 'Your builders are busy. They will mend the points when their current work is finished.' :
-          m.load === 'site' ? 'Press F to give Rook and Wren the points. They need one real hour.' : W.work;
+          m.load === 'site' ? `Press ${controlKey('play', 'interact')} to give Rook and Wren the points. They need one real hour.` : W.work;
         if (tap) { const started = startMulePoints(home, moment); used = started !== home; home = started; }
         break;
       case 'switches':
-        prompt = dark && running ? 'Press F to follow Tuesday and throw the three switches.' : 'The points are ready. Come back on a Mule night after dark.';
+        prompt = dark && running ? `Press ${controlKey('play', 'interact')} to follow Tuesday and throw the three switches.` : 'The points are ready. Come back on a Mule night after dark.';
         if (tap && dark && running && !next.job) {
           next.job = createJob(MULE_POINTS_JOB, seed); next.kind = 'points';
           say('pim', muleLine('story.iron.1.start')); say('pim', muleLine('story.iron.1.tuesday')); emit('whistle'); used = true;
         }
         break;
       case 'desk':
-        prompt = 'Press F to give Mr Pell this spare hut and a desk on your ground.';
+        prompt = `Press ${controlKey('play', 'interact')} to give Mr Pell this spare hut and a desk on your ground.`;
         if (tap) {
           home = {...set(home, {pell: 'home', deskSitting: home.raids.sittings}), folk: [...home.folk,
             {id: 'mr-pell', hut: {i: target.hut.i, j: target.hut.j}, arrived: true}]};
@@ -203,7 +204,7 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
         }
         break;
       case 'tin':
-        prompt = 'Press F to send Mr Pell to Auntie Solder with his books.';
+        prompt = `Press ${controlKey('play', 'interact')} to send Mr Pell to Auntie Solder with his books.`;
         if (tap) { home = set(home, {pell: 'tin-town'}); say('auntie-solder', W.tin); requests.push({type: 'marker', place: P.dam.position}); used = true; }
         break;
     }
@@ -228,7 +229,7 @@ export function stepHomeMule(home, state = {}, view, dt, {tap = false, loadTap =
     }
     prompt = wagon ? 'Stop beside the marked door, collect Mr Pell, then drive both to the Rail Halt.' :
       view.onFoot ? 'Follow Tuesday to the marked switch. Walk up and lean on its handle. Return to your car after the third switch.' :
-      (next.job.stepState.index ?? 0) >= 3 ? 'The switches are thrown. Drive back to Pim.' : 'Hold F to step out of the car and follow Tuesday.';
+      (next.job.stepState.index ?? 0) >= 3 ? 'The switches are thrown. Drive back to Pim.' : `Hold ${controlKey('car', 'interact')} to step out of the car and follow Tuesday.`;
     if (next.job.done) {
       if (wagon) { home = set(home, {freed: true}); say('mr-pell', muleLine('story.iron.2.won')); say('auntie-solder', muleLine('story.iron.2.hollis')); say('mr-pell', W.pell); }
       else { home = set(home, {choice: 'points', stopped: true}); next.departure = 0; emit('points'); emit('wagon'); say('pim', muleLine('story.iron.1.won')); }

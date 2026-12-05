@@ -1,3 +1,4 @@
+import {createSmokeMaterial} from './world/scrap-look.js';
 import {createFlameResources, createFlameView, createFlameScorch, createFlameLighting} from './flame-view.js';
 import {FLAME_RULES} from './arsenal/flamethrower.js';
 import {waterStreamStart} from './arsenal/water-cannon.js';
@@ -39,6 +40,8 @@ import {
 import {
   COMBAT_TUNING
 } from './wasteland-tuning.js';
+import {night1Combat} from './world/jobs/night-1-combat.js';
+
 // Reusable effects geometry; the flagged fighter pool is prepared on asset load.
 export function createCombatScene(attachments = createVehicleAttachmentRegistry(), {
   loadFighterAsset, loadFlameTexture = () => new THREE.Texture(), retire
@@ -452,6 +455,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
   const flightGlow = new THREE.DataTexture(glowPixels, 32, 32);
   flightGlow.magFilter = flightGlow.minFilter = THREE.LinearFilter;
   flightGlow.needsUpdate = true;
+  const ashPlane = new THREE.PlaneGeometry(1, 1);
   const bursts=Array.from({
     length:32
   },()=>{
@@ -646,12 +650,35 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     }
     for (; count < seekerBrackets.length; count++) seekerBrackets[count].visible = false;
   }
+  const brakeBoltTrail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: 0xffebbf}));
+  brakeBoltTrail.name = 'Night 1 brake bolt trail';
+  brakeBoltTrail.visible = false;
+  group.add(brakeBoltTrail);
+  let lastBrakeTrail;
+
+  function updateBrakeBoltTrail(duel, active) {
+    const world = active && night1Combat(duel);
+    const trail = world?.checkpointRoad?.id === 'night-1-east-pursuit' && world.brakeBoltTrail;
+    brakeBoltTrail.visible = !!trail && duel.state.stageTimeSec < trail.until;
+    if (!brakeBoltTrail.visible || trail === lastBrakeTrail) return;
+    const muzzle = new THREE.Vector3(trail.fromX, trail.fromY, trail.fromZ);
+    const landing = new THREE.Vector3(trail.x, trail.y, trail.z);
+    // This quadratic has the same height and endpoints as the flying bolt.
+    const control = muzzle.clone().lerp(landing, .5);
+    control.y += trail.lift / 2;
+    const path = new THREE.QuadraticBezierCurve3(muzzle, control, landing);
+    brakeBoltTrail.geometry.dispose();
+    brakeBoltTrail.geometry = new THREE.TubeGeometry(path, 16, .065, 5);
+    lastBrakeTrail = trail;
+  }
+
   function update(duel, vehicles = {
   }, useAtlas = false){
     drawnShift=vehicles.drawnShift;
     const s = duel.state, c = s.combat;
     const active = !!c && s.status !== 'menu';
     group.visible = active;
+    updateBrakeBoltTrail(duel, active);
     const flameSeconds = s.stageTimeSec || 0;
     if (flameRaceState !== s) {
       flameRaceState = s;
@@ -690,7 +717,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
         const showReturn = departed && s.stageTimeSec >= departed.presentation.startedAt &&
           s.stageTimeSec < departed.presentation.startedAt + departed.presentation.duration;
         const fighter = crew?.fighter || showReturn && departed.fighter;
-        if (!fighter || fighterCount >= fighterCapacity) continue;
+        if (!fighter || fighter.launch || fighterCount >= fighterCapacity) continue;
         const entry = cpuEntries[fighterCount];
         entry.fighter = fighter;
         entry.presentation = crew.fighter ? fighter.presentation : departed.presentation;
@@ -885,14 +912,15 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     const headsPerShell = Math.min(64, Math.floor(starBudget / Math.max(1, shellCount) / 3));
     let starCount = 0;
     const positions = starGeometry.attributes.position, colours = starGeometry.attributes.color;
-    bursts.forEach(({
-      g,flame,smoke,wave,saucer,shards,puff
-    },i)=>{
+    bursts.forEach((view,i)=>{
+      const {g,flame,smoke,wave,saucer,shards,puff} = view;
       const b=c.bursts[i];
       g.visible=!!b&&!(useAtlas&&(b.kind==='blast'||b.kind==='spark'));
       if(!b)return;
+      const ash = b.kind === 'fight-ash';
+      if (view.ashCloud) view.ashCloud.visible = ash;
       const firework = b.kind === 'raider-fireworks';
-      puff.visible = b.kind === 'raider-dust' || b.kind === 'raider-smoke';
+      puff.visible = b.kind === 'fight-ash' || b.kind === 'raider-dust' || b.kind === 'raider-smoke';
       g.position.set(b.x,b.y,b.z);shiftEffect(g,b.ownerId?actorForTarget(duel,b.ownerId):undefined);
       if (firework) {
         flame.visible = smoke.visible = wave.visible = saucer.visible = false;
@@ -935,7 +963,29 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       wave.visible = !dust;
       if (dust) {
         flame.visible = saucer.visible = smoke.visible = false;
-        puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
+        if (ash) {
+          puff.visible = false;
+          if (!view.ashCloud) {
+            view.ashCloud = new THREE.Group();
+            view.ashCloud.name = 'Enemy landing ash';
+            view.ashMaterial = createSmokeMaterial(0xb1aba1);
+            for (let n = 0; n < 6; n++) {
+              const puff = new THREE.Mesh(ashPlane, view.ashMaterial);
+              puff.renderOrder = 3;
+              view.ashCloud.add(puff);
+            }
+            g.add(view.ashCloud);
+          }
+          const t = b.age / 1.5;
+          view.ashMaterial.uniforms.uFade.value = .88 * (1 - t) ** 1.3;
+          view.ashMaterial.uniforms.uSeed.value = b.id * .19 + t * .13;
+          view.ashCloud.position.set(.8 * t, .12 + t * .48, .32 * t);
+          view.ashCloud.children.forEach((cloud, n) => {
+            const reach = (.28 + t) * (1 + n % 3) * .82;
+            cloud.position.set(Math.sin(n * 2.4) * reach, .42 + (n % 3) * (.34 + t * .35), Math.cos(n * 2.4) * reach);
+            cloud.scale.setScalar(1.32 + n % 3 * .20 + 2.1 * t);
+          });
+        } else puff.material.opacity = .6 * Math.max(0, 1 - b.age / 1.4);
         puff.position.y = .2 + b.age * .5;
         if (b.kind === 'raider-smoke') puff.scale.set(2 + b.age * 3, 6 + b.age * 4, 1);
         else puff.scale.setScalar(1 + b.age * 3);
@@ -976,8 +1026,11 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     dispose(){
       flightGlow.dispose();
       starGeometry.dispose();
+      brakeBoltTrail.geometry.dispose();
+      brakeBoltTrail.material.dispose();
       stars.material.dispose();
-      for (const {puff} of bursts) puff.material.dispose();
+      ashPlane.dispose();
+      for (const view of bursts) { view.puff.material.dispose(); view.ashMaterial?.dispose(); }
       for (const view of waterStreams) view.dispose();
       onFootFigures.dispose();
       raiderMarkers.dispose();

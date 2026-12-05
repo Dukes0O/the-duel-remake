@@ -204,7 +204,7 @@ export async function run(context){
   await picture(context,'town-map-flown');
   await context.evaluate(`(() => {const canvas=document.querySelector('.town-entry>canvas');for(let i=0;i<48;i++)canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:120,cancelable:true}));})()`);
   await context.waitFor(`document.querySelectorAll('.town-map-pin:not([hidden])').length>0`,'pins back after zooming out',15_000);
-  await context.evaluate(`(() => {const host=document.querySelector('.town-entry'),target=host.__townCameraState().target;(host.__town.reports||=[]).push({id:'qa-map-report',what:'A report on the map.',where:'Town',unanswered:true,priority:9,x:target.x,z:target.z,answers:[{id:'help',label:'Help'}]});host.__townCommand({type:'setSpeed',speed:4});})()`);
+  await context.evaluate(`(() => {const host=document.querySelector('.town-entry'),target=host.__townCameraState().target;(host.__town.reports||=[]).push({id:'qa-map-report',what:'A report on the map.',where:'Town',unanswered:true,priority:9,x:target.x,z:target.z,createdTick:BigInt(host.__town.tick),expiresTick:BigInt(host.__town.tick)+1000000n,answers:[{id:'help',label:'Help'}]});host.__townCommand({type:'setSpeed',speed:4});})()`);
   await context.waitFor(`!!document.querySelector('[data-marker-id="report:qa-map-report"]:not([hidden])')`,'report pin with saved coordinates',15_000);
   await context.evaluate(`document.querySelector('[data-marker-id="report:qa-map-report"]').click()`);
   await context.waitFor(`!!document.querySelector('[data-town-report="qa-map-report"].is-selected')`,'selected report panel item',5_000);

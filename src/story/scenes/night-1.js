@@ -32,18 +32,18 @@ export const NIGHT_1_SCENES = {
     questions: [
       {id: 'east-question', words: "What's on the East Road?", lines: [cinder("Clinker guards the Girder Bridge and throws ash at anything that glows. If he sees your fire, two of his riders will follow you towards Tin Town.")]},
       {id: 'wash-question', words: 'What is the Wash like?', lines: [cinder('The Wash is an old riverbed. Keep to the stones and hold a steady pace, or the soft sand can bog the car. An Ash scout on the rim will see your dust if you drive too fast.')]},
-      {id: 'boneyard-question', words: 'What about the Boneyard road?', lines: [cinder("The long road passes Dot's diner and the wrecks. Two scavengers work those wrecks, and they'll come for the pot if you slow down there."), cinder('Dot does make very good pies, though.')]},
+      {id: 'boneyard-question', words: 'What about the Boneyard road?', lines: [cinder("The long road passes Dot's diner and the wrecks. Scavengers drag scrap across the road by the wrecks. Find the gap so they cannot reach the pot."), cinder('Dot does make very good pies, though.')]},
       {id: 'dust-question', words: 'How do I keep the fire hot on the way?', lines: [cinder("Stop at a brazier. There is one at the Halfway Camp on the East Road and one at the Wash camp, each with a tin of kiln dust. You can stop again for more dust, but it won't relight a grey lump.")]},
       {id: 'smoke-question', words: 'Why would Old Smoke stop me?', lines: [cinder("Old Smoke thinks every fire belongs to him. He would rather let a whole town go cold than let a fire burn that he doesn't own.")]},
     ],
-    thoughts: ['Six lumps means six nights of fire for Tin Town, if I get them all there hot.', "Clinker guards the fast road. I can keep the dust down in the Wash. If I pass Dot's diner, I'll keep moving through the wrecks."],
+    thoughts: ['Six lumps means six nights of fire for Tin Town, if I get them all there hot.', "Clinker guards the fast road. I can keep the dust down in the Wash. If I pass Dot's diner, I'll watch for the gap through the wrecks."],
     choices: [
       choice('east', 'Take the East Road over the Girder Bridge', 'Clinker will see my car on the bridge, and he will remember it.',
         'The Ash Men guard the bridge and may follow you as far as Tin Town.'),
       choice('wash', 'Go through the Wash', 'I can keep to the stones and drive steadily so the scout does not see a plume.',
         'Soft sand can bog the car, and the scout on the rim can see dust.'),
-      choice('boneyard', "Take the Boneyard road, past the South Ford and Dot's diner", "I'll keep moving through the wrecks so the scavengers cannot get to the pot.",
-        'Scavengers come for the pot if you slow down near the wrecks.'),
+      choice('boneyard', "Take the Boneyard road, past the South Ford and Dot's diner", "I'll watch for the gap through the wrecks.",
+        'Scavengers block part of the road so they can reach the pot.'),
     ],
   },
   bridge: scene(clinker("I can see a glow in that car from here. Old Smoke doesn't like any glow that he didn't light himself.")),
@@ -78,8 +78,12 @@ export function night1Arrival(count, reserve = false) {
   if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
   return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
 }
-export function night1Closing(count, {held, reserve} = {}) {
+export function night1Closing(count, {held, reserve, carried} = {}) {
   const lines = [];
+  if (carried === true)
+    lines.push(auntie('Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'));
+  if (carried === false)
+    lines.push(auntie('Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'));
   if (held === true)
     lines.push(auntie('You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'));
   if (held === false) {

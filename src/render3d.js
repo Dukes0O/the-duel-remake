@@ -1,3 +1,4 @@
+import {promptControlOptions} from './controls-help.js';
 import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
@@ -173,6 +174,9 @@ export function constrainMountainCamera(course,position,distance){
   return position;
 }
 
+import {carFightEnabled} from './fight-stop.js';
+import {createFightImpactView} from './fight-impact-view.js';
+
 export function attachRenderer(host, app) {
   const rendererAttachedAt=performance.now();let firstPresentation=true;
   let disposed=false,raf,sceneRevision=0,warmupTicket=null,warmupKey=null,readinessClaimed=false;
@@ -204,6 +208,7 @@ export function attachRenderer(host, app) {
   daceMarker.hidden = true;
   host.replaceChildren(renderer.domElement, daceMarker);
   renderer.domElement.setAttribute('aria-label', 'The Duel three-dimensional racing scene');
+  const fightView = createFightImpactView(host, renderer);
   const scene = new THREE.Scene();
   let talkView, heldWorldSeconds, litChapter, chapterNightShare = 0;
   const talkHead = new THREE.Vector3(), talkProjection = new THREE.Vector3(), daceProjection = new THREE.Vector3();
@@ -719,6 +724,7 @@ export function attachRenderer(host, app) {
       if (['menu', 'stage_result', 'complete'].includes(app.duel.state.status)) {drawTrackSnapshot(now);return;}
       clearTrackSnapshot();
     }
+    if (fightView.before(app.fightStop, app.duel.state)) { previousT = now; return; }
     const diagnosticTime = Number.isFinite(presentation.presentationSeconds);
     const speaking = activeTalkStep(app.duel.state);
     const seconds = diagnosticTime ? presentation.presentationSeconds : now/1000;
@@ -1000,9 +1006,9 @@ export function attachRenderer(host, app) {
       const aim = worldAtExtended(course, distance + (mode === 'hood' ? 42 : 26), lateral);
       lookTarget.set(aim.x, aim.y + (tall?1.65:1.05) + groundLift, aim.z);
       // EVERBURN-PLAY-FIXES: a world job's chase camera stands behind the car along the car's own facing, not along the oval.
-      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide')){
+      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&carFightEnabled(app.duel))){
         const facing=facingChaseView({x:pp.x,y:pp.y+supportLift+(st.airHeight||0)*.65,z:pp.z},pp.heading+(st.headingError||0),
-          {back:-back,height,aimHeight:tall?1.65:1.05});
+          {back:-back,height,ahead:mode==='hood'?42:26,aimHeight:tall?1.65:1.05});
         camTarget.set(facing.position.x,facing.position.y,facing.position.z);lookTarget.set(facing.target.x,facing.target.y,facing.target.z);
         const behind=course.nearest(camTarget.x,camTarget.z,distance);
         camTarget.y=Math.max(camTarget.y,course.groundAt(behind.s,behind.lateral).y+.65);
@@ -1200,8 +1206,9 @@ export function attachRenderer(host, app) {
         talkProjection.project(camera);
         projected = {x: .5 + talkProjection.x * .5, y: .5 - talkProjection.y * .5};
       }
-      talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen));
-      talkView.update(talk, projected, townStep.id);
+      talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
+        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+      talkView.update(talk, projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
     daceMarker.hidden = true;
@@ -1474,6 +1481,7 @@ export function attachRenderer(host, app) {
       deepView.render({duel:app.duel,car:player,camera,seconds:presentationSeconds,high,width:host.clientWidth,height:host.clientHeight});
       if(deepRevision!==deepView.revision){deepRevision=deepView.revision;ambientShading.refresh();sceneRevision++;}
       const preparationMs=performance.now()-preparationStarted;
+      if (app.fightStop?.active(st)) fightView.kick(app.fightStop.hit, camera);
       const renderStarted=performance.now();renderMainView(renderer,composer,high);
       const kits = trackKitsOf(world);
       if (kits) {
@@ -1492,6 +1500,7 @@ export function attachRenderer(host, app) {
       const overlayStarted=performance.now();deepView.drawOverlay();
       submittedCpuMs=preparationMs+cpuRenderMs+(performance.now()-overlayStarted);
     }
+    fightView.capture(app.fightStop, st, scene, camera);
     const cpuRenderMs=submittedCpuMs;
     phaseProbe?.recordRendererFrame(now,updateEnded-updateStarted,cpuRenderMs);
     if(firstWorldFrame){host.dataset.firstFrameMs=cpuRenderMs.toFixed(0);firstWorldFrame=false;}
@@ -1573,7 +1582,7 @@ export function attachRenderer(host, app) {
     clearTrackSnapshot();
     talkView?.dispose();
     daceMarker.remove();
-    if(disposed)return;roadRoof.dispose();yetiView.dispose();yetiAssets.dispose();disposed=true;stopDeepEvents();deepView.dispose();heliView.dispose();wildlifeView.dispose();mapWorld.dispose();skiView.dispose();burntLook.dispose();snowmenView?.dispose();snowmenView=null;avalancheView?.dispose();avalancheView=null;preparedTrackKits?.dispose();preparedTrackKits=null;preloadTerrain.dispose();preloadChannel.port1.close();stopCrashEvents();lighting.stop();cancelAnimationFrame(raf);window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);
+    if(disposed)return;fightView.dispose();roadRoof.dispose();yetiView.dispose();yetiAssets.dispose();disposed=true;stopDeepEvents();deepView.dispose();heliView.dispose();wildlifeView.dispose();mapWorld.dispose();skiView.dispose();burntLook.dispose();snowmenView?.dispose();snowmenView=null;avalancheView?.dispose();avalancheView=null;preparedTrackKits?.dispose();preparedTrackKits=null;preloadTerrain.dispose();preloadChannel.port1.close();stopCrashEvents();lighting.stop();cancelAnimationFrame(raf);window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);
     if(readinessClaimed)app.releaseVisualReadiness?.(readinessOwner);
     if(window.__render===debugApi)delete window.__render;
     if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);

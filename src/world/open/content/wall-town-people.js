@@ -21,7 +21,7 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   row('tappet', 'Tappet', 'grower-1', post('tappet-office', 113, -36, 'inspect'), bar(1), home(1)),
   row('bonnet-bill', 'Bonnet Bill', 'walker-3', bar(2), post('band', 157, -13, 'inspect'), home(2)),
   row('jinx', 'Jinx', 'wim', children(0), post('nan-bus', 36, -40, 'sit'), sleep('nan-bus', 36, -40)),
-  row('nan-sprocket', 'Nan Sprocket', 'auntie-solder', post('nan-bus', 33, -40, 'sit'), post('nan-bus', 33, -40, 'sit'), sleep('nan-bus', 33, -40)),
+  row('nan-sprocket', 'Nan Sprocket', 'auntie-solder-folk', post('nan-bus', 33, -40, 'sit'), post('nan-bus', 33, -40, 'sit'), sleep('nan-bus', 33, -40)),
   row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', -6, 29), bar(3), home(3)),
   row('sump', 'Sump', 'sump', post('sump-shack', -13, -6), post('house-of-doors', 138, 65, 'stand', 8), post('house-of-doors', 138, 65, 'stand', 8)),
   ...Array.from({length: 5}, (_, i) => row('rattling-' + (i + 1), 'A Rattling', 'wim',

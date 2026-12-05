@@ -4,7 +4,7 @@ import {contactZone, sweepObstacle} from './collision.js';
 import {point, aimPoint, predictedPoint, burst, arsenalEnabled, boltLaunchSpeed} from './combat-weapons.js';
 import {applyArmorDamage, combatArmorEnabled} from './combat-armor.js';
 import {combatCarGround} from './combat-actors.js';
-import {night1BridgeBodies, night1Combat} from './world/jobs/night-1-combat.js';
+import {night1BridgeBodies, night1Combat, noteNight1BrakeSuccess, noteNight1EastAttack} from './world/jobs/night-1-combat.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {tickCombatScoring} from './combat-scoring.js';
 import {damageRaider} from './raiders.js';
@@ -173,12 +173,14 @@ function hit(duel, actor, projectile, power, enemy, armorOptions = {}) {
       x: armorOptions.hitPosition.x, y: armorOptions.hitPosition.y, z: armorOptions.hitPosition.z,
     } : {x: where.x, y: where.y, z: where.z},
   });
-  return applyArmorDamage(duel, actor, projectile.kind === 'rpg'
+  const removed = applyArmorDamage(duel, actor, projectile.kind === 'rpg'
     ? armorOptions.splash ? 'rpg-splash' : 'rpg-direct'
     : projectile.kind === 'bomb' ? 'bomb' : 'crossbow',
     {level: projectile.level, ...armorOptions,
       ...(projectile.kind !== 'bomb' && !armorOptions.splash ? {contactFace: zone} : {}),
       owner: projectile.raid ? 'raider' : state.arena ? projectile.ownerId : enemy ? 'cpu' : 'player'});
+  if (removed > 0 && actor === state && projectile.night1WarnedBolt) noteNight1EastAttack(duel, 'bolt');
+  return removed;
 }
 
 function sweptApproach(projectile, old, target, radius) {
@@ -255,6 +257,21 @@ export function tickImpactCooldowns(duel, dt) {
   }
 }
 
+function stepNight1Overflight(bolt, dt) {
+  const flight = bolt.night1Overflight;
+  const advance = Math.min(dt, flight.duration - bolt.age);
+  bolt.age += advance;
+  const progress = Math.min(1, bolt.age / flight.duration);
+  const rise = flight.y - flight.fromY;
+  bolt.x += bolt.vx * advance;
+  bolt.z += bolt.vz * advance;
+  bolt.y = flight.fromY + rise * progress + flight.lift * progress * (1 - progress);
+  bolt.vy = (rise + flight.lift * (1 - 2 * progress)) / flight.duration;
+  if (progress < 1) return true;
+  Object.assign(bolt, {x: flight.x, y: flight.y, z: flight.z});
+  return false;
+}
+
 export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const state = duel.state;
   const combat = state.combat;
@@ -264,6 +281,11 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const night = night1Combat(duel);
   const bridgeBanks = night ? night1BridgeBodies(duel) : [];
   for (const projectile of combat.projectiles) {
+    if (projectile.night1Overflight) {
+      if (stepNight1Overflight(projectile, dt)) live.push(projectile);
+      else noteNight1BrakeSuccess(duel, 'bolt', projectile.night1Overflight);
+      continue;
+    }
     if (projectile.crewGearShot) {
       if (stepGearProjectile(duel, projectile, dt)) live.push(projectile);
       continue;

@@ -172,3 +172,51 @@ assert.equal((await yearImport.load('soak-town')).town.year, 30, 'Year 30 town s
   assert.ok(JSON.parse(current.getItem(TOWN_POINTER_KEY)).restoreId, 'the career keeps the restored pointer');
 }
 console.log('town store: byte-safe legacy career, isolated writes, rolling fallback, durable restore recovery, complete export/import, and Year 30 store roundtrip passed');
+
+// A different page can write the same database without sharing the in-memory pending map.
+// Keep the exact same timestamp to prove the guard compares the saved record too.
+{
+  const durable = {towns: new Map(), copies: new Map()};
+  const local = storage();
+  const memoryStore = createTownStore({memoryOnly: true, memory: durable, storage: local, now: timer.now});
+  const original = {...first, id: 'pending-race'};
+  const before = await saveTown(original, {store: memoryStore, storage: local});
+  const retry = memoryStore.keepTownSave('player-a', {...original, year: 10}, before, 'leaving visit');
+  assert.equal(await memoryStore.canRetryTownSave(retry), true);
+  const replacement = {...before, town: {...original, year: 20}};
+  durable.towns.set(original.id, replacement);
+  await assert.rejects(saveTown(retry.town, {store: memoryStore, storage: local, retry}),
+    /An unsaved copy of this town was older than the saved one and was not used\./);
+  assert.deepEqual((await memoryStore.towns([original.id]))[0], replacement);
+  assert.equal([...durable.copies.values()].length, 1, 'the refused old write adds no rolling copy');
+}
+
+// Several successful saves can share their wall-clock stamp. Keep and load
+// the copy matching the primary row rather than one tied by that stamp.
+{
+  const durable = {towns: new Map(), copies: new Map()};
+  const memoryStore = createTownStore({memoryOnly: true, memory: durable, now: timer.now});
+  for (let year = 1; year <= 5; year++) await memoryStore.save({...first, id: 'tied-saves', year});
+  assert.equal((await memoryStore.load('tied-saves')).town.year, 5);
+  assert.ok([...durable.copies.values()].some(copy => copy.town.year === 5));
+}
+
+// Claude at the merge of TOWN-KEPT-RECORD: a drive save whose read of the saved town fails keeps nothing, so its
+// next try is a plain save and is not refused as an older copy.
+{
+  const real = createTownStore({memoryOnly: true, memory: {towns: new Map(), copies: new Map()}});
+  const pointer = storage(), keep = {playerId: 'player-r', reason: 'after a drive'};
+  const drive = {id: 'read-fails', version: 1, mayors: ['player-r'], year: 2};
+  await saveTown({...drive, year: 1}, {storage: pointer, store: real});
+  let reads = 0;
+  const flaky = {...real, townRecordForSave: async id => {
+    if (++reads === 1) throw new Error('Town storage could not be read.');
+    return real.townRecordForSave(id);
+  }};
+  await assert.rejects(saveTown(drive, {storage: pointer, store: flaky, keepOnFailure: keep}), /could not be read/);
+  assert.equal(real.pendingTownSave('player-r'), undefined, 'a failed read keeps no town against an unknown record');
+  assert.equal((await real.load('read-fails')).town.year, 1, 'a failed read writes nothing');
+  await saveTown(drive, {storage: pointer, store: flaky, retry: real.townSaveRetry('player-r', drive), keepOnFailure: keep});
+  assert.equal((await real.load('read-fails')).town.year, 2, 'the next try saves the drive');
+  assert.equal(real.hasStaleTownNotice('player-r'), false, 'no stale notice when no newer save exists');
+}

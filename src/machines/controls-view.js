@@ -1,3 +1,4 @@
+import {missingControlName, unassignedControlText} from '../control-text.js';
 import {helpBindingName} from '../controls-help.js';
 import {machineHelpGroups} from './input.js';
 
@@ -6,15 +7,33 @@ const names = {excavator:'EXCAVATOR', dumpTruck:'DUMP TRUCK', trencher:'TRENCHER
   dozer:'DOZER', roller:'ROAD ROLLER', paver:'PAVER', loader:'LOADER', mixer:'MIXER TRUCK', borer:'MABEL'};
 
 export function machineControlName(name, options = {}) {
-  return helpBindingName('machine', Array.isArray(name) ? name : [name], options) || 'an unassigned control';
+  return helpBindingName('machine', Array.isArray(name) ? name : [name], options);
+}
+
+const machineTasks = {
+  'machine-switch': 'Change machine', 'camera-cycle': 'Change view', 'machine-mode-toggle': 'Change work mode',
+  'machine-home-job': 'Choose the job', 'machine-lever': 'Work the lever',
+  pause: 'Return to the yard', work: 'Work the machine', unload: 'Unload',
+  driveForward: 'Drive forward', driveBack: 'Reverse', driveLeft: 'Steer left',
+  swingLeft: 'Swing', boomUp: 'Move the boom', armIn: 'Move the arm', bucketCurl: 'Curl the bucket',
+  drillReverse: 'Reverse the drill', drillFast: 'Feed the drill faster', chuteLeft: 'Swing the chute',
+};
+
+export function machineInstructionName(action) {
+  const first = Array.isArray(action) ? action[0] : action;
+  return missingControlName(machineTasks[first] ?? 'Use this machine control');
 }
 
 const escape = text => text.replace(/[&<>]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[char]);
 
-export function digMachineControls(id, options = {}) {
+export function digMachineControls(id, options = {}, labelFor = name => machineControlName(name, options)) {
   const groups = [['Show or hide controls', 'help'], ...machineHelpGroups(id, options), ['Return to the yard', 'pause']];
   return `<h2>${names[id]} CONTROLS</h2><p>Machines use their own driving and working controls.</p><dl>${
-    groups.map(([label, ...actions]) => `<div><dt>${escape(machineControlName(actions, options))}</dt><dd>${label}</dd></div>`).join('')}</dl>`;
+    groups.map(([label, ...actions]) => {
+      const binding = labelFor(actions);
+      return binding ? `<div><dt>${escape(binding)}</dt><dd>${label}</dd></div>`
+        : `<div><dt>${label}</dt><dd>${escape(unassignedControlText(label))}</dd></div>`;
+    }).join('')}</dl>`;
 }
 
 // MACHINE-ROADS removes this restriction when its models are ready.

@@ -1,3 +1,4 @@
+import {controlKey} from '../../../control-text.js';
 import {apprenticeAway} from '../home-offers.js';
 export {apprenticeAway};
 import {homeBounds} from './home-bounds.js';
@@ -61,10 +62,10 @@ export function readableApprentice(home) {
 export const APPRENTICE_CUES = Object.freeze({setout: 'home.apprentice.setout', home: 'home.apprentice.home'});
 export const APPRENTICE_WORDS = Object.freeze({
   offer: "Wren: You've shown me the road twice. Load the flatbed and I'll take it down to Agnes while you're busy.",
-  send: 'Press F to send Wren down the Timber Road.',
-  load: 'Tap F at the shed to pack food for Wren. She takes two real days and brings half as much timber as you would.',
+  send: `Press ${controlKey('play', 'interact')} to send Wren down the Timber Road.`,
+  load: `Tap ${controlKey('play', 'interact')} at the shed to pack food for Wren. She takes two real days and brings half as much timber as you would.`,
   setout: 'Wren says, "I have the load. Rook will keep things going here. I will be home in two days."',
-  unload: 'Tap F at the shed to unload Wren\'s timber into your store.',
+  unload: `Tap ${controlKey('play', 'interact')} at the shed to unload Wren's timber into your store.`,
 });
 export function apprenticeNews(home) {
   const job = home.apprentice;
@@ -86,7 +87,7 @@ export const TIMBER_CUES = Object.freeze({
 
 export const TIMBER_WORDS = Object.freeze({
   offer: "Auntie Solder says, \"Timber's what you want next, and nothing grows out here. There's a forest down the Timber Road. Take them food, not scrap.\"",
-  load: 'Drive to your shed and tap F to pack food. Follow the timber posts when you are ready.',
+  load: `Drive to your shed and tap ${controlKey('play', 'interact')} to pack food. Follow the timber posts when you are ready.`,
   needShed: 'Build a shed to pack food for the woodcutters. You can leave this outing and come back later.',
   many: "Wren says, \"That's too many for us. We could turn round while we still have the load.\"",
   few: "Rook says, \"We've come this far. Let's clear them out and keep going.\"",
@@ -95,10 +96,10 @@ export const TIMBER_WORDS = Object.freeze({
   ford: 'Wren says, "The ford has washed out. Keep below 12 kilometres an hour or we will lose a crate."',
   fordSafe: 'Wren says, "That was steady. The load is still with us."',
   fordLost: 'Rook says, "We lost a crate in the water. The rest is safe."',
-  trader: 'The trader says, "My engine has stopped. Stop beside me and tap F to hitch the tow. I will pay you ten scrap at the next post."',
+  trader: `The trader says, "My engine has stopped. Stop beside me and tap ${controlKey('play', 'interact')} to hitch the tow. I will pay you ten scrap at the next post."`,
   tow: 'The trader says, "Thank you. Keep it slow until the next post."',
   towed: 'The trader says, "That is far enough. Here is your ten scrap. Thank you."',
-  toll: 'The Rat says, "One food crate gets you through. Stop and tap F to pay, or drive on and fight."',
+  toll: `The Rat says, "One food crate gets you through. Stop and tap ${controlKey('play', 'interact')} to pay, or drive on and fight."`,
   paid: 'Wren says, "They have their food. We can go through."',
   sawpit: 'Agnes says, "You found us. Bring the truck beside my bench, then come and see me. We have timber to spare."',
   empty: 'Agnes says, "Bring us eggs or vegetables next time. We will keep some timber for you."',
@@ -112,7 +113,7 @@ export const TIMBER_WORDS = Object.freeze({
 });
 
 export const SAWPIT_PEOPLE = Object.freeze([
-  {id: 'agnes', figure: 'auntie-solder', name: 'Agnes', x: -4, z: 2, yaw: Math.PI, words: TIMBER_WORDS.empty},
+  {id: 'agnes', figure: 'auntie-solder-folk', name: 'Agnes', x: -4, z: 2, yaw: Math.PI, words: TIMBER_WORDS.empty},
   {id: 'bram', figure: 'dace', name: 'Bram', x: 5, z: -4, yaw: .4, words: TIMBER_WORDS.bram},
   {id: 'tolly', figure: 'finch', name: 'Tolly', x: 8, z: 4, yaw: -1.2, words: TIMBER_WORDS.tolly},
 ]);

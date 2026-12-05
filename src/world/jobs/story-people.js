@@ -12,7 +12,12 @@ const TIN_TASKS = Object.freeze({
 });
 
 export const STORY_FIGURES = Object.freeze(Object.fromEntries(PROFILES.map(
-  ([id, asset, height, width, pace, family], index) => [id, Object.freeze({asset, height, width, pace, index, family})]
+  ([id, asset, height, width, pace, family], index) => {
+    // The new shoulders carry their width in the mesh. Keep the previous clearance on paths.
+    const collisionWidth = id === 'clinker' ? 1.11 : id === 'dot' ? 1.05 : width;
+    const radius = .4 * collisionWidth * height / 1.7;
+    return [id, Object.freeze({asset, height, width, pace, radius, index, family})];
+  }
 )));
 
 // From the gate, Rell occupies the open front of the group. Wim can look
@@ -65,8 +70,7 @@ export function createStoryPeople(placements) {
     if (![position?.x, position?.y, position?.z, yaw].every(Number.isFinite))
       throw new TypeError('A story figure needs a ground position and heading: ' + id);
     ids.add(id);
-    const {height, width} = STORY_FIGURES[figure];
-    const radius = .4 * width * height / 1.7;
+    const {height, radius} = STORY_FIGURES[figure];
     const person = {id, position: {...position}, height, radius, yaw, distance: 0, action: 'stand', seat, pace};
     if (figure !== id) person.figure = figure;
     if (framePartner) person.framePartner = framePartner;

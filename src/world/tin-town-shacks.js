@@ -455,6 +455,13 @@ export function createTinTownShacks(serviceShells = []){
     mesh.castShadow = mesh.receiveShadow = true;
     occupied.add(mesh);
   }
+  occupied.userData.walkState = 'service-shells';
+  for (const mesh of [...group.children, ...occupied.children]) {
+    if (mesh.material === materials.cloth) {
+      mesh.name ||= 'Shack washing';
+      mesh.userData.walkThrough = 'washing cloth';
+    }
+  }
   if (occupied.children.length) group.add(occupied);
   // The windows of the town, dark until it wakes. `lightWindows(seconds)` is given the seconds since the third lamp was lit
   // (null before): the clusters light one after another, 0.55 s apart, each coming up in half a second.
@@ -476,7 +483,7 @@ export function createTinTownShacks(serviceShells = []){
     const merged=mergeGeometries(list);for(const geometry of list)geometry.dispose();
     const mesh=new THREE.Mesh(merged,new THREE.MeshBasicMaterial({name:'lit windows',map:glowMap,color:new THREE.Color(1.7,.82,.26),transparent:true,opacity:0,
       blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));
-    mesh.name=`Tin Town lit windows, cluster ${index+1}`;mesh.visible=false;group.add(mesh);return mesh;
+    mesh.userData.walkThrough='light';mesh.name=`Tin Town lit windows, cluster ${index+1}`;mesh.visible=false;group.add(mesh);return mesh;
   });
   const lightWindows=seconds=>windowGlow.forEach((mesh,index)=>{
     if(!mesh)return;

@@ -50,7 +50,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 
 | Chain | Order | Why they cannot run together |
 | --- | --- | --- |
-| Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE (two rounds built, four bounds still fail; it waits for Claude's hand drive and design answer on the card), then the Story's move out of `src/app.js` (no card yet; Claude cuts it once Night 1 has settled) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
+| Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE (merged 4 December after ten rounds), then NIGHT-1-BRAKE-SEEN (merged 4 December), then NIGHT-1-HARD-RIDERS (ready), then STORY-OUT-OF-APP (cut 4 December) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
 | Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES (merged), then WALL-ASKS (merged), then WALL-BELL-PEN (merged), then WALL-BELL-CREEP (merged), then WALL-BELL-TIDY (merged), then WALL-TAG-CAUGHT (ready, not started) | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
 | Story people | PEOPLE-REBUILD-NIGHT-1 (Auntie Solder, Dot, Clinker), then PEOPLE-REBUILD-CREW, then PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2 and PEOPLE-REBUILD-BORROWERS, which wait for Claude's lists; PEOPLE-REBUILD-ARMS is ready beside them since Kyle's verdict on the arms (4 December: "We will go with B"). Kyle chose the jointed body with a carved head on 4 December (`docs/ART_LINE.md`); CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS are closed into these | All hold `story-people` or `crew-art`, and only one model job runs on the laptop at a time |
 | Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
@@ -85,6 +85,26 @@ after 04:00 waits for the next night's check.
 3. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Codex's cloud, night of 4 to 5 December 2026
+
+Kyle, 4 December 2026, evening: "can we get a really solid load to send over to codex' cloud? ... so we can progress
+through more than just refining Night 1." Everything that was designed and not held had been built, so Claude wrote
+a second shelf of nine open Scablands storylines (`docs/story/open-scablands.md`, section 19) and cut these cards.
+The director starts them; Claude reviews each as it is handed back, through the night until 03:45.
+
+| Start at once, side by side | Then |
+| --- | --- |
+| OPEN-WRITE-4, OPEN-WRITE-5, OPEN-WRITE-6 (Sol; no lock; three storylines each) | The nine OPEN-T cards, each as soon as its writing card has merged: LONG-HAUL, ROADBLOCK, ASH-WAGON, SALT-MILE (also needs the race), HANGAR, DOG, TOOLS, NIGHT-MAIL, BEACON |
+| OPEN-MISSION-RACE (Astra; no lock) | OPEN-T-SALT-MILE |
+| STORY-OUT-OF-APP (Sol; `busy-game-files`) | |
+| FIGHT-NIGHT-2-REST (Sol; `night-2`) | FIGHT-NIGHT-2-LOOK on the laptop |
+| TOWN-RUN-MESSAGES (Sol; `town-input`) | |
+| FIGHT-WALL (Sol; `wall-town`), once FIGHT-NIGHT-2 has merged | |
+| WALK-SOLIDS-HOME-GROUND, round 2 (Astra; `walk-solids`, `home-ground`) | FIGHT-HOME-RAIDS (Sol; `home-ground`), WALK-SOLIDS-RATCHET, then WALK-SOLIDS-SITES |
+
+Not in the load, because each waits for Kyle: Show Night round 3, Five Cold Nights Day 3 to Night 5, Under the Wall
+slice 3, the 28 older story cards, and the three storylines that need the join with the town.
+
 ## Who does what
 
 - **Claude:** design, drawing code, story, the first example of each new kind of thing, and every verdict, by looking at
@@ -95,6 +115,16 @@ after 04:00 waits for the next night's check.
   written before that day have none yet: set one on each before Codex starts it.
 - **Sonnet helpers** (started by Claude, each in its own copy of the repository when it writes code): work that needs a
   real browser, redrawing to an accepted example, gathering pictures and play facts, routine fixes.
+
+## Kyle's order of areas (4 December 2026)
+
+Kyle, 4 December 2026: "the higher priority cards are related to the scablands. the Deep is lowest priority, followed
+by ski, followed by heli. Highest priority are scablands, mad max, show night, racing and such."
+
+When two cards are ready and nothing else decides between them, the card for the Scablands (its story nights, its
+fights, its town and its people), for the fights on wheels, for Show Night or for racing is started, reviewed and
+played first. A helicopter card comes after those, a ski card after the helicopter, and a card for the Deep last. A
+card that is already building is finished. Claude reviews what Codex hands back in the same order.
 
 ## Now, in this order
 

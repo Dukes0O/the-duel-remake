@@ -11,7 +11,7 @@ export const page = {
     app.advance(8); app.onFrame?.(app.duel.state); return true; })()`,
   yard: `(() => window.__qaApp.isYardHomeActive() && !!document.querySelector('[data-action=yard-the-dig]'))()`,
   open: `(() => { document.querySelector('[data-action=yard-the-dig]').click(); return true; })()`,
-  loaded: `(() => !!window.__theDig?.host?.isConnected && (!!window.__theDig.failed || window.__theDig.simulation?.activeMachine === 'excavator'))()`,
+  loaded: `(() => !!window.__theDig?.host?.isConnected && (window.__theDig.simulation?.activeMachine === 'excavator'))()`,
   selected: `(() => window.__theDig.simulation.activeMachine === 'borer')()`,
   atFace: `(() => window.__theDig.viewForCheck.readyToWork)()`,
   leverReady: `(() => window.__theDig.simulation.borer.lever >= 0.30)()`,
@@ -162,7 +162,7 @@ export const page = {
         if (Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && point.z >= -1 && point.z <= 1) { found = true; break; }
       }
     }); return found; };
-    return {failed:dig.failed, machine:inView(view.machine), tunnel:inView(view.lining) || inView(view.portals),
+    return {failed:document.body.textContent.includes("The machine yard could not open."), machine:inView(view.machine), tunnel:inView(view.lining) || inView(view.portals),
       distance:dig.simulation.borer.distanceM, segments:dig.simulation.tunnels.segments.length,
       headSpeed:dig.simulation.borer.headSpeed, pixels:view.pixels}; })()`,
 };

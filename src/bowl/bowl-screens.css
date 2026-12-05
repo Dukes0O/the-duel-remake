@@ -203,6 +203,10 @@
 }
 .bowl-trick-card li p { margin: 3px 0; }
 .bowl-trick-card small { color: #e4d3b5; }
+.bowl-trick-card kbd, .bowl-school-move kbd {
+  display: inline-block;
+  white-space: nowrap;
+}
 .bowl-trick-card kbd { padding: 1px 4px; border: 1px solid #a1773f; font: inherit; font-size: 12px; }
 .bowl-trick-tick { color: #b9df8e; }
 .bowl-trick-picture {

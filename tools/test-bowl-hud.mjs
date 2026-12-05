@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {register} from 'node:module';
+import {readFileSync} from 'node:fs';
 import {Duel} from '../src/game.js';
 import {bowlHudView, sayBowlLine} from '../src/bowl/bowl-night.js';
 import {bowlHealth, bowlHealthHit, bowlResultReady, bowlStrip, bowlTrickPopup, bowlTrickPopups, bowlWaypoint,
@@ -108,7 +109,7 @@ const scoringRows = markup => Array.from(markup.matchAll(/<small>(.*?)<\/small>/
   app.activePromptDevice = stick;
   assert.notEqual(screens.key(state), keyboardKey, 'switching sets repaints the open Trick Card');
   const controllerCard = screens.modal(state);
-  const wheelTurn = 'Wheel left or Wheel right';
+  const wheelTurn = 'Wheel left or right';
   assert.deepEqual(controlRows(controllerCard), [
     'Accelerator Wheel button 6', 'Brake pedal Wheel button 6',
     'Accelerator Wheel button 6 ' + wheelTurn, wheelTurn, 'Accelerator', 'Brake pedal',
@@ -117,7 +118,9 @@ const scoringRows = markup => Array.from(markup.matchAll(/<small>(.*?)<\/small>/
     'Accelerator then Wheel right then Brake pedal then Wheel left',
   ], 'the wheel and pedals name their learned controls even after the paired joystick was last used');
   assert.equal(scoringRows(controllerCard)[7],
-    'Tap Wheel button 6 and Wheel left or Wheel right while sideways. Keep it held for another turn. 80, 320 or 720 points.');
+    'Press wheel button 6 and turn the wheel left or right while sideways. Keep it held for another turn. 80, 320 or 720 points.');
+  assert.equal(scoringRows(controllerCard)[4],
+    'Press the accelerator. Keep it held for another turn. 50, 200 or 450 points.');
   assert.equal(Array.from(controllerCard.matchAll(/Undiscovered secret trick/g)).length, 4);
   assert.doesNotMatch(controllerCard, /The Tornado|The Full Works|The Rocking Horse|The Tumble Dryer/);
 
@@ -221,8 +224,15 @@ const scoringRows = markup => Array.from(markup.matchAll(/<small>(.*?)<\/small>/
   screens.hud(duel.state);
   assert.deepEqual(controlRows(school.innerHTML), ['Accelerator Wheel button 6'],
     'the on-course lesson diagram updates without restarting the lesson');
+  assert.ok(school.innerHTML.includes('From a crawl, hold the accelerator and wheel button 6 until the front wheels have been up for a second.'));
+  assert.ok(school.innerHTML.includes('Let go after takeoff, then press the accelerator again.'));
 
 }
+
+const bowlCSS = readFileSync(new URL('../src/bowl/bowl-screens.css', import.meta.url), 'utf8');
+const controlBoxes = bowlCSS.match(/\.bowl-trick-card kbd,\s*\.bowl-school-move kbd\s*\{([^}]+)\}/)?.[1] ?? '';
+assert.match(controlBoxes, /display:\s*inline-block/);
+assert.match(controlBoxes, /white-space:\s*nowrap/);
 
 for (const [night, index, name, goal] of [
   [1, 0, 'Car Crush', 'Crush 13 pieces.'],

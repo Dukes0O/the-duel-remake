@@ -55,7 +55,7 @@ const post = (id, figure, x, z, task) => {
 export const DRY_PUMP_PEOPLE = Object.freeze([
   post('mr-penny', 'walker-3', 42, 10, 'stand'),
   post('clinker', 'clinker', 47.85, -9, 'sit'),
-  post('slack', 'clinker', 55.85, 4, 'sit'),
+  post('slack', 'clinker-folk', 55.85, 4, 'sit'),
   {id: 'nan-tallow', figure: 'moss', home: 'tin-town', talk: 'nan-tallow',
     routine: {day: {kind: 'post', at: ['tin-town', -9, -33], task: 'stand'}}},
 ]);

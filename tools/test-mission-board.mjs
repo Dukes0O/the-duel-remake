@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import {validateTalkScene} from '../src/story/talk.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,6 +11,8 @@ import {worldForProfile} from '../src/world/open/open-world.js';
 import {settleOpenWorld} from '../src/world/open/open-save.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {missionBoardPart} from '../src/world/open/parts/mission-board.js';
+import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {BOARD_PLACE} from '../src/story/mission-board-places.js';
 import {openMapMarks} from '../src/world/open/map-marks.js';
 import {newHome, upgradeHome, canBorrowDrill, canBorrowDigger} from '../src/world/open/home-rule.js';
@@ -128,7 +131,14 @@ let step = tick({}, {}, 1);
 for (const choice of step.choices) world = applyEffects(world, choice).world;
 assert.ok(world.missionBoardActive);
 assert.ok(step.events.some(event => event.cue === BOARD_CUES.new));
-step = tick(step.state, {interact: true}, 2);
+const boardGrid = createJobSolidGrid();
+installWalkingTown(boardGrid, {open: {parts: {missionBoard: {on: true}}}});
+const boardUse = offset => ({interact: true, walkingGrid: boardGrid.walking, fighter: {position: {
+  x: BOARD_PLACE.x, y: scablandsSurfaceHeightAt(BOARD_PLACE.x, BOARD_PLACE.z), z: BOARD_PLACE.z + offset}}});
+const behindBoard = tick(step.state, boardUse(-1.5), 2);
+assert.ok(!behindBoard.requests.some(request => request.scene) && !behindBoard.state.prompt,
+  'the board blocks reading from its back');
+step = tick(step.state, boardUse(1.5), 2);
 assert.ok(step.requests.some(request => request.scene?.title === 'The board in Tin Town'));
 const id = missionBoardList(world.missionBoard, 'pinned')[0].id;
 step = tick(step.state, {jobEvents: [{type: 'talkChoice', scene: 'mission-board/read', id: 'take/' + id}]}, 3);

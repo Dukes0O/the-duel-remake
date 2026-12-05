@@ -1,20 +1,13 @@
-"""PEOPLE-TRIAL, way B: a person on a jointed base body, dressed and faced from photographs.
+"""Build a story person on Quaternius's jointed base using the person's photographs.
 
-The base is Quaternius's CC0 "Universal Base Characters [Standard]" (read from DUEL_ART_LIBRARY as
-tools/blender/rescue-people.py reads it; nothing from the library is copied into the repository).
-Its head and hands are kept, fitted to the person's photographs. Every garment is a shell measured
-from the same photographs: a ring every few centimetres, as wide as the front photograph and as deep
-as the side photographs show it there. Each shell is bound to the base body's joints, renamed to the
-names the game drives (src/world/story-people-view.js), so a sleeve bends at the elbow with the arm.
-One picture wraps the whole person: every point takes the photographs it faces, and a point no
-photograph sees (the coat behind the hanging arm) repeats the cloth beside it.
+Measure the clothes and arm joints on the registered elevations, fit the base hands and carve
+the head from its portraits. The shared picture is baked with the arms out before the rig
+is lowered into its game's resting pose. The crew trial also uses the garment and atlas helpers.
 
-A new person is a new row in PEOPLE: photographs, joints read off the front photograph, and a list
-of shells. Output: public/assets/models/wasteland/trial/<row's out>. Metres, glTF +Y up, facing +Z.
-
-blender -b --factory-startup -t 2 --python tools/blender/people-trial-b.py -- --root . [--only clinker] [--render DIR]
+blender -b --factory-startup -t 2 --python tools/blender/people-story.py -- --root . [--only dot]
 """
 import argparse
+import copy
 import json
 import math
 import os
@@ -24,7 +17,7 @@ from pathlib import Path
 
 PEOPLE = {
     'clinker': {
-        'out': 'clinker-b.glb', 'base': 'Male', 'height': 1.83,
+        'out': 'clinker.glb', 'base': 'Male', 'height': 1.83,
         'photos': 'night-1/clinker-{}.jpg',
         # View: centre column, ground row, crown row (the measures tools/blender/night-1.py uses).
         'views': {'front': (319, 613, 13), 'rear': (319, 625, 15), 'side': (264, 614, 13), 'left': (263, 625, 15)},
@@ -46,7 +39,7 @@ PEOPLE = {
         # the chin (metres) and how much it widens for each metre below.
         'head': {'chin': 80, 'neck_to': 114, 'neck': (.064, .15)},
         # Gloves: where each hand is on each photograph (left column, top row, right column, bottom row).
-        'hands': {'scale': 1.05, 'curl': 1.0, 'glove': .004, 'photo': {
+        'hands': {'scale': 1.05, 'curl': 1.42, 'finger_curl': {'index': .78, 'middle': .91, 'ring': 1.0, 'pinky': 1.02, 'thumb': .75}, 'glove': .004, 'photo': {
             'front': {'L': (192, 293, 227, 353), 'R': (408, 293, 444, 353)},
             'rear': {'L': (406, 296, 442, 357), 'R': (187, 296, 223, 357)},
             'side': (231, 289, 275, 351), 'left': (264, 294, 309, 358)}},
@@ -56,7 +49,7 @@ PEOPLE = {
         # the skirt's front and back go with the thighs.
         'shells': [
             {'name': 'coat', 'kind': 'column', 'rows': (92, 432), 'around': 24, 'power': 2.5, 'limit': 'armpits',
-             'collar': (.03, .03, .018), 'weights': 'trunk', 'vent': .03, 'follow': (1., .5), 'slits': {'front': 300, 'back': 328},
+             'collar': (.03, .03, .018), 'weights': 'trunk', 'vent': .105, 'follow': (1., .65), 'slits': {'back': 328}, 'knee_drape':.84,
              'caps': {'top': (.82, .015)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
              'around': 12, 'depth': 1.0, 'weights': 'arm', 'caps': {'bottom': (.86, .02)}},
@@ -69,6 +62,47 @@ PEOPLE = {
     },
 }
 
+def woman(name, height, chin, collar, hem, elbow, wrist, tip, head_views, budget):
+    # Coordinates on the registered 1024 x 1536 front elevation. Centre and depth are in metres.
+    broad = name == 'auntie-solder'
+    joints = {'pelvis': (510, 709, .015), 'chest': (510, 480, .01)}
+    for side, sign in (('L', -1), ('R', 1)):
+        for joint, (width, row, depth) in {
+            'shoulder': (144, 374 if broad else 362, .022), 'elbow': (*elbow, .025),
+            'wrist': (*wrist, -.018), 'tip': (*tip, -.035), 'hip': (74, 710, .015),
+            'knee': (106 if broad else 91, 1080, .01), 'ankle': (133 if broad else 120, 1384, .03)
+        }.items():
+            joints[joint + side] = (510 + sign * width, row, depth)
+    hand = (42, 694, 117, 805) if broad else (59, 687, 141, 790)
+    mirrored = (1024 - hand[2], hand[1], 1024 - hand[0], hand[3])
+    return {
+        'out': ('auntie-solder' if broad else 'dot') + '.glb', 'base': 'Female', 'height': height,
+        'photos': 'night-1/' + name + '-{}.jpg', 'side_file': 'left', 'blue': True, 'rest_angle': 30 if broad else 25,
+        'views': {'front': (510, 1464, 72), 'rear': (512, 1464, 72), 'side': (512, 1464, 72)},
+        'joints': joints, 'head': {'chin': chin, 'neck_to': collar + 22, 'close': head_views},
+        'hands': {'scale': .96, 'curl': 1.25, 'photo': {
+            'front': {'L': hand, 'R': mirrored}, 'rear': {'L': mirrored, 'R': hand},
+            'side': (452, 640, 549, 795), 'left': (452, 640, 549, 795)}},
+        'shells': [
+            {'name':'shirt', 'kind':'column', 'outline_error':.004 if broad else .006, 'rows':(collar, 775 if broad else 628), 'around':20, 'power':2.35,
+             'limit':'armpits', 'collar':(.024,.012,.012), 'weights':'trunk', 'caps':{'top':(.78,.014)}},
+            {'name':'arm', 'kind':'limb', 'sides':True, 'joints':('shoulder','elbow','wrist'), 'extend':.008,
+             'around':14 if broad else 12, 'depth':.95, 'weights':'arm', 'caps':{'bottom':(.86,.01)}},
+            {'name':'leg', 'kind':'column', 'outline_error':.004 if broad else .006, 'sides':True, 'rows':(692 if broad else 598,1458), 'behind_apron':not broad, 'guide':('hip','knee','ankle'),
+             'hold_above':hem+32, 'around':12 if broad else 10, 'power':2.25, 'depth':.96, 'weights':'leg', 'sole':True,
+             'caps':{'top':(.9,0),'bottom':(.92,0)}},
+            {'name':'apron', 'kind':'column', 'rows':(622 if broad else 589,hem), 'around':28, 'power':2.3,
+             'weights':'trunk', 'front_panel':True, 'vent':.10, 'follow':(1.,.78)},
+        ],
+        'tint':(.88,.84,.80), 'atlas':960, 'quality':77, 'max_triangles':8000, 'max_bytes':budget,
+    }
+
+
+PEOPLE['auntie-solder'] = woman('auntie-solder', 1.70, 285, 313, 1025, (251,529), (399,680), (466,794),
+    {'front': (512,59,1002), 'side': (508,60,1038)}, 427816)
+PEOPLE['dot'] = woman('dot-mulligan', 1.68, 260, 295, 904, (238,536), (382,684), (446,782),
+    {'front': (510,83,922), 'side': (508,120,949)}, 427816)
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
 parser.add_argument('--paths-only', action='store_true')
@@ -76,7 +110,7 @@ parser.add_argument('--only', default='')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
-OUT = root / 'public/assets/models/wasteland/trial'
+OUT = root / 'public/assets/models/wasteland/people'
 if args.paths_only:
     print(json.dumps({'blend': [], 'glb': [str(OUT / row['out']) for row in PEOPLE.values()]}))
     raise SystemExit(0)
@@ -87,12 +121,16 @@ import numpy as np
 from mathutils import Matrix, Vector
 from photo_model import Photo, shrink
 from hull_model import View
+from importlib.util import spec_from_file_location, module_from_spec
+head_module = spec_from_file_location('people_head', root / 'tools/blender/people-head.py')
+head_builder = module_from_spec(head_module)
+head_module.loader.exec_module(head_builder)
 
 LIBRARY = Path(os.environ.get('DUEL_ART_LIBRARY', 'C:/Users/kyleb/dev/art-library'))
 BASE_ZIP = LIBRARY / 'quaternius-universal-base-characters-standard' / 'Standard.zip'
 CACHE = root / 'art-build/people-trial/_base'
 # What is known of each base body: the chin's height, and which way its side names run.
-BASES = {'Male': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}}}
+BASES = {'Female': {'sides': {'l': 'R', 'r': 'L'}}, 'Male': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}}}
 # The joints the game drives on a story person, and which shot joints each bone runs between.
 STORY_RIG = [
     ('root', None, 'ground', 'pelvis'), ('pelvis', 'root', 'pelvis', 'chest'), ('chest', 'pelvis', 'chest', 'neck'),
@@ -129,7 +167,7 @@ def grow(mask, passes):
 class Shot:
     NORMALS = {'front': (0, -1, 0), 'rear': (0, 1, 0), 'side': (1, 0, 0), 'left': (-1, 0, 0)}
 
-    def __init__(self, name, path, measures, height, air, tolerance):
+    def __init__(self, name, path, measures, height, air, tolerance, blue=False):
         self.name = name
         self.centre, self.ground, self.crown = measures
         self.scale = height / (self.ground - self.crown)
@@ -142,7 +180,11 @@ class Shot:
             return mask
         seeds = [(8, 8), (w - 15, 8), (8, h - 22), (w - 15, h - 22), *air]
         self.normal = np.array(self.NORMALS[name], float)
-        self.mask = View(name, self.photo, seeds, None, self.NORMALS[name], trim, tolerance=tolerance).mask
+        if blue:
+            rgb = self.photo.rgb()
+            self.mask = trim((rgb[:, :, 2] - rgb[:, :, 0] < 65) | (rgb[:, :, 2] - rgb[:, :, 1] < 52))
+        else:
+            self.mask = View(name, self.photo, seeds, None, self.NORMALS[name], trim, tolerance=tolerance).mask
         # The outline's own rim is half studio. Repeat the subject outward from two pixels inside it, so a sample
         # on the rim or a pixel wide of it is still cloth.
         self.photo.bleed(shrink(self.mask, 2))
@@ -204,9 +246,13 @@ class Person:
     def __init__(self, key, spec):
         self.key, self.spec = key, spec
         folder = root / 'tools/blender/references'
-        self.shots = {name: Shot(name, folder / spec['photos'].format(name), measures, spec['height'],
-                                 spec.get('air', {}).get(name, []), spec.get('tolerance', 26))
+        self.shots = {name: Shot(name, folder / spec['photos'].format(spec.get('side_file', name) if name == 'side' else name), measures, spec['height'],
+                                 spec.get('air', {}).get(name, []), spec.get('tolerance', 26), spec.get('blue', False))
                       for name, measures in spec['views'].items()}
+        if spec.get('side_file'):
+            other = copy.copy(self.shots['side'])
+            other.normal = -other.normal
+            self.shots['left'] = other
         front = self.shots['front']
         self.joints = {name: np.array(((col - front.centre) * front.scale, behind, (front.ground - row) * front.scale))
                        for name, (col, row, behind) in spec['joints'].items()}
@@ -221,7 +267,7 @@ class Person:
         return (self.shots['front'].ground - row) * self.shots['front'].scale
 
     def depth(self, z, behind=0.):
-        runs = [run for run in (self.shots[name].depth_run(z, behind) for name in ('side', 'left') if name in self.shots) if run]
+        runs = [run for run in (self.shots[name].depth_run(z, behind) for name in ('side', 'left') if name in self.shots and not (self.spec.get('side_file') and name == 'left')) if run]
         if not runs:
             return None
         return float(np.mean([r[0] for r in runs])), float(np.mean([r[1] for r in runs]))
@@ -406,18 +452,39 @@ def column(person, spec, side=''):
         else:
             x0, x1 = (run[0] - front.centre) * front.scale, (run[1] - front.centre) * front.scale
             y0, y1 = deep
+            if spec.get('behind_apron') and row < measured:
+                # The apron hides the thighs on the front elevation. The back elevation
+                # shows the trousers from the belt down, and the profile gives their seat.
+                rear = person.shots['rear']
+                col, rear_row = rear.px(np.array([guide_at(z)[0], gy, z]))
+                rear_run = rear.run(rear_row, col)
+                if rear_run:
+                    x0 = (rear.centre - rear_run[1]) * rear.scale
+                    x1 = (rear.centre - rear_run[0]) * rear.scale
+                    if side == 'L':
+                        x1 = min(.009, x1)
+                    else:
+                        x0 = max(-.009, x0)
+                y0, y1 = person.depth(z, gy) or deep
             if limits:
                 x0, x1 = max(x0, limits['L'](measured)), min(x1, limits['R'](measured))
             if last and max(abs(x0 - last[0]), abs(x1 - last[1])) > .05:
                 print(f'  {spec["name"]}{side}: held the outline at row {row} (it jumped {max(abs(x0 - last[0]), abs(x1 - last[1])):.3f} m)')
                 x0, x1 = last[0], last[1]
         last = (x0, x1, y0, y1)
-        shift = guide_at(z)[0] - gx
+        shift = 0 if spec.get('behind_apron') else guide_at(z)[0] - gx
         middle, half = (y0 + y1) / 2, (y1 - y0) / 2 * spec.get('depth', 1)
         rows.append((z, x0 + shift, x1 + shift, middle - half, middle + half))
+    if spec.get('behind_apron'):
+        # The near hand crosses the hip in profile. Remove the isolated one-row
+        # jumps at its outline before deciding which rings the trousers need.
+        measures = np.array(rows)
+        padded = np.pad(measures[:,1:], ((3,3),(0,0)), mode='edge')
+        measures[:,1:] = np.median(np.stack([padded[i:i+len(rows)] for i in range(7)]),axis=0)
+        rows = measures.tolist()
     if spec.get('sole'):
         rows.append((0., *rows[-1][1:]))
-    rows = thin(rows, .004, .07, lambda r: r)
+    rows = thin(rows, spec.get('outline_error', .004), .07, lambda r: r)
     rings = np.array([section(np.array(((x0 + x1) / 2, (y0 + y1) / 2, z)), np.array((1., 0, 0)), Y, (x1 - x0) / 2, (y1 - y0) / 2,
                               spec['around'], spec['power']) for z, x0, x1, y0, y1 in rows])
     if spec.get('collar'):
@@ -434,6 +501,10 @@ def column(person, spec, side=''):
     # A vent is a real slit: the ring's point there is doubled, one for each side, with no cloth between the two.
     around, columns, skip, hard = spec['around'], [], set(), []
     slits = {around // 4: ('back', 0., 1.), 3 * around // 4: ('front', 1., 0.)} if spec.get('slits') else {}
+    if spec.get('front_panel'):
+        # An apron has a front and two edges tied at the hip. The trousers are visible behind it.
+        rings[:, :, 1] -= .012
+        skip.update(range(around // 2))
     for k in range(around):
         columns.append(k)
         if k in slits and slits[k][0] in spec['slits']:
@@ -486,7 +557,7 @@ def limb(person, spec, side):
         found = []
         for sign in (1, -1):
             reach = None
-            for k in range(1, 60):
+            for k in range(1, int(.13 / front.scale) * 2):
                 c, r = int(round(col + sign * step[0] * k / 2)), int(round(row + sign * step[1] * k / 2))
                 if not front.mask[r, c]:
                     reach = (k - 1) / 2
@@ -532,6 +603,15 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
         follow = skirt * (ahead + (behind - ahead) * smooth(-.07, .07, y))
         weights = {'chest': upper * (1 - skirt), 'pelvis': (1 - upper) * (1 - skirt) + skirt - follow,
                    'thigh.L': follow * left, 'thigh.R': follow * (1 - left)}
+        if 'knee_drape' in spec:
+            # The bottom of the coat rolls forward over a bent knee. The shin
+            # supplies that rotation; a hem bound only to a thigh stops above
+            # the knee as a horizontal roof with the dark underside facing out.
+            at_hem = smooth(person.z(376), person.z(429), z)
+            for leg, share in (('L',left),('R',1-left)):
+                carried = follow * share * at_hem * spec['knee_drape']
+                weights['thigh.' + leg] -= carried
+                weights['shin.' + leg] = carried
     elif spec['weights'] == 'leg':
         knee, ankle = joints['knee' + side][2], joints['ankle' + side][2]
         lower = smooth(knee + .05, knee - .05, z)
@@ -556,7 +636,7 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
 class Base:
     def __init__(self, kind):
         if not BASE_ZIP.exists():
-            raise SystemExit(f'people-trial-b: base library not found at {BASE_ZIP}; set DUEL_ART_LIBRARY')
+            raise SystemExit(f'people-story: base library not found at {BASE_ZIP}; set DUEL_ART_LIBRARY')
         stem = f'Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_{kind}_FullBody'
         CACHE.mkdir(parents=True, exist_ok=True)
         gltf = CACHE / f'{kind}.gltf'
@@ -639,57 +719,6 @@ def fit_box(shot, points, target):
     return carry
 
 
-def add_head(person, base):
-    spec, shots = person.spec, person.shots
-    front = shots['front']
-    info = BASES[base.kind]
-    keep = base.weights['Head'] + base.weights['neck_01'] >= .5
-    skull = (base.weights['Head'] >= .5) & (base.verts[:, 2] > info['chin'])
-    lo, hi = base.verts[skull].min(0), base.verts[skull].max(0)
-    chin, crown = person.z(spec['head']['chin']), spec['height']
-    runs = [front.run(row, front.centre) for row in range(front.crown + 4, spec['head']['chin'] - 8)]
-    x0, x1 = ((min(r[0] for r in runs) - front.centre) * front.scale, (max(r[1] for r in runs) - front.centre) * front.scale)
-    deep = [person.depth(z) for z in np.arange(chin + .03, crown - .012, .006)]
-    y0, y1 = min(d[0] for d in deep), max(d[1] for d in deep)
-    scale = np.array(((x1 - x0) / (hi[0] - lo[0]), (y1 - y0) / (hi[1] - lo[1]), (crown - chin) / (hi[2] - info['chin'])))
-    origin = np.array(((lo[0] + hi[0]) / 2, lo[1], hi[2]))
-    target = np.array(((x0 + x1) / 2, y0, crown))
-    fit = lambda points: target + (np.asarray(points) - origin) * scale
-    print(f'  head: the base head is scaled {scale.round(3).tolist()} to the photographs (width, depth, height)')
-    side_of = info['sides']
-    weights = {'head': base.weights['Head'], 'neck': base.weights['neck_01'],
-               'chest': base.weights['spine_02'] + base.weights['spine_03'] + base.weights['clavicle_l'] + base.weights['clavicle_r']}
-    # The neck runs down into the collar as a plain column: the base body widens into shoulders there, which the
-    # coat already has. Its width at the chin and how fast it widens below are the row's two `neck` numbers.
-    fitted = fit(base.verts)
-    person.joints['neck'], person.joints['head'] = fit(base.head['neck_01']), fit(base.head['Head'])
-    low, high = person.joints['neck'], person.joints['head']
-    axis = low[:2] + (high[:2] - low[:2]) * ((fitted[:, 2:] - low[2]) / (high[2] - low[2]))
-    off = fitted[:, :2] - axis
-    reach = np.linalg.norm(off, axis=1)
-    width, widen = spec['head']['neck']
-    # The column starts a little above the chin for everything the skull does not carry, and takes hold over a
-    # few centimetres: a strong base body's shoulder muscle climbs that high beside the neck, and a column that
-    # began at one height left it standing out over the collar as a frill.
-    start, ease = chin + .02, .03
-    most = width + widen * np.maximum(start - fitted[:, 2], 0)
-    below = (fitted[:, 2] < chin - .01) | ((fitted[:, 2] < start) & (base.weights['Head'] < .5))
-    keep = (keep | (below & (reach < most + .06))) & (fitted[:, 2] >= person.z(spec['head']['neck_to']))
-    pull = below & (reach > most)
-    hold = smooth(start, start - ease, fitted[pull, 2])
-    fitted[pull, :2] = axis[pull] + off[pull] * (1 + (most[pull] / reach[pull] - 1) * hold)[:, None]
-    obj = base.piece(keep, fitted, weights, 'head', 760)
-    centre = np.array(((x0 + x1) / 2, (y0 + y1) / 2, 0))
-    size = wrap(obj, centre, np.array((0, 0, 1.)), np.array((1., 0, 0)), -Y, 1.1)
-    head_points = fit(base.verts[skull])
-    boxes = {}
-    for name, shot in shots.items():
-        rows = (shot.ground - crown / shot.scale, shot.ground - chin / shot.scale)
-        runs = [shot.run(row, shot.px(np.array((centre[0], centre[1], 0)))[0], 30) for row in range(int(rows[0]) + 4, int(rows[1]) - 6)]
-        boxes[name] = fit_box(shot, head_points, (min(r[0] for r in runs), rows[0], max(r[1] for r in runs), rows[1]))
-    person.parts.append({'name': 'head', 'object': obj, 'size': size, 'span': 1.1, 'density': 2., 'carry': boxes})
-
-
 def add_hands(person, base):
     spec, joints = person.spec, person.joints
     hands = spec['hands']
@@ -711,11 +740,12 @@ def add_hands(person, base):
         moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
         for finger, angles in CURL.items():
             parent = hand
+            curl = hands['curl'] * hands.get('finger_curl', {}).get(finger, 1.0)
             for i, angle in enumerate(angles, 1):
                 name = f'{finger}_0{i}_{suffix}'
                 bone = unit(base.tail[name] - base.head[name])
                 axis = unit(np.cross(bone, (0, 0, -1)))
-                bend = np.array(Matrix.Rotation(math.radians(angle) * hands['curl'], 3, Vector(axis)))
+                bend = np.array(Matrix.Rotation(math.radians(angle) * curl, 3, Vector(axis)))
                 parent = moves[name] = parent @ about(base.head[name], bend)
             moves[f'{finger}_04_leaf_{suffix}'] = parent
         grip = sum(base.weights[name] for name in chain)
@@ -832,12 +862,19 @@ def paint(person):
         facing /= np.maximum(np.linalg.norm(facing, axis=1), 1e-9)[:, None]
         total = np.zeros((len(points), 3), np.float32)
         weight = np.zeros(len(points), np.float32)
-        for name, shot in shots.items():
+        if 'shots' in part:
+            # Project the face from its portrait. A nose or brow tilts its surface normal
+            # sideways, but still belongs to the front photograph at this point.
+            mid = np.array([0., .005])
+            radial = points[:, :2] - mid
+            radial /= np.maximum(np.linalg.norm(radial, axis=1), 1e-9)[:, None]
+            facing = np.column_stack([radial, np.zeros(len(radial))])
+        for name, shot in part.get('shots', shots).items():
             share = np.clip((facing @ shot.normal - .12) / .88, 0, 1) ** 3
             col, row = shot.px(points)
             if 'carry' in part:
                 col, row = part['carry'][name](col, row)
-            else:
+            elif 'shots' not in part:
                 # Only where this photograph really sees this point, not what stands in front of it.
                 c = np.clip(np.round(col).astype(int), 0, shot.mask.shape[1] - 1)
                 r = np.clip(np.round(row).astype(int), 0, shot.mask.shape[0] - 1)
@@ -846,10 +883,20 @@ def paint(person):
                     box = avoid[name]
                     share = share * ~((col > box[0] - 8) & (col < box[2] + 8) & (row > box[1] - 34) & (row < box[3] + 8))
             share = share * shot.solid(col, row)
+            if person.key == 'clinker' and part['name'] == 'coat' and name == 'front':
+                # The standing photograph shows trousers through the unbuttoned
+                # coat. The joined lap needs the cloth either side of the opening.
+                d = col - shot.centre
+                opening = smooth(211,285,row) * (1 - smooth(0,58,np.abs(d)))
+                col = col + np.where(d < 0, -13, 19) * opening
             total += shot.sample(col, row) * share[:, None]
             weight += share
         rgb = np.zeros((h + 2 * pad, w + 2 * pad, 3), np.float32)
         ok = np.zeros(hit.shape, bool)
+        if 'scarf' in part:
+            shot = part['scarf']
+            total = shot.sample(*shot.px(points))
+            weight[:] = 1.
         seen = weight > .08
         colour = total / np.maximum(weight, 1e-6)[:, None]
         rows_hit, cols_hit = np.nonzero(hit)
@@ -916,17 +963,50 @@ def material_for(person, image):
 # ---------------------------------------------------------------------------
 # Joints, export, review pictures
 
+def fit_rest_pose(person, caps):
+    # The photographs expose the sides of each sleeve. Lower the whole arm, including the
+    # bone centres, only after projecting the picture so the rig rests with hands at the hips.
+    for side, sign in (('L', -1), ('R', 1)):
+        origin = person.joints['shoulder' + side].copy()
+        angle = math.radians(person.spec.get('rest_angle', 2)) * sign
+        turn = np.array(Matrix.Rotation(angle, 3, 'Y'))
+        offset = origin[0] * .11 if person.key == 'clinker' else 0.
+        def move(point):
+            dest = origin + turn @ (point - origin)
+            dest[0] += offset
+            return dest
+        for part in [*(piece['object'] for piece in person.parts), caps]:
+            names = {g.index for g in part.vertex_groups if g.name in
+                     ('upper_arm.' + side, 'forearm.' + side, 'hand.' + side)}
+            for vertex in part.data.vertices:
+                if any(g.group in names and g.weight > 0 for g in vertex.groups):
+                    vertex.co = move(np.array(vertex.co))
+        for name in ('shoulder', 'elbow', 'wrist', 'tip'):
+            joint = name + side
+            person.joints[joint] = move(person.joints[joint])
+    if person.key == 'clinker':
+        for part in person.parts:
+            if part['name'] == 'coat':
+                for v in part['object'].data.vertices:
+                    v.co.x *= 1.11
+        for v in caps.data.vertices:
+            names = {caps.vertex_groups[g.group].name for g in v.groups}
+            if names & {'chest','pelvis'}:
+                v.co.x *= 1.11
+
+
 def build(key, spec):
     print(f'{key}: way B from {spec["photos"]}')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     person = Person(key, spec)
     base = Base(spec['base'])
-    add_head(person, base)
+    head_builder.add(person, Shot, make_object, wrap, root)
     add_hands(person, base)
     for shell in spec['shells']:
         for side in ('LR' if shell.get('sides') else ('',)):
             (column if shell['kind'] == 'column' else limb)(person, shell, side)
     image, caps = paint(person)
+    fit_rest_pose(person, caps)
     material = material_for(person, image)
     objects = [part['object'] for part in person.parts] + [caps]
     for obj in objects:
@@ -968,7 +1048,7 @@ def build(key, spec):
                               export_animations=False, export_image_format='JPEG', export_image_quality=spec['quality'])
     size = target.stat().st_size
     print(f'{key}: {count} triangles (limit {spec["max_triangles"]}), {size} bytes (limit {spec["max_bytes"]}), {target}')
-    assert count <= spec['max_triangles'] and size <= spec['max_bytes'], 'over the trial budget'
+    assert count <= spec['max_triangles'] and size <= spec['max_bytes'], 'over the character budget'
     if args.render:
         review(person, body, rig, Path(args.render))
 

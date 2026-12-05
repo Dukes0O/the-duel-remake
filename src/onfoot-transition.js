@@ -1,3 +1,4 @@
+import {canUseFrom} from './world/jobs/steps/reach.js';
 import {homeFootPlatforms, powerStrength} from './world/open/home-rule.js';
 import {wallTownClimb} from './world/open/wall-town-ground.js';
 import {scablandsSurfaceHeightAt} from './world/scablands-ground.js';
@@ -58,6 +59,14 @@ export function fighterDistanceToCar(duel) {
   const car = duel.course.groundAt(duel.state.s, duel.state.lateral);
   return Math.hypot(fighter.x - car.x, fighter.y - car.y,
     fighter.z - car.z);
+}
+
+export function fighterCanReachCar(duel) {
+  if (fighterDistanceToCar(duel) > T.reentryRangeMeters) return false;
+  const {state, course} = duel;
+  const world = state.arena?.worldJob;
+  return !(world?.night2 || world?.solidGrid?.inWalkingTown?.(state.fighter)) || canUseFrom(state.fighter, course.groundAt(state.s, state.lateral),
+    T.reentryRangeMeters, world.solidGrid.walking);
 }
 
 function boardingMotion(duel, dt) {
@@ -212,7 +221,7 @@ export function stepFootTransition(duel, dt) {
         state.fighter.bailTumbleSeconds > 0 ||
         state.combatWrecking || (state.arena?.worldJob?.night2?.washCarUnavailable || state.arena?.worldJob?.night1?.carUnavailable) ||
         // OPEN-BURNED-PEN: the Road Rats hold the car at the end of their row while the player is in their pen.
-        state.arena?.worldJob?.carHeldBy || fighterDistanceToCar(duel) > T.reentryRangeMeters) {
+        state.arena?.worldJob?.carHeldBy || !fighterCanReachCar(duel)) {
       transition.heldSeconds = 0;
       return true;
     }

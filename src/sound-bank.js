@@ -1,4 +1,5 @@
 // Cue data is the single home for assets, routing and authored sound recipes.
+import {NIGHT_1_RIDER_WARNING_SECONDS} from './world/jobs/rider-rule.js';
 import {BRAND_RULE} from './world/jobs/brand-rule.js';
 import {FIGHT_VOICE_LINES} from './fight-voices.js';
 import {HELI_CUES} from './heli/heli-audio.js';
@@ -680,6 +681,9 @@ export const SOUND_BANK = {
     layers: [{...noise(500, .5, .5, 'lowpass'), endFrequency: 1800, attack: .3}, tone(220, .5, .2, 'triangle', .05, 440)]}),
   'world.ashmen.horn': cue('impacts', {flag: 'story-everburn', priority: 85, limit: 1, volume: .6,
     layers: [tone(165, .7, .35, 'sawtooth', 0, 158), tone(247, .7, .2, 'triangle', 0, 237)]}),
+  'night.one.rider.warning': cue('impacts', {flag: 'story-choices', priority: 85, limit: 2, volume: .6,
+    layers: [tone(165, NIGHT_1_RIDER_WARNING_SECONDS, .35, 'sawtooth', 0, 158),
+      tone(247, NIGHT_1_RIDER_WARNING_SECONDS, .2, 'triangle', 0, 237)]}),
   'world.furnace.horn': cue('impacts', {priority: 85, limit: 1, volume: .6,
     layers: [tone(110, 1.4, .35, 'sawtooth', 0, 105), tone(165, 1.4, .2, 'triangle', 0, 158)]}),
   'world.salt.horn': cue('impacts', {flag:'story-everburn', priority:85, limit:1, volume:.6,
@@ -704,6 +708,9 @@ export const SOUND_BANK = {
     layers: [{...noise(600, .5, .4, 'lowpass'), endFrequency: 1800, attack: .12}, tone(220, .4, .12, 'triangle', .05, 440)]}),
   'world.brand.swing': cue('impacts', {flag: 'story-choices', priority: 70, limit: 2, volume: .45,
     layers: [{...noise(1450, .24, .5, 'bandpass'), endFrequency: 600, attack: .035}]}),
+  'fight.boof': cue('impacts', {priority: 87, limit: 2, volume: .73,
+    layers: [tone(148, .14, .82, 'sine', 0, 48), tone(217, .07, .28, 'triangle', 0, 83),
+      noise(640, .085, .38, 'lowpass')]}),
   'night.lamp.strike': cue('impacts', {flag: 'story-choices', priority: 74, limit: 2, volume: .48,
     layers: [noise(760, .09, .48, 'lowpass'), tone(145, .11, .23, 'triangle', 0, 68)]}),
   'night.lamp.sack': cue('impacts', {flag: 'story-choices', priority: 72, limit: 2, volume: .5,

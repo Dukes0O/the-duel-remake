@@ -11,6 +11,7 @@ import {scablandsActorHeightAt, scablandsActorFeet, scablandsSurfaceHeightAt} fr
 import {stepMover, FOOT_GRADE} from './world/scablands-movers.js';
 import {sweepObstacle} from './collision.js';
 import {actorBody} from './vehicle-knock.js';
+import {carFightEnabled} from './fight-stop.js';
 import {launchRaider, raiderImpact, stepRaiderFlights} from './raider-flight.js';
 
 // Course geometry is untouched. These three small camps exist only in flagged
@@ -274,8 +275,9 @@ export function damageRaider(duel, raider, amount,
   raider.knockdownRemaining = T.knockdownSeconds;
   if (raceCamp(duel, raider)) {
     raider.outForRace = !temporary;
-    if (temporary && source === 'car' && duel.featureFlags?.enabled('raider-flight-seen')) raiderImpact(duel);
-    if (temporary || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
+    const shortFall = temporary && !(source === 'car' && carFightEnabled(duel));
+    if (shortFall && source === 'car' && duel.featureFlags?.enabled('raider-flight-seen')) raiderImpact(duel);
+    if (shortFall || !launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'})) startCampFall(duel, raider, impact);
   } else if (raider.ambushKey && owner === 'player') {
     launchRaider(duel, raider, {impact, speedMps, carHit: source === 'car'});
   }
@@ -494,6 +496,7 @@ export function stepRaiders(duel, dt = 0) {
       raider.knockdownRemaining = Math.max(0,
         raider.knockdownRemaining - dt);
       if (raider.knockdownRemaining <= 1e-8) {
+        if (raider.launch?.bounded) { raider.launch.hidden = true; delete raider.launch; }
         raider.knockedDown = false;
         raider.health = T.health;
         raider.knockdownRemaining = 0;
