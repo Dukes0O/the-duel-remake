@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
 import {TOWN_DEEDS} from './content/deeds.js';
 import {cellIsReserved, getTownChunk} from './town-world-data.js';
-import {createTownStore, readTownPointer, saveTown, backupTownFile, StaleTownSaveError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
+import {createTownStore, readTownPointer, saveTown, backupTownFile, StaleTownSaveError, TownSavePruningError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
 import {createTownScene} from './view/town-scene.js';
 import {TOWN_ZOOM} from './view/town-camera.js';
 import {renderTownScreen} from './ui/town-screen.js';
@@ -36,15 +36,12 @@ export function saveTownFromDrive(town,reason='mission'){
   const qa=qaBuild(),store=createTownStore({memoryOnly:qa,memory:qa?QA_TOWN_MEMORY:undefined});
   const playerId=town.mayors?.[0];
   const saving=driveSave.catch(()=>{}).then(async()=>{
-    const pending=store.pendingTownSave(playerId);
-    const retry=pending?.town===town ? pending : undefined;
-    const prior=savedTownRecords.get(town) ?? (await store.towns([town.id]))[0];
+    const retry=store.townSaveRetry(playerId,town);
     try {
-      savedTownRecords.set(town,await saveTown(town,{store,reason,retry}));
+      await saveTown(town,{store,reason,retry,keepOnFailure:retry?undefined:{playerId,reason:'after a drive'}});
       return true;
     } catch(error) {
-      if(error instanceof StaleTownSaveError) store.discardStaleTownSave(playerId,town);
-      else if(!retry) store.keepTownSave(playerId,town,prior,'after a drive');
+      if(error instanceof StaleTownSaveError) error.takeNotice=store.discardStaleTownSave(playerId,town,retry);
       throw error;
     }
   });
@@ -79,7 +76,7 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
   const reopenTown = options => startTown({app, onExit, onOpenError, ...options});
   const reportReopenError = error => (onOpenError ?? onExit)(error);
   const reopenOwnerAfterConflict = home => {
-    store.discardStaleTownSave(playerId,home);
+    store.discardStaleTownSave(playerId,home,activePending?.town===home?activePending:undefined);
     dispose(false);
     return reopenTown({}).catch(reportReopenError);
   };
@@ -88,17 +85,28 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
   // The immediate return still opens from memory if storage is down. It does not
   // retry until the player saves or opens the town again.
   if(activePending && (activePending.stale || (!returnTownPending && !await store.canRetryTownSave(activePending)))){
-    store.discardStaleTownSave(playerId,activePending.town);
+    store.discardStaleTownSave(playerId,activePending.town,activePending);
     activePending=null;
     townId=null;
     returnTownSnapshot=null;
   }
+  let keptReturn;
   const saveHomeTown = async (home, reason) => {
     const retry=activePending?.town===home ? activePending :
       visiting && savedTownRecords.has(home) ? {record:savedTownRecords.get(home)} : undefined;
-    const record=await saveTown(home,{store,reason,retry});
-    savedTownRecords.set(home,record);
-    if(activePending?.town===home)activePending=null;
+    const keepOnFailure=visiting ? {playerId,reason:'leaving visit',onKeep:pending=>{keptReturn=pending;}} : undefined;
+    let record;
+    try {
+      record=await saveTown(home,{store,reason,retry,keepOnFailure});
+    } catch(error) {
+      if(error instanceof TownSavePruningError)record=error.record;
+      throw error;
+    } finally {
+      if(record){
+        savedTownRecords.set(home,record);
+        if(activePending?.town===home)activePending=null;
+      }
+    }
   };
   // WEAPON-WATER-CANNON: the Armory's town gear follows what this town has finished.
   const save=async reason=>{
@@ -112,6 +120,7 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     } catch(error) {
       if(error instanceof StaleTownSaveError) await reopenOwnerAfterConflict(town);
       else {message=error?.message||'The town could not be saved.';paint();}
+      if(error instanceof TownSavePruningError){app?.noteOwnTown?.(town);return true;}
       return false;
     } finally { saveBusy=false; }
   };
@@ -312,9 +321,12 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
         try {
           town=loaded.town;town.mayors=[playerId];
           await saveTown(town,{store,reason:'owner assigned'});
-          tookOver=true;
-          resolve();
-        } catch(error) { reject(error); }
+        } catch(error) {
+          if(!(error instanceof TownSavePruningError)){reject(error);return;}
+          message=error.message;
+        }
+        tookOver=true;
+        resolve();
       }));
       host.querySelector('form').addEventListener('submit',event=>{
         event.preventDefault();
@@ -376,9 +388,8 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     onReturn:({town:home,saveError})=>{
       if(!home){dispose();return;}
       if(saveError instanceof StaleTownSaveError)return reopenOwnerAfterConflict(home);
-      const pending=saveError ? store.keepTownSave(playerId,home,savedTownRecords.get(home),'leaving visit') : null;
       dispose(false);
-      return reopenTown({townId:home.id,returnTownSnapshot:home,returnTownPending:pending,
+      return reopenTown({townId:home.id,returnTownSnapshot:home,returnTownPending:keptReturn,
         returnTownMessage:saveError ? saveError.message||'Your town could not be saved.' : ''});
     },
   });

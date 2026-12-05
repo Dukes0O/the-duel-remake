@@ -46,9 +46,13 @@ copied to Night 2 as it stands, with the cues of `LAMP-STRIKE-CUES`. His words, 
   puts it out and the lamp relights and he puts it out. And eventually, this battle is going to end because there
   are other timers. So I think that's a fine thing to leave in." Keep the same behaviour wherever Night 2 has a
   thing to keep alight.
-- **Being knocked out.** He asks whether it should end the player's night. The question is open on
-  `LAMP-KNOCKED-OUT`; build Night 2 on today's rule (`down` in the fight rule) and read no number of it anywhere
-  else, so that one change there changes both nights.
+- **Being knocked out.** Kyle answered on 4 December 2026: a knock-out ends the player's part in the night
+  ("Yes, it ends"). `LAMP-OUT-ENDS-NIGHT` builds the shared rule and Night 1's ending, and this card waits for it.
+  In each of Night 2's foot fights a knocked-out player does not get up: the fight is decided at that moment by
+  what is already true (a thing kept alight counts only if it is lit and the man who puts it out is down), the
+  player wakes at the hearth at dawn with one line from Auntie Solder that says he was carried in and what became
+  of the fight, and nothing about the hurt is saved. Read the knock-out from the shared rule's one event and read
+  no number of it anywhere else.
 - **The endings.** Both closing scenes matched what happened at the gate. He said nothing against the walking.
 
 **Left by the merge of `WALK-SOLIDS-NIGHT-2` (Claude, 4 December 2026).** Its test of the scout struck by the car now

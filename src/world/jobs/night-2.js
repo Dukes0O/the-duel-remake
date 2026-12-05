@@ -315,7 +315,8 @@ export function night2CampSolids(chapter, cast = []) {
 // Keep the fitted cart and ladle spans in their local frame. Only a query
 // near the owner needs world boxes; a parked cart keeps its transformed boxes
 // while Dace runs, and a moving one reads the same axle pose as the drawing.
-function night2WalkingProps(cast, props, grid) {
+// A night entered at a step that sets no scene (the Wash fight) has no cast yet, as night2CampSolids allows.
+function night2WalkingProps(cast = [], props, grid) {
   const items = [];
   for (const person of cast) {
     const key = person.cart ? person.id : props.ladle && person.id === 'dace' ? 'ladle' : null;
