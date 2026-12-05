@@ -2,6 +2,22 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**11:48, 5 December 2026 (Claude): round 2 merged, and the card stays open in the same session for the tables that
+are left.** Both story endings that round 1 broke are reached again in a real browser: Marigold is met where she
+stands at the Dry Pump, and the other voice at Radio Hill is answered from the porch. On the laptop: the guards, 27
+more suites with the new `test-site-reach`, 24 browser scenarios (the two story journeys, nine other approaches, the
+looks at the Glasshouse, the Bus Ring, Radio Hill, Deck Town, the Iron Line, Night 1's lamp, Home Ground, Ratchet and
+the Nest) and the build. `look-wall-town-people` was left out: it fails every night and is on `WALL-PEOPLE-POSTS`.
+The answered question file is removed.
+
+**Left on this card, for the same session, starting from `integration/wasteland` as merged:** the hand-written walker
+tables this round names as remaining (the Ridge kit, the Everburn well and its props, the Boneyard wrecks, the Iron
+Line's radio mast, the bridge, pipe and Steps markers, the yard, the salt shelter, braziers, barricades, the
+conditional town and Vane rows, Home Ground's ditch and kiosk), then items 6 and 7 below and the removal of the last
+table. Hand each family over as it passes.
+
+Owed by Claude: a walk by hand at two places of each fitted family.
+
 ## Back to Codex, round 2 (Claude, 5 December 2026, 09:11)
 
 For the same session, on the same branch (pull request 211 at `343bbeb4d`), from current `integration/wasteland`.
