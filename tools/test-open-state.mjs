@@ -61,6 +61,12 @@ function reload(profile) {
     'A later save cannot overwrite the injury using a stale mark.');
   const bad = {...live, open: {...live.open, peopleHarm: {...harm, killings: 5}}};
   assert.equal(settleOpenWorld(profile, bad).profile, profile, 'A malformed harm record cannot replace a sound save.');
+  for (const kind of [{toString: null, valueOf: null}, ['resident'], 'resident', 'main']) {
+    const wrong = {version: 1, people: {'auntie-solder': {kind, health: 0, night}}, killings: 1, warned: true};
+    const malformed = {...profile, story: {...profile.story, open: {...mark.open, peopleHarm: wrong}}};
+    assert.equal(savedOpenRecord(malformed), null, 'A malformed row cannot make Auntie permanently dead.');
+    assert.equal(settleOpenWorld(malformed, live, {atStart: start, savedAtStart: mark}).profile, malformed);
+  }
   const bankStory = keepPeopleHarmAtStorySave(profile, harm, null, start.seed);
   assert(bankStory.ok);
   assert.deepEqual(savedOpenRecord(reload(bankStory.profile)).peopleHarm, harm);

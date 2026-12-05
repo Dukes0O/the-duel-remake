@@ -5,6 +5,7 @@ export const PEOPLE_HARM_RULE = Object.freeze({
   health: Object.freeze({resident: 100, main: 120}),
   rpgDamage: 40,
   blowDamage: 20,
+  boltDamage: 20,
 });
 
 export const HARM_WARNING = Object.freeze({
@@ -16,6 +17,7 @@ const recordObject = value => value !== null && typeof value === 'object' && !Ar
 const validNight = night => Number.isSafeInteger(night) && night > 0;
 const validId = id => typeof id === 'string' && /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/.test(id) && id.length <= 120;
 const own = (value, key) => value && Object.hasOwn(value, key) ? value[key] : undefined;
+const kindOf = id => own(CAST, id)?.main ? 'main' : 'resident';
 
 export const newPeopleHarm = () => ({version: 1, people: {}, killings: 0, warned: false});
 
@@ -24,9 +26,9 @@ export function readablePeopleHarm(harm) {
       !Number.isSafeInteger(harm.killings) || harm.killings < 0 || harm.warned !== (harm.killings > 0)) return false;
   let deaths = 0;
   for (const [id, row] of Object.entries(harm.people)) {
-    const max = own(PEOPLE_HARM_RULE.health, row?.kind);
-    if (!validId(id) || !max || !validNight(row.night) ||
-        !Number.isFinite(row.health) || row.health < 0 || row.health >= max || row.kind === 'main' && row.health === 0)
+    if (!validId(id) || row?.kind !== kindOf(id) || !validNight(row.night)) return false;
+    const max = PEOPLE_HARM_RULE.health[row.kind];
+    if (!Number.isFinite(row.health) || row.health < 0 || row.health >= max || row.kind === 'main' && row.health === 0)
       return false;
     if (row.health === 0) deaths++;
   }
@@ -44,7 +46,7 @@ export function harmPersonId(person) {
 export function personCondition(harm, person, night) {
   const id = harmPersonId(person);
   const row = own(harm?.people, id);
-  const kind = row?.kind ?? (own(CAST, id)?.main ? 'main' : 'resident');
+  const kind = kindOf(id);
   const maxHealth = PEOPLE_HARM_RULE.health[kind];
   const dead = row?.health === 0;
   const injured = !!row && !dead && row.night >= night;
