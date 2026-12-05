@@ -93,7 +93,7 @@ She leaves the Ring's camp where it is.
 
 > *She'll sell to the Rats as readily as she sells to us. At least the family can keep their beds.*
 
-**The ledger when you leave.** The west bench stands and the family keeps the east bay. Both peoples go up a word.
+**The ledger when you leave.** The family keeps the east bay. Both peoples go up a word. The new work is recorded as “The Bus Ring put a workbench in the west bay of the Hangar.”
 The engines are work for the bench, and Tin Town pays the same way as anybody else.
 
 ### Scene 4. The load

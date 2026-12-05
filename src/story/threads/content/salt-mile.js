@@ -86,8 +86,12 @@ export default {
         id: ID + '/race', kind: 'race', by: 'car', minutes: 2, outing: true, holds: ['checkpoints', 'signs'],
         rule: {
           rival: 'lug', start: ['salt-course', 'start'], finish: ['salt-course', 'finish'],
-          marks: [['salt-course', 'drum-one'], ['salt-course', 'drum-two'], ['salt-course', 'drum-three']],
-          metres: 1609.344, width: 12, soft: true, softSpeedFactor: .55,
+          marks: [
+            {at: ['salt-course', 'drum-one']},
+            {at: ['salt-course', 'drum-two'], bend: true},
+            {at: ['salt-course', 'drum-three']},
+          ],
+          metres: 1609.344, width: 12, soft: true, softSpeedMph: 30,
         },
         thoughts: ["I can see the next pair of drums. If I miss them, I'll be driving on the soft stuff."],
         outcomes: {

@@ -83,7 +83,7 @@ agreed gap. The original stake still goes to Lug when he beats you.
 Two cars stand behind the first drums. Three beats of a count give way to the go cue. There is one mile
 (1,609.344 m) along the marked line from the start to the finish, with three marked points between them. Place the
 drums off the tyre line so they show the bend from either seat. On the marked strip both cars can run flat out.
-Beyond it the crust cracks and the car slows. Clear the first two drums and you can see where Lug is going to
+Beyond it the crust cracks and the car slows to thirty miles an hour or less. Clear the first two drums and you can see where Lug is going to
 lift. The engine gives the next mark and the gap in car lengths. Drive the race yourself. There are no skirmishes
 while it runs.
 
