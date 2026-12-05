@@ -230,23 +230,23 @@ export function createSceneLighting({ scene, renderer, bloom, host, useTrialLigh
       sun.target.position.copy(shadowMiddle);
       sun.target.updateMatrixWorld();
     },
-    updateVehicles({ course: current, position, player, police, distance, tall, now, high, menu }) {
+    updateVehicles({ course: current, position, player, police, distance, tall, now, high, menu, darkHeadlamps = false }) {
       if (stopped) return;
       for (const { light, side } of headlights) {
         const heading = player.rotation.y, c = Math.cos(heading), sn = Math.sin(heading);
-        light.intensity = current.tunnelAt(distance,current.def.galleries?current.nearest(position.x,position.z,distance).lateral:0) ? 125 : pathSample ? 38 * pathSample.headlights : current.def.timeOfDay === 'night' || current.themeAt(distance) === 'city' ? 78 : 0;
+        light.intensity = darkHeadlamps ? 0 : current.tunnelAt(distance,current.def.galleries?current.nearest(position.x,position.z,distance).lateral:0) ? 125 : pathSample ? 38 * pathSample.headlights : current.def.timeOfDay === 'night' || current.themeAt(distance) === 'city' ? 78 : 0;
         light.position.set(position.x + c * side * .65 + sn * 1.8, position.y + (tall ? 2.2 : .72), position.z - sn * side * .65 + c * 1.8);
         light.target.position.set(position.x + sn * 40, position.y - 1, position.z + c * 40);
         light.target.updateMatrixWorld();
       }
       localLighting.update({ course: current, position, police, now, night: pathSample ? false : current.def.timeOfDay === 'night' || current.themeAt(distance) === 'city', high, menu });
     },
-    updateCar(vehicle, braking) {
+    updateCar(vehicle, braking, darkHeadlamps = false) {
       if (stopped || !vehicle) return;
       let lamps = vehicleLights.get(vehicle);
       if (pathSample && vehicle.visible) {
         if (!lamps) { lamps = createVehicleNightLighting(vehicle);vehicleLights.set(vehicle, lamps);vehicleInputs.set(vehicle, {}); }
-        vehicleUpdate.amount = pathSample.headlights;vehicleUpdate.braking = braking;lamps.update(vehicleUpdate);
+        vehicleUpdate.amount = darkHeadlamps ? 0 : pathSample.headlights;vehicleUpdate.braking = braking;lamps.update(vehicleUpdate);
         Object.assign(vehicleInputs.get(vehicle), vehicleUpdate, {active: true});
       } else if (lamps) { vehicleUpdate.braking = braking;lamps.restore(vehicleUpdate);
         Object.assign(vehicleInputs.get(vehicle), vehicleUpdate, {active: false}); }

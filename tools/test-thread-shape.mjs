@@ -65,9 +65,9 @@ const COUNTS = {
   'the-hangar': {lines: 34, thoughts: 17, questions: 0, choices: 10},
   'dog-came-back': {lines: 32, thoughts: 17, questions: 0, choices: 10},
   // OPEN-WRITE-6 adds three second-shelf storylines.
-  'whose-tools': {lines: 27, thoughts: 12, questions: 0, choices: 8},
-  'night-mail': {lines: 39, thoughts: 12, questions: 0, choices: 8},
-  'the-beacon': {lines: 36, thoughts: 12, questions: 0, choices: 3},
+  'whose-tools': {lines: 33, thoughts: 12, questions: 0, choices: 8},
+  'night-mail': {lines: 42, thoughts: 12, questions: 0, choices: 8},
+  'the-beacon': {lines: 43, thoughts: 12, questions: 0, choices: 3},
 };
 
 // These rows moved out of writer notes. The original counts above still account for all other rows.

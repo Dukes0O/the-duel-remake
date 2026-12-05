@@ -5,6 +5,7 @@ import {firstBeat} from './thread-rule.js';
 import {ROAD_NET} from '../../world/scablands-road.js';
 
 export const SMOKE_HEIGHT = 95;
+export const FLARE_HEIGHT = 55;
 export const isFresh = (thread, record, night) => night - record.began < (thread.sign.lastsNights ?? (thread.sign.kind === 'thing' ? Infinity : 1));
 export function signRecord(thread, record, world) {
   if (!thread.sign.again) return record;
@@ -49,6 +50,12 @@ export function witnessSign(entry, view, elapsed, dt) {
   if (sign.kind === 'wreckage') return witnessWreckage(entry, view, elapsed, dt);
   if (sign.kind === 'lights') return witnessLights(entry, view, elapsed, dt);
   if (sign.kind === 'thing') return witnessThing(entry, view, elapsed, dt);
+  if (sign.kind === 'flare') {
+    const visible = inRange && at && player &&
+      sees(player, at, {heightAt: view.signHeightAt ?? view.missionHeightAt, eye: view.onFoot ? 1.6 : 2.5, target: FLARE_HEIGHT});
+    const seconds = visible ? elapsed + dt : 0;
+    return {seconds, witnessed: seconds >= 1 - 1e-9};
+  }
   if (sign.kind !== 'smoke' || !at || !player || !inRange) return {seconds: 0, witnessed: false};
   const visible = sees(player, at, {heightAt: view.missionHeightAt, eye: view.onFoot ? 1.6 : 2.5, target: SMOKE_HEIGHT * .7});
   const seconds = visible ? elapsed + dt : 0;
@@ -58,7 +65,7 @@ export function witnessSign(entry, view, elapsed, dt) {
 export function witnessThing({sign, at}, view, elapsed, dt) {
   const player = view.player?.position ?? view.player;
   const visible = player && at && distanceBetween(player, at) <= (sign.seenWithin ?? Infinity) &&
-    sees(player, at, {eye: view.onFoot ? 1.6 : 2.5, target: sign.at?.checkpoint ? 2.8 : 24, heightAt: view.signHeightAt ?? view.missionHeightAt});
+    sees(player, at, {eye: view.onFoot ? 1.6 : 2.5, target: sign.targetHeight ?? (sign.at?.checkpoint ? 2.8 : 24), heightAt: view.signHeightAt ?? view.missionHeightAt});
   const seconds = visible ? elapsed + dt : 0;
   return {seconds, witnessed: seconds >= 3 - 1e-9};
 }
