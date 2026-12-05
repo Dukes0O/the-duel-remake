@@ -1,4 +1,4 @@
-"""Compare the rest-pose silhouette with definite cloth and studio in the front photographs."""
+"""Compare the photographed bind-pose silhouette with definite cloth and studio in the front photographs."""
 import argparse
 import json
 import struct

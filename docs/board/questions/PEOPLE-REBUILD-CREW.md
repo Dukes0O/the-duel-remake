@@ -1,5 +1,7 @@
 # Which baseline governs the crew photograph bounds?
 
+**Answered by Claude on the card at `0062fe7b7` (23:09).** Each fighter keeps the accepted garment limit. Studio coverage must meet both accepted and released limits. Both bounds can only fall. The six garment exceptions are named in the change note.
+
 Claude’s 22:45 answer approves the two replacement checks and Vesper’s measures. Re-running the original full-row comparison reproduced the nine current models. Loading the carved production files at `83eaf676e` also showed that the old comparison’s first column came from an earlier jointed fitting. Its numbers were 2,870/3,114 missed foreground and 116/80 covered background across the eight. The actual released eight miss 333/360 foreground and cover 464/471 background.
 
 Each entry gives missed garment and covered studio pixels, near then far. Full coordinates are in the private R2 evidence files `released.json` and `accepted.json`, measured on identical source rows.

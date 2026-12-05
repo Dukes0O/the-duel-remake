@@ -967,6 +967,8 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
 4. *The checks.* `tools/test-people-bodies.mjs`: no edge outside the shoulder stretches more than 1.6 times when the
    arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
    today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder node tools/browser-harness.mjs scenario people-stand`.
+   For a photo comparison, read the distance level from the GLB node. The released carved bodies have different mesh names from the jointed bodies. Match the pose in the photograph before casting rays. Vesper’s photograph shows her arms open and her game rest pose lowers them.
+   Use Blender `-t 2` to reproduce Vesper’s selected mesh. At four threads the same triangle count gave different vertex and index buffers. Her private fixture compares both buffers with the installed body.
 
 **The three worked examples.** Give a builder the one nearest to its person, and few pieces at a time.
 
