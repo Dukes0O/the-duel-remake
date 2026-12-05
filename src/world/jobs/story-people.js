@@ -100,10 +100,10 @@ export function setStoryPersonAction(person, action, path = [], loop = false) {
 // Return whether any solid changed position. A standing crowd requires no
 // grid rebuild. Consuming the unspent distance at corners keeps pace and
 // arrival independent of how the game's steps divide the path.
-export function advanceStoryPeople(cast, dt, heightAt) {
+export function advanceStoryPeople(cast, dt, heightAt, stunnedId) {
   let moved = false;
   for (const person of cast) {
-    if (person.care || !MOVING.has(person.action)) continue;
+    if (person.id === stunnedId || person.care || !MOVING.has(person.action)) continue;
     // Both ends of a windscreen travel at one pace.
     const usual = STORY_FIGURES[person.figure ?? person.id].pace;
     const speed = person.pace ?? (person.action === 'carry-frame' ? .92 : usual * PACE_FACTOR[person.action]);

@@ -14,6 +14,7 @@ function footFightPose(actor, man, state, now, burner) {
   const fall = footFallProgress(actor, now);
   const strike = man?.strike != null ? .25 + .75 * (1 - man.strike / F.strikeWindup) : 0;
   return {gait: actor.knockedDown ? 0 : gait, fall, strike, throwing: !!man?.ash,
+    stunned: !actor.knockedDown && actor.taserUntil > now,
     burner: actor.footFightKind === 'ash-smotherer' && (state.smothering || actor.fellFromLamp) ? burner : null,
     climb: THREE.MathUtils.smoothstep(actor.fellFromLamp || state.smotherSeconds || 0, 0, .35) * (1 - fall)};
 }

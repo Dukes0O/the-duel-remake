@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {selectFirstPersonPresentation} from './first-person-presentation.js';
+import {createTaserTool,updateTaserTool} from './taser-view.js';
+import {taserCharge} from './taser.js';
 import {createBopTool} from './bop-view.js';
 import {footBeltPose} from './onfoot-weapons.js';
 import {createNight1HandTool, NIGHT_1_HAND_TOOLS} from './first-person-night-1.js';
@@ -201,6 +203,7 @@ function handsOf(fighter, crewId) {
 
 export function loadFootTool(kind, loadAsset = loadFootModel) {
   if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
+  if (kind === 'taser') return createTaserTool();
   if (kind === 'bop-gun') return createBopTool();
   if (kind === 'hammer') return hammerAsset();
   if (kind === 'hand-flamer' || kind === 'belt-hand-flamer') return handFlamerAsset(kind === 'belt-hand-flamer');
@@ -393,6 +396,11 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       motion.rotation.x -= reach * .18;
       motion.position.x -= reach * .31;
       motion.position.y += reach * .09;
+    }
+    if (selected.weapon === 'taser') {
+      updateTaserTool(tool.model,taserCharge(entry.weapons.belt,now));
+      motion.position.x += .065;
+      motion.position.y -= .085;
     }
     if (selected.weapon === 'bop-gun') {
       const shot = entry.weapons.bop;

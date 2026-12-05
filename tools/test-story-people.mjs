@@ -23,7 +23,7 @@ import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, w
 
 import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
 import {reportPeopleBrand} from '../src/world/jobs/people-harm-runtime.js';
-import {FOOT_FIGHT_RULE} from '../src/world/jobs/foot-fight-rule.js';
+import {createFootFight, FOOT_FIGHT_RULE, stepFootFight} from '../src/world/jobs/foot-fight-rule.js';
 import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
 import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
@@ -157,11 +157,18 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const position = {x: 0, y: 0, z: 0};
   const fighter = {position, yaw: 0};
   const storyPeople = createStoryPeople([{id: 'tin-cook', position: {...position, z: 1}}]);
-  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, null]) {
+  const other = {id:'other',kind:'ash-searcher',position:{x:3,y:0,z:0}};
+  const burning = stepFootFight(createFootFight([other]), {ashMen:[other],onFoot:true,fighter,
+    brandSeconds:10,brandSwing:true,handFlamerHits:[other.id]}, {}, .1);
+  assert.equal(burning.state.men.other.health,36);
+  const flame = burning.events.find(event => event.type === 'footEnemyHit');
+  assert.equal(flame.cause,'hand-flamer');
+  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, flame,
+    {type:'footEnemyDown',cause:'hand-flamer'}, null]) {
     const world = {peopleHarmOn: true, definition: {}, storyPeople};
     const emitted = [], duel = {state: {stageTimeSec: 4}, emit: signal => emitted.push(signal)};
     reportPeopleBrand(duel, world, fighter, event ? [event] : [], true);
-    if (event) assert.equal(emitted.length, 0);
+    if (event && !event.cause) assert.equal(emitted.length, 0);
     else assert.deepEqual(emitted.map(signal => [signal.personInjured.personId, signal.personInjured.damage]),
       [['tin-cook', 20]]);
   }

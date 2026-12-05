@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {updateTaserTool} from './taser-view.js';
 import {createLoosePot} from './world/ember-pot.js';
 import {createFlameMaterial, createScrapWear} from './world/scrap-look.js';
 
@@ -49,6 +50,7 @@ export function createNight1WorldCarry({loadTool = createNight1HandTool} = {}) {
     group.position.set(fighter.x + Math.cos(yaw) * .30 + Math.sin(yaw) * .25,
       fighter.y + 1.05 + lift, fighter.z - Math.sin(yaw) * .30 + Math.cos(yaw) * .25);
     group.rotation.set(0, yaw, -.15);
+    if (carry.tool === 'taser') updateTaserTool(model,carry.charge);
     model.userData.animate?.(time, carry.heat, model);
   }, dispose() {
     disposed = true;

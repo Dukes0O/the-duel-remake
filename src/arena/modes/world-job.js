@@ -1489,7 +1489,7 @@ function clearAmbush(duel, worldJob, key) {
 }
 
 // RUN-GAS: every raider of an ambush still standing within 30 m of the escorted truck wears her health down each second.
-function wearEscort(worldJob, step, difficulty, dt) {
+function wearEscort(worldJob, step, difficulty, dt, now) {
   if (step.gasLoad) return;
   const truck = worldJob.actors.find(actor => actor.id === step.actorId);
   if (!truck?.position || !(truck.health > 0)) return;
@@ -1497,6 +1497,7 @@ function wearEscort(worldJob, step, difficulty, dt) {
   let standing = 0;
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
+    if (raider.bopStaggerUntil > now || raider.taserUntil > now) continue;
     if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) standing++;
   }
   if (standing) truck.health = Math.max(0, truck.health - standing * rate * dt);
@@ -1638,7 +1639,8 @@ export function brandCombatView(state, worldJob, bopHit) {
     }
   }
   const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
-  return {brandSwing, handFlamerHits, ...(bopHit && {bopHit}), ...(defenceWithBelt && {
+  const stun = worldJob.taserStun;
+  return {brandSwing, handFlamerHits, ...(stun?.until > state.stageTimeSec && {stunnedId:stun.id}), ...(bopHit && {bopHit}), ...(defenceWithBelt && {
     brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
   })};
 }
@@ -1822,6 +1824,7 @@ function applyRequests(duel, worldJob, requests) {
 export function moveJobRaiders(duel, worldJob, dt) {
   const scablands = !!duel.course.def.scablands;
   for (const actor of worldJob.actors) {
+    if (actor.bopStaggerUntil > duel.state?.stageTimeSec || actor.taserUntil > duel.state?.stageTimeSec) continue;
     if (actor.footFightKind === 'ash-searcher' && actor.missionRetreat && !actor.missionDeparted)
       applyBrandRequest(duel, worldJob, {type: 'moveBrandAsh', id: actor.id, place: actor.missionRetreat});
     if (!actor.approachTarget || actor.knockedDown || !(actor.approachSpeed > 0)) continue;
@@ -1968,6 +1971,7 @@ function runNight2FootFight(duel, worldJob, step, point, dt, bopHit) {
   const fight = stepNight2FootFight(worldJob, step, {fighter, onFoot: !!fighter, difficulty: state.cpuDifficulty,
     walkingGrid: worldJob.footFightWalking ?? worldJob.solidGrid?.walking, ...fire}, foes, dt);
   chapter.footFight = fight.state;
+  if (bopHit && fight.events.some(e => e.id === bopHit && e.cause === 'bop-gun')) worldJob.bopHit = null;
   for (const event of fight.events) {
     const foe = foes.find(actor => actor.id === event.id);
     const hit = duel.featureFlags?.enabled('story-choices') && fightImpact(event);
@@ -2115,7 +2119,9 @@ function night1RoadCombatView(duel, world, step, car, ground, kmh, hitKmh, dt) {
     }
     const guard = scavengers[2];
     const reach = Math.hypot(guard.x - car.x, guard.z - car.z);
-    if (!guard.knockedDown && !guard.tookLump && !state.onFoot) {
+    const interrupted = guard.bopStaggerUntil > state.stageTimeSec || guard.taserUntil > state.stageTimeSec;
+    if (interrupted) guard.grabTime = 0;
+    if (!interrupted && !guard.knockedDown && !guard.tookLump && !state.onFoot) {
       if (sheet?.hit || !guard.grabTime && reach <= risk.grabRange && kmh <= risk.knockKmh) {
         guard.grabTime = dt;
         guard.shakeSeconds = 0;
@@ -2360,7 +2366,25 @@ export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
   const bopHit = worldJob.bopHit;
-  if (bopHit) worldJob.bopHit = null;
+  if (!bopHit) return runWorldJobStep(duel, worldJob, dt);
+  const man = worldJob.actors.find(actor => actor.id === bopHit);
+  const result = runWorldJobStep(duel, worldJob, dt, bopHit);
+  // A survivor can walk out of his fight before leaving the world. Only an
+  // acknowledged fight event consumes this hit. Every other standing man takes it here.
+  if (worldJob.bopHit && man?.health > 0 && !man.knockedDown) {
+    man.health = Math.max(0, man.health - FOOT_FIGHT_RULE.bop.damage);
+    man.bopStaggerUntil = state.stageTimeSec + FOOT_FIGHT_RULE.bop.staggerSeconds;
+    if (!man.health) Object.assign(man, {knockedDown:true, fellAt:state.stageTimeSec, approachTarget:null});
+    const event = {type:man.health ? 'footEnemyHit' : 'footEnemyDown', id:man.id, health:man.health,
+      cause:'bop-gun', position:{x:man.x,y:man.y,z:man.z}};
+    duel.emit({fightImpact:fightImpact(event), [event.type]:event});
+  }
+  worldJob.bopHit = null;
+  return result;
+}
+
+function runWorldJobStep(duel, worldJob, dt, bopHit) {
+  const state = duel.state;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);
     const listener = state.onFoot ? state.fighter : position(duel, state);
@@ -2538,6 +2562,7 @@ export function stepWorldJob(duel, dt) {
     stepSitePeople(worldJob,point,state.onFoot,dt,{camps: duel.featureFlags?.enabled('story-choices'),
       outposts: duel.featureFlags?.enabled('wasteland-town')});
   const currentStep = worldJob.job.steps[worldJob.job.stepIndex];
+  const stunnedId = worldJob.taserStun?.until > state.stageTimeSec ? worldJob.taserStun.id : null;
   let peopleMoved = false;
   if (worldJob.peopleHarmOn && !worldJob.open && worldJob.storyPeople?.length) {
     const before = worldJob.storyPeople;
@@ -2545,12 +2570,17 @@ export function stepWorldJob(duel, dt) {
       grid: worldJob.solidGrid, routeStep: createRoutineRouteStep(worldJob.clockSec),
       isAppointment: person => isAuthoredAppointment(person, currentStep),
     });
+    if (stunnedId) {
+      const patient = after.find(person => person.id === stunnedId);
+      const old = patient && before.find(person => person.id === stunnedId);
+      if (old) Object.assign(patient,{position:old.position, distance:old.distance, yaw:old.yaw});
+    }
     peopleMoved = before.length !== after.length || after.some((person, index) => person.position !== before[index]?.position);
     if (before.length !== after.length) worldJob.storyPeople = after;
     else for (let i = 0; i < before.length; i++) Object.assign(before[i], after[i]);
   }
   if (worldJob.storyPeople && currentStep?.kind !== 'roam' && currentStep?.kind !== 'talk')
-    peopleMoved = advanceStoryPeople(worldJob.storyPeople, dt, scablandsActorHeightAt) || peopleMoved;
+    peopleMoved = advanceStoryPeople(worldJob.storyPeople, dt, scablandsActorHeightAt, stunnedId) || peopleMoved;
   if (peopleMoved) {
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
     // Carts that move take their solids with them (STORY-NIGHT-2-FLOW: the Walkers leaving a taken camp).
@@ -2639,7 +2669,7 @@ export function stepWorldJob(duel, dt) {
   }
   if (currentStep?.kind === 'escort' && currentStep.ambushes?.length) {
     runDownRaiders(duel, worldJob, point);
-    wearEscort(worldJob, currentStep, state.cpuDifficulty, dt);
+    wearEscort(worldJob, currentStep, state.cpuDifficulty, dt, state.stageTimeSec);
   }
   // TOWN-JOBS-2: a truck drives the Road Rats at a town job off by driving at them, as on an escort.
   if (TOWN_STEP_KINDS.has(currentStep?.kind) && townStepHasRats(currentStep)) runDownRaiders(duel, worldJob, point);
@@ -2811,7 +2841,7 @@ export function stepWorldJob(duel, dt) {
     } : {};
     const missionRidersFighting = worldJob.riderFight?.checkpointStep?.id === road.road?.id &&
       worldJob.riderFight?.outcome === null;
-    openStep = stepOpenLand(worldJob.open, {...view, ...road,
+    openStep = stepOpenLand(worldJob.open, {...view, ...road, ...(stunnedId && {stunnedId}),
       sitePositions: checkpointsEnabled ? withSpots : sites, checkpointSites: sites, missionRidersFighting,
       ...missionDefence, missionRoadOutcome: roadResult ?? (worldJob.riderFight?.checkpointStep ?
         {id: worldJob.riderFight.checkpointStep.id, outcome: worldJob.riderFight.outcome} : null),
@@ -2872,7 +2902,7 @@ export function stepWorldJob(duel, dt) {
     worldJob.open = openStep.open;
     if (worldJob.peopleHarmOn && missionDefence.brandSwing && missionDefence.brandSwingHot !== false &&
         worldJob.threadDefence?.weapons?.includes('brand')) {
-      reportPeopleBrand(duel, worldJob, view.fighter, openStep.requests, true);
+      reportPeopleBrand(duel, worldJob, view.fighter, openStep.events, true);
       applyQueuedPeopleInjuries(duel, worldJob, point);
       if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
     }
@@ -2932,6 +2962,8 @@ export function stepWorldJob(duel, dt) {
   }
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
+  if (bopHit && [next.events, openStep?.events].some(events =>
+      events?.some(event => event.id === bopHit && event.cause === 'bop-gun'))) worldJob.bopHit = null;
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
   const storyChoices = duel.featureFlags?.enabled('story-choices');
   if (currentStep?.townEnding || storyChoices) for (const event of next.events) {

@@ -20,7 +20,7 @@ function tell(duel, cue, position) {
   duel.emit({arenaTell: {id: cue, cue, position: {...position}}});
 }
 
-function firstContact(duel, start, end) {
+export function firstFootContact(duel, start, end, reach) {
   const {state,course} = duel, world = state.arena?.worldJob;
   const grid = world?.solidGrid, people = new Map(), fallen = new Set();
   const add = (actor, kind, at = actor?.position ?? actor) => {
@@ -51,7 +51,7 @@ function firstContact(duel, start, end) {
   const from = state.fighter.s ?? state.s;
   // The road and walking grids can both contain the same person's collision shape.
   // Resolve their hit against the one standing body so a second copy cannot absorb the weight.
-  for (const solid of course.obstaclesNear(from-tune.reach,from+tune.reach)) {
+  for (const solid of course.obstaclesNear(from-reach,from+reach)) {
     if (!people.has(solid.id) && !fallen.has(solid.id)) test(solid);
   }
   for (const solid of (grid?.walking ?? grid)?.near?.(start.x,start.z,end.x,end.z,.15) ?? []) {
@@ -116,7 +116,7 @@ export function stepBopGun(duel, dt, pressed, direction) {
     const step = Math.min(tune.reach-shot.distance,dt*tune.speed);
     const end = {x:shot.point.x+shot.direction.x*step,y:shot.point.y+shot.direction.y*step,
       z:shot.point.z+shot.direction.z*step};
-    const hit = firstContact(duel,shot.point,end);
+    const hit = firstFootContact(duel,shot.point,end,tune.reach);
     shot.point = hit ? between(shot.point,end,hit.t) : end;
     shot.distance += step*(hit?.t ?? 1);
     if (hit || shot.distance >= tune.reach-1e-8) {
