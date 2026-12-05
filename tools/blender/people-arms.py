@@ -861,6 +861,50 @@ if args.person in ('jax','odessa'):
     wrist_depth = (Vector(sleeve_from['R'])-Vector(joint['wrist_R'])).dot(depth_axis)
     depth = max(0.,wrist_depth-.025)
     mesh['forearmElbow'] = [right_elbow[0]+outward*depth,right_elbow[1]+upward*depth,right_elbow[2]]
+if args.person == 'tusk':
+    # The broad plate pulled the whole forearm flat when his wrist rolled to
+    # the pot bail. Give the right forearm two bands across which to twist.
+    edit = bmesh.new()
+    edit.from_mesh(mesh.data)
+    wrist_at = Vector(joint['wrist_R'])
+    camera_depth = Vector(gear['bv']((0,0,1)))
+    limb = Vector(sleeve_from['R'])-wrist_at
+    for length in (.09,.18):
+        faces = [f for f in edit.faces if f.calc_center_median().x>0]
+        geometry = set(faces)
+        geometry.update(e for f in faces for e in f.edges)
+        geometry.update(v for f in faces for v in f.verts)
+        bmesh.ops.bisect_plane(edit,geom=list(geometry),plane_co=wrist_at+camera_depth*length,
+                               plane_no=camera_depth,dist=.000001)
+    bmesh.ops.triangulate(edit,faces=list(edit.faces))
+    deform=edit.verts.layers.deform.active
+    root_group=mesh.vertex_groups['root'].index
+    wrist_group=mesh.vertex_groups['wrist_R'].index
+    for vertex in edit.verts:
+        influence=vertex[deform]
+        if vertex.co.x<=0 or wrist_group not in influence:
+            continue
+        if any(k not in (root_group,wrist_group) and w>.0001 for k,w in influence.items()):
+            continue
+        station=(vertex.co-wrist_at).dot(limb)/limb.length_squared
+        if station<=0:
+            continue
+        # The plate turns with the hand. The cloth behind it blends back to
+        # the elbow over the rest of the jointed base.
+        anchor=min(.94,.48*min(1.,station/.78)+1.20*max(0.,station-.78))
+        influence[root_group]=anchor
+        influence[wrist_group]=1-anchor
+    edit.normal_update()
+    while len(edit.faces)>3536:
+        edges=[edge for edge in edit.edges if len(edge.link_faces)==2 and edge.calc_face_angle(0)<.8
+               and all(v.co.x>0 and (v.co-wrist_at).dot(camera_depth)>.215 for v in edge.verts)]
+        if not edges:
+            raise ValueError("Tusk's covered upper arm cannot give back the new twist-band triangles")
+        bmesh.ops.collapse(edit,edges=[min(edges,key=lambda edge:edge.calc_length())],uvs=True)
+        edit.normal_update()
+    edit.to_mesh(mesh.data)
+    edit.free()
+    mesh.data.update()
 if args.person == 'dune':
     # Four bands distribute the bend through Dune's bare forearm and cuff.
     # His decimated sleeve had only eight vertices in its elbow section and
