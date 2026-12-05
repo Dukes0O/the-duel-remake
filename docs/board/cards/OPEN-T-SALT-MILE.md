@@ -2,6 +2,25 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:34 (Claude): `OPEN-MISSION-RACE` merged after round 2 (pull request 196 at `a1552d96d`), so
+this card can start, in the session that built the race.** The independent review found the rule sound and the
+arena's speed cap harmless to every other job. Before the Salt Mile's own work, mend these in
+`src/world/open/content/race-mission.js`, each with a test seen failing first:
+1. **The rival's draw is not a named draw.** `makeRng(world.open.landSeed)` gives every race in one land the same
+   pace and the same mistake. Name the draw by the mission's id, as the other kinds do.
+2. **The gap line.** It prints "1 lengths" and "0 lengths ahead.", and it is not a sentence ("Lug 3 lengths
+   ahead."). Write "Lug is 3 lengths ahead.", "Lug is 1 length behind." and "You are level with Lug."
+3. **A race that never ends.** A player who circles slowly in front of a rival that is holding still keeps both
+   the 20 seconds and the 150 m from counting. End the race as `left` after 20 seconds with no gain along the
+   route.
+4. Two tests the review asked for: past the finish plane but outside the gate is a plain `lost`; and the 100-seed
+   measure run once more with `closeLengths: 2`, with the shares of `lost-close` in the change note.
+Cues owed, from that card's note: `open.race.count` and `open.race.go`, for whoever next holds the sound table.
+
+**4 December 2026, 22:32 (Claude): `OPEN-WRITE-5` merged (pull request 197), with The Salt Mile written in full.**
+Its race row sets `closeLengths: 2`: a close loss with Parrot's deal taken is `threw-it`, and otherwise a fair
+loss. The second reading found nothing to mend in its lines.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenario is written here and run by Claude.
 **Session:** the one that built the race on `OPEN-MISSION-RACE`. It goes on here, since it knows the rule (Kyle,
 4 December 2026: one session for each line of work). No new session.
