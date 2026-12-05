@@ -21,7 +21,7 @@ test('Story talk look sends valid page programs at every specimen and size witho
       screenshot: async name => shots.push(name)});
     const expected = [];
     for (const width of [1280, 1920]) {
-      expected.push('speaker-room-' + width, 'basket-amounts-' + width + '-after');
+      expected.push('speaker-room-' + width, 'basket-amounts-' + width + '-after', 'control-in-speech-' + width + '-after');
       for (const look of ['before', 'after'])
         for (const id of ['note', 'wash-thought', 'cinder', 'four-answers', 'answers', 'thoughts', 'radio-answers',
           'first-telling', 'replay', 'replay-confirm']) expected.push(`${id}-${width}-${look}`);

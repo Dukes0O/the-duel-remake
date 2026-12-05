@@ -29,7 +29,7 @@ import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBU
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord, captionWithControls} from '../../story/story-lines.js';
-import {formatControlText} from '../../control-text.js';
+import {captionControlText} from '../../control-text.js';
 import {applyArmorDamage} from '../../combat-armor.js';
 import {startKnock} from '../../vehicle-knock.js';
 import {DRIVE} from '../../config.js';
@@ -211,7 +211,7 @@ function rememberEndLine(worldJob, lineId, text) {
   if (!text || job.stepIndex !== last || job.stepState?.linesClosing !== true) return;
   if (![...(step.closing ?? []), ...(job.stepState.closingLines ?? [])].includes(lineId)) return;
   worldJob.endLines ??= [];
-  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, text: formatControlText(text)});
+  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, ...captionControlText(text)});
 }
 // A line the job says: the screen gets it as a caption, and the list above keeps it if the job is ending.
 function sayLine(duel, worldJob, lineId, marked) {

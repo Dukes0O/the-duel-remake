@@ -1,3 +1,4 @@
+import {HOME_CONTROL_WORDS} from './content/home-ground.js';
 import {canBorrowDrill, canBorrowDigger} from './home-offers.js';
 export {canBorrowDrill, canBorrowDigger};
 import {readableCollection} from './content/home-collection.js';
@@ -1396,7 +1397,7 @@ export function awayWords(seconds) {
 export function shortBoardLines(lines) {
   return [...new Set(lines.filter(Boolean).flatMap(line => line.match(/(?:\[\[control:[^\]]*\]\]|[^.!?])+[.!?]+(?=\s|$)/g) ?? [line]).map(line => line.trim()))].slice(0, 5);
 }
-export function boardLines(opened, home) {
+export function boardLines(opened, home, withControls = false) {
   const lines = [apprenticeNews(home), ...(opened?.news ?? [])];
   if (opened?.raid) lines.push(opened.raid);
   if (opened?.carters) lines.push(fill(HOME_WORDS.cartersBack, opened.carters));
@@ -1409,7 +1410,7 @@ export function boardLines(opened, home) {
   const down = home.pieces.filter(piece => piece.down).length;
   if (down) lines.push(down === 1 ? HOME_WORDS.panelDown : fill(HOME_WORDS.panelsDown, {count: down === 2 ? 'Two' : down}));
   if (cartersBusy(home)) lines.push(HOME_WORDS.cartersBusy);
-  else if (cartersOffer(home)) lines.push(HOME_WORDS.cartersOffer);
+  else if (cartersOffer(home)) lines.push(withControls ? HOME_CONTROL_WORDS.cartersOffer : HOME_WORDS.cartersOffer);
   if (eggsInBoxes(home) > 0) lines.push(boxesFull(home) ? BOARD_WORDS.full : eggsInBoxes(home) === 1 ? BOARD_WORDS.waitingOne : fill(BOARD_WORDS.waiting, {count: eggsInBoxes(home)}));
   if (home.builds.some(row => row.kind === 'shed' && row.stage === 4)) {
     if (shedWords(home) !== 'Your shed is empty.') lines.push(shedWords(home));

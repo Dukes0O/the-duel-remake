@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createWorldHud, worldHudModel, worldHudStep} from '../src/world/world-hud.js';
 import {EMBER_SCOOP, EMBER_RULE} from '../src/world/jobs/ember-rule.js';
 import {stepCarry} from '../src/world/jobs/steps/carry.js';
+import {boardLines, newHome} from '../src/world/open/home-rule.js';
 import {HOME_WORDS} from '../src/world/open/content/home-ground.js';
 import {createPretendPads} from './pretend-pads.mjs';
 
@@ -203,10 +204,34 @@ console.log('PASS world-hud: next lines, goal markers, compass bearing, and read
     delete wheelBindings['firetruck.spray'];
     wheelBindings = {...wheelBindings};
     frame();
-    assert.match(next.textContent, /Spray water has no control on this device yet\. Set one in Controls\./);
+    assert.match(next.textContent, /No control is set for “Spray water” on this device yet\. Set one in Controls\./);
     pads.disconnect('wheel'); pads.disconnect('joystick'); frame();
     assert.match(next.textContent, /hold H to spray/);
     assert.equal(prompt.textContent, 'Press F to start building.');
+
+    const record = {...newHome('The Yard', 0), loot: [{}]};
+    home.board = {lines: boardLines(null, record), controlLines: boardLines(null, record, true)};
+    const board = root.children.find(node => node.className === 'world-hud-board');
+    const carters = () => board.children.find(row => row.textContent.includes('send Tin Town')).textContent;
+    frame();
+    assert.equal(carters(), "Press F to send Tin Town's carters for the loot.");
+    assert.ok(board.children.some(row => row.textContent === 'They keep a fifth as their pay.'));
+    pads.connect('standard');
+    app.activePromptDevice = pads.getGamepads()[0];
+    frame();
+    assert.equal(carters(), "Press X to send Tin Town's carters for the loot.");
+    pads.disconnect('standard');
+    pads.connect('wheel');
+    app.activePromptDevice = wheel;
+    frame();
+    assert.equal(carters(), "Press wheel button 11 to send Tin Town's carters for the loot.");
+    home.controlPrompt = `${controlKey('foot', 'use')} works here. ${controlKey('foot', 'use')} works there.`;
+    frame();
+    assert.equal(prompt.textContent, 'Wheel button 11 works here. Wheel button 11 works there.');
+    pads.disconnect('wheel');
+    frame();
+    assert.equal(carters(), "Press F to send Tin Town's carters for the loot.");
+    assert.equal(prompt.textContent, 'F works here. F works there.');
   } finally {
     hud.dispose();
     if (savedImageData) Object.defineProperty(globalThis, 'ImageData', savedImageData); else delete globalThis.ImageData;
