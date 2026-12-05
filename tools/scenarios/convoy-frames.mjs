@@ -280,15 +280,32 @@ async function measure(context, quality, present, pair) {
   }
 }
 
+// The tanker's 95th-percentile cost over the box's, with the box-first pair and the tanker-first pair summed, so
+// that the slower first run of each pair counts once on each side.
+export function judgeBothOrders(quality, rows) {
+  const mine = rows.filter(row => row.quality === quality);
+  const judged = {quality, pairs: [...new Set(mine.map(row => row.pair))], addedPercent: {}};
+  for (const metric of ['delivered', 'cpu', 'gpu']) {
+    const sum = present => {
+      const values = mine.filter(row => row.present === present).map(row => row.pacing[metric]?.p95);
+      return values.length === 2 && values.every(Number.isFinite) ? values[0] + values[1] : null;
+    };
+    const box = sum(false), tanker = sum(true);
+    judged.addedPercent[metric] = box && tanker ? (tanker / box - 1) * 100 : null;
+  }
+  return judged;
+}
+
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {
     width: 1280, height: 720, deviceScaleFactor: 1, mobile: false,
   });
-  const report = {card: 'CONVOY-FRAMES', rows: [], comparisons: [], passed: false,
+  const report = {card: 'CONVOY-FRAMES', rows: [], comparisons: [], judged: [], passed: false,
     method: 'Zero player input. Fixed tanker-relative camera 110 m behind/12m across/14m above. Two counterbalanced complete native Salt Flats loops per model and preset.',
     baseline: 'One neutral PBR box exactly matching native local bounds and shadows replaces tanker only during every native-scene draw, including the rear mirror. Native pose and valve updates remain common.',
     limits: ['Renderer RAF intervals, CPU submission and completed whole-view GPU costs are separate.',
-      'GPU timer covers High composer or Performance scene pass. CPU attribution uses the existing renderer hook.']};
+      'GPU timer covers High composer or Performance scene pass. CPU attribution uses the existing renderer hook.',
+      'Each preset is judged on its two orders together. The model drawn first in a pair measures slower (5 December 2026: box 3.5 then tanker 3.2 ms, tanker 3.6 then box 3.2 ms), so one pair alone misstates the tanker.']};
   const persist = () => writeFile(join(context.outputDir, 'convoy-frames.json'), JSON.stringify(report, null, 2) + '\n');
   try {
     for (const quality of ['high', 'performance']) {
@@ -312,8 +329,9 @@ export async function run(context) {
         }
         report.comparisons.push(comparison); await persist();
       }
+      report.judged.push(judgeBothOrders(quality, report.rows)); await persist();
     }
-    report.requiresSimplification = report.comparisons.some(row =>
+    report.requiresSimplification = report.judged.some(row =>
       Object.values(row.addedPercent).some(value => value > 10));
     report.passed = !report.requiresSimplification;
     await persist();
