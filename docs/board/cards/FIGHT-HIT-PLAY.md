@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**13:59, 5 December 2026 (Claude): `WEAPON-TASER` is merged and closed, so the taser joins this card's hand play.**
+Stun one man, wait for the four cells to light, and stun a second. Judge the reach and how loud the cue is beside
+the bop gun's.
+
 **Added 10:34, 5 December 2026 (`WEAPON-BOP-GUN` merged after round 3). To play by hand and judge:** three men
 with the bop alone (14 a hit, half a second of stagger, 0.82 s to reel; three hits for a man of 40 and six for a
 man of 80), then the brand mixed in, then the flame held on Night 2's Wash crew (40 a second). Judge the thump, the

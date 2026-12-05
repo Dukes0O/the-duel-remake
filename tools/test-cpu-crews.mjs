@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import {test} from 'node:test';
 import {Duel} from '../src/game.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
@@ -24,9 +25,9 @@ const ok = (actual, message) => { checks++; assert.ok(actual, message); };
 test.after(() => console.log(`Computer crews: ${checks} acceptance checks executed.`));
 
 function race({difficulty = 'medium', enabled = true, cpuEnabled = true, discovered = true,
-    seed = 3004, opponents = 1, mode = 'wasteland'} = {}) {
+    belt = false, seed = 3004, opponents = 1, mode = 'wasteland'} = {}) {
   const duel = new Duel({seed, featureFlags: createFeatureFlags({storage: null,
-    qa: true, overrides: {'crew-gear': enabled, 'cpu-crews': cpuEnabled}})});
+    qa: true, overrides: {belt, 'crew-gear': enabled, 'cpu-crews': cpuEnabled}})});
   duel.startCampaign({mode, car: 'falcone_f42', driverId: 'club',
     discoveredGate: discovered, opponentCount: opponents, seed, cpuDifficulty: difficulty});
   const state = duel.state, rival = state.opponents[0];
@@ -184,6 +185,29 @@ for (const seed of [3004, 3013]) for (const speedMph of [0, 90])
     equal(measured.events.filter(({event}) => event.footWeaponFired || event.crewGearCue), [],
       'repair pacing does not spend signature gear or fire any weapon');
   });
+
+test('a stunned rival cancels its lock and resumes the ambush after the full stun', () => {
+  const f=ambushRace({belt:true});
+  f.state.s=f.state.prevS=f.rival.s-160;
+  qualify(f);
+  for(let i=0;i<1200 && f.rival.cpuCrew.phase!=='ambush';i++) tick(f);
+  const crew=f.rival.cpuCrew;
+  assert.equal(crew.phase,'ambush');
+  const hp=crew.fighter.health, shots=crew.shots;
+  crew.lockSeconds=.55;
+  const until=stunActor(f.duel,crew.fighter);
+  const fired=[];
+  f.duel.onChange((_,event)=>{if(event.footWeaponFired)fired.push(event.footWeaponFired);});
+  for(let i=0;i<359;i++) controllerTick(f);
+  assert(f.state.stageTimeSec<until);
+  assert.equal(crew.lockSeconds,0); assert.equal(crew.shots,shots);
+  assert.deepEqual(fired,[]); assert.equal(crew.fighter.health,hp);
+  f.state.stageTimeSec=until;
+  stepCpuCrew(f.duel,f.rival,DT,{enabled:true});
+  assert(crew.lockSeconds>0);
+  controllerTick(f,180);
+  assert(fired.includes('rpg')); assert.equal(crew.fighter.health,hp);
+});
 
 test('native ambush overhead excludes only real RPG lock and reload work', () => {
   const f = ambushRace();

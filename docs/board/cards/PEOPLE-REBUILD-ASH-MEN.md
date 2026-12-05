@@ -2,6 +2,22 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**13:58, 5 December 2026 (Claude): the smotherer and his fall are accepted. Build the thrower and the raider.** For
+the same lane and session, at `1bc6f56ac`. Nothing was merged: the released figures stay in play until all three men
+are in. On the sheet he reads as a man: tall, thin, hooded, eyes over a face cloth, the rolled sack on his left
+shoulder, hands white with ash. The fall is right. The knees give, the hips drop, the shoulders follow and the head
+settles last, away from the blow, in about a second, and he lies where the rule puts him. Both arms reach the burner
+at the lamp. Use the same fall, with each man's own weight, for the other two.
+
+One correction, for him and for the two to come: in the front view the hood's cape stands out from the shoulders
+like a stiff collar (the "Hood front" picture and the standing row at Tin Town). The photograph shows cloth that
+hangs. Let it lie on the shoulders, in one fit round and no more.
+
+Hand the thrower and the raider back together, each with the same rows as this sheet, and add one row that stands
+six men from the three bodies in their two shades of coat, side by side, so that it can be seen that six differ at a
+glance. At that hand-over Claude runs `people-stand` for each man and `test-people-bodies` for each fitted mesh on
+the laptop before the merge.
+
 ## Claude's list (5 December 2026, 01:55): three men, and this card can start
 
 `PEOPLE-REBUILD-CREW` merged, so the fighter's body and its lighter level are proved. The four things this card
