@@ -7,8 +7,8 @@ const BORE_METRES = 120;
 const TRAIN_METRES = 40;
 const RADIUS = 3;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const heading = Math.PI * 21 / 32;
-const origin = {x: 2429, z: 42}; // The small mesa west and north of Girder Bridge.
+const heading = Math.PI * .62;
+const origin = {x: 2432, z: 33}; // The small mesa west and north of Girder Bridge.
 export const MESA_TUNNEL_ID = 'tunnel-under-mesa';
 export const MESA_RADIO_ID = 'day-4/mesa-radio';
 export const MESA_RESERVE_GAS_LOSS = 8;

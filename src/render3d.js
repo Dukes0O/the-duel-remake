@@ -1163,7 +1163,7 @@ export function attachRenderer(host, app) {
       }
     }
     if (townStep?.showMesa && !app.inspectionCamera) {
-      const pose = mesaCamera(townJob.stepState.borer ?? worldJob?.mesaCutter);
+      const pose = mesaCamera(townJob.stepState.borer ?? worldJob?.mesaCutter, townStep.id === 'mesa-arrive');
       camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       lookTarget.set(pose.target.x, pose.target.y, pose.target.z);
       camera.fov = pose.fov;

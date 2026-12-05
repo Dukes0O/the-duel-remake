@@ -47,7 +47,7 @@ function placeAtApproach() {
 
 const drawing = name => script(name => {
   const root = window.__render.scene.getObjectByName('Mabel at the mesa');
-  return name === 'at-face' ? root?.visible && !!root.getObjectByName('borerhead') :
+  return name === 'at-face' ? root?.visible && root.getObjectByName('Mabel’s trailer')?.visible && !!root.getObjectByName('borerhead') :
     name === 'cutting' ? root?.userData.headSpeed > 0 && root.userData.spoilChunks > 0 : false;
 }, name);
 
@@ -72,7 +72,7 @@ export async function run(context) {
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-day-3,scablands-runs,story-everburn&harness=story-day-3-mesa');
   await context.waitFor(story('ready'), 'memory-only Mesa chapter controls', 90000);
   await context.evaluate(script(prepare));
-  await context.evaluate("document.querySelector('details')?.removeAttribute('open')");
+  await context.evaluate("document.querySelector('.qa-temporary-saves')?.removeAttribute('open')");
   await context.waitFor(story('control', 'story-day-3'), 'Day 3 at the yard', 90000);
   await context.evaluate(story('control', 'story-day-3', true));
   await advanceNight2Dialogue(context, 'forge', 'lines', 4);

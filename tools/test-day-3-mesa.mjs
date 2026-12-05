@@ -109,7 +109,8 @@ test('a later gas run uses a shorter driveable crossing with no raid in the tunn
     const {path, ambushes} = job.steps[0];
     assert(pathLength(path.map(row => row.position)) < gasRunLength(road));
     const first = path.findIndex(row => row.id === 'mesa-approach'), last = path.findIndex(row => row.id === 'mesa-clear');
-    const points = sampleLine(path.slice(first, last + 1).map(row => row.position), .75);
+    // Bess obeys the grip limit every fixed step, including the last metre of approach.
+    const points = sampleLine(path.slice(first, last + 1).map(row => row.position), .075);
     const start = points.shift();
     let truck = {...start, y: scablandsSurfaceHeightAt(start.x, start.z)}, inside = 0;
     const tunnels = createGroundTunnels(job.groundTunnels, {heightAt: scablandsSurfaceHeightAt});
@@ -118,7 +119,7 @@ test('a later gas run uses a shorter driveable crossing with no raid in the tunn
       assert.equal(truck.blocked, false);
       if (tunnels.tubeAt(truck, truck.y, .1)) inside++;
     }
-    assert(inside > 140 && tunnels.startOpen && tunnels.endOpen);
+    assert(inside >= 1500 && tunnels.mouths.length === 2 && tunnels.startOpen && tunnels.endOpen);
     assert(ambushes.every(row => path.findIndex(point => point.position === row.place.position) > last));
   }
 });

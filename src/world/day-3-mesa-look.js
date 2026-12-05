@@ -5,12 +5,19 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 
 const MODEL = '/assets/models/wasteland/town/borer.glb';
 
-export function mesaCamera(cutter) {
-  const {x, z, heading} = mesaMouth, dx = Math.sin(heading), dz = Math.cos(heading);
-  const floor = scablandsSurfaceHeightAt(x, z), look = Math.min(cutter?.distanceM ?? 0, 12) - 4;
-  const eyeX = x - dx * 23 + dz * 13, eyeZ = z - dz * 23 - dx * 13;
-  return {position: {x: eyeX, y: Math.max(floor + 6.2, scablandsSurfaceHeightAt(eyeX, eyeZ) + 2), z: eyeZ},
-    target: {x: x + dx * look, y: floor + 2.1, z: z + dz * look}, fov: 48};
+const {x, z, heading} = mesaMouth, dx = Math.sin(heading), dz = Math.cos(heading);
+const parked = {x: x - dx * 9 + dz * 10, z: z - dz * 9 - dx * 10, heading};
+parked.y = scablandsSurfaceHeightAt(parked.x, parked.z) + .9;
+
+// The trailer parks on the level ground beside the cut. The cutting view looks into the face.
+export function mesaCamera(cutter, staged) {
+  const at = staged ? parked : mesaMouth;
+  const floor = staged ? parked.y : scablandsSurfaceHeightAt(x, z);
+  const look = staged ? -6 : Math.min(cutter?.distanceM ?? 0, 12) - 4;
+  const side = staged ? 20 : 18;
+  const eyeX = at.x - dx * 24 + dz * side, eyeZ = at.z - dz * 24 - dx * side;
+  return {position: {x: eyeX, y: Math.max(floor + (staged ? 8 : 12), scablandsSurfaceHeightAt(eyeX, eyeZ) + 2), z: eyeZ},
+    target: {x: at.x + dx * look, y: floor + 2, z: at.z + dz * look}, fov: 48};
 }
 
 export function createMesaLook(parent, loadAsset, editedMaterial) {
@@ -52,8 +59,8 @@ export function createMesaLook(parent, loadAsset, editedMaterial) {
       wheel.position.set(side * 2.5, -.55, axle);
       trailer.add(wheel);
     }
-    trailer.position.set(mesaMouth.x, scablandsSurfaceHeightAt(mesaMouth.x, mesaMouth.z), mesaMouth.z);
-    trailer.rotation.y = mesaMouth.heading;
+    trailer.position.set(parked.x, parked.y, parked.z);
+    trailer.rotation.y = parked.heading;
     root.add(trailer);
   }).catch(error => {
     if (!disposed) root.userData.loadError = error.message;
@@ -75,10 +82,10 @@ export function createMesaLook(parent, loadAsset, editedMaterial) {
       }
       if (!body) return;
       const cutter = worldJob.job.stepState.borer ?? worldJob.mesaCutter;
-      const at = cutter ?? mesaMouth;
+      const at = step.id === 'mesa-arrive' ? parked : cutter ?? mesaMouth;
       body.position.set(at.x, at.y ?? scablandsSurfaceHeightAt(at.x, at.z), at.z);
       body.rotation.y = at.heading;
-      trailer.visible = !cutter?.started;
+      trailer.visible = step.id === 'mesa-arrive';
       const turning = step.kind === 'mesa-bore' ? cutter?.headSpeed ?? 0 : 0;
       if (head) head.rotateZ(dt * turning * 2);
       root.userData.headSpeed = turning;
