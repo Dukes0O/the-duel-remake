@@ -28,7 +28,7 @@ export const PROFILES = Object.freeze([
   ['road-rat-lookout', 'road-rat-lookout', 1.85, 1.06, 1.37, 'open-figures-2'],
 
   // Tin Town, appended to preserve the other figures’ gait phases.
-  ['odessa', 'odessa', 1.74, 1.24, 1.17],
+  ['odessa', 'odessa', 1.74, 1, 1.17],
   ['moss', 'moss', 1.89, .94, 1.08],
   ['tin-cook', 'tin-cook', 1.62, 1.08, 1.18],
   ['tin-porter', 'tin-porter', 1.80, 1.04, 1.34],
@@ -37,6 +37,14 @@ export const PROFILES = Object.freeze([
   ['dot', 'dot', 1.63, 1, 1.18],
   ['auntie-solder-folk', 'auntie-solder', 1.70, 1, 1.16],
   ['clinker-folk', 'clinker', 1.85, 1.11, 1.37],
+  // Keep the established profiles' gait phases. The six other fighters use
+  // their photographed standing heights when seen from the dialogue camera.
+  ['rook', 'rook', 1.83, 1, 1.37],
+  ['nell', 'nell', 1.73, 1, 1.30],
+  ['wren', 'wren', 1.65, 1, 1.52],
+  ['dune', 'dune', 1.85, 1, 1.30],
+  ['tusk', 'tusk', 1.94, 1, 1.30],
+  ['vesper', 'vesper', 1.77, 1, 1.30],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -134,11 +142,9 @@ const {walkers, folk, people, tin, crew} = STORY_SOURCES;
 // canonical body, including when the same profile is used as a guest's stand-in.
 const legacyFigureBodies = Object.freeze({
   moss: 'moss-town',
-  odessa: 'odessa-town',
 });
 const dressedTinBodies = {
   'moss-town': body(tin, 'skin-moss', 'walker-4'),
-  'odessa-town': body(tin, 'skin-odessa', 'walker-7'),
   'tin-cook': body(tin, 'skin-tin-cook', 'walker-2'),
   'tin-porter': body(tin, 'skin-tin-porter', 'walker-5'),
   'tin-child': body(tin, 'skin-tin-child', 'wim'),
@@ -179,8 +185,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['moss', 'moss-town', 'Night 1 hearth, open Tin Town and Home Ground hens delivery'],
   ['moss', 'moss-folk', 'Tin Town’s static Scablands folk'],
   ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
-  ['cinder', 'cinder-procedural', 'Hot Delivery at the yard gate while the crew model loads'],
-  ['odessa', 'odessa-town', 'Open Tin Town forge-shed'],
   ['bo', 'wim', 'Miss Quill’s school outpost'],
   ['miss-quill', 'walker-6', 'School outpost'],
   ['old-tam', 'walker-8', 'Hermit Camp outpost'],
@@ -202,8 +206,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['mr-crisp', 'walker-3', 'Home Ground at the Vane kiosk and Collection Day'],
   ['mr-pell', 'walker-2', 'Home Ground and Iron Mule'],
   ['the-tollkeeper', 'walker-2', 'Home Ground at the deeds cabinet'],
-  ['rook', 'clinker-folk', 'Home Ground crew visit and Raid Out'],
-  ['wren', 'dace', 'Home Ground crew visit and Raid Out'],
   ['agnes', 'auntie-solder-folk', 'Timber Road sawpit'],
   ['bram', 'dace', 'Timber Road sawpit'],
   ['tolly', 'finch', 'Timber Road sawpit'],

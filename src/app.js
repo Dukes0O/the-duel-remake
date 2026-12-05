@@ -145,7 +145,7 @@ const driveLessonMenuControls = cacheControlWords(options => options.device ? {
 } : undefined);
 
 export class App {
-  constructor({deepProviders=[], heliClimbKey}={}) {
+  constructor({deepProviders=[]}={}) {
     const url = (typeof window !== 'undefined') ? new URLSearchParams(window.location.search) : new URLSearchParams('');
     const urlSeed=url.has('seed')?seedFromUrl():null,urlRoute=getRouteVariantForSeed(urlSeed);
     this.menuRouteId=urlRoute?.id||readRoutePreference();this._customMenuSeed=urlSeed!=null&&!urlRoute?urlSeed:null;
@@ -162,9 +162,6 @@ export class App {
       car: url.get('car') || undefined,
     });
     this.keys = {};
-    const climbKey = heliClimbKey ?? url.get('heli-climb');
-    if (/^Key[A-Z]$/.test(climbKey) && !Object.entries(inputActions('heli', true))
-      .some(([action, binding]) => action !== 'liftUp' && binding.keyboard.includes(climbKey))) this.heliClimbKey = climbKey;
     this._footPointer={lookX:0,lookY:0,fire:false,aim:false};
     this._footPointerReleasedAt=-Infinity;
     this._keyboardSteering=createKeyboardSteering();
@@ -559,7 +556,7 @@ export class App {
         if (course.flight) {
           const {pad, liftPosition, flight} = this._readGamepad(SIMULATION_STEP);
           if (!course.state.paused && !course.complete)
-            this._heliEvents(stepFlightPractice(course, heliControls(this.keys, pad, liftPosition, flight, this.heliClimbKey)));
+            this._heliEvents(stepFlightPractice(course, heliControls(this.keys, pad, liftPosition, flight)));
         } else {
           this._applyInput(SIMULATION_STEP);
           course.step(SIMULATION_STEP);
@@ -593,7 +590,7 @@ export class App {
         // (W would lift the collective).
         const skiing=this.heliSession?.phase==='skiing';
         if(skiing)this._skiKeysHeld=true;else if(this._skiKeysHeld&&!Object.values(this.keys).some(Boolean))this._skiKeysHeld=false;
-        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad,ski):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight,this.heliClimbKey)));
+        if(this.heliSession&&!this.duel.state.paused)this._heliEvents(this.heliSession.step(skiing?skiKeys(this.keys,pad,ski):this._skiKeysHeld?{}:heliControls(this.keys,pad,liftPosition,flight)));
         this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);continue;
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
@@ -3472,8 +3469,7 @@ export class App {
         if(performance.now()-this._footPointerReleasedAt<250){e.preventDefault();return;}
       }
       if ((preview || context === 'ski' || context === 'machine') && !e.repeat && action !== 'help' &&
-          (action || (context === 'heli' && this.heliClimbKey === e.code) ||
-            Object.values(inputActions(context, preview) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
+          (action || Object.values(inputActions(context, preview) ?? {}).some(binding => binding.keyboard.includes(e.code)))) {
         this.activePromptDevice = null;
       }
       if(e.defaultPrevented)return;

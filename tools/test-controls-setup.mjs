@@ -663,11 +663,6 @@ test('wheel directions and joystick thumb switch apply in their respective conte
   assert.equal(configuredAmount('menu', 'menu-up', joystick, {'heli.heli-camera': {kind: 'button', index: 16}}), 1);
 });
 
-test('flight can move Climb to another keyboard key', () => {
-  assert.equal(heliControls({KeyI: true}, null, undefined, undefined, 'KeyI').lift, 1);
-  assert.equal(heliControls({KeyW: true}, null, undefined, undefined, 'KeyI').lift, 0);
-});
-
 test('old shared aim and Back round-trip without acquiring a physical name', () => {
   const pad = {id: 'Proof joystick', mapping: '', index: 0};
   const button = index => ({kind: 'button', index});

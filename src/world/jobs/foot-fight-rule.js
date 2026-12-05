@@ -164,7 +164,7 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
       man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
         flightSeconds: kind.throws.flightSeconds};
       man.throwWait = kind.throws.cooldown;

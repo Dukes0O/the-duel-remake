@@ -1,92 +1,45 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "vesper",
   "source": {
-    "path": "public/assets/models/wasteland/crew/odessa.glb",
-    "sha256": "5f4075a82b6ea674095035db0d6fc6d5a768aba30840bb252751fa11867e4768"
+    "path": "tools/blender/references/shared/vesper-front.jpg",
+    "sha256": "0c949bdde043c11f09aa77cb9026f553d61140877a5ab953c0e7f8784fee3db0"
   },
   "provenance": [
     {
-      "path": "public/assets/models/wasteland/crew/odessa.glb",
-      "sha256": "5f4075a82b6ea674095035db0d6fc6d5a768aba30840bb252751fa11867e4768"
+      "path": "tools/blender/references/shared/vesper-front.jpg",
+      "sha256": "0c949bdde043c11f09aa77cb9026f553d61140877a5ab953c0e7f8784fee3db0"
     },
     {
-      "path": "tools/blender/crew-fighters.py",
-      "sha256": "19ad028ede4ebe6d9c451352448fef708343629d6106943db5e291c06ade466a"
+      "path": "tools/blender/references/shared/vesper-left.jpg",
+      "sha256": "b27fdc4e08642eae5c3d188f3f40e47fe93a17a967fcae2ff2be9c1d51d519ae"
     },
     {
-      "path": "tools/blender/references/shared/wasteland-crew-1.png",
-      "sha256": "af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058"
+      "path": "tools/blender/references/shared/vesper-rear.jpg",
+      "sha256": "0f7d57b57ecc4f5e21282c4e82e82f7da016809ff17ed7855c6f801933f39b69"
+    },
+    {
+      "path": "tools/blender/references/shared/vesper-head-front.jpg",
+      "sha256": "21b91c693b8355c1da8067651014152c016f85a0c9bba9339f69e60253566d09"
+    },
+    {
+      "path": "tools/blender/references/shared/vesper-head-left.jpg",
+      "sha256": "66cdb1caa43d3cc34fda805e837c6eb4d1e7506cfb8bd8dfc9016388dee027a1"
+    },
+    {
+      "path": "tools/blender/references/shared/vesper-photos.md",
+      "sha256": "fe83e78e759b32937d788ae444f582755f14841b875cfb6dccb1b30b817283d8"
     },
     {
       "path": "tools/blender/references/shared/CREDITS.md",
-      "sha256": "9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2"
+      "sha256": "29e40e972969876b7210434886bc756f0296499bfd720836a0f9bd57efde2b47"
     }
   ],
   "costume": {
-    "direction": "Blackened steel on the existing mechanic bib and shoulders, charcoal cloth and boots, worn dark red diagonal harness and left sleeve band. Native body, UVs, skinning, rig and actions remain intact.",
-    "seed": 1989,
-    "palette": {
-      "blackenedSteel": [
-        0.25,
-        0.28,
-        0.31
-      ],
-      "darkRed": [
-        0.48,
-        0.065,
-        0.052
-      ],
-      "cloth": [
-        0.105,
-        0.095,
-        0.082
-      ],
-      "leather": [
-        0.078,
-        0.055,
-        0.037
-      ],
-      "wear": [
-        0.39,
-        0.38,
-        0.35
-      ]
-    },
-    "atlas": {
-      "size": [
-        1024,
-        1024
-      ],
-      "viewColumns": [
-        0,
-        341,
-        683,
-        1024
-      ],
-      "preserveFaceThroughRow": 185,
-      "steelTorsoRows": [
-        218,
-        434
-      ],
-      "beltRows": [
-        447,
-        505
-      ],
-      "kneesRows": [
-        670,
-        745
-      ],
-      "bootsStartRow": 875,
-      "redSleeveRows": [
-        325,
-        352
-      ],
-      "strapRows": [
-        236,
-        432
-      ],
-      "strapWidth": 17
-    }
+    "source": "Individual front, side, back and two close portraits. Blackened steel bib and shoulder plates, dark red harness and left sleeve band.",
+    "atlasSize": [
+      1024,
+      1024
+    ]
   }
 }

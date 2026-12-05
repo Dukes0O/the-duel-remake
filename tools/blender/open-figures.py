@@ -2,8 +2,10 @@
 import argparse
 import json
 import math
+import runpy
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
@@ -16,14 +18,26 @@ if args.paths_only:
     sys.exit()
 
 import bpy
-import bmesh
 from mathutils import Vector
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(town / 'story-walkers.glb'))
+# Tin Town kept the shorter apron when the gate company changed its cut.
+# Rebuild that source without overwriting either family of game assets.
+root = args.root.resolve()
+scratch = root / 'art-build/town'
+scratch.mkdir(parents=True, exist_ok=True)
+with TemporaryDirectory(dir=scratch) as folder:
+    donor = Path(folder) / 'tin-town-walkers.glb'
+    saved = sys.argv
+    try:
+        sys.argv = [saved[0], '--', '--root', str(root), '--tin-town-donor', str(donor)]
+        runpy.run_path(str(root / 'tools/blender/story-walkers.py'), run_name='tin_town_donor')
+    finally:
+        sys.argv = saved
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(donor))
 scene = bpy.context.scene
 rig = next(obj for obj in scene.objects if obj.type == 'ARMATURE')
-donors = {'walker-g': 'odessa', 'walker-vane': 'moss', 'walker-b': 'tin-cook',
+donors = {'walker-vane': 'moss', 'walker-b': 'tin-cook',
           'walker-e': 'tin-porter', 'walker-kid-a': 'tin-child'}
 for obj in list(scene.objects):
     if obj.type == 'MESH':
@@ -97,125 +111,6 @@ def draped(name, bone, sections, colour, action='', pleat=0, n=32):
     for face in mesh.polygons:
         face.use_smooth = len(face.vertices)==4
     return finish(obj,name,bone,colour,action)
-
-def apron():
-    # A shaped hide wraps around the coat. The belt gathers the folds above
-    # the hips; below it the folds open out and end at an uneven curved hem.
-    rows = [  # height, half-width, front depth, wrap, fold depth
-        (1.435,.085,.132,.022,.004), (1.395,.101,.134,.032,.005),
-        (1.32,.137,.136,.053,.009), (1.245,.165,.135,.076,.015),
-        (1.185,.158,.129,.074,.021), (1.15,.151,.118,.067,.012),
-        (1.13,.155,.119,.069,.008), (1.095,.177,.143,.087,.024),
-        (1.02,.197,.15,.098,.030), (.88,.231,.156,.103,.031),
-        (.74,.235,.162,.107,.027), (.64,.221,.161,.102,.024),
-        (.603,.193,.163,.081,.023)]
-    n = 25
-    verts, faces, coords = [], [], []
-    for z, width, depth, wrap, fold in rows:
-        for j in range(n):
-            t = 2*j/(n-1)-1
-            ridge = math.cos(t*11 + 2*(1-z) + .8*t*t)
-            hem = max(0, (.82-z)/.22)
-            verts.append((width*t, -depth + wrap*t*t - fold*ridge,
-                          z + hem*(.045*t*t+.014*t+.012*ridge)))
-            coords.append(((t+1)/2, (z-.6)/.85))
-    for i in range(len(rows)-1):
-        for j in range(n-1):
-            k = i*n+j
-            faces.append((k,k+n,k+n+1,k+1))
-    mesh = bpy.data.meshes.new('cut and gathered hide')
-    mesh.from_pydata(verts, [], faces)
-    for face in mesh.polygons:
-        face.use_smooth = True
-    uv = mesh.uv_layers.new(name='Hide')
-    for loop in mesh.loops:
-        uv.data[loop.index].uv = coords[loop.vertex_index]
-    obj = bpy.data.objects.new('apron',mesh)
-    scene.collection.objects.link(obj)
-    finish(obj,'leather-apron','chest','hide')
-    # Reuse the worn leather on the salvaged seat, keeping only the hide.
-    from PIL import Image, ImageEnhance, ImageOps
-    from tempfile import TemporaryDirectory
-    with Image.open(args.root.resolve() / 'tools/blender/references/town/big-wheel-seat-top.jpg') as im:
-        w,h = im.size
-        grain = im.crop((int(.23*w),int(.17*h),int(.78*w),int(.39*h)))
-        leather = ImageOps.colorize(ImageEnhance.Contrast(ImageOps.grayscale(grain)).enhance(1.35),
-                                    '#301d14', '#d5a373')
-    mat = bpy.data.materials.new('Odessa - oiled leather')
-    mat.use_nodes = True
-    shader = mat.node_tree.nodes.get('Principled BSDF')
-    shader.inputs['Roughness'].default_value = .68
-    with TemporaryDirectory() as folder:
-        path = Path(folder)/'worn-apron.jpg'
-        leather.save(path, quality=90)
-        photo = mat.node_tree.nodes.new('ShaderNodeTexImage')
-        photo.image = bpy.data.images.load(str(path))
-        photo.image.pack()
-    mat.node_tree.links.new(photo.outputs['Color'], shader.inputs['Base Color'])
-    obj.data.materials[0] = mat
-
-
-owner = 'odessa'
-apron()
-for sign in (-1,1):
-    # A broad strap turns over each shoulder, behind the neck.
-    path = [(sign*.069,-.133,1.43), (sign*.092,-.096,1.493),
-            (sign*.079,-.035,1.543), (sign*.077,.040,1.547), (sign*.054,.065,1.523)]
-    points = [(x+dx,y+dy,z) for x,y,z in path
-              for dx,dy in [(-.014,-.004),(.014,-.004),(.014,.004),(-.014,.004)]]
-    faces = [(4*i+j,4*i+(j+1)%4,4*i+4+(j+1)%4,4*i+4+j)
-             for i in range(len(path)-1) for j in range(4)]
-    mesh = bpy.data.meshes.new('leather strap')
-    mesh.from_pydata(points, [], faces)
-    strap = bpy.data.objects.new('neck strap',mesh)
-    scene.collection.objects.link(strap)
-    finish(strap,'sling','chest','hide')
-    oval('brass-rivet','chest',(sign*.069,-.14,1.424),(.010,.005,.010),'brass')
-rod('nape','chest',(-.054,.065,1.523),(.054,.065,1.523),.014,'hide')
-# Flat belt over the gathered waist, tied on the left where the tails hang free.
-draped('waist-tie','chest',[(0,-.007,1.128,.177,.126),
-       (0,-.007,1.153,.171,.128)],'oil')
-oval('tie-knot','chest',(-.165,-.07,1.136),(.029,.021,.022),'hide')
-for x,z in [(-.191,1.012),(-.160,1.049)]:
-    rod('tie-end','chest',(-.165,-.07,1.136),(x,-.097,z),.010,'hide')
-draped('work-cap','head',[(0,0,1.733,.13,.123),(0,.004,1.762,.141,.131),
-       (0,.014,1.813,.118,.109),(0,.02,1.832,.065,.061)],'denim')
-oval('cap-peak','head',(0,-.105,1.744),(.121,.094,.014),'oil')
-# Trim the donor's mitten below the cuff; each glove has its own silhouette.
-skin = bpy.data.objects['skin-odessa']
-mesh = bmesh.new()
-mesh.from_mesh(skin.data)
-weights = mesh.verts.layers.deform.active
-hands = {skin.vertex_groups['hand.'+side].index for side in ('L','R')}
-bmesh.ops.delete(mesh, geom=[v for v in mesh.verts if v.co.z < .965
-                 and any(i in hands for i in v[weights].keys())], context='VERTS')
-mesh.to_mesh(skin.data)
-mesh.free()
-for side, sign in [('L',-1),('R',1)]:
-    hand, arm = 'hand.'+side, 'forearm.'+side
-    # The bell mouth follows the slant of the sleeve down into a narrower wrist.
-    cuff = [(sign*x,-.019,z,w,d) for x,z,w,d in [
-        (.333,.920,.052,.043),(.325,.973,.058,.049),(.311,1.011,.059,.051),(.303,1.036,.070,.055),
-        (.278,1.092,.081,.062),(.274,1.112,.081,.064)]]
-    draped('split-hide-cuff',arm,cuff,'ochre')
-    draped('rolled-welt',arm,[(sign*.278,-.019,1.093,.083,.064),
-           (sign*.274,-.019,1.111,.083,.066)],'edge')
-    draped('glove-back',hand,[(sign*.343,-.026,.855,.049,.030),
-           (sign*.343,-.024,.881,.057,.039),(sign*.337,-.020,.927,.055,.043),
-           (sign*.329,-.017,.953,.046,.039)],'ochre')
-    rod('knuckle-welt',hand,(sign*.302,-.051,.881),(sign*.382,-.053,.892),.005,'edge')
-    for i,length in enumerate((.078,.088,.081,.063)):
-        dx = (i-1.5)*.027
-        # Four separate tapered fingers curl slightly toward the palm.
-        rings = [(sign*(.343+dx*f),y,.867-length*t,w,d) for t,f,y,w,d in [
-            (1,1.32,-.048,.007,.009),(.88,1.30,-.044,.012,.014),
-            (.42,1.18,-.031,.014,.016),(0,1,-.024,.015,.017)]]
-        draped('finger-'+str(i+1),hand,rings,'ochre',n=12)
-    draped('opposed-thumb',hand,[(sign*.281,-.066,.839,.011,.014),
-           (sign*.282,-.062,.861,.017,.018),(sign*.288,-.050,.885,.021,.021),
-           (sign*.310,-.031,.912,.024,.024)],'ochre')
-rod('torch','hand.R',(.33,-.04,.91),(.33,-.28,.94),.022,'steel','weld')
-rod('billet','hand.L',(-.34,-.04,.92),(.25,-.04,.92),.054,'steel','carry')
 
 owner = 'moss'
 cloth('overall-bib','chest',[(1.37,.14,-.157),(1.18,.18,-.16),(.96,.196,-.158)],'denim')

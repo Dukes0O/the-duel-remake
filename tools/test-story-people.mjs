@@ -26,16 +26,15 @@ import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, w
 // stand-in for another named person's body, needs a different body instead.
 const originalBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
-  'cinder-procedural': 'cinder moss',
-  'clinker-folk': 'old-smoke rook slack',
-  dace: 'bram spanner wren',
+  'cinder-procedural': 'moss',
+  'clinker-folk': 'old-smoke slack',
+  dace: 'bram spanner',
   finch: 'tolly',
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   marigold: 'tally',
   'moss-folk': 'moss',
   'moss-town': 'moss nan-tallow',
-  'odessa-town': 'odessa',
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
   sump: 'gasket',
@@ -76,9 +75,9 @@ for (const id of [...PERSONS.filter(id => !id.startsWith('grower-') && !writtenO
   assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
 for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern']) assert.equal(CAST[id].sex, 'female', id);
 
-function assertListedAppearance(id, figure, night1) {
+function assertListedAppearance(id, figure) {
   assert.ok(Object.hasOwn(CAST, id), 'Missing cast entry for ' + id);
-  const body = storyBodyId(figure, night1);
+  const body = storyBodyId(figure);
   assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
@@ -161,10 +160,8 @@ invalidView.update({storyPeople: createStoryPeople([
 await invalidView.group.userData.ready;
 assert.match(invalidView.group.userData.loadError, /dot has an unlisted body: wim/);
 invalidView.dispose();
-assertListedAppearance('dot', 'dot', true);
-assertListedAppearance('clinker', 'clinker', true);
-assertListedAppearance('clinker', 'clinker', false);
-assert.equal(storyBodyId('clinker', true), storyBodyId('clinker', false));
+assertListedAppearance('dot', 'dot');
+assertListedAppearance('clinker', 'clinker');
 
 const view = createStoryPeopleView(loadRealAsset);
 const namedCast = createStoryPeople([...walkerGroupAt({x:0,y:0,z:0}, 0),
@@ -343,7 +340,8 @@ for (const person of residents) {
   const {height,pace} = STORY_FIGURES[person.id];
   assert.ok(height >= 1 && height <= 2 && pace >= .8 && pace <= 1.7);
   const actor = townView.group.getObjectByName('story-person-'+person.id);
-  assert.ok(actor.getObjectByName('skin-'+person.id));
+  const bodyName = person.id === 'odessa' ? 'odessa-near' : 'skin-'+person.id;
+  assert.ok(actor.getObjectByName(bodyName)?.isSkinnedMesh, person.id+' works in her own bound costume');
   const arm = actor.getObjectByName('upper_armR') ?? actor.getObjectByName('upper_arm.R');
   const rotations = new Set();
   for (const task of ['stand', ...tinTasks[person.id]]) {
@@ -534,10 +532,10 @@ console.log('Open Scablands figures: ten photographed rigs, work poses, grounded
 
 // STORY-PEOPLE-BODY-FIX: inspect the actual deformed body, not just its head
 // anchor. The old detached head still had a correctly placed anchor.
-for (const night1 of [false,true]) {
-  const ids = night1 ? ['clinker'] : Object.keys(STORY_FIGURES);
+{
+  const ids = Object.keys(STORY_FIGURES);
   const cast = createStoryPeople(ids.map(id=>({id,position:{x:0,y:0,z:0}})));
-  const bodyJob = {night1,storyPeople:cast};
+  const bodyJob = {storyPeople:cast};
   const original = JSON.stringify(bodyJob);
   const freeze = value => {
     if (value && typeof value === 'object') {

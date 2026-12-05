@@ -401,6 +401,8 @@ console.log('THE-DIG headless inputs passed: dig, load, drive, tip, trench, mate
 
 await test('an unassigned machine instruction names the task', () => {
   const text = finishControlInstructions(`Press ${machineInstructionName('slow')} for slow work.`);
+  const fallback = finishControlInstructions(`Press ${machineInstructionName('machine-send')} to send the borer.`);
+  assert.equal(fallback, 'No control is set for “Machine send” on this device yet. Set one in Controls.');
   assert.equal(text, 'No control is set for “Slow down” on this device yet. Set one in Controls.');
 });
 
