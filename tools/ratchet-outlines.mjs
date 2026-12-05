@@ -3,7 +3,8 @@ import {Box3, Group, Mesh} from 'three';
 import {installSiteGround} from '../src/world/open/site-ground.js';
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
 import {buildRatsNest} from '../src/world/open/looks/rats-nest-look.js';
-import {scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground.js';
+import {pipeSectionAt} from '../src/world/open/pipe-rule.js';
+import {getScablandsSiteInteriors, scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground.js';
 import {compactWalkRows} from './tin-town-outlines.mjs';
 import {walkingOutline} from './world-outlines.mjs';
 
@@ -13,6 +14,7 @@ export function cutRatchet() {
   const release = installSiteGround(29, ['rats-nest'], {underTheWall:true});
   const town = release.wallTown, {origin} = town;
   const group = new Group(), measured = new Group(), heights = new Map();
+  const bores = getScablandsSiteInteriors().filter(pipe => !pipe.visualOnly);
   let look, nest;
   function floors(x,z) {
     const key = x+','+z;
@@ -25,6 +27,10 @@ export function cutRatchet() {
     for (const ramp of town.ramps) {
       const height = town.rampAt(ramp,x,z);
       if (height !== null) levels.add(height);
+    }
+    for (const pipe of bores) {
+      const section = pipeSectionAt(pipe, x, z, surface);
+      if (section) levels.add(section.floor);
     }
     const result = [...levels]; heights.set(key,result); return result;
   }

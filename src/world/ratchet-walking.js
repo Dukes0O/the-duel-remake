@@ -38,11 +38,12 @@ export function installRatchetWalking(grid, job, initialClosed) {
       priorKept = kept;
       priorAsks = asks;
     }
+    const nestPresent = job.open?.parts?.sites?.marketSites !== false && stageOf(world,'rats-nest') === 'den';
     return nearby.filter(s => {
       const id = s.walkState;
       if (id === 'gate-latch') return visit?.chainClosed ?? initialClosed;
       if (id === 'pen-chair') return !!visit?.notice?.bell?.inPen;
-      if (id === 'nest') return job.open?.parts?.sites?.marketSites !== false && stageOf(world,'rats-nest') === 'den';
+      if (id === 'nest') return nestPresent;
       if (id.endsWith('/panel')) return !kept?.openings?.[id.slice(0,-6)];
       return !missing.has(id);
     });

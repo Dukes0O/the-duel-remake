@@ -24,6 +24,6 @@ function within(view, point, radius, useSolidId, clear) {
 export function townClearLine(view, from, point, owner, speech = false) {
   if (!view.walkingGrid) return true;
   if (!point || !from) return false;
-  const at = speech && view.peopleGrid?.walkPose?.(owner)?.position || point;
+  const at = (speech ? view.peopleGrid?.walkPose?.(owner)?.position : null) ?? point;
   return (speech ? canTalkFrom : canUseFrom)(grounded(from), {position: grounded(at), useSolidId: owner}, Infinity, view.walkingGrid);
 }

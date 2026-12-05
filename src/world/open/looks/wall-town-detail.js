@@ -469,7 +469,13 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   }
   setThing(null);
   for (let x = 60; x <= 69; x += .45) for (const z of [-67, -58]) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
-  for (const x of [60, 69]) for (let z = -67; z < -58; z += .45) beam('rust', [x, floor + .05, z], [x, floor + 1.5, z], .009);
+  for (const x of [60, 69]) for (let z = -67; z < -58; z += .45) {
+    // The west gate stands open against its post so the keeper can enter.
+    const gate = x === 60 && z >= -63.5 && z < -61.5;
+    const px = gate ? x - (z + 63.5) : x, pz = gate ? -63.5 : z;
+    beam('rust', [px, floor + .05, pz], [px, floor + 1.5, pz], .009);
+    if (gate) for (const up of [.15, 1.4]) beam('rust', [px, floor + up, pz], [x, floor + up, pz], .012);
+  }
 
   // Six half-built buggies sit *inside* the line, between its three doors.
   for (let i = 0; i < 6; i++) {

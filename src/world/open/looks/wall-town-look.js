@@ -1,7 +1,7 @@
 import {missingTownThings} from '../wall-town-missing.js';
 import {townPenChair} from '../wall-town-bell-rule.js';
 // Ratchet round 3. All supports and openings still come from the ground slice.
-// These meshes never supply collision or change the town record.
+// The walking cutter samples the same placed pieces before they are batched.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '../../scrap-look.js';

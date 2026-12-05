@@ -57,6 +57,24 @@ const standsHere = (row, world) => !row.needs || isTrue(row.needs, world);
 const targetFor = (row, context, partOfDay) => routinePose(
   {id: row.id, pace: STORY_FIGURES[row.figure].pace, ...row.routine}, context.seconds, context.seed, partOfDay);
 
+// Two guards cannot occupy the same footprint. Keep the lamp guard beside
+// the inspection point on its own level, clear of the other guard and walls.
+function searchPartnerAt(town, search, grid) {
+  if (search.climb || !grid?.walking) return search.at;
+  const at = search.at;
+  const adjacent = search.adjacentAt ?? at;
+  const length = Math.hypot(adjacent.x - at.x, adjacent.z - at.z);
+  const alongRoute = length > .1 ? [[(adjacent.x - at.x) / length, (adjacent.z - at.z) / length]] : [];
+  for (const [dx, dz] of [...alongRoute,[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]) {
+    const x = at.x + dx, z = at.z + dz, y = scablandsActorHeightAt(x, z, at.y);
+    if (Math.abs(y-at.y) > .65 || search.inspect && town.roomAt(at)?.id !== town.roomAt({x,y,z})?.id) continue;
+    const p = {x,y,z};
+    const candidate = stepMover(p, p, {radius:.4, grade:FOOT_GRADE, grid, height:y, moverId:'ratchet-lamp-guard'});
+    if (!candidate.blocked) return p;
+  }
+  return at;
+}
+
 function firstPose(row, target, grid) {
   const {height, radius} = STORY_FIGURES[row.figure];
   const {x, y, z} = row.elevation ? {...target, y: scablandsActorHeightAt(target.x, target.z)} :
@@ -175,6 +193,8 @@ export const peoplePart = {
     const homeRows = view.homeGround ? deedPeopleRows(world.open.home, filterPeopleRows(world.open.home, vanePeopleRows(world, view, rows), view.partOfDay)) : rows;
     let vaneRows = mulePeopleRows(world.open.home, view, homeRows);
     if (townVisit) {
+      const search = townVisit.state.notice?.search;
+      const searchPost = id => id === 'ratchet-lamp-guard' ? searchPartnerAt(view.wallTown, search, peopleGrid) : search.at;
       // A noise moves its whole temporary cast, even sleepers outside the twelve
       // visible rows. These outing poses never enter a player record.
       const draw = townVisit.state.trade?.draw;
@@ -214,7 +234,7 @@ export const peoplePart = {
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
         ...townRows.map(row => ({...row, townPerson: true,
           ...(townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id)
-            ? {target: {...townVisit.state.notice.search.at, task: 'walk'}, pace: 5} : {})}))];
+            ? {target: {...searchPost(row.id), task: 'walk'}, pace: 5} : {})}))];
     }
     const c = view.homeGround && world.open.home?.collection;
     if (c && !c.ending && world.open.home.raids.sittings >= c.sitting) {
@@ -248,8 +268,13 @@ export const peoplePart = {
         const target = escort ? {...driver, x: driver.x + 1.2, task: 'walk'} :
           retreat || townNoticeTarget({...row, position: person.position}, notice, view.wallTown, driver, state.cast);
         if (!retreat && notice?.step === 1 && driver) return [faceDriver(person, driver, dt)];
+        // The pair follows the same single-file patrol through ladders and
+        // doors. Their reserved posts keep them apart at each inspection.
+        const patrol = search && peopleGrid?.walking ? {walking: {near: (...bounds) =>
+          peopleGrid.walking.near(...bounds).filter(solid => solid.id !== (row.id === 'ratchet-lamp-guard'
+            ? 'ratchet-stores-guard' : 'ratchet-lamp-guard'))}} : peopleGrid;
         return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
-          car: carPosition, grid: peopleGrid, routeGrid: peopleGrid, routeExact: true,
+          car: carPosition, grid: patrol, routeGrid: peopleGrid?.movers?.walking ?? peopleGrid, routeExact: true,
           routeGrade: search ? FOOT_GRADE : undefined,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
             {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
