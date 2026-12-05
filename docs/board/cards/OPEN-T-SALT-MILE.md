@@ -3,6 +3,8 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenario is written here and run by Claude.
+**Session:** the one that built the race on `OPEN-MISSION-RACE`. It goes on here, since it knows the rule (Kyle,
+4 December 2026: one session for each line of work). No new session.
 **Order:** after `OPEN-WRITE-5`, which writes the page and the data file, and `OPEN-MISSION-RACE`, which builds the race.
 **Design:** `docs/story/open-scablands.md`, sections 13 to 19, and the storyline's own page.
 
