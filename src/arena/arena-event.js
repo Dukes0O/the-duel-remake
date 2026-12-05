@@ -332,13 +332,14 @@ export function stepArenaEvent(duel, dt) {
       state.fighterInput = input;
       state.input.interact = interact;
     }
-    // A fight can end and open a talk while the player is still down.
-    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0, dt);
+    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0);
     if (decision) finish(duel, decision.reason, decision.winnerId);
     return;
   }
   state.stageTimeSec += dt; state.totalTimeSec += dt;
-  if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || arena.worldJob?.job.stepState.townEnding)) {
+  const job = arena.worldJob?.job;
+  if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
+      job?.steps[job.stepIndex]?.kind === 'night-1-carried')) {
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

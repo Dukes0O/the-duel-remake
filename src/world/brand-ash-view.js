@@ -133,11 +133,12 @@ export function createBrandAshView({road = false} = {}) {
       // A scout knocked down by the car stays on the ground where he fell for the rest of the night's scenes.
       // OPEN-CHECKPOINTS: use the standing figure rig for the driver even before the road fight view exists.
       const driver = worldJob?.checkpointRoad?.driver;
+      const gate = !road && worldJob?.night1 &&
+        (step?.kind === 'night-1-carried' || step?.kind === 'night-1-lamp' && step.attacked);
       group.visible = road ? Boolean(fight) :
-        Boolean(footFight || driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
+        Boolean(gate || footFight || driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
       const actors = group.visible ? (worldJob.actors ?? []).filter(actor => road
         ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
-      const gate = !road && worldJob?.night1 && step?.kind === 'night-1-lamp' && step.attacked;
       const roster = gate ? actors.map(fighter => ({fighter,
         lampPose: lampFighterPose(fighter, state, worldJob.clockSec, burner)})) : actors;
       figures.update(roster, {active: group.visible, drawnShift});
