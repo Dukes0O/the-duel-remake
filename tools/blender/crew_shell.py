@@ -142,7 +142,7 @@ def solid_arm(mesh, tree, points, step=.003):
     mesh.update()
 
 
-def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=()):
+def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=(), near_parts=(4260,1040)):
     material = source.data.materials[0]
     points = [v.co.copy() for v in source.data.vertices]
     source.data.calc_loop_triangles()
@@ -190,7 +190,7 @@ def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=()):
         else:
             bpy.ops.object.voxel_remesh()
         trim_islands(obj)
-        reduce(obj, 4260 if piece == 'trunk' else 1040)
+        reduce(obj, near_parts[0] if piece == 'trunk' else near_parts[1])
         far = obj.copy()
         far.data = obj.data.copy()
         bpy.context.collection.objects.link(far)

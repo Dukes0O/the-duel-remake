@@ -167,6 +167,51 @@ CREW['nell'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1787092,
 }
 
+CREW['odessa'] = {
+    'out':'odessa.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':42,'floor':(17,5),
+    'arms':{'L':{'seam':(1626,177),'armpit':(1616,275),'bend':(1609,293),'gap':(1598,350)},
+            'R':{'seam':(1709,177),'armpit':(1718,275),'bend':(1723,293),'gap':(1738,351)}},
+    'reach':10,'arm_rows_to':397,'tip_row':381,
+    'arm_depth':[(181,1820,1781),(207,1826,1778),(229,1825,1779),(250,1828,1778),
+                 (266,1825,1785),(285,1826,1791),(306,1833,1796),(333,1840,1807),(375,1847,1816)],
+    'trunk_back':[(155,1795),(178,1787),(206,1784),(246,1783),(279,1785),(310,1781),(348,1781)],
+    'hip_outline':[(275,1618,1713),(299,1612,1720),(320,1605,1727),(346,1604,1726),(390,1600,1724),(418,1600,1724)],
+    'torso_depth':[(156,1794,1843),(176,1787,1844),(204,1784,1850),(222,1782,1857),
+                   (242,1783,1860),(258,1784,1862),(275,1785,1860),(290,1785,1857),
+                   (308,1783,1861),(328,1781,1858),(345,1782,1855)],
+    # Central cloth stays occupied behind the apron loops and the worn yellow shirt.
+    'torso_solid':[(157,1650,1683),(173,1639,1696),(183,1626,1707),(207,1620,1710),
+                   (236,1620,1710),(258,1619,1711),(278,1619,1712),(299,1612,1719),(339,1606,1725)],
+    # Each front seam, read below the hanging gloves. The rubbed knees and
+    # pale boot grain blend into the studio and fragment the automatic mask.
+    'leg_outline':[(322,1612,1671,1663,1719),(351,1608,1669,1665,1723),(378,1604,1668,1666,1724),
+                   (399,1601,1668,1667,1725),(420,1603,1665,1671,1728),(440,1605,1662,1675,1730),
+                   (465,1605,1660,1677,1731),(490,1607,1659,1679,1730),(515,1607,1657,1678,1731),
+                   (540,1610,1657,1680,1728),(558,1610,1657,1680,1727),(570,1616,1650,1687,1718),
+                   (586,1622,1646,1689,1714),(606,1620,1648,1689,1715),(627,1613,1649,1687,1720),
+                   (639,1605,1643,1686,1724),(646,1607,1641,1691,1723)],
+    'even':(414,7),'head':{'oval':.99,'chin':152,'neck_to':175},
+    'hands':{'scale':1.,'curl':.95,'glove':.0035,'photo':{
+        'front':{'L':(1572,337,1600,393),'R':(1729,337,1758,394)},
+        'rear':{'L':(2035,337,2064,391),'R':(1884,337,1913,393)},'left':(1812,337,1850,396)}},
+    'shells':work_clothes(156,345,153,322,413,646,waist_tuck=(2,.87)),
+    'underarm_fit':[(177,1),(211,1.12),(237,1.43),(254,1.38),(268,1.10),(278,1.0),(300,.98),(321,.92),(345,1)],
+    'fitting_falloff':1.05,'fit_final_outline':True,
+    'single_side':[(1771,1802,319,424,1814)], 'near_parts':(4000,994),
+    'fittings':[
+        ('left-goggle',1656,191,15,15,1844,1858,2.1,'chest'),
+        ('right-goggle',1680,191,15,15,1844,1858,2.1,'chest'),
+        ('hair-knot',1664,105,28,22,1775,1806,2.,'head'),
+        ('hip-rag',1722,377,14,77,1794,1810,2.6,'pelvis'),
+        ('apron-pocket',1667,235,53,21,1852,1863,3.5,'chest'),
+        ('left-tool-holster',1609,365,18,76,1778,1805,3.8,'pelvis'),
+        ('belt-buckle',1665,316,18,15,1843,1862,3.8,'pelvis'),
+        ('rear-leather-case',1665,326,54,41,1768,1795,3.8,'pelvis'),
+    ],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1777472,
+}
+
 for name, spec in CREW.items():
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
     studio = 1010 if sheet == 1 else 535
@@ -541,6 +586,13 @@ def fit_hardware(person, item):
         rings = np.array([section(middle + direction*radii[1]*d, across, Z,
                                   radii[0]*r, radii[2]*r, 20, 2.)
                           for d,r in [(-1,.69),(-.37,.81),(-.24,1),(-.13,.88),(.56,.88),(.72,1),(1,.94)]])
+    if name == 'hip-rag':
+        # A folded rag is tucked under this side of the belt. The soft bottom
+        # trails its thigh. Make both creases from the front and profile edges.
+        rings = np.array([section(middle + Z*radii[2]*z + X*radii[0]*skew,
+                                  X, Y, radii[0]*width, radii[1]*depth, 12, 2.6)
+                          for z,skew,width,depth in [(1,-.58,.6,.68),(.65,-.2,.91,.83),
+                            (.3,-.08,.76,.65),(-.18,.32,1,.69),(-.72,.49,.75,.47),(-1,.7,.56,.4)]])
     if name.endswith('-goggle'):
         # The lens is recessed inside a round metal retaining rim, seen above
         # the brow in front and protruding ahead of the bare forehead in profile.
@@ -551,12 +603,18 @@ def fit_hardware(person, item):
                                   radii[0]*r, radii[2]*r, 20, 2.)
                           for d,r in [(-1,.63),(-.5,.82),(.46,.98),(.79,1),(.94,.89),(.65,.74),(.64,.37),(.64,.035)]])
     add_shell(person, name, rings, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
-    person.parts[-1]['rigid'] = joint
+    if name != 'hip-rag':
+        person.parts[-1]['rigid'] = joint
+    if name == 'hair-knot':
+        person.parts[-1]['scarf'] = person.shots['rear']
     if name.endswith('-goggle'):
         # The front of the lens is visible glass. Extend the photographed
         # face through the ring instead of exposing the dark cap at its centre.
         person.parts[-1]['scarf'] = shot
-    person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
+    if name in ('hair-knot', 'hip-rag'):
+        person.parts[-1]['surface'] = (.93,0.)
+    else:
+        person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
 
 
 def fit_top(person, spec, obj):
@@ -684,7 +742,9 @@ def front_coordinates(spec):
     photos['front'] = {side:(a-offset,b,c-offset,d) for side,(a,b,c,d) in photos['front'].items()}
     outline = [(row,left-offset,right-offset) for row,left,right in spec.get('hip_outline',[])]
     fittings = [(name,col-offset,*rest) for name,col,*rest in spec.get('fittings',[])]
-    return {**spec,'arms':arms,'hands':{**spec['hands'],'photo':photos},'hip_outline':outline,'fittings':fittings}
+    legs = [(row, *(col-offset for col in edges)) for row,*edges in spec.get('leg_outline',[])]
+    return {**spec,'arms':arms,'hands':{**spec['hands'],'photo':photos},'hip_outline':outline,
+            'leg_outline':legs,'fittings':fittings}
 
 
 def build(key, spec):
@@ -815,7 +875,8 @@ def build(key, spec):
     from crew_shell import clip_trunk_outline, levels
     body, far = levels(body, key, spec['height'], spec['rig_width'],
                        {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part},
-                       spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()))
+                       spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()),
+                       spec.get('near_parts', (4260,1040)))
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
