@@ -10,7 +10,7 @@ import {sweepObstacle} from '../../collision.js';
 import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, homeTowerHeight} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, homeTowerHeight} from './content/home-ground.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

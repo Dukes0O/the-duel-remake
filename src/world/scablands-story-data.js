@@ -7,6 +7,7 @@ import marketDay from '../story/threads/content/market-day.js';
 import * as marketRules from './open/market-day-rule.js';
 
 export {marketDay, marketRules};
+export {installHomeWalking} from './home-walking.js';
 export function onMarketReady(install) { install(marketDay, marketRules); }
 
 let townWalkingGrid;

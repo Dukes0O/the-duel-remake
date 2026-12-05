@@ -49,7 +49,7 @@ export const controllerLayout = {
       jobs: {'heli.liftPosition': 1, 'machine.bucketCurl': -1, 'machine.bucketDump': 1}},
     {id: 'foot.fire', control: 'trigger', label: 'Trigger', prompt: 'Squeeze the trigger.', reuse: MENU_CONFIRM,
       jobs: {'heli.heli-hook': 1, 'heli.pour': 1, 'machine.work': 1, 'machine.machine-send': 1, 'ski.pop': 1}},
-    {id: 'foot.aim', control: 'thumb button', prompt: 'Press the thumb button.', reuse: MENU_BACK,
+    {id: 'foot.aim', control: 'thumb button', thumbButton: true, label: 'Thumb button', prompt: 'Press the thumb button.', reuse: MENU_BACK,
       jobs: {'heli.heli-autopilot': 1, 'machine.unload': 1, 'ski.tuck': 1}},
     {id: 'heli.heli-camera', control: 'thumb switch up', thumbSwitch: 'up', label: 'Thumb switch up', prompt: 'Press up on the thumb switch.',
       jobs: {'menu.menu-up': 1, 'machine.camera-cycle': 1}},
