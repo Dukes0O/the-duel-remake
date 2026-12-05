@@ -1350,7 +1350,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     # Smotherer source checkpoint ba3d71f84. C has 26 GB free since 08:28 on 5 December; native work can resume.
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
