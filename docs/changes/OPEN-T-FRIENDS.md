@@ -1,14 +1,14 @@
-# OPEN-T-FRIENDS round 2
+# OPEN-T-FRIENDS final return
 
-The beacon’s original hand-over was `f0bc7933b2dee5ed60c39b030972e9e296542757`.
-The mail talk closed because Imre stood out of reach. The marked place beside the ladder now keeps the talk open on F.
-The beacon fixture now starts at the flare with the mail finished. Wick’s posts leave the ladder and lamp work clear.
-Both stories start on Night 3. Ended beacon scenes yield to Lights on the Whites and Market Day.
-**Codex decided** Reloading after Hetty’s handoff keeps delivery available and closes the dawn window. The Walkers’ transfers run once. Idle beacon beats close after three nights, preserving the shutter.
-At `4259479ee054ee0267420f49668e2dfeae437609`, 35 Node 22 suites passed and the map suite passed on its solo rerun. At `74a759852aa392803d79ee2a3628511e40ee16a8`, all 16 affected suites and guards, crossings, and the build passed. All saves were memory-only.
-**Changed assertions** Night 2 offers neither story. Reports, choices, cast precedence, reloads and watch timing have new checks. Wording still pins 33, 42 and 43 spoken lines.
-**Removed** The provisional Night 2 notes, volatile walker transfer flags and inline mail scenery in the sign view.
+The beacon's original handoff was `f0bc7933b2dee5ed60c39b030972e9e296542757`. All three laptop scenarios passed at the #209 merge.
+In round 1 the mail scenario opened Imre's talk from outside speaking range, so the game closed it on the next tick.
+In round 1 Wick blocked the lamp-fitting reach check, and the beacon fixture let The night mail start despite marking the valve delivered.
+A same-night reload restores the delivery window. Banking that night still gives the late arrival. The beacon's retry expires three nights after the first watch was lost, and its salt walk keeps the no-beam haze from `9011276c2`.
+**Codex decided** Market Day's live cast takes precedence so Imre stays at his assigned market post. He returns to the mail's ladder scene when the market closes.
+**Changed assertions** Same-night reloads get a full window, banking keeps the late arrival, and F beyond 2.5 m cannot open Imre's talk. Added cast precedence and all three missing report checks.
+**Removed** The same-night reload penalty and the stale link to the answered card questions.
+**Checked** `7276995f11bb03a1f79c8bc0c4858ba9f456c3ee` passed all 22 Node 22 suites, the crossings CLI, page wording parity and the build. All save checks used memory-only storage.
 ## For Claude to review
-Review the handoff deadline on reload and the three-night expiry. [Card questions](../board/questions/OPEN-T-FRIENDS.md)
+Review the full same-night window and Imre's market precedence.
 ## For Claude to run
-Rerun `open-night-mail` and `open-the-beacon` in the laptop browser. Hand-play all three with sound and review the buggy, valve, shelter and lamp.
+On STORY-OPEN-WORLD, hand-play all three stories with sound and review the Rats' buggy, the spare valve, Rell's shelter and the buoy lamp.
