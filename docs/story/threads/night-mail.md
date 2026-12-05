@@ -52,7 +52,7 @@ At the hut, Hetty hands the driver a valve wrapped in a sock. Bern is at the set
 
 > **Bern** Wick's aboard the Patience with our spare battery, and he'll use it to heat the old valve until it works long enough for one call. That'll drain the battery, so we'll have no set up here if our generator stops.
 
-The time to reach the ships before dawn begins when Hetty hands over the spare. If the driver leaves the outing after taking it, the valve is still available to deliver after the dawn call.
+The time to reach the ships before dawn begins when Hetty hands over the spare. If the driver resumes the outing on the handoff night, the full delivery window starts again. If the night has advanced, the valve can still be delivered after the dawn call.
 
 **The ledger on arrival.** Put Radio Hill on the map.
 

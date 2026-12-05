@@ -265,7 +265,7 @@ export default {
 
   notes: {
     routeChoice: 'Choose the lit road or the Whites by driving onto it at the fork. Take the safe option by joining Rell on foot and leaving the car behind.',
-    deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking, leaving the outing after the handoff, or passing the route deadline with a sound valve gives the late outcome.',
+    deadline: 'Start at the handoff at Radio Hill on the night of the call. Resuming the outing on the handoff night starts a full window. Banking that night or passing the route deadline with a sound valve gives the late outcome.',
     walkers: 'Walk behind Rell on the first night and rest by day. Follow her to the ships on the second night. Give the driver a ride back to the parked car after the meeting.',
     fallback: "Before the sign, Wick takes Radio Hill's spare battery aboard the Patience. Bern tells him to use the battery to heat the old valve for one more call. Wick uses it at dawn if the spare was ignored, late or broken. The radio stays quiet after that call until a good valve is fitted.",
   },

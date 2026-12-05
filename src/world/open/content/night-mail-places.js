@@ -75,12 +75,14 @@ export const nightMail = {
   },
   reports: {'radio-hill':mail('hut'), 'ships-in-sand':mail('ladder'), 'tin-town':['tin-town','gate']},
   mission(mission, context, record, rule, state) {
-    const handoffNight = choiceNight(context.world,'enter/the-spare');
-    // The ledger keeps the handoff night; the saved day clock has no seconds after dark.
-    // A loaded delivery still runs, but it cannot open a fresh window for the dawn call.
-    const lateNight = handoffNight === undefined ? rule.ask({nights:1, since:'the-spare'}) :
-      context.world.ledger.night > handoffNight || state.handedOff == null;
-    const elapsed = state.handedOff == null ? 0 : context.seconds - state.handedOff;
+    const {world, seconds} = context;
+    const handoffNight = choiceNight(world,'enter/the-spare');
+    const night = world.ledger.night;
+    const lateNight = handoffNight === undefined ? rule.ask({nights:1, since:'the-spare'}) : night > handoffNight;
+    // The open-land clock starts at zero on reload. On the handoff night that
+    // gives the player a fresh window, even before they choose a route.
+    const beganAt = state.handedOff ?? (handoffNight === night ? 0 : seconds);
+    const elapsed = seconds - beganAt;
     const delay = {elapsed, lateNight, late:'late'};
     if (mission.kind === 'drive') return {...mission, rule: {...mission.rule, ...delay,
       late:'lost', stranded:'lost', wrecked:'wrecked', success:'arrived', hiddenMoments:true,
