@@ -26,7 +26,8 @@ export function advanceCampCast(job,site,origin,people,dt) {
       actor={id:row.id,radius:profile.radius,height:profile.height,position:clear===undefined?siteSpot(site,world.open.landSeed,'car-stop'):clear??initial,yaw:pose.yaw,distance:0,action:pose.action};
     }
     if(pose.track && !cartWork) {
-      const phase=state.partOfDay??'day',plan=row.routine[phase];
+      const phase=row.routine[state.partOfDay] ? state.partOfDay : 'day';
+      const plan=row.routine[phase];
       if (actor.track?.phase!==phase) actor.track={phase,index:0,wait:0};
       const track=actor.track;
       const stop=plan.stops[track.index];
