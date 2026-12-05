@@ -10,8 +10,12 @@ export const STORY_PEOPLE = Object.freeze({
   cinder: 'Cinder',
   'ash-men': 'The Ash Men',
   clinker: 'Clinker',
+  'clinkers-boy': "Clinker's boy",
   'deck-folk': 'The Deck Folk',
   dot: 'Dot',
+  'miss-quill': 'Miss Quill',
+  bo: 'Bo',
+  families: 'The line of families',
   // The open Scablands (docs/story/open-scablands.md, sections 13, 16 and 21).
   'tin-town': 'Tin Town',
   odessa: 'Odessa',

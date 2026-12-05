@@ -1,4 +1,5 @@
-import {NIGHT_1_ID, followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
+import {followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
+import {chapterById} from '../../story/chapters.js';
 import {belowNight1Bridge, night1Recovery, night1SheetPosition, stepNight1Sheet, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
 import {reserveRoadRiders, startRoadFight, startNight1BridgeFight, startNight1Pursuit, endNight1RoadFight, updateRoadFight, roadRiderGoal,
   checkpointRoadView, applyCheckpointRoadRequest} from './road-riders.js';
@@ -8,7 +9,7 @@ import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMule
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
-import {NIGHT_2_ID, NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
+import {NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
 import {stepNight2FootFight, settleNight2Knockout, NIGHT_2_WASH_CREW} from '../../world/jobs/night-2-fight.js';
 import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
@@ -488,7 +489,7 @@ export function initializeWorldJob(duel, definition) {
   if (duel.featureFlags?.enabled('story-choices') === true) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     if (duel.course.def?.scablands) installWalkingTown(worldJob.solidGrid, worldJob);
-    worldJob.solidGrid.setTownPeople(true, definition.id !== NIGHT_2_ID &&
+    worldJob.solidGrid.setTownPeople(true, !chapterById(definition.id)?.managesTownPeople &&
       !(definition.steps[0]?.brand && definition.steps[0]?.auntie));
   }
   if (definition.storyPeople?.length) {
@@ -522,27 +523,13 @@ export function initializeWorldJob(duel, definition) {
   const footStart = definition.steps[0]?.footStart ?? definition.steps[0]?.bellowsFootStart;
   if (footStart) placeWorldFighter(duel, footStart);
   if (definition.steps.some(step=>step.kind==='rider-fight')) reserveRoadRiders(duel, worldJob);
-  if (definition.id === NIGHT_1_ID) {
-    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    worldJob.night1 = createNight1(definition);
-    worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
-    worldJob.solidGrid.setBrandLamps([NIGHT_1_SITES.lamp]);
-    const crossing = definition.steps.find(step => step.id === 'cross-bridge');
-    worldJob.solidGrid.setOpenSolids('night-1-bridge', crossing.rails.map(rail => ({
-      id: rail.id, kind: 'barricade', x: rail.position.x, z: rail.position.z, base: rail.position.y,
-      halfX: rail.halfWidth, halfZ: rail.halfDepth, height: rail.height, heading: rail.heading, verticalClearance: true})));
-    enterNight1(worldJob);
-  }
-  if (definition.id === NIGHT_2_ID) {
-    worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    worldJob.solidGrid.setBrandLamps([...NIGHT_2_SITES.lamps, ...NIGHT_2_SITES.chaseLamps]);
-    worldJob.tinTownGateProgress = 1;
-    worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
-    worldJob.night2 = createNight2(definition, duel.course.solidGrid);
-    enterNight2(duel, worldJob);
-  }
+  chapterById(definition.id)?.setupWorld?.(duel, worldJob,
+    {createJobSolidGrid, createNight1, enterNight1, createNight2, enterNight2, NIGHT_1_SITES, NIGHT_2_SITES});
   // OPEN-SHARED: a job that begins in the open land carries the open state (src/world/open/open-land.js).
-  if (definition.open) worldJob.open = beginOpenLand(definition);
+  if (definition.open) {
+    worldJob.open = beginOpenLand(definition);
+    worldJob.chapterFlags = duel.featureFlags;
+  }
   // OPEN-ROAM: the same open gate is used for drawing and collisions.
   if (worldJob.open && definition.steps[0]?.kind === 'roam') {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
@@ -613,7 +600,7 @@ export function cleanupWorldJobLoan(duel) {
 function applyStepLoan(duel, worldJob) {
   const state = duel.state;
   const step = worldJob.job.steps[worldJob.job.stepIndex];
-  const seatedAtWash = worldJob.definition.id === NIGHT_2_ID && step?.id === 'wash-fight' && !state.onFoot;
+  const seatedAtWash = worldJob.night2 && step?.id === 'wash-fight' && !state.onFoot;
   const loan = seatedAtWash ? null : step?.lentWeapon ?? (worldJob.job.stepIndex === 0 ? worldJob.definition.lend?.[0] : null);
   worldJob.activeLoan = typeof loan === 'string' ? loan : null;
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];
@@ -2809,6 +2796,7 @@ export function stepWorldJob(duel, dt) {
       ...(checkpointsEnabled && {threadMission, threadConvoy: worldJob.threadConvoy,
         friendScenes: worldJob.open.parts.threads?.friends}),
       missionBoard: duel.featureFlags?.enabled('mission-board') === true,
+      featureFlags: duel.featureFlags,
       openRoam, peopleGrid: openRoam ? worldJob.solidGrid : undefined,
       peopleHarm: worldJob.peopleHarmOn, fixedPeople: worldJob.fixedOpenPeople,
       campSiteState: worldJob.open.parts.sites,
