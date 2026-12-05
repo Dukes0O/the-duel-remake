@@ -95,6 +95,16 @@ export function activeNight1RiderWarning(state) {
     !car.combatWrecking && car.roadRider.attack?.releaseAt > state.stageTimeSec) ?? null;
 }
 
+export function noteNight1BrakeSuccess(duel, kind, flight = null) {
+  const world = night1Combat(duel);
+  if (world?.checkpointRoad?.id !== 'night-1-east-pursuit') return;
+  const now = duel.state.stageTimeSec;
+  const text = kind === 'bolt' ? 'You braked in time and the bolt went over the car.'
+    : 'You braked in time and the rider swung past.';
+  world.night1.brakeFeedback = {text, until: now + 2};
+  if (flight) world.brakeBoltTrail = {...flight, until: now + .65};
+}
+
 export function noteNight1EastAttack(duel, kind) {
   const world = night1Combat(duel);
   if (world?.checkpointRoad?.id === 'night-1-east-pursuit')

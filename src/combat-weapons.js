@@ -253,7 +253,8 @@ function loftNight1Bolt(duel, bolt, aim) {
   const straightHeight = bolt.y + (aim.groundY - bolt.y) * nearCar;
   const aboveRoof = car.y + (target.airHeight || 0) + 1.25 * height;
   const lift = Math.max(4 * height, (aboveRoof - straightHeight) / (nearCar * (1 - nearCar)));
-  bolt.night1Overflight = {x: aim.x, y: aim.groundY, z: aim.z, fromY: bolt.y, duration, lift};
+  bolt.night1Overflight = {x: aim.x, y: aim.groundY, z: aim.z,
+    fromX: bolt.x, fromY: bolt.y, fromZ: bolt.z, duration, lift};
   bolt.vx = dx / duration;
   bolt.vz = dz / duration;
   bolt.vy = (aim.groundY - bolt.y + lift) / duration;

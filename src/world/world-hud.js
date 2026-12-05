@@ -197,7 +197,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray}, places);
@@ -259,13 +259,17 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     }
     if (step.dinerStop && here && Math.hypot(here.x - step.dinerStop.x, here.z - step.dinerStop.z) <= 150)
       next.line = "Stop beside Dot's diner.";
-    const {wreckSheet, scavengerHolding, lumpLoss, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
+    const {wreckSheet, scavengerHolding, lumpLoss, brakeFeedback, roadClock, eastRiderAnnouncementUntil} = worldJob.night1;
     if (step.scavengers && wreckSheet && !wreckSheet.hit && here &&
         (here.x - step.scavengers.x) * step.scavengers.tx + (here.z - step.scavengers.z) * step.scavengers.tz < 4)
       next.line = 'Scavengers are dragging a door across the gap, so go round it on the right.';
     if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
     if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
       next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
+    if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' &&
+        (stageTimeSec ?? roadClock) < brakeFeedback?.until)
+      next.line = brakeFeedback.text;
+    // A horn sounded during the brake's reply is the thing to act on, so the warning is written last of the two.
     if (!onFoot && night1RiderTell) next.line = night1RiderWarningLine(night1RiderTell);
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
@@ -680,7 +684,7 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
   }
   const night1RiderTell = activeNight1RiderWarning(state)?.roadRider.attack.kind ?? false;
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell});
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, stageTimeSec: state.stageTimeSec});
 }
 
 export function createWorldHud({host, app = null, picture = null}) {

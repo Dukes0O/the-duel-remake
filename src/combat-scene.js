@@ -39,6 +39,8 @@ import {
 import {
   COMBAT_TUNING
 } from './wasteland-tuning.js';
+import {night1Combat} from './world/jobs/night-1-combat.js';
+
 // Reusable effects geometry; the flagged fighter pool is prepared on asset load.
 export function createCombatScene(attachments = createVehicleAttachmentRegistry(), {
   loadFighterAsset, loadFlameTexture = () => new THREE.Texture(), retire
@@ -646,12 +648,35 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     }
     for (; count < seekerBrackets.length; count++) seekerBrackets[count].visible = false;
   }
+  const brakeBoltTrail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: 0xffebbf}));
+  brakeBoltTrail.name = 'Night 1 brake bolt trail';
+  brakeBoltTrail.visible = false;
+  group.add(brakeBoltTrail);
+  let lastBrakeTrail;
+
+  function updateBrakeBoltTrail(duel, active) {
+    const world = active && night1Combat(duel);
+    const trail = world?.checkpointRoad?.id === 'night-1-east-pursuit' && world.brakeBoltTrail;
+    brakeBoltTrail.visible = !!trail && duel.state.stageTimeSec < trail.until;
+    if (!brakeBoltTrail.visible || trail === lastBrakeTrail) return;
+    const muzzle = new THREE.Vector3(trail.fromX, trail.fromY, trail.fromZ);
+    const landing = new THREE.Vector3(trail.x, trail.y, trail.z);
+    // This quadratic has the same height and endpoints as the flying bolt.
+    const control = muzzle.clone().lerp(landing, .5);
+    control.y += trail.lift / 2;
+    const path = new THREE.QuadraticBezierCurve3(muzzle, control, landing);
+    brakeBoltTrail.geometry.dispose();
+    brakeBoltTrail.geometry = new THREE.TubeGeometry(path, 16, .065, 5);
+    lastBrakeTrail = trail;
+  }
+
   function update(duel, vehicles = {
   }, useAtlas = false){
     drawnShift=vehicles.drawnShift;
     const s = duel.state, c = s.combat;
     const active = !!c && s.status !== 'menu';
     group.visible = active;
+    updateBrakeBoltTrail(duel, active);
     const flameSeconds = s.stageTimeSec || 0;
     if (flameRaceState !== s) {
       flameRaceState = s;
@@ -976,6 +1001,8 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     dispose(){
       flightGlow.dispose();
       starGeometry.dispose();
+      brakeBoltTrail.geometry.dispose();
+      brakeBoltTrail.material.dispose();
       stars.material.dispose();
       for (const {puff} of bursts) puff.material.dispose();
       for (const view of waterStreams) view.dispose();

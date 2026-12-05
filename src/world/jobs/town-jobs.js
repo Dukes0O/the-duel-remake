@@ -164,23 +164,24 @@ export function townJobResult(worldJob, runId) {
  * except that a save refused for a temporary error is tried again.
  */
 export function createTownJobRun({town, runId, save = async () => true, step = target => stepTown(target), secondsPerTick = 10,
-  radioGapSeconds = 60, holdFires = []} = {}) {
+  radioGapSeconds = 60, holdFires = [], saveGuard} = {}) {
   if (!town || typeof town !== 'object' || typeof runId !== 'string' || !runId) throw new TypeError('A town job run needs its town and run id.');
   const clock = createTownMissionClock(town, {step:holdFires.length ? holdingFires(step, holdFires) : step, secondsPerTick, radioGapSeconds});
-  let settling = null, outcome = null, stale = false;
+  let settling = null, outcome = null;
   const trySave = worldJob => {
     settling = Promise.resolve().then(() => save(town, 'mission')).then(
       saved => ({...outcome, saved:saved !== false}),
       error => {
         if (error instanceof StaleTownSaveError) {
-          stale = true;
-          return {...outcome, saved:false, takeSaveMessage:error.takeNotice};
+          return {...outcome, saved:false, stale:true, takeSaveMessage:() => error.takeNotice?.() ??
+            'This run was not saved because the town has a newer save.'};
         }
         return {...outcome, saved:error instanceof TownSavePruningError,
           saveMessage:error?.message || 'The town could not be saved.'};
       },
     ).then(answer => {
       if (worldJob) {
+        if (answer.stale) worldJob.townSaveStale = true;
         const message = answer.takeSaveMessage ?? answer.saveMessage;
         if (message) worldJob.townSaveMessage = message;
         else delete worldJob.townSaveMessage;
@@ -190,10 +191,11 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
     return settling;
   };
   return Object.freeze({
-    town, runId,
+    town, runId, saveGuard,
+    get settlement() { return settling; },
     frame:seconds => clock.advance(seconds).radio,
     settle(worldJob) {
-      if (settling) return settling.then(answer => answer.saved || stale ? answer : trySave(worldJob));
+      if (settling) return settling.then(answer => answer.saved || answer.stale ? answer : trySave(worldJob));
       const result = townJobResult(worldJob, runId);
       outcome = result ? townMissionResult(town, result)
         : {ok:true, settled:false, message:'The job was left unfinished, so nothing reached the town.'};
