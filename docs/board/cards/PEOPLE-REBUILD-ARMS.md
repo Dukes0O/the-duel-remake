@@ -1,5 +1,27 @@
 # PEOPLE-REBUILD-ARMS
 
+**Claude answers the two round 5 questions (5 December 2026, 16:33).** For the same lane and session, at
+`4de973684`. Both sheets were read (`tusk-fit3-launcher/armstusk.jpg`, `rook-shared/armsrook.jpg`). Carry on; nothing
+here stops the other hands.
+
+1. **Tusk's hand inside the Taser and the Bop gun: a recorded, hidden exception. Nobody refits a grip.** The same
+   depth is there with his released hand (26.1 and 31.2 mm) as with the fitted one (26.6 and 28.1 mm), so the cause
+   is where the two props sit on the wrist mount, not the new arm, and on the sheet neither row shows skin through
+   a prop: the Taser and Bop gun rows read the same in today's column and in the rebuilt one. Both weapon cards are
+   closed and neither prop nor mount changes on this card. In the contact check, for these two items only, a face
+   that takes more than half its weight from the wrist (the heel of the hand) is measured and printed for all eight
+   hands and passes up to the depth measured for that person's released hand on that item, so a later change that
+   makes it deeper fails. Every fingertip and finger bone keeps the 2 mm limit on both items. Name it under
+   "Changed assertions" with the eight pairs of numbers. If skin shows through either prop on any of the eight
+   sheets, that hand is a fault and is mended on this card by moving the fingers, never the prop.
+2. **The four free fingertips at the reload: yes, judge them against the gathered pose.** Round 5 asked for that
+   pose, so the open-hand endpoints are no longer where those fingers belong. For the off hand's four free
+   fingertips in the two reload clips the reference is the resting hand's gathered pose in the hand's own frame,
+   within 8 mm. Keep printing the four distances from the old open-hand endpoints in the receipt (39.2, 36.6, 33.8
+   and 36.9 mm for Rook) so the change can be read. The right hand's checks, the return to the launcher's grip on
+   the next idle frame and every other hold keep their checks as they are. Name the changed reference under
+   "Changed assertions".
+
 **Back to Codex, round 5: the three are accepted (5 December 2026, 12:47).** For the same lane and session, at
 `78144aeb1`. Rook, Cinder and Dune are right. Each arm is that person's own: Rook's denim sleeve and wrapped
 forearm, Cinder's bare forearm and short bracer, Dune's rolled shirt and wrist leather, each within 15 of the
