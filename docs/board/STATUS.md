@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-05T19:16:06.719Z
+Observed at: 2026-12-05T19:30:48.588Z
 
-Observation commit: 4d120b2203a5ca97c4dc9d2f8c3eff7c6151d622
+Observation commit: 903427bb070d22960ce0ef969f1b3b0553772492
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 4d120b2203a5ca97c4dc9d2f8c3eff7c6151d622
+Integration HEAD: 903427bb070d22960ce0ef969f1b3b0553772492
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -147,7 +147,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/fight-everburn-town | 0 | unknown | true | false | unknown |
 | codex/fight-hit-feel | 0 | unknown | true | false | unknown |
 | codex/fight-night-2-look | 0 | unknown | true | false | unknown |
-| codex/harm-mission-failed | 0 | false | false | false | outside harm-mission-failed |
+| codex/harm-mission-failed | 0 | true | false | false | outside harm-mission-failed |
 | codex/harm-people-rule | 0 | unknown | true | false | unknown |
 | codex/lamp-fight-look | 1 | unknown | true | false | unknown |
 | codex/lamp-fight-rule | 1 | unknown | true | false | unknown |
@@ -162,7 +162,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/menu-stay-put | 1 | unknown | true | false | unknown |
 | codex/night-1-brake-seen | 0 | unknown | true | false | unknown |
 | codex/night-1-risk-tune | 0 | unknown | true | false | unknown |
-| codex/nights-groundwork | 0 | true | false | false | outside nights-groundwork |
+| codex/nights-groundwork | 0 | false | false | false | outside nights-groundwork |
 | codex/people-photos-night-1 | 1 | unknown | true | false | unknown |
 | codex/people-rebuild-arms | 0 | false | false | false | outside people-rebuild-arms |
 | codex/people-rebuild-ash-men | 0 | true | false | false | outside people-rebuild-ash-men |
@@ -178,7 +178,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/wall-kept-saves | 2 | unknown | true | false | unknown |
 | codex/wall-way-in-look | 1 | unknown | true | false | unknown |
 | codex/weapon-bop-gun | 0 | unknown | true | false | unknown |
-| codex/weapon-taser | 0 | unknown | false | false | unknown |
+| codex/weapon-taser | 0 | unknown | true | false | unknown |
 | codex/wild-art-city | 29 | unknown | false | false | unknown |
 | codex/wild-art-desert | 29 | unknown | false | false | unknown |
 | codex/wild-art-waste | 29 | unknown | false | false | unknown |
@@ -192,13 +192,12 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 29 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 29 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/harm-mission-failed | unknown | 2026-12-05T11:59:40-07:00 | 0 | last commit 2026-12-05T11:59:40-07:00 | src/app.js, src/game.js, src/screen-results.js, src/story/story-controller.js, tools/scenarios/harm-mission-failed.mjs |
-| codex/nights-groundwork | unknown | 2026-12-05T12:06:58-07:00 | 0 | uncommitted changes; exact activity time unknown | src/app.js, src/arena/modes/world-job.js, src/screen-arena.js, src/screen-router.js, src/screen-yard-home.js |
+| codex/harm-mission-failed | unknown | 2026-12-05T11:59:40-07:00 | 0 | uncommitted changes; exact activity time unknown | src/app.js, src/game.js, src/screen-results.js, src/story/story-controller.js, tools/scenarios/harm-mission-failed.mjs |
+| codex/nights-groundwork | unknown | 2026-12-05T12:29:02-07:00 | 0 | last commit 2026-12-05T12:29:02-07:00 | docs/changes/NIGHTS-GROUNDWORK.md, src/app.js, src/arena/modes/world-job.js, src/screen-arena.js, src/screen-router.js |
 | codex/people-rebuild-arms | unknown | 2026-12-05T12:10:22-07:00 | 0 | last commit 2026-12-05T12:10:22-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/armscinder.jpg, docs/board/looks/people-trial/armsdune.jpg, docs/board/looks/people-trial/armsrook.jpg, docs/changes/PEOPLE-REBUILD-ARMS.md |
 | codex/people-rebuild-ash-men | unknown | 2026-12-05T12:12:08-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/changes/PEOPLE-REBUILD-ASH-MEN.md, public/assets/models/CREDITS.md, tools/art/catalog.json, tools/blender/ash_smotherer.py, tools/blender/crew_rig.py |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 51 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 29 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
-| codex/weapon-taser | unknown | 2026-12-05T11:37:44-07:00 | 0 | last commit 2026-12-05T11:37:44-07:00 | docs/changes/WEAPON-TASER.md, src/arena/modes/world-job.js, src/bop-gun.js, src/crew-gear/cpu-crews.js, src/first-person-gear.js |
 | codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 29 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 29 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
 | codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 29 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
@@ -217,9 +216,9 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 115,531,626 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 8,368,329 B | +6,196,435 B | 5,000,000 B |
+| Added bytes in last merge | 1,900,312 B | -6,468,017 B | 5,000,000 B |
 | All `public/` | 476,394,282 B | +0 B | unavailable |
-| Git objects | 1,301,316,608 B | +2,419,712 B | unavailable |
+| Git objects | 1,301,899,264 B | +582,656 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -228,7 +227,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 4d120b2203a5ca97c4dc9d2f8c3eff7c6151d622
+- Local integration/wasteland: 903427bb070d22960ce0ef969f1b3b0553772492
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -236,4 +235,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 4d120b2203a5ca97c4dc9d2f8c3eff7c6151d622.
+- Remote origin/integration/wasteland: matches local; cached commit 903427bb070d22960ce0ef969f1b3b0553772492.
