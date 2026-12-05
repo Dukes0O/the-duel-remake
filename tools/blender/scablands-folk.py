@@ -1,6 +1,7 @@
-"""Build Scablands folk from the shipped crew body and raider rig.
+"""Build the original Scablands folk from their private carved Rook and raider rig.
 
-Run: blender -b --python tools/blender/scablands-folk.py -- --root . --round 2
+Run: blender -b --factory-startup -t 4 --python tools/blender/scablands-folk.py -- --root . --round 2
+Four threads reproduce the released carved donor's vertex order and topology.
 Blender Z-up; GLB export is Y-up. WW-SCENE wires the selected art later.
 """
 import argparse
@@ -28,6 +29,11 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scablands_folk_body import write_rook_donor
+
+donor_file = write_rook_donor(root)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
@@ -98,7 +104,7 @@ for obj in list(scene.objects):
     if any(obj.name.startswith(prefix) for prefix in cast_names):
         bpy.data.objects.remove(obj,do_unlink=True)
 source_start=set(scene.objects)
-bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/wasteland/crew/rook.glb'))
+bpy.ops.import_scene.gltf(filepath=str(donor_file))
 source_objects=[obj for obj in scene.objects if obj not in source_start]
 source_rig=next(obj for obj in source_objects if obj.type=='ARMATURE')
 source_meshes=[obj for obj in source_objects if obj.type=='MESH' and obj.name.startswith('rook-near')]

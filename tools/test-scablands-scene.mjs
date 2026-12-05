@@ -55,7 +55,7 @@ import {riverDepthAt} from '../src/world/scablands-regions.js';
 const course=new Course(SCABLANDS_VENUE,1989);
 function addFolkFixture(root,path){
   if(path!==SCABLANDS_ASSETS.folk && path!==SCABLANDS_ASSETS.auntie)return;
-  const auntie=new THREE.Group();auntie.name='auntie-solder_root';
+  const auntie=new THREE.Group();auntie.name=path===SCABLANDS_ASSETS.folk?'auntie-solder_root':'dedicated-auntie';
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,2,.4),new THREE.MeshStandardMaterial());
   body.position.y=1;auntie.add(body);root.add(auntie);
 }
@@ -89,6 +89,11 @@ assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.c
 assert.equal(loaded.length,9,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
+const folkPlace = scene.group.getObjectByName('auntie-solder_root');
+const townResident = scene.group.getObjectByName('Auntie Solder in Tin Town');
+assert.equal(folkPlace.visible,false,'the old folk stand-in stays hidden');
+assert.ok(townResident.visible && townResident.getObjectByName('dedicated-auntie'),'the standing row draws her own body');
+assert.ok(townResident.position.distanceTo(folkPlace.position) < .001,'the new body occupies her old standing place');
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
 const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
