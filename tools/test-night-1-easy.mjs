@@ -332,21 +332,9 @@ function measureEastRiders(level, driver) {
   return row;
 }
 
-if (hardRiders) {
-  const medium = measureEastRiders('medium', 'plain');
-  const hard = measureEastRiders('hard', 'plain');
-  const brake = measureEastRiders('hard', 'brake');
-  const failures = [];
-  if (hard.horns < medium.horns) failures.push('Hard plain must hear at least as many horns as Medium plain');
-  if (hard.lumps >= medium.lumps) failures.push('Hard plain must keep fewer lumps than Medium plain');
-  if (hard.arrivals < 3 || hard.arrivals > 8) failures.push('Hard plain must reach the gate in 3–8 of 10 drives');
-  if (brake.lumps <= hard.lumps) failures.push('Braking at horns on Hard must keep more lumps than plain driving');
-  if (hard.unsafe || brake.unsafe) failures.push('Hard East drives must preserve the existing lump-loss safety bound');
-  assert.deepEqual(failures, [], 'Night 1 Hard rider acceptance');
-  console.log('PASS Night 1 Hard rider proof.');
-} else {
 const acceptance = [];
-const routes = process.env.NIGHT_1_EASY_ROUTE?.split(',') ?? ['east', 'wash', 'boneyard', 'break-out', 'tip-half', 'lamp'];
+const routes = hardRiders ? [] :
+  process.env.NIGHT_1_EASY_ROUTE?.split(',') ?? ['east', 'wash', 'boneyard', 'break-out', 'tip-half', 'lamp'];
 for (const route of routes.filter(route => route !== 'lamp')) {
   const results = Array.from({length:seedCount}, (_, i) => run(route, i + 1));
   const wins = results.filter(r => r.ok).length;
@@ -403,7 +391,7 @@ for (const route of routes.filter(route => route !== 'lamp')) {
     if (careful.some(r => r.safety.length)) acceptance.push(route + ': responsive unsafe lump loss');
   }
 }
-for (const kmh of (process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
+for (const kmh of (hardRiders || process.env.NIGHT_1_EASY_ROUTE ? [] : [52, 55, 58])) {
   const result = run('wash', 1, kmh);
   console.log(JSON.stringify({steadyWashKmh: kmh, ...result}));
   assert(result.ok && result.lumps >= 3 && result.lumps <= 4, 'a steady Wash drive brings three or four lumps home');
@@ -481,6 +469,19 @@ if (routes.includes('lamp')) {
   assert(wins('medium') < wins('easy'), 'the same player holds the Medium lamp less often');
 }
 
-assert.deepEqual(acceptance, [], 'Night 1 road risk acceptance');
-console.log('PASS Night 1 Easy proof.');
+if (hardRiders) {
+  const medium = measureEastRiders('medium', 'plain');
+  const hard = measureEastRiders('hard', 'plain');
+  const brake = measureEastRiders('hard', 'brake');
+  const failures = [];
+  if (hard.horns < medium.horns) failures.push('Hard plain must hear at least as many horns as Medium plain');
+  if (hard.lumps >= medium.lumps) failures.push('Hard plain must keep fewer lumps than Medium plain');
+  if (hard.arrivals < 3 || hard.arrivals > 8) failures.push('Hard plain must reach the gate in 3–8 of 10 drives');
+  if (brake.lumps <= hard.lumps) failures.push('Braking at horns on Hard must keep more lumps than plain driving');
+  if (hard.unsafe || brake.unsafe) failures.push('Hard East drives must preserve the existing lump-loss safety bound');
+  assert.deepEqual(failures, [], 'Night 1 Hard rider acceptance');
+  console.log('PASS Night 1 Hard rider proof.');
+} else {
+  assert.deepEqual(acceptance, [], 'Night 1 road risk acceptance');
+  console.log('PASS Night 1 Easy proof.');
 }
