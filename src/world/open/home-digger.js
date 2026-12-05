@@ -5,14 +5,15 @@ import {vaneStanding} from './content/home-vane.js';
 // The Dig's excavator, working on Home Ground's discrete building and earth jobs.
 // The machine's joints, bucket reach, capacity, controls and tracked movement stay in the machine modules.
 import {machineDefinition} from '../../machines/content/machines.js';
-import {createMachineState, machineToolPosition, stepMachine} from '../../machines/machine.js';
+import {createMachineState, machineToolPath, stepMachine} from '../../machines/machine.js';
 import {machineLoadVolume, transferMachineLoad} from '../../machines/tools.js';
 import {machineMoveContact} from '../../machines/yard-solids.js';
 import {homeMachineWords, machineHomeActions, readMachineInput} from '../../machines/input.js';
+import {clearToolLine} from '../jobs/steps/reach.js';
 import {stepMover} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {HOME_CUES, HOME_DIG, HOME_WORDS, homeTowerHeight} from './content/home-ground.js';
-import {buildBounds, canBorrowDigger, digCellar, digDitch, digPond, ditchRefusal, homeSolids,
+import {buildBounds, canBorrowDigger, digCellar, digDitch, digPond, ditchRefusal, homeSolids, homeWalkOwner,
   pondRefusal, tearHomeBuild, tearRefusal, toGrid} from './home-rule.js';
 
 const definition = machineDefinition('excavator');
@@ -21,9 +22,11 @@ const cue = name => ({type: 'homeCue', cue: name});
 const within = (at, bounds, pad = 0) => at.a >= bounds.i0 - pad && at.a <= bounds.i1 + pad &&
   at.b >= bounds.j0 - pad && at.b <= bounds.j1 + pad;
 
-export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHeightAt) {
-  const tip = machineToolPosition(definition, machine, 'bucket');
-  tip.y += heightAt(machine.x, machine.z);
+export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHeightAt, walkingGrid = null) {
+  const path = machineToolPath(definition, machine, 'bucket');
+  const base = heightAt(machine.x, machine.z);
+  for (const point of path) point.y += base;
+  const tip = path.at(-1);
   const grid = toGrid(tip.x, tip.z), cell = {i: Math.floor(grid.a), j: Math.floor(grid.b)};
   const row = home.builds.find(row => within(grid, buildBounds(row), .3));
   const kiosk = kind === 'tear' && vaneStanding(home) && Math.hypot(tip.x - vanePlace(home).x, tip.z - vanePlace(home).z) <= 1.8;
@@ -44,6 +47,10 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
     row.stage >= 2 ? row.kind === 'greenhouse' ? 3.1 : 2.5 : .25) : ground;
   const touches = tip.y <= top + definition.tools.bucket.radiusM && tip.y >= ground - HOME_DIG.depth - .8;
   if (!reason && !touches) reason = tip.y > top + definition.tools.bucket.radiusM ? 'digLower' : 'digAim';
+  if (!reason && walkingGrid) {
+    const targetSolid = kiosk ? 'home/vane-kiosk' : ['tear', 'cellar'].includes(kind) ? homeWalkOwner(row) : null;
+    if (path.slice(1).some((point, i) => !clearToolLine(path[i], point, walkingGrid, targetSolid))) reason = 'digReach';
+  }
   return {kind, row, cell, tip, reason, kiosk, patch, key: `${kind}/${row && ['tear', 'cellar'].includes(kind) ? `${row.i}/${row.j}` : `${cell.i}/${cell.j}`}`};
 }
 
@@ -66,11 +73,12 @@ export function stepHomeDigger(previous, home, view, seconds, flock = []) {
     ...homeSolids(home, {gateOpen: true, heightAt: scablandsSurfaceHeightAt}), ...vaneSolids(home, scablandsSurfaceHeightAt)];
   if (!driving || stepMover(before, machine, {solids: false}).blocked || machineMoveContact('excavator', before, machine, solids))
     machine = {...machine, x: before.x, z: before.z, heading: before.heading, speedMps: 0};
-  const target = homeDigTarget(home, machine, state.kind), events = [];
+  const events = [];
   let prompt = state.mode === 'drive' ? homeMachineWords(HOME_WORDS.digDrive, input.labels) : '';
   if (!driving || state.mode === 'drive') {
     return {home, state: {...state, machine, seconds: 0, targetKey: null, evacuation: null, target: null}, events, prompt: driving ? prompt : ''};
   }
+  const target = homeDigTarget(home, machine, state.kind, scablandsSurfaceHeightAt, view.walkingGrid ?? view.peopleGrid?.walking);
   if (input.unload && machineLoadVolume(machine) > 0) {
     // The removed building is already in its own pile. This only empties the bucket, using the Dig's load transfer.
     const tipped = transferMachineLoad(machine, {load: {}}, definition.tools.bucket.dischargeRateM3s * seconds);

@@ -1124,6 +1124,11 @@ export function slotInFront(kind, position, yaw, turns = 0) {
   return slotAt(kind, a, b, axis);
 }
 
+export function homeWalkOwner(row) {
+  if (row.kind === 'well') return 'home/well';
+  return ['home', row.kind, ...(row.axis ? [row.axis] : []), row.i, row.j].join('/');
+}
+
 // A piece's middle and run in the land: {x, z, length, heading}. A heading of 0 runs east, -PI/2 runs south, in the
 // solids' turn (src/world/scablands-solids.js: a box's own x runs along (cos heading, -sin heading)).
 export function pieceInLand(piece) {
