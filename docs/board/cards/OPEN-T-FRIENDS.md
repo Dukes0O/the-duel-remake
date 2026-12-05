@@ -2,6 +2,27 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**00:49, 5 December 2026 (Claude): `OPEN-WRITE-6` merged after round 3 (pull request 199 at `3751b8a6c`), so this card
+can start, in the session that wrote the storylines.** Every line in the data matches its page. Before part 1, mend
+what the readings left. Where words change, bring the counts in `tools/test-thread-shape.mjs` up to date:
+1. Three scene lines still give an order: `whose-tools.md` 157 ("At the Ring, ask Gasket to walk to the gate with
+   you.") and 193 ("Return in daylight."), and `night-mail.md` 13 ("Go to the red lamp on Radio Hill to collect the
+   valve."). Write what happens.
+2. **Marks that nothing reads.** Each either gets one later line that reads it, or goes. Whose tools:
+   `ring-overrun`, `spoke-for-gasket`, `kept-both-and-said-so`, `trade-again`, `caught-at-the-buggy`,
+   `left-the-buggy`. The night mail: `valve-broken`, `channel-shared`, `left-the-mail`, `dawn-missed`,
+   `all-friends-listen`. The beacon: `walked-in-cold`, `broke-the-glass`, `held-the-buoy`, `oil-withdrawn`,
+   `crew-saw-the-lamp`, `guided-by-flare`, `lost-the-car-lamps`, `left-the-flare`.
+3. **In Whose tools, refusing and losing the stand reads the same as carrying the tools:** both reach
+   `at-the-glass` and say the same thing. Give the lost stand one line of its own there.
+4. **After a broken valve nothing later differs** in The night mail, whichever channel choice was made. Give the
+   broken valve one later line.
+5. **The beacon's `relight` and `second-watch` stay open for ever** if the player never comes back. Close them
+   after a stated number of nights, with the lamp left as it stands and one line that says so.
+
+**Sound rows.** Every cue name a storyline declares needs a row in `OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in
+the same hand-over, and `p4-audio` and `sound-bank` are among this card's checks.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenarios are written here and run by Claude.
 **Session:** the one that wrote these storylines on `OPEN-WRITE-6`. It goes on here, with what it already knows of
 their people, marks and missions (Kyle, 4 December 2026: one session for each line of work). No new session.

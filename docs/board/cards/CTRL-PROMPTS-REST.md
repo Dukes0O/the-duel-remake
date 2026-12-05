@@ -2,6 +2,26 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 00:49 (Claude): the seven items merged (pull request 204 at `565fec7cf`). The card stays open, for
+the same session and branch.** The independent review found no blocking fault and no weakened assertion, and a
+saved controller setup is read and written back unchanged. Left, none of it urgent:
+1. **Take out the moved Climb key.** The game has no keyboard rebinding, so Climb is always W for a keyboard
+   player, and the first item below asked only that such a player reads the recorded sentence. The round added a
+   way to move the key so that the other case could be tested: the address parameter `?heli-climb=` and the
+   `heliClimbKey` option in `src/app.js`, the third argument of `heliControls` (`src/input-contexts.js`), the
+   key-down clause and the pass-through in `src/screen-hud.js`. That is a new way into the released game that no
+   player was given. Remove all of it and its tests; keep the recorded sentence for a keyboard player and the live
+   control's name for a device.
+2. **A control's name inside a sentence.** The practice race reads "hold Wheel button 5, even off-road" while the
+   town reads "hold wheel button 5 to spray". Use the town's form.
+3. **Tests owed** for three sentences: the practice-race objective on a device, a task named from its action id
+   ("Machine send"), and the keyboard's own menu strip and lesson hint, word for word.
+4. `tools/test-build-update.mjs`: the three new checks run after the line that prints the count. Move them above it.
+5. In the ski context an unsaved joystick whose aim came from the suggested Back button now reads a numbered
+   button where it read "Thumb button". Say in the note whether that was meant.
+
+*The round before, kept for reference:*
+
 **4 December 2026, 22:16 (Claude): the helicopter's words and the eight listed items merged (pull request 195 at
 `de2d16b37`). The card stays open for one last round, in the same session and on the same branch.** The independent
 review found no weakened assertion. Seven things are left. This card is not behind a switch, so each change has a
