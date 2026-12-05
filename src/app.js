@@ -739,13 +739,16 @@ export class App {
     if (started) playLedgerChoice(this.audio);
     return started;
   }
-  _savedOpenRoamProfile() {
+  _savedRestartRegistry(ownerId) {
     const {status, registry} = readPlayerRegistry();
     // Player 1 can still have a career in the old, single-player key.
     const players = status === 'absent' ? loadPlayers() : registry;
-    if (players?.activePlayerId !== this.player.id) return null;
-    const owner = activePlayer(players);
-    return wastelandUnlocked(owner.profile) ? owner.profile : null;
+    if (players?.activePlayerId !== ownerId) return null;
+    return wastelandUnlocked(activePlayer(players).profile) ? players : null;
+  }
+  _savedOpenRoamProfile() {
+    const registry = this._savedRestartRegistry(this.player.id);
+    return registry ? activePlayer(registry).profile : null;
   }
   restartOpenRoamFromSave() {
     const state = this.duel.state, arena = state.arena;
@@ -759,7 +762,8 @@ export class App {
     const roam = definition.id === OPEN_ROAM_ID ? definition : null;
     const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
     return this._startOpenRoam(this._canTakeOpenVehicle(vehicle, open?.home) ? vehicle : undefined,
-      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true, restartOwnerId: state.playerId});
+      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true,
+        restartOwner: {ownerId: state.playerId, snapshot: JSON.stringify(savedProfile)}});
   }
   _canTakeOpenVehicle(vehicle, home) {
     if (vehicle === undefined) return true;
@@ -769,7 +773,7 @@ export class App {
     return vehicle === 'excavator' && !!(home.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
       home.piles?.some(pile => pile.building.kind === 'tank'));
   }
-  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false, restartOwnerId = null} = {}) {
+  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false, restartOwner = null} = {}) {
     this._refreshPlayer();
     const profile = savedProfile ?? this.profile;
     // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
@@ -784,7 +788,7 @@ export class App {
       playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
-    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun, restartOwnerId})) return false;
+    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun, restartOwner})) return false;
     const worldJob = this.duel.state.arena.worldJob;
     if (savedProfile) worldJob.savedOpenAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     if (arrival) worldJob.savePointVisit = {id: arrival.id, retryAt: 0, saved: true};
@@ -795,8 +799,14 @@ export class App {
     const arena = this.duel.state.arena;
     if (arena?.result?.reason === 'people-harm-failed' && this._switches().enabled('people-harm') === true) {
       const restarted = this._restartAfterPeopleHarm(arena.worldJob);
-      if (!restarted) arena.result.harmRestartIssue = true;
-      return restarted;
+      const report = started => {
+        if (!started && this.duel.state.arena === arena) {
+          arena.result.harmRestartIssue = true;
+          this.duel.emit({harmRestartIssue: true});
+        }
+        return started;
+      };
+      return restarted?.then ? restarted.then(report) : report(restarted);
     }
     if (arena?.worldJob?.night1) return this.restart();
     if (arena?.worldJob?.definition.id === OPEN_ROAM_ID && !arena.result?.openExit &&
@@ -826,20 +836,25 @@ export class App {
     const flags = this._switches();
     if (flags.enabled('save-points') === true && flags.enabled('story-choices') === true)
       return this.restartOpenRoamFromSave();
-    const savedProfile = this._savedOpenRoamProfile();
-    if (!savedProfile) return false;
+    const registry = this._savedRestartRegistry(owner);
+    if (!registry) return false;
+    const {profile: savedProfile} = activePlayer(registry);
+    const restartOwner = {ownerId: owner, snapshot: JSON.stringify(savedProfile)};
+    this._adoptWarlordRegistry(registry, true);
     const {definition} = job;
     if (definition.id === OPEN_ROAM_ID)
-      return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwnerId: owner});
+      return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
     if (job.night1) {
       const dotFriend = ['Friendly', 'Sworn'].includes(savedLedger(savedProfile)?.words.dot);
       return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-        job: night1Job(definition.seed, {dotFriend}), restartOwnerId: owner});
+        job: night1Job(definition.seed, {dotFriend}), restartOwner});
     }
-    if (job.night2) return this._story.restartNight2(definition, owner);
-    if (definition.run === true) return this.gasRun(definition.road);
-    if (definition.kind === 'town-job') return this._townJob ? this.startTownJob(this._townJob.town, definition.id) : false;
-    return this._story.retryEmberJob(definition);
+    if (job.night2) return this._story.restartNight2(definition, restartOwner);
+    if (definition.run === true) return this.gasRun(definition.road, restartOwner);
+    if (definition.kind === 'town-drive') return this._startTownDriveLayout(definition.layout, definition.seed, restartOwner);
+    if (definition.kind === 'town-job')
+      return this._townJob ? this.startTownJob(this._townJob.town, definition.id, {restartOwner}) : false;
+    return this._story.retryEmberJob(definition, restartOwner);
   }
 
   gasRunAvailable(...args) { return this._story.gasRunAvailable(...args); }
@@ -1947,19 +1962,24 @@ export class App {
     return this.arenaAvailable() && this._switches().enabled('ambush-alley') === true &&
       this.profile.wasteland?.rank >= 12;
   }
-  startArenaEvent({venueId = 'scrapdome', mode = 'last-car-rolling', opponents = this._arenaOpponents ?? 3, job = null} = {}) {
+  startArenaEvent({venueId = 'scrapdome', mode = 'last-car-rolling', opponents = this._arenaOpponents ?? 3,
+    job = null, restartOwner = null} = {}) {
     if (!Object.hasOwn(ARENA_VENUES, venueId) || !['last-car-rolling', 'fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley', 'world-job'].includes(mode)) return false;
     if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job)) return false;
-    return this._startArenaFight({venueId, mode, opponents, job});
+    return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
   async startTownDrive(town) {
-    if(this._switches().enabled('wasteland-town')!==true||!town||!this.isYardHomeActive())return false;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js')]);
-    const layout=createTownWorld(town);
+    if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
+    const {createTownWorld} = await import('./town/town-world.js');
+    return this._startTownDriveLayout(createTownWorld(town), town.seed ?? 0);
+  }
+  async _startTownDriveLayout(layout, seed, restartOwner = null) {
+    const stateAtRequest = this.duel.state, arenaAtRequest = stateAtRequest.arena;
+    const {setScablandsTownLayout, clearScablandsTownLayout} = await import('./world/scablands-ground.js');
+    if (this.duel.state !== stateAtRequest || this.duel.state.arena !== arenaAtRequest) return false;
     setScablandsTownLayout(layout);
-    const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
-    if(this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job}))return true;
+    const job = {id: 'town-drive', kind: 'town-drive', seed, steps: [], layout};
+    if (this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner})) return true;
     clearScablandsTownLayout();
     return false;
   }
@@ -2014,7 +2034,7 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused} = {}) {
+  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused, restartOwner = null} = {}) {
     const arena=this.duel.state.arena;
     const refuse=message=>{
       if(previousJob)previousJob.townRetryMessage=message;
@@ -2060,7 +2080,7 @@ export class App {
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
     if(!job)return refuse('This job is no longer open in your saved town.');
     setScablandsTownLayout(job.layout);
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){
+    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job,restartOwner})){
       clearScablandsTownLayout();
       return refuse('This town job could not start.');
     }
@@ -2076,12 +2096,17 @@ export class App {
     if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
   }
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
-    replaceOpenRun = false, restartOwnerId = null}) {
+    replaceOpenRun = false, restartOwner = null}) {
     const state = this.duel.state;
     // Admission reads the current durable owner before creating any run state.
     // The existing failed-save guard keeps unsaved session progress intact.
     this._refreshPlayer();
-    if (restartOwnerId !== null && this.player.id !== restartOwnerId) return false;
+    if (restartOwner) {
+      const registry = this._savedRestartRegistry(restartOwner.ownerId);
+      if (!registry || this.player.id !== restartOwner.ownerId || !matchesSaveOwner(activePlayer(registry), restartOwner))
+        return false;
+      this._adoptWarlordRegistry(registry, true);
+    }
     const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
       (job.id === 'story-night-1' || job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :

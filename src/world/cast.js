@@ -75,30 +75,30 @@ const characters = {
   wren: character('female', null, null, 'Tan coat and salvage armour', true),
 
   // The open Scablands threads and Home Ground.
-  agnes: character(null, null, null, null, true),
+  agnes: character(null, null, null, null),
   bern: character('female', null, null, null, true),
   bram: character(null, null, null, null),
   'captain-imre': character('male', 'very old in Year 22', null, null, true),
-  fathom: character('male', 60, null, null, true),
+  fathom: character('male', 60, null, null),
   finch: character('male', 12, 'small', null, true),
   gasket: character('female', null, null, null, true),
   hetty: character('female', null, null, 'Coat of seat covers', true),
-  kedge: character('male', null, 'big', null, true),
+  kedge: character('male', null, 'big', null),
   lug: character('male', null, null, null, true),
   marigold: character('female', 'old', 'wide', null, true),
-  'miss-pell': character('female', null, null, null, true),
+  'miss-pell': character('female', null, null, null),
   'mr-crisp': character('male', 'over 70 in Year 22', null, null, true),
   'mr-pell': character('male', null, 'small', null, true),
   'mr-penny': character('male', 'about 70', null, null, true),
   'mrs-vane': character('female', null, null, null, true),
   'nan-tallow': character('female', null, null, null, true),
   'old-tam': character('male', 'older than anyone knows in Year 22', null, null, true),
-  parrot: character('female', null, null, null, true),
+  parrot: character('female', null, null, null),
   pim: character('male', 'old in Year 22', null, null, true),
   slack: character('male', 'about 12', 'thin and small', null, true), // Nat is Slack’s own name.
-  sprat: character('female', 11, 'smallest of the sounding crew', null, true),
+  sprat: character('female', 11, 'smallest of the sounding crew', null),
   sump: character('male', null, null, null, true),
-  'sumps-rider': character('male', null, null, null, true),
+  'sumps-rider': character('male', null, null, null),
   tally: character('female', 'about 50', null, null, true),
   'the-tollkeeper': character('male', null, null, null, true),
   tolly: character(null, null, null, null),
@@ -108,7 +108,7 @@ const characters = {
   'bonnet-bill': character('male', null, null, null, true),
   chain: character('male', null, 'large', null, true),
   dunk: character('male', null, null, null, true),
-  jinx: character('female', 9, null, null, true),
+  jinx: character('female', 9, null, null),
   'ma-clutch': character('female', null, null, null, true),
   magpie: character('female', null, null, null, true),
   'nan-sprocket': character('female', 'old', null, null, true),
@@ -116,12 +116,12 @@ const characters = {
   tappet: character('male', null, null, null, true),
 
   // These assigned roles also carry a required scene, route or rescue.
-  'walker-1': character(null, null, null, null, true),
-  'ratchet/prisoner/tinker': character(null, null, null, null, true),
-  'ratchet-stores-guard': character(null, null, null, null, true),
-  'ratchet-lamp-guard': character(null, null, null, null, true),
+  'walker-1': character(null, null, null, null),
+  'ratchet/prisoner/tinker': character(null, null, null, null),
+  'ratchet-stores-guard': character(null, null, null, null),
+  'ratchet-lamp-guard': character(null, null, null, null),
   ...Object.fromEntries(Array.from({length: 7}, (_, index) => ['grower-' + (index + 1),
-    character(null, null, null, null, true)])),
+    character(null, null, null, null)])),
 
   // Other named figures called for by the written story.
   brian: character('male', null, null, null, true),
@@ -130,8 +130,15 @@ const characters = {
   isolde: character('female', 'about 83 in Year 22', null, null, true),
 };
 
+export const HARM_REQUIRED_CAST = Object.freeze([
+  'agnes', 'fathom', 'jinx', 'kedge', 'miss-pell', 'parrot', 'sprat', 'sumps-rider', 'walker-1',
+  'ratchet/prisoner/tinker', 'ratchet-stores-guard', 'ratchet-lamp-guard',
+  ...Array.from({length: 7}, (_, index) => 'grower-' + (index + 1)),
+]);
+const harmRequired = new Set(HARM_REQUIRED_CAST);
+
 export const CAST = Object.freeze(Object.fromEntries(Object.entries(characters).map(
-  ([id, entry]) => [id, Object.freeze({...entry, body: id})],
+  ([id, entry]) => [id, Object.freeze({...entry, body: id, main: entry.main || harmRequired.has(id)})],
 )));
 
 export const STORY_SOURCES = Object.freeze({

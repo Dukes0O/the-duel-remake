@@ -198,6 +198,7 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
     get settlement() { return settling; },
     frame:seconds => clock.advance(seconds).radio,
     settle(worldJob) {
+      if (worldJob?.peopleHarmFailure) return Promise.resolve({ok: true, saved: false, settled: false});
       if (settling) return settling.then(answer => answer.saved || answer.stale ? answer : trySave(worldJob));
       const result = townJobResult(worldJob, runId);
       outcome = result ? townMissionResult(town, result)

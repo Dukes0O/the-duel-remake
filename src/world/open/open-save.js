@@ -9,7 +9,7 @@ import {GROUND_COLUMNS, GROUND_ROWS, OPEN_RECORD_VERSION, newOpenRecord, readabl
 import {ROUTINES} from './content/routines.js';
 import {DARK_START} from './day-rule.js';
 import {readableHome} from './home-rule.js';
-import {readablePeopleHarm} from '../jobs/people-harm.js';
+import {promoteSavedHarm, readablePeopleHarm} from '../jobs/people-harm.js';
 import {readableTown} from './wall-town-notice-rule.js';
 
 const MAX_SCRAP = 1_000_000_000; // normalizeWasteland's wallet ceiling
@@ -52,7 +52,8 @@ function migrateOpenRecord(entry) {
   const current = entry.version === 1 ? {...entry, version: OPEN_RECORD_VERSION, savePointId: null} : entry;
   if (!badHarm(current)) return current;
   const {peopleHarm, ...kept} = current;
-  return kept;
+  const promoted = promoteSavedHarm(peopleHarm);
+  return readablePeopleHarm(promoted) ? {...kept, peopleHarm: promoted} : kept;
 }
 
 registerStory({

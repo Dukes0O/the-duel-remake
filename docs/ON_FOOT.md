@@ -166,6 +166,9 @@ then fades to grey and reads “You have failed your mission.” The single choi
 Tin Town's hearth. When save points are off, the authored outing opens at its start. Leaving through failure discards
 the rest of the outing. This includes a kill, a warning, injuries, scrap and choices made since the save.
 A corrupt optional injuries field is ignored on read. The rest of the saved land and ledger remain available.
+An older Preview save keeps its other injuries and warning count when a resident is promoted to the required cast.
+A previously hurt resident carries over the same damage. A required actor whose previous death is already saved can
+take the appointment again, while the career retains the prior killing and warning.
 
 The cast list marks these roles as main because the following steps need them.
 

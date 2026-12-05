@@ -11,7 +11,9 @@ export async function run(context) {
   await context.evaluate(`(() => {
     const app = window.__qaApp, duel = app.duel, key = ${JSON.stringify(playersKey)};
     for (const [name, value] of Object.entries(${JSON.stringify(fixture)})) localStorage.setItem(name, JSON.stringify(value));
-    app._refreshPlayer();
+    if (!app.selectPlayer(${JSON.stringify(fixture[playersKey].activePlayerId)})) throw Error('The memory career was not selected.');
+    const panel = document.querySelector('.qa-temporary-saves');
+    if (panel) panel.open = false;
     if (!app.visitWasteland()) throw Error('The memory career did not enter the Wasteland.');
     app.advance(8);
     if (!app.startOpenRoam() || !app.chooseOpenRoamReturn('saved')) throw Error('The memory career did not reopen its save.');
