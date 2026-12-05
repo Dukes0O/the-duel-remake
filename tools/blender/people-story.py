@@ -473,6 +473,14 @@ def column(person, spec, side=''):
                 x0, x1 = last[0], last[1]
         last = (x0, x1, y0, y1)
         shift = 0 if spec.get('behind_apron') else guide_at(z)[0] - gx
+        trunk_depth = person.spec.get('torso_depth') if spec.get('weights') == 'trunk' else None
+        if trunk_depth:
+            # On this profile the forearm crosses the middle of the waist.
+            # The photographed front and back cloth edges are visible at its sides.
+            heights, back_edges, front_edges = np.transpose(trunk_depth)
+            axis = person.spec['crops']['left'][2]
+            y0 = (axis - np.interp(row, heights, front_edges)) * front.scale
+            y1 = (axis - np.interp(row, heights, back_edges)) * front.scale
         middle, half = (y0 + y1) / 2, (y1 - y0) / 2 * spec.get('depth', 1)
         x0, x1 = x0 + shift, x1 + shift
         if spec.get('tuck_at_waist') and row < measured:
@@ -489,6 +497,12 @@ def column(person, spec, side=''):
                 edge = (np.interp(row, heights, right_edges) - inset - front.centre) * front.scale
                 x1 -= fade * max(0., x1 - edge)
             half *= 1 - fade * (1 - depth)
+        leg_outline = person.spec.get('leg_outline') if side and spec['weights'] == 'leg' else None
+        if leg_outline:
+            heights, *edges = np.transpose(leg_outline)
+            a, b = edges[:2] if side == 'L' else edges[2:]
+            x0 = (np.interp(row, heights, a) - front.centre) * front.scale
+            x1 = (np.interp(row, heights, b) - front.centre) * front.scale
         rows.append((z, x0, x1, middle - half, middle + half))
     if spec.get('behind_apron'):
         # The near hand crosses the hip in profile. Remove the isolated one-row
