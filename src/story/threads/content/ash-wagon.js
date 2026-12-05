@@ -10,6 +10,7 @@ const paid = mark('paid-their-tenth', "Tin Town paid the Walkers' tenth from its
 const doubleTenth = mark('double-tenth', 'The Ash Men came back in greater numbers and took twice the usual tenth.');
 const left = mark('tenth-left', "The Walkers still pay the Ash Men's wagon.");
 const holds = ['checkpoints', 'signs'];
+const collection = {all: [{reach: 'ash-wagon-crossing'}, {nights: 1, since: 'count'}, {part: 'dusk'}]};
 
 export default {
   id: ID,
@@ -44,7 +45,7 @@ export default {
           hidden: 'The escorts give way if beaten. Clinker sends more men that night.',
           next: 'intercept'},
         {id: 'follow', by: 'go', when: {not: shownCamp}, words: "I'll follow it without letting them see me.",
-          plain: 'The Walkers will still pay today while you follow the wagon.',
+          plain: 'The Walkers will still pay when the wagon comes tomorrow.',
           thought: "Knowing where it goes might help somebody later. It won't put tonight's share back on Rell's cart.",
           hidden: 'The wagon leads to the Grey Camp. The return trip can reveal the back road.',
           next: 'follow'},
@@ -65,7 +66,7 @@ export default {
       ],
     },
     intercept: {
-      when: {all: [{reach: 'ash-wagon-crossing'}, {part: 'dusk'}]},
+      when: collection,
       cue: 'open.wagon.approach',
       lines: [{speaker: 'you', words: "That's Clinker's wagon, and those are the Ash Men escorting it. If I make them turn back, Rell gets to keep what her people gathered."}],
       mission: {
@@ -108,7 +109,7 @@ export default {
       },
     },
     follow: {
-      when: {all: [{reach: 'ash-wagon-crossing'}, {part: 'dusk'}]},
+      when: collection,
       cue: 'open.wagon.approach',
       thoughts: ["I can stay far enough back to see the wagon's lamps without lighting up its tailboard."],
       mission: {
@@ -125,7 +126,7 @@ export default {
       },
     },
     'back-road': {
-      when: {reach: 'grey-camp'},
+      when: {all: [{reach: 'grey-camp'}, {nights: 1, since: 'count'}]},
       thoughts: ["I'll follow the ruts out of the yard until I know where they join the road."],
       mission: {
         id: `${ID}/back-road`, kind: 'reach', by: 'car', minutes: 2, holds,

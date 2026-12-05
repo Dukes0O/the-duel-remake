@@ -24,7 +24,7 @@ spikes. Rell walks the camps below the burn. No drawn role is needed.
 ## 4. Where things stand, in this example
 
 The Glasshouse has already loaded the week's beans. The player has never raced Lug or asked Gasket to refuse the
-Rats. It is late afternoon and Finch has just gone into the ditch. The example driver watches from the Crow's Step
+Rats. It is dusk and Finch has just gone into the ditch. The example driver watches from the Crow's Step
 at one dusk, drives the gap the next, and gets the road back for a week.
 
 ## 5. The scenes

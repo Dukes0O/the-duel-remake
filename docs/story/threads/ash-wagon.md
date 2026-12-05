@@ -57,7 +57,7 @@ Rell is with the carts. Wim touches the bundles twice as she counts them and lin
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | “I'll stop the wagon on the road.” | Clinker will send people to the camp if his wagon comes back empty. | *I can stop one wagon. I'll have to come back when the Walkers are the ones in its way.* | The escorts give way if beaten. Clinker sends more men that night. Then `intercept`. |
-| “I'll follow it without letting them see me.” *(when without `runaway/drew-the-camp`)* | The Walkers will still pay today while you follow the wagon. | *Knowing where it goes might help somebody later. It won't put tonight's share back on Rell's cart.* | The wagon leads to the Grey Camp. The return trip can reveal the back road. Then `follow`. |
+| “I'll follow it without letting them see me.” *(when without `runaway/drew-the-camp`)* | The Walkers will still pay when the wagon comes tomorrow. | *Knowing where it goes might help somebody later. It won't put tonight's share back on Rell's cart.* | The wagon leads to the Grey Camp. The return trip can reveal the back road. Then `follow`. |
 | “I'll start from the unloading yard.” *(when `runaway/drew-the-camp`)* | You know the unloading place, and you still have to drive the back road. | *The boy saved me one trip behind the wagon. I can start where it unloads.* | The known yard skips the tail. The player still has to learn the back road by driving it. Then `back-road`. |
 | “I'll ask Tin Town to pay this tenth.” | It will cost Tin Town two bundles and one jar. The Walkers will owe Tin Town this time. | *Rell can keep her own wood and fat, and we can make do with less for a night.* | The Ash Men collect this tenth without a fight, and Old Smoke considers Tin Town a payer. Then `store`. |
 | “I'll leave the wagon alone.” | The Walkers will pay the usual tenth. | *Rell knows what it costs. If I leave it, she won't have anything extra taken for my sake.* | The wagon keeps its round. Then `left`. |
@@ -66,7 +66,7 @@ Rell is with the carts. Wim touches the bundles twice as she counts them and lin
 
 ### Scene 3a. Turn the wagon
 
-At the crossing the empty collection wagon from the Grey Camp comes in behind its escorts, one in front of it and one watching the rear. The Ash Men are here to take the Walkers' counted share for Clinker. Stop the escorts and make the wagon turn back with its empty racks. A loss means they go on to collect.
+At dusk after the next banked night, the empty collection wagon from the Grey Camp comes in behind its escorts, one in front of it and one watching the rear. The Ash Men are here to take the Walkers' counted share for Clinker. Stop the escorts and make the wagon turn back with its empty racks. A loss means they go on to collect.
 
 > **You:** That's Clinker's wagon, and those are the Ash Men escorting it. If I make them turn back, Rell gets to keep what her people gathered.
 
@@ -103,7 +103,7 @@ Three Ash Men come on foot. Stand with Rell's camp and drive them all off before
 
 ### Scene 3b. Tail the wagon
 
-Let the wagon pull away with the usual share. Its jars clink when the wheels catch a rut. Stay out of the lookout lamps for the two-minute drive to the unloading yard. A continuous eight seconds in the beam loses the tail. Once the wagon reaches its yard the player sees where the goods go.
+After the next banked night, let the wagon pull away at dusk with the usual share. Its jars clink when the wheels catch a rut. Stay out of the lookout lamps for the two-minute drive to the unloading yard. A continuous eight seconds in the beam loses the tail. Once the wagon reaches its yard the player sees where the goods go.
 
 > *I can stay far enough back to see the wagon's lamps without lighting up its tailboard.*
 
