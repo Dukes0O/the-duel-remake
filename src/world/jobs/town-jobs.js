@@ -174,7 +174,7 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
       error => {
         if (error instanceof StaleTownSaveError) {
           return {...outcome, saved:false, stale:true, takeSaveMessage:() => error.takeNotice?.() ??
-            (saveGuard ? 'This run was not saved because the town has a newer save.' : undefined)};
+            'This run was not saved because the town has a newer save.'};
         }
         return {...outcome, saved:error instanceof TownSavePruningError,
           saveMessage:error?.message || 'The town could not be saved.'};

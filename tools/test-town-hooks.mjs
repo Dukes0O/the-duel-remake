@@ -922,6 +922,9 @@ for (const jobFirst of [true, false]) {
     const second = jobFirst ? await openTown() : jobText();
     assert.equal(first.split(staleNotice).length - 1, 1);
     assert.ok(!second.includes(staleNotice), 'the later screen omits the warning');
+    // The once-only notice may already have been read on the town screen. The job's results still say what happened.
+    if (!jobFirst) assert.ok(second.includes('This run was not saved because the town has a newer save.'),
+      'a refused job never shows TRY AGAIN without a sentence');
     assert.equal(jobText().split(staleNotice).length - 1, Number(jobFirst), 'redrawing keeps the first job message stable');
 
     await runner.settle(worldJob);
