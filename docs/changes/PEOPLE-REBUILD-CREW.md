@@ -9,3 +9,4 @@ The camera stand pairs each released body with its rebuilt body in story and fig
 | Odessa | 4 / 10 | 1,441,272 · 5,988/1,720 · 1.0000× · 602/602 mm · 0 cm² | The welder keeps her torch, billet and apron. The far belt rag bunches at her hip and her loose hair softens into the jaw in profile. |
 | Wren | 4 / 8 | 1,409,868 · 6,340/1,720 · 1.0000× · 598/588 mm · 0 cm² | Her gloves open along the thighs and the pack has a separate flap. The goggles merge into her hair from the front. |
 | Dune | 4 / 15 | 1,603,900 · 5,770/1,720 · 1.0000× · 668/667 mm · 0.017 cm² pale | The hood and shirt stay closed in side view. His belt pouches follow the hips. His right sleeve still looks lighter than the left. |
+| Jax | 6 / 19 | 1,395,628 · 6,340/1,720 · 1.0000× · 665/667 mm · 0 cm² | His hook stays on its hip tether when he reloads. The leather gloves separate from his cuffs. His coiled rope looks thin from the side. |

@@ -285,6 +285,41 @@ CREW['dune'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1855404,
 }
 
+CREW['jax'] = {
+    'out':'jax.glb','base':'Male','base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':42,'floor':(19,4),
+    'arms':{'L':{'seam':(1068,174),'armpit':(1074,257),'bend':(1070,285),'gap':(1062,337)},
+            'R':{'seam':(1182,172),'armpit':(1181,275),'bend':(1190,304),'gap':(1199,338)}},
+    'reach':10,'arm_rows_to':393,'tip_row':379,
+    'arm_depth':[(173,1284,1251),(197,1286,1245),(217,1286,1244),(242,1284,1243),(264,1284,1245),
+                 (285,1297,1253),(308,1303,1258),(331,1311,1270),(354,1314,1279),(380,1312,1282)],
+    'trunk_back':[(149,1269),(176,1253),(201,1254),(231,1254),(266,1252),(301,1247),(343,1247)],
+    'hip_outline':[(280,1072,1181),(307,1069,1186),(332,1070,1189),(365,1065,1190),(392,1065,1188),(418,1067,1181)],
+    'underarm_fit':[(165,1),(192,1.14),(221,1.32),(242,1.33),(258,1.11),(271,.94),(276,.84),(282,.86),(294,.95),(300,.95),(328,.95),(353,1)],
+    'torso_depth':[(150,1270,1327),(176,1255,1326),(203,1253,1333),(233,1253,1337),
+                   (263,1253,1335),(289,1248,1332),(327,1247,1334),(352,1247,1333)],
+    'fit_final_outline':True,'fitting_falloff':1.,'even':(498,7),
+    'head':{'oval':.99,'chin':151,'neck_to':172},
+    'hands':{'scale':1.02,'curl':.92,'glove':.003,'photo':{'front':{'L':(1044,345,1065,383),'R':(1201,345,1218,381)},
+        'rear':{'L':(1521,345,1541,381),'R':(1367,345,1385,381)},'left':(1288,344,1311,382)}},
+    'shells':work_clothes(155,356,151,328,493,645,waist_tuck=(2,.86)),
+    'coat_skirts':[(314,1062,1107,1142,1187,1246,1334,0),(340,1059,1103,1145,1190,1246,1335,0),
+                   (370,1056,1095,1151,1194,1244,1335,0),(396,1050,1091,1158,1202,1243,1333,2),
+                   (429,1044,1084,1162,1208,1240,1333,6),(465,1039,1080,1167,1215,1238,1332,11),
+                   (491,1036,1077,1174,1217,1235,1330,20)],
+    'forearm_inside':{'R':[(290,1184),(302,1190),(312,1194),(317,1198),(321,1198),(328,1199),(333,1199),(346,1197),(354,1191)]},
+    'rope':[
+        ([(1491,159,1258),(1487,175,1249),(1480,204,1243),(1471,235,1243),(1462,249,1245),(1454,245,1249),(1453,231,1250),(1459,205,1250),(1473,174,1252),(1485,158,1258)],.0065),
+        ([(1498,160,1259),(1495,182,1247),(1494,215,1242),(1491,243,1240),(1484,254,1242),(1474,254,1243),(1466,246,1246),(1465,232,1247),(1474,198,1247),(1490,162,1254)],.006),
+        ([(1483,163,1254),(1476,191,1245),(1469,222,1241),(1460,264,1241),(1458,286,1244),(1459,301,1247)],.0055)],
+    'grapnel':(1051,375,444,1292,15,1078,311),
+    'single_side':[(1274,1326,401,446,1261)],
+    'fittings':[('belt-buckle',1125,307,23,15,1324,1342,3.5,'pelvis'),
+                ('hair-knot',1121,89,24,18,1251,1270,2.2,'head'),
+                ('rear-clip',1104,291,17,23,1244,1254,2.4,'pelvis')],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1836812,
+}
+
 for name, spec in CREW.items():
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
     studio = 1010 if sheet == 1 else 535
@@ -723,6 +758,76 @@ def fit_hardware(person, item):
         person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
 
 
+def coat_skirts(person, rows):
+    """Trace each long coat flap from the open front to the split at the back."""
+    shot = person.shots['front']
+    centre_x = person.spec['crops']['front'][2]
+    centre_side = person.spec['crops']['left'][2]
+    for side, sign in [('L',-1),('R',1)]:
+        rings = []
+        for y, lo, left_lapel, right_lapel, hi, back, front, vent in rows:
+            outer = ((lo if sign < 0 else hi) - centre_x)*shot.scale
+            inner = ((left_lapel if sign < 0 else right_lapel) - centre_x)*shot.scale
+            rear_y, front_y = (centre_side-back)*shot.scale, (centre_side-front)*shot.scale
+            waist = abs(outer)
+            path = np.array([(inner,front_y),(.55*outer+.45*inner,front_y-.003),
+                (.92*outer,front_y+.02),(outer,.55*front_y+.45*rear_y),
+                (.95*outer,.28*front_y+.72*rear_y),(.78*outer,rear_y-.008),
+                (.42*outer,rear_y),(sign*vent*shot.scale,rear_y-.004)])
+            # The two faces of a leather panel lie a few millimetres apart.
+            centre = np.array([sign*waist*.30,(rear_y+front_y)/2])
+            direction = centre-path
+            direction /= np.maximum(.001,np.linalg.norm(direction,axis=1)[:,None])
+            cross = np.vstack([path, (path+direction*.009)[::-1]])
+            rings.append(np.c_[cross,np.full(len(cross),person.z(y))])
+        add_shell(person,'coat skirt '+side,np.array(rings),{'pelvis':1},{'top':(.96,0),'bottom':(.96,0)})
+
+
+def shoulder_rope(person, measurements):
+    """Lay the hanging rope across the rear shoulder, using the rear photo for its colour."""
+    rear = person.shots['rear']
+    cx = person.spec['crops']['rear'][2]
+    cy = person.spec['crops']['left'][2]
+    for index,(marks,radius) in enumerate(measurements):
+        points = np.array([[(cx-x)*rear.scale,(cy-depth)*rear.scale,person.z(y)] for x,y,depth in marks])
+        rings=[]
+        for i,point in enumerate(points):
+            along = unit(points[min(len(points)-1,i+1)]-points[max(0,i-1)])
+            across = unit(np.cross(along,Y))
+            rings.append(section(point, across, unit(np.cross(along,across)),radius,radius,9,2))
+        add_shell(person,'coiled rope '+str(index),np.array(rings),{'chest':1},{'top':(.8,0),'bottom':(.8,0)})
+        person.parts[-1]['scarf']=rear
+        person.parts[-1]['surface']=(.94,0.)
+
+
+def grappling_hook(person, spec):
+    """Three curved tines hang from Jax's belt lanyard, next to his relaxed glove."""
+    shot = person.shots['front']
+    x, top, bottom, profile, extent, loop_x, loop_row = spec
+    mid = np.array([(x-person.spec['crops']['front'][2])*shot.scale,
+                    (person.spec['crops']['left'][2]-profile)*shot.scale,person.z(bottom)])
+    def rod(name, path):
+        rings=[]
+        for i,(point,radius) in enumerate(path):
+            tangent = unit(path[min(i+1,len(path)-1)][0]-path[max(i-1,0)][0])
+            basis = unit(np.cross(tangent,X if abs(tangent[0])<.8 else Y))
+            rings.append(section(point,basis,unit(np.cross(tangent,basis)),radius,radius,9,2))
+        add_shell(person,name,np.array(rings),{'pelvis':1},{'top':(.76,0),'bottom':(.76,0)})
+        person.parts[-1]['surface']=(.48,.7)
+    # The hook is carried beside his left glove in the photograph. The sewn
+    # belt loop stays at his hip when the original reload lifts that hand.
+    loop = np.array([(loop_x-person.spec['crops']['front'][2])*shot.scale, mid[1], person.z(loop_row)])
+    head = np.array([*mid[:2], person.z(top)])
+    rod('left hip lanyard',[(loop,.012),(.6*loop+.4*head,.009),(head,.009)])
+    rod('grapnel shank',[(np.array([*mid[:2],person.z(top)]),.009),(mid,.007)])
+    for i in range(3):
+        angle = i*2*math.pi/3
+        side = np.array([math.cos(angle),math.sin(angle),0.])
+        path = [(mid+side*offset*shot.scale+Z*rise*shot.scale,thick) for offset,rise,thick in
+                [(0,0,.008),(extent*.53,.5,.008),(extent*.88,5,.007),(extent,12,.005),(extent*.86,18,.0025)]]
+        rod('grapnel tine '+str(i),path)
+
+
 def fit_top(person, spec, obj):
     """Close the top's two ends: the scarf onto the neck, and the hem inside the trouser legs.
 
@@ -762,10 +867,37 @@ def fit_top(person, spec, obj):
     add_caps(person, rings, B['read_object'](obj)[2], {'bottom': (.9, 0)})
 
 
+def fit_bracer_return(level, front, spec):
+    """Fit the reduced inner sleeve edge to its photographed opening."""
+    for side, samples in spec.get('forearm_inside', {}).items():
+        rows, cols = np.transpose(samples)
+        for vertex in level.data.vertices:
+            row = front.ground - vertex.co.z / front.scale
+            if not rows[0] <= row <= rows[-1]:
+                continue
+            names = [level.vertex_groups[g.group].name for g in vertex.groups if g.weight > 0]
+            if not any(name.endswith('.' + side) and ('arm' in name or 'hand' in name) for name in names):
+                continue
+            edge = (np.interp(row, rows, cols) - spec['crops']['front'][0] - front.centre) * front.scale
+            vertex.co.x = (max if side == 'R' else min)(vertex.co.x, edge)
+        level.data.update()
+
+
 def arm(person, spec, side):
     """An arm's shell: as wide as the arm's own pixels on the front photograph, as deep as the profile shows the arm."""
     front = person.shots['front']
     mask = person.arm_masks[side]
+    # Follow the inner bracer edge before reduction; a long far triangle
+    # can otherwise bridge the narrow gap beside a full-length coat.
+    if side in person.spec.get('forearm_inside', {}):
+        axis, cols = np.transpose(person.spec['forearm_inside'][side])
+        mask = mask.copy()
+        for row in range(int(axis[0]), int(axis[-1])+1):
+            edge = int(np.interp(row, axis, cols))-person.spec['crops']['front'][0]
+            if side == 'R':
+                mask[row,:edge] = False
+            else:
+                mask[row,edge+1:] = False
     high, wide = mask.shape
     middle, half = person.arm_depth
     points = [person.joints[name + side] for name in ('shoulder', 'elbow', 'wrist')]
@@ -931,6 +1063,12 @@ def build(key, spec):
                 person.joints = joints
                 if 'tuck' in shell:
                     fit_top(person, shell, obj)
+    if spec.get('coat_skirts'):
+        coat_skirts(person, spec['coat_skirts'])
+    if spec.get('rope'):
+        shoulder_rope(person,spec['rope'])
+    if spec.get('grapnel'):
+        grappling_hook(person, spec['grapnel'])
     for item in spec.get('fittings', []):
         fit_hardware(person, item)
     if 'canister' in spec:
@@ -986,6 +1124,7 @@ def build(key, spec):
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
+            fit_bracer_return(level, front, spec)
 
     # Each shoulder joint moves to the middle of its arm. The bone keeps its direction, so every movement
     # keyed on it turns the arm the same way as before.
