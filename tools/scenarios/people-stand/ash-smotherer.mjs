@@ -1,6 +1,6 @@
 // Same location, light, lens and pose time on both sides of each comparison.
 // The controls below belong to the memory-only camera stand.
-import {writeFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../../src/world/jobs/foot-fight-rule.js';
@@ -27,6 +27,8 @@ async function setStand(rows) {
   const levels = [];
   model.traverse(n => {
     if (!n.isSkinnedMesh) return;
+    n.castShadow = n.receiveShadow = true;
+    n.frustumCulled = false;
     levels.push(n.userData.lod); n.visible = n.userData.lod === 'near';
   });
   if (levels.sort().join(',') !== 'far,near') throw Error('Expected one near and one far mesh');
@@ -39,7 +41,7 @@ async function setStand(rows) {
   g.fillStyle='#fff'; g.font='bold 16px sans-serif';
   ['Tin Town · released','Tin Town · smotherer','Gate lamp · released','Gate lamp · smotherer']
     .forEach((s,i)=>g.fillText(s,i*360+8,24));
-  rows.forEach(([label],i)=>g.fillText(label,8,54+i*237));
+  rows.forEach(([label,clip],i)=>g.fillText(label,clip==='climb'||clip==='smother'?728:8,54+i*237));
   window.smothererStand={model,mixer,clips,canvas};
 }
 
@@ -90,9 +92,20 @@ function expose(index, clip, t, health) {
   action.reset().play(); action.paused=true; action.time=Math.min(t,action.getClip().duration); mixer.update(0);
   model.updateMatrixWorld(true);
   const lifted=world.job.stepState.smothering?model.position.y-at.y:0;
-  const lookY=at.y+(falling?.72:1.02)+lifted*.45;
-  camera.position.set(at.x+2.1,lookY+1.02,at.z+2.9);
-  camera.lookAt(at.x,lookY,at.z-.30); camera.fov=44;
+  const lookY=at.y+(falling?.72:1.02)+lifted;
+  // The head travels about 1.56 m away from the player. A side view lets
+  // the four fall frames show that distance instead of hiding it in depth.
+  if (falling) {
+    camera.position.set(at.x+3.35,lookY+.68,at.z+.15);
+    camera.lookAt(at.x-.15,lookY,at.z-.75);
+  } else if (world.job.stepState.smothering) {
+    camera.position.set(at.x+2.85,lookY+.40,at.z-1.70);
+    camera.lookAt(at.x+.15,lookY+.08,at.z+.23);
+  } else {
+    camera.position.set(at.x+2.1,lookY+1.02,at.z+2.9);
+    camera.lookAt(at.x,lookY,at.z-.30);
+  }
+  camera.fov=44;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   const target=renderer.getRenderTarget(), view=renderer.domElement;
   const tile=document.createElement('canvas'); tile.width=360; tile.height=216;
@@ -116,16 +129,71 @@ function expose(index, clip, t, health) {
       sheet.drawImage(tile,((night?2:0)+col)*360,60+index*237);
     }
     const joints={};
+    const measuredBones=['head','pelvis','shinL','footL','handL','handR','forearmR'];
     model.traverse(n=>{
       const name=n.name.replace(/[._]/g,'');
-      if (n.isBone && ['head','pelvis','shinL','handL'].includes(name)) {
+      if (n.isBone && measuredBones.includes(name)) {
         joints[name]=n.getWorldPosition(camera.position.clone()).toArray()
           .map((v,i)=>+(v-[at.x,at.y,at.z][i]).toFixed(3));
       }
     });
-    if (Object.keys(joints).length!==4) throw Error('Missing head, pelvis, knee or hand in '+clip);
-    return {location:night?'gate-night':'town-day',clip,time:t,visiblePixels:counts,joints};
+    if (Object.keys(joints).length!==measuredBones.length) throw Error('Missing smotherer pose joints in '+clip);
+    const away = camera.position.clone().set(at.x-state.fighter.x, 0, at.z-state.fighter.z).normalize();
+    const headAlongBlow = +(joints.head[0]*away.x+joints.head[2]*away.z).toFixed(3);
+    const surfaces = {};
+    const land = scene.getObjectByName('The Scablands').userData;
+    model.traverse(mesh => {
+      if (!mesh.isSkinnedMesh) return;
+      const point = camera.position.clone(), lowest = point.clone();
+      let bottom = Infinity, top = -Infinity;
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+        if (point.y < bottom) { bottom = point.y; lowest.copy(point); }
+        top = Math.max(top, point.y);
+      }
+      surfaces[mesh.userData.lod] = {
+        lowestY: +(bottom-at.y).toFixed(3), height: +(top-bottom).toFixed(3),
+        groundGap: +(bottom-land.drawnGroundHeightAt(lowest.x, lowest.z)).toFixed(3),
+      };
+    });
+    let burnerDistance;
+    if (world.job.stepState.smothering) {
+      const lampId=world.job.steps[world.job.stepIndex].places[0].id;
+      const burner=scene.getObjectByName('Glow of the town lamp: '+lampId).getWorldPosition(camera.position.clone());
+      burnerDistance = Object.fromEntries(['handL','handR'].map(name=>{
+        const [x,y,z]=joints[name];
+        return [name,+Math.hypot(at.x+x-burner.x, at.y+y-burner.y, at.z+z-burner.z).toFixed(3)];
+      }));
+    }
+    return {location:night?'gate-night':'town-day',clip,time:t,visiblePixels:counts,joints,headAlongBlow,surfaces,burnerDistance};
   } finally {boxes.visible=true;model.visible=false;renderer.setRenderTarget(target);}
+}
+
+// The two daylight cells opposite climbing and smothering are unused. Pair
+// the registered portraits there with close views in the ordinary town light.
+async function portraitPair(index, angle, label, photo) {
+  const {model,canvas,at} = window.smothererStand;
+  const {camera,renderer,scene} = window.__render;
+  const sheet = canvas.getContext('2d'), top = 60+index*237;
+  const reference = new Image();
+  reference.src = 'data:image/jpeg;base64,'+photo;
+  await reference.decode();
+  sheet.fillStyle = '#fff'; sheet.font = 'bold 16px sans-serif';
+  sheet.fillText(label+' · source', 8, top-6);
+  sheet.fillText(label+' · Tin Town', 368, top-6);
+  sheet.drawImage(reference, 0,0,reference.width,reference.width, 72,top,216,216);
+  const boxes = scene.getObjectByName('Town Ash Men').getObjectByName('On-foot fighters');
+  const target = renderer.getRenderTarget();
+  try {
+    boxes.visible = false; model.visible = true;
+    const yaw = model.rotation.y+angle;
+    camera.position.set(at.x+1.19*Math.sin(yaw),at.y+1.70,at.z+1.19*Math.cos(yaw));
+    camera.lookAt(at.x,at.y+1.67,at.z); camera.fov = 27;
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+    renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene,camera);
+    const view = renderer.domElement, width = Math.min(view.width, view.height*360/216);
+    sheet.drawImage(view,(view.width-width)/2,0,width,view.height,360,top,360,216);
+  } finally { boxes.visible = true; model.visible = false; renderer.setRenderTarget(target); }
 }
 
 export async function smothererStand(context) {
@@ -140,7 +208,15 @@ export async function smothererStand(context) {
     await call(place,night,spot);
     for(const [i,[label,clip,t]] of rows.entries()) {
       if(!night && (clip==='climb'||clip==='smother')) continue;
-      measurements.push(await call(expose,i,clip,t,FOOT_FIGHT_RULE.kinds['ash-smotherer'].health));
+      const health = FOOT_FIGHT_RULE.kinds['ash-smotherer'].health;
+      if (clip==='lying') measurements.push(await call(expose,i,'fall',1,health));
+      measurements.push(await call(expose,i,clip,t,health));
+      if (!night && clip==='idle') {
+        for (const [face, angle, name, row] of [['front', 0, 'Hood front', 9], ['left', Math.PI/2, 'Hood and sack in profile', 10]]) {
+          const photo = await readFile(new URL('../../blender/references/night-1/ash-smotherer-head-'+face+'.jpg', import.meta.url));
+          await call(portraitPair,row,angle,name,photo.toString('base64'));
+        }
+      }
     }
   }
   const jpg=await call(()=>{

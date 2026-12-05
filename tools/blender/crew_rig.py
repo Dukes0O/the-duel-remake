@@ -37,7 +37,7 @@ def make_rig(name, height, wide):
     return rig
 
 
-def animate(rig, body, height, durations=CREW_DURATIONS, pose=None):
+def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
     scale = height / 1.83
     scene = bpy.context.scene
     scene.render.fps = 24
@@ -203,6 +203,8 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None):
                 rot('upper_arm.L',-.5*crouch,0,.2*t)
             elif pose:
                 pose(clip,p,rot)
+                if reach:
+                    reach(rig,clip,p)
             for pb in rig.pose.bones:
                 pb.keyframe_insert(data_path='rotation_euler',frame=frame)
                 pb.keyframe_insert(data_path='location',frame=frame)

@@ -62,7 +62,7 @@ def pose(clip, t, rotate):
 
     if clip in ('fall', 'lying'):
         phase = 1. if clip == 'lying' else t
-        buckle = ease(0., .25, phase) * (1.-ease(.31, .90, phase))
+        buckle = ease(0., .18, phase) * (1.-ease(.36, .90, phase))
         hip = ease(.17, .83, phase)
         shoulder = ease(.34, .91, phase)
         head = ease(.52, 1., phase)
@@ -76,9 +76,9 @@ def pose(clip, t, rotate):
         rotate('neck', -.23*neck_catch)
         rotate('head', -.09*neck_catch, .09*head)
         for suffix, side in [('L',-1), ('R',1)]:
-            rotate('thigh.'+suffix, (.80 if side < 0 else .61)*buckle)
-            rotate('shin.'+suffix, -(1.33 if side < 0 else 1.05)*buckle-.08*hip)
-            rotate('foot.'+suffix, -.42*hip+.32*buckle)
+            rotate('thigh.'+suffix, (1.10 if side < 0 else .94)*buckle)
+            rotate('shin.'+suffix, -(1.73 if side < 0 else 1.48)*buckle-.08*hip)
+            rotate('foot.'+suffix, -.42*hip+.48*buckle)
             rotate('upper_arm.'+suffix, -.64*arms_catch-.17*head, 0, side*.66*shoulder)
             rotate('forearm.'+suffix, -.36*arms_catch-.10*head)
     elif clip in ('raise-arm', 'strike'):
@@ -108,3 +108,63 @@ def pose(clip, t, rotate):
             rotate('forearm.'+suffix, (-.63+sign*.18*wave)*settle)
             rotate('thigh.'+suffix, (.46+sign*.28*wave)*settle)
             rotate('shin.'+suffix, (-.72-sign*.30*wave)*settle)
+
+
+def reach_burner(rig, clip, phase):
+    """Bake both reaching wrists against the sides of the measured gate lantern."""
+    if clip not in ('climb', 'smother'):
+        return
+    import bpy
+    from mathutils import Matrix, Vector
+
+    def aim(bone, end, destination):
+        start = bone.head.copy()
+        rotation = (end-start).rotation_difference(destination-start).to_matrix().to_4x4()
+        bone.matrix = Matrix.Translation(start) @ rotation @ Matrix.Translation(-start) @ bone.matrix
+        bpy.context.view_layer.update()
+
+    blend = 1. if clip == 'smother' else phase*phase*(3.-2.*phase)
+    inverse = rig.matrix_world.inverted()
+    bpy.context.view_layer.update()
+    for side, sign in [('L', -1), ('R', 1)]:
+        upper, lower, hand = [rig.pose.bones[name+'.'+side] for name in ('upper_arm','forearm','hand')]
+        root = upper.head.copy()
+        wave = math.sin(phase*math.tau)*sign
+        # The mount stands 0.660 m from the burner. The wrist stays back from
+        # its face by the palm and fingers. Each hand works on its own side.
+        wrist = inverse @ Vector((sign*(.152+.013*wave), -.570-.015*wave, 1.55+.034*wave))
+        wrist = hand.head.lerp(wrist, blend)
+        first = (lower.head-root).length
+        second = (hand.head-lower.head).length
+        direction = (wrist-root).normalized()
+        distance = max(abs(first-second)+.001, min((wrist-root).length, first+second-.001))
+        along = (first*first-second*second+distance*distance)/(2*distance)
+        outside = inverse @ Vector((sign*.37, -.23, 1.25))-root
+        outside -= direction*outside.dot(direction)
+        elbow = root+direction*along+outside.normalized()*math.sqrt(max(0.,first*first-along*along))
+        aim(upper, lower.head.copy(), elbow)
+        aim(lower, hand.head.copy(), root+direction*distance)
+
+
+def compress_atlas(png):
+    """Keep the full photo and PNG metadata, and compress its existing scanlines losslessly."""
+    import struct
+    import zlib
+    signature = b'\x89PNG\r\n\x1a\n'
+    if not png.startswith(signature):
+        raise ValueError('Expected the packed photo atlas as PNG')
+    chunks = []
+    at = len(signature)
+    while at < len(png):
+        length, kind = struct.unpack_from('>I4s', png, at)
+        chunks.append((kind, png[at+8:at+8+length]))
+        at += 12+length
+    image = zlib.compress(zlib.decompress(b''.join(data for kind, data in chunks if kind==b'IDAT')), 9)
+    result = bytearray(signature)
+    for kind, data in chunks:
+        if kind == b'IDAT':
+            if image is None:
+                continue
+            data, image = image, None
+        result.extend(struct.pack('>I', len(data))+kind+data+struct.pack('>I', zlib.crc32(kind+data)))
+    return bytes(result)

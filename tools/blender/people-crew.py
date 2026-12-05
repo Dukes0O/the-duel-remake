@@ -456,7 +456,7 @@ from evidence_date import evidence_date
 if args.only == 'ash-smotherer':
     if not args.trial:
         parser.error('The smotherer needs an approved trial before installing him in the game')
-    from ash_smotherer import fitting as smotherer_fitting, pose as smotherer_pose, DURATIONS as SMOTHERER_DURATIONS
+    from ash_smotherer import fitting as smotherer_fitting, pose as smotherer_pose, reach_burner, compress_atlas, DURATIONS as SMOTHERER_DURATIONS
     limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
     CREW = {'ash-smotherer': smotherer_fitting(work_clothes, limit)}
     EDITABLE = root / 'art-build/ash-men'
@@ -857,7 +857,15 @@ def fit_hardware(person, item):
         rings = np.array([section(middle + X*radii[0]*axial + Z*radii[2]*axial*.13, Y, Z,
                                   radii[1]*radius, radii[2]*radius, 20, 2.05)
                           for axial,radius in [(-1,.62),(-.86,.90),(-.70,.94),(-.64,.82),(-.55,.96),
-                                               (.36,1.),(.49,.85),(.60,.96),(.84,.90),(1.,.66)]])
+                                               (.36,1.),(.49,.85),(.60,.96),(.84,.90),(1.,.78),
+                                               (1.02,.64),(.98,.49),(1.01,.36),(.97,.22),(1.,.035)]])
+        # Only the end faces the profile camera. Use the ordinary multi-view
+        # projection along the barrel so the coiled end does not stripe its sides.
+        for label, shell in [(name, rings[:9]), ('wet sack spiral', rings[8:])]:
+            add_shell(person, label, shell, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
+            person.parts[-1].update(rigid=joint, surface=(.83,0.))
+        person.parts[-1]['scarf'] = person.shots['left']
+        return
     if name.endswith(('-pauldron','-lame')):
         # The domed top seats inside the sleeve. The lower rim flares over
         # the outside of the upper arm, as it does in the profile.
@@ -902,8 +910,6 @@ def fit_hardware(person, item):
         person.parts[-1]['scarf'] = shot
     if name in person.spec.get('metal_fittings', ()):
         person.parts[-1]['surface'] = (.48,.72)
-    elif name == 'wet sack roll':
-        person.parts[-1]['surface'] = (.72,0.)
     elif name in ('hair-knot', 'hip-rag'):
         person.parts[-1]['surface'] = (.93,0.)
     else:
@@ -1041,7 +1047,9 @@ def fit_top(person, spec, obj):
     neck, so that lid showed as a black disc under her chin. And her top ends on her thighs, where a
     lid's edge stood off the legs as a hem.
     """
-    around = spec['around']
+    # Each slit duplicates one longitudinal column so the edges can move apart.
+    slits = spec.get('slits', {})
+    around = spec['around'] + sum(edge in slits for edge in ('front', 'back'))
     mesh = obj.data
     co = np.empty(len(mesh.vertices) * 3)
     mesh.vertices.foreach_get('co', co)
@@ -1070,7 +1078,8 @@ def fit_top(person, spec, obj):
     rings[..., :2] = middle + (rings[..., :2] - middle) * (1 - (1 - np.array(drawn)) * low_down[..., None])
     mesh.vertices.foreach_set('co', rings.ravel())
     mesh.update()
-    add_caps(person, rings, B['read_object'](obj)[2], {'bottom': (.9, 0)})
+    if not slits:
+        add_caps(person, rings, B['read_object'](obj)[2], {'bottom': (.9, 0)})
 
 
 def fit_bracer_return(level, front, spec):
@@ -1369,6 +1378,23 @@ def build(key, spec):
         person.parts[-1]['rigid'] = 'pelvis'
         person.parts[-1]['surface'] = (.56,.56)
     image, caps = paint(person)
+    if key == 'ash-smotherer':
+        # Retain every thread and eye pixel at the full photo resolution. Rounding
+        # to the nearest even byte costs at most one level per colour channel.
+        rgba = np.empty((spec['atlas'], spec['atlas'], 4), dtype=np.float32)
+        image.pixels.foreach_get(rgba.ravel())
+        # In the first town picture the blanket read 183/166/135 against its
+        # studio patch at 96/91/91. Leave the exposed hands and sack alone.
+        cells, _ = B['pack'](person.parts, spec['atlas']-16)
+        for name, shade in [('top', .66), ('armL', .71), ('armR', .71),
+                            ('legL', .76), ('legR', .76), ('head', .79)]:
+            x, y, w, h = cells[name]
+            rgba[::-1][y-2:y+h+2, x-2:x+w+2, :3] *= shade
+        rgba[..., :3] = np.clip(np.rint(rgba[..., :3]*127.5)*2, 0, 255)/255
+        image.pixels.foreach_set(rgba.ravel())
+        image.pack()
+        packed = compress_atlas(image.packed_file.data)
+        image.pack(data=packed, data_len=len(packed))
     if key in ('dune', 'vesper'):
         # Adjust only the photographed material that the paired game view showed too light.
         cells, _ = B['pack'](person.parts, spec['atlas']-16)
@@ -1456,7 +1482,7 @@ def build(key, spec):
     # Author the ground contacts on the body as it stands in the game.
     rest_pairs = rest_meshes(person,(body,far)) if 'rest_arm_degrees' in spec else []
     if key == 'ash-smotherer':
-        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, smotherer_pose)
+        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, smotherer_pose, reach_burner)
     else:
         actions, support = animate(rig, body, spec['height'])
 
