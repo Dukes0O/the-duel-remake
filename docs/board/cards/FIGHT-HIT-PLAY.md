@@ -2,6 +2,13 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 09:41, 5 December 2026 (`FIGHT-WALL` closed). To judge in the same hand play:** the scripted player
+wins the west-gap stand 100, 93 and 91 times in 100 against four searchers on Easy, Medium and Hard, and 98, 88
+and 88 against six, after a searcher's blow was lowered from 20 to 16. If Medium is won nearly every time by
+hand as well, the stand is too easy: raise the blow or the number of men on the fight line's next card. Kyle,
+5 December 2026: one strike must never take a man out; `WEAPON-BOP-GUN` round 3 changes the bop and the
+flamer, so play the stand again when it has merged.
+
 **Added 07:52, 5 December 2026 (`FIGHT-WALL`). Also to play by hand:** Runaway's stand at the west gap on Medium
 (the searchers' wind-up, two brand hits or one flamer burst to drive a man out, the knockout and Runaway taken),
 and Night 2's Wash with the flamer lent on stepping out of the car.
