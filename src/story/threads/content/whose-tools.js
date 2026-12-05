@@ -1,4 +1,4 @@
-// Whose tools (docs/story/threads/whose-tools.md). OPEN-T-TOOLS places and loads it.
+// Whose tools (docs/story/threads/whose-tools.md). OPEN-T-FRIENDS places and loads it.
 const ID = 'whose-tools';
 const line = (speaker, words) => ({speaker, words});
 const mark = (name, text) => ({type: 'mark', id: ID + '/' + name, text});
@@ -38,8 +38,8 @@ export default {
         {id: 'refuse', words: "Will you turn the Rats away if I stay when they come?",
           plain: "Gasket sets the spanner down. The buggy is still on blocks.",
           thought: "If they can't get their buggy, they'll try to put her shop out of work.",
-          hidden: "Gasket turns down the job provisionally. Sump's riders come at dusk.",
-          lines: [gasket("I can tell them no once. If Sump's riders can take our tools away for saying it, there won't be a Ring by morning.")],
+          hidden: "Gasket tells the Rats she won't finish the buggy. Sump's riders come at dusk.",
+          lines: [gasket("I'll tell them no. If Sump's riders take our tools, we won't have a way to earn our keep.")],
           next: 'hold-the-ring'},
         {id: 'carry', words: "I'll go to Marigold and tell her what you told me.",
           plain: "Gasket looks across at the buggy.",
@@ -73,7 +73,7 @@ export default {
             next: 'at-the-glass',
           },
           lost: {
-            lines: [gasket("They've taken the tool chest as surety. I'll finish their buggy to get it back, because I've got people to feed.")],
+            lines: [gasket("They took the tool chest and said I could have it back when their buggy runs. I've got people to feed, so I'd better finish the job.")],
             effects: [mark('ring-overrun', "Sump's riders took the Ring's tool chest until their buggy was finished.")],
             next: 'at-the-glass',
           },
@@ -102,7 +102,7 @@ export default {
         {id: 'give-her-words', words: "Gasket knew whose buggy it was, and she's sorry she took the job.",
           plain: "Marigold waits by the gate.",
           thought: "I can give her Gasket's words. I can't ask her to forget the glass.",
-          hidden: "Cold stays Cold. A Wary Glasshouse hears her out but wants to see Gasket unless the market truce or the refusal stands. Others agree to trade with the Ring.",
+          hidden: "If the Glasshouse is Cold, Marigold ends the talk at the gate. If she's Wary, she asks to hear from Gasket herself unless they made peace at the market or Gasket stood up to the Rats. Otherwise Marigold agrees to bring her cart to the Ring.",
           effects: [mark('spoke-for-gasket', "You carried Gasket's own words to Marigold.")],
           next: [{when: glassCold, to: 'cold-answer'},
             {when: {all: [glassWary, {not: {any: [refused, marketPeace]}}]}, to: 'wary-answer'}, {to: 'trade'}]},
@@ -114,7 +114,7 @@ export default {
         {id: 'both', words: "The Ring is my friend as well, and I'm still coming here if you'll have me.",
           plain: "Marigold moves aside but leaves the gate shut.",
           thought: "I can keep both friendships, but I can't make them like each other.",
-          hidden: "The Glasshouse stays Wary if already cooled, or cools to Wary if it was warmer. The Ring's word stays as it was.",
+          hidden: "Marigold keeps the Glasshouse Wary if it was Wary, or cools a warmer welcome to Wary. The Ring keeps its word for the player.",
           lines: [marigold("I'll speak to you at the gate. If you bring Gasket with you, I'll speak to her too, but I won't lay two more places at my table.")],
           effects: [mark('kept-both-and-said-so', "You told Marigold that the Bus Ring was your friend as well."),
             {type: 'word', person: 'glasshouse', set: 'Wary', when: {not: glassCold}}],
@@ -129,17 +129,17 @@ export default {
     },
 
     'wary-answer': {
-      lines: [marigold("I believe you heard her say it. I want her here when I ask what she'll do the next time they bring her a buggy.")],
+      lines: [marigold("I believe you. I want to ask Gasket myself what she'll do the next time the Rats bring her a buggy.")],
       choices: [
         {id: 'bring-gasket', by: 'go', words: "I'll ask Gasket to come to your gate herself.",
           plain: "Marigold pulls a second stool up to the gate.",
           thought: "I'll have to go back for her. She might say something Marigold doesn't want to hear.",
-          hidden: "Walk with Gasket from the Ring to the gate. Both agree to trade even though Gasket won't bar the Rats.",
+          hidden: "Gasket walks to the gate with the player. Marigold agrees to bring her cart to the Ring even though Gasket still takes work from the Rats.",
           next: 'ask-gasket'},
         {id: 'leave-words', words: "I'll leave you with what she said.",
           plain: "The second stool is empty.",
           thought: "I can leave her words here without making promises for her.",
-          hidden: "The Glasshouse stays Wary and trade stays cold.",
+          hidden: "The Glasshouse stays Wary, and Marigold keeps the cart at home.",
           next: 'words-left'},
       ],
     },
@@ -156,8 +156,8 @@ export default {
     trade: {
       when: {reach: 'glasshouse'},
       lines: [
-        {...gasket("I can't make that day come right. I can come over here and do a day's work on your cart."), when: {chose: 'bring-gasket'}},
-        marigold("I'll bring my cart to the Ring when it needs work. I can do that and still wish the Rats would stay away from it."),
+        {...gasket("I'm still sorry about your glass. I could start by mending your cart, if you'll let me."), when: {chose: 'bring-gasket'}},
+        marigold("I'll bring my cart to the Ring for you to mend. I still wish the Road Rats would stay away from your yard."),
       ],
       effects: [{type: 'word', person: 'glasshouse', by: 1},
         mark('trade-again', "Marigold agreed to take the Glasshouse cart to the Bus Ring again.")],
@@ -190,11 +190,11 @@ export default {
       when: {all: [{reach: 'bus-ring'}, {part: 'day'}]},
       lines: [
         gasket("The buggy wouldn't move out of the yard. They took it away on a rope and said they'd take all their work somewhere else."),
-        gasket("I haven't got enough other jobs to keep the benches open. We've put one away already."),
+        gasket("We've run out of work for our second bench. I sent the tinker who works there home this morning."),
         {...gasket("There isn't room to move a bench into the Hangar either. There's a family living in the east bay."), when: occupiedBay},
         {...gasket("I can try taking a bench to the Hangar and mending the haulers' wheels there. It won't pay enough to keep this yard open all week."), when: {not: occupiedBay}},
       ],
-      thoughts: ["Marigold got what she wanted. I don't think she knows whose bench went away."],
+      thoughts: ["Marigold wanted the Rats gone. I hadn't thought about the tinker who'd be sent home."],
       effects: [{type: 'word', person: 'glasshouse', by: 1}],
       next: 'spoiled',
     },

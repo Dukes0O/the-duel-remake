@@ -1,6 +1,6 @@
 # The night mail
 
-A need in [the open Scablands](../open-scablands.md), with the same lines in `src/story/threads/content/night-mail.js`. The next card brings it into the land.
+A need in [the open Scablands](../open-scablands.md), with the same lines in `src/story/threads/content/night-mail.js`. OPEN-T-FRIENDS brings it into the land.
 
 ## What the story reads and writes
 
@@ -28,7 +28,7 @@ Three words from a distant set come through before the tuner settles. Hetty give
 
 > **Hetty** *(on the radio)* This is Hetty on Radio Hill. The ships' radio has lost a valve, and Bern has one spare. Can you carry it for us?
 
-> **Hetty** *(on the radio)* Their other parties call at dawn. If the ships can't answer, those parties will count them lost.
+> **Hetty** *(on the radio)* The crews on the other Deck Folk ships call the Patience at dawn. If nobody answers, they'll think the Patience has gone quiet for good.
 
 > **Hetty** *(on the radio)* Come to our red lamp if you can help. Don't tell me which road you'll take, because anybody with a set can hear us.
 
@@ -38,25 +38,27 @@ Three words from a distant set come through before the tuner settles. Hetty give
 
 ### Scene 2. The part wrapped in a sock
 
-At the hut, Bern hands you the only compatible spare. Rell is waiting on the lower path. Take the road or the Whites by driving into that route at the fork, or join Rell on foot and leave the car by the hill. The route clock starts at the handoff.
+At the hut, Hetty hands you the only compatible spare while Bern tends the set. Rell is waiting on the lower path. Take the road or the Whites by driving into that route at the fork, or join Rell on foot and leave the car by the hill. The route clock starts at the handoff.
 
-> **Bern** I've wrapped it in a sock. It's glass, so don't trust the sock to do more than it can.
+> **Hetty** Bern has wrapped the valve in a sock for you. It's still glass, so try to keep it from bouncing around.
 
-> **Bern** The road is quickest with your lamps lit. The Rats heard Hetty, and they'll be looking for any car driving from here to the ships.
+> **Hetty** The road is quickest with your lamps lit. I heard the Rats on the same channel, so they'll be looking for a car on the road to the ships.
 
-> **Bern** *(The Bell Buoy is on the map)* You know the Bell Buoy. If you cross the Whites without lamps, you can use the bell when you lose the ships in the haze.
+> **Hetty** *(The Bell Buoy is on the map)* You know the Bell Buoy. If you cross the Whites without lamps, you can use the bell when you lose the ships in the haze.
 
-> **Bern** *(the Bell Buoy is unknown)* You can cross the Whites in the dark, but the ships are hard to pick out in the haze. If you can't see them, stop before you turn.
+> **Hetty** *(the Bell Buoy is unknown)* You can cross the Whites in the dark, but the ships are hard to pick out in the haze. If you can't see them, stop before you turn.
 
 > **Rell** My people can walk the valve in with you. We'll stop at first light and walk on tomorrow night, so we won't make their call.
 
-> **Bern** If you can't get it there by dawn, I'll take my spare battery to the ships. It might get one call out of their old valve.
+> **Bern** Wick has our spare battery, and I've told him how to give the old valve just enough power for one call. The battery will be flat afterwards, so our set will go quiet if the generator stops.
+
+**The ledger on arrival.** Put Radio Hill on the map.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| "I'll take the road with my lamps on." | The road is easy to see from the ramp. | *I'll be early if I get through. The Rats will see me coming.* | An outrun. The Rats cut off the road if they know the route or if their feud is Raiding or worse. |
-| "I'll turn my lamps off and go across the salt." | The ships' lamps are small and the salt is white. | *The Rats won't see my lamps. I might lose the way too.* | A slow drive by bearings. Telling the voice costs the driver time when the Rats show up on the way in. |
-| "I'll leave the car here and go with the Walkers." | Rell has a blanket and a place for the sock in her bag. | *The valve will get there in one piece, but it won't get there for the call.* | Two nights on foot with the Walkers, with a rest between. The car stays at Radio Hill. |
+| "I'll take the road with my lamps on." | The road is easy to see from the ramp. | *I'll be early if I get through. The Rats will see me coming.* | The Rats chase the car on the road. They block the road if they know the route or if their feud is Raiding or worse. |
+| "I'll turn my lamps off and go across the salt." | The ships' lamps are small and the salt is white. | *The Rats won't see my lamps. I might lose the way too.* | The driver crosses the salt slowly by the ships' lights or the bell. If the driver tells the voice, the Rats arrive at the crossing and cost the driver time. |
+| "I'll leave the car here and go with the Walkers." | Rell has a blanket and a place for the sock in her bag. | *The valve will get there in one piece, but it won't get there for the call.* | The Walkers take two nights to reach the ships on foot, and they rest between walks. The car stays at Radio Hill. |
 
 **If you choose "I'll take the road with my lamps on."**
 
@@ -70,19 +72,17 @@ At the hut, Bern hands you the only compatible spare. Rell is waiting on the low
 
 **The ledger when you leave.** There is no new world fact. Continue to `walkers`.
 
-**The ledger when you leave.** Put Radio Hill on the map.
-
 ### Scene 3. Somebody wants a bearing
 
 The voice comes from the radio soon after the fork. A small engine ticks under it. The nameplate says A voice on the radio, so it does not give away the speaker, and the driver's thought names the old sound only if two voices were heard before. Parrot calls unless she no longer works the old trick. In that case the speaker is one of Sump's riders.
 
 > **A voice on the radio** *(on the radio)* *(neither `radio-hill-voice/took-the-set` nor `radio-hill-voice/two-voices` is recorded)* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
 
-> **A voice on the radio** *(on the radio)* *((`radio-hill-voice/took-the-set` is recorded or `radio-hill-voice/two-voices` is recorded))* This is Bern. Which road are you on? The ships need to know where to send a hand to meet you.
+> **A voice on the radio** *(on the radio)* *((`radio-hill-voice/took-the-set` is recorded or `radio-hill-voice/two-voices` is recorded))* It's Bern from the hill. Tell me which road you're on, so Wick can come out to meet you.
 
 > (`radio-hill-voice/heard-two-voices` is recorded) *There's a buggy idling behind that voice. It's the same sound I heard the night there were two voices on the same set.*
 
-> *Bern said where she'd go if I was late. She never said she'd send anybody to meet me.*
+> *Bern said Wick would be on the ship. She never said she'd send anybody to meet me.*
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
@@ -185,39 +185,39 @@ Walk the rest of the way at Rell's pace after dark. The second walk ends at the 
 
 ### Scene 10. The first answer
 
-Hand Wick the sock below the Patience and stand clear while he fits the valve. The other parties' call comes out of the set. Sprat holds the lamp and listens for the reply.
+Hand Wick the sock below the Patience and stand clear while he fits the valve. The Good Hope's call comes out of the set. Sprat holds the lamp and listens for the reply.
 
 > **Wick** Give me the sock, please. Sprat, you can hold my lamp, but you can't hold the glass.
 
-> **Sprat** They've called our name twice. Now I can hear us calling back, and my hands are shaking more than the lamp is.
+> **Sprat** That's the Good Hope calling. May I tell the others we answered, Captain?
 
-> **Captain Imre** All our parties have our position. We have nothing more to report.
+> **Captain Imre** You may, Sprat. I'll put it in the log that the other ships heard us, thanks to this driver.
 
 **The ledger when you leave.** `night-mail/valve-delivered` reads "You brought a sound valve to the ships, and their radio works again." The Deck Folk's word goes up one step. Continue to `the-channel`.
 
 ### Scene 11. Too late for the call
 
-Go to the ships with the good valve. Bern has used her spare battery to coax one call out of the old valve while the other parties were still listening, before they counted the ships lost. Wick fits the proper spare for the next watch.
+Go to the ships with the good valve. Wick has used Radio Hill's spare battery as Bern told him, and the Good Hope heard his answer. Wick fits the proper spare for the next watch.
 
-> **Captain Imre** The spare missed the dawn call. Bern got one answer out of the old valve while the others were still listening.
+> **Captain Imre** The Good Hope heard us at dawn. Wick got one answer out of the old valve while they were still listening.
 
-> **Bern** I used the battery we keep for a night when the generator goes down. It's empty now, so there'll be no news from the hill the next time the generator stops.
+> **Wick** I used the last of the hill's spare battery. We'll have to get it back up there and hope their generator keeps going until they can charge it.
 
-> **Wick** The glass is sound. I'll put it in now, so nobody has to do that again tomorrow.
+> **Wick** You got the glass here in one piece. I'll fit it now so we can answer on our own power tomorrow.
 
-**The ledger when you leave.** `night-mail/dawn-missed` reads "Your spare valve was unavailable at dawn, and Bern spent Radio Hill's spare battery to get one call through." `night-mail/valve-delivered` reads "You brought a sound valve to the ships, and their radio works again." Continue to `the-channel`.
+**The ledger when you leave.** `night-mail/dawn-missed` reads "Wick used up Radio Hill's spare battery to answer the dawn call when he had no sound valve." `night-mail/valve-delivered` reads "You brought a sound valve to the ships, and their radio works again." Continue to `the-channel`.
 
 ### Scene 12. Glass in the sock
 
-Take the sock to Wick at the ships. Bern's one answer got through while the other parties were listening, but the set cannot keep working. Its next good valve has to come from another set.
+Take the sock to Wick at the ships. Wick got one answer through at dawn on Radio Hill's battery. The set falls silent when the battery runs down. Its next good valve has to come from another set.
 
-> **Wick** There's glass dust in the sock. I'll put it aside, so nobody comes to get a good valve out of it tomorrow.
+> **Wick** The glass has broken in the sock. I'll leave it wrapped so nobody puts a hand in and cuts themselves.
 
-> **Bern** I got the old valve to work for one call at dawn. It took all of our spare battery, so there'll be no news from the hill if our generator stops.
+> **Wick** Bern's trick got us one answer at dawn. The hill's battery is flat now, and I've got nothing left that will make our set work.
 
-> **Captain Imre** The others heard us once. I've written that we are afloat on paper only, and that they may have to wait to hear from us again.
+> **Captain Imre** The other ships know we're here. I told them to look for the lamp on our mast until we can answer again.
 
-**The ledger when you leave.** `night-mail/dawn-missed` reads "Your spare valve was unavailable at dawn, and Bern spent Radio Hill's spare battery to get one call through." `night-mail/valve-broken` reads "The spare valve broke on the way to the ships." Continue to `the-channel`.
+**The ledger when you leave.** `night-mail/dawn-missed` reads "Wick used up Radio Hill's spare battery to answer the dawn call when he had no sound valve." `night-mail/valve-broken` reads "The spare valve broke on the way to the ships." Continue to `the-channel`.
 
 ### Scene 13. Who gets told
 
@@ -231,8 +231,8 @@ Imre keeps the ship's log open and asks who should be told where to listen. Shar
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
-| "Tell Tin Town alone, so one place can hear you when you need help." | Imre leaves one line free in the log. | *Our town will have to listen even on nights when we've troubles of our own.* | Tin Town alone is told. Other friends cannot answer the ships directly. |
-| "Tell every friend, so the nearest one can come when you call." | Imre opens a fresh page in the log. | *The more people who know, the harder it'll be to tell where the news went.* | Every Friendly or Sworn people is told in person. The ships can share help but cannot keep their movements private. |
+| "Tell Tin Town alone, so one place can hear you when you need help." | Imre leaves one line free in the log. | *Our town will have to listen even on nights when we've troubles of our own.* | The Deck Folk tell Tin Town alone where to listen. Other friends cannot answer the ships directly. |
+| "Tell every friend, so the nearest one can come when you call." | Imre opens a fresh page in the log. | *The more people who know, the harder it'll be to tell where the news went.* | The Deck Folk tell their friends in person how to listen. More people can help, and more people can pass on news of the boats. |
 | "Keep it to your ships, so the people on your boats can speak freely." | Imre puts his hand on the log. | *Nobody outside the ships will hear if they need help on that channel.* | The ship channel stays private. The ships can still call Radio Hill on its own channel to leave a message. |
 
 **If you choose "Tell Tin Town alone, so one place can hear you when you need help."**
@@ -255,19 +255,19 @@ Imre keeps the ship's log open and asks who should be told where to listen. Shar
 
 ## How you can lose
 
-Lose the way or get held up and you miss the call with an intact valve. If the car is caught or wrecked, the glass breaks. Your car comes back. Bern gets one answer through on the old valve by running down the battery that powers Radio Hill when its generator stops. Until the hill gets another battery, its set has no backup on those nights.
+Lose the way or get held up and you miss the call with an intact valve. If the car is caught or wrecked, the glass breaks. Your car comes back. Wick gets one answer through on the old valve by running down Radio Hill's spare battery. The hill has no backup until the battery is charged and brought back.
 
-**If you never follow the sign.** Bern makes the one call by herself and the wrapped spare waits on the hill. The driver gives no advice about the channel.
+**If you never follow the sign.** Wick answers the dawn call on the old valve, using the hill's spare battery, and the wrapped valve waits at Radio Hill. The driver gives no advice about the channel.
 
-**The ledger when you leave.** `night-mail/left-the-mail` reads "You left Radio Hill's spare valve on the hill." `night-mail/dawn-missed` reads "Your spare valve was unavailable at dawn, and Bern spent Radio Hill's spare battery to get one call through." Continue to `unanswered`.
+**The ledger when you leave.** `night-mail/left-the-mail` reads "You left Radio Hill's spare valve on the hill." `night-mail/dawn-missed` reads "Wick used up Radio Hill's spare battery to answer the dawn call when he had no sound valve." Continue to `unanswered`.
 
 ## What this changes later
 
-A good valve gives the ships regular service and makes announced shore parties possible. Tin Town may take the only outside listening watch, friends may share the work and let news travel, or the Deck Folk may keep their calls and their duties to themselves.
+With a good valve, the ships can call Radio Hill when a boat goes out. Tin Town may take the only outside listening watch, friends may share the work and let news travel, or the Deck Folk may keep their calls and their duties to themselves.
 
 **When the ending is `unanswered`**
 
-> **Hetty** *(on the radio)* Bern got one call out of their old valve. She used up our spare battery, and there's still a sock with a good valve in it on the shelf here.
+> **Hetty** *(on the radio)* Wick got word to the other ships with our spare battery. It's flat now, and there's still a sock with a good valve in it on the shelf here.
 
 **When (`night-mail/valve-delivered` is recorded and `night-mail/town-alone` is recorded)**
 
@@ -275,11 +275,11 @@ A good valve gives the ships regular service and makes announced shore parties p
 
 **When (`night-mail/valve-delivered` is recorded and `night-mail/all-friends-listen` is recorded)**
 
-> **Captain Imre** One of our friends heard us and brought out a spare oar. The oar arrived with a trader who knew where the boat was before we told him.
+> **Captain Imre** We called to ask if anybody had seen our boat. A friend answered from the salt road, and by supper a trader knew where the crew had been.
 
 **When (`night-mail/valve-delivered` is recorded and `night-mail/channel-kept` is recorded)**
 
-> **Captain Imre** The shore party called for an oar. We carried it out ourselves, and we did not have to tell the whole coast where to find that boat.
+> **Captain Imre** Our boat was late again last night. We kept the watch ourselves, and we were still listening when the lookout called them home.
 
 ## When nobody wrote the fact
 
@@ -299,7 +299,7 @@ A good valve gives the ships regular service and makes announced shore parties p
 | The driver heard two voices (`radio-hill-voice/heard-two-voices`). | The driver remembers the engine under the borrowed voice and can tell it is a trick. |
 | Parrot gave up the trick or lost her set (`radio-hill-voice/two-voices`, `radio-hill-voice/took-the-set`). | One of Sump's riders makes the false call instead. |
 | The Bell Buoy went on the map, for instance when the sounding was taken in Lights on the Whites. | The way over the Whites can use the bell instead of waiting to see the ships again. |
-| A good valve reached the ships (`night-mail/valve-delivered`). | In The beacon, Captain Imre can notify Radio Hill which nights a party is out. The hill relays on its own channel. |
+| A good valve reached the ships (`night-mail/valve-delivered`). | In The beacon, Captain Imre can notify Radio Hill which nights a boat's crew is out. The hill relays on its own channel. |
 
 ## What it takes to play
 
@@ -325,7 +325,7 @@ Up to three sittings of about ten minutes. Collect the spare and choose a route,
 
 - `night-mail/told-the-voice` "You told the voice that sounded like Bern which way you were taking the valve."
 - `night-mail/valve-delivered` "You brought a sound valve to the ships, and their radio works again."
-- `night-mail/dawn-missed` "Your spare valve was unavailable at dawn, and Bern spent Radio Hill's spare battery to get one call through."
+- `night-mail/dawn-missed` "Wick used up Radio Hill's spare battery to answer the dawn call when he had no sound valve."
 - `night-mail/valve-broken` "The spare valve broke on the way to the ships."
 - `night-mail/channel-shared` "You told Captain Imre to share the ships' channel."
 - `night-mail/town-alone` "Captain Imre agreed to tell Tin Town alone where to listen."

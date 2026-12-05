@@ -57,7 +57,7 @@ const COUNTS = {
   'runaway': {lines: 78, thoughts: 17, questions: 13, choices: 20},
   'somebody-elses-flag': {lines: 46, thoughts: 16, questions: 9, choices: 11},
   'stranded-hauler': {lines: 67, thoughts: 38, questions: 20, choices: 15},
-  'the-beacon': {lines: 23, thoughts: 12, questions: 0, choices: 6},
+  'the-beacon': {lines: 35, thoughts: 12, questions: 0, choices: 3},
   'whose-tools': {lines: 27, thoughts: 12, questions: 0, choices: 8},
 };
 
