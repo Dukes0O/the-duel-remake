@@ -449,8 +449,15 @@ export async function run(context) {
     const bodies=trial?[null,...trials]:[null];
     for (const [n,row] of bodies.flatMap(()=>rows).entries()) {
       const i=n%rows.length, body=bodies[Math.floor(n/rows.length)];
-      if (trial && i===0) await call(setBody,story?[{...createStoryPeople([{id,figure:person.figure,position:at}])[0],
-        ...(body?{trialBody:body}:{})}]:[],3*bodies.indexOf(body),body);
+      if (trial && i === 0) {
+        // A story role can have a different fitted body from its fighter. Photograph
+        // its former named role in the left columns when the card replaces a stand-in.
+        const figure = !body && process.env.PEOPLE_STAND_BASELINE_FIGURE || person?.figure;
+        if (story && !STORY_FIGURES[figure]) throw Error('Unknown baseline story figure: ' + figure);
+        const actors = story ? createStoryPeople([{id, figure, position: at}]) : [];
+        if (story && body) actors[0].trialBody = body;
+        await call(setBody, actors, 3 * bodies.indexOf(body), body);
+      }
       if (row.belt && !rows[i-1]?.belt) {
         const released = await call(count => {
           const q=window.peopleStand;
