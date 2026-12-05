@@ -231,7 +231,7 @@ function finish(duel, reason, winnerId = null) {
   state.status = 'arena_result';
   state.results = {arena: arena.result};
   const winner = arena.participants.find(p => p.id === placings[0]);
-  duel._callout(arena.mode === 'world-job' && reason === 'rider-fight-lost' ? 'THE RIDERS WON' : arena.mode === 'world-job' ? 'JOB COMPLETE / YOU WIN' : arena.mode === 'ambush-alley' ?
+  if (reason !== 'people-harm-failed') duel._callout(arena.mode === 'world-job' && reason === 'rider-fight-lost' ? 'THE RIDERS WON' : arena.mode === 'world-job' ? 'JOB COMPLETE / YOU WIN' : arena.mode === 'ambush-alley' ?
     winnerId === 'player' ? 'AMBUSH ALLEY / YOU WIN' : 'THE FORT FELL' : winner.id === 'player' ?
     arena.mode === 'warlord' ? 'WARLORD DUEL / YOU WIN' : arena.mode === 'fuel-run' ? 'FUEL RUN / YOU WIN' :
       arena.mode === 'bounty-hunt' ? 'BOUNTY HUNT / YOU WIN' :

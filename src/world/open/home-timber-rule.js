@@ -1,3 +1,4 @@
+import {personCondition} from '../jobs/people-harm.js';
 import {controlKey} from '../../control-text.js';
 import {canRunTimber} from './home-offers.js';
 export {canRunTimber};
@@ -169,6 +170,10 @@ export function timberFade(run) {
   return Math.max(0, Math.min(1, age < span ? age / span : 2 - age / span));
 }
 
+export function sawpitPeople(harm, night) {
+  return harm ? SAWPIT_PEOPLE.filter(person => !personCondition(harm, person, night).dead) : SAWPIT_PEOPLE;
+}
+
 export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false} = {}) {
   if (!run || run.outcome) return {home, run, events: []};
   const events = [], lines = [], car = view.carPosition, where = view.onFoot ? view.fighter?.position : car;
@@ -217,7 +222,8 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
   if (next.stage === 'sawpit') {
     next.prompt = next.cargo.some(row => row.kind === 'food') ? `Park beside the saw bench, then press ${controlKey('play', 'interact')} beside Agnes to trade a food crate.` : TIMBER_WORDS.return;
     if (view.onFoot && tap && !view.homeTalking) {
-      const person = SAWPIT_PEOPLE.find(row => distance(where, {x: TIMBER.sawpit.x + row.x, z: TIMBER.sawpit.z + row.z}) < 3);
+      const person = sawpitPeople(view.timberHarm, view.timberNight).find(row =>
+        distance(where, {x: TIMBER.sawpit.x + row.x, z: TIMBER.sawpit.z + row.z}) < 3);
       if (person?.id === 'agnes' && distance(car, TIMBER.agnes) < 12) {
         const trade = tradeTimber(home, next);
         if (trade.run !== next) events.push(cue(TIMBER_CUES.trade));

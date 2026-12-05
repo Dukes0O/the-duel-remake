@@ -2,6 +2,32 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**11:25, 5 December 2026 (Claude): merged behind `people-harm`, and the card stays open for one short round in the
+same session.** The screen is as Kyle described it, the radio warning ends, and one bad row no longer refuses the
+whole open record. On the laptop: the guards, 31 more suites, `harm-mission-failed`, `story-night-2` and
+`open-runaway` in a real browser, and the build. One number was corrected at the merge: in `tools/test-open-state.mjs`
+the promoted main character loses the bop's 14 and not 20, because `WEAPON-BOP-GUN` round 3 merged after this lane
+began. The independent save review found no blocking fault. Start from `integration/wasteland` as merged, and do
+these before the switch is ever turned on:
+1. **The screen can leave the player with no way forward.** It has one button. When the restart is refused (no saved
+   career, an unreadable registry, a changed owner, a job with no restart branch) it reads "The last save is
+   unavailable. Try again." and offers the same button. Add a second action, shown only after a refusal, that goes
+   back to the yard, and test a refusal that ends in the yard.
+2. **Where each restart puts the player.** With `save-points` and `story-choices` on, `_restartAfterPeopleHarm`
+   (`src/app.js`, about line 832) starts the open land from the last save point whatever job failed. Say in the
+   change note whether that is meant for Night 1, Night 2, a gas run and a town job, and test one failed job of each
+   kind with `save-points` on: where the player stands, and that a town's layout and a gas run's reserved outing are
+   as the save left them. The note says "or the authored opening"; name the cases where that happens.
+3. **A refused restart has already replaced the profile in memory.** `_adoptWarlordRegistry(registry, true)` runs
+   before the other admission checks (about lines 843 and 2105). If an earlier write to storage had failed, unsaved
+   credits or shop changes held in memory are dropped, and a later refusal leaves the saved profile with no new run.
+   Adopt the registry only once the start is admitted, or show why the order cannot change, with a test.
+4. **A backup on every start.** `peopleHarmNeedsMigration` (`src/career-backup.js`) stays true until some other
+   settlement rewrites the open record, because the promotion is made in memory only. Test that repeated starts on
+   the same bytes keep one backup and do not take a new one each time.
+
+Owed by Claude on `HARM-PLAY`: the restart tried by hand, and both cues listened to.
+
 **09:53, 5 December 2026 (Claude): `HARM-PEOPLE-RULE` merged behind its switch `people-harm`, so this card is next for
 the same laptop session.** The independent save review found no blocking fault. It left three things, to be done in
 this card's first hand-over and before the switch is ever turned on:

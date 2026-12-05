@@ -2,6 +2,7 @@ import { TERRITORIES } from './wasteland-career.js';
 import {MUDDY_HOLLOW_HUBCAP_IDS} from './wasteland-progress.js';
 import {normalizeWeapons} from './weapon-upgrades.js';
 import {HOME_RECORD_VERSION} from './world/open/home-rule.js';
+import {promoteSavedHarm, readablePeopleHarm} from './world/jobs/people-harm.js';
 import { PROFILE_KEY, PLAYERS_KEY, loadPlayers, normalizeProfile } from './progression.js';
 import { LEADERBOARD_KEY, loadLeaderboard } from './leaderboard.js';
 import { GHOST_KEY, GHOST_ENABLED_KEY, loadGhosts } from './ghost.js';
@@ -50,6 +51,10 @@ function sameEntries(left, right) {
 function weaponLevelsNeedMigration(weapons) {
   return !isObject(weapons) || !isObject(weapons.levels) ||
     !sameEntries(weapons.levels, normalizeWeapons(weapons).levels);
+}
+function peopleHarmNeedsMigration(harm) {
+  const promoted = promoteSavedHarm(harm);
+  return promoted !== harm && readablePeopleHarm(promoted);
 }
 function preserved(raw, loaded) {
   if (Array.isArray(raw)) return Array.isArray(loaded) && raw.every(item => loaded.some(saved => preserved(item, saved)));
@@ -149,6 +154,7 @@ export function needsCareerMigration(storage) {
         weaponLevelsNeedMigration(player.profile.wasteland.weapons) ||
         (isObject(player.profile.story?.open?.home) && player.profile.story.open.home.version < HOME_RECORD_VERSION) ||
         (isObject(player.profile.story?.open?.wallTown) && [1, 2, 3, 4].includes(player.profile.story.open.wallTown.version)) ||
+        peopleHarmNeedsMigration(player.profile.story?.open?.peopleHarm) ||
         has(player.profile, 'weapons')) ||
       loadPlayers(source).players.some(player => !player.profile.raceSettings);
   } catch { return true; }
