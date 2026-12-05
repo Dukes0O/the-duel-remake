@@ -2,6 +2,37 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:16 (Claude): the helicopter's words and the eight listed items merged (pull request 195 at
+`de2d16b37`). The card stays open for one last round, in the same session and on the same branch.** The independent
+review found no weakened assertion. Seven things are left. This card is not behind a switch, so each change has a
+test seen failing first:
+1. **The engine-out caption is the spoken sentence for a keyboard player.** The recording says "Engine out! Lower the
+   collective and glide. Pull up on W just before the ground." (`src/heli/heli-radio-lines.js`). Since this slice
+   every player reads "Engine out! Lower the lift and glide. Hold W just before the ground." while hearing the
+   other (`flightRadioWords` in `src/heli/heli-ui.js` returns it even with no device). When no controller is in use
+   and Climb is on its first key, W, show the recorded sentence word for word. With any other control, keep the
+   new sentence with the live name, since no recording can say it. Tests for both, and for a keyboard player who
+   moved Climb to another key.
+2. **Three places still show a fixed key:** `townCaptionText(id, town)` in `src/town/town-chapters.js` (line 41), the
+   default of `douseLine`, and `src/town/town-mission-card.js` (line 34). For each, show the live control, or say in
+   the change note why no player can reach it with another device.
+3. **The pilot's map** says "N or ESC to close" and "press ENTER to cruise" to a player on a gamepad
+   (`src/heli/pilot-map-view.js` reads the keyboard table). Show the control in use.
+4. **The sentence for a task with no control** reads badly for two tasks: "Hold to pour" (say "Pour water") and
+   "Use this machine control" (name the task). On the Dig's button the whole two-sentence text is the button's
+   label: the button says "Not set" and the sentence stands beside it.
+5. **Four exceptions have weak reasons** in the scanner's table: one in `drive-lesson-ui` and three in
+   `screen-menu`. Draw each from the live control, or give a reason that says what the player would lose.
+6. **The scanner** passes a `controlKey` call whose action is misspelt when a known key code is given beside it.
+   Check the action whenever one is given.
+7. **The thumb button.** `input-setup-view.js` now writes `thumbButton: true` into a saved controller setup when a
+   binding is taken through the guide, and `controls-help.js` names the aim button "Thumb button" when its binding
+   equals the saved Back binding. Tests: a saved setup without the field loads and is written back unchanged; a
+   setup where aim and Back share a button that is not the thumb button is not named "Thumb button".
+
+For Claude to run at that merge: the browser scenarios `controls-help`, `control-course-yard` and
+`heli-first-flight`. The hand checks with a gamepad, the wheel and the joystick are on `CTRL-RELEASE`.
+
 **4 December 2026, 20:42 (Claude): the story and world screens merged (pull request 189 at `fc703058e`); the last
 area is the helicopter's words.** A keyboard player reads the same words as before, except the three Ambush Alley
 sentences the note listed. The hammer meter now has its own row above the "YOUR CAR" strip. One fault was cured at

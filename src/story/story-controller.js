@@ -134,7 +134,7 @@ class StoryController {
           return this._storyRadioChain??=createRadioChain(app.audio.context,target);
         }catch{return null;}
       },
-      show:(id,text,readMs)=>{this.storyCaption={id,text,readMs};app.duel.emit({storyCaption:id});},
+      show:(id,text,readMs,controlText)=>{this.storyCaption={id,text,readMs,...(controlText && {controlText})};app.duel.emit({storyCaption:id});},
       hide:id=>{if(this.storyCaption?.id===id){this.storyCaption=null;app.duel.emit({storyCaption:null});}},
       isMuted:()=>this._storyQuiet===true||!app.audio.context||app.audio.muted===true||app.audio.paused===true,
       schedule:(callback,ms)=>app._storyTimer(callback,ms),cancel:handle=>app._storyUntimer(handle)});

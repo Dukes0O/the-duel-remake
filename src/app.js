@@ -2230,16 +2230,17 @@ export class App {
     return true;
   }
   _heliEvents(events) {
-    if (this.controlCourse?.flight) {
+    const practice = this.controlCourse?.flight;
+    if (practice) {
       observeFlightPracticeEvents(this.controlCourse, events);
-      events = events.filter(event => event.type !== 'radio');
+      events = events.filter(event => event.type !== 'radio' || event.line === 'heli.radio.fuel.out');
     }
     for (const event of events) {
       if (event.type === 'cue') { if (event.pitch > 0) this.heliAudio.play(event.id, {rate: event.pitch / 1000}); else this.heliAudio.play(event.id); }
       else if (event.type === 'fireHiss') this.heliAudio.play('heli.fire.hiss', {scale: Math.min(1, .3 + event.litres / 150)});
-      else if (event.type === 'radio') this.heliAudio.say(event.line);
+      else if (event.type === 'radio') { if (!practice) this.heliAudio.say(event.line); }
       else this.heliAudio.event(event);
-      if (event.type === 'crashed') this.heliAudio.say('heli.radio.crash');
+      if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
       this._story.heliEvent(event);
     }
     this._townHeli?.commands(events);
