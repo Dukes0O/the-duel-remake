@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import {worldHudModel, worldHudStep} from '../src/world/world-hud.js';
+import {createWorldHud, worldHudModel, worldHudStep} from '../src/world/world-hud.js';
 import {EMBER_SCOOP, EMBER_RULE} from '../src/world/jobs/ember-rule.js';
 import {stepCarry} from '../src/world/jobs/steps/carry.js';
+import {HOME_WORDS} from '../src/world/open/content/home-ground.js';
+import {createPretendPads} from './pretend-pads.mjs';
 
 {
   const fire = {id:'test-fire', position:{x:0,z:0}};
@@ -77,3 +79,106 @@ assert.equal(model.arrow, 90);
 assert.deepEqual(model.finds.map(item => [item.id, item.found]), [['crate', true]]);
 assert.equal(JSON.stringify(job), before, 'HUD model reads job and find state without changing it');
 console.log('PASS world-hud: next lines, goal markers, compass bearing, and read-only found ticks for each job step kind');
+
+// Mount the real Home Ground panels while leaving the unrelated map canvas headless.
+{
+  const makeNode = (tag = '') => {
+    const selectors = new Map();
+    return {
+      children: [], classList: {toggle() {}, add() {}, remove() {}}, dataset: {},
+      style: {setProperty() {}}, textContent: '',
+      append(...children) { this.children.push(...children); },
+      appendChild(child) { this.append(child); },
+      replaceChildren(...children) { this.children = children; },
+      querySelector(selector) {
+        if (selector === '#race-callout') return null;
+        if (!selectors.has(selector)) selectors.set(selector, makeNode());
+        return selectors.get(selector);
+      },
+      ...(tag === 'canvas' && {getContext: () => ({putImageData() {}})}),
+      setAttribute() {}, remove() {}, addEventListener() {}, removeEventListener() {},
+    };
+  };
+  const make = tag => {
+    const node = makeNode(tag);
+    const query = node.querySelector;
+    node.querySelector = selector => {
+      const child = query(selector);
+      if (selector === '.world-hud-line' && !child.children.length) child.append(makeNode(), makeNode());
+      return child;
+    };
+    return node;
+  };
+  const host = make();
+  host.ownerDocument = {createElement: make, addEventListener() {}, removeEventListener() {}};
+  const savedImageData = Object.getOwnPropertyDescriptor(globalThis, 'ImageData');
+  Object.defineProperty(globalThis, 'ImageData', {configurable: true, value: class {}});
+  const pads = createPretendPads();
+  const home = {on: true, prompt: HOME_WORDS.digDrive, drivingDigger: true, digger: {mode: 'drive'}};
+  const worldJob = {open: {parts: {home}, world: {open: {home: {}}}}, definition: {id: 'open-roam'},
+    job: {steps: [{kind: 'roam'}], stepIndex: 0, stepState: {}}};
+  const state = {status: 'racing', arena: {mode: 'world-job', worldJob}};
+  const duel = {state, course: {worldAt: () => ({x: 0, z: 0})}};
+  const app = {duel, _controllerFrame: []};
+  const picture = {done: true, width: 1, height: 1, pixels: [0, 0, 0, 255], marks: {crossings: []}};
+  const hud = createWorldHud({host, app, picture});
+  const rowHost = host.children[0].children.find(node => node.className === 'world-hud-home-keys');
+  const prompt = host.children[0].children.find(node => node.className === 'world-hud-home');
+  const frame = () => { app._controllerFrame = pads.getGamepads().filter(Boolean); hud.update(state, duel); };
+  const rows = () => rowHost.children.map(row => row.textContent);
+  try {
+    frame();
+    assert.deepEqual(rows(), ['Use W, A, S and D to drive.', 'Press B to work the bucket.']);
+    home.digger.mode = 'work'; frame();
+    assert.deepEqual(rows(), ['Use A and D to swing.', 'Use W and S to raise and lower the boom.',
+      'Use I and K to move the arm.', 'Use J and L to curl the bucket.',
+      'Hold Space to dig. Press E to empty.', 'Press G to choose the job. Press B to drive.']);
+
+    pads.connect('wheel'); pads.connect('joystick');
+    const [, wheel, , stick] = pads.getGamepads();
+    const axis = (index, positive = 1) => ({kind: 'axis', index, center: 0, positive, negative: -positive});
+    const button = index => ({kind: 'button', index});
+    let wheelBindings = {'car.throttle': axis(0), 'car.brake': axis(1), 'car.steering': axis(2),
+      'machine.machine-mode-toggle': button(2), 'machine.machine-home-job': button(3),
+      'machine.work': button(4), 'machine.unload': button(5)};
+    const stickBindings = {'machine.swing': axis(0), 'machine.boom': axis(1), 'machine.arm': axis(2),
+      'machine.bucket': axis(3), 'foot.fire': button(4)};
+    app.controllerSetup = {bindingsFor: id => id === wheel.id ? wheelBindings : stickBindings};
+    app.activePromptDevice = wheel;
+    frame();
+    assert.deepEqual(rows(), ['Use Stick left / Stick right to swing.', 'Use Stick forward / Stick back to raise and lower the boom.',
+      'Use Twist left / Twist right to move the arm.', 'Use Slider back / Slider forward to curl the bucket.',
+      'Hold Wheel button 5 / Trigger to dig. Press Wheel button 6 to empty.',
+      'Press Wheel button 4 to choose the job. Press Wheel button 3 to drive.']);
+    const mounted = rowHost.children;
+    frame();
+    assert.equal(rowHost.children, mounted, 'fresh pad snapshots do not rebuild the rows');
+    wheelBindings = {...wheelBindings, 'machine.machine-mode-toggle': button(6)};
+    frame();
+    assert.match(rows().at(-1), /Press Wheel button 7 to drive/);
+    home.digger.mode = 'drive'; frame();
+    assert.deepEqual(rows(), ['Drive with Accelerator / Brake pedal. Steer with Wheel left / Wheel right.',
+      'Press Wheel button 7 to work the bucket.']);
+    pads.disconnect('wheel'); pads.disconnect('joystick'); frame();
+    assert.deepEqual(rows(), ['Use W, A, S and D to drive.', 'Press B to work the bucket.']);
+
+    home.drivingDigger = false;
+    Object.assign(home, {above: true, abovePrompt: {kind: 'mark', tool: 'hammer'}, prompt: HOME_WORDS.aboveHelp});
+    state.onFoot = true; state.fighter = {x: 0, z: 0};
+    state.footWeapons = {belt: true};
+    frame();
+    assert.equal(prompt.textContent, 'Move the outline with W, A, S and D. Press B to mark a piece, R to turn it and G to change it. Press V to go back down.');
+    pads.connect('wheel'); pads.connect('joystick'); frame();
+    assert.match(prompt.textContent, /north or south with Accelerator \/ Brake pedal/);
+    assert.match(prompt.textContent, /Press Joystick button 5 to mark a piece/);
+    assert.match(prompt.textContent, /On the keyboard, press R to turn it, G to change it and V to go back down/);
+    home.abovePrompt = {kind: 'clear', tool: 'hammer'}; home.prompt = 'Press fire to clear this mark.';
+    frame();
+    assert.equal(prompt.textContent, 'Press Joystick button 5 to clear this mark.');
+    pads.disconnect('wheel'); pads.disconnect('joystick'); frame();
+    assert.equal(prompt.textContent, 'Press fire to clear this mark.');
+  } finally {
+    hud.dispose();
+    if (savedImageData) Object.defineProperty(globalThis, 'ImageData', savedImageData); else delete globalThis.ImageData;
+  }
+}
