@@ -1,4 +1,5 @@
 // The Filter House, its route and travelling loads. Drawing never works or saves anything.
+import {filterStageVisible} from '../home-walk-stage.js';
 import * as THREE from 'three';
 import {FILTER_PLACES} from '../content/home-filter.js';
 import {HOME_LOAD_STACK} from '../content/home-ground.js';
@@ -120,7 +121,7 @@ export function createHomeFilterLook() {
       root.visible = !!row;
       if (at) {
         root.position.set(at.x, height(at, shift), at.z);
-        stages.forEach((stage, n) => { stage.visible = n < row.stage && !(n === 1 && home.collection?.target === 'filter' && home.collection.where !== 'home'); });
+        stages.forEach((stage, n) => { stage.visible = filterStageVisible(home,row,n); });
         sand.visible = f.bags > 0; sand.scale.y = Math.max(.01, f.bags / 4); sand.position.y = .12 + f.bags / 8;
         skin.visible = f.skin !== null; skin.position.y = .14 + f.bags / 4;
         settlingWater.visible = f.skin !== null;

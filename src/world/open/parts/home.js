@@ -43,12 +43,13 @@ import {openVaneSitting, watchVaneTank, vanePlace, vaneSolids, vaneNoticeSpot, v
 //   loadKg, flatbedOuting    weight for the existing haul sync, and whether to draw a load on the driven bed
 //   on                      true once the part has run with its switch on; the drawing draws nothing before
 // Its choices write the record with the effect {type: 'home', record}; nothing else of the world is changed.
-import {TALK_RANGE, distanceToPerson} from './people.js';
+import {canUseFrom, canTalkFrom} from '../../jobs/steps/reach.js';
+import {TALK_RANGE} from './people.js';
 import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HOME_CREW_STROKE_SECONDS, HEN_LOOK, HOME_BOX,
   HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_STEP,
   HOME_BUILD_KEYS, HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
   HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND, HOME_BRACING} from '../content/home-ground.js';
-import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
+import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, homeWalkOwner, build,
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
   groundPoint, hensWaiting, homeSolids, lift, liftBox, markAt, nameHen, newHome, newsBoardSpot, outlineFor, outsideBy,
   panelsLeft, pieceInLand, readableHome, ripen, slotAt, slotInFront, toGrid, toggleMark, upgradeHome,
@@ -80,6 +81,7 @@ import {startTimberRun, stepTimberRun, timberLoadKg, timberEventPoint, packTimbe
 import {TIMBER, timberHome, APPRENTICE_WORDS, APPRENTICE_CUES, apprenticeAway, apprenticeNews} from '../content/home-timber.js';
 import {homeMachineOwnsUse} from '../home-rule.js';
 import {braceOffer, braceTarget, braceWorkPlace, sameBraceTarget, startBracing, transferBraceLoad, hammerBracing} from '../home-rule.js';
+import {installHomeWalking} from '#scablands-story';
 import {brandAshAim} from '../../jobs/brand-sites.js';
 import {createJobSolidGrid} from '../../scablands-solids.js';
 import {WALL_TOWN_SAVE_VERSION} from '../wall-town-kept-record.js';
@@ -243,6 +245,10 @@ export const homePart = {
       !(name === 'interact' && context.events?.some(e => e.type === 'wallTownUse'));
     const events = [], requests = [], choices = [];
     const fighter = view.onFoot ? view.fighter : null;
+    const walkingGrid = view.walkingGrid ?? view.peopleGrid?.walking;
+    const canSpeakTo = (from, person) => canTalkFrom(from, {
+      position: view.peopleGrid?.walkPose?.(person.id)?.position ?? person.position, useSolidId: person.id,
+    }, TALK_RANGE, walkingGrid);
     const where = fighter?.position ?? view.carPosition ?? null;
     let now = context.seconds ?? 0;
     let next = {...state, held, on: true, refusal: null, abovePrompt: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
@@ -273,7 +279,7 @@ export const homePart = {
       }
       const auntie = (view.people ?? []).find(person => person.id === 'auntie-solder');
       if (fighter && !next.given && !state.offerOpen && pressed('interact') && auntie &&
-          distanceToPerson(auntie, fighter.position) <= TALK_RANGE) {
+          canSpeakTo(fighter.position, auntie)) {
         next.offerOpen = true;
         requests.push({type: 'talk', id: HOME_OFFER_ID, scene: HOME_OFFER, person: 'auntie-solder', speaker: 'auntie-solder',
           asked: [], threadPriority: true});
@@ -449,7 +455,8 @@ export const homePart = {
     const kioskAt = vanePlace(record);
     const nearKiosk = vaneStanding(record) && record.vane.closed == null && where && distance(where, kioskAt) <= 3 && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
     const auntieAt = view.people?.find(row => row.id === 'auntie-solder');
-    const nearAuntie = where && auntieAt && distance(where, auntieAt.position) <= TALK_RANGE && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
+    const nearAuntie = where && auntieAt && (view.onFoot ? canSpeakTo(where, auntieAt) :
+      distance(where, auntieAt.position) <= TALK_RANGE && Math.abs(view.speedKmh ?? 0) < 1);
     if (nearKiosk) vanePrompt = record.vane.bottle === 'carried' ? VANE_WORDS.carry :
       record.scrap < 2 ? 'A bottle costs two scrap. Bring two scrap from your store.' : 'Press F to buy a bottle of clear water for two scrap.';
     if (nearAuntie && record.vane.bottle === 'carried') vanePrompt = 'Press F to give Auntie Solder the bottle.';
@@ -885,7 +892,7 @@ export const homePart = {
     }
     let note = '';
     if (fighter && !powerUsed && !next.naming && !next.tower && !state.tower && (!ladder || levelAt) && (pressed('interact') || raidBoardWork)) {
-      if (levelAt && braceOffer(record, levelAt)) {
+      if (levelAt && braceOffer(record, levelAt) && !buildReach(fighter, levelAt, walkingGrid)) {
         catchUp();
         const row = [...record.pieces, ...record.builds].find(row => sameBraceTarget(row, levelAt));
         record = startBracing(record, row); choices.push(choice('brace-start', record));
@@ -1033,10 +1040,10 @@ export const homePart = {
       const kind = next.kind;
       const atWell = !next.above && record.well && distance(fighter.position, wellInLand(record.well)) <= 2.5;
       if (levelAt && !next.above && (!pressed('build') || sameBraceTarget(levelAt, record.bracing?.target))) {
-        record = stepBracing({state, next, record, row: levelAt, keys, dt, events});
+        record = stepBracing({state, next, record, fighter, walkingGrid, row: levelAt, keys, dt, events});
         choices.push(choice('bracing', record));
       } else if (atWell && record.well.depth >= record.well.water && !record.well.pump) {
-        const changed = stepWell({state, next, record, fighter, keys, pressed, dt, events, seed: context.seed, catchUp,
+        const changed = stepWell({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, seed: context.seed, catchUp,
           getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('well', record)); }
       } else if (kind === 'grow') {
@@ -1052,14 +1059,14 @@ export const homePart = {
           events.push(cue(GROW_CUES.stake)); next.kind = 'panel'; next.building = false;
         }
       } else if (kind === 'bed') {
-        const changed = stepBed({state, next, record, fighter, keys, pressed, dt, events, catchUp, getRecord: () => record});
+        const changed = stepBed({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, catchUp, getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('bed', record)); }
       } else if (kind === 'well' || (atWell && !pressed('piece') && !HOME_BUILDS[kind])) {
-        const changed = stepWell({state, next, record, fighter, keys, pressed, dt, events, seed: context.seed, catchUp,
+        const changed = stepWell({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, seed: context.seed, catchUp,
           getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('well', record)); }
       } else if (HOME_BUILDS[kind] || (buildingAt && !next.above && !pressed('piece'))) {
-        stepBuilding({state, next, record, fighter, keys, pressed, dt, events, choices, catchUp,
+        stepBuilding({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, choices, catchUp,
           getRecord: () => record, setRecord: value => { record = value; }, buildingAt, note});
       } else if (next.above) {
         // From above, W is north and D is east, as on the map. The outline is marked, not built. Nest boxes are set
@@ -1111,12 +1118,16 @@ export const homePart = {
           if (mark) piece = mark.row;
           outline = outlineFor(record, piece);
         }
+        if (outline && outline.mode !== 'refused') {
+          const reason = buildReach(fighter, outline.target ?? piece, walkingGrid);
+          if (reason) outline = {...outline, mode: 'refused', reason};
+        }
         if (keys.belt) {
           next.canHammerBuild = outline?.mode === 'build';
           if (!next.building && outline?.mode !== 'lift') { outline = null; piece = null; }
         }
         const slotKey = JSON.stringify(piece);
-        let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
+        let hammer = outline?.mode === 'build' && state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
         let shake = false;
         if (outline?.mode === 'lift' && pressed('build')) {
           if (outline.target.kind === 'box') {
@@ -1176,7 +1187,7 @@ export const homePart = {
           kind === 'box' ? ' ' + words(cratesLeft(record) === 1 ? 'crateLeft' : 'cratesLeft', {count: cratesLeft(record)}) : ' ' + HOME_WORDS.viewHint;
         next.prompt = note ? note :
           atNews ? newsPrompt : atBoard ? HOME_WORDS.renameHint : atCrate ? HOME_WORDS.crateWaiting :
-          facedBox ? (facedBox.box.eggs > 1 ? words('gather', {count: record.boxes[facedBox.index]?.eggs ?? 0}) :
+          outline?.reason === 'buildReach' ? HOME_WORDS.buildReach : facedBox ? (facedBox.box.eggs > 1 ? words('gather', {count: record.boxes[facedBox.index]?.eggs ?? 0}) :
             facedBox.box.eggs === 1 ? HOME_WORDS.gatherOne : HOME_WORDS.emptyBox) :
           outline?.mode === 'lift' ? outline.target.down ? HOME_WORDS.fenceUp : words('lift', {piece: nameOf(outline.target)}) :
           outline?.mode === 'refused' ? HOME_WORDS[outline.reason] :
@@ -1238,6 +1249,8 @@ export const homePart = {
     if (wren && !next.crewTalk && (!oldWren || Math.floor(wren.workSeconds / HOME_CREW_STROKE_SECONDS) >
         Math.floor(oldWren.workSeconds / HOME_CREW_STROKE_SECONDS))) events.push(cue(HOME_CUES.crewHammer));
     next.gateOpen ||= !!gateMiddle && next.crewPeople.some(person => distance(person, gateMiddle) < GATE_OPENS);
+    const oldSwing = state.gateSwing ?? Number(!!state.gateOpen);
+    next.gateSwing = next.gateOpen ? Math.min(1,oldSwing+dt) : Math.max(0,oldSwing-dt);
     // He holds a hammer while he builds, a wrench for the gate's hinges; the strike is how far through a blow he is.
     const building = near && next.building && !next.above && !next.naming;
     next.tool = building ? (keys.belt || next.kind !== 'gate' ? 'hammer' : 'wrench') : null;
@@ -1406,7 +1419,7 @@ function cropPrompt(record, target) {
   return words(row.grown >= crop.seconds ? 'harvestCrop' : cropWaterSeconds(record, row, target.pot, 1) > 0 ? 'cropGrowing' : 'cropDry',
     {crop: crop.name, time: awayWords(crop.seconds - row.grown)});
 }
-function stepBed({state, next, record, fighter, keys, pressed, dt, events, catchUp, getRecord}) {
+function stepBed({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, catchUp, getRecord}) {
   if (next.above) {
     const step = HOME_CURSOR_SPEED / HOME_STEP * dt;
     next.cursor = {a: Math.max(homeBounds(record).i0, Math.min(homeBounds(record).i1 - 1, next.cursor.a + ((keys.right || keys.turnRight ? 1 : 0) - (keys.left || keys.turnLeft ? 1 : 0)) * step)),
@@ -1418,8 +1431,9 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
   if (next.carriedBed || nearby && !nearby.pot) {
     const held = next.carriedBed;
     const row = held ? record.beds.find(row => row.i === held.i && row.j === held.j) : record.beds[nearby.index];
-    const reason = held ? bedRefusal({...record, beds: record.beds.filter(item => item !== row)}, slot) : null;
     const bedPiece = held ? slot : {...row, kind: 'bed'};
+    const reason = (held ? bedRefusal({...record, beds: record.beds.filter(item => item !== row)}, slot) : null) ??
+      (!next.above ? buildReach(fighter, bedPiece, walkingGrid) : null);
     // A lift outline names its target, as every other lift does (the drawing reads it).
     next.outline = {piece: bedPiece, mode: reason ? 'refused' : held ? 'build' : 'lift', reason, ...(held ? {} : {target: bedPiece})};
     next.hammer = null;
@@ -1434,7 +1448,7 @@ function stepBed({state, next, record, fighter, keys, pressed, dt, events, catch
     }
     return record;
   }
-  const reason = bedRefusal(record, slot), slotKey = JSON.stringify(slot);
+  const reason = bedRefusal(record, slot) ?? (!next.above ? buildReach(fighter, slot, walkingGrid) : null), slotKey = JSON.stringify(slot);
   if (keys.belt) next.canHammerBuild = !next.above && !reason;
   let hammer = state.hammer?.slotKey === slotKey && keys.build ? state.hammer : null;
   if (reason && pressed('build')) events.push(cue(HOME_CUES.refused));
@@ -1469,6 +1483,28 @@ function nextKind(kind, record, world = null) {
     if (has(row)) return row;
   }
   return 'panel';
+}
+
+// The existing aim rules select a piece. Check the hand line to its near face so a
+// long fence or a large building can still be worked from either end.
+function buildReach(fighter, row, walkingGrid) {
+  if (!walkingGrid) return null;
+  const from = fighter.position;
+  let lo, hi;
+  if (row.axis) {
+    lo = groundPoint(row.i, row.j);
+    const span = HOME_PIECES[row.kind].cells;
+    hi = groundPoint(row.i + (row.axis === 'x' ? span : 0), row.j + (row.axis === 'z' ? span : 0));
+  } else if (row.kind === 'well' || row.kind === 'box') {
+    lo = hi = boxInLand(row);
+  } else {
+    const b = buildBounds(row);
+    lo = groundPoint(b.i0, b.j0); hi = groundPoint(b.i1, b.j1);
+  }
+  const x = Math.max(lo.x, Math.min(hi.x, from.x)), z = Math.max(lo.z, Math.min(hi.z, from.z));
+  const position = {x, z, y: scablandsSurfaceHeightAt(x, z)};
+  // The picker already enforces the individual tool's range, including fallen panels.
+  return canUseFrom(from, {position, useSolidId: homeWalkOwner(row)}, HOME_REACH + 2 * HOME_STEP + .5, walkingGrid) ? null : 'buildReach';
 }
 
 function nearBuild(record, position, yaw) {
@@ -1511,6 +1547,7 @@ function crewPath(record) {
   const solids = homeSolids(record, {gateOpen: true, heightAt: scablandsSurfaceHeightAt});
   const grid = createJobSolidGrid();
   grid.setOpenSolids('home-ground', solids);
+  installHomeWalking(grid, record, {gateOpen:true});
   brandAshAim(actor, door, [], grid, {exact: true});
   return [...path.slice(0, -1), ...actor.brandAlley.route];
 }
@@ -1559,9 +1596,10 @@ function crewPlaces(record, walked, teaching, path) {
   });
 }
 
-function stepBracing({state, next, record, row, keys, dt, events}) {
+function stepBracing({state, next, record, fighter, walkingGrid, row, keys, dt, events}) {
   const job = record.bracing;
-  const working = sameBraceTarget(row, job?.target) && record.crew.job?.kind === 'bracing';
+  const reason = buildReach(fighter, row, walkingGrid);
+  const working = !reason && sameBraceTarget(row, job?.target) && record.crew.job?.kind === 'bracing';
   const slotKey = 'brace/' + JSON.stringify(job?.target) + '/' + (job?.stage ?? 0);
   let hammer = state.hammer?.slotKey === slotKey ? state.hammer : null;
   if (working && keys.build) {
@@ -1575,13 +1613,14 @@ function stepBracing({state, next, record, row, keys, dt, events}) {
   } else hammer = working && hammer && (hammer.released ?? 0) + dt < 2 ? {...hammer, released: (hammer.released ?? 0) + dt} : null;
   if (keys.belt) next.canHammerBuild = working && !!record.bracing;
   next.hammer = hammer;
-  next.outline = {piece: row, mode: 'brace', progress: hammer ? hammer.seconds / HOME_BRACING.hammer : 0};
-  next.prompt = job && !record.bracing ? HOME_WORDS.braceDone : working ? HOME_WORDS.braceHammer : job ? HOME_WORDS.braceBring :
+  next.refusal = reason;
+  next.outline = {piece: row, mode: reason ? 'refused' : 'brace', reason, progress: hammer ? hammer.seconds / HOME_BRACING.hammer : 0};
+  next.prompt = reason ? HOME_WORDS[reason] : job && !record.bracing ? HOME_WORDS.braceDone : working ? HOME_WORDS.braceHammer : job ? HOME_WORDS.braceBring :
     row.kind === 'panel' ? HOME_WORDS.bracePanel : HOME_WORDS.braceTower;
   return record;
 }
 
-function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, choices, catchUp, getRecord, setRecord, buildingAt, note}) {
+function stepBuilding({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, choices, catchUp, getRecord, setRecord, buildingAt, note}) {
   const kind = !next.above && buildingAt ? buildingAt.kind : next.kind;
   let row = buildingAt?.kind === kind && !next.above ? buildingAt : null;
   let slot;
@@ -1593,7 +1632,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
       ...(kind === 'tank' ? {litres: 0, filled: null} : {})};
     row = record.builds.find(item => item.kind === kind && item.i === slot.i && item.j === slot.j);
   } else slot = buildSlot(kind, fighter.position, fighter.yaw, next.turns);
-  const reason = row ? null : buildRefusal(record, slot);
+  const reason = (row ? null : buildRefusal(record, slot)) ?? (!next.above ? buildReach(fighter, row ?? slot, walkingGrid) : null);
   let hammer = state.hammer?.slotKey === JSON.stringify(row) ? state.hammer : null;
   let changed = false;
   if (pressed('build')) {
@@ -1603,7 +1642,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
       record = liftBuild(record, row); row = null; changed = true; events.push(cue(HOME_CUES.unmark));
     }
   }
-  if (!changed && row && row.stage < 4 && buildHasLoad(record, row) && !next.above) {
+  if (!changed && !reason && row && row.stage < 4 && buildHasLoad(record, row) && !next.above) {
     if (keys.build) {
       const seconds = (hammer?.seconds ?? 0) + dt, strikes = Math.floor(seconds / HAMMER_STRIKE_SECONDS);
       if (!hammer || strikes > hammer.strikes) events.push(cue(HOME_CUES.hammer));
@@ -1617,7 +1656,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
     }
   } else hammer = null;
   if (changed) { setRecord(record); choices.push(choice('building', record)); }
-  if (keys.belt) next.canHammerBuild = !next.above && !!row && row.stage < 4 && buildHasLoad(record, row);
+  if (keys.belt) next.canHammerBuild = !next.above && !reason && !!row && row.stage < 4 && buildHasLoad(record, row);
   next.hammer = hammer;
   next.outline = next.building || next.above ? {piece: row ?? slot, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_BUILDS[kind].hammer : 0, marked: !!row, shake: !!reason && pressed('build')} : null;
@@ -1628,7 +1667,7 @@ function stepBuilding({state, next, record, fighter, keys, pressed, dt, events, 
       words('buildLoad', {piece: kind}) + ' ' + HOME_WORDS.buildLift : words('buildMark', {piece: kind}));
 }
 
-function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed, catchUp, getRecord}) {
+function stepWell({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, seed, catchUp, getRecord}) {
   let cell;
   if (next.above) {
     const step = HOME_CURSOR_SPEED / HOME_STEP * dt;
@@ -1638,14 +1677,15 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
   } else cell = boxSlotInFront(fighter.position, fighter.yaw);
   const atWell = record.well && (next.above ? cell.i === record.well.i && cell.j === record.well.j :
     distance(fighter.position, wellInLand(record.well)) <= 2.5);
-  const well = atWell ? record.well : null, reason = well ? null : wellRefusal(record, cell);
+  const well = atWell ? record.well : null;
+  const reason = (well ? null : wellRefusal(record, cell)) ?? (!next.above ? buildReach(fighter, {...(well ?? cell), kind: 'well'}, walkingGrid) : null);
   let hammer = keys.build && state.hammer?.slotKey === 'pump' && well && !next.above ? state.hammer : null;
   if (pressed('build') && !well) {
     if (reason) events.push(cue(HOME_CUES.refused));
     else { record = markWell(record, cell, seed); events.push(cue(HOME_CUES.mark)); }
-  } else if (well?.depth === 0 && pressed('build')) {
+  } else if (!reason && well?.depth === 0 && pressed('build')) {
     record = {...record, well: null}; events.push(cue(HOME_CUES.unmark));
-  } else if (well && well.depth >= well.water && !well.pump && !next.above && keys.build) {
+  } else if (!reason && well && well.depth >= well.water && !well.pump && !next.above && keys.build) {
     const seconds = (hammer?.seconds ?? 0) + dt, strikes = Math.floor(seconds / HAMMER_STRIKE_SECONDS);
     if (!hammer || strikes > hammer.strikes) events.push(cue(HOME_CUES.hammer));
     hammer = {slotKey: 'pump', seconds, strikes};
@@ -1656,7 +1696,7 @@ function stepWell({state, next, record, fighter, keys, pressed, dt, events, seed
   } else hammer = null;
   next.hammer = hammer;
   const piece = {kind: 'well', ...(atWell ? record.well ?? cell : cell)};
-  if (keys.belt) next.canHammerBuild = !next.above && !!well && well.depth >= well.water && !record.well?.pump;
+  if (keys.belt) next.canHammerBuild = !next.above && !reason && !!well && well.depth >= well.water && !record.well?.pump;
   next.outline = next.building || next.above ? {piece, mode: reason ? 'refused' : 'build', reason,
     progress: hammer ? hammer.seconds / HOME_WELL.pumpSeconds : 0, marked: !!record.well, shake: !!reason && pressed('build')} : null;
   next.refusal = reason;

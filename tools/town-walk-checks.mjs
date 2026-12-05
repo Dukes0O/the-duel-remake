@@ -57,7 +57,10 @@ export function checkWalkOpening(duel, name, left, right, distance = 1.5) {
   }
   for (const solid of grid.near(left.x,left.z,right.x,right.z,1)) {
     if (solid.kind !== 'walk-cell' || solid.maxY <= ground+.2 || solid.minY >= ground+2) continue;
-    const a = slab(x,tx,solid.x,solid.halfX), b = slab(z,tz,solid.z,solid.halfZ);
+    const cos = Math.cos(solid.heading), sin = Math.sin(solid.heading);
+    const lx = x-solid.x, lz = z-solid.z;
+    const a = slab(lx*cos-lz*sin,tx*cos-tz*sin,0,solid.halfX);
+    const b = slab(lx*sin+lz*cos,tx*sin+tz*cos,0,solid.halfZ);
     const from = Math.max(a[0],b[0]), to = Math.min(a[1],b[1]);
     if (from > to) continue;
     if (to < 0) low = Math.max(low,to);

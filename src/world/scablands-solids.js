@@ -217,7 +217,7 @@ export function siteSolidRows(id, at, stage) {
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
-  const openSolids = new Map();
+  const openSolids = new Map(), openWalking = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
@@ -257,10 +257,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         for (const solid of townGrid.near(ax, az, bx, bz, pad))
           if (townVisible(solid.walkState)) found.push(solid);
       }
+      if (walking) for (const {grid} of openWalking.values()) found.push(...grid.near(ax,az,bx,bz,pad));
       for (const [id, grid] of openSolids) {
         if (measured && townRooms.has(id)) continue;
         for (const solid of grid.near(ax, az, bx, bz, pad))
-          if (!this.replacedSiteSolids?.has(solid.id)) found.push(solid);
+          if (!this.replacedSiteSolids?.has(solid.id) && (!walking || !openWalking.has(id) || openWalking.get(id).keep(solid))) found.push(solid);
       }
       for (const solid of this.yard) found.push(solid);
       if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
@@ -313,6 +314,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         y: y / 4, height: (top - y) / 4, minY: y / 4, maxY: top / 4, verticalClearance: true,
       })), null, 2);
       this.enableWalking();
+    },
+    setOpenWalking(id, grid, keep) {
+      if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
+      else openWalking.delete(id);
     },
     setOpenSolids(id, solids) {
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));

@@ -1,3 +1,4 @@
+import {checkHomeWalking} from './home-walk-checks.mjs';
 import assert from 'node:assert/strict';
 import {BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
 import {night1Outline, night2Outline, tinTownOutline, walkingOutline} from './world-outlines.mjs';
@@ -54,6 +55,7 @@ const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true
 duel.state.wastelandGateDiscovered = true;
 assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
 const {course, state} = duel, world = state.arena.worldJob, grid = world.solidGrid;
+await checkHomeWalking(duel);
 function enter(id) {
   world.job.stepIndex = world.job.steps.findIndex(step => step.id === id);
   assert(world.job.stepIndex >= 0);

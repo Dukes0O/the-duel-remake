@@ -19,7 +19,11 @@ function clearLine(from, place, radius, walkingGrid, height) {
   if (!walkingGrid) return true;
   const start = {...from, y: (from.y ?? 0) + height};
   const target = {...to, y: (to.y ?? 0) + height};
-  const targetSolid = place.useSolidId;
+  return clearToolLine(start, target, walkingGrid, place.useSolidId);
+}
+
+// Tool endpoints already carry their working heights (the excavator's pivots and cutting edge).
+export function clearToolLine(start, target, walkingGrid, targetSolid) {
   return !walkingGrid.near(start.x, start.z, target.x, target.z, 0).some(solid =>
     solid.id !== targetSolid && (!targetSolid || solid.ownerId !== targetSolid) && sweepObstacle(start, target, solid, 0, solid.kind === 'walk-cell' ? CELL_LINE : LINE));
 }

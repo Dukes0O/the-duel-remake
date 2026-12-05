@@ -1,0 +1,134 @@
+import {HOME_WALK} from './home-walk-outlines.js';
+import {createSolidGrid} from './scablands-solids.js';
+import {scablandsSurfaceHeightAt as ground} from './scablands-ground.js';
+import {growthStakes} from './open/content/home-bounds.js';
+import {boxInLand, buildInLand, gateOf, homeWalkOwner, pieceInLand, wellInLand, tankConnected,
+  GATE_POST, sameBraceTarget} from './open/home-rule.js';
+import {filterStageVisible, homeGateAngle, homeStageScale} from './open/home-walk-stage.js';
+
+const caches = new WeakMap();
+const retained = solid => solid.kind === 'ditch' || solid.id === 'home/vane-kiosk';
+const offset = (at,x,z) => ({x:at.x+x*Math.cos(at.heading)+z*Math.sin(at.heading),
+  z:at.z-x*Math.sin(at.heading)+z*Math.cos(at.heading),heading:at.heading});
+
+function put(rows, key, ownerId, at, scale = 1) {
+  if (!scale) return;
+  const boxes = HOME_WALK[key], heading = at.heading ?? 0, base = at.y ?? ground(at.x,at.z);
+  const cos = Math.cos(heading), sin = Math.sin(heading);
+  for (let i=0;i<boxes.length;i+=6) {
+    const dx=(boxes[i]+boxes[i+3])/2000, dz=(boxes[i+2]+boxes[i+5])/2000;
+    const x=at.x+dx*cos+dz*sin, z=at.z-dx*sin+dz*cos, floor=ground(x,z);
+    const minY=base+scale*boxes[i+1]/1000, maxY=base+scale*boxes[i+4]/1000;
+    if (maxY <= floor+.2) continue;
+    rows.push({id:ownerId+'/'+key+'/'+i, ownerId, kind:'walk-cell', walkState:key, shape:'box', x,z,heading,
+      halfX:Math.max(.0005,(boxes[i+3]-boxes[i])/2000), halfZ:Math.max(.0005,(boxes[i+5]-boxes[i+2])/2000),
+      y:minY,minY,maxY,height:maxY-minY,verticalClearance:true});
+  }
+}
+
+function addPanel(rows,row,scale=1,postsScale=1,lift=0) {
+  const at=pieceInLand(row), owner=homeWalkOwner(row);
+  put(rows,'panel',owner,{...at,y:ground(at.x,at.z)+lift},scale);
+  for (const side of [-1,1]) {
+    const p=offset(at,side*at.length/2,0);
+    put(rows,'panel-post',owner,{...p,y:ground(p.x,p.z)+lift},postsScale);
+  }
+}
+
+function addPipe(rows,home,row) {
+  const a=wellInLand(home.well), b=buildInLand(row);
+  const lo=ground(a.x,a.z)+.12, hi=ground(b.x,b.z)+.9, dx=b.x-a.x, dz=b.z-a.z;
+  // The drawn pipe is a 9 cm tube, rising from the pump to the tank. Cut it
+  // into short spans so hands above it and feet below its high end remain free.
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.25)), ownerId=homeWalkOwner(row);
+  for (let i=0;i<steps;i++) {
+    const t=(i+.5)/steps, x=a.x+dx*t, z=a.z+dz*t;
+    const y0=lo+(hi-lo)*i/steps, y1=lo+(hi-lo)*(i+1)/steps;
+    const minY=Math.min(y0,y1)-.045, maxY=Math.max(y0,y1)+.045;
+    if(maxY<=ground(x,z)+.2)continue;
+    rows.push({id:ownerId+'/pipe/'+i,ownerId,walkState:'tank-pipe',kind:'walk-cell',shape:'box',x,z,
+      heading:Math.atan2(-dz,dx),halfX:Math.hypot(dx,dz)/steps/2,halfZ:.045,y:minY,minY,maxY,height:maxY-minY,verticalClearance:true});
+  }
+}
+
+function fixedParts(home) {
+  const rows=[];
+  for (const row of home.pieces ?? []) {
+    const at=pieceInLand(row), owner=homeWalkOwner(row);
+    if (row.down) {
+      put(rows,'fallen-panel',owner,at);
+      if (row.level === 2) put(rows,'fallen-brace',owner,at);
+      continue;
+    }
+    if (row.kind==='gate') { put(rows,'gate-posts',owner,at); continue; }
+    addPanel(rows,row);
+    if (row.level===2 || sameBraceTarget(row,home.bracing?.target) && home.bracing.stage)
+      put(rows,'panel-brace',owner,at);
+  }
+  for (const stake of growthStakes(home)) {
+    const at=pieceInLand(stake);
+    put(rows,'growth-stake',homeWalkOwner(stake),at);
+  }
+  if (home.well?.pump) put(rows,'well','home/well',wellInLand(home.well));
+  for (const box of home.boxes ?? []) put(rows,'box',homeWalkOwner({...box,kind:'box'}),boxInLand(box));
+  for (const row of home.builds ?? []) {
+    const at=buildInLand(row), owner=homeWalkOwner(row), kind=row.kind;
+    const key=kind==='tower' && row.level===2 ? 'tower2' : kind;
+    for (let i=0;i<row.stage;i++) {
+      if (kind==='filter' && (!home.filter?.plan || !filterStageVisible(home,row,i))) continue;
+      put(rows,key+'/'+(i+1),owner,kind==='filter'?{...at,heading:0}:at);
+    }
+    if(kind==='tank' && tankConnected(home,row)) addPipe(rows,home,row);
+    if(kind==='tower') {
+      const stages=row.level===2?row.stage:sameBraceTarget(row,home.bracing?.target)?home.bracing.stage:0;
+      for(let i=0;i<stages;i++)put(rows,'tower-brace/'+(i+1),owner,at);
+    }
+  }
+  return createSolidGrid(rows,null,2);
+}
+
+function movingParts(home,state) {
+  const rows=[], gate=gateOf(home);
+  if(gate) {
+    const at=pieceInLand(gate), angle=homeGateAngle(state.gateSwing ?? Number(!!state.gateOpen));
+    for (const [index,sign] of [-1,1].entries()) {
+      const hinge=offset(at,sign*(at.length/2-GATE_POST),0);
+      put(rows,'gate-leaf/'+index,homeWalkOwner(gate),{...hinge,y:ground(at.x,at.z),heading:at.heading+sign*angle});
+    }
+  }
+  const shape=state.outline, piece=shape?.piece;
+  if(shape?.progress>0 && piece) {
+    const row=home.builds.find(r=>r.kind===piece.kind && r.i===piece.i && r.j===piece.j);
+    if(row && row.kind!=='filter' && row.stage<4) {
+      const key=row.kind==='tower'&&row.level===2?'tower2':row.kind;
+      put(rows,key+'/'+(row.stage+1),homeWalkOwner(row),buildInLand(row),homeStageScale(row,row.stage,shape));
+    } else if(!state.above && shape.mode==='build' && ['panel','gate','box'].includes(piece.kind)) {
+      const scale=Math.max(.04,shape.progress), owner=homeWalkOwner(piece);
+      if(piece.kind==='panel')addPanel(rows,piece,scale,Math.min(1,scale*3),.045);
+      else {
+        const at=piece.kind==='box'?boxInLand(piece):pieceInLand(piece);
+        put(rows,piece.kind==='box'?'box':'rising-gate',owner,{...at,y:ground(at.x,at.z)+.045},scale);
+      }
+    }
+  }
+  return createSolidGrid(rows,null,2);
+}
+
+export function installHomeWalking(grid,home,state={}) {
+  if(!grid?.setOpenWalking)return;
+  if(!home) {grid.setOpenWalking('home-ground',null);caches.delete(grid);return;}
+  // The open part already computes a structural signature for its car hulls.
+  // Eggs, clocks and other tick-only changes never trigger a walking-grid cut.
+  const key=state.solidsKey ?? JSON.stringify([home.builds,home.pieces,home.boxes,home.growth,home.well]);
+  const extra=[home.bracing?.stage,home.filter?.plan,home.collection?.target,home.collection?.where,home.well?.i,home.well?.j].join('/');
+  let cache=caches.get(grid);
+  if(!cache || cache.key!==key || cache.extra!==extra) {
+    cache={key,extra,fixed:fixedParts(home),moving:null};
+    caches.set(grid,cache);
+    grid.setOpenWalking('home-ground',{near(...query) {return [...cache.fixed.near(...query),...cache.moving.near(...query)];}},retained);
+  }
+  const shape=state.outline;
+  const movingKey=[state.gateSwing??Number(!!state.gateOpen),shape?.piece?.kind,shape?.piece?.axis,shape?.piece?.turn,
+    shape?.piece?.i,shape?.piece?.j,shape?.mode,shape?.progress,state.above].join('/');
+  if(cache.movingKey!==movingKey) {cache.moving=movingParts(home,state);cache.movingKey=movingKey;}
+}

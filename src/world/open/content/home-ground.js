@@ -205,6 +205,8 @@ export const HOME_WORDS = Object.freeze({
   digLower: 'Lower the boom with {lower} to reach it.',
   buildFind: `Go to your {piece} mark to build it. Press ${HOME_BUILD_KEYS.piece} to choose something else.`,
   buildClear: `Move to a clear spot. Press ${HOME_BUILD_KEYS.piece} to choose what to build.`,
+  buildReach: 'Walk round to a clear side to work here.',
+  digReach: 'Move the excavator so its arm has a clear way to the job.',
   digAim: 'Move the bucket over the place you want to dig.',
   digTear: 'Hold {work} with the bucket against your building to take off its next stage. Use {unload} to empty the bucket.',
   digBusy: 'Finish moving or building the other one of this kind first.',

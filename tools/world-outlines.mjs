@@ -222,7 +222,7 @@ const ankle = .2, head = 2;
 const cellIndex = metres => Math.floor(metres / WALK_CELL);
 
 
-function cutWalkingMesh(mesh, groundAt, occupied, divisions, include) {
+function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band) {
   const horizontal = WALK_CELL / divisions;
   const columnIndex = metres => Math.floor(metres / horizontal);
   const centre = index => (index + .5) * horizontal;
@@ -238,8 +238,8 @@ function cutWalkingMesh(mesh, groundAt, occupied, divisions, include) {
     return crossings.get(key);
   }
   function occupy(x, z, low, high, floor) {
-    low = Math.max(low, floor + ankle);
-    high = Math.min(high, floor + head);
+    low = Math.max(low, floor + band[0]);
+    high = Math.min(high, floor + band[1]);
     if (low > high) return;
     for (let y = cellIndex(low); y <= cellIndex(high); y++) occupied.add([z, y, x].join(','));
   }
@@ -281,7 +281,7 @@ function cutWalkingMesh(mesh, groundAt, occupied, divisions, include) {
   }
 }
 
-export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = () => false} = {}) {
+export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = () => false, band = [ankle, head]} = {}) {
   const states = new Map(), jambs = new Map(), resolution = new Map(), exceptions = [];
   group.updateMatrixWorld(true);
   function visit(node, state) {
@@ -299,7 +299,7 @@ export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = 
         if (fitted) resolution.set(state, divisions);
         function cut(map, divisions, include) {
           if (!map.has(state)) map.set(state, new Set());
-          cutWalkingMesh(node, groundAt, map.get(state), divisions, include);
+          cutWalkingMesh(node, groundAt, map.get(state), divisions, include, band);
         }
         if (typeof fitted === 'function') {
           cut(jambs, divisions, fitted);
@@ -418,11 +418,13 @@ export async function night2Outline() {
 
 export {cutTinTown as tinTownOutline} from './tin-town-outlines.mjs';
 import {writeTinTown} from './tin-town-outlines.mjs';
+import {writeHomeGround} from './home-ground-outlines.mjs';
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = process.argv[2];
-  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town --write');
-  if (target === 'ships') await writeShips();
+  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town|home-ground --write');
+  if (target === 'home-ground') await writeHomeGround();
+  else if (target === 'ships') await writeShips();
   else if (target === 'dam') writeDam();
   else if (target === 'tin-town') {
     await writeTinTown();

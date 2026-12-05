@@ -1,3 +1,4 @@
+import {homeGateAngle, homeStageScale} from '../home-walk-stage.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
@@ -290,10 +291,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     });
     scrap(1, f => {
       for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2])
-        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.45 : 2.1, z + .02], .13, 0x51473b);
-      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.4 : 2.05, z, 0x51473b);
+        f.strut([x, 0, z], [x + (x < 0 ? .035 : -.02), z < 0 ? 2.65 : 2.3, z + .02], .13, 0x51473b);
+      for (const z of [-d / 2, d / 2]) f.box(w, .13, .12, 0, z < 0 ? 2.6 : 2.25, z, 0x51473b);
       for (const x of [-w / 2, w / 2]) {
-        f.strut([x, 2.4, -d / 2], [x, 2.05, d / 2], .12, 0x51473b);
+        f.strut([x, 2.6, -d / 2], [x, 2.25, d / 2], .12, 0x51473b);
         f.strut([x, .1, -d / 2], [x, 1.7, -d / 2 + 1.3], .08, 0x493d31);
       }
     });
@@ -312,10 +313,10 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         mesh.castShadow = mesh.receiveShadow = true; sheets.add(mesh);
       }
     };
-    tin(2, w, 2.4, 0, .08, -d / 2, Math.PI, 0, 7);
-    for (const side of [-1, 1]) tin(2, d, 2.1, side * w / 2, .08, 0, side * Math.PI / 2, 0, 12 + side);
+    tin(2, w, 2.6, 0, .08, -d / 2, Math.PI, 0, 7);
+    for (const side of [-1, 1]) tin(2, d, 2.3, side * w / 2, .08, 0, side * Math.PI / 2, 0, 12 + side);
     if (['shed', 'hut'].includes(kind)) {
-      for (const side of [-1, 1]) tin(2, 1.3, 2.1, side * 1.35, .08, d / 2, 0, 0, 19 + side);
+      for (const side of [-1, 1]) tin(2, 1.3, 2.3, side * 1.35, .08, d / 2, 0, 0, 19 + side);
       tin(2, 1.3, 1.95, .72, .08, d / 2 - .65, Math.PI / 2, 0, 22);
     } else {
       // Wire on the front of the run, with a central opening. Hens remain visible inside.
@@ -327,10 +328,11 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
       const geometry = keep(new THREE.BufferGeometry()); geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
       materials.wire ??= new THREE.LineBasicMaterial({color: 0x6a655a});
-      stages[2].add(new THREE.LineSegments(geometry, materials.wire));
+      const wire = new THREE.LineSegments(geometry, materials.wire); wire.name = 'home-coop-wire';
+      stages[2].add(wire);
     }
     const slope = Math.atan2(.35, d), run = Math.hypot(d, .35) + .3;
-    tin(3, w + .3, run, 0, 2.03, d / 2 + .15, 0, -Math.PI / 2 + slope, 31);
+    tin(3, w + .3, run, 0, 2.23, d / 2 + .15, 0, -Math.PI / 2 + slope, 31);
     const mark = new THREE.LineSegments(keep(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .03, d))), materials.chalk);
     mark.name = kind + '-footprint'; mark.position.y = .07; drawn.add(mark);
     const result = {drawn, stages, mark}; buildings.set(key, result); return result;
@@ -399,7 +401,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     gate.add(leaf);
     return {leaf, side};
   });
-  let gateSwing = 0;
+
 
   // ---- The board with his ground's name, outside the gate. -------------------------------------------------------
   const board = new THREE.Group(); board.name = 'home-name-board'; group.add(board);
@@ -543,8 +545,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       for (const row of record?.builds ?? []) {
         if (row.kind === 'filter') continue;
         const key = `${row.kind}/${row.i}/${row.j}/${row.level ?? 1}`, drawing = buildingDraw(row.kind, key, row.level);
-        const at = buildInLand(row), shape = state.outline;
-        const progress = shape?.piece?.kind === row.kind && shape.piece.i === row.i && shape.piece.j === row.j ? shape.progress : 0;
+        const at = buildInLand(row);
         drawing.drawn.visible = true;
         drawing.drawn.position.set(at.x, ground(at.x, at.z, drawnShift), at.z); drawing.drawn.rotation.y = at.heading;
         drawing.mark.visible = row.stage === 0;
@@ -561,8 +562,9 @@ export function createHomeGroundView({course, loadAsset} = {}) {
           }
         }
         drawing.stages.forEach((stage, index) => {
-          stage.visible = index < row.stage || (index === row.stage && progress > 0);
-          stage.scale.y = index === row.stage ? Math.max(.01, progress) : 1;
+          const scale = homeStageScale(row,index,state.outline);
+          stage.visible = scale > 0;
+          stage.scale.y = scale || 1;
         });
       }
       for (const drawing of braceDraws.values()) drawing.visible = false;
@@ -892,9 +894,8 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       }
       hens.visible = henCount > 0;
       // The gate swings in over about a second when he comes near, and shuts behind him.
-      const target = state.gateOpen ? 1 : 0;
-      gateSwing += Math.sign(target - gateSwing) * Math.min(Math.abs(target - gateSwing), 1 / 60);
-      for (const {leaf, side} of leaves) leaf.rotation.y = side * gateSwing * Math.PI * .45;
+      const angle = homeGateAngle(state.gateSwing ?? Number(!!state.gateOpen));
+      for (const {leaf, side} of leaves) leaf.rotation.y = side * angle;
       // A ground rectangle and four short posts leave the view clear. The faint first stage stays near the soil.
       const shape = state.outline;
       outline.visible = !!shape;
