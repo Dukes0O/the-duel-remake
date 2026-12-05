@@ -1157,7 +1157,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
     needs: [WALK-SOLIDS-NIGHT-2]
     locks: ["walk-solids", "tin-town"]
     flag: "story-choices"
