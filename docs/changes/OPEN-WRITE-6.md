@@ -1,14 +1,14 @@
-# OPEN-WRITE-6 round 2
+# OPEN-WRITE-6 round 3
 
-Revised the three friends-and-ships pages and their matching data. The courier path remains available.
-Checked 7f21e0327520426407d99d1020db82ccdc7ea198 on integration 7a25fa217 with memory-only saves.
-All 20 Node 22 suites passed, including the four guards, card suites and older story, mission, ledger and people suites.
-All three imports, checkThread, crossings CLI, sentence parity, memory-only continuity checks and npm run build passed.
-**Changed assertions** The beacon goes from 23 to 35 lines and 6 to 3 choices for the played watches and retry. Its 12 thoughts, 0 questions and the total of 13 files still pass.
-**Removed** Single-option tables, duplicate wording for the false call, and the defeat sentence formerly shared by the deliberate darkness mark.
+Completed the friends-and-ships pages and thread data. Registered nine cue aliases using existing sounds behind story-choices.
+Checked 25007e4dc46fc11209f9f28ceee1029efc6eeda9 on integration b29781e6b with memory-only saves.
+All 22 Node 22 suites passed, including p4-audio, sound-bank, the four guards, card checks and older affected suites.
+All three imports, checkThread, crossings CLI, two-way page parity, memory-only continuity checks and npm run build passed.
+**Changed assertions** Kept integration's 16 story rows and added this card's three. The beacon pins 36 lines for Wick's watch handoff, up from 35 in round 2.
+**Removed** The claim that disclosing the salt route costs time. It still prompts Hetty's warning.
 
 ## For Claude to review
-Bern stays on Radio Hill, Wick gets one call through aboard, and Fathom leads unless Sprat led before. Review the first-loss retry and Wick reserving the oil for the masthead after a second loss.
+Bern explains the one-call battery fix. Wick walks out for the watches, the lamp uses one tin of oil, and Hetty asks about the overdue Patience boat.
 
 ## For Claude to run
-Read every player-facing line at the merge as in OPEN-DIALOGUE-REVIEW. OPEN-T-FRIENDS owns runtime wiring and in-game checks.
+Read every player-facing line at the merge as in OPEN-DIALOGUE-REVIEW. OPEN-T-FRIENDS owns runtime wiring, in-game checks and listening to the aliases in context.
