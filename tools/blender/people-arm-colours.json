@@ -18,6 +18,7 @@
         "wrap": [104, 102, 92],
         "glove": [79, 66, 55]
       },
+      "sameLightOffset": {"wrap": [42, 34, 23], "glove": [21, 23, 23]},
       "bodySha256": "87c16502383758878bab8adc5bf8392c6b443c3020db1a0690890f15bc1db56e",
       "photoBreadth": {
         "forearm": [293, 184, 210],
@@ -56,12 +57,12 @@
       "height": 1.85,
       "regions": {
         "sleeve": [38, 217, 49, 236],
-        "wrap": [33, 271, 45, 282],
+        "wrap": [30, 327, 42, 336],
         "glove": [35, 337, 43, 352]
       },
       "unlitRGB": {
         "sleeve": [90, 87, 84],
-        "wrap": [53, 54, 55],
+        "wrap": [102, 90, 80],
         "glove": [94, 77, 61]
       },
       "bodySha256": "1054fdc3b5ff790bd2c79c126a8ae71c1e810ffc098f36574e0aa773691e0421",

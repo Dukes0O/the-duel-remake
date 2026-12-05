@@ -431,6 +431,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       };
       marker.customProgramCacheKey=()=>isTrial?'trial-hand-coverage':'released-hand-coverage';
       const sums={glove:[0,0,0,0],forearm:[0,0,0,0],sleeve:[0,0,0,0]},caps=[0,0,0,0];
+      const bounds = [q.width, q.heightPx, 0, 0];
       try {
         geometry.setAttribute('capMask',new attrs.position.constructor(mask,4));
         current.material=marker;
@@ -446,6 +447,9 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
           const finger=[48,96,144,192].findIndex(n=>Math.abs(marked[k+1]-n)<=2);
           if(finger>=0) caps[finger]++;
           if(owner===224) continue;
+          const px = (k/4) % q.width, py = Math.floor(k/(4*q.width));
+          bounds[0] = Math.min(bounds[0],px); bounds[1] = Math.min(bounds[1],py);
+          bounds[2] = Math.max(bounds[2],px+1); bounds[3] = Math.max(bounds[3],py+1);
           const sum=owner===32?sums.glove:owner===96?sums.forearm:sums.sleeve;
           for(let c=0;c<3;c++) sum[c]+=actual[k+c];
           sum[3]++;
@@ -455,6 +459,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         if(oldMask) geometry.setAttribute('capMask',oldMask); else geometry.deleteAttribute('capMask');
         marker.dispose();renderer.setRenderTarget(target);
       }
+      q.armBounds = bounds;
       q.surfaceReadings={visibleTipPixels:caps};
       if(action==='shock-charge' && !q.belt) {
         let coil=null,light=null;
@@ -529,7 +534,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
 
 // Use the already-lit game scene for both pictures. The colour mask is a
 // second draw of the body, used only to locate its registered fabric pixels.
-async function photographArmReference(bytes, reg, row, column) {
+async function photographArmReference(bytes, reg) {
   const q = window.peopleStand;
   const {scene, camera, renderer} = q.api;
   const {GLTFLoader} = window.P4KitsQa;
@@ -567,7 +572,16 @@ async function photographArmReference(bytes, reg, row, column) {
   const g = q.canvas.getContext('2d'), y = q.canvas.height - 152;
   g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
   g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm in the same light', 886, y-7);
-  g.drawImage(q.canvas, (column+q.shift)*q.width, 61+row*(q.heightPx+23), q.width, q.heightPx, 885,y,235,144);
+  // Crop the original camera pixels to the arm itself. The uncropped tool and
+  // the normal camera angle are already shown in the wrench row of the sheet.
+  const [left, top, right, bottom] = q.armBounds;
+  const aspect = 235/144, h = Math.min(q.heightPx, Math.max(bottom-top+12, (right-left+12)/aspect));
+  const w = h*aspect, x = Math.max(0,Math.min(q.width-w,(left+right-w)/2));
+  const armY = Math.max(0,Math.min(q.heightPx-h,(top+bottom-h)/2));
+  const view = renderer.domElement, crop = Math.min(view.width,view.height*q.width/q.heightPx);
+  renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene,camera);
+  g.drawImage(view,(view.width-crop)/2+x*crop/q.width,armY*view.height/q.heightPx,
+    w*crop/q.width,h*view.height/q.heightPx,885,y,235,144);
   function draw() {
     renderer.clear(); renderer.render(scene,camera);
     const view=renderer.domElement, crop=Math.min(view.width,view.height*cell.width/cell.height);
@@ -724,7 +738,7 @@ export async function run(context) {
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
         if(bodyReference && body==='arms-'+handOwner && row.action==='wrench' && !row.belt && j===0)
-          sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg,i,j);
+          sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg);
         if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
       }
     }

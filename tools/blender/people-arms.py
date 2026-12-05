@@ -481,15 +481,17 @@ for suffix, letter in sorted(letters.items()):
 WIDE, HIGH = 1024, 1024
 PLACES = {('L', 'hand'): (0, 0, 384, 640), ('R', 'hand'): (384, 0, 384, 640),
           ('L', 'arm'): (768, 0, 256, 192), ('R', 'arm'): (768, 192, 256, 192), 'glove': (768, 384, 256, 256)}
-# Body colours are sampled from the registered, front-facing triangles of the
-# selected crew GLB. Blender's image buffer takes linear RGB.
+# The colours come from front-facing triangles of the selected crew GLB.
+# new_image writes a byte-backed sRGB image, so supply the encoded texels.
 colour_file = root / 'tools/blender/people-arm-colours.json'
 colour_registration = json.loads(colour_file.read_text())['people'].get(args.person)
 def body_tone(region, fallback):
     if not colour_registration:
         return fallback
-    rgb = np.array(colour_registration['unlitRGB'][region], dtype=float) / 255
-    return np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    # The body carries baked photo lighting. Use the recorded difference from
+    # its normal game camera to match the same material on the moving hand.
+    offset = colour_registration.get('sameLightOffset', {}).get(region, [0, 0, 0])
+    return (np.array(colour_registration['unlitRGB'][region], dtype=float) + offset) / 255
 
 light = box('forearm_skin').reshape(-1, 3)
 tone = np.median(light, axis=0)     # the skin between the tattoo's lines
